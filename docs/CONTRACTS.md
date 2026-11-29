@@ -23051,3 +23051,24 @@ be deletable."
   `not_connected` and drops `keyHint`, `reason`, `connectedAt` and `refreshLeaseUntil`. `PAYOUT#` items stay. `409`
   "Stop Whop first." while connected or needing a reconnect; `404` "Nothing to forget." for another user's secret;
   `503` "Coming soon." while Whop or Content Rewards is off.
+
+**Clips Funded › Review › Posts and a character's AI picture**
+
+- **F1. Posts.** Each row on Review › Posts has "Cancel post" (not sent yet: queued, waiting for room on Clip
+  Factory's shared app, or waiting for the Mac) or "Delete" (failed, needs attention, a stopped Mac post, posted).
+  Nothing shows while a post is being sent. The sheet: "Cancel the {Platform} post?" with "It won't be posted.", or
+  "Delete the {Platform} post?" with X3's line; "Keep it" and the action. A 404 counts as gone.
+- **F2.** `DELETE /v1/workspaces/{ws}/publishing/{publishingJobId}` → `204` (`stories` workspaces only, the publishing
+  routes' workspace check). One conditional DeleteItem on the status, `updatedAt`, `flowRun` and no `publishHandle`
+  as read. Every write of the story flow and the Mac claim needs the item to exist, and a post coming back from its
+  wait first takes it with one conditional write (`_take` in `flows/story_flow.py`), so a canceled post never goes
+  out. A posted record goes from the app only; the platform is never called and the story's `posted` stays. Deleting
+  a Mac job clears the helper's "needs you" hold on it. `404` "We could not find that post." `409` "It is being posted
+  right now. Wait a minute, then look again.", "Your Mac is posting it right now. Wait a minute.", or "This post
+  changed a moment ago. Look at it again."
+- **F3. A character's or vehicle's AI picture.** "Remove" whenever there is one (even with AI pictures switched off).
+  The sheet: "It is deleted. You can't get it back. {name} keeps the drawing." `DELETE
+  /v1/workspaces/{ws}/characters/{characterId}/portrait` → `204` (again `204` when there is none): every portrait
+  asset, every file under its `portrait/` folder, and the `portrait` and `portraitJobId` fields go. `404` for an
+  unknown character; `409` "A picture of {name} is being made. Wait until it is done." (conditional on the
+  `portraitJobId` read).
