@@ -21,15 +21,17 @@ and words stay.
 - **L4. Budget.** At most 12 surfaces and 2.5 window areas bend on one screen, none over 1.4 MP. Bars and floating
   layers come first (sidebar, tab bar, top bar, update bar, setup rail and bar, Ask launcher and panel, sheets,
   toasts, Money's dock, the switch, its list, the Live chip), then the page's surfaces in document order. Never chosen
-  by scroll. Past the budget a surface keeps CSS glass.
+  by scroll. Past the budget a surface keeps CSS glass. At most two new maps are drawn a frame, and drawn maps are
+  kept for when a page comes back, so a page load never hitches. Measured (GPU Chromium, 1440 px, scrolling Home,
+  Library and Review with the backdrop moving): 60 fps, the same as the old blur.
 - **L5. Tokens, top layer brightest.** `html.refract .lg-on.lg-on { backdrop-filter: var(--lg-url) var(--lg-tail) }`;
   each surface keeps its own tail (saturate, brightness), so every contrast worked out for it holds. Panes: band 34,
   depth 16, mag 12, frost 1.5, spec 0.42. Bars the page scrolls under: frost 5, spec 0.5. Floating layers: band 36,
   depth 17, frost 4, spec 0.6. Small controls: band 14, depth 6.5, mag 3, frost 1, spec 0.55.
 - **L6. WebKit.** Safari, the iPhone app and the Mac app ignore `url()` in `backdrop-filter`, so they get CSS glass:
   much less frost (base blur 24 to 12 px, floating layers and bars 28 to 16, over a photo 18 to 10, glass buttons
-  14 to 8, chips 12 to 8, the switch, its toggle and Live chip 14 to 8, its list 20 to 12) and a soft lit bevel and
-  rim of box-shadows (bright top left, faint bottom right, no 1 px line). Rejected: a bent copy of the backdrop (it
+  14 to 8, chips 12 to 8, the switch, its toggle and Live chip 14 to 12 (§45.38 S5 keeps 12 to 16), its list 20 to
+  12) and a soft lit bevel and rim of box-shadows in the rim tokens (bright top left, faint bottom right, no 1 px line). Rejected: a bent copy of the backdrop (it
   re-filters every frame, shows almost nothing over the app's smooth backdrop, can't copy the desktop, and fixed
   filtered layers made the Mac app blink, PR #238) and WebGL (same, plus a canvas per surface).
 - **L7. Kept.** The desktop sidebar draws no backdrop-filter (no blinking); reduced transparency is solid; contrast
