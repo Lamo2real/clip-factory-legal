@@ -11,6 +11,9 @@ import type {
   AiTask,
   Character,
   ClipsDestination,
+  EngineLibrary,
+  EnginePreset,
+  OwnEngineSound,
   Conversation,
   ErrorAccount,
   GuidanceTopic,
@@ -198,6 +201,19 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     createVehicleDraft: (ws, body) => call<VehicleDraft>("POST", w(ws, "/vehicle-drafts"), body),
     redesignVehicleDraft: (ws, draftId, body) => call<VehicleDraft>("POST", w(ws, `/vehicle-drafts/${id(draftId)}/design`), body ?? {}),
     deleteVehicleDraft: (ws, draftId) => call<void>("DELETE", w(ws, `/vehicle-drafts/${id(draftId)}`)),
+    // Engine sounds (§45.54): the owner's own sounds and rev presets, and the built-in ones they hid.
+    listEngineSounds: async (ws) => {
+      const r = await call<Partial<EngineLibrary>>("GET", w(ws, "/engine-sounds"));
+      return { sounds: r.sounds ?? [], presets: r.presets ?? [], hiddenSounds: r.hiddenSounds ?? [], hiddenPresets: r.hiddenPresets ?? [], version: r.version ?? 0 };
+    },
+    engineSoundUpload: (ws, body) => call<{ sound: OwnEngineSound; uploadUrl: string; headers: Record<string, string> }>("POST", w(ws, "/engine-sounds"), body),
+    engineSoundComplete: (ws, soundId) => call<OwnEngineSound>("POST", w(ws, `/engine-sounds/${id(soundId)}/complete`)),
+    updateEngineSound: (ws, soundId, body) => call<OwnEngineSound>("PATCH", w(ws, `/engine-sounds/${id(soundId)}`), body),
+    deleteEngineSound: (ws, soundId) => call<void>("DELETE", w(ws, `/engine-sounds/${id(soundId)}`)),
+    createEnginePreset: (ws, body) => call<EnginePreset>("POST", w(ws, "/engine-presets"), body),
+    updateEnginePreset: (ws, presetId, body) => call<EnginePreset>("PATCH", w(ws, `/engine-presets/${id(presetId)}`), body),
+    deleteEnginePreset: (ws, presetId) => call<void>("DELETE", w(ws, `/engine-presets/${id(presetId)}`)),
+    saveEngineLibrary: (ws, body) => call<{ hiddenSounds: EngineLibrary["hiddenSounds"]; hiddenPresets: string[]; version: number }>("PUT", w(ws, "/engine-library"), body),
     produce: (ws, storyId, body) => call<{ story: Story; job: ProductionJob }>("POST", w(ws, `/stories/${id(storyId)}/produce`), body ?? {}),
     cancelStory: async (ws, storyId) => {
       const r = await call<{ story: Story; job?: ProductionJob | null }>("POST", w(ws, `/stories/${id(storyId)}/cancel`));

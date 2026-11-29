@@ -964,7 +964,10 @@ class StoryJob(Job):
             provider_key=self.key_reader(),
             http=self.svc.http,
             polly=self.svc.polly,
-            extra={"art": writer.workspace_art(self.config)},  # the built-in pictures' drawing style (§45.45)
+            extra={
+                "art": writer.workspace_art(self.config),  # the built-in pictures' drawing style (§45.45)
+                "engine_sounds": functools.partial(self.data.engine_sounds, self.fence),  # own engine sounds (§45.54)
+            },
         )
 
     def _provider(self, kind: str, ctx: ProviderContext, pid: str | None = None) -> Any:

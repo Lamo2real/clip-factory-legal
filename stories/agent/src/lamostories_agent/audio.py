@@ -22,7 +22,8 @@ from typing import Any
 
 import numpy as np
 
-from . import proc
+from . import engine_sound, proc
+from .util import log
 
 SR = 48_000
 PEAK = 0.9  # every synthesized sound peaks here before its volume
@@ -740,6 +741,7 @@ def mix(
     effects: Mapping[str, np.ndarray] | None = None,
     bed: np.ndarray | None = None,
     voices: Sequence[tuple[float, np.ndarray]] | None = None,
+    engines: Mapping[str, tuple[np.ndarray, float]] | None = None,
 ) -> np.ndarray:
     """The story's sound as (2, n) float32 at 48 kHz: every event at its time, volume and pan, over the mood's music
     ducked while effects play. Not loudness-normalized yet (``master`` does that).
@@ -748,7 +750,11 @@ def mix(
     48 kHz, used instead of the synthesized one, held or cut to the event's length), ``bed`` (a made music bed, mono,
     used instead of the mood's loop under the same ducking) and ``voices`` (spoken lines, ``(start second, mono
     samples)``, in the middle; the music ducks under them too; only Amazon Polly's opt-in voice makes them). Character
-    noises are always the synth's own wordless ones. Without them the mix is exactly the synth's."""
+    noises are always the synth's own wordless ones. Without them the mix is exactly the synth's.
+
+    An ``engine`` effect that carries the vehicle's ``engine`` (the owner's pick, its rpm curve) is that engine
+    (``engine_sound``), before any made effect: the owner's per-vehicle choice wins. ``engines`` holds the owner's own
+    uploaded sounds by ``ownSoundId`` (mono 48 kHz samples, recorded rpm); a missing one plays the built-in engine."""
     n = _n(seconds)
     fx = np.zeros((2, n))
     for i, e in enumerate(sorted(events, key=lambda e: float(e.get("at") or 0))):
@@ -758,6 +764,8 @@ def mix(
             if kind == "noise":
                 voice = hum_sound if e.get("voice") == "hum" else noise_sound  # a hum keeps the mouth closed
                 x = voice(sid, float(e.get("pitch") or default_pitch), rng)
+            elif kind == "sfx" and sid == "engine" and isinstance(e.get("engine"), dict):
+                x = vehicle_engine(e["engine"], e.get("dur"), rng, engines, seconds - float(e.get("at") or 0))
             elif kind == "sfx" and effects is not None and sid in effects and np.asarray(effects[sid]).size:
                 x = made_effect(np.asarray(effects[sid], dtype=np.float64), sid, e.get("dur"))
             elif kind == "sfx":
@@ -797,6 +805,26 @@ def mix(
     if peak > 0.98:
         out = out * (0.98 / peak)
     return out.astype(np.float32)
+
+
+def vehicle_engine(
+    spec: Mapping[str, Any],
+    dur: Any,
+    rng: np.random.Generator,
+    engines: Mapping[str, tuple[np.ndarray, float]] | None,
+    left: float,
+) -> np.ndarray:
+    """A vehicle's own engine for an ``engine`` event (its ``dur``, or 2 s; never past the video's end)."""
+    seconds = float(dur) if dur is not None else 2.0
+    seconds = max(0.05, min(seconds, left)) if left > 0 else max(0.05, seconds)
+    own_id = str(spec.get("ownSoundId") or "")
+    own = (engines or {}).get(own_id) if own_id else None
+    seed = int(rng.integers(0, 2**31))
+    try:
+        return engine_sound.render(spec, seconds, seed, own=own).astype(np.float64)
+    except (ValueError, TypeError, KeyError, OSError) as err:  # a broken pick plays the old engine hum, never fails
+        log("warn", "stories.engine_sound_failed", error=type(err).__name__)
+        return effect_sound("engine", rng, seconds).astype(np.float64)
 
 
 VOICE_LEVEL = 0.85  # a spoken line sits above the effects and the music

@@ -711,3 +711,6 @@ them as original. (§55, ADR-111)
 
 ### BR-39 Can I earn yet?
 - AC1: Per app, how close to earning; told once when close or ready (§58).
+
+### BR-40 Engine sounds
+- AC1: Engine, RPMs, pitch per vehicle; all deletable (§45.54).

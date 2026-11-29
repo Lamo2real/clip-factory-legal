@@ -59,7 +59,7 @@ from . import hosts as keyed
 from .engine import Engine, frame_count, write_json
 from .models import unavailable
 from .retry import retry
-from .util import log
+from .util import JobSuperseded, log
 
 KINDS = ("writer", "images", "animation", "audio")
 DEFAULTS = {"images": "builtin-rig", "animation": "builtin-2d", "audio": "builtin-synth"}
@@ -1140,6 +1140,9 @@ class BuiltinSynth(_Base):
             extra["bed"] = bed
         if voices:
             extra["voices"] = voices
+        engines = await self.own_engines(events, work)
+        if engines:
+            extra["engines"] = engines
         stereo = await asyncio.to_thread(
             functools.partial(audio.mix, events, seconds, mood=mood, music_volume=volume,
                               seed=int(script.get("seed") or 0), **extra)
@@ -1150,12 +1153,51 @@ class BuiltinSynth(_Base):
             loudness=loud, made=len(effects or {}), bed=bed is not None, voices=len(voices or []))  # fmt: skip
         return out
 
+    async def own_engines(self, events: list[dict[str, Any]], work: Path) -> dict[str, tuple[Any, float]]:
+        """The owner's own engine sounds the events use (``engine.ownSoundId``), decoded to mono 48 kHz with their
+        recorded rpm. The job hands in ``extra["engine_sounds"]`` (``data.StoryData.engine_sounds`` on the job's
+        fence); a missing or broken sound is logged and left out, and the vehicle's built-in engine plays."""
+        ids = own_engine_ids(events)
+        load = self.ctx.extra.get("engine_sounds")
+        if not ids or load is None:
+            return {}
+        try:
+            files = await load(ids)
+        except JobSuperseded:
+            raise
+        except Exception as e:
+            log("warn", "stories.engine_sounds_unread", error=type(e).__name__)
+            return {}
+        out: dict[str, tuple[Any, float]] = {}
+        for n, (sid, (data, recorded)) in enumerate(files.items()):
+            try:
+                samples = await decode(data, work / "engines", f"eng-{n}")
+            except Exception as e:
+                log("warn", "stories.engine_sound_skipped", sound=sid, why=type(e).__name__)
+                continue
+            if samples.size:
+                out[sid] = (samples, float(recorded))
+            else:
+                log("warn", "stories.engine_sound_skipped", sound=sid, why="empty")
+        return out
+
     async def made_sounds(
         self, script: dict[str, Any], events: list[dict[str, Any]], seconds: float, mood: str, work: Path
     ) -> tuple[dict[str, Any] | None, Any, list[tuple[float, Any]] | None]:
         """The sounds an outside maker made: effects by id, a music bed and spoken lines at their times. The synth
         makes everything itself."""
         return None, None, None
+
+
+def own_engine_ids(events: list[dict[str, Any]]) -> list[str]:
+    """Every ``ownSoundId`` of the events' vehicle engines, once each, in order."""
+    found: dict[str, None] = {}
+    for e in events:
+        eng = e.get("engine") if e.get("kind") == "sfx" and e.get("id") == "engine" else None
+        own = eng.get("ownSoundId") if isinstance(eng, dict) else None
+        if isinstance(own, str) and own:
+            found[own] = None
+    return list(found)
 
 
 def effect_prompt(sfx_id: str) -> str:
@@ -1278,6 +1320,8 @@ class MadeSound(BuiltinSynth):
             sid = str(e.get("id") or "")
             if e.get("kind") != "sfx" or sid not in audio.SFX:
                 continue
+            if sid == "engine" and isinstance(e.get("engine"), dict):
+                continue  # the vehicle's own engine plays (the mix makes it): never billed for one left unheard
             dur = e.get("dur")
             secs = float(dur) if dur is not None and sid in audio.LOOPING else natural_seconds(sid)
             wanted[sid] = max(wanted.get(sid, 0.0), min(audio.MAX_EFFECT_SECONDS, secs))

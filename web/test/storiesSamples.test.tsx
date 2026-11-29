@@ -341,7 +341,8 @@ describe("a car", () => {
     expect(host.querySelector("input[type=range]")).toBeNull();
     expect(host.textContent).not.toContain("Noises");
     expect(host.textContent).toContain("Car sounds (2 of 8)");
-    const chips = Array.from(host.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")).map((b) => b.textContent?.replace(/^[✓+]/, "").trim());
+    // the car sounds' chips (the Engine card above them has its own "Rev like" chips, §45.54)
+    const chips = Array.from(host.querySelectorAll<HTMLButtonElement>("button[aria-pressed]:not(.st-eng *)")).map((b) => b.textContent?.replace(/^[✓+]/, "").trim());
     expect(chips).toEqual(CAR_SFX.map((id) => CATALOG.sfx.find((s) => s.id === id)!.label));
     tap(button("Play Engine"));
     expect(plays()).toEqual([`${SAMPLE_ROOT}/sfx/engine.mp3`]);

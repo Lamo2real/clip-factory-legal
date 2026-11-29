@@ -31,6 +31,7 @@ import { CATALOG } from "../../engine/catalog.ts";
 import type { CarBody, CarLook, CharacterLook, Expression, MovementStyle, NoiseId, SfxId } from "../../engine/types.ts";
 import { startMockTask } from "./ideas.ts";
 import { delay, type MockStore } from "./store.ts";
+import { checkEngine } from "../../engine/engineSounds.ts";
 import { clone, fail, guardWs, iso, mockId, SEED_IDS } from "./stories.ts";
 
 export const KEYS = ["listCharacters", "createCharacter", "getCharacter", "putCharacter", "deleteCharacter", "referenceUpload", "referenceComplete", "deleteReference", "makePortrait", "designCharacter", "designUpload"] as const;
@@ -131,6 +132,11 @@ function check(c: CharacterInput): void {
     if (bad) fail(400, "bad_request", bad);
     if (!c.voice || c.voice.style !== "none" || c.voice.noises.length) fail(400, "bad_request", "A car has no voice. Pick its sounds instead.");
     if (c.voice.sfx.length > 8) fail(400, "bad_request", "Check the sounds: up to 8 noises and 8 effects.");
+    // A vehicle's engine (§45.54): kept as given when it is valid.
+    if (c.voice.engine !== undefined) {
+      const engineProblem = checkEngine(c.voice.engine);
+      if (engineProblem) fail(400, "bad_request", engineProblem);
+    }
     if (c.car.face.eyes === "none" ? c.expressions.length !== 1 || c.expressions[0] !== "neutral" : c.expressions.length < 3 || !c.expressions.includes("neutral"))
       fail(400, "bad_request", c.car.face.eyes === "none" ? "A car with no face keeps only the neutral face." : "Pick at least 3 faces, with Neutral.");
     return;
@@ -138,6 +144,7 @@ function check(c: CharacterInput): void {
   if (!Array.isArray(c.expressions) || c.expressions.length < 3 || !c.expressions.includes("neutral") || c.expressions.some((e) => !EXPRESSIONS.includes(e)))
     fail(400, "bad_request", "Pick at least 3 faces, with Neutral.");
   if (!c.look || !/^#[0-9a-f]{6}$/i.test(c.look.skin)) fail(400, "bad_request", "Pick a skin colour.");
+  if (c.voice && "engine" in c.voice) fail(400, "bad_request", "Only a vehicle has an engine.");
   if (!c.voice || c.voice.pitch < 0.5 || c.voice.pitch > 2 || c.voice.noises.length > 8 || c.voice.sfx.length > 8) fail(400, "bad_request", "Check the sounds: up to 8 noises and 8 effects.");
 }
 

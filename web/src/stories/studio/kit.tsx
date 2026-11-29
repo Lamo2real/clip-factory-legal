@@ -369,6 +369,8 @@ export interface HearProp {
   /** set: the button is aria-disabled with this title (Quiet: "Pick Babble or Hum first") */
   disabledWhy?: string;
   onHear: () => void;
+  /** the word before the label while it is not playing (default "Play"; engine rows say "Hear") */
+  playWord?: string;
 }
 
 /**
@@ -376,7 +378,7 @@ export interface HearProp {
  * words after it). It plays the sample instead of the click sound (data-sound="off"); with Clips Funded's Sounds off,
  * or `disabledWhy`, it is switched off (aria-disabled: the deny sound) and says why.
  */
-export function HearButton({ label, playing, state, disabledWhy, onHear, className = "", children }: HearProp & { className?: string; children?: ReactNode }) {
+export function HearButton({ label, playing, state, disabledWhy, onHear, playWord = "Play", className = "", children }: HearProp & { className?: string; children?: ReactNode }) {
   const why = disabledWhy ?? (state === "off" ? "Turn Sounds on first" : undefined);
   const off = state !== "ok" || !!disabledWhy;
   const whyId = useId();
@@ -385,7 +387,7 @@ export function HearButton({ label, playing, state, disabledWhy, onHear, classNa
     <button
       type="button"
       className={`st-s-hear${children ? " st-s-hear--words" : " st-round-btn"}${playing ? " is-playing" : ""}${className ? ` ${className}` : ""}`}
-      aria-label={`${playing ? "Stop" : "Play"} ${label}`}
+      aria-label={`${playing ? "Stop" : playWord} ${label}`}
       aria-disabled={off || undefined}
       aria-describedby={told ? whyId : undefined}
       title={off ? why : undefined}

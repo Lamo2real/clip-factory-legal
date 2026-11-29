@@ -3044,3 +3044,23 @@ likes, comments and shares; views are their own two choices.
   feel calmer and cost only compositor work, so scroll stays at 60 fps. Any entry animation on glass must run on the
   glass itself and fill `backwards` only, or the glass stops blurring (found twice while building). Nothing stored
   changes.
+
+## ADR-119 Engine sounds are synthesised from each engine's firing pattern
+
+§45.54. One table, the same synth in the browser and the agent.
+
+- **Context.** The owner wants every common engine (V8, V6, inline 6, flat 6, V10, V12 and the rest) to pick from per
+  vehicle, at its own idle and redline RPM and pitch, with full create, read, update and delete. Clips Funded posts
+  publicly and earns money, so every sound must be safe to publish. Its sound is already made with numpy, with no
+  files (§45.11.3).
+- **Decision.** Synthesise each engine from its physics: the firing pulses per cycle (cylinder count, firing angles,
+  even or uneven), exhaust resonances, harmonics, whine and clatter, driven by an rpm curve. Keep the parameters in one
+  JSON table read by the web, the engine, the API and the agent. Run the same steps in TypeScript (instant previews at
+  any RPM, no files to ship) and in Python (the videos), held equal by a golden fixture. The owner's own recordings
+  are kept as files and played faster or slower with the RPM. Built-ins are "deleted" by hiding them.
+- **Alternatives.** CC0 recordings (few clean ones per layout, one fixed RPM each, and licence checks per file);
+  pre-made MP3 previews like §45.41's samples (cannot follow free RPM and pitch sliders); an AI sound model (costs per
+  sound, different every time).
+- **Consequences.** Any RPM and pitch can be heard at once. A new engine is a new table row. A synth change touches two
+  files and the fixture. Old vehicles and videos sound as before, since the field is new and optional.
+

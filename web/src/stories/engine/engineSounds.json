@@ -1,0 +1,1300 @@
+{
+ "version": 1,
+ "limits": {
+  "idleMin": 0,
+  "idleMax": 3000,
+  "idleStep": 50,
+  "redlineMin": 1500,
+  "redlineMax": 20000,
+  "redlineStep": 100,
+  "gapMin": 1000,
+  "pitchMin": 0.5,
+  "pitchMax": 2,
+  "pitchStep": 0.05,
+  "ownSounds": 30,
+  "presets": 50,
+  "ownBytes": 15728640,
+  "nameMax": 40
+ },
+ "preview": [
+  [
+   0,
+   "idle"
+  ],
+  [
+   0.6,
+   "idle"
+  ],
+  [
+   2.2,
+   "redline"
+  ],
+  [
+   2.5,
+   "redline"
+  ],
+  [
+   3.5,
+   "idle"
+  ],
+  [
+   4.0,
+   "idle"
+  ]
+ ],
+ "sounds": [
+  {
+   "id": "i3",
+   "label": "3-cylinder",
+   "line": "Thrummy little buzz. Small cars.",
+   "family": "car",
+   "cylinders": 3,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    240.0,
+    480.0
+   ],
+   "gains": [
+    1,
+    0.95,
+    0.9
+   ],
+   "res": [
+    {
+     "hz": 180,
+     "decayMs": 6,
+     "gain": 1
+    },
+    {
+     "hz": 520,
+     "decayMs": 3,
+     "gain": 0.5
+    }
+   ],
+   "body": [
+    0.5,
+    0.3,
+    0.15
+   ],
+   "noise": 0.15,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 850,
+   "redlineRpm": 6500,
+   "examples": [
+    "Ford Fiesta ST",
+    "Toyota GR Yaris"
+   ]
+  },
+  {
+   "id": "i4",
+   "label": "4-cylinder",
+   "line": "Busy, buzzy hum. Hot hatches.",
+   "family": "car",
+   "cylinders": 4,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    180.0,
+    360.0,
+    540.0
+   ],
+   "gains": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 220,
+     "decayMs": 5,
+     "gain": 1
+    },
+    {
+     "hz": 700,
+     "decayMs": 2.5,
+     "gain": 0.5
+    }
+   ],
+   "body": [
+    0.5,
+    0.35,
+    0.15
+   ],
+   "noise": 0.15,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 800,
+   "redlineRpm": 7000,
+   "examples": [
+    "Honda Civic Type R",
+    "VW Golf GTI"
+   ]
+  },
+  {
+   "id": "i5",
+   "label": "5-cylinder",
+   "line": "Warbly, off-beat growl. Audi RS3.",
+   "family": "car",
+   "cylinders": 5,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    144.0,
+    288.0,
+    432.0,
+    576.0
+   ],
+   "gains": [
+    1,
+    0.92,
+    1,
+    0.95,
+    0.9
+   ],
+   "res": [
+    {
+     "hz": 200,
+     "decayMs": 6,
+     "gain": 1
+    },
+    {
+     "hz": 600,
+     "decayMs": 3,
+     "gain": 0.55
+    }
+   ],
+   "body": [
+    0.5,
+    0.3,
+    0.2
+   ],
+   "noise": 0.15,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 800,
+   "redlineRpm": 7000,
+   "examples": [
+    "Audi RS3",
+    "Audi Quattro"
+   ]
+  },
+  {
+   "id": "i6",
+   "label": "Inline 6",
+   "line": "Smooth, silky howl. BMW M3, Supra.",
+   "family": "car",
+   "cylinders": 6,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    120.0,
+    240.0,
+    360.0,
+    480.0,
+    600.0
+   ],
+   "gains": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 260,
+     "decayMs": 5,
+     "gain": 1
+    },
+    {
+     "hz": 900,
+     "decayMs": 2.5,
+     "gain": 0.5
+    }
+   ],
+   "body": [
+    0.55,
+    0.3,
+    0.15
+   ],
+   "noise": 0.12,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 750,
+   "redlineRpm": 7200,
+   "examples": [
+    "BMW M3",
+    "Toyota Supra"
+   ]
+  },
+  {
+   "id": "v6",
+   "label": "V6",
+   "line": "Raspy, hard growl. Nissan GT-R.",
+   "family": "car",
+   "cylinders": 6,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    120.0,
+    240.0,
+    360.0,
+    480.0,
+    600.0
+   ],
+   "gains": [
+    1,
+    0.85,
+    1,
+    0.85,
+    1,
+    0.85
+   ],
+   "res": [
+    {
+     "hz": 230,
+     "decayMs": 5,
+     "gain": 1
+    },
+    {
+     "hz": 800,
+     "decayMs": 2.5,
+     "gain": 0.6
+    }
+   ],
+   "body": [
+    0.5,
+    0.3,
+    0.2
+   ],
+   "noise": 0.18,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 750,
+   "redlineRpm": 7100,
+   "examples": [
+    "Nissan GT-R",
+    "Ford GT"
+   ]
+  },
+  {
+   "id": "v8_cross",
+   "label": "V8 muscle",
+   "line": "Deep, lumpy rumble. Muscle cars.",
+   "family": "car",
+   "cylinders": 8,
+   "cycleDeg": 720,
+   "fire": [
+    0,
+    92,
+    178,
+    272,
+    360,
+    452,
+    540,
+    632
+   ],
+   "gains": [
+    1,
+    0.78,
+    0.78,
+    1,
+    0.78,
+    1,
+    1,
+    0.78
+   ],
+   "res": [
+    {
+     "hz": 140,
+     "decayMs": 8,
+     "gain": 1
+    },
+    {
+     "hz": 420,
+     "decayMs": 4,
+     "gain": 0.5
+    }
+   ],
+   "body": [
+    0.6,
+    0.3,
+    0.15
+   ],
+   "noise": 0.2,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 700,
+   "redlineRpm": 7000,
+   "examples": [
+    "Ford Mustang GT",
+    "Chevrolet Camaro SS"
+   ]
+  },
+  {
+   "id": "v8_super",
+   "label": "V8 supercharged",
+   "line": "Big rumble plus a whine. Hellcat.",
+   "family": "car",
+   "cylinders": 8,
+   "cycleDeg": 720,
+   "fire": [
+    0,
+    92,
+    178,
+    272,
+    360,
+    452,
+    540,
+    632
+   ],
+   "gains": [
+    1,
+    0.78,
+    0.78,
+    1,
+    0.78,
+    1,
+    1,
+    0.78
+   ],
+   "res": [
+    {
+     "hz": 150,
+     "decayMs": 7,
+     "gain": 1
+    },
+    {
+     "hz": 450,
+     "decayMs": 4,
+     "gain": 0.5
+    }
+   ],
+   "body": [
+    0.6,
+    0.3,
+    0.15
+   ],
+   "noise": 0.2,
+   "hiss": 0.0,
+   "whine": [
+    {
+     "order": 9,
+     "gain": 0.22
+    },
+    {
+     "order": 18,
+     "gain": 0.08
+    }
+   ],
+   "clatter": null,
+   "idleRpm": 750,
+   "redlineRpm": 6200,
+   "examples": [
+    "Dodge Challenger Hellcat"
+   ]
+  },
+  {
+   "id": "v8_flat",
+   "label": "V8 racing",
+   "line": "Sharp, screaming wail. Ferrari, Z06.",
+   "family": "car",
+   "cylinders": 8,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    90.0,
+    180.0,
+    270.0,
+    360.0,
+    450.0,
+    540.0,
+    630.0
+   ],
+   "gains": [
+    1,
+    0.97,
+    1,
+    0.97,
+    1,
+    0.97,
+    1,
+    0.97
+   ],
+   "res": [
+    {
+     "hz": 300,
+     "decayMs": 4,
+     "gain": 1
+    },
+    {
+     "hz": 1100,
+     "decayMs": 2,
+     "gain": 0.55
+    }
+   ],
+   "body": [
+    0.5,
+    0.35,
+    0.2
+   ],
+   "noise": 0.15,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 900,
+   "redlineRpm": 9000,
+   "examples": [
+    "Ferrari 458 Italia",
+    "Chevrolet Corvette Z06"
+   ]
+  },
+  {
+   "id": "v10",
+   "label": "V10",
+   "line": "High, wild scream. Lamborghini.",
+   "family": "car",
+   "cylinders": 10,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    72.0,
+    144.0,
+    216.0,
+    288.0,
+    360.0,
+    432.0,
+    504.0,
+    576.0,
+    648.0
+   ],
+   "gains": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 320,
+     "decayMs": 4,
+     "gain": 1
+    },
+    {
+     "hz": 1200,
+     "decayMs": 2,
+     "gain": 0.6
+    }
+   ],
+   "body": [
+    0.5,
+    0.35,
+    0.2
+   ],
+   "noise": 0.14,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 1000,
+   "redlineRpm": 8500,
+   "examples": [
+    "Lamborghini Huracán",
+    "Lexus LFA"
+   ]
+  },
+  {
+   "id": "v12",
+   "label": "V12",
+   "line": "Rich, smooth, singing roar. Ferrari 812.",
+   "family": "car",
+   "cylinders": 12,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    60.0,
+    120.0,
+    180.0,
+    240.0,
+    300.0,
+    360.0,
+    420.0,
+    480.0,
+    540.0,
+    600.0,
+    660.0
+   ],
+   "gains": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 340,
+     "decayMs": 4,
+     "gain": 1
+    },
+    {
+     "hz": 1300,
+     "decayMs": 2,
+     "gain": 0.6
+    },
+    {
+     "hz": 2600,
+     "decayMs": 1,
+     "gain": 0.25
+    }
+   ],
+   "body": [
+    0.5,
+    0.35,
+    0.25
+   ],
+   "noise": 0.12,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 950,
+   "redlineRpm": 8900,
+   "examples": [
+    "Ferrari 812 Superfast",
+    "Lamborghini Aventador"
+   ]
+  },
+  {
+   "id": "w12",
+   "label": "W12",
+   "line": "Deep, smooth whoosh. Bentley.",
+   "family": "car",
+   "cylinders": 12,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    60.0,
+    120.0,
+    180.0,
+    240.0,
+    300.0,
+    360.0,
+    420.0,
+    480.0,
+    540.0,
+    600.0,
+    660.0
+   ],
+   "gains": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 200,
+     "decayMs": 5,
+     "gain": 1
+    },
+    {
+     "hz": 650,
+     "decayMs": 3,
+     "gain": 0.5
+    }
+   ],
+   "body": [
+    0.55,
+    0.3,
+    0.15
+   ],
+   "noise": 0.25,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 700,
+   "redlineRpm": 6500,
+   "examples": [
+    "Bentley Continental GT"
+   ]
+  },
+  {
+   "id": "w16",
+   "label": "W16",
+   "line": "Huge, smooth roar. Bugatti.",
+   "family": "car",
+   "cylinders": 16,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    45.0,
+    90.0,
+    135.0,
+    180.0,
+    225.0,
+    270.0,
+    315.0,
+    360.0,
+    405.0,
+    450.0,
+    495.0,
+    540.0,
+    585.0,
+    630.0,
+    675.0
+   ],
+   "gains": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 180,
+     "decayMs": 5,
+     "gain": 1
+    },
+    {
+     "hz": 600,
+     "decayMs": 3,
+     "gain": 0.55
+    }
+   ],
+   "body": [
+    0.55,
+    0.3,
+    0.15
+   ],
+   "noise": 0.3,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 750,
+   "redlineRpm": 6700,
+   "examples": [
+    "Bugatti Chiron",
+    "Bugatti Veyron"
+   ]
+  },
+  {
+   "id": "flat4",
+   "label": "Flat 4 (boxer)",
+   "line": "Lumpy, burbly rumble. Subaru WRX.",
+   "family": "car",
+   "cylinders": 4,
+   "cycleDeg": 720,
+   "fire": [
+    0,
+    190,
+    360,
+    530
+   ],
+   "gains": [
+    1,
+    0.8,
+    1,
+    0.8
+   ],
+   "res": [
+    {
+     "hz": 170,
+     "decayMs": 6,
+     "gain": 1
+    },
+    {
+     "hz": 520,
+     "decayMs": 3,
+     "gain": 0.5
+    }
+   ],
+   "body": [
+    0.55,
+    0.3,
+    0.15
+   ],
+   "noise": 0.18,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 800,
+   "redlineRpm": 6700,
+   "examples": [
+    "Subaru WRX STI",
+    "Toyota GR86"
+   ]
+  },
+  {
+   "id": "flat6",
+   "label": "Flat 6 (boxer)",
+   "line": "Sharp, metal howl. Porsche 911.",
+   "family": "car",
+   "cylinders": 6,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    120.0,
+    240.0,
+    360.0,
+    480.0,
+    600.0
+   ],
+   "gains": [
+    1,
+    0.9,
+    1,
+    0.9,
+    1,
+    0.9
+   ],
+   "res": [
+    {
+     "hz": 280,
+     "decayMs": 4,
+     "gain": 1
+    },
+    {
+     "hz": 950,
+     "decayMs": 2,
+     "gain": 0.6
+    },
+    {
+     "hz": 1900,
+     "decayMs": 1,
+     "gain": 0.3
+    }
+   ],
+   "body": [
+    0.5,
+    0.35,
+    0.2
+   ],
+   "noise": 0.14,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 900,
+   "redlineRpm": 9000,
+   "examples": [
+    "Porsche 911 GT3 RS",
+    "Porsche 911 Turbo S"
+   ]
+  },
+  {
+   "id": "rotary",
+   "label": "Rotary",
+   "line": "Buzzy brap-brap. Mazda RX-7.",
+   "family": "car",
+   "cylinders": 2,
+   "cycleDeg": 360,
+   "fire": [
+    0,
+    180
+   ],
+   "gains": [
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 350,
+     "decayMs": 3,
+     "gain": 1
+    },
+    {
+     "hz": 1100,
+     "decayMs": 1.5,
+     "gain": 0.6
+    }
+   ],
+   "body": [
+    0.45,
+    0.35,
+    0.2
+   ],
+   "noise": 0.35,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 900,
+   "redlineRpm": 8000,
+   "examples": [
+    "Mazda RX-7",
+    "Mazda RX-8"
+   ]
+  },
+  {
+   "id": "single",
+   "label": "1-cylinder bike",
+   "line": "Thumping putt-putt. Dirt bikes.",
+   "family": "motorbike",
+   "cylinders": 1,
+   "cycleDeg": 720,
+   "fire": [
+    0
+   ],
+   "gains": [
+    1
+   ],
+   "res": [
+    {
+     "hz": 120,
+     "decayMs": 10,
+     "gain": 1
+    },
+    {
+     "hz": 400,
+     "decayMs": 4,
+     "gain": 0.4
+    }
+   ],
+   "body": [
+    0.5,
+    0.3,
+    0.2
+   ],
+   "noise": 0.3,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 1300,
+   "redlineRpm": 9000,
+   "examples": [
+    "Dirt bike",
+    "Scooter"
+   ]
+  },
+  {
+   "id": "vtwin",
+   "label": "V-twin bike",
+   "line": "Potato-potato rumble. Cruiser bikes.",
+   "family": "motorbike",
+   "cylinders": 2,
+   "cycleDeg": 720,
+   "fire": [
+    0,
+    405
+   ],
+   "gains": [
+    1,
+    0.95
+   ],
+   "res": [
+    {
+     "hz": 110,
+     "decayMs": 10,
+     "gain": 1
+    },
+    {
+     "hz": 350,
+     "decayMs": 4,
+     "gain": 0.45
+    }
+   ],
+   "body": [
+    0.6,
+    0.3,
+    0.15
+   ],
+   "noise": 0.25,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 900,
+   "redlineRpm": 5500,
+   "examples": [
+    "Harley-Davidson cruiser",
+    "Ducati Monster"
+   ]
+  },
+  {
+   "id": "i4_bike",
+   "label": "4-cylinder bike",
+   "line": "Super high scream. Sport bikes.",
+   "family": "motorbike",
+   "cylinders": 4,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    180.0,
+    360.0,
+    540.0
+   ],
+   "gains": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 400,
+     "decayMs": 3,
+     "gain": 1
+    },
+    {
+     "hz": 1500,
+     "decayMs": 1.5,
+     "gain": 0.6
+    }
+   ],
+   "body": [
+    0.45,
+    0.35,
+    0.2
+   ],
+   "noise": 0.15,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": null,
+   "idleRpm": 1200,
+   "redlineRpm": 14000,
+   "examples": [
+    "Yamaha R1",
+    "Kawasaki Ninja"
+   ]
+  },
+  {
+   "id": "diesel",
+   "label": "Diesel",
+   "line": "Clattery, low chug. Trucks and vans.",
+   "family": "truck",
+   "cylinders": 6,
+   "cycleDeg": 720,
+   "fire": [
+    0.0,
+    120.0,
+    240.0,
+    360.0,
+    480.0,
+    600.0
+   ],
+   "gains": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "res": [
+    {
+     "hz": 110,
+     "decayMs": 9,
+     "gain": 1
+    },
+    {
+     "hz": 330,
+     "decayMs": 4,
+     "gain": 0.4
+    }
+   ],
+   "body": [
+    0.6,
+    0.3,
+    0.15
+   ],
+   "noise": 0.2,
+   "hiss": 0.0,
+   "whine": [],
+   "clatter": {
+    "hz": 3200,
+    "decayMs": 1,
+    "gain": 0.35
+   },
+   "idleRpm": 650,
+   "redlineRpm": 3500,
+   "examples": [
+    "Diesel pickup truck",
+    "Delivery van"
+   ]
+  },
+  {
+   "id": "electric",
+   "label": "Electric",
+   "line": "Quiet, sci-fi whine. Tesla and other EVs.",
+   "family": "electric",
+   "cylinders": 0,
+   "cycleDeg": 720,
+   "fire": [],
+   "gains": [],
+   "res": [],
+   "body": [],
+   "noise": 0.0,
+   "hiss": 0.04,
+   "whine": [
+    {
+     "order": 6,
+     "gain": 1
+    },
+    {
+     "order": 12,
+     "gain": 0.4
+    },
+    {
+     "order": 20,
+     "gain": 0.2
+    }
+   ],
+   "clatter": null,
+   "idleRpm": 0,
+   "redlineRpm": 18000,
+   "examples": [
+    "Tesla Model S",
+    "Porsche Taycan"
+   ]
+  }
+ ],
+ "presets": [
+  {
+   "id": "gt3rs",
+   "name": "Porsche 911 GT3 RS",
+   "sound": "flat6",
+   "idleRpm": 950,
+   "redlineRpm": 10000,
+   "pitch": 1.1
+  },
+  {
+   "id": "turbo_s",
+   "name": "Porsche 911 Turbo S",
+   "sound": "flat6",
+   "idleRpm": 900,
+   "redlineRpm": 7200,
+   "pitch": 0.9
+  },
+  {
+   "id": "gt4rs",
+   "name": "Porsche 718 Cayman GT4 RS",
+   "sound": "flat6",
+   "idleRpm": 950,
+   "redlineRpm": 9000,
+   "pitch": 1.15
+  },
+  {
+   "id": "mustang",
+   "name": "Ford Mustang GT",
+   "sound": "v8_cross",
+   "idleRpm": 700,
+   "redlineRpm": 7500,
+   "pitch": 1
+  },
+  {
+   "id": "hellcat",
+   "name": "Dodge Challenger Hellcat",
+   "sound": "v8_super",
+   "idleRpm": 750,
+   "redlineRpm": 6200,
+   "pitch": 0.9
+  },
+  {
+   "id": "z06",
+   "name": "Chevrolet Corvette Z06",
+   "sound": "v8_flat",
+   "idleRpm": 900,
+   "redlineRpm": 8600,
+   "pitch": 1
+  },
+  {
+   "id": "f458",
+   "name": "Ferrari 458 Italia",
+   "sound": "v8_flat",
+   "idleRpm": 1000,
+   "redlineRpm": 9000,
+   "pitch": 1.1
+  },
+  {
+   "id": "huracan",
+   "name": "Lamborghini Huracán",
+   "sound": "v10",
+   "idleRpm": 1000,
+   "redlineRpm": 8250,
+   "pitch": 1
+  },
+  {
+   "id": "lfa",
+   "name": "Lexus LFA",
+   "sound": "v10",
+   "idleRpm": 1050,
+   "redlineRpm": 9000,
+   "pitch": 1.15
+  },
+  {
+   "id": "f812",
+   "name": "Ferrari 812 Superfast",
+   "sound": "v12",
+   "idleRpm": 950,
+   "redlineRpm": 8900,
+   "pitch": 1.05
+  },
+  {
+   "id": "bentley",
+   "name": "Bentley Continental GT",
+   "sound": "w12",
+   "idleRpm": 700,
+   "redlineRpm": 6500,
+   "pitch": 0.9
+  },
+  {
+   "id": "chiron",
+   "name": "Bugatti Chiron",
+   "sound": "w16",
+   "idleRpm": 750,
+   "redlineRpm": 6700,
+   "pitch": 0.9
+  },
+  {
+   "id": "m3",
+   "name": "BMW M3",
+   "sound": "i6",
+   "idleRpm": 750,
+   "redlineRpm": 7200,
+   "pitch": 1
+  },
+  {
+   "id": "supra",
+   "name": "Toyota Supra",
+   "sound": "i6",
+   "idleRpm": 750,
+   "redlineRpm": 6500,
+   "pitch": 0.95
+  },
+  {
+   "id": "gtr",
+   "name": "Nissan GT-R",
+   "sound": "v6",
+   "idleRpm": 750,
+   "redlineRpm": 7100,
+   "pitch": 1
+  },
+  {
+   "id": "rs3",
+   "name": "Audi RS3",
+   "sound": "i5",
+   "idleRpm": 800,
+   "redlineRpm": 7000,
+   "pitch": 1
+  },
+  {
+   "id": "type_r",
+   "name": "Honda Civic Type R",
+   "sound": "i4",
+   "idleRpm": 800,
+   "redlineRpm": 7000,
+   "pitch": 1.05
+  },
+  {
+   "id": "s2000",
+   "name": "Honda S2000 (AP1)",
+   "sound": "i4",
+   "idleRpm": 900,
+   "redlineRpm": 9000,
+   "pitch": 1.1
+  },
+  {
+   "id": "wrx",
+   "name": "Subaru WRX STI",
+   "sound": "flat4",
+   "idleRpm": 800,
+   "redlineRpm": 6700,
+   "pitch": 1
+  },
+  {
+   "id": "rx7",
+   "name": "Mazda RX-7",
+   "sound": "rotary",
+   "idleRpm": 900,
+   "redlineRpm": 8000,
+   "pitch": 1
+  },
+  {
+   "id": "fiesta",
+   "name": "Ford Fiesta ST",
+   "sound": "i3",
+   "idleRpm": 850,
+   "redlineRpm": 6500,
+   "pitch": 1
+  },
+  {
+   "id": "pickup",
+   "name": "Diesel pickup truck",
+   "sound": "diesel",
+   "idleRpm": 650,
+   "redlineRpm": 3500,
+   "pitch": 1
+  },
+  {
+   "id": "r1",
+   "name": "Yamaha R1",
+   "sound": "i4_bike",
+   "idleRpm": 1300,
+   "redlineRpm": 14500,
+   "pitch": 1
+  },
+  {
+   "id": "cruiser",
+   "name": "Cruiser motorbike",
+   "sound": "vtwin",
+   "idleRpm": 900,
+   "redlineRpm": 5500,
+   "pitch": 1
+  },
+  {
+   "id": "dirt",
+   "name": "Dirt bike",
+   "sound": "single",
+   "idleRpm": 2000,
+   "redlineRpm": 14000,
+   "pitch": 1.1
+  },
+  {
+   "id": "tesla",
+   "name": "Tesla Model S",
+   "sound": "electric",
+   "idleRpm": 0,
+   "redlineRpm": 18000,
+   "pitch": 1
+  }
+ ]
+}

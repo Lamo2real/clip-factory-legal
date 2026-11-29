@@ -144,6 +144,29 @@ props' loops and an engine hum while someone drives, as cues `"{sceneId}.amb{k}"
 that sound. A scene normalized before never gets them again, so an ambient sound the owner removed stays removed.
 An ambient engine hum pans with the scene's first car; the other ambient sounds are centred.
 
+### Engine sounds (`engineSounds.ts`, `engineSynth.ts`, CONTRACTS §45.54)
+
+* `engineSounds.json` is the one table: 20 built-in engines (`sounds`), 26 rev presets (`presets`), the slider
+  `limits` and the play buttons' 4 s `preview` rev. The agent's Python mixer reads the JSON; `engineSounds.ts` holds the
+  same table written out as TypeScript (this folder imports only `./*.ts`). After changing the JSON, write it again
+  with `STORIES_GOLDENS=write npx vitest run test/storiesEngineSounds.test.ts`, which also writes
+  `fixtures/engine-golden.json` (TS and Python synths both check against it). Never change an id.
+* A car's `voice.engine` (`VehicleEngine`: `sound`, `idleRpm`, `redlineRpm`, `pitch`, optional `ownSoundId`,
+  `presetId`) is checked by `checkEngine` (one plain sentence, or null) wherever a voice is checked; only a car may
+  have one. Left out, the car makes the old generic engine hum.
+* `audioTrack` gives every `engine` effect of such a car `engine` (`EngineEvent`): the car's engine plus `rpm`, its
+  revs over the effect as `[seconds from the effect's start, rpm]` (idle, or cruising at 45 % of the range in a driving
+  scene; up to 75 % as the car sets off on a move, back after it). A place's driving hum belongs to the scene's first
+  car with an engine, a beat's engine to the beat's car. A car without one gets no `engine` field (old videos sound
+  the same), so `ENGINE_VERSION` did not change.
+* `renderEngine(spec, curve, seconds, seed, own?)` makes 48 kHz mono, peak 0.9: firing pulses ringing the exhaust
+  resonances, combustion noise, diesel knock, the firing harmonics, whine and hiss, louder with load (rpm between idle
+  and redline). The last step: normalize to peak 1 and soft clip `tanh(1.5x)/tanh(1.5)` (built-in engines only), then
+  multiply sample i of n by `min(1, i/960) × min(1, (n-1-i)/1440)` (20 ms in, 30 ms out), then peak 0.9. For speed the TS
+  synth skips a pulse more than 16 decay times old and reads the pulses' sin and exp from tables (under 1e-6 from the
+  exact sums, which the Python mixer may do). The owner's own recording, when given, loops at
+  `rpm / recordedRpm × pitch` speed instead.
+
 ## Coordinates in a script
 
 * Actors' and props' `x, y` are 0..1 of the frame, whatever its shape. For an actor, or a prop that stands (cars, signs, trees, cones,

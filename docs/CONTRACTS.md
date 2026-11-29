@@ -20044,6 +20044,30 @@ denied ... red text and highlight the give it a name option".
 - **Tests.** `storiesVehicleDesignStart.test.tsx`, `storiesCars.test.tsx`, `test_ws_vehicle_drafts.py`,
   `stories-characters-sounds-cars.spec.ts`.
 
+### 45.54 Engine sounds: pick an engine, its RPMs and pitch per vehicle (owner request, 2026-11-29)
+
+Owner: "different vehicle engines ... V8s, V6, inline 6, flat 6 ... V10s, V12s, and all of them ... choose between them
+for my cars ... different pitches, different RPMs. Like GT3 RS should have 10,000 RPMs ... a 911 Turbo S ... 7 or
+8,000 ... Nothing should not be deletable." ADR-119, BR-40.
+
+- **Table.** `engine/engineSounds.json`: 20 built-in engines (inline 3 to 6, V6, three V8s, V10, V12, W12, W16, flat
+  4 and 6, rotary, three bike engines, diesel, electric), each a name and one line, and 26 real-car rev presets (GT3
+  RS 10,000, the owner's number; Turbo S 7,200). Web, engine, API and agent read it; ids never change.
+- **Synthesised, not recorded** (no licence risk): firing pulses from cylinder count and firing angles, exhaust
+  resonances, harmonics, whine, clatter. Same steps in `engineSynth.ts` (previews) and `engine_sound.py` (videos),
+  held equal by a golden fixture.
+- **Per vehicle.** Optional `voice.engine` `{ sound, ownSoundId?, idleRpm 0..3000, redlineRpm 1500..20000 (≥ idle +
+  1,000), pitch 0.5..2, presetId? }`, vehicles only. Without it a vehicle sounds as before.
+- **Videos.** Engine events get an rpm curve: idle standing, cruise driving, a rev to 75 % of redline on moving off.
+  An own sound plays faster or slower with the RPM; a missing one falls back to `sound`.
+- **Items.** `ENGSND#` own sounds (MP3, WAV, M4A, AAC, OGG, WebM, FLAC, ≤ 15 MB, ≤ 30; `ws/{u}/{w}/engine-sounds/`),
+  `ENGPRE#` own presets (≤ 50), `ENGLIB` hidden built-ins (Remove hides, Bring back shows).
+- **Routes.** `GET|POST engine-sounds`, `POST engine-sounds/{id}/complete`, `PATCH|DELETE engine-sounds/{id}`, `POST
+  engine-presets`, `PATCH|DELETE engine-presets/{id}`, `PUT engine-library`; changes carry `version` (409).
+- **Screens.** Editor › Sounds: Engine card (Hear it rev, Change engine, No engine sound), Rev like presets, Idle RPM,
+  Redline RPM, Pitch, Save as my preset. Vehicles › Engine sounds: built-ins, your sounds (drop or pick), presets;
+  deleting your own asks "This can't be undone."
+
 ## 46. Auto-posting: the oldest clips in Review go up by themselves, every X hours (owner request, 2026-11-22)
 
 Decision record: ADR-81. Builders:

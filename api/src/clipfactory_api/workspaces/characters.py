@@ -20,7 +20,7 @@ from typing import Any, Final
 
 from .. import validate
 from ..errors import bad_request
-from . import catalog, shapes
+from . import catalog, engine_sounds, shapes
 
 NAME_MAX = 30
 TEXT_MAX = 400
@@ -289,6 +289,8 @@ def _ids(value: Any, field: str, options: tuple[str, ...], max_items: int) -> li
 
 def voice(value: Any) -> dict[str, Any]:
     body = validate.obj(value, "voice")
+    if "engine" in body:  # §45.54
+        raise bad_request(engine_sounds.ONLY_VEHICLE, "voice.engine")
     validate.only_keys(body, {"style", "pitch", "noises", "sfx"})
     return {
         "style": _choice(body.get("style"), "voice.style", catalog.VOICE_STYLES),
@@ -299,19 +301,23 @@ def voice(value: Any) -> dict[str, Any]:
 
 
 def _car_voice(value: Any) -> dict[str, Any]:
-    """A car's voice: style none and no noises (else ``CAR_VOICE``), up to 8 favourite effects, pitch stored as 1."""
+    """A car's voice: style none and no noises (else ``CAR_VOICE``), up to 8 favourite effects, pitch stored as 1, and
+    its engine (§45.54, ``engine_sounds.engine``) when it has one; left out, the car keeps the old engine hum."""
     body = validate.obj(value, "voice")
-    validate.only_keys(body, {"style", "pitch", "noises", "sfx"})
+    validate.only_keys(body, {"style", "pitch", "noises", "sfx", "engine"})
     if body.get("style", "none") != "none" or body.get("noises") not in (None, []):
         raise bad_request(CAR_VOICE, "voice")
     if body.get("pitch") is not None:
         _number(body.get("pitch"), "voice.pitch", 0.5, 2)
-    return {
+    out: dict[str, Any] = {
         "style": "none",
         "pitch": 1,
         "noises": [],
         "sfx": _ids(body.get("sfx", []), "voice.sfx", catalog.SFX, MAX_SOUNDS),
     }
+    if body.get("engine") is not None:
+        out["engine"] = engine_sounds.engine(body.get("engine"))
+    return out
 
 
 def character_input(body: Mapping[str, Any], *, extra: tuple[str, ...] = ()) -> dict[str, Any]:

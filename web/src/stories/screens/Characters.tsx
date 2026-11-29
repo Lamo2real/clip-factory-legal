@@ -230,6 +230,9 @@ export function mergeRedesign(now: CharacterInput, before: CharacterInput, next:
   }
   const all = out as unknown as Record<string, unknown>;
   for (const k of OTHER_PARTS) if (!same(before[k], next[k])) all[k] = structuredClone(next[k]);
+  // A vehicle's engine (§45.54) is the owner's pick: a redesign whose voice has none keeps the one it has now.
+  const engine = now.voice?.engine;
+  if (engine && !next.voice?.engine && !out.voice?.engine) out.voice = { ...out.voice, engine: structuredClone(engine) };
   return out;
 }
 

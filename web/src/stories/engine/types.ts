@@ -264,6 +264,33 @@ export interface CharacterVoice {
   noises: NoiseId[];
   /** ≤ 8 */
   sfx: SfxId[];
+  /** A vehicle's engine (§45.54, engineSounds.ts): on a car's voice only; left out = the old generic engine hum. */
+  engine?: VehicleEngine;
+}
+
+/** The built-in engine sounds (engineSounds.json `sounds[].id`). */
+export type EngineSoundId = "i3" | "i4" | "i5" | "i6" | "v6" | "v8_cross" | "v8_super" | "v8_flat" | "v10" | "v12" | "w12" | "w16" | "flat4" | "flat6" | "rotary" | "single" | "vtwin" | "i4_bike" | "diesel" | "electric";
+
+/** A vehicle's engine (§45.54): on CharacterVoice of a car only; left out = the old generic engine hum. */
+export interface VehicleEngine {
+  /** the built-in engine; also the fallback when ownSoundId is gone */
+  sound: EngineSoundId;
+  /** ULID of one of the owner's uploaded sounds (ENGSND#) */
+  ownSoundId?: string;
+  /** integer 0..3000 */
+  idleRpm: number;
+  /** integer 1500..20000, ≥ idleRpm + 1000 */
+  redlineRpm: number;
+  /** 0.5..2 (tone: deeper ↔ higher) */
+  pitch: number;
+  /** the preset it came from (built-in id or own ULID), for the UI only */
+  presetId?: string;
+}
+
+/** The engine of one "engine" effect in the audio track: the car's engine and how its revs go. */
+export interface EngineEvent extends VehicleEngine {
+  /** [seconds from the event's start, rpm], ≤ 64 points, sorted, first at 0 */
+  rpm: [number, number][];
 }
 
 export type CastId = string;
@@ -482,6 +509,8 @@ export interface AudioEvent {
   pan?: number;
   /** noises: how the character makes it (CONTRACTS §45.34): "hum" is closed-mouth humming, "babble" an open voice */
   voice?: "babble" | "hum";
+  /** the "engine" effect of a car with its own engine (§45.54): the mixer synthesizes it (engineSynth.ts) */
+  engine?: EngineEvent;
 }
 
 export interface CatalogEntry<T extends string> {

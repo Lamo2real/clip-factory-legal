@@ -559,6 +559,7 @@ const TITLES: Record<StoriesPage["name"], string> = {
   car_new: "New vehicle",
   car: "Vehicle",
   car_draft: "New vehicle",
+  engine_sounds: "Engine sounds",
   production: "Production",
   production_new: "Make a video",
   production_story: "Making a video",

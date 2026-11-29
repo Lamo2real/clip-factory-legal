@@ -133,3 +133,56 @@ CAR_REAR_LIGHTS: Final = ("round", "bar", "square")
 CAR_EXTRAS: Final = ("none", "roof_rack", "spoiler", "roof_box")
 CAR_EYES: Final = ("none", "windscreen", "headlights")
 CAR_MOUTHS: Final = ("none", "grille")
+
+# §45.54 (engine/engineSounds.json): the built-in engine sounds and rev presets a vehicle's ``voice.engine`` names.
+# ``tests/test_ws_engine_sounds.py`` reads the JSON and checks both lists, in order.
+ENGINE_SOUNDS: Final = (
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "v6",
+    "v8_cross",
+    "v8_super",
+    "v8_flat",
+    "v10",
+    "v12",
+    "w12",
+    "w16",
+    "flat4",
+    "flat6",
+    "rotary",
+    "single",
+    "vtwin",
+    "i4_bike",
+    "diesel",
+    "electric",
+)
+ENGINE_PRESETS: Final = (
+    "gt3rs",
+    "turbo_s",
+    "gt4rs",
+    "mustang",
+    "hellcat",
+    "z06",
+    "f458",
+    "huracan",
+    "lfa",
+    "f812",
+    "bentley",
+    "chiron",
+    "m3",
+    "supra",
+    "gtr",
+    "rs3",
+    "type_r",
+    "s2000",
+    "wrx",
+    "rx7",
+    "fiesta",
+    "pickup",
+    "r1",
+    "cruiser",
+    "dirt",
+    "tesla",
+)

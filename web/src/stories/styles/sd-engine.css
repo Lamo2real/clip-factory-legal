@@ -1,0 +1,181 @@
+/* Engine sounds (docs/CONTRACTS.md §45.54): a vehicle's Engine card in its Sounds part, the engine list sheet, and the
+   Engine sounds page (its three glass boxes, the rows with their play buttons, the drop zone). No borders: fills and
+   shadows; sizes and radii from styles/dimensions.css; the cursor never changes. */
+
+.st-eng {
+  display: grid;
+  gap: var(--s5);
+}
+
+/* The engine it has: a well, its name big, one line, then the buttons. */
+.st-eng-card {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s9);
+  border-radius: var(--r3);
+  background: var(--st-fill-well);
+  box-shadow: var(--st-sheen-control);
+}
+
+.st-eng-card__name {
+  margin: 0;
+  font: var(--st-weight-ui) var(--st-fs-body) / 1.2 var(--st-font);
+  color: var(--st-text-strong);
+}
+
+.st-eng-card__line,
+.st-eng-sheet__line {
+  margin: 0;
+  font: var(--st-fs-small) / 1.35 var(--st-font);
+  color: var(--st-text);
+}
+
+.st-eng-card__btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.st-eng-card__hear {
+  min-height: var(--t2);
+  padding-inline: var(--s5) var(--s10);
+}
+
+.st-eng-sliders {
+  display: grid;
+  gap: var(--s3);
+}
+
+.st-eng-link {
+  justify-self: start;
+}
+
+/* The page's boxes. */
+.st-eng-page {
+  display: grid;
+  gap: var(--s16);
+}
+
+.st-eng-box {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+  padding: var(--s1);
+  border-radius: var(--st-r-surface);
+}
+
+.st-eng-box__title {
+  margin: 0;
+  font: var(--st-weight-ui) var(--st-fs-body) / 1.2 var(--st-font);
+  color: var(--st-text-strong);
+}
+
+.st-eng-list__head {
+  margin: var(--s4) 0 0;
+  font: var(--st-weight-ui) var(--st-fs-small) / 1.2 var(--st-font);
+  color: var(--st-text-soft);
+}
+
+/* One engine, sound or preset: play, the name over its line, its buttons. */
+.st-eng-list {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-eng-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s5);
+  min-width: 0;
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
+  background: var(--st-fill-control);
+  transition: background-color var(--st-dur-hover) var(--st-ease-out);
+}
+
+.st-eng-row:hover {
+  background: var(--st-fill-control-hover);
+}
+
+.st-eng-row.is-on {
+  box-shadow: 0 0 18px rgb(var(--st-amber-rgb) / 0.4);
+}
+
+.st-eng-row__text {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--s8);
+  min-width: 0;
+}
+
+.st-eng-row__name {
+  font: var(--st-weight-ui) var(--st-fs-body) / 1.2 var(--st-font);
+  color: var(--st-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.st-eng-row__line {
+  font: var(--st-fs-small) / 1.3 var(--st-font);
+  color: var(--st-text);
+  overflow-wrap: anywhere;
+}
+
+.st-eng-row__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+
+.st-eng-removed {
+  margin-top: var(--s4);
+}
+
+.st-eng-add {
+  justify-self: start;
+}
+
+/* Drop a sound file here / Pick a file. */
+.st-eng-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s5);
+  padding: var(--s9);
+  border-radius: var(--r3);
+  background: var(--st-fill-well);
+  box-shadow: var(--st-sheen-control);
+  transition:
+    background-color var(--st-dur-hover) var(--st-ease-out),
+    box-shadow var(--st-dur-hover) var(--st-ease-out);
+}
+
+.st-eng-drop.is-over {
+  background-color: var(--st-fill-control-hover);
+  box-shadow: var(--st-sheen-control), 0 0 26px rgb(var(--st-amber-rgb) / 0.55);
+}
+
+.st-eng-drop__words {
+  flex: 1 1 100%;
+  font: var(--st-weight-ui) var(--st-fs-body) / 1.2 var(--st-font);
+  color: var(--st-text-strong);
+}
+
+.st-eng-select {
+  width: 100%;
+}
+
+.st-eng-list-sheet .st-eng-list {
+  margin-bottom: var(--s4);
+}
+
+@media (max-width: 560px) {
+  .st-eng-row__btns .st-btn,
+  .st-eng-card__btns .st-btn {
+    min-height: var(--t2);
+  }
+}

@@ -7,9 +7,9 @@ import { BUBBLE_SYMBOL, symbolSpan } from "./bubbles.ts";
 import { F, inFrame } from "./frame.ts";
 import { clamp } from "./math.ts";
 import { actorPath, boardingAt, boardingOf, STYLES } from "./motion.ts";
-import { prepare } from "./scene.ts";
+import { drives, prepare } from "./scene.ts";
 import { endCardFrom, endCardLayout, fitText, textBoxes } from "./text.ts";
-import type { AudioEvent, Beat, Scene, SfxId, StoryScript, TextEvent } from "./types.ts";
+import type { AudioEvent, Beat, EngineEvent, Scene, SceneProp, SfxId, StoryScript, TextEvent, VehicleEngine } from "./types.ts";
 
 export { CAPTION, ENDCARD, endCardLines, endCardText, fitText, HEADER, shortPublisher, TEXT_BOXES, textWidth, wrapText } from "./text.ts";
 
@@ -107,6 +107,41 @@ function matchBeat(scene: Scene, at: number, sfx: SfxId): Beat | undefined {
   return scene.beats.find((b) => Math.abs(b.at - at) < 0.002 && (b.sfx === undefined || b.sfx === sfx));
 }
 
+/** The car prop and its engine for an "engine" effect (§45.54): a place's driving hum (a bed) belongs to the scene's
+ * first car with its own engine; a beat's engine to the beat's car. None: the old generic hum plays. */
+function engineCar(s: StoryScript, scene: Scene, who: string | undefined, bed: boolean): { prop: SceneProp; engine: VehicleEngine } | null {
+  const engineOf = (p: SceneProp) => (p.castId ? s.cars?.[p.castId]?.voice?.engine : undefined);
+  const prop = bed ? scene.props.find((p) => p.castId && engineOf(p)) : scene.props.find((p) => p.propId === who && p.castId);
+  const engine = prop ? engineOf(prop) : undefined;
+  return prop && engine ? { prop, engine } : null;
+}
+
+/** How the car's revs go over an engine effect that starts `at` (seconds into the scene) and lasts `len`: idle (or
+ * cruising, in a driving scene), revving up as the car sets off on each move and settling back after it. */
+export function engineRpm(scene: Scene, prop: SceneProp, engine: VehicleEngine, at: number, len: number): [number, number][] {
+  const idle = engine.idleRpm;
+  const range = engine.redlineRpm - idle;
+  const cruise = idle + 0.45 * range;
+  const base = drives(scene) ? cruise : idle;
+  const pts: [number, number][] = [[0, base]];
+  for (const b of scene.beats) {
+    if (b.who !== prop.propId || !b.to) continue;
+    const t = b.at - at;
+    pts.push([t, base], [t + Math.min(0.6, 0.3 * b.dur), idle + 0.75 * range], [t + 0.7 * b.dur, cruise], [t + b.dur, cruise], [t + b.dur + 0.6, base]);
+  }
+  const L = round3(len);
+  const out: [number, number][] = [];
+  for (const [t, r] of pts.filter(([t]) => t >= 0 && t <= len).sort((a, b) => a[0] - b[0])) {
+    const tt = round3(t);
+    if (out.length && tt <= out[out.length - 1]![0]) continue;
+    out.push([tt, Math.round(r)]);
+  }
+  const kept = out.slice(0, 63);
+  const last = kept[kept.length - 1]!;
+  if (last[0] < L) kept.push([L, last[1]]);
+  return kept;
+}
+
 /** Every effect of the scenes' lists (and, in a script not normalized yet, on its beats) and every character noise,
  * at absolute times. Nothing else: the place's ambience is in the lists (normalizeScript puts it there), so what the
  * owner removes in Review is gone from the sound too. A noise carries its character's voice style ("babble" or
@@ -120,10 +155,13 @@ function audioTrackNow(s: StoryScript): AudioEvent[] {
   const out: AudioEvent[] = [];
   s.scenes.forEach((scene, i) => {
     const start = prep.starts[i]!;
-    const sfxEvent = (at: number, id: SfxId, volume: number, pan: number, beatDur: number | undefined) => {
+    const sfxEvent = (at: number, id: SfxId, volume: number, pan: number, beatDur: number | undefined, who?: string, bed = false) => {
       const ev: AudioEvent = { at: round3(start + at), kind: "sfx", id, volume: clamp(volume, 0, 1), pan };
       if (LOOPS.has(id)) ev.dur = round3(Math.max(0.1, scene.durationSec - at));
       else if (REPEATS.has(id) && beatDur) ev.dur = round3(Math.min(beatDur, scene.durationSec - at));
+      // §45.54: a car with its own engine revs it (no engine: the event stays as it always was)
+      const car = id === "engine" ? engineCar(s, scene, who, bed) : null;
+      if (car) ev.engine = { ...car.engine, rpm: engineRpm(scene, car.prop, car.engine, at, ev.dur ?? 2) } satisfies EngineEvent;
       out.push(ev);
     };
     for (const b of scene.beats) {
@@ -134,15 +172,15 @@ function audioTrackNow(s: StoryScript): AudioEvent[] {
         }
       }
       // a script that is not normalized yet still has its effects on the beats
-      if (b.sfx) sfxEvent(b.at, b.sfx, 0.8, panOf(s, scene, b.who, b.at), b.dur);
+      if (b.sfx) sfxEvent(b.at, b.sfx, 0.8, panOf(s, scene, b.who, b.at), b.dur, b.who);
     }
     for (const c of scene.sfx ?? []) {
       if (BED_ID.test(c.id)) {
-        sfxEvent(c.at, c.sfx, c.volume, bedPan(scene, c.sfx), undefined);
+        sfxEvent(c.at, c.sfx, c.volume, bedPan(scene, c.sfx), undefined, undefined, true);
         continue;
       }
       const beat = matchBeat(scene, c.at, c.sfx);
-      sfxEvent(c.at, c.sfx, c.volume, panOf(s, scene, beat?.who, c.at), beat?.dur);
+      sfxEvent(c.at, c.sfx, c.volume, panOf(s, scene, beat?.who, c.at), beat?.dur, beat?.who);
     }
   });
   return out.sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === "sfx" ? -1 : 1) || a.id.localeCompare(b.id));

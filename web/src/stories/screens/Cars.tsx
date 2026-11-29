@@ -27,11 +27,13 @@ import { ConfirmDelete, VehicleDraftCard, useVehicleDrafts } from "../studio/Veh
 import type { VehicleDraft } from "../api/types.ts";
 import { StIcon } from "../ui.tsx";
 import { CastCard, CharacterPage, NewCharacter } from "./Characters.tsx";
+import { EngineSoundsScreen } from "./EngineSounds.tsx";
 import { VehicleDraftPage } from "./VehicleDraft.tsx";
 import type { StoriesScreenProps } from "./types.ts";
 
 export function CarsScreen({ ws, page }: StoriesScreenProps) {
   if (page.name === "car_new") return <NewCharacter ws={ws} kind="car" place="cars" />;
+  if (page.name === "engine_sounds") return <EngineSoundsScreen ws={ws} />;
   if (page.name === "car_draft") return <VehicleDraftPage key={page.draftId} ws={ws} draftId={page.draftId} />;
   if (page.name === "car") return <CharacterPage key={page.characterId} ws={ws} characterId={page.characterId} place="cars" />;
   return <CarGallery ws={ws} />;
@@ -67,11 +69,14 @@ function CarGallery({ ws }: { ws: string }) {
           <h1 className="st-s-head__title">Vehicles</h1>
           <p className="st-s-head__lede">Your vehicles. Each looks the same in every video.</p>
         </div>
-        {some ? (
-          <div className="st-s-head__actions">
-            <MakeCar />
-          </div>
-        ) : null}
+        <div className="st-s-head__actions">
+          {/* The engine sounds library (§45.54): every engine and rev preset, and the owner's own sounds. */}
+          <A href={storiesHref({ name: "engine_sounds" })} className="st-btn st-s-engines-link">
+            <StIcon name="music" size={20} />
+            Engine sounds
+          </A>
+          {some ? <MakeCar /> : null}
+        </div>
       </header>
       {list.error && !list.data ? (
         <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>

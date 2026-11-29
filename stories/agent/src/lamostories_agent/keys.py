@@ -21,6 +21,7 @@ TYPE_PROVIDER: Final = "ws_provider"
 TYPE_USAGE: Final = "ws_usage"
 TYPE_MODELSTATUS: Final = "ws_modelstatus"
 TYPE_SERIES: Final = "ws_series"
+TYPE_ENGINE_SOUND: Final = "ws_engine_sound"
 ACTIVITY_DAYS: Final = 90
 USAGE_DAYS: Final = 400
 
@@ -103,6 +104,11 @@ def job_sk(job_id: str) -> str:
 
 def char_sk(character_id: str) -> str:
     return f"CHAR#{character_id}"
+
+
+def engine_sound_sk(sound_id: str) -> str:
+    """The owner's own uploaded engine sound (``ws_engine_sound``)."""
+    return f"ENGSND#{sound_id}"
 
 
 def idea_sk(idea_id: str) -> str:
