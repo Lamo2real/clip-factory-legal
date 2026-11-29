@@ -23,24 +23,27 @@ uniform vec4 rect;
 uniform float radius,band,depth,mag,fringe,spec,sat,bright;
 void main(){
   vec2 size=rect.zw;vec2 p=uv*size;vec2 c=p-size*.5;
-  float r=min(radius,min(size.x,size.y)*.5);
+  float b=max(1.,band);
+  // The rim bends along a corner at least as round as the band is wide: a sharper corner would turn the light's way
+  // in by 90 degrees at the corner's diagonal, a visible wedge (a seam) in the bent picture.
+  float r=min(max(radius,b),min(size.x,size.y)*.5);
   vec2 q=abs(c)-(size*.5-r);
   vec2 n;float inside;
   vec2 sg=vec2(c.x<0.?-1.:1.,c.y<0.?-1.:1.);
   if(q.x>0.&&q.y>0.){float l=max(length(q),1e-4);n=q/l*sg;inside=r-length(q);}
   else if(q.x>q.y){n=vec2(sg.x,0.);inside=r-q.x;}
   else{n=vec2(0.,sg.y);inside=r-q.y;}
-  float b=max(1.,band);
-  float t=(inside>=b||inside<-1.)?0.:1.-max(0.,inside)/b;
+  float t=inside>=b?0.:1.-clamp(inside,0.,b)/b;
   float bend=t*t*min(depth,b*0.48);
-  vec2 d=-n*bend-c/(size*.5)*mag;
+  // (the scrim: under the words the backdrop lies almost still, so nothing busy moves behind a word)
+  float m=texture2D(scrim,uv).a;
+  vec2 d=(-n*bend-c/(size*.5)*mag)*(1.-.8*m);
   vec2 o=rect.xy+p;
   vec3 col=vec3(texture2D(tex,(o+d*(1.+fringe))/view).r,texture2D(tex,(o+d)/view).g,texture2D(tex,(o+d*(1.-fringe))/view).b);
   float f=dot(n,vec2(-.62,-.78));
   float s=t*t*t*(f>0.?f:-f*.35);
-  // (the scrim: where the surface keeps its tint, under its words, it dims as before and the rim light stays off,
-  // so nothing lighter than what its contrast was worked out over ever lies under a word)
-  float m=texture2D(scrim,uv).a;
+  // (under the scrim, the words: it dims as before and the rim light stays off, so nothing lighter than what its
+  // contrast was worked out over ever lies under a word)
   col=mix(col,vec3(1.),clamp(s*spec*(1.-m),0.,1.));
   float y=dot(col,vec3(.2126,.7152,.0722));
   col=clamp(mix(vec3(y),col,sat)*mix(1.,bright,m),0.,1.);

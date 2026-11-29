@@ -16,12 +16,16 @@ export const SCRIM_PAD = 10;
 /** Over this much more (CSS px) the tint eases out to the clear glass. */
 export const SCRIM_FEATHER = 22;
 /** The scrim's resolution: one px for this many CSS px. */
-export const SCRIM_STEP = 4;
+export const SCRIM_STEP = 2;
 /** Past this many marks the whole surface keeps its tint (a long list: the scrim would cost more than it shows). */
 export const SCRIM_MAX = 400;
 
 /** What must be read or tapped, besides words: these take the full tint under them. */
 const SOLID = "svg, img, picture, video, canvas, input, textarea, select, button, [role=button], [role=img], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=progressbar], progress, meter, hr";
+
+/** Glass of the shell that floats over a pane without being inside it (the workspace switch and its Live chip, on the
+ * sidebar or Clips Funded's rail): its words were worked out over the pane's tint, so the pane keeps its tint there. */
+const OVER = ".ws-switch, .live-dot";
 
 export interface Mark {
   x: number;
@@ -72,6 +76,12 @@ export function readMarks(el: HTMLElement): Mark[] | null {
     if (cs.display === "none" || cs.visibility === "hidden") continue;
     if (c.matches(SOLID) || filled(cs)) add(c.getBoundingClientRect());
     if (out.length > SCRIM_MAX) return null;
+  }
+  for (const o of Array.from(doc.querySelectorAll<HTMLElement>(OVER))) {
+    if (el.contains(o) || o.contains(el)) continue;
+    const r = o.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.right <= box.left || r.left >= box.right || r.bottom <= box.top || r.top >= box.bottom) continue;
+    add(r);
   }
   return out;
 }

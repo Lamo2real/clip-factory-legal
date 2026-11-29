@@ -22999,10 +22999,12 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   the backdrop itself, which the glass bends, not glass; lib/blurredBlob.ts reads that number for the phone's status
   bar), the soft edges of `box-shadow`s (the lit bevel, never a drawn line), feature queries, and words in comments
   and tests about the old blur.
-- **G2. The lens, strong, as in the pictures.** A wide band (96 px, at most a third of the short side), depth 40
-  (well inside the 0.48 fold), magnifier 24, spec as §60 L5; small controls band 14, depth 6.5, mag 3. A prism fringe
-  at the rim (`--lg-fringe`, 0.16, small controls 0.1): red bends that much more, blue that much less; the middle bends
-  nothing, so it never splits and stays sharp. No frost.
+- **G2. The lens, strong, as in the pictures.** The whole pane curves like a thick lens: a band of 160 px (at most half
+  the short side, so a card bends right across), depth 64 (inside the 0.48 fold), magnifier 32, spec as §60 L5; small
+  controls band 14, depth 6.5, mag 3. The rim bends along a corner at least as round as the band (a sharper corner
+  would turn the bend 90 degrees at its diagonal: a seam). A prism fringe at the rim (`--lg-fringe`, 0.16, small
+  controls 0.1): red bends that much more, blue that much less. No frost. Under the scrim (G4) the backdrop lies almost
+  still (a fifth of the bend), so nothing busy moves behind a word.
 - **G3. Every pane on the backdrop bends a copy of it, in every browser.** Safari, the iPhone app, the Mac app's
   WKWebView (and Firefox) cannot bend what is behind a surface, and an SVG filter on an element runs on the CPU there
   (measured: about 220 ms a frame for a page of cards). Both apps own what is behind their glass, so wherever WebGL
@@ -23019,8 +23021,9 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
 - **G4. Clear glass, a scrim only under the words.** (Owner, again: the right side of the pictures, glass you can
   clearly see through.) A pane's tint (its measured veil and light, `inherit`, above the canvas) lies only where
   something is read or tapped: under its words, icons, pictures, fields, controls and any filled box or glass inside
-  it, each padded 10 px at full tint and eased out over 22 px (`lib/glassScrim.ts`, a soft picture at a quarter of the
-  pane's size, drawn again when its content or size changes). Everywhere else the pane is clear glass: the bent
+  it, and under the shell's switch and Live chip where they float over a pane, each padded 10 px at full tint and eased
+  out over 22 px (`lib/glassScrim.ts`, a soft picture at half the pane's size, drawn again when its content or size
+  changes). Everywhere else the pane is clear glass: the bent
   backdrop, bright (its dimming only under the scrim) with 18 % of its tint, so a pane still reads as a pane. Under every
   word the veil and the dimming are exactly what every AA floor is worked out for, and the rim light stays off there,
   so nothing lighter than what was measured ever lies under a word (`e2e/contrast.spec.ts` and

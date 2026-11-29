@@ -555,9 +555,9 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
    scrolled under it never fight its own), a floating layer (sheets, menus, toasts, the Ask panel: the brightest rim),
    a small control (a narrow rim). */
 :root {
-  --lg-band: 96px; /* how wide the bending rim is */
-  --lg-depth: 40px; /* how far the light moves at the very rim (at most 0.48 of the band) */
-  --lg-mag: 24px; /* how far the middle magnifies at the surface's edge */
+  --lg-band: 160px; /* how wide the bending rim is */
+  --lg-depth: 64px; /* how far the light moves at the very rim (at most 0.48 of the band) */
+  --lg-mag: 32px; /* how far the middle magnifies at the surface's edge */
   --lg-fringe: 0.16; /* the prism fringe at the rim (red bends this much more, blue less); the middle never splits */
   --lg-spec: 0.42; /* the specular rim at its brightest */
 }
@@ -570,8 +570,8 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
 }
 /* Over the owner's own photo (which can be busy) the panes frost a little more, so words never fight its shapes. */
 :is(.tt-sheet, .sheet, .help-panel, .toast, .ws-menu, .dropdown__list, .money-dock, .setup-todo-panel, .drop-layer--clips) {
-  --lg-band: 96px;
-  --lg-depth: 40px;
+  --lg-band: 160px;
+  --lg-depth: 64px;
   --lg-spec: 0.6;
 }
 :is(.ws-round, .ws-switch-host--topbar > .live-dot, .help-launcher) {

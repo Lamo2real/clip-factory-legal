@@ -46,7 +46,9 @@ const LIGHT = { x: -0.62, y: -0.78 };
  * Rounded corners bend along their own curve.
  */
 export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag }: LensShape): [number, number, number] {
-  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  // (the rim bends along a corner at least as round as the band is wide: a sharper one would turn the light's way in by
+  // 90 degrees at the corner's diagonal, a wedge in the bent picture)
+  const r = Math.max(0, Math.min(Math.max(radius, band), w / 2, h / 2));
   // The signed distance to the rounded rectangle's edge (`inside`, positive inside) and the way out from it (n).
   const px = x - w / 2;
   const py = y - h / 2;
@@ -70,7 +72,12 @@ export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag
     inside = r - qy;
   }
   const b = Math.max(1, band);
-  const t = inside >= b || inside < -1 ? 0 : 1 - Math.max(0, inside) / b;
+  // (outside the surface's own rounded corner, clipped away by its border radius, nothing is laid)
+  const r0 = Math.max(0, Math.min(radius, w / 2, h / 2));
+  const ox = Math.abs(px) - (w / 2 - r0);
+  const oy = Math.abs(py) - (h / 2 - r0);
+  const outside = ox > 0 && oy > 0 && Math.hypot(ox, oy) > r0 + 1;
+  const t = outside || inside >= b ? 0 : 1 - Math.min(b, Math.max(0, inside)) / b;
   // The rim: a quarter-round edge bends most where it is steepest, at the very edge (t² keeps it smooth inwards).
   const bend = t * t * Math.min(depth, b * LENS_FOLD);
   // The middle: a gentle magnifier, reading from a little nearer the centre the further out a point is.
@@ -266,8 +273,8 @@ export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number,
     return Number.isFinite(v) ? v : fallback;
   };
   const small = Math.min(w, h);
-  // Never more than a third of the short side: a short banner keeps a clear middle, as a tall pane does.
-  const band = Math.min(num("--lg-band", 22), Math.floor(small / 3));
+  // At most half the short side: the whole pane curves like a thick lens, as in the owner's pictures (§62 G2).
+  const band = Math.min(num("--lg-band", 22), Math.floor(small / 2));
   if (band < 4) return null;
   return {
     band,
