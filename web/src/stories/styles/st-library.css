@@ -242,11 +242,13 @@ a.st-file__title:hover {
   overflow-wrap: anywhere;
 }
 /* Download fills its row on a phone (one big target), and sits at the right from 560 px. */
-.st-file .st-file__download {
+.st-file .st-file__download,
+.st-file .st-file__delete {
   flex: 1 1 auto;
 }
 @media (min-width: 560px) {
-  .st-file .st-file__download {
+  .st-file .st-file__download,
+  .st-file .st-file__delete {
     flex: none;
   }
 }

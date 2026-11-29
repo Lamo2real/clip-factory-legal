@@ -22,7 +22,7 @@ import { ActionCard } from "./actions.tsx";
 import { AiLine, AiSheet, DEFAULT } from "./ai.tsx";
 import { rememberConversation } from "./device.ts";
 import { FixIt } from "./fixit.tsx";
-import { Btn, Chip, Director, Empty, Icon, Progress, sentence, Waiting } from "./kit.tsx";
+import { Btn, Chip, Director, Empty, Icon, Progress, sentence, Sheet, Waiting } from "./kit.tsx";
 import { afterId, askedBefore, inFlight, LOCAL, mergeMessages } from "./messages.ts";
 import { effortLabel, effortProblem, findModel, modelLabel, useModels, withOverride } from "./models.ts";
 import { ProjectChip } from "./ProjectChip.tsx";
@@ -148,6 +148,8 @@ export function ConversationView({
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameProblem, setRenameProblem] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  /** A sent picture the owner asked to remove (the small sheet), and what went wrong with it. */
+  const [removing, setRemoving] = useState<{ msgId: string; assetId: string; busy: boolean; problem: string | null } | null>(null);
   /** A full first page: there may be older messages ("Show earlier messages"). */
   const [older, setOlder] = useState(false);
   const [earlier, setEarlier] = useState<{ busy: boolean; problem: string | null }>({ busy: false, problem: null });
@@ -477,12 +479,39 @@ export function ConversationView({
   }
 
   function removePicture(key: string) {
-    setPictures((prev) => {
-      const p = prev.find((x) => x.key === key);
-      if (p?.url && !p.assetId) URL.revokeObjectURL(p.url);
-      return prev.filter((x) => x.key !== key);
-    });
+    const p = pictures.find((x) => x.key === key);
+    if (p?.url && !p.assetId) URL.revokeObjectURL(p.url);
+    setPictures((prev) => prev.filter((x) => x.key !== key));
     setWhyNot(null);
+    // An uploaded picture lets go of its stored file too (best effort: it goes with the chat at the latest).
+    if (p?.assetId && conv) {
+      const id = p.assetId;
+      localFiles.delete(id);
+      void storiesApi()
+        .deleteChatPicture(ws, conv.convId, id)
+        .catch(() => undefined);
+    }
+  }
+
+  /** "Remove" on a sent picture: it leaves the message, which then says "Picture removed". */
+  async function removeSent() {
+    if (!conv || !removing || removing.busy) return;
+    const { msgId, assetId } = removing;
+    setRemoving({ ...removing, busy: true, problem: null });
+    try {
+      await storiesApi().deleteChatPicture(ws, conv.convId, assetId);
+    } catch (e) {
+      if ((e as { status?: number } | null)?.status !== 404) {
+        setRemoving({ msgId, assetId, busy: false, problem: sentence(e, "The picture was not removed. Try again.") });
+        return;
+      }
+    }
+    localPictures.delete(assetId);
+    localFiles.delete(assetId);
+    setMessages((prev) =>
+      prev.map((m) => (m.msgId === msgId && m.attachments.some((a) => a.assetId === assetId) ? { ...m, attachments: m.attachments.filter((a) => a.assetId !== assetId), picturesRemoved: (m.picturesRemoved ?? 0) + 1 } : m)),
+    );
+    setRemoving(null);
   }
 
   async function saveTitle() {
@@ -631,6 +660,7 @@ export function ConversationView({
                   if (asked) void askAgain(asked, m.msgId);
                 }}
                 onPickModel={() => openSheet("model", true)}
+                onRemovePicture={(assetId) => setRemoving({ msgId: m.msgId, assetId, busy: false, problem: null })}
               />
             ))}
           </ol>
@@ -740,6 +770,30 @@ export function ConversationView({
       </div>
       <div ref={end} className="st-chat-end" />
 
+      {removing ? (
+        <Sheet
+          title="Remove this picture?"
+          onClose={() => setRemoving(null)}
+          actions={
+            <>
+              <Btn quiet onClick={() => setRemoving(null)}>
+                Keep it
+              </Btn>
+              <Btn main icon="trash" off={removing.busy} onClick={() => void removeSent()}>
+                Remove
+              </Btn>
+            </>
+          }
+        >
+          <p className="st-chat-note">The words stay. You can't get the picture back.</p>
+          {removing.problem ? (
+            <p className="st-chat-note st-chat-note--bad" role="alert">
+              {removing.problem}
+            </p>
+          ) : null}
+        </Sheet>
+      ) : null}
+
       {sheet ? (
         <AiSheet
           title="Model and effort"
@@ -783,6 +837,7 @@ function MessageItem({
   failedSend,
   onRetry,
   onPickModel,
+  onRemovePicture,
 }: {
   ws: string;
   m: Message;
@@ -793,23 +848,36 @@ function MessageItem({
   failedSend: boolean;
   onRetry: () => void;
   onPickModel: () => void;
+  /** a sent picture's Remove (asks first) */
+  onRemovePicture: (assetId: string) => void;
 }) {
+  const sent = !m.msgId.startsWith(LOCAL);
+  const removed = Math.max(0, Math.floor(m.picturesRemoved ?? 0));
   const pics = m.attachments.map((a) => ({ ...a, shown: localPictures.get(a.assetId) ?? (a.url && !a.url.startsWith("mock:") ? a.url : null) }));
   if (m.role === "user")
     return (
       <li className={`st-chat-msg st-chat-msg--user${m.msgId.startsWith(LOCAL) ? " is-local" : ""}`}>
         <div className="st-chat-bubble st-cream">
-          {pics.length ? (
+          {pics.length || removed ? (
             <div className="st-chat-bubble__pics">
-              {pics.map((p) =>
-                p.shown ? (
-                  <img key={p.assetId} src={p.shown} alt="A picture you sent" className="st-chat-bubble__pic" />
-                ) : (
-                  <span key={p.assetId} className="st-chat-bubble__pic st-chat-bubble__pic--none">
-                    <Icon name="picture" size={24} />
-                  </span>
-                ),
-              )}
+              {pics.map((p) => (
+                <span key={p.assetId} className="st-chat-bubble__picbox">
+                  {p.shown ? (
+                    <img src={p.shown} alt="A picture you sent" className="st-chat-bubble__pic" />
+                  ) : (
+                    <span className="st-chat-bubble__pic st-chat-bubble__pic--none">
+                      <Icon name="picture" size={24} />
+                    </span>
+                  )}
+                  {sent ? <Btn quiet icon="trash" label="Remove this picture" className="st-chat-pic__remove" onClick={() => onRemovePicture(p.assetId)} /> : null}
+                </span>
+              ))}
+              {Array.from({ length: removed }, (_, i) => (
+                <span key={`gone-${i}`} className="st-chat-bubble__pic st-chat-bubble__pic--gone">
+                  <Icon name="picture" size={20} />
+                  Picture removed
+                </span>
+              ))}
             </div>
           ) : null}
           <ChatText text={m.text} />

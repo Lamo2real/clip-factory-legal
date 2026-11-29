@@ -1,7 +1,7 @@
 // How one clip did on each platform (docs/CONTRACTS.md §16.8): the video on top, five smooth lines growing out of
 // it into five platform stacks, a crown on the best one, a "Best this week" star and one Refresh numbers button.
 // Numbers arrive live over the WebSocket; while it is down the page checks every minute.
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ApiError, api, friendlyMessage } from "../../api/index.ts";
 import type { Clip, ClipPerformance as Perf, Platform, Post, RefreshResult } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
@@ -17,7 +17,8 @@ import { applyPerfEvent, applyPostEvent, withTotals } from "../../lib/liveCache.
 import { STATS_ORDER, ago, compact, full, until } from "../../lib/metrics.ts";
 import { useAction } from "../../lib/motion.ts";
 import { prefersReducedMotion, usePrefs } from "../../lib/prefs.ts";
-import { goBack } from "../../lib/router.ts";
+import { goBack, navigate } from "../../lib/router.ts";
+import { DeleteClipButton } from "../library/DeleteClip.tsx";
 import { isoWeek, weekRange } from "../../lib/week.ts";
 import { ClipFollowers } from "./ClipFollowers.tsx";
 import { ClipEngagement } from "./ClipEngagement.tsx";
@@ -334,7 +335,21 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
 
   return (
     <div className={`page perf perf--${layout}${animate && !prefs.reduceMotion ? " perf--draw" : ""}`}>
-      <BackRow />
+      <BackRow>
+        {/* Delete (owner request 2026-11-29): the page goes back to the Library; Undo brings the owner back here. */}
+        <DeleteClipButton
+          clip={clip}
+          posts={
+            posts ??
+            // The post list did not load: the stacks still say where it is out, so the sheet never drops that line.
+            perf.posts.map((s) => ({ platform: s.platform, status: s.status.startsWith("posted") ? "posted" : s.status === "posting" ? "queued" : "failed" }))
+          }
+          className="perf__delete"
+          onDeleted={() => goBack("/library")}
+          onUndo={() => navigate(`/clips/${clipId}`)}
+          onFail={() => navigate(`/clips/${clipId}`)}
+        />
+      </BackRow>
       <header className="perf__head">
         <h1 className="perf__title user-text">{clip.hook}</h1>
         <p className="perf__meta">
@@ -528,12 +543,13 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
   );
 }
 
-function BackRow() {
+function BackRow({ children }: { children?: ReactNode }) {
   return (
     <div className="perf__back">
       <Button icon="chevronLeft" size="sm" onClick={() => goBack("/library")}>
         Back
       </Button>
+      {children}
     </div>
   );
 }

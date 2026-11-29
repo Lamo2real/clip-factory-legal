@@ -226,6 +226,7 @@ def test_every_contract_route_is_registered() -> None:
         ("GET", "/v1/getpaid/youtube"),
         ("PATCH", "/v1/getpaid/steps"),
         ("PUT", "/v1/getpaid/whop/key"),
+        ("DELETE", "/v1/getpaid/whop/key"),
         ("POST", "/v1/getpaid/whop/connect"),
         ("DELETE", "/v1/getpaid/connections/adsense"),
         ("DELETE", "/v1/getpaid/connections/whop"),
@@ -313,6 +314,8 @@ def test_every_contract_route_is_registered() -> None:
         ("POST", "/v1/clips/X/tiktok/mac/logged-in"),
         ("POST", "/v1/clips/X/tiktok/mac/retry"),
         ("DELETE", "/v1/clips/X/tiktok/mac"),
+        # §62: delete a kept clip
+        ("DELETE", "/v1/clips/X"),
     }
     for method, path in expected:
         assert any(r.method == method and r.pattern.match(path) for r in ROUTES), (method, path)

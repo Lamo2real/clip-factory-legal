@@ -6,14 +6,23 @@ import { api } from "../../../api/index.ts";
 import { friendlyMessage } from "../../../api/errors.ts";
 import type { KeyCheck, KeyName, Platform, PlatformSetup } from "../../../api/types.ts";
 import { Icon } from "../../../components/Icon.tsx";
+import { Sheet } from "../../../components/Sheet.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { Button, Pill } from "../../../components/ui.tsx";
 import { useAction } from "../../../lib/motion.ts";
 import { usePickAction } from "../parts.tsx";
+import { PLATFORM_LABEL } from "../../../lib/format.ts";
 import { keyNames, keyProblem, keysBody, keysReady, KEY_LABEL, parseGoogleClientJson } from "../../../lib/keyFormats.ts";
 import { readClipboard } from "./bits.tsx";
 
 type Values = Partial<Record<KeyName, string>>;
+
+/** "Remove keys" asks first (owner, 2026-11-29: "Nothing should not be deletable."): it disconnects that account too. */
+export function removeKeysText(platform: Platform, setup: PlatformSetup): string {
+  const name = PLATFORM_LABEL[platform];
+  const who = setup.account.status !== "not_connected" && setup.account.handle ? ` (${setup.account.handle})` : "";
+  return `This also disconnects your ${name} account${who}. Setting ${name} up again is long work for a grown-up.`;
+}
 
 /** What is typed in the boxes, and whether Change keys opened them: the setup page keeps it while a step folds. */
 export interface KeyDraft {
@@ -48,6 +57,7 @@ export function KeyForm({
   const setValues = (fn: (v: Values) => Values) => setDraft((d) => ({ ...d, values: fn(d.values) }));
   const setEditing = (on: boolean) => setDraft((d) => ({ ...d, editing: on }));
   const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<"ask" | "busy" | null>(null);
   const [dragging, setDragging] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const pick = usePickAction("upload");
@@ -121,6 +131,20 @@ export function KeyForm({
     }
   }
 
+  async function remove() {
+    setRemoving("busy");
+    try {
+      await api().deleteSetupKeys(platform);
+      setDraft(NO_DRAFT);
+      onSaved(await api().getPlatformSetup(platform));
+      toast.success("Keys removed.");
+    } catch (e) {
+      toast.error(friendlyMessage(e));
+    } finally {
+      setRemoving(null);
+    }
+  }
+
   if (!showForm) {
     return (
       <div className="key-saved">
@@ -140,9 +164,32 @@ export function KeyForm({
           ))}
         </dl>
         <CheckIt platform={platform} check={setup.keys.check} onChecked={onSaved} />
-        <Button size="sm" variant="ghost" icon="key" onClick={() => setEditing(true)}>
-          Change keys
-        </Button>
+        <div className="key-saved__actions">
+          <Button size="sm" variant="ghost" icon="key" onClick={() => setEditing(true)}>
+            Change keys
+          </Button>
+          <Button size="sm" variant="ghost" icon="trash" loading={removing === "busy"} onClick={() => setRemoving("ask")}>
+            Remove keys
+          </Button>
+        </div>
+        {removing === "ask" ? (
+          <Sheet
+            title={`Remove your ${PLATFORM_LABEL[platform]} keys?`}
+            onClose={() => setRemoving(null)}
+            actions={
+              <>
+                <Button icon="x" onClick={() => setRemoving(null)}>
+                  Keep them
+                </Button>
+                <Button variant="danger" icon="trash" act="delete" onClick={() => void remove()}>
+                  Remove
+                </Button>
+              </>
+            }
+          >
+            <p>{removeKeysText(platform, setup)}</p>
+          </Sheet>
+        ) : null}
       </div>
     );
   }

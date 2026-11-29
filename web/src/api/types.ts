@@ -2435,6 +2435,12 @@ export interface Api {
   ): Promise<{ clip: Clip; posts: Post[] }>;
   declineClip(clipId: string): Promise<Clip>;
   /**
+   * DELETE /v1/clips/{clipId} → 204: deletes one of the owner's clips in any status, with its files, posts and
+   * numbers. It only leaves the app: nothing is taken down on TikTok, YouTube or any other platform. 409 while it is
+   * being posted (publishing, a queued post, or the owner's Mac posting it); 404 when it is gone.
+   */
+  deleteClip(clipId: string): Promise<void>;
+  /**
    * POST /v1/clips/{clipId}/hold (§46.13): Throw away's tap keeps auto-posting off the clip for a day (its Undo, and a
    * decline that comes late), unless Undo lets it go first. 409
    * "Auto-posting already sent this clip." when a run took it first (or the already-decided sentence); 404 when gone.
@@ -2638,6 +2644,8 @@ export interface Api {
   stopPaymentReading(): Promise<void>;
   /** PUT /v1/getpaid/whop/key `{ clientId }` (503 while WHOP_CONNECT is off). */
   saveWhopKey(clientId: string): Promise<GetPaid>;
+  /** DELETE /v1/getpaid/whop/key: "Forget my key" (204; 409 "Stop Whop first." while connected; 503 while off). */
+  forgetWhopKey(): Promise<void>;
   /** POST /v1/getpaid/whop/connect (409 without a key; 503 while off). */
   connectWhop(): Promise<{ authorizeUrl: string; expiresAt: string }>;
   /** DELETE /v1/getpaid/connections/whop: "Stop reading Whop" (503 while off). */

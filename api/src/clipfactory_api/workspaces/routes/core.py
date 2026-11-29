@@ -1010,6 +1010,45 @@ def make_portrait(app: App, req: Request) -> Response:
         return ok({"job": shapes.public_job(job)}, 202)
 
 
+def delete_portrait(app: App, req: Request) -> Response:
+    """``DELETE …/characters/{characterId}/portrait`` → ``204``: the character's AI pictures go (every portrait
+    ``ASSET#`` and its file under the character's ``portrait/`` folder) and so do ``portrait`` and ``portraitJobId``,
+    so it has none until a new one is made. Refused (409) while one is being made; a start at the same moment wins
+    (the write is conditional on the ``portraitJobId`` read). Nothing else of the character changes."""
+    ctx = _ctx(app, req)
+    item = _character(ctx)
+    character_id = item["characterId"]
+    job_id = item.get("portraitJobId")
+    if job_id:
+        previous = ctx.owned(ctx.store.get(ctx.pk, jobs.job_sk(str(job_id))), ws.TYPE_PJOB)
+        if jobs.active(jobs.settle(ctx.store, previous, ctx.now, stop=ctx.stop())):
+            raise conflict(f"A picture of {item.get('name')} is being made. Wait until it is done.")
+    update = Update(ctx.pk, str(item["sk"]), sets={"updatedAt": ctx.at()})
+    update.removes.extend(k for k in ("portrait", "portraitJobId") if k in item)
+    if job_id:
+        update.equals("portraitJobId", job_id)
+    else:
+        update.absent_or_null("portraitJobId")
+    try:
+        update.run(ctx.store)
+    except db.ConditionFailed:
+        raise conflict(f"A picture of {item.get('name')} is being made. Wait until it is done.") from None
+    folder = shapes.character_prefix(ctx.user_id, ctx.ws_id, character_id)
+    portraits = [
+        a
+        for a in _all(ctx, ws.ASSET_SK, ws.TYPE_ASSET)
+        if a.get("kind") == "portrait" and a.get("characterId") == character_id
+    ]
+    ctx.app.media.delete_prefix(f"{folder}portrait/")
+    for asset in portraits:
+        key = asset.get("key")
+        if isinstance(key, str) and key.startswith(folder) and not key.startswith(f"{folder}portrait/"):
+            ctx.app.media.delete(key)
+        ctx.store.delete(ctx.pk, str(asset["sk"]))
+    log("info", "stories.portrait_removed", characterId=character_id, pictures=len(portraits))
+    return no_content()
+
+
 # --- "Design with AI" ----------------------------------------------------------------------------------------
 
 DESIGN_MAX = 600
@@ -1962,6 +2001,14 @@ def get_library(app: App, req: Request) -> Response:
     )
 
 
+def delete_library_file(app: App, req: Request) -> Response:
+    """One Library file (the owner's "Nothing should not be deletable", 29 Nov): ``library.delete_asset``'s rule."""
+    ctx = _ctx(app, req)
+    asset_id = _id(req, "assetId", library.NOT_FOUND)
+    library.delete_asset(app, ctx.user_id, ctx.ws_id, asset_id, at=ctx.at())
+    return no_content()
+
+
 def get_providers(app: App, req: Request) -> Response:
     ctx = _ctx(app, req)
     records = _all(ctx, ws.PROVIDER_SK, ws.TYPE_PROVIDER)
@@ -2170,6 +2217,7 @@ ROUTES: list[Route] = [
     route("POST", W + "/characters/{characterId}/references/{assetId}/complete", reference_complete),
     route("DELETE", W + "/characters/{characterId}/references/{assetId}", reference_delete),
     route("POST", W + "/characters/{characterId}/portrait", make_portrait),
+    route("DELETE", W + "/characters/{characterId}/portrait", delete_portrait),
     route("GET", W + "/stories", list_stories),
     route("POST", W + "/stories", create_story),
     route("GET", W + "/stories/{storyId}", get_story),
@@ -2185,6 +2233,7 @@ ROUTES: list[Route] = [
     route("GET", W + "/stories/{storyId}/download", download),
     route("POST", W + "/stories/{storyId}/download", download),
     route("GET", W + "/library", get_library),
+    route("DELETE", W + "/library/{assetId}", delete_library_file),
     route("GET", W + "/providers", get_providers),
     route("POST", W + "/providers/{providerId}/check", check_provider),
     route("GET", W + "/guidance", get_guidance),

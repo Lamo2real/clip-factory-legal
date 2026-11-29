@@ -32,6 +32,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("DELETE", f"{_B}/chat/{_ID}"),
     ("POST", f"{_B}/chat/{_ID}/messages"),
     ("POST", f"{_B}/chat/{_ID}/attachments"),
+    ("DELETE", f"{_B}/chat/{_ID}/attachments/{_ID}"),
     ("POST", f"{_B}/chat/{_ID}/messages/{_ID}/stop"),
     ("GET", f"{_B}/memory"),
     ("POST", f"{_B}/memory"),

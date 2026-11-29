@@ -1,0 +1,105 @@
+/* Production › delete videos (docs/CONTRACTS.md §62): the round tick on a card while "Pick several" is on, the
+   picked card's warm edge, the floating glass bar (N picked · Delete N · Done) and the sheet's list of names.
+   The cursor never changes: no cursor rule here. */
+
+/* While picking, the tick sits before the cover. */
+.st-s-run.st-vdel-picking {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+@media (min-width: 720px) {
+  .st-s-run.st-vdel-picking {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+}
+
+@container (max-width: 759px) {
+  .st-s-run.st-vdel-picking {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+}
+
+/* A picked card glows warm (no edge lines in Clips Funded: shadows and fills only). */
+.st-s-run.is-picked {
+  background-image: linear-gradient(rgb(var(--st-amber-rgb) / 0.16), rgb(var(--st-amber-rgb) / 0.16));
+  box-shadow: var(--st-glow-2), var(--st-depth-1);
+}
+
+.st-vdel-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: var(--tc);
+  height: var(--tc);
+}
+
+.st-vdel-pick input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+}
+
+.st-vdel-pick__box {
+  width: var(--z6);
+  height: var(--z6);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+  box-shadow: var(--st-depth-1);
+  transition:
+    background var(--st-dur-hover) var(--st-ease-out),
+    transform var(--st-dur-hover) var(--ease-move);
+}
+
+.st-vdel-pick:hover .st-vdel-pick__box {
+  transform: scale(1.08);
+}
+
+.st-vdel-pick input:checked + .st-vdel-pick__box {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201408' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+      center / var(--i2) no-repeat,
+    rgb(var(--st-amber-rgb));
+}
+
+.st-vdel-pick input:focus-visible + .st-vdel-pick__box {
+  box-shadow: var(--st-focus-ring);
+}
+
+/* The bar floats at the bottom, above the phone's tab bar. */
+.st-vdel-bar {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(var(--st-tab-h, 0px) + env(safe-area-inset-bottom) + var(--s1, 24px));
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  max-width: calc(100vw - 2 * var(--v1, 16px));
+  padding: var(--s6) var(--s6) var(--s6) var(--s9);
+  border-radius: var(--r5);
+  translate: -50% 0;
+}
+
+.st-vdel-bar__n {
+  color: var(--st-text-strong);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.st-vdel-names {
+  display: grid;
+  gap: var(--s6);
+  margin: 0 0 var(--s4);
+  padding: 0 0 0 1.2em;
+  color: var(--st-text-strong);
+}
+
+.st-vdel-line {
+  margin: 0 0 var(--s6);
+}
+
+.reduce-motion .st-vdel-pick__box {
+  transition: none;
+}

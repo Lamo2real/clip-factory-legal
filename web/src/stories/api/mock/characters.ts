@@ -34,7 +34,7 @@ import { delay, type MockStore } from "./store.ts";
 import { checkEngine } from "../../engine/engineSounds.ts";
 import { clone, fail, guardWs, iso, mockId, SEED_IDS } from "./stories.ts";
 
-export const KEYS = ["listCharacters", "createCharacter", "getCharacter", "putCharacter", "deleteCharacter", "referenceUpload", "referenceComplete", "deleteReference", "makePortrait", "designCharacter", "designUpload"] as const;
+export const KEYS = ["listCharacters", "createCharacter", "getCharacter", "putCharacter", "deleteCharacter", "referenceUpload", "referenceComplete", "deleteReference", "makePortrait", "deletePortrait", "designCharacter", "designUpload"] as const;
 
 const EXPRESSIONS = ["neutral", "happy", "laughing", "surprised", "shocked", "scared", "worried", "angry", "determined", "thinking", "sad", "proud", "dizzy", "relieved"];
 const MOVES = ["bouncy", "calm", "clumsy", "zippy", "heavy"];
@@ -787,6 +787,18 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       store.jobs.push(job);
       portraits.set(job, Date.now());
       return clone(job);
+    },
+    // §62: the AI picture goes (every portrait of this character), so it has none; refused while one is being made.
+    async deletePortrait(ws, id) {
+      guardWs(store, ws);
+      settlePortraits(store);
+      const c = find(store, ws, id);
+      await delay(120);
+      if (store.jobs.some((j) => j.jobType === "portrait" && j.contentId === id && (j.status === "queued" || j.status === "running")))
+        fail(409, "conflict", `A picture of ${c.name} is being made. Wait until it is done.`);
+      c.portrait = null;
+      c.updatedAt = iso();
+      store.assets = store.assets.filter((a) => !(a.kind === "portrait" && a.characterId === id));
     },
     async designUpload(ws, file) {
       guardWs(store, ws);

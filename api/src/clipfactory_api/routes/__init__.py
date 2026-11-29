@@ -47,6 +47,8 @@ ROUTES: list[Route] = [
     route("GET", "/v1/clips", clips.list_clips),
     route("GET", "/v1/clips/{clipId}", clips.get_clip),
     route("PATCH", "/v1/clips/{clipId}", clips.patch_clip),
+    # Delete a kept clip (any status but while it is being posted): it only leaves the app, never a platform.
+    route("DELETE", "/v1/clips/{clipId}", clips.delete_clip),
     # §53: CR active (a logo and text on the clip in Review), the edit and its Reset.
     route("PUT", "/v1/clips/{clipId}/cr", clips.put_cr),
     route("PUT", "/v1/clips/{clipId}/overlay", clips.put_overlay),
@@ -143,6 +145,7 @@ ROUTES: list[Route] = [
     route("GET", "/v1/getpaid", getpaid.get_getpaid),
     route("PATCH", "/v1/getpaid/steps", getpaid.patch_steps),
     route("PUT", "/v1/getpaid/whop/key", getpaid.put_whop_key),
+    route("DELETE", "/v1/getpaid/whop/key", getpaid.forget_whop_key),
     route("POST", "/v1/getpaid/whop/connect", getpaid.connect_whop),
     route("DELETE", "/v1/getpaid/connections/adsense", getpaid.stop_adsense),
     route("DELETE", "/v1/getpaid/connections/whop", getpaid.stop_whop),

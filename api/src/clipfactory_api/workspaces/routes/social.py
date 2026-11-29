@@ -184,6 +184,16 @@ def retry_publishing(app: App, req: Request) -> Response:
     return ok({"publishingJob": job}, status=202)
 
 
+def delete_publishing(app: App, req: Request) -> Response:
+    """``DELETE …/publishing/{id}`` → ``204``: cancels a post not yet sent, or removes a row (a posted one stays on
+    the platform). ``409`` while it is being sent."""
+    workspace = _workspace(app, req)
+    publish.delete_job(
+        app.store, req.user_id, str(workspace["workspaceId"]), req.params["publishingJobId"], now=app.clock()
+    )
+    return no_content()
+
+
 # --- Lamo Stories' own OAuth callback (§45.13.3) -----------------------------------------------------------------
 
 
@@ -217,6 +227,7 @@ ROUTES = [
     route("POST", f"{WS}/stories/{{storyId}}/publish", publish_story),
     route("GET", f"{WS}/publishing", list_publishing),
     route("POST", f"{WS}/publishing/{{publishingJobId}}/retry", retry_publishing),
+    route("DELETE", f"{WS}/publishing/{{publishingJobId}}", delete_publishing),
 ]
 
 # Public (no JWT). Not in ROUTES: see the module docstring.
