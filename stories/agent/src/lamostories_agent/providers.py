@@ -49,12 +49,13 @@ import base64
 import functools
 import json
 import sys
+import wave
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar, Protocol
 
-from . import audio, config, keys, own_script, proc, writer
+from . import audio, config, engine_check, keys, own_script, proc, writer
 from . import hosts as keyed
 from .engine import Engine, frame_count, write_json
 from .models import unavailable
@@ -1153,10 +1154,11 @@ class BuiltinSynth(_Base):
             loudness=loud, made=len(effects or {}), bed=bed is not None, voices=len(voices or []))  # fmt: skip
         return out
 
-    async def own_engines(self, events: list[dict[str, Any]], work: Path) -> dict[str, tuple[Any, float]]:
-        """The owner's own engine sounds the events use (``engine.ownSoundId``), decoded to mono 48 kHz with their
-        recorded rpm. The job hands in ``extra["engine_sounds"]`` (``data.StoryData.engine_sounds`` on the job's
-        fence); a missing or broken sound is logged and left out, and the vehicle's built-in engine plays."""
+    async def own_engines(self, events: list[dict[str, Any]], work: Path) -> dict[str, Any]:
+        """The owner's own engine sounds the events use (``engine.ownSoundId``), for ``audio.mix``: a sound whose check
+        is ready (§45.55) as ``{"bands": [(rpm, mono 48 kHz samples), ...]}``, an older one as its file decoded to mono
+        48 kHz with its recorded rpm. The job hands in ``extra["engine_sounds"]`` (``data.StoryData.engine_sounds`` on
+        the job's fence); a missing or broken sound is logged and left out, and the vehicle's built-in engine plays."""
         ids = own_engine_ids(events)
         load = self.ctx.extra.get("engine_sounds")
         if not ids or load is None:
@@ -1168,9 +1170,21 @@ class BuiltinSynth(_Base):
         except Exception as e:
             log("warn", "stories.engine_sounds_unread", error=type(e).__name__)
             return {}
-        out: dict[str, tuple[Any, float]] = {}
-        for n, (sid, (data, recorded)) in enumerate(files.items()):
+        out: dict[str, Any] = {}
+        for n, (sid, found) in enumerate(files.items()):
             try:
+                if isinstance(found, dict):
+                    bands = []
+                    for k, (rpm, data) in enumerate(found.get("bands") or ()):
+                        x = await band_samples(data, work / "engines", f"eng-{n}-{k}")
+                        if x.size:
+                            bands.append((float(rpm), x))
+                    if bands:
+                        out[sid] = {"bands": bands}
+                    else:
+                        log("warn", "stories.engine_sound_skipped", sound=sid, why="empty")
+                    continue
+                data, recorded = found
                 samples = await decode(data, work / "engines", f"eng-{n}")
             except Exception as e:
                 log("warn", "stories.engine_sound_skipped", sound=sid, why=type(e).__name__)
@@ -1279,6 +1293,15 @@ async def decode(data: bytes, work: Path, name: str) -> Any:
     finally:
         src.unlink(missing_ok=True)
         raw.unlink(missing_ok=True)
+
+
+async def band_samples(data: bytes, work: Path, name: str) -> Any:
+    """One loop the engine sound check wrote (16-bit mono 48 kHz WAV) as float32 samples; any other file through
+    ffmpeg."""
+    try:
+        return engine_check.read_wav(data)
+    except (ValueError, EOFError, wave.Error):
+        return await decode(data, work, name)
 
 
 def natural_seconds(sfx_id: str) -> float:

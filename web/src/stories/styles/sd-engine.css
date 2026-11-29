@@ -179,3 +179,36 @@
     min-height: var(--t2);
   }
 }
+
+/* Round 2 (the owner's own recordings): a row being checked wears the update bar's Reload spark (its own look,
+   UpdateBar.tsx ReloadSpark), a problem row says its fix, a ready row has "Hear the sweep". */
+.st-eng-row__spark {
+  margin-inline-start: var(--s2);
+}
+
+.st-eng-row__problem {
+  color: var(--st-text-strong);
+}
+
+.st-eng-row__sweep {
+  min-height: var(--t2);
+  padding-inline: var(--s5) var(--s10);
+}
+
+/* "It revs from [ ] to [ ] RPM": two small number boxes on one line. */
+.st-eng-hint__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.st-eng-hint__num {
+  width: 7.5rem;
+  min-width: 0;
+}
+
+.st-eng-hint__word {
+  font: var(--st-fs-small) / 1.3 var(--st-font);
+  color: var(--st-text);
+}

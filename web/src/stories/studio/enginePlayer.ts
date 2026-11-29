@@ -4,8 +4,11 @@
 // own recordings are fetched from their link (or read from the file just sent), decoded and resampled to 48 kHz once.
 // One rev plays at a time; a second tap on the same button stops it. Clips Funded's Sounds switch turns it off, and
 // none plays while Clip Factory is on screen (the same rules as samples.ts, whose sample it stops first).
+// Round 2: an own sound the agent's check made ready has steady loops per RPM band; every band is fetched, decoded
+// and resampled to 48 kHz once, and the rev is made by the band sampler (engine/engineBands.ts, as the videos are).
 import { useEffect, useSyncExternalStore } from "react";
 import { isMock } from "../../lib/config.ts";
+import { renderBands, type EngineBandSamples } from "../engine/engineBands.ts";
 import { PREVIEW_SECONDS, previewCurve } from "../engine/engineSounds.ts";
 import { renderEngine, SR, type OwnEngineSamples } from "../engine/engineSynth.ts";
 import type { VehicleEngine } from "../engine/types.ts";
@@ -20,6 +23,12 @@ export interface OwnSoundRef {
   recordedRpm: number;
   /** the play link got again (it lasts an hour): `force` after a link that failed */
   fresh?: (force: boolean) => Promise<string | undefined>;
+  /** the check's steady loops (a ready check): played by the band sampler instead of the one file */
+  bands?: { rpm: number; url?: string }[];
+  /** names this set of bands (a new check makes new ones) */
+  bandsKey?: string;
+  /** the band links got again (they last an hour) */
+  freshBands?: (force: boolean) => Promise<{ rpm: number; url?: string }[] | undefined>;
 }
 
 export interface EngineLogEntry {
@@ -56,6 +65,8 @@ let watching = false;
 const listeners = new Set<() => void>();
 /** decoded own sounds by id (48 kHz mono) */
 const owns = new Map<string, Promise<OwnEngineSamples>>();
+/** decoded band sets by bandsKey */
+const bandSets = new Map<string, Promise<EngineBandSamples[]>>();
 /** files the owner just sent, by sound id: played from this copy (no download) */
 const localFiles = new Map<string, Blob>();
 
@@ -97,6 +108,7 @@ export function rememberOwnFile(soundId: string, file: Blob): void {
 export function forgetOwnSound(soundId: string): void {
   localFiles.delete(soundId);
   owns.delete(soundId);
+  for (const k of [...bandSets.keys()]) if (k.startsWith(`${soundId}:`)) bandSets.delete(k);
 }
 
 /** Mono at 48 kHz: OfflineAudioContext resamples it (and mixes the channels down). */
@@ -142,6 +154,44 @@ function loadOwn(c: AudioContext, own: OwnSoundRef): Promise<OwnEngineSamples> {
   made.catch(() => owns.delete(own.soundId));
   owns.set(own.soundId, made);
   return made;
+}
+
+function fetchBytes(url: string | undefined): Promise<ArrayBuffer> {
+  return url
+    ? fetch(url).then((r) => {
+        if (!r.ok) throw new Error(`${r.status}`);
+        return r.arrayBuffer();
+      })
+    : Promise.reject(new Error("no file"));
+}
+
+/** Every band of a ready check, decoded to 48 kHz mono (links got again once when one fails). */
+function loadBands(c: AudioContext, own: OwnSoundRef): Promise<EngineBandSamples[]> {
+  const key = own.bandsKey ?? own.soundId;
+  const known = bandSets.get(key);
+  if (known) return known;
+  const decode = (list: { rpm: number; url?: string }[]) =>
+    Promise.all(
+      list.map((b) =>
+        fetchBytes(b.url)
+          .then((bytes) => c.decodeAudioData(bytes))
+          .then(toMono48k)
+          .then((samples) => ({ rpm: b.rpm, samples })),
+      ),
+    );
+  const fresh = own.freshBands;
+  const made = decode(own.bands ?? []).catch((e: unknown) => {
+    if (!fresh) throw e;
+    return fresh(true).then((list) => decode(list ?? []));
+  });
+  made.catch(() => bandSets.delete(key));
+  bandSets.set(key, made);
+  return made;
+}
+
+/** The samples of one preview rev of this engine from a ready check's bands. */
+export function previewBandSamples(spec: VehicleEngine, bands: readonly EngineBandSamples[]): Float32Array {
+  return renderBands(bands, spec, previewCurve(spec), PREVIEW_SECONDS);
 }
 
 /** Stops the rev that plays (nothing when none does). */
@@ -200,7 +250,18 @@ export function playEngine(key: string, spec: VehicleEngine, own?: OwnSoundRef |
     src.start();
   };
   const builtIn = () => start(previewSamples({ ...spec, ownSoundId: undefined }));
-  if (own && spec.ownSoundId) {
+  if (own && spec.ownSoundId && own.bands?.length) {
+    loadBands(c, own).then(
+      (b) => start(previewBandSamples(spec, b)),
+      () => {
+        log(key, "error");
+        if (now?.token !== token) return;
+        failed = key;
+        builtIn();
+        emit();
+      },
+    );
+  } else if (own && spec.ownSoundId) {
     loadOwn(c, own).then(
       (s) => start(previewSamples(spec, s)),
       () => {
@@ -269,6 +330,7 @@ export function resetEngineForTests(): void {
   stopEngine();
   failed = null;
   owns.clear();
+  bandSets.clear();
   localFiles.clear();
   ctx = null;
 }

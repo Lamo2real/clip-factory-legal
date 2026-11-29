@@ -167,7 +167,7 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
   ) : null;
 
   return (
-    <section className="st-page st-studio">
+    <section className={`st-page st-studio${picking ? " st-vdel-room" : ""}`}>
       <header className="st-s-head">
         <div className="st-plate">
           <h1 className="st-s-head__title">Production</h1>

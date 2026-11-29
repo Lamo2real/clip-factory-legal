@@ -21,7 +21,12 @@ What the agent reads from ``input`` (an internal attribute, by kind):
   ``StoryPatch.postCaptions``) and ``result.storyId``;
 * ``check_models`` (builder A2's route): ``{models?}``;
 * ``series_recap`` (§45.44): ``{seriesId, storyId}`` → ``result {seriesId, storyId, episodeSummary, storySoFar}``;
-  the agent writes the SERIES# item itself, in the task's end ops, under the version it read.
+  the agent writes the SERIES# item itself, in the task's end ops, under the version it read;
+* ``engine_sound_check`` (engine sounds round 2, owner request 2026-11-29): ``{soundId, key, contentType, like,
+  hintFromRpm?, hintToRpm?}`` → ``result {bands: {rpm, key, seconds}[], rpmMin, rpmMax, single}`` or
+  ``result {problem}``, plus ``{audioKey, audioContentType, audioBytes}`` for a video. **Not AI**: no model, no
+  override, no usage, and no agent owns it (``config.agent_for_task`` is None), so the AI-off switch never refuses
+  it. The API starts it from ``routes/engine_sounds.py`` (never ``core._task_reply``) and settles the sound on read.
 """
 
 from __future__ import annotations
@@ -54,7 +59,9 @@ KINDS: Final = (
     "captions",
     "check_models",
     "series_recap",
+    "engine_sound_check",
 )
+NOT_AI: Final = ("engine_sound_check",)  # no model, no override, no AI-off switch, no usage
 STATUSES: Final = ("queued", "running", "done", "failed")
 
 Item = dict[str, Any]

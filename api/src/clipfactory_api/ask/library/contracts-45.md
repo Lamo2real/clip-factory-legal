@@ -6444,3 +6444,22 @@ for my cars ... different pitches, different RPMs. Like GT3 RS should have 10,00
 - **Screens.** Editor › Sounds: Engine card (Hear it rev, Change engine, No engine sound), Rev like presets, Idle RPM,
   Redline RPM, Pitch, Save as my preset. Vehicles › Engine sounds: built-ins, your sounds (drop or pick), presets;
   deleting your own asks "This can't be undone."
+
+### 45.55 Your own engine recordings sound real at every RPM (owner request, 2026-11-29; wins over §45.54 for own sounds)
+
+Owner: "the sounds are totally off, can we make it more realistic by using real engine sounds that is uploaded by me".
+
+- **Upload.** Vehicles › Engine sounds › Add takes sound files (MP3, WAV, M4A, AAC, FLAC, OGG) and videos (MP4, MOV,
+  M4V, WebM, MKV), up to 500 MB, several at once, by drag and drop or picking, straight to storage with a progress bar.
+  For a video the agent keeps only its sound (`engine-sounds/{soundId}/sound.m4a`) and deletes the video; one with no
+  sound says "That video has no sound." The owner names it, picks its engine type (`like`) and may say "It revs from X to Y RPM" (`hintFromRpm`,
+  `hintToRpm`). One line: "Use your own recordings or free ones. Not from YouTube or TV."
+- **Check** (task `engine_sound_check`, agent side, no AI and no cost): it finds the RPM over time from the firing
+  frequency of that engine type, rejects files that are too short, quiet, clipped, windy or not an engine, and cuts up
+  to 6 clean loops at steady RPMs (`check.bands`, files `engine-sounds/{soundId}/band-{k}.wav`). The row shows
+  "Checking your sound…", then "Ready: 900 to 8,500 RPM" or one line with the fix. `POST engine-sounds/{id}/check`
+  runs it again.
+- **Playback** (web preview and videos, the same steps, held equal by a golden fixture): for any RPM and pitch it
+  plays the two nearest loops, each sped up or slowed down (0.5× to 2×), crossfaded by RPM, like racing games. With one
+  loop it says "Only one steady sound found. Other RPMs are made from it." Every vehicle can pick a ready recording.
+  Sounds uploaded before this keep §45.54's single-file playback.

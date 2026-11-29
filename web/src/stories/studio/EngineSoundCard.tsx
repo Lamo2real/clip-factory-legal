@@ -11,7 +11,7 @@ import { checkEngine, ENGINE_LIMITS, engineSound, rpmWords, type EngineFamily } 
 import type { VehicleEngine } from "../engine/types.ts";
 import { storiesHref } from "../routes.ts";
 import { useEngine, type OwnSoundRef } from "./enginePlayer.ts";
-import { ENGINE_WORDS as W, engineFrom, FAMILIES, NameSheet, ownPresetItem, ownRef, pitchWords, readySounds, recordedLine, shownPresets, shownSounds, useEngineLibrary } from "./EngineSoundLib.tsx";
+import { ENGINE_WORDS as W, engineFrom, FAMILIES, NameSheet, ownPresetItem, ownRef, pitchWords, readyLine, readySounds, shownPresets, shownSounds, useEngineLibrary } from "./EngineSoundLib.tsx";
 import { celebrate, Chip, HearButton, Notice, Pick, Slider, StSheet, type HearProp } from "./kit.tsx";
 import { say } from "./words.ts";
 import "../styles/sd-engine.css";
@@ -81,7 +81,7 @@ export function EngineSoundCard({ ws, engine, onChange }: { ws: string | null; e
   }
 
   const title = own ? own.name : built ? built.label : W.none;
-  const line = own ? recordedLine(own) : ownGone ? `Your sound is gone. It uses the ${built!.label} sound.` : built ? built.line : W.noneLine;
+  const line = own ? readyLine(own) : ownGone ? `Your sound is gone. It uses the ${built!.label} sound.` : built ? built.line : W.noneLine;
   const shown = morePresets ? presets : presets.slice(0, FIRST_PRESETS);
 
   return (
@@ -253,7 +253,7 @@ function EngineList({
                   <HearButton {...hear(`own:${s.soundId}`, s.name, spec, ownRef(s))} playWord="Hear" />
                   <span className="st-eng-row__text">
                     <span className="st-eng-row__name">{s.name}</span>
-                    <span className="st-eng-row__line">{recordedLine(s)}</span>
+                    <span className="st-eng-row__line">{readyLine(s)}</span>
                   </span>
                   <button type="button" className={`st-btn${on ? "" : " st-eng-row__pick"}`} aria-pressed={on} onClick={() => onPick(spec)}>
                     {on ? "Picked ✓" : "Pick"}
