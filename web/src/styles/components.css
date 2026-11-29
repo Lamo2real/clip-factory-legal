@@ -93,8 +93,8 @@
 .btn--glass {
   color: var(--ink);
   background: var(--fill);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(8px) saturate(1.4);
+  backdrop-filter: blur(8px) saturate(1.4);
   box-shadow: var(--glass-shadow-raise);
 }
 .btn--glass:hover:not([aria-disabled="true"]) {
@@ -1130,7 +1130,7 @@
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
-  --glass-blur: 28px;
+  --glass-blur: 16px;
   box-shadow: var(--glass-shadow-float);
   pointer-events: auto;
   animation: toast-in var(--dur-3) var(--ease-spring);
@@ -1387,8 +1387,8 @@
   border-radius: var(--r-pill);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shadow-2);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   font-weight: 600;
   font-size: 0.9rem;
   text-decoration: none;

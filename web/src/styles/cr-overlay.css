@@ -39,7 +39,7 @@
 }
 
 /* ---------- The editor sheet ---------- */
-/* §55: the sheet is a box of its own that never grows past the screen. Its head and its Make it bar stay put; the middle
+/* §60: the sheet is a box of its own that never grows past the screen. Its head and its Make it bar stay put; the middle
    scrolls inside it. Nothing is placed over anything else: the preview is a normal block with its own height. */
 .cr-ed-backdrop {
   align-items: center;

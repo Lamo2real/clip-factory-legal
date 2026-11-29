@@ -79,8 +79,7 @@
   --plate-veil: 0.33;
   --glass-brightness: 0.87;
   --backdrop-veil: 0;
-  --glass-blur: 24px; /* 18px over a photo (glass.css), so its shapes still read through the glass */
-  --glass-refract-blur: 18px; /* the refracting surfaces' blur (glass.css .glass--refract); 14px over a photo */
+  --glass-blur: 12px; /* the CSS glass (WebKit, and past the lens budget): a light frost (§60); 10px over a photo (glass.css) */
   --glass-saturate: 1.6; /* GLASS_SATURATE */
   /* Layers content scrolls under (toasts, the update bar, the setup list and pill, the Ask panel): a thumbnail can
      sit under them, so they plan for white. FLOAT_VEIL and TABBAR_VEIL (icons only, 3:1). */

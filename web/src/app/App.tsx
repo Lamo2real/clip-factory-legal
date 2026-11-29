@@ -13,7 +13,7 @@ import { resetCr } from "../lib/contentRewards.ts";
 import { resetGetPaid } from "../lib/getPaid.ts";
 import { resetFinder } from "../lib/finder.ts";
 import { sounds } from "../lib/sounds.ts";
-import { GlassFilter } from "../components/Backdrop.tsx";
+import { useLiquidGlass } from "./useLiquidGlass.ts";
 import { ClipsBackdrop } from "./ClipsBackdrop.tsx";
 import { Sidebar, TabBar } from "../components/Nav.tsx";
 import { ToastProvider, ToastScope, useToast } from "../components/Toasts.tsx";
@@ -117,6 +117,7 @@ export function App() {
   const [boot, setBoot] = useState<Boot>({ state: "loading" });
   const [bankDone] = useState(() => typeof location !== "undefined" && isBankDone(location.pathname));
   const prefs = usePrefs();
+  useLiquidGlass();
 
   const start = useCallback(async () => {
     try {
@@ -167,7 +168,6 @@ export function App() {
     <ToastProvider onError={() => (storiesOnScreen() ? storiesDeniedSound() : sounds.play("deny"))}>
       {/* Clip Factory's own backdrop: only while Clip Factory is on screen (always, while Lamo Stories is off). */}
       <ClipsBackdrop />
-      <GlassFilter />
       {/* The desktop window's title bar band (macOS, §11.1): invisible, and only there when look.ts set
           data-titlebar="overlay". Pressing it moves the window, and a double click zooms it, like a title bar. */}
       <div className="titlebar-drag" data-tauri-drag-region="" aria-hidden="true" />
