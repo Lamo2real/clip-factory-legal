@@ -1,0 +1,135 @@
+/* ---------- Review: motion (MOTION-SPEC §2 "Review stack", §7 Review and Post to TikTok, §8 the clip film) ----------
+   Imported by screens/review/Review.tsx, after the global sheets, so these rules win over screens.css at the same
+   specificity. Only transform and opacity move (plus stroke-dashoffset and fill-opacity on the film's small SVG): no
+   layout, no filter, no backdrop-filter, so the see-through glass is never re-blurred and scroll stays smooth.
+   Calm motion (the OS setting or html.reduce-motion) shows every end state at once, at the end of this file. */
+
+/* ---------- A fold opening (Checks before posting, a place's row) ----------
+   What is inside settles down 8 px on the unfold curve (slow in, slow out) while it fades in. The fold's own height
+   is never animated: it opens at once, its inside eases into place. */
+.checklist[open] > :not(summary),
+.place-row[open] > .place-row__body {
+  /* backwards, not both: once open, the inside is no stacking context of its own, so a dropdown in a row (YouTube's
+     category, X's replies) still floats over the rows below it. */
+  animation:
+    review-unfold var(--dur-unfold-in) var(--ease-unfold) backwards,
+    lift-fade var(--dur-unfold-in) var(--ease-fade) backwards;
+}
+@keyframes review-unfold {
+  from {
+    transform: translateY(calc(-1 * var(--s4)));
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ---------- Every arrival on Review ends at rest ----------
+   draw.css fills its lifts and fades both ways; here they fill backwards only, so a part that has arrived carries no
+   animation: no stacking context or containing block of its own (the sheet's Who can see it list floats over the rows
+   under it), and a card's own leaving transition plays. The start (hidden, below its place) still holds during the
+   wait, so nothing shows early. */
+:is(.review-card, .kept-now, .tt-sheet):is(.lift-in, .fade-in),
+:is(.review-card, .tt-sheet, .similar) :is(.lift-in, .fade-in, .lift-stagger > *) {
+  animation-fill-mode: backwards;
+}
+
+/* ---------- Post to TikTok: the scrim leads, then the sheet, its header, then its rows ----------
+   The scrim's colour fades on a layer of its own under the sheet: fading the backdrop element itself would make it the
+   sheet's Backdrop Root (Filter Effects 2), and the glass would see only the scrim until the fade ended. Same colour
+   as setup.css's .tt-sheet-backdrop. */
+.tt-sheet-backdrop.tt-seq {
+  background: none;
+}
+.tt-sheet-backdrop.tt-seq::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgb(var(--green-deep-rgb) / 0.5);
+  pointer-events: none;
+  animation: draw-fade var(--dur-scrim) var(--ease-fade) both;
+}
+
+/* ---------- How a clip works: the 3.6 s film at the top of Checks before posting (MOTION-SPEC §8) ----------
+   App colours on the card's glass, no sound. The timing of each part is on the part itself (ClipFilm.tsx). */
+.clip-film {
+  display: grid;
+  gap: var(--s7);
+  margin: 0 var(--s5) var(--s2);
+}
+/* The title and Replay share one row (Replay keeps its full tap size); the drawing takes the whole width under them. */
+.clip-film__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-width: 0;
+}
+.clip-film__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.clip-film__svg {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  overflow: visible;
+}
+.clip-film__card {
+  fill: rgb(var(--bone-rgb) / 0.06);
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.clip-film__video {
+  fill: rgb(var(--green-deep-rgb) / 0.72);
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.clip-film__play {
+  fill: var(--bone);
+}
+.clip-film__name {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.clip-film__name--short {
+  stroke: var(--ink-2);
+}
+.clip-film__post {
+  fill: var(--vermilion);
+  stroke: var(--vermilion);
+  stroke-width: 1.5;
+}
+.clip-film__lead {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+.clip-film__label {
+  fill: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+.clip-film__replay {
+  flex: none;
+}
+
+/* ---------- Calm motion: the end state at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .checklist[open] > :not(summary),
+  .place-row[open] > .place-row__body,
+  .tt-sheet-backdrop.tt-seq::before {
+    animation: none;
+  }
+}
+.reduce-motion :is(.checklist[open] > :not(summary), .place-row[open] > .place-row__body),
+.reduce-motion .tt-sheet-backdrop.tt-seq::before {
+  animation: none;
+}

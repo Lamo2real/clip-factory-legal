@@ -9,8 +9,10 @@ import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
 import type { Campaign, CampaignSummary, FinderMatch, FinderWant, Platform } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
-import { Icon } from "../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
+import { DRAW_TOKENS } from "../../lib/drawIn.tsx";
+import { prefersReducedMotion } from "../../lib/prefs.ts";
 import { Button, LinkButton, PageHeader, Skeleton } from "../../components/ui.tsx";
 import { CAMPAIGNS_PATH, campaignPath, makeClipsPath, reloadCr, shortDay, useCrOnReturn, useNow } from "../../lib/contentRewards.ts";
 import {
@@ -46,6 +48,7 @@ import { useSetup } from "../settings/setup/useSetup.ts";
 import { accountLinks } from "./CampaignsPage.tsx";
 import { Note, OpenButton } from "./bits.tsx";
 import { FinderMatchCard } from "./FinderMatchCard.tsx";
+import { useLiftOrder } from "./liftOrder.ts";
 import { FinderWant as WantCard } from "./FinderWant.tsx";
 import { RULES_MAX, anywayCodes } from "./NextStep.tsx";
 
@@ -96,9 +99,9 @@ function InRow({ c, main, pinned, busy, onAnyway }: { c: CampaignSummary; main: 
     </LinkButton>
   );
   return (
-    <li className="finder-in glass" data-campaign={c.campaignId} tabIndex={-1}>
+    <li className="finder-in glass lift-in" data-campaign={c.campaignId} tabIndex={-1}>
       <p className="finder-in__text">
-        <Icon name="checkCircle" size={22} />
+        <DrawIcon name="checkCircle" size={22} delay={DRAW_TOKENS["--dur-lift"] / 2} />
         <span>
           <strong>You&apos;re in!</strong> <span className="user-text">{c.name.slice(0, 300)}</span> is in your campaigns.
         </span>
@@ -262,7 +265,8 @@ export function FindPage() {
     const raf = requestAnimationFrame(() => {
       const row = insRef.current?.querySelector<HTMLElement>(":scope > li");
       if (!row) return;
-      const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // Calm motion: the OS setting or the app's own Motion switch (MOTION-SPEC 6.5).
+      const still = prefersReducedMotion();
       row.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
       (row.querySelector<HTMLElement>(".finder-in__main a, .finder-in__main button") ?? row).focus({ preventScroll: true });
     });
@@ -298,6 +302,8 @@ export function FindPage() {
   const accountCopies = useMemo(() => accountLinks(setup.data?.platforms), [setup.data]);
   // Skips of places that are not set up (a place that is set up is never skipped).
   const skipped = useMemo(() => activeSkips(setup.data?.platforms, saved), [setup.data, saved]);
+  // The match cards lift in order on their first arrival (only about one screen of them waits its turn).
+  const order = useLiftOrder(data && !fresh && data.state !== "off" ? shownMatches(data, hidden, added).map((m) => m.campaignId) : []);
 
   if (f.state === "missing" || f.state === "soon")
     return (
@@ -634,11 +640,12 @@ export function FindPage() {
             Campaigns that match
           </h2>
           {sourceTrouble && (data.asOf || data.lastLookAt) ? <p className="finder-asof">As of {dayAndTime(data.asOf ?? data.lastLookAt)}</p> : null}
-          <ul className="finder-list">
+          <ul className="finder-list lift-stagger">
             {visible.map((m) => (
               <FinderMatchCard
                 key={m.campaignId}
                 match={m}
+                order={order(m.campaignId)}
                 open={openMatch?.campaignId === m.campaignId}
                 isNew={newSet.has(m.campaignId)}
                 openedAt={openedAt(m)}

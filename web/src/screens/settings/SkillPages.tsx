@@ -727,7 +727,6 @@ function UseExample({ onUse }: { onUse: () => void }) {
       type="button"
       className="skill-form__use"
       data-act="paste"
-      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
       onClick={() => {
         onUse();
         act.play();

@@ -3,11 +3,11 @@
    The section is a pane; the chips on it are one step brighter (--fill), the chosen tab the brightest (bone). */
 .perf-eng {
   display: grid;
-  gap: 14px;
-  width: min(100%, 640px);
+  gap: var(--s5);
+  width: min(100%, var(--w4));
   margin-inline: auto;
   padding: clamp(14px, 2vw, 22px);
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
   min-width: 0;
 }
 .perf-eng__title {
@@ -15,7 +15,7 @@
   font-weight: 700;
 }
 .perf-eng__sub {
-  margin-top: 6px;
+  margin-top: var(--s6);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -28,21 +28,21 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
-    border-radius: var(--r-lg);
+    border-radius: var(--r5);
   }
   .perf-eng__bar .segmented__opt {
-    padding-inline: 8px;
+    padding-inline: var(--s4);
   }
 }
 .perf-eng__score {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .perf-eng__rate {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 .perf-eng__num {
   font-size: clamp(2rem, 1.6rem + 1.6vw, 2.6rem);
@@ -51,8 +51,8 @@
   font-variant-numeric: tabular-nums;
 }
 .perf-eng__word {
-  padding: 4px 12px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s2);
+  border-radius: var(--r4);
   font-weight: 650;
   font-size: var(--fs-small);
   background: var(--fill);
@@ -73,7 +73,7 @@
 }
 .perf-eng__parts {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -81,7 +81,7 @@
 .perf-eng__part {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--s2);
 }
 .perf-eng__part-num {
   font-weight: 700;
@@ -90,9 +90,9 @@
 .perf-eng__empty {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 18px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s3);
+  padding: var(--s10) var(--s5);
+  border-radius: var(--r3);
   color: var(--ink-2);
   background: var(--fill-ghost);
 }
@@ -102,7 +102,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: clamp(150px, 30vw, 210px) auto;
-  gap: 4px 8px;
+  gap: var(--s7) var(--s4);
   min-width: 0;
 }
 .perf-eng__yaxis {
@@ -117,7 +117,7 @@
 .perf-eng__plot {
   position: relative;
   min-width: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r8);
   background: var(--fill-sunk);
 }
 .perf-eng__svg {
@@ -157,7 +157,7 @@
   position: absolute;
   width: 10px;
   height: 10px;
-  margin: -5px 0 0 -5px;
+  margin: -5px 0 0 -5px; /* centres the 10 px dot: never snapped */
   border-radius: 50%;
   background: var(--bone);
   box-shadow: 0 1px 4px rgb(var(--shadow-rgb) / 0.4);
@@ -165,7 +165,7 @@
 .perf-eng__dot.is-drop {
   width: 14px;
   height: 14px;
-  margin: -7px 0 0 -7px;
+  margin: -7px 0 0 -7px; /* centres the 14 px dot */
   background: var(--vermilion);
   box-shadow: var(--glow-vermilion);
 }
@@ -173,8 +173,8 @@
 .perf-eng__drop {
   position: absolute;
   transform: translate(-12px, calc(-100% - 12px));
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s3);
+  border-radius: var(--r4);
   white-space: nowrap;
   font-size: 0.8rem;
   font-weight: 650;
@@ -195,7 +195,7 @@
 .perf-eng__keys {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: var(--s6) var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -203,9 +203,9 @@
 .perf-eng__key {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
+  gap: var(--s6);
+  padding: var(--s7) var(--s3);
+  border-radius: var(--r4);
   font-size: var(--fs-small);
   background: var(--fill);
 }
@@ -213,22 +213,12 @@
   display: inline-flex;
 }
 
-/* The line draws in from Start to End, slow at both ends; the marks follow once it is there. */
-.perf-eng__graph.is-draw .perf-eng__svg {
-  animation: perf-eng-draw 1.4s var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) both;
-}
-.perf-eng__graph.is-draw .perf-eng__dot,
-.perf-eng__graph.is-draw .perf-eng__vline,
-.perf-eng__graph.is-draw .perf-eng__drop {
-  animation: perf-eng-fade 0.5s var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) 1.1s both;
-}
-@keyframes perf-eng-draw {
-  from {
-    clip-path: inset(-20px 100% -20px 0);
-  }
-  to {
-    clip-path: inset(-20px 0 -20px 0);
-  }
+/* The watch line draws itself from Start to End (lib/drawIn.tsx: pathLength 1, --dur-draw-long, --ease-move), the
+   area under it fades in once the line is 60 % drawn (strokes before fills), and the marks and the drop label fade in
+   last, once the line has arrived. Only stroke-dashoffset and opacity move: no clip-path wipe. It draws only when it
+   is on screen as it arrives (.is-draw, ClipEngagement.tsx); below the fold it is simply there, never drawn on scroll. */
+.perf-eng__graph.is-draw :is(.perf-eng__dot, .perf-eng__vline, .perf-eng__drop) {
+  animation: perf-eng-fade var(--dur-fade) var(--ease-fade) var(--dur-draw-long) both;
 }
 @keyframes perf-eng-fade {
   from {
@@ -238,11 +228,11 @@
     opacity: 1;
   }
 }
+.reduce-motion .perf-eng__graph.is-draw :is(.perf-eng__dot, .perf-eng__vline, .perf-eng__drop) {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .perf-eng__graph.is-draw .perf-eng__svg,
-  .perf-eng__graph.is-draw .perf-eng__dot,
-  .perf-eng__graph.is-draw .perf-eng__vline,
-  .perf-eng__graph.is-draw .perf-eng__drop {
+  .perf-eng__graph.is-draw :is(.perf-eng__dot, .perf-eng__vline, .perf-eng__drop) {
     animation: none;
   }
 }

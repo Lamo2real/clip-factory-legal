@@ -4,7 +4,7 @@
    Every surface here is the app's own glass (`.glass` and its tint tokens, glass.css): nothing paints a panel
    background of its own, so a new glass look reaches the list without a change here. */
 :root {
-  --todo-w: 304px;
+  --todo-w: var(--w11);
 }
 
 /* ---------- The room the page leaves ---------- */
@@ -111,11 +111,11 @@ html:has(.setup-todo[data-mode="pill"]) {
 @media (min-width: 768px) {
   /* Beside the sidebar, which floats on its own: the glass's left side melts in too. */
   .setup-todo-bar {
-    left: calc(max(14px, env(safe-area-inset-left)) + var(--sidebar-w) + 10px);
+    left: calc(max(var(--v1), env(safe-area-inset-left)) + var(--sidebar-w) + var(--s3));
     transition: left var(--dur-3) var(--ease-out);
   }
   .app:has(.sidebar.is-collapsed) .setup-todo-bar {
-    left: calc(max(14px, env(safe-area-inset-left)) + var(--sidebar-w-collapsed) + 10px);
+    left: calc(max(var(--v1), env(safe-area-inset-left)) + var(--sidebar-w-collapsed) + var(--s3));
   }
   .setup-todo-bar__glass.glass {
     -webkit-mask-image: var(--bar-fade), linear-gradient(to right, transparent, #000 24px);
@@ -130,26 +130,29 @@ html:has(.setup-todo[data-mode="pill"]) {
   position: fixed;
   z-index: 44;
   top: var(--top-line);
-  right: max(12px, env(safe-area-inset-right));
+  right: max(var(--v1), env(safe-area-inset-right));
   transition:
-    opacity var(--dur-2) var(--ease-out),
-    translate var(--dur-3) var(--ease-out);
-  /* "backwards", never "both": a finished animation kept on glass can make Chromium skip painting under it. */
-  animation: todo-in 520ms var(--ease-spring) backwards;
+    opacity var(--dur-2) var(--ease-fade),
+    translate var(--dur-3) var(--ease-move);
+  /* "backwards", never "both": a finished animation kept on glass can make Chromium skip painting under it (and "both"
+     would hold its end state over the press and leave styles). The move eases in and out, the fade eases out: two
+     animations on two properties, no overshoot (MOTION-SPEC rule 2). */
+  animation:
+    todo-in var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
 }
 /* It drops into place from at most the room between the top safe area (a phone's status bar, the desktop title bar)
    and the top line, so it never starts under the clock: 14 px on a computer (the line is 14 px down), 12 px on a phone
    (the line is 12 px down there). */
 @keyframes todo-in {
   from {
-    opacity: 0;
     translate: 0 calc(-1 * min(14px, var(--top-line) - var(--top-safe)));
   }
 }
 @media (min-width: 768px) {
   .setup-todo {
     top: var(--top-line);
-    right: max(24px, env(safe-area-inset-right));
+    right: max(var(--s11), env(safe-area-inset-right));
   }
 }
 .setup-todo.is-leaving {
@@ -168,11 +171,11 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-todo__pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
+  gap: var(--s3);
+  min-height: var(--h3);
   max-width: calc(100vw - 24px);
-  padding: 6px 16px 6px 8px;
-  border-radius: var(--r-pill);
+  padding: var(--s6) var(--s9) var(--s6) var(--s4);
+  border-radius: var(--r4);
   /* Pages scroll under the pill: a floating layer's tint and light (FLOAT_VEIL, planned for a white thumbnail under
      it; FLOAT_EXTRA_VEIL, the least the AA cap over white needs, ADR-87). */
   --glass-tint: var(--glass-tint-float);
@@ -187,7 +190,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   box-shadow: var(--glass-shadow-float);
   transition:
     box-shadow var(--dur-2) var(--ease-out),
-    scale var(--dur-1) var(--ease-out);
+    scale var(--dur-1) var(--ease-move);
 }
 /* Under the pointer the glass answers (the cursor never changes, §20.14): the same tint, a little more light from
    above (FLOAT_HOVER_LIGHT, paid for by the float's own green, so the vermilion count keeps its contrast) and a
@@ -203,8 +206,8 @@ html:has(.setup-todo[data-mode="pill"]) {
 }
 /* The words stay at every width (320 px too): a ring and a number alone do not say what this is. */
 .setup-todo__pill-count {
-  padding: 2px 9px;
-  border-radius: var(--r-pill);
+  padding: var(--s8) var(--s3);
+  border-radius: var(--r4);
   font-variant-numeric: tabular-nums;
   background: var(--tint-vermilion);
   color: var(--vermilion-ink);
@@ -218,9 +221,9 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-todo-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--r-xl);
+  gap: var(--s2);
+  padding: var(--s9);
+  border-radius: var(--r1);
   overflow: hidden;
 }
 .setup-todo--rail {
@@ -238,7 +241,7 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-todo__scroll {
   flex: 1 1 auto;
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   align-content: start;
   min-height: 0;
   overflow-y: auto;
@@ -257,13 +260,14 @@ html:has(.setup-todo[data-mode="pill"]) {
   inset: 0;
   z-index: 58;
   background: rgb(var(--green-deep-rgb) / 0.55);
-  animation: sheet-fade 260ms var(--ease-out);
+  /* The scrim leads, short; the panel lifts once it is mostly in, then its head, then the rows (the sheet order). */
+  animation: draw-fade var(--dur-scrim) var(--ease-fade);
 }
 .setup-todo-panel {
   position: fixed;
   top: var(--top-line);
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
+  left: max(var(--v1), env(safe-area-inset-left));
+  right: max(var(--v1), env(safe-area-inset-right));
   /* Stops above the tab bar, so it is never covered and never covers it. */
   max-height: calc(100dvh - var(--top-line) - var(--tabbar-h) - env(safe-area-inset-bottom) - 24px);
   --glass-tint: var(--glass-tint-float);
@@ -271,13 +275,15 @@ html:has(.setup-todo[data-mode="pill"]) {
   --glass-light: var(--glass-light-float);
   --glass-blur: 20px;
   box-shadow: var(--glass-shadow-float);
-  animation: todo-drop 360ms var(--ease-spring);
+  --todo-panel-at: calc(var(--dur-scrim) * 0.75);
+  animation:
+    todo-drop var(--dur-lift) var(--ease-move) var(--todo-panel-at) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) var(--todo-panel-at) backwards;
 }
 @keyframes todo-drop {
   from {
-    opacity: 0;
     translate: 0 var(--todo-drop-y, -16px);
-    scale: 0.98;
+    scale: var(--lift-scale);
   }
 }
 /* On a phone the top line is only 12 px under the status bar: the panel drops those 12 px at most, never from under
@@ -291,7 +297,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   .setup-todo-panel {
     top: var(--top-line);
     left: auto;
-    right: max(24px, env(safe-area-inset-right));
+    right: max(var(--s11), env(safe-area-inset-right));
     width: min(380px, calc(100vw - 48px));
     max-height: calc(100dvh - var(--top-line) - 24px);
   }
@@ -301,11 +307,11 @@ html:has(.setup-todo[data-mode="pill"]) {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
 }
 .setup-todo__titles {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   flex: 1;
   min-width: 0;
 }
@@ -332,24 +338,24 @@ html:has(.setup-todo[data-mode="pill"]) {
     display: none;
   }
   .setup-todo__rows {
-    gap: 4px;
+    gap: var(--s7);
   }
   .todo-row {
-    padding-block: 6px;
+    padding-block: var(--s6);
   }
 }
 /* Shorter still (a 900 px tall laptop screen inside a browser, or a 1080p one zoomed to 125 %, about 730 px): the
    open column packs tighter and drops the line under the rows, so every row and button still shows at once. */
 @media (max-height: 819px) {
   .setup-todo--rail {
-    gap: 8px;
-    padding: 12px;
+    gap: var(--s4);
+    padding: var(--s2);
   }
   .setup-todo--rail .setup-todo__foot {
     display: none;
   }
   .setup-todo--rail .todo-row {
-    padding-block: 4px;
+    padding-block: var(--s7);
   }
 }
 /* The shared round icon button (.icon-btn, 44 px), with a light tile so it reads as a button before it is hovered. */
@@ -369,16 +375,16 @@ html:has(.setup-todo[data-mode="pill"]) {
 /* ---------- One row per platform ---------- */
 .setup-todo__rows {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   container-type: inline-size;
 }
 .todo-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px 12px;
-  padding: 8px 10px;
-  border-radius: var(--r-md);
+  gap: var(--s6) var(--s2);
+  padding: var(--s4) var(--s3);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   transition:
@@ -405,7 +411,8 @@ html:has(.setup-todo[data-mode="pill"]) {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: var(--r-sm);
+  /* In the row's corner, 10 in (the row's side padding): its corner follows the row's (R3 - S3). */
+  border-radius: calc(var(--r3) - var(--s3));
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
@@ -424,7 +431,12 @@ html:has(.setup-todo[data-mode="pill"]) {
   color: var(--green-deep);
   background: var(--green-leaf);
   box-shadow: none;
-  animation: pop 420ms var(--ease-spring);
+  /* The green dot grows in (no overshoot) once its row has half landed. A row that gets ready while the list is open
+     (.is-fresh) grows its dot at once and draws its tick (SetupTodo.tsx, DrawIcon). */
+  animation: pop var(--dur-fade) var(--ease-move) calc(var(--todo-row-at, 0ms) + var(--dur-lift) * 0.5) backwards;
+}
+.todo-row__tick.is-fresh {
+  animation-delay: 0ms;
 }
 .todo-row__text {
   display: grid;
@@ -449,11 +461,41 @@ html:has(.setup-todo[data-mode="pill"]) {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .todo-row__actions .btn {
   flex: 1 1 0;
   min-width: 0;
+}
+
+/* Arrival order (MOTION-SPEC, the sheet order): the panel lifts once the scrim is mostly in, then its head, then the
+   rows in reading order, 50 ms apart (capped). The open column lifts as one, then its rows. Each row sets --i
+   (SetupTodo.tsx). "backwards" only, as everywhere on this glass: nothing holds an end state over hover or press. */
+.setup-todo-panel {
+  --todo-rows-at: calc(var(--todo-panel-at) + var(--dur-lift) * 0.5 + var(--stagger) * 2);
+}
+.setup-todo--rail {
+  --todo-rows-at: calc(var(--dur-lift) * 0.5);
+}
+.setup-todo-panel > .setup-todo__head,
+.setup-todo-panel .todo-row,
+.setup-todo--rail .todo-row {
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+}
+.setup-todo-panel > .setup-todo__head {
+  animation-delay: calc(var(--todo-panel-at) + var(--dur-lift) * 0.5);
+}
+.setup-todo-panel .todo-row,
+.setup-todo--rail .todo-row {
+  --todo-row-at: calc(var(--todo-rows-at) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+  animation-delay: var(--todo-row-at);
+}
+/* The line under the rows fades in last, once the rows have mostly landed. */
+.setup-todo-panel .setup-todo__foot,
+.setup-todo--rail .setup-todo__foot {
+  animation: draw-fade var(--dur-fade) var(--ease-fade) calc(var(--todo-rows-at) + var(--dur-lift) * 0.5 + var(--stagger) * 4) backwards;
 }
 
 /* Room enough: the two buttons sit beside the name instead of under it. */
@@ -474,36 +516,31 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-todo--done {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
   max-width: min(var(--todo-w), calc(100vw - 24px));
-  padding: 12px 18px 12px 12px;
-  border-radius: var(--r-xl);
+  padding: var(--s2) var(--s10) var(--s2) var(--s2);
+  border-radius: var(--r1);
   /* A status, nothing to press: taps reach the page under it. */
   pointer-events: none;
-  animation: todo-cheer 620ms var(--ease-spring) backwards;
+  /* The card lifts into place (no bounce), then its tick draws, then the confetti (SetupTodo.tsx). */
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
 }
 /* In the pill's strip: as low as the pill was, so it stays inside the glass bar. */
 .setup-todo--done[data-mode="pill"] {
-  padding: 8px 16px 8px 8px;
+  padding: var(--s4) var(--s9) var(--s4) var(--s4);
 }
 .setup-todo--done[data-mode="pill"] .setup-todo__done-icon {
   width: 36px;
   height: 36px;
 }
-@keyframes todo-cheer {
-  0% {
-    scale: 0.9;
-  }
-  60% {
-    scale: 1.04;
-  }
-}
 .setup-todo__done-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--t1);
+  height: var(--t1);
   border-radius: 50%;
   color: var(--green-ink);
   background: var(--tint-leaf);
@@ -511,7 +548,7 @@ html:has(.setup-todo[data-mode="pill"]) {
 }
 .setup-todo__done-text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
   font-size: var(--fs-small);
   line-height: 1.35;
@@ -529,6 +566,9 @@ html:has(.setup-todo[data-mode="pill"]) {
   animation: none;
   transition: opacity var(--dur-2);
 }
+.reduce-motion :is(.setup-todo-panel > .setup-todo__head, .todo-row, .setup-todo__foot) {
+  animation: none;
+}
 .reduce-motion .setup-todo.is-leaving {
   translate: none;
 }
@@ -543,6 +583,14 @@ html:has(.setup-todo[data-mode="pill"]) {
   .todo-row__tick {
     animation: none;
     transition: opacity var(--dur-2);
+  }
+  /* Same weight as the animated rules above (0,2,0), or those win and keep their delays. */
+  .setup-todo-panel > .setup-todo__head,
+  :is(.setup-todo-panel, .setup-todo--rail) .todo-row,
+  :is(.setup-todo-panel, .setup-todo--rail) .setup-todo__foot,
+  .todo-row,
+  .setup-todo__foot {
+    animation: none;
   }
   .setup-todo.is-leaving {
     translate: none;

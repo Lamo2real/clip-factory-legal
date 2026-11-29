@@ -1,6 +1,6 @@
 // Clip page › Engagement: the engagement rate the way pros count it, and "How long people watch" from start to end,
 // for all apps together (weighted by views) or one app at a time. The maths is lib/engagement.ts.
-import { useId, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { ClipPerformance } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
@@ -8,6 +8,7 @@ import { Segmented } from "../../components/ui.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { compact, full } from "../../lib/metrics.ts";
 import { engagedPlatforms, engagement, formatRate, mss, statusWord, watchView, type EngFilter, type EngParts, type WatchView } from "../../lib/engagement.ts";
+import { calmNow, DRAW_TOKENS, useDrawIn } from "../../lib/drawIn.tsx";
 import { prefersReducedMotion, usePrefs } from "../../lib/prefs.ts";
 
 export function ClipEngagement({ perf }: { perf: ClipPerformance }) {
@@ -104,25 +105,54 @@ function Graph({ watch, durationSec, animate }: { watch: WatchView; durationSec:
       </p>
     );
   }
+  // Its own component, so its hooks first run when the plot is really there: watch data that arrives later (the
+  // 60 s poll or a live event updates perf in place) still gets measured and drawn.
+  return <WatchPlot watch={watch} durationSec={durationSec} animate={animate} />;
+}
+
+function WatchPlot({ watch, durationSec, animate }: { watch: WatchView; durationSec: number; animate: boolean }) {
+  // The line draws itself in (a graph line: --dur-draw-long), its area fades in after 60 % of it, then the marks.
+  // Entry motion runs once, as the plot arrives, never on scroll (MOTION-SPEC): it draws only if it is on screen
+  // when it mounts; below the fold it is simply there, already drawn.
+  const svg = useRef<SVGSVGElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [draw, setDraw] = useState<boolean | null>(null);
+  useLayoutEffect(() => {
+    if (draw !== null) return;
+    const el = box.current;
+    if (!animate || !el || calmNow()) return setDraw(false);
+    const r = el.getBoundingClientRect();
+    setDraw(r.top < window.innerHeight && r.bottom > 0);
+  }, [animate, draw]);
+  // Drawn in the plot's own pixels (not a stretched 100-wide box), so the line keeps its 2.5 px stroke without
+  // non-scaling-stroke, which would break the draw's pathLength dash. Measured before the first paint.
+  const size = useBoxSize(svg);
+  const calm = useCallback(() => draw !== true || calmNow(), [draw]);
+  useDrawIn(svg, { duration: DRAW_TOKENS["--dur-draw-long"], calm });
   const H = watch.yMax;
   const y = (v: number) => H - Math.max(0, Math.min(H, v));
-  const line = watch.curve.map(([px, py], i) => `${i ? "L" : "M"}${px} ${y(py).toFixed(2)}`).join(" ");
-  const area = watch.curve.length ? `${line} L${watch.curve.at(-1)![0]} ${H} L${watch.curve[0]![0]} ${H} Z` : "";
+  // Until measured (never painted: the size lands before the first paint), the 100 x H box.
+  const W = size?.w ?? 100;
+  const PH = size?.h ?? H;
+  const sx = (v: number) => ((v / 100) * W).toFixed(2);
+  const sy = (v: number) => ((y(v) / H) * PH).toFixed(2);
+  const line = watch.curve.map(([px, py], i) => `${i ? "L" : "M"}${sx(px)} ${sy(py)}`).join(" ");
+  const area = watch.curve.length ? `${line} L${sx(watch.curve.at(-1)![0])} ${PH} L${sx(watch.curve[0]![0])} ${PH} Z` : "";
   const top = (v: number) => `${(y(v) / H) * 100}%`;
   const drop = watch.drop;
   const markers = watch.markers;
   return (
     <>
-      <div className={`perf-eng__graph${animate ? " is-draw" : ""}`}>
+      <div ref={box} className={`perf-eng__graph${draw ? " is-draw" : ""}`}>
         <div className="perf-eng__yaxis" aria-hidden="true">
           <span>{H}%</span>
           <span>{Math.round(H / 2)}%</span>
           <span>0%</span>
         </div>
         <div className="perf-eng__plot">
-          <svg className="perf-eng__svg" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" role="img" aria-label={watch.summary || "How long people watch"}>
+          <svg ref={svg} className="perf-eng__svg" viewBox={`0 0 ${W} ${PH}`} preserveAspectRatio="none" role="img" aria-label={watch.summary || "How long people watch"}>
             {area ? <path className="perf-eng__area" d={area} /> : null}
-            {line ? <path className="perf-eng__line-path" d={line} vectorEffect="non-scaling-stroke" /> : null}
+            {line ? <path className="perf-eng__line-path" d={line} vectorEffect={size ? undefined : "non-scaling-stroke"} /> : null}
           </svg>
           {markers.map((mk, i) =>
             mk.kind === "line" ? (
@@ -170,6 +200,27 @@ function Graph({ watch, durationSec, animate }: { watch: WatchView; durationSec:
       {watch.note ? <p className="perf-eng__line">{watch.note}</p> : null}
     </>
   );
+}
+
+/** The element's size in CSS pixels, kept up to date (rounded to 0.5 px so a sub-pixel wobble re-renders nothing). */
+function useBoxSize(ref: RefObject<Element | null>): { w: number; h: number } | null {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const r = el.getBoundingClientRect();
+      const w = Math.round(r.width * 2) / 2;
+      const h = Math.round(r.height * 2) / 2;
+      if (w > 0 && h > 0) setSize((o) => (o && o.w === w && o.h === h ? o : { w, h }));
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return size;
 }
 
 /** A left position at x % of the plot, kept `px` from each edge so a dot or label never sticks out of it. */

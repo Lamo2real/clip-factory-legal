@@ -1,5 +1,5 @@
 {
-  "version": "aeebeb32ee47",
+  "version": "6cc1710513d5",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -20,6 +20,7 @@
     "src/lib/settingsTree.ts",
     "src/screens/campaigns/CampaignPaste.tsx",
     "src/screens/campaigns/bits.tsx",
+    "src/screens/campaigns/liftOrder.ts",
     "src/screens/clip/ClipEngagement.tsx",
     "src/screens/clip/ClipFit.tsx",
     "src/screens/clip/ClipFollowers.tsx",
@@ -43,9 +44,11 @@
     "src/screens/library/Library.tsx",
     "src/screens/library/MacButtons.tsx",
     "src/screens/library/WeekView.tsx",
+    "src/screens/library/arrival.ts",
     "src/screens/review/CampaignEdit.tsx",
     "src/screens/review/CampaignFit.tsx",
     "src/screens/review/CampaignStrip.tsx",
+    "src/screens/review/ClipFilm.tsx",
     "src/screens/review/CrSwitch.tsx",
     "src/screens/review/FitSuggestion.tsx",
     "src/screens/review/LogoLibrary.tsx",
@@ -4800,6 +4803,7 @@
         "logo",
         "size",
         "text",
+        "ok",
         "fix",
         "campaign",
         "edit",
@@ -4812,8 +4816,7 @@
         "comments",
         "duet",
         "stitch",
-        "commercial",
-        "content"
+        "commercial"
       ],
       "answer": "These clips all come from one job. Upload or throw away each one.",
       "steps": [

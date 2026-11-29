@@ -116,6 +116,27 @@ Vermilion itself is never used for words. Vermilion on solid green is only 3.15:
 
 The shadows are heavier than today because a dark shadow on a dark surface reads less strongly. The focus ring keeps its shape. Its inner bone ring is 4.61:1 or better against any panel, and the vermilion outer ring is 3.39:1 against the bone ring.
 
+### 1.4 Sizes and corners (`web/src/styles/dimensions.css`)
+
+The theme owns colour, glass and type; `dimensions.css` owns every length
+([CONTRACTS §61](CONTRACTS.md#61-dimensional-system-and-drawn-motion-both-apps-owner-request-2026-11-29),
+[ADR-118](DECISIONS.md#adr-118-dimensional-drawing-principles-in-a-live-colour-app)). Nothing in this file changes a
+colour, a veil or a glass recipe, and only the drawing sheets in [docs/design/drawings](design/drawings/index.html)
+are grey ([how the codes map](design/drawings/README.md)).
+
+- **The radius ladder** is 34 / 26 / 18 / 12: R1 container (sheets, the sidebar, lead panels), R5 panel (the `.glass`
+  default, cards, the tab bar), R3 control (inputs, rows in cards, sidebar items, toasts), R8 small tile. Pills are R4
+  (h ÷ 2) and tiny parts R9 6. The older names are aliases: `--r-xl` R1, `--r-lg` R5, `--r-md` R3, `--r-sm` R8.
+  Clips Funded's own ladder is 20 / 20 / 14 / 10 on `.stories-app`.
+- **Concentric corners.** A child that hugs its parent's corner takes R_outer − B − inset, so the curves run parallel:
+  R2 = R1 − B − S6 = 27 (media in a lead panel), R6 = R5 − B − S6 = 19 (media in a card, the tab bar's items),
+  R10 = R3 − S6 = 12 (a row's corner child), R7 = R3 − S7 = 14 (options in a track). B is the glass's 1 px
+  transparent border (0 on plain boxes and in Clips Funded). A child that does not hug a corner keeps its own radius.
+- **Shadows.** The recipes stay in `tokens.css`; `dimensions.css` only names their geometry (L1 `--light-shadow-1` to
+  L4 `--light-shadow-4`: Y, BL, SP) and the room each needs (E1 above, E2 at the sides, E3 below), so a scroller never
+  cuts a shadow.
+- **The switch** keeps its own `--r-ws` 18 and `--r-ws-in` 14 in both apps (§45.38).
+
 ---
 
 ## 2. Surface model

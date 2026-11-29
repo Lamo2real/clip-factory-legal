@@ -39,7 +39,7 @@ export function FitSuggestion({
   const soft = softText(fit);
   const line = copyLine(copy, name);
   return (
-    <section className="cr-suggest glass" data-help="cr-review-strip cr-fit-suggest" aria-label={couldEarn(name)}>
+    <section className="cr-suggest glass lift-in" data-help="cr-review-strip cr-fit-suggest" aria-label={couldEarn(name)}>
       <p className="cr-suggest__title">
         <Icon name="coin" size={18} />
         <span>{couldEarn(name)}</span>

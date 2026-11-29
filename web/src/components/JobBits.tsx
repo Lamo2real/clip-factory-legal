@@ -13,10 +13,14 @@ export const JOB_STATUS: Record<JobStatus, { label: string; tone: Tone; icon: Ic
   canceled: { label: "Canceled", tone: "neutral", icon: "stop" },
 };
 
-export function JobStatusPill({ status }: { status: JobStatus }) {
+/**
+ * `draw`: the job page's pill. When the job is done its tick draws itself in (once, as the pill first shows "Ready",
+ * also when the job finishes while the page is open); every other state and every list keeps the plain pill.
+ */
+export function JobStatusPill({ status, draw = false }: { status: JobStatus; draw?: boolean }) {
   const s = JOB_STATUS[status];
   return (
-    <Pill tone={s.tone} icon={s.icon}>
+    <Pill tone={s.tone} icon={s.icon} drawDelay={draw && status === "ready" ? 120 : undefined}>
       {s.label}
     </Pill>
   );

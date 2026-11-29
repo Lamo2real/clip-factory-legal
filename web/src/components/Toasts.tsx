@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Icon, type IconName } from "./Icon.tsx";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { calmNow, DRAW_TOKENS } from "../lib/drawIn.tsx";
+import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 
 export type ToastTone = "success" | "error" | "info" | "undo";
 interface ToastItem {
@@ -13,6 +14,10 @@ interface ToastItem {
   icon?: IconName;
   /** The class of the app that raised it (its ToastScope's `className`): Clips Funded' st-toast gives it its type. */
   className?: string;
+  /** How long it waits before it lifts in (ms): one toast moves at a time, so it waits for the one before to land. */
+  wait: number;
+  /** How long its lift takes (ms; 0 under calm motion): an Undo countdown starts only once it has landed. */
+  land: number;
 }
 
 export interface ToastOptions {
@@ -84,6 +89,19 @@ const HostCtx = createContext<ToastHost | null>(null);
 
 const lifeOf = (tone: ToastTone, options?: ToastOptions) => options?.ms ?? (tone === "error" ? 7000 : 4200);
 
+/** A toast's lift into place (draw.css --dur-lift). */
+const LIFT_MS = DRAW_TOKENS["--dur-lift"];
+/** One toast moves at a time: the next one starts when the one before is three quarters landed (MOTION-SPEC §2). */
+export const TOAST_QUEUE_MS = Math.round(LIFT_MS * 0.75);
+
+/**
+ * When a toast raised at `now` starts to lift, given when the one before it started (`last`, -Infinity for none):
+ * at once, or once the one before is three quarters landed. Under calm motion nothing waits.
+ */
+export function toastStart(now: number, last: number, calm = false): number {
+  return calm ? now : Math.max(now, last + TOAST_QUEUE_MS);
+}
+
 /** A screen's pinned main button (phones, §38.1): the toasts never sit on it. */
 export const PINNED_MAIN = ".cr-pin";
 
@@ -130,6 +148,8 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
   const next = useRef(1);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  // When the last toast started to lift (performance.now() ms): the next one waits for it to be mostly landed.
+  const lastLift = useRef(Number.NEGATIVE_INFINITY);
   // Undo toasts that have not been decided yet: id → what to run.
   const pending = useRef(new Map<number, UndoOptions & { timer: ReturnType<typeof setTimeout> }>());
 
@@ -184,15 +204,22 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
     (tone: ToastTone, text: string, ms?: number, group?: string, icon?: IconName, quiet = false, className?: string): number => {
       const id = next.current++;
       const life = ms ?? (tone === "error" ? 7000 : 4200);
+      const now = performance.now();
+      const calm = calmNow();
+      const start = toastStart(now, lastLift.current, calm);
+      lastLift.current = start;
+      const wait = Math.round(start - now);
+      const land = calm ? 0 : LIFT_MS;
       setItems((all) => {
         // Never drop an undo toast that is still counting down: it holds a decision.
         const keep = all.filter((t) => t.tone === "undo" || (t.text !== text && (!group || t.group !== group)));
         const old = keep.filter((t) => t.tone !== "undo").slice(-2);
         const undos = keep.filter((t) => t.tone === "undo");
-        const item: ToastItem = { id, tone, text, ms: life, ...(group ? { group } : {}), ...(icon ? { icon } : {}), ...(className ? { className } : {}) };
+        const item: ToastItem = { id, tone, text, ms: life, wait, land, ...(group ? { group } : {}), ...(icon ? { icon } : {}), ...(className ? { className } : {}) };
         return [...undos, ...old, item].sort((a, b) => a.id - b.id);
       });
       if (tone === "error" && !quiet) onErrorRef.current?.();
+      // Its time counts from the call, as always (a wait behind the toast before it is at most a quarter second).
       if (tone !== "undo") setTimeout(() => dismiss(id), life);
       return id;
     },
@@ -259,13 +286,15 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
     const el = box.current;
     if (!el || !shown) return;
     let frame = 0;
+    // Moved with `translate` (its own property, beside the box's centring transform): no layout write per scroll frame.
     const place = () => {
       frame = 0;
-      el.style.removeProperty("bottom");
+      el.style.removeProperty("translate");
       const pins = [...document.querySelectorAll<HTMLElement>(PINNED_MAIN)].filter((p) => p.childElementCount > 0).map((p) => p.getBoundingClientRect());
       if (!pins.length) return;
-      const lift = toastLift(el.getBoundingClientRect(), pins, window.innerHeight);
-      if (lift !== null) el.style.bottom = `${lift}px`;
+      const own = el.getBoundingClientRect();
+      const lift = toastLift(own, pins, window.innerHeight);
+      if (lift !== null) el.style.translate = `0 ${Math.round(window.innerHeight - own.bottom - lift)}px`;
     };
     const later = () => {
       if (!frame) frame = requestAnimationFrame(place);
@@ -284,7 +313,7 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
       watch?.disconnect();
       drawn?.disconnect();
       if (frame) cancelAnimationFrame(frame);
-      el.style.removeProperty("bottom");
+      el.style.removeProperty("translate");
     };
   }, [shown, items]);
 
@@ -293,8 +322,13 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
 
   const render = (filter: (t: ToastItem) => boolean) =>
     items.filter(filter).map((t) => (
-      <div key={t.id} className={`toast toast--${t.tone} glass${t.className ? ` ${t.className}` : ""}`}>
-        <Icon name={icon(t)} />
+      <div
+        key={t.id}
+        className={`toast toast--${t.tone} glass${t.className ? ` ${t.className}` : ""}`}
+        style={t.wait > 0 ? { animationDelay: `${t.wait}ms` } : undefined}
+      >
+        {/* A done toast's tick draws itself in once the toast is half landed (strokes before words). */}
+        {t.tone === "success" && !t.icon ? <DrawIcon name="checkCircle" delay={t.wait + Math.round(t.land / 2)} /> : <Icon name={icon(t)} />}
         <p className="toast__text">{t.text}</p>
         {t.tone === "undo" ? (
           <>
@@ -302,7 +336,18 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
               <Icon name="undo" size={18} />
               <span>Undo</span>
             </button>
-            <span className="toast__timer" style={{ animationDuration: `${t.ms}ms` }} aria-hidden="true" />
+            {/* The countdown starts once the toast has landed and still ends exactly when Undo does. */}
+            <span
+              className="toast__timer"
+              style={
+                {
+                  animationDuration: `${Math.max(1, t.ms - t.wait - t.land)}ms`,
+                  animationDelay: `${t.wait + t.land}ms`,
+                  "--undo-ms": `${t.ms}ms`,
+                } as CSSProperties
+              }
+              aria-hidden="true"
+            />
           </>
         ) : (
           <button type="button" className="toast__close" aria-label="Close message" onClick={() => dismiss(t.id)}>

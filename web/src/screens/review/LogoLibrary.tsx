@@ -7,6 +7,8 @@ import { friendlyMessage } from "../../api/errors.ts";
 import type { Logo } from "../../api/types.ts";
 import { putFile } from "../../api/upload.ts";
 import { Icon } from "../../components/Icon.tsx";
+import { staggerStyle } from "../../lib/drawIn.tsx";
+import { useLiftOrder } from "../campaigns/liftOrder.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { Progress, Skeleton } from "../../components/ui.tsx";
 import { L } from "../../lib/crLayers.ts";
@@ -184,6 +186,8 @@ export function useLogos({ onAdded, onRemoved }: Hooks = {}): Logos {
 export function LogoLibrary({ lib, used, full, onPick }: { lib: Logos; used: ReadonlySet<string>; full: boolean; onPick: (logoId: string) => void }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  // The tiles lift in order once the library has read; the Add tile (there from the start) and a later upload at once.
+  const order = useLiftOrder((lib.logos ?? []).map((l) => l.logoId));
   return (
     <div className="cr-logos" data-help="cr-logos">
       <span className="field__label" id={`${id}-l`}>
@@ -202,9 +206,9 @@ export function LogoLibrary({ lib, used, full, onPick }: { lib: Logos; used: Rea
         </p>
       ) : null}
       {lib.logos === null && !lib.error ? <Skeleton className="line-skel" /> : null}
-      <ul className="cr-logos__grid" aria-labelledby={`${id}-l`}>
+      <ul className="cr-logos__grid lift-stagger" aria-labelledby={`${id}-l`}>
         {(lib.logos ?? []).map((l) => (
-          <li key={l.logoId} className="cr-logo">
+          <li key={l.logoId} className="cr-logo" style={staggerStyle(order(l.logoId))}>
             <button type="button" className={`cr-logo__pick${used.has(l.logoId) ? " is-on" : ""}`} aria-label={l.name} aria-disabled={full || undefined} onClick={() => (full ? undefined : onPick(l.logoId))}>
               <img src={l.url} alt="" draggable={false} />
             </button>

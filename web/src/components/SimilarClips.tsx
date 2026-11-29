@@ -3,6 +3,7 @@ import { api } from "../api/index.ts";
 import type { SimilarClip } from "../api/types.ts";
 import { count, MOMENT_LABEL } from "../lib/format.ts";
 import { Icon } from "./Icon.tsx";
+import { DRAW_TOKENS } from "../lib/drawIn.tsx";
 import { A } from "./ui.tsx";
 
 /** "86% alike" from a 0..1 similarity. */
@@ -57,9 +58,10 @@ export function SimilarClips({ clipId }: { clipId: string }) {
       {/* Each tile opens that clip's page (it looks like a clip card, so a tap must do what a card does). The tiles
           are links, so the keyboard reaches each one and scrolls the strip to it: the list itself takes no focus. */}
       <ul className="similar__list" aria-labelledby={`${id}-t`}>
-        {clips.map((c) => (
-          // The tile (the link) carries the card look; its list item keeps the tile's width in the scrolling strip.
-          <li key={c.clipId} style={{ flex: "none" }}>
+        {clips.map((c, i) => (
+          // The tile (the link) carries the card look; its list item keeps the tile's width in the scrolling strip. The
+          // tiles fade in in reading order when they arrive (a fade only: a lift would scroll the strip's own box).
+          <li key={c.clipId} className="fade-in" style={{ flex: "none", ["--fade-delay" as string]: `${Math.min(i * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"])}ms` }}>
             <A href={`/clips/${c.clipId}`} className="similar__item" style={{ textDecoration: "none" }}>
               <span className="similar__cover">{c.coverUrl ? <img src={c.coverUrl} alt="" loading="lazy" /> : null}</span>
               <span className="similar__text">

@@ -44,7 +44,7 @@ export function GroupPicker({ name, choices, onPicked }: { name: string; choices
     return false;
   }
   return (
-    <section className="cr-group glass" aria-labelledby="cr-group-title" role="region">
+    <section className="cr-group glass lift-in" aria-labelledby="cr-group-title" role="region">
       <h2 className="cr-group__title" id="cr-group-title">
         This link is a group of campaigns. Tap the one you want.
       </h2>
@@ -128,7 +128,7 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
 
   return (
     <form
-      className="cr-paste glass"
+      className="cr-paste glass lift-in"
       data-help="cr-campaign-paste"
       onSubmit={(e) => {
         e.preventDefault();

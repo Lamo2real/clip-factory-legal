@@ -20,6 +20,8 @@ import { Rich } from "../settings/setup/bits.tsx";
 import { BrandMark, CrStepCard, Note, OpenButton } from "./bits.tsx";
 import { CampaignPasteBox, GroupPicker } from "./CampaignPaste.tsx";
 import { FinderEntry } from "./FinderEntry.tsx";
+import { staggerStyle } from "../../lib/drawIn.tsx";
+import { useLiftOrder } from "./liftOrder.ts";
 
 /** "Your YouTube link" chips for the application questions, from GET /v1/setup's connected accounts (§38.4). */
 export function accountLinks(platforms: { platform: string; account: { status: string; handle?: string } }[] | undefined): { label: string; value: string }[] {
@@ -81,6 +83,7 @@ export function CampaignsPage() {
   const [typed, setTyped] = useState(false);
   const data = cr.state === "ok" ? cr.data : cr.state === "error" ? cr.data : null;
   const finder = useFinderSummary();
+  const order = useLiftOrder((data?.campaigns ?? []).map((c) => c.campaignId));
 
   if (cr.state === "missing")
     return (
@@ -150,9 +153,9 @@ export function CampaignsPage() {
         </>
       ) : null}
       {campaigns.length ? (
-        <ul className="cr-cards" aria-label="Your campaigns">
+        <ul className="cr-cards lift-stagger" aria-label="Your campaigns">
           {campaigns.map((c) => (
-            <li key={c.campaignId} className="cr-card-wrap glass">
+            <li key={c.campaignId} className="cr-card-wrap glass" style={staggerStyle(order(c.campaignId))}>
               <A href={campaignPath(c.campaignId)} className="cr-card-row" data-campaign={c.campaignId}>
                 <BrandMark name={c.brand || c.name} url={c.brandPictureUrl} />
                 <span className="cr-card-row__text">

@@ -4,16 +4,16 @@
   place-items: center;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: calc(var(--top-safe) + 20px) max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 20px)
-    max(16px, env(safe-area-inset-left));
+  padding: calc(var(--top-safe) + var(--s10)) max(var(--s9), env(safe-area-inset-right))
+    calc(env(safe-area-inset-bottom) + var(--s10)) max(var(--s9), env(safe-area-inset-left));
 }
 .signin__card {
   display: grid;
-  gap: 18px;
+  gap: var(--s10);
   width: 100%;
   max-width: 500px;
   padding: clamp(22px, 5vw, 40px);
-  border-radius: var(--r-xl);
+  border-radius: var(--r1);
 }
 .signin__title {
   font-family: var(--font-display);
@@ -21,17 +21,17 @@
   font-size: clamp(2.1rem, 1.6rem + 2.4vw, 3.1rem);
   line-height: 1.02;
   letter-spacing: -0.015em;
-  padding-bottom: 4px;
+  padding-bottom: var(--s7);
 }
 .signin__lede {
   color: var(--ink-2);
 }
 .signin__note {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
-  padding: 10px 14px;
-  border-radius: var(--r-md);
+  padding: var(--s3) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   font-size: var(--fs-small);
@@ -39,10 +39,33 @@
 }
 .signin__form {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
 }
 .signin .input {
   background: rgb(var(--green-deep-rgb) / 0.38);
+}
+/* Arriving (once, as the screen opens; MOTION-SPEC "Sign in"). One thing leads: the card lifts into place, then the
+   form lifts in under its words, then the swash draws (components.css). The card is glass, so it moves on its
+   transform alone and is at full strength from its first frame: nothing see-through ever fades in over the window
+   (§20.16). Fill mode backwards: once landed the animations hold nothing, so a button's press and shake, and a
+   disabled field's look, are untouched. Calm motion: no lift at all (a delayed 1 ms animation would hide the form). */
+.signin__card {
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
+}
+.signin__form {
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  animation-delay: calc(var(--dur-lift) * 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin__card,
+  .signin__form {
+    animation: none;
+  }
+}
+.reduce-motion :is(.signin__card, .signin__form) {
+  animation: none;
 }
 
 /* ---------- Home: the Sorrel-style composition ---------- */
@@ -50,14 +73,14 @@
   /* Its rows lay out by the room Home has (the window less the sidebar and the open setup list). */
   container: home / inline-size;
   display: grid;
-  gap: clamp(18px, 2.6vw, 28px);
+  gap: var(--s16);
 }
 .hero {
   display: grid;
   gap: clamp(18px, 3vw, 32px);
-  /* Its words start on the page's text line (--inset), like every panel's; the air goes above and below. */
-  padding: clamp(20px, 4.4vw, 52px) var(--inset);
-  border-radius: var(--r-xl);
+  /* Its words start on the page's text line (S1), like every panel's; the air goes above and below. */
+  padding: clamp(20px, 4.4vw, 52px) var(--s1);
+  border-radius: var(--r1);
 }
 .hero__main {
   display: grid;
@@ -87,14 +110,14 @@
 
 .hero__side {
   display: grid;
-  gap: 28px;
+  gap: var(--s12);
   align-content: start;
 }
 /* The setup list's pill sits on the hero's top right when it shares the top line (--todo-room, setup-todo.css): the
    side column starts below it. */
 @media (min-width: 1100px) {
   html:has(.setup-todo[data-mode="pill"]) .hero__side {
-    padding-top: min(var(--todo-room, 0px), 12px);
+    padding-top: min(var(--todo-room, 0px), var(--s2));
   }
 }
 .cover-stack {
@@ -128,32 +151,40 @@
     aspect-ratio: 9 / 16;
     margin-left: calc(clamp(120px, 10vw, 160px) / -2);
     overflow: hidden;
-    border-radius: var(--r-md);
+    border-radius: var(--r3);
     border: 4px solid transparent;
     box-shadow: 0 24px 40px -22px rgb(var(--shadow-rgb) / 0.85);
     transform: translateX(calc(var(--n) * clamp(64px, 6vw, 92px))) rotate(calc(var(--n) * 7deg)) translateY(calc(var(--n) * var(--n) * 14px));
-    transition: transform var(--dur-3) var(--ease-spring);
+    /* The fan opens and closes slow in, slow out, with no overshoot (MOTION-SPEC 6.1): one surface moving into
+       place, so it takes a lift's length (the owner's smooth fan, home-fan.spec.ts). */
+    transition: transform var(--dur-lift) var(--ease-move);
     /* Backwards, never both: an animation that stays filled after it ends keeps hold of transform, and Chromium
-       (the Windows app's WebView2) then starts no transition, so the fan jumped in one frame instead of springing
-       open as it does in WebKit. The deal ends on the resting transform, so nothing moves when the fill lets go. */
-    animation: deal 700ms var(--ease-out) backwards;
-    animation-delay: calc((var(--n) + 1) * 90ms);
-    /* Each cover keeps its own layer, so a hover does not repaint the hero round it as the fan starts and stops. */
+       (the Windows app's WebView2) then starts no transition, so the fan jumped in one frame instead of opening
+       as it does in WebKit. The deal ends on the resting transform, so nothing moves when the fill lets go. The move
+       eases in and out, the fade eases out (two animations, one curve each); one cover leads, the next follows. */
+    animation:
+      deal-move var(--dur-3) var(--ease-move) backwards,
+      deal-fade var(--dur-3) var(--ease-fade) backwards;
+    animation-delay: calc((var(--n) + 1) * 2 * var(--stagger));
+    /* Each cover keeps its own layer, so a hover does not repaint the refracting hero round it as the fan starts and
+       stops (the owner's Windows lag, home-fan.spec.ts). Three small covers: kept on, a reported exception. */
     will-change: transform;
   }
   /* Dealt (Home.tsx sets it when the deal ends): the finished deal is dropped, or Chromium would keep the hover's
-     spring off the compositor. Nothing moves: the deal ended on this very transform. */
+     transition off the compositor. Nothing moves: the deal ended on this very transform. */
   .cover-stack__item[data-dealt] {
     animation: none;
   }
-  /* Less motion (the system's or the app's own setting): no spring at all, the fan lands at once (the shared 1 ms
-     would still wait for a drawn frame). */
+  /* Less motion (the system's or the app's own setting): no transition at all, the fan lands at once (the shared
+     1 ms would still wait for a drawn frame). */
   .reduce-motion .cover-stack__item {
     transition: none;
+    animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .cover-stack__item {
       transition: none;
+      animation: none;
     }
   }
   .cover-stack__item:nth-child(2) {
@@ -168,18 +199,22 @@
     object-fit: cover;
   }
 }
-@keyframes deal {
+@keyframes deal-move {
+  from {
+    transform: translateY(40px) rotate(0deg);
+  }
+}
+@keyframes deal-fade {
   from {
     opacity: 0;
-    transform: translateY(40px) rotate(0deg);
   }
 }
 .newjob {
   position: relative;
   display: grid;
-  gap: 16px;
-  padding: var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s9);
+  padding: var(--s1);
+  border-radius: var(--r5);
   /* Raised on the hero (ADR-87): one step brighter than the lead panel, lit from above. */
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
@@ -195,14 +230,14 @@
   display: grid;
   align-items: center;
   justify-items: center;
-  padding: 24px;
+  padding: var(--s11);
   border-radius: inherit;
   text-align: center;
   color: var(--ink);
   /* Opaque: nothing of the card shows through behind the words. */
   background: linear-gradient(rgb(var(--green-leaf-rgb) / 0.2), rgb(var(--green-leaf-rgb) / 0.2)), rgb(var(--green-rgb));
   pointer-events: none;
-  animation: newjob-drop-in 160ms var(--ease-out) both;
+  animation: newjob-drop-in var(--dur-scrim) var(--ease-fade) both;
 }
 /* Centred on the card, but kept on screen when the card runs past the top or bottom of the window. */
 .newjob__drop-say {
@@ -211,10 +246,7 @@
   bottom: 24px;
   display: grid;
   justify-items: center;
-  gap: 10px;
-}
-.newjob__drop-say > svg {
-  animation: newjob-drop-rise 320ms var(--ease-spring) both;
+  gap: var(--s3);
 }
 .newjob__drop p {
   font-family: var(--font-display);
@@ -226,20 +258,12 @@
     opacity: 0;
   }
 }
-@keyframes newjob-drop-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .newjob__drop,
-  .newjob__drop-say > svg {
+  .newjob__drop {
     animation: none;
   }
 }
-.reduce-motion .newjob__drop,
-.reduce-motion .newjob__drop-say > svg {
+.reduce-motion .newjob__drop {
   animation: none;
 }
 /* Narrow phones: the two options would wrap into a ragged two-row blob, so they become two equal columns that
@@ -249,30 +273,30 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     justify-self: stretch;
-    border-radius: var(--r-lg);
+    border-radius: var(--r5);
   }
   .newjob .segmented__opt {
-    padding: 6px 10px;
+    padding: var(--s6) var(--s3);
     white-space: normal;
     line-height: 1.2;
-    border-radius: calc(var(--r-lg) - 4px);
+    border-radius: var(--r11);
   }
 }
 .field--inline {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .count-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
 }
 .newjob__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
+  gap: var(--s3) var(--s9);
 }
 .newjob__hint {
   font-size: var(--fs-small);
@@ -282,22 +306,32 @@
 
 /* ---------- Home › Files and pictures for the notes (§52) ---------- */
 /* The whole notes box takes a drop. Its glass sits flush at rest (the padding is given back by the margin) and lights
-   up one clear step while a file is held over it: brighter fill, a leaf glow, "Drop to add". Eased in and out. */
+   up one clear step while a file is held over it: brighter fill, a leaf glow, "Drop to add". The lit look is a layer
+   of its own under the words that fades in and out (opacity only), so no shadow is repainted every frame. */
 .notes-field {
   position: relative;
-  margin: -8px;
-  padding: 8px;
-  border-radius: var(--r-md);
-  transition:
-    background-color var(--dur-2) var(--ease-in-out),
-    box-shadow var(--dur-2) var(--ease-in-out);
+  isolation: isolate;
+  margin: calc(-1 * var(--s4));
+  padding: var(--s4);
+  border-radius: var(--r3);
 }
-.notes-field.is-over {
+.notes-field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   background: linear-gradient(var(--tint-leaf), var(--tint-leaf)), var(--fill-hover);
   box-shadow:
     var(--glass-shadow-raise-hover),
     0 0 24px 6px rgb(var(--green-leaf-rgb) / 0.5),
     0 0 48px rgb(var(--green-leaf-rgb) / 0.3);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease-fade);
+}
+.notes-field.is-over::before {
+  opacity: 1;
 }
 .notes-field__drop {
   position: absolute;
@@ -305,24 +339,24 @@
   z-index: 2;
   display: grid;
   place-items: start center;
-  padding-top: 14px;
+  padding-top: var(--s5);
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  transition: opacity var(--dur-2) var(--ease-in-out);
+  transition: opacity var(--dur-2) var(--ease-fade);
 }
 .notes-field__drop > span {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border-radius: var(--r-pill);
+  gap: var(--s4);
+  padding: var(--s3) var(--s10);
+  border-radius: var(--r4);
   font-weight: 700;
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--glass-shadow-float);
-  transform: translateY(4px);
-  transition: transform var(--dur-2) var(--ease-in-out);
+  transform: translateY(var(--s7));
+  transition: transform var(--dur-2) var(--ease-move);
 }
 .notes-field.is-over .notes-field__drop {
   opacity: 1;
@@ -342,21 +376,21 @@
 }
 .notes-attach {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .notes-attach__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: var(--s6) var(--s2);
 }
 .notes-attach__add {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--tap);
-  padding: 6px 16px 6px 12px;
-  border-radius: var(--r-pill);
+  gap: var(--s4);
+  min-height: var(--tc);
+  padding: var(--s6) var(--s9) var(--s6) var(--s2);
+  border-radius: var(--r4);
   font-weight: 600;
   font-size: 0.95rem;
   color: var(--ink);
@@ -387,7 +421,7 @@
 .attach-chips {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -395,13 +429,16 @@
 .attach-chip {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
-  padding: 6px 4px 6px 6px;
-  border-radius: var(--r-md);
+  padding: var(--s6) var(--s7) var(--s6) var(--s6);
+  border-radius: var(--r3);
   background: var(--fill-control);
   box-shadow: var(--glass-shadow-raise);
-  animation: attach-chip-in var(--dur-2) var(--ease-out) both;
+  /* A new file lifts into place: the move eases in and out, the fade eases out (draw.css). */
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) both,
+    lift-fade var(--dur-lift) var(--ease-fade) both;
 }
 .attach-chip.is-failed {
   background: linear-gradient(var(--tint-vermilion), var(--tint-vermilion)), var(--fill-control);
@@ -410,10 +447,11 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--t1);
+  height: var(--t1);
   overflow: hidden;
-  border-radius: calc(var(--r-md) - 4px);
+  /* Concentric with the chip (R3 less its 6 px inset). */
+  border-radius: var(--r10);
   background: var(--fill-sunk);
   color: var(--ink-2);
 }
@@ -424,7 +462,7 @@
 }
 .attach-chip__text {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -447,47 +485,36 @@
 }
 /* Slow start and slow end. */
 .attach-chip .progress__fill {
-  transition-timing-function: var(--ease-in-out);
+  transition-timing-function: var(--ease-move);
 }
 .attach-chip__retry {
   flex: none;
 }
 .attach-chip__remove {
   flex: none;
-  min-width: 44px;
-  min-height: 44px;
-}
-@keyframes attach-chip-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
+  min-width: var(--t1);
+  min-height: var(--t1);
 }
 @media (prefers-reduced-motion: reduce) {
   .attach-chip {
-    animation-name: attach-chip-fade;
+    animation: none;
   }
 }
 .reduce-motion .attach-chip {
-  animation-name: attach-chip-fade;
-}
-@keyframes attach-chip-fade {
-  from {
-    opacity: 0;
-  }
+  animation: none;
 }
 
 .working {
   display: grid;
-  gap: 14px;
-  padding: 18px;
-  border-radius: var(--r-lg);
+  gap: var(--s5);
+  padding: var(--s10);
+  border-radius: var(--r5);
 }
 .working__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--s2);
 }
 .working__title {
   font-size: 1rem;
@@ -495,17 +522,17 @@
 }
 .working__list {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
 }
 .working__list li {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .working__job {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: var(--tap);
+  gap: var(--s3);
+  min-height: var(--tc);
   text-decoration: none;
 }
 .working__mark {
@@ -514,7 +541,7 @@
   flex: none;
   width: 34px;
   height: 34px;
-  border-radius: var(--r-xs);
+  border-radius: var(--r8);
   background: var(--tint-leaf);
 }
 .working__text {
@@ -551,7 +578,7 @@
 }
 .home-row__intro {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   align-content: start;
 }
 .home-row__intro .btn {
@@ -586,12 +613,12 @@
   --cols: 2;
   --grow-cols: max(2, var(--cols) - 1);
   display: flex;
-  gap: 12px;
+  gap: var(--s2);
 }
 .home-row__cards > * {
   flex: 1 1 0;
   min-width: 0;
-  max-width: min(240px, (100% - (var(--grow-cols) - 1) * 12px) / var(--grow-cols));
+  max-width: min(240px, (100% - (var(--grow-cols) - 1) * var(--s2)) / var(--grow-cols));
 }
 @container home (max-width: 419.98px) {
   .home-row__cards > :nth-child(n + 3) {
@@ -637,10 +664,11 @@
   display: grid;
   grid-template-rows: auto 1fr;
   overflow: hidden;
-  padding: 6px;
-  border-radius: var(--r-lg);
+  padding: var(--s6);
+  border-radius: var(--r5);
   text-decoration: none;
-  transition: transform var(--dur-3) var(--ease-spring), box-shadow var(--dur-3);
+  /* Lifts slow in, slow out, no overshoot; the light changes at once (a shadow is never animated on a card). */
+  transition: transform var(--dur-1) var(--ease-move);
 }
 .teaser:hover {
   transform: translateY(-3px);
@@ -653,14 +681,14 @@
   transform: scale(0.98);
 }
 .teaser:focus-visible {
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .teaser__media {
   position: relative;
   display: block;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: calc(var(--r-lg) - 6px);
+  border-radius: var(--r6);
   background: linear-gradient(180deg, var(--green-3), var(--green-2));
 }
 .teaser__media img {
@@ -674,8 +702,8 @@
   left: 8px;
   bottom: 8px;
   max-width: calc(100% - 16px);
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s3);
+  border-radius: var(--r4);
   background: var(--vermilion-deep);
   color: #fff;
   box-shadow: none;
@@ -688,8 +716,8 @@
 .teaser__body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 6px 6px;
+  gap: var(--s6);
+  padding: var(--s3) var(--s6) var(--s6);
 }
 .teaser__hook {
   font-weight: 650;
@@ -704,7 +732,7 @@
 .teaser__meta {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s4);
   font-size: var(--fs-xs);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -717,8 +745,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 18px var(--inset);
+  gap: var(--s3);
+  padding: var(--s10) var(--s1);
   color: var(--ink-2);
   font-weight: 600;
 }
@@ -731,13 +759,13 @@
 }
 .working__failed {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   justify-items: start;
 }
 .teaser-skel {
   /* A loaded cover's shape: its 4/5 picture plus the title and time lines under it, so the row does not jump. */
   padding-bottom: 75px;
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .teaser-skel::before {
   content: "";
@@ -750,9 +778,9 @@
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: 6px;
-  padding: 20px var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s6);
+  padding: var(--s10) var(--s1);
+  border-radius: var(--r5);
 }
 .stat__value {
   max-width: 100%;
@@ -767,7 +795,7 @@
 }
 .stat__dots {
   display: flex;
-  gap: 5px;
+  gap: var(--s6);
 }
 /* Home's views total under the covers (below 640 px of room, the whole width): the number on the left and its two
    lines beside it, a short card instead of a tall one with its right half empty. */
@@ -776,7 +804,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     column-gap: clamp(14px, 5cqi, 28px);
-    row-gap: 4px;
+    row-gap: var(--s7);
   }
   .home-row--review > .stat > .stat__value {
     grid-row: 1 / span 3;
@@ -804,11 +832,11 @@
 /* ---------- Jobs ---------- */
 .job-list {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
 }
 .job-skel {
   height: 108px;
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .job-row {
   display: grid;
@@ -816,12 +844,13 @@
   grid-template-areas:
     "thumb body"
     "thumb side";
-  gap: 10px 14px;
+  gap: var(--s3) var(--s5);
   align-items: start;
-  padding: 10px var(--inset);
-  border-radius: var(--r-lg);
+  padding: var(--s3) var(--s1);
+  border-radius: var(--r5);
   text-decoration: none;
-  transition: transform var(--dur-3) var(--ease-spring), box-shadow var(--dur-3);
+  /* Lifts slow in, slow out, no overshoot; the light changes at once (a shadow is never animated on a card). */
+  transition: transform var(--dur-1) var(--ease-move);
 }
 .job-row:hover {
   transform: translateY(-2px);
@@ -834,7 +863,7 @@
   transform: scale(0.99);
 }
 .job-row:focus-visible {
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .job-row__thumb {
   grid-area: thumb;
@@ -843,7 +872,7 @@
 .job-row__body {
   grid-area: body;
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 .job-row__title {
   font-weight: 650;
@@ -868,8 +897,8 @@
 }
 .job-row__progress {
   display: grid;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--s6);
+  margin-top: var(--s6);
 }
 .job-row__step {
   font-size: var(--fs-xs);
@@ -878,7 +907,7 @@
 }
 /* The whole error shows: its last sentence says how to fix it. */
 .job-row__error {
-  margin-top: 4px;
+  margin-top: var(--s7);
   font-size: var(--fs-small);
   color: var(--vermilion-ink);
   font-weight: 600;
@@ -888,7 +917,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
 }
 .job-row__count {
   font-size: var(--fs-small);
@@ -900,7 +929,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "thumb body side";
     align-items: center;
-    padding: 12px 18px 12px var(--inset);
+    padding: var(--s2) var(--s10) var(--s2) var(--s1);
   }
   .job-row__side {
     flex-direction: column;
@@ -943,7 +972,7 @@
   .job-item__delete {
     top: 50%;
     bottom: auto;
-    margin-top: calc(var(--tap) / -2);
+    margin-top: calc(var(--tc) / -2);
   }
 }
 /* Select: a row is one tick box; the tick sits where the Delete button was. */
@@ -957,13 +986,13 @@
   bottom: 16px;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   border-radius: 50%;
   color: var(--on-bone);
   text-shadow: none;
   background: var(--fill-control);
-  transition: background-color var(--dur-2), transform var(--dur-2) var(--ease-spring);
+  transition: background-color var(--dur-2), transform var(--dur-2) var(--ease-move);
 }
 .job-row--pick.is-on .job-row__tick {
   background: var(--selected);
@@ -973,7 +1002,7 @@
   .job-row__tick {
     top: 50%;
     bottom: auto;
-    margin-top: -14px;
+    margin-top: calc(var(--z6) / -2);
   }
 }
 /* Next to the sidebar the content column is narrow: the row keeps its phone layout (the tag under the words, Delete at
@@ -1007,17 +1036,17 @@
 .select-bar {
   position: sticky;
   z-index: 30;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 20px);
+  bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 20px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "count cancel"
     "failed delete";
   align-items: center;
-  gap: 8px 10px;
-  margin-top: 16px;
-  padding: 10px 12px 10px 18px;
-  border-radius: var(--r-lg);
+  gap: var(--s4) var(--s3);
+  margin-top: var(--s9);
+  padding: var(--s3) var(--s2) var(--s3) var(--s10);
+  border-radius: var(--r5);
 }
 .select-bar__count {
   grid-area: count;
@@ -1046,7 +1075,7 @@
 }
 .delete-sheet__facts {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1054,18 +1083,18 @@
 .delete-sheet__facts li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--s3);
 }
 .delete-sheet__facts .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
   color: var(--ink-3);
 }
 .delete-sheet__clips {
-  margin-top: 6px;
+  margin-top: var(--s6);
 }
 .delete-sheet__undo {
-  margin-top: 6px;
+  margin-top: var(--s6);
   font-size: var(--fs-small);
   color: var(--ink-3);
 }
@@ -1075,7 +1104,7 @@
   display: block;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: linear-gradient(180deg, var(--green-3), var(--green-2));
 }
 .thumb img {
@@ -1091,7 +1120,8 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: var(--r-xs);
+  /* Concentric with the thumb's corner (R3 less its 6 px inset). */
+  border-radius: var(--r10);
   color: var(--on-bone);
   text-shadow: none;
   background: var(--selected);
@@ -1101,11 +1131,11 @@
 /* ---------- Job detail ---------- */
 .detail-skel {
   height: 420px;
-  border-radius: var(--r-xl);
+  border-radius: var(--r1);
 }
 .detail-grid {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
   align-items: start;
 }
 @media (min-width: 1024px) {
@@ -1115,14 +1145,14 @@
 }
 .panel {
   display: grid;
-  gap: 12px;
-  padding: var(--inset);
+  gap: var(--s2);
+  padding: var(--s1);
 }
 .panel__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--s2);
 }
 .panel__title {
   font-size: 1.05rem;
@@ -1137,8 +1167,8 @@
 .panel__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
+  gap: var(--s3);
+  margin-top: var(--s4);
 }
 .source-card__thumb {
   width: 100%;
@@ -1152,27 +1182,27 @@
 }
 .source-card__notes {
   display: grid;
-  gap: 4px;
-  padding-top: 8px;
-  border-top: 1px solid transparent;
+  gap: var(--s7);
+  padding-top: var(--s4);
+  border-top: var(--bw) solid transparent;
 }
 .clips-section {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
 }
 .clip-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-  gap: 12px;
+  gap: var(--s2);
 }
 .clip-tile {
   display: grid;
   overflow: hidden;
-  padding: 6px;
+  padding: var(--s6);
   height: 100%;
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
   text-decoration: none;
-  transition: transform var(--dur-3) var(--ease-spring);
+  transition: transform var(--dur-1) var(--ease-move);
 }
 .clip-tile:hover {
   transform: translateY(-3px);
@@ -1182,7 +1212,7 @@
   transform: none;
 }
 .clip-tile:focus-visible {
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .clip-tile__media {
   position: relative;
@@ -1190,7 +1220,7 @@
   place-items: center;
   aspect-ratio: 9 / 13;
   overflow: hidden;
-  border-radius: calc(var(--r-lg) - 6px);
+  border-radius: var(--r6);
   background: linear-gradient(180deg, var(--green-3), var(--green-2));
   color: var(--ink-2);
 }
@@ -1205,8 +1235,8 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  padding: 2px 9px;
-  border-radius: var(--r-pill);
+  padding: var(--s8) var(--s3);
+  border-radius: var(--r4);
   color: var(--on-bone);
   text-shadow: none;
   background: var(--selected);
@@ -1215,9 +1245,9 @@
 }
 .clip-tile__body {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   justify-items: start;
-  padding: 10px 6px 6px;
+  padding: var(--s3) var(--s6) var(--s6);
 }
 .clip-tile__hook {
   font-weight: 650;
@@ -1232,7 +1262,7 @@
 /* ---------- Review ---------- */
 .review-skel {
   height: 520px;
-  border-radius: var(--r-xl);
+  border-radius: var(--r1);
 }
 .review-count {
   font-weight: 650;
@@ -1243,7 +1273,7 @@
   gap: clamp(16px, 2.6vw, 26px);
 }
 .review-list__item {
-  scroll-margin-top: 20px;
+  scroll-margin-top: var(--s10);
 }
 .review-card {
   display: grid;
@@ -1251,15 +1281,16 @@
   /* --inset from tablets up; 2 px less on phones, where the place rows and the decision column need the room. The
      Review page's loose words move with it (below), so they still share its text line. */
   padding: clamp(14px, 2.6vw, 24px);
-  border-radius: var(--r-xl);
-  /* Fades and slides out; never a filter (a blur animated on a blurred pane redraws it every frame). */
+  border-radius: var(--r1);
+  /* Leaves with a fade and a small drop, no fling (MOTION-SPEC, Review stack): the move eases in and out, the fade
+     eases out. Never a filter (a blur animated on a blurred pane redraws it every frame). */
   transition:
-    opacity 400ms var(--ease-out),
-    transform 400ms var(--ease-out);
+    opacity var(--dur-lift) var(--ease-fade),
+    transform var(--dur-lift) var(--ease-move);
 }
 .review-card.is-leaving {
   opacity: 0;
-  transform: translateY(-14px) scale(0.97);
+  transform: translateY(8px);
 }
 /* Phones read top to bottom: what the clip is, the clip, then the decision. */
 .review-card {
@@ -1268,7 +1299,7 @@
 .review-card__head {
   grid-area: head;
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   align-content: start;
 }
 .review-card__media {
@@ -1291,7 +1322,7 @@
     grid-template-areas:
       "media head"
       "media body";
-    row-gap: 14px;
+    row-gap: var(--s5);
     align-items: start;
   }
   /* The video sits still in the middle of its card, on the card's vertical centre line beside the words, and scrolls
@@ -1306,7 +1337,7 @@
   max-width: min(320px, 62vw);
   aspect-ratio: 9 / 16;
   overflow: hidden;
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
   background: #071c15;
   box-shadow: 0 18px 40px -22px rgb(var(--shadow-rgb) / 0.85);
 }
@@ -1321,23 +1352,23 @@
   bottom: 10px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   max-width: calc(100% - 20px);
-  padding: 5px 12px;
-  border-radius: var(--r-pill);
+  padding: var(--s6) var(--s2);
+  border-radius: var(--r4);
   background: rgb(var(--green-deep-rgb) / 0.88);
   font-size: var(--fs-xs);
   font-weight: 650;
 }
 .review-card__body {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
   align-content: start;
 }
 .review-card__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 .review-card__hook {
   font-family: var(--font-display);
@@ -1360,7 +1391,7 @@
   overflow-wrap: anywhere;
 }
 .review-card__take-label {
-  margin-right: 4px;
+  margin-right: var(--s7);
   color: var(--ink-3);
   font-size: var(--fs-xs);
   font-weight: 650;
@@ -1369,8 +1400,8 @@
 .review-card__why {
   justify-self: start;
   max-width: 100%;
-  padding: 4px 12px;
-  border-radius: var(--r-md);
+  padding: var(--s7) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: var(--ink-2);
@@ -1384,7 +1415,7 @@
 .review-card__source {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
   font-size: var(--fs-small);
 }
@@ -1396,16 +1427,16 @@
 .review-card__source-text {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
 }
 .review-card__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 10px;
-  padding-top: 6px;
-  border-top: 1px solid transparent;
+  gap: var(--s3);
+  padding-top: var(--s6);
+  border-top: var(--bw) solid transparent;
 }
 /* Once the two buttons wrap (narrow cards), each fills the row so they line up instead of a ragged stack. */
 .review-card__actions > .btn {
@@ -1436,7 +1467,7 @@
 }
 
 .checklist {
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -1444,9 +1475,9 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: var(--s6) var(--s2);
   min-height: 50px;
-  padding: 10px 14px;
+  padding: var(--s3) var(--s5);
   font-weight: 650;
   list-style: none;
 }
@@ -1468,22 +1499,22 @@
   color: var(--green-ink);
 }
 .checklist__chev {
-  transition: transform var(--dur-2) var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-move);
 }
 .checklist[open] .checklist__chev {
   transform: rotate(90deg);
 }
 .checklist__summary:focus-visible {
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
 }
 .checklist__items {
   display: grid;
-  gap: 8px;
-  padding: 0 14px 12px;
+  gap: var(--s4);
+  padding: 0 var(--s5) var(--s2);
 }
 .checklist__items li {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   font-size: 0.93rem;
 }
@@ -1500,23 +1531,23 @@
 }
 .checklist__fixes {
   display: grid;
-  gap: 6px;
-  margin: 0 14px 14px;
-  padding: 10px 12px;
-  border-radius: var(--r-sm);
+  gap: var(--s6);
+  margin: 0 var(--s5) var(--s5);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r8);
   background-color: rgb(var(--vermilion-rgb) / 0.12);
 }
 .checklist__fixes ul {
   display: grid;
-  gap: 4px;
-  padding-left: 18px;
+  gap: var(--s7);
+  padding-left: var(--s10);
   list-style: disc;
   font-size: var(--fs-small);
 }
 /* ---------- Library ---------- */
 .insights {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
 }
 @media (min-width: 1024px) {
   .insights {
@@ -1525,20 +1556,20 @@
 }
 .learnings {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
   align-content: start;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  padding: var(--s1);
+  border-radius: var(--r1);
 }
 .learnings__list {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
 }
 .learnings__list li {
   display: grid;
-  gap: 4px;
-  padding-left: 16px;
-  border-left: 1px solid transparent;
+  gap: var(--s7);
+  padding-left: var(--s9);
+  border-left: var(--bw) solid transparent;
 }
 .learnings__list p {
   font-size: 1.04rem;
@@ -1550,17 +1581,17 @@
 }
 .totals {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
 }
 .mini-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--s2);
 }
 .mini-stat {
   display: grid;
-  gap: 2px;
-  padding: 14px 16px;
+  gap: var(--s8);
+  padding: var(--s5) var(--s9);
 }
 .mini-stat__value {
   font-family: var(--font-display);
@@ -1574,30 +1605,30 @@
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
 }
 .library-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 14px;
+  gap: var(--s5);
 }
 .lib-card {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
   align-content: start;
   height: 100%;
-  padding: 14px var(--inset);
+  padding: var(--s5) var(--s1);
 }
 .lib-card__top {
   display: flex;
-  gap: 14px;
+  gap: var(--s5);
 }
 .lib-card__cover {
   flex: none;
   width: 78px;
   aspect-ratio: 9 / 14;
   overflow: hidden;
-  border-radius: var(--r-sm);
+  border-radius: var(--r8);
   background: linear-gradient(180deg, var(--green-3), var(--green-2));
 }
 .lib-card__cover img {
@@ -1607,7 +1638,7 @@
 }
 .lib-card__head {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   justify-items: start;
   align-content: start;
 }
@@ -1622,16 +1653,16 @@
 }
 .posts {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .post {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 10px;
-  min-height: 48px;
-  padding: 6px 6px 6px 8px;
-  border-radius: var(--r-md);
+  gap: var(--s7) var(--s3);
+  min-height: var(--h3);
+  padding: var(--s6) var(--s6) var(--s6) var(--s4);
+  border-radius: var(--r3);
   /* The logic of light (ADR-87): a row is one step brighter than its card, the mark one step brighter than the row
      (the same relative raise, laid again), each lit from above and shaded at its foot. A row inside a card drops
      only the faintest shadow: its light tells it apart, not a dark halo. */
@@ -1642,9 +1673,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--r-xs);
+  width: var(--z7);
+  height: var(--z7);
+  border-radius: var(--r8);
   /* MARK_LIFT: light only, no green under it. The mark holds a platform logo, no words, so it has no AA cap to pay
      for: over a white photo a second layer of the raise's green would cancel its bone (+0.005 in Cream), and this
      reads a whole step over its row in every look. */
@@ -1695,7 +1726,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px 8px;
+  gap: var(--s6) var(--s4);
   min-width: 0;
 }
 .post__choices .btn {
@@ -1730,7 +1761,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
   min-width: 0;
 }
 /* In a Library row the question starts where the row's words start (after the mark), so it reads as theirs (D7). */
@@ -1749,7 +1780,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px 8px;
+  gap: var(--s6) var(--s4);
 }
 .post__confirm-buttons .btn {
   white-space: nowrap;
@@ -1772,12 +1803,12 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .post--group {
   grid-template-columns: minmax(0, 1fr);
-  padding: 8px 10px;
+  padding: var(--s4) var(--s3);
 }
 .post__marks {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 .post__name {
   font-weight: 650;
@@ -1793,7 +1824,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .post__metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: var(--s7) var(--s3);
   font-size: var(--fs-xs);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -1801,11 +1832,12 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .post__metrics span {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--s7);
 }
 .post__open {
-  width: 40px;
-  height: 40px;
+  /* An icon button's own size (Z1 = the touch min: 48 on a phone, 44 from 768 px). */
+  width: var(--z1);
+  height: var(--z1);
 }
 /* Add link, inside the TikTok row itself (§42.2, §47.4): the box, Paste and Save the link, on a line of their own
    under the row's words (also in the clip page's actions). */
@@ -1814,7 +1846,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: var(--s6) var(--s4);
   width: 100%;
   min-width: 0;
 }
@@ -1823,14 +1855,14 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   flex: 1 1 340px;
   display: flex;
   align-items: center;
-  gap: 6px 8px;
+  gap: var(--s6) var(--s4);
   min-width: 0;
 }
 .post-link__input {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: var(--t1);
+  padding: var(--s4) var(--s2);
 }
 .post-link .btn {
   flex: none;
@@ -1849,15 +1881,15 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .kept-now__tiktok {
   display: flex;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--s7) var(--s4);
   min-width: 0;
 }
 .kept-now__tiktok > .kept-now__mac {
   flex: 0 1 auto;
 }
 .kept-now__open {
-  width: 40px;
-  height: 40px;
+  width: var(--z1);
+  height: var(--z1);
 }
 .kept-now__item > :is(.post-link, .post__confirm) {
   flex: 1 1 100%;
@@ -1868,7 +1900,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
 }
 .tt-yourself-hint-row > .tt-yourself-hint {
   flex: 0 1 auto;
@@ -1879,23 +1911,23 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .account-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  gap: 10px;
+  gap: var(--s3);
 }
 .account {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 12px;
-  padding: 12px;
-  border-radius: var(--r-lg);
+  gap: var(--s3) var(--s2);
+  padding: var(--s2);
+  border-radius: var(--r5);
 }
 .account__mark {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-sm);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: var(--r8);
   background: var(--fill);
   box-shadow: none;
   --mark-cut: #244d40;
@@ -1915,21 +1947,21 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .check-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .check-chip {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--tap);
-  padding: 6px 14px 6px 10px;
-  border-radius: var(--r-pill);
+  gap: var(--s4);
+  min-height: var(--tc);
+  padding: var(--s6) var(--s5) var(--s6) var(--s3);
+  border-radius: var(--r4);
   background: var(--fill-control);
   box-shadow: var(--glass-shadow-raise);
   font-weight: 600;
   font-size: 0.9rem;
-  transition: background-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-spring);
+  transition: background-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-move);
   --mark-cut: #244d40;
 }
 .check-chip input {
@@ -1973,20 +2005,20 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .bg-modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--s6);
   width: 100%;
-  max-width: 460px;
-  padding: 6px;
-  border-radius: var(--r-lg);
+  max-width: var(--w3);
+  padding: var(--s6);
+  border-radius: var(--r5);
 }
 .bg-mode {
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
-  padding: 8px 6px 10px;
-  border-radius: var(--r-md);
+  padding: var(--s4) var(--s6) var(--s3);
+  border-radius: var(--r3);
   color: var(--ink-2);
   font-weight: 600;
   font-size: 0.86rem;
@@ -1995,7 +2027,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   transition:
     color 300ms var(--ease-out),
     background-color var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-spring);
+    transform var(--dur-2) var(--ease-move);
 }
 /* The radio covers the whole tile, above the preview, so a tap anywhere on it picks it. */
 .bg-mode input {
@@ -2030,17 +2062,17 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 @media (max-width: 400px) {
   .bg-modes {
-    gap: 4px;
+    gap: var(--s7);
   }
   .bg-mode {
-    padding-inline: 2px;
+    padding-inline: var(--s8);
   }
 }
 /* The narrowest phones: a little less air around the tiles, so "See-through" still fits at the smallest text size. */
 @media (max-width: 340px) {
   .bg-modes {
-    gap: 2px;
-    padding: 4px;
+    gap: var(--s8);
+    padding: var(--s7);
   }
   .bg-mode {
     padding-inline: 1px;
@@ -2054,25 +2086,25 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
    one. The glide (glide--tile) slides between rows. */
 .model-picks {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   width: 100%;
-  max-width: 460px;
-  padding: 6px;
-  border-radius: var(--r-lg);
+  max-width: var(--w3);
+  padding: var(--s6);
+  border-radius: var(--r5);
 }
 .model-pick {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
-  min-height: 48px;
-  padding: 8px 12px;
-  border-radius: var(--r-md);
+  min-height: var(--h3);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r3);
   color: var(--ink-2);
   transition:
     color 300ms var(--ease-out),
     background-color var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-spring);
+    transform var(--dur-2) var(--ease-move);
 }
 /* The radio covers the whole row, so a tap anywhere on it picks it. */
 .model-pick input {
@@ -2100,7 +2132,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .model-pick__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   flex: 1;
   min-width: 0;
 }
@@ -2116,7 +2148,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .model-pick__mark {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s7);
   flex: none;
   color: inherit;
   font-weight: 650;
@@ -2131,7 +2163,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   max-width: 120px;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: calc(var(--r-md) - 4px);
+  border-radius: calc(var(--r3) - var(--s3)); /* concentric with .bg-mode (R3) at its 10 px inset */
   color: var(--ink-2);
   background:
     radial-gradient(circle at 20% 15%, rgb(42 92 74 / 0.9) 0, transparent 60%),
@@ -2160,9 +2192,9 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .bg-note {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s4);
   max-width: 60ch;
-  margin: 12px 0 0;
+  margin: var(--s2) 0 0;
   color: var(--ink-2);
   font-size: var(--fs-small);
   line-height: 1.45;
@@ -2172,17 +2204,28 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   margin-top: 1px;
 }
 .bg-note__link {
+  position: relative;
   min-height: 0;
   display: inline;
+  padding-block: 0;
+}
+/* The words stay inline; an invisible box centred on them is the tap area, exactly TC tall (44, 48 on phones). An
+   inline box is only the font's content area, so padding worked out from the line height fell short. */
+.bg-note__link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - var(--tc) / 2);
+  height: var(--tc);
 }
 /* An old desktop app: the one big way to the new app, under its note (§12.6). */
 .bg-note__update {
-  margin-top: 14px;
+  margin-top: var(--s5);
 }
 
 .bg-colours {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   justify-items: start;
 }
 /* The colour previews wear the backdrop's veil, so Night alone looks as soft here as it will behind the glass. */
@@ -2199,21 +2242,21 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   overflow: hidden;
   width: 100%;
   max-width: 320px;
-  height: 44px;
-  border-radius: var(--r-pill);
+  height: var(--t1);
+  border-radius: var(--r4);
   box-shadow: var(--shadow-1);
 }
 .swatches {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
 }
 .swatch {
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--tap);
-  height: var(--tap);
+  width: var(--tc);
+  height: var(--tc);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -2221,7 +2264,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   background: var(--swatch, #fff);
   box-shadow: var(--shadow-1);
   transition:
-    transform var(--dur-2) var(--ease-spring),
+    transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-2) var(--ease-out);
 }
 .swatch.is-light {
@@ -2249,7 +2292,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   background: conic-gradient(from 0deg, #e8392b, #f6c945, #7fd8be, #7cc4f2, #8e6cc9, #f49ac1, #e8392b);
 }
 .swatch--own .icon {
-  padding: 3px;
+  padding: var(--s7);
   border-radius: 50%;
   background: var(--selected);
 }
@@ -2268,14 +2311,14 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: var(--s9);
 }
 .bg-picker__preview {
   flex: none;
   width: 92px;
   aspect-ratio: 9 / 16;
   overflow: hidden;
-  border-radius: var(--r-md);
+  border-radius: var(--r5); /* it hugs the picker's corners (inset 0): the same radius */
   box-shadow: var(--shadow-1);
 }
 .bg-picker__preview img {
@@ -2294,29 +2337,29 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .bg-picker__text {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   flex: 1 1 220px;
   justify-items: start;
 }
 .row-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 
 /* A kept clip whose posting never started: the message and its Try again button. */
 .keep-again {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   justify-items: start;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--tint-vermilion);
   box-shadow: var(--glass-shadow-raise);
 }
 .keep-again__text {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   font-size: var(--fs-small);
   font-weight: 600;
@@ -2332,13 +2375,13 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   color: var(--ink-2);
 }
 .keep-again__note:empty {
-  margin-top: -10px;
+  margin-top: calc(-1 * var(--s3));
 }
 .learnings__more {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 20px;
+  gap: 0 var(--s10);
   font-size: var(--fs-small);
 }
 /* The brief: the newest learning in two lines; See more shows every learning in full. */
@@ -2352,7 +2395,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .learnings__more a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--tap);
+  min-height: var(--tc);
   color: var(--ink);
   font-weight: 600;
   text-decoration: underline;
@@ -2363,21 +2406,21 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .streamers-row__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: var(--s5);
   align-content: start;
   min-width: 0;
 }
 .streamer-chip {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: var(--s7);
   width: 96px;
-  padding: 10px 4px;
-  border-radius: var(--r-lg);
+  padding: var(--s3) var(--s7);
+  border-radius: var(--r5);
   color: var(--ink);
   text-align: center;
   text-decoration: none;
-  transition: transform var(--dur-3) var(--ease-spring);
+  transition: transform var(--dur-1) var(--ease-move);
 }
 .streamer-chip:hover {
   transform: translateY(-3px);
@@ -2388,7 +2431,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .streamer-chip__pic {
   position: relative;
   display: inline-grid;
-  margin-bottom: 6px;
+  margin-bottom: var(--s6);
 }
 .streamer-chip__mark {
   position: absolute;
@@ -2408,8 +2451,8 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   position: absolute;
   left: -8px;
   top: -6px;
-  padding: 1px 8px;
-  border-radius: var(--r-pill);
+  padding: 1px var(--s4);
+  border-radius: var(--r4);
   background: var(--vermilion-deep);
   color: #fff;
   font-size: var(--fs-xs);
@@ -2431,7 +2474,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-weight: 650;
 }
 .streamer-chip__watching {
-  margin-top: -4px;
+  margin-top: calc(-1 * var(--s7));
   color: var(--ink-2);
   font-size: var(--fs-xs);
 }
@@ -2447,7 +2490,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .live-line {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--s3);
   flex: 1 1 100%;
   min-width: 0;
 }
@@ -2455,8 +2498,8 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   flex: none;
   width: 8px;
   height: 8px;
-  margin-top: 8px;
-  border-radius: var(--r-pill);
+  margin-top: var(--s4);
+  border-radius: var(--r4);
   background: var(--green-leaf);
 }
 .live-line.is-stale .live-line__dot {
@@ -2464,14 +2507,14 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .live-line__body {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .live-line__text {
   font-weight: 700;
   font-size: var(--fs-body);
   color: var(--ink);
-  animation: live-line-in 150ms var(--ease-out);
+  animation: live-line-in var(--dur-fade) var(--ease-fade);
 }
 .live-line__detail {
   font-size: var(--fs-small);
@@ -2509,12 +2552,12 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 /* ---------- Review › Upload to many places (§33) ---------- */
 .upload-to {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .upload-to__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .upload-chip {
   font: inherit;
@@ -2522,8 +2565,8 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-size: 0.95rem;
   color: inherit;
   border: 0;
-  min-height: 48px;
-  padding: 6px 12px 6px 12px;
+  min-height: var(--h3);
+  padding: var(--s6) var(--s2);
 }
 .upload-chip:focus-visible {
   outline: none;
@@ -2532,8 +2575,8 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .upload-chip__check {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: var(--z5);
+  height: var(--z5);
   border-radius: 50%;
   background: rgb(var(--bone-rgb) / 0.14);
 }
@@ -2546,7 +2589,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .upload-to--none {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 /* §33: the chevron keeps its size; the checks title wraps inside its own room. */
 .checklist__chev {
@@ -2566,7 +2609,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 /* ---------- Review › Use my settings and one row per place (§36) ---------- */
 .my-settings {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .my-settings__btn {
   max-width: none;
@@ -2587,21 +2630,21 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .place-rows {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 /* Raised like Checks before posting: one step brighter than the card, lit from above, no edges; the tap target is the
    whole summary. */
 .place-row {
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-row);
 }
 .place-row__summary {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-height: 52px;
-  padding: 10px 14px;
+  padding: var(--s3) var(--s5);
   list-style: none;
 }
 .place-row__summary::-webkit-details-marker {
@@ -2609,7 +2652,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .place-row__summary:focus-visible {
   outline: none;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   box-shadow: var(--focus);
 }
 .place-row__summary > svg:first-child {
@@ -2617,7 +2660,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .place-row__words {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -2639,7 +2682,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .place-row__chev {
   flex: 0 0 auto;
-  transition: transform var(--dur-2) var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-move);
 }
 .place-row[open] .place-row__chev {
   transform: rotate(90deg);
@@ -2654,14 +2697,14 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .place-row__body {
   display: grid;
-  gap: 12px;
-  padding: 2px 14px 14px;
+  gap: var(--s2);
+  padding: var(--s8) var(--s5) var(--s5);
 }
 .place-row__facts {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--s10);
   list-style: disc;
   font-size: var(--fs-small);
   color: var(--ink-2);
@@ -2669,7 +2712,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .place-row__loading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   font-size: var(--fs-small);
   color: var(--ink-2);
@@ -2696,12 +2739,12 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--s3);
   width: 100%;
   min-height: 52px;
-  padding: 10px 14px;
+  padding: var(--s3) var(--s5);
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: var(--fill-control);
   box-shadow: var(--glass-shadow-raise);
   color: inherit;
@@ -2735,7 +2778,8 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .dropdown__chev {
   flex: 0 0 auto;
-  transition: transform var(--dur-2) var(--ease-out);
+  /* A turn is a movement: slow in, slow out (no overshoot). */
+  transition: transform var(--dur-2) var(--ease-move);
 }
 .dropdown.is-open {
   z-index: 40;
@@ -2747,13 +2791,13 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   position: absolute;
   z-index: 30;
   inset-inline: 0;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--s6));
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   margin: 0;
-  padding: 6px;
+  padding: var(--s6);
   list-style: none;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   /* Solid: a glass list inside the glass sheet cannot blur what is under it, so the switches would show through. Lit
      from above like every menu (MENU_LIGHT), with the menu's top glow and the deepest drop: it floats over the rows. */
   background: var(--glass-light-menu), rgb(var(--green-rgb));
@@ -2768,10 +2812,11 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 48px;
-  padding: 8px 12px;
-  border-radius: calc(var(--r-md) - 6px);
+  gap: var(--s3);
+  min-height: var(--t2);
+  padding: var(--s4) var(--s2);
+  /* Concentric with the list (R3 − its padding S6). */
+  border-radius: var(--r10);
 }
 .dropdown__opt.is-at {
   background: rgb(var(--bone-rgb) / 0.12);
@@ -2786,7 +2831,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .dropdown__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
 }
 .dropdown__name {
   font-weight: 650;
@@ -2816,11 +2861,11 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .dropdown--sort .dropdown__button {
   position: relative;
   width: auto;
-  min-height: 44px;
-  gap: 8px;
-  padding: 8px 16px;
+  min-height: var(--t1);
+  gap: var(--s4);
+  padding: var(--s4) var(--s9);
   /* The track of the filter bar next to it (glass.css gives it the same groove in every state). */
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
 }
 .dropdown--sort .dropdown__button.is-picked {
   color: inherit;
@@ -2838,7 +2883,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .dropdown--sort .dropdown__button::after {
   content: "";
   position: absolute;
-  inset-inline: 16px;
+  inset-inline: var(--s9);
   bottom: 7px;
   height: 1px;
   background: currentColor;
@@ -2935,16 +2980,16 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 /* ---------- Settings › Posting › My settings (§36) ---------- */
 .preset-page__controls {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   width: 100%;
 }
 .preset-page__note {
-  margin-bottom: 8px;
+  margin-bottom: var(--s4);
   background: var(--fill-control);
 }
 .place-row__switches {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 
 /* What a job's AI cost (docs/CONTRACTS.md §51). */
@@ -2955,8 +3000,8 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .ai-cost {
   display: grid;
-  gap: 6px;
-  margin-top: 16px;
+  gap: var(--s6);
+  margin-top: var(--s9);
 }
 .ai-cost__total {
   margin: 0;
@@ -2976,11 +3021,11 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-variant-numeric: tabular-nums;
 }
 .ai-cost__fold {
-  margin-top: 8px;
+  margin-top: var(--s4);
 }
 .ai-cost__rows {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2988,7 +3033,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .ai-cost__row {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 2px 12px;
+  gap: var(--s8) var(--s2);
 }
 .ai-cost__name {
   font-weight: 650;

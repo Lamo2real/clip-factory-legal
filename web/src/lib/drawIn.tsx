@@ -146,6 +146,26 @@ function settle(root: Element): void {
 }
 
 /**
+ * Once every transition in a drawing that is "on" has ended, switches it to "done" (draw.css drops the dash there, so
+ * closed shapes join). Listens on the root for transitionend; returns the cleanup.
+ */
+export function watchDrawDone(root: Element): () => void {
+  const onEnd = () => {
+    if (root.getAttribute("data-draw") !== "on") return;
+    const running = typeof root.getAnimations === "function" ? root.getAnimations({ subtree: true }) : null;
+    if (!running) return;
+    if (running.some((a) => a.playState === "running" || a.pending)) return;
+    root.setAttribute("data-draw", "done");
+  };
+  root.addEventListener("transitionend", onEnd);
+  root.addEventListener("transitioncancel", onEnd);
+  return () => {
+    root.removeEventListener("transitionend", onEnd);
+    root.removeEventListener("transitioncancel", onEnd);
+  };
+}
+
+/**
  * Draws the SVG at `ref` in. Marks its shapes before the first paint (so nothing shows drawn and then vanishes),
  * then switches data-draw to "on". Under calm motion it does nothing: the drawing shows as written.
  */
@@ -171,6 +191,13 @@ export function useDrawIn(ref: RefObject<Element | null>, opts: DrawInOptions = 
     }
     root.setAttribute("data-draw", play ? "on" : "off");
   }, [ref, play, delay, duration, calm]);
+
+  // When the last line has landed, drop the dash (closed shapes join where they start).
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || calm()) return;
+    return watchDrawDone(root);
+  }, [ref, calm]);
 
   const replay = useCallback(() => {
     const root = ref.current;

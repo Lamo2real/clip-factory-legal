@@ -410,6 +410,17 @@
   stroke-dashoffset: 1;
   animation: draw-stroke var(--dur-draw-long) 250ms var(--ease-move) forwards;
 }
+/* Calm: the line is simply drawn, with no wait. */
+.reduce-motion .swash__line path {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .swash__line path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
 
 /* ---------- Fields ---------- */
 .field {
@@ -880,16 +891,28 @@
   inset: 0;
   border-radius: inherit;
   /* Full width and slid in from the left (ui.tsx sets translateX to the value), so only transform moves: no layout
-     per frame. --p (0..1, set beside it) keeps the light on the part that shows. */
+     per frame. --p (0..1, set beside it) keeps the colour, the casing and the light on the part that shows. */
   overflow: hidden;
   transform: translateX(-100%);
+  transition: transform 700ms var(--ease-move);
+}
+/* The colour and its casing sit on the part that shows (the right p of the slid fill), so the gradient runs from
+   vermilion at the start to light at the tip at every value and the casing closes on the left, as the old
+   width-sized fill did. */
+.progress__fill::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: calc((1 - var(--p, 1)) * 100%);
+  border-radius: inherit;
   background: linear-gradient(90deg, var(--vermilion), var(--vermilion-light));
   /* Cased in bone, like the Glide bar: vermilion and leaf alone are under 3:1 against a panel over a light window
      (1.36 and 1.94); the bone edge is 4.61:1. */
   box-shadow: inset 0 0 0 1.5px var(--bone);
-  transition: transform 700ms var(--ease-move);
 }
-.progress--success .progress__fill {
+.progress--success .progress__fill::before {
   background: linear-gradient(90deg, var(--green-leaf), #8cc7a8);
 }
 /* A light running along the part that shows: 40 % of it wide, moved with transform (no repaint of the fill). */
@@ -1170,8 +1193,8 @@
   box-shadow: var(--glass-shadow-float);
   pointer-events: auto;
   animation:
-    lift-move var(--dur-lift) var(--ease-move) both,
-    lift-fade var(--dur-lift) var(--ease-fade) both;
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
 }
 .toast > .icon {
   margin-top: 1px;
@@ -1313,6 +1336,15 @@
   padding-bottom: var(--s9);
   animation: rise var(--dur-3) var(--ease-out) both;
   animation-delay: calc(var(--i) * 45ms);
+}
+/* Calm: every step is there at once, no stagger (MOTION-SPEC §4). */
+.reduce-motion .timeline__step {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline__step {
+    animation: none;
+  }
 }
 .timeline__step:last-child {
   padding-bottom: 0;

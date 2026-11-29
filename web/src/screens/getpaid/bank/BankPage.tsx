@@ -16,7 +16,7 @@ import "../../../styles/bank.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, friendlyMessage } from "../../../api/index.ts";
 import type { BankAnswer, BankAppCode, BankResult, BankRow, BankStepId, BankTickId } from "../../../api/types.ts";
-import { Icon } from "../../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../../components/Icon.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { Button, Empty, ErrorPanel, LinkButton, Skeleton } from "../../../components/ui.tsx";
 import {
@@ -48,6 +48,7 @@ import { sounds } from "../../../lib/sounds.ts";
 import { OpenButton } from "../../campaigns/bits.tsx";
 import { Rich } from "../../settings/setup/bits.tsx";
 import { BankAsks } from "./BankAsks.tsx";
+import { TICK_DELAY_MS, TICK_LEAD_MS } from "./BankDone.tsx";
 import { BankKeyBox, KeyMain } from "./BankKeyBox.tsx";
 import { BankLinks, BankPill, BankRing } from "./BankLinks.tsx";
 import { ANSWER_THEM, BankKeeps, ReachedSection } from "./BankMoney.tsx";
@@ -113,11 +114,18 @@ export function BankPage() {
   const [card, setCard] = useState<{ result: BankResult; text: string } | null>(null);
   const shownCard = useRef(false);
   const scrolled = useRef<string | null>(null);
+  const burstTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(burstTimer.current), []);
 
   // ---------- What came back from BankID (§40.5.2 Connect, step 5) ----------
   function celebrate(result: BankResult) {
     if (result === "bank_connected") {
-      if (!prefersReducedMotion()) burst(undefined, 120);
+      // The card's tick draws first, then the confetti once it is mostly drawn (one thing leads at a time).
+      // The timer is kept and cleared on leaving, so the confetti never bursts over the next page.
+      if (!prefersReducedMotion()) {
+        window.clearTimeout(burstTimer.current);
+        burstTimer.current = window.setTimeout(() => burst(undefined, 120), TICK_LEAD_MS);
+      }
       sounds.play("success");
     } else sounds.play("deny");
   }
@@ -529,9 +537,9 @@ export function BankPage() {
       </section>
 
       {card ? (
-        <section className={`bank-connect glass${card.result === "bank_connected" ? " is-ok" : ""}`} id="bank-connect-card" data-result={card.result} aria-live="polite">
+        <section className={`bank-connect glass gp-lift${card.result === "bank_connected" ? " is-ok" : ""}`} id="bank-connect-card" data-result={card.result} aria-live="polite">
           <p className="gp-result">
-            <Icon name={card.result === "bank_connected" ? "checkCircle" : "info"} size={20} />
+            {card.result === "bank_connected" ? <DrawIcon name="checkCircle" size={20} delay={TICK_DELAY_MS} /> : <Icon name="info" size={20} />}
             <span>{card.text}</span>
           </p>
           {checkingFirst ? <p className="gp-status__small">{CHECKING_FIRST}</p> : null}

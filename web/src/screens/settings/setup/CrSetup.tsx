@@ -334,7 +334,7 @@ export function CrSetup() {
         </p>
       </div>
       <ProgressRing value={count / 3} size={76} label={`Content Rewards: ${count === 3 ? "ready" : `${count} of 3 steps done`}`}>
-        {count === 3 ? <Icon name="check" size={26} /> : `${count}/3`}
+        {count === 3 ? <Icon name="check" size={28} /> : `${count}/3`}
       </ProgressRing>
     </header>
   );
@@ -439,7 +439,7 @@ export function CrSetup() {
         <h2 className="setup-part__title" id="cr-part-setup">
           Set it up once
         </h2>
-        <ol className="guide-steps">
+        <ol className="guide-steps lift-stagger">
           {CR_SETUP_STEPS.map((step, i) => {
             const isConnect = step.id === "connect";
             const isDone = done[step.id as keyof typeof done];

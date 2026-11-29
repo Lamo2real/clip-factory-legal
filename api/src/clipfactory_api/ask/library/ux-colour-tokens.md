@@ -1,5 +1,7 @@
 ## Colour tokens
 
+Green surfaces, bone words, vermilion actions.
+
 The palette is the November 2026 bottle-green look ([DECISIONS.md ADR-43](DECISIONS.md#adr-43-bottle-green-glass-bone-words-vermilion-actions)):
 **green is the surface, bone is the words, vermilion is the action.** Since ADR-45 the glass is see-through and draws
 no edges anywhere (no borders, rings, rims or hairlines): a pane shows by its lens, tint and shadow, a control by its

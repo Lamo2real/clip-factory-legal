@@ -7,6 +7,7 @@ import { A, LinkButton } from "../../components/ui.tsx";
 import { plural } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
+import { lift, liftAt, useArrival } from "../../lib/arrival.ts";
 import { applyFollowEvent, Avatar, FOLLOW_LABEL, sortFollows, watchingLine } from "../settings/FollowBranch.tsx";
 
 export const STREAMERS_PATH = "/settings/clip-making/streamers";
@@ -34,6 +35,8 @@ export function StreamersRow() {
     },
     () => void reload(),
   );
+  // The chips lift in one after another the first time they show (not on a live update).
+  const arriving = useArrival(!!data && data.length > 0);
   if (!data || data.length === 0) return null;
   const shown = sortFollows(data).slice(0, MAX_SHOWN);
   return (
@@ -53,10 +56,10 @@ export function StreamersRow() {
         </LinkButton>
       </div>
       <ul className="streamers-row__list" aria-label="Streamers you follow">
-        {shown.map((f) => {
+        {shown.map((f, i) => {
           const watching = f.live?.isLive ? watchingLine(f.live.viewers) : null;
           return (
-            <li key={f.followId}>
+            <li key={f.followId} className={lift(arriving, i).trim() || undefined} style={liftAt(i)}>
               <A href={STREAMERS_PATH} className={`streamer-chip${f.live?.isLive ? " is-live" : ""}`} data-follow={f.followId}>
                 <span className="streamer-chip__pic">
                   <Avatar name={f.name} url={f.avatarUrl} live={!!f.live?.isLive} size={64} />

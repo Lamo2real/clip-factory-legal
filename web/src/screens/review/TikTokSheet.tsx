@@ -3,7 +3,7 @@
 // is set up yet but TikTok is connected, and Try again on a clip whose TikTok post needs a new privacy pick. Who can
 // see it is the app's own dropdown with no default, Everyone first; Comments, Duet and Stitch start off and stay
 // visible; Commercial content needs Your brand or Branded content (branded is only Everyone or Friends).
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
@@ -14,9 +14,17 @@ import { Button, Toggle } from "../../components/ui.tsx";
 import { TikTokCommercial, TikTokLegal } from "./TikTokCommercial.tsx";
 import { TikTokPrivacy } from "./TikTokPrivacy.tsx";
 import { useAction, type ActionHandle } from "../../lib/motion.ts";
+import { DRAW_TOKENS } from "../../lib/drawIn.tsx";
 import { brandedBlocked, NO_TIKTOK_CHOICES, PICK_WHOSE, sheetReady, tiktokOptions, tooLongForTikTok, type TikTokChoices } from "../../lib/tiktokChoices.ts";
 
 export { onlyPrivateAllowed, PRIVACY_LABEL, privacyChoices, sheetReady, tooLongForTikTok } from "../../lib/tiktokChoices.ts";
+
+/** When the sheet's rows start lifting, from its opening (MOTION-SPEC "Sheet"): the scrim leads (75 % of it), the sheet
+ *  lifts, its header follows at half the sheet's lift, then the rows, two stagger steps later. In ms. */
+export const SHEET_ROWS_AT = DRAW_TOKENS["--dur-scrim"] * 0.75 + DRAW_TOKENS["--dur-lift"] * 0.5 + DRAW_TOKENS["--stagger"] * 2;
+const rowsAt = (ms: number): CSSProperties => ({ ["--lift-delay" as string]: `${Math.max(0, Math.round(ms))}ms` });
+/** A row's place in the order (capped by draw.css's --stagger-max). */
+const nth = (i: number): CSSProperties => ({ ["--i" as string]: i });
 
 export function TikTokSheet({
   clip,
@@ -61,11 +69,21 @@ export function TikTokSheet({
 
   // Fetched every time the sheet opens: TikTok's rules say the creator's current options must be shown.
   const [asked, setAsked] = useState(0);
+  // The rows lift in after the sheet; when TikTok answers later than that, they lift at once (no second wait).
+  const openedAt = useRef(0);
+  const [rowsDelay, setRowsDelay] = useState(SHEET_ROWS_AT);
+  useEffect(() => {
+    openedAt.current = performance.now();
+  }, []);
   useEffect(() => {
     let alive = true;
     api()
       .tiktokCreatorInfo()
-      .then((c) => alive && setCreator(c))
+      .then((c) => {
+        if (!alive) return;
+        setRowsDelay(SHEET_ROWS_AT - (performance.now() - openedAt.current));
+        setCreator(c);
+      })
       .catch((e) => alive && setError(friendlyMessage(e)));
     return () => {
       alive = false;
@@ -111,9 +129,9 @@ export function TikTokSheet({
 
   // Drawn on document.body: inside the glass review card a fixed backdrop would cover only the card (§17.8).
   return createPortal(
-    <div className="tt-sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="tt-sheet glass" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1} ref={dialog} onKeyDown={keys}>
-        <header className="tt-sheet__head">
+    <div className="tt-sheet-backdrop tt-seq" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="tt-sheet glass lift-in seq-surface" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1} ref={dialog} onKeyDown={keys}>
+        <header className="tt-sheet__head lift-in seq-head">
           <h2 className="tt-sheet__title" id={`${id}-title`}>
             Post to TikTok
           </h2>
@@ -122,7 +140,7 @@ export function TikTokSheet({
           </button>
         </header>
         {error ? (
-          <div className="tt-sheet__stuck">
+          <div className="tt-sheet__stuck lift-in seq-body">
             <p className="callout callout--bad" role="alert">
               <Icon name="alert" size={18} />
               <span>{error} Tap Ask TikTok again.</span>
@@ -134,41 +152,41 @@ export function TikTokSheet({
             </div>
           </div>
         ) : !creator ? (
-          <p className="tt-sheet__loading" role="status">
+          <p className="tt-sheet__loading lift-in seq-body" role="status">
             <span className="spinner" aria-hidden="true" /> Asking TikTok…
           </p>
         ) : (
-          <div className="tt-sheet__body">
-            <div className="tt-sheet__who">
+          <div className="tt-sheet__body lift-stagger" style={rowsAt(rowsDelay)}>
+            <div className="tt-sheet__who" style={nth(0)}>
               {creator.avatarUrl ? <img className="tt-sheet__avatar" src={creator.avatarUrl} alt="" /> : null}
               <span>
                 Posting as <strong className="user-text">{creator.nickname}</strong>
               </span>
             </div>
-            <div className="tt-sheet__preview">
+            <div className="tt-sheet__preview" style={nth(1)}>
               {clip.videoUrl ? (
                 <video className="tt-sheet__video" src={clip.videoUrl} poster={clip.coverUrl} controls playsInline preload="none" aria-label={`Clip: ${clip.hook}`} />
               ) : clip.coverUrl ? (
                 <img className="tt-sheet__video" src={clip.coverUrl} alt={`Cover for: ${clip.hook}`} />
               ) : null}
             </div>
-            <div className="field">
+            <div className="field" style={nth(2)}>
               <label className="field__label" htmlFor={`${id}-caption`}>
                 Caption
               </label>
               <textarea id={`${id}-caption`} className="input tt-sheet__caption" rows={3} value={caption} maxLength={2200} readOnly={!onCaption} onChange={(e) => onCaption?.(e.target.value)} />
             </div>
-            <TikTokPrivacy creator={creator} value={privacy} branded={branded && commercial} onChange={setPrivacy} />
-            <div className="tt-sheet__switches">
+            <TikTokPrivacy creator={creator} value={privacy} branded={branded && commercial} onChange={setPrivacy} style={nth(3)} />
+            <div className="tt-sheet__switches" style={nth(4)}>
               <Toggle label="Comments" checked={comments && !creator.commentDisabled} disabled={creator.commentDisabled} onChange={setComments} description={creator.commentDisabled ? "Turned off in your TikTok settings." : undefined} />
               <Toggle label="Duet" checked={duet && !creator.duetDisabled} disabled={creator.duetDisabled} onChange={setDuet} description={creator.duetDisabled ? "Turned off in your TikTok settings." : undefined} />
               <Toggle label="Stitch" checked={stitch && !creator.stitchDisabled} disabled={creator.stitchDisabled} onChange={setStitch} description={creator.stitchDisabled ? "Turned off in your TikTok settings." : undefined} />
               <Toggle label="Commercial content" description="Turn on if this clip promotes a brand, a product or yourself." checked={commercial} onChange={setCommercial} />
               {commercial ? <TikTokCommercial privacy={privacy} yourBrand={yourBrand} branded={branded} onYourBrand={setYourBrand} onBranded={setBranded} /> : null}
             </div>
-            <TikTokLegal className="tt-sheet__legal" branded={commercial && branded} />
+            <TikTokLegal className="tt-sheet__legal" branded={commercial && branded} style={nth(5)} />
             {tooLong ? (
-              <div className="tt-sheet__stuck">
+              <div className="tt-sheet__stuck" style={nth(6)}>
                 <p className="callout callout--bad" role="alert">
                   <Icon name="alert" size={18} />
                   <span>Too long for TikTok. To post it elsewhere, turn TikTok off above and tap Upload.</span>
@@ -177,7 +195,7 @@ export function TikTokSheet({
             ) : null}
           </div>
         )}
-        <footer className="tt-sheet__actions">
+        <footer className="tt-sheet__actions lift-in" style={rowsAt(creator ? rowsDelay + 6 * DRAW_TOKENS["--stagger"] : SHEET_ROWS_AT)}>
           <Button variant="ghost" onClick={onClose}>
             Not now
           </Button>

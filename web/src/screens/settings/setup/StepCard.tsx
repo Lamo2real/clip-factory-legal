@@ -1,9 +1,10 @@
 // One big numbered step (docs/CONTRACTS.md §17.1): number, icon, title, a few short lines, then only what the step
 // needs (Open, Copy chips, paste boxes, the upload box, a shut "If you see…" fold) and I did this. A done step folds
 // to a leaf tick row; tapping it opens it again.
-import type { ReactNode } from "react";
-import { Icon } from "../../../components/Icon.tsx";
+import { useState, type ReactNode } from "react";
+import { DrawIcon, Icon } from "../../../components/Icon.tsx";
 import { ActGlyph, Button } from "../../../components/ui.tsx";
+import { staggerStyle } from "../../../lib/drawIn.tsx";
 import { useAction } from "../../../lib/motion.ts";
 import type { GuideStep } from "../../../setup/index.ts";
 import { CopyChip, Rich } from "./bits.tsx";
@@ -41,8 +42,17 @@ export function StepCard({
 }) {
   const bodyId = `step-${step.id}-body`;
   const download = useAction("download");
+  // A step finished while the page is open draws its tick in (the moment it is done); one that was already done when
+  // the page opened shows its tick at rest, so a page of done steps does not draw them all at once.
+  const [wasDone, setWasDone] = useState(done);
+  const [justDone, setJustDone] = useState(false);
+  if (done !== wasDone) {
+    setWasDone(done);
+    if (done) setJustDone(true);
+  }
   return (
     <li
+      style={staggerStyle(number - 1)}
       className={`gstep glass${done ? " is-done" : ""}${current ? " is-current" : ""}${open ? " is-open" : ""}`}
       id={`step-${step.id}`}
       data-step={step.id}
@@ -51,7 +61,7 @@ export function StepCard({
     >
       <button type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         <span className="gstep__num" aria-hidden="true">
-          {done ? <Icon name="check" size={22} /> : number}
+          {done ? justDone ? <DrawIcon name="check" size={22} /> : <Icon name="check" size={22} /> : number}
         </span>
         <span className="gstep__icon" aria-hidden="true">
           <Icon name={step.icon} size={22} />

@@ -1,18 +1,47 @@
 ## Motion and delight
 
-- Durations: 120 ms (press), 200 ms (hover, toggle), 320 ms (sheets, page fade). Easing `cubic-bezier(.2,.8,.2,1)`.
-- Buttons press to `scale(0.97)` and spring back.
+Calm, eased motion and a few delights.
+
+- Durations: 140 ms (hover), 120 ms (press), and the entry tokens below. Buttons press to `scale(0.97)` and ease back
+  on `--ease-move` (no overshoot).
 - **Delight moments** (the "dopamine hits"), only these:
   - Confirm a clip: a short burst of vermilion and green confetti from the button, the card slides away, the badge counts down.
   - A job finishes: the progress ring fills and glows once; a toast "8 clips are ready to review".
   - A skill is added (written or uploaded): success sound, confetti, the toast "Your skill is ready. Clip Factory will
-    use it every time.", and the new row pops in with a small bounce on the way back.
+    use it every time.", and the new row lifts into place.
   - An update is installed: the Reload progress bar ([the reload curve](#the-reload-curve)) ends in a small sparkle.
 - **Numbers roll.** A number that changes while it is on screen rolls like an odometer: digits slide up when it
   grew and down when it shrank, 750 ms, `--ease-in-out`, never on first load, no sound
   ([CONTRACTS §49](CONTRACTS.md#49-numbers-roll-when-they-change-owner-request-2026-11-24)).
 - Reduced motion (system `prefers-reduced-motion` or `reduceMotion` in Settings): no confetti, no drifting backdrop,
   fades only (action motions too, see below), and numbers swap with no roll.
+
+### Drawn motion (entries, `draw.css`, `lib/drawIn.tsx`)
+
+Rules in [CONTRACTS §61](CONTRACTS.md#61-dimensional-system-and-drawn-motion-both-apps-owner-request-2026-11-29): one
+thing leads, movement and strokes ease in and out, fades ease out, no bounce, strokes before fills, layers lift
+bottom to top, off under calm motion.
+
+| Token | Value | Use |
+|---|---|---|
+| `--ease-move` | `cubic-bezier(0.65, 0, 0.35, 1)` | every move, scale, stroke and progress fill |
+| `--ease-fade` | `cubic-bezier(0.16, 1, 0.3, 1)` | every fade |
+| `--dur-scrim` | `160ms` | a scrim fading in (it leads) |
+| `--dur-fade` | `200ms` | words, labels, fills |
+| `--dur-lift` | `360ms` | a sheet, card, toast or bar lifting into place |
+| `--dur-draw` | `600ms` | an icon or tick drawing itself |
+| `--dur-draw-long` | `900ms` | a graph line |
+| `--stagger` | `50ms` | between list items (index `--i`), capped by `--stagger-max` 400 ms |
+| `--stagger-draw` | `80ms` | between lines of one drawing |
+| `--lift-y` | `12px` | how far below its place a layer starts |
+
+- Classes: `.draw-in` (an SVG whose shapes carry `pathLength="1"`), `.lift-in`, `.lift-stagger` (with `--i`),
+  `.fade-in`, and the sheet order `.seq-surface`, `.seq-head`, `.seq-body`. In React: `<DrawIn>`, `useDrawIn(ref)`,
+  and `drawProgress(t, start, dur)` for anything frame-driven.
+- Draw-in only on small SVGs (ticks, empty icons, rings, graph lines), never on brand marks.
+- An entry runs on the glass surface itself and fills `backwards` only, or the glass stops blurring.
+- Review's "Checks before posting" fold opens with "How a clip works", a 3.6 s film of the card drawing itself
+  (plays once per device, Replay after; calm motion shows the last frame).
 
 ### Action motion (every action button acts out what it does)
 

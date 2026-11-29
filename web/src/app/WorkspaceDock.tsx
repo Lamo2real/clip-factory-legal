@@ -365,7 +365,7 @@ function Toggle({ list, current, kind, markSize, below, tip }: { list: Workspace
 }
 
 /** Where the list opens below its toggle, left-aligned with it. */
-const BELOW = { top: "calc(100% + 8px)", bottom: "auto" } as const;
+const BELOW = { top: "calc(100% + var(--s4))", bottom: "auto" } as const;
 
 /** The short list a toggle opens when there are more than two workspaces. */
 function WorkspaceMenu({ list, current, go, close, below }: { list: Workspace[]; current: string; go: (w: Workspace) => (e: MouseEvent) => void; close: () => void; below: boolean }) {

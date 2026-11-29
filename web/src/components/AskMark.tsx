@@ -1,11 +1,18 @@
+import { useRef, type ReactNode, type Ref } from "react";
+import { useDrawIn } from "../lib/drawIn.tsx";
+
 /**
  * The Ask Clip Factory mark: a chat bubble with a clip's play button inside and the brand's vermilion dot
  * on its corner (the same dot as the "C" in the logo). The dot breathes slowly to say "it thinks".
  * Line weight and size match <Icon>, so it drops in where an icon goes.
+ *
+ * `draw`: the mark draws itself in (MOTION-SPEC: strokes before fills): the bubble's line first, then the play
+ * button's line with its fill fading in after it, then the dot. Under calm motion it shows at once. Decoration only.
  */
-export function AskMark({ size = 22 }: { size?: number }) {
-  return (
+export function AskMark({ size = 22, draw = false, delay }: { size?: number; draw?: boolean; delay?: number }) {
+  const svg = (ref?: Ref<SVGSVGElement>) => (
     <svg
+      ref={ref}
       className="icon ask-mark"
       width={size}
       height={size}
@@ -23,4 +30,11 @@ export function AskMark({ size = 22 }: { size?: number }) {
       <circle className="ask-mark__dot" cx="19" cy="5.2" r="2.6" fill="var(--vermilion)" stroke="none" />
     </svg>
   );
+  return draw ? <DrawnAskMark delay={delay}>{svg}</DrawnAskMark> : svg();
+}
+
+function DrawnAskMark({ delay, children }: { delay?: number; children: (ref: Ref<SVGSVGElement>) => ReactNode }) {
+  const ref = useRef<SVGSVGElement>(null);
+  useDrawIn(ref, { delay });
+  return children(ref);
 }

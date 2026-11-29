@@ -99,7 +99,7 @@ export function ClipFit({
   return (
     <>
       {waiting && own ? (
-        <section className="cr-clip-fit glass" aria-label="Does this clip fit the campaign?">
+        <section className="cr-clip-fit glass lift-in" aria-label="Does this clip fit the campaign?">
           <CampaignFit
             clipId={clip.clipId}
             fit={own}
@@ -139,7 +139,7 @@ export function CampaignsFold({ data, skipped = NO_SKIPS }: { data: ClipFitData 
   const first = data.suggestion?.campaignId;
   const fits = first ? [...data.fits.filter((f) => f.campaignId === first), ...data.fits.filter((f) => f.campaignId !== first)] : data.fits;
   return (
-    <details className="cr-clip-fit__all glass" data-help="cr-fit">
+    <details className="cr-clip-fit__all glass lift-in" data-help="cr-fit">
       <summary className="cr-fold__q">
         <Icon name="coin" size={18} />
         <span>Can it earn on your campaigns?</span>

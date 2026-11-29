@@ -107,7 +107,6 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
                 const b = bars[i]!;
                 const h = totals[i]!;
                 const r = Math.min(3, b.w / 2);
-                const delay = Math.min(240, i * 8);
                 if (!split) {
                   return (
                     <rect
@@ -118,7 +117,7 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
                       width={b.w}
                       height={h}
                       rx={r}
-                      style={{ fill: FILL[entry.platforms[0]!] ?? "var(--dash-yt)", animationDelay: `${delay}ms` }}
+                      style={{ fill: FILL[entry.platforms[0]!] ?? "var(--dash-yt)", ["--i" as string]: i }}
                     />
                   );
                 }
@@ -129,7 +128,7 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
                 );
                 let y = height;
                 return (
-                  <g key={p.start} className={`dash-bar-stack${at === i ? " is-on" : ""}`} style={{ animationDelay: `${delay}ms` }}>
+                  <g key={p.start} className={`dash-bar-stack${at === i ? " is-on" : ""}`} style={{ ["--i" as string]: i }}>
                     {stacked.map((s, k) => {
                       const sh = shares[k]!;
                       y -= sh;

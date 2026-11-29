@@ -12,7 +12,7 @@
 }
 .perf__head {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   max-width: 34ch;
   margin-inline: auto;
   text-align: center;
@@ -34,7 +34,7 @@
 .perf-skel {
   display: block;
   height: 70vh;
-  border-radius: var(--r-xl);
+  border-radius: var(--r1);
 }
 
 /* The stage holds the hero, the stacks and (behind them) the SVG lines. */
@@ -76,34 +76,43 @@
   fill: var(--green-leaf);
 }
 
-/* Draw-in, once per visit: each line grows from the video, 80 ms after the one before (§16.8). */
+/* Draw-in, once per visit (§16.8, MOTION-SPEC): the lines lead. Each grows from the video, 80 ms after the one before
+   (--stagger-draw), slow in and slow out (--ease-move, --dur-draw-long), and shows over its first 12 % so a round cap
+   never dots the start (draw.css's draw-stroke and draw-show). Each card lifts when its line is three quarters in, and
+   the line's end dot fades once the line has arrived. Only stroke-dashoffset, opacity and transform move. */
 .perf-lines--draw .perf-line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: perf-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 80ms) forwards;
+  stroke-dasharray: 1 2;
+  animation:
+    draw-stroke var(--dur-draw-long) var(--ease-move) both,
+    draw-show var(--dur-draw-long) linear both;
+  animation-delay: calc(var(--i) * var(--stagger-draw));
 }
 .perf-lines--draw .perf-dot:not(.perf-dot--origin) {
-  opacity: 0;
-  animation: perf-fade 260ms var(--ease-out) calc(var(--i) * 80ms + 640ms) forwards;
+  animation: draw-fade var(--dur-fade) var(--ease-fade) calc(var(--i) * var(--stagger-draw) + var(--dur-draw-long)) both;
 }
 .perf--draw .pstack__card {
-  /* "backwards", never "both": a kept transform on glass makes Chromium skip painting the page. */
-  animation: perf-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 80ms + 380ms) backwards;
+  /* "backwards", never "both": a kept transform on glass makes Chromium skip painting the page. The move and the fade
+     run on their own curves (draw.css's lift-move and lift-fade), on the glass card itself so its blur stays live. */
+  --perf-lift-at: calc(var(--i) * var(--stagger-draw) + var(--dur-draw-long) * 0.75);
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) var(--perf-lift-at) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) var(--perf-lift-at) backwards;
 }
-@keyframes perf-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
+/* Phones: the trunk draws first (line 0), so card i waits for branch i + 1. */
+.perf--trunk.perf--draw .pstack__card {
+  --perf-lift-at: calc((var(--i) + 1) * var(--stagger-draw) + var(--dur-draw-long) * 0.75);
 }
-@keyframes perf-fade {
-  to {
+/* Calm motion (the OS or the app's own switch): everything is simply there. */
+.reduce-motion :is(.perf-lines--draw .perf-line, .perf-lines--draw .perf-dot, .perf--draw .pstack__card) {
+  animation: none;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.perf-lines--draw .perf-line, .perf-lines--draw .perf-dot, .perf--draw .pstack__card) {
+    animation: none;
+    stroke-dasharray: none;
     opacity: 1;
-  }
-}
-@keyframes perf-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
   }
 }
 
@@ -114,7 +123,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
   grid-template-columns: 44px minmax(0, 1fr);
   grid-template-areas: "preview preview" ". chips" ". total" ". actions";
   justify-items: center;
@@ -122,12 +131,12 @@
 .perf__total {
   grid-area: total;
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   justify-items: center;
   width: 100%;
   max-width: 420px;
-  padding: 12px 16px;
-  border-radius: var(--r-lg);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r5);
   text-align: center;
 }
 .perf__views {
@@ -153,8 +162,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--s4);
+  margin-top: var(--s6);
   font-size: 0.95rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -175,8 +184,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: var(--z5);
+  height: var(--z5);
   border-radius: 50%;
   /* A label, not a button: bone with a green mark (solid vermilion means "press me"). */
   background: var(--selected);
@@ -193,7 +202,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -201,10 +210,10 @@
 .perf-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: var(--tap);
-  padding: 6px 14px 6px 10px;
-  border-radius: var(--r-pill);
+  gap: var(--s6);
+  min-height: var(--tc);
+  padding: var(--s6) var(--s5) var(--s6) var(--s3);
+  border-radius: var(--r4);
   /* On a phone the chips sit straight on the window: the raised fill, a bone lift paid with more green than a panel
      has (the page recipe), so they are brighter than the page and still read over a white picture. */
   background: var(--fill);
@@ -239,8 +248,11 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px 12px;
+  gap: var(--s3) var(--s2);
   width: 100%;
+}
+.perf__again {
+  flex-basis: 100%;
 }
 .perf__updated {
   flex-basis: 100%;
@@ -268,25 +280,25 @@
   width: calc(min(180px, 56cqi) - var(--todo-top, 0px) * 9 / 16);
   aspect-ratio: 9 / 16;
   /* With the grid gap, room for the trunk's bend (TRUNK_BEND in PerfLines) before the total starts. */
-  margin-bottom: 22px;
-  padding: 6px;
-  border-radius: var(--r-xl);
+  margin-bottom: var(--s11);
+  padding: var(--s6);
+  border-radius: var(--r1);
 }
 .perf__video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: calc(var(--r-xl) - 6px);
+  border-radius: var(--r2);
   background: rgb(var(--green-deep-rgb) / 0.85);
 }
 .perf__novideo {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 6px;
+  gap: var(--s6);
   height: 100%;
-  border-radius: calc(var(--r-xl) - 6px);
+  border-radius: var(--r2);
   background: var(--fill);
   color: var(--ink-2);
   font-weight: 600;
@@ -311,20 +323,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 54px;
-  min-width: 54px;
-  padding: 8px 20px;
-  border-radius: var(--r-pill);
+  gap: var(--s4);
+  min-height: var(--h6);
+  min-width: var(--h6);
+  padding: var(--s4) var(--s10);
+  border-radius: var(--r4);
   color: var(--ink);
   font-weight: 650;
   transition:
-    transform var(--dur-2) var(--ease-spring),
+    transform var(--dur-2) var(--ease-move),
     background-color var(--dur-2) var(--ease-out);
 }
 .star-btn .icon {
   color: var(--green-ink);
-  transition: transform var(--dur-3) var(--ease-spring);
+  transition: transform var(--dur-3) var(--ease-move);
 }
 .star-btn.is-on {
   /* The CTA fill, so the white "Best this week" label stays above 4.5:1. The lead panel's bone light would lie over
@@ -339,6 +351,7 @@
 /* The on-state tilt sits on the motion wrapper, not the icon: a transformed icon would make its .act__item box
    scroll (the overflow rule) even at rest. The act-star spin ends at 360deg on the item, so the pose is the same. */
 .star-btn .act {
+  /* §20 star (owner-requested): the on-state pose keeps its spring. */
   transition: transform var(--dur-3) var(--ease-spring);
 }
 .star-btn.is-on .act {
@@ -347,15 +360,13 @@
 .star-btn:active {
   transform: scale(0.95);
 }
-.star-btn[aria-busy="true"] {
-}
 
 /* ---------- Stacks ---------- */
 .perf__stacks {
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 18px;
+  gap: var(--s10);
   margin-top: 56px;
   padding-left: 44px;
 }
@@ -365,10 +376,10 @@
 }
 .pstack__card {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   align-content: start;
-  padding: 16px;
-  border-radius: var(--r-lg);
+  padding: var(--s9);
+  border-radius: var(--r5);
 }
 .pstack__card.is-best {
   box-shadow: var(--glow-vermilion), var(--light-rim-1), var(--light-shade-1), var(--light-shadow-3);
@@ -376,7 +387,7 @@
 .pstack__head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-height: 34px;
 }
 .pstack__mark {
@@ -444,15 +455,15 @@
 }
 .pstack__rows {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
 }
 .pstack__row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
-  column-gap: 8px;
-  padding: 5px 0;
-  border-top: 1px solid transparent;
+  column-gap: var(--s4);
+  padding: var(--s6) 0;
+  border-top: var(--bw) solid transparent;
   font-size: var(--fs-small);
 }
 .pstack__row .icon {
@@ -478,15 +489,15 @@
 }
 .pstack__slow {
   display: grid;
-  gap: 4px;
-  padding: 10px 10px 8px;
-  border-radius: var(--r-md);
+  gap: var(--s7);
+  padding: var(--s3) var(--s3) var(--s4);
+  border-radius: var(--r3);
   background: var(--fill);
 }
 .pstack__note {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   color: var(--green-ink);
   font-size: var(--fs-xs);
   font-weight: 700;
@@ -499,31 +510,31 @@
 }
 .pstack__foot {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   justify-items: start;
 }
 .pstack__ago {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   color: var(--ink-2);
   font-size: var(--fs-xs);
   font-weight: 600;
 }
 .pstack__open {
-  gap: 6px;
+  gap: var(--s6);
   font-size: var(--fs-small);
   font-weight: 650;
   overflow-wrap: anywhere;
 }
 .pstack__calm {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   justify-items: start;
 }
 .pstack__calm-text {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   color: var(--ink-2);
   font-size: var(--fs-small);
@@ -536,15 +547,15 @@
    label. */
 @container pstack (max-width: 180px) {
   .pstack__card {
-    gap: 10px;
-    padding: 12px 10px;
+    gap: var(--s3);
+    padding: var(--s2) var(--s3);
   }
   .pstack__head {
-    gap: 8px;
+    gap: var(--s4);
   }
   .pstack__mark {
-    width: 28px;
-    height: 28px;
+    width: var(--z6);
+    height: var(--z6);
   }
   .pstack__name {
     font-size: 0.95rem;
@@ -560,7 +571,7 @@
     white-space: normal;
   }
   .pstack__slow {
-    padding: 8px 8px 6px;
+    padding: var(--s4) var(--s4) var(--s6);
   }
   .pstack__open {
     font-size: var(--fs-xs);
@@ -582,19 +593,23 @@
 .spinner--sm {
   width: 14px;
   height: 14px;
-  border-width: 2px;
+  border-width: var(--b2);
 }
 .spark {
   display: block;
   width: 100%;
   max-width: 120px;
-  height: 32px;
+  height: var(--z7);
 }
 .spark__line {
   stroke: var(--bone);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* A card's sparkline draws once the card has lifted (lib/drawIn.tsx reads --draw-delay; calm motion skips it). */
+.perf--draw .pstack .spark {
+  --draw-delay: calc(var(--perf-lift-at, 0ms) + var(--dur-lift) * 0.5);
 }
 .spark.is-best .spark__line {
   stroke: var(--vermilion);
@@ -637,8 +652,8 @@
   }
   .perf__stacks {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    column-gap: 24px;
-    row-gap: 28px;
+    column-gap: var(--s11);
+    row-gap: var(--s12);
     align-items: start;
     margin-top: 96px;
     padding-left: 0;
@@ -659,7 +674,7 @@
     grid-column: 4 / 6;
   }
   .pstack__card {
-    padding: 14px;
+    padding: var(--s5);
   }
 }
 
@@ -688,14 +703,14 @@
   }
   .perf__stacks {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 16px;
+    gap: var(--s9);
     margin-top: 96px; /* §16.8: at least 96 px for the lines to fan out */
   }
   .pstack:nth-child(n) {
     grid-column: auto;
   }
   .pstack__card {
-    padding: 14px 12px;
+    padding: var(--s5) var(--s2);
   }
 }
 
@@ -703,15 +718,15 @@
 .lib-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .lib-tab {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 8px 20px;
-  border-radius: var(--r-pill);
+  gap: var(--s4);
+  min-height: var(--h3);
+  padding: var(--s4) var(--s10);
+  border-radius: var(--r4);
   /* The tabs sit straight on the page, outside any panel: the control fill (the pick-one track's recipe, worked out
      for AA over the lightest spot of every look, a white picture included), never a lighter tint of their own. */
   background: var(--fill-control);
@@ -752,7 +767,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  border-radius: var(--r-sm);
+  border-radius: var(--r8);
 }
 .lib-card__link:hover {
   text-decoration: underline;
@@ -763,16 +778,35 @@
   justify-self: start;
 }
 
+/* ---------- Library and This week: the cards lift into place once, as the list first opens ----------
+   screens/library/arrival.ts adds .is-arriving for one arrival and gives each card on screen its order (--i); cards
+   below the fold (data-rest) are simply there. The lift runs on the glass card itself, so its blur stays live while it
+   fades; "backwards", so once landed nothing is held. Calm motion: no lift. */
+:is(.library-grid, .week-list).is-arriving > li:not([data-rest]) > :is(.lib-card, .week-card) {
+  --arrive-at: min(var(--i, 0) * var(--stagger), var(--stagger-max));
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) var(--arrive-at) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) var(--arrive-at) backwards;
+}
+.reduce-motion :is(.library-grid, .week-list) > li > :is(.lib-card, .week-card) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.library-grid, .week-list) > li > :is(.lib-card, .week-card) {
+    animation: none;
+  }
+}
+
 /* ---------- This week ---------- */
 .week {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
 }
 .week__head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
 }
 .week__arrow {
   width: 52px;
@@ -808,7 +842,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--s3);
   color: var(--ink-2);
   font-weight: 600;
   text-align: center;
@@ -822,15 +856,15 @@
 }
 .week__quote {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
-  padding: 16px 20px;
-  border-radius: var(--r-lg);
+  padding: var(--s9) var(--s10);
+  border-radius: var(--r5);
 }
 .week__quote-label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   font-size: var(--fs-small);
   font-weight: 700;
 }
@@ -848,15 +882,15 @@
 }
 .week-list {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
 }
 .week-card {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--r-lg);
+  gap: var(--s2);
+  padding: var(--s2);
+  border-radius: var(--r5);
 }
 .week-card.is-best {
   box-shadow: var(--glow-leaf), var(--glass-shadow-panel);
@@ -874,7 +908,7 @@
   width: 58px;
   aspect-ratio: 9 / 14;
   overflow: hidden;
-  border-radius: var(--r-sm);
+  border-radius: var(--r8);
   background: linear-gradient(180deg, var(--green-3), var(--green-2));
 }
 .week-card__cover img {
@@ -884,7 +918,7 @@
 }
 .week-card__body {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   min-width: 0;
 }
 .week-card__hook {
@@ -934,8 +968,8 @@
 .week-card__marks {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 2px 0 0;
+  gap: var(--s6);
+  margin: var(--s8) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -943,10 +977,10 @@
 .week-card__mark {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   min-height: 30px;
-  padding: 3px 10px 3px 7px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s3) var(--s7) var(--s4);
+  border-radius: var(--r4);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2);
   color: var(--ink);
@@ -964,23 +998,23 @@
 }
 .star-btn--card {
   flex-direction: column;
-  gap: 2px;
-  min-width: 64px;
-  min-height: 64px;
-  padding: 8px 10px;
-  border-radius: var(--r-lg);
+  gap: var(--s8);
+  min-width: var(--z4);
+  min-height: var(--z4);
+  padding: var(--s4) var(--s3);
+  border-radius: var(--r5);
   font-size: var(--fs-xs);
 }
 @media (max-width: 479px) {
   .week-card {
-    gap: 8px;
+    gap: var(--s4);
   }
   .week-card__rank {
     width: 18px;
     font-size: 1.2rem;
   }
   .week-card__cover {
-    width: 48px;
+    width: var(--z2);
   }
 }
 /* 320–379 px: next to rank, cover and a 64 px star the hook got only ~108 px and was cut. The star moves to its own
@@ -992,22 +1026,22 @@
   .week-card .star-btn--card {
     grid-column: 1 / -1;
     flex-direction: row;
-    gap: 8px;
-    min-height: 48px;
+    gap: var(--s4);
+    min-height: var(--h3);
   }
 }
 
 /* ---------- Review: kept just now ---------- */
 .kept-now {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px;
-  border-radius: var(--r-lg);
+  gap: var(--s3);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r5);
 }
 .kept-now__title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -1016,7 +1050,7 @@
 }
 .kept-now__list {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 /* The words (the hook, and what the Mac does with TikTok) come first, the buttons after them, on the right of the words
    when they fit and under them when not (a phone): the same order on screen as for reading (§47.4). */
@@ -1025,12 +1059,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 .kept-now__text {
   flex: 1 1 260px;
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .kept-now__hook {
@@ -1045,16 +1079,16 @@
   overflow-wrap: anywhere;
 }
 .account-note {
-  margin-top: 12px;
+  margin-top: var(--s2);
 }
 
 /* ---------- This week: the count line and, when a platform reported money, its total (§25.7) ---------- */
 .pstack__money {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: var(--r-md);
+  gap: var(--s6);
+  padding: var(--s4) var(--s3);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
   color: var(--green-text);
   font-size: var(--fs-small);
@@ -1065,8 +1099,8 @@
   flex: none;
 }
 .week__reported {
-  padding: 2px 10px;
-  border-radius: var(--r-pill);
+  padding: var(--s8) var(--s3);
+  border-radius: var(--r4);
   background: var(--tint-leaf);
   color: var(--green-text);
   font-size: var(--fs-small);
@@ -1077,17 +1111,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
 }
 
 /* ---------- New followers from this clip (docs/CONTRACTS.md §43) ---------- */
 .perf-followers {
   display: grid;
-  gap: 12px;
-  width: min(100%, 640px);
+  gap: var(--s2);
+  width: min(100%, var(--w4));
   margin-inline: auto;
   padding: clamp(14px, 2vw, 22px);
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
   min-width: 0;
 }
 .perf-followers__title {
@@ -1096,7 +1130,7 @@
 }
 .perf-followers__list {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1104,7 +1138,7 @@
 .perf-followers__row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .perf-followers__text {

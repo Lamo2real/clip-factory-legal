@@ -6,12 +6,12 @@
 .gp-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   justify-self: start;
   max-width: 100%;
   min-height: 30px;
-  padding: 4px 12px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s2);
+  border-radius: var(--r4);
   font-size: var(--fs-small);
   font-weight: 700;
   line-height: 1.25;
@@ -51,7 +51,7 @@
 /* ---------- Settings › Posting › Get paid ---------- */
 .gp-list {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
   min-width: 0;
 }
 .gp-summary {
@@ -64,10 +64,10 @@
 /* Words that sit straight on the window or a picture get a plate behind them, as every loose line does (glass.css):
    no filter of its own, so the plate veil (--glass-tint-plate), what the backdrop needs undimmed. */
 html:is(.see-through, [data-backdrop]) .gp-summary {
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: var(--glass-light-panel), var(--glass-tint-plate);
   box-shadow: var(--glass-shadow-panel);
-  padding-block: 8px;
+  padding-block: var(--s4);
 }
 .gp-cards {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
@@ -80,7 +80,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
   align-self: center;
 }
 .gp-card__text {
-  gap: 6px;
+  gap: var(--s6);
 }
 .gp-card__line {
   font-size: var(--fs-small);
@@ -89,7 +89,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-card__warning {
   display: flex;
-  gap: 6px;
+  gap: var(--s6);
   align-items: flex-start;
   font-size: var(--fs-small);
   font-weight: 650;
@@ -97,17 +97,17 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-card__warning .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .gp-bank {
   display: flex;
-  gap: 14px;
+  gap: var(--s5);
   align-items: flex-start;
-  padding: var(--inset);
-  border-radius: var(--r-lg);
+  padding: var(--s1);
+  border-radius: var(--r5);
 }
 .gp-bank p {
-  margin: 4px 0 0;
+  margin: var(--s7) 0 0;
 }
 .gp-bank__icon {
   display: grid;
@@ -115,7 +115,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
   flex: none;
   width: 52px;
   height: 52px;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: var(--fill);
 }
 .gp-section__title {
@@ -136,9 +136,9 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 .gp-whop,
 .gp-each {
   display: grid;
-  gap: 10px;
-  padding: var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s3);
+  padding: var(--s1);
+  border-radius: var(--r5);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -159,17 +159,17 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-status__fix {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .gp-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   justify-self: start;
   margin: 0;
   min-height: 30px;
-  padding: 4px 12px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s2);
+  border-radius: var(--r4);
   background: var(--fill);
   font-size: var(--fs-small);
   font-weight: 650;
@@ -179,21 +179,21 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-holds {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   justify-items: start;
 }
 .gp-holds__list {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--s10);
   font-size: var(--fs-small);
 }
 .gp-facts__country {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 .gp-facts__country p {
   margin: 0;
@@ -201,25 +201,25 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-facts__group {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   justify-items: start;
 }
 .gp-facts__list,
 .gp-seen__list,
 .gp-each .gstep__say {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--s10);
 }
 .gp-each .gstep__say {
   padding-left: 0;
 }
 .gp-step .gstep__num.gp-step__optional {
   width: auto;
-  min-width: 40px;
-  padding-inline: 10px;
-  border-radius: var(--r-pill);
+  min-width: var(--z8);
+  padding-inline: var(--s3);
+  border-radius: var(--r4);
   font-size: var(--fs-xs);
   font-weight: 750;
 }
@@ -232,7 +232,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 .gp-step__when,
 .gp-step__phone {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   margin: 0;
   font-weight: 650;
@@ -240,7 +240,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 .gp-step__when .icon,
 .gp-step__phone .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 /* An Open or Copy chip between two lines (the reading step): no dot, no indent. */
 .gstep__say li.gp-step__inline {
@@ -251,11 +251,11 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-result {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   font-weight: 650;
@@ -266,11 +266,11 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-result .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .gp-finance {
-  padding: 14px 16px;
-  border-radius: var(--r-lg);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r5);
 }
 .gp-whop__soon,
 .gp-whop__lede {
@@ -279,28 +279,28 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-whop__key {
   display: grid;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s3);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
 .gp-whop__step {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   font-size: 1.05rem;
 }
 .gp-whop__form {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   justify-items: start;
 }
 .gp-whop__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
   width: 100%;
 }
 .gp-whop__row .input {
@@ -311,7 +311,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 /* Sent to your bank: Google's or Whop's own record, never "reached your bank". */
 .gp-sent__line {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 .gp-sent__line p {
   margin: 0;
@@ -337,16 +337,16 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
   justify-self: start;
   max-width: 100%;
   white-space: normal;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
 }
 .gp-sent__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .gp-sent__rows {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -354,9 +354,9 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 .gp-sent__row {
   display: grid;
   grid-template-columns: minmax(96px, auto) minmax(0, 1fr);
-  gap: 2px 12px;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  gap: var(--s8) var(--s2);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   font-size: var(--fs-small);
@@ -372,14 +372,14 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-bank-line {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   margin: 0;
   font-weight: 650;
 }
 .gp-bank-line .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 
 /* Phones: the next step's main action stays at the bottom right from the moment the page opens (§40.1 item 2), clear
@@ -407,9 +407,9 @@ html:has(.gp-page.has-pin) {
 /* ---------- Money › Get paid ---------- */
 .gp-money {
   display: grid;
-  gap: 12px;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  gap: var(--s2);
+  padding: var(--s1);
+  border-radius: var(--r1);
   min-width: 0;
 }
 .gp-money.is-loading {
@@ -417,7 +417,7 @@ html:has(.gp-page.has-pin) {
 }
 .gp-money__head {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
 }
 .gp-money__title {
   margin: 0;
@@ -434,7 +434,7 @@ html:has(.gp-page.has-pin) {
 .gp-money__rows {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -443,10 +443,10 @@ html:has(.gp-page.has-pin) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "mark name button" "mark pill button";
-  gap: 4px 12px;
+  gap: var(--s7) var(--s2);
   align-items: center;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -483,7 +483,7 @@ html:has(.gp-page.has-pin) {
 .money-dash.is-dock .gp-money__head,
 .money-dash.is-dock .cr-all__sentsofar,
 .money-dash.is-dock .cr-all__reached {
-  padding-inline-end: 64px;
+  padding-inline-end: var(--s15);
 }
 @media (min-width: 768px) {
   .money-dash.is-dock .gp-money__row,
@@ -496,15 +496,15 @@ html:has(.gp-page.has-pin) {
 
 /* ---------- All your money: each row's sent line and "Sent to your bank, so far" (§40.4) ---------- */
 .cr-all__sent {
-  margin: 2px 0 0;
+  margin: var(--s8) 0 0;
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
 .cr-all__sentsofar {
   display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s6);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -516,7 +516,7 @@ html:has(.gp-page.has-pin) {
 }
 .cr-all__sent-lines {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -541,4 +541,62 @@ html:has(.gp-page.has-pin) {
   .gp-pin .btn {
     transition: none;
   }
+}
+
+/* ---------- The mark in a place's card: its corner nests in the card's (R5 − B − its 16 px inset) ---------- */
+.setup-card > .gp-mark {
+  border-radius: calc(var(--r5) - var(--b) - var(--s9));
+}
+
+/* ---------- Arrival motion (MOTION-SPEC §7: rows and step cards lift in reading order) ----------
+   Put .gp-lifts on a list (its children lift one after another, 50 ms apart, the last one never waiting more than
+   400 ms) or .gp-lift on one card. The keyframes and tokens are draw.css's. "backwards", not "both": once a card has
+   landed it lets go of transform, so a card's own hover lift and press still work. A status pill fades in once its
+   card has mostly landed (it reads the card's --i). Calm motion: everything is at rest at once. */
+.gp-lift,
+.gp-lifts > * {
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  animation-delay: calc(var(--lift-at, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+}
+.gp-lifts > :nth-child(2) {
+  --i: 1;
+}
+.gp-lifts > :nth-child(3) {
+  --i: 2;
+}
+.gp-lifts > :nth-child(4) {
+  --i: 3;
+}
+.gp-lifts > :nth-child(5) {
+  --i: 4;
+}
+.gp-lifts > :nth-child(6) {
+  --i: 5;
+}
+.gp-lifts > :nth-child(7) {
+  --i: 6;
+}
+.gp-lifts > :nth-child(8) {
+  --i: 7;
+}
+.gp-lifts > :nth-child(n + 9) {
+  --i: 8;
+}
+.gp-lifts .gp-pill,
+.gp-lift .gp-pill {
+  animation: draw-fade var(--dur-fade) var(--ease-fade) backwards;
+  animation-delay: calc(var(--lift-at, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)) + var(--dur-lift) * 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-lift,
+  .gp-lifts > *,
+  .gp-lifts .gp-pill,
+  .gp-lift .gp-pill {
+    animation: none;
+  }
+}
+.reduce-motion :is(.gp-lift, .gp-lifts > *, .gp-lifts .gp-pill, .gp-lift .gp-pill) {
+  animation: none;
 }

@@ -5,12 +5,12 @@
 /* ---------- Layout: folder panel + content ---------- */
 .settings-layout {
   display: grid;
-  gap: clamp(18px, 2.4vw, 28px);
+  gap: var(--s16);
   align-items: start;
 }
 .settings-content {
   display: grid;
-  gap: clamp(18px, 2.6vw, 28px);
+  gap: var(--s16);
   align-content: start;
   min-width: 0;
 }
@@ -19,7 +19,7 @@
 }
 @media (min-width: 1024px) {
   .settings-layout {
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: var(--w10) minmax(0, 1fr);
   }
   .folders {
     position: sticky;
@@ -28,12 +28,12 @@
     top: calc(var(--top-line) + var(--todo-top, 0px));
     z-index: 40;
     display: grid;
-    gap: 6px;
+    gap: var(--s6);
     align-content: start;
     max-height: calc(100dvh - 2 * var(--top-line) - var(--todo-top, 0px));
     overflow-y: auto;
-    padding: 10px;
-    border-radius: var(--r-xl);
+    padding: var(--s2);
+    border-radius: var(--r1);
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: rgb(var(--line-rgb) / 0.48) transparent;
@@ -47,11 +47,11 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   width: 100%;
-  min-height: var(--tap);
-  padding: 8px 12px;
-  border-radius: var(--r-sm);
+  min-height: var(--tc);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r8);
   color: var(--ink-2);
   font-weight: 600;
   font-size: 0.94rem;
@@ -80,6 +80,12 @@
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
+/* All settings is the panel's first row (on the field, where the panel has no search box): its top corners follow
+   the panel's, R1 - B - S2 (TOKENS-SPEC corner fix 10), so the highlight is concentric with the glass. */
+.folders > .folders__home:first-child {
+  border-start-start-radius: calc(var(--r1) - var(--b) - var(--s2));
+  border-start-end-radius: calc(var(--r1) - var(--b) - var(--s2));
+}
 /* The vermilion dot that marks where you are, as in the main menu. */
 .folders__home.is-current::after,
 .folders__toggle.is-current::after,
@@ -97,9 +103,9 @@
 }
 .folders__trees {
   display: grid;
-  gap: 2px;
-  padding-top: 4px;
-  border-top: 1px solid transparent;
+  gap: var(--s8);
+  padding-top: var(--s7);
+  border-top: var(--bw) solid transparent;
 }
 .folders__name {
   flex: 1;
@@ -110,18 +116,18 @@
   font-weight: 700;
 }
 .folders__chevron {
-  margin: 0 -4px 0 -4px;
+  margin: 0 calc(-1 * var(--s7)) 0 calc(-1 * var(--s7));
   color: var(--ink-3);
-  transition: transform var(--dur-2) var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-move);
 }
 .folders__tree.is-open > .folders__toggle .folders__chevron {
   transform: rotate(90deg);
 }
 .folders__branches {
   display: grid;
-  gap: 2px;
-  margin: 2px 0 6px;
-  padding-left: 22px;
+  gap: var(--s8);
+  margin: var(--s8) 0 var(--s6);
+  padding-left: var(--s11);
 }
 .folders__branches[hidden] {
   display: none;
@@ -134,13 +140,13 @@
 /* ---------- Breadcrumb and Back ---------- */
 .trail {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   justify-items: start;
   /* Leaves the setup list's pill room when it shares the top line (--todo-room, setup-todo.css). */
   padding-right: var(--todo-room, 0px);
 }
 .trail__back {
-  padding-inline: 18px 22px;
+  padding-inline: var(--s10) var(--s11);
 }
 @media (min-width: 768px) {
   .trail__back {
@@ -151,14 +157,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 4px;
+  gap: var(--s8) var(--s7);
   font-size: var(--fs-small);
   font-weight: 600;
 }
 .crumbs__item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s7);
   min-width: 0;
 }
 .crumbs__link,
@@ -167,10 +173,10 @@
   align-items: center;
   justify-content: center;
   /* Every part of the breadcrumb is a real tap target on tablets and desktops too (a short name like "X" as well). */
-  min-height: 44px;
-  min-width: 44px;
-  padding: 2px 6px;
-  border-radius: var(--r-xs);
+  min-height: var(--t1);
+  min-width: var(--t1);
+  padding: var(--s8) var(--s6);
+  border-radius: var(--r8);
   overflow-wrap: anywhere;
 }
 /* Sharing the top line with the setup list's pill (from 940 px, §11.1): one row, like on phones, so the trail ends
@@ -186,10 +192,10 @@
   }
   html:has(.setup-todo[data-mode="pill"]) .crumbs__item {
     flex: 0 1000 auto;
-    min-width: 64px;
+    min-width: var(--z4);
   }
   html:has(.setup-todo[data-mode="pill"]) .crumbs__item:first-child {
-    min-width: 44px;
+    min-width: var(--t1);
   }
   html:has(.setup-todo[data-mode="pill"]) .crumbs__item:last-child {
     flex: 0 1 auto;
@@ -215,8 +221,8 @@
   /* Each part of the breadcrumb is a full 48 px tap target on phones. */
   .crumbs__link,
   .crumbs__here {
-    min-height: 48px;
-    min-width: 48px;
+    min-height: var(--t2);
+    min-width: var(--t2);
   }
   /* One row on phones, never two (docs/UX_DESIGN_SYSTEM.md, Settings): the trail truncates from the left. Only the
      last three levels show, after a "…" when there are more (the big Back pill goes up a level), and a name that
@@ -236,7 +242,7 @@
     min-width: 68px;
   }
   .crumbs__item:first-child {
-    min-width: 48px;
+    min-width: var(--t2);
   }
   .crumbs__item:nth-last-child(3):not(:first-child) {
     min-width: 86px;
@@ -254,7 +260,7 @@
   .crumbs__link,
   .crumbs__here {
     display: block;
-    min-width: 48px;
+    min-width: var(--t2);
     line-height: 44px;
     text-align: center;
     white-space: nowrap;
@@ -284,13 +290,13 @@
 /* ---------- The field: Find a setting ---------- */
 .find {
   display: grid;
-  gap: 10px;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  gap: var(--s3);
+  padding: var(--s1);
+  border-radius: var(--r1);
 }
 .find__form {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .find__label {
   font-weight: 700;
@@ -299,10 +305,10 @@
 .find__box {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 0 6px 0 16px;
-  border-radius: var(--r-pill);
+  gap: var(--s4);
+  min-height: 56px; /* not a square: stays literal (TOKENS-SPEC, Z3 is a square) */
+  padding: 0 var(--s6) 0 var(--s9);
+  border-radius: var(--r4);
   background: rgb(var(--green-deep-rgb) / 0.37);
   box-shadow: inset 0 2px 4px rgb(var(--shadow-rgb) / 0.08);
   color: var(--ink-3);
@@ -342,8 +348,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--t1);
+  height: var(--t1);
   border-radius: 50%;
   color: var(--ink-2);
 }
@@ -357,23 +363,21 @@
 }
 .find__results {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .find-hit {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 12px 12px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s2);
+  padding: var(--s2) var(--s2) var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   text-decoration: none;
   transition:
     background-color var(--dur-1),
     box-shadow var(--dur-1) var(--ease-out),
-    transform var(--dur-2) var(--ease-spring);
-}
-.find-hit {
+    transform var(--dur-2) var(--ease-move);
 }
 .find-hit:hover,
 .find-hit.is-active {
@@ -393,35 +397,42 @@
 
 /* The folder panel's own search box (wide screens). */
 .find--compact {
-  gap: 8px;
-  padding: 0 0 6px;
+  gap: var(--s4);
+  padding: 0 0 var(--s6);
 }
 .find--compact .find__box {
-  min-height: 44px;
-  padding-left: 12px;
+  min-height: var(--t1);
+  padding-left: var(--s2);
 }
 .find--compact .find__input {
-  height: 42px;
+  height: var(--t1); /* fills its 44 px box: the whole box is the tap target (T1) */
   font-size: var(--fs-small);
 }
 .find--compact .find__clear {
+  position: relative;
   width: 36px;
   height: 36px;
+}
+/* The small clear button is drawn at 36 and taps at 44 (T1). */
+.find--compact .find__clear::after {
+  content: "";
+  position: absolute;
+  inset: calc((36px - var(--t1)) / 2);
 }
 .find--compact .find__status {
   font-size: var(--fs-xs);
 }
 .find--compact .find__results {
-  gap: 4px;
+  gap: var(--s7);
 }
 .find--compact .find-hit {
-  gap: 8px;
-  padding: 8px;
+  gap: var(--s4);
+  padding: var(--s4);
 }
 .find--compact .find-hit__icon {
   width: 30px;
   height: 30px;
-  border-radius: var(--r-xs);
+  border-radius: var(--r8);
 }
 .find--compact .find-hit__leaf,
 .find--compact .find-hit__go {
@@ -434,9 +445,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-sm);
+  width: var(--z8);
+  height: var(--z8);
+  border-radius: var(--r8);
   background: var(--tint-leaf);
 }
 .find-hit__text {
@@ -474,31 +485,31 @@
 .tree-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 14px;
+  gap: var(--s5);
 }
 .branch-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 12px;
+  gap: var(--s2);
 }
 .tree-card,
 .branch-card {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--s9);
   height: 100%;
   text-decoration: none;
   transition:
-    transform var(--dur-2) var(--ease-spring),
+    transform var(--dur-1) var(--ease-move),
     box-shadow var(--dur-2) var(--ease-out);
 }
 .tree-card {
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  padding: var(--s1);
+  border-radius: var(--r1);
 }
 .branch-card {
-  padding: 16px var(--inset);
-  border-radius: var(--r-lg);
+  padding: var(--s9) var(--s1);
+  border-radius: var(--r5);
 }
 .tree-card:hover,
 .branch-card:hover {
@@ -516,10 +527,10 @@
   transform: scale(0.98);
 }
 .tree-card:focus-visible {
-  border-radius: var(--r-xl);
+  border-radius: var(--r1);
 }
 .branch-card:focus-visible {
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .tree-card__icon,
 .branch-card__icon {
@@ -532,19 +543,21 @@
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
 .tree-card__icon {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--r-md);
+  width: var(--z3);
+  height: var(--z3);
+  border-radius: var(--r3);
 }
 .branch-card__icon {
+  /* Stays 46, not Z2 48: the 2 px would narrow the words on a 390 px phone and rewrap lines (a 24 px jump). */
   width: 46px;
   height: 46px;
-  border-radius: var(--r-sm);
+  /* Concentric with the card it sits in: R5 - B - its inset (about 19) = R9 (TOKENS-SPEC corner fix 12). */
+  border-radius: var(--r9);
 }
 .tree-card__text,
 .branch-card__text {
   display: grid;
-  gap: 3px;
+  gap: var(--s7);
   flex: 1;
   min-width: 0;
 }
@@ -567,7 +580,7 @@
 }
 .tree-card__count,
 .branch-card__apples {
-  margin-top: 3px;
+  margin-top: var(--s7);
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--ink-3);
@@ -577,7 +590,7 @@
 .branch-card__go {
   flex: none;
   color: var(--ink-3);
-  transition: transform var(--dur-2) var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-move);
 }
 .tree-card:hover .tree-card__go,
 .branch-card:hover .branch-card__go {
@@ -588,29 +601,29 @@
 /* ---------- Branch pages: panels of apples ---------- */
 .branch-body {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
 }
 .apple-panel {
   display: grid;
-  padding: 4px var(--inset);
-  border-radius: var(--r-xl);
+  padding: var(--s7) var(--s1);
+  border-radius: var(--r1);
 }
 .apple {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 20px;
-  padding: 18px 0;
+  gap: var(--s2) var(--s10);
+  padding: var(--s10) 0;
   position: relative;
   scroll-margin: 96px 0;
 }
 .apple + .apple {
-  border-top: 1px solid transparent;
+  border-top: var(--bw) solid transparent;
 }
 .apple__text {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   flex: 1 1 190px;
   min-width: 0;
   max-width: 64ch;
@@ -619,7 +632,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
 }
 .apple__name {
   font-size: 1.08rem;
@@ -627,8 +640,8 @@
   line-height: 1.3;
 }
 .apple__tag {
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s3);
+  border-radius: var(--r4);
   background: var(--tint-leaf);
   color: var(--green-text);
   font-size: var(--fs-xs);
@@ -642,7 +655,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 /* Lists, pickers and cards: the control goes under the words, full width. A grid (not a flex column), so the
@@ -654,12 +667,12 @@
 .apple--wide .apple__control {
   display: grid;
   align-items: stretch;
-  gap: 12px;
+  gap: var(--s2);
 }
 /* How you talk: one line of the owner's words, its count under the right end. */
 .take-style {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   min-width: 0;
 }
 .take-style__count {
@@ -670,24 +683,26 @@
   overflow-wrap: anywhere;
 }
 .apple-panel__note {
-  margin-top: -6px;
-  padding-bottom: 16px;
+  margin-top: calc(-1 * var(--s6));
+  padding-bottom: var(--s9);
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
 /* "How to get cookies" (Settings › YouTube help, docs/CONTRACTS.md §29.6): numbered plain steps, no edges. */
 .cookie-guide {
   display: grid;
-  gap: 8px;
-  padding-bottom: 16px;
+  gap: var(--s4);
+  padding-bottom: var(--s9);
 }
 .cookie-guide__title {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fs-body);
   font-weight: 650;
 }
 .cookie-guide__steps {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   padding-left: 1.4em;
   list-style: decimal;
 }
@@ -699,7 +714,7 @@
   color: var(--ink-2);
 }
 .apple-panel > .progress {
-  margin-bottom: 16px;
+  margin-bottom: var(--s9);
 }
 /* Found with "Find a setting" (lit up for a few seconds), and the keyboard focus ring of an apple: both trace the
    panel's own lines, never a ring of their own. The light is a layer under the apple's words (::after, z-index -1
@@ -712,33 +727,32 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r8);
   pointer-events: none;
   opacity: 0;
-  transition:
-    opacity 600ms var(--ease-out),
-    box-shadow 600ms var(--ease-out);
+  /* Only the light's opacity moves (no box-shadow transition: a repaint every frame). */
+  transition: opacity 600ms var(--ease-fade);
 }
 .apple-panel > .apple::after {
   /* The panel's rim (1 px) and side padding; the next row's divider is its bottom line. */
-  inset: 0 calc(-1px - var(--inset)) -1px;
+  inset: 0 calc(-1px - var(--s1)) -1px;
   border-radius: 0;
 }
 .apple-panel > .apple:first-child::after {
-  /* The panel's top: its 4 px padding and its rim. */
-  top: -5px;
-  border-top-left-radius: var(--r-xl);
-  border-top-right-radius: var(--r-xl);
+  /* The panel's top: its 4 px padding (S7) and its rim. */
+  top: calc(-1 * (var(--s7) + var(--bw)));
+  border-top-left-radius: var(--r1);
+  border-top-right-radius: var(--r1);
 }
 .apple-panel > .apple:last-child::after {
-  bottom: -5px;
-  border-bottom-left-radius: var(--r-xl);
-  border-bottom-right-radius: var(--r-xl);
+  bottom: calc(-1 * (var(--s7) + var(--bw)));
+  border-bottom-left-radius: var(--r1);
+  border-bottom-right-radius: var(--r1);
 }
 /* The last of several apples with something after it (a note, a list): its row ends where a divider would be (no
    line is drawn, ADR-45: the space is kept so the light ends on the row's own edge). */
 .apple-panel:has(> .apple ~ .apple) > .apple:not(:has(~ .apple)):not(:last-child) {
-  border-bottom: 1px solid transparent;
+  border-bottom: var(--bw) solid transparent;
 }
 /* The only apple in its panel, whatever else the panel holds (Try it with its picks, a note): the light is the whole
    panel along its rim and corners. The apple lets the panel place it. */
@@ -747,7 +761,7 @@
 }
 .apple-panel:not(:has(> .apple ~ .apple)) > .apple::after {
   inset: -1px;
-  border-radius: var(--r-xl);
+  border-radius: var(--r1);
 }
 /* The Get the app card is a panel itself: the light is the panel, along its rim. */
 .getapp::after {
@@ -757,7 +771,7 @@
 /* The keyboard ring: on the same lines, drawn inside them, instead of the page's own ring (base.css). */
 .apple:focus-visible {
   /* Transparent, not none: forced-colors mode (which drops box-shadows) paints it in the system colour. */
-  outline: 2px solid transparent;
+  outline: var(--b2) solid transparent;
   outline-offset: -2px;
   box-shadow: none;
   border-radius: 0;
@@ -775,21 +789,19 @@
   box-shadow:
     inset 0 0 0 2px rgb(var(--vermilion-rgb) / 0.75),
     inset 0 0 22px rgb(var(--vermilion-rgb) / 0.16);
-  animation: apple-found 900ms var(--ease-out);
+  animation: apple-found 900ms var(--ease-fade);
 }
-/* A soft flash that swells inside the lines and settles: never past them. */
+/* A soft flash inside the lines that settles: only its opacity moves (the ring itself is still, so nothing is
+   repainted each frame), and it never goes past the lines. */
 @keyframes apple-found {
   0% {
     opacity: 0;
-    box-shadow:
-      inset 0 0 0 1px rgb(var(--vermilion-rgb) / 0.2),
-      inset 0 0 0 rgb(var(--vermilion-rgb) / 0);
   }
   45% {
     opacity: 1;
-    box-shadow:
-      inset 0 0 0 3px rgb(var(--vermilion-rgb) / 0.9),
-      inset 0 0 34px rgb(var(--vermilion-rgb) / 0.3);
+  }
+  70% {
+    opacity: 0.75;
   }
 }
 .getapp {
@@ -799,12 +811,12 @@
 .stepper-pair {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: var(--s2) var(--s10);
 }
 .stepper-pair__item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
 }
 .stepper-pair__label {
   font-weight: 600;
@@ -839,8 +851,8 @@
 .sound-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 196px), 1fr));
-  gap: 12px 10px;
-  padding: 6px 0;
+  gap: var(--s2) var(--s3);
+  padding: var(--s6) 0;
 }
 .sound-card {
   position: relative;
@@ -849,12 +861,12 @@
   align-items: center;
   /* A card stretched by a taller neighbour keeps its name and feel together, centred, instead of pulling them apart. */
   align-content: center;
-  gap: 2px 12px;
+  gap: var(--s8) var(--s2);
   width: 100%;
   height: 100%;
   min-height: 68px;
-  padding: 12px;
-  border-radius: var(--r-md);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: var(--ink);
@@ -862,7 +874,7 @@
   transition:
     background-color var(--dur-1),
     box-shadow var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-spring);
+    transform var(--dur-2) var(--ease-move);
 }
 .sound-card:hover {
   background: var(--fill-hover);
@@ -874,7 +886,7 @@
   box-shadow: var(--glass-shadow-press);
 }
 .sound-card:focus-visible {
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
 }
 .sound-card.is-picked {
   background: var(--fill-hover);
@@ -884,9 +896,10 @@
   display: grid;
   place-items: center;
   grid-row: span 2;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-sm);
+  width: var(--z8);
+  height: var(--z8);
+  /* Concentric with its card: R3 less the 14 px it sits inside the card's corner (TOKENS-SPEC corner fix 7). */
+  border-radius: calc(var(--r3) - var(--s5));
   background: var(--kind-soft);
   color: var(--kind-text);
   font-weight: 700;
@@ -913,9 +926,9 @@
   right: 10px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px 8px 3px 6px;
-  border-radius: var(--r-pill);
+  gap: var(--s7);
+  padding: var(--s7) var(--s4) var(--s7) var(--s6);
+  border-radius: var(--r4);
   background: var(--kind);
   color: var(--kind-on);
   font-size: var(--fs-xs);
@@ -925,22 +938,22 @@
   box-shadow: var(--light-shadow-2);
 }
 .sound-card.is-playing .sound-card__num {
-  animation: sound-pulse 380ms var(--ease-out);
+  animation: sound-pulse 380ms var(--ease-move);
 }
 /* Phones: two narrower cards per row, so 30 sounds stay a short scroll. */
 @media (max-width: 599px) {
   .sound-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 146px), 1fr));
-    gap: 12px 8px;
+    gap: var(--s2) var(--s4);
   }
   .sound-card {
-    gap: 2px 10px;
-    padding: 10px;
+    gap: var(--s8) var(--s3);
+    padding: var(--s3);
   }
   .sound-card__num {
     width: 34px;
     height: 34px;
-    border-radius: var(--r-xs);
+    border-radius: calc(var(--r3) - var(--s5));
   }
 }
 @keyframes sound-pulse {
@@ -952,9 +965,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s3) var(--s5);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -967,19 +980,19 @@
   font-size: var(--fs-small);
 }
 .try-it > .sounds-off {
-  margin-bottom: 14px;
+  margin-bottom: var(--s5);
 }
 
 .try-it__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 18px;
+  gap: var(--s3) var(--s10);
 }
 .try-it__fail {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
 }
 .try-it__fail-label {
   font-weight: 600;
@@ -987,9 +1000,9 @@
 .try-it__picks {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  margin-top: -4px;
-  padding-bottom: 16px;
+  gap: var(--s6) var(--s10);
+  margin-top: calc(-1 * var(--s7));
+  padding-bottom: var(--s9);
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--ink-2);
@@ -997,7 +1010,7 @@
 .try-it__pick {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1040,15 +1053,15 @@
 /* ---------- Skills (docs/CONTRACTS.md §18.7) ---------- */
 .skill-list {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .skill-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--s2);
   min-height: 72px;
-  padding: 14px;
-  border-radius: var(--r-lg);
+  padding: var(--s5);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: inherit;
@@ -1068,17 +1081,16 @@
   box-shadow: var(--glass-shadow-press);
 }
 .skill-row:focus-visible {
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
-/* The skill just added pops in once. */
+/* The skill just added lifts into place once (draw.css lift, no overshoot); its list row does not lift again. */
 .skill-row.is-new {
-  animation: skill-pop 520ms var(--ease-spring);
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
 }
-@keyframes skill-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
+.skill-list > li:has(> .skill-row.is-new) {
+  animation: none;
 }
 .reduce-motion .skill-row.is-new {
   animation: none;
@@ -1092,14 +1104,14 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-sm);
+  width: var(--z8);
+  height: var(--z8);
+  border-radius: var(--r8);
   background: var(--tint-leaf);
 }
 .skill-row__text {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   flex: 1;
   min-width: 0;
 }
@@ -1116,7 +1128,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: var(--s6) var(--s4);
   font-size: var(--fs-xs);
   color: var(--ink-3);
   overflow-wrap: anywhere;
@@ -1125,7 +1137,7 @@
   flex: none;
   align-self: center;
   color: var(--ink-3);
-  transition: transform var(--dur-2) var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-move);
 }
 .skill-row:hover .skill-row__go {
   transform: translateX(3px);
@@ -1134,7 +1146,7 @@
 .skill-add {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
 }
 @media (max-width: 479px) {
   .skill-add > .btn {
@@ -1146,39 +1158,39 @@
    No outline: the glass and a soft leaf tint carry it; vermilion stays on the one action (Add). */
 .skill-offer {
   display: grid;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
-  max-width: 820px;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+  padding: var(--s1);
+  border-radius: var(--r1);
+  max-width: var(--w5);
 }
 .skill-offer.is-small {
-  gap: 10px;
-  padding: 14px 16px;
-  border-radius: var(--r-lg);
+  gap: var(--s3);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r5);
 }
 .skill-offer__head {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--s2);
 }
 .skill-offer__icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--z8);
+  height: var(--z8);
   border-radius: 50%;
   background: var(--tint-leaf);
   color: var(--green-text);
 }
 .skill-offer.is-small .skill-offer__icon {
-  width: 32px;
-  height: 32px;
+  width: var(--z7);
+  height: var(--z7);
 }
 .skill-offer__words {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   min-width: 0;
 }
 .skill-offer__title {
@@ -1197,7 +1209,7 @@
 .skill-offer__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 @media (max-width: 479px) {
   .skill-offer__actions > .btn {
@@ -1206,12 +1218,12 @@
 }
 .skill-offer__see {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
 }
 .skill-offer__his {
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: var(--ink-3);
@@ -1223,16 +1235,16 @@
 }
 .skill-offer__new {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
-  padding: 12px;
-  border-radius: var(--r-md);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
 }
 .skill-offer__tag {
   justify-self: start;
-  padding: 2px 10px;
-  border-radius: var(--r-pill);
+  padding: var(--s8) var(--s3);
+  border-radius: var(--r4);
   background: var(--fill);
   color: var(--green-text);
   font-size: 0.8rem;
@@ -1240,14 +1252,14 @@
 }
 .skill-offer__md {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .skill-offer__md ul,
 .skill-offer__md ol {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   padding-left: 1.2em;
   list-style: disc;
 }
@@ -1256,7 +1268,7 @@
    so the buttons never float past the cards on a wide screen. */
 .skill-head,
 .skill-meta {
-  max-width: 820px;
+  max-width: var(--w5);
 }
 .skill-head__actions > .btn {
   min-width: 128px;
@@ -1278,17 +1290,17 @@
 .skill-skel {
   display: block;
   height: 320px;
-  border-radius: var(--r-xl);
+  border-radius: var(--r1);
 }
 .skill-when,
 .skill-files,
 .skill-replace,
 .skill-blocked {
   display: grid;
-  gap: 8px;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
-  max-width: 820px;
+  gap: var(--s4);
+  padding: var(--s1);
+  border-radius: var(--r1);
+  max-width: var(--w5);
 }
 .skill-replace,
 .skill-blocked {
@@ -1300,12 +1312,12 @@
 }
 .skill-files__list {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .skill-files__list li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
   font-size: var(--fs-small);
 }
@@ -1316,16 +1328,16 @@
 .skill-blocked {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: 10px;
+  gap: var(--s3);
 }
 
 /* The skill's words (lib/markdown.ts). Long words and addresses wrap; code scrolls inside its own box. */
 .md {
   display: grid;
-  gap: 12px;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
-  max-width: 820px;
+  gap: var(--s2);
+  padding: var(--s1);
+  border-radius: var(--r1);
+  max-width: var(--w5);
   min-width: 0;
   overflow-wrap: anywhere;
   line-height: 1.55;
@@ -1336,7 +1348,7 @@
 .md__h {
   font-weight: 700;
   line-height: 1.25;
-  margin-top: 6px;
+  margin-top: var(--s6);
 }
 .md__h1 {
   font-family: var(--font-display);
@@ -1354,7 +1366,7 @@
 }
 .md__list {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   padding-left: 1.4em;
 }
 ul.md__list {
@@ -1368,19 +1380,19 @@ ol.md__list {
   min-width: 0;
 }
 .md__list li > * + * {
-  margin-top: 4px;
+  margin-top: var(--s7);
 }
 .md__quote {
   display: grid;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: var(--r-sm);
+  gap: var(--s4);
+  padding: var(--s4) var(--s5);
+  border-radius: var(--r8);
   background: var(--tint-leaf);
   color: var(--ink-2);
 }
 .md__code {
-  padding: 1px 6px;
-  border-radius: 6px;
+  padding: 1px var(--s6);
+  border-radius: var(--r9);
   background: var(--fill);
   font: 0.88em ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -1388,8 +1400,8 @@ ol.md__list {
   margin: 0;
   max-height: 420px;
   overflow: auto;
-  padding: 14px 16px;
-  border-radius: var(--r-md);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r3);
   background: rgb(var(--green-deep-rgb) / 0.86);
   color: var(--ink);
   font: 0.82rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -1407,7 +1419,7 @@ ol.md__list {
 }
 .md__hr {
   border: 0;
-  border-top: 1px solid transparent;
+  border-top: var(--bw) solid transparent;
 }
 .md__more {
   font-weight: 600;
@@ -1417,9 +1429,9 @@ ol.md__list {
 /* Write a skill / Change this skill. */
 .skill-form {
   display: grid;
-  gap: 22px;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  gap: var(--s11);
+  padding: var(--s1);
+  border-radius: var(--r1);
   min-width: 0;
 }
 @media (min-width: 1024px) {
@@ -1433,15 +1445,15 @@ ol.md__list {
 .skill-form__label {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   font-size: 1.02rem;
 }
 .skill-form__num {
   display: grid;
   place-items: center;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   border-radius: 50%;
   color: var(--on-bone);
   text-shadow: none;
@@ -1467,14 +1479,17 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: var(--s7) var(--s3);
 }
 /* "Use this example" is an action: the vermilion CTA. */
 .skill-form__use {
-  min-height: 44px;
-  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s6);
+  min-height: var(--t1);
+  padding: 0 var(--s5);
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   background: var(--cta);
   color: #fff;
   text-shadow: 0 1px 0 rgb(90 14 6 / 0.35);
@@ -1494,7 +1509,7 @@ ol.md__list {
 .skill-form__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
 }
 @media (max-width: 479px) {
   .skill-form__actions > .btn {
@@ -1509,9 +1524,9 @@ ol.md__list {
   z-index: 80;
   display: grid;
   place-items: end center;
-  padding: calc(var(--top-safe) + 16px) 16px calc(16px + env(safe-area-inset-bottom));
+  padding: calc(var(--top-safe) + var(--s9)) var(--s9) calc(var(--s9) + env(safe-area-inset-bottom));
   background: rgb(var(--green-deep-rgb) / 0.55);
-  animation: sheet-fade 320ms var(--ease-out);
+  /* Its arrival (the scrim leads, then the sheet, its title, its words and buttons) is sheet-seq.css. */
 }
 @media (min-width: 600px) {
   .sheet-scrim {
@@ -1527,11 +1542,10 @@ ol.md__list {
 }
 .sheet {
   display: grid;
-  gap: 12px;
-  width: min(100%, 440px);
-  padding: 22px;
-  border-radius: var(--r-xl);
-  animation: sheet-rise 320ms var(--ease-spring);
+  gap: var(--s2);
+  width: min(100%, var(--w2));
+  padding: var(--s11);
+  border-radius: var(--r1);
 }
 .sheet__title {
   font-size: 1.2rem;
@@ -1544,52 +1558,31 @@ ol.md__list {
 .sheet__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 4px;
+  gap: var(--s3);
+  margin-top: var(--s7);
 }
 .sheet__actions > .btn {
   flex: 1 1 160px;
-}
-@keyframes sheet-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes sheet-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.98);
-  }
-}
-.reduce-motion .sheet-scrim,
-.reduce-motion .sheet {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sheet-scrim,
-  .sheet {
-    animation: none;
-  }
 }
 
 /* ---------- Settings › Posting › Money: real earnings (docs/CONTRACTS.md §25.7) ----------
    One colour meaning each: leaf for progress and good news, bone for "goal reached", warm yellow for "needs your OK"
    and "couldn't check". Vermilion is only ever the action button. */
-/* The panel holds no rows of its own (an apple brings 18 px above and below its words), so it takes that room
+/* The panel holds no rows of its own (an apple brings 20 px above and below its words), so it takes that room
    itself: its words start below its top light, as a pane's do (lib/background.ts WORDS_LIGHT). */
 .apple-panel.money-top {
-  padding-block: 18px;
+  padding-block: var(--s10);
 }
 .money-top__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: var(--s2) var(--s9);
 }
 .money-top__lines {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   padding: 0;
   list-style: none;
   min-width: 0;
@@ -1599,7 +1592,7 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: var(--s7) var(--s3);
   min-width: 0;
 }
 .money-top__lead,
@@ -1619,14 +1612,14 @@ ol.md__list {
   overflow-wrap: anywhere;
 }
 .money-top__rule {
-  margin-top: 10px;
+  margin-top: var(--s3);
   color: var(--ink-2);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
 .money-tag {
-  padding: 2px 9px;
-  border-radius: var(--r-pill);
+  padding: var(--s8) var(--s3);
+  border-radius: var(--r4);
   background: var(--tint-leaf);
   color: var(--green-text);
   font-size: var(--fs-xs);
@@ -1639,7 +1632,7 @@ ol.md__list {
 }
 .money-card {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1647,7 +1640,7 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: var(--s4) var(--s3);
 }
 .money-card__mark {
   display: inline-grid;
@@ -1680,26 +1673,26 @@ ol.md__list {
 .money-card__where a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 44px;
+  gap: var(--s7);
+  min-height: var(--t1);
 }
 .money-card__soon {
-  padding: 8px 12px;
-  border-radius: var(--r-md);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   font-weight: 600;
 }
 .money-card__extras {
   display: grid;
-  gap: 4px;
-  padding-left: 18px;
+  gap: var(--s7);
+  padding-left: var(--s10);
   font-size: var(--fs-small);
 }
 .money-revenue {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  gap: var(--s6);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
 }
 .money-revenue .money-tag {
@@ -1710,19 +1703,19 @@ ol.md__list {
 }
 .money-goals {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   padding: 0;
   list-style: none;
 }
 .money-goal {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .money-goal__or {
   justify-self: start;
-  padding: 0 8px;
-  border-radius: var(--r-pill);
+  padding: 0 var(--s4);
+  border-radius: var(--r4);
   background: var(--fill);
   color: var(--ink-2);
   font-size: var(--fs-xs);
@@ -1734,7 +1727,7 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--s7) var(--s4);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1748,7 +1741,7 @@ ol.md__list {
 }
 /* At the end of a line the 44 px target must not hang past it (that would scroll the card sideways at 320 px). */
 .money-goal__why .money-why {
-  margin-inline: -12px 0;
+  margin-inline: calc(-1 * var(--s2)) 0;
 }
 .money-goal__tick {
   color: var(--ink-2);
@@ -1764,7 +1757,7 @@ ol.md__list {
   position: relative;
   display: block;
   height: 12px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   background: rgb(var(--bone-rgb) / 0.14);
   overflow: hidden;
 }
@@ -1773,7 +1766,7 @@ ol.md__list {
   inset: 0 auto 0 0;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--green-leaf), #8cc7a8);
-  animation: money-grow 900ms var(--ease-out) both;
+  animation: money-grow 900ms var(--ease-move) both;
   transform-origin: left center;
 }
 .money-goal.is-reached .money-bar__fill {
@@ -1800,9 +1793,9 @@ ol.md__list {
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -8px -6px;
+  width: var(--t1);
+  height: var(--t1);
+  margin: calc(-1 * var(--s4)) calc(-1 * var(--s6));
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -1815,7 +1808,7 @@ ol.md__list {
 .money-why::before {
   content: "";
   position: absolute;
-  inset: 8px;
+  inset: var(--s4);
   border-radius: 50%;
   background: var(--fill); /* layered (a bone lift over green), so it reads as a filled button */
   z-index: -1;
@@ -1829,9 +1822,9 @@ ol.md__list {
 .money-more {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s7);
   justify-self: start;
-  min-height: 44px;
+  min-height: var(--t1);
   padding: 0;
   border: 0;
   background: none;
@@ -1840,7 +1833,7 @@ ol.md__list {
 }
 .money-permission {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   justify-items: start;
 }
 .money-permission__go {
@@ -1848,58 +1841,58 @@ ol.md__list {
 }
 .money-permission__steps {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   width: 100%;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   font-size: var(--fs-small);
 }
 .money-permission__steps ol {
   display: grid;
-  gap: 4px;
-  padding-left: 20px;
+  gap: var(--s7);
+  padding-left: var(--s10);
 }
 .money-payouts {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .money-payouts__list {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   padding: 0;
   list-style: none;
 }
 .money-payouts__list li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .money-payouts__list .money-card__mark {
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
 }
 .money-card-skel {
   display: block;
   height: 180px;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
 }
 
 /* Home › Your money */
 .money-tile__body {
   display: grid;
   align-content: center;
-  gap: 10px;
+  gap: var(--s3);
   padding: clamp(14px, 2vw, 22px);
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
   min-width: 0;
 }
 .money-tile__near-line {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   font-weight: 600;
   min-width: 0;
 }
@@ -1911,8 +1904,8 @@ ol.md__list {
 }
 .learned__group {
   display: grid;
-  gap: 10px;
-  margin-top: 18px;
+  gap: var(--s3);
+  margin-top: var(--s10);
   min-width: 0;
 }
 .learned__creator {
@@ -1926,14 +1919,14 @@ ol.md__list {
 }
 .learned__list {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .lesson {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
-  padding: 14px;
-  border-radius: var(--r-lg);
+  padding: var(--s5);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -1951,7 +1944,7 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
   font-size: var(--fs-xs);
   color: var(--ink-3);
   overflow-wrap: anywhere;
@@ -1963,7 +1956,7 @@ ol.md__list {
 .lesson__clip {
   display: inline-flex;
   align-items: center;
-  min-height: var(--tap);
+  min-height: var(--tc);
   color: var(--vermilion-ink);
   font-weight: 600;
   text-decoration: underline;
@@ -1979,10 +1972,10 @@ ol.md__list {
 .lesson__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .lesson__actions > .btn {
-  min-height: var(--tap);
+  min-height: var(--tc);
 }
 
 /* ---------- Streamers I follow (docs/CONTRACTS.md §24.5) ---------- */
@@ -1991,7 +1984,6 @@ ol.md__list {
   display: inline-grid;
   place-items: center;
   flex: none;
-  overflow: hidden;
   border-radius: 50%;
   background: linear-gradient(180deg, var(--green-3), var(--green-2));
   box-shadow: none;
@@ -2000,6 +1992,7 @@ ol.md__list {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: inherit; /* the picture clips itself, so the live ring (::after) can glow outside the circle */
 }
 .avatar__initials {
   color: var(--ink);
@@ -2007,43 +2000,55 @@ ol.md__list {
   font-size: 0.95em;
   letter-spacing: 0.02em;
 }
-/* A live streamer: a vermilion ring that breathes (still under reduced motion). */
+/* A live streamer: a vermilion ring that breathes (still under reduced motion). The ring is a layer of its own that
+   only fades and grows a little (compositor only), so nothing is repainted while it breathes. */
 .avatar.is-live {
   box-shadow: none;
-  animation: follow-live-ring 2.6s ease-in-out infinite;
+}
+.avatar.is-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 22px 5px rgb(var(--vermilion-rgb) / 0.7);
+  opacity: 0.75;
+  transform: scale(0.94);
+  pointer-events: none;
+  animation: follow-live-ring 1.3s var(--ease-move) infinite alternate;
 }
 @keyframes follow-live-ring {
-  0%,
-  100% {
-    box-shadow: 0 0 14px 2px rgb(var(--vermilion-rgb) / 0.55);
+  from {
+    opacity: 0.75;
+    transform: scale(0.94);
   }
-  50% {
-    box-shadow: 0 0 22px 5px rgb(var(--vermilion-rgb) / 0.7);
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
-.reduce-motion .avatar.is-live {
+.reduce-motion .avatar.is-live::after {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .avatar.is-live {
+  .avatar.is-live::after {
     animation: none;
   }
 }
 
 .follow-add {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
   min-width: 0;
 }
 .follow-add__form {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
 }
 .follow-add__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .follow-add__input {
@@ -2058,7 +2063,7 @@ ol.md__list {
 
 .follow-which {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .follow-which__q {
   font-weight: 650;
@@ -2068,17 +2073,17 @@ ol.md__list {
 .follow-which__buttons {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
-  gap: 10px;
+  gap: var(--s3);
 }
 /* Three big site buttons a child can hit: the mark on top, the name under it. */
 .follow-which__btn {
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: var(--s6);
   min-height: 88px;
-  padding: 12px;
+  padding: var(--s2);
   border: 0;
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: var(--ink);
@@ -2086,7 +2091,7 @@ ol.md__list {
   font-weight: 700;
   font-size: 1.05rem;
   transition:
-    transform var(--dur-2) var(--ease-spring),
+    transform var(--dur-2) var(--ease-move),
     background var(--dur-2),
     box-shadow var(--dur-2) var(--ease-out);
 }
@@ -2106,25 +2111,35 @@ ol.md__list {
 
 .follow-card {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
   min-width: 0;
-  padding: 16px;
-  border-radius: var(--r-lg);
+  padding: var(--s9);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
-  animation: rise var(--dur-3) var(--ease-out) both;
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+}
+.reduce-motion .follow-card {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .follow-card {
+    animation: none;
+  }
 }
 .follow-card__who,
 .follow-row__who {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--s5);
   min-width: 0;
 }
 .follow-card__text,
 .follow-row__text {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   min-width: 0;
 }
 .follow-card__name {
@@ -2141,14 +2156,14 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: var(--s6) var(--s4);
   min-width: 0;
   color: var(--ink-2);
   font-size: var(--fs-small);
 }
 .follow-card__note {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   color: var(--ink-2);
   font-size: var(--fs-small);
@@ -2161,7 +2176,7 @@ ol.md__list {
 }
 .follow-ask {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .follow-ask__q {
   font-weight: 700;
@@ -2177,17 +2192,17 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
 }
 /* "Yes, they said I can": a big tick box with words, bone when ticked. */
 .follow-yes {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-height: 52px;
-  padding: 8px 18px 8px 10px;
+  padding: var(--s4) var(--s10) var(--s4) var(--s3);
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: var(--ink);
@@ -2196,7 +2211,7 @@ ol.md__list {
   transition:
     background var(--dur-2),
     color var(--dur-2),
-    transform var(--dur-2) var(--ease-spring);
+    transform var(--dur-2) var(--ease-move);
 }
 .follow-yes:active {
   transform: scale(0.97);
@@ -2204,8 +2219,8 @@ ol.md__list {
 .follow-yes__box {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--z7);
+  height: var(--z7);
   border-radius: 50%;
   background: rgb(var(--bone-rgb) / 0.3);
   box-shadow: none;
@@ -2219,7 +2234,7 @@ ol.md__list {
   background: var(--green);
   color: var(--ink);
   box-shadow: none;
-  animation: pop var(--dur-2) var(--ease-spring) both;
+  animation: pop var(--dur-2) var(--ease-move) both;
 }
 .follow-card__hint {
   color: var(--ink-3);
@@ -2227,16 +2242,16 @@ ol.md__list {
 }
 .follow-steps {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   padding-left: 1.3em;
   color: var(--ink-2);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
 .follow-message {
-  margin: 12px 0 0;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  margin: var(--s2) 0 0;
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
   box-shadow: none;
   font-size: 1rem;
@@ -2248,17 +2263,17 @@ ol.md__list {
 }
 .follow__list {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .follow-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: var(--s3) var(--s9);
   min-width: 0;
-  padding: 14px;
-  border-radius: var(--r-lg);
+  padding: var(--s5);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -2290,13 +2305,13 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: var(--s7) var(--s2);
 }
 .follow-row__actions .toggle-row {
-  padding: 4px 0;
+  padding: var(--s7) 0;
 }
 .follow-row__actions > .btn {
-  min-height: var(--tap);
+  min-height: var(--tc);
 }
 .follow-live .pill--vermilion {
   font-weight: 800;
@@ -2305,14 +2320,14 @@ ol.md__list {
 
 .follow-auto {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .follow-auto__soon {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: var(--s4) var(--s3);
   color: var(--ink-2);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
@@ -2322,8 +2337,8 @@ ol.md__list {
 }
 .follow-auto__shortest {
   display: grid;
-  gap: 8px;
-  padding-top: 8px;
+  gap: var(--s4);
+  padding-top: var(--s4);
 }
 .follow-auto__note {
   font-size: var(--fs-xs);
@@ -2332,15 +2347,15 @@ ol.md__list {
 
 .follow-keys {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   min-width: 0;
 }
 .follow-key {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
-  padding: 14px;
-  border-radius: var(--r-lg);
+  padding: var(--s5);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -2348,7 +2363,7 @@ ol.md__list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: var(--s4) var(--s3);
 }
 .follow-key__title {
   font-size: var(--fs-h3);
@@ -2358,7 +2373,7 @@ ol.md__list {
 .follow-key__hints {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: var(--s7) var(--s5);
   color: var(--ink-2);
   font-size: var(--fs-xs);
   overflow-wrap: anywhere;
@@ -2378,7 +2393,7 @@ ol.md__list {
 .follow-key__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .follow-key > .btn,
 .follow-key__form > .btn {
@@ -2386,7 +2401,7 @@ ol.md__list {
 }
 .follow-key__form {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   min-width: 0;
 }
 
@@ -2405,7 +2420,7 @@ ol.md__list {
   background: rgb(var(--vermilion-rgb) / 0.55);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 160ms ease-out;
+  transition: transform 160ms var(--ease-move);
 }
 .hold-btn.is-holding .hold-btn__fill {
   transform: scaleX(1);
@@ -2415,10 +2430,10 @@ ol.md__list {
 .apple__count {
   display: inline-grid;
   place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--r-pill);
+  min-width: var(--z6);
+  height: var(--h7);
+  padding: 0 var(--s4);
+  border-radius: var(--r4);
   background: var(--fill);
   color: var(--ink);
   font-size: var(--fs-xs);
@@ -2429,14 +2444,14 @@ ol.md__list {
 /* ---------- Notifications (docs/CONTRACTS.md §32.8) ---------- */
 .notify-device {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
 }
 .notify-device__lead,
 .notify-device__on,
 .notify-card__text {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   font-weight: 600;
 }
@@ -2444,7 +2459,7 @@ ol.md__list {
 .notify-device__on .icon,
 .notify-card__text .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .notify-device__on .icon {
   color: var(--green-ink);
@@ -2453,7 +2468,7 @@ ol.md__list {
 .notify-card__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
   justify-content: flex-end;
 }
 .notify-device__note {
@@ -2473,10 +2488,10 @@ ol.md__list {
 }
 .notify-card {
   display: grid;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 14px 16px;
-  border-radius: var(--r-md);
+  gap: var(--s2);
+  margin-top: var(--s9);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -2485,15 +2500,15 @@ ol.md__list {
 .followers-tile__body {
   display: grid;
   align-content: center;
-  gap: 12px;
+  gap: var(--s2);
   padding: clamp(14px, 2vw, 22px);
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
   min-width: 0;
 }
 .followers-tile__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: 12px 18px;
+  gap: var(--s2) var(--s10);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2501,12 +2516,12 @@ ol.md__list {
 .followers-tile__row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .followers-tile__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -2521,4 +2536,64 @@ ol.md__list {
 .followers-tile__off {
   color: var(--ink-2);
   font-size: var(--fs-small);
+}
+
+/* ---------- Arrival motion (MOTION-SPEC §7, Settings) ----------
+   On arrival, the cards and panels lift into place in reading order (draw.css lift: 12 px and 0.98 to rest, the move
+   eased in and out, the fade eased out, 50 ms apart, the last one never later than 400 ms). A list inside a panel
+   starts once its panel is half up, so one thing leads at a time. Each glass card moves itself (never a wrapper of
+   it): a wrapper with opacity under 1 would cut the glass off from the page behind for a moment. `backwards` hands
+   transform back to the card's own hover and press as soon as it has landed. Sounds and Look and feel have no
+   panels of their own here: the sounds and the glass preview are judged as they are, so they never move. */
+:is(.tree-cards, .branch-cards) > li > :is(.tree-card, .branch-card),
+.branch-body > .apple-panel,
+:is(.skill-list, .learned__list, .follow__list) > li {
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  animation-delay: calc(var(--lift-delay, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+}
+:is(.skill-list, .learned__list, .follow__list, .ref-list) {
+  /* Worked out here, with the panel's own --i, before the rows set theirs. */
+  --lift-delay: calc(var(--dur-lift) * 0.5 + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > * {
+  --i: 0;
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > :nth-child(2) {
+  --i: 1;
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > :nth-child(3) {
+  --i: 2;
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > :nth-child(4) {
+  --i: 3;
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > :nth-child(5) {
+  --i: 4;
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > :nth-child(6) {
+  --i: 5;
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > :nth-child(7) {
+  --i: 6;
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > :nth-child(8) {
+  --i: 7;
+}
+:is(.tree-cards, .branch-cards, .branch-body, .skill-list, .learned__list, .follow__list, .ref-list) > :nth-child(n + 9) {
+  --i: 8;
+}
+/* Calm motion: the same selectors as the rule above (so they are as specific), after it. */
+.reduce-motion :is(.tree-cards, .branch-cards) > li > :is(.tree-card, .branch-card),
+.reduce-motion .branch-body > .apple-panel,
+.reduce-motion :is(.skill-list, .learned__list, .follow__list) > li {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.tree-cards, .branch-cards) > li > :is(.tree-card, .branch-card),
+  .branch-body > .apple-panel,
+  :is(.skill-list, .learned__list, .follow__list) > li {
+    animation: none;
+  }
 }

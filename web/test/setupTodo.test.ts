@@ -270,7 +270,10 @@ describe("the open column never squeezes a page (§17.13)", () => {
   const room = (width: number, withColumn: boolean) => width - (sidebar + 14 + gutter(width)) - (withColumn ? 24 + column + 24 : gutter(width));
 
   it("reads the shell's paddings the way the CSS writes them", () => {
-    expect(css("layout.css")).toContain("padding-left: calc(var(--sidebar-w) + 14px + var(--gutter));");
+    // The menu's width (W8 = --sidebar-w), its distance from the window's edge (V1, 14 from 768 px) and the gutter.
+    expect(css("layout.css")).toContain("padding-left: calc(var(--w8) + var(--v1) + var(--gutter));");
+    expect(dim("--w8")).toBe(sidebar);
+    expect(css("dimensions.css")).toMatch(/@media \(min-width: 768px\)\s*\{[^}]*--v1:\s*14px;/);
     expect(css("setup-todo.css")).toContain("padding-right: calc(max(24px, env(safe-area-inset-right)) + var(--todo-w) + 24px);");
     expect(TODO_RAIL_QUERY).toBe(`(min-width: ${TODO_RAIL_MIN}px)`);
   });

@@ -220,7 +220,7 @@ export function BankAsks({ view, crOn }: { view: BankView; crOn: boolean }) {
       <h2 className="setup-part__title" id="bank-asks-title">
         Is this from an app?
       </h2>
-      {sure.length ? <ul className="bank-asks__list">{sure.slice(0, 20).map(card)}</ul> : null}
+      {sure.length ? <ul className="bank-asks__list gp-lifts">{sure.slice(0, 20).map(card)}</ul> : null}
       {view.asksMore ? <p className="bank-asks__more">and {view.asksMore} more</p> : null}
       {unsure.length ? (
         <div className="bank-asks__unsure">
@@ -229,7 +229,7 @@ export function BankAsks({ view, crOn }: { view: BankView; crOn: boolean }) {
             <span>Not sure yet ({unsure.length})</span>
             <Icon name="chevronDown" size={20} className="icon act-turn" />
           </button>
-          {openSure ? <ul className="bank-asks__list">{unsure.map(card)}</ul> : null}
+          {openSure ? <ul className="bank-asks__list gp-lifts">{unsure.map(card)}</ul> : null}
         </div>
       ) : null}
     </section>

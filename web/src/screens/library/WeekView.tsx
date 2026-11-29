@@ -2,6 +2,7 @@
 // week" star. Stars change on the spot and are saved together 800 ms after the last tap (one request); Clip Factory
 // then learns from the picks and the learning appears here, live.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useArrival } from "./arrival.ts";
 import { api, friendlyMessage } from "../../api/index.ts";
 import type { Platform, WeekClip, WeekView as Week } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
@@ -241,6 +242,9 @@ function WeekBody({ week, isCurrent }: { week: string; isCurrent: boolean }) {
   }
 
   const shown = picks ?? data?.clipIds ?? [];
+  // The week's cards lift into place once, in rank order, as the week opens.
+  const list = useRef<HTMLOListElement>(null);
+  useArrival(list, !!data);
 
   return (
     <>
@@ -277,7 +281,7 @@ function WeekBody({ week, isCurrent }: { week: string; isCurrent: boolean }) {
               ) : null,
             )}
           </div>
-          <ol className="week-list">
+          <ol ref={list} className="week-list">
             {data.clips.map((c, i) => (
               <li key={c.clip.clipId}>
                 <WeekCard
@@ -425,7 +429,7 @@ function WeekCard({
         }}
       >
         <ActGlyph act={star}>
-          <Icon name="star" size={26} fill={on ? "currentColor" : "none"} />
+          <Icon name="star" size={28} fill={on ? "currentColor" : "none"} />
         </ActGlyph>
         <span className="star-btn__word" aria-hidden="true">
           Best

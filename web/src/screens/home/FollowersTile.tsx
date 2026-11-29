@@ -8,12 +8,15 @@ import { LinkButton } from "../../components/ui.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { followersTileEmpty, followersTileLine, joinNames, notConnected, totalRow } from "../../lib/followers.ts";
 import { useLoad } from "../../lib/hooks.ts";
+import { lift, useArrival } from "../../lib/arrival.ts";
 
 const NO_SKIPS: readonly Platform[] = [];
 
 /** `skipped`: the skipped places (Settings.setupSkipped, Home passes them), never named as not connected. */
 export function FollowersTile({ skipped = NO_SKIPS }: { skipped?: readonly Platform[] }) {
   const { data } = useLoad<FollowersView>(() => api().getFollowers(), "", "followers");
+  // The tile's glass lifts into place the first time it shows.
+  const arriving = useArrival(!!data && !followersTileEmpty(data.platforms, skipped));
   if (!data || followersTileEmpty(data.platforms, skipped)) return null;
   const shown = data.platforms.filter((c) => c.state !== "not_connected");
   const off = notConnected(data.platforms, skipped);
@@ -31,7 +34,7 @@ export function FollowersTile({ skipped = NO_SKIPS }: { skipped?: readonly Platf
           </LinkButton>
         ) : null}
       </div>
-      <div className="followers-tile__body glass">
+      <div className={`followers-tile__body glass${lift(arriving)}`}>
         {shown.length ? (
           <ul className="followers-tile__list">
             {shown.map((c) => {
