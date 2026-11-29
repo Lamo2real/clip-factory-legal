@@ -2435,6 +2435,12 @@ export interface Api {
   ): Promise<{ clip: Clip; posts: Post[] }>;
   declineClip(clipId: string): Promise<Clip>;
   /**
+   * DELETE /v1/clips/{clipId} → 204: deletes one of the owner's clips in any status, with its files, posts and
+   * numbers. It only leaves the app: nothing is taken down on TikTok, YouTube or any other platform. 409 while it is
+   * being posted (publishing, a queued post, or the owner's Mac posting it); 404 when it is gone.
+   */
+  deleteClip(clipId: string): Promise<void>;
+  /**
    * POST /v1/clips/{clipId}/hold (§46.13): Throw away's tap keeps auto-posting off the clip for a day (its Undo, and a
    * decline that comes late), unless Undo lets it go first. 409
    * "Auto-posting already sent this clip." when a run took it first (or the already-decided sentence); 404 when gone.
