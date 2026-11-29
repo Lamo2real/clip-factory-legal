@@ -42,23 +42,24 @@
   font-variation-settings: "SOFT" 0, "WONK" 0;
   box-shadow: var(--st-sheen-hero), var(--st-depth-3), var(--st-glow-behind);
   /* Glass: the sheet lifts on its move alone, at full strength from its first frame (draw.css, CONTRACTS §20.16). */
-  animation: lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-scrim) * 0.75) backwards;
+  animation: lift-move var(--dur-lift) var(--ease-move) var(--seq-at) backwards;
 }
-/* Its header once the sheet is half way in, then its body and buttons, in order. */
+/* Its header, then its body and buttons, one --seq-step each (draw.css section 5): the buttons start by 200 ms and
+   have landed by 560 ms like every arrival (CONTRACTS M3), so they stand still when a page has settled. */
 .st-s-sheet > .st-s-sheet__head {
   animation:
-    lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5) backwards;
+    lift-move var(--dur-lift) var(--ease-move) calc(var(--seq-at) + var(--seq-step)) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) calc(var(--seq-at) + var(--seq-step)) backwards;
 }
 .st-s-sheet > .st-s-sheet__body {
   animation:
-    lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 2) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 2) backwards;
+    lift-move var(--dur-lift) var(--ease-move) calc(var(--seq-at) + var(--seq-step) * 2) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) calc(var(--seq-at) + var(--seq-step) * 2) backwards;
 }
 .st-s-sheet > .st-s-sheet__actions {
   animation:
-    lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 3) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 3) backwards;
+    lift-move var(--dur-lift) var(--ease-move) calc(var(--seq-at) + var(--seq-step) * 3) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) calc(var(--seq-at) + var(--seq-step) * 3) backwards;
 }
 /* A part holding glass (a glass button, a glass card) moves alone: a fading parent would cut that glass off from what
    is behind it. Only the name list is cut; the waits stay the ones above. */

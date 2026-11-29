@@ -163,4 +163,47 @@ describe("the watcher", () => {
     const f = document.querySelector(`filter${p.style.getPropertyValue("--lg-url").slice(4, -1)}`);
     expect(f?.getAttribute("width")).toBe("400");
   });
+
+  it("keeps the old lens on while the new size's lens is decoded, so a surface never drops to plain blur", async () => {
+    const size = { w: 320, h: 180 };
+    const report = fake(size);
+    document.body.innerHTML = '<section class="pane" id="p"></section>';
+    const p = document.getElementById("p")!;
+    let open: (() => void) | null = null;
+    let first = true;
+    stop = watchLiquidGlass(document.body, {
+      ...opts,
+      ready: () => (first ? ((first = false), Promise.resolve()) : new Promise<void>((r) => (open = r))),
+    });
+    await tick();
+    const url = p.style.getPropertyValue("--lg-url");
+    Object.assign(size, { w: 400, h: 180 });
+    report();
+    await tick();
+    // the new map is still being decoded: the old lens stays
+    expect(p.classList.contains("lg-on")).toBe(true);
+    expect(p.style.getPropertyValue("--lg-url")).toBe(url);
+    open!();
+    await tick();
+    const f = document.querySelector(`filter${p.style.getPropertyValue("--lg-url").slice(4, -1)}`);
+    expect(f?.getAttribute("width")).toBe("400");
+    // and the old one is gone
+    expect(document.querySelectorAll(".lg-defs filter")).toHaveLength(1);
+  });
+
+  it("lets the lens go when the surface itself is display: none (a card a narrower row leaves out)", async () => {
+    const size = { w: 320, h: 180 };
+    const report = fake(size);
+    document.body.innerHTML = '<section class="pane" id="p"></section>';
+    const p = document.getElementById("p")!;
+    stop = watchLiquidGlass(document.body, opts);
+    await tick();
+    expect(p.classList.contains("lg-on")).toBe(true);
+    p.style.display = "none";
+    Object.assign(size, { w: 0, h: 0 });
+    report();
+    await tick();
+    expect(p.classList.contains("lg-on")).toBe(false);
+    expect(document.querySelectorAll(".lg-defs filter")).toHaveLength(0);
+  });
 });

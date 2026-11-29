@@ -296,8 +296,24 @@ const SHEET_BARS = ".st-s-sheet__actions, .st-chat-sheet__actions";
 export function toastLift(bar: Pick<HTMLElement, "getBoundingClientRect"> | null, width: number, height: number): number {
   if (!bar || width > PHONE_MAX) return 0;
   const r = bar.getBoundingClientRect();
-  if (r.height <= 0 || r.top >= height) return 0;
-  return Math.max(0, Math.round(height - r.top + 8));
+  const top = landedTop(bar, r.top);
+  if (r.height <= 0 || top >= height) return 0;
+  return Math.max(0, Math.round(height - top + 8));
+}
+
+/**
+ * Where an element's top is once it has landed: a sheet and its button bar lift into place (a translateY that eases
+ * to 0, draw.css), so the move still running on it and on its parents is taken off. The toasts then go where the
+ * buttons end up, never where they are passing through.
+ */
+function landedTop(el: Pick<HTMLElement, "getBoundingClientRect">, top: number): number {
+  if (typeof HTMLElement === "undefined" || !(el instanceof HTMLElement) || typeof DOMMatrixReadOnly === "undefined") return top;
+  let landed = top;
+  for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+    const t = getComputedStyle(node).transform;
+    if (t && t !== "none") landed -= new DOMMatrixReadOnly(t).m42;
+  }
+  return landed;
 }
 
 /**
