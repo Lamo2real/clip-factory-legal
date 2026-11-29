@@ -258,9 +258,8 @@
   --st-s-fill-2: rgb(255 243 228 / 0.13);
   --st-s-fill-3: rgb(255 243 228 / 0.2);
 
-  /* Each glass's own backdrop-filter where real liquid glass does not run (WebKit: the Mac app, Safari, the iPhone; a
-     surface over the budget; Glass "simple"): a light frost (owner, 2026-11-29: real glass, not CSS blur: the old 32 px
-     and 40 px were far too frosted; the lens look is carried by the lit bevel below), then brightness() where dimming
+  /* Each glass's own backdrop-filter (no blur anywhere, owner 2026-11-29, CONTRACTS §62; the lens bends what is behind,
+     and past the budget the lit bevel below carries the glass): brightness() where dimming
      shows more than a veil alone (a picture: --st-dim for cards, heroes, tinted tiles and the rail, --st-dim-over for bars, plates and sheets; look.ts
      DIM), then saturate() for liquid colour. Dimmed first, so no channel clips before it is dimmed (look.ts filtered).
      Over the colours nothing dims (1: the stage is dark, so a thinner veil alone shows as much) and the cards, heroes,
@@ -319,13 +318,13 @@
   /* ========== 6. Real liquid glass (.is-liquid: glass/lens.ts, the shared lens lib/liquidGlass.ts, CONTRACTS §60) ==========
      Chromium: backdrop-filter: url(#its own filter) brightness() saturate(): a still displacement map made at the
      surface's own size and corner (ResizeObserver) bends the backdrop inwards at the rim, strongest at the very edge,
-     magnifies the middle a little and lays a specular light along the rim from the top left; the middle only lightly
-     frosted. At most 12 surfaces and 2.5 window areas of glass per screen, the bars and sheets first, the rest in
-     document order (look.ts LENS_BUDGET), never animated. WebKit ignores url() there: it keeps the CSS glass above
-     (the light frost and the lit bevel). The same numbers as Clip Factory's by layer, so both apps are one glass:
+     magnifies the middle a little, splits the colours a little at the rim and lays a specular light along it from the
+     top left; the middle stays sharp (no blur, §62). At most 24 surfaces per screen, the bars and sheets first, the
+     rest in document order (glass/lens.ts), never animated. WebKit ignores url() there: it bends a copy of the stage
+     on the GPU (lib/mirrorGlass.ts). The same numbers as Clip Factory's by layer, so both apps are one glass:
        --lg-band   how wide the bending rim is (px)        --lg-depth  how far light moves at the very rim (px, at most
        --lg-mag    how far the middle magnifies (px)                   0.48 of the band, so it never folds)
-       --lg-frost  the middle's light frost (px of blur)   --lg-spec   the specular rim at its brightest (0..1)
+       --lg-fringe the colours' split at the rim (share) --lg-spec   the specular rim at its brightest (0..1)
      The top layer is the brightest: a card, a hero, a bar, a sheet. */
   --st-lens-url: none;
   --st-lens-band: 26px; /* a hero's padding (the strongest bend lies clear of its words) */

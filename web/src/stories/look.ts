@@ -653,7 +653,7 @@ export interface GlassEnv {
   reducedTransparency: boolean;
   /** backdrop-filter works at all */
   backdrop: boolean;
-  /** 4 cores or fewer, 4 GB or less, or Save-Data: the liquid glass stays off */
+  /** 4 cores or fewer, 4 GB or less, or Save-Data: fewer surfaces bend (half the budget) */
   lowPower: boolean;
   /** an SVG filter runs on an element (WebKit, Firefox): the lens bends a copy of the stage */
   mirror?: boolean;
@@ -678,8 +678,9 @@ export function readGlassEnv(): GlassEnv {
 /** Liquid in Chromium on a capable device and in WebKit (the mirror lens); reduced transparency gets solid glass. */
 export function glassTier(env: GlassEnv, chosen: unknown = storiesPrefs().more[LOOK_KEYS.glass]): GlassTier {
   if (env.reducedTransparency || !env.backdrop) return "solid";
-  // Chromium bends the backdrop itself (a capable device); WebKit bends a copy of the stage (glass/lens.ts, the mirror).
-  const liquid = env.refract ? !env.lowPower : env.mirror;
+  // Chromium bends the backdrop itself, WebKit a copy of the stage (glass/lens.ts, the mirror); a low-power device
+  // bends fewer surfaces (useStoriesBackground), never none: there is no blur to fall back on (§62).
+  const liquid = env.refract || !!env.mirror;
   if (isTier(chosen)) return chosen === "liquid" && !liquid ? "simple" : chosen;
   return liquid ? "liquid" : "simple";
 }
@@ -810,7 +811,8 @@ export function useStoriesBackground(root: RefObject<HTMLElement | null>, active
   useEffect(() => {
     const el = root.current;
     if (!el || !active || el.dataset.glass !== "liquid" || el.dataset.look === "window") return;
-    return watchLenses(el, { mirror: !document.documentElement.classList.contains("refract") });
+    const env = readGlassEnv();
+    return watchLenses(el, { mirror: !env.refract, ...(env.lowPower ? { budget: 12, maxArea: 6 } : {}) });
   }, [root, value, active, lessTransparency]);
   return value;
 }

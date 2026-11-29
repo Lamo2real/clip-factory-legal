@@ -130,7 +130,8 @@ export function paintGradient(ctx: CanvasRenderingContext2D, image: string, w: n
       deg = ANGLES[first] ?? 180;
       // (to a corner: the line is perpendicular to the diagonal between the two other corners)
       if (first.split(" ").length === 3) {
-        const a = (Math.atan2(w, h) * 180) / Math.PI;
+        // (CSS: the line is perpendicular to the diagonal through the other two corners: atan(h / w) from the vertical)
+        const a = (Math.atan2(h, w) * 180) / Math.PI;
         deg = deg === 45 ? 90 - (90 - a) : deg === 135 ? 180 - a : deg === 225 ? 180 + a : 360 - a;
       }
       args.shift();

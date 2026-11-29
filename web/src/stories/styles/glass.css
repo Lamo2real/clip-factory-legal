@@ -254,8 +254,8 @@
    Every surface that draws a blur today bends what is behind it like a lens instead: glass/lens.ts gives it .is-liquid
    and --st-lens-url, a filter at its own size and corner (the shared lens, lib/liquidGlass.ts, the same as Clip
    Factory's): a rim that bends the backdrop inwards, strongest at the very edge, a gentle magnifier across the middle,
-   a specular light along the rim from the top left, and only a light frost (--lg-frost). Chromium only (html.refract),
-   Glass "liquid" only, never in the desktop window, never animated, never changed on hover.
+   a specular light along the rim from the top left, a prism fringe (--lg-fringe) and no blur (§62). Chromium here
+   (html.refract; WebKit bends a copy of the stage on the GPU, lib/mirrorGlass.ts), Glass "liquid" only, never in the desktop window, never animated, never changed on hover.
    The filter only bends and lights: the surface keeps its own background (its measured veil and light), and after the
    lens its own dim (--st-dim for cards, heroes, tinted tiles, the rail and a screen's glass notes; --st-dim-over for
    bars, plates and sheets: look.ts DIM) and saturation, so what is drawn is what look.ts works out. */

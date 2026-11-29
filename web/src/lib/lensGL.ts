@@ -116,14 +116,38 @@ export class LensGL {
 
   /** The shared renderer, or null where WebGL is missing (the surfaces then keep their CSS glass). */
   static make(doc: Document = document): LensGL | null {
-    try {
-      const off: OffscreenCanvas | HTMLCanvasElement = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(16, 16) : doc.createElement("canvas");
-      const gl = off.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: "low-power" }) as WebGLRenderingContext | null;
-      if (!gl) return null;
-      return new LensGL(off, gl);
-    } catch {
-      return null;
+    const attrs: WebGLContextAttributes = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: "low-power" };
+    // An offscreen canvas hands each surface its picture without a copy; Safari 16.4 to 16.7 has one without WebGL,
+    // so a plain canvas is the second try (its picture is copied once by the GPU).
+    for (const make of [() => (typeof OffscreenCanvas === "function" ? new OffscreenCanvas(16, 16) : null), () => doc.createElement("canvas")]) {
+      try {
+        const off = make();
+        const gl = off?.getContext("webgl", attrs) as WebGLRenderingContext | null | undefined;
+        if (off && gl) return new LensGL(off, gl);
+      } catch {
+        /* the next way, or none */
+      }
     }
+    return null;
+  }
+
+  /** The surface's canvas takes the picture without a copy (an offscreen canvas that can hand it over). */
+  get transfers(): boolean {
+    return typeof (this.off as OffscreenCanvas).transferToImageBitmap === "function";
+  }
+
+  /** Gives the GPU context back at once (WebKit keeps only a few; one left to the collector could push out another). */
+  dispose(): void {
+    const gl = this.gl;
+    this.ready = false;
+    try {
+      gl.deleteTexture(this.tex);
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      /* already gone */
+    }
+    this.off.width = 1;
+    this.off.height = 1;
   }
 
   /** The backdrop to bend: a picture of the window (`view`, in window px). */
@@ -159,7 +183,7 @@ export class LensGL {
     gl.uniform1f(this.u.sat!, s.sat);
     gl.uniform1f(this.u.bright!, s.bright);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if ("transferFromImageBitmap" in sink && "transferToImageBitmap" in this.off) sink.transferFromImageBitmap(this.off.transferToImageBitmap());
+    if ("transferFromImageBitmap" in sink && this.transfers) sink.transferFromImageBitmap((this.off as OffscreenCanvas).transferToImageBitmap());
     else (sink as CanvasRenderingContext2D).drawImage(this.off as CanvasImageSource, 0, 0);
   }
 

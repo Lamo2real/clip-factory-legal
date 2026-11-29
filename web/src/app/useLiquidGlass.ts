@@ -54,8 +54,31 @@ export function liquidSkip(el: HTMLElement): boolean {
   return !f || f === "none";
 }
 
-/** Small controls keep the CSS glass in the mirror (React writes their words in place, and a lens that small shows nothing). */
-export const MIRROR_SKIP = ".btn--glass, .chip, .ws-round, .live-dot";
+/**
+ * What keeps its glass without a canvas in WebKit (§62 G5): small controls (React writes their words in place, and a
+ * lens that small shows nothing), and glass that lies over the page rather than straight on the backdrop: the bars the
+ * page scrolls under, the floating layers, the switch on the sidebar and its list. The canvas holds the backdrop only,
+ * so over the page it would hide what lies under it; these keep their tint, through which the page shows (no blur).
+ */
+export const MIRROR_SKIP = [
+  ".btn--glass",
+  ".chip",
+  ".ws-round",
+  ".live-dot",
+  ".ws-switch",
+  ".ws-menu",
+  ".tabbar",
+  ".topbar",
+  ".update-bar",
+  ".setup-todo-bar__glass",
+  ".help-launcher",
+  ".help-panel",
+  ".tt-sheet",
+  ".sheet",
+  ".toast",
+  ".money-dock",
+  ".drop-layer--clips",
+].join(", ");
 
 /** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-120). */
 export function mirrorBudget(): { budget: number; maxArea: number } {

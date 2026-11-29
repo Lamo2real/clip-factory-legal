@@ -84,9 +84,12 @@ function injectStyle() {
  */
 export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () => void {
   if (typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined" || typeof document === "undefined") return () => undefined;
-  const made = (o.renderer ?? LensGL.make)();
+  const makeGL = o.renderer ?? LensGL.make;
+  const made = makeGL();
   if (!made) return () => undefined;
-  const gl: LensGL = made;
+  let gl: LensGL = made;
+  /** when the GPU context was last made again (a lost one is made again at most every 10 s) */
+  let remadeAt = 0;
   const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = tokenShape, budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop } = o;
   injectStyle();
   const items = new Map<HTMLElement, Item>();
@@ -102,6 +105,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   let lastMove = 0;
   let slow = 0;
   let lastDraw = 0;
+  /** the shortest gap between two drawing passes seen (the screen's own frame, 16.7 ms, or 33 ms in Low Power Mode) */
+  let frameGap = Infinity;
   /** the backdrop has glows that drift (Clip Factory's living colours): caught up every DRIFT_EVERY ms */
   let drifts = false;
 
@@ -120,6 +125,12 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
 
   /** Reads the backdrop and, when it changed (or `force`), draws its picture for the GPU. */
   const refreshSource = (force = false) => {
+    // While the apps slide past each other both backdrops are on screen: the copy waits for the slide to end (its own
+    // look comes back then), so a surface never shows the other app's backdrop.
+    if (document.querySelector("[data-app-slide]")) {
+      setTimeout(schedule, 250);
+      return;
+    }
     const now = layers();
     const v = view();
     const key = `${v.w}x${v.h}|${layersKey(now)}`;
@@ -160,7 +171,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       const canvas = document.createElement("canvas");
       canvas.className = "lg-mirror__canvas";
       box.append(canvas);
-      const sink = (typeof OffscreenCanvas === "function" ? canvas.getContext("bitmaprenderer") : null) ?? canvas.getContext("2d", { alpha: false });
+      const sink = (gl.transfers ? canvas.getContext("bitmaprenderer") : null) ?? canvas.getContext("2d", { alpha: false });
       if (!sink) return drop(el);
       const staticPos = cs.position === "static";
       if (staticPos) el.style.position = "relative";
@@ -188,7 +199,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   /** Draws every surface that moved, changed or is new: every box read first, then the drawing. */
   function place() {
     if (!ready || stopped) return;
-    if (gl.lost()) return stop();
+    if (gl.lost()) return remake();
     const v = view();
     const boxes: [Item, HTMLElement, DOMRect][] = [];
     for (const [el, it] of items) boxes.push([it, el, el.getBoundingClientRect()]);
@@ -208,12 +219,18 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (!drew) return;
     // A device that falls behind (its frames come late while the lenses follow a scroll, or drawing them takes too
     // long) draws them at a lower resolution, never below 0.75 px per CSS px: the bend stays, only detail finer than it
-    // can show goes, and the frame rate holds. It never steps back up in a session (no lens changes back and forth).
+    // can show goes, and the frame rate holds. Late means later than the screen's own frame (never a 30 fps cap, iOS's
+    // Low Power Mode, which is the device's choice, not a slow lens), and only while it follows one movement. It never
+    // steps back up in a session (no lens changes back and forth).
     const now = performance.now();
     const gap = now - lastDraw;
     lastDraw = now;
-    const late = (gap > 22 && gap < 120) || now - t0 > SLOW_FRAME_MS;
-    slow = late ? slow + 1 : Math.max(0, slow - 1);
+    if (gap > 120) slow = 0;
+    else {
+      frameGap = Math.min(frameGap, Math.max(8, gap));
+      const late = gap > frameGap * 1.6 || now - t0 > SLOW_FRAME_MS;
+      slow = late ? slow + 1 : Math.max(0, slow - 1);
+    }
     if (slow >= 12 && scale > 0.75) {
       slow = 0;
       scale = Math.max(0.75, scale * 0.75);
@@ -252,7 +269,12 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const settle = () => {
     frame = 0;
     refreshSource();
-    const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el) && !mirrorSkip(el));
+    // (a surface that scrolls its own content keeps its glass without a canvas: the canvas would scroll away with it)
+    const scrolls = (el: HTMLElement) => {
+      const cs = getComputedStyle(el);
+      return /(auto|scroll)/.test(`${cs.overflowX} ${cs.overflowY}`);
+    };
+    const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el) && !mirrorSkip(el) && !scrolls(el));
     const surfaces = first ? [...all.filter((el) => el.matches(first)), ...all.filter((el) => !el.matches(first))] : all;
     for (const el of surfaces) if (!sizes.has(el)) sizer.observe(el);
     for (const el of Array.from(sizes.keys()))
@@ -290,6 +312,22 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   }, DRIFT_EVERY);
   schedule();
 
+  /** A lost GPU context (WebKit drops one under memory pressure) is made again, its backdrop drawn again. */
+  function remake() {
+    const t = performance.now();
+    if (t - remadeAt < 10_000) return;
+    remadeAt = t;
+    ready = false;
+    gl.dispose();
+    const again = makeGL();
+    if (!again) return stop();
+    gl = again;
+    // (a new context: each surface's canvas takes its pictures the way the new one hands them over)
+    for (const el of Array.from(items.keys())) drop(el);
+    sourceKey = "";
+    schedule();
+  }
+
   function stop() {
     if (stopped) return;
     stopped = true;
@@ -303,6 +341,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     document.removeEventListener("scroll", onScroll, { capture: true });
     for (const t of MOTION) document.removeEventListener(t, onMotion, { capture: true });
     for (const el of Array.from(items.keys())) drop(el);
+    gl.dispose();
   }
   return stop;
 }

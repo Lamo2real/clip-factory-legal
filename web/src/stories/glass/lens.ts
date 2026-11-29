@@ -2,7 +2,7 @@
 // CONTRACTS §60, §45.50). The very same lens as Clip Factory's (lib/liquidGlass.ts: one map, one filter, one look in
 // both apps): a displacement map drawn at each surface's own size and corner radius bends the backdrop inwards in a
 // band at the rim, strongest at the very edge, magnifies the middle a little, lays a specular light along the rim from
-// the top left, and frosts the middle only lightly. This module only says which of Clips Funded's surfaces bend, in
+// the top left, splits the colours a little at the rim and keeps the middle sharp (no blur, §62). This module only says which of Clips Funded's surfaces bend, in
 // which order, and keeps the names its screens, tests and style sheets use (.is-liquid, --st-lens-url).
 //
 // What bends: every surface that draws a blur today. The cards and heroes (.st-glass, .st-lens) bend in every look, as
@@ -89,8 +89,10 @@ export function lensSkip(el: HTMLElement): boolean {
   return !f || f === "none";
 }
 
-/** Small controls keep the CSS glass in the mirror (React writes their words in place; a lens that small shows nothing). */
-export const MIRROR_SKIP = ".st-glass--control, .st-ref-actions--more > .st-chat-btn";
+/** What keeps its glass without a canvas in WebKit (§62 G5): small controls, and glass that lies over the page (the
+ * bars it scrolls under, the floating layers, the sheets and their lists, the pinned action bar, the drop layer): the
+ * canvas holds the stage only, so over the page it would hide what lies under it. */
+export const MIRROR_SKIP = ".st-glass--control, .st-ref-actions--more > .st-chat-btn, .st-glass--bar, .st-glass--float, .st-top, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-drop";
 
 export interface LensOptions {
   /** WebKit: bend a copy of the stage inside each surface (lib/glassMirror.ts) */
@@ -103,7 +105,7 @@ export interface LensOptions {
 
 /**
  * Watches `root` (.stories-app) and gives the first surfaces within the budget a lens of their own size (.is-liquid and
- * --st-lens-url; the rim, depth, magnifier, frost and light from their --lg-* tokens, glass-tokens.css). Returns the way
+ * --st-lens-url; the rim, depth, magnifier, fringe and light from their --lg-* tokens, glass-tokens.css). Returns the way
  * to stop, which takes everything away again (the filters, the classes, the custom property and the defs).
  */
 export function watchLenses(root: HTMLElement, { mirror = false, budget, maxArea, makeMap, ready }: LensOptions = {}): () => void {

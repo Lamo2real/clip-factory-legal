@@ -23016,12 +23016,19 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   clearly. Over a photo the veils stay as thick as AA needs over white (§45 and §22 numbers), so the bend shows most
   at the rim and through the tint. That is the one place the references and the kid-proof floors pull apart, and the
   floors win.
-- **G5. Which surfaces, budget.** The same lists as §60 L2 and L2a. Small controls (glass buttons, chips, the round
-  toggle, the Live chip, Clips Funded's control glass) and anything under 40 px keep their glass without a canvas
-  (React writes their words in place, and a lens that small shows nothing). Budget: 24 surfaces and 8 window areas on
-  a computer, 16 and 4 on a phone. A device whose frames come late while the lenses follow a scroll draws them at a
-  lower resolution (2 to 0.75 canvas px per CSS px, one step at a time, never back up in a session). No WebGL or a
-  lost context: the surface keeps its tint and lit bevel.
+- **G5. Which surfaces, budget.** The same lists as §60 L2 and L2a. In WebKit these keep their glass without a canvas:
+  small controls (glass buttons, chips, the round toggle, the Live chip, Clips Funded's control glass) and anything
+  under 40 px (React writes their words in place, and a lens that small shows nothing); a surface that scrolls its own
+  content (the canvas would scroll away with it); and glass that lies over the page rather than straight on the
+  backdrop: the bars the page scrolls under, the floating layers (sheets, toasts, menus, the Ask panel and launcher,
+  Money's dock, the drop layer) and the switch on the sidebar (the canvas holds the backdrop only, so over the page it
+  would hide what lies under it). Those show the page through their tint, sharp, as Chromium's show it bent. Budget:
+  24 surfaces and 8 window areas on a computer, 16 and 4 on a phone; a low-power device (4 cores or fewer, 4 GB or
+  less, Save-Data) bends Clips Funded's first 12, never none. A device whose frames come late while the lenses follow a scroll draws them at a
+  lower resolution (2 to 0.75 canvas px per CSS px, one step at a time, never back up in a session); a 30 fps frame
+  cap (iOS Low Power Mode) is not slow. No WebGL: the surface keeps its tint and lit bevel. A lost context is made
+  again (at most every 10 s) and given back when the watcher stops. During the slide between the apps the copy waits,
+  so no surface shows the other app's backdrop.
 - **G6. The see-through window.** The desktop is not part of the page: no canvas, no web filter (§60 L10 holds). The
   closest honest glass: the clear middle (the window's own glass), the lit bevel and a faint prism fringe on the rim
   (`--prism-rim`, Clips Funded's `--st-refract-edge` in its window look), soft, never a drawn line.

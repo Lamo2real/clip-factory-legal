@@ -278,7 +278,7 @@ glass. One scale, defined once in glass-tokens.css (5a) and held to look.ts (`EL
   one surface per level as the browser computed it, in every look).
 
 ### 6. Real liquid glass (owner, 2026-11-29: "exchange every single spot where we use css blur to real glass"; CONTRACTS §60)
-Every Clips Funded surface that draws a blur today bends what is behind it like a lens: the very lens Clip Factory's
+Every Clips Funded glass surface (it once drew a blur; none does now, §62) bends what is behind it like a lens: the very lens Clip Factory's
 glass uses (`lib/liquidGlass.ts`), so both apps are one glass. glass/lens.ts (`watchLenses`, started by
 `useStoriesBackground` only for `data-glass="liquid"` while Stories is on screen, never in `data-look="window"`, where
 the desktop is not part of the page; it restarts when the look changes) gives each chosen surface `.is-liquid` and
@@ -299,7 +299,7 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
 - **What bends.** `LENS_SURFACES`: every `.st-glass` but a control, and every `.st-lens` (a screen's mark), in every
   look (as their rim always did); and `LENS_WHERE_BLUR` (a control, a plate, the drop layer, the studio's sheets,
   panels, notes and empty states, the Social notes, Settings' empty and loading cards, the reference's More buttons)
-  only where its own backdrop-filter blurs, so a surface that draws none over the colours stays without one. Glass
+  only where it draws a backdrop-filter of its own, so a surface that draws none over the colours stays without one. Glass
   inside glass never (its parent's lens has bent what is behind both), but a bar or a sheet keeps its own. The shell's
   workspace switch is Clip Factory's watcher's, and Clips Funded's toasts are drawn by the shell (Clip Factory's glass).
 - **The budget.** `LENS_BUDGET` 24 surfaces and `LENS_MAX_AREA` 12 window areas per screen (Clip Factory's), none
@@ -323,8 +323,8 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
   (lib/mirrorGlass.ts, lib/lensGL.ts). The surface's tint and bevel lie above the canvas (`inherit`), thinned only
   over the outermost 14 px, and its dim and saturation are the same (`--lg-mirror-tail`, glass.css). Controls keep
   their glass without a canvas. Budget 24 surfaces (16 on a phone).
-- **Where it does not run** (a low-power Chromium device; Glass "simple"; a surface over the budget): the tint and the
-  lit bevel (5), no blur. Reduced transparency, more contrast or Glass "solid": no lens and no backdrop filter, solid
+- **Where it does not run** (Glass "simple"; a surface over the budget; in WebKit the bars, sheets, menus and floating
+  layers that lie over the page): the tint and the lit bevel (5), no blur. A low-power device bends the first 12. Reduced transparency, more contrast or Glass "solid": no lens and no backdrop filter, solid
   veils. The window look: nothing can bend the desktop, so no web filter at all; the bevel carries a faint prism
   fringe (`--st-refract-edge` there). The window look's rail draws no backdrop-filter at all (WKWebView blinked on
   scroll, test/sidebarScrollStill.test.ts).
@@ -486,7 +486,7 @@ glass-figures.css (the figures' own classes; screens place and size them, never 
 - `MediaRow({ thumb?: string | ReactNode; thumbAlt?: string; title: ReactNode; meta?: ReactNode; progress?: number | null /* 0..1 */; progressLabel?: string; progressText?: ReactNode; controls?: ReactNode; as?: "div" | "li" | "article"; className? })`
 - `PhoneTabHighlight({ className? })` and `TAB_ORB` ("st-tab-orb"): the active highlight, concentric with the bar (R2 14, its orb 11); put it in the active tab, or give the bar's `<Glide>` the class so it slides. The bar itself is `.st-glass.st-glass--bar`.
 - `cx(...names)`: Stories' own class joiner.
-- `glass/lens.ts` (the foundation's; a screen only adds `.st-lens` to a hero, or a new blurring class to
+- `glass/lens.ts` (the foundation's; a screen only adds `.st-lens` to a hero, or a new glass class to
   `LENS_WHERE_BLUR`): `watchLenses(root, opts?)` → stop, `lensSkip`, `LENS_SURFACES`, `LENS_ALWAYS`,
   `LENS_WHERE_BLUR`, `LENS_FIRST`, `LENS_BUDGET` (24), `LENS_MAX_AREA` (12), and from the shared lens
   (`lib/liquidGlass.ts`) `lensPixel`, `lensPixels`, `lensMapUrl`, `lensScale`, `lensFilterMarkup`, `pickLiquid`,
@@ -539,9 +539,9 @@ dimmed every glass: over Ember that showed about as much as a thinner veil alone
 | Colours › Rose, Lagoon | 36 → 58 % | 38 → 50 % | 33 → 40 % | 27 → 30 % | 21 → 27 % | 8 → 10 % | none |
 | Colours › the owner's own (white: a 0.70 page veil) | 11 → 19 % | 11 → 16 % | 10 → 13 % | 8 → 10 % | 6 → 8 % | 2 → 3 % | none |
 | Frosted in a browser or on a phone (Ember under the 0.30 frost) | 25 → 56 % | 26 → 48 % | 23 → 39 % | 19 → 28 % | 15 → 19 % | 6 → 8 % | none |
-| a picture | 7.5 % | 11.5 % | 14 % | 13 % | 14 % | 6 % (unchanged) | blur, 28 px as on main |
-| See-through Clear (the desktop) | 7.5 % | 11.5 % | 14 % | 13 % | 14 % | 6 % (unchanged) | blur |
-| See-through Frosted (under the 0.30 frost) | 1 → 5 % | 8 → 9.5 % | 11 → 12 % | 8 → 11 % | 11 → 12 % | 6 % | blur |
+| a picture | 7.5 % | 11.5 % | 14 % | 13 % | 14 % | 6 % (unchanged) | the lens, no blur (CONTRACTS §62) |
+| See-through Clear (the desktop) | 7.5 % | 11.5 % | 14 % | 13 % | 14 % | 6 % (unchanged) | none (nothing can bend the desktop, §60 L10) |
+| See-through Frosted (under the 0.30 frost) | 1 → 5 % | 8 → 9.5 % | 11 → 12 % | 8 → 11 % | 11 → 12 % | 6 % | none (§60 L10) |
 
 Over a white desktop or photo the top layer (a sheet) is at its AA floor and every level under it is the light's order
 (+0.015 a step) thicker, so See-through Clear and a picture keep main's veils (one step thinner left a sheet a hair
@@ -574,9 +574,8 @@ Every word against the lightest and the darkest pixel behind its own glyphs, at 
 
 Not the foundation's, for the shell: the brand wordmark in the phone top bar measured 1.1:1 over a busy picture or a
 busy desktop and 3.8:1 in the rail over a white picture with today's (old) rail. The phone top bar needs its
-`.st-plate` (or `.st-glass--bar`) and the rail `--st-tint-rail`. WebKit in headless Playwright on a Mac does not really
-blur behind glass (a known gap of its software compositor): judge WebKit's blur in the real Mac app, never there;
-the veils are planned for a white pixel behind, so words hold either way.
+`.st-plate` (or `.st-glass--bar`) and the rail `--st-tint-rail`. Nothing blurs behind glass any more (CONTRACTS §62);
+the veils are planned for a white pixel behind, so words hold over the sharp, bent backdrop too.
 
 ## Dimension tokens on `.stories-app` (2026-11, dimensional pass)
 

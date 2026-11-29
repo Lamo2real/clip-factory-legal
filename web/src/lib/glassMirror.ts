@@ -55,7 +55,7 @@ function ownStage(doc: Document): HTMLElement | null {
     if (!el.getClientRects().length) continue;
     const cs = view.getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.display === "none") continue;
-    if (el.closest("[data-app-slide-away], [hidden]")) continue;
+    if (el.closest("[hidden]")) continue;
     return el;
   }
   return null;
@@ -129,8 +129,9 @@ export function readPageBackdrop(doc: Document = document): MirrorLayer[] | null
     const cs = view.getComputedStyle(el);
     if (!paints(cs)) continue;
     const r = el.getBoundingClientRect();
-    // (the grain is a texture of its own, too fine to see bent: left out)
-    if (el.classList.contains("backdrop__grain")) continue;
+    // (the grain is a texture of its own, too fine to see bent, and the Frosted look's caustics a 0.06 shimmer that
+    // never stops moving: both left out, so the copy is drawn again only when the look changes)
+    if (el.classList.contains("backdrop__grain") || el.classList.contains("backdrop__caustic")) continue;
     layers.push({ x: r.left, y: r.top, w: r.width, h: r.height, css: css(cs) });
   }
   // The picture's veil (.backdrop.has-image::after), over everything but the shade.

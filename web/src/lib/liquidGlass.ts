@@ -5,15 +5,17 @@
 // A glass surface bends what is behind it like a lens: a displacement map drawn at the surface's own size and corner
 // radius (a stretched map would make the corners uneven) pushes the backdrop inwards in a band at the rim, strongest at
 // the very edge, as the thick rounded edge of real glass does, and magnifies the middle a little. A soft specular
-// light lies along the rim (bright top left, where the key light is, faint bottom right), and the middle stays clear
-// (a light frost only, `frost`). Never animated: the map is a still picture, rebuilt only when the size changes.
+// light lies along the rim (bright top left, where the key light is, faint bottom right), the colours split a little
+// at the rim (the prism fringe, `fringe`), and the middle stays sharp: no blur anywhere (§62). Never animated: the map
+// is a still picture, rebuilt only when the size changes.
 //
 // Where it works: Chromium (Chrome, Edge, the Windows app's WebView2) runs an SVG filter inside backdrop-filter.
-// WebKit (Safari, the iPhone, the Mac app's WKWebView) ignores url() there; it keeps the surface's CSS glass: the
-// lit bevel, the specular rim and the light frost (glass.css). Nothing here runs in WebKit.
+// WebKit (Safari, the iPhone, the Mac app's WKWebView) ignores url() there: it runs the same lens on the GPU over a
+// copy of the backdrop (lib/mirrorGlass.ts, ADR-120). Nothing here runs in WebKit.
 //
 // Cost (WebView2 had a hover lag with one turbulence filter per card, ADR-87): one filter per distinct size (rows of
-// the same size share one), a still map at half resolution, one displacement pass and one small blur, no turbulence;
+// the same size share one), a still map at half resolution, three displacement passes (the fringe), no blur and no
+// turbulence;
 // at most `budget` surfaces and `maxArea` window areas of glass bend on a screen, in document order (never by scroll:
 // a surface's filter does not change while the owner scrolls). The rest keep the CSS glass.
 

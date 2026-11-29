@@ -569,8 +569,6 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
   --lg-spec: 0.5;
 }
 /* Over the owner's own photo (which can be busy) the panes frost a little more, so words never fight its shapes. */
-html[data-backdrop="picture"] {
-}
 :is(.tt-sheet, .sheet, .help-panel, .toast, .ws-menu, .dropdown__list, .money-dock, .setup-todo-panel, .drop-layer--clips) {
   --lg-band: 60px;
   --lg-depth: 22px;

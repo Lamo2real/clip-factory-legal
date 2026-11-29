@@ -101,3 +101,27 @@ describe("the watcher", () => {
     stop();
   });
 });
+
+describe("corner gradients", () => {
+  it("'to top right' runs perpendicular to the other diagonal, as CSS draws it", async () => {
+    const { paintGradient } = await import("../src/lib/backdropRaster.ts");
+    const calls: number[][] = [];
+    const ctx = { createLinearGradient: (...a: number[]) => (calls.push(a), { addColorStop: () => undefined }), fillRect: () => undefined } as unknown as CanvasRenderingContext2D;
+    paintGradient(ctx, "linear-gradient(to top right, red, blue)", 200, 100);
+    const [x0, y0, x1, y1] = calls[0]!;
+    // CSS: the angle is atan(h / w) = 26.565 deg from the vertical, towards the top right
+    expect((Math.atan2(x1! - x0!, -(y1! - y0!)) * 180) / Math.PI).toBeCloseTo(26.565, 2);
+  });
+});
+
+describe("Clips Funded's glass tier", () => {
+  it("bends everywhere it can (no blur to fall back on, §62); solid when less transparency is asked", async () => {
+    const { glassTier } = await import("../src/stories/look.ts");
+    const env = { refract: false, reducedTransparency: false, backdrop: true, lowPower: false, mirror: false };
+    expect(glassTier({ ...env, refract: true }, undefined)).toBe("liquid");
+    expect(glassTier({ ...env, refract: true, lowPower: true }, undefined)).toBe("liquid");
+    expect(glassTier({ ...env, mirror: true }, undefined)).toBe("liquid");
+    expect(glassTier({ ...env }, undefined)).toBe("simple");
+    expect(glassTier({ ...env, refract: true, reducedTransparency: true }, undefined)).toBe("solid");
+  });
+});
