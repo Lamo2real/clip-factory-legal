@@ -204,6 +204,8 @@ describe("Production › Delete", () => {
   it("Pick several ticks many and deletes them together", async () => {
     await show(<ProductionScreen {...page({ name: "production" })} />);
     await click(control("Pick several"));
+    // the list leaves room at its end for the floating bar
+    expect(document.querySelector("section.st-studio")!.classList.contains("st-vdel-room")).toBe(true);
     const a = titleOf(S.failed);
     const b = titleOf(S.rejected);
     await click(row(a)!.querySelector("input[type=checkbox]") as HTMLElement);
