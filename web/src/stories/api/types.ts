@@ -1577,6 +1577,8 @@ export interface StoriesApi {
   referenceComplete(ws: string, characterId: string, assetId: string): Promise<Character>;
   deleteReference(ws: string, characterId: string, assetId: string): Promise<Character>;
   makePortrait(ws: string, characterId: string): Promise<ProductionJob>;
+  /** removes the character's AI picture (every portrait file), so it has none (§62) */
+  deletePortrait(ws: string, characterId: string): Promise<void>;
   /** a picture for "Design with AI" (an ASSET# of kind design_ref) */
   designUpload(ws: string, file: { filename: string; contentType: string; size: number }): Promise<Upload>;
   /**
@@ -1748,6 +1750,8 @@ export interface StoriesApi {
   publish(ws: string, storyId: string, targets: PublishTarget[]): Promise<PublishingJob[]>;
   listPublishing(ws: string, storyId?: string): Promise<PublishingJob[]>;
   retryPublishing(ws: string, publishingJobId: string, body?: { options?: PublishOptions; confirmAccount?: string }): Promise<PublishingJob>;
+  /** §62: cancels a post not sent yet, or removes its row (a posted one stays on the platform); 409 while it is sent */
+  deletePublishing(ws: string, publishingJobId: string): Promise<void>;
 
   /** My Mac posts TikTok (§47.10): the switch is StoriesConfig.tiktokMac, saved with patchWorkspace */
   macStatus(ws: string): Promise<WsMacStatus>;

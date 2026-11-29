@@ -21,6 +21,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("POST", f"{WS}/stories/01JZ0000000000000000000ST1/publish"),
     ("GET", f"{WS}/publishing"),
     ("POST", f"{WS}/publishing/01JZ0000000000000000000PJ1/retry"),
+    ("DELETE", f"{WS}/publishing/01JZ0000000000000000000PJ1"),
 }
 
 CALLBACK: set[tuple[str, str]] = {("GET", "/v1/stories-oauth/youtube/callback")}
