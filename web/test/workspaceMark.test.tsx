@@ -100,7 +100,7 @@ describe("the Clips Funded mark is Clip Factory's own mark", () => {
     expect(renderToStaticMarkup(<WorkspaceWordmark />)).toBe(
       '<span class="ws-wordmark"><span class="ws-wordmark__main">Clips <em>Funded</em></span></span>',
     );
-    expect(rule(".ws-wordmark.ws-wordmark")).toContain("font-family: var(--font-display)");
+    expect(rule(".ws-wordmark.ws-wordmark")).toContain("font-family: var(--font-mark)");
   });
 });
 
@@ -169,9 +169,9 @@ describe("where Clips Funded shows its logo", () => {
       expect(own, prop).toContain(`${prop}: ${want};`);
     }
     expect(only(".ws-clipmark.ws-mark--sized > .ws-mark__dot")).toContain(`background: ${/background: ([^;]+);/.exec(brandDot)![1]!};`);
-    // the same type as .brand__mark: the display serif, in italic (both small marks share the shape)
+    // the same type as .brand__mark: the logo's Times (--font-mark), in italic (both small marks share the shape)
     const shape = rule(".ws-clipmark.ws-mark--sized");
-    for (const decl of ["font-family: var(--font-display);", "font-style: italic;"]) {
+    for (const decl of ["font-family: var(--font-mark);", "font-style: italic;"]) {
       expect(brand, decl).toContain(decl);
       expect(shape, decl).toContain(decl);
     }

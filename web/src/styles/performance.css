@@ -19,7 +19,7 @@
 }
 .perf__title {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-weight: 400;
   font-size: var(--fs-h1);
   line-height: 1.04;
@@ -787,7 +787,7 @@
   overflow-wrap: anywhere;
 }
 .week__dates {
-  font-style: italic;
+  font-style: normal;
 }
 /* At 320 px "This week · 16–22 Nov" cannot fit one line: the dates take their own line and the dot is hidden from
    the eyes only (screen readers still hear "This week · 16–22 Nov"), so no "·" is left hanging at a line end. */
@@ -837,7 +837,7 @@
 .week__quote-text {
   margin: 0;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-size: clamp(1.2rem, 1.05rem + 0.6vw, 1.5rem);
   line-height: 1.25;
 }
@@ -867,7 +867,7 @@
   width: 30px;
   font-family: var(--font-display);
   font-size: 1.6rem;
-  font-style: italic;
+  font-style: normal;
   color: var(--ink-2);
 }
 .week-card__cover {
@@ -889,10 +889,12 @@
 }
 .week-card__hook {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-weight: 400;
   font-size: 1.2rem;
-  line-height: 1.12;
+  /* Fugaz One's line box needs 1.35 lines' room (its ascent and descent come to about 1.46 em; at 1.35 the last line
+     sits inside the clamp's box): tighter, the clamp cut the last line's tails (§59). */
+  line-height: 1.35;
 }
 .week-card__link {
   color: inherit;
@@ -1034,7 +1036,7 @@
 .kept-now__hook {
   min-width: 0;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-size: 1.1rem;
 }
 /* What the owner's Mac is doing with the clip's TikTok post (§47.4), under its hook. */

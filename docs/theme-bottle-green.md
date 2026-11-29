@@ -27,7 +27,7 @@ The reference is the dance-theatre page. It has a deep bottle-green field, big b
 >   below that mention borders, rims and rings are history; [UX_DESIGN_SYSTEM.md](UX_DESIGN_SYSTEM.md) and
 >   [CONTRACTS.md §22.3](CONTRACTS.md) hold the current values.
 
-Fonts stay the same: Times New Roman for display, Inter for the UI. All layouts, glass recipes (blur, saturate, refraction; the lit rim is gone since ADR-45), `<Glide>` sliding highlights, motion, celebrations and click sounds stay the same. Only colour changes.
+Fonts stayed the same in this change: Times New Roman for display, Inter for the UI. (Since 29 Nov 2026 Clip Factory uses Clips Funded's pair instead, Fugaz One for display and Fraunces for the UI, with the logo still in Times: CONTRACTS §59.) All layouts, glass recipes (blur, saturate, refraction; the lit rim is gone since ADR-45), `<Glide>` sliding highlights, motion, celebrations and click sounds stay the same. Only colour changes.
 
 **The polarity flip.** Today the app is light glass with dark text. It becomes dark green glass with light (bone) text. So every contrast check changes direction: the worst backdrop is now the lightest thing that can sit behind a panel (a white window, a white photo), not the darkest. That flip drives most of the maths below.
 

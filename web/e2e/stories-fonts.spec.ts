@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { CLIPS, openClip } from "./helpers.ts";
 
 // Clips Funded' type (docs/CONTRACTS.md §45.39) in the real faces: its toasts are Fraunces, though the shell draws
-// every toast outside .stories-app, while Clip Factory's stay Inter even after Clips Funded has been on screen; and,
+// every toast outside .stories-app, and Clip Factory's are Fraunces too (the same pair in both apps, §59); and,
 // as neither Fugaz One nor Fraunces has tabular figures, every number that ticks keeps one width (its box holds its
 // widest value), so nothing beside it moves. Clips Funded is switched on here with cf.storiesPreview = 1.
 
@@ -30,7 +30,7 @@ async function toastType(page: Page, text: string) {
   });
 }
 
-test("Clips Funded' toasts are Fraunces in the shell's toast box; Clip Factory's stay Inter, also after Clips Funded was on screen", async ({ page }) => {
+test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Factory's are Fraunces too (CONTRACTS §59)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await openClip(page, CLIPS.all);
@@ -46,13 +46,14 @@ test("Clips Funded' toasts are Fraunces in the shell's toast box; Clip Factory's
   expect(mine.family).toMatch(/^"?Fraunces"?, "Iowan Old Style", Georgia, serif$/);
   expect(mine.loaded, "Fraunces is loaded for it").toBe(true);
 
-  // Back in Clip Factory (its pane kept, Clips Funded' style sheet still on the page): its own toast is Inter.
+  // Back in Clip Factory (its pane kept, Clips Funded' style sheet still on the page): its own toast is Fraunces too,
+  // through Clip Factory's own --font-ui (the same pair in both apps since 29 Nov).
   await page.locator(".ws-dock .ws-switch__opt", { hasText: /^Clip Factory$/ }).click();
   await expect(page).toHaveURL(/\/clips\/[A-Z0-9]+$/);
   await page.locator(".perf__refresh").click();
   const theirs = await toastType(page, "Checking all 5 apps now.");
   expect(theirs.cls.split(" ")).not.toContain("st-toast");
-  expect(theirs.family).toMatch(/^"Inter Variable", Inter,/);
+  expect(theirs.family).toMatch(/^"?Fraunces"?, "Iowan Old Style", Georgia, serif$/);
 });
 
 test("every number that ticks keeps one width in Fugaz One and Fraunces: its box holds its widest value", async ({ page }) => {

@@ -1,8 +1,7 @@
 /* The public pages (about, privacy, terms): plain, readable, in the Clip Factory colours. No scripts.
-   Fonts, on purpose: these pages load no webfonts (they stay tiny and do not add a second copy of the app's fonts to
-   the offline cache). The stacks are the app's own (tokens.css --font-ui / --font-display): Inter when the device has
-   it, else the system UI font; headings and the logo in Times New Roman, whose metric twin Tinos is the face the app
-   bundles, so they look the same as in the app. */
+   Fonts: the app's own (tokens.css): Fraunces for the text, Fugaz One for the headings, from the very files the app
+   uses (/fonts/stories/, the faces below copied from src/styles/fonts.css), so the offline cache holds one copy. The
+   logo stays Times New Roman (--font-mark), whose metric twin Tinos is the face the app bundles. */
 :root {
   color-scheme: dark;
   --green: #0f372b;
@@ -12,9 +11,35 @@
   --vermilion-ink: #ffd2ca;
   --ink: #efe7da;
   --ink-2: #efe7da;
-  --font-ui: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Times New Roman", "Times New Roman MT", Tinos, Times, serif;
+  --font-ui: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-display: "Fugaz One", "Arial Black", "Helvetica Neue", system-ui, sans-serif;
+  --font-mark: "Times New Roman", "Times New Roman MT", Tinos, Times, serif;
 }
+@font-face {
+  font-family: "Fugaz One";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/stories/FugazOne-Regular.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A1-00AC, U+00AE, U+00B0-00FF, U+0141-0142, U+0152-0153, U+0160-0161, U+0178, U+017D-017E, U+0192, U+02C6-02C7, U+02D8, U+02DA-02DD, U+03BC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2260, U+FB01-FB02;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/stories/Fraunces-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/stories/Fraunces-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -48,7 +73,7 @@ nav .brand {
   min-height: 44px;
   line-height: 44px;
   margin-right: auto;
-  font-family: var(--font-display);
+  font-family: var(--font-mark);
   font-weight: 400;
   font-size: 1.45rem;
   letter-spacing: -0.01em;
@@ -66,7 +91,7 @@ nav .links {
   gap: 0 18px;
   white-space: nowrap;
 }
-/* On the smallest phones the system font may be wider than Inter: a touch smaller so both still fit one row. */
+/* On the smallest phones the text font may be wider: a touch smaller so both still fit one row. */
 @media (max-width: 374px) {
   nav .links {
     gap: 0 14px;

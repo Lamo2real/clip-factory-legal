@@ -712,9 +712,11 @@ test("the whole app slides like a sliding window, both ways: transform only, to 
   });
   await page.waitForTimeout(300);
   // The pointer comes to Clips Funded's choice and stays (no tap): its pane is mounted behind, ready for a slide, and
-  // Clip Factory on screen is never painted again by it: none of Clips Funded's own fonts comes onto the page.
-  const fontsIn = () => page.evaluate(() => document.head.querySelectorAll("style[data-st-fonts]").length);
-  expect(await fontsIn(), "no Clips Funded fonts before").toBe(0);
+  // Clip Factory on screen is never painted again by it: no font face comes onto the page. Both apps' faces are the
+  // main stylesheet's (CONTRACTS §59), on the page from the start, so the count never changes.
+  const fontsIn = () => page.evaluate(() => document.fonts.size);
+  const faces = await fontsIn();
+  expect(faces, "the faces are on the page from the start").toBeGreaterThan(0);
   // And it stays quiet while it waits there, as an app kept behind the other does (§45.34): nothing of it shows (no
   // toast, no confetti), it takes no tap, key or focus, and the address and the title stay Clip Factory's.
   await page.evaluate(() => {
@@ -733,7 +735,7 @@ test("the whole app slides like a sliding window, both ways: transform only, to 
   await expect(page.locator('[data-app-pane="stories"]')).toBeHidden();
   await expect(page.locator('[data-app-pane="stories"]')).toHaveAttribute("inert", "");
   await page.waitForTimeout(800);
-  expect(await fontsIn(), "the pointer on the choice: still no Clips Funded fonts on Clip Factory's screen").toBe(0);
+  expect(await fontsIn(), "the pointer on the choice: no face added on Clip Factory's screen").toBe(faces);
   expect(await page.evaluate(() => (window as unknown as { __warmShows: string[] }).__warmShows), "nothing of Clips Funded shows while it waits behind").toEqual([]);
   expect(await page.evaluate(() => !!document.activeElement?.closest('[data-app-pane="stories"]')), "focus stays on Clip Factory").toBe(false);
   await expect(page, "the address stays Clip Factory's").toHaveURL(/\/library$/);
@@ -833,8 +835,8 @@ test("the whole app slides like a sliding window, both ways: transform only, to 
     expect(restNow.focus, `${label}: focus on the page`).toBe(true);
     if (going === "clips") expect(restNow.scrollY, `${label}: Clip Factory's scroll kept`).toBe(y);
     else expect(restNow.scrollY, `${label}: Clips Funded's first visit opens at its top`).toBe(0);
-    // Clips Funded's own fonts came onto the page with its first slide in, never before.
-    if (going === "stories") expect(await fontsIn(), `${label}: Clips Funded's fonts once it is on screen`).toBe(1);
+    // No face came onto the page with the slide either: both apps' faces were there from the start.
+    expect(await fontsIn(), `${label}: no face added by the slide`).toBe(faces);
     test.info().annotations.push({
       type: `${label}: the panes' slide`,
       description: JSON.stringify({

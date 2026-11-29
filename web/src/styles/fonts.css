@@ -1,8 +1,11 @@
-/* Clips Funded · its own fonts (the foundation; GLASS-CONTRACT.md). Only the families "Fugaz One" and "Fraunces",
-   only from /fonts/stories/, only used under .stories-app through --st-font-display, --st-font and --st-font-caps:
-   Clip Factory keeps Inter and Times. test/storiesStyles.test.ts checks every @font-face here. Not imported by
-   stories.css: StoriesApp puts this file on the page with the first Clips Funded screen (stories/fonts.ts, `?inline`),
-   so the chunk the shell prefetches while Clip Factory is on screen adds no font face there. */
+/* The app's fonts, both apps (Clip Factory and Clips Funded): Fugaz One and Fraunces, self-hosted from /fonts/stories/
+   (the folder keeps its old name: ADR-85), OFL. In the main stylesheet (main.tsx imports it), so the faces are on the
+   page from the first paint in both apps and no face ever arrives later (one copy, no second download). Clip Factory
+   uses them through --font-display and --font-ui (tokens.css), Clips Funded through --st-font-display, --st-font and
+   --st-font-caps (stories/styles/glass-tokens.css). The logo's "C" and the wordmarks stay Times (--font-mark, Tinos
+   below it), the workspace switch stays Inter (--font-shell). test/storiesStyles.test.ts checks every @font-face here.
+   The owner, 29 Nov 2026: "the exact same font on the exact same places" in Clip Factory as in Clips Funded
+   (docs/CONTRACTS.md §59, ADR-116). */
 
 /* The fonts (the owner, 23 Nov: "use Fugaz One font style in combination with Fraunces on the smaller text"):
    Fugaz One for large text (--st-font-display: headings, titles, big numerals, section names), Fraunces for the
