@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { watchLiquidGlass } from "../lib/liquidGlass.ts";
 import { readPageBackdrop } from "../lib/glassMirror.ts";
-import { gpuGlass, watchMirrorGlass } from "../lib/mirrorGlass.ts";
+import { gpuGlass, knownGpu, watchMirrorGlass, whenGpuKnown } from "../lib/mirrorGlass.ts";
 
 /**
  * Every Clip Factory surface that draws its own backdrop-filter (the panes, the bars, the sheets and toasts, the Ask
@@ -110,16 +110,20 @@ export function useLiquidGlass(): void {
     const html = document.documentElement;
     const media = typeof matchMedia === "function" ? matchMedia(LESS_SEE_THROUGH) : null;
     let stop: (() => void) | null = null;
+    // Whether the lens can run here: known at once on a later visit, else once the page is first idle (until then
+    // Chromium bends with its own lens, and WebKit keeps the tint).
+    let hasGpu = knownGpu() ?? false;
     const update = () => {
       const refract = html.classList.contains("refract");
-      const gpu = !html.classList.contains("see-through") && !media?.matches && canMirror();
+      const gpu = !html.classList.contains("see-through") && !media?.matches && hasGpu;
       const want = (refract || gpu) && !html.classList.contains("see-through") && !media?.matches;
       if (want && !stop) {
         const stops: (() => void)[] = [];
         // The panes on the backdrop: clear glass, the backdrop bent on the GPU, a scrim under the words (every browser).
         if (gpu) stops.push(watchMirrorGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip, mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() }));
         // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
-        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip }));
+        // (without a GPU, one pass and no fringe: each pass is drawn on the CPU there)
+        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1 }));
         stop = () => stops.forEach((s) => s());
       }
       else if (!want && stop) {
@@ -128,6 +132,13 @@ export function useLiquidGlass(): void {
       }
     };
     update();
+    const unwait = whenGpuKnown((g) => {
+      if (g === hasGpu) return;
+      hasGpu = g;
+      stop?.();
+      stop = null;
+      update();
+    });
     media?.addEventListener("change", update);
     // The look (see-through or not) is a class on <html>.
     const looks = new MutationObserver(update);
@@ -135,6 +146,7 @@ export function useLiquidGlass(): void {
     return () => {
       media?.removeEventListener("change", update);
       looks.disconnect();
+      unwait();
       stop?.();
     };
   }, []);

@@ -23,7 +23,7 @@
 // (app/shell.ts setPageGlass), which alone writes html.see-through, from the wish of the app on screen.
 import { useEffect, useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 import { setPageGlass, statusShade, usePictureTop } from "../app/shell.ts";
-import { LENS_BUDGET, watchLenses } from "./glass/lens.ts";
+import { LENS_BUDGET, useGpuKnown, watchLenses } from "./glass/lens.ts";
 import { onStoriesPrefs, setStoriesPref, storiesPrefs } from "./workspace.ts";
 
 /** The desktop app's real window glass (its wrapper says which in window.__CF_GLASS__); "none" anywhere else. */
@@ -790,6 +790,7 @@ export function useReducedTransparency(): boolean {
  * screen, so the window's glass shows the desktop. `active` (Stories is on screen) turns the liquid glass on.
  */
 export function useStoriesBackground(root: RefObject<HTMLElement | null>, active: boolean): StoriesLook {
+  const gpu = useGpuKnown();
   const value = useStoriesLook();
   const lessTransparency = useReducedTransparency();
   // The owner's picture under the phone's clock, read from its own pixels (it covers the window: no bleed).
@@ -812,7 +813,7 @@ export function useStoriesBackground(root: RefObject<HTMLElement | null>, active
     const el = root.current;
     if (!el || !active || el.dataset.glass !== "liquid" || el.dataset.look === "window") return;
     const env = readGlassEnv();
-    return watchLenses(el, { bend: env.refract, ...(env.lowPower && env.refract ? { budget: 12, maxArea: 6 } : {}) });
-  }, [root, value, active, lessTransparency]);
+    return watchLenses(el, { mirror: gpu, bend: env.refract, ...(env.lowPower && env.refract ? { budget: 12, maxArea: 6 } : {}) });
+  }, [root, value, active, lessTransparency, gpu]);
   return value;
 }

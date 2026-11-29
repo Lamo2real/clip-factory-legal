@@ -24,7 +24,19 @@
 // tint and the lit bevel, no blur: glass-tokens.css).
 
 import { readPageBackdrop } from "../../lib/glassMirror.ts";
-import { gpuGlass, watchMirrorGlass } from "../../lib/mirrorGlass.ts";
+import { useEffect, useState } from "react";
+import {
+  knownGpu,
+  watchMirrorGlass,
+  whenGpuKnown,
+} from "../../lib/mirrorGlass.ts";
+
+/** Whether the lens can run here (lib/mirrorGlass.ts): false until known, then the answer (the page never waits). */
+export function useGpuKnown(): boolean {
+  const [gpu, setGpu] = useState(() => knownGpu() ?? false);
+  useEffect(() => whenGpuKnown(setGpu), []);
+  return gpu;
+}
 import {
   LIQUID_BUDGET,
   LIQUID_MAX_AREA,
@@ -106,7 +118,8 @@ export function lensSkip(el: HTMLElement): boolean {
       )
     );
   }
-  if (el.classList.contains(LIQUID) || el.classList.contains("lg-mirrored")) return false;
+  if (el.classList.contains(LIQUID) || el.classList.contains("lg-mirrored"))
+    return false;
   const cs = getComputedStyle(el);
   const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
   // (glass draws a backdrop-filter of its own, never a blur any more, §63: its saturation and dimming)
@@ -138,7 +151,7 @@ export interface LensOptions {
 export function watchLenses(
   root: HTMLElement,
   {
-    mirror = gpuGlass(),
+    mirror = knownGpu() ?? false,
     bend = true,
     budget,
     maxArea,
@@ -179,6 +192,7 @@ export function watchLenses(
         urlProp: LENS_URL,
         budget: budget ?? LENS_BUDGET,
         maxArea: maxArea ?? LENS_MAX_AREA,
+        passes: mirror ? 3 : 1,
         makeMap,
         ready,
       }),

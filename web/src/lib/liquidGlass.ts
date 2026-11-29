@@ -261,6 +261,9 @@ export interface WatchOptions {
   makeMap?: (shape: LensShape) => string | null;
   /** waits for the map picture to be decoded before the filter is used (no frame with an empty map) */
   ready?: (url: string) => Promise<void>;
+  /** displacement passes: 3 splits the colours at the rim (the fringe); 1 where no GPU draws the page (each pass is a
+   * pass over every bending pixel, on the CPU there) */
+  passes?: 1 | 2 | 3;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -319,6 +322,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     maxArea = LIQUID_MAX_AREA,
     makeMap = lensMapUrl,
     ready = decoded,
+    passes = 3,
   } = options;
   const defs = document.createElementNS(NS, "svg");
   defs.setAttribute("class", "lg-defs");
@@ -393,7 +397,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       filter.setAttribute("filterUnits", "userSpaceOnUse");
       filter.setAttribute("primitiveUnits", "userSpaceOnUse");
       for (const [k, v] of [["x", "0"], ["y", "0"], ["width", String(w)], ["height", String(h)]] as const) filter.setAttribute(k, v);
-      filter.replaceChildren(...lensFilterParts(url, { w, h }, shape, shape).map(toElement));
+      filter.replaceChildren(...lensFilterParts(url, { w, h }, shape, shape, { passes }).map(toElement));
       defs.append(filter);
       const made: Shared = { filter, users: 0, ready: false };
       s = made;

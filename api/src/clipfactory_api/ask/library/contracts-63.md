@@ -37,7 +37,11 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   scroll event comes just before its frame, so a card is drawn where it is in that frame; a sheet sliding in is
   followed frame by frame; a fixed bar never again. In Chromium the glass over the page (G5) keeps the backdrop-filter
   lens, which bends the page itself. WebGL drawn by the CPU (SwiftShader, llvmpipe: a machine without a GPU, a VM, the
-  test runners) would cost more than the lens shows: there it stays off, and every pane keeps the lens or tint it had.
+  test runners) would cost more than the lens shows: there it stays off, and every pane keeps the lens or tint it had
+  (Chromium's in one pass, no fringe: every pass is drawn on the CPU there). The page never waits to find out: it asks
+  WebGPU for a real adapter once it is idle (no WebGL context made where there is none), then times one WebGL draw
+  (WebKit names every renderer "Apple GPU"; a GPU draws it in about a millisecond, the CPU in tens), and keeps the
+  answer for the next visit.
 - **G4. Clear glass, a scrim only under the words.** (Owner, again: the right side of the pictures, glass you can
   clearly see through.) A pane's tint (its measured veil and light, `inherit`, above the canvas) lies only where
   something is read or tapped: under its words, icons, pictures, fields, controls and any filled box or glass inside
@@ -77,11 +81,12 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
 - **G7. Calm.** Reduced transparency and more contrast: no lens anywhere, solid glass (§60 L3). Reduced motion: the
   lens never animates on its own anyway; it only follows what moves.
 - **G9. Darker bars (the owner, 2026-11-29: "Yes, darker bars").** With no blur, page words read through the bars the
-  page scrolls under. Those bars (the phone's tab bar, the update bar, the phone's setup bar, Jobs' select bar;
+  page scrolls under. Those bars (the phone's tab bar, the update bar, Jobs' select bar;
   Clips Funded's tab bar, compose bar and pinned action bar) lay a darker shade under their tint, below their top
   light (`--bar-shade`, `--st-bar-shade`: clear for the top 10 px, 0.88 from 20 px down), so the words behind barely
   show and the top of every bar stays the brightest layer. They keep their lens, fringe and rim light; every other
-  pane stays clear. `e2e/refract.spec.ts` (words under the tab bar held back, never blurred).
+  pane stays clear. The phone's setup bar keeps its tint: it melts into the page below it, and a darker band would
+  draw an edge there (`e2e/edges.spec.ts`). `e2e/refract.spec.ts` (words under the tab bar held back, never blurred).
 - **G8. Tests.** `web/test/mirrorGlass.test.ts` (reading the backdrop, the shader is Chromium's lens, the tint over
   the copy, no blur), `web/test/liquidGlass.test.ts` (the fringe), `web/test/background.test.ts` (no `--glass-blur`
   and no blur in any `backdrop-filter`), `web/test/storiesLens.test.ts`, `web/test/switchGlass.test.ts`,

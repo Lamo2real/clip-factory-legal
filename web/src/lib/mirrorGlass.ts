@@ -60,6 +60,78 @@ export function gpuGlass(): boolean {
   return gpu;
 }
 
+const GPU_KEY = "cf.lens.gpu";
+/** What this browser is known to have, without probing: from this page, or from an earlier visit; null: not known yet. */
+export function knownGpu(): boolean | null {
+  if (gpu !== null) return gpu;
+  try {
+    const v = localStorage.getItem(GPU_KEY);
+    if (v === "1" || v === "0") {
+      gpu = v === "1";
+      document.documentElement.dataset.lens = gpu ? "gpu" : "none";
+      return gpu;
+    }
+  } catch {
+    /* no storage: probed when the page is idle */
+  }
+  return null;
+}
+
+/**
+ * Calls `known` with whether the lens can run here: at once when it is known, otherwise when the page is first idle
+ * (making a WebGL context can take a moment on a machine without a GPU; the page never waits for it while it opens).
+ * The answer is kept for the next visit. Returns the way to stop waiting.
+ */
+export function whenGpuKnown(known: (gpu: boolean) => void): () => void {
+  const k = knownGpu();
+  if (k !== null) {
+    known(k);
+    return () => undefined;
+  }
+  let done = false;
+  const settle = (g: boolean) => {
+    if (done) return;
+    done = true;
+    try {
+      localStorage.setItem(GPU_KEY, g ? "1" : "0");
+    } catch {
+      /* kept for this page only */
+    }
+    known(g);
+  };
+  const run = () => {
+    if (done) return;
+    // First the GPU itself, without a WebGL context (asking for one costs a machine without a GPU a long moment on
+    // its main thread): WebGPU names a real adapter, or a fallback (the CPU), or none. Only on a real one is WebGL
+    // made and timed (gpuGlass); where WebGPU is missing, WebGL is asked once, when the page is idle.
+    const webgpu = (navigator as unknown as { gpu?: { requestAdapter(): Promise<{ isFallbackAdapter?: boolean; info?: { isFallbackAdapter?: boolean } } | null> } }).gpu;
+    if (webgpu) {
+      webgpu
+        .requestAdapter()
+        .then((a) => {
+          if (done) return;
+          const real = !!a && !a.isFallbackAdapter && !a.info?.isFallbackAdapter;
+          if (!real) {
+            gpu = false;
+            document.documentElement.dataset.lens = "none";
+            return settle(false);
+          }
+          settle(gpuGlass());
+        })
+        .catch(() => settle(gpuGlass()));
+      return;
+    }
+    settle(gpuGlass());
+  };
+  const idle = typeof window.requestIdleCallback === "function";
+  const id = idle ? window.requestIdleCallback(run, { timeout: 3000 }) : window.setTimeout(run, 1200);
+  return () => {
+    done = true;
+    if (idle) window.cancelIdleCallback(id);
+    else window.clearTimeout(id);
+  };
+}
+
 /** The mirror's own rules (one copy on the page, shared by both apps). */
 export const MIRROR_CSS = `
 .lg-mirrored{isolation:isolate;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
