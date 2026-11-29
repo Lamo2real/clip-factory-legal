@@ -434,9 +434,8 @@
 .st-s-editor__preview,
 .st-s-editor__panel,
 .st-s-editor__stage > :is(.st-s-refs, .st-s-portrait) {
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  /* Glass: each lifts on its move alone, at full strength from its first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
   animation-delay: var(--st-arrive-at, 0ms);
 }
 

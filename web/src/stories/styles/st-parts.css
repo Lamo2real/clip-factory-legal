@@ -518,10 +518,9 @@
   gap: var(--s4) var(--s2);
   margin-bottom: var(--s10);
   padding: var(--s6);
-  /* It lifts into place (draw.css): the move eases in and out, the fade eases out. */
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  /* It lifts into place (draw.css) on its move alone: it is glass, so it is at full strength from its first frame
+     (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
 }
 .st-needs__mark {
   display: grid;

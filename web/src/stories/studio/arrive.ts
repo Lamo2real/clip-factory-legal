@@ -1,5 +1,5 @@
 // The make screens' entry motion (Ideas, Characters, Vehicles; docs/design MOTION-SPEC §7): when a screen first
-// shows its cards, they lift into place in reading order, 50 ms apart and capped at 400 ms (styles/draw.css
+// shows its cards, they lift into place in reading order, 50 ms apart and capped at 200 ms (styles/draw.css
 // .lift-in, --stagger, --stagger-max). Only on the screen's arrival: a card added later, a filter change or a
 // re-render shows at rest. The lift goes on the glass card itself, never on a wrapper: a fading wrapper would cut
 // the card's see-through glass (an ancestor with opacity below 1 hides what is behind it from backdrop-filter).

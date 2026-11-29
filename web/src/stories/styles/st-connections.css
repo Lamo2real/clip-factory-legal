@@ -399,9 +399,8 @@
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen-control);
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  /* Glass: it lifts on its move alone, at full strength from its first frame (draw.css, CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
 }
 .st-sure__ask {
   color: var(--st-text);

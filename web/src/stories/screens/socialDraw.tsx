@@ -19,8 +19,8 @@ const still = (): boolean => true;
 /** When a surface lifting in has half landed (its glyph draws then): `delay` ms after it starts, plus half a lift. */
 export const halfLanded = (delay: number): number => delay + DRAW_TOKENS["--dur-lift"] / 2;
 
-/** Where card `i` of a .lift-stagger list starts (draw.css: the list's own wait, then 50 ms a card, capped at 400). */
-export const staggerAt = (listDelay: number, i: number): number => listDelay + Math.min(i * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"]);
+/** Where card `i` of a .lift-stagger list starts (draw.css: the list's own wait, then 50 ms a card, the whole wait capped at --stagger-max). */
+export const staggerAt = (listDelay: number, i: number): number => Math.min(listDelay + i * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"]);
 
 export function DrawGlyph({ name, size, delay, draw = true }: { name: StIconName; size?: number; delay?: number; draw?: boolean }) {
   const ref = useRef<HTMLSpanElement | null>(null);

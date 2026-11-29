@@ -511,9 +511,8 @@
    wrapper would cut its see-through glass). Move on --ease-move, fade on --ease-fade, waits capped at --stagger-max.
    The class goes away once the page has arrived, so later changes, hovers and re-renders show at rest. */
 .st-s-arriving :is(.st-s-review__player > .st-s-player, .st-s-review__side > *, .st-s-review ~ .st-s-panel) {
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  /* Glass: each lifts on its move alone, at full strength from its first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
   animation-delay: min(calc(var(--st-arrive-i, 0) * var(--stagger)), var(--stagger-max));
 }
 

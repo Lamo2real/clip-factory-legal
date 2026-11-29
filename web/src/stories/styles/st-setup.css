@@ -519,8 +519,10 @@
 .st-left.lift-in {
   --lift-delay: calc(var(--stagger) * 3);
 }
-/* The rows wait for their glass to half land, then follow each other (capped, so a long list never drags). Only the
-   rows lift, never the cream highlight's own <li> (Glide moves it with a transform of its own). */
+/* The rows follow their glass once it is under way, then each other. Their whole wait is capped at --stagger-max
+   (draw.css), so the last row has landed by 560 ms, inside the 650 ms a page is given to settle: nothing is still
+   moving when it is read, measured or tapped. Only the rows lift, never the cream highlight's own <li> (Glide moves
+   it with a transform of its own). */
 .st-steps__list > li.lift-in {
-  --lift-delay: calc(var(--stagger) + var(--dur-lift) * 0.5 + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+  --lift-delay: min(calc(var(--stagger) * 2 + var(--i, 0) * var(--stagger)), var(--stagger-max));
 }

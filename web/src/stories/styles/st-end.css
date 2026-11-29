@@ -17,6 +17,24 @@
   }
 }
 
+/* ---------- Glass lifts on its move alone (draw.css section 3, CONTRACTS §20.16) ----------
+   draw.css cuts a .glass surface's lift to the move; Clips Funded's glass is .st-glass (and .st-plate), so the same
+   cut is here: a page's panels, cards and sheets are at full strength from their first frame and never go
+   see-through as they arrive. Anything holding glass moves alone too (a fading parent cuts its glass off from the
+   page behind). Only the name list is cut: the waits and lengths stay draw.css's. */
+@media (prefers-reduced-motion: no-preference) {
+  .lift-in.st-glass,
+  .lift-in.st-plate,
+  .lift-in:has(.st-glass),
+  .lift-in:has(.st-plate),
+  .lift-stagger > .st-glass,
+  .lift-stagger > .st-plate,
+  .lift-stagger > :has(.st-glass),
+  .lift-stagger > :has(.st-plate) {
+    animation-name: lift-move;
+  }
+}
+
 /* ---------- Motion: calm when asked (Stories' own calm-motion switch puts html.reduce-motion while it is on screen,
    and the device's reduced motion): things still change, they just do not travel or bounce ---------- */
 

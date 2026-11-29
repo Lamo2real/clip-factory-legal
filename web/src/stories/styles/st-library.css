@@ -780,7 +780,7 @@ a.st-file__title:hover {
 
 /* ---------- Motion (docs MOTION-SPEC §7: Library) ----------
    When a list of projects or files first shows, its rows lift into place in reading order (draw.css lift-move +
-   lift-fade: the move eases in and out, the fade eases out), 50 ms apart and the last waiting at most 400 ms. The
+   lift-fade: the move eases in and out, the fade eases out), 50 ms apart and the last waiting at most 200 ms (--stagger-max). The
    lift goes on each glass row itself, never on a wrapper (a fading wrapper would cut the see-through glass): a file's
    row is its own list item; a project's link and its Move lift together at the item's place. Only the first twelve
    (about a screenful) move; Library.tsx takes .st-lib-arriving off once they have landed, so a re-render, a new page
@@ -823,9 +823,8 @@ a.st-file__title:hover {
 }
 .st-files.st-lib-arriving > .st-file:nth-child(-n + 12),
 .st-projects.st-lib-arriving > .st-project:nth-child(-n + 12) > :is(.st-project__link, .st-project__move) {
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  /* Glass rows: each lifts on its move alone, at full strength from its first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
   animation-delay: min(calc(var(--i, 0) * var(--stagger)), var(--stagger-max));
 }
 @media (prefers-reduced-motion: reduce) {

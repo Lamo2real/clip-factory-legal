@@ -11,7 +11,7 @@
 
    Motion (MOTION-SPEC §2, §7; styles/draw.css): one thing leads at a time. The header card lifts first, then the way
    back to the setup, then the progress card (its arc draws itself in, ArcDial), then the rows in reading order
-   (.lift-stagger, --i from SocialRows.tsx, 50 ms apart, capped at 400 ms), each ready row's tick drawing itself once
+   (.lift-stagger, --i from SocialRows.tsx, 50 ms apart, capped at 200 ms), each ready row's tick drawing itself once
    its row has half landed. Only on the page's arrival; the lift is on each glass itself, never on a wrapper (a fading
    wrapper would cut the see-through glass). Calm motion shows everything at rest at once. */
 

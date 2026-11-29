@@ -360,7 +360,7 @@
 }
 
 /* Cards arriving (studio/arrive.ts): each glass card lifts in its reading order (--i), 50 ms apart, the last one
-   waiting at most 400 ms (draw.css .lift-in; calm motion shows them at rest). */
+   waiting at most 200 ms (draw.css .lift-in; calm motion shows them at rest). */
 .st-s-arrive {
   --lift-delay: min(calc(var(--i, 0) * var(--stagger)), var(--stagger-max));
 }

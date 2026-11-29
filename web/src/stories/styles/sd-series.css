@@ -485,7 +485,7 @@
 /* ---------- Motion (docs MOTION-SPEC §7: Series) ----------
    When the folders or a folder's episodes first show, each card lifts into place in reading order (draw.css .lift-in
    on the card itself, never on its list item: a fading wrapper would cut the card's see-through glass), 50 ms apart,
-   the last one waiting at most 400 ms. Only on arrival: Series.tsx takes the class off once they have landed. Calm
+   the last one waiting at most 200 ms. Only on arrival: Series.tsx takes the class off once they have landed. Calm
    motion shows them at rest at once (draw.css). */
 .st-series-arrive {
   --lift-delay: min(calc(var(--i, 0) * var(--stagger)), var(--stagger-max));

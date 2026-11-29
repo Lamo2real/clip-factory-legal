@@ -652,9 +652,8 @@
   border-radius: var(--r5);
   color: var(--st-text);
   font-weight: var(--st-weight-ui);
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  /* Glass: it lifts on its move alone, at full strength from its first frame (draw.css, CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
 }
 
 .st-chat-undo > span {

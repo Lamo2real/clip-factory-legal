@@ -41,9 +41,8 @@
   font-optical-sizing: auto;
   font-variation-settings: "SOFT" 0, "WONK" 0;
   box-shadow: var(--st-sheen-hero), var(--st-depth-3), var(--st-glow-behind);
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-scrim) * 0.75) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) calc(var(--dur-scrim) * 0.75) backwards;
+  /* Glass: the sheet lifts on its move alone, at full strength from its first frame (draw.css, CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-scrim) * 0.75) backwards;
 }
 /* Its header once the sheet is half way in, then its body and buttons, in order. */
 .st-s-sheet > .st-s-sheet__head {
@@ -60,6 +59,13 @@
   animation:
     lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 3) backwards,
     lift-fade var(--dur-lift) var(--ease-fade) calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 3) backwards;
+}
+/* A part holding glass (a glass button, a glass card) moves alone: a fading parent would cut that glass off from what
+   is behind it. Only the name list is cut; the waits stay the ones above. */
+@media (prefers-reduced-motion: no-preference) {
+  .st-s-sheet > :is(.st-s-sheet__head, .st-s-sheet__body, .st-s-sheet__actions):has(.st-glass, .st-plate) {
+    animation-name: lift-move;
+  }
 }
 
 /* A sheet drawn before the glass classes (or without them): the same float recipe from the tokens. */
@@ -726,9 +732,7 @@ button.st-s-place.is-on:hover {
     backdrop-filter: var(--st-filter-bar);
     box-shadow: var(--st-sheen), var(--st-depth-2);
     /* The top layer arrives last: the bar lifts into place once the page under it is half way in (draw.css). */
-    animation:
-      lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-lift) * 0.5) backwards,
-      lift-fade var(--dur-lift) var(--ease-fade) calc(var(--dur-lift) * 0.5) backwards;
+    animation: lift-move var(--dur-lift) var(--ease-move) calc(var(--dur-lift) * 0.5) backwards; /* glass: the move alone */
   }
 
   /* The main action in the bar hugs its corner: the bar's radius less the bar's gap. */

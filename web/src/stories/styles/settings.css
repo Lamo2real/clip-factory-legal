@@ -215,7 +215,7 @@
   min-width: 0;
 }
 /* The cards lift into place in reading order when a section opens (.lift-stagger, draw.css): 50 ms apart, the wait
-   capped at 400 ms, so a long section never drags. Only on arrival: a re-render or a save never replays it. Once
+   capped at 200 ms, so a long section never drags. Only on arrival: a re-render or a save never replays it. Once
    landed a card keeps no transform at all (fill backwards, not both), so it never becomes the containing block of a
    fixed layer inside it and its glass stays exactly as before. */
 .st-stg-cards.lift-stagger > *,
