@@ -47,9 +47,22 @@ for (const path of ["/review", "/", "/library"])
     const first: (Pixels | null)[] = clips.map(() => null);
     const worst = clips.map(() => ({ mean: 0, pixel: 0 }));
     const mean = (p: Pixels) => p.data.reduce((a, v) => a + v, 0) / p.data.length;
+    // Each frame scrolls the page itself 260 px (four down, four up, twice), the same steps a mouse wheel takes, and
+    // waits until that scrolled frame is painted. Not page.mouse.wheel: in Linux WebKit (CI, painted without a GPU) every
+    // synthetic wheel first syncs the scrolling state and waits for a frame, then waits for the UI process to finish
+    // the wheel, so 16 of them beside 32 screenshots ran past this test's time on / and /library (and /review only
+    // just made it, 1.5 min), each run stopping inside a wheel. A scroll of the page moves every layer the compositor
+    // groups exactly as a wheel's does, which is what the owner saw flip, and the check below that it really moved
+    // keeps a scroll that went nowhere from passing.
+    let top = 0;
     for (let i = 0; i < 16; i++) {
-      await page.mouse.move(700, 500);
-      await page.mouse.wheel(0, i % 8 < 4 ? 260 : -260);
+      top += i % 8 < 4 ? 260 : -260;
+      const at = await page.evaluate(async (y) => {
+        window.scrollTo({ top: y, behavior: "instant" });
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return document.scrollingElement!.scrollTop;
+      }, top);
+      expect(Math.round(at), `${path}: frame ${i + 1} scrolled to ${top} px`).toBe(top);
       await page.waitForTimeout(50);
       for (const [k, { name: _name, ...clip }] of clips.entries()) {
         const px = await decode(page, await page.screenshot({ clip, omitBackground: true }));
