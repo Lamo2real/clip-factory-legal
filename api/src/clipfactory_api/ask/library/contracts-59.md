@@ -14,7 +14,11 @@ that right away." Wins over §45.39's "Clip Factory keeps Inter and Times" and i
   | The logo: the "C" mark, "Clip *Factory*", "Clips *Funded*" (`--font-mark`, new) | Times New Roman / Tinos, italic "C" and second word | unchanged: Times New Roman / Tinos, as `--st-font-mark` |
   | The workspace switch and its Live chip (`--font-shell`, new) | Inter Variable | unchanged: Inter Variable, the same in both apps (§45.38) |
 
-  Sizes, weights, colours and layout stay as they were. Both faces are roman only, as in Clips Funded: the words
+  Sizes, weights, colours and layout stay as they were, with three fixes for the wider face: Home's hero line takes
+  Clips Funded's own hero size (`--fs-hero` = `--st-fs-hero`), so on a tablet it no longer pushes Home's "All jobs"
+  under the Ask button; the clamped Fugaz One hooks (`.week-card__hook`, `.lib-card__hook`) get a line height of 1.35
+  (Fugaz One's ascent and descent come to about 1.46 em) so the clamp never cuts their last line's tails; and the Live chip (`.live-dot`) keeps the switch's Inter
+  everywhere, so it is the same chip whether Clips Funded is on or off. Both faces are roman only, as in Clips Funded: the words
   that were set in italic in a heading, a hook, a quote or a date (`<em>` in page titles, `.swash`, the review and
   library hooks, the week quote, the help panel title, `.md__img`) are upright now; only the logo keeps its italics.
 * **T2. One copy, loaded once.** The faces are declared once, in `web/src/styles/fonts.css` (moved from

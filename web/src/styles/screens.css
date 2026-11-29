@@ -67,7 +67,7 @@
 .hero__title {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: var(--fs-display);
+  font-size: var(--fs-hero);
   line-height: 0.98;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -1616,7 +1616,9 @@
   font-style: normal;
   font-weight: 400;
   font-size: 1.35rem;
-  line-height: 1.1;
+  /* Fugaz One's line box needs 1.35 lines' room (its ascent and descent come to about 1.46 em; at 1.35 the last line
+     sits inside the clamp's box): tighter, the clamp cut the last line's tails (§59). */
+  line-height: 1.35;
 }
 .posts {
   display: grid;

@@ -1479,6 +1479,9 @@
   padding: 4px 11px 4px 9px;
   border-radius: var(--r-pill);
   color: var(--ink-2);
+  /* The switch's own Inter (--font-shell), in the sidebar and the top bar too, so it is the same chip with Clips
+     Funded switched on or off (§45.38, §59). */
+  font-family: var(--font-shell);
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.01em;

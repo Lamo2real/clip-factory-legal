@@ -9,7 +9,8 @@ emphasised word in a heading (`<em>`) is set upright. The logo keeps Times.
 
 | Role | Font | Size token | Weight / style |
 |---|---|---|---|
-| Display (Home hero) | `--font-display`: Fugaz One (Arial Black where it is missing) | `--fs-display` = `clamp(2.35rem, 1.55rem + 3.6vw, 4.5rem)` | 400 (its one weight), upright, tight leading 0.98 |
+| Display (Home hero) | `--font-display`: Fugaz One (Arial Black where it is missing) | `--fs-hero` = `clamp(2.125rem, 1.4rem + 2.6vw, 4.5rem)` (Clips Funded's hero size) | 400 (its one weight), upright, tight leading 0.98 |
+| Display (big totals) | `--font-display` | `--fs-display` = `clamp(2.35rem, 1.55rem + 3.6vw, 4.5rem)` | 400, upright |
 | H1 (page titles, `.display-2`) | `--font-display` | `--fs-h1` = `clamp(1.95rem, 1.45rem + 2.1vw, 3.1rem)` | 400, upright |
 | H2 (section titles, `.display-3`), big numbers, card titles and hooks | `--font-display` | `--fs-h2` = `clamp(1.45rem, 1.2rem + 1vw, 2.05rem)` | 400, upright |
 | H3 (subheads, e.g. skill text) | `--font-ui`: Fraunces (Iowan Old Style, Georgia) | `--fs-h3` = `clamp(1.05rem, 1rem + 0.25vw, 1.2rem)` | 700 |

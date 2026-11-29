@@ -171,6 +171,9 @@
   --font-shell: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --fs-display: clamp(2.35rem, 1.55rem + 3.6vw, 4.5rem);
+  /* Home's hero line in Fugaz One: Clips Funded's own hero size (--st-fs-hero), as Fugaz One is wider than Times; at
+     --fs-display it took a third line on a tablet and pushed Home's "All jobs" under the Ask button (§59). */
+  --fs-hero: clamp(2.125rem, 1.4rem + 2.6vw, 4.5rem);
   --fs-h1: clamp(1.95rem, 1.45rem + 2.1vw, 3.1rem);
   --fs-h2: clamp(1.45rem, 1.2rem + 1vw, 2.05rem);
   --fs-h3: clamp(1.05rem, 1rem + 0.25vw, 1.2rem);
