@@ -20087,6 +20087,28 @@ Owner: "the sounds are totally off, can we make it more realistic by using real 
   loop it says "Only one steady sound found. Other RPMs are made from it." Every vehicle can pick a ready recording.
   Sounds uploaded before this keep §45.54's single-file playback.
 
+### 45.56 Every sound can be replaced; the drive decides the RPM (owner request, 2026-11-29; wins over §45.54 for the rpm curve)
+
+Owner: "I should be able to do CRUD on all sounds ... attach my own file for the sound instead of these sounds ... the
+AI should basically decide which RPM that the car is in based on how fast or how much it's accelerating, which gear
+it is in." ADR-120.
+
+- **Replace any built-in.** Every built-in engine and every built-in effect (the Car sounds group first) has Use my
+  own file instead (the #249 upload and check), Back to the built-in sound and Rename. `ENGLIB` gains `ownFor`
+  (`"engine:{id}"` or `"sfx:{id}"` → own soundId) and `names`. `ENGSND#` gains `kind` (`engine` or `sfx`); an sfx
+  sound's check keeps a trimmed `sfx.wav` of at most 8 s. Previews and videos play the owner's file in that slot.
+  Deleting an own sound also frees its slots.
+- **Per vehicle.** Editor › Sounds says "This car's engine: “name”". A closed More details fold holds the gearbox
+  (`voice.engine.gearbox`: ratios, final drive, wheel size, shift RPM); left out, defaults per engine family and
+  redline are used. Hear a launch plays a launch, 3 upshifts and a stop.
+- **The drive.** Scenes may carry `drive` (per cast car: steps `idle`, `launch`, `accelerate`, `cruise`, `brake`,
+  `coast`, `burnout`, with `toKmh`), written by the AI from the story ("floors it", "cruising", "slams the brakes");
+  without it the engine derives steps from the car's on-screen motion and the scene's words. A physics model (speed,
+  gear ratios, final drive, wheel size) turns it into RPM, throttle, gear changes (a drop on each upshift, blips on
+  downshifts), idle at a stop, launch revs, the redline as a hard cap, and overrun pops. All of it is a pure function of
+  time, so the sound stays locked to the motion. Engine events carry `load`, `pops` and `gears` besides `rpm`; louder
+  and harsher on throttle, softer when coasting. Review shows "Engine: Launch, 1st → 2nd at 9,300 …" per scene.
+
 ## 46. Auto-posting: the oldest clips in Review go up by themselves, every X hours (owner request, 2026-11-22)
 
 Decision record: ADR-81. Builders:

@@ -3,13 +3,15 @@
 // voice at the new pitch), its noises and its favourite effects, each chip with its own play button; a car has no
 // voice and picks its car sounds first (§45.42). The samples are the videos' own sounds (samples.ts). Tapping a chip
 // only picks it; its play button plays it, and a second tap stops it. A car's engine (§45.54: which engine, its RPMs
-// and pitch) comes first, above its car sounds (EngineSoundCard.tsx).
+// and pitch) comes first, above its car sounds (EngineSoundCard.tsx). Round 3 (§45.56): an effect the owner renamed
+// shows their name, and one they replaced with their own file plays that file (samples.ts, from the engine library).
 import { useState } from "react";
 import { CATALOG } from "../engine/catalog.ts";
 import type { CharacterKind, CharacterVoice, NoiseId, SfxId } from "../engine/types.ts";
 import { setStoriesDevicePref } from "../prefs.ts";
 import { currentChoice } from "../workspace.ts";
 import { EngineSoundCard } from "./EngineSoundCard.tsx";
+import { sfxName, useEngineLibrary } from "./EngineSoundLib.tsx";
 import { Chip, HearButton, Notice, Pick, Slider, type HearProp } from "./kit.tsx";
 import { CHAR_LIMITS, VOICE_STYLE } from "./looks.ts";
 import { CAR_SFX, playSample, SAMPLE_WORDS, sampleUrl, snapPitch, useSamples, type SampleRef } from "./samples.ts";
@@ -45,6 +47,9 @@ export function SoundsPart({
   ws?: string;
 }) {
   const samples = useSamples();
+  const libWs = ws ?? currentChoice().lastStoriesWorkspaceId;
+  // the owner's names for effects, and their own files in place of them (set for the player when it loads)
+  const { lib } = useEngineLibrary(libWs);
   const car = kind === "car";
   const [more, setMore] = useState(() => car && voice.sfx.some((id) => !CAR_SFX.includes(id)));
 
@@ -57,7 +62,7 @@ export function SoundsPart({
   });
 
   const sfxChip = (id: SfxId) => {
-    const label = CATALOG.sfx.find((s) => s.id === id)?.label ?? id;
+    const label = lib ? sfxName(lib, id) : (CATALOG.sfx.find((s) => s.id === id)?.label ?? id);
     return (
       <Chip key={id} on={voice.sfx.includes(id)} onToggle={() => onChange({ ...voice, sfx: toggle<SfxId>(voice.sfx, id, CHAR_LIMITS.sfx) })} hear={hear(label, { kind: "sfx", id })}>
         {label}
@@ -87,7 +92,7 @@ export function SoundsPart({
         {hints}
         <p className="st-s-editor__lede">{name} has no voice. Pick its car sounds.</p>
         <EngineSoundCard
-          ws={ws ?? currentChoice().lastStoriesWorkspaceId}
+          ws={libWs}
           engine={voice.engine}
           onChange={(engine) => {
             const { engine: _old, ...rest } = voice;

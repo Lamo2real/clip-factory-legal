@@ -7,10 +7,15 @@
 // Round 2: sound and video files up to 500 MB; complete (and checkEngineSound) start a pretend check that ends after
 // CHECK_MS on the next list: ready with 3 steady bands made by the engine synth at 900, 3,000 and 6,000 RPM (WAV
 // object URLs), or a problem when the file's name says so ("wind" too_windy, "short" too_short, "silent" no_audio).
+// Round 3 (§45.56): an sfx-kind sound's check ends ready with one short sound (a made-up 0.4 s chirp: its `url`, as
+// the API gives an sfx sound's checked sfx.wav);
+// ENGLIB's ownFor (slot → own soundId, the kinds must match) and names (slot → 1..40) are saved with the version, and
+// deleting an own sound frees its slots (the version goes up).
 import table from "../../engine/engineSounds.json";
+import { CATALOG } from "../../engine/catalog.ts";
 import { renderEngine, SR } from "../../engine/engineSynth.ts";
 import type { EngineSoundId } from "../../engine/types.ts";
-import type { EngineLibrary, EnginePreset, EnginePresetBody, EngineSoundBand, EngineSoundProblem, OwnEngineSound, StoriesApi } from "../types.ts";
+import type { EngineLibrary, EngineLibraryBody, EnginePreset, EngineSlot, EnginePresetBody, EngineSoundBand, EngineSoundProblem, OwnEngineSound, StoriesApi } from "../types.ts";
 import { delay, type MockStore } from "./store.ts";
 import { clone, fail, guardWs, iso, mockId } from "./stories.ts";
 
@@ -30,6 +35,7 @@ export const KEYS = [
 const L = table.limits;
 const SOUND_IDS = new Set<string>(table.sounds.map((s) => s.id));
 const PRESET_IDS = new Set<string>(table.presets.map((p) => p.id));
+const SFX_IDS = new Set<string>(CATALOG.sfx.map((e) => e.id));
 const TYPES: Record<string, string> = {
   "audio/mpeg": "mp3",
   "audio/wav": "wav",
@@ -69,6 +75,8 @@ export const WORDS = {
   soundGone: "That sound is gone.",
   presetGone: "That preset is gone.",
   notSent: "That file didn't arrive. Try again.",
+  badSlot: "Pick a sound from the list.",
+  wrongKind: "That file is for another kind of sound.",
 } as const;
 
 interface EngineState {
@@ -76,6 +84,8 @@ interface EngineState {
   presets: EnginePreset[];
   hiddenSounds: EngineSoundId[];
   hiddenPresets: string[];
+  ownFor: Partial<Record<EngineSlot, string>>;
+  names: Partial<Record<EngineSlot, string>>;
   version: number;
 }
 
@@ -87,7 +97,7 @@ function state(store: MockStore, ws: string): EngineState {
   let all = states.get(store);
   if (!all) states.set(store, (all = new Map()));
   let s = all.get(ws);
-  if (!s) all.set(ws, (s = { sounds: [], presets: [], hiddenSounds: [], hiddenPresets: [], version: 0 }));
+  if (!s) all.set(ws, (s = { sounds: [], presets: [], hiddenSounds: [], hiddenPresets: [], ownFor: {}, names: {}, version: 0 }));
   return s;
 }
 
@@ -185,6 +195,23 @@ function wavUrl(x: Float32Array, name: string): string {
   return URL.createObjectURL(new Blob([data.buffer], { type: "audio/wav" }));
 }
 
+/** A made-up short sound effect: a 0.4 s chirp that falls away. */
+function fakeSfx(seed: number): Float32Array {
+  const n = Math.round(SR * 0.4);
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / SR;
+    x[i] = 0.9 * Math.exp(-t * 8) * Math.sin(2 * Math.PI * (500 + (seed % 5) * 120) * t * (1 + t));
+  }
+  return x;
+}
+
+/** Whether a slot names a built-in sound: "engine:{id}" or "sfx:{id}". */
+export function isSlot(v: string): v is EngineSlot {
+  const [kind, id] = [v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":") + 1)];
+  return (kind === "engine" && SOUND_IDS.has(id)) || (kind === "sfx" && SFX_IDS.has(id));
+}
+
 const BAND_RPMS = [900, 3000, 6000] as const;
 const BAND_SECONDS = 1;
 
@@ -194,6 +221,11 @@ function checked(x: OwnEngineSound, filename: string): NonNullable<OwnEngineSoun
   const problem: EngineSoundProblem | null = n.includes("wind") ? "too_windy" : n.includes("short") ? "too_short" : n.includes("silent") ? "no_audio" : null;
   const checkedAt = iso();
   if (problem) return { status: "problem", problem, checkedAt };
+  if (x.kind === "sfx") {
+    if (x.url?.startsWith("blob:")) URL.revokeObjectURL(x.url);
+    x.url = wavUrl(fakeSfx(x.soundId.length + x.name.length), `${x.soundId}-sfx`);
+    return { status: "ready", sfxKey: `ws/mock/engine-sounds/${x.soundId}/sfx.wav`, seconds: 0.4, checkedAt };
+  }
   const bands: EngineSoundBand[] = BAND_RPMS.map((rpm, k) => ({
     rpm,
     key: `ws/mock/engine-sounds/${x.soundId}/band-${k}.wav`,
@@ -250,6 +282,31 @@ function presetFrom(s: EngineState, b: Partial<Omit<EnginePresetBody, "ownSoundI
   return { name, sound, ...(own ? { ownSoundId: own } : {}), ...r };
 }
 
+/** ENGLIB's ownFor as sent: known slots, own sounds of this workspace, of the slot's kind. */
+function ownForFrom(s: EngineState, v: unknown): Partial<Record<EngineSlot, string>> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) bad(WORDS.badSlot);
+  const out: Partial<Record<EngineSlot, string>> = {};
+  for (const [slot, id] of Object.entries(v as Record<string, unknown>)) {
+    if (!isSlot(slot)) bad(WORDS.badSlot);
+    const x = typeof id === "string" ? s.sounds.find((y) => y.soundId === id) : undefined;
+    if (!x) bad(WORDS.soundGone);
+    if ((x.kind ?? "engine") !== (slot.startsWith("sfx:") ? "sfx" : "engine")) bad(WORDS.wrongKind);
+    out[slot] = x.soundId;
+  }
+  return out;
+}
+
+/** ENGLIB's names as sent: known slots, names 1..40. */
+function namesFrom(v: unknown): Partial<Record<EngineSlot, string>> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) bad(WORDS.badSlot);
+  const out: Partial<Record<EngineSlot, string>> = {};
+  for (const [slot, name] of Object.entries(v as Record<string, unknown>)) {
+    if (!isSlot(slot)) bad(WORDS.badSlot);
+    out[slot] = cleanName(name);
+  }
+  return out;
+}
+
 export function seed(): void {
   // Nothing to seed: the library starts with the built-in engines and presets only.
 }
@@ -267,6 +324,8 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
         presets: s.presets,
         hiddenSounds: s.hiddenSounds,
         hiddenPresets: s.hiddenPresets,
+        ownFor: s.ownFor,
+        names: s.names,
         version: s.version,
       };
       return clone(lib);
@@ -286,6 +345,7 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       const rpm = body.recordedRpm === undefined ? 1000 : recordedRpm(body.recordedRpm);
       const like = body.like === undefined ? "v8_cross" : soundId(body.like);
       const hint = hints(body.hintFromRpm, body.hintToRpm);
+      if (body.kind !== undefined && body.kind !== "engine" && body.kind !== "sfx") bad(WORDS.badSlot);
       const id = mockId();
       sent.set(id, { filename: body.filename, startedAt: 0 });
       const now = iso();
@@ -298,6 +358,7 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
         bytes: body.size,
         source: body.contentType.startsWith("video/") ? "video" : "audio",
         ...hint,
+        ...(body.kind === "sfx" ? { kind: "sfx" as const } : {}),
         status: "uploading",
         version: 1,
         createdAt: now,
@@ -360,6 +421,12 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       for (const b of x.check?.bands ?? []) if (b.url?.startsWith("blob:")) URL.revokeObjectURL(b.url);
       sent.delete(x.soundId);
       s.sounds = s.sounds.filter((v) => v !== x);
+      // its slots are freed in the same go (the built-in sound plays again)
+      const freed = Object.entries(s.ownFor).filter(([, v]) => v === x.soundId);
+      if (freed.length) {
+        for (const [slot] of freed) delete s.ownFor[slot as EngineSlot];
+        s.version += 1;
+      }
     },
     async createEnginePreset(ws, body) {
       guardWs(store, ws);
@@ -397,10 +464,15 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       checkVersion(s.version, body.version);
       if (!Array.isArray(body.hiddenSounds) || body.hiddenSounds.some((v) => !SOUND_IDS.has(v))) bad("Pick engines from the list.");
       if (!Array.isArray(body.hiddenPresets) || body.hiddenPresets.some((v) => !PRESET_IDS.has(v))) bad("Pick presets from the list.");
+      const ownFor = body.ownFor === undefined ? s.ownFor : ownForFrom(s, body.ownFor);
+      const names = body.names === undefined ? s.names : namesFrom(body.names);
       s.hiddenSounds = [...new Set(body.hiddenSounds)];
       s.hiddenPresets = [...new Set(body.hiddenPresets)];
+      s.ownFor = ownFor;
+      s.names = names;
       s.version += 1;
-      return { hiddenSounds: [...s.hiddenSounds], hiddenPresets: [...s.hiddenPresets], version: s.version };
+      const out: EngineLibraryBody = { hiddenSounds: [...s.hiddenSounds], hiddenPresets: [...s.hiddenPresets], ownFor: { ...s.ownFor }, names: { ...s.names }, version: s.version };
+      return out;
     },
   };
 }

@@ -5,7 +5,10 @@
 // Deterministic: the noise is a counter hash of the sample number and the seed, never Math.random.
 
 import { engineSound } from "./engineSounds.ts";
-import type { VehicleEngine } from "./types.ts";
+import type { EngineEvent, VehicleEngine } from "./types.ts";
+
+/** The drive's parts of an engine event (§45.56): the throttle curve and the overrun pops. Left out: the old sound. */
+export type DriveSound = Partial<Pick<EngineEvent, "load" | "pops">>;
 
 /** samples per second */
 export const SR = 48000;
@@ -104,26 +107,80 @@ function rpmTrack(curve: readonly (readonly [number, number])[], n: number): Flo
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
+/** The throttle of every sample (§45.56): `load` linear between its points (sorted by time, values clamped to 0..1),
+ * the nearest end outside; null when there is no load (the old sound). */
+export function throttleTrack(load: readonly (readonly [number, number])[] | undefined, n: number): Float64Array | null {
+  if (!Array.isArray(load)) return null;
+  const pts = load.filter((p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], clamp01(p[1])] as const);
+  if (!pts.length) return null;
+  pts.sort((a, b) => a[0] - b[0]);
+  const out = new Float64Array(n);
+  const m = pts.length;
+  let k = 0;
+  for (let i = 0; i < n; i += 1) {
+    const t = i / SR;
+    if (t <= pts[0]![0]) out[i] = pts[0]![1];
+    else if (t >= pts[m - 1]![0]) out[i] = pts[m - 1]![1];
+    else {
+      while (k < m - 2 && t >= pts[k + 1]![0]) k += 1;
+      const a = pts[k]!;
+      const b = pts[k + 1]!;
+      const span = b[0] - a[0];
+      out[i] = span > 0 ? a[1] + ((b[1] - a[1]) * (t - a[0])) / span : b[1];
+    }
+  }
+  return out;
+}
+
+/** The pops' sample range starts at ceil(tp × SR) and ends before ceil((tp + 0.04) × SR). */
+const POP_S = 0.04;
+const POP_DECAY = 0.006;
+const POP_GAIN = 0.6;
+const POPS_MAX = 64;
+
+/** Adds the overrun pops (§45.56): for each pop at tp, 0.6 × exp(−(t − tp)/0.006) × noiseAt(i, seed) over
+ * [tp, tp + 0.04); at most 64 pops, those below 0 ignored. In place, before the last step. */
+export function addPops(x: Float64Array, pops: readonly number[] | undefined, seed: number): void {
+  if (!Array.isArray(pops)) return;
+  const n = x.length;
+  for (const tp of pops.slice(0, POPS_MAX)) {
+    if (typeof tp !== "number" || !Number.isFinite(tp) || tp < 0) continue;
+    const a = Math.max(0, Math.ceil(tp * SR));
+    const b = Math.min(n, Math.ceil((tp + POP_S) * SR));
+    for (let i = a; i < b; i += 1) x[i] = x[i]! + POP_GAIN * Math.exp(-(i / SR - tp) / POP_DECAY) * noiseAt(i, seed);
+  }
+}
+
 /** The engine's sound: `round(seconds × SR)` samples, peak 0.9 (silent stays silent). `own` (the owner's recording)
- * plays instead of the built-in engine when given; without it `spec.sound` plays. */
-export function renderEngine(spec: VehicleEngine, curve: readonly (readonly [number, number])[], seconds: number, seed: number, own?: OwnEngineSamples | null): Float32Array {
+ * plays instead of the built-in engine when given; without it `spec.sound` plays. With the drive's `load` (§45.56)
+ * the throttle shapes the loudness (and the synth's tone and combustion noise); its `pops` crackle on the overrun.
+ * Without them every sample is exactly the old one. */
+export function renderEngine(spec: VehicleEngine & DriveSound, curve: readonly (readonly [number, number])[], seconds: number, seed: number, own?: OwnEngineSamples | null): Float32Array {
   const n = Math.max(0, Math.round(seconds * SR));
   const rpm = rpmTrack(curve, n);
+  const th = throttleTrack(spec.load, n);
   const idle = spec.idleRpm;
   const span = Math.max(1, spec.redlineRpm - idle);
   const pitch = spec.pitch;
   const x = new Float64Array(n);
   if (own && own.samples.length > 0) {
-    playOwn(x, rpm, own, idle, span, pitch);
+    // an own single recording follows the throttle but has no pops (the Python mixer does the same)
+    playOwn(x, rpm, own, idle, span, pitch, th);
     finish(x, false);
   } else {
-    synth(x, rpm, spec, idle, span, pitch, seed);
+    synth(x, rpm, spec, idle, span, pitch, seed, th);
+    addPops(x, spec.pops, seed);
     finish(x, true);
   }
   return Float32Array.from(x);
 }
 
-function playOwn(x: Float64Array, rpm: Float64Array, own: OwnEngineSamples, idle: number, span: number, pitch: number): void {
+/** The loudness at revs `load` (0..1 between idle and redline) and throttle `th` (null: the old 0.35 + 0.65 × load). */
+export function engineAmp(load: number, th: number | null): number {
+  return th === null ? 0.35 + 0.65 * load : 0.25 + 0.45 * load + 0.3 * th;
+}
+
+function playOwn(x: Float64Array, rpm: Float64Array, own: OwnEngineSamples, idle: number, span: number, pitch: number, th: Float64Array | null): void {
   const src = own.samples;
   const len = src.length;
   const rec = Math.max(1, own.recordedRpm);
@@ -135,13 +192,13 @@ function playOwn(x: Float64Array, rpm: Float64Array, own: OwnEngineSamples, idle
     const f = pos - j;
     const a = src[j % len]!;
     const b = src[(j + 1) % len]!;
-    x[i] = (a + (b - a) * f) * (0.35 + 0.65 * load);
+    x[i] = (a + (b - a) * f) * engineAmp(load, th ? th[i]! : null);
     pos += Math.max(0.05, r / rec) * pitch;
     if (pos >= len) pos %= len;
   }
 }
 
-function synth(x: Float64Array, rpm: Float64Array, spec: VehicleEngine, idle: number, span: number, pitch: number, seed: number): void {
+function synth(x: Float64Array, rpm: Float64Array, spec: VehicleEngine, idle: number, span: number, pitch: number, seed: number, thr: Float64Array | null): void {
   const E = engineSound(spec.sound);
   const fire = Float64Array.from(E.fire);
   const gains = Float64Array.from(E.gains);
@@ -170,6 +227,7 @@ function synth(x: Float64Array, rpm: Float64Array, spec: VehicleEngine, idle: nu
     const r = rpm[i]!;
     const rps = r / 60;
     const load = clamp01((r - idle) / span);
+    const th = thr ? thr[i]! : null;
     const nz = noiseAt(i, seed);
     let v = 0;
     // 3. the pulses: each firing rings the exhaust's resonances, with a burst of combustion noise and diesel knock
@@ -178,7 +236,8 @@ function synth(x: Float64Array, rpm: Float64Array, spec: VehicleEngine, idle: nu
       const cycleS = cyc / degPerSec;
       const spacingS = cycleS / pulses;
       const cap = Math.min(0.9 * spacingS, cycleS / 5);
-      const bend = 1 + 0.35 * load;
+      const bend = th === null ? 1 + 0.35 * load : 1 + 0.25 * load + 0.15 * th;
+      const burst = th === null ? noise : noise * (0.6 + 0.8 * th);
       let dMax = 0;
       for (let q = 0; q < nr; q += 1) {
         const d = Math.min(resDecay[q]!, cap);
@@ -202,7 +261,7 @@ function synth(x: Float64Array, rpm: Float64Array, spec: VehicleEngine, idle: nu
         const g = gains[k]!;
         let p = 0;
         for (let q = 0; q < nr; q += 1) p += resGain[q]! * expT(age * inv[q]!) * sinT(resW[q]! * bend * age);
-        p += noise * expT(age * inv0) * nz;
+        p += burst * expT(age * inv0) * nz;
         if (clat) p += clatGain * expT(age * invC) * sinT(clatW * age);
         v += g * p;
       }
@@ -220,7 +279,7 @@ function synth(x: Float64Array, rpm: Float64Array, spec: VehicleEngine, idle: nu
     // 6. hiss
     v += hiss * (0.3 + 0.7 * load) * nz;
     // 7. louder with revs; an electric motor is silent when stopped
-    v *= 0.35 + 0.65 * load;
+    v *= engineAmp(load, th);
     if (electric) v *= Math.min(1, r / 500);
     x[i] = v;
     theta += (rps * 360) / SR;

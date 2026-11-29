@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar, Protocol
 
-from . import audio, config, engine_check, keys, own_script, proc, writer
+from . import audio, config, engine_check, engine_sound, keys, own_script, proc, writer
 from . import hosts as keyed
 from .engine import Engine, frame_count, write_json
 from .models import unavailable
@@ -1126,6 +1126,9 @@ class BuiltinSynth(_Base):
         # what each outside model made, billed part by part (one USAGE# each, also for the parts made before a later
         # call failed): ``{"role", "key", "modelId", "units", "unit"}``
         self.made_parts: list[dict[str, Any]] = []
+        # the effects the owner replaced with their own file (round 3, ``ENGLIB.ownFor``): an outside maker never makes
+        # (or bills) one of these, the owner's file wins
+        self.owner_effects: set[str] = set()
 
     async def mix(self, script: dict[str, Any], out: Path) -> Path:
         work = self.ctx.workdir / "sound"
@@ -1133,7 +1136,13 @@ class BuiltinSynth(_Base):
         events = await self.ctx.engine.audio(script_path)
         seconds = frame_count(script) / 30.0
         mood, volume = music_of(script)
+        own_for = await self.own_for()
+        events = replaced_engines(events, own_for)
+        own_fx = await self.own_effects(events, own_for, work)
+        self.owner_effects = set(own_fx)
         effects, bed, voices = await self.made_sounds(script, events, seconds, mood, work)
+        if own_fx:
+            effects = {**(effects or {}), **own_fx}  # the owner's file wins over an outside maker's
         extra: dict[str, Any] = {}
         if effects:
             extra["effects"] = effects
@@ -1152,6 +1161,60 @@ class BuiltinSynth(_Base):
         loud = await audio.master(stereo, work / "mix.wav", out)
         log("info", "stories.sound", maker=self.id, events=len(events), seconds=round(seconds, 2), mood=mood,
             loudness=loud, made=len(effects or {}), bed=bed is not None, voices=len(voices or []))  # fmt: skip
+        return out
+
+    async def own_for(self) -> dict[str, str]:
+        """The owner's replacements of built-in sounds (round 3, ``ENGLIB.ownFor``: slot -> own soundId), from the
+        job's ``extra["engine_library"]`` (``data.StoryData.engine_library``); ``{}`` when there are none or the
+        library cannot be read (the built-in sounds play)."""
+        load = self.ctx.extra.get("engine_library")
+        if load is None:
+            return {}
+        try:
+            found = await load()
+        except JobSuperseded:
+            raise
+        except Exception as e:
+            log("warn", "stories.engine_library_unread", error=type(e).__name__)
+            return {}
+        return {str(k): str(v) for k, v in (found or {}).items()}
+
+    async def own_effects(self, events: list[dict[str, Any]], own_for: dict[str, str], work: Path) -> dict[str, Any]:
+        """The effects of these events the owner replaced with an own sound of kind ``sfx`` (``sfx:{SfxId}`` slots):
+        effect id -> mono 48 kHz samples. A missing, unready or broken one is logged and left out (the built-in
+        effect, or an outside maker's, plays)."""
+        wanted: dict[str, str] = {}
+        for e in events:
+            sid = str(e.get("id") or "")
+            if e.get("kind") != "sfx" or (sid == "engine" and isinstance(e.get("engine"), dict)):
+                continue  # a vehicle's engine plays its own (replaced) engine, never an effect file
+            own = own_for.get(f"sfx:{sid}")
+            if own:
+                wanted.setdefault(sid, own)
+        load = self.ctx.extra.get("engine_sounds")
+        if not wanted or load is None:
+            return {}
+        try:
+            files = await load(list(dict.fromkeys(wanted.values())))
+        except JobSuperseded:
+            raise
+        except Exception as e:
+            log("warn", "stories.own_effects_unread", error=type(e).__name__)
+            return {}
+        out: dict[str, Any] = {}
+        for n, (fx, own) in enumerate(wanted.items()):
+            found = files.get(own)
+            data = found.get("sfx") if isinstance(found, dict) else None
+            if not isinstance(data, bytes | bytearray) or not data:
+                log("warn", "stories.own_effect_skipped", effect=fx, sound=own, why="not_sfx")
+                continue
+            try:
+                x = await band_samples(bytes(data), work / "effects", f"own-fx-{n}")
+            except Exception as e:
+                log("warn", "stories.own_effect_skipped", effect=fx, sound=own, why=type(e).__name__)
+                continue
+            if x.size:
+                out[fx] = x
         return out
 
     async def own_engines(self, events: list[dict[str, Any]], work: Path) -> dict[str, Any]:
@@ -1201,6 +1264,26 @@ class BuiltinSynth(_Base):
         """The sounds an outside maker made: effects by id, a music bed and spoken lines at their times. The synth
         makes everything itself."""
         return None, None, None
+
+
+def replaced_engines(events: list[dict[str, Any]], own_for: dict[str, str]) -> list[dict[str, Any]]:
+    """The events with every vehicle engine whose built-in sound the owner replaced (``engine:{EngineSoundId}`` of
+    ``ENGLIB.ownFor``) and that picked no own recording of its own (no ``ownSoundId``) playing the replacement: its
+    ``engine.ownSoundId`` is set to it (its bands, or its single file; a missing one plays the built-in). The other
+    events are the same objects; nothing is changed in place."""
+    if not any(k.startswith("engine:") for k in own_for):
+        return events
+    out: list[dict[str, Any]] = []
+    for e in events:
+        eng = e.get("engine") if e.get("kind") == "sfx" and e.get("id") == "engine" else None
+        if isinstance(eng, dict) and not eng.get("ownSoundId"):
+            built_in = str(engine_sound.sound(str(eng.get("sound") or "")).get("id") or "")
+            own = own_for.get(f"engine:{built_in}")
+            if own:
+                out.append({**e, "engine": {**eng, "ownSoundId": own}})
+                continue
+        out.append(e)
+    return out
 
 
 def own_engine_ids(events: list[dict[str, Any]]) -> list[str]:
@@ -1345,6 +1428,8 @@ class MadeSound(BuiltinSynth):
                 continue
             if sid == "engine" and isinstance(e.get("engine"), dict):
                 continue  # the vehicle's own engine plays (the mix makes it): never billed for one left unheard
+            if sid in self.owner_effects:
+                continue  # the owner's own file plays (round 3): never billed for one left unheard
             dur = e.get("dur")
             secs = float(dur) if dur is not None and sid in audio.LOOPING else natural_seconds(sid)
             wanted[sid] = max(wanted.get(sid, 0.0), min(audio.MAX_EFFECT_SECONDS, secs))

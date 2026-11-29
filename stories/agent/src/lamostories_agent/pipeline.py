@@ -967,6 +967,7 @@ class StoryJob(Job):
             extra={
                 "art": writer.workspace_art(self.config),  # the built-in pictures' drawing style (§45.45)
                 "engine_sounds": functools.partial(self.data.engine_sounds, self.fence),  # own engine sounds (§45.54)
+                "engine_library": functools.partial(self.data.engine_library, self.fence),  # replaced built-ins
             },
         )
 

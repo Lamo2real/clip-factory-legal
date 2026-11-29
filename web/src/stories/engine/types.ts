@@ -285,12 +285,47 @@ export interface VehicleEngine {
   pitch: number;
   /** the preset it came from (built-in id or own ULID), for the UI only */
   presetId?: string;
+  /** the gearbox (§45.56, drive.ts); left out, or a part left out: the usual one for the engine's family and redline */
+  gearbox?: GearboxSettings;
+}
+
+/** A car's own gearbox (§45.56): every part optional; a missing part is the usual one (gearboxFor in engineSounds.ts). */
+export interface GearboxSettings {
+  /** 1..10 ratios, each 0.3..6, strictly decreasing (1st gear first) */
+  ratios?: number[];
+  /** 1..12 */
+  finalDrive?: number;
+  /** the tyre's circumference in metres, 1.2..3.0 ("Wheel size") */
+  tyreM?: number;
+  /** a whole number, 1000..redline: the rpm a full-throttle upshift happens at */
+  shiftRpm?: number;
+}
+
+/** What a car does over a stretch of a scene (§45.56): the drive turns it into rpm, throttle and gears. */
+export type DriveDo = "idle" | "launch" | "accelerate" | "cruise" | "brake" | "coast" | "burnout";
+
+export interface DriveStep {
+  /** seconds from the scene's start */
+  at: number;
+  /** seconds */
+  dur: number;
+  do: DriveDo;
+  /** the speed this step heads for, km/h 0..400 (launch/accelerate: the speed to reach; cruise: the speed to hold;
+   * brake/coast: the speed to slow to); left out: a sensible one for the step */
+  toKmh?: number;
 }
 
 /** The engine of one "engine" effect in the audio track: the car's engine and how its revs go. */
 export interface EngineEvent extends VehicleEngine {
-  /** [seconds from the event's start, rpm], ≤ 64 points, sorted, first at 0 */
+  /** [seconds from the event's start, rpm], sorted, first at 0: ≤ 2048 points from the drive (every 0.05 s), ≤ 64 in
+   * the old curve */
   rpm: [number, number][];
+  /** [seconds, throttle 0..1] at the same times as rpm (§45.56); left out (old events): the sound follows rpm alone */
+  load?: [number, number][];
+  /** overrun pops, seconds from the event's start, ≤ 64 */
+  pops?: number[];
+  /** [seconds, gear from 1] where the gear changes (the first at 0), for words */
+  gears?: [number, number][];
 }
 
 export type CastId = string;
@@ -413,6 +448,9 @@ export interface Scene {
   note: string | null;
   /** ≤ 8 cuts between shots (§45.45), sorted, at least 0.6 s apart; missing: the whole scene all the way */
   cuts?: ShotCue[];
+  /** how each cast car drives (§45.56), by cast id: ≤ 8 steps each, sorted, inside the scene; the writer may write
+   * it; left out (or a car left out): worked out from the car's moves and the scene's words (deriveDrive) */
+  drive?: Record<CastId, DriveStep[]>;
 }
 
 export interface CaptionCue {

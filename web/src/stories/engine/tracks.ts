@@ -4,6 +4,7 @@
 
 import { BED_ID, bedPan } from "./ambience.ts";
 import { BUBBLE_SYMBOL, symbolSpan } from "./bubbles.ts";
+import { driveEvent } from "./drive.ts";
 import { F, inFrame } from "./frame.ts";
 import { clamp } from "./math.ts";
 import { actorPath, boardingAt, boardingOf, STYLES } from "./motion.ts";
@@ -116,8 +117,9 @@ function engineCar(s: StoryScript, scene: Scene, who: string | undefined, bed: b
   return prop && engine ? { prop, engine } : null;
 }
 
-/** How the car's revs go over an engine effect that starts `at` (seconds into the scene) and lasts `len`: idle (or
- * cruising, in a driving scene), revving up as the car sets off on each move and settling back after it. */
+/** The old curve (§45.54, before the drive): how the car's revs go over an engine effect that starts `at` (seconds
+ * into the scene) and lasts `len`: idle (or cruising, in a driving scene), revving up as the car sets off on each move
+ * and settling back after it. audioTrack now uses the drive (drive.ts, §45.56); this stays for older callers. */
 export function engineRpm(scene: Scene, prop: SceneProp, engine: VehicleEngine, at: number, len: number): [number, number][] {
   const idle = engine.idleRpm;
   const range = engine.redlineRpm - idle;
@@ -159,9 +161,11 @@ function audioTrackNow(s: StoryScript): AudioEvent[] {
       const ev: AudioEvent = { at: round3(start + at), kind: "sfx", id, volume: clamp(volume, 0, 1), pan };
       if (LOOPS.has(id)) ev.dur = round3(Math.max(0.1, scene.durationSec - at));
       else if (REPEATS.has(id) && beatDur) ev.dur = round3(Math.min(beatDur, scene.durationSec - at));
-      // §45.54: a car with its own engine revs it (no engine: the event stays as it always was)
+      // §45.54: a car with its own engine revs it (no engine: the event stays as it always was); §45.56: the drive
+      // (the scene's own, or worked out from the car's moves and words) decides the rpm, the throttle, the gears and
+      // the pops
       const car = id === "engine" ? engineCar(s, scene, who, bed) : null;
-      if (car) ev.engine = { ...car.engine, rpm: engineRpm(scene, car.prop, car.engine, at, ev.dur ?? 2) } satisfies EngineEvent;
+      if (car) ev.engine = { ...car.engine, ...driveEvent(scene, car.prop, car.engine, at, ev.dur ?? 2) } satisfies EngineEvent;
       out.push(ev);
     };
     for (const b of scene.beats) {

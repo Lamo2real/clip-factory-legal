@@ -6,7 +6,11 @@ most the first 180 s, writes each steady loop as ``engine-sounds/{soundId}/band-
 check are deleted) and ends the task ``done`` with ``{bands, rpmMin, rpmMax, single}`` or ``{problem}`` (plus ``audioKey``,
 ``audioContentType`` and ``audioBytes`` when a video's sound was kept). The API settles the ``ENGSND#`` item from it.
 
-Input: ``{soundId, key, contentType, like, hintFromRpm?, hintToRpm?}``.
+An own sound of kind ``sfx`` (round 3, input ``kind: "sfx"``: a horn, a door) is only extracted the same way, its
+silence before and after cut (-50 dBFS), capped at 8 s and made peak 0.9 as ``engine-sounds/{soundId}/sfx.wav``:
+``{sfxKey, seconds}`` or ``{problem}`` (``too_short``, ``too_quiet``, ``no_audio``, ``unreadable``).
+
+Input: ``{soundId, key, contentType, like, kind?, hintFromRpm?, hintToRpm?}``.
 """
 
 from __future__ import annotations
@@ -88,6 +92,8 @@ def _check(env: TaskEnv, sid: str, key: str, video: bool, work: Path) -> dict[st
         samples = _decode(env, source, work / "sound.f32")
     except Unreadable:
         return {**result, "problem": "unreadable"}
+    if str(env.input.get("kind") or "") == "sfx":
+        return _effect(env, sid, samples, result)
     like = str(env.input.get("like") or "")
     check = engine_check.analyse(samples, like, engine_check.hint_of(env.input))
     written: list[str] = []
@@ -113,6 +119,20 @@ def _check(env: TaskEnv, sid: str, key: str, video: bool, work: Path) -> dict[st
         "rpmMax": check.rpm_max,
         "single": len(check.bands) == 1,
     }
+
+
+def _effect(env: TaskEnv, sid: str, samples: np.ndarray, result: dict[str, Any]) -> dict[str, Any]:
+    """An own sound of kind ``sfx`` (round 3): trimmed, at most 8 s, peak 0.9, as ``engine-sounds/{soundId}/sfx.wav``
+    (``{sfxKey, seconds}``), or ``{problem}``."""
+    clip = engine_check.effect_clip(samples)
+    if clip.problem is not None or clip.samples is None:
+        return {**result, "problem": clip.problem or "unreadable"}
+    key = keys.engine_sfx_key(env.user_id, env.workspace_id, sid)
+    _alive(env)
+    env.svc.s3.put_object(
+        Bucket=env.svc.bucket, Key=key, Body=engine_check.wav_bytes(clip.samples), ContentType="audio/wav"
+    )
+    return {**result, "sfxKey": key, "seconds": clip.seconds}
 
 
 def _alive(env: TaskEnv) -> None:
