@@ -188,9 +188,11 @@ export function lensFilterMarkup(mapUrl: string, size: { w: number; h: number },
   return lensFilterParts(mapUrl, size, shape, look).map(one).join("");
 }
 
-/** The default budget: surfaces that bend on one screen, and how many window areas of glass they may cover together. */
-export const LIQUID_BUDGET = 12;
-export const LIQUID_MAX_AREA = 2.5;
+/** The default budget: surfaces that bend on one screen, and how many window areas of glass they may cover together
+ * (off-screen glass costs nothing to paint, so the area is generous: it only stops a pathological page). Measured at 60
+ * fps scrolling Home, Library, Review, Money and Clips Funded at 1440 and 390 (GPU Chromium), as the old blur. */
+export const LIQUID_BUDGET = 24;
+export const LIQUID_MAX_AREA = 12;
 /** A surface bigger than this (px²) stays CSS glass: its filter would cost more than it shows. */
 export const LIQUID_MAX_ONE = 1_400_000;
 
@@ -242,7 +244,8 @@ export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number,
     return Number.isFinite(v) ? v : fallback;
   };
   const small = Math.min(w, h);
-  const band = Math.min(num("--lg-band", 22), Math.floor(small / 2) - 1);
+  // Never more than a quarter of the short side: a short banner keeps a clear middle, as a tall pane does.
+  const band = Math.min(num("--lg-band", 22), Math.floor(small / 4));
   if (band < 4) return null;
   return {
     band,

@@ -132,8 +132,12 @@
    which carries the measured veil over a picture or the desktop: their hover is a light glass there too, never a second
    veil (that would be a dark hole). Their words over a white picture: 5.9:1 or more
    (test/storiesShellGlass.test.tsx). */
-.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-brand, .st-rail__item:not(.is-active), .st-tabbar__item:not(.is-active):not(.is-open)):hover {
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-brand, .st-tabbar__item:not(.is-active):not(.is-open)):hover {
   background-color: rgb(var(--st-cream-rgb) / 0.12);
+}
+/* (The rail's rows show the same light glass through their own hover layer, below.) */
+.stories-app:is([data-look="window"], [data-look="picture"]) .st-rail__item:not(.is-active)::before {
+  background: rgb(var(--st-cream-rgb) / 0.12);
 }
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-more__item:not(.is-active):hover {
   background-color: rgb(var(--st-cream-rgb) / 0.16);
@@ -456,14 +460,33 @@
   font-weight: var(--st-weight-ui);
   text-decoration: none;
   white-space: nowrap;
+  /* The hover answers exactly as Clip Factory's sidebar (layout.css .sidebar__item: --dur-2, --ease-out), and the
+     owner, 2026-11-29: "make it as performant as clip factory's". Its light is a layer of its own that only fades
+     (::before, opacity: the compositor's work), so a hover never repaints the rail's glass under it (its lit bevel,
+     sheen and glows are large soft shadows, and its lens): nothing but the words' colour is painted again. */
+  position: relative;
+  isolation: isolate;
   transition:
-    background-color var(--st-dur-hover) var(--st-ease-out),
-    color var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-spring);
+    color var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-spring);
+}
+.st-rail__item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--st-fill-control);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease-out);
+  will-change: opacity;
 }
 .st-rail__item:hover {
   color: var(--st-text);
-  background-color: var(--st-fill-control);
+}
+.st-rail__item:not(.is-active):hover::before {
+  opacity: 1;
 }
 .st-rail__item:active {
   transform: scale(0.97);

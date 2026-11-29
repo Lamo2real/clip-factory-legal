@@ -477,6 +477,7 @@
 }
 .stories-app[data-look="window"],
 .stories-app[data-look="picture"] {
+  --lg-frost: 3.5; /* the owner's photo can be busy: a little more frost under words (as Clip Factory's) */
   /* A busy or white picture or desktop under anything: a glass control or pill on the page carries a veil itself (a
      card's over the desktop; over a picture the measured card floor, in the picture's own rule below). */
   --st-panel-strong: rgb(var(--st-veil-rgb) / var(--st-veil-card));
@@ -549,7 +550,11 @@
 .stories-app :is(.st-glass--hero, .st-lens) {
   --lg-spec: 0.48;
 }
-.stories-app :is(.st-rail, .st-glass--bar, .st-plate, .st-s-actionbar--pin) {
+/* The rail is a bar nothing ever scrolls under: clear glass, a bar's light (as Clip Factory's sidebar). */
+.stories-app .st-rail {
+  --lg-spec: 0.5;
+}
+.stories-app :is(.st-glass--bar, .st-plate, .st-s-actionbar--pin) {
   --lg-frost: 5;
   --lg-spec: 0.5;
 }

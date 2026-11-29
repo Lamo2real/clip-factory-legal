@@ -169,7 +169,10 @@ describe("the glass it draws", () => {
     };
     const card = num("--lg-spec");
     const hero = spec(".st-glass--hero");
-    const bar = spec(".st-rail");
+    const bar = spec(".st-glass--bar");
+    // the rail is a bar nothing scrolls under: a bar's light, clear glass
+    const rail = /\.stories-app \.st-rail \{([^}]*)\}/.exec(tokensCss)?.[1] ?? "";
+    expect(Number(/--lg-spec:\s*([\d.]+)/.exec(rail)?.[1])).toBe(bar);
     const sheet = spec(".st-glass--float");
     expect(card).toBeLessThan(hero);
     expect(hero).toBeLessThan(bar);
@@ -179,7 +182,7 @@ describe("the glass it draws", () => {
 
 describe("the budget", () => {
   it("bends at most LENS_BUDGET surfaces and LENS_MAX_AREA windows of glass, in order", () => {
-    expect(LENS_BUDGET).toBe(12);
+    expect(LENS_BUDGET).toBe(24);
     expect(LOOK_LENS_BUDGET).toBe(LENS_BUDGET);
     const view = { w: 1440, h: 900 };
     const items = [
@@ -187,13 +190,15 @@ describe("the budget", () => {
       { el: "a", w: 600, h: 300 },
       { el: "tiny", w: 10, h: 300 },
       { el: "b", w: 400, h: 400 },
-      ...Array.from({ length: 14 }, (_, i) => ({ el: `c${i}`, w: 200, h: 100 })),
+      ...Array.from({ length: 30 }, (_, i) => ({ el: `c${i}`, w: 200, h: 100 })),
     ];
     const got = pickLiquid(items, view, LENS_BUDGET, LENS_MAX_AREA);
-    expect(got.length).toBe(12);
+    expect(got.length).toBe(24);
     expect(got.slice(0, 3)).toEqual(["a", "b", "c0"]);
-    // and never more glass than 2.5 windows
-    expect(pickLiquid(Array.from({ length: 6 }, (_, i) => ({ el: i, w: 1000, h: 700 })), view, LENS_BUDGET, LENS_MAX_AREA)).toEqual([0, 1, 2, 3]);
+    // and never more glass than LENS_MAX_AREA windows (12: off-screen glass costs nothing, it only stops a pathological page)
+    expect(LENS_MAX_AREA).toBe(12);
+    const fit = Math.floor((view.w * view.h * LENS_MAX_AREA) / (1000 * 700));
+    expect(pickLiquid(Array.from({ length: fit + 5 }, (_, i) => ({ el: i, w: 1000, h: 700 })), view, 100, LENS_MAX_AREA)).toHaveLength(fit);
   });
 });
 
@@ -228,7 +233,7 @@ describe("the watcher", () => {
     const observed = sized();
     const root = document.createElement("div");
     root.className = "stories-app";
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < LENS_BUDGET + 2; i++) {
       const h = document.createElement("section");
       h.className = "st-glass st-glass--hero st-lens";
       root.append(h);
@@ -237,8 +242,8 @@ describe("the watcher", () => {
     stop = watchLenses(root, opts);
     await tick();
     const heroes = Array.from(root.querySelectorAll<HTMLElement>(".st-lens"));
-    expect(observed.length).toBe(14);
-    expect(heroes.map((h) => h.classList.contains("is-liquid"))).toEqual([...Array<boolean>(12).fill(true), false, false]);
+    expect(observed.length).toBe(LENS_BUDGET + 2);
+    expect(heroes.map((h) => h.classList.contains("is-liquid"))).toEqual([...Array<boolean>(LENS_BUDGET).fill(true), false, false]);
     const url = heroes[0]!.style.getPropertyValue("--st-lens-url");
     expect(url).toMatch(/^url\(#lg-\d+\)$/);
     // all the same size: one filter for all of them, at their size

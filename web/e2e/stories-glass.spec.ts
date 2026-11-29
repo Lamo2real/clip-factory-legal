@@ -5,7 +5,7 @@ import { asMacWindow } from "./desktopWindow.ts";
 // Clip Factory Stories' liquid-glass foundation (web/src/stories/styles/GLASS-CONTRACT.md) in the mock app, measured
 // on screen: the shared figures and glass classes keep every word at 4.5:1 over all three backgrounds (Colours ›
 // Ember; a white and a busy picture; See-through in the desktop app over a white and a busy desktop, Clear and
-// Frosted); the stage is drawn exactly as stories/look.ts works it out; real liquid glass bends at most twelve
+// Frosted); the stage is drawn exactly as stories/look.ts works it out; real liquid glass bends at most twenty-four
 // surfaces, the rail first, each with a filter made at its own size; reduced transparency makes every glass solid; and Settings › Look keeps its
 // choice in Stories' own prefs only. Stories is switched on with cf.storiesPreview = 1.
 
@@ -200,7 +200,7 @@ test("the stage is drawn exactly as look.ts works the veils out (its lightest pi
   expect(Math.abs(drawn - modelled), `drawn ${drawn.toFixed(4)}, modelled ${modelled.toFixed(4)}`).toBeLessThan(0.006);
 });
 
-test("real liquid glass bends at most twelve surfaces, the rail first, each with a filter of its own size", async ({ page }) => {
+test("real liquid glass bends at most twenty-four surfaces, the rail first, each with a filter of its own size", async ({ page }) => {
   // Liquid glass is only for a capable device (look.ts readGlassEnv: more than 4 cores and 4 GB, no Save-Data); the Linux
   // CI runner has 4 cores and rightly gets the plain light. The device is set here, so it is liquid on every machine.
   await page.addInitScript(() => {
@@ -221,7 +221,7 @@ test("real liquid glass bends at most twelve surfaces, the rail first, each with
   // the rail first (always on screen), then the page's in document order: these heroes are at the top of it
   await expect(page.locator(".st-rail.is-liquid")).toHaveCount(1);
   await expect(page.locator(".st-e2e-hero.is-liquid")).toHaveCount(5);
-  expect(await page.locator(".stories-app .is-liquid").count()).toBeLessThanOrEqual(12);
+  expect(await page.locator(".stories-app .is-liquid").count()).toBeLessThanOrEqual(24);
   const measure = () =>
     page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>(".stories-app .is-liquid")).map((el) => {

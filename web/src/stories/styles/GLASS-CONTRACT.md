@@ -299,7 +299,7 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
   only where its own backdrop-filter blurs, so a surface that draws none over the colours stays without one. Glass
   inside glass never (its parent's lens has bent what is behind both), but a bar or a sheet keeps its own. The shell's
   workspace switch is Clip Factory's watcher's, and Clips Funded's toasts are drawn by the shell (Clip Factory's glass).
-- **The budget.** `LENS_BUDGET` 12 surfaces and `LENS_MAX_AREA` 2.5 window areas per screen (Clip Factory's), none
+- **The budget.** `LENS_BUDGET` 24 surfaces and `LENS_MAX_AREA` 12 window areas per screen (Clip Factory's), none
   over 1.4 MP: the rail, the bars, the phone's top bar and the sheets first (`LENS_FIRST`, always on screen), then the
   rest in document order, never by scroll. The rest keep CSS glass.
 - **By layer** (the `--lg-*` tokens, the same numbers as Clip Factory's; the top layer brightest):
@@ -474,7 +474,7 @@ glass-figures.css (the figures' own classes; screens place and size them, never 
 - `cx(...names)`: Stories' own class joiner.
 - `glass/lens.ts` (the foundation's; a screen only adds `.st-lens` to a hero, or a new blurring class to
   `LENS_WHERE_BLUR`): `watchLenses(root, opts?)` → stop, `lensSkip`, `LENS_SURFACES`, `LENS_ALWAYS`,
-  `LENS_WHERE_BLUR`, `LENS_FIRST`, `LENS_BUDGET` (12), `LENS_MAX_AREA` (2.5), and from the shared lens
+  `LENS_WHERE_BLUR`, `LENS_FIRST`, `LENS_BUDGET` (24), `LENS_MAX_AREA` (12), and from the shared lens
   (`lib/liquidGlass.ts`) `lensPixel`, `lensPixels`, `lensMapUrl`, `lensScale`, `lensFilterMarkup`, `pickLiquid`,
   `tokenShape`, `LENS_FOLD`.
 

@@ -22728,22 +22728,25 @@ and words stay.
   apps (§45.38 holds).
 - **L2a. Clips Funded.** `stories/glass/lens.ts` runs the same primitive on its own glass (`.is-liquid`,
   `--st-lens-url`): cards, heroes and the rail in every look, and every other surface where its own filter blurs;
-  bars, sheets, the top bar, the pinned action bar and the drop layer first. Same budget (12 surfaces, 2.5 windows;
+  bars, sheets, the top bar, the pinned action bar and the drop layer first. Same budget (24 surfaces, 12 windows;
   was 6 rims). The filter only bends and lights: each surface keeps its own tint (the old veil inside the filter and
   `--st-tint-lens` are gone), and the dimming comes after the lens, so every floor measured over white holds. Tokens
   as Clip Factory's (heroes spec 0.48). WebKit: `--st-blur` 32 to 14 px, `--st-blur-float` 40 to 20 px, a stronger
   bevel and `--st-refract-edge`. Details in its GLASS-CONTRACT.md.
 - **L3. Where it runs.** Chromium (`html.refract`: Chrome, Edge, the Windows app). Not in the desktop window's
   see-through look (the desktop is behind the page), not with reduced transparency or more contrast.
-- **L4. Budget.** At most 12 surfaces and 2.5 window areas bend on one screen, none over 1.4 MP. Bars and floating
+- **L4. Budget.** At most 24 surfaces and 12 window areas bend on one screen (off-screen glass costs nothing to
+  paint), none over 1.4 MP; in practice every visible surface bends. Bars and floating
   layers come first (sidebar, tab bar, top bar, update bar, setup rail and bar, Ask launcher and panel, sheets,
   toasts, Money's dock, the switch, its list, the Live chip), then the page's surfaces in document order. Never chosen
   by scroll. Past the budget a surface keeps CSS glass. At most two new maps are drawn a frame, and drawn maps are
   kept for when a page comes back, so a page load never hitches. Measured (GPU Chromium, 1440 px, scrolling Home,
   Library and Review with the backdrop moving): 60 fps, the same as the old blur.
 - **L5. Tokens, top layer brightest.** `html.refract .lg-on.lg-on { backdrop-filter: var(--lg-url) var(--lg-tail) }`;
-  each surface keeps its own tail (saturate, brightness), so every contrast worked out for it holds. Panes: band 34,
-  depth 16, mag 12, frost 1.5, spec 0.42. Bars the page scrolls under: frost 5, spec 0.5. Floating layers: band 36,
+  each surface keeps its own tail (saturate, brightness), so every contrast worked out for it holds. Panes: band 34
+  (never more than a quarter of the short side, so a short banner keeps a clear middle), depth 16, mag 12, frost 1.5,
+  spec 0.42; over the owner's photo the frost is 3.5 (a busy photo never fights the words). The sidebar and Clips
+  Funded's rail (nothing scrolls under them): clear, spec 0.5. Bars the page scrolls under: frost 5, spec 0.5. Floating layers: band 36,
   depth 17, frost 4, spec 0.6. Small controls: band 14, depth 6.5, mag 3, frost 1, spec 0.55.
 - **L6. WebKit.** Safari, the iPhone app and the Mac app ignore `url()` in `backdrop-filter`, so they get CSS glass:
   much less frost (base blur 24 to 12 px, floating layers and bars 28 to 20 (they sit over words), over a photo 18 to 10, glass buttons
@@ -22755,3 +22758,12 @@ and words stay.
   floors stay (the veils carry AA, not the blur); nothing animates a filter; the cursor rule.
 - **L8. Tests.** `web/e2e/refract.spec.ts` (every bending surface has its own lens, within budget, bars first, the
   title plates none), `web/test/liquidGlass.test.ts` (the map), the CSS tests on the new numbers.
+- **L9. Clips Funded's rail answers a hover as Clip Factory's sidebar (owner, 2026-11-29: "why is the hovering effect
+  on the side bar in this clips funded slower than clip factory? fix it and make it as performant as clip factory's").**
+  Its CSS was not slower (160 ms against the sidebar's 260 ms): each hover repainted the rail's glass under the row
+  (its large soft bevel and sheen shadows, and on main its lens with a 28 px blur inside the filter). Now a row's hover
+  light is a layer of its own that only fades (`::before`, opacity, `will-change: opacity`), with the sidebar's exact
+  timing (`--dur-2`, `--ease-out`), so the rail is never repainted on hover. Measured with a pointer sweep (8 rows,
+  6 rounds, 1440 px): Chromium 60 fps in both apps before and after, event-to-paint p95 Clips Funded 40-56 ms before,
+  24-48 ms after (Clip Factory 48-56 ms); WebKit (Playwright) 17 ms median frames in both, worst frame 19-29 ms before
+  and 24-27 ms after (noise; Playwright's WebKit paints no backdrop blur, so the Mac app's cost is not measured here).

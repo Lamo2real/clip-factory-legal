@@ -5,7 +5,7 @@ import { busyness, decode } from "./pixels.ts";
 // Real liquid glass (CONTRACTS §60, ADR-117): in Chromium every surface that draws its own backdrop-filter bends what
 // is behind it with a lens of its own size (lib/liquidGlass.ts, app/useLiquidGlass.ts). A bar the page scrolls under
 // still frosts the words under it (its lens's frost), so they never fight the bar's own. And the budget holds
-// (Windows WebView2, ADR-87): at most twelve surfaces bend on a screen, the bars first, never a title plate.
+// (Windows WebView2, ADR-87): at most twenty-four surfaces bend on a screen, the bars first, never a title plate.
 
 test.use({ reducedMotion: "reduce" });
 
@@ -73,7 +73,7 @@ for (const size of [
       });
       const names = seen.bending.map((b) => b.name).join(", ");
       expect(seen.bending.length, `${path} at ${size.width}: something bends`).toBeGreaterThan(0);
-      expect(seen.bending.length, `${path} at ${size.width}: ${names}`).toBeLessThanOrEqual(12);
+      expect(seen.bending.length, `${path} at ${size.width}: ${names}`).toBeLessThanOrEqual(24);
       for (const b of seen.bending) {
         expect(b.on, `${path}: ${b.name}`).toBe(true);
         // Its own size, so the rim follows its own corners (a stretched map would make them uneven).

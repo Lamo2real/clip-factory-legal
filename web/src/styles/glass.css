@@ -567,9 +567,17 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
   --lg-spec: 0.42; /* the specular rim at its brightest */
   --lg-tail: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
 }
-:is(.sidebar, .tabbar, .topbar, .update-bar, .setup-todo-bar__glass) {
+:is(.tabbar, .topbar, .update-bar, .setup-todo-bar__glass) {
   --lg-frost: 5;
   --lg-spec: 0.5;
+}
+/* The sidebar is a bar nothing ever scrolls under (the shell is padded past it): clear glass, a bar's light. */
+.sidebar {
+  --lg-spec: 0.5;
+}
+/* Over the owner's own photo (which can be busy) the panes frost a little more, so words never fight its shapes. */
+html[data-backdrop="picture"] {
+  --lg-frost: 3.5;
 }
 :is(.tt-sheet, .sheet, .help-panel, .toast, .ws-menu, .dropdown__list, .money-dock, .setup-todo-panel, .drop-layer--clips) {
   --lg-band: 36px;
