@@ -112,16 +112,32 @@
   background: var(--fill-press);
   box-shadow: var(--light-press);
 }
-/* The close X is drawn 36 px; from 768 px its tap area is T1 44 all the same (phones make the button itself T2 48). */
+/* The close X is drawn 36 px; from 768 px the button itself is T1 44 all the same (phones make it T2 48). Its round
+   is painted 36 inside it and the margins take the extra 8 back, so the toast keeps its size and nothing pokes out of
+   the button (a hit area drawn outside it would make the button scroll sideways). */
 @media (min-width: 768px) {
   .toast__close {
+    --toast-x-out: calc((var(--t1) - 36px) / 2);
     position: relative;
+    isolation: isolate;
+    width: var(--t1);
+    height: var(--t1);
+    margin: calc(-1 * var(--s6) - var(--toast-x-out)) calc(-1 * var(--toast-x-out));
   }
-  .toast__close::after {
+  .toast__close::before {
     content: "";
     position: absolute;
-    inset: calc((var(--t1) - 36px) / -2);
+    z-index: -1;
+    inset: var(--toast-x-out);
     border-radius: 50%;
+  }
+  .toast__close:hover {
+    background: none;
+    box-shadow: none;
+  }
+  .toast__close:hover::before {
+    background: var(--fill);
+    box-shadow: var(--light-rim-sm);
   }
 }
 /* The time left to undo, shrinking along the bottom edge. It starts once the toast has landed (Toasts.tsx sets its
@@ -515,7 +531,9 @@ h1.getapp__title {
   z-index: 55;
   left: max(var(--v1), env(safe-area-inset-left));
   right: max(var(--v1), env(safe-area-inset-right));
-  bottom: calc(var(--h9) + env(safe-area-inset-bottom) + var(--s10));
+  /* 18 above the tab bar, the same as Ask's launcher (help.css), which sits on top of it with its own gap: the 20 snap
+     here alone would close that gap (help.spec.ts). */
+  bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 18px);
   padding: var(--s3) var(--s3) var(--s3) var(--s5);
   border-radius: var(--r5);
   /* The one floating layer that darkens more (UPDATE_EXTRA_VEIL): over a white thumbnail the AA cap leaves no room for

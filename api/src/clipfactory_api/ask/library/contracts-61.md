@@ -15,8 +15,9 @@ shadow geometry), touch targets and motion change; no glass recipe changes.
   spread) and their envelopes. A sheet's code is the same token in lower case: `S1` is `--s1`. A screen that needs a
   new size adds a token; it never writes a new bare length (drawing positions, logo sizes and centring margins excepted).
 - **D2. Two scopes.** Clip Factory's values (and every shared one) are on `:root`; Clips Funded's own values are on
-  `.stories-app` (S1, B, W6, R1, R3, R5, R8, L1 to L4). Derived tokens are declared on `:root, .stories-app`, so they
-  work out again with Clips Funded's values. B is 1 in Clip Factory and 0 in Clips Funded (its edge is painted inside
+  `.stories-app` (S1, B, W6, R1, R3, R5, R8, L1 to L4), in Clips Funded's own lazily loaded
+  `web/src/stories/styles/dimensions.css` (Clip Factory's first download never carries them, §45.17). Derived tokens
+  are declared on `:root` and again on `.stories-app` there, so they work out again with Clips Funded's values. B is 1 in Clip Factory and 0 in Clips Funded (its edge is painted inside
   the box); `--bw` (1 px) is what border and outline declarations write, so no box moves.
 - **D3. Derivations (tested in both scopes).** R2 = R1 − B − S6 (CF 27, CS 14); R6 = R5 − B − S6 (19 / 14); R7 = R3 −
   S7; R10 = R3 − S6; R11 = R5 − S7; R4 = h ÷ 2 (pills, written 999); H10 = H9 − 2·S6; H1 = H2 = 2·S1 + H3; MH = 100dvh
@@ -48,7 +49,10 @@ shadow geometry), touch targets and motion change; no glass recipe changes.
   out); fades use `--ease-fade` (`cubic-bezier(0.16, 1, 0.3, 1)`). A layer that moves and fades runs two animations,
   one per property. Linear only for a countdown (the Undo timer) and a line's first 12 % show ramp.
 - **M3. Durations.** `--dur-scrim` 160, `--dur-fade` 200, `--dur-lift` 360, `--dur-draw` 600, `--dur-draw-long` 900 ms;
-  `--stagger` 50 ms, `--stagger-draw` 80 ms, capped at `--stagger-max` 400 ms; a layer starts `--lift-y` 12 px low.
+  `--stagger` 50 ms, `--stagger-draw` 80 ms, capped at `--stagger-max` 200 ms (a nested list caps its whole wait at
+  it), so every arrival has landed by 560 ms; a layer starts `--lift-y` 12 px low and moves alone (no scale), so a
+  control is never under its touch floor mid-lift. A glass surface (or anything holding one) lifts on its transform
+  alone, at full strength from its first frame, so a page never goes see-through as it opens (§20.16).
 - **M4. No bounce.** Nothing overshoots on surfaces, cards, lists, toasts, bars, hovers or presses. Kept on purpose:
   the send flight and the action glyphs (§19, §20), a refused drop's shake, and the story engine's motion inside
   Clips Funded's videos.

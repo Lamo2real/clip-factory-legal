@@ -94,9 +94,8 @@
   /* "backwards", never "both": a kept transform on glass makes Chromium skip painting the page. The move and the fade
      run on their own curves (draw.css's lift-move and lift-fade), on the glass card itself so its blur stays live. */
   --perf-lift-at: calc(var(--i) * var(--stagger-draw) + var(--dur-draw-long) * 0.75);
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) var(--perf-lift-at) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) var(--perf-lift-at) backwards;
+  /* The move alone: glass is at full strength from its first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) var(--perf-lift-at) backwards;
 }
 /* Phones: the trunk draws first (line 0), so card i waits for branch i + 1. */
 .perf--trunk.perf--draw .pstack__card {
@@ -784,9 +783,8 @@
    fades; "backwards", so once landed nothing is held. Calm motion: no lift. */
 :is(.library-grid, .week-list).is-arriving > li:not([data-rest]) > :is(.lib-card, .week-card) {
   --arrive-at: min(var(--i, 0) * var(--stagger), var(--stagger-max));
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) var(--arrive-at) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) var(--arrive-at) backwards;
+  /* The move alone: the cards are glass, at full strength from their first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) var(--arrive-at) backwards;
 }
 .reduce-motion :is(.library-grid, .week-list) > li > :is(.lib-card, .week-card) {
   animation: none;

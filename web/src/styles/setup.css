@@ -262,10 +262,12 @@
     grid-area: text;
   }
 }
+/* The words take what is left (basis 0), so the ring stays on the mark's row at every width: with the 20 px gaps
+   (S10) a 180 px basis no longer fitted beside them in a narrow column (1024 px window) and the ring wrapped. */
 .setup-head__text {
   display: grid;
   gap: var(--s7);
-  flex: 1 1 180px;
+  flex: 1 1 0;
   min-width: 0;
 }
 .setup-head__title {

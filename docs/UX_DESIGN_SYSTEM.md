@@ -1034,7 +1034,7 @@ bottom to top, off under calm motion.
 | `--dur-lift` | `360ms` | a sheet, card, toast or bar lifting into place |
 | `--dur-draw` | `600ms` | an icon or tick drawing itself |
 | `--dur-draw-long` | `900ms` | a graph line |
-| `--stagger` | `50ms` | between list items (index `--i`), capped by `--stagger-max` 400 ms |
+| `--stagger` | `50ms` | between list items (index `--i`), capped by `--stagger-max` 200 ms (every arrival lands by 560 ms) |
 | `--stagger-draw` | `80ms` | between lines of one drawing |
 | `--lift-y` | `12px` | how far below its place a layer starts |
 

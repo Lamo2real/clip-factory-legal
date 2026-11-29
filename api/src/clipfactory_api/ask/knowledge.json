@@ -1,5 +1,5 @@
 {
- "version": "bfdb331d5a00",
+ "version": "ecb140d1aeb3",
  "parts": [
   {
    "id": "app-map",
@@ -393,7 +393,7 @@
    "id": "contracts-61",
    "title": "CONTRACTS: 61. Dimensional system and drawn motion, both apps (owner request, 2026-11-29)",
    "line": "ADR-118. Sizes are tokens; entries are drawn.",
-   "chars": 8268
+   "chars": 8760
   },
   {
    "id": "adr-01",
@@ -1407,7 +1407,7 @@
    "id": "ux-motion-and-delight",
    "title": "UX_DESIGN_SYSTEM: Motion and delight",
    "line": "Calm, eased motion and a few delights.",
-   "chars": 9878
+   "chars": 9910
   },
   {
    "id": "ux-overflow-rules-never-let-text-leave-its-box",

@@ -24,7 +24,7 @@ export const DRAW_TOKENS = {
   "--dur-draw-long": 900,
   "--stagger": 50,
   "--stagger-draw": 80,
-  "--stagger-max": 400,
+  "--stagger-max": 200,
 } as const;
 
 /** Clamps to 0..1. */
