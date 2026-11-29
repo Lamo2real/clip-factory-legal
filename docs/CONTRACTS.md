@@ -23018,3 +23018,36 @@ be deletable."
   story's prefix; the series and the idea forget it. Publishing jobs and posts already on platforms stay (X3).
 - **P5.** A 404 on the delete counts as deleted. A failed delete brings the card back with "That video could not be
   deleted. Try again." (or "{n} videos could not be deleted. Try again.").
+
+**Clip Factory › Library and a clip's page (`web/src/lib/clipDeletes.ts`, `screens/library/DeleteClipButton.tsx`)**
+
+- **C1.** Every kept clip (confirmed, publishing, posted, post-failed, or kept when its job was deleted) has Delete on
+  its Library card and at the right end of its page's Back row. The sheet: `Delete “{hook}”?` (60 characters),
+  "You can't get it back.", plus X3 with the platforms it is posted on. Then "Clip deleted." with Undo for 5 s. On the
+  clip's page, Delete goes back to the Library, and Undo opens the clip again.
+- **C2.** `DELETE /v1/clips/{clipId}` → `204`. Any status, the caller's own clip only, and only if its status has not
+  changed since it was read. It removes the `CLIP#` item, its S3 files (`jobs/{jobId}/clips/{clipId}/` and the named
+  keys), its vector, every `POST#` item of the clip and each post's `STAT#{postId}#` snapshots. Nothing is taken down
+  on a platform. `CRSUB#` items stay (as on a job delete). `404` "We could not find that clip." (another owner's, gone,
+  or not a clip id). `409`, nothing deleted: "Your Mac is posting this clip right now. Wait until it's done, then try
+  again." (a post with `macState` `working`), "This clip is being posted right now. Wait a minute, then try again."
+  (`publishing`, or a post `queued`), "This clip just changed. Try again." A clip being posted shows that line at once
+  instead of the sheet.
+
+**Clip Factory: things that already had an API but no button**
+
+- **C3. A campaign's logo** (§53): "Remove" next to "Change". The logo goes at once with Undo for 5 s, then
+  `DELETE /v1/contentrewards/campaigns/{campaignId}/logo` (keepalive). A new logo picked inside the 5 s cancels it.
+- **C4. A platform's developer keys** (Settings › Set up posting): "Remove keys" next to "Change keys". The sheet:
+  "Remove your {Platform} keys?", "This also disconnects your {Platform} account (@handle). Setting {Platform} up again
+  is long work for a grown-up.", "Keep them" / "Remove". Then `DELETE /v1/setup/{platform}/keys`. No Undo (it
+  disconnects).
+- **C5. Other notification devices** (Settings › Notifications): a folded "Your other devices (n)" list, each with its
+  name, the day it was added and Remove (after a confirm, `DELETE /v1/push/devices/{deviceId}`). This device keeps
+  "Turn off here". No fold when there are none.
+- **C6. The Whop key** (Get paid › Whop): "Forget my key" (with a confirm) while a key is saved and Whop is not
+  connected. `DELETE /v1/getpaid/whop/key` → `204` (also when nothing is saved): it deletes the run-time secret
+  `{prefix}whop/app` (created by `PUT /v1/getpaid/whop/key`, never by Terraform), sets `PAYCONN#whop` to
+  `not_connected` and drops `keyHint`, `reason`, `connectedAt` and `refreshLeaseUntil`. `PAYOUT#` items stay. `409`
+  "Stop Whop first." while connected or needing a reconnect; `404` "Nothing to forget." for another user's secret;
+  `503` "Coming soon." while Whop or Content Rewards is off.
