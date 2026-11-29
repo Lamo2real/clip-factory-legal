@@ -22,8 +22,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const path of ["/review", "/", "/library"])
-  test(`${path}: no glass draws a backdrop-filter, and the sidebar and panes are the same on every scrolled frame`, async ({ page }) => {
-    test.setTimeout(90_000);
+  test(`${path}: no glass draws a backdrop-filter, and the sidebar and panes are the same on every scrolled frame`, async ({ page, browserName }) => {
+    // WebKit on the Linux CI runner paints without a GPU, and Home and Library take seconds per painted frame there
+    // (main failed all three pages at 90 s, PR #243's ci runs). The checks below are about how each frame looks, not
+    // how fast it comes, so WebKit gets three times the time; Chromium keeps 90 s.
+    test.setTimeout(browserName === "webkit" ? 270_000 : 90_000);
     await page.goto(path);
     await settle(page);
     expect(await page.evaluate(() => document.documentElement.classList.contains("see-through")), "the window look").toBe(true);
