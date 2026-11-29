@@ -2638,6 +2638,8 @@ export interface Api {
   stopPaymentReading(): Promise<void>;
   /** PUT /v1/getpaid/whop/key `{ clientId }` (503 while WHOP_CONNECT is off). */
   saveWhopKey(clientId: string): Promise<GetPaid>;
+  /** DELETE /v1/getpaid/whop/key: "Forget my key" (204; 409 "Stop Whop first." while connected; 503 while off). */
+  forgetWhopKey(): Promise<void>;
   /** POST /v1/getpaid/whop/connect (409 without a key; 503 while off). */
   connectWhop(): Promise<{ authorizeUrl: string; expiresAt: string }>;
   /** DELETE /v1/getpaid/connections/whop: "Stop reading Whop" (503 while off). */

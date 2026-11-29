@@ -226,6 +226,7 @@ def test_every_contract_route_is_registered() -> None:
         ("GET", "/v1/getpaid/youtube"),
         ("PATCH", "/v1/getpaid/steps"),
         ("PUT", "/v1/getpaid/whop/key"),
+        ("DELETE", "/v1/getpaid/whop/key"),
         ("POST", "/v1/getpaid/whop/connect"),
         ("DELETE", "/v1/getpaid/connections/adsense"),
         ("DELETE", "/v1/getpaid/connections/whop"),
