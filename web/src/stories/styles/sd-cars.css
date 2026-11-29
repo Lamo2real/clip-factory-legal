@@ -383,7 +383,7 @@
 .st-s-design__go .st-s-design__spark {
   width: var(--z6);
   height: var(--z6);
-  border-radius: var(--s4);
+  border-radius: var(--r10); /* nested inside the main button: R3 − S6 */
 }
 .st-s-design__go .st-s-design__bar {
   flex: 1 1 auto;
