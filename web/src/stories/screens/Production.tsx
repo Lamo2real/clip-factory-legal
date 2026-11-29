@@ -189,8 +189,9 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
           count={picked.size}
           onDone={stopPicking}
           onDelete={() => {
+            // the bar goes (the toast takes its place at the bottom); Keep it just keeps the videos
             del.ask(all.filter((r) => picked.has(r.story.storyId)).map((r) => r.story));
-            setPicked(new Set());
+            stopPicking();
           }}
         />
       ) : null}

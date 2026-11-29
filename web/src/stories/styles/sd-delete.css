@@ -28,8 +28,8 @@
   display: grid;
   place-items: center;
   align-self: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tc);
+  height: var(--tc);
 }
 
 .st-vdel-pick input {
@@ -40,8 +40,8 @@
 }
 
 .st-vdel-pick__box {
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   border-radius: 50%;
   border: 2px solid var(--st-text-soft);
   background: rgb(255 255 255 / 0.08);
@@ -59,7 +59,7 @@
   border-color: rgb(var(--st-amber-rgb));
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201408' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
-      center / 18px no-repeat,
+      center / var(--i2) no-repeat,
     rgb(var(--st-amber-rgb));
 }
 
@@ -72,11 +72,11 @@
   position: fixed;
   z-index: 30;
   left: 50%;
-  bottom: calc(var(--st-tab-h, 0px) + env(safe-area-inset-bottom) + 24px);
+  bottom: calc(var(--st-tab-h, 0px) + env(safe-area-inset-bottom) + var(--s1, 24px));
   display: flex;
   align-items: center;
   gap: var(--s4);
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 2 * var(--v1, 16px));
   padding: var(--s6) var(--s6) var(--s6) var(--s9);
   border-radius: var(--r5);
   translate: -50% 0;
