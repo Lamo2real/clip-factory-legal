@@ -11,7 +11,7 @@ import { checkEngine, ENGINE_LIMITS, engineSound, rpmWords, type EngineFamily } 
 import type { VehicleEngine } from "../engine/types.ts";
 import { storiesHref } from "../routes.ts";
 import { useEngine, type OwnSoundRef } from "./enginePlayer.ts";
-import { ENGINE_WORDS as W, engineFrom, FAMILIES, NameSheet, ownPresetItem, ownRef, pitchWords, recordedLine, shownPresets, shownSounds, useEngineLibrary } from "./EngineSoundLib.tsx";
+import { ENGINE_WORDS as W, engineFrom, FAMILIES, NameSheet, ownPresetItem, ownRef, pitchWords, readySounds, recordedLine, shownPresets, shownSounds, useEngineLibrary } from "./EngineSoundLib.tsx";
 import { celebrate, Chip, HearButton, Notice, Pick, Slider, StSheet, type HearProp } from "./kit.tsx";
 import { say } from "./words.ts";
 import "../styles/sd-engine.css";
@@ -123,7 +123,7 @@ export function EngineSoundCard({ ws, engine, onChange }: { ws: string | null; e
         </span>
         <div className="st-s-chips st-sd-chips">
           {shown.map((p) => (
-            <Chip key={p.id} on={engine?.presetId === p.id} onToggle={() => onChange(p.engine)} hear={hear(`preset:${p.id}`, p.name, p.engine, ownRef(ownOf(lib, p.engine)))}>
+            <Chip key={p.id} on={engine?.presetId === p.id} onToggle={() => onChange(p.engine)} hear={{ ...hear(`preset:${p.id}`, p.name, p.engine, ownRef(ownOf(lib, p.engine))), playWord: "Hear" }}>
               {p.name}
             </Chip>
           ))}
@@ -236,9 +236,9 @@ function EngineList({
 }) {
   const [family, setFamily] = useState<EngineFamily | "all">("all");
   const sounds = shownSounds(lib, engine && !engine.ownSoundId ? engine.sound : undefined).filter((s) => family === "all" || s.family === family);
-  const owns = family === "all" ? (lib?.sounds ?? []) : [];
+  const owns = family === "all" ? readySounds(lib) : [];
   return (
-    <StSheet title={W.pick} onClose={onClose} wide className="st-eng-list-sheet">
+    <StSheet title={engine ? W.change : W.pick} onClose={onClose} wide className="st-eng-list-sheet">
       <Pick label="Show" value={family} options={FAMILIES} onChange={setFamily} />
       {owns.length ? (
         <>
@@ -250,7 +250,7 @@ function EngineList({
               const on = engine?.ownSoundId === s.soundId;
               return (
                 <li key={s.soundId} className={`st-eng-row${on ? " is-on" : ""}`}>
-                  <HearButton {...hear(`own:${s.soundId}`, s.name, spec, ownRef(s))} />
+                  <HearButton {...hear(`own:${s.soundId}`, s.name, spec, ownRef(s))} playWord="Hear" />
                   <span className="st-eng-row__text">
                     <span className="st-eng-row__name">{s.name}</span>
                     <span className="st-eng-row__line">{recordedLine(s)}</span>
@@ -272,7 +272,7 @@ function EngineList({
             const on = !!engine && !engine.ownSoundId && engine.sound === s.id;
             return (
               <li key={s.id} className={`st-eng-row${on ? " is-on" : ""}`}>
-                <HearButton {...hear(`sound:${s.id}`, s.label, spec)} />
+                <HearButton {...hear(`sound:${s.id}`, s.label, spec)} playWord="Hear" />
                 <span className="st-eng-row__text">
                   <span className="st-eng-row__name">{s.label}</span>
                   <span className="st-eng-row__line">{s.line}</span>

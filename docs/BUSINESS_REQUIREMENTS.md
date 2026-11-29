@@ -752,7 +752,7 @@ them as original. (§55, ADR-111)
 ### BR-40 Engine sounds for vehicles
 - AC1: 20 engines (inline 3 to W16, boxers, rotary, bikes, diesel, electric), each with a name, one line and a play
   button (§45.54).
-- AC2: Per vehicle: engine, idle RPM, redline RPM and pitch, with real-car presets (GT3 RS 9,000; Turbo S 7,200); the
+- AC2: Per vehicle: engine, idle RPM, redline RPM and pitch, with real-car presets (GT3 RS 10,000; Turbo S 7,200); the
   videos use them.
 - AC3: Own sounds (drop or pick) and own presets can be added, changed and deleted; built-ins can be removed and
   brought back.

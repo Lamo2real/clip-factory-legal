@@ -1093,7 +1093,7 @@
    "name": "Porsche 911 GT3 RS",
    "sound": "flat6",
    "idleRpm": 950,
-   "redlineRpm": 9000,
+   "redlineRpm": 10000,
    "pitch": 1.1
   },
   {

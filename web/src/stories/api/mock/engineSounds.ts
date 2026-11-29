@@ -147,9 +147,10 @@ function checkVersion(have: number, given: unknown): void {
   if (given !== have) fail(409, "conflict", WORDS.changed);
 }
 
-function presetFrom(s: EngineState, b: Partial<EnginePresetBody>, base?: EnginePreset): Omit<EnginePreset, "presetId" | "version" | "createdAt" | "updatedAt"> {
+function presetFrom(s: EngineState, b: Partial<Omit<EnginePresetBody, "ownSoundId">> & { ownSoundId?: string | null }, base?: EnginePreset): Omit<EnginePreset, "presetId" | "version" | "createdAt" | "updatedAt"> {
   const name = cleanName(b.name ?? base?.name);
   const sound = soundId(b.sound ?? base?.sound);
+  // `ownSoundId: null` takes it off (as the API's preset_patch); left out, the stored one stays
   const own = "ownSoundId" in b ? b.ownSoundId : base?.ownSoundId;
   if (own !== undefined && own !== null) {
     if (typeof own !== "string" || !s.sounds.some((x) => x.soundId === own)) bad(WORDS.soundGone);
@@ -169,7 +170,8 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       await delay(80);
       const s = state(store, ws);
       const lib: EngineLibrary = {
-        sounds: s.sounds.filter((x) => x.status === "ready"),
+        // half-sent ones too (status "uploading"), as the API lists them; only ready ones have a play link
+        sounds: s.sounds,
         presets: s.presets,
         hiddenSounds: s.hiddenSounds,
         hiddenPresets: s.hiddenPresets,

@@ -1021,7 +1021,7 @@ export interface EngineSoundUploadBody {
   like?: EngineSoundId;
 }
 
-/** The body of POST …/engine-presets (PATCH: every field optional, plus `version`). */
+/** The body of POST …/engine-presets (PATCH: every field optional, plus `version`; `ownSoundId: null` takes it off). */
 export interface EnginePresetBody {
   name: string;
   sound: EngineSoundId;
@@ -1609,7 +1609,7 @@ export interface StoriesApi {
   redesignVehicleDraft(ws: string, draftId: string, body?: { more?: boolean; override?: ModelOverride }): Promise<VehicleDraft>;
   /** always works (it leaves the task alone) */
   deleteVehicleDraft(ws: string, draftId: string): Promise<void>;
-  /** Engine sounds (§45.54): the owner's own sounds (ready ones with a play link), presets and hidden built-ins */
+  /** Engine sounds (§45.54): the owner's own sounds (half-sent ones too, status "uploading"; ready ones with a play link), presets and hidden built-ins */
   listEngineSounds(ws: string): Promise<EngineLibrary>;
   /** a presigned PUT for one sound file (≤ 15 MB, ≤ 30 sounds) */
   engineSoundUpload(ws: string, body: EngineSoundUploadBody): Promise<{ sound: OwnEngineSound; uploadUrl: string; headers: Record<string, string> }>;
@@ -1620,7 +1620,8 @@ export interface StoriesApi {
   deleteEngineSound(ws: string, soundId: string): Promise<void>;
   /** ≤ 50 presets */
   createEnginePreset(ws: string, body: EnginePresetBody): Promise<EnginePreset>;
-  updateEnginePreset(ws: string, presetId: string, body: Partial<EnginePresetBody> & { version: number }): Promise<EnginePreset>;
+  /** `ownSoundId: null` takes the own sound off (left out: it stays); 409 when the version changed */
+  updateEnginePreset(ws: string, presetId: string, body: Partial<Omit<EnginePresetBody, "ownSoundId">> & { ownSoundId?: string | null; version: number }): Promise<EnginePreset>;
   deleteEnginePreset(ws: string, presetId: string): Promise<void>;
   /** hides or brings back built-in engines and presets; 409 when the version changed */
   saveEngineLibrary(ws: string, body: { version: number; hiddenSounds: EngineSoundId[]; hiddenPresets: string[] }): Promise<{ hiddenSounds: EngineSoundId[]; hiddenPresets: string[]; version: number }>;

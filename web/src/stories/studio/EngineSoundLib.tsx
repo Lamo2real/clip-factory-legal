@@ -103,9 +103,19 @@ export function shownSounds(lib: EngineLibrary | null, keep?: EngineSoundId): En
   return ENGINE_SOUNDS.filter((s) => !hidden.has(s.id) || s.id === keep);
 }
 
-/** The player's reference to one own sound. */
+/** The owner's own sounds that can be played and picked: the sent ones (a half-sent one is only "Sending…"). */
+export function readySounds(lib: EngineLibrary | null): OwnEngineSound[] {
+  return (lib?.sounds ?? []).filter((s) => s.status === "ready");
+}
+
+/**
+ * The player's reference to one own sound. Its play link lasts an hour (URL_SECONDS), so `fresh` gets the link again
+ * from the kept library, loading it anew when it is older than 50 minutes (or always, after a link that failed).
+ */
 export function ownRef(s: OwnEngineSound | undefined): OwnSoundRef | null {
-  return s ? { soundId: s.soundId, ...(s.url ? { url: s.url } : {}), recordedRpm: s.recordedRpm } : null;
+  if (!s) return null;
+  const ws = wsOfSound(s.soundId);
+  return { soundId: s.soundId, ...(s.url ? { url: s.url } : {}), recordedRpm: s.recordedRpm, ...(ws ? { fresh: (force: boolean) => freshOwnUrl(ws, s.soundId, force) } : {}) };
 }
 
 /** An own sound's line: "Recorded at 1,000 RPM". */
@@ -135,7 +145,12 @@ interface Slot {
   lib: EngineLibrary | null;
   error: string | null;
   loading: Promise<void> | null;
+  /** when `lib` came from the server (Date.now()) */
+  loadedAt: number;
 }
+
+/** An own sound's play link lasts an hour: the library is got again when it is older than this. */
+export const STALE_MS = 50 * 60 * 1000;
 
 const slots = new Map<string, Slot>();
 const listeners = new Set<() => void>();
@@ -143,7 +158,7 @@ let ticks = 0;
 
 function slot(ws: string): Slot {
   let s = slots.get(ws);
-  if (!s) slots.set(ws, (s = { lib: null, error: null, loading: null }));
+  if (!s) slots.set(ws, (s = { lib: null, error: null, loading: null, loadedAt: 0 }));
   return s;
 }
 
@@ -161,6 +176,7 @@ function load(ws: string): Promise<void> {
       (lib) => {
         s.lib = lib;
         s.error = null;
+        s.loadedAt = Date.now();
       },
       (e: unknown) => {
         s.error = say(e, ENGINE_WORDS.loadFailed);
@@ -171,6 +187,19 @@ function load(ws: string): Promise<void> {
       emit();
     });
   return s.loading;
+}
+
+/** The workspace whose kept library has this own sound, or null. */
+function wsOfSound(soundId: string): string | null {
+  for (const [ws, s] of slots) if (s.lib?.sounds.some((x) => x.soundId === soundId)) return ws;
+  return null;
+}
+
+/** An own sound's play link, from a library got in the last 50 minutes (`force`: got again now). */
+export async function freshOwnUrl(ws: string, soundId: string, force: boolean): Promise<string | undefined> {
+  const s = slot(ws);
+  if (force || !s.lib || Date.now() - s.loadedAt > STALE_MS) await load(ws);
+  return s.lib?.sounds.find((x) => x.soundId === soundId)?.url;
 }
 
 /** Changes the kept copy (after a call the server answered). */
@@ -188,7 +217,7 @@ export function resetEngineLibraryForTests(): void {
 }
 
 /** The workspace's engine library: loaded once, shared by every screen that shows it. */
-export function useEngineLibrary(ws: string | null): { lib: EngineLibrary | null; error: string | null; reload: () => Promise<void>; patch: (fn: (lib: EngineLibrary) => EngineLibrary) => void } {
+export function useEngineLibrary(ws: string | null): { lib: EngineLibrary | null; error: string | null; reload: () => Promise<EngineLibrary | null>; patch: (fn: (lib: EngineLibrary) => EngineLibrary) => void } {
   useSyncExternalStore(
     useCallback((fn: () => void) => {
       listeners.add(fn);
@@ -204,7 +233,7 @@ export function useEngineLibrary(ws: string | null): { lib: EngineLibrary | null
   return {
     lib: s?.lib ?? null,
     error: s?.error ?? null,
-    reload: () => (ws ? load(ws) : Promise.resolve()),
+    reload: () => (ws ? load(ws).then(() => slot(ws).lib) : Promise.resolve(null)),
     patch: (fn) => {
       if (ws) patchEngineLibrary(ws, fn);
     },

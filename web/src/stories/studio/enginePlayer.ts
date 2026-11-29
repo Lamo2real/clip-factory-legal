@@ -18,6 +18,8 @@ export interface OwnSoundRef {
   soundId: string;
   url?: string;
   recordedRpm: number;
+  /** the play link got again (it lasts an hour): `force` after a link that failed */
+  fresh?: (force: boolean) => Promise<string | undefined>;
 }
 
 export interface EngineLogEntry {
@@ -116,14 +118,23 @@ function loadOwn(c: AudioContext, own: OwnSoundRef): Promise<OwnEngineSamples> {
   const known = owns.get(own.soundId);
   if (known) return known.then((s) => ({ ...s, recordedRpm: own.recordedRpm }));
   const local = localFiles.get(own.soundId);
-  const bytes: Promise<ArrayBuffer> = local
-    ? local.arrayBuffer()
-    : own.url
-      ? fetch(own.url).then((r) => {
+  const get = (url: string | undefined): Promise<ArrayBuffer> =>
+    url
+      ? fetch(url).then((r) => {
           if (!r.ok) throw new Error(`${r.status}`);
           return r.arrayBuffer();
         })
       : Promise.reject(new Error("no file"));
+  const fresh = own.fresh;
+  // A link older than 50 minutes is got again first; a link that fails is got again once and tried once more.
+  const bytes: Promise<ArrayBuffer> = local
+    ? local.arrayBuffer()
+    : fresh
+      ? fresh(false)
+          .catch(() => own.url)
+          .then((url) => get(url ?? own.url))
+          .catch(() => fresh(true).then(get))
+      : get(own.url);
   const made = bytes
     .then((b) => c.decodeAudioData(b))
     .then(toMono48k)

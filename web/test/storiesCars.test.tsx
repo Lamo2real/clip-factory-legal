@@ -985,6 +985,19 @@ describe("Realistic vehicles in the editor (§45.48)", () => {
     expect((mergeRedesign(kept, next, { ...next, car: { ...next.car, paint: "#d8352a" } }) as CarInput).car.detail!.finish).toBe("gloss");
   });
 
+  it("Use this on a redesign keeps the vehicle's engine when the redesign's voice has none", () => {
+    const now = { ...newCar(), name: "Rosso" };
+    const engine = { sound: "v10" as const, idleRpm: 1000, redlineRpm: 8500, pitch: 1.2 };
+    const mine: CarInput = { ...now, voice: { ...now.voice, engine } };
+    const next: CarInput = { ...now, voice: { ...now.voice, sfx: ["honk"] } };
+    const merged = mergeRedesign(mine, now, next) as CarInput;
+    expect(merged.voice.sfx).toEqual(["honk"]);
+    expect(merged.voice.engine).toEqual(engine);
+    // a redesign that brings its own engine wins
+    const theirs = { sound: "v12" as const, idleRpm: 800, redlineRpm: 7000, pitch: 1 };
+    expect((mergeRedesign(mine, now, { ...now, voice: { ...now.voice, engine: theirs } }) as CarInput).voice.engine).toEqual(theirs);
+  });
+
   it("the practice design: photos alone give the measured vehicle first, words and Make more do not", async () => {
     const [first, second] = characters.designCars("", 3, 0, 3, [], []);
     expect(first!.car).toEqual(OPEN_TWO_SEATER);

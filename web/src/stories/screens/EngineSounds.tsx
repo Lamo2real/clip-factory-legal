@@ -30,13 +30,14 @@ import {
   ownPresetItem,
   ownRef,
   pitchWords,
+  readySounds,
   recordedLine,
   rpmLine,
   useEngineLibrary,
 } from "../studio/EngineSoundLib.tsx";
 import { Busy, celebrate, HearButton, Notice, Pick, ProgressBar, Slider, StSheet, TextField, type HearProp } from "../studio/kit.tsx";
 import { SAMPLE_WORDS } from "../studio/samples.ts";
-import { say } from "../studio/words.ts";
+import { isConflict, say } from "../studio/words.ts";
 import { setStoriesDevicePref } from "../prefs.ts";
 import { StIcon } from "../ui.tsx";
 
@@ -57,6 +58,9 @@ export const UPLOAD_WORDS = {
   tooBig: "That sound file is too big. Pick one under 15 MB.",
   full: "You have 30 sounds. Delete one first.",
   oneAtATime: "One file at a time.",
+  none: "No sounds yet. Drop an engine recording here.",
+  sendingLeft: "Sending…",
+  changed: "This changed somewhere else. Check it and save again.",
 } as const;
 const RECORDED = { min: 300, max: 20000, step: 100 } as const;
 
@@ -173,7 +177,7 @@ function BuiltInEngines({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hea
         <ul className="st-eng-list">
           {shown.map((s) => (
             <li key={s.id} className="st-eng-row">
-              <HearButton {...hear(`sound:${s.id}`, s.label, engineFrom(s))} />
+              <HearButton {...hear(`sound:${s.id}`, s.label, engineFrom(s))} playWord="Hear" />
               <span className="st-eng-row__text">
                 <span className="st-eng-row__name">{s.label}</span>
                 <span className="st-eng-row__line">{s.line}</span>
@@ -193,7 +197,7 @@ function BuiltInEngines({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hea
           <ul className="st-eng-list">
             {removed.map((s) => (
               <li key={s.id} className="st-eng-row">
-                <HearButton {...hear(`sound:${s.id}`, s.label, engineFrom(s))} />
+                <HearButton {...hear(`sound:${s.id}`, s.label, engineFrom(s))} playWord="Hear" />
                 <span className="st-eng-row__text">
                   <span className="st-eng-row__name">{s.label}</span>
                   <span className="st-eng-row__line">{s.line}</span>
@@ -212,6 +216,8 @@ function BuiltInEngines({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hea
 
 interface Sending {
   key: string;
+  /** once the API made it */
+  soundId?: string;
   name: string;
   progress: number;
 }
@@ -238,6 +244,7 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
     setSending({ key, name, progress: 0 });
     try {
       const up = await storiesApi().engineSoundUpload(ws, { filename: file.name, contentType: soundType(file)!, size: file.size, name });
+      setSending((s) => (s?.key === key ? { ...s, soundId: up.sound.soundId } : s));
       await putFile({ key: up.sound.soundId, uploadUrl: up.uploadUrl, headers: up.headers }, file, (progress) => setSending((s) => (s?.key === key ? { ...s, progress } : s)));
       const done = await storiesApi().engineSoundComplete(ws, up.sound.soundId);
       rememberOwnFile(done.soundId, file);
@@ -281,9 +288,25 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
       </h2>
       {lib.sounds.length || sending ? (
         <ul className="st-eng-list">
-          {lib.sounds.map((s) => (
+          {lib.sounds.map((s) =>
+            s.status !== "ready" ? (
+              sending?.soundId === s.soundId ? null : (
+                // half-sent (the file never arrived): no play, no pick, only Delete
+                <li key={s.soundId} className="st-eng-row is-sending">
+                  <span className="st-eng-row__text">
+                    <span className="st-eng-row__name">{s.name}</span>
+                    <span className="st-eng-row__line">{UPLOAD_WORDS.sendingLeft}</span>
+                  </span>
+                  <span className="st-eng-row__btns">
+                    <button type="button" className="st-btn" aria-label={`${W.delete} ${s.name}`} onClick={() => setDeleting(s)}>
+                      {W.delete}
+                    </button>
+                  </span>
+                </li>
+              )
+            ) : (
             <li key={s.soundId} className="st-eng-row">
-              <HearButton {...hear(`own:${s.soundId}`, s.name, ownSpec(s), ownRef(s))} />
+              <HearButton {...hear(`own:${s.soundId}`, s.name, ownSpec(s), ownRef(s))} playWord="Hear" />
               <span className="st-eng-row__text">
                 <span className="st-eng-row__name">{s.name}</span>
                 <span className="st-eng-row__line">{failed === `own:${s.soundId}` ? W.failedOwn : recordedLine(s)}</span>
@@ -297,7 +320,8 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
                 </button>
               </span>
             </li>
-          ))}
+            ),
+          )}
           {sending ? (
             <li className="st-eng-row is-sending">
               <span className="st-eng-row__text">
@@ -333,6 +357,7 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
         </label>
         <span className="st-s-field__hint">MP3, WAV, M4A, AAC, OGG, WebM or FLAC. Up to 15 MB.</span>
       </div>
+      {!lib.sounds.length && !sending ? <p className="st-eng-sheet__line">{UPLOAD_WORDS.none}</p> : null}
       {shown ? <Notice tone="bad">{shown}</Notice> : null}
       {editing ? <EditSound ws={ws} sound={editing} hear={hear} onClose={() => setEditing(null)} /> : null}
       {deleting ? (
@@ -378,11 +403,13 @@ function EngineSelect({ label, value, onChange, extra }: { label: string; value:
 }
 
 function EditSound({ ws, sound, hear, onClose }: { ws: string; sound: OwnEngineSound; hear: Hear; onClose: () => void }) {
-  const { patch } = useEngineLibrary(ws);
+  const { patch, reload } = useEngineLibrary(ws);
   const toast = useToast();
   const [name, setName] = useState(sound.name);
   const [rpm, setRpm] = useState(sound.recordedRpm);
   const [like, setLike] = useState<EngineSoundId>(sound.like);
+  /** the version saved against: got again after a 409 (the owner's typed edits stay) */
+  const [version, setVersion] = useState(sound.version);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
@@ -394,13 +421,17 @@ function EditSound({ ws, sound, hear, onClose }: { ws: string; sound: OwnEngineS
     setBusy(true);
     setProblem(null);
     try {
-      const next = await storiesApi().updateEngineSound(ws, sound.soundId, { version: sound.version, name: name.trim(), recordedRpm: rpm, like });
+      const next = await storiesApi().updateEngineSound(ws, sound.soundId, { version, name: name.trim(), recordedRpm: rpm, like });
       patch((l) => ({ ...l, sounds: l.sounds.map((s) => (s.soundId === next.soundId ? next : s)) }));
       celebrate(document.querySelector(".st-eng-edit"), 70);
       toast.success(`“${next.name}” is saved.`);
       onClose();
     } catch (e) {
-      setProblem(say(e, "That didn't save. Try again."));
+      if (isConflict(e)) {
+        const fresh = (await reload())?.sounds.find((s) => s.soundId === sound.soundId);
+        if (fresh) setVersion(fresh.version);
+        setProblem(fresh ? UPLOAD_WORDS.changed : say(e, "That didn't save. Try again."));
+      } else setProblem(say(e, "That didn't save. Try again."));
     } finally {
       setBusy(false);
     }
@@ -458,7 +489,7 @@ function RevPresets({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hear: H
 
   const row = (key: string, name: string, e: VehicleEngine, buttons: ReactNode) => (
     <li key={key} className="st-eng-row">
-      <HearButton {...hear(`preset:${key}`, name, e, ownOf(e))} />
+      <HearButton {...hear(`preset:${key}`, name, e, ownOf(e))} playWord="Hear" />
       <span className="st-eng-row__text">
         <span className="st-eng-row__name">{name}</span>
         <span className="st-eng-row__line">
@@ -547,22 +578,25 @@ function RevPresets({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hear: H
 
 /** Add or Edit one of the owner's presets: a name, the engine (built-in or own), its RPMs and pitch. */
 function PresetSheet({ ws, lib, preset, hear, onClose }: { ws: string; lib: EngineLibrary; preset: EnginePreset | null; hear: Hear; onClose: () => void }) {
-  const { patch } = useEngineLibrary(ws);
+  const { patch, reload } = useEngineLibrary(ws);
   const toast = useToast();
   const start: VehicleEngine = preset ? ownPresetItem(preset).engine : engineFrom(engineSound("v8_cross"));
   const [name, setName] = useState(preset?.name ?? "");
   const [e, setE] = useState<VehicleEngine>(start);
+  /** the version saved against, and whether the stored preset has an own sound: both got again after a 409 */
+  const [stored, setStored] = useState({ version: preset?.version ?? 0, hadOwn: !!preset?.ownSoundId });
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const bad = nameProblem(name);
   const engineBad = checkEngine(e);
-  const own = e.ownSoundId ? lib.sounds.find((s) => s.soundId === e.ownSoundId) : undefined;
+  const ready = readySounds(lib);
+  const own = e.ownSoundId ? ready.find((s) => s.soundId === e.ownSoundId) : undefined;
   const pickValue = own ? `own:${own.soundId}` : e.sound;
 
   function pick(v: string) {
     if (v.startsWith("own:")) {
-      const s = lib.sounds.find((x) => `own:${x.soundId}` === v);
+      const s = ready.find((x) => `own:${x.soundId}` === v);
       if (s) setE({ ...e, sound: s.like, ownSoundId: s.soundId });
       return;
     }
@@ -577,13 +611,20 @@ function PresetSheet({ ws, lib, preset, hear, onClose }: { ws: string; lib: Engi
     setProblem(null);
     const body = { name: name.trim(), sound: e.sound, ...(e.ownSoundId ? { ownSoundId: e.ownSoundId } : {}), idleRpm: e.idleRpm, redlineRpm: e.redlineRpm, pitch: e.pitch };
     try {
-      const next = preset ? await storiesApi().updateEnginePreset(ws, preset.presetId, { ...body, version: preset.version }) : await storiesApi().createEnginePreset(ws, body);
+      // a preset that had an own sound and now has a built-in one says so (left out, the server keeps the own sound)
+      const next = preset
+        ? await storiesApi().updateEnginePreset(ws, preset.presetId, { ...body, ...(stored.hadOwn && !e.ownSoundId ? { ownSoundId: null } : {}), version: stored.version })
+        : await storiesApi().createEnginePreset(ws, body);
       patch((l) => ({ ...l, presets: preset ? l.presets.map((p) => (p.presetId === next.presetId ? next : p)) : [...l.presets, next] }));
       celebrate(document.querySelector(".st-eng-preset"), 80);
       toast.success(`“${next.name}” is saved.`);
       onClose();
     } catch (err) {
-      setProblem(say(err, "That preset didn't save. Try again."));
+      const fresh = preset && isConflict(err) ? (await reload())?.presets.find((p) => p.presetId === preset.presetId) : undefined;
+      if (fresh) {
+        setStored({ version: fresh.version, hadOwn: !!fresh.ownSoundId });
+        setProblem(UPLOAD_WORDS.changed);
+      } else setProblem(say(err, "That preset didn't save. Try again."));
     } finally {
       setBusy(false);
     }
@@ -606,7 +647,7 @@ function PresetSheet({ ws, lib, preset, hear, onClose }: { ws: string; lib: Engi
       }
     >
       <TextField label="Name" value={name} onChange={setName} max={ENGINE_LIMITS.nameMax} placeholder="My fast car" problem={tried ? bad : null} />
-      <EngineSelect label={W.engine} value={pickValue} onChange={pick} extra={lib.sounds.map((s) => ({ value: `own:${s.soundId}`, label: s.name }))} />
+      <EngineSelect label={W.engine} value={pickValue} onChange={pick} extra={ready.map((s) => ({ value: `own:${s.soundId}`, label: s.name }))} />
       <Slider label={W.idle} min={ENGINE_LIMITS.idleMin} max={ENGINE_LIMITS.idleMax} step={ENGINE_LIMITS.idleStep} value={e.idleRpm} words={rpmWords(e.idleRpm)} onChange={(idleRpm) => setE({ ...e, idleRpm })} />
       <Slider label={W.redline} min={ENGINE_LIMITS.redlineMin} max={ENGINE_LIMITS.redlineMax} step={ENGINE_LIMITS.redlineStep} value={e.redlineRpm} words={rpmWords(e.redlineRpm)} onChange={(redlineRpm) => setE({ ...e, redlineRpm })} />
       <Slider label={W.pitch} min={ENGINE_LIMITS.pitchMin} max={ENGINE_LIMITS.pitchMax} step={ENGINE_LIMITS.pitchStep} value={e.pitch} words={pitchWords(e.pitch)} onChange={(pitch) => setE({ ...e, pitch: Math.round(pitch * 100) / 100 })} />

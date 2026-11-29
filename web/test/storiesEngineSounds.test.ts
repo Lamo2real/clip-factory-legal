@@ -68,7 +68,7 @@ describe("the engine table", () => {
       expect(s.gains).toHaveLength(s.fire.length);
       expect(checkEngine({ sound: s.id, idleRpm: s.idleRpm, redlineRpm: s.redlineRpm, pitch: 1 }), s.id).toBeNull();
     }
-    expect(ENGINE_PRESETS.find((p) => p.id === "gt3rs")?.redlineRpm).toBe(9000);
+    expect(ENGINE_PRESETS.find((p) => p.id === "gt3rs")?.redlineRpm).toBe(10000);
     expect(ENGINE_PRESETS.find((p) => p.id === "turbo_s")?.redlineRpm).toBe(7200);
   });
 

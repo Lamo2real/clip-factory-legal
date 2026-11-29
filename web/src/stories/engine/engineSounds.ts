@@ -108,7 +108,7 @@ export const ENGINE_TABLE: EngineTable = {
     {"id":"electric","label":"Electric","line":"Quiet, sci-fi whine. Tesla and other EVs.","family":"electric","cylinders":0,"cycleDeg":720,"fire":[],"gains":[],"res":[],"body":[],"noise":0,"hiss":0.04,"whine":[{"order":6,"gain":1},{"order":12,"gain":0.4},{"order":20,"gain":0.2}],"clatter":null,"idleRpm":0,"redlineRpm":18000,"examples":["Tesla Model S","Porsche Taycan"]},
   ],
   presets: [
-    {"id":"gt3rs","name":"Porsche 911 GT3 RS","sound":"flat6","idleRpm":950,"redlineRpm":9000,"pitch":1.1},
+    {"id":"gt3rs","name":"Porsche 911 GT3 RS","sound":"flat6","idleRpm":950,"redlineRpm":10000,"pitch":1.1},
     {"id":"turbo_s","name":"Porsche 911 Turbo S","sound":"flat6","idleRpm":900,"redlineRpm":7200,"pitch":0.9},
     {"id":"gt4rs","name":"Porsche 718 Cayman GT4 RS","sound":"flat6","idleRpm":950,"redlineRpm":9000,"pitch":1.15},
     {"id":"mustang","name":"Ford Mustang GT","sound":"v8_cross","idleRpm":700,"redlineRpm":7500,"pitch":1},

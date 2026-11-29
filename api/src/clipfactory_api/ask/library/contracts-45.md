@@ -6402,8 +6402,8 @@ to do CRUD on everything ... Nothing should not be deletable." ADR-119, BR-40.
   muscle (cross-plane), V8 supercharged, V8 racing (flat-plane); V10; V12; W12; W16; flat 4 and flat 6 boxer; rotary;
   1-cylinder and V-twin bikes; 4-cylinder sport bike; diesel; electric), each a short name and one plain line
   ("V8 muscle: Deep, lumpy rumble. Muscle cars."), and 26 rev presets of real cars and bikes (Porsche 911 GT3 RS
-  9,000 RPM, 911 Turbo S 7,200, Ferrari 812 8,900, Yamaha R1 14,000, Tesla Model S 18,000 ...). The web, the engine,
-  the API and the agent all read it; ids never change.
+  10,000 RPM, the owner's number; 911 Turbo S 7,200; Ferrari 812 8,900; Yamaha R1 14,500; Tesla Model S 18,000 ...).
+  The web, the engine, the API and the agent all read it; ids never change. The Redline RPM slider runs to 20,000.
 - **Sound is made, not recorded.** Every built-in engine is synthesised from its firing pattern: firing pulses per
   cycle from the cylinder count and firing angles (uneven ones for a cross-plane V8, a boxer's unequal headers, a
   45° V-twin), exhaust resonances that rise with load, firing-order harmonics, a supercharger or motor whine, diesel
