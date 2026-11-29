@@ -39,6 +39,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("POST", f"{CHAR}/references/01J0000000000000000000000D/complete"),
     ("DELETE", f"{CHAR}/references/01J0000000000000000000000D"),
     ("POST", f"{CHAR}/portrait"),
+    ("DELETE", f"{CHAR}/portrait"),
     ("GET", f"{W}/stories"),
     ("POST", f"{W}/stories"),
     ("GET", STORY),

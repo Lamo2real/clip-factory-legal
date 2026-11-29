@@ -168,6 +168,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     deleteReference: async (ws, characterId, assetId) =>
       (await call<{ character: Character }>("DELETE", w(ws, `/characters/${id(characterId)}/references/${id(assetId)}`))).character,
     makePortrait: async (ws, characterId) => (await call<{ job: ProductionJob }>("POST", w(ws, `/characters/${id(characterId)}/portrait`))).job,
+    deletePortrait: (ws, characterId) => call<void>("DELETE", w(ws, `/characters/${id(characterId)}/portrait`)),
     designUpload: (ws, file) => call<Upload>("POST", w(ws, "/characters/design/uploads"), file),
     designCharacter: async (ws, body) => (await call<{ task: AiTask }>("POST", w(ws, "/characters/design"), body)).task,
 
@@ -341,6 +342,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     listPublishing: async (ws, storyId) => (await call<{ publishingJobs: PublishingJob[] }>("GET", w(ws, `/publishing${q({ storyId })}`))).publishingJobs,
     retryPublishing: async (ws, publishingJobId, body) =>
       (await call<{ publishingJob: PublishingJob }>("POST", w(ws, `/publishing/${id(publishingJobId)}/retry`), body ?? {})).publishingJob,
+    deletePublishing: (ws, publishingJobId) => call<void>("DELETE", w(ws, `/publishing/${id(publishingJobId)}`)),
 
     // My Mac posts TikTok (§47.10): the web's three Mac routes; the helper's own (ping, claim, step…) are its own.
     macStatus: (ws) => call<WsMacStatus>("GET", w(ws, "/tiktok/mac")),

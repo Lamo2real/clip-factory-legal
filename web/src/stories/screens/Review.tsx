@@ -869,7 +869,19 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
               <p className="st-s-field__hint">Only to Clips Funded&apos;s own accounts. You pick each one.</p>
             </section>
           ) : null}
-          {done ? <PostsPanel jobs={pubs.data} onRetry={(j) => void retry(j)} busyId={retrying} mac={macRows} /> : null}
+          {done ? (
+            <PostsPanel
+              jobs={pubs.data}
+              onRetry={(j) => void retry(j)}
+              busyId={retrying}
+              mac={macRows}
+              ws={ws}
+              onDeleted={(j) => {
+                pubs.setData((list) => (list ? list.filter((x) => x.publishingJobId !== j.publishingJobId) : list));
+                if (j.publishingStatus === "mac") void macStatus.reload();
+              }}
+            />
+          ) : null}
           {citations.length ? (
             <section className="st-s-sources" aria-label="Where the advice comes from">
               <h2 className="st-s-sources__title">Based on</h2>

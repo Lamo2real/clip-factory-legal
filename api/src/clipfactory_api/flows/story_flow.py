@@ -556,6 +556,30 @@ def _save_handle(deps: StoryFlowDeps, target: Target, job_id: str) -> Callable[[
     return save
 
 
+def _take(
+    deps: StoryFlowDeps, target: Target, job_id: str, job: Mapping[str, Any], phase: str
+) -> dict[str, Any] | None:
+    """One conditional write before the platform call: ``queued`` → ``publishing``, or, back from a wait for room
+    (G6) with nothing sent yet, a touch of ``updatedAt``. The owner may have deleted the job meanwhile (§62): a delete
+    that won makes this write fail (the item must exist), so it never goes out; one that comes later is refused
+    (its condition holds the ``updatedAt`` it read). None to go on, else the step's result."""
+    if job.get("publishingStatus") == "queued":
+        fields: Item = {"publishingStatus": "publishing", "updatedAt": iso(deps.clock())}
+        expect: dict[str, list[Any]] = {"publishingStatus": ["queued"], "flowRun": [target.run]}
+    elif phase == "start" and job.get("waiting") and not job.get("publishHandle"):
+        fields = {"updatedAt": iso(deps.clock())}
+        expect = {"publishingStatus": ["publishing"], "flowRun": [target.run]}
+    else:
+        return None
+    try:
+        _guard(lambda: deps.store.update(target.pk, pubjob_sk(job_id), fields, expect_in=expect))
+    except db.ConditionFailed:  # changed since it was read: send only if it is still this run's
+        current = _job(deps, target, job_id) or {}
+        if current.get("publishingStatus") not in IN_FLIGHT or not _mine(current, target):
+            return {"state": str(current.get("publishingStatus") or "missing")}
+    return None
+
+
 def publish_step(deps: StoryFlowDeps, target: Target, job_id: str, phase: str) -> dict[str, Any]:
     """One publishing step. Reads the job first, checks the destination inside this very step, then calls the
     platform once. A job that is no longer this run's, queued or publishing is never touched again."""
@@ -572,20 +596,9 @@ def publish_step(deps: StoryFlowDeps, target: Target, job_id: str, phase: str) -
     try:
         destination = _guard(lambda: _check(deps, target, job))
         shared_app = _shared(destination)
-        if job.get("publishingStatus") == "queued":
-            try:
-                _guard(
-                    lambda: deps.store.update(
-                        target.pk,
-                        pubjob_sk(job_id),
-                        {"publishingStatus": "publishing", "updatedAt": iso(deps.clock())},
-                        expect_in={"publishingStatus": ["queued"], "flowRun": [target.run]},
-                    )
-                )
-            except db.ConditionFailed:  # changed since it was read: send only if it is still this run's
-                current = _job(deps, target, job_id) or {}
-                if current.get("publishingStatus") not in IN_FLIGHT or not _mine(current, target):
-                    return {"state": str(current.get("publishingStatus") or "missing")}
+        taken = _take(deps, target, job_id, job, phase)
+        if taken is not None:
+            return taken
         ai_label = job.get("aiLabel") is True or _guard(
             lambda: ws_publish.realistic_video(deps.store, target.user_id, target.workspace_id, target.story_id)
         )
