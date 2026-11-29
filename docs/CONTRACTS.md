@@ -23072,3 +23072,31 @@ be deletable."
   asset, every file under its `portrait/` folder, and the `portrait` and `portraitJobId` fields go. `404` for an
   unknown character; `409` "A picture of {name} is being made. Wait until it is done." (conditional on the
   `portraitJobId` read).
+
+**Clips Funded › Library files and chat pictures (`web/src/stories/studio/DeleteFile.tsx`)**
+
+- **F4. A Library file.** Delete on each file a video does not need (`LibraryItem.inUse`, an added field, is false).
+  The sheet: `Delete “{file}”?`, "From “{video}”. Only this file goes. You can't get it back."; then Undo for 5 s.
+  `DELETE /v1/workspaces/{ws}/library/{assetId}` → `204`: the file's row, then its S3 object only when nothing else
+  points to the same key and the key is inside this workspace's folder (an old storyboard's `.writer.json` goes too).
+  Deleting the cover a story shows drops its `coverKey` and bumps its version. `404` "We could not find that file."
+  (another owner's, a Design with AI picture, a bad id). `409`, nothing deleted: "The video needs this file. Delete the
+  whole video in Production instead." (the current final video, storyboard, scene still or clip; any key the story
+  names; the writer's newest storyboard), "This is the character's own picture. Change it on the character's page.",
+  "This video is being made. Try again when it is done." Deletable: older versions, WebM and MOV copies, covers,
+  captions, sounds, copies of character pictures.
+- **F5. A chat picture.** Each sent picture has a small round trash ("Remove this picture"); the sheet "Remove this
+  picture?", "The words stay. You can't get the picture back.", "Keep it" / "Remove". It then shows as a "Picture
+  removed" tile. Take out in the tray also deletes the uploaded file (best effort). `DELETE
+  /v1/workspaces/{ws}/chat/{convId}/attachments/{assetId}` → `204`: a waiting picture leaves `uploads` (the `rev`
+  checked write), a sent one leaves its message's `attachments` and the message counts it in `picturesRemoved` (an
+  added field, only when above 0); then the S3 object goes if it is in that conversation's `chat/` folder. `409` "Wait
+  for the answer, or tap Stop." while an answer is being written; `404` "We could not find that picture."
+
+**Left open (owner decisions, not built)**
+
+- **O1.** Taking a live post down on a platform: never done by the app (X3). A clip's or video's post records go with
+  it (C2, F2).
+- **O2.** The bank-reading app key and app ID (Get paid › Your bank, behind its flag): "Forget my bank" keeps them in
+  Secrets Manager on purpose; removing them is left for the owner to ask.
+- **O3.** A deleted posted record no longer blocks posting the same video to that platform again.

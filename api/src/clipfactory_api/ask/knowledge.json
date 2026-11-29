@@ -1,5 +1,5 @@
 {
- "version": "4afb1623ac16",
+ "version": "d0dd60d43700",
  "parts": [
   {
    "id": "app-map",
@@ -399,7 +399,7 @@
    "id": "contracts-62",
    "title": "CONTRACTS: 62. Delete everything, both apps (owner request, 2026-11-29)",
    "line": "ADR-120. Everything the owner makes can be deleted, with one pattern.",
-   "chars": 2968
+   "chars": 10277
   },
   {
    "id": "adr-01",
