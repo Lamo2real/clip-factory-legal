@@ -178,7 +178,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
-  --glass-blur: 16px;
+  --glass-blur: 20px;
   color: var(--ink);
   font: inherit;
   font-weight: 700;
@@ -231,7 +231,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
-  --glass-blur: 16px;
+  --glass-blur: 20px;
   box-shadow: var(--glass-shadow-float);
 }
 /* The rows (and the line under them) scroll on their own when the screen is short; the head stays. */
@@ -269,7 +269,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
-  --glass-blur: 16px;
+  --glass-blur: 20px;
   box-shadow: var(--glass-shadow-float);
   animation: todo-drop 360ms var(--ease-spring);
 }

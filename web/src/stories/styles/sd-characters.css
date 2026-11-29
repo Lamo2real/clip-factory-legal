@@ -1,8 +1,8 @@
 /* ---------- Characters ---------- */
 
-/* The cast: character cards on glass (the first three on screen may bend their rim: .st-lens). Each figure stands on
-   its own warm-lit stage in a 10 px bezel (the card's radius less the bezel: inner 10), so the liquid rim stays in
-   the bezel and never reaches the words; the name, a line and the tags sit under it. */
+/* The cast: character cards on glass (real liquid glass where it can: .st-lens). Each figure stands on its own
+   warm-lit stage in a 10 px bezel (the card's radius less the bezel: inner 10); the name, a line and the tags sit
+   under it. */
 .st-s-cast {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
@@ -199,13 +199,6 @@
     radial-gradient(58% 44% at 50% 40%, rgb(var(--st-amber-rgb) / 0.2), transparent 72%),
     var(--st-tint-hero);
   box-shadow: var(--st-sheen-hero), var(--st-depth-2), var(--st-glow-behind);
-}
-
-/* Under a liquid rim the lens's tint replaces the fill: the warm light behind the character stays. */
-.refract .stories-app[data-glass="liquid"] .st-s-editor__preview.st-lens.is-liquid {
-  background:
-    radial-gradient(58% 44% at 50% 40%, rgb(var(--st-amber-rgb) / 0.2), transparent 72%),
-    var(--st-tint-lens);
 }
 
 .st-s-editor__preview::after {

@@ -627,7 +627,7 @@ describe("the stylesheets and the text colour list stay in step", () => {
       expect(tint, `${file} ${selector}`).toBeDefined();
       expect(Math.min(...tintAlphas(tint!)), `${file} ${selector}`).toBeGreaterThanOrEqual(FLOAT_VEIL - 1e-9);
       // The CSS glass (WebKit, and past the lens budget) frosts lightly (§60); in Chromium these bend (glass.css).
-      expect(declared(body).get("--glass-blur") ?? "16px", `${file} ${selector}`).toBe("16px");
+      expect(declared(body).get("--glass-blur") ?? "20px", `${file} ${selector}`).toBe("20px");
       // Planned for white as it is, so its filter dims nothing (the look's brightness() is a pane's).
       expect(declared(body).get("--glass-brightness"), `${file} ${selector}`).toBe("1");
     }
@@ -910,7 +910,7 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     expect(Number(root.get("--glass-brightness"))).toBe(BRAND_BRIGHTNESS);
     expect(Number(root.get("--panel-veil"))).toBe(BRAND_PANEL_VEIL);
     expect(Number(root.get("--plate-veil"))).toBe(BRAND_PLATE_VEIL);
-    // Real liquid glass (§60): the CSS glass (WebKit, and past the lens budget) frosts lightly; the floats 16 px.
+    // Real liquid glass (§60): the CSS glass (WebKit, and past the lens budget) frosts lightly; the floats 20 px.
     expect(root.get("--glass-blur")).toBe("12px");
     expect(BRAND_BRIGHTNESS).toBeGreaterThanOrEqual(MIN_GLASS_BRIGHTNESS);
   });

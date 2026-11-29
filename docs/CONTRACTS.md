@@ -22725,8 +22725,14 @@ and words stay.
 - **L2. Which surfaces.** `app/useLiquidGlass.ts` gives `.lg-on` and `--lg-url` to every surface that drew its own
   `backdrop-filter`: `.glass` panes, `.btn--glass`, `.chip`, `.ws-switch`, `.ws-round`, the Live chip, `.ws-menu`,
   `.drop-layer--clips`. Glass inside glass and the title plates stay as they are. The switch bends the same in both
-  apps (§45.38 holds). Clips Funded's glass (`stories/glass/lens.ts`) uses the same primitive and look (its notes are
-  in its GLASS-CONTRACT.md).
+  apps (§45.38 holds).
+- **L2a. Clips Funded.** `stories/glass/lens.ts` runs the same primitive on its own glass (`.is-liquid`,
+  `--st-lens-url`): cards, heroes and the rail in every look, and every other surface where its own filter blurs;
+  bars, sheets, the top bar, the pinned action bar and the drop layer first. Same budget (12 surfaces, 2.5 windows;
+  was 6 rims). The filter only bends and lights: each surface keeps its own tint (the old veil inside the filter and
+  `--st-tint-lens` are gone), and the dimming comes after the lens, so every floor measured over white holds. Tokens
+  as Clip Factory's (heroes spec 0.48). WebKit: `--st-blur` 32 to 14 px, `--st-blur-float` 40 to 20 px, a stronger
+  bevel and `--st-refract-edge`. Details in its GLASS-CONTRACT.md.
 - **L3. Where it runs.** Chromium (`html.refract`: Chrome, Edge, the Windows app). Not in the desktop window's
   see-through look (the desktop is behind the page), not with reduced transparency or more contrast.
 - **L4. Budget.** At most 12 surfaces and 2.5 window areas bend on one screen, none over 1.4 MP. Bars and floating
@@ -22740,7 +22746,7 @@ and words stay.
   depth 16, mag 12, frost 1.5, spec 0.42. Bars the page scrolls under: frost 5, spec 0.5. Floating layers: band 36,
   depth 17, frost 4, spec 0.6. Small controls: band 14, depth 6.5, mag 3, frost 1, spec 0.55.
 - **L6. WebKit.** Safari, the iPhone app and the Mac app ignore `url()` in `backdrop-filter`, so they get CSS glass:
-  much less frost (base blur 24 to 12 px, floating layers and bars 28 to 16, over a photo 18 to 10, glass buttons
+  much less frost (base blur 24 to 12 px, floating layers and bars 28 to 20 (they sit over words), over a photo 18 to 10, glass buttons
   14 to 8, chips 12 to 8, the switch, its toggle and Live chip 14 to 12 (§45.38 S5 keeps 12 to 16), its list 20 to
   12) and a soft lit bevel and rim of box-shadows in the rim tokens (bright top left, faint bottom right, no 1 px line). Rejected: a bent copy of the backdrop (it
   re-filters every frame, shows almost nothing over the app's smooth backdrop, can't copy the desktop, and fixed

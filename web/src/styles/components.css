@@ -1137,7 +1137,7 @@
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
-  --glass-blur: 16px;
+  --glass-blur: 20px;
   box-shadow: var(--glass-shadow-float);
   pointer-events: auto;
   animation: toast-in var(--dur-3) var(--ease-spring);

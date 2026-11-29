@@ -488,9 +488,9 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Continue: {name} (hero glass; its rim may bend where the device allows: .st-lens) ---------- */
+/* ---------- Continue: {name} (hero glass; real liquid glass where the device allows: .st-lens) ---------- */
 
-/* The padding is the full inset, so a liquid rim gets its whole band (the lens never reaches past the padding). */
+/* The padding is the full inset. */
 .st-dash .st-continue {
   display: flex;
   align-items: center;
@@ -510,11 +510,6 @@
   background-color: rgb(var(--st-well-rgb) / 0.26);
   box-shadow: var(--st-sheen-hero), var(--st-rim-light), var(--st-depth-2), var(--st-glow-action);
   transform: none;
-}
-/* Under a liquid rim too: the lens's own fill is a gradient, so the colour under it deepens on hover (the words only
-   gain contrast; the filter itself never changes). */
-.refract .stories-app[data-glass="liquid"] .st-dash .st-continue.is-liquid:hover {
-  background-color: rgb(var(--st-well-rgb) / 0.26);
 }
 .st-dash .st-dash-continue__icon {
   width: 48px;

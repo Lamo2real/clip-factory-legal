@@ -1,13 +1,15 @@
-// Clip Factory Stories' stage and liquid rim (web/src/stories/styles/GLASS-CONTRACT.md, the foundation): the stage
-// glass.css draws is exactly the one stories/look.ts works the veils out from (so Ember needs no veil over the page
-// and every word on it stays at 4.5:1); the liquid rim's map bends only in a band at the edge, inwards, never folding,
-// still in the middle; its filter keeps the hero's own veil under the words; at most LENS_BUDGET rims per screen,
-// none too big; and the watcher takes away everything it put on the page.
+// Clips Funded's stage and real liquid glass (web/src/stories/styles/GLASS-CONTRACT.md, the foundation; CONTRACTS §60):
+// the stage glass.css draws is exactly the one stories/look.ts works the veils out from (so Ember needs no veil over the
+// page and every word on it stays at 4.5:1); the lens is the shared one (lib/liquidGlass.ts), bending in a band at the
+// rim, inwards, never folding, with a gentle magnifier and a specular rim from the top left; the filter only bends and
+// lights (each surface keeps its own measured tint); every surface that blurs today may bend, the bars and sheets
+// first, at most LENS_BUDGET of them; glass inside glass never; and the watcher takes away everything it put on the page.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LENS_BUDGET as LOOK_LENS_BUDGET, COLOUR_FLOORS, EMBER, INKS, AA, PICTURE, STAGE_LIGHTS, STAGE_WINDOWS, contrast, hexToRgb, luminance, mix, stageAt, stageSpots, veilsFor, VEIL } from "../src/stories/look.ts";
-import { LENS_BAND, LENS_BUDGET, LENS_DEPTH, LENS_FOLD, lensFilterMarkup, lensPixel, lensPixels, middleVeil, pickLenses, watchLenses } from "../src/stories/glass/lens.ts";
+import { LENS_BUDGET as LOOK_LENS_BUDGET, EMBER, INKS, AA, STAGE_LIGHTS, STAGE_WINDOWS, contrast, hexToRgb, luminance, mix, stageAt, stageSpots, veilsFor, VEIL } from "../src/stories/look.ts";
+import { LIQUID_BUDGET, LIQUID_MAX_AREA, lensFilterMarkup as sharedMarkup, lensPixel as sharedPixel } from "../src/lib/liquidGlass.ts";
+import { LENS_BUDGET, LENS_FIRST, LENS_FOLD, LENS_MAX_AREA, LENS_SURFACES, lensFilterMarkup, lensPixel, lensPixels, lensScale, pickLiquid, watchLenses } from "../src/stories/glass/lens.ts";
 
 const STYLES = join(import.meta.dirname, "..", "src", "stories", "styles");
 const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -66,106 +68,132 @@ describe("the stage", () => {
   });
 });
 
-describe("the liquid rim's map", () => {
-  const shape = { w: 400, h: 200, radius: 20, band: LENS_BAND };
 
-  it("is still in the middle and bends only in the band at the edge, inwards", () => {
-    expect(lensPixel(200, 100, shape)).toEqual([128, 128, 0]);
-    expect(lensPixel(200, LENS_BAND + 1, shape)).toEqual([128, 128, 0]);
-    const left = lensPixel(0.5, 100, shape);
-    expect(left[0]).toBeGreaterThan(240); // reads from the right: further in
-    expect(left[1]).toBe(128);
-    expect(left[2]).toBeGreaterThan(240); // all rim
-    const right = lensPixel(399.5, 100, shape);
-    expect(right[0]).toBeLessThan(16);
-    const top = lensPixel(200, 0.5, shape);
-    expect(top[1]).toBeGreaterThan(240);
-    const bottom = lensPixel(200, 199.5, shape);
-    expect(bottom[1]).toBeLessThan(16);
-    // a corner bends along its own curve: both ways, inwards
-    const corner = lensPixel(8, 8, shape);
-    // and outside the rounded corner (clipped away by the border radius) it is still
-    expect(lensPixel(1, 1, shape)).toEqual([128, 128, 0]);
-    expect(corner[0]).toBeGreaterThan(128);
-    expect(corner[1]).toBeGreaterThan(128);
+describe("the lens (the shared one: lib/liquidGlass.ts)", () => {
+  const shape = { w: 400, h: 200, radius: 20, band: 34, depth: 16, mag: 12 };
+
+  it("is Clip Factory's very lens: one map and one filter for both apps", () => {
+    expect(lensPixel).toBe(sharedPixel);
+    expect(lensFilterMarkup).toBe(sharedMarkup);
+    expect(LENS_BUDGET).toBe(LIQUID_BUDGET);
+    expect(LENS_MAX_AREA).toBe(LIQUID_MAX_AREA);
   });
 
-  it("never folds the picture over itself (each row and column still reads in order)", () => {
-    const depth = Math.min(LENS_DEPTH, LENS_BAND * LENS_FOLD);
-    const scale = depth / 0.498;
+  it("bends inwards, most at the very edge, with only a gentle magnifier in the middle", () => {
+    expect(lensPixel(200, 100, shape)).toEqual([128, 128, 0]);
+    const left = lensPixel(0.5, 100, shape);
+    expect(left[0]).toBeGreaterThan(220); // reads from the right: further in
+    expect(left[1]).toBe(128);
+    const right = lensPixel(399.5, 100, shape);
+    expect(right[0]).toBeLessThan(36);
+    // inside the band only the magnifier moves it, a little
+    const inner = lensPixel(60, 100, shape);
+    expect(Math.abs(inner[0] - 128)).toBeLessThan(60);
+    expect(Math.abs(inner[0] - 128)).toBeGreaterThan(0);
+    // outside the rounded corner (clipped away by the border radius) no light is laid
+    expect(lensPixel(1, 1, shape)[2]).toBe(0);
+  });
+
+  it("lays its specular light on the rim facing the key light (the top left), faint at the bottom right", () => {
+    expect(lensPixel(8, 8, shape)[2]).toBeGreaterThan(lensPixel(392, 192, shape)[2]);
+    expect(lensPixel(200, 0.5, shape)[2]).toBeGreaterThan(lensPixel(200, 199.5, shape)[2]);
+  });
+
+  it("never folds the picture over itself (each column still reads in order)", () => {
+    const scale = lensScale(shape);
     let last = -Infinity;
-    for (let y = 0.5; y < 60; y += 0.5) {
+    for (let y = 0.5; y < 80; y += 0.5) {
       const g = lensPixel(200, y, shape)[1];
       const src = y + scale * (g / 255 - 0.5);
       expect(src, `y ${y}`).toBeGreaterThanOrEqual(last - 0.6);
       last = src;
     }
+    expect(LENS_FOLD).toBeLessThanOrEqual(0.5);
   });
 
-  it("is made at the hero's own size (no stretched map)", () => {
-    const px = lensPixels({ w: 30, h: 20, radius: 6, band: 6 });
-    expect(px.length).toBe(30 * 20 * 4);
-    expect(px[3]).toBe(255);
+  it("is made at the surface's own shape, at half its size", () => {
+    const px = lensPixels({ w: 30, h: 20, radius: 6, band: 6, depth: 2, mag: 1 });
+    expect([px.w, px.h]).toEqual([15, 10]);
+    expect(px.data[3]).toBe(255);
+  });
+
+  it("bends and lights in one displacement pass, a light frost only, nothing animated, no veil of its own", () => {
+    const f = lensFilterMarkup("data:image/png;base64,AA", { w: 320, h: 180 }, shape, { frost: 1.5, spec: 0.42 });
+    expect(f).toContain('<feImage href="data:image/png;base64,AA" x="0" y="0" width="320" height="180" preserveAspectRatio="none" result="map"/>');
+    expect(f.match(/<feDisplacementMap/g)).toHaveLength(1);
+    expect(f).toContain('stdDeviation="1.5"');
+    expect(f).not.toMatch(/<feFlood|<animate/);
   });
 });
 
-describe("the liquid rim's filter", () => {
-  it("frosts the middle, bends the rim, in one displacement pass", () => {
-    const f = lensFilterMarkup("data:image/png;base64,AA", { w: 320, h: 180 }, 12, 28, 0.6);
-    expect(f).toContain('<feImage href="data:image/png;base64,AA" x="0" y="0" width="320" height="180" preserveAspectRatio="none" result="map"/>');
-    expect(f.match(/<feDisplacementMap/g)).toHaveLength(1);
-    expect(f).toContain('scale="24.1"');
-    expect(f).toContain('stdDeviation="28"');
-    expect(f).toContain('flood-opacity="0.600"');
-    expect(f).not.toMatch(/<animate/);
-  });
+describe("the glass it draws", () => {
+  const num = (name: string) => parseFloat(token(name) ?? "NaN");
 
-  it("keeps exactly the hero's veil under the words: the rim tint and the filter's veil add up to it", () => {
-    for (const [hero, rim] of [
-      [0.6, 0.4],
-      [0.76, 0.4],
-      [0.89, 0.4],
-      [0.96, 0.96],
-    ] as const) {
-      const k = middleVeil(hero, rim);
-      expect(1 - (1 - rim) * (1 - k)).toBeCloseTo(hero, 6);
+  it("keeps each surface's own tint: no rule changes a background under real liquid glass", () => {
+    for (const f of ["glass.css", "sd-characters.css", "st-dashboard.css", "st-connections.css"]) {
+      const css = strip(readFileSync(join(STYLES, f), "utf8"));
+      for (const m of css.matchAll(/([^{}]*\.is-liquid[^{}]*)\{([^}]*)\}/g)) expect(m[2], `${f}: ${m[1]!.trim()}`).not.toMatch(/background/);
     }
-    expect(Number(token("--st-veil-lens-rim"))).toBeLessThan(Number(token("--st-veil-hero")));
-    // the rim's own tint is never thicker than the thinnest hero it is under: over the colours (their floor) and over a
-    // picture (its own, thicker rim), so the filter's veil under the words is never below 0
-    expect(Number(token("--st-veil-lens-rim"))).toBeLessThanOrEqual(COLOUR_FLOORS.hero);
-    const picture = [...tokensCss.matchAll(/\.stories-app\[data-look="picture"\] \{([^}]*)\}/g)].map((m) => /--st-veil-lens-rim:\s*([\d.]+)/.exec(m[1]!)).find(Boolean);
-    expect(Number(picture![1])).toBeLessThan(PICTURE.hero);
+    // (the old rim's thinner tint and the veil it laid inside the filter are gone)
+    expect(tokensCss).not.toMatch(/--st-tint-lens|--st-veil-lens-rim|--st-shade-lens/);
   });
 
-  it("goes solid with reduced transparency (the rim's tint too)", () => {
-    const rt = /@media \(prefers-reduced-transparency: reduce\)[^{]*\{\s*\.stories-app\.stories-app\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? "";
-    expect(rt).toMatch(/--st-veil-lens-rim:\s*var\(--st-veil-solid\)/);
-    expect(rt).toMatch(/--st-veil-hero:\s*var\(--st-veil-solid\)/);
-    expect(glassCss).toMatch(/@media \(prefers-reduced-transparency: reduce\)[^{]*\{[^}]*\.st-lens\.is-liquid[^}]*\{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
+  it("bends, then dims and saturates as the surface's own CSS glass does (bars, plates and sheets: --st-dim-over)", () => {
+    expect(glassCss).toMatch(/\.refract \.stories-app\[data-glass="liquid"\] \.is-liquid\.is-liquid \{\s*-webkit-backdrop-filter: var\(--st-lens-url\) brightness\(var\(--st-dim\)\) saturate\(var\(--st-saturate-lens\)\);/);
+    const over = /\.is-liquid\.is-liquid:is\(([^)]*)\) \{([^}]*)\}/.exec(glassCss)!;
+    for (const k of [".st-glass--bar", ".st-glass--float", ".st-plate"]) expect(over[1]).toContain(k);
+    expect(over[2]).toMatch(/backdrop-filter: var\(--st-lens-url\) brightness\(var\(--st-dim-over\)\) saturate/);
   });
 
-  it("is Chromium's and Liquid's only, and nothing in glass.css animates a filter", () => {
-    expect(glassCss).toMatch(/\.refract \.stories-app\[data-glass="liquid"\] \.st-lens\.is-liquid \{[^}]*backdrop-filter: blur\(1px\) brightness\(var\(--st-dim\)\) var\(--st-lens-url\)/);
+  it("goes without any filter with reduced transparency or solid glass, and never animates one", () => {
+    expect(glassCss).toMatch(/@media \(prefers-reduced-transparency: reduce\)[^{]*\{[^}]*\.is-liquid\.is-liquid[^}]*\{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
+    expect(glassCss).toMatch(/\.stories-app\[data-glass="solid"\] :is\(\.st-glass, \.st-plate\),\s*\.stories-app\[data-glass="solid"\] \.is-liquid \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
     for (const m of glassCss.matchAll(/transition[^;]*;/g)) expect(m[0]).not.toMatch(/filter/);
+  });
+
+  it("where it cannot bend (WebKit, over the budget) the CSS glass is a light frost, not the old heavy blur", () => {
+    expect(num("--st-blur")).toBeLessThanOrEqual(16);
+    expect(num("--st-blur-float")).toBeLessThanOrEqual(20);
+    expect(num("--st-blur-float")).toBeGreaterThan(num("--st-blur"));
+    // no look brings the old heavy blur back
+    expect(tokensCss).not.toMatch(/--st-blur(-float)?:\s*(2[1-9]|[3-9]\d)px/);
+    // and the lens look is carried by the lit bevel: a soft refraction edge in every bevel, never a drawn line
+    expect(token("--st-refract-edge")).toMatch(/^inset 0 0 \d+px/);
+    for (const b of ["--st-bevel-card", "--st-bevel-hero"]) expect(token(b)).toContain("var(--st-refract-edge)");
+  });
+
+  it("the top layer is the brightest: a card, a hero, a bar, a sheet", () => {
+    const spec = (first: string) => {
+      const body = new RegExp(`\\.stories-app :is\\(${first.replace(/[.-]/g, (c) => `\\${c}`)}[^)]*\\) \\{([^}]*)\\}`).exec(tokensCss)?.[1] ?? "";
+      return Number(/--lg-spec:\s*([\d.]+)/.exec(body)?.[1]);
+    };
+    const card = num("--lg-spec");
+    const hero = spec(".st-glass--hero");
+    const bar = spec(".st-rail");
+    const sheet = spec(".st-glass--float");
+    expect(card).toBeLessThan(hero);
+    expect(hero).toBeLessThan(bar);
+    expect(bar).toBeLessThan(sheet);
   });
 });
 
 describe("the budget", () => {
-  it("bends at most LENS_BUDGET heroes, none over 1 MP or half the window", () => {
-    expect(LENS_BUDGET).toBe(6);
+  it("bends at most LENS_BUDGET surfaces and LENS_MAX_AREA windows of glass, in order", () => {
+    expect(LENS_BUDGET).toBe(12);
     expect(LOOK_LENS_BUDGET).toBe(LENS_BUDGET);
     const view = { w: 1440, h: 900 };
     const items = [
-      { el: "big", w: 1300, h: 800 },
+      { el: "big", w: 1440, h: 1000 },
       { el: "a", w: 600, h: 300 },
       { el: "tiny", w: 10, h: 300 },
       { el: "b", w: 400, h: 400 },
-      { el: "c", w: 200, h: 200 },
-      { el: "d", w: 300, h: 300 },
+      ...Array.from({ length: 14 }, (_, i) => ({ el: `c${i}`, w: 200, h: 100 })),
     ];
-    expect(pickLenses(items, view)).toEqual(["a", "b", "c", "d"]);
-    expect(pickLenses([{ el: "half", w: 1000, h: 700 }], view)).toEqual([]);
+    const got = pickLiquid(items, view, LENS_BUDGET, LENS_MAX_AREA);
+    expect(got.length).toBe(12);
+    expect(got.slice(0, 3)).toEqual(["a", "b", "c0"]);
+    // and never more glass than 2.5 windows
+    expect(pickLiquid(Array.from({ length: 6 }, (_, i) => ({ el: i, w: 1000, h: 700 })), view, LENS_BUDGET, LENS_MAX_AREA)).toEqual([0, 1, 2, 3]);
   });
 });
 
@@ -177,17 +205,13 @@ describe("the watcher", () => {
     document.body.innerHTML = "";
     vi.unstubAllGlobals();
   });
-
-  it("gives the first three heroes a rim of their own and takes it all away again", async () => {
+  const sized = (w = 320, h = 180) => {
     const observed: Element[] = [];
     class FakeResize {
-      cb: ResizeObserverCallback;
-      constructor(cb: ResizeObserverCallback) {
-        this.cb = cb;
-      }
+      constructor(private cb: ResizeObserverCallback) {}
       observe(el: Element) {
         observed.push(el);
-        this.cb([{ target: el, borderBoxSize: [{ inlineSize: 320, blockSize: 180 }] } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+        this.cb([{ target: el, borderBoxSize: [{ inlineSize: w, blockSize: h }] } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
       }
       unobserve() {}
       disconnect() {}
@@ -195,101 +219,84 @@ describe("the watcher", () => {
     vi.stubGlobal("ResizeObserver", FakeResize);
     vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => setTimeout(() => fn(0), 0) as unknown as number);
     vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
+    return observed;
+  };
+  const opts = { makeMap: () => "data:image/png;base64,AA", ready: () => Promise.resolve() };
+  const tick = () => new Promise((r) => setTimeout(r, 20));
+
+  it("bends the first LENS_BUDGET, shares one filter per size, and takes it all away again", async () => {
+    const observed = sized();
     const root = document.createElement("div");
     root.className = "stories-app";
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 14; i++) {
       const h = document.createElement("section");
       h.className = "st-glass st-glass--hero st-lens";
-      h.style.padding = "24px";
       root.append(h);
     }
     document.body.append(root);
-    stop = watchLenses(root, { makeMap: () => "data:image/png;base64,AA" });
-    await new Promise((r) => setTimeout(r, 20));
+    stop = watchLenses(root, opts);
+    await tick();
     const heroes = Array.from(root.querySelectorAll<HTMLElement>(".st-lens"));
-    expect(observed.length).toBe(8);
-    expect(heroes.map((h) => h.classList.contains("is-liquid"))).toEqual([true, true, true, true, true, true, false, false]);
+    expect(observed.length).toBe(14);
+    expect(heroes.map((h) => h.classList.contains("is-liquid"))).toEqual([...Array<boolean>(12).fill(true), false, false]);
     const url = heroes[0]!.style.getPropertyValue("--st-lens-url");
-    expect(url).toMatch(/^url\(#st-lens-\d+\)$/);
-    const defs = document.querySelector("svg.st-lens__defs")!;
-    expect(defs.querySelectorAll("filter")).toHaveLength(6);
-    expect(defs.querySelector(`filter${url.slice(4, -1)}`)?.getAttribute("width")).toBe("320");
+    expect(url).toMatch(/^url\(#lg-\d+\)$/);
+    // all the same size: one filter for all of them, at their size
+    expect(new Set(heroes.slice(0, 12).map((h) => h.style.getPropertyValue("--st-lens-url"))).size).toBe(1);
+    expect(document.querySelector(`filter${url.slice(4, -1)}`)?.getAttribute("width")).toBe("320");
     stop();
     stop = null;
-    expect(document.querySelector("svg.st-lens__defs")).toBeNull();
+    expect(document.querySelector(`filter${url.slice(4, -1)}`)).toBeNull();
     expect(heroes.some((h) => h.classList.contains("is-liquid") || h.style.getPropertyValue("--st-lens-url"))).toBe(false);
   });
 
-  it("gives every big glass card a rim that bends, after the marked ones, and takes it away again", async () => {
-    class FakeResize {
-      constructor(private cb: ResizeObserverCallback) {}
-      observe(el: Element) {
-        this.cb([{ target: el, borderBoxSize: [{ inlineSize: 320, blockSize: 180 }] } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal("ResizeObserver", FakeResize);
-    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => setTimeout(() => fn(0), 0) as unknown as number);
-    vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
+  it("bends every glass that blurs today, the bars and sheets first, never glass inside glass or the shell's switch", async () => {
+    sized();
     const root = document.createElement("div");
+    root.className = "stories-app";
     root.innerHTML = `
-      <section class="st-glass" id="plain" style="padding:24px"></section>
-      <section class="st-glass st-lens" id="marked" style="padding:24px"></section>
+      <section class="st-glass" id="plain"></section>
+      <section class="st-glass st-lens" id="marked"></section>
       <button class="st-glass st-glass--control" id="control"></button>
-      <header class="st-glass st-glass--bar" id="bar"></header>
-      <section class="st-glass" id="outer" style="padding:24px"><section class="st-glass" id="inner" style="padding:24px"></section></section>`;
+      <section class="st-glass" id="outer"><section class="st-glass" id="inner"></section><div class="st-glass st-glass--float" id="sheet"></div></section>
+      <div class="st-plate" id="plate"></div>
+      <div class="ws-switch-host"><div class="st-glass" id="switch"></div></div>
+      <header class="st-glass st-glass--bar" id="bar"></header>`;
     document.body.append(root);
-    stop = watchLenses(root, { makeMap: () => "data:image/png;base64,AA" });
-    await new Promise((r) => setTimeout(r, 20));
-    const el = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
-    expect(el("plain").classList.contains("is-liquid")).toBe(true);
-    expect(el("marked").classList.contains("is-liquid")).toBe(true);
-    expect(el("outer").classList.contains("is-liquid")).toBe(true);
-    for (const id of ["control", "bar", "inner"]) expect(el(id).classList.contains("is-liquid")).toBe(false);
-    stop();
-    stop = null;
-    expect(el("plain").classList.contains("st-lens")).toBe(false);
-    expect(el("marked").classList.contains("st-lens")).toBe(true);
+    // (jsdom draws no backdrop-filter: the plate and the control blur nothing here, as over the colours)
+    stop = watchLenses(root, { ...opts, budget: 4 });
+    await tick();
+    const on = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!.classList.contains("is-liquid");
+    // the sheet and the bar first (a sheet inside a card keeps its own), then the page's in document order
+    expect(["sheet", "bar", "plain", "marked"].map(on)).toEqual([true, true, true, true]);
+    expect(on("outer")).toBe(false);
+    for (const id of ["control", "inner", "plate", "switch"]) expect(on(id), id).toBe(false);
+    expect(root.querySelector("#bar")!.matches(LENS_FIRST)).toBe(true);
+    for (const id of ["plain", "marked", "control", "plate", "bar"]) expect(root.querySelector(`#${id}`)!.matches(LENS_SURFACES), id).toBe(true);
   });
 
-  it("keeps the painted bevel where a card has no room for the rim, and gives a rewritten card its rim back", async () => {
-    class FakeResize {
-      constructor(private cb: ResizeObserverCallback) {}
-      observe(el: Element) {
-        this.cb([{ target: el, borderBoxSize: [{ inlineSize: 320, blockSize: 180 }] } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal("ResizeObserver", FakeResize);
-    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => setTimeout(() => fn(0), 0) as unknown as number);
-    vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
+  it("bends a surface that writes out its own blur, and leaves one that draws none", async () => {
+    sized();
     const root = document.createElement("div");
-    root.innerHTML = '<section class="st-glass" id="tight" style="padding:6px"></section><section class="st-glass" id="roomy" style="padding:24px"></section>';
+    root.className = "stories-app";
+    root.innerHTML = '<div class="st-note--sky" id="note" style="backdrop-filter: blur(14px)"></div><div class="st-note--sun" id="flat"></div>';
     document.body.append(root);
     const addScroll = vi.spyOn(window, "addEventListener");
-    stop = watchLenses(root, { makeMap: () => "data:image/png;base64,AA" });
-    await new Promise((r) => setTimeout(r, 20));
+    stop = watchLenses(root, opts);
+    await tick();
     const el = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
-    expect(el("tight").classList.contains("is-liquid")).toBe(false);
-    expect(el("roomy").classList.contains("is-liquid")).toBe(true);
-    // scrolling never changes which cards bend: nothing listens to it
+    expect(el("note").classList.contains("is-liquid")).toBe(true);
+    expect(el("flat").classList.contains("is-liquid")).toBe(false);
+    // scrolling never changes which surfaces bend: nothing listens to it
     expect(addScroll.mock.calls.some(([type]) => type === "scroll")).toBe(false);
     addScroll.mockRestore();
-    // a re-render rewrites the class: both marks come back
-    el("roomy").className = "st-glass";
-    await new Promise((r) => setTimeout(r, 20));
-    expect(el("roomy").classList.contains("st-lens")).toBe(true);
-    expect(el("roomy").classList.contains("is-liquid")).toBe(true);
   });
 
   it("does nothing where the browser cannot watch sizes", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     const root = document.createElement("div");
-    root.innerHTML = '<section class="st-lens"></section>';
+    root.innerHTML = '<section class="st-glass st-lens"></section>';
     stop = watchLenses(root);
     expect(root.querySelector(".is-liquid")).toBeNull();
-    expect(document.querySelector("svg.st-lens__defs")).toBeNull();
   });
 });

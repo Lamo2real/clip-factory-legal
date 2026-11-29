@@ -139,7 +139,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   --glass-tint: var(--glass-tint-tabbar);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (TABBAR_VEIL) */
   --glass-light: var(--glass-light-tabbar);
-  --glass-blur: 16px;
+  --glass-blur: 20px;
   box-shadow: var(--glass-shadow-float);
 }
 /* Six tabs (§27.4): at the narrowest phones the bar's own padding gives way so each tab keeps 48 px. */

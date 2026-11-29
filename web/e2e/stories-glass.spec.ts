@@ -5,8 +5,8 @@ import { asMacWindow } from "./desktopWindow.ts";
 // Clip Factory Stories' liquid-glass foundation (web/src/stories/styles/GLASS-CONTRACT.md) in the mock app, measured
 // on screen: the shared figures and glass classes keep every word at 4.5:1 over all three backgrounds (Colours ›
 // Ember; a white and a busy picture; See-through in the desktop app over a white and a busy desktop, Clear and
-// Frosted); the stage is drawn exactly as stories/look.ts works it out; the liquid rim bends at most three heroes,
-// each with a filter made at its own size; reduced transparency makes every glass solid; and Settings › Look keeps its
+// Frosted); the stage is drawn exactly as stories/look.ts works it out; real liquid glass bends at most twelve
+// surfaces, the rail first, each with a filter made at its own size; reduced transparency makes every glass solid; and Settings › Look keeps its
 // choice in Stories' own prefs only. Stories is switched on with cf.storiesPreview = 1.
 
 type Look = { mode?: string; strength?: string };
@@ -200,8 +200,8 @@ test("the stage is drawn exactly as look.ts works the veils out (its lightest pi
   expect(Math.abs(drawn - modelled), `drawn ${drawn.toFixed(4)}, modelled ${modelled.toFixed(4)}`).toBeLessThan(0.006);
 });
 
-test("the liquid rim bends at most six cards, each with a filter of its own size", async ({ page }) => {
-  // The rim is only for a capable device (look.ts readGlassEnv: more than 4 cores and 4 GB, no Save-Data); the Linux
+test("real liquid glass bends at most twelve surfaces, the rail first, each with a filter of its own size", async ({ page }) => {
+  // Liquid glass is only for a capable device (look.ts readGlassEnv: more than 4 cores and 4 GB, no Save-Data); the Linux
   // CI runner has 4 cores and rightly gets the plain light. The device is set here, so it is liquid on every machine.
   await page.addInitScript(() => {
     for (const k of ["hardwareConcurrency", "deviceMemory"]) Object.defineProperty(navigator, k, { configurable: true, get: () => 8 });
@@ -212,16 +212,19 @@ test("the liquid rim bends at most six cards, each with a filter of its own size
     const main = document.querySelector(".st-main")!;
     for (let i = 0; i < 5; i++) {
       const h = document.createElement("section");
-      h.className = "st-glass st-glass--hero st-lens";
+      h.className = "st-glass st-glass--hero st-lens st-e2e-hero";
       Object.assign(h.style, { padding: "24px", height: `${160 + i * 10}px`, margin: "12px 0" });
       h.textContent = `Hero ${i + 1}`;
       main.prepend(h);
     }
   });
-  await expect(page.locator(".st-lens.is-liquid")).toHaveCount(6);
+  // the rail first (always on screen), then the page's in document order: these heroes are at the top of it
+  await expect(page.locator(".st-rail.is-liquid")).toHaveCount(1);
+  await expect(page.locator(".st-e2e-hero.is-liquid")).toHaveCount(5);
+  expect(await page.locator(".stories-app .is-liquid").count()).toBeLessThanOrEqual(12);
   const measure = () =>
     page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>(".st-lens.is-liquid")).map((el) => {
+      Array.from(document.querySelectorAll<HTMLElement>(".stories-app .is-liquid")).map((el) => {
         const url = el.style.getPropertyValue("--st-lens-url");
         const f = document.querySelector(url.slice(4, -1));
         const r = el.getBoundingClientRect();
@@ -233,15 +236,18 @@ test("the liquid rim bends at most six cards, each with a filter of its own size
   await expect.poll(async () => (await measure()).every((l) => l.fw === l.w && l.fh === l.h)).toBe(true);
   const lenses = await measure();
   for (const l of lenses) {
-    // The rim's own map, after the glass's dim (brightness(), look.ts DIM: 1 in every look), never animated.
-    expect(l.bf).toMatch(/^blur\(1px\) brightness\((?:1|0?\.\d+)\) url\("?#st-lens-\d+"?\) saturate\(1\.5\)$/);
+    // The lens's own map (the shared lens, lib/liquidGlass.ts), then the glass's own dim (brightness(), look.ts DIM: 1
+    // in every look) and saturation, never animated, no CSS blur of its own.
+    expect(l.bf).toMatch(/^url\("?#lg-\d+"?\) brightness\((?:1|0?\.\d+)\) saturate\(1\.5\)$/);
     expect([l.fw, l.fh]).toEqual([l.w, l.h]);
     expect(l.maps).toBe(1);
     expect(l.moves).toBe(0);
   }
   // Leaving Stories takes the filters off the page.
+  const ids = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".stories-app .is-liquid")).map((el) => el.style.getPropertyValue("--st-lens-url").slice(5, -1)));
   await page.locator(".ws-dock .ws-switch__opt").first().click();
-  await expect(page.locator("svg.st-lens__defs")).toHaveCount(0);
+  await expect(page.locator(".stories-app .is-liquid")).toHaveCount(0);
+  await expect.poll(() => page.evaluate((ids) => ids.filter((id) => document.getElementById(id)).length, ids)).toBe(0);
 });
 
 test("no rim bends over the window's own glass (See-through in the app: the desktop is not part of the page)", async ({ page }) => {
@@ -249,8 +255,8 @@ test("no rim bends over the window's own glass (See-through in the app: the desk
   await expect(page.locator(".stories-app")).toHaveAttribute("data-look", "window");
   await specimen(page);
   await page.waitForTimeout(300);
-  expect(await page.locator(".st-lens.is-liquid").count()).toBe(0);
-  await expect(page.locator("svg.st-lens__defs")).toHaveCount(0);
+  expect(await page.locator(".stories-app .is-liquid").count()).toBe(0);
+  expect(await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".stories-app *")).some((el) => el.style.getPropertyValue("--st-lens-url")))).toBe(false);
 });
 
 test("reduced transparency makes every glass solid, with no backdrop filter", async ({ page, context }) => {
