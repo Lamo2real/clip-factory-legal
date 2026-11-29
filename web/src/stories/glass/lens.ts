@@ -106,7 +106,7 @@ export function lensSkip(el: HTMLElement): boolean {
       )
     );
   }
-  if (el.classList.contains(LIQUID)) return false;
+  if (el.classList.contains(LIQUID) || el.classList.contains("lg-mirrored")) return false;
   const cs = getComputedStyle(el);
   const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
   // (glass draws a backdrop-filter of its own, never a blur any more, §62: its saturation and dimming)
@@ -173,7 +173,7 @@ export function watchLenses(
         selector: LENS_SURFACES,
         first: LENS_FIRST,
         skip: mirror
-          ? (el) => lensSkip(el) || !el.matches(MIRROR_SKIP)
+          ? (el) => lensSkip(el) || el.classList.contains("lg-mirrored")
           : lensSkip,
         onClass: LIQUID,
         urlProp: LENS_URL,

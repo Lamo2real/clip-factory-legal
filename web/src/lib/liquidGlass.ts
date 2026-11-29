@@ -355,7 +355,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     keyOf.delete(el);
     unhold(el);
     // Only when there (a class write is a mutation, and the watcher listens for those).
-    if (el.classList.contains(onClass)) el.classList.remove(onClass);
+    // (never off a surface the copy of the backdrop bends now, lib/mirrorGlass.ts: it shares the class)
+    if (el.classList.contains(onClass) && !el.classList.contains("lg-mirrored")) el.classList.remove(onClass);
     if (el.style.getPropertyValue(urlProp)) el.style.removeProperty(urlProp);
   };
   /** new filters drawn in this frame (NEW_PER_FRAME) */

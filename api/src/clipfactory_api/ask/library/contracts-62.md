@@ -43,7 +43,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   backdrop, bright (its dimming only under the scrim) with 18 % of its tint, so a pane still reads as a pane. Under every
   word the veil and the dimming are exactly what every AA floor is worked out for, and the rim light stays off there,
   so nothing lighter than what was measured ever lies under a word (`e2e/contrast.spec.ts` and
-  `e2e/stories-glass.spec.ts` measure it). Past 400 marks (a long list) a pane keeps its whole tint. A pane's light
+  `e2e/stories-glass.spec.ts` measure it; their scan counts the lens as the pane's backdrop, never a picture). A scrim
+  is drawn at most every 150 ms, again when a font arrives, a lift or the dock's unfolding ends, and on every scroll in
+  a pane with something sticky in it. Past 400 marks (a long list) a pane keeps its whole tint. The canvas lies under
+  every layer of the pane, the negative ones (a focus ring, a found setting's light) too. A pane's light
   from above (ADR-87) still lies over the whole pane, above the tint; over a flat backdrop its top no longer always
   reads brighter than its bottom (that depends on where its words are), the one place clear glass and the old light
   rule pull apart, and the owner's latest ask wins.

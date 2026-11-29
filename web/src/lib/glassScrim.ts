@@ -70,7 +70,10 @@ export function readMarks(el: HTMLElement): Mark[] | null {
     for (const r of Array.from(range.getClientRects())) add(r);
     if (out.length > SCRIM_MAX) return null;
   }
-  for (const c of Array.from(el.querySelectorAll<HTMLElement>("*"))) {
+  const all = el.querySelectorAll<HTMLElement>("*");
+  // (past this many elements the whole pane keeps its tint: a long list would cost more than its scrim shows)
+  if (all.length > SCRIM_MAX * 4) return null;
+  for (const c of Array.from(all)) {
     if (foreign(c)) continue;
     const cs = view.getComputedStyle(c);
     if (cs.display === "none" || cs.visibility === "hidden") continue;

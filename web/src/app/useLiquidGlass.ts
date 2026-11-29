@@ -48,7 +48,8 @@ export const LIQUID_FIRST = [
 export function liquidSkip(el: HTMLElement): boolean {
   // (marked by a neutral attribute, never its class: Clip Factory's bundle carries no Clips Funded name, ci.yml)
   if (el.closest("[data-own-glass]") && !el.closest(".ws-switch-host, .ws-switch, .ws-menu")) return true;
-  if (el.classList.contains("lg-on")) return false;
+  // (bending already: by its own lens, or by the copy of the backdrop, whose class turns its backdrop-filter off)
+  if (el.classList.contains("lg-on") || el.classList.contains("lg-mirrored")) return false;
   const cs = getComputedStyle(el);
   const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
   // (glass draws a backdrop-filter of its own, never a blur any more, §62: its saturation and dimming)
@@ -118,7 +119,7 @@ export function useLiquidGlass(): void {
         // The panes on the backdrop: clear glass, the backdrop bent on the GPU, a scrim under the words (every browser).
         if (gpu) stops.push(watchMirrorGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip, mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() }));
         // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
-        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || !el.matches(MIRROR_SKIP) : liquidSkip }));
+        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip }));
         stop = () => stops.forEach((s) => s());
       }
       else if (!want && stop) {

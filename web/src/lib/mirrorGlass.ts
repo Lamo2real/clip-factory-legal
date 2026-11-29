@@ -61,8 +61,8 @@ export function gpuGlass(): boolean {
 /** The mirror's own rules (one copy on the page, shared by both apps). */
 export const MIRROR_CSS = `
 .lg-mirrored{isolation:isolate;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.lg-mirror{position:absolute;inset:0;z-index:-1;display:block;border-radius:inherit;overflow:hidden;pointer-events:none;background:inherit;box-shadow:inherit;clip-path:border-box}
-.lg-mirrored>.lg-mirror{position:absolute!important;inset:0!important;z-index:-1!important;display:block!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;opacity:1!important;transform:none!important;animation:none!important;transition:none!important;grid-area:auto!important;flex:none!important}
+.lg-mirror{position:absolute;inset:0;z-index:-2147483647;display:block;border-radius:inherit;overflow:hidden;pointer-events:none;background:inherit;box-shadow:inherit;clip-path:border-box}
+.lg-mirrored>.lg-mirror{position:absolute!important;inset:0!important;z-index:-2147483647!important;display:block!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;opacity:1!important;transform:none!important;animation:none!important;transition:none!important;grid-area:auto!important;flex:none!important}
 .lg-mirror::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inherit}
 .lg-mirror::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:inherit;-webkit-mask:var(--lg-scrim,linear-gradient(#000,#000)) 0 0/100% 100% no-repeat;mask:var(--lg-scrim,linear-gradient(#000,#000)) 0 0/100% 100% no-repeat}
 .lg-mirror__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
@@ -73,6 +73,8 @@ export const MIRROR_MIN = 40;
 /** A device that takes longer than this (ms) to draw its lenses in a frame, or whose frames come late while they
  * follow a scroll, draws them at a lower resolution. */
 export const SLOW_FRAME_MS = 7;
+/** A pane's scrim is drawn at most this often (ms): words that tick or stream in never redraw it every frame. */
+export const SCRIM_EVERY = 150;
 /** How often the living backdrop's drift is caught up while nothing moves (ms). */
 export const DRIFT_EVERY = 6000;
 
@@ -89,6 +91,10 @@ interface Item {
   scrim: HTMLCanvasElement | null;
   scrimDirty: boolean;
   scrimUrl: string;
+  /** when the scrim was last drawn (it is drawn at most every SCRIM_EVERY ms: words that tick, a reply streaming in) */
+  scrimAt: number;
+  /** something in it sticks while the page scrolls (position: sticky): its scrim follows the scroll */
+  sticky: boolean;
 }
 
 function injectStyle() {
@@ -133,6 +139,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const gaps: number[] = [];
   /** the backdrop has glows that drift (Clip Factory's living colours): caught up every DRIFT_EVERY ms */
   let drifts = false;
+  let scrimTimer = 0;
 
   const view = () => ({ w: window.innerWidth, h: window.innerHeight });
 
@@ -204,7 +211,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (!sink) return drop(el);
       const staticPos = cs.position === "static";
       if (staticPos) el.style.position = "relative";
-      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos, scrim: null, scrimDirty: true, scrimUrl: "" };
+      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos, scrim: null, scrimDirty: true, scrimUrl: "", scrimAt: -Infinity, sticky: false };
       items.set(el, it);
     }
     // (React may rewrite the surface's words, textContent, or add a child after it: put the mirror back, last)
@@ -220,7 +227,12 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       it.dirty = true;
       it.scrimDirty = true;
     }
-    if (it.scrimDirty && el.clientWidth && el.clientHeight) rescrim(el, it);
+    if (it.scrimDirty && el.clientWidth && el.clientHeight) {
+      const wait = it.scrimAt + SCRIM_EVERY - performance.now();
+      if (wait > 0) {
+        if (!scrimTimer) scrimTimer = window.setTimeout(() => ((scrimTimer = 0), schedule()), wait);
+      } else rescrim(el, it);
+    }
     if (it.look !== look) {
       it.look = look;
       it.draw = draw;
@@ -231,6 +243,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   /** Where the surface keeps its tint: under what is read or tapped (lib/glassScrim.ts). */
   const rescrim = (el: HTMLElement, it: Item) => {
     it.scrimDirty = false;
+    it.scrimAt = performance.now();
+    it.sticky = Array.from(el.querySelectorAll<HTMLElement>("*")).some((c) => getComputedStyle(c).position === "sticky");
     const scrim = drawScrim(document, el.clientWidth, el.clientHeight, readMarks(el), it.scrim ?? undefined);
     if (!scrim) return;
     it.scrim = scrim;
@@ -302,10 +316,32 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const follow = () => {
     if (!followFrame && items.size) followFrame = requestAnimationFrame(step);
   };
-  const onScroll = () => place();
-  const onMotion = () => {
+  const onScroll = () => {
+    // A pane with something sticky in it lays its scrim again as the page scrolls (where its words are now).
+    let sticky = false;
+    for (const it of items.values())
+      if (it.sticky) {
+        it.scrimDirty = true;
+        sticky = true;
+      }
+    if (sticky) schedule();
+    place();
+  };
+  const onMotion = (e: Event) => {
     movingUntil = performance.now() + 900;
+    // When something has finished moving (a lift, a font, the dock unfolding), the panes around it lay their scrim again.
+    if (e.type === "transitionend" || e.type === "animationend") {
+      const t = e.target as Element | null;
+      const host = t?.closest?.(".lg-mirrored") as HTMLElement | null;
+      if (host && items.has(host)) items.get(host)!.scrimDirty = true;
+      else if (t?.closest?.(".ws-dock, .ws-switch-host, .sidebar, .st-rail")) for (const it of items.values()) it.scrimDirty = true;
+      schedule();
+    }
     follow();
+  };
+  const onFonts = () => {
+    for (const it of items.values()) it.scrimDirty = true;
+    schedule();
   };
 
   const sizer = new ResizeObserver((entries) => {
@@ -373,6 +409,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
   const MOTION = ["transitionrun", "animationstart", "transitionend", "animationend"] as const;
   for (const t of MOTION) document.addEventListener(t, onMotion, { capture: true, passive: true });
+  document.fonts?.addEventListener?.("loadingdone", onFonts);
   const drift = setInterval(() => {
     if (drifts && ready && performance.now() - lastMove > 1500 && document.visibilityState === "visible") refreshSource(true);
   }, DRIFT_EVERY);
@@ -415,6 +452,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     removeEventListener("resize", schedule);
     document.removeEventListener("scroll", onScroll, { capture: true });
     for (const t of MOTION) document.removeEventListener(t, onMotion, { capture: true });
+    document.fonts?.removeEventListener?.("loadingdone", onFonts);
+    if (scrimTimer) clearTimeout(scrimTimer);
     for (const el of Array.from(items.keys())) drop(el);
     gl.dispose();
   }

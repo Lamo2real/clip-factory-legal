@@ -38,7 +38,7 @@ for (const path of ["/", "/review", "/stories"])
         const out: string[] = [];
         // the canvas covers the surface's padding box, under its words, and takes no taps
         if (Math.abs(r.width - el.clientWidth) > 1 || Math.abs(r.height - el.clientHeight) > 1) out.push(`${el.className}: canvas ${r.width}x${r.height} in ${el.clientWidth}x${el.clientHeight}`);
-        if (getComputedStyle(c.parentElement!).zIndex !== "-1" || getComputedStyle(c.parentElement!).pointerEvents !== "none") out.push(`${el.className}: not under its words`);
+        if (!(Number(getComputedStyle(c.parentElement!).zIndex) < 0) || getComputedStyle(c.parentElement!).pointerEvents !== "none") out.push(`${el.className}: not under its words`);
         if (getComputedStyle(el).isolation !== "isolate") out.push(`${el.className}: not its own stacking context`);
         return out;
       }),

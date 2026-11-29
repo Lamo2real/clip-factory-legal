@@ -1,5 +1,5 @@
 {
- "version": "01e490b5d8ef",
+ "version": "1fc5f4bbaab2",
  "parts": [
   {
    "id": "app-map",
@@ -399,7 +399,7 @@
    "id": "contracts-62",
    "title": "CONTRACTS: 62. Clear glass, no blur (owner request, 2026-11-29)",
    "line": "ADR-120. Clear glass, no blur.",
-   "chars": 7616
+   "chars": 7962
   },
   {
    "id": "adr-01",
