@@ -115,6 +115,9 @@ export interface MockFaults extends StatsFaults {
   setupFails?: number;
   /** Every answer takes this long (ms), like a slow connection to the cloud (a page change must not blink meanwhile). */
   latencyMs?: number;
+  /** While true, a video's upload address (createUpload) is not given yet: the upload stays at "Uploading… 0%" until a
+   * test lets it go, however slow the machine (a fixed latency let it finish while a test was still busy). */
+  holdUploads?: boolean;
   /** Settings › What it learned shows the never-checked ("empty") or not-enough-clips ("needs-more") state. */
   lessons?: LessonsFault;
 }
@@ -1089,6 +1092,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     },
     async createUpload({ filename, contentType, size, purpose }) {
       await delay();
+      while (faults.holdUploads && purpose !== "attachment") await new Promise((r) => setTimeout(r, 50));
       if (purpose === "attachment") {
         // A file for the notes (§52): the allowed kinds, up to 20 MB, under the same uploads/ prefix.
         if (!canAttach(contentType) && contentType !== "text/rtf") throw bad(REFUSE.kind);

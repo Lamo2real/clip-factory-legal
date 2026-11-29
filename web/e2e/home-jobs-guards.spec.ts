@@ -6,7 +6,7 @@ import { settle } from "./helpers.ts";
 // under the phone's tab bar, and an unsent draft survives a trip to Jobs.
 
 const VIDEO = "https://youtu.be/dQw4w9WgXcQ";
-type MockWin = Window & { __cfMockFaults: { latencyMs?: number; createJobFails?: number }; __cfMockCalls: Record<string, number> };
+type MockWin = Window & { __cfMockFaults: { latencyMs?: number; createJobFails?: number; holdUploads?: boolean }; __cfMockCalls: Record<string, number> };
 
 const nav = (page: Page) => page.locator("nav.tabbar, nav.sidebar").filter({ visible: true });
 const form = (page: Page) => page.locator("form.newjob");
@@ -14,6 +14,8 @@ const linkBox = (page: Page) => page.getByLabel("YouTube, Twitch or Kick link");
 const calls = (page: Page, method: string) => page.evaluate((m) => (window as unknown as MockWin).__cfMockCalls[m] ?? 0, method);
 /** Every mock answer takes `ms` (createUpload too, so "Uploading…" stays up that long before the file goes). */
 const slow = (page: Page, ms: number) => page.evaluate((v) => ((window as unknown as MockWin).__cfMockFaults.latencyMs = v), ms);
+/** Holds a video's upload at its start (true) until the test lets it go (false), however slow the machine is. */
+const holdUploads = (page: Page, on: boolean) => page.evaluate((v) => ((window as unknown as MockWin).__cfMockFaults.holdUploads = v), on);
 /** True when the page asks before a reload or closing the tab. */
 const asksOnUnload = (page: Page) =>
   page.evaluate(() => {
@@ -108,7 +110,9 @@ test("leaving Home while a video uploads asks first: Stay keeps it going, and a 
   await settle(page);
   await pickVideo(page);
   expect(await asksOnUnload(page)).toBe(false);
-  await slow(page, 3000);
+  // The upload is held until Stay is tapped: the question goes by itself once the file is all up (the job then starts
+  // anyway), and a 3 s latency was not always enough on CI, so the sheet closed under the tap and the tap waited forever.
+  await holdUploads(page, true);
   await form(page).getByRole("button", { name: "Make clips" }).click();
   await expect(form(page)).toContainText(/Uploading… \d+%/);
   expect(await asksOnUnload(page)).toBe(true);
@@ -119,6 +123,11 @@ test("leaving Home while a video uploads asks first: Stay keeps it going, and a 
   await expect(page).toHaveURL(/\/$/);
   await sheet.getByRole("button", { name: "Stay" }).click();
   await expect(sheet).toBeHidden();
+  // Stay kept Home and the upload: still on Home, still going up, still asking before a reload.
+  await expect(page).toHaveURL(/\/$/);
+  await expect(form(page)).toContainText(/Uploading… \d+%/);
+  expect(await asksOnUnload(page)).toBe(true);
+  await holdUploads(page, false);
   // The upload went on: the job page opens by itself, and nothing asks any more.
   await expect(page).toHaveURL(/\/jobs\/[0-9A-Z]{26}$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 1 })).toContainText("clip.mp4");

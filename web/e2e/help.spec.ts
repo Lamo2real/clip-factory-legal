@@ -79,14 +79,21 @@ async function fallbackFonts(page: Page) {
   });
 }
 
-/** True when the top element at the centre of the spotlit target is the target (or inside it). */
+/**
+ * True when what lit up can be reached: the top element at the centre of the ring is the spotlit target (or inside it).
+ * The ring is on the target itself, or on its heading when the target is taller than most of the window (a grid of 30
+ * sound cards, spotlight.ts ringTarget): that heading is what scrolls in, and the tall grid's own middle can sit below
+ * the window (it did on CI, where Linux's fonts make the cards a little taller).
+ */
 async function spotlitIsReachable(page: Page) {
   return page.evaluate(() => {
     const el = document.querySelector<HTMLElement>("[data-help-spotlit]");
     if (!el) return "nothing spotlit";
-    const r = el.getBoundingClientRect();
+    const ring = document.querySelector<HTMLElement>(".help-ring");
+    if (!ring) return "no ring";
+    const r = ring.getBoundingClientRect();
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return top && (el === top || el.contains(top)) ? "ok" : `covered by ${top?.className ?? "nothing"}`;
+    return top && (el === top || el.contains(top)) ? "ok" : `covered by ${top?.className ?? "nothing (off screen)"}`;
   });
 }
 
