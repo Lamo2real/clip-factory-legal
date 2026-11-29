@@ -23162,10 +23162,12 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   followed frame by frame; a fixed bar never again. In Chromium the glass over the page (G5) keeps the backdrop-filter
   lens, which bends the page itself. WebGL drawn by the CPU (SwiftShader, llvmpipe: a machine without a GPU, a VM, the
   test runners) would cost more than the lens shows: there it stays off, and every pane keeps the lens or tint it had
-  (Chromium's in one pass, no fringe: every pass is drawn on the CPU there). The page never waits to find out: it asks
-  WebGPU for a real adapter once it is idle (no WebGL context made where there is none), then times one WebGL draw
-  (WebKit names every renderer "Apple GPU"; a GPU draws it in about a millisecond, the CPU in tens), and keeps the
-  answer for the next visit.
+  (Chromium's in one pass, no fringe: every pass is drawn on the CPU there). The page never waits to find out. WebKit
+  asks WebGPU for a real adapter once the page is idle (no WebGL context made where there is none), then times one
+  WebGL draw (WebKit names every renderer "Apple GPU"; a GPU draws it in about a millisecond, the CPU in tens).
+  Chromium, which bends with its own lens anyway, asks no GPU at all (waking the GPU process on a machine without one
+  makes every frame late) and takes a capable device as having one: more than 4 cores and 4 GB, no Save-Data. The
+  answer is kept for the next visit.
 - **G4. Clear glass, a scrim only under the words.** (Owner, again: the right side of the pictures, glass you can
   clearly see through.) A pane's tint (its measured veil and light, `inherit`, above the canvas) lies only where
   something is read or tapped: under its words, icons, pictures, fields, controls and any filled box or glass inside

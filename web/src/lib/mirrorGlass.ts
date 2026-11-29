@@ -101,6 +101,16 @@ export function whenGpuKnown(known: (gpu: boolean) => void): () => void {
   };
   const run = () => {
     if (done) return;
+    // Chromium bends with its own lens anyway: there the copy (clear glass) and the fringe only add, so it asks no GPU
+    // at all (on a machine without one, waking the GPU process makes every frame late) and takes a capable device as
+    // having one: more than 4 cores and 4 GB, no Save-Data (as Clips Funded's own Glass tier).
+    if (document.documentElement.classList.contains("refract")) {
+      const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+      const capable = !((nav.deviceMemory !== undefined && nav.deviceMemory <= 4) || (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 4) || nav.connection?.saveData === true);
+      gpu = capable;
+      document.documentElement.dataset.lens = capable ? "gpu" : "none";
+      return settle(capable);
+    }
     // First the GPU itself, without a WebGL context (asking for one costs a machine without a GPU a long moment on
     // its main thread): WebGPU names a real adapter, or a fallback (the CPU), or none. Only on a real one is WebGL
     // made and timed (gpuGlass); where WebGPU is missing, WebGL is asked once, when the page is idle.
