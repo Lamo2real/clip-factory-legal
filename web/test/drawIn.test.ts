@@ -79,6 +79,21 @@ describe("draw.css", () => {
     expect(strip).not.toMatch(/(?:^|[\s;{])(?:width|height|top|left|filter|backdrop-filter)\s*:/m);
   });
 
+  it("lands a sheet's last part by 560 ms like every arrival: its steps share --stagger-max (CONTRACTS M3)", () => {
+    const seq = readFileSync(join(import.meta.dirname, "..", "src", "styles", "sheet-seq.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(strip).toContain("--seq-at: calc(var(--dur-scrim) * 0.75);");
+    expect(strip).toContain("--seq-step: calc((var(--stagger-max) - var(--seq-at)) / 4);");
+    // Every wait in the sheet's order is built from the two steps, and the buttons' wait is capped.
+    const waits = [...seq.matchAll(/animation-delay:\s*([^;]+);/g)].map((m) => m[1]!);
+    expect(waits.length).toBe(4);
+    for (const w of waits) expect(w).not.toMatch(/--dur-lift|--stagger\)/);
+    expect(waits.at(-1)).toMatch(/^min\(.*, var\(--stagger-max\)\)$/);
+    const at = DRAW_TOKENS["--dur-scrim"] * 0.75;
+    const step = (DRAW_TOKENS["--stagger-max"] - at) / 4;
+    const last = Math.min(at + step * (3 + 2), DRAW_TOKENS["--stagger-max"]);
+    expect(last + DRAW_TOKENS["--dur-lift"]).toBeLessThanOrEqual(560);
+  });
+
   it("gives every class an end state under both calm switches", () => {
     expect(strip).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
     expect(strip).toContain(".reduce-motion .draw-in");
