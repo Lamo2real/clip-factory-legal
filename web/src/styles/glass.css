@@ -586,6 +586,15 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
 .drop-layer--clips {
   --lg-tail: saturate(var(--glass-saturate));
 }
+/* A pane on the backdrop is clear glass (lib/mirrorGlass.ts, §62 G4): its tint lies only under its words (the scrim
+   masks .lg-mirror::after), and its light from above lies over the whole pane, as before (.lg-mirror::before), so the
+   top of every pane is still its brightest. */
+.glass.lg-mirrored > .lg-mirror::after {
+  background: var(--glass-tint);
+}
+.glass.lg-mirrored > .lg-mirror::before {
+  background: var(--glass-light);
+}
 /* WebKit's lens (lib/glassMirror.ts): the same tail on the surface's copy of the backdrop as on the backdrop itself. */
 .lg-on {
   --lg-mirror-tail: var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)));

@@ -40,7 +40,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   backdrop, bright (its dimming only under the scrim) with 18 % of its tint, so a pane still reads as a pane. Under every
   word the veil and the dimming are exactly what every AA floor is worked out for, and the rim light stays off there,
   so nothing lighter than what was measured ever lies under a word (`e2e/contrast.spec.ts` and
-  `e2e/stories-glass.spec.ts` measure it). Past 400 marks (a long list) a pane keeps its whole tint.
+  `e2e/stories-glass.spec.ts` measure it). Past 400 marks (a long list) a pane keeps its whole tint. A pane's light
+  from above (ADR-87) still lies over the whole pane, above the tint; over a flat backdrop its top no longer always
+  reads brighter than its bottom (that depends on where its words are), the one place clear glass and the old light
+  rule pull apart, and the owner's latest ask wins.
 - **G5. Which surfaces, budget.** The same lists as §60 L2 and L2a. In WebKit these keep their glass without a canvas:
   small controls (glass buttons, chips, the round toggle, the Live chip, Clips Funded's control glass) and anything
   under 40 px (React writes their words in place, and a lens that small shows nothing); a surface that scrolls its own
