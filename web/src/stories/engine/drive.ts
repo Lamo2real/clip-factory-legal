@@ -204,7 +204,9 @@ export function simulateDrive(spec: VehicleEngine, stepsIn: readonly DriveStep[]
         shiftT = SHIFT_S;
         th = 0;
         if (a > 0) a = 0;
-      } else if (wantTh < 0.5 && g > 0 && r < low && v > 0.05) {
+      } else if (wantTh < 0.5 && g > 0 && r < low && v > 0.05 && rpmFrom(box, v, g - 1) <= box.shiftRpm) {
+        // only into a gear that keeps the revs under the shift point (widely spaced gears would jump to the redline,
+        // and its cap would cut the speed at once)
         out.shifts.push({ t: round3(t), from: g + 1, to: g, rpm: Math.round(Math.max(idle, r)), kind: "down" });
         g -= 1;
         blipT = BLIP_S;
@@ -508,7 +510,9 @@ export function normalizeDrive(scene: Pick<Scene, "durationSec" | "props" | "dri
     if (!cars.has(id) || !Array.isArray(raw)) continue;
     const steps: DriveStep[] = [];
     for (const s of cleanSteps(raw)) {
-      const at = round3(Math.min(Math.max(0, s.at), Math.max(0, D - 0.05)));
+      const at = round3(Math.max(0, s.at));
+      // a step that starts in the scene's last 50 ms has no room: it goes (not squeezed into a 50 ms burst)
+      if (at >= D - 0.05 - 1e-9) continue;
       const dur = round3(Math.min(s.dur, D - at));
       if (dur < 0.05 - 1e-9) continue;
       const step: DriveStep = { at, dur, do: s.do };

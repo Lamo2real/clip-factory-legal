@@ -26,6 +26,8 @@ import { resetEngineForTests } from "../src/stories/studio/enginePlayer.ts";
 import { resetEngineLibraryForTests } from "../src/stories/studio/EngineSoundLib.tsx";
 import { SoundsPart } from "../src/stories/studio/SoundsPart.tsx";
 import { SfxEditor } from "../src/stories/studio/SfxEditor.tsx";
+import { gearsMaxFor, ratiosFor } from "../src/stories/studio/EngineSoundCard.tsx";
+import { checkEngine, checkGearbox } from "../src/stories/engine/engineSounds.ts";
 import type { Story, StoryScript } from "../src/stories/api/types.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -662,6 +664,36 @@ describe("round 3: this car's engine, the gearbox, a launch, and Review (§45.56
     await settle();
     tap(chip("Ford Mustang GT"));
     expect(lastVoice?.engine?.gearbox).toEqual({ finalDrive: 4.1 });
+  });
+
+  it("lowering the Redline under the car's Shift at takes the Shift at off, so the car can still be saved", async () => {
+    show(<Harness start={{ ...CAR, engine: { ...GT3, gearbox: { finalDrive: 4.1, shiftRpm: 9500 } } }} />);
+    await settle();
+    slide(slider("Redline RPM"), 9000);
+    expect(lastVoice?.engine?.redlineRpm).toBe(9000);
+    expect(lastVoice?.engine?.gearbox).toEqual({ finalDrive: 4.1 });
+    expect(checkEngine(lastVoice!.engine!)).toBeNull();
+    // a Shift at still under the new redline stays
+    slide(slider("Shift at"), 8500);
+    slide(slider("Redline RPM"), 8800);
+    expect(lastVoice?.engine?.gearbox).toEqual({ finalDrive: 4.1, shiftRpm: 8500 });
+  });
+
+  it("more gears stay 0.3 or more and each smaller than the one before; the Gears slider stops where no more fit", () => {
+    for (const r of [[3.6, 2.2, 1.5, 0.4, 0.31], [3, 0.35], [0.5], [3.9, 2.6, 1.9, 1.5, 1.2, 1.0, 0.85]]) {
+      const max = gearsMaxFor(r);
+      for (let n = 1; n <= 10; n += 1) {
+        const out = ratiosFor(r, n);
+        expect(out).toHaveLength(Math.min(n, max));
+        expect(checkGearbox({ ratios: out }, 10000)).toBeNull();
+      }
+    }
+    expect(gearsMaxFor([3.6, 2.2, 1.5, 0.4, 0.31])).toBe(6);
+    expect(ratiosFor([3.6, 2.2, 1.5, 0.4, 0.31], 6)).toEqual([3.6, 2.2, 1.5, 0.4, 0.31, 0.3]);
+    expect(gearsMaxFor([3, 0.35])).toBe(7);
+    expect(ratiosFor([3, 0.35], 7)).toEqual([3, 0.35, 0.34, 0.33, 0.32, 0.31, 0.3]);
+    // the usual way of stepping on when it fits
+    expect(ratiosFor([3.6, 2.2, 1.5], 4)).toEqual([3.6, 2.2, 1.5, 1.02]);
   });
 
   it("Review says how each car drives: Engine: …", () => {

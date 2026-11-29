@@ -594,8 +594,9 @@ def test_a_car_keeps_its_gearbox(call: Call, store: db.Store) -> None:
         ({"finalDrive": 13}, rules.FINAL_RANGE),
         ({"tyreM": 1.1}, rules.TYRE_RANGE),
         ({"tyreM": 3.5}, rules.TYRE_RANGE),
-        ({"shiftRpm": 900}, rules.SHIFT_RANGE),
-        ({"shiftRpm": 9100}, rules.SHIFT_RANGE),  # above this car's 9,000 redline
+        ({"shiftRpm": 900}, rules.shift_range(9000)),
+        ({"shiftRpm": 7000.5}, rules.shift_range(9000)),  # a whole number, like the web
+        ({"shiftRpm": 9100}, rules.shift_range(9000)),  # above this car's 9,000 redline
         ({"gears": 6}, "Unknown field: gears."),
     ],
 )

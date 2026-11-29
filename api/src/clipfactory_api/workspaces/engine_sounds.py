@@ -166,7 +166,13 @@ NOT_AN_ENGINE: Final = "That sound is an effect, not an engine. Pick an engine r
 RATIOS_RANGE: Final = "Gear ratios: 1 to 10 numbers from 0.3 to 6, each smaller than the one before."
 FINAL_RANGE: Final = "Final drive must be between 1 and 12."
 TYRE_RANGE: Final = "Wheel size must be between 1.2 and 3 m."
-SHIFT_RANGE: Final = "Shift at must be between 1,000 RPM and the redline."
+
+
+def shift_range(redline: int) -> str:
+    """The Shift at problem, in the web's words (checkGearbox in web/src/stories/engine/engineSounds.ts)."""
+    return f"Shift at must be a whole number from {SHIFT_MIN:,} RPM to the redline ({redline:,} RPM)."
+
+
 PROBLEM_WORDS: Final = {
     "too_short": "Too short. Use 10 seconds or more.",
     "too_quiet": "Too quiet. Record closer to the engine.",
@@ -304,7 +310,7 @@ def _real(value: Any, field: str, lo: float, hi: float, message: str) -> float |
 def gearbox(value: Any, redline: int) -> Item:
     """``voice.engine.gearbox`` (§45.56): every key optional (missing = the engine family's default). ``ratios`` 1..10
     numbers 0.3..6, strictly decreasing; ``finalDrive`` 1..12; ``tyreM`` (the wheel's circumference) 1.2..3.0 m;
-    ``shiftRpm`` 1,000..the redline. Kept as given."""
+    ``shiftRpm`` a whole number 1,000..the redline. Kept as given."""
     body = validate.obj(value, "voice.engine.gearbox")
     validate.only_keys(body, GEARBOX_KEYS)
     out: Item = {}
@@ -324,7 +330,9 @@ def gearbox(value: Any, redline: int) -> Item:
     if body.get("tyreM") is not None:
         out["tyreM"] = _real(body.get("tyreM"), "voice.engine.gearbox.tyreM", TYRE_MIN, TYRE_MAX, TYRE_RANGE)
     if body.get("shiftRpm") is not None:
-        out["shiftRpm"] = _real(body.get("shiftRpm"), "voice.engine.gearbox.shiftRpm", SHIFT_MIN, redline, SHIFT_RANGE)
+        out["shiftRpm"] = _int(
+            body.get("shiftRpm"), "voice.engine.gearbox.shiftRpm", SHIFT_MIN, redline, shift_range(redline)
+        )
     return out
 
 

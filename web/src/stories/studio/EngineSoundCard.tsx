@@ -63,16 +63,31 @@ export function ratiosFrom(text: string): number[] | null {
   return n.every((v) => Number.isFinite(v)) ? n : null;
 }
 
-/** The gear ratios for `gears` gears: the first ones kept, more made by going on the way the last two step. */
+/** The most gears these ratios can grow to: each added one at least 0.01 below the one before, none under 0.3. */
+export function gearsMaxFor(r: readonly number[]): number {
+  const G = GEARBOX_LIMITS;
+  const last = r[r.length - 1];
+  if (last === undefined) return G.gearsMax;
+  return Math.max(r.length, Math.min(G.gearsMax, r.length + Math.round(last * 100) - Math.round(G.ratioMin * 100)));
+}
+
+/** The gear ratios for `gears` gears: the first ones kept, more made by going on the way the last two step, spaced
+ * closer when that would go under 0.3, so they stay 0.3 or more and each smaller than the one before. */
 export function ratiosFor(r: readonly number[], gears: number): number[] {
-  const out = r.slice(0, gears);
-  while (out.length < gears) {
-    const last = out[out.length - 1] ?? 3.6;
-    const step = out.length >= 2 ? Math.min(0.95, last / out[out.length - 2]!) : 0.75;
-    out.push(Math.max(GEARBOX_LIMITS.ratioMin, Math.round(last * step * 100) / 100));
+  const out = r.slice(0, Math.min(gears, gearsMaxFor(r)));
+  const need = Math.min(gears, gearsMaxFor(r)) - out.length;
+  if (need <= 0) return out;
+  // in hundredths, so the rounding never makes two the same
+  const min = Math.round(GEARBOX_LIMITS.ratioMin * 100);
+  const last = Math.round((out[out.length - 1] ?? 3.6) * 100);
+  let step = out.length >= 2 ? Math.min(0.95, out[out.length - 1]! / out[out.length - 2]!) : 0.75;
+  if (last * Math.pow(step, need) < min) step = Math.pow(min / last, 1 / need);
+  let prev = last;
+  for (let k = 1; k <= need; k += 1) {
+    const v = Math.max(min + (need - k), Math.min(prev - 1, Math.round(last * Math.pow(step, k))));
+    out.push(v / 100);
+    prev = v;
   }
-  // never two the same at the bottom of the range
-  for (let k = 1; k < out.length; k++) if (out[k]! >= out[k - 1]!) out[k] = Math.round((out[k - 1]! - 0.01) * 100) / 100;
   return out;
 }
 
@@ -104,11 +119,12 @@ export function EngineSoundCard({ ws, engine, onChange }: { ws: string | null; e
     onHear: () => player.toggle(key, spec, ref ?? null),
   });
 
-  /** A slider moved: the engine at the new number, no longer the preset it came from. */
+  /** A slider moved: the engine at the new number, no longer the preset it came from (a Shift at above a lowered
+   * redline goes, so the car can still be saved). */
   const set = (patchE: Partial<VehicleEngine>) => {
     if (!engine) return;
     const { presetId: _from, ...rest } = engine;
-    onChange({ ...rest, ...patchE });
+    onChange(keepGearbox({ ...rest, ...patchE }, engine));
   };
   const playNow = (spec: VehicleEngine) => {
     const h = heardEngine(lib, spec);
@@ -417,7 +433,7 @@ function GearboxFold({ engine, onChange, onCommit }: { engine: VehicleEngine; on
           <Slider
             label="Gears"
             min={G.gearsMin}
-            max={G.gearsMax}
+            max={gearsMaxFor(box.ratios)}
             step={1}
             value={box.ratios.length}
             words={String(box.ratios.length)}

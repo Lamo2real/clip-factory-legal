@@ -178,7 +178,7 @@ An ambient engine hum pans with the scene's first car; the other ambient sounds 
   driving scene cruises at 50 km/h between and without moves). `normalizeScript` drops unknown cars, sorts, clamps
   into the scene and to 0..400 km/h; `fitDuration` scales it.
 * The gearbox is `voice.engine.gearbox` (`ratios`, `finalDrive`, `tyreM`, `shiftRpm`, each optional) over the family's
-  usual one (`gearboxFor` in `engineSounds.ts`; shift at 93 % of the redline). `simulateDrive` runs at 0.01 s:
+  usual one (`gearboxFor` in `engineSounds.ts`; shift at 97 % of the redline). `simulateDrive` runs at 0.01 s:
   rpm = v / tyreM × 60 × ratio × final; a launch holds 70 % of the redline while the clutch slips; a full-throttle
   upshift at the shift point (0.25 s off the throttle, the revs fall to the next gear's), a downshift with a 0.15 s
   blip below max(1.6 × idle, 35 % of the redline), a short-shift while cruising above 55 % of the redline; idle at a

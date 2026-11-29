@@ -226,7 +226,7 @@ export const GEARBOX_DEFAULTS: { carLow: GearboxDefault; carHigh: GearboxDefault
   electric: { ratios: [9.0], finalDrive: 1.0, tyreM: 2.1, aMax: 9 },
 };
 
-/** The usual shift point: 93 % of the redline to the nearest 100, never below idle + 1,000 (nor above the redline). */
+/** The usual shift point: 97 % of the redline to the nearest 100, never below idle + 1,000 (nor above the redline). */
 export function defaultShiftRpm(spec: Pick<VehicleEngine, "idleRpm" | "redlineRpm">): number {
   return Math.min(spec.redlineRpm, Math.max(spec.idleRpm + 1000, Math.round((0.97 * spec.redlineRpm) / 100) * 100));
 }

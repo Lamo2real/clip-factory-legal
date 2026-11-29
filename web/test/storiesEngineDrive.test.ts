@@ -89,6 +89,17 @@ describe("the physics", () => {
     expect(t.v[t.n - 1]).toBeCloseTo(speedAt(gearboxFor({ ...GT3, gearbox: { ratios: [3.9] } }), 10000, 0), 6);
   });
 
+  it("braking with widely spaced gears never jumps to the redline: speed drops no faster than the brakes", () => {
+    const wide: VehicleEngine = { ...GT3, gearbox: { ratios: [3.5, 0.4] } };
+    const wbox = gearboxFor(wide);
+    const t = simulateDrive(wide, [{ at: 0, dur: 14, do: "launch", toKmh: 250 }, { at: 14, dur: 12, do: "brake" }], 26);
+    expect(t.shifts.some((s) => s.kind === "up")).toBe(true);
+    expect(t.v[1400]!).toBeGreaterThan(speedAt(wbox, wbox.shiftRpm, 0));
+    for (let k = 1; k < t.n; k += 1) expect(t.v[k - 1]! - t.v[k]!).toBeLessThanOrEqual(8 * 0.01 + 1e-9);
+    for (const s of t.shifts.filter((x) => x.kind === "down")) expect(rpmFrom(wbox, t.v[Math.round(s.t / 0.01)]!, s.to - 1)).toBeLessThanOrEqual(wbox.shiftRpm + 1e-6);
+    expect(t.v[t.n - 1]).toBe(0);
+  });
+
   it("an electric car has one gear, no idle, no pops", () => {
     const t = simulateDrive(TESLA, [{ at: 0, dur: 6, do: "launch", toKmh: 150 }, { at: 6, dur: 7, do: "brake" }], 13);
     expect(t.rpm[0]).toBe(0);
@@ -249,6 +260,14 @@ describe("scene.drive in the script", () => {
     // nothing left: the drive is gone
     s.scenes[0]!.drive = { ghost: [{ at: 0, dur: 1, do: "idle" }] };
     expect("drive" in normalizeScript(s).scenes[0]!).toBe(false);
+  });
+
+  it("normalize drops a step that starts in the scene's last 50 ms (no 50 ms burst)", () => {
+    const s = night();
+    s.scenes[0]!.drive = { c3: [{ at: 0, dur: 6, do: "launch", toKmh: 120 }, { at: 11.97, dur: 2, do: "brake" }, { at: 30, dur: 1, do: "idle" }, { at: 11.9, dur: 1, do: "coast" }] };
+    const n = normalizeScript(s);
+    expect(n.scenes[0]!.drive!.c3).toEqual([{ at: 0, dur: 6, do: "launch", toKmh: 120 }, { at: 11.9, dur: 0.1, do: "coast" }]);
+    expect(normalizeScript(n)).toEqual(n);
   });
 
   it("scales with its scene in fitDuration", () => {
