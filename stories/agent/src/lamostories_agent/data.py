@@ -297,7 +297,8 @@ class StoryData:
     async def engine_sounds(self, fence: JobFence, sound_ids: Sequence[str]) -> dict[str, Any]:
         """The owner's own engine sounds a video uses (``ENGSND#``) of this workspace. One whose check is ready
         (§45.55) is ``{"bands": [(rpm, WAV bytes), ...]}`` (its loops, lowest rpm first); one from before the check
-        (no ``check``) is its file's bytes and recorded rpm when ready. A missing, unready, still checking, failed,
+        (no ``check``) is its file's bytes and recorded rpm when ready; one of kind ``sfx`` (round 3: a horn, a door) is
+        ``{"sfx": WAV bytes}`` when its check is ready. A missing, unready, still checking, failed,
         foreign or unreadable one is logged and left out (the vehicle's built-in engine plays instead)."""
         out: dict[str, Any] = {}
         prefix = keys.ws_prefix(fence.user_id, fence.workspace_id)
@@ -313,6 +314,13 @@ class StoryData:
                 check = (item or {}).get("check")
                 if item is None or item.get("type") not in (None, keys.TYPE_ENGINE_SOUND):
                     why = "missing"
+                elif item.get("kind") == "sfx":
+                    sfx = await self._own_sfx(fence, sid, check)
+                    if isinstance(sfx, str):
+                        why = sfx
+                    else:
+                        out[sid] = {"sfx": sfx}
+                        continue
                 elif isinstance(check, dict):
                     found = await self._engine_bands(fence, sid, check)
                     if isinstance(found, str):
@@ -334,6 +342,32 @@ class StoryData:
                 why = type(e).__name__
             log("warn", "stories.engine_sound_skipped", sound=sid, why=why)
         return out
+
+    async def _own_sfx(self, fence: JobFence, sid: str, check: Any) -> bytes | str:
+        """A ready sfx-kind check's trimmed sound (``check.sfxKey``), or why it is not used."""
+        status = check.get("status") if isinstance(check, dict) else None
+        if not isinstance(check, dict) or status != "ready":
+            return f"check_{str(status or 'none')[:20]}"
+        key = str(check.get("sfxKey") or "")
+        if not key.startswith(keys.engine_sound_dir(fence.user_id, fence.workspace_id, sid)) or ".." in key:
+            return "sfx_key"
+        return await self.store.get_bytes(key)
+
+    async def engine_library(self, fence: JobFence) -> dict[str, str]:
+        """The owner's replacements of built-in sounds (round 3, ``ENGLIB.ownFor``): slot (``engine:{id}`` or
+        ``sfx:{id}``) -> own soundId. Only well-formed slots and ids; nothing (``{}``) when there is no library or it
+        is foreign."""
+        item = self._owned(await self.get(fence.pk, keys.ENGINE_LIBRARY_SK), fence.user_id, fence.workspace_id)
+        if item is None or item.get("type") not in (None, keys.TYPE_ENGINE_LIBRARY):
+            return {}
+        raw = item.get("ownFor")
+        if not isinstance(raw, dict):
+            return {}
+        return {
+            str(slot): str(sid)
+            for slot, sid in raw.items()
+            if keys.ENGINE_SLOT.match(str(slot)) and isinstance(sid, str) and keys.SAFE_ID.match(sid)
+        }
 
     async def _engine_bands(self, fence: JobFence, sid: str, check: dict[str, Any]) -> list[tuple[float, bytes]] | str:
         """A ready check's loops as ``(rpm, bytes)``, lowest rpm first, or why they are not used."""

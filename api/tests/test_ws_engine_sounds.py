@@ -276,10 +276,10 @@ def test_built_ins_are_hidden_and_brought_back(call: Call) -> None:
     body = {"version": 0, "hiddenSounds": ["w16", "i3", "i3"], "hiddenPresets": ["tesla"]}
     status, saved = call("PUT", LIBRARY, body)
     assert status == 200, saved
-    assert saved == {"hiddenSounds": ["i3", "w16"], "hiddenPresets": ["tesla"], "version": 1}
+    assert saved == {"hiddenSounds": ["i3", "w16"], "hiddenPresets": ["tesla"], "ownFor": {}, "names": {}, "version": 1}
     assert call("PUT", LIBRARY, body)[0] == 409  # version 0 again
     status, saved = call("PUT", LIBRARY, {"version": 1, "hiddenSounds": [], "hiddenPresets": []})
-    assert saved == {"hiddenSounds": [], "hiddenPresets": [], "version": 2}
+    assert saved == {"hiddenSounds": [], "hiddenPresets": [], "ownFor": {}, "names": {}, "version": 2}
     assert call("GET", SOUNDS)[1]["version"] == 2
     status, _err = call("PUT", LIBRARY, {"version": 2, "hiddenSounds": ["v99"], "hiddenPresets": []})
     assert status == 400
@@ -345,7 +345,7 @@ def test_complete_starts_the_check_and_a_read_settles_it(
     assert task["kind"] == "engine_sound_check"
     assert task["input"] == {
         "soundId": done["soundId"], "key": f"{prefix()}engine-sounds/{done['soundId']}.mp3",
-        "contentType": "audio/mpeg", "like": "flat6", "hintFromRpm": 900, "hintToRpm": 9000,
+        "contentType": "audio/mpeg", "like": "flat6", "kind": "engine", "hintFromRpm": 900, "hintToRpm": 9000,
     }  # fmt: skip
     assert "override" not in task
     assert "agentId" not in task
@@ -555,3 +555,236 @@ def test_an_old_sound_with_no_check_keeps_working(call: Call, store: db.Store) -
     status, again = call("POST", f"{SOUNDS}/{old}/check")  # Check again works on an old one too
     assert status == 202, again
     assert again["check"]["status"] == "checking"
+
+
+# --- round 3 (§45.56): replace or rename any built-in, sfx-kind sounds, the gearbox ----------------------------
+
+
+GEARBOX: dict[str, Any] = {
+    "ratios": [3.9, 2.6, 1.9, 1.5, 1.2, 1.0, 0.85],
+    "finalDrive": 3.9,
+    "tyreM": 2.05,
+    "shiftRpm": 8400,
+}
+
+
+def test_a_car_keeps_its_gearbox(call: Call, store: db.Store) -> None:
+    status, made = call("POST", f"{BASE}/characters", _car({**ENGINE, "gearbox": GEARBOX}))
+    assert status == 201, made
+    assert made["character"]["voice"]["engine"]["gearbox"] == GEARBOX
+    status, some = call("POST", f"{BASE}/characters", _car({**ENGINE, "gearbox": {"shiftRpm": 7000}}, "Some"))
+    assert status == 201, some
+    assert some["character"]["voice"]["engine"]["gearbox"] == {"shiftRpm": 7000}
+    status, none = call("POST", f"{BASE}/characters", _car(ENGINE, "None"))
+    assert "gearbox" not in none["character"]["voice"]["engine"]  # missing = the family's defaults
+
+
+@pytest.mark.parametrize(
+    ("gearbox", "message"),
+    [
+        ({"ratios": []}, rules.RATIOS_RANGE),
+        ({"ratios": [3.0] * 11}, rules.RATIOS_RANGE),
+        ({"ratios": [3.6, 2.2, 2.2]}, rules.RATIOS_RANGE),
+        ({"ratios": [2.2, 3.6]}, rules.RATIOS_RANGE),
+        ({"ratios": [7.0, 2.0]}, rules.RATIOS_RANGE),
+        ({"ratios": [3.0, 0.2]}, rules.RATIOS_RANGE),
+        ({"ratios": [3.0, True]}, rules.RATIOS_RANGE),
+        ({"ratios": "3.6, 2.2"}, rules.RATIOS_RANGE),
+        ({"finalDrive": 0.5}, rules.FINAL_RANGE),
+        ({"finalDrive": 13}, rules.FINAL_RANGE),
+        ({"tyreM": 1.1}, rules.TYRE_RANGE),
+        ({"tyreM": 3.5}, rules.TYRE_RANGE),
+        ({"shiftRpm": 900}, rules.shift_range(9000)),
+        ({"shiftRpm": 7000.5}, rules.shift_range(9000)),  # a whole number, like the web
+        ({"shiftRpm": 9100}, rules.shift_range(9000)),  # above this car's 9,000 redline
+        ({"gears": 6}, "Unknown field: gears."),
+    ],
+)
+def test_a_bad_gearbox_is_refused(call: Call, gearbox: dict[str, Any], message: str) -> None:
+    status, body = call("POST", f"{BASE}/characters", _car({**ENGINE, "gearbox": gearbox}))
+    assert (status, body["error"]["message"]) == (400, message)
+
+
+def test_an_sfx_sound_is_checked_into_one_trimmed_file(call: Call, s3_client: FakeS3, store: db.Store) -> None:
+    status, body = call("POST", SOUNDS, {"filename": "a.mp3", "contentType": "audio/mpeg", "size": 9, "name": "A", "kind": "horn"})  # fmt: skip
+    assert (status, body["error"]["message"]) == (400, rules.PICK_KIND)
+    done = _ready(call, s3_client, name="My horn", kind="sfx")
+    assert done["kind"] == "sfx"
+    assert "url" not in done  # not until its sfx.wav is ready
+    task = _task(store, done)
+    assert (task["kind"], task["input"]["kind"]) == ("engine_sound_check", "sfx")
+    folder = f"{prefix()}engine-sounds/{done['soundId']}/"
+    _finish(store, task, {"sfxKey": f"{folder}sfx.wav", "seconds": 1.25})
+    got = call("GET", SOUNDS)[1]["sounds"][0]
+    assert got["kind"] == "sfx"
+    assert got["check"]["status"] == "ready"
+    assert got["check"]["seconds"] == 1.25
+    assert "bands" not in got["check"]
+    assert got["url"].split("?")[0].endswith(f"{folder}sfx.wav")
+    stored = store.get(pk(), f"ENGSND#{done['soundId']}")
+    assert stored is not None
+    assert stored["kind"] == "sfx"
+    assert stored["check"]["sfxKey"] == f"{folder}sfx.wav"
+    # An engine upload with no kind is an engine (and an old item with none too).
+    engine = _ready(call, s3_client)
+    assert engine["kind"] == "engine"
+    assert _task(store, engine)["input"]["kind"] == "engine"
+
+
+@pytest.mark.parametrize(
+    ("result", "problem"),
+    [
+        ({"sfxKey": "elsewhere/sfx.wav", "seconds": 1}, "unreadable"),
+        ({"sfxKey": "{folder}band-0.wav", "seconds": 1}, "unreadable"),
+        ({"sfxKey": "{folder}sfx.wav", "seconds": 0}, "unreadable"),
+        ({"sfxKey": "{folder}sfx.wav", "seconds": 9}, "unreadable"),
+        ({"bands": []}, "unreadable"),
+        ({"problem": "too_short"}, "too_short"),
+        ({"problem": "too_quiet"}, "too_quiet"),
+        ({"problem": "not_engine"}, "unreadable"),  # an effect is never "not an engine"
+    ],
+)
+def test_an_sfx_check_that_does_not_check_is_a_problem(
+    call: Call, s3_client: FakeS3, store: db.Store, result: dict[str, Any], problem: str
+) -> None:
+    done = _ready(call, s3_client, kind="sfx")
+    folder = f"{prefix()}engine-sounds/{done['soundId']}/"
+    if isinstance(result.get("sfxKey"), str):
+        result = {**result, "sfxKey": result["sfxKey"].format(folder=folder)}
+    _finish(store, _task(store, done), result)
+    got = call("GET", SOUNDS)[1]["sounds"][0]
+    assert (got["check"]["status"], got["check"]["problem"]) == ("problem", problem)
+    assert got["check"]["problemWords"] == rules.SFX_PROBLEM_WORDS[problem]
+    assert "url" not in got
+
+
+def test_a_preset_never_uses_an_effect_as_its_engine(call: Call, s3_client: FakeS3) -> None:
+    horn = _ready(call, s3_client, kind="sfx")
+    body = {
+        "name": "P",
+        "sound": "flat6",
+        "ownSoundId": horn["soundId"],
+        "idleRpm": 900,
+        "redlineRpm": 9000,
+        "pitch": 1,
+    }
+    status, err = call("POST", PRESETS, body)
+    assert (status, err["error"]["message"]) == (400, rules.NOT_AN_ENGINE)
+
+
+def test_any_built_in_is_replaced_renamed_and_given_back(call: Call, s3_client: FakeS3, store: db.Store) -> None:
+    engine = _ready(call, s3_client, name="My flat six")
+    horn = _ready(call, s3_client, name="My horn", kind="sfx")
+    own_for = {"engine:flat6": engine["soundId"], "sfx:honk": horn["soundId"]}
+    names = {"engine:flat6": "  Boxer   six ", "sfx:honk": "Beep beep"}
+    body = {"version": 0, "hiddenSounds": [], "hiddenPresets": [], "ownFor": own_for, "names": names}
+    status, saved = call("PUT", LIBRARY, body)
+    assert status == 200, saved
+    assert saved["ownFor"] == own_for
+    assert saved["names"] == {"engine:flat6": "Boxer six", "sfx:honk": "Beep beep"}
+    assert saved["version"] == 1
+    listed = call("GET", SOUNDS)[1]
+    assert (listed["ownFor"], listed["names"], listed["version"]) == (own_for, saved["names"], 1)
+    # Left out, ownFor and names keep what is stored (hiding a built-in does not undo a replacement).
+    status, saved = call("PUT", LIBRARY, {"version": 1, "hiddenSounds": ["w16"], "hiddenPresets": []})
+    assert status == 200, saved
+    assert (saved["ownFor"], saved["hiddenSounds"]) == (own_for, ["w16"])
+    # Back to the built-in sound and Reset name: the slot leaves the map.
+    status, saved = call("PUT", LIBRARY, {"version": 2, "hiddenSounds": [], "hiddenPresets": [], "ownFor": {"sfx:honk": horn["soundId"]}, "names": {}})  # fmt: skip
+    assert status == 200, saved
+    assert (saved["ownFor"], saved["names"], saved["version"]) == ({"sfx:honk": horn["soundId"]}, {}, 3)
+    stored = store.get(pk(), "ENGLIB")
+    assert stored is not None
+    assert stored["ownFor"] == {"sfx:honk": horn["soundId"]}
+
+
+@pytest.mark.parametrize(
+    ("own_for", "names", "message"),
+    [
+        ({"engine:v99": "{engine}"}, {}, rules.BAD_SLOT),
+        ({"sfx:kazoo": "{horn}"}, {}, rules.BAD_SLOT),
+        ({"flat6": "{engine}"}, {}, rules.BAD_SLOT),
+        ({"engine:flat6": "{horn}"}, {}, rules.WRONG_KIND_ENGINE),
+        ({"sfx:honk": "{engine}"}, {}, rules.WRONG_KIND_SFX),
+        ({"engine:flat6": "01J0000000000000000000000Z"}, {}, rules.OWN_GONE),
+        ({"engine:flat6": "not-a-ulid"}, {}, rules.OWN_GONE),
+        ({}, {"engine:flat6": " "}, rules.NO_NAME),
+        ({}, {"engine:flat6": "x" * 41}, rules.NAME_LONG),
+        ({}, {"sfx:nope": "Mine"}, rules.BAD_SLOT),
+        ({}, {"engine:flat6": 3}, rules.NO_NAME),
+    ],
+)
+def test_a_bad_replacement_or_name_is_refused(
+    call: Call, s3_client: FakeS3, own_for: dict[str, str], names: dict[str, Any], message: str
+) -> None:
+    engine = _ready(call, s3_client)
+    horn = _ready(call, s3_client, kind="sfx")
+    own_for = {k: v.format(engine=engine["soundId"], horn=horn["soundId"]) for k, v in own_for.items()}
+    body = {"version": 0, "hiddenSounds": [], "hiddenPresets": [], "ownFor": own_for, "names": names}
+    status, err = call("PUT", LIBRARY, body)
+    assert (status, err["error"]["message"]) == (400, message)
+
+
+def test_another_owners_sound_never_replaces_a_built_in(call: Call, store: db.Store) -> None:
+    theirs = "01J0000000000000000000000T"
+    seed_item(store, f"ENGSND#{theirs}", ws.TYPE_ENGINE_SOUND, userId=OTHER, soundId=theirs, status="ready", version=1)  # fmt: skip
+    body = {"version": 0, "hiddenSounds": [], "hiddenPresets": [], "ownFor": {"engine:flat6": theirs}}
+    status, err = call("PUT", LIBRARY, body)
+    assert (status, err["error"]["message"]) == (400, rules.OWN_GONE)
+
+
+def test_deleting_a_sound_gives_its_slots_back(call: Call, s3_client: FakeS3, store: db.Store) -> None:
+    engine = _ready(call, s3_client)
+    other = _ready(call, s3_client)
+    own_for = {"engine:flat6": engine["soundId"], "engine:v12": engine["soundId"], "engine:v10": other["soundId"]}
+    assert call("PUT", LIBRARY, {"version": 0, "hiddenSounds": [], "hiddenPresets": [], "ownFor": own_for})[0] == 200
+    assert call("DELETE", f"{SOUNDS}/{engine['soundId']}") == (204, None)
+    stored = store.get(pk(), "ENGLIB")
+    assert stored is not None
+    assert (stored["ownFor"], stored["version"]) == ({"engine:v10": other["soundId"]}, 2)
+    listed = call("GET", SOUNDS)[1]
+    assert (listed["ownFor"], listed["version"]) == ({"engine:v10": other["soundId"]}, 2)
+    # A slot left naming a gone sound (a lost race) is not shown.
+    store.put({**stored, "ownFor": {"engine:v10": other["soundId"], "engine:i3": "01J0000000000000000000000Z"}})
+    assert call("GET", SOUNDS)[1]["ownFor"] == {"engine:v10": other["soundId"]}
+
+
+def test_deleting_a_sound_retries_once_on_a_library_race(
+    call: Call, s3_client: FakeS3, store: db.Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clipfactory_api.workspaces.expr import Update
+
+    engine = _ready(call, s3_client)
+    assert call("PUT", LIBRARY, {"version": 0, "hiddenSounds": [], "hiddenPresets": [], "ownFor": {"engine:flat6": engine["soundId"]}})[0] == 200  # fmt: skip
+    real = Update.run
+    raced = {"n": 0}
+
+    def run(self: Update, s: db.Store) -> Any:
+        if self.sk == "ENGLIB" and raced["n"] == 0:
+            raced["n"] += 1
+            raise db.ConditionFailed("raced")
+        return real(self, s)
+
+    monkeypatch.setattr(Update, "run", run)
+    assert call("DELETE", f"{SOUNDS}/{engine['soundId']}") == (204, None)
+    stored = store.get(pk(), "ENGLIB")
+    assert stored is not None
+    assert stored["ownFor"] == {}
+    assert raced["n"] == 1
+
+
+def test_a_new_scene_length_keeps_the_drive_in_place() -> None:
+    from clipfactory_api.workspaces import stories
+
+    scene: dict[str, Any] = {
+        "durationSec": 4,
+        "beats": [],
+        "drive": {"rosso": [{"at": 0, "dur": 2, "do": "launch", "toKmh": 80}, {"at": 2, "dur": 2, "do": "brake"}]},
+    }
+    stories._scale_scene(scene, 8)
+    assert scene["drive"] == {
+        "rosso": [{"at": 0.0, "dur": 4.0, "do": "launch", "toKmh": 80}, {"at": 4.0, "dur": 4.0, "do": "brake"}]
+    }
+    old: dict[str, Any] = {"durationSec": 4, "beats": []}
+    stories._scale_scene(old, 8)
+    assert "drive" not in old  # a script without one stays without one

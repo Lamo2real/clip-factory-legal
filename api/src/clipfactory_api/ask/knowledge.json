@@ -1,5 +1,5 @@
 {
- "version": "905f3d69a019",
+ "version": "f3bd65e68f9b",
  "parts": [
   {
    "id": "app-map",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 565366
+   "chars": 567369
   },
   {
    "id": "contracts-46",
@@ -1099,15 +1099,21 @@
   },
   {
    "id": "adr-119",
-   "title": "DECISIONS: ADR-119 Engine sounds are synthesised from each engine's firing pattern",
-   "line": "§45.54. One table, the same synth in the browser and the agent.",
-   "chars": 1570
+   "title": "DECISIONS: ADR-119 Engine sounds by firing pattern",
+   "line": "§45.54. One table, two synths.",
+   "chars": 1505
   },
   {
    "id": "adr-120",
    "title": "DECISIONS: ADR-120 One delete pattern",
    "line": "§62. Ask, Undo, delete.",
    "chars": 1513
+  },
+  {
+   "id": "adr-121",
+   "title": "DECISIONS: ADR-121 RPM from the drive",
+   "line": "§45.56. Physics sets the RPM.",
+   "chars": 1120
   },
   {
    "id": "architecture-overview",

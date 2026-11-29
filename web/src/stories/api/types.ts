@@ -991,10 +991,18 @@ export interface OwnEngineSound {
   check?: EngineSoundCheck;
   /** the engine type in words ("V8 muscle"), from the API */
   typeWords?: string;
+  /** what it is for (round 3, §45.56): an engine recording that revs, or one sound effect (a horn, a door…); left out = engine */
+  kind?: OwnSoundKind;
   version: number;
   createdAt: string;
   updatedAt: string;
 }
+
+/** An own sound's kind (§45.56): an engine that revs, or one sound effect. */
+export type OwnSoundKind = "engine" | "sfx";
+
+/** A built-in sound an own sound can stand in for (§45.56): "engine:{EngineSoundId}" or "sfx:{SfxId}". */
+export type EngineSlot = `engine:${EngineSoundId}` | `sfx:${string}`;
 
 /** Why a sound didn't pass the check (each has its own line and fix on screen). */
 export type EngineSoundProblem = "too_short" | "too_quiet" | "clipped" | "too_windy" | "not_engine" | "no_audio" | "unreadable";
@@ -1022,6 +1030,10 @@ export interface EngineSoundCheck {
   rpmMax?: number;
   /** only one steady band was found */
   single?: boolean;
+  /** an sfx-kind sound (§45.56): its trimmed file (≤ 8 s; the API's list answer leaves it out: the sound's `url`
+   * plays it) and its length */
+  sfxKey?: string;
+  seconds?: number;
   checkedAt?: string;
 }
 
@@ -1047,8 +1059,21 @@ export interface EngineLibrary {
   hiddenSounds: EngineSoundId[];
   /** built-in preset ids */
   hiddenPresets: string[];
+  /** the owner's own file in place of a built-in sound (§45.56): slot → own soundId */
+  ownFor?: Partial<Record<EngineSlot, string>>;
+  /** the owner's own name for a built-in sound (§45.56): slot → 1..40 letters */
+  names?: Partial<Record<EngineSlot, string>>;
   /** the ENGLIB version (0 when there is none yet) */
   version: number;
+}
+
+/** The body of PUT …/engine-library (and its answer): what is hidden, replaced and renamed, with the version. */
+export interface EngineLibraryBody {
+  version: number;
+  hiddenSounds: EngineSoundId[];
+  hiddenPresets: string[];
+  ownFor?: Partial<Record<EngineSlot, string>>;
+  names?: Partial<Record<EngineSlot, string>>;
 }
 
 /** The body of POST …/engine-sounds. */
@@ -1062,6 +1087,8 @@ export interface EngineSoundUploadBody {
   /** both or neither */
   hintFromRpm?: number;
   hintToRpm?: number;
+  /** left out = engine (§45.56) */
+  kind?: OwnSoundKind;
 }
 
 /** The body of POST …/engine-presets (PATCH: every field optional, plus `version`; `ownSoundId: null` takes it off). */
@@ -1672,8 +1699,8 @@ export interface StoriesApi {
   /** `ownSoundId: null` takes the own sound off (left out: it stays); 409 when the version changed */
   updateEnginePreset(ws: string, presetId: string, body: Partial<Omit<EnginePresetBody, "ownSoundId">> & { ownSoundId?: string | null; version: number }): Promise<EnginePreset>;
   deleteEnginePreset(ws: string, presetId: string): Promise<void>;
-  /** hides or brings back built-in engines and presets; 409 when the version changed */
-  saveEngineLibrary(ws: string, body: { version: number; hiddenSounds: EngineSoundId[]; hiddenPresets: string[] }): Promise<{ hiddenSounds: EngineSoundId[]; hiddenPresets: string[]; version: number }>;
+  /** hides or brings back built-in engines and presets, and replaces or renames built-in sounds (§45.56); 409 when the version changed */
+  saveEngineLibrary(ws: string, body: EngineLibraryBody): Promise<EngineLibraryBody>;
   /** no `from`: runs exactly the story's stale steps ("Try again", "Check again", "Remake"); override: this job only */
   produce(ws: string, storyId: string, body?: { from?: StepKey; sceneIds?: string[]; override?: ModelOverride }): Promise<{ story: Story; job: ProductionJob }>;
   cancelStory(ws: string, storyId: string): Promise<{ story: Story; job: ProductionJob | null }>;

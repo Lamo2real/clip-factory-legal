@@ -25,6 +25,10 @@ import { ACCEPT, EngineSoundsScreen, nameFromFile, setEnginePollForTests, soundF
 import { resetEngineForTests } from "../src/stories/studio/enginePlayer.ts";
 import { resetEngineLibraryForTests } from "../src/stories/studio/EngineSoundLib.tsx";
 import { SoundsPart } from "../src/stories/studio/SoundsPart.tsx";
+import { SfxEditor } from "../src/stories/studio/SfxEditor.tsx";
+import { gearsMaxFor, ratiosFor } from "../src/stories/studio/EngineSoundCard.tsx";
+import { checkEngine, checkGearbox } from "../src/stories/engine/engineSounds.ts";
+import type { Story, StoryScript } from "../src/stories/api/types.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 HTMLCanvasElement.prototype.getContext = (() => null) as never;
@@ -596,5 +600,114 @@ describe("own recordings: the check (round 2)", () => {
     const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
     expect(input.accept).toBe(ACCEPT);
     expect(input.multiple).toBe(true);
+  });
+});
+
+describe("round 3: this car's engine, the gearbox, a launch, and Review (§45.56)", () => {
+  const CAR: CharacterVoice = { style: "none", pitch: 1, noises: [], sfx: ["engine"] };
+  const GT3 = { sound: "flat6" as const, idleRpm: 950, redlineRpm: 10000, pitch: 1 };
+
+  it("one line on top says this car's engine; a replaced built-in says (your file)", async () => {
+    show(<Harness start={{ ...CAR, engine: GT3 }} />);
+    await settle();
+    expect(host.querySelector(".st-eng-card__this")?.textContent).toBe("This car's engine: “Flat 6 (boxer)”");
+    act(() => root!.unmount());
+    host.remove();
+    resetEngineLibraryForTests();
+    ownSound("01KZZZZZZZZZZZZZZZZZZZZZZA", "My GT3", "ready", { status: "ready", bands: [{ rpm: 900, seconds: 1, url: "mock://b0" }], rpmMin: 900, rpmMax: 900, single: true });
+    engineMock.engineState(store, WS).ownFor["engine:flat6"] = "01KZZZZZZZZZZZZZZZZZZZZZZA";
+    engineMock.engineState(store, WS).names["engine:flat6"] = "Boxer";
+    show(<Harness start={{ ...CAR, engine: GT3 }} />);
+    await settle();
+    expect(host.querySelector(".st-eng-card__this")?.textContent).toBe("This car's engine: “Boxer” (your file)");
+    expect(host.querySelector(".st-eng-card__line")?.textContent).toBe("Using your file: “My GT3”");
+  });
+
+  it("Hear a launch plays, and a second tap stops it", async () => {
+    show(<Harness start={{ ...CAR, engine: GT3 }} />);
+    await settle();
+    tap(button("Play Flat 6 (boxer) launching"));
+    expect(engineLog().at(-1)).toMatchObject({ key: "launch", action: "play" });
+    tap(button("Stop Flat 6 (boxer) launching"));
+    expect(engineLog().at(-1)).toMatchObject({ key: "launch", action: "stop" });
+  });
+
+  it("More details is closed at first and holds the gearbox; Use the usual ones takes it off", async () => {
+    show(<Harness start={{ ...CAR, engine: GT3 }} />);
+    await settle();
+    const fold = host.querySelector<HTMLDetailsElement>(".st-eng-more")!;
+    expect(fold.open).toBe(false);
+    expect(fold.querySelector("summary")?.textContent).toBe("More details");
+    // the usual gearbox of a high-revving car: 7 gears
+    expect(slider("Gears").value).toBe("7");
+    const ratios = fold.querySelector<HTMLInputElement>(".st-eng-more__ratios")!;
+    expect(ratios.value).toBe("3.9, 2.6, 1.9, 1.5, 1.2, 1, 0.85");
+    slide(slider("Gears"), 5);
+    expect(lastVoice?.engine?.gearbox?.ratios).toEqual([3.9, 2.6, 1.9, 1.5, 1.2]);
+    slide(slider("Final drive"), 4.4);
+    slide(slider("Wheel size"), 2.2);
+    slide(slider("Shift at"), 8800);
+    expect(lastVoice?.engine?.gearbox).toMatchObject({ finalDrive: 4.4, tyreM: 2.2, shiftRpm: 8800 });
+    // letting go of a gearbox slider plays a launch
+    expect(engineLog().some((e) => e.key === "launch" && e.action === "play")).toBe(true);
+    // typed ratios that don't go down say so (checkEngine)
+    type(ratios, "3, 3, 2");
+    act(() => ratios.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    expect(lastVoice?.engine?.gearbox?.ratios).toEqual([3, 3, 2]);
+    expect(host.textContent).toContain("each smaller than the one before");
+    tap(button("Use the usual ones"));
+    expect(lastVoice?.engine && "gearbox" in lastVoice.engine).toBe(false);
+  });
+
+  it("a picked preset keeps the car's gearbox (a Shift at above its redline goes)", async () => {
+    show(<Harness start={{ ...CAR, engine: { ...GT3, gearbox: { finalDrive: 4.1, shiftRpm: 9500 } } }} />);
+    await settle();
+    tap(chip("Ford Mustang GT"));
+    expect(lastVoice?.engine?.gearbox).toEqual({ finalDrive: 4.1 });
+  });
+
+  it("lowering the Redline under the car's Shift at takes the Shift at off, so the car can still be saved", async () => {
+    show(<Harness start={{ ...CAR, engine: { ...GT3, gearbox: { finalDrive: 4.1, shiftRpm: 9500 } } }} />);
+    await settle();
+    slide(slider("Redline RPM"), 9000);
+    expect(lastVoice?.engine?.redlineRpm).toBe(9000);
+    expect(lastVoice?.engine?.gearbox).toEqual({ finalDrive: 4.1 });
+    expect(checkEngine(lastVoice!.engine!)).toBeNull();
+    // a Shift at still under the new redline stays
+    slide(slider("Shift at"), 8500);
+    slide(slider("Redline RPM"), 8800);
+    expect(lastVoice?.engine?.gearbox).toEqual({ finalDrive: 4.1, shiftRpm: 8500 });
+  });
+
+  it("more gears stay 0.3 or more and each smaller than the one before; the Gears slider stops where no more fit", () => {
+    for (const r of [[3.6, 2.2, 1.5, 0.4, 0.31], [3, 0.35], [0.5], [3.9, 2.6, 1.9, 1.5, 1.2, 1.0, 0.85]]) {
+      const max = gearsMaxFor(r);
+      for (let n = 1; n <= 10; n += 1) {
+        const out = ratiosFor(r, n);
+        expect(out).toHaveLength(Math.min(n, max));
+        expect(checkGearbox({ ratios: out }, 10000)).toBeNull();
+      }
+    }
+    expect(gearsMaxFor([3.6, 2.2, 1.5, 0.4, 0.31])).toBe(6);
+    expect(ratiosFor([3.6, 2.2, 1.5, 0.4, 0.31], 6)).toEqual([3.6, 2.2, 1.5, 0.4, 0.31, 0.3]);
+    expect(gearsMaxFor([3, 0.35])).toBe(7);
+    expect(ratiosFor([3, 0.35], 7)).toEqual([3, 0.35, 0.34, 0.33, 0.32, 0.31, 0.3]);
+    // the usual way of stepping on when it fits
+    expect(ratiosFor([3.6, 2.2, 1.5], 4)).toEqual([3.6, 2.2, 1.5, 1.02]);
+  });
+
+  it("Review says how each car drives: Engine: …", () => {
+    const script = {
+      scenes: [
+        { sceneId: "s1", title: "Off the line", durationSec: 12, set: "road_day", view: "side", camera: "wide", actors: [], props: [{ propId: "car1", kind: "car", x: 0.1, y: 0.7, scale: 1, rot: 0, castId: "c3" }], beats: [], sfx: [], caption: null, note: null, drive: { c3: [{ at: 0, dur: 7, do: "launch", toKmh: 150 }, { at: 7, dur: 5, do: "brake" }] } },
+        { sceneId: "s2", title: "Quiet", durationSec: 4, set: "road_day", view: "side", camera: "wide", actors: [], props: [], beats: [], sfx: [], caption: null, note: null },
+      ],
+      cars: { c3: { characterId: "x", name: "Zip", voice: { style: "none", pitch: 1, noises: [], sfx: [], engine: GT3 } } },
+    } as unknown as StoryScript;
+    show(<SfxEditor story={{ musicMood: "none" } as unknown as Story} script={script} saving={false} onSave={() => undefined} />);
+    const lines = Array.from(host.querySelectorAll(".st-s-sfx__engine li")).map((l) => l.textContent);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^Engine: Launch, 1st → 2nd at [\d,]+/);
+    expect(host.querySelector('[aria-label="Engine in scene 2"]')).toBeNull();
   });
 });

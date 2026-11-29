@@ -657,7 +657,7 @@ def _switches(edit: _Edit, new: dict[str, Any], patch: Mapping[str, Any]) -> Non
 
 
 def _scale_scene(scene: dict[str, Any], seconds: float) -> None:
-    """A new scene length: its beats, effects and cuts keep their place in it (as ``fitDuration`` scales them). Getting
+    """A new scene length: its beats, effects, drive steps and cuts keep their place in it (as ``fitDuration`` scales them). Getting
     in or out of a car keeps to its 0.8 to 3 s, and the cuts are scaled after the beats, so a valid scene stays valid."""
     length = float(scene.get("durationSec") or 0)
     ratio = seconds / length if length > 0 else 1.0
@@ -673,6 +673,20 @@ def _scale_scene(scene: dict[str, Any], seconds: float) -> None:
         for cue in scene.get("sfx") or []
         if isinstance(cue, Mapping)
     ]
+    if isinstance(scene.get("drive"), Mapping):  # §45.56: each car's drive steps keep their place, as the beats
+        scene["drive"] = {
+            cast: [
+                {
+                    **step,
+                    "at": round(float(step.get("at") or 0) * ratio, 3),
+                    "dur": round(float(step.get("dur") or 0) * ratio, 3),
+                }
+                for step in steps
+                if isinstance(step, Mapping)
+            ]
+            for cast, steps in scene["drive"].items()
+            if isinstance(steps, list)
+        }
     if isinstance(scene.get("cuts"), list):
         scene["cuts"] = scale_cuts(scene["cuts"], ratio, seconds, scene)
     scene["durationSec"] = _int_or_float(seconds)

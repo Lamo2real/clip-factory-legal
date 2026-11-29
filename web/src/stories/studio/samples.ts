@@ -5,6 +5,9 @@
 // follow the iPhone's silent switch as the click sounds do. One sample plays at a time; a second tap on it stops it.
 // Clips Funded's Sounds switch turns them off, and none plays while Clip Factory is on screen. Nothing of Clip
 // Factory's main bundle imports this file.
+// Round 3 (§45.56): an effect the owner replaced with their own file plays that file (setSfxFiles, kept from the
+// engine library), still under the built-in's address so every button knows what plays; its log entry names the file.
+// When the file fails, the built-in one plays. A "file" ref plays one own sound effect from its link.
 import { useEffect, useSyncExternalStore } from "react";
 import { isMock } from "../../lib/config.ts";
 import type { NoiseId, SfxId } from "../engine/types.ts";
@@ -12,7 +15,7 @@ import { useAppActive } from "../pane.tsx";
 import { storiesBehind, storiesSoundOn, useStoriesDevicePrefs } from "../prefs.ts";
 import { SAMPLE_PITCHES, SAMPLE_ROOT } from "./samplesRoot.ts";
 
-export type SampleRef = { kind: "sfx"; id: SfxId } | { kind: "noise"; id: NoiseId; voice: "babble" | "hum"; pitch: number };
+export type SampleRef = { kind: "sfx"; id: SfxId } | { kind: "noise"; id: NoiseId; voice: "babble" | "hum"; pitch: number } | { kind: "file"; id: string; url: string };
 
 /** ok: it plays; off: Clips Funded's Sounds switch is off; behind: Clip Factory is on screen. */
 export type HearState = "ok" | "off" | "behind";
@@ -39,6 +42,7 @@ export function snapPitch(p: number): number {
 const pad3 = (n: number) => String(Math.round(n)).padStart(3, "0");
 
 export function sampleUrl(r: SampleRef): string {
+  if (r.kind === "file") return r.url;
   if (r.kind === "sfx") return `${SAMPLE_ROOT}/sfx/${r.id}.mp3`;
   return `${SAMPLE_ROOT}/${r.voice}/p${pad3(snapPitch(r.pitch) * 100)}/${r.id}.mp3`;
 }
@@ -55,6 +59,8 @@ export interface SampleLogEntry {
   at: number;
   url: string;
   action: "play" | "stop" | "off" | "error";
+  /** the owner's own file that plays in place of this effect (§45.56) */
+  file?: string;
 }
 
 declare global {
@@ -64,10 +70,10 @@ declare global {
   }
 }
 
-function log(url: string, action: SampleLogEntry["action"]): void {
+function log(url: string, action: SampleLogEntry["action"], file?: string): void {
   if (typeof window === "undefined" || !(isMock || import.meta.env.DEV || import.meta.env.MODE === "test")) return;
   const list = (window.__cfSampleLog ??= []);
-  list.push({ at: Math.round(performance.now()), url, action });
+  list.push({ at: Math.round(performance.now()), url, action, ...(file ? { file } : {}) });
   if (list.length > 200) list.splice(0, list.length - 200);
 }
 
@@ -87,6 +93,18 @@ let watching = false;
 const listeners = new Set<() => void>();
 const buffers = new Map<string, Promise<AudioBuffer>>();
 const KEEP = 48;
+/** the owner's own files in place of built-in effects (§45.56), by effect */
+let sfxFiles: Partial<Record<SfxId, string>> = {};
+
+/** The owner's own files that play in place of built-in effects (from the engine library's ownFor). */
+export function setSfxFiles(files: Partial<Record<SfxId, string>>): void {
+  sfxFiles = { ...files };
+}
+
+/** The owner's own file that plays in place of this effect, or null. */
+export function sfxFileOf(id: SfxId): string | null {
+  return sfxFiles[id] ?? null;
+}
 
 function emit(): void {
   for (const fn of listeners) fn();
@@ -158,6 +176,7 @@ export function stopSample(): void {
  */
 export function playSample(r: SampleRef): boolean {
   const url = sampleUrl(r);
+  const file = r.kind === "sfx" ? (sfxFiles[r.id] ?? undefined) : undefined;
   if (hearState() !== "ok") {
     log(url, "off");
     return false;
@@ -168,10 +187,12 @@ export function playSample(r: SampleRef): boolean {
   const token = ++tokens;
   const c = context();
   now = { url, token, source: null };
-  log(url, "play");
+  log(url, "play", file);
   emit();
   if (!c) return true;
-  buffer(c, url).then(
+  // the owner's file, else (or when it fails) the built-in one
+  const got = file ? buffer(c, file).catch(() => buffer(c, url)) : buffer(c, url);
+  got.then(
     (b) => {
       if (now?.token !== token) return;
       const src = c.createBufferSource();
@@ -242,5 +263,6 @@ export function resetSamplesForTests(): void {
   stopSample();
   failed = null;
   buffers.clear();
+  sfxFiles = {};
   ctx = null;
 }

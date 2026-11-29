@@ -9,6 +9,7 @@
 import { sceneBeds } from "./ambience.ts";
 import { CAR_CAST_SHAPES, CAR_CAST_SHAPES_ND, CAR_VIEW_SHAPES, carHasFace, checkCarLook, carShapes, carViewShapes } from "./car.ts";
 import { CATALOG, catalogIds } from "./catalog.ts";
+import { checkDrive, normalizeDrive, scaleDrive } from "./drive.ts";
 import { checkEngine } from "./engineSounds.ts";
 import { formatOf, formatsSentence } from "./frame.ts";
 import { clamp, hash, isHex } from "./math.ts";
@@ -546,6 +547,8 @@ function checkScene(sc: unknown, i: number, castIds: string[], seenScenes: Set<s
     }
   }
   if (sc.cuts !== undefined) checkCuts(sc, sid || `${i + 1}`, dur, actors ?? [], beats ?? [], propKinds, err);
+  // §45.56: how the cast cars drive (normalizeScript drops unknown cars and clamps the rest)
+  if (sc.drive !== undefined) checkDrive(sc.drive, where, err);
 
   const sfx = sc.sfx === undefined ? [] : Array.isArray(sc.sfx) ? sc.sfx : null;
   if (!sfx) err(`${where}: sfx must be a list of effects (it may be empty).`);
@@ -920,6 +923,11 @@ export function normalizeScript(s: StoryScript): StoryScript {
     const seed = hasSeed ? (sc.seed as number) : hash(s.seed, sc.sceneId);
     const out: Scene = { ...sc, seed, beats: stableSort(beats, byAt), sfx: stableSort(sfx, (a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), caption: sc.caption ?? null, note: sc.note ?? null };
     if (Array.isArray(sc.cuts)) out.cuts = stableSort(sc.cuts.map((c) => ({ ...c })), byAt);
+    if (sc.drive !== undefined) {
+      const drive = normalizeDrive(sc);
+      if (drive) out.drive = drive;
+      else delete out.drive;
+    }
     return out;
   });
   return { ...s, scenes, captions: stableSort([...(s.captions ?? [])], byAt), music: s.music ?? null, safety: s.safety ?? null };
@@ -997,7 +1005,7 @@ export function fitDuration(s: StoryScript, targetSec: number): StoryScript {
       if (bt.do === "get_in" || bt.do === "get_out") return { ...bt, at, dur: Math.min(ms(d - at), clamp(dur, BOARDING.min, BOARDING.max)) };
       return { ...bt, at, dur };
     });
-    return {
+    const out: Scene = {
       ...sc,
       durationSec: d,
       beats,
@@ -1005,6 +1013,13 @@ export function fitDuration(s: StoryScript, targetSec: number): StoryScript {
       // after the boarding clamp above, so a shot in the car never lands on getting in or out
       ...(Array.isArray(sc.cuts) ? { cuts: scaleCuts(sc.cuts, k, d, { ...sc, beats }) } : {}),
     };
+    // §45.56: the drive scales with its scene
+    if (sc.drive !== undefined) {
+      const drive = scaleDrive({ ...sc, durationSec: d }, k);
+      if (drive) out.drive = drive;
+      else delete out.drive;
+    }
+    return out;
   });
   const total = nt;
   const remap = (t: number): number => {
