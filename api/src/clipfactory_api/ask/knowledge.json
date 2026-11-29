@@ -1,5 +1,5 @@
 {
- "version": "725f4d5afd50",
+ "version": "dab74e46e6df",
  "parts": [
   {
    "id": "app-map",
@@ -1323,7 +1323,7 @@
    "id": "ux-the-logic-of-light",
    "title": "UX_DESIGN_SYSTEM: The logic of light",
    "line": "The owner (2026-11-23): \"the top layer is always brighter than the bottom, and it grows gradually in between ... make",
-   "chars": 16133
+   "chars": 16611
   },
   {
    "id": "ux-typography",

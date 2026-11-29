@@ -276,11 +276,11 @@ every lit surface, so one name is right on the page and inside a pane):
 | `--light-tabbar` | `0.04` | The tab bar's light (`TABBAR_LIGHT`) |
 | `--light-tabbar-pay` | `0.04` | The tab bar's extra green (`TABBAR_EXTRA_VEIL`) |
 | `--light-spec` | `0.06` | The catch light at the top centre, inside the top padding only (`SPECULAR`) |
-| `--light-rim-1` | `inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.24)` | A panel's top glow: light catching the top of the glass, blurred, never a line |
-| `--light-rim-2` | `inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.26)` | A raised thing's top glow |
-| `--light-rim-2-hover` | `inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.34)` | Its hover |
-| `--light-rim-3` | `inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.3)` | A floating layer's or an overlay's top glow |
-| `--light-rim-sm` | `inset 0 3px 4px -3px rgb(var(--bone-rgb) / 0.22)` | The top glow of small things (marks, chips, step numbers) |
+| `--light-rim-1` | `inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.24), inset 5px 6px 10px -7px rgb(var(--bone-rgb) / 0.24), inset -5px -6px 10px -7px rgb(var(--bone-rgb) / 0.1)` | A panel's top glow: light catching the top of the glass, blurred, never a line |
+| `--light-rim-2` | `inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.26), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.18), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.08)` | A raised thing's top glow |
+| `--light-rim-2-hover` | `inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.34), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.22), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.1)` | Its hover |
+| `--light-rim-3` | `inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.3), inset 6px 7px 12px -8px rgb(var(--bone-rgb) / 0.32), inset -6px -7px 12px -8px rgb(var(--bone-rgb) / 0.14)` | A floating layer's or an overlay's top glow |
+| `--light-rim-sm` | `inset 0 3px 4px -3px rgb(var(--bone-rgb) / 0.22), inset 2px 3px 5px -3px rgb(var(--bone-rgb) / 0.16)` | The top glow of small things (marks, chips, step numbers) |
 | `--light-rim-lens` | `inset 0 5px 7px -5px rgb(var(--bone-rgb) / 0.4)` | The Reload lens's top glow |
 | `--light-rim-lens-hover` | `inset 0 5px 7px -5px rgb(var(--bone-rgb) / 0.5)` | Its hover |
 | `--light-shade-1` | `inset 0 -14px 22px -18px rgb(var(--shadow-rgb) / 0.4)` | A pane's soft shade at its foot |
