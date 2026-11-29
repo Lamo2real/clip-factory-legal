@@ -1,8 +1,8 @@
 # Clips Funded · the liquid-glass contract
 
 The owner's warm reference of 22 Nov (a dark espresso room, amber and copper light out of focus behind smoky glass,
-cream solids, an orange accent) on direction B's technical base (one radius scale, a liquid rim on a few hero
-surfaces, the three backgrounds). Colours, feel and kinds of shapes only: every screen stays Stories' own.
+cream solids, an orange accent) on direction B's technical base (one radius scale, real liquid glass, the three
+backgrounds). Colours, feel and kinds of shapes only: every screen stays Stories' own.
 
 Eight screen builders start on these names now while the foundation keeps refining the visuals **behind** them.
 
@@ -46,7 +46,8 @@ Eight screen builders start on these names now while the foundation keeps refini
    desktop or photo. Never set a veil yourself: the glass classes use the veils `look.ts` puts on `.stories-app`. A
    surface that lays a glass tint loose on the page (`--st-tint-*`, a written-out `--st-veil-*`) also lays its filter
    (`var(--st-filter-glass)`, or the bar's or the float's), unless it is a `.st-glass` or sits inside one: over the
-   colours that filter is none, over a picture or the desktop a blur.
+   colours that filter is none, over a picture or the desktop a light frost (and where the browser can, real liquid
+   glass instead: section 6; add its class to `LENS_WHERE_BLUR` in glass/lens.ts).
 8. **The owner's standing rules.** The mouse cursor never changes (no `cursor` anywhere); hover on every control;
    no visible borders (light only: the thin glass edge); nothing overflows from 320 px; targets 44 px, 48 px on
    phones; no text under the floor (`--st-fs-min`, 13 px); reduced motion and reduced transparency honoured; never
@@ -105,7 +106,7 @@ Later files win at equal specificity, so a screen can place and size a figure, b
 |---|---|---|
 | `data-look` | `window` · `picture` · `colours` | what is drawn behind the glass: the desktop through the window (See-through in the Mac or Windows app), the owner's picture, or the colours (also See-through in a browser or on a phone, and Picture with no picture yet) |
 | `data-strength` | `clear` · `frosted` | See-through's Glass strength (Frosted: a 0.30 frost, then the panels in the light's order, 0.90 / 0.82 / 0.76 / 0.72) |
-| `data-glass` | `liquid` · `simple` · `solid` | how glass is drawn on this device: the liquid rim (Chromium on a capable device), plain CSS light (WebKit, low power), or solid (reduced transparency) |
+| `data-glass` | `liquid` · `simple` · `solid` | how glass is drawn on this device: real liquid glass (Chromium on a capable device), CSS glass, a light frost and the lit bevel (WebKit, low power), or solid (reduced transparency) |
 
 Inline custom properties it sets: `--st-veil-page`, `--st-veil-card`, `--st-veil-tinted`, `--st-veil-hero`,
 `--st-veil-rail`, `--st-veil-bar`, `--st-veil-float`, `--st-veil-plate`, `--st-stage-c1`, `--st-stage-c2-rgb`,
@@ -182,7 +183,6 @@ budget, as on main); a picture and the desktop keep main's veils.
 | `--st-veil-float` | 0.70 (a cream card or the action under it, and its controls' second lines under the sheet's brighter top) | 0.74 | 0.74 · 0.74 · 0.72 |
 | `--st-veil-plate` | 0 | 0.90 | 0.78 · 0.90 · 0.90 |
 | `--st-veil-solid` | 0.96 (reduced transparency: look.ts puts it inline on every glass, no filter) | 0.96, page 0.9 | 0.96, page 0.9 |
-| `--st-veil-lens-rim` | 0.12 (a liquid hero's own tint: its filter lays the rest of `--st-veil-hero` under the words, so only the rim band, inside the padding with no words, is this thin; never thicker than the thinnest hero, look.ts `COLOUR_FLOORS`) | 0.4 | 0.12 |
 
 Over the desktop the drawn veils (look.ts `WINDOW_CLEAR`, `WINDOW_FROSTED`) are never thinner than the measured floors
 (`MEASURED`; Frosted's frost and glass together), and keep the light's order over white (5a). Worked out again on 23 Nov
@@ -199,22 +199,21 @@ broke AA on a sheet's control or the light's order over white (test/storiesLight
 | token | meaning |
 |---|---|
 | `--st-tint-card`, `--st-tint-hero`, `--st-tint-rail`, `--st-tint-bar`, `--st-tint-float`, `--st-tint-plate`, `--st-tint-tinted`, `--st-tint-raised`, `--st-tint-cream` | the fills of each kind of surface: each is its level's light (`--st-light-N`) over its veil (`--st-shade-*`), lighter at the top (5a below); a card inside a card over a picture or the desktop is a lift of light over its card |
-| `--st-tint-lens` | a liquid hero's fill (its light over the rim's veil; glass.css only) |
-| `--st-shade-card`, `-tinted`, `-hero`, `-raised`, `-rail`, `-plate`, `-bar`, `-float`, `-lens` | each surface's veil, giving its level's light the share it takes: `v / (1 - light)`, top and bottom |
+| `--st-shade-card`, `-tinted`, `-hero`, `-raised`, `-rail`, `-plate`, `-bar`, `-float` | each surface's veil, giving its level's light the share it takes: `v / (1 - light)`, top and bottom |
 | `--st-fill-control`, `--st-fill-control-hover` | a glass control or inactive pill (loose over the desktop a card's veil, loose over a picture the measured card floor 0.74, as it has no filter of its own; on the colours the hover deepens loose on the page and is the cream lift `--st-fill-control-lift` 0.16 inside a `.st-glass`, look.ts `CONTROL_LIFT`: its words keep 4.5:1 on the thin glass there) |
 | `--st-fill-figure`, `--st-fill-figure-hover` | set only inside a `.st-glass` or `.st-plate` over a picture or the desktop: a GlassPill or RoundGlassButton there is the light cream glass (0.08, hover 0.12), never a second veil; unset on the cream card |
 | `--st-fill-well`, `--st-fill-well-hover` | fields, tracks, the toggle's off track |
 | `--st-track` | a progress bar's empty part |
-| `--st-blur` 32px, `--st-blur-float` 40px (28px and 36px over a picture, as on main, so its shapes still read), `--st-saturate` 1.5 | heavy blur, liquid colour |
-| `--st-dim`, `--st-dim-over` (1 in every look) | how far a glass's filter dims what it sees (`brightness()`; look.ts `DIM`, `filtered`): `--st-dim` cards, heroes (the liquid rim too), tinted tiles, the rail; `--st-dim-over` bars, plates, sheets. A dim showed less of the backdrop, not more (4), so none dims |
+| `--st-blur` 14px, `--st-blur-float` 20px (every look; 32px and 40px before 29 Nov, the owner: real glass, not CSS blur), `--st-saturate` 1.5 | the light frost where real liquid glass does not run (WebKit, low power, over the budget), liquid colour |
+| `--st-dim`, `--st-dim-over` (1 in every look) | how far a glass's filter dims what it sees (`brightness()`; look.ts `DIM`, `filtered`): `--st-dim` cards, heroes, tinted tiles, the rail, a screen's glass notes (real liquid glass too, after its lens); `--st-dim-over` bars, plates, sheets. A dim showed less of the backdrop, not more (4), so none dims |
 | `--st-filter-glass` (none over the colours: nothing to blur, and WebView2 pays per filter; a picture and the desktop turn it on), `--st-filter-bar`, `--st-filter-float` | the backdrop filters: `blur() brightness() saturate()`, dimmed before saturated so no channel clips first. Only the top level of glass: glass inside glass (a `.st-glass` in a `.st-glass`, or in a plate where a plate has a filter of its own, a picture or the desktop; but a bar or a sheet) has none (glass.css), so what is drawn is what look.ts works out, and WebView2 pays for one filter, not two. Never animated, never changed on hover |
 | `--st-raised-cover` 0.6 | over the colours a card inside a card covers this much more of what the hero's veil lets through (`--st-shade-raised`, look.ts `RAISED_COVER`), so the card's light under it never stacks past a sheet's |
 | `--st-edge-width` 1.5px, `--st-edge`, `--st-edge-hero`, `--st-edge-cream` | the thin light edge (a masked gradient ring, never a border) |
-| `--st-bevel-card`, `--st-bevel-hero`, `--st-bevel-control` | the curved, thick lit edge of real glass (§45.50): offset inner glows, bright top left and warm bottom right, laid into each level's `--st-sheen*`; box-shadows only |
+| `--st-bevel-card`, `--st-bevel-hero`, `--st-bevel-control` | the curved, thick lit edge of real glass (§45.50): offset inner glows, bright top left and warm, faint bottom right, a soft inner refraction edge (`--st-refract-edge`: a 3 px soft glow hugging the rim and a faint shade inside it, never a drawn line), laid into each level's `--st-sheen*`; box-shadows only, nothing animated, never changed on hover. In WebKit this is the lens look |
 | `--st-silk` | soft dark folds over the colours stage's own lights (§45.50): shade only, never a new colour or a lighter spot; the default look only (picture and window draw their own backdrop) |
 | `--st-sheen-soft` | the soft inner top highlight alone |
 | `--st-sheen-panel` (1), `--st-sheen` (2), `--st-sheen-hero`, `--st-sheen-raised` (3), `--st-sheen-control` (4), `--st-sheen-float` (5), `--st-sheen-cream` | each level's bright top rim (`--st-rim-N`) in front of the soft inner top highlight |
-| `--st-rim-light` | a hero's thick edge catching light, painted (all a WebKit hero has; under a liquid rim it softens it) |
+| `--st-rim-light` | a hero's thick edge catching light, painted (in WebKit with the bevel; under real liquid glass it softens the lens's rim) |
 | `--st-glow-1` … `--st-glow-5`, `--st-glow-behind` (= a card's, `--st-glow-2`), `--st-glow-action`, `--st-glow-action-hover`, `--st-glow-accent` | the gentle warm outer glow, by level |
 | `--st-depth-1`, `--st-depth-2`, `--st-depth-3` | soft dark depth |
 | `--st-focus-ring` | the focus ring (a box-shadow: cream then orange; on the cream card `--st-on-cream-orange` then orange) |
@@ -230,7 +229,7 @@ glass. One scale, defined once in glass-tokens.css (5a) and held to look.ts (`EL
 | 0 | the backdrop: the stage, the page veil; a plate over the colours (it is the page) | 0 | — | — | `.stories-app::before` |
 | 1 | page panels: the rail; a plate over a picture or the desktop (the page heads, the phone top bar, the studio's title and tab bar) | 0.025 / +0.03 | 0.14 | 0.26 | `--st-tint-rail`, `--st-tint-plate`, `--st-sheen-panel`, `--st-glow-1` |
 | 2 | cards: `.st-glass`, an empty state | 0.045 / +0.04 | 0.20 | 0.42 | `--st-tint-card`, `--st-sheen`, `--st-glow-2` |
-| 3 | raised: the hero (and a liquid hero), a tinted tile (needs you, done, a note: its colour asks for the owner), a card inside a card, the bars (`.st-glass--bar`: the phone tab bar, the composer) | 0.07 / +0.05 | 0.28 | 0.50 | `--st-tint-hero`, `--st-tint-lens`, `--st-tint-tinted`, `--st-tint-raised`, `--st-tint-bar`, `--st-sheen-hero`, `--st-sheen-raised`, `--st-glow-3` |
+| 3 | raised: the hero, a tinted tile (needs you, done, a note: its colour asks for the owner), a card inside a card, the bars (`.st-glass--bar`: the phone tab bar, the composer) | 0.07 / +0.05 | 0.28 | 0.50 | `--st-tint-hero`, `--st-tint-tinted`, `--st-tint-raised`, `--st-tint-bar`, `--st-sheen-hero`, `--st-sheen-raised`, `--st-glow-3` |
 | 4 | controls: `.st-btn`, `.st-pill`, `.st-round-btn`, `.st-glass--control`, rows and tiles | its fill is its light, over the surface it sits on (`--st-fill-control`, the cream lift inside glass); top extra +0.015 (`--st-light-4`) | 0.32 | 0.52 | `--st-light-4`, `--st-sheen-control`, `--st-glow-4` |
 | 5 | menus, popovers, sheets, toasts: `.st-glass--float` (the More sheet, the studio's and the chat's sheets, Undo) | 0.20 / +0.06 (its top brighter than any control under it, on a hero too) | 0.40 | 0.58 | `--st-tint-float`, `--st-sheen-float`, `--st-glow-5` |
 
@@ -247,8 +246,8 @@ glass. One scale, defined once in glass-tokens.css (5a) and held to look.ts (`EL
   smoky tint, e of cream, and lets 1 − v − e of what is behind through (its veil layer is v / (1 − e) under the light;
   clamped at 1, so solid glass still steps up). Over a white desktop or photo (where cream and white are alike) every
   surface keeps exactly its measured veil's contrast; over anything darker the light shows. Over the colours look.ts
-  works the veils out with the light in (`lit`, `minVeilLit`). A liquid hero's rim tint is
-  1 − (1 − v − e)(1 − rim) / ((1 − e)(1 − v)), so under its words it keeps exactly the hero's share.
+  works the veils out with the light in (`lit`, `minVeilLit`). Real liquid glass keeps the surface's own tint, so it
+  keeps exactly its share too.
 - **Where it holds.** Over the espresso (the stage's own colour and the glass tint) and over black, each level is
   brighter than the one under it, at its top and at its bottom, in every look: the colours (Ember, Rose, Lagoon, the
   owner's own), a picture, See-through Clear and Frosted, and solid glass. A control is brighter than the surface it
@@ -276,21 +275,50 @@ glass. One scale, defined once in glass-tokens.css (5a) and held to look.ts (`EL
 - Proofs: test/storiesLight.test.ts (from the style sheets alone, no browser), e2e/stories-light.spec.ts (the pages:
   one surface per level as the browser computed it, in every look).
 
-### 6. Liquid
-`--st-lens-url` (none; glass/lens.ts sets it on each liquid hero; the filter is `blur(1px) brightness(var(--st-dim))
-url() saturate()`, dimmed first as every hero), `--st-lens-band` 26px (how wide the bending rim is;
-the lens code never makes it wider than the hero's own padding, so it never reaches words), `--st-lens-depth` 12px
-(how far light moves at the very edge; never over 0.48 of the band, so the picture never folds), `--st-saturate-lens`
-1.5. How it works (glass/lens.ts, started by `useStoriesBackground` only for `data-glass="liquid"` while Stories is on
-screen, and never in `data-look="window"`, where the desktop is not part of the page): each `.st-lens` (a screen's mark, or one the lens code gives to every big glass card that has room for the rim inside its padding, §45.50; never by scroll) gets its own
-SVG filter in `svg.st-lens__defs` (put on `body`, taken away when Stories goes off screen), its displacement map drawn
-on a canvas at the hero's exact size and corner radius (a ResizeObserver rebuilds it only when that size changes). In
-the band the backdrop is read from further in, most at the very edge (t²); the middle is still (128, 128) and frosted
-inside the filter (`--st-blur`) under the rest of the hero's veil, so words keep exactly `--st-veil-hero`. One
-displacement pass, no `<animate>`, never a filter transition. At most `LENS_BUDGET` (6, §45.50) per screen in document order,
-none over 1 MP or half the window (`LENS_MAX_AREA`, `pickLenses`). Chromium only (`html.refract`); WebKit (the Mac
-app, Safari, iPhone) ignores `url()` there and keeps the plain CSS light (`--st-edge-hero`, `--st-sheen-hero`,
-`--st-rim-light`). Reduced transparency: no lens, solid veils.
+### 6. Real liquid glass (owner, 2026-11-29: "exchange every single spot where we use css blur to real glass"; CONTRACTS §60)
+Every Clips Funded surface that draws a blur today bends what is behind it like a lens: the very lens Clip Factory's
+glass uses (`lib/liquidGlass.ts`), so both apps are one glass. glass/lens.ts (`watchLenses`, started by
+`useStoriesBackground` only for `data-glass="liquid"` while Stories is on screen, never in `data-look="window"`, where
+the desktop is not part of the page; it restarts when the look changes) gives each chosen surface `.is-liquid` and
+`--st-lens-url`, a filter in the shared `svg.lg-defs` on `body`; the surface's backdrop-filter becomes
+`url(#…) brightness(var(--st-dim)) saturate(var(--st-saturate-lens))` (`--st-dim-over` for bars, plates and sheets).
+
+- **The lens.** A still displacement map drawn on a canvas at the surface's own size and corner radius (at half
+  resolution; a ResizeObserver rebuilds it only when that size changes; surfaces of one size share one filter). It
+  bends the backdrop inwards in a band at the rim, strongest at the very edge (t²; never over 0.48 of the band, so the
+  picture never folds), magnifies the middle a little, and lays a specular light along the rim (bright where it faces
+  the top left key light, faint bottom right). The middle stays clear: only a light frost. One displacement pass, no
+  turbulence, no `<animate>`, never a filter transition, never changed on hover.
+- **The tint stays.** The filter only bends and lights. Each surface keeps its own background (its measured veil and
+  light, a hero's or a needs-you card's colour too): no rule changes a background under `.is-liquid`. Its output is
+  never lighter than white, so dimmed and veiled every surface keeps the contrast `look.ts` works out over white
+  (test/storiesLight.test.ts). The old rim's thinner tint and the veil it laid inside the filter (`--st-tint-lens`,
+  `--st-shade-lens`, `--st-veil-lens-rim`, `middleVeil`) are gone.
+- **What bends.** `LENS_SURFACES`: every `.st-glass` but a control, and every `.st-lens` (a screen's mark), in every
+  look (as their rim always did); and `LENS_WHERE_BLUR` (a control, a plate, the drop layer, the studio's sheets,
+  panels, notes and empty states, the Social notes, Settings' empty and loading cards, the reference's More buttons)
+  only where its own backdrop-filter blurs, so a surface that draws none over the colours stays without one. Glass
+  inside glass never (its parent's lens has bent what is behind both), but a bar or a sheet keeps its own. The shell's
+  workspace switch is Clip Factory's watcher's, and Clips Funded's toasts are drawn by the shell (Clip Factory's glass).
+- **The budget.** `LENS_BUDGET` 24 surfaces and `LENS_MAX_AREA` 12 window areas per screen (Clip Factory's), none
+  over 1.4 MP: the rail, the bars, the phone's top bar and the sheets first (`LENS_FIRST`, always on screen), then the
+  rest in document order, never by scroll. The rest keep CSS glass.
+- **By layer** (the `--lg-*` tokens, the same numbers as Clip Factory's; the top layer brightest):
+
+| Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-frost` | `--lg-spec` |
+|---|---|---|---|---|---|
+| a card, a note, a panel (`.stories-app`) | 34px | 16px | 12px | 1.5 | 0.42 |
+| a hero (`.st-glass--hero`, `.st-lens`) | 34px | 16px | 12px | 1.5 | 0.48 |
+| the rail, a bar, a plate, the studio's pinned action bar | 34px | 16px | 12px | 5 | 0.5 |
+| a sheet, a menu, the drop layer | 36px | 17px | 12px | 4 | 0.6 |
+| a control (`.st-glass--control`, the reference's More buttons) | 14px | 6.5px | 3px | 1 | 0.55 |
+
+- **Where it does not run** (WebKit: the Mac app, Safari, the iPhone; a low-power device; Glass "simple"; a surface over
+  the budget): CSS glass, the light frost (`--st-blur` 14px, `--st-blur-float` 20px) and the lit bevel (5). Reduced
+  transparency, more contrast or Glass "solid": no lens and no backdrop filter, solid veils. The window look's rail
+  draws no backdrop-filter at all (WKWebView blinked on scroll, test/sidebarScrollStill.test.ts).
+
+`--st-lens-band` 26px stays: it is a hero's padding (the strongest bend lies clear of its words).
 
 ### 7. Radius
 `--st-r-surface` 20px, `--st-r-control` 14px, `--st-r-inner` 10px, `--st-r-tiny` 6px, `--st-r-round` 999px;
@@ -392,9 +420,9 @@ glass.css:
 - `.st-glass`: a smoky warm translucent panel (card veil, inner top highlight, outer glow, thin light edge via
   `::after`, radius surface, `--st-text` words). Give it `position` other than static only if you must: it is
   `relative` already.
-- `.st-glass--hero`: brighter edge and sheen, its own veil; add `.st-lens` for a rim that may bend.
-- `.st-glass--bar`: a bar something scrolls under (top bar, phone tab bar): heavy blur in every look.
-- `.st-glass--float`: sheets, menus, toasts: the float veil and the heaviest blur.
+- `.st-glass--hero`: brighter edge and sheen, its own veil (`.st-lens` marks a hero for real liquid glass).
+- `.st-glass--bar`: a bar something scrolls under (top bar, phone tab bar): its frost in every look.
+- `.st-glass--float`: sheets, menus, toasts: the float veil, the most frost and the brightest rim.
 - `.st-glass--tinted`: a colour-tinted tile (level 3: its colour asks for the owner); set `--st-tone-rgb` (for
   example `var(--st-mint-rgb)`).
 - `.st-glass .st-glass` (a plain card inside a card): one level up (`--st-tint-raised`, `--st-sheen-raised`), painted
@@ -408,9 +436,9 @@ glass.css:
 - `.st-cream`: the solid cream surface with espresso words (the one highlighted card).
 - `.st-plate`: the backing plate for loose words (rule 6).
 - `.st-edge`: the thin light edge alone, for a surface with its own fill.
-- `.st-lens` (+ `.is-liquid` from the lens code), `.st-lens__defs`: the liquid rim.
-- `.st-lens--tinted` (set `--st-tone-rgb` on it): a liquid hero that keeps its colour, cut to `--st-tint-cut` from the
-  top left, over the rim's tint (the cards that need the owner); without the rim it is the card's own tint.
+- `.st-lens` (a hero's mark), `.is-liquid` (+ `--st-lens-url`, from the lens code): real liquid glass (section 6).
+- `.st-lens--tinted` (set `--st-tone-rgb` on it): a mark on a hero that says something (the cards that need the owner);
+  it keeps its own coloured tint, liquid or not.
 - `.st-display` (Fugaz One display, `--st-font-display`), `.st-caps` (Fraunces caps caption, `--st-font-caps`),
   `.st-num` (asks for lining tabular figures, which only a fallback face has: a number that ticks gets its own box,
   §10 "Numbers that tick").
@@ -447,9 +475,11 @@ glass-figures.css (the figures' own classes; screens place and size them, never 
 - `MediaRow({ thumb?: string | ReactNode; thumbAlt?: string; title: ReactNode; meta?: ReactNode; progress?: number | null /* 0..1 */; progressLabel?: string; progressText?: ReactNode; controls?: ReactNode; as?: "div" | "li" | "article"; className? })`
 - `PhoneTabHighlight({ className? })` and `TAB_ORB` ("st-tab-orb"): the round active highlight; put it in the active tab, or give the bar's `<Glide>` the class so it slides. The bar itself is `.st-glass.st-glass--bar`.
 - `cx(...names)`: Stories' own class joiner.
-- `glass/lens.ts` (the foundation's; screens only add `.st-lens` to a hero): `watchLenses(root, opts?)` → stop,
-  `lensPixel`, `lensPixels`, `lensMapUrl`, `lensFilterParts` (built as elements), `lensFilterMarkup` (as text),
-  `middleVeil`, `pickLenses`, `LENS_BUDGET`, `LENS_MAX_AREA`, `LENS_BAND`, `LENS_DEPTH`, `LENS_FOLD`.
+- `glass/lens.ts` (the foundation's; a screen only adds `.st-lens` to a hero, or a new blurring class to
+  `LENS_WHERE_BLUR`): `watchLenses(root, opts?)` → stop, `lensSkip`, `LENS_SURFACES`, `LENS_ALWAYS`,
+  `LENS_WHERE_BLUR`, `LENS_FIRST`, `LENS_BUDGET` (24), `LENS_MAX_AREA` (12), and from the shared lens
+  (`lib/liquidGlass.ts`) `lensPixel`, `lensPixels`, `lensMapUrl`, `lensScale`, `lensFilterMarkup`, `pickLiquid`,
+  `tokenShape`, `LENS_FOLD`.
 
 ## The background (look.ts, foundation)
 

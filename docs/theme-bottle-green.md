@@ -27,7 +27,7 @@ The reference is the dance-theatre page. It has a deep bottle-green field, big b
 >   below that mention borders, rims and rings are history; [UX_DESIGN_SYSTEM.md](UX_DESIGN_SYSTEM.md) and
 >   [CONTRACTS.md §22.3](CONTRACTS.md) hold the current values.
 
-Fonts stayed the same in this change: Times New Roman for display, Inter for the UI. (Since 29 Nov 2026 Clip Factory uses Clips Funded's pair instead, Fugaz One for display and Fraunces for the UI, with the logo still in Times: CONTRACTS §59.) All layouts, glass recipes (blur, saturate, refraction; the lit rim is gone since ADR-45), `<Glide>` sliding highlights, motion, celebrations and click sounds stay the same. Only colour changes.
+Fonts stayed the same in this change: Times New Roman for display, Inter for the UI. (Since 29 Nov 2026 Clip Factory uses Clips Funded's pair instead, Fugaz One for display and Fraunces for the UI, with the logo still in Times: CONTRACTS §59.) All layouts, glass recipes (lens, saturate; every glass surface bends the backdrop since ADR-117; the lit rim is gone since ADR-45), `<Glide>` sliding highlights, motion, celebrations and click sounds stay the same. Only colour changes.
 
 **The polarity flip.** Today the app is light glass with dark text. It becomes dark green glass with light (bone) text. So every contrast check changes direction: the worst backdrop is now the lightest thing that can sit behind a panel (a white window, a white photo), not the darkest. That flip drives most of the maths below.
 
@@ -135,7 +135,7 @@ The shadows are heavier than today because a dark shadow on a dark surface reads
 | Part | Today | New |
 |---|---|---|
 | `.glass` tint | white 0.66 to off-white 0.48 | `linear-gradient(rgb(green / calc(var(--panel-veil) + 0.04)), rgb(green / calc(var(--panel-veil) - 0.04)))`. `--panel-veil` is now set by `applyLook` for **every** look (see section 3). It is not fixed in CSS. |
-| blur / saturate | 22px / 1.7 | 22px / **1.4** (saturate on a dark tint over-pumps reds) |
+| frost / saturate (a lens in Chromium, ADR-117) | 22px / 1.7 | 22px / **1.4** (saturate on a dark tint over-pumps reds) |
 | border | white 0.5 | `rgb(var(--line-rgb) / 0.22)` |
 | inset highlight | white 0.75 top, ink 0.05 bottom | bone 0.28 top, `--shadow-rgb` 0.25 bottom |
 | lit rim `::before` | white 0.95 / 0.1 / 0 / 0.55 | bone 0.55 / 0.06 / 0 / 0.3 (keeps the liquid sheen without lightening the text area) |

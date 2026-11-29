@@ -1,0 +1,86 @@
+import { useEffect } from "react";
+import { watchLiquidGlass } from "../lib/liquidGlass.ts";
+
+/**
+ * Every Clip Factory surface that draws its own backdrop-filter (the panes, the bars, the sheets and toasts, the Ask
+ * launcher and panel, the glass buttons and chips, the workspace switch and its list, the drop layer): CONTRACTS §60.
+ * The shell's switch is here too, in both apps, so it is the same glass in both (§45.38). Clips Funded's own glass
+ * (.st-glass) has its own watcher (stories/glass/lens.ts).
+ */
+export const LIQUID_SURFACES = [
+  ".glass",
+  ".btn--glass",
+  ".chip",
+  ".ws-switch",
+  ".ws-round",
+  ".ws-switch-host--topbar > .live-dot",
+  ".ws-menu",
+  ".drop-layer--clips",
+].join(", ");
+
+/** The layers that are always on screen (the bars, the floating layers, the switch) bend first, then the page's. */
+export const LIQUID_FIRST = [
+  ".sidebar",
+  ".tabbar",
+  ".topbar",
+  ".update-bar",
+  ".setup-todo",
+  ".setup-todo-bar__glass",
+  ".help-launcher",
+  ".help-panel",
+  ".tt-sheet",
+  ".sheet",
+  ".toast",
+  ".money-dock",
+  ".ws-switch",
+  ".ws-round",
+  ".ws-menu",
+  ".live-dot",
+].join(", ");
+
+/**
+ * Bends only what bends today: a surface whose own backdrop-filter is on (glass inside glass, the title plates, the
+ * desktop window's sidebar and anything the reduced-transparency rules switched off draw none, and stay so).
+ * Clips Funded's page ([data-own-glass]) is its own (its own watcher), except the shell's switch over it.
+ */
+export function liquidSkip(el: HTMLElement): boolean {
+  // (marked by a neutral attribute, never its class: Clip Factory's bundle carries no Clips Funded name, ci.yml)
+  if (el.closest("[data-own-glass]") && !el.closest(".ws-switch-host, .ws-switch, .ws-menu")) return true;
+  if (el.classList.contains("lg-on")) return false;
+  const cs = getComputedStyle(el);
+  const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
+  return !f || f === "none" || !/blur\(/.test(f);
+}
+
+const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
+
+/**
+ * Real liquid glass where the browser can draw it: Chromium (html.refract), outside the desktop window's see-through
+ * look (there the desktop is behind the page, where no web filter can see it, and the Mac's own glass is drawn by the
+ * system) and not when the device asks for less transparency (solid glass, nothing to bend).
+ */
+export function useLiquidGlass(): void {
+  useEffect(() => {
+    const html = document.documentElement;
+    const media = typeof matchMedia === "function" ? matchMedia(LESS_SEE_THROUGH) : null;
+    let stop: (() => void) | null = null;
+    const update = () => {
+      const want = html.classList.contains("refract") && !html.classList.contains("see-through") && !media?.matches;
+      if (want && !stop) stop = watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip });
+      else if (!want && stop) {
+        stop();
+        stop = null;
+      }
+    };
+    update();
+    media?.addEventListener("change", update);
+    // The look (see-through or not) is a class on <html>.
+    const looks = new MutationObserver(update);
+    looks.observe(html, { attributes: true, attributeFilter: ["class"] });
+    return () => {
+      media?.removeEventListener("change", update);
+      looks.disconnect();
+      stop?.();
+    };
+  }, []);
+}

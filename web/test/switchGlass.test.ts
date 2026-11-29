@@ -79,10 +79,11 @@ const PAINT = /^(background(?:-color|-image)?|box-shadow|border(?:-(?:top|right|
  * The menu's plate: black as strong as the look's own panel tint, never under a floor,
  * `rgb(0 0 0 / max(0.78, var(--panel-veil)))`. The only token a paint may name, and only as the alpha of black.
  */
-const SMOKE = /rgb\(0 0 0 \/ max\(([\d.]+), var\(--panel-veil\)\)\)/g;
+const SMOKE = /rgb\(0 0 0 \/ (?:calc\(0\.1 \+ 0\.9 \* )?max\(([\d.]+), var\(--panel-veil\)\)\)?\)/g;
 /** Where a paint names a colour that is not white or black at an alpha (or names a token, which could be one). */
 const tinted = (raw: string) => {
   const out: string[] = [];
+  // (the see-through window's form of the same smoke, under its dim: black at 0.1 + 0.9 × a is black at an alpha too)
   const value = raw.replace(SMOKE, "rgb(0 0 0 / $1)");
   for (const m of value.matchAll(/var\((--[a-z0-9-]+)/g)) if (!m[1]!.startsWith("--wsg-")) out.push(`token ${m[1]}`);
   for (const m of value.matchAll(/#[0-9a-f]{3,8}\b/gi)) out.push(`hex ${m[0]}`);
@@ -596,7 +597,39 @@ describe("the Live chip under the switch is the same see-through glass (§45.38 
         for (const [prop] of decls(rule)) if (PAINT.test(prop) || /backdrop-filter|^color$|text-shadow/.test(prop)) found.push(`${file} ${selector} { ${prop} }`);
       }
     // The base chip (components.css .live-dot) sets its words' bone for the sidebar's own chip; the shell's rule wins.
-    expect(found).toEqual(["styles/components.css .live-dot { color }"]);
+    // In the see-through window its dim is drawn into its own black fill instead of a filter (§60 L10; the next test).
+    expect(found).toEqual([
+      "styles/components.css .live-dot { color }",
+      "styles/glide.css html.see-through :is(.ws-switch, .ws-dock > .ws-dock__live > .live-dot) { background-color }",
+      "styles/glide.css html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot) { background-color }",
+    ]);
+  });
+
+  it("in the see-through window no part of the switch draws a backdrop-filter, and each fill is its own fill under the 0.9 dim", () => {
+    const glass = readFileSync(join(STYLES, "glass.css"), "utf8");
+    expect(glass).toMatch(/html\.see-through body \*,\s*html\.see-through body \*::before,\s*html\.see-through body \*::after \{\s*-webkit-backdrop-filter: none !important;\s*backdrop-filter: none !important;/);
+    // brightness(0.9) of what is behind = black 0.1 over it; a black a over that = black 0.1 + 0.9 a.
+    const k = Number(/brightness\(([\d.]+)\)/.exec(decls(body(".ws-switch")).get("backdrop-filter")!)![1]);
+    const dim = Number((1 - k).toFixed(6));
+    const fill = (selector: string) => decls(body(selector)).get("background-color")!;
+    const blackOf = (bg: string) => Number(/rgb\(0 0 0 \/ ([\d.]+)\)\s*$/.exec(bg)?.[1] ?? 0);
+    expect(fill("html.see-through :is(.ws-switch, .ws-dock > .ws-dock__live > .live-dot)")).toBe(`rgb(0 0 0 / ${dim})`);
+    expect(fill("html.see-through .ws-menu .ws-switch")).toBe("transparent");
+    for (const [sel, base] of [
+      ["html.see-through .ws-round", ".ws-round"],
+      ["html.see-through .ws-round:hover", ".ws-round:hover"],
+    ] as const) {
+      const a = blackOf(decls(body(base)).get("background")!);
+      expect(Number(/rgb\(0 0 0 \/ ([\d.]+)\)/.exec(fill(sel))![1]), sel).toBeCloseTo(dim + k * a, 6);
+    }
+    for (const [sel, base] of [
+      ["html.see-through[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch", "html[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch"],
+      ["html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot)", LIVE_BARE],
+      ["html.see-through .ws-menu", ".ws-menu"],
+    ] as const) {
+      const floor = /max\(([\d.]+), var\(--panel-veil\)\)/.exec([...decls(body(base)).values()].join(" "))![1];
+      expect(fill(sel), sel).toBe(`rgb(0 0 0 / calc(${dim} + ${k} * max(${floor}, var(--panel-veil))))`);
+    }
   });
 
   it("over no panel it carries the tint its word needs, still see-through, under the same frost", () => {

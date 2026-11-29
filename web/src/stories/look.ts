@@ -44,7 +44,7 @@ export type LookMode = "see-through" | "picture" | "colours";
 export type GlassStrength = "clear" | "frosted";
 /** What is drawn behind the glass (data-look on .stories-app). */
 export type LookKind = "window" | "picture" | "colours";
-/** How the glass is drawn on this device (data-glass): the liquid rim, plain CSS light, or solid. */
+/** How the glass is drawn on this device (data-glass): real liquid glass, CSS glass (light frost, lit bevel), or solid. */
 export type GlassTier = "liquid" | "simple" | "solid";
 export type Rgb = readonly [number, number, number];
 
@@ -653,7 +653,7 @@ export interface GlassEnv {
   reducedTransparency: boolean;
   /** backdrop-filter works at all */
   backdrop: boolean;
-  /** 4 cores or fewer, 4 GB or less, or Save-Data: the liquid rim stays off */
+  /** 4 cores or fewer, 4 GB or less, or Save-Data: the liquid glass stays off */
   lowPower: boolean;
 }
 
@@ -672,14 +672,14 @@ export function readGlassEnv(): GlassEnv {
   };
 }
 
-/** Liquid only in Chromium on a capable device; WebKit gets plain CSS light; reduced transparency gets solid glass. */
+/** Liquid only in Chromium on a capable device; WebKit gets CSS glass (light frost, lit bevel); reduced transparency gets solid glass. */
 export function glassTier(env: GlassEnv, chosen: unknown = storiesPrefs().more[LOOK_KEYS.glass]): GlassTier {
   if (env.reducedTransparency || !env.backdrop) return "solid";
   if (isTier(chosen)) return chosen === "liquid" && !env.refract ? "simple" : chosen;
   return env.refract && !env.lowPower ? "liquid" : "simple";
 }
 
-/** At most this many liquid rims on one screen (WebView2's budget); the rest keep the plain CSS light (glass/lens.ts). */
+/** At most this many surfaces bend on one screen (WebView2's budget, Clip Factory's too); the rest keep CSS glass (glass/lens.ts). */
 export { LENS_BUDGET };
 
 // ---------- Putting it on the page ----------
@@ -704,7 +704,8 @@ export function lookProps(value: StoriesLook, glass: string = nativeGlass(), tie
   // the shade is (e2e/phone-edge-to-edge.spec.ts).
   style["--st-status-scrim"] = String(scrim);
   style["--st-status-shade"] = statusShade(scrim);
-  return { attrs: { "data-look": kind, "data-strength": value.strength, "data-glass": tier }, style };
+  // data-own-glass: this page runs its own lens (glass/lens.ts), so the shell's leaves it alone (app/useLiquidGlass.ts).
+  return { attrs: { "data-look": kind, "data-strength": value.strength, "data-glass": tier, "data-own-glass": "" }, style };
 }
 
 // ---------- The phone's status bar (an installed phone app runs edge to edge: the stage shows under the clock) ----------
@@ -780,7 +781,7 @@ export function useReducedTransparency(): boolean {
 /**
  * The background hook: StoriesApp's one call. Follows Stories' own Look (here or from Settings › Look on another
  * screen) and puts it on `root`; in See-through in the app it asks the shell for a transparent page while Stories is on
- * screen, so the window's glass shows the desktop. `active` (Stories is on screen) turns the liquid rim on.
+ * screen, so the window's glass shows the desktop. `active` (Stories is on screen) turns the liquid glass on.
  */
 export function useStoriesBackground(root: RefObject<HTMLElement | null>, active: boolean): StoriesLook {
   const value = useStoriesLook();
@@ -797,10 +798,10 @@ export function useStoriesBackground(root: RefObject<HTMLElement | null>, active
     setPageGlass("stories", applyStoriesLook(el, value, nativeGlass(), glassTier(readGlassEnv()), pictureTop) === "window");
   }, [root, value, lessTransparency, pictureTop]);
   useLayoutEffect(() => () => setPageGlass("stories", false), []);
-  // The liquid rim (glass/lens.ts): only while Stories is on screen, only where the glass is "liquid" (Chromium on a
-  // capable device; the layout effect above has just put data-glass on the root), and never over the window's own
-  // glass (See-through in the app: the desktop is not part of the page, so there is nothing to bend, and the hero's
-  // veil must not depend on a filter drawing over a see-through page).
+  // Real liquid glass (glass/lens.ts, the shared lens of lib/liquidGlass.ts): only while Stories is on screen, only
+  // where the glass is "liquid" (Chromium on a capable device; the layout effect above has just put data-glass on the
+  // root), and never over the window's own glass (See-through in the app: the desktop is not part of the page, so there
+  // is nothing to bend). It restarts when the look changes (which surfaces blur depends on it).
   useEffect(() => {
     const el = root.current;
     if (!el || !active || el.dataset.glass !== "liquid" || el.dataset.look === "window") return;

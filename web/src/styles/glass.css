@@ -391,11 +391,10 @@ html[data-strength="frosted"] .backdrop__frost {
 html:is(.see-through, [data-backdrop="picture"]) {
   --light-pay: 0.05; /* LIGHT_PAY_WHITE */
 }
-/* Over the owner's photo the glass blurs as much as it did before the see-through pass (18px, and 14px where it bends),
-   so the shapes of the photo still read through it: the stronger blur only ever showed over the smooth meshes. */
+/* Over the owner's photo the CSS glass (WebKit, and anything past the lens budget) frosts less again, so the shapes of
+   the photo read through it as through real glass (§60). */
 html[data-backdrop="picture"] {
-  --glass-blur: 18px;
-  --glass-refract-blur: 14px;
+  --glass-blur: 10px;
 }
 /* --panel-veil (lib/background.ts) is the least bottle green that keeps every text colour of this look (tokens.css)
    at WCAG AA over the lightest thing behind (a white desktop, a white photo); the panel tint adds the light's pay to
@@ -549,25 +548,65 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
   text-shadow: none;
 }
 
-/* Chromium: bend the backdrop as well as blurring it (see the #cf-refract filter), on the hero surfaces only: at most
-   three on any screen (the sidebar or tab bar, the setup rail and one more; e2e/refract.spec.ts counts them at 1440
-   and 390). The blur comes first: with the url() first Chromium leaves what is behind sharp, so words scrolled under
-   the tab bar would read through it (e2e/refract.spec.ts). The look's dimming comes last, as on every pane. Never
-   animated. The page title plates hold their words with their tint alone (worked out without any blur), so they draw
-   no filter at all. */
-.refract .glass--refract {
-  backdrop-filter: blur(var(--glass-refract-blur)) url(#cf-refract) saturate(1.75) brightness(var(--glass-brightness));
+/* ---------- Real liquid glass (owner, 2026-11-29; CONTRACTS §60, ADR-117) ----------
+   Every surface that draws its own backdrop-filter bends what is behind it like a lens instead of only frosting it:
+   app/useLiquidGlass.ts gives it .lg-on and --lg-url, a filter drawn at its own size and corner (lib/liquidGlass.ts):
+   a rim that bends the backdrop inwards, strongest at the very edge, a gentle magnifier across the middle, a specular
+   light along the rim from the top left, and only a light frost. Chromium only (html.refract), never in the desktop
+   window's see-through look (the desktop is behind the page, where no web filter sees it) and never with reduced
+   transparency. Each surface keeps its own saturation and dimming after the lens (--lg-tail), so every contrast worked
+   out for it still holds. Never animated, never changed on hover.
+   The tokens, by layer (the top layer brightest, §22.7): a pane, a bar the page scrolls under (more frost, so words
+   scrolled under it never fight its own), a floating layer (sheets, menus, toasts, the Ask panel: the brightest rim),
+   a small control (a narrow rim). */
+:root {
+  --lg-band: 34px; /* how wide the bending rim is */
+  --lg-depth: 16px; /* how far the light moves at the very rim (at most 0.48 of the band) */
+  --lg-mag: 12px; /* how far the middle magnifies at the surface's edge */
+  --lg-frost: 1.5; /* the middle's light frost (Gaussian deviation, px): clear glass */
+  --lg-spec: 0.42; /* the specular rim at its brightest */
 }
-/* Money has its dock as well as the menu and the setup rail: its band keeps the plain glass blur, without the bend. */
-.refract .dash-band.glass--refract {
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+:is(.tabbar, .topbar, .update-bar, .setup-todo-bar__glass) {
+  --lg-frost: 5;
+  --lg-spec: 0.5;
+}
+/* The sidebar is a bar nothing ever scrolls under (the shell is padded past it): clear glass, a bar's light. */
+.sidebar {
+  --lg-spec: 0.5;
+}
+/* Over the owner's own photo (which can be busy) the panes frost a little more, so words never fight its shapes. */
+html[data-backdrop="picture"] {
+  --lg-frost: 3.5;
+}
+:is(.tt-sheet, .sheet, .help-panel, .toast, .ws-menu, .dropdown__list, .money-dock, .setup-todo-panel, .drop-layer--clips) {
+  --lg-band: 36px;
+  --lg-depth: 17px;
+  --lg-frost: 4;
+  --lg-spec: 0.6;
+}
+:is(.ws-round, .ws-switch-host--topbar > .live-dot, .help-launcher) {
+  --lg-band: 14px;
+  --lg-depth: 6.5px;
+  --lg-mag: 3px;
+  --lg-frost: 1;
+  --lg-spec: 0.55;
+}
+/* Each one's own tail, as its CSS glass has it: the drop layer dims nothing. (The switch family carries its own in
+   glide.css, the glass button and the chip theirs in components.css.) */
+.drop-layer--clips {
+  --lg-tail: saturate(var(--glass-saturate));
+}
+html.refract .lg-on.lg-on {
+  /* The default tail is resolved on the surface itself (a fallback, never a :root custom property, whose var()s would
+     be fixed at :root's values): a layer planned for white keeps its own --glass-brightness 1. */
+  -webkit-backdrop-filter: var(--lg-url) var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)));
+  backdrop-filter: var(--lg-url) var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)));
 }
 
 /* The desktop window (html.see-through): the sidebar draws no backdrop-filter (owner, 2026-11-28: "this sidebar is
    bugging out and blinking and every time i scroll"). Nothing of the page is ever behind it (the shell is padded past
    it, the window look draws no backdrop, and no web filter can see the desktop), so its blur, saturation and bend
-   changed nothing on screen. In WebKit (the Mac app's WKWebView) a fixed backdrop-filter layer, with the workspace
+   changed nothing on screen (and the liquid glass never runs there: app/useLiquidGlass.ts). In WebKit (the Mac app's WKWebView) a fixed backdrop-filter layer, with the workspace
    switch and the Live chip's own backdrop-filters stacked over it, was re-sampled as the page scrolled and dropped
    frames: the sidebar and the glass around it blinked. Its tint, light and shadow are unchanged, so it reads as the
    same pane of glass over the window's own blurred desktop. Clips Funded's rail does the same (stories glass.css).
@@ -575,6 +614,23 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
 html.see-through .sidebar.glass {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+/* And nothing else on the page draws one there either (owner, 2026-11-29, Review in the Mac app: "When I scroll the
+   image or in the sidebar, it's just bugging out. Sometimes it's clear, sometimes it's darker... I cannot tolerate any
+   bugs"). In WKWebView each backdrop-filter is a native backdrop layer that WebKit regroups and re-samples as content
+   scrolls under or past it (the review cards, the playing video, the setup rail, the update bar, the switch and the
+   Live chip over the sidebar), so a pane flipped between two ways of being drawn: a dark, solid green and the clear
+   one. In this look no web filter can see the desktop (it is behind the page, under the window's own glass), so those
+   filters only ever blurred the page's own transparent backdrop: they added nothing but that instability. Without any,
+   every pane is drawn one way on every frame: its tint (planned for a white desktop, so every word keeps AA without a
+   filter: lib/background.ts) over the window's glass. Clips Funded's own window look already drew none (stories
+   glass.css); this makes the whole page, the shell's switch included, the same in both apps.
+   e2e/see-through-still.spec.ts samples the sidebar and the panes over many scrolled frames in WebKit. */
+html.see-through body *,
+html.see-through body *::before,
+html.see-through body *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Browsers without backdrop-filter get a denser tint so text stays readable; the light still applies. */
@@ -610,8 +666,7 @@ html.see-through .sidebar.glass {
   }
   /* Nothing to see through, so nothing to blur or bend: the light, the glow, the shade and the shadow stay. */
   .glass,
-  .refract .glass--refract,
-  .refract .dash-band.glass--refract {
+  html.refract .lg-on.lg-on {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

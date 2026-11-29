@@ -1,0 +1,440 @@
+// Real liquid glass (owner, 2026-11-29: "exchange every single spot where we use css blur to real glass"; CONTRACTS
+// §60, ADR-117). Shared by both apps: Clip Factory's surfaces (app/useLiquidGlass.ts) and Clips Funded's
+// (stories/glass/lens.ts) each watch their own glass with `watchLiquidGlass`, with their own selector and tokens.
+//
+// A glass surface bends what is behind it like a lens: a displacement map drawn at the surface's own size and corner
+// radius (a stretched map would make the corners uneven) pushes the backdrop inwards in a band at the rim, strongest at
+// the very edge, as the thick rounded edge of real glass does, and magnifies the middle a little. A soft specular
+// light lies along the rim (bright top left, where the key light is, faint bottom right), and the middle stays clear
+// (a light frost only, `frost`). Never animated: the map is a still picture, rebuilt only when the size changes.
+//
+// Where it works: Chromium (Chrome, Edge, the Windows app's WebView2) runs an SVG filter inside backdrop-filter.
+// WebKit (Safari, the iPhone, the Mac app's WKWebView) ignores url() there; it keeps the surface's CSS glass: the
+// lit bevel, the specular rim and the light frost (glass.css). Nothing here runs in WebKit.
+//
+// Cost (WebView2 had a hover lag with one turbulence filter per card, ADR-87): one filter per distinct size (rows of
+// the same size share one), a still map at half resolution, one displacement pass and one small blur, no turbulence;
+// at most `budget` surfaces and `maxArea` window areas of glass bend on a screen, in document order (never by scroll:
+// a surface's filter does not change while the owner scrolls). The rest keep the CSS glass.
+
+export interface LensShape {
+  w: number;
+  h: number;
+  /** the corner radius in px (the surface's border-radius) */
+  radius: number;
+  /** how wide the bending rim is, px */
+  band: number;
+  /** how far the light moves at the very rim, px (at most LENS_FOLD of the band, so the picture never folds) */
+  depth: number;
+  /** how far the middle magnifies at the edge of the surface, px (a gentle lens across the whole pane) */
+  mag: number;
+}
+
+/** The deepest bend for a band: past half of it, the bent picture would fold over itself at the edge. */
+export const LENS_FOLD = 0.48;
+/** The map is drawn at this fraction of the surface's size (smooth everywhere, so nothing is lost; a quarter the work). */
+export const MAP_SCALE = 0.5;
+/** Where the key light is, seen from the surface (the top left, as every light in the app: the logic of light). */
+const LIGHT = { x: -0.62, y: -0.78 };
+
+/**
+ * The map's colour at (x, y), in the surface's px: red carries x and green carries y (128 = still), blue the
+ * specular light. Inside the band the backdrop is read from further in (never from outside, where there is nothing to
+ * read), most at the very edge, easing to nothing at the band's inner side; the whole surface magnifies a little.
+ * Rounded corners bend along their own curve.
+ */
+export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag }: LensShape): [number, number, number] {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  // The signed distance to the rounded rectangle's edge (`inside`, positive inside) and the way out from it (n).
+  const px = x - w / 2;
+  const py = y - h / 2;
+  const qx = Math.abs(px) - (w / 2 - r);
+  const qy = Math.abs(py) - (h / 2 - r);
+  let nx: number;
+  let ny: number;
+  let inside: number;
+  if (qx > 0 && qy > 0) {
+    const len = Math.hypot(qx, qy) || 1;
+    nx = (qx / len) * Math.sign(px);
+    ny = (qy / len) * Math.sign(py);
+    inside = r - Math.hypot(qx, qy);
+  } else if (qx > qy) {
+    nx = Math.sign(px);
+    ny = 0;
+    inside = r - qx;
+  } else {
+    nx = 0;
+    ny = Math.sign(py);
+    inside = r - qy;
+  }
+  const b = Math.max(1, band);
+  const t = inside >= b || inside < -1 ? 0 : 1 - Math.max(0, inside) / b;
+  // The rim: a quarter-round edge bends most where it is steepest, at the very edge (t² keeps it smooth inwards).
+  const bend = t * t * Math.min(depth, b * LENS_FOLD);
+  // The middle: a gentle magnifier, reading from a little nearer the centre the further out a point is.
+  const mx = w > 0 ? (px / (w / 2)) * mag : 0;
+  const my = h > 0 ? (py / (h / 2)) * mag : 0;
+  // Read from inside: at the left rim (n points left) look to the right, so red goes over 128.
+  const dx = -nx * bend - mx;
+  const dy = -ny * bend - my;
+  const full = Math.max(1, Math.min(depth, b * LENS_FOLD) + mag);
+  // The specular light: where the rim faces the key light, strongest at the very edge; a faint second light where
+  // the light leaves the glass (bottom right).
+  // (the light lies towards LIGHT: a rim whose outward normal points that way faces it)
+  const facing = nx * LIGHT.x + ny * LIGHT.y;
+  const spec = t === 0 ? 0 : Math.pow(t, 3) * (facing > 0 ? facing : -facing * 0.35);
+  return [Math.round(128 + (dx / full) * 127), Math.round(128 + (dy / full) * 127), Math.round(Math.min(1, spec) * 255)];
+}
+
+/** How far a full 0..255 swing of the map moves the backdrop, for feDisplacementMap's `scale`. */
+export function lensScale(shape: Pick<LensShape, "band" | "depth" | "mag">): number {
+  const full = Math.max(1, Math.min(shape.depth, Math.max(1, shape.band) * LENS_FOLD) + shape.mag);
+  return Number((full / 0.498).toFixed(1));
+}
+
+/** The map as RGBA pixels (row by row) at `sx` × `sy` of the surface's size (MAP_SCALE). */
+export function lensPixels(shape: LensShape, scale = MAP_SCALE): { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number } {
+  const w = Math.max(1, Math.round(shape.w * scale));
+  const h = Math.max(1, Math.round(shape.h * scale));
+  const data = new Uint8ClampedArray(new ArrayBuffer(w * h * 4));
+  const fx = shape.w / w;
+  const fy = shape.h / h;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const [r, g, b] = lensPixel((x + 0.5) * fx, (y + 0.5) * fy, shape);
+      const i = (y * w + x) * 4;
+      data[i] = r;
+      data[i + 1] = g;
+      data[i + 2] = b;
+      data[i + 3] = 255;
+    }
+  return { data, w, h };
+}
+
+/** Maps already drawn, by shape (a page the owner comes back to draws none again); the oldest go past MAP_CACHE. */
+const maps = new Map<string, string>();
+const MAP_CACHE = 48;
+
+/** The map as a PNG data URL (a canvas), or null where there is no canvas (tests, old browsers). */
+export function lensMapUrl(shape: LensShape): string | null {
+  if (typeof document === "undefined") return null;
+  const key = `${shape.w}x${shape.h}|${shape.radius}|${shape.band}|${shape.depth}|${shape.mag}`;
+  const had = maps.get(key);
+  if (had) return had;
+  const url = drawMap(shape);
+  if (url) {
+    maps.set(key, url);
+    if (maps.size > MAP_CACHE) maps.delete(maps.keys().next().value!);
+  }
+  return url;
+}
+
+function drawMap(shape: LensShape): string | null {
+  try {
+    const { data, w, h } = lensPixels(shape);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    ctx.putImageData(new ImageData(data, w, h), 0, 0);
+    return c.toDataURL("image/png");
+  } catch {
+    return null;
+  }
+}
+
+export interface FilterPart {
+  tag: string;
+  attrs: Record<string, string>;
+  children?: FilterPart[];
+}
+
+export interface LensLook {
+  /** the light frost of the middle, px of Gaussian deviation (0: perfectly clear) */
+  frost: number;
+  /** how bright the specular rim is at its brightest, 0..1 (the top layer brightest) */
+  spec: number;
+}
+
+/**
+ * The filter's inside: the backdrop, lightly frosted, bent by the map (rim and middle), then the specular light from
+ * the map's blue laid over it in white. One displacement pass, no turbulence, no prism split.
+ */
+export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook): FilterPart[] {
+  const k = Math.max(0, Math.min(1, look.spec)).toFixed(3);
+  const parts: FilterPart[] = [
+    { tag: "feImage", attrs: { href: mapUrl, x: "0", y: "0", width: String(size.w), height: String(size.h), preserveAspectRatio: "none", result: "map" } },
+  ];
+  const src = look.frost > 0 ? "soft" : "SourceGraphic";
+  if (look.frost > 0) parts.push({ tag: "feGaussianBlur", attrs: { in: "SourceGraphic", stdDeviation: String(look.frost), edgeMode: "duplicate", result: "soft" } });
+  parts.push(
+    { tag: "feDisplacementMap", attrs: { in: src, in2: "map", scale: String(lensScale(shape)), xChannelSelector: "R", yChannelSelector: "G", result: "bent" } },
+    // white, as opaque as the map's blue times the rim's brightness
+    { tag: "feColorMatrix", attrs: { in: "map", type: "matrix", values: `0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 ${k} 0 0`, result: "spec" } },
+    { tag: "feComposite", attrs: { in: "spec", in2: "bent", operator: "over" } },
+  );
+  return parts;
+}
+
+/** The same as text (to read it in a test or a bug report; the page builds it as elements, never from text). */
+export function lensFilterMarkup(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook): string {
+  const one = (p: FilterPart): string => {
+    const attrs = Object.entries(p.attrs)
+      .map(([k, v]) => ` ${k}="${v}"`)
+      .join("");
+    return p.children ? `<${p.tag}${attrs}>${p.children.map(one).join("")}</${p.tag}>` : `<${p.tag}${attrs}/>`;
+  };
+  return lensFilterParts(mapUrl, size, shape, look).map(one).join("");
+}
+
+/** The default budget: surfaces that bend on one screen, and how many window areas of glass they may cover together
+ * (off-screen glass costs nothing to paint, so the area is generous: it only stops a pathological page). Measured at 60
+ * fps scrolling Home, Library, Review, Money and Clips Funded at 1440 and 390 (GPU Chromium), as the old blur. */
+export const LIQUID_BUDGET = 24;
+export const LIQUID_MAX_AREA = 12;
+/** A surface bigger than this (px²) stays CSS glass: its filter would cost more than it shows. */
+export const LIQUID_MAX_ONE = 1_400_000;
+
+/** Which of these surfaces may bend: in document order, up to `budget` of them and `maxArea` windows of glass. */
+export function pickLiquid<T>(items: readonly { el: T; w: number; h: number }[], view: { w: number; h: number }, budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA): T[] {
+  const room = view.w * view.h * maxArea;
+  let used = 0;
+  const out: T[] = [];
+  for (const { el, w, h } of items) {
+    if (out.length >= budget) break;
+    if (w < 24 || h < 24 || w * h > LIQUID_MAX_ONE) continue;
+    if (used + w * h > room) continue;
+    used += w * h;
+    out.push(el);
+  }
+  return out;
+}
+
+/** At most this many new filters are drawn in one frame; the rest wait for the next (a page load never hitches). */
+export const NEW_PER_FRAME = 2;
+
+export interface WatchOptions {
+  /** the glass surfaces to bend (top-level ones: the caller's selector leaves out glass inside glass) */
+  selector: string;
+  /** the class put on a surface that bends (its CSS swaps the plain blur for var(--lg-url)) */
+  onClass?: string;
+  /** the custom property that carries the filter's url() */
+  urlProp?: string;
+  /** these surfaces come first for the budget (the bars and floating layers, always on screen), the rest in order */
+  first?: string;
+  /** leave a surface out (glass inside glass, a hidden one) */
+  skip?: (el: HTMLElement) => boolean;
+  /** the rim, the depth, the magnifier, the frost and the light for one surface (read from its CSS tokens) */
+  shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null;
+  budget?: number;
+  maxArea?: number;
+  makeMap?: (shape: LensShape) => string | null;
+  /** waits for the map picture to be decoded before the filter is used (no frame with an empty map) */
+  ready?: (url: string) => Promise<void>;
+}
+
+const NS = "http://www.w3.org/2000/svg";
+let lensIds = 0;
+
+/** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-frost, --lg-spec (px, px, px, px, 0..1). */
+export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number): (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null {
+  const num = (name: string, fallback: number) => {
+    const v = parseFloat(cs.getPropertyValue(name));
+    return Number.isFinite(v) ? v : fallback;
+  };
+  const small = Math.min(w, h);
+  // Never more than a quarter of the short side: a short banner keeps a clear middle, as a tall pane does.
+  const band = Math.min(num("--lg-band", 22), Math.floor(small / 4));
+  if (band < 4) return null;
+  return {
+    band,
+    depth: Math.min(num("--lg-depth", 14), band * LENS_FOLD),
+    mag: Math.min(num("--lg-mag", 4), small / 8),
+    frost: num("--lg-frost", 1.5),
+    spec: num("--lg-spec", 0.5),
+  };
+}
+
+function decoded(url: string): Promise<void> {
+  if (typeof Image === "undefined") return Promise.resolve();
+  const img = new Image();
+  img.src = url;
+  return typeof img.decode === "function" ? img.decode().catch(() => undefined) : Promise.resolve();
+}
+
+interface Shared {
+  filter: SVGFilterElement;
+  users: number;
+  /** its map is decoded: surfaces may use it */
+  ready: boolean;
+}
+
+/**
+ * Watches `root` for glass surfaces (`selector`) and gives the first ones within the budget a filter of their own size
+ * (`onClass` and `urlProp`). Surfaces of the same size and shape share one filter. Returns the way to stop, which
+ * takes everything away again (the filters, the classes, the custom properties and the defs it put on the page).
+ */
+export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () => void {
+  if (typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined" || typeof document === "undefined") return () => undefined;
+  const {
+    selector,
+    onClass = "lg-on",
+    urlProp = "--lg-url",
+    first,
+    skip = () => false,
+    shapeOf = tokenShape,
+    budget = LIQUID_BUDGET,
+    maxArea = LIQUID_MAX_AREA,
+    makeMap = lensMapUrl,
+    ready = decoded,
+  } = options;
+  const defs = document.createElementNS(NS, "svg");
+  defs.setAttribute("class", "lg-defs");
+  defs.setAttribute("aria-hidden", "true");
+  defs.setAttribute("focusable", "false");
+  defs.setAttribute("width", "0");
+  defs.setAttribute("height", "0");
+  defs.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none";
+  document.body.append(defs);
+  /** filters by their key (size, radius and look), shared by every surface of that key */
+  const shared = new Map<string, Shared>();
+  /** each bending surface's key */
+  const keyOf = new Map<HTMLElement, string>();
+  const sizes = new Map<HTMLElement, { w: number; h: number }>();
+  let stopped = false;
+
+  const release = (key: string) => {
+    const s = shared.get(key);
+    if (!s) return;
+    if (--s.users <= 0) {
+      s.filter.remove();
+      shared.delete(key);
+    }
+  };
+  const drop = (el: HTMLElement) => {
+    const key = keyOf.get(el);
+    if (key !== undefined) release(key);
+    keyOf.delete(el);
+    // Only when there (a class write is a mutation, and the watcher listens for those).
+    if (el.classList.contains(onClass)) el.classList.remove(onClass);
+    if (el.style.getPropertyValue(urlProp)) el.style.removeProperty(urlProp);
+  };
+  /** new filters drawn in this frame (NEW_PER_FRAME) */
+  let fresh = 0;
+  const build = (el: HTMLElement, w: number, h: number) => {
+    const cs = getComputedStyle(el);
+    const shape = shapeOf(el, cs, w, h);
+    if (!shape) return drop(el);
+    const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
+    const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.frost}|${shape.spec}`;
+    if (keyOf.get(el) === key) {
+      // Unchanged, but a re-render may have rewritten its class (React writes the whole attribute): put the lens back.
+      // (on() writes only what is missing, so this never feeds the watcher's own mutation observer.)
+      const same = shared.get(key);
+      if (same?.ready) on(el, same.filter.id);
+      return;
+    }
+    let s = shared.get(key);
+    if (!s) {
+      // Over this frame's share: next frame (it keeps its CSS glass, or its old lens, until then).
+      if (fresh >= NEW_PER_FRAME) {
+        schedule();
+        return;
+      }
+      fresh++;
+      const url = makeMap({ w, h, radius, ...shape });
+      if (!url) return drop(el);
+      const filter = document.createElementNS(NS, "filter") as SVGFilterElement;
+      filter.id = `lg-${++lensIds}`;
+      filter.setAttribute("color-interpolation-filters", "sRGB");
+      filter.setAttribute("filterUnits", "userSpaceOnUse");
+      filter.setAttribute("primitiveUnits", "userSpaceOnUse");
+      for (const [k, v] of [["x", "0"], ["y", "0"], ["width", String(w)], ["height", String(h)]] as const) filter.setAttribute(k, v);
+      filter.replaceChildren(...lensFilterParts(url, { w, h }, shape, shape).map(toElement));
+      defs.append(filter);
+      const made: Shared = { filter, users: 0, ready: false };
+      s = made;
+      shared.set(key, made);
+      // Used only once its map is decoded: an empty map would shift the whole backdrop for a frame.
+      void ready(url).then(() => {
+        if (stopped || shared.get(key) !== made) return;
+        made.ready = true;
+        for (const [e, k] of keyOf) if (k === key) on(e, made.filter.id);
+      });
+    }
+    const old = keyOf.get(el);
+    s.users++;
+    keyOf.set(el, key);
+    if (old !== undefined) release(old);
+    if (s.ready) on(el, s.filter.id);
+    else if (el.style.getPropertyValue(urlProp)) {
+      // (its old filter is gone: plain CSS glass until the new one is ready)
+      el.style.removeProperty(urlProp);
+      el.classList.remove(onClass);
+    }
+  };
+  const on = (el: HTMLElement, id: string) => {
+    if (el.style.getPropertyValue(urlProp) !== `url(#${id})`) el.style.setProperty(urlProp, `url(#${id})`);
+    if (!el.classList.contains(onClass)) el.classList.add(onClass);
+  };
+
+  let frame = 0;
+  const sizer = new ResizeObserver((entries) => {
+    for (const e of entries) {
+      const el = e.target as HTMLElement;
+      const box = e.borderBoxSize?.[0];
+      const w = Math.round(box ? box.inlineSize : el.getBoundingClientRect().width);
+      const h = Math.round(box ? box.blockSize : el.getBoundingClientRect().height);
+      // A hidden surface (the other app's pane at rest, display: none) keeps its last size and its lens: it costs
+      // nothing to paint, and it is ready the moment the slide between the apps starts (no pop from blur to lens).
+      if (w === 0 && h === 0 && sizes.has(el)) continue;
+      sizes.set(el, { w, h });
+    }
+    schedule();
+  });
+  const settle = () => {
+    frame = 0;
+    fresh = 0;
+    const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el));
+    const surfaces = first ? [...all.filter((el) => el.matches(first)), ...all.filter((el) => !el.matches(first))] : all;
+    for (const el of surfaces) if (!sizes.has(el)) sizer.observe(el);
+    for (const el of Array.from(sizes.keys()))
+      if (!surfaces.includes(el) || !el.isConnected) {
+        sizer.unobserve(el);
+        sizes.delete(el);
+        drop(el);
+      }
+    const view = { w: window.innerWidth, h: window.innerHeight };
+    const items = surfaces.filter((el) => sizes.has(el)).map((el) => ({ el, ...sizes.get(el)! }));
+    const chosen = new Set(pickLiquid(items, view, budget, maxArea));
+    for (const { el, w, h } of items) {
+      if (chosen.has(el)) build(el, w, h);
+      else drop(el);
+    }
+  };
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(settle);
+  }
+  const changes = new MutationObserver(schedule);
+  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  addEventListener("resize", schedule);
+  schedule();
+
+  return () => {
+    stopped = true;
+    if (frame) cancelAnimationFrame(frame);
+    changes.disconnect();
+    sizer.disconnect();
+    removeEventListener("resize", schedule);
+    for (const el of Array.from(keyOf.keys())) drop(el);
+    defs.remove();
+  };
+}
+
+function toElement(p: FilterPart): SVGElement {
+  const el = document.createElementNS(NS, p.tag);
+  for (const [k, v] of Object.entries(p.attrs)) el.setAttribute(k, v);
+  for (const c of p.children ?? []) el.append(toElement(c));
+  return el;
+}

@@ -37,7 +37,7 @@ Amends ADR-45.
      the level. No
      `inset 0 1px 0` hairline, no `::before` rim: the no-edges rule stays.
   6. *One key light above*: every tint and light runs at 180° or is flat.
-  7. *Liquid refraction on at most three surfaces a screen*: the existing hero surfaces only (the review took the
+  7. *Liquid refraction on at most three surfaces a screen* (replaced by §60 and ADR-117, a lens per surface within a budget): the existing hero surfaces only (the review took the
      page title plate's bend and its own blur away, and Money's band blurs without bending, so Money stays at
      three; `e2e/refract.spec.ts` counts them at 1440 and 390); nothing new on cards, buttons, toasts, the stat tile
      or the update bar. Nested glass and controls inside a

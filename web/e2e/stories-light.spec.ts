@@ -114,9 +114,9 @@ async function surfaces(page: Page): Promise<Surface[]> {
     add(1, "the rail", ".st-rail");
     if (document.querySelector('.stories-app:is([data-look="window"], [data-look="picture"])')) add(1, "a plate", ".st-plate");
     add(2, "a card", `.st-glass${PLAIN}`);
-    add(3, "a hero", ".st-glass--hero:not(.st-glass--float):not(.is-liquid)");
+    add(3, "a hero", ".st-glass--hero:not(.st-glass--float)");
     add(3, "the tab bar", ".st-tabbar");
-    add(3, "a tinted tile", ".st-glass--tinted:not(.is-liquid)");
+    add(3, "a tinted tile", ".st-glass--tinted");
     add(
       4,
       "a control on a card",

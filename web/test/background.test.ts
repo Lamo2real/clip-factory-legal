@@ -626,7 +626,8 @@ describe("the stylesheets and the text colour list stay in step", () => {
       const tint = declared(body).get("--glass-tint");
       expect(tint, `${file} ${selector}`).toBeDefined();
       expect(Math.min(...tintAlphas(tint!)), `${file} ${selector}`).toBeGreaterThanOrEqual(FLOAT_VEIL - 1e-9);
-      expect(declared(body).get("--glass-blur") ?? "28px", `${file} ${selector}`).toBe("28px");
+      // The CSS glass (WebKit, and past the lens budget) frosts lightly (§60); in Chromium these bend (glass.css).
+      expect(declared(body).get("--glass-blur") ?? "20px", `${file} ${selector}`).toBe("20px");
       // Planned for white as it is, so its filter dims nothing (the look's brightness() is a pane's).
       expect(declared(body).get("--glass-brightness"), `${file} ${selector}`).toBe("1");
     }
@@ -875,8 +876,12 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     const sats: number[] = [];
     // backdrop-filter only: a plain `filter` (the Background tile's little scene) never sits under words.
     for (const f of readdirSync(STYLES).filter((n) => n.endsWith(".css"))) for (const m of rules(f).matchAll(/backdrop-filter:[^;]*?saturate\(([\d.]+)\)/g)) sats.push(Number(m[1]));
+    // The lens's tails (--lg-tail, glass.css §60) are what the bending surfaces saturate by.
+    for (const f of readdirSync(STYLES).filter((n) => n.endsWith(".css"))) for (const m of rules(f).matchAll(/--lg-tail:[^;]*?saturate\(([\d.]+)\)/g)) sats.push(Number(m[1]));
     expect(sats.length).toBeGreaterThan(0);
-    expect(Math.max(...sats)).toBe(GLASS_SATURATE_MAX);
+    // GLASS_SATURATE_MAX (1.75) is what the old refracting surfaces used; nothing saturates more, and the worst cases
+    // are still worked out for it.
+    expect(Math.max(...sats)).toBeLessThanOrEqual(GLASS_SATURATE_MAX);
     // Every strength used is one the worst cases are worked out for.
     expect([...new Set(sats)].filter((x) => !SATURATIONS.includes(x))).toEqual([]);
     expect(declared(block(rules("tokens.css"), ":root")).get("--glass-saturate")).toBe(String(GLASS_SATURATE));
@@ -887,7 +892,8 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
   it("every brightness() in a backdrop-filter is the look's own, last, and the CSS starts at the app's own backdrop's", () => {
     const dims: string[] = [];
     for (const f of readdirSync(STYLES).filter((n) => n.endsWith(".css")))
-      for (const m of rules(f).matchAll(/backdrop-filter:\s*([^;]+);/g)) if (/brightness\(/.test(m[1]!)) dims.push(`${f}: ${m[1]!.trim()}`);
+      for (const m of rules(f).matchAll(/(?:backdrop-filter|--lg-tail):\s*([^;]+);/g))
+        if (/brightness\(/.test(m[1]!)) dims.push(`${f}: ${m[1]!.trim().replace(/^var\(--lg-url\) var\(--lg-tail, (.*)\)$/, "$1")}`); // the lens's default tail
     expect(dims.length).toBeGreaterThanOrEqual(5);
     // The look's own number (lib/look.ts), after the blur and the saturation, so the maths' order is the browser's.
     // Except the workspace switch and the Live chip under it (glide.css, §45.38 S5): not panes but a lens drawn over
@@ -895,16 +901,18 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     // back only their own fixed little light, the same in every look (a look's 0.5 again would halve the panel under
     // them); test/switchGlass.test.ts works that number out over every look's panels. Each is exactly that recipe.
     for (const d of dims) {
-      if (d.startsWith("glide.css: ")) expect(d, d).toMatch(/^glide\.css: blur\(\d+px\) brightness\(0\.9\)$/);
+      if (d.startsWith("glide.css: ") && d !== "glide.css: brightness(0.9)") expect(d, d).toMatch(/^glide\.css: blur\(\d+px\) brightness\(0\.9\)$/);
+      // The switch family's lens tail (glass.css §60) is the same fixed little light.
+      else if (d === "glide.css: brightness(0.9)") continue;
       else expect(d, d).toMatch(/saturate\([^)]*\)\)? brightness\(var\(--glass-brightness\)\)$/);
     }
-    expect(dims.filter((d) => !d.startsWith("glide.css: ")).length, "the panes' own").toBeGreaterThanOrEqual(5);
+    expect(dims.filter((d) => !d.startsWith("glide.css: ") && d !== "glide.css: brightness(0.9)").length, "the panes' own").toBeGreaterThanOrEqual(3);
     const root = declared(block(rules("tokens.css"), ":root"));
     expect(Number(root.get("--glass-brightness"))).toBe(BRAND_BRIGHTNESS);
     expect(Number(root.get("--panel-veil"))).toBe(BRAND_PANEL_VEIL);
     expect(Number(root.get("--plate-veil"))).toBe(BRAND_PLATE_VEIL);
-    // A stronger blur than before (18 px), for the liquid look; the floats keep their 28 px.
-    expect(root.get("--glass-blur")).toBe("24px");
+    // Real liquid glass (§60): the CSS glass (WebKit, and past the lens budget) frosts lightly; the floats 20 px.
+    expect(root.get("--glass-blur")).toBe("12px");
     expect(BRAND_BRIGHTNESS).toBeGreaterThanOrEqual(MIN_GLASS_BRIGHTNESS);
   });
 
@@ -1077,9 +1085,8 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     // The pay is worked out for each look (lib/look.ts puts it on <html>); the CSS holds the app's own backdrop's
     // until then, a photo's where white can be behind, and reduced transparency's.
     expect(Number(declared(block(glass, 'html:is(.see-through, [data-backdrop="picture"])')).get("--light-pay"))).toBe(LIGHT_PAY_WHITE);
-    // Over a photo the glass blurs as it did before (18 px, 14 px where it bends), so the photo's shapes still read.
-    expect(declared(block(glass, 'html[data-backdrop="picture"]')).get("--glass-blur")).toBe("18px");
-    expect(declared(block(glass, 'html[data-backdrop="picture"]')).get("--glass-refract-blur")).toBe("14px");
+    // Over a photo the CSS glass frosts less again (§60), so the photo's shapes read through it as through glass.
+    expect(declared(block(glass, 'html[data-backdrop="picture"]')).get("--glass-blur")).toBe("10px");
     expect(glass).toMatch(new RegExp(`@media \\(prefers-reduced-transparency: reduce\\) \\{[\\s\\S]*--light-pay: ${LIGHT_PAY_REDUCED} !important;`));
     expect(glass).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{[\s\S]*--plate-veil: 0\.92 !important;/);
     expect(LIGHT_PAY_OWN).toBe(0);
@@ -1371,7 +1378,7 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     expect(seeThroughVeils("liquid", "light", "clear").panel).toBe(minVeil(WHITE, TEXT_COLOURS_WINDOW));
   });
 
-  it("the light is soft and static: nothing transitions or animates backdrop-filter, and refraction blurs first", () => {
+  it("the light is soft and static: nothing transitions or animates backdrop-filter, and the lens keeps each tail", () => {
     const moving: string[] = [];
     for (const f of readdirSync(STYLES).filter((n) => n.endsWith(".css"))) {
       const text = rules(f);
@@ -1379,16 +1386,21 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
       for (const m of text.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)) if (/backdrop-filter/.test(m[1]!)) moving.push(`${f}: @keyframes with backdrop-filter`);
     }
     expect(moving).toEqual([]);
-    expect(block(glass, ".refract .glass--refract")).toContain("backdrop-filter: blur(var(--glass-refract-blur)) url(#cf-refract) saturate(1.75) brightness(var(--glass-brightness));");
-    expect(declared(block(rules("tokens.css"), ":root")).get("--glass-refract-blur")).toBe("18px");
-    // The page title plates hold their words by their tint alone: no blur and no bend of their own (at most three
-    // refracting surfaces on a screen, e2e/refract.spec.ts), and Money's band blurs without bending.
+    // Real liquid glass (§60): a bending surface swaps its blur for its own lens, then keeps its own tail (saturation and
+    // dimming), so every contrast worked out for it holds. No turbulence filter is left.
+    // The default tail is a fallback, resolved on the surface itself: a layer planned for white (--glass-brightness 1)
+    // keeps it under the lens. A :root custom property would fix its var()s at :root's 0.87.
+    const tail = "var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)))";
+    expect(block(glass, "html.refract .lg-on.lg-on")).toContain(`-webkit-backdrop-filter: var(--lg-url) ${tail};`);
+    expect(block(glass, "html.refract .lg-on.lg-on")).toContain(`\n  backdrop-filter: var(--lg-url) ${tail};`);
+    for (const f of readdirSync(STYLES).filter((n) => n.endsWith(".css"))) expect(declared(block(rules(f), ":root")).get("--lg-tail"), f).toBeUndefined();
+    expect(glass).not.toMatch(/cf-refract|--glass-refract-blur/);
+    // The page title plates hold their words by their tint alone: no blur and no bend of their own (app/useLiquidGlass.ts
+    // bends only a surface whose own filter is on).
     expect(glass).not.toMatch(/page-head__text[^{]*\{[^}]*backdrop-filter/);
     expect(glass).not.toMatch(/dash-head__text[^{]*\{[^}]*backdrop-filter/);
-    expect(block(glass, ".refract .dash-band.glass--refract")).toContain("backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));");
-    expect(block(glass, ".refract .dash-band.glass--refract")).not.toContain("url(");
     // Reduced transparency: nothing to see through, so nothing to blur or bend.
-    expect(glass).toMatch(/\.glass,\s*\.refract \.glass--refract,\s*\.refract \.dash-band\.glass--refract \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
+    expect(glass).toMatch(/\.glass,\s*html\.refract \.lg-on\.lg-on \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
   });
 });
 

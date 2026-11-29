@@ -1,6 +1,6 @@
 /* Clip Factory Stories › Settings (docs/CONTRACTS.md §45.29), builder F2, on the liquid-glass contract
    (styles/GLASS-CONTRACT.md): the owner's warm reference of 22 Nov. The page head and the section pills sit on the
-   page's one hero surface (.st-glass--hero with .st-lens: the brighter edge and sheen, a rim that may bend), the
+   page's one hero surface (.st-glass--hero with .st-lens: the brighter edge and sheen, real liquid glass where it can), the
    pills being the shared .st-pill (glass, the chosen one solid cream with espresso words, the glide sliding the cream
    between them). Every card is a smoky glass pane (.st-glass); what is read inside a card (rows, facts, the active
    line, usage, the chart, the Try row) sits one lighter glass step up (--st-fill-control), and the deep well is kept
@@ -112,7 +112,7 @@
     margin: calc(-1 * var(--st-space-2)) calc(-1 * var(--st-inset));
     padding: var(--st-space-2) var(--st-inset);
     /* A pill scrolled toward an edge fades out within the hero's padding, so no word is ever drawn over the hero's
-       bending rim or its lit edge (glass/lens.ts keeps the rim inside that padding); at rest at either end every pill
+       bending rim or its lit edge (the strongest bend lies in that padding); at rest at either end every pill
        is whole, inside the scroller's own padding. */
     -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--st-inset), #000 calc(100% - var(--st-inset)), transparent);
     mask-image: linear-gradient(to right, transparent, #000 var(--st-inset), #000 calc(100% - var(--st-inset)), transparent);

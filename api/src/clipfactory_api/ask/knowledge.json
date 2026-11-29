@@ -1,5 +1,5 @@
 {
- "version": "608b1dd1412c",
+ "version": "9f157111de6b",
  "parts": [
   {
    "id": "app-map",
@@ -159,7 +159,7 @@
    "id": "contracts-22",
    "title": "CONTRACTS: 22. Background modes and see-through glass (owner request, 2026-11-16)",
    "line": "The owner wants the whole app to feel like liquid glass you can almost see through: \"if there's a car behind it, I",
-   "chars": 74487
+   "chars": 74449
   },
   {
    "id": "contracts-23",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 558736
+   "chars": 558790
   },
   {
    "id": "contracts-46",
@@ -382,6 +382,12 @@
    "title": "CONTRACTS: 59. One type pair: Clip Factory uses Clips Funded's fonts (owner request, 2026-11-29)",
    "line": "The owner (29 Nov): \"I like the font combination, the exact same font on the exact same places for clips funded. I",
    "chars": 4465
+  },
+  {
+   "id": "contracts-60",
+   "title": "CONTRACTS: 60. Real liquid glass: every blur becomes a lens (owner request, 2026-11-29)",
+   "line": "ADR-117. The owner, with a picture \"Left: CSS blur. Right: real liquid glass.\": \"I'd like you to exchange every single",
+   "chars": 7739
   },
   {
    "id": "adr-01",
@@ -891,7 +897,7 @@
    "id": "adr-87",
    "title": "DECISIONS: ADR-87 The logic of light: the top layer is brighter, every lift is paid for, Reload is a colourless lens",
    "line": "Context. The owner (2026-11-23, with a screenshot of Library): \"can you use the logic of light on the ui,",
-   "chars": 6906
+   "chars": 6972
   },
   {
    "id": "adr-88",
@@ -1066,6 +1072,12 @@
    "title": "DECISIONS: ADR-116 One type pair for both apps",
    "line": "Context. §59: the owner wants Clip Factory in Clips Funded's fonts, \"the exact same font on the exact same",
    "chars": 1066
+  },
+  {
+   "id": "adr-117",
+   "title": "DECISIONS: ADR-117 Real liquid glass: a lens per surface, CSS glass in WebKit",
+   "line": "Context. §60. The owner wants every CSS blur to become real glass: the backdrop bent like a lens at the rim, a clear middle, a bright edge. The old rule bent th",
+   "chars": 1676
   },
   {
    "id": "architecture-overview",
@@ -1311,19 +1323,19 @@
    "id": "ux-colour-tokens",
    "title": "UX_DESIGN_SYSTEM: Colour tokens",
    "line": "The palette is the November 2026 bottle-green look ([DECISIONS.md ADR-43](DECISIONS.md#adr-43-bottle-green-glass-bone-words-vermilion-actions)):",
-   "chars": 7989
+   "chars": 8033
   },
   {
    "id": "ux-the-liquid-glass-recipe",
    "title": "UX_DESIGN_SYSTEM: The liquid glass recipe",
    "line": "glass-tint: var(--glass-tint-panel); / flat green: --panel-veil + --light-pay /",
-   "chars": 7542
+   "chars": 7621
   },
   {
    "id": "ux-the-logic-of-light",
    "title": "UX_DESIGN_SYSTEM: The logic of light",
    "line": "The owner (2026-11-23): \"the top layer is always brighter than the bottom, and it grows gradually in between ... make",
-   "chars": 16133
+   "chars": 16611
   },
   {
    "id": "ux-typography",

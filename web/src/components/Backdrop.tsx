@@ -139,16 +139,3 @@ export function driftTogether(backdrop: Element, cover: Element) {
     if (t !== null) a.currentTime = t;
   });
 }
-
-/** The refraction filter (Chromium uses it inside backdrop-filter; other browsers fall back to blur). */
-export function GlassFilter() {
-  return (
-    <svg className="glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <filter id="cf-refract" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise" />
-        <feGaussianBlur in="noise" stdDeviation="2.5" result="soft" />
-        <feDisplacementMap in="SourceGraphic" in2="soft" scale="34" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </svg>
-  );
-}

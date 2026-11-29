@@ -2,18 +2,22 @@ import { expect, test } from "@playwright/test";
 import { settle } from "./helpers.ts";
 import { busyness, decode } from "./pixels.ts";
 
-// Words scrolled under the refracting glass (the tab bar, the sidebar, the hero) are blurred, not just bent: in
-// Chromium `url(#cf-refract)` before `blur()` left the backdrop sharp (glass.css `.refract .glass--refract`). And the
-// bend is costly (Windows WebView2, PR #159): at most three surfaces refract on any screen.
+// Real liquid glass (CONTRACTS §60, ADR-117): in Chromium every surface that draws its own backdrop-filter bends what
+// is behind it with a lens of its own size (lib/liquidGlass.ts, app/useLiquidGlass.ts). A bar the page scrolls under
+// still frosts the words under it (its lens's frost), so they never fight the bar's own. And the budget holds
+// (Windows WebView2, ADR-87): at most twenty-four surfaces bend on a screen, the bars first, never a title plate.
 
 test.use({ reducedMotion: "reduce" });
 
-test("text under the phone tab bar is frosted by its blur", async ({ page }) => {
+test("text under the phone tab bar is frosted by its lens", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await settle(page);
   expect(await page.evaluate(() => document.documentElement.classList.contains("refract"))).toBe(true);
   const bar = page.locator("nav.tabbar");
+  await expect(bar, "the tab bar bends").toHaveClass(/\blg-on\b/);
+  // Its own tail: planned for white, it dims nothing (--glass-brightness 1 on the bar, never :root's).
+  expect(await bar.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/^url\("?#lg-\d+"?\) saturate\([\d.]+\) brightness\(1\)$/);
   const box = (await bar.boundingBox())!;
   // Sharp white words right under the bar, and the bar's own icons hidden so only what is behind it is measured.
   await page.evaluate((y) => {
@@ -40,23 +44,70 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ])
-  test(`at most three surfaces refract on any screen, and the title plates do not, at ${size.width}`, async ({ page }) => {
+  test(`every glass surface bends with a lens of its own size, within the budget, at ${size.width}`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(size);
     for (const path of SCREENS) {
       await page.goto(path);
       await settle(page);
       expect(await page.evaluate(() => document.documentElement.classList.contains("refract")), path).toBe(true);
-      const bending = await page.evaluate(() =>
-        Array.from(document.querySelectorAll<HTMLElement>("body *"))
-          .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden" && /url\(/.test(getComputedStyle(el).backdropFilter))
-          .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`),
-      );
-      expect(bending.length, `${path} at ${size.width}: ${bending.join(", ")}`).toBeLessThanOrEqual(3);
-      // Each one blurs before it bends (with url() first Chromium leaves what is behind sharp, above).
-      for (const filter of await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".glass--refract")).map((el) => getComputedStyle(el).backdropFilter)))
-        if (filter.includes("url(")) expect(filter, path).toMatch(/^blur\(1[48]px\) url\("?#cf-refract"?\) saturate\(1\.75\) brightness\([\d.]+\)$/);
+      // The lenses are drawn two a frame: wait until every bending surface's filter is its own size.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() =>
+              Array.from(document.querySelectorAll<HTMLElement>(".lg-on")).every((el) => {
+                const id = /url\("?#([^")]+)"?\)/.exec(getComputedStyle(el).backdropFilter)?.[1];
+                const f = id ? document.getElementById(id) : null;
+                return !!f && Number(f.getAttribute("width")) === el.offsetWidth && Number(f.getAttribute("height")) === el.offsetHeight;
+              }),
+            ),
+          { timeout: 10_000, message: `${path}: every lens is drawn at its surface's size` },
+        )
+        .toBe(true);
+      const seen = await page.evaluate(() => {
+        const bending = Array.from(document.querySelectorAll<HTMLElement>("body *")).filter((el) => /url\(/.test(getComputedStyle(el).backdropFilter));
+        return {
+          bending: bending.map((el) => {
+            const id = /url\("?#([^")]+)"?\)/.exec(getComputedStyle(el).backdropFilter)![1]!;
+            const f = document.getElementById(id);
+            return {
+              name: `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`,
+              on: el.classList.contains("lg-on"),
+              // its layout box (a launcher scaling in and out has a smaller box on screen; the lens is in its own space)
+              size: [el.offsetWidth, el.offsetHeight],
+              filter: f ? [Number(f.getAttribute("width")), Number(f.getAttribute("height"))] : null,
+              map: !!f?.querySelector("feImage[href^='data:image/png']") && !!f?.querySelector("feDisplacementMap"),
+            };
+          }),
+          turbulence: document.querySelectorAll("feTurbulence").length,
+          bar: Array.from(document.querySelectorAll<HTMLElement>(".sidebar, .tabbar")).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden").map((el) => el.classList.contains("lg-on")),
+          plates: Array.from(document.querySelectorAll<HTMLElement>(".page-head__text, .dash-head__text")).map((el) => getComputedStyle(el).backdropFilter),
+        };
+      });
+      const names = seen.bending.map((b) => b.name).join(", ");
+      expect(seen.bending.length, `${path} at ${size.width}: something bends`).toBeGreaterThan(0);
+      expect(seen.bending.length, `${path} at ${size.width}: ${names}`).toBeLessThanOrEqual(24);
+      for (const b of seen.bending) {
+        expect(b.on, `${path}: ${b.name}`).toBe(true);
+        // Its own size, so the rim follows its own corners (a stretched map would make them uneven).
+        expect(b.filter, `${path}: ${b.name}`).toEqual(b.size);
+        expect(b.map, `${path}: ${b.name} uses a still lens map`).toBe(true);
+      }
+      expect(seen.turbulence, path).toBe(0);
+      // The bars come first: the sidebar or the tab bar always bends.
+      expect(seen.bar.length, path).toBeGreaterThan(0);
+      expect(seen.bar.every(Boolean), path).toBe(true);
       // The page title plates hold their words by their tint: no blur and no bend of their own.
-      for (const filter of await page.locator(".page-head__text, .dash-head__text").evaluateAll((els) => els.map((el) => getComputedStyle(el).backdropFilter))) expect(filter, path).toBe("none");
+      for (const filter of seen.plates) expect(filter, path).toBe("none");
     }
   });
+
+test("nothing bends when the device asks for more contrast", async ({ page }) => {
+  await page.emulateMedia({ contrast: "more" });
+  await page.goto("/");
+  await settle(page);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>("body *")).filter((el) => /url\(/.test(getComputedStyle(el).backdropFilter)).length)).toBe(0);
+  expect(await page.locator(".lg-on").count()).toBe(0);
+});

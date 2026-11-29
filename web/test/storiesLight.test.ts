@@ -52,7 +52,6 @@ import {
   type Rgb,
   type Veils,
 } from "../src/stories/look.ts";
-import { middleVeil } from "../src/stories/glass/lens.ts";
 
 const DIR = join(import.meta.dirname, "..", "src", "stories", "styles");
 const read = (f: string) => readFileSync(join(DIR, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -202,7 +201,6 @@ function envOf(look: Look, tone?: string): Map<string, string> {
   if (look.kind !== "colours") for (const [k, v] of OVER_PICTURES) env.set(k, v);
   for (const [k, v] of look.kind === "window" ? OVER_THE_DESKTOP : look.kind === "picture" ? OVER_A_PICTURE : []) env.set(k, v);
   for (const [k, v] of Object.entries(look.veils)) env.set(`--st-veil-${k}`, String(v));
-  if (look.solid) env.set("--st-veil-lens-rim", env.get("--st-veil-solid")!);
   if (tone) env.set("--st-tone-rgb", tone);
   return env;
 }
@@ -246,13 +244,6 @@ function surfacesOf(look: Look): Surface[] {
   if (look.kind !== "colours") out.push(one("a plate", 1, "--st-tint-plate", "plate"));
   // (a tinted tile's tone is light too: a control on it is held at rest)
   for (const tone of TONES) out.push(one(`a tinted tile (${tone})`, 3, "--st-tint-tinted", "tinted", GLASS_INKS, envOf(look, env.get(tone)!), false));
-  // A liquid hero (Chromium, liquid glass only, never solid): its filter dims the backdrop as the hero's does, lays
-  // middleVeil under the words, then its tint.
-  if (!look.solid) {
-    const ls = layers("var(--st-tint-lens)", env);
-    const m = middleVeil(look.veils.hero, Number(env.get("--st-veil-lens-rim")));
-    out.push({ name: "a liquid hero (under its words)", level: 3, at: (b, at, sat) => over(ls, mix(VEIL, seen("hero", b, sat), m), at), inks: GLASS_INKS, hover: true });
-  }
   return out;
 }
 
@@ -357,17 +348,18 @@ describe("each level is brighter than the one under it", () => {
       expect(problems, problems.join("\n")).toEqual([]);
     });
 
-  it("a liquid hero keeps exactly the hero's veil share under its words: the light takes it from the backdrop", () => {
-    for (const look of LOOKS.filter((l) => !l.solid)) {
-      const hero = surfacesOf(look).find((s) => s.name === "a hero")!;
-      const lens = surfacesOf(look).find((s) => s.name.startsWith("a liquid hero"))!;
-      for (const under of [WHITE, ESPRESSO, BLACK, hexToRgb("#3a7bd5")])
+  it("real liquid glass keeps every surface's measured veil: its lens only bends and lights, never past white", () => {
+    // Under real liquid glass (glass/lens.ts) a surface keeps its own tint (no rule changes it: test/storiesLens.test.ts)
+    // and its own dim and saturation after the lens. The lens moves the backdrop's pixels and lays its specular white
+    // over them (at most the map's full light), so what it hands on is never lighter than white: veiled, every surface
+    // is never lighter than it is over the white each floor is measured over.
+    for (const look of LOOKS.filter((l) => !l.solid))
+      for (const s of surfacesOf(look))
         for (const at of ["top", "bottom"] as const) {
-          const a = lens.at(under, at);
-          const b = hero.at(under, at);
-          for (let i = 0; i < 3; i++) expect(Math.abs(a[i]! - b[i]!), `${look.name} over ${under} at the ${at}`).toBeLessThan(0.75);
+          const worst = luminance(s.at(WHITE, at));
+          for (const under of [ESPRESSO, BLACK, hexToRgb("#3a7bd5"), hexToRgb("#f6c945")])
+            for (const k of [0, 0.25, 0.6, 1]) expect(luminance(s.at(mix(WHITE, under, k), at)), `${look.name}: ${s.name} at the ${at}`).toBeLessThanOrEqual(worst + 1e-9);
         }
-    }
   });
 
   it("the light never thins a surface's measured veil over a white desktop or photo (it takes its share from the backdrop)", () => {
@@ -650,7 +642,7 @@ describe("the glass classes and the screens' surfaces lay their level's light", 
   });
 
   it("no surface keeps an old flat tint or the old deeper-at-the-top veil: the tints are each level's light over its veil", () => {
-    for (const [t, n] of [["--st-tint-card", 2], ["--st-tint-hero", 3], ["--st-tint-rail", 1], ["--st-tint-bar", 3], ["--st-tint-float", 5], ["--st-tint-plate", 1], ["--st-tint-raised", 3], ["--st-tint-tinted", 3], ["--st-tint-lens", 3]] as const)
+    for (const [t, n] of [["--st-tint-card", 2], ["--st-tint-hero", 3], ["--st-tint-rail", 1], ["--st-tint-bar", 3], ["--st-tint-float", 5], ["--st-tint-plate", 1], ["--st-tint-raised", 3], ["--st-tint-tinted", 3]] as const)
       expect(BASE.get(t), t).toMatch(new RegExp(`^var\\(--st-light-${n}\\),`));
   });
 });

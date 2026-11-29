@@ -24,10 +24,16 @@ describe("the sidebar in the desktop window draws no backdrop-filter", () => {
     const fix = all.findIndex((r) => r.selector === "html.see-through .sidebar.glass");
     expect(fix, "html.see-through .sidebar.glass rule").toBeGreaterThan(-1);
     expect(noFilter(all[fix]!.body)).toBe(true);
-    // The refracting glass (.refract .glass--refract, 0-2-0) comes earlier and is less specific (0-3-1 here).
-    const refract = all.findIndex((r) => r.selector === ".refract .glass--refract");
+    // The liquid glass (html.refract .lg-on.lg-on, 0-3-1) comes earlier and weighs no more (0-3-1 here), so this wins;
+    // and the lens never runs in the desktop window at all (app/useLiquidGlass.ts).
+    const refract = all.findIndex((r) => r.selector === "html.refract .lg-on.lg-on");
     expect(refract).toBeGreaterThan(-1);
     expect(refract).toBeLessThan(fix);
+  });
+
+  it("the liquid glass never runs in the desktop window's see-through look", () => {
+    const hook = readFileSync(join(import.meta.dirname, "..", "src", "app", "useLiquidGlass.ts"), "utf8");
+    expect(hook).toMatch(/!html\.classList\.contains\("see-through"\)/);
   });
 
   it("the sidebar keeps its glass outside the desktop window", () => {

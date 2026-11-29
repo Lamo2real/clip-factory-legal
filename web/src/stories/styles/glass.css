@@ -14,17 +14,18 @@
      .st-glass               a smoky warm translucent panel: the card veil over what its filter shows (blurred,
                              dimmed, saturated: glass-tokens.css 5), the inner top highlight, the outer glow, the thin
                              light edge (::after), radius surface
-     .st-glass--hero         a hero surface: its own veil, a brighter edge and sheen; with .st-lens its rim can bend
-     .st-glass--bar          a bar something scrolls under (top bar, tab bar): heavy blur in every look
-     .st-glass--float        sheets, menus and toasts: the float veil and the heaviest blur
+     .st-glass--hero         a hero surface: its own veil, a brighter edge and sheen
+     .st-glass--bar          a bar something scrolls under (top bar, tab bar): its frost in every look
+     .st-glass--float        sheets, menus and toasts: the float veil, the most frost and the brightest rim
      .st-glass--tinted       a colour-tinted tile: set --st-tone-rgb; the colour is cut to 0.12 over a heavier veil
      .st-glass--control      a glass control or inactive pill: radius control, the control fill, hover deepens
      .st-cream               the solid cream surface (the one highlighted card, the active pill, steppers): espresso words
      .st-plate               a backing plate for words loose on the page (a page head, the studio title, the studio's
                              tab bar, the phone top bar): nothing over Ember, a glass plate in Picture and See-through
      .st-edge                the thin light edge alone, for a surface that has its own fill
-     .st-lens                a hero whose rim may bend (stories/look.ts decides; .is-liquid turns it on)
-     .st-lens--tinted        a liquid hero keeps its colour (--st-tone-rgb) over the rim's tint
+     .st-lens                a hero a screen marks for real liquid glass (every glass bends where it can: .is-liquid)
+     .st-lens--tinted        (a mark only: a hero that says something keeps its own coloured background, liquid too)
+     .is-liquid              real liquid glass is on (glass/lens.ts; Chromium, Glass "liquid"): the lens, below
    Type helpers: .st-display (Fugaz One for large words: headings, titles, big numerals), .st-caps (Fraunces,
    wide-tracked caps captions), .st-num (asks for lining tabular figures, which only a fallback face has: Fugaz One
    and Fraunces have no tnum or lnum, so a number that ticks gets a box of its own, below). */
@@ -234,7 +235,7 @@
    its own: the parent's filter has already dimmed and blurred what is behind both (glass-tokens.css 5), and a second
    one would dim the parent's own light under it (or, where an engine lets it see through, the page twice). So what is
    drawn is what look.ts and test/storiesLight.test.ts work out, and WebView2 pays for one filter, not two. Bars and
-   sheets keep theirs; a liquid hero keeps its rim. A plate is a parent only where it has a filter of its own (a
+   sheets keep theirs. A plate is a parent only where it has a filter of its own (a
    picture or the desktop): over the colours it is the page. */
 :is(.st-glass, .stories-app:is([data-look="window"], [data-look="picture"]) .st-plate) :is(.st-glass, .st-plate):not(.st-glass--bar, .st-glass--float) {
   -webkit-backdrop-filter: none;
@@ -248,31 +249,23 @@
   --st-filter-glass: none;
 }
 
-/* ---------- The liquid rim (a hero with .st-lens; .is-liquid and --st-lens-url come from its own lens code) ----------
-   Chromium only (html.refract), Glass "liquid" only, never animated. Everywhere else the hero keeps the plain CSS
-   light above. */
-.refract .stories-app[data-glass="liquid"] .st-lens.is-liquid {
-  /* The filter frosts the middle and lays the rest of the hero's veil under the words itself (glass/lens.ts), so the
-     tint here is only the rim's: the band at the edge (inside the padding, no words) shows the bend. */
-  background: var(--st-tint-lens);
-  /* dimmed first, as every glass (--st-dim), so the hero's thin veil keeps its words over the same backdrop */
-  -webkit-backdrop-filter: blur(1px) brightness(var(--st-dim)) var(--st-lens-url) saturate(var(--st-saturate-lens));
-  backdrop-filter: blur(1px) brightness(var(--st-dim)) var(--st-lens-url) saturate(var(--st-saturate-lens));
+/* ---------- Real liquid glass (owner, 2026-11-29: "exchange every single spot where we use css blur to real glass";
+   CONTRACTS §60, GLASS-CONTRACT.md 6) ----------
+   Every surface that draws a blur today bends what is behind it like a lens instead: glass/lens.ts gives it .is-liquid
+   and --st-lens-url, a filter at its own size and corner (the shared lens, lib/liquidGlass.ts, the same as Clip
+   Factory's): a rim that bends the backdrop inwards, strongest at the very edge, a gentle magnifier across the middle,
+   a specular light along the rim from the top left, and only a light frost (--lg-frost). Chromium only (html.refract),
+   Glass "liquid" only, never in the desktop window, never animated, never changed on hover.
+   The filter only bends and lights: the surface keeps its own background (its measured veil and light), and after the
+   lens its own dim (--st-dim for cards, heroes, tinted tiles, the rail and a screen's glass notes; --st-dim-over for
+   bars, plates and sheets: look.ts DIM) and saturation, so what is drawn is what look.ts works out. */
+.refract .stories-app[data-glass="liquid"] .is-liquid.is-liquid {
+  -webkit-backdrop-filter: var(--st-lens-url) brightness(var(--st-dim)) saturate(var(--st-saturate-lens));
+  backdrop-filter: var(--st-lens-url) brightness(var(--st-dim)) saturate(var(--st-saturate-lens));
 }
-/* A liquid hero that says something (a card that needs the owner, .st-lens--tinted with --st-tone-rgb on it): its
-   colour from the top left, cut to --st-tint-cut, over the rim's tint. The filter still lays the hero's veil under the
-   words, so the colour only adds a little light there (over a white picture or desktop: 5.5:1 for --st-text-soft). */
-.refract .stories-app[data-glass="liquid"] .st-lens.st-lens--tinted.is-liquid {
-  background:
-    linear-gradient(165deg, rgb(var(--st-tone-rgb, var(--st-action-rgb)) / var(--st-tint-cut)), rgb(var(--st-tone-rgb, var(--st-action-rgb)) / 0) 60%),
-    var(--st-tint-lens);
-}
-.st-lens__defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
+.refract .stories-app[data-glass="liquid"] .is-liquid.is-liquid:is(.st-glass--bar, .st-glass--float, .st-plate, .st-drop, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-stg-empty, .st-stg-loading, .st-stg-failed) {
+  -webkit-backdrop-filter: var(--st-lens-url) brightness(var(--st-dim-over)) saturate(var(--st-saturate-lens));
+  backdrop-filter: var(--st-lens-url) brightness(var(--st-dim-over)) saturate(var(--st-saturate-lens));
 }
 
 /* ---------- Type helpers ---------- */
@@ -310,12 +303,13 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .stories-app .st-glass,
   .stories-app .st-plate,
-  .refract .stories-app .st-lens.is-liquid {
+  .refract .stories-app.stories-app .is-liquid.is-liquid {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
-.stories-app[data-glass="solid"] :is(.st-glass, .st-plate, .st-lens.is-liquid) {
+.stories-app[data-glass="solid"] :is(.st-glass, .st-plate),
+.stories-app[data-glass="solid"] .is-liquid {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

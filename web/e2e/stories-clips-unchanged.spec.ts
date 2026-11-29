@@ -223,7 +223,8 @@ test.describe("with Lamo Stories switched on", () => {
       // glasssy liquyid theme as well"; glide.css, §45.38 S5), white words on a blur of its own.
       expect(before.liveLook, "the Live chip is on screen").not.toBeNull();
       expect(after.liveLook, "the shell's Live chip is on screen").not.toBeNull();
-      expect(after.liveLook!.backdropFilter, "the switch's own glass").toBe("blur(14px) brightness(0.9)");
+      // Chromium (this spec's only project) bends it with its own lens (§60), then it takes back the same little light.
+      expect(after.liveLook!.backdropFilter, "the switch's own glass").toMatch(/^url\("?#lg-\d+"?\) brightness\(0\.9\)$/);
       expect(after.liveLook!.color, "white words, as the switch's").toBe("rgb(255, 255, 255)");
       expect(after.liveLook!.opacity).toBe(before.liveLook!.opacity);
       // On the smallest phones (320 px) the brand drops its name so the switch stays a full 48 px (§45.36 E16): its

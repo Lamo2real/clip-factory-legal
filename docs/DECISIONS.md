@@ -2419,7 +2419,7 @@ Amends ADR-45.
      the level. No
      `inset 0 1px 0` hairline, no `::before` rim: the no-edges rule stays.
   6. *One key light above*: every tint and light runs at 180° or is flat.
-  7. *Liquid refraction on at most three surfaces a screen*: the existing hero surfaces only (the review took the
+  7. *Liquid refraction on at most three surfaces a screen* (replaced by §60 and ADR-117, a lens per surface within a budget): the existing hero surfaces only (the review took the
      page title plate's bend and its own blur away, and Money's band blurs without bending, so Money stays at
      three; `e2e/refract.spec.ts` counts them at 1440 and 390); nothing new on cards, buttons, toasts, the stat tile
      or the update bar. Nested glass and controls inside a
@@ -3007,3 +3007,9 @@ likes, comments and shares; views are their own two choices.
   later. The first download grows by the two preloaded files (about 82 KB, cached after). Clips Funded's look is
   unchanged. Ticking numbers lose tabular figures in Clip Factory (known limit in §59).
 
+## ADR-117 Real liquid glass: a lens per surface, CSS glass in WebKit
+
+- **Context.** §60. The owner wants every CSS blur to become real glass: the backdrop bent like a lens at the rim, a clear middle, a bright edge. The old rule bent three surfaces with a turbulence filter and an 18 to 24 px blur, which was costly and looked like wobble, not glass.
+- **Decision.** One shared primitive draws a still displacement map per surface, at its own size and corner radius (strongest at the edge, never folding), and one filter per size and shape: light frost, one displacement pass, a specular light. Used in Chromium only, within a budget (24 surfaces, 12 window areas, bars and floating layers first, never by scroll). Each surface keeps its own saturate and brightness tail, so contrast holds. WebKit ignores `url()` in `backdrop-filter`, so it gets CSS glass with far less frost and a soft lit bevel. Clips Funded uses the same primitive.
+- **Alternatives.** A bent copy of the backdrop under each surface in WebKit (re-filters every frame, little to show over a smooth backdrop, can't copy the desktop, and fixed filtered layers made the Mac app blink before, PR #238). WebGL over a captured backdrop (same problems plus a canvas per surface). Keeping the blur (not what the owner asked). Keeping three turbulence surfaces (too costly to widen).
+- **Consequences.** Every glass surface now bends in Chromium and Windows. It is affordable because a still map and a 1 to 5 px frost replace per-frame turbulence and an 18 to 24 px blur. Safari, iPhone and the Mac app look flatter but lit and clearer than before. Surfaces past the budget keep CSS glass. No stored data changes.

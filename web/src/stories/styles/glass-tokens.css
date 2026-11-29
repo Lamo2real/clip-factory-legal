@@ -136,9 +136,6 @@
   --st-veil-float: 0.7; /* .st-glass--float: sheets, menus, toasts (with its level-5 light it covers 0.9 or more) */
   --st-veil-plate: 0; /* .st-plate: behind loose words (0 over Ember, measured over a desktop or picture) */
   --st-veil-solid: 0.96; /* reduced transparency */
-  --st-veil-lens-rim: 0.12; /* a liquid hero's own tint: its filter lays the rest of --st-veil-hero under the words, so
-                               only the rim band (inside the padding, no words) is this thin and shows the bend (never
-                               thicker than the thinnest hero over the colours, look.ts COLOUR_FLOORS; 0.4 in Picture) */
   --st-tint-cut: 0.12;
 
   /* ========== 5a. Elevation: the logic of light (the owner, 22 Nov: "the top layer is always brighter than the bottom,
@@ -216,10 +213,6 @@
   --st-shade-plate: linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-plate) / (1 - var(--st-elev-1) - var(--st-elev-grad-1)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-plate) / (1 - var(--st-elev-1)))) var(--st-elev-settle));
   --st-shade-bar: linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-bar) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-bar) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   --st-shade-float: linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-float) / (1 - var(--st-elev-5) - var(--st-elev-grad-5)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-float) / (1 - var(--st-elev-5)))) var(--st-elev-settle));
-  /* A liquid hero's rim tint: its filter lays middleVeil(hero, lens-rim) under the words (glass/lens.ts), so with the
-     light on top the tint is 1 - (1 - v - e)(1 - rim) / ((1 - e)(1 - v)): the words keep exactly the hero's veil
-     share, and the rim band (no words) shows the bend under a little more tint than before. */
-  --st-shade-lens: linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(1 - (1 - var(--st-veil-hero) - var(--st-elev-3) - var(--st-elev-grad-3)) * (1 - var(--st-veil-lens-rim)) / ((1 - var(--st-elev-3) - var(--st-elev-grad-3)) * (1 - var(--st-veil-hero))))), rgb(var(--st-veil-rgb) / calc(1 - (1 - var(--st-veil-hero) - var(--st-elev-3)) * (1 - var(--st-veil-lens-rim)) / ((1 - var(--st-elev-3)) * (1 - var(--st-veil-hero))))) var(--st-elev-settle));
   /* The bright top rim and the warm glow of each level, as box-shadows */
   --st-rim-1: inset 0 3px 3px -2px rgb(255 250 240 / var(--st-elev-rim-1));
   --st-rim-2: inset 0 3px 3px -2px rgb(255 250 240 / var(--st-elev-rim-2));
@@ -233,7 +226,7 @@
   --st-glow-5: 0 36px 84px -44px rgb(var(--st-amber-rgb) / var(--st-elev-glow-5));
 
   /* ========== 5. The glass recipe ==========
-     Fills (each level's light over its veil, lighter at the top: 5a), heavy blur where something busy can sit under,
+     Fills (each level's light over its veil, lighter at the top: 5a), a light frost where something busy can sit under,
      light never a border: a thin light edge (a 1.25 px masked ring, .st-glass::after), a bright top rim and a soft
      inner top highlight (the sheen), a gentle warm outer glow where light sits behind, and a soft dark depth. */
   --st-tint-card: var(--st-light-2), var(--st-shade-card);
@@ -242,7 +235,6 @@
   --st-tint-tinted: var(--st-light-3), linear-gradient(rgb(var(--st-tone-rgb, var(--st-action-rgb)) / var(--st-tint-cut)), rgb(var(--st-tone-rgb, var(--st-action-rgb)) / var(--st-tint-cut))), var(--st-shade-tinted);
   --st-tint-hero: var(--st-light-3), var(--st-shade-hero);
   --st-tint-raised: var(--st-light-3), var(--st-shade-raised); /* a card inside a card: one level up */
-  --st-tint-lens: var(--st-light-3), var(--st-shade-lens);
   --st-tint-rail: var(--st-light-1), var(--st-shade-rail);
   --st-tint-bar: var(--st-light-3), var(--st-shade-bar);
   --st-tint-float: var(--st-light-5), var(--st-shade-float);
@@ -266,16 +258,18 @@
   --st-s-fill-2: rgb(255 243 228 / 0.13);
   --st-s-fill-3: rgb(255 243 228 / 0.2);
 
-  /* Each glass's own backdrop-filter: a heavy blur, then brightness() where dimming shows more than a veil alone (a
-     picture: --st-dim for cards, heroes, tinted tiles and the rail, --st-dim-over for bars, plates and sheets; look.ts
+  /* Each glass's own backdrop-filter where real liquid glass does not run (WebKit: the Mac app, Safari, the iPhone; a
+     surface over the budget; Glass "simple"): a light frost (owner, 2026-11-29: real glass, not CSS blur: the old 32 px
+     and 40 px were far too frosted; the lens look is carried by the lit bevel below), then brightness() where dimming
+     shows more than a veil alone (a picture: --st-dim for cards, heroes, tinted tiles and the rail, --st-dim-over for bars, plates and sheets; look.ts
      DIM), then saturate() for liquid colour. Dimmed first, so no channel clips before it is dimmed (look.ts filtered).
      Over the colours nothing dims (1: the stage is dark, so a thinner veil alone shows as much) and the cards, heroes,
-     tinted tiles and the rail draw no filter at all (nothing to blur, and WebView2 pays per filter); a picture and the
-     desktop turn it on (below). Over the desktop (data-look="window") no web filter reaches it: 1, and the measured
+     tinted tiles and the rail draw no CSS filter at all (nothing to blur, and WebView2 pays per filter; real liquid
+     glass still bends them, section 6); a picture and the desktop turn it on (below). Over the desktop (data-look="window") no web filter reaches it: 1, and the measured
      veils hold. The top level of glass only: glass inside glass is painted over its parent with no filter of its own
      (glass.css). Never animated, never changed on hover (the WebView2 budget). */
-  --st-blur: 32px;
-  --st-blur-float: 40px;
+  --st-blur: 14px;
+  --st-blur-float: 20px;
   --st-saturate: 1.5;
   --st-dim: 1; /* look.ts DIM.colours.glass */
   --st-dim-over: 1; /* look.ts DIM.colours.over */
@@ -287,12 +281,16 @@
   --st-edge: linear-gradient(160deg, rgb(255 246 234 / 0.78), rgb(255 246 234 / 0.22) 20%, rgb(255 246 234 / 0.04) 40%, rgb(255 246 234 / 0.04) 62%, rgb(255 196 130 / 0.46));
   --st-edge-hero: linear-gradient(160deg, rgb(255 250 240 / 0.92), rgb(255 246 234 / 0.26) 20%, rgb(255 246 234 / 0.03) 44%, rgb(255 246 234 / 0.06) 66%, rgb(255 186 110 / 0.75));
   --st-edge-cream: linear-gradient(160deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 40%, rgb(255 210 160 / 0.5));
-  /* The bevel: the curved, thick edge of real glass. Light gathers along the rim (bright at the top left, warm at the
-     bottom right) and a soft glow just inside it, so a surface reads as a slab of glass with
-     thickness, not a flat tint. Box-shadows only: no filter, nothing animated, free on every device. */
-  --st-bevel-card: inset 5px 6px 9px -6px rgb(255 248 238 / 0.42), inset -5px -6px 9px -6px rgb(255 190 120 / 0.34), inset 0 0 20px -8px rgb(255 238 214 / 0.2);
-  --st-bevel-hero: inset 7px 8px 12px -7px rgb(255 250 240 / 0.55), inset -7px -8px 12px -7px rgb(255 186 110 / 0.5), inset 0 0 28px -8px rgb(255 238 214 / 0.26);
-  --st-bevel-control: inset 3px 4px 6px -4px rgb(255 250 240 / 0.5), inset -3px -4px 6px -4px rgb(255 190 120 / 0.38), inset 0 0 12px -5px rgb(255 238 214 / 0.2);
+  /* The bevel: the curved, thick edge of real glass. Light gathers along the rim (bright at the top left, warm and
+     faint at the bottom right), a soft refraction edge hugs the rim just inside it (the thick edge bending the light,
+     --st-refract-edge: soft, never a drawn line) and a soft glow lies inside that, so a surface reads as a slab of
+     glass with thickness, not a flat tint. Where real liquid glass runs the lens's own specular rim lies over it; in
+     WebKit this is the lens look. Box-shadows only: no filter, nothing animated, never changed on hover, free on every
+     device. */
+  --st-refract-edge: inset 0 0 3px 0 rgb(255 246 234 / 0.14), inset 0 0 12px -6px rgb(var(--st-shadow-rgb) / 0.3);
+  --st-bevel-card: inset 5px 6px 10px -6px rgb(255 248 238 / 0.5), inset -5px -6px 9px -6px rgb(255 190 120 / 0.3), var(--st-refract-edge), inset 0 0 22px -8px rgb(255 238 214 / 0.2);
+  --st-bevel-hero: inset 7px 8px 13px -7px rgb(255 250 240 / 0.62), inset -7px -8px 12px -7px rgb(255 186 110 / 0.42), var(--st-refract-edge), inset 0 0 30px -8px rgb(255 238 214 / 0.26);
+  --st-bevel-control: inset 3px 4px 6px -4px rgb(255 250 240 / 0.56), inset -3px -4px 6px -4px rgb(255 190 120 / 0.34), inset 0 0 2px 0 rgb(255 246 234 / 0.12), inset 0 0 12px -5px rgb(255 238 214 / 0.2);
   /* the soft inner top highlight, with each level's bright top rim in front (5a) */
   --st-sheen-soft: inset 0 14px 22px -18px rgb(255 240 220 / 0.36), inset 0 -18px 26px -22px rgb(var(--st-amber-rgb) / 0.2);
   --st-sheen-panel: var(--st-rim-1), var(--st-bevel-card), var(--st-sheen-soft); /* level 1: the rail, a plate */
@@ -320,15 +318,25 @@
   --st-glow-sun: var(--st-glow-action);
   --st-glow-sun-hover: var(--st-glow-action-hover);
 
-  /* ========== 6. Liquid: the rim of the big glass surfaces (.st-lens.is-liquid) ==========
-     Chromium: backdrop-filter: blur(1px) url(#its own filter) saturate(): an feImage displacement map made at the
-     hero's exact pixel size (ResizeObserver), bending inwards at the rim, still in the middle so nothing under the
-     words moves. At most six per screen, in document order (look.ts LENS_BUDGET, §45.50), none over 1 MP or half the window, never animated.
-     WebKit (the Mac app, Safari, iPhone) ignores url() there: it gets the plain CSS light (edge-hero, sheen-hero). */
+  /* ========== 6. Real liquid glass (.is-liquid: glass/lens.ts, the shared lens lib/liquidGlass.ts, CONTRACTS §60) ==========
+     Chromium: backdrop-filter: url(#its own filter) brightness() saturate(): a still displacement map made at the
+     surface's own size and corner (ResizeObserver) bends the backdrop inwards at the rim, strongest at the very edge,
+     magnifies the middle a little and lays a specular light along the rim from the top left; the middle only lightly
+     frosted. At most 12 surfaces and 2.5 window areas of glass per screen, the bars and sheets first, the rest in
+     document order (look.ts LENS_BUDGET), never animated. WebKit ignores url() there: it keeps the CSS glass above
+     (the light frost and the lit bevel). The same numbers as Clip Factory's by layer, so both apps are one glass:
+       --lg-band   how wide the bending rim is (px)        --lg-depth  how far light moves at the very rim (px, at most
+       --lg-mag    how far the middle magnifies (px)                   0.48 of the band, so it never folds)
+       --lg-frost  the middle's light frost (px of blur)   --lg-spec   the specular rim at its brightest (0..1)
+     The top layer is the brightest: a card, a hero, a bar, a sheet. */
   --st-lens-url: none;
-  --st-lens-band: 26px; /* how wide the bending rim is: inside the hero's padding, so it never reaches words */
-  --st-lens-depth: 12px; /* how far light moves at the very rim (at most 0.48 of the band, so it never folds) */
+  --st-lens-band: 26px; /* a hero's padding (the strongest bend lies clear of its words) */
   --st-saturate-lens: 1.5;
+  --lg-band: 34px;
+  --lg-depth: 16px;
+  --lg-mag: 12px;
+  --lg-frost: 1.5;
+  --lg-spec: 0.42;
 
   /* ========== 7. Radius: ONE scale, by kind (never by size), about 30 % less round, concentric ==========
        surface 20  every glass surface: cards, the hero, the cream card, the rail, top bar, tab bar, toasts, sheets,
@@ -469,6 +477,7 @@
 }
 .stories-app[data-look="window"],
 .stories-app[data-look="picture"] {
+  --lg-frost: 3.5; /* the owner's photo can be busy: a little more frost under words (as Clip Factory's) */
   /* A busy or white picture or desktop under anything: a glass control or pill on the page carries a veil itself (a
      card's over the desktop; over a picture the measured card floor, in the picture's own rule below). */
   --st-panel-strong: rgb(var(--st-veil-rgb) / var(--st-veil-card));
@@ -496,13 +505,10 @@
   --st-dim: 1;
   --st-dim-over: 1;
 }
-/* A picture: main's veils (look.ts PICTURE, DIM.picture 1: a dim showed less of the photo, not more) and main's blur,
-   so the photo's shapes still read through the glass. A glass control or pill loose on the page has no filter of its
+/* A picture: main's veils (look.ts PICTURE, DIM.picture 1: a dim showed less of the photo, not more) and the same light
+   frost as every look, so the photo's shapes read through the glass. A glass control or pill loose on the page has no filter of its
    own and keeps the measured card floor (look.ts MEASURED.card, 0.74): its words hold at 5.0:1 over a white photo. */
 .stories-app[data-look="picture"] {
-  --st-blur: 28px;
-  --st-blur-float: 36px;
-  --st-veil-lens-rim: 0.4;
   --st-panel-strong: rgb(var(--st-veil-rgb) / 0.74);
   --st-panel-hover: rgb(var(--st-well-rgb) / 0.86);
   --st-fill-control: rgb(var(--st-veil-rgb) / 0.74);
@@ -537,6 +543,35 @@
   --st-fill-control-hover: var(--st-fill-control-lift);
 }
 
+/* ---------- Real liquid glass by layer (section 6): the top layer brightest ----------
+   A hero a step brighter than a card; a bar the page scrolls under and the phone's top bar more frosted (words scrolled
+   under it never fight its own) as Clip Factory's bars; a floating layer (sheets, menus, the drop layer) the widest,
+   brightest rim; a small control a narrow rim. */
+.stories-app :is(.st-glass--hero, .st-lens) {
+  --lg-spec: 0.48;
+}
+/* The rail is a bar nothing ever scrolls under: clear glass, a bar's light (as Clip Factory's sidebar). */
+.stories-app .st-rail {
+  --lg-spec: 0.5;
+}
+.stories-app :is(.st-glass--bar, .st-plate, .st-s-actionbar--pin) {
+  --lg-frost: 5;
+  --lg-spec: 0.5;
+}
+.stories-app :is(.st-glass--float, .st-s-sheet, .st-s-sheet .dropdown__list, .st-drop) {
+  --lg-band: 36px;
+  --lg-depth: 17px;
+  --lg-frost: 4;
+  --lg-spec: 0.6;
+}
+.stories-app :is(.st-glass--control, .st-ref-actions--more > .st-chat-btn) {
+  --lg-band: 14px;
+  --lg-depth: 6.5px;
+  --lg-mag: 3px;
+  --lg-frost: 1;
+  --lg-spec: 0.55;
+}
+
 /* ---------- Reduced transparency (and more contrast) or Glass "solid": solid glass, no backdrop filters ---------- */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .stories-app.stories-app {
@@ -547,7 +582,6 @@
     --st-veil-bar: var(--st-veil-solid);
     --st-veil-float: var(--st-veil-solid);
     --st-veil-plate: var(--st-veil-solid);
-    --st-veil-lens-rim: var(--st-veil-solid);
     --st-panel: rgb(var(--st-veil-rgb) / var(--st-veil-solid));
     --st-filter-glass: none;
     --st-filter-bar: none;
@@ -562,7 +596,6 @@
   --st-veil-bar: var(--st-veil-solid);
   --st-veil-float: var(--st-veil-solid);
   --st-veil-plate: var(--st-veil-solid);
-  --st-veil-lens-rim: var(--st-veil-solid);
   --st-panel: rgb(var(--st-veil-rgb) / var(--st-veil-solid));
   --st-filter-glass: none;
   --st-filter-bar: none;

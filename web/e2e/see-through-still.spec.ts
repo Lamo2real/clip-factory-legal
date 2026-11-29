@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+import { settle } from "./helpers.ts";
+import { decode, type Pixels } from "./pixels.ts";
+
+// The see-through desktop window is drawn one way on every frame (CONTRACTS §60 L10, owner 2026-11-29, Review in the
+// Mac app: "When I scroll the image or in the sidebar, it's just bugging out. Sometimes it's clear, sometimes it's
+// darker... I cannot tolerate any bugs"). In WKWebView every backdrop-filter is a native backdrop layer that WebKit
+// regrouped as the page scrolled, so panes flipped between a dark solid green and the clear look. In this look no web
+// filter can see the desktop, so none is drawn at all (glass.css; the switch's dim is drawn into its own fill,
+// glide.css): nothing about a pane is left for the compositor to decide. This runs in WebKit (the Mac app's engine)
+// as well as Chromium, with the page told it is in the desktop app (its window glass, as desktop/ injects it).
+
+test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as Window & { __CF_DESKTOP__?: boolean; __CF_GLASS__?: string; __CF_TITLEBAR__?: number };
+    w.__CF_DESKTOP__ = true;
+    w.__CF_GLASS__ = "liquid";
+    w.__CF_TITLEBAR__ = 28;
+  });
+});
+
+for (const path of ["/review", "/", "/library"])
+  test(`${path}: no glass draws a backdrop-filter, and the sidebar and panes are the same on every scrolled frame`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto(path);
+    await settle(page);
+    expect(await page.evaluate(() => document.documentElement.classList.contains("see-through")), "the window look").toBe(true);
+    const filtered = () =>
+      page.evaluate(() =>
+        Array.from(document.querySelectorAll<HTMLElement>("body *")).flatMap((el) =>
+          [null, "::before", "::after"].flatMap((pseudo) => {
+            const s = getComputedStyle(el, pseudo);
+            const f = s.backdropFilter || s.getPropertyValue("-webkit-backdrop-filter");
+            return f && f !== "none" ? [`${String(el.className).split(" ")[0]}${pseudo ?? ""}: ${f}`] : [];
+          }),
+        ),
+      );
+    expect(await filtered()).toEqual([]);
+    // The fixed panes the page scrolls past: the sidebar's own empty middle (between its list and its foot, only its
+    // glass there) and, where it shows, the setup rail's foot.
+    const sidebar = (await page.locator(".sidebar").boundingBox())!;
+    const clips = [{ name: "sidebar", x: sidebar.x + 24, y: sidebar.y + 420, width: sidebar.width - 48, height: 120 }];
+    const rail = await page.locator(".setup-todo--rail").boundingBox();
+    if (rail) clips.push({ name: "setup rail", x: rail.x + 16, y: rail.y + rail.height - 40, width: rail.width - 32, height: 24 });
+    const first: (Pixels | null)[] = clips.map(() => null);
+    const worst = clips.map(() => ({ mean: 0, pixel: 0 }));
+    const mean = (p: Pixels) => p.data.reduce((a, v) => a + v, 0) / p.data.length;
+    for (let i = 0; i < 16; i++) {
+      await page.mouse.move(700, 500);
+      await page.mouse.wheel(0, i % 8 < 4 ? 260 : -260);
+      await page.waitForTimeout(50);
+      for (const [k, { name: _name, ...clip }] of clips.entries()) {
+        const px = await decode(page, await page.screenshot({ clip, omitBackground: true }));
+        const base = first[k] ?? (first[k] = px);
+        worst[k]!.mean = Math.max(worst[k]!.mean, Math.abs(mean(px) - mean(base)));
+        for (let j = 0; j < px.data.length; j++) worst[k]!.pixel = Math.max(worst[k]!.pixel, Math.abs(px.data[j]! - base.data[j]!));
+      }
+    }
+    // The owner's flip moved a whole pane by dozens of levels (a dark solid green against the clear look). What may move
+    // is only what really shows through the glass: a card's soft drop shadow passing behind it (a few levels, measured
+    // 7 at most on Review).
+    for (const [k, { name }] of clips.entries()) {
+      expect(worst[k]!.mean, `${path}: the ${name} keeps one look on every frame (mean)`).toBeLessThan(2);
+      expect(worst[k]!.pixel, `${path}: the ${name} keeps one look on every frame (any pixel)`).toBeLessThan(16);
+    }
+    // Scrolled anywhere, still nothing filtered (no state that comes and goes with the scroll).
+    expect(await filtered()).toEqual([]);
+  });

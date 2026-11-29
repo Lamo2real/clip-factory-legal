@@ -88,10 +88,14 @@ describe("a tinted surface takes its own tone", () => {
     expect(body).not.toContain("var(--st-tint-tinted)");
   });
 
-  it(".st-lens--tinted: a liquid hero keeps its colour over the rim's tint", () => {
-    const body = rule(GLASS, '.refract .stories-app[data-glass="liquid"] .st-lens.st-lens--tinted.is-liquid');
-    expect(body).toContain("var(--st-tone-rgb, var(--st-action-rgb))");
-    expect(body).toContain("var(--st-tint-lens)");
+  it(".st-lens--tinted: a hero that says something keeps its own colour under real liquid glass too", () => {
+    // (the lens only bends and lights: no rule changes a liquid surface's background, so its own coloured tint stays)
+    const CONN = read("st-connections.css");
+    for (const sel of [".st-conn--choose_account", ".st-conn--needs_reconnect,\n.st-conn--same_as_clips"]) {
+      const body = rule(CONN, sel);
+      expect(body).toMatch(/linear-gradient\(165deg, rgb\(var\(--st-(amber|coral)-rgb\) \/ var\(--st-tint-cut\)\)/);
+    }
+    expect(GLASS).not.toMatch(/\.is-liquid[^{]*\{[^}]*background/);
   });
 
   it("the words on it keep 4.5:1 over a white picture or desktop, for every tone", () => {
