@@ -22995,7 +22995,7 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   the backdrop itself, which the glass bends, not glass; lib/blurredBlob.ts reads that number for the phone's status
   bar), the soft edges of `box-shadow`s (the lit bevel, never a drawn line), feature queries, and words in comments
   and tests about the old blur.
-- **G2. The lens, stronger.** Band 60 (at most a third of the short side), depth 28 (0.48 of the band, never folding),
+- **G2. The lens, stronger.** Band 60 (at most a third of the short side), depth 22 (well inside the 0.48 fold, so the rim bends strongly without smearing),
   magnifier 18, spec as §60 L5; small controls band 14, depth 6.5, mag 3. A prism fringe at the rim (`--lg-fringe`,
   0.16, small controls 0.1): red bends that much more, blue that much less; the middle bends nothing, so it never
   splits and stays sharp. Chromium: three displacement passes (red, green, blue) and the specular light, no frost.

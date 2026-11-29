@@ -331,7 +331,7 @@
   --st-lens-band: 26px; /* a hero's padding (the strongest bend lies clear of its words) */
   --st-saturate-lens: 1.5;
   --lg-band: 60px;
-  --lg-depth: 28px;
+  --lg-depth: 22px;
   --lg-mag: 18px;
   --lg-fringe: 0.16;
   --lg-spec: 0.42;
@@ -560,7 +560,7 @@
 }
 .stories-app :is(.st-glass--float, .st-s-sheet, .st-s-sheet .dropdown__list, .st-drop) {
   --lg-band: 60px;
-  --lg-depth: 28px;
+  --lg-depth: 22px;
   --lg-spec: 0.6;
 }
 .stories-app :is(.st-glass--control, .st-ref-actions--more > .st-chat-btn) {

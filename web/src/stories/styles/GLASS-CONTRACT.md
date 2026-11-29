@@ -309,10 +309,10 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
 
 | Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-fringe` | `--lg-spec` |
 |---|---|---|---|---|---|
-| a card, a note, a panel (`.stories-app`) | 60px | 28px | 18px | 0.16 | 0.42 |
-| a hero (`.st-glass--hero`, `.st-lens`) | 60px | 28px | 18px | 0.16 | 0.48 |
-| the rail, a bar, a plate, the studio's pinned action bar | 60px | 28px | 18px | 0.16 | 0.5 |
-| a sheet, a menu, the drop layer | 60px | 28px | 18px | 0.16 | 0.6 |
+| a card, a note, a panel (`.stories-app`) | 60px | 22px | 18px | 0.16 | 0.42 |
+| a hero (`.st-glass--hero`, `.st-lens`) | 60px | 22px | 18px | 0.16 | 0.48 |
+| the rail, a bar, a plate, the studio's pinned action bar | 60px | 22px | 18px | 0.16 | 0.5 |
+| a sheet, a menu, the drop layer | 60px | 22px | 18px | 0.16 | 0.6 |
 | a control (`.st-glass--control`, the reference's More buttons) | 14px | 6.5px | 3px | 0.1 | 0.55 |
 
 - **No blur, ever (owner, 2026-11-29, again with three pictures: "you will not miss a single spot"; CONTRACTS §62).**

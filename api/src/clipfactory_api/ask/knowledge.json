@@ -1,5 +1,5 @@
 {
- "version": "7cd0f8782310",
+ "version": "85e23dbfed2e",
  "parts": [
   {
    "id": "app-map",
@@ -399,7 +399,7 @@
    "id": "contracts-62",
    "title": "CONTRACTS: 62. Real liquid glass in WebKit too, and no blur anywhere (owner request, 2026-11-29)",
    "line": "ADR-120. The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;",
-   "chars": 5209
+   "chars": 5247
   },
   {
    "id": "adr-01",

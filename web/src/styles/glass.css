@@ -556,7 +556,7 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
    a small control (a narrow rim). */
 :root {
   --lg-band: 60px; /* how wide the bending rim is */
-  --lg-depth: 28px; /* how far the light moves at the very rim (at most 0.48 of the band) */
+  --lg-depth: 22px; /* how far the light moves at the very rim (at most 0.48 of the band) */
   --lg-mag: 18px; /* how far the middle magnifies at the surface's edge */
   --lg-fringe: 0.16; /* the prism fringe at the rim (red bends this much more, blue less); the middle never splits */
   --lg-spec: 0.42; /* the specular rim at its brightest */
@@ -573,7 +573,7 @@ html[data-backdrop="picture"] {
 }
 :is(.tt-sheet, .sheet, .help-panel, .toast, .ws-menu, .dropdown__list, .money-dock, .setup-todo-panel, .drop-layer--clips) {
   --lg-band: 60px;
-  --lg-depth: 28px;
+  --lg-depth: 22px;
   --lg-spec: 0.6;
 }
 :is(.ws-round, .ws-switch-host--topbar > .live-dot, .help-launcher) {
