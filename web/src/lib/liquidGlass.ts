@@ -34,7 +34,7 @@ export interface LensShape {
 export const LENS_FOLD = 0.48;
 /** The map is drawn at this fraction of the surface's size (smooth everywhere, so nothing is lost; a quarter the work). */
 export const MAP_SCALE = 0.5;
-/** The key light's direction (from the top left, as every light in the app: the logic of light). */
+/** Where the key light is, seen from the surface (the top left, as every light in the app: the logic of light). */
 const LIGHT = { x: -0.62, y: -0.78 };
 
 /**
@@ -80,7 +80,8 @@ export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag
   const full = Math.max(1, Math.min(depth, b * LENS_FOLD) + mag);
   // The specular light: where the rim faces the key light, strongest at the very edge; a faint second light where
   // the light leaves the glass (bottom right).
-  const facing = -(nx * LIGHT.x + ny * LIGHT.y);
+  // (the light lies towards LIGHT: a rim whose outward normal points that way faces it)
+  const facing = nx * LIGHT.x + ny * LIGHT.y;
   const spec = t === 0 ? 0 : Math.pow(t, 3) * (facing > 0 ? facing : -facing * 0.35);
   return [Math.round(128 + (dx / full) * 127), Math.round(128 + (dy / full) * 127), Math.round(Math.min(1, spec) * 255)];
 }
@@ -110,9 +111,25 @@ export function lensPixels(shape: LensShape, scale = MAP_SCALE): { data: Uint8Cl
   return { data, w, h };
 }
 
+/** Maps already drawn, by shape (a page the owner comes back to draws none again); the oldest go past MAP_CACHE. */
+const maps = new Map<string, string>();
+const MAP_CACHE = 48;
+
 /** The map as a PNG data URL (a canvas), or null where there is no canvas (tests, old browsers). */
 export function lensMapUrl(shape: LensShape): string | null {
   if (typeof document === "undefined") return null;
+  const key = `${shape.w}x${shape.h}|${shape.radius}|${shape.band}|${shape.depth}|${shape.mag}`;
+  const had = maps.get(key);
+  if (had) return had;
+  const url = drawMap(shape);
+  if (url) {
+    maps.set(key, url);
+    if (maps.size > MAP_CACHE) maps.delete(maps.keys().next().value!);
+  }
+  return url;
+}
+
+function drawMap(shape: LensShape): string | null {
   try {
     const { data, w, h } = lensPixels(shape);
     const c = document.createElement("canvas");
@@ -191,6 +208,9 @@ export function pickLiquid<T>(items: readonly { el: T; w: number; h: number }[],
   }
   return out;
 }
+
+/** At most this many new filters are drawn in one frame; the rest wait for the next (a page load never hitches). */
+export const NEW_PER_FRAME = 2;
 
 export interface WatchOptions {
   /** the glass surfaces to bend (top-level ones: the caller's selector leaves out glass inside glass) */
@@ -297,6 +317,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     if (el.classList.contains(onClass)) el.classList.remove(onClass);
     if (el.style.getPropertyValue(urlProp)) el.style.removeProperty(urlProp);
   };
+  /** new filters drawn in this frame (NEW_PER_FRAME) */
+  let fresh = 0;
   const build = (el: HTMLElement, w: number, h: number) => {
     const cs = getComputedStyle(el);
     const shape = shapeOf(el, cs, w, h);
@@ -306,6 +328,12 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     if (keyOf.get(el) === key) return;
     let s = shared.get(key);
     if (!s) {
+      // Over this frame's share: next frame (it keeps its CSS glass, or its old lens, until then).
+      if (fresh >= NEW_PER_FRAME) {
+        schedule();
+        return;
+      }
+      fresh++;
       const url = makeMap({ w, h, radius, ...shape });
       if (!url) return drop(el);
       const filter = document.createElementNS(NS, "filter") as SVGFilterElement;
@@ -355,6 +383,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
   });
   const settle = () => {
     frame = 0;
+    fresh = 0;
     const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el));
     const surfaces = first ? [...all.filter((el) => el.matches(first)), ...all.filter((el) => !el.matches(first))] : all;
     for (const el of surfaces) if (!sizes.has(el)) sizer.observe(el);

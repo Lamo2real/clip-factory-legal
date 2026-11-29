@@ -17,7 +17,7 @@ this file is the full reference. The code lives in `web/`; tokens are CSS custom
 
 The palette is the November 2026 bottle-green look ([DECISIONS.md ADR-43](DECISIONS.md#adr-43-bottle-green-glass-bone-words-vermilion-actions)):
 **green is the surface, bone is the words, vermilion is the action.** Since ADR-45 the glass is see-through and draws
-no edges anywhere (no borders, rings, rims or hairlines): a pane shows by its blur, tint and shadow, a control by its
+no edges anywhere (no borders, rings, rims or hairlines): a pane shows by its lens, tint and shadow, a control by its
 fill. The tables below are the values
 in `web/src/styles/tokens.css`. `web/test/designTokens.test.ts` fails if a row here and the CSS disagree, if a
 colour or radius token in `tokens.css` is missing from these tables, or if this doc names a custom property the CSS
@@ -87,8 +87,8 @@ the light.
 | `.glass--vermilion` | the panel, a breath of vermilion (0.16 → 0.08), then green 0.20 over it | the panel's |
 | `.glass--clear` | the panel tint | the panel's |
 | Nested `.glass` | the relative raise: green 0.22 over the outer panel, no blur of its own | flat bone 0.09 |
-| Floating layers | `--glass-tint-float`: the larger of `--float-veil` (0.73) and the panel, + 0.16, blur 28 px (toasts, the Ask panel and sheet, the setup list, pill and sheet, the update bar): content scrolls under them, so they plan for white | `--glass-light-float`: bone 0.08 at the top |
-| The tab bar | `--glass-tint-tabbar`: `--tabbar-veil` (0.59) + 0.04, blur 28 px (icons only, 3:1 over white) | `--glass-light-tabbar`: bone 0.04 at the top |
+| Floating layers | `--glass-tint-float`: the larger of `--float-veil` (0.73) and the panel, + 0.16, a lens (CSS blur 16 px in WebKit; toasts, the Ask panel and sheet, the setup list, pill and sheet, the update bar): content scrolls under them, so they plan for white | `--glass-light-float`: bone 0.08 at the top |
+| The tab bar | `--glass-tint-tabbar`: `--tabbar-veil` (0.59) + 0.04, a lens (CSS blur 16 px in WebKit; icons only, 3:1 over white) | `--glass-light-tabbar`: bone 0.04 at the top |
 | The question sheet | `--glass-tint-overlay`: 0.86, over its own scrim | `--glass-light-overlay`: bone 0.12 at the top |
 | No `backdrop-filter` | green 0.92, flat | unchanged |
 | `prefers-reduced-transparency` | green 0.92 + 0.04, flat, and the backdrop veil 0.94; nothing blurs | unchanged |
@@ -135,8 +135,8 @@ owner's colours. Each look takes the veil and dimming that show the most (`bestG
 `--plate-veil` is what words need with nothing dimmed: 0.33 over the app's backdrop, 0.73 over a white photo.
 
 Variants: `.glass--green` (the lead panel: the hero, the sign-in card, Library's learnings), `.glass--vermilion`,
-`.glass--clear`. In Chromium, `.glass--refract` and the page title plate also bend the backdrop through the
-`#cf-refract` SVG filter (blur first, then the bend; at most three such surfaces on a screen).
+`.glass--clear`. In Chromium every glass surface bends the backdrop like a lens (`.lg-on`, rim band, light frost, a bright edge; ADR-117,
+[CONTRACTS §60](CONTRACTS.md)) within a budget of 12 surfaces; the title plates stay flat. Safari and the iPhone get CSS glass with less frost.
 
 **Buttons.** Every action is the vermilion CTA (`.btn--primary` for the screen's one main action, `.btn--action` for
 the rest, the same look). Secondary buttons (`.btn--glass`) are one step brighter than what they sit on (`--fill`)

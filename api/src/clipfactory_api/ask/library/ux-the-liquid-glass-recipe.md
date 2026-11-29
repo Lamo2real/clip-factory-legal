@@ -33,8 +33,8 @@ owner's colours. Each look takes the veil and dimming that show the most (`bestG
 `--plate-veil` is what words need with nothing dimmed: 0.33 over the app's backdrop, 0.73 over a white photo.
 
 Variants: `.glass--green` (the lead panel: the hero, the sign-in card, Library's learnings), `.glass--vermilion`,
-`.glass--clear`. In Chromium, `.glass--refract` and the page title plate also bend the backdrop through the
-`#cf-refract` SVG filter (blur first, then the bend; at most three such surfaces on a screen).
+`.glass--clear`. In Chromium every glass surface bends the backdrop like a lens (`.lg-on`, rim band, light frost, a bright edge; ADR-117,
+[CONTRACTS §60](CONTRACTS.md)) within a budget of 12 surfaces; the title plates stay flat. Safari and the iPhone get CSS glass with less frost.
 
 **Buttons.** Every action is the vermilion CTA (`.btn--primary` for the screen's one main action, `.btn--action` for
 the rest, the same look). Secondary buttons (`.btn--glass`) are one step brighter than what they sit on (`--fill`)

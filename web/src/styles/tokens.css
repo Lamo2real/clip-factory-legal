@@ -132,11 +132,13 @@
 
   /* Soft light and shade (box-shadow layers). Every layer is blurred more than 2 px: light catching the top of the
      glass, never a drawn line (ADR-45 stays: no edges). Top glow first, then the bottom shade, then the drop. */
-  --light-rim-1: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.24);
-  --light-rim-2: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.26);
-  --light-rim-2-hover: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.34);
-  --light-rim-3: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.3);
-  --light-rim-sm: inset 0 3px 4px -3px rgb(var(--bone-rgb) / 0.22);
+  /* Each rim carries the glass's thick edge as well (§60): a soft light along the top-left edge, where the key light
+     catches it, and a fainter one bottom right, where it leaves. Soft layers only, never a drawn line. */
+  --light-rim-1: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.24), inset 5px 6px 10px -7px rgb(var(--bone-rgb) / 0.24), inset -5px -6px 10px -7px rgb(var(--bone-rgb) / 0.1);
+  --light-rim-2: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.26), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.18), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.08);
+  --light-rim-2-hover: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.34), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.22), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.1);
+  --light-rim-3: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.3), inset 6px 7px 12px -8px rgb(var(--bone-rgb) / 0.32), inset -6px -7px 12px -8px rgb(var(--bone-rgb) / 0.14);
+  --light-rim-sm: inset 0 3px 4px -3px rgb(var(--bone-rgb) / 0.22), inset 2px 3px 5px -3px rgb(var(--bone-rgb) / 0.16);
   --light-rim-lens: inset 0 5px 7px -5px rgb(var(--bone-rgb) / 0.4);
   --light-rim-lens-hover: inset 0 5px 7px -5px rgb(var(--bone-rgb) / 0.5);
   --light-shade-1: inset 0 -14px 22px -18px rgb(var(--shadow-rgb) / 0.4);

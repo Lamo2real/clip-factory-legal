@@ -6314,7 +6314,7 @@ changing the color)". ADR-100. Only light, shade and rim change; every colour, w
   `-hero`, `-control` in each `--st-sheen*`); the thin edge is brighter, 1.5 px. Box-shadows only.
 - **Silk.** Dark folds over the stage's own lights (`--st-silk`, colours look only): shade, never a new colour or a
   lighter spot, so every contrast measure holds.
-- **Rim.** `glass/lens.ts` gives `.st-lens` to big glass cards (not controls, bars, sheets, tinted tiles or cards in
+- **Rim.** (§60 wins for how the rim bends: one lens primitive.) `glass/lens.ts` gives `.st-lens` to big glass cards (not controls, bars, sheets, tinted tiles or cards in
   cards, and none without room for the rim inside their padding) after the marked ones, in document order, up to
   `LENS_BUDGET` 6 (was 3). Scrolling never changes which cards bend.
 - **Tests.** `storiesLens` (budget 6, auto rims, no room, rewritten class, no scroll listener), `stories-glass.spec.ts`.

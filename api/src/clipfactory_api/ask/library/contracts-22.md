@@ -119,8 +119,7 @@ everywhere.
   `--glass-brightness: 1` on themselves, so they keep main's see-through. **Plates** (the title and line plates,
   `--glass-tint-plate`) and **controls straight on the page** (the track recipe, `--light-raise-veil` at `:root`)
   draw no filter of their own, so they carry the plate veil (`--plate-veil`), what the backdrop needs as it is:
-  main's 0.33 over the app's backdrop, 0.73 over a white photo. The refraction budget (at most three bending
-  surfaces a screen), reduced transparency and the WebView2 budget are unchanged: no new filtered surface, nothing
+  main's 0.33 over the app's backdrop, 0.73 over a white photo. The refraction budget (§60 replaces the old three-surface rule), reduced transparency and the WebView2 budget are unchanged: no new filtered surface, nothing
   transitions `backdrop-filter` or `filter`.
 * **The tint (contrast).** Bottle green whose strength is computed, not guessed: `minVeil` is the smallest alpha at
   which every text colour that can sit on it reaches 4.5:1 against the green composited (sRGB, as browsers do) over
@@ -572,7 +571,7 @@ re-declares the raise inside every lit surface. Brightness is OKLab L.
 * **Liquid.** Every pane blurs (24 px, it was 18; over a photo 18 px as before), saturates and, where that shows
   more, dims what it sees (`brightness()`, each look's own, §22.3), so its green is thin. Refraction (`#cf-refract`,
   unchanged and never animated, `blur(var(--glass-refract-blur)) url(#cf-refract) saturate(1.75)
-  brightness(var(--glass-brightness))`: blur first, the dimming last; 18 px, it was 14, and 14 px over a photo) on at most three surfaces a screen (`e2e/refract.spec.ts` counts them on every screen at 1440 and 390):
+  brightness(var(--glass-brightness))`: blur first, the dimming last; 18 px, it was 14, and 14 px over a photo) on a few surfaces (§60 now bends every glass surface within a budget; its lens replaces `#cf-refract`):
   the sidebar or tab bar, the setup rail, the Home hero, the sign-in card and the money dock. Money's band blurs
   without bending (with the menu, the rail and the dock it would be four). The page title plates (`.page-head__text`,
   `.dash-head__text`) draw no filter at all: their tint alone holds their words (worked out with nothing blurred).
@@ -689,8 +688,7 @@ stand-ins of `e2e/glass.ts`, headless.
   pass (2026-11-23) adds no filtered surface: `brightness()` is one more colour step inside each pane's existing
   `backdrop-filter` (1 on the floating layers, the overlays and the tab bar), and the blur grows from 18 to 24 px
   (refraction 14 to 18 px) over the meshes, main's 18 and 14 over a photo; the title plates, tracks and page controls
-  still draw no filter. Displacement only
-  on the few hero surfaces, at most three a screen, never on the title plates; nothing transitions `backdrop-filter`
+  still draw no filter. Displacement: see §60 (a budget, never on the title plates); nothing transitions `backdrop-filter`
   or `filter` (§20.17; the review card leaves with a fade and a slide, no blur); the blurred panels that lift on hover
   (cards, job rows) keep PR #159's `will-change` and `data-dealt` fix, and only their shadow changes.
 * **Tests:** `test/background.test.ts` (the logic of light), `test/styleFloors.test.ts` (the chips' green),

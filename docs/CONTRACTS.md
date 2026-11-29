@@ -4949,8 +4949,7 @@ everywhere.
   `--glass-brightness: 1` on themselves, so they keep main's see-through. **Plates** (the title and line plates,
   `--glass-tint-plate`) and **controls straight on the page** (the track recipe, `--light-raise-veil` at `:root`)
   draw no filter of their own, so they carry the plate veil (`--plate-veil`), what the backdrop needs as it is:
-  main's 0.33 over the app's backdrop, 0.73 over a white photo. The refraction budget (at most three bending
-  surfaces a screen), reduced transparency and the WebView2 budget are unchanged: no new filtered surface, nothing
+  main's 0.33 over the app's backdrop, 0.73 over a white photo. The refraction budget (§60 replaces the old three-surface rule), reduced transparency and the WebView2 budget are unchanged: no new filtered surface, nothing
   transitions `backdrop-filter` or `filter`.
 * **The tint (contrast).** Bottle green whose strength is computed, not guessed: `minVeil` is the smallest alpha at
   which every text colour that can sit on it reaches 4.5:1 against the green composited (sRGB, as browsers do) over
@@ -5402,7 +5401,7 @@ re-declares the raise inside every lit surface. Brightness is OKLab L.
 * **Liquid.** Every pane blurs (24 px, it was 18; over a photo 18 px as before), saturates and, where that shows
   more, dims what it sees (`brightness()`, each look's own, §22.3), so its green is thin. Refraction (`#cf-refract`,
   unchanged and never animated, `blur(var(--glass-refract-blur)) url(#cf-refract) saturate(1.75)
-  brightness(var(--glass-brightness))`: blur first, the dimming last; 18 px, it was 14, and 14 px over a photo) on at most three surfaces a screen (`e2e/refract.spec.ts` counts them on every screen at 1440 and 390):
+  brightness(var(--glass-brightness))`: blur first, the dimming last; 18 px, it was 14, and 14 px over a photo) on a few surfaces (§60 now bends every glass surface within a budget; its lens replaces `#cf-refract`):
   the sidebar or tab bar, the setup rail, the Home hero, the sign-in card and the money dock. Money's band blurs
   without bending (with the menu, the rail and the dock it would be four). The page title plates (`.page-head__text`,
   `.dash-head__text`) draw no filter at all: their tint alone holds their words (worked out with nothing blurred).
@@ -5519,8 +5518,7 @@ stand-ins of `e2e/glass.ts`, headless.
   pass (2026-11-23) adds no filtered surface: `brightness()` is one more colour step inside each pane's existing
   `backdrop-filter` (1 on the floating layers, the overlays and the tab bar), and the blur grows from 18 to 24 px
   (refraction 14 to 18 px) over the meshes, main's 18 and 14 over a photo; the title plates, tracks and page controls
-  still draw no filter. Displacement only
-  on the few hero surfaces, at most three a screen, never on the title plates; nothing transitions `backdrop-filter`
+  still draw no filter. Displacement: see §60 (a budget, never on the title plates); nothing transitions `backdrop-filter`
   or `filter` (§20.17; the review card leaves with a fade and a slide, no blur); the blurred panels that lift on hover
   (cards, job rows) keep PR #159's `will-change` and `data-dealt` fix, and only their shadow changes.
 * **Tests:** `test/background.test.ts` (the logic of light), `test/styleFloors.test.ts` (the chips' green),
@@ -19936,7 +19934,7 @@ changing the color)". ADR-100. Only light, shade and rim change; every colour, w
   `-hero`, `-control` in each `--st-sheen*`); the thin edge is brighter, 1.5 px. Box-shadows only.
 - **Silk.** Dark folds over the stage's own lights (`--st-silk`, colours look only): shade, never a new colour or a
   lighter spot, so every contrast measure holds.
-- **Rim.** `glass/lens.ts` gives `.st-lens` to big glass cards (not controls, bars, sheets, tinted tiles or cards in
+- **Rim.** (§60 wins for how the rim bends: one lens primitive.) `glass/lens.ts` gives `.st-lens` to big glass cards (not controls, bars, sheets, tinted tiles or cards in
   cards, and none without room for the rim inside their padding) after the marked ones, in document order, up to
   `LENS_BUDGET` 6 (was 3). Scrolling never changes which cards bend.
 - **Tests.** `storiesLens` (budget 6, auto rims, no room, rewritten class, no scroll listener), `stories-glass.spec.ts`.
@@ -22710,3 +22708,44 @@ once-only celebrations stay as they are). Clip Factory's own accounts only; Clip
   pattern (0 replace, 0 destroy). No new resource, role or permission.
 - **R8. Tests.** `api/tests/test_money_ready.py` (readiness, the card, once-only milestones, region, push dedupe and
   `notify.earn`), `web/test/earnCards.test.tsx`, `infra/modules/notify/tests/notify.tftest.hcl`.
+
+## 60. Real liquid glass: every blur becomes a lens (owner request, 2026-11-29)
+
+ADR-117. The owner, with a picture "Left: CSS blur. Right: real liquid glass.": *"I'd like you to exchange every single
+spot where we use css blur to real glass like in the right side of the image"*. Wins over §22's "at most three
+refracting surfaces", ADR-87 rule 7 and the `#cf-refract` filter. Only how glass is drawn changes; colours, veils
+and words stay.
+
+- **L1. The lens.** `web/src/lib/liquidGlass.ts`: each surface gets its own SVG filter with a displacement map drawn
+  at its own size and corner radius. The map bends what is behind it inwards in a rim band, most at the very edge
+  (never folding: depth at most 0.48 of the band), plus a gentle magnifier across the middle, and its blue channel is
+  a light from the top left, faint at the bottom right. Filter: map, light frost, displace, specular, composite. No
+  turbulence. Same size and shape share one filter. The map is used only once decoded. Never animated; rebuilt only
+  when a size changes.
+- **L2. Which surfaces.** `app/useLiquidGlass.ts` gives `.lg-on` and `--lg-url` to every surface that drew its own
+  `backdrop-filter`: `.glass` panes, `.btn--glass`, `.chip`, `.ws-switch`, `.ws-round`, the Live chip, `.ws-menu`,
+  `.drop-layer--clips`. Glass inside glass and the title plates stay as they are. The switch bends the same in both
+  apps (§45.38 holds). Clips Funded's glass (`stories/glass/lens.ts`) uses the same primitive and look (its notes are
+  in its GLASS-CONTRACT.md).
+- **L3. Where it runs.** Chromium (`html.refract`: Chrome, Edge, the Windows app). Not in the desktop window's
+  see-through look (the desktop is behind the page), not with reduced transparency or more contrast.
+- **L4. Budget.** At most 12 surfaces and 2.5 window areas bend on one screen, none over 1.4 MP. Bars and floating
+  layers come first (sidebar, tab bar, top bar, update bar, setup rail and bar, Ask launcher and panel, sheets,
+  toasts, Money's dock, the switch, its list, the Live chip), then the page's surfaces in document order. Never chosen
+  by scroll. Past the budget a surface keeps CSS glass. At most two new maps are drawn a frame, and drawn maps are
+  kept for when a page comes back, so a page load never hitches. Measured (GPU Chromium, 1440 px, scrolling Home,
+  Library and Review with the backdrop moving): 60 fps, the same as the old blur.
+- **L5. Tokens, top layer brightest.** `html.refract .lg-on.lg-on { backdrop-filter: var(--lg-url) var(--lg-tail) }`;
+  each surface keeps its own tail (saturate, brightness), so every contrast worked out for it holds. Panes: band 34,
+  depth 16, mag 12, frost 1.5, spec 0.42. Bars the page scrolls under: frost 5, spec 0.5. Floating layers: band 36,
+  depth 17, frost 4, spec 0.6. Small controls: band 14, depth 6.5, mag 3, frost 1, spec 0.55.
+- **L6. WebKit.** Safari, the iPhone app and the Mac app ignore `url()` in `backdrop-filter`, so they get CSS glass:
+  much less frost (base blur 24 to 12 px, floating layers and bars 28 to 16, over a photo 18 to 10, glass buttons
+  14 to 8, chips 12 to 8, the switch, its toggle and Live chip 14 to 12 (§45.38 S5 keeps 12 to 16), its list 20 to
+  12) and a soft lit bevel and rim of box-shadows in the rim tokens (bright top left, faint bottom right, no 1 px line). Rejected: a bent copy of the backdrop (it
+  re-filters every frame, shows almost nothing over the app's smooth backdrop, can't copy the desktop, and fixed
+  filtered layers made the Mac app blink, PR #238) and WebGL (same, plus a canvas per surface).
+- **L7. Kept.** The desktop sidebar draws no backdrop-filter (no blinking); reduced transparency is solid; contrast
+  floors stay (the veils carry AA, not the blur); nothing animates a filter; the cursor rule.
+- **L8. Tests.** `web/e2e/refract.spec.ts` (every bending surface has its own lens, within budget, bars first, the
+  title plates none), `web/test/liquidGlass.test.ts` (the map), the CSS tests on the new numbers.
