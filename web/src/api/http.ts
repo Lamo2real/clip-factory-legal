@@ -148,6 +148,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
         ...(options && Object.keys(options).length ? { options } : {}),
       }),
     declineClip: async (clipId) => (await call<{ clip: Clip }>("POST", `/clips/${id(clipId)}/decline`)).clip,
+    deleteClip: (clipId) => call<void>("DELETE", `/clips/${id(clipId)}`, undefined, true),
     holdClip: async (clipId) => (await call<{ clip: Clip }>("POST", `/clips/${id(clipId)}/hold`)).clip,
     unholdClip: async (clipId) => {
       await call<void>("DELETE", `/clips/${id(clipId)}/hold`);

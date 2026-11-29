@@ -47,6 +47,8 @@ ROUTES: list[Route] = [
     route("GET", "/v1/clips", clips.list_clips),
     route("GET", "/v1/clips/{clipId}", clips.get_clip),
     route("PATCH", "/v1/clips/{clipId}", clips.patch_clip),
+    # Delete a kept clip (any status but while it is being posted): it only leaves the app, never a platform.
+    route("DELETE", "/v1/clips/{clipId}", clips.delete_clip),
     # §53: CR active (a logo and text on the clip in Review), the edit and its Reset.
     route("PUT", "/v1/clips/{clipId}/cr", clips.put_cr),
     route("PUT", "/v1/clips/{clipId}/overlay", clips.put_overlay),
