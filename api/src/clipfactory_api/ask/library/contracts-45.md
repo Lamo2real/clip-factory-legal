@@ -6390,3 +6390,28 @@ as a new video. The original stays unchanged." ADR-113. Web only: no route, item
   Review keeps per-scene timing, effects and captions. Errors: "That video could not be copied. Try again.", or the
   draft limit.
 - **Tests.** `storiesReuse.test.ts`, `e2e/stories-reuse.spec.ts`.
+
+### 45.53 Design it really starts: name first, no endless wait (owner request, 2026-11-29; wins over §45.51 for how a new vehicle's Design it starts)
+
+Owner: "why does it say started and not actually happen ... replace the "starting..." to a loading effct and
+animation just like ... when you click reload", then "when you click design without having a name ... it should be
+denied ... red text and highlight the give it a name option".
+
+- **What was wrong.** The draft started on the server, but the editor below had unsaved changes, so its "Leave without
+  saving?" guard held the move to the draft's page without asking; the button said "Starting…" for ever.
+- **Name first.** A new vehicle's Design it needs a name (the editor's Name and personality). With none, nothing is
+  sent: Design it says "Give it a name first." in red, the editor opens Name and personality, marks Name red with the
+  same line and puts the focus in it; both lines go once it has a name. The name goes with the draft (`POST
+  /vehicle-drafts` `name`), and the draft's vehicles carry it. A saved vehicle's redesign is unchanged.
+- **The move.** Once the draft answers, the page change passes the leave guard (`navigate` `force`; also when it
+  waited behind Clip Factory): the name went with the draft and the design replaces the looks.
+- **Time limits.** The start waits at most 35 s, then says "That took too long. Tap Design it to try again." and Design
+  it works again; any refusal shows its one line and Design it works again. A draft past its 15 minutes also ends its
+  task (failed with the same line, new `sessionId`, session stopped once), so it spends nothing more.
+- **The wait.** While the draft starts the button shows the update bar's Reload animation (`ReloadSpark` and
+  `ReloadBar` from `UpdateBar.tsx`, on `progressAt`'s curve, never past 92 %; calm motion: still at 75 %), not words;
+  screen readers hear "Starting your design".
+- **Photos.** 8 (6 outside + 4 inside, 8 in all) is allowed. "Remove one first." shows only after a photo was refused
+  and only while that strip is still full.
+- **Tests.** `storiesVehicleDesignStart.test.tsx`, `storiesCars.test.tsx`, `test_ws_vehicle_drafts.py`,
+  `stories-characters-sounds-cars.spec.ts`.

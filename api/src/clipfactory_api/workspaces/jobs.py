@@ -415,6 +415,20 @@ def settle_task(
     return _reread(store, task)
 
 
+def give_up_task(
+    store: db.Store, task: Mapping[str, Any], now: datetime, message: str, *, stop: Stop | None = None
+) -> None:
+    """A task its owner stopped waiting for (a vehicle draft past its time limit): ``failed`` with the sentence and a
+    new ``sessionId``, and its session asked to end, so it spends nothing more and a late answer is never written.
+    A task that already ended, or changed meanwhile, is left as it is."""
+    status = str(task.get("status"))
+    if status not in TASK_ACTIVE:
+        return
+    if _fence(store, task, now, message, expect=[status], item_id=str(task.get("taskId"))):
+        log("info", "stories.task_given_up", taskId=task.get("taskId"), was=status)
+        stop_quietly(stop, task.get("sessionId"))
+
+
 def fail_task_start(store: db.Store, task: Mapping[str, Any], now: datetime, message: str) -> Item:
     """The agent did not take the task: ``failed`` with a plain sentence, conditional on ``status = queued``."""
     _fence(store, task, now, message, expect=["queued"], item_id=str(task.get("taskId")))

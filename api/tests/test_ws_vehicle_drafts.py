@@ -170,6 +170,25 @@ def test_a_missing_task_and_a_too_long_run_fail_the_draft(call: Call, store: db.
     assert (got["status"], got["message"]) == ("failed", "It took too long. Tap Try again.")
 
 
+def test_a_too_long_run_also_ends_its_task(call: Call, store: db.Store, clock: Clock, agentcore: FakeAgentCore) -> None:
+    """Past the draft's 15 minutes the task still heartbeating is fenced and its session stopped: it costs nothing
+    more, and a late answer cannot write (it found the draft already failed and used model money for nothing)."""
+    slow = _make(call)
+    session = _task(store, slow)["sessionId"]
+    for _ in range(4):
+        clock.now += timedelta(minutes=4)
+        store.update(pk(), f"TASK#{slow['taskId']}", {"status": "running", "heartbeatAt": clock.now.isoformat()})
+    got = call("GET", f"{URL}/{slow['draftId']}")[1]
+    assert (got["status"], got["message"]) == ("failed", "It took too long. Tap Try again.")
+    task = _task(store, slow)
+    assert (task["status"], task["error"]) == ("failed", "It took too long. Tap Try again.")
+    assert task["sessionId"] != session
+    assert session in agentcore.stopped
+    # a second read changes nothing more
+    assert call("GET", f"{URL}/{slow['draftId']}")[1]["status"] == "failed"
+    assert agentcore.stopped.count(session) == 1
+
+
 def test_the_agent_switched_off_or_refusing_to_start(call: Call, store: db.Store, agentcore: FakeAgentCore) -> None:
     agentcore.fail = True
     status, draft = call("POST", URL, {"design": {"description": "x"}})

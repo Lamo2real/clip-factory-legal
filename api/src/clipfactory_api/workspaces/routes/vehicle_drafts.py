@@ -58,6 +58,9 @@ def settle(ctx: Ctx, draft: Item) -> Item | None:
     sets = rules.settle_sets(draft, settled, ctx.now)
     if sets is None:
         return draft
+    if settled is not None and sets.get("status") == "failed":
+        # Past the draft's time limit while the task still runs: end the task too, so it costs nothing more.
+        jobs.give_up_task(ctx.store, settled, ctx.now, str(sets.get("message") or rules.TOOK_TOO_LONG), stop=ctx.stop())
     update = Update(ctx.pk, str(draft["sk"]), sets=sets).bump()
     update.equals("status", "designing").equals("taskId", draft.get("taskId")).equals("userId", ctx.user_id)
     try:

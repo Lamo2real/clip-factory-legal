@@ -185,6 +185,12 @@ async function addFiles(files: File[]) {
   await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
 }
 
+/** A new vehicle's Design it needs a name first (the owner, 29 Nov): it is typed in the editor's Name. */
+async function nameIt(name = "Zippy") {
+  await pick("Make your vehicle", "Name and personality");
+  type(field("Name"), name);
+}
+
 /** Design it on a new vehicle starts a draft and moves on: this opens that draft's own page once its run is over. */
 async function toDraft(seconds = 5) {
   const d = store.vehicleDrafts.at(-1)!;
@@ -329,8 +335,9 @@ describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)"
     expect(chosen("What is it?")).toBe("Car");
     expect(text()).toContain("Drop, paste or pick photos.");
     type(field(/^What is it like\?/), "a red one");
+    await nameIt();
     await click(control("Design it"), 250);
-    expect(design.mock.calls[0]![1]).toEqual({ design: { kind: "car", count: 3, description: "a red one" } });
+    expect(design.mock.calls[0]![1]).toEqual({ design: { kind: "car", count: 3, description: "a red one" }, name: "Zippy" });
     await toDraft();
     expect(cards()).toHaveLength(3);
     // another new vehicle, this time a plane
@@ -340,8 +347,9 @@ describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)"
     await pick("What is it?", "Plane");
     expect(chosen("What is it?")).toBe("Plane");
     type(field(/^What is it like\?/), "a red one");
+    await nameIt();
     await click(control("Design it"), 250);
-    expect(design.mock.calls[1]![1]).toEqual({ design: { kind: "car", count: 3, description: "a red one", vehicle: "plane" } });
+    expect(design.mock.calls[1]![1]).toEqual({ design: { kind: "car", count: 3, description: "a red one", vehicle: "plane" }, name: "Zippy" });
   });
 
   it("an untouched editor starts as the picked kind's first body; a changed one stays as the owner left it", async () => {
@@ -377,6 +385,7 @@ describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)"
     await click(control("Remove inside photo 1"), 50);
     await click(control("Remove inside photo 1"), 50);
     expect(stripThumbs("Inside")).toHaveLength(2);
+    await nameIt();
     await click(control("Design it"), 250);
     const body = design.mock.calls[0]![1].design;
     expect(body.referenceAssetIds).toHaveLength(6);
@@ -411,6 +420,7 @@ describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)"
     await addTo("Outside", [png("front.png")]);
     await addTo("Inside", [png("seats.png")]);
     await wait(4000);
+    await nameIt();
     await click(control("Design it"), 250);
     await toDraft();
     await click(control("Save vehicle"), 3000);
@@ -437,12 +447,20 @@ describe("Design it: 3 cars to pick from", () => {
     const more = vi.spyOn(api, "redesignVehicleDraft");
     await show(<CharactersScreen {...page({ name: "character_new", kind: "car" })} />);
     await click(control("Design it"), 50);
+    // No name yet: it says so, and the editor's Name opens, marked.
+    expect(text()).toContain("Give it a name first.");
+    expect(field("Name").getAttribute("aria-invalid")).toBe("true");
+    expect(design).not.toHaveBeenCalled();
+    type(field("Name"), "Zippy");
+    expect(text()).not.toContain("Give it a name first.");
+    await click(control("Design it"), 50);
     expect(text()).toContain("Add a photo of your vehicle, or say what it is like.");
     expect(design).not.toHaveBeenCalled();
     await addFiles([png("front.png"), png("side.png"), png("back.png")]);
     await wait(5000);
     const ids = Array.from(document.querySelectorAll(".st-s-photos__item")).map((_, i) => i);
     expect(ids).toHaveLength(3);
+    await nameIt();
     await click(control("Design it"), 250);
     expect(design).toHaveBeenCalledTimes(1);
     const body = design.mock.calls[0]![1].design;
@@ -450,7 +468,7 @@ describe("Design it: 3 cars to pick from", () => {
     expect(body).toEqual({ kind: "car", referenceAssetIds: expect.arrayContaining([expect.any(String)]), count: 3 });
     expect(body.referenceAssetIds).toHaveLength(3);
     // a second tap in the same moment never starts a second one
-    await click(control(/^(Starting…|Design it)$/), 50);
+    await click(control(/^(Starting your design|Design it)$/), 50);
     expect(design).toHaveBeenCalledTimes(1);
     await toDraft();
     expect(cards()).toHaveLength(3);
@@ -479,6 +497,7 @@ describe("Design it: 3 cars to pick from", () => {
     await addFiles([png("front.png")]);
     await wait(3000);
     type(field(/^What is it like\?/), "my red hatchback, a bit old");
+    await nameIt();
     await click(control("Design it"), 250);
     expect(design.mock.calls[0]![1].design).toEqual({ kind: "car", referenceAssetIds: [expect.any(String)], count: 3, description: "my red hatchback, a bit old" });
     await toDraft();
@@ -641,6 +660,7 @@ describe("Vehicles: the vehicles' own place, and the vehicles in Characters", ()
     expect(chosen("Shape")).toBe("Hatchback");
     await addFiles([png("front.png")]);
     await wait(3000);
+    await nameIt();
     await click(control("Design it"), 250);
     await toDraft();
     expect(cards()).toHaveLength(3);
@@ -1056,6 +1076,7 @@ describe("Realistic vehicles in the editor (§45.48)", () => {
     expect(chosen("Drawing")).toBe("Simple");
     await addFiles([png("front.png"), png("side.png")]);
     await wait(4000);
+    await nameIt();
     await click(control("Design it"), 250);
     await toDraft();
     // the editor opens on the name to check; Looks has the new drawing

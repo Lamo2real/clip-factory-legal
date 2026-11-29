@@ -267,6 +267,12 @@ export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: st
   }, []);
   const onDraft = useCallback((input: CharacterInput) => setDraft((d) => ({ round: (d?.round ?? 0) + 1, input })), []);
   const car = kind === "car";
+  /** The name in the editor now: a new vehicle's Design it needs one and sends it with the draft. */
+  const [editorName, setEditorName] = useState("");
+  const onEditorChange = useCallback((c: CharacterInput) => setEditorName(c.name), []);
+  /** Bumped when Design it was tapped with no name: the editor opens Name and marks it. */
+  const [askName, setAskName] = useState(0);
+  const onNeedName = useCallback(() => setAskName((n) => n + 1), []);
 
   function pickVehicle(next: VehicleType) {
     setVehicle(next);
@@ -339,7 +345,7 @@ export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: st
       )}
       {car ? <VehicleKind value={vehicle} onChange={pickVehicle} /> : null}
       {car ? (
-        <CarDesign key="car" ws={ws} info={info} onDraft={onDraft} onPhotos={onPhotos} vehicle={vehicle} asDraft />
+        <CarDesign key="car" ws={ws} info={info} onDraft={onDraft} onPhotos={onPhotos} vehicle={vehicle} asDraft draftName={editorName} onNeedName={onNeedName} />
       ) : (
         <DesignPanel key="person" ws={ws} info={info} startOpen={design} onDraft={onDraft} />
       )}
@@ -352,6 +358,8 @@ export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: st
         saving={saving}
         onSave={(c) => void save(c)}
         onEdit={() => setEdited(true)}
+        onChange={onEditorChange}
+        askName={askName}
         serverProblem={keeping ? <Busy>Saving photos…</Busy> : problem ? <Notice tone="bad">{problem}</Notice> : null}
       />
       {asking ? (

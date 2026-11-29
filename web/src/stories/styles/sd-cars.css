@@ -371,3 +371,22 @@
 .reduce-motion :is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :is(.glide, .st-s-pick__opt) {
   animation: none;
 }
+
+/* Design it while a new vehicle's draft starts: the update bar's Reload animation (its spinning spark and its eased
+   bar, shared from UpdateBar.tsx) in place of words. Same size as the button at rest, so nothing around it moves. */
+.st-s-design__go.is-starting {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s4);
+  min-width: calc(var(--z4) * 2);
+}
+.st-s-design__go .st-s-design__spark {
+  width: var(--z6);
+  height: var(--z6);
+  border-radius: var(--s4);
+}
+.st-s-design__go .st-s-design__bar {
+  flex: 1 1 auto;
+  min-width: var(--s15);
+  height: var(--s4);
+}
