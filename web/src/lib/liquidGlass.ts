@@ -267,19 +267,21 @@ const NS = "http://www.w3.org/2000/svg";
 let lensIds = 0;
 
 /** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-fringe, --lg-spec (px, px, px, share, 0..1). */
-export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number): (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null {
+export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number, clear = false): (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null {
   const num = (name: string, fallback: number) => {
     const v = parseFloat(cs.getPropertyValue(name));
     return Number.isFinite(v) ? v : fallback;
   };
   const small = Math.min(w, h);
   // At most half the short side: the whole pane curves like a thick lens, as in the owner's pictures (§62 G2).
-  const band = Math.min(num("--lg-band", 22), Math.floor(small / 2));
+  // (clear glass, a copy of the backdrop with its tint only under its words, reads its own --lg-*-clear: §62 G2)
+  const pick = (name: string, fallback: number) => (clear ? num(`${name}-clear`, num(name, fallback)) : num(name, fallback));
+  const band = Math.min(pick("--lg-band", 22), Math.floor(small / (clear ? 2 : 4)));
   if (band < 4) return null;
   return {
     band,
-    depth: Math.min(num("--lg-depth", 14), band * LENS_FOLD),
-    mag: Math.min(num("--lg-mag", 4), small / 8),
+    depth: Math.min(pick("--lg-depth", 14), band * LENS_FOLD),
+    mag: Math.min(pick("--lg-mag", 4), small / 8),
     fringe: num("--lg-fringe", 0.14),
     spec: num("--lg-spec", 0.5),
   };

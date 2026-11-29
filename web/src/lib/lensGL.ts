@@ -79,6 +79,17 @@ export function tailOf(css: string): { sat: number; bright: number } {
   return { sat, bright };
 }
 
+/** WebGL drawn by the CPU, not a GPU (the renderer's own name says so where the browser tells it). */
+export function software(gl: WebGLRenderingContext): boolean {
+  try {
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
 export class LensGL {
   private gl: WebGLRenderingContext;
   private off: OffscreenCanvas | HTMLCanvasElement;
@@ -145,6 +156,12 @@ export class LensGL {
       try {
         const off = make();
         const gl = off?.getContext("webgl", attrs) as WebGLRenderingContext | null | undefined;
+        if (off && gl && software(gl)) {
+          // WebGL drawn by the CPU (SwiftShader, llvmpipe: a machine without a GPU, a test runner, a VM) would cost more
+          // than the lens shows: no lens, the glass keeps its own (Chromium's backdrop-filter lens, or its tint).
+          gl.getExtension("WEBGL_lose_context")?.loseContext();
+          return null;
+        }
         if (off && gl) return new LensGL(off, gl);
       } catch {
         /* the next way, or none */

@@ -307,12 +307,16 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
   rest in document order, never by scroll. The rest keep CSS glass.
 - **By layer** (the `--lg-*` tokens, the same numbers as Clip Factory's; the top layer brightest; CONTRACTS §62):
 
+Chromium's lens over the page (a surface keeps its whole tint) reads `--lg-band`, `--lg-depth`, `--lg-mag`; clear
+glass (a copy of the stage, its tint only under its words, CONTRACTS §62) reads `--lg-band-clear` 160px,
+`--lg-depth-clear` 64px and `--lg-mag-clear` 32px (at most half the short side), the rest the same.
+
 | Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-fringe` | `--lg-spec` |
 |---|---|---|---|---|---|
-| a card, a note, a panel (`.stories-app`) | 160px | 64px | 32px | 0.16 | 0.42 |
-| a hero (`.st-glass--hero`, `.st-lens`) | 160px | 64px | 32px | 0.16 | 0.48 |
-| the rail, a bar, a plate, the studio's pinned action bar | 160px | 64px | 32px | 0.16 | 0.5 |
-| a sheet, a menu, the drop layer | 160px | 64px | 32px | 0.16 | 0.6 |
+| a card, a note, a panel (`.stories-app`) | 34px | 16px | 12px | 0.16 | 0.42 |
+| a hero (`.st-glass--hero`, `.st-lens`) | 34px | 16px | 12px | 0.16 | 0.48 |
+| the rail, a bar, a plate, the studio's pinned action bar | 34px | 16px | 12px | 0.16 | 0.5 |
+| a sheet, a menu, the drop layer | 36px | 17px | 12px | 0.16 | 0.6 |
 | a control (`.st-glass--control`, the reference's More buttons) | 14px | 6.5px | 3px | 0.1 | 0.55 |
 
 - **No blur, ever (owner, 2026-11-29, again with three pictures: "you will not miss a single spot"; CONTRACTS §62).**

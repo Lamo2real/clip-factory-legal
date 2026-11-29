@@ -23004,7 +23004,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   controls band 14, depth 6.5, mag 3. The rim bends along a corner at least as round as the band (a sharper corner
   would turn the bend 90 degrees at its diagonal: a seam). A prism fringe at the rim (`--lg-fringe`, 0.16, small
   controls 0.1): red bends that much more, blue that much less. No frost. Under the scrim (G4) the backdrop lies almost
-  still (a fifth of the bend), so nothing busy moves behind a word.
+  still (a fifth of the bend), so nothing busy moves behind a word. These are the clear glass's own numbers
+  (`--lg-band-clear`, `--lg-depth-clear`, `--lg-mag-clear`); Chromium's lens over the page, which keeps a pane's whole
+  tint, keeps §60 L5's (band 34, at most a quarter of the short side, depth 16, mag 12; floats 36 and 17), so its rim
+  light never lies under a word.
 - **G3. Every pane on the backdrop bends a copy of it, in every browser.** Safari, the iPhone app, the Mac app's
   WKWebView (and Firefox) cannot bend what is behind a surface, and an SVG filter on an element runs on the CPU there
   (measured: about 220 ms a frame for a page of cards). Both apps own what is behind their glass, so wherever WebGL
@@ -23017,7 +23020,8 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   when a glow has drifted (every 6 s while nothing moves). A surface is drawn again only when it moved or changed: a
   scroll event comes just before its frame, so a card is drawn where it is in that frame; a sheet sliding in is
   followed frame by frame; a fixed bar never again. In Chromium the glass over the page (G5) keeps the backdrop-filter
-  lens, which bends the page itself.
+  lens, which bends the page itself. WebGL drawn by the CPU (SwiftShader, llvmpipe: a machine without a GPU, a VM, the
+  test runners) would cost more than the lens shows: there it stays off, and every pane keeps the lens or tint it had.
 - **G4. Clear glass, a scrim only under the words.** (Owner, again: the right side of the pictures, glass you can
   clearly see through.) A pane's tint (its measured veil and light, `inherit`, above the canvas) lies only where
   something is read or tapped: under its words, icons, pictures, fields, controls and any filled box or glass inside
@@ -23029,7 +23033,8 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   so nothing lighter than what was measured ever lies under a word (`e2e/contrast.spec.ts` and
   `e2e/stories-glass.spec.ts` measure it; their scan counts the lens as the pane's backdrop, never a picture). A scrim
   is drawn at most every 150 ms, again when a font arrives, a lift or the dock's unfolding ends, and on every scroll in
-  a pane with something sticky in it. Past 400 marks (a long list) a pane keeps its whole tint. The canvas lies under
+  a pane with something sticky in it, which keeps its whole tint (what sticks moves under it with every scroll). Past
+  400 marks (a long list) a pane keeps its whole tint. The canvas lies under
   every layer of the pane, the negative ones (a focus ring, a found setting's light) too. A pane's light
   from above (ADR-87) still lies over the whole pane, above the tint; over a flat backdrop its top no longer always
   reads brighter than its bottom (that depends on where its words are), the one place clear glass and the old light

@@ -117,7 +117,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   let gl: LensGL = made;
   /** when the GPU context was last made again (a lost one is made again at most every 10 s) */
   let remadeAt = -Infinity;
-  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = tokenShape, budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop } = o;
+  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => tokenShape(el, cs, w, h, true), budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop } = o;
   injectStyle();
   const items = new Map<HTMLElement, Item>();
   const sizes = new Map<HTMLElement, { w: number; h: number }>();
@@ -245,7 +245,9 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     it.scrimDirty = false;
     it.scrimAt = performance.now();
     it.sticky = Array.from(el.querySelectorAll<HTMLElement>("*")).some((c) => getComputedStyle(c).position === "sticky");
-    const scrim = drawScrim(document, el.clientWidth, el.clientHeight, readMarks(el), it.scrim ?? undefined);
+    // (a pane with something sticky in it keeps its whole tint: what sticks moves under it with every scroll, and its
+    // words must never land, even for a frame, on the clear glass and its rim light)
+    const scrim = drawScrim(document, el.clientWidth, el.clientHeight, it.sticky ? null : readMarks(el), it.scrim ?? undefined);
     if (!scrim) return;
     it.scrim = scrim;
     let url: string;
@@ -316,17 +318,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const follow = () => {
     if (!followFrame && items.size) followFrame = requestAnimationFrame(step);
   };
-  const onScroll = () => {
-    // A pane with something sticky in it lays its scrim again as the page scrolls (where its words are now).
-    let sticky = false;
-    for (const it of items.values())
-      if (it.sticky) {
-        it.scrimDirty = true;
-        sticky = true;
-      }
-    if (sticky) schedule();
-    place();
-  };
+  const onScroll = () => place();
   const onMotion = (e: Event) => {
     movingUntil = performance.now() + 900;
     // When something has finished moving (a lift, a font, the dock unfolding), the panes around it lay their scrim again.
@@ -334,7 +326,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       const t = e.target as Element | null;
       const host = t?.closest?.(".lg-mirrored") as HTMLElement | null;
       if (host && items.has(host)) items.get(host)!.scrimDirty = true;
-      else if (t?.closest?.(".ws-dock, .ws-switch-host, .sidebar, .st-rail")) for (const it of items.values()) it.scrimDirty = true;
+      else if (t?.closest?.(".ws-dock, .ws-switch-host, .sidebar")) for (const it of items.values()) it.scrimDirty = true;
       schedule();
     }
     follow();
