@@ -3065,9 +3065,9 @@ likes, comments and shares; views are their own two choices.
   files and the fixture. Old vehicles and videos sound as before, since the field is new and optional.
 
 
-## ADR-120 One delete pattern everywhere: ask, then a 5 s Undo, then the real delete
+## ADR-120 One delete pattern
 
-§62. Nothing the owner makes is stuck.
+§62. Ask, Undo, delete.
 
 - **Context.** The owner found made videos in Clips Funded › Production with no way to delete them, and asked for full
   create, read, update and delete on everything in both apps. An audit (one finder per area, then an adversarial

@@ -1,6 +1,6 @@
-## 62. Delete everything, both apps (owner request, 2026-11-29)
+## 62. Delete everything (owner request, 2026-11-29)
 
-ADR-120. Everything the owner makes can be deleted, with one pattern.
+ADR-120. One pattern.
 
 The owner, on Clips Funded › Production: "why cant i delete them ?" and "fix that too", and earlier the same day: "it
 should be really easy to do CRUD on everything here. So create, read, update, delete, everything. Nothing should not

@@ -22980,9 +22980,9 @@ shadow geometry), touch targets and motion change; no glass recipe changes.
   switches), `web/test/designTokens.test.ts` (radii come from the scale, every code is defined),
   `web/test/styleFloors.test.ts` and the e2e `settle()` wait (every entry ends within 650 ms).
 
-## 62. Delete everything, both apps (owner request, 2026-11-29)
+## 62. Delete everything (owner request, 2026-11-29)
 
-ADR-120. Everything the owner makes can be deleted, with one pattern.
+ADR-120. One pattern.
 
 The owner, on Clips Funded › Production: "why cant i delete them ?" and "fix that too", and earlier the same day: "it
 should be really easy to do CRUD on everything here. So create, read, update, delete, everything. Nothing should not

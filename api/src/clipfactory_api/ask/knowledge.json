@@ -1,5 +1,5 @@
 {
- "version": "d0dd60d43700",
+ "version": "d0d179e377ce",
  "parts": [
   {
    "id": "app-map",
@@ -397,9 +397,9 @@
   },
   {
    "id": "contracts-62",
-   "title": "CONTRACTS: 62. Delete everything, both apps (owner request, 2026-11-29)",
-   "line": "ADR-120. Everything the owner makes can be deleted, with one pattern.",
-   "chars": 10277
+   "title": "CONTRACTS: 62. Delete everything (owner request, 2026-11-29)",
+   "line": "ADR-120. One pattern.",
+   "chars": 10218
   },
   {
    "id": "adr-01",
@@ -1105,9 +1105,9 @@
   },
   {
    "id": "adr-120",
-   "title": "DECISIONS: ADR-120 One delete pattern everywhere: ask, then a 5 s Undo, then the real delete",
-   "line": "§62. Nothing the owner makes is stuck.",
-   "chars": 1583
+   "title": "DECISIONS: ADR-120 One delete pattern",
+   "line": "§62. Ask, Undo, delete.",
+   "chars": 1513
   },
   {
    "id": "architecture-overview",
