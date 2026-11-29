@@ -321,6 +321,16 @@ html[data-strength="frosted"] .backdrop__frost {
   border-radius: var(--r5);
   box-shadow: var(--glass-shadow-panel);
 }
+/* Bars the page scrolls under (the phone's tab bar, the update bar, the phone's setup bar, Jobs' select bar) are a step
+   darker than their measured veil (the owner, 2026-11-29: "Yes, darker bars"): with no blur, words behind them never
+   read through. They keep the lens, its fringe and its rim; every other pane stays clear (CONTRACTS §62 G9). */
+:root {
+  /* (below its top light: the top of every bar stays the brightest layer on the page, the logic of light) */
+  --bar-shade: linear-gradient(rgb(var(--green-rgb) / 0) 0, rgb(var(--green-rgb) / 0) 10px, rgb(var(--green-rgb) / 0.88) 20px, rgb(var(--green-rgb) / 0.88));
+}
+.glass:is(.tabbar, .update-bar, .setup-todo-bar__glass, .select-bar) {
+  background: var(--glass-light), var(--bar-shade), var(--glass-tint);
+}
 /* The lead panel (the hero, the sign-in card, Library's learnings, the week's quote): the brightest pane on the page,
    a whole step of light over a plain panel (LEAD_LIGHT over the same green, LEAD_EXTRA_VEIL 0). */
 .glass--green {

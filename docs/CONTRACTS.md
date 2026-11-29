@@ -23060,6 +23060,12 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   (`--prism-rim`, Clips Funded's `--st-refract-edge` in its window look), soft, never a drawn line.
 - **G7. Calm.** Reduced transparency and more contrast: no lens anywhere, solid glass (§60 L3). Reduced motion: the
   lens never animates on its own anyway; it only follows what moves.
+- **G9. Darker bars (the owner, 2026-11-29: "Yes, darker bars").** With no blur, page words read through the bars the
+  page scrolls under. Those bars (the phone's tab bar, the update bar, the phone's setup bar, Jobs' select bar;
+  Clips Funded's tab bar, compose bar and pinned action bar) lay a darker shade under their tint, below their top
+  light (`--bar-shade`, `--st-bar-shade`: clear for the top 10 px, 0.88 from 20 px down), so the words behind barely
+  show and the top of every bar stays the brightest layer. They keep their lens, fringe and rim light; every other
+  pane stays clear. `e2e/refract.spec.ts` (words under the tab bar held back, never blurred).
 - **G8. Tests.** `web/test/mirrorGlass.test.ts` (reading the backdrop, the shader is Chromium's lens, the tint over
   the copy, no blur), `web/test/liquidGlass.test.ts` (the fringe), `web/test/background.test.ts` (no `--glass-blur`
   and no blur in any `backdrop-filter`), `web/test/storiesLens.test.ts`, `web/test/switchGlass.test.ts`,

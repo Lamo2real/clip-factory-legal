@@ -236,7 +236,12 @@
   --st-tint-hero: var(--st-light-3), var(--st-shade-hero);
   --st-tint-raised: var(--st-light-3), var(--st-shade-raised); /* a card inside a card: one level up */
   --st-tint-rail: var(--st-light-1), var(--st-shade-rail);
-  --st-tint-bar: var(--st-light-3), var(--st-shade-bar);
+  /* Bars the page scrolls under (the phone's tab bar, the chat's compose bar, a pinned action bar) are a step darker
+     than their measured veil (the owner, 2026-11-29: "Yes, darker bars"): with no blur, words behind never read
+     through. They keep the lens, its fringe and its rim; every other surface stays clear (CONTRACTS §62 G9). */
+  /* (below its top light: the top of every bar stays the brightest layer on the page, the logic of light) */
+  --st-bar-shade: linear-gradient(rgb(var(--st-veil-rgb) / 0) 0, rgb(var(--st-veil-rgb) / 0) 10px, rgb(var(--st-veil-rgb) / 0.88) 20px, rgb(var(--st-veil-rgb) / 0.88));
+  --st-tint-bar: var(--st-light-3), var(--st-bar-shade), var(--st-shade-bar);
   --st-tint-float: var(--st-light-5), var(--st-shade-float);
   --st-tint-plate: var(--st-light-1), var(--st-shade-plate);
   --st-tint-cream: linear-gradient(170deg, var(--st-cream), var(--st-cream-2));

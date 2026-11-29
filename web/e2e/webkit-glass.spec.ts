@@ -27,8 +27,14 @@ for (const path of ["/", "/review", "/stories"])
     await page.goto(path);
     await settle(page);
     expect(await page.evaluate(blurs), "no blur anywhere").toEqual([]);
-    const gl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl"));
-    test.skip(!gl, "this test browser has no WebGL: the glass keeps its tint and bevel");
+    // (WebGL drawn by the CPU, as on the test runners, keeps the lens off: lib/lensGL.ts software())
+    const gl = await page.evaluate(() => {
+      const g = document.createElement("canvas").getContext("webgl");
+      if (!g) return false;
+      const info = g.getExtension("WEBGL_debug_renderer_info");
+      return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : g.RENDERER)));
+    });
+    test.skip(!gl, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel");
     await expect.poll(() => page.locator(".lg-mirrored > .lg-mirror > canvas").count(), { timeout: 5000 }).toBeGreaterThan(2);
     const wrong = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>(".lg-mirrored")).flatMap((el) => {

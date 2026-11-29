@@ -9,7 +9,7 @@ import { busyness, decode } from "./pixels.ts";
 
 test.use({ reducedMotion: "reduce" });
 
-test("text under the phone tab bar is bent by its lens, never blurred", async ({ page }) => {
+test("text under the phone tab bar is held back by its darker tint, never blurred", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await settle(page);
@@ -36,8 +36,9 @@ test("text under the phone tab bar is bent by its lens, never blurred", async ({
   await page.waitForTimeout(300);
   const bare = busyness(await decode(page, await page.screenshot({ clip })));
   expect(bare, "the words behind are there to see").toBeGreaterThan(4);
-  // Bent, not frosted: the words stay as busy (sharp) as they are bare, only moved and tinted.
-  expect(through, `through the lens ${through.toFixed(2)} vs bare ${bare.toFixed(2)}`).toBeGreaterThan(bare * 0.5);
+  // Held back by the bar's own darker tint (the owner, 2026-11-29: "Yes, darker bars", CONTRACTS §62 G9), never by a
+  // blur (the lens above has none): the words behind barely read through.
+  expect(through, `through the bar ${through.toFixed(2)} vs bare ${bare.toFixed(2)}`).toBeLessThan(bare * 0.6);
 });
 
 /** Every screen of the app, Money included. */

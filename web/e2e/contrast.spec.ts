@@ -471,10 +471,18 @@ test("the tab bar, the setup pill and the Ask sheet hold their words over a whit
     page.locator(selector).first().evaluate((layer) => {
       const s = getComputedStyle(layer);
       // The green of its tint (its bone light from above lies on top of it, ADR-87, and is measured from the pixels).
-      const alphas = [...s.backgroundImage.matchAll(/rgba?\((15, 55, 43[^)]*)\)/g)].map((m) => {
-        const parts = m[1]!.split(/[\s,/]+/).filter(Boolean);
-        return parts.length >= 4 ? Number(parts[3]) : 1;
-      });
+      // (each green layer's strongest stop, the layers together: a bar's shade fades in below its top light, §62 G9)
+      const each = s.backgroundImage
+        .split(/,\s*(?=linear-gradient|radial-gradient|url|none)/)
+        .map((l) =>
+          [...l.matchAll(/rgba?\((15, 55, 43[^)]*)\)/g)].map((m) => {
+            const parts = m[1]!.split(/[\s,/]+/).filter(Boolean);
+            return parts.length >= 4 ? Number(parts[3]) : 1;
+          }),
+        )
+        .filter((a) => a.length)
+        .map((a) => Math.max(...a));
+      const alphas = [1 - each.reduce((k, a) => k * (1 - a), 1)];
       const box = layer.getBoundingClientRect();
       const marks: { color: string; x: number; y: number; w: number; h: number; what: string }[] = [];
       for (const el of [layer, ...Array.from(layer.querySelectorAll<HTMLElement>("*"))]) {
