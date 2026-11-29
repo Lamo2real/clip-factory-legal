@@ -6468,7 +6468,7 @@ Owner: "the sounds are totally off, can we make it more realistic by using real 
 
 Owner: "I should be able to do CRUD on all sounds ... attach my own file for the sound instead of these sounds ... the
 AI should basically decide which RPM that the car is in based on how fast or how much it's accelerating, which gear
-it is in." ADR-120.
+it is in." ADR-121.
 
 - **Replace any built-in.** Every built-in engine and every built-in effect (the Car sounds group first) has Use my
   own file instead (the #249 upload and check), Back to the built-in sound and Rename. `ENGLIB` gains `ownFor`

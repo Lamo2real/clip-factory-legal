@@ -1,5 +1,5 @@
 {
-  "version": "6cc1710513d5",
+  "version": "35c688879b41",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -41,6 +41,7 @@
     "src/screens/jobs/MacWait.tsx",
     "src/screens/jobs/mergeJobs.ts",
     "src/screens/jobs/pendingStops.ts",
+    "src/screens/library/DeleteClip.tsx",
     "src/screens/library/Library.tsx",
     "src/screens/library/MacButtons.tsx",
     "src/screens/library/WeekView.tsx",
@@ -4858,6 +4859,8 @@
         "not",
         "done",
         "yet",
+        "delete",
+        "keep",
         "review",
         "show",
         "views",
@@ -4867,9 +4870,7 @@
         "paste",
         "save",
         "yes",
-        "tiktok",
-        "add",
-        "make"
+        "tiktok"
       ],
       "answer": "Library has every clip you uploaded.",
       "steps": [
@@ -4922,7 +4923,7 @@
         "loading",
         "check",
         "views",
-        "post"
+        "delete"
       ],
       "answer": "A clip's page shows how it does on each app. Tap a clip in Library to open it.",
       "steps": [

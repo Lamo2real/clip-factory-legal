@@ -3064,6 +3064,26 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** Any RPM and pitch can be heard at once. A new engine is a new table row. A synth change touches two
   files and the fixture. Old vehicles and videos sound as before, since the field is new and optional.
 
+
+## ADR-120 One delete pattern
+
+§62. Ask, Undo, delete.
+
+- **Context.** The owner found made videos in Clips Funded › Production with no way to delete them, and asked for full
+  create, read, update and delete on everything in both apps. An audit (one finder per area, then an adversarial
+  completeness check) found more things with no delete in the UI, the API or both. The owner is not a developer, so a
+  delete must be hard to do by mistake and easy to take back, and it must never take a post down on a platform.
+- **Decision.** One pattern (§62 X1 to X6): a Delete with a trash icon and the word on each card, a glass sheet that
+  names the thing and says what goes, then the item leaves at once with a 5 s Undo, and the real DELETE runs when the
+  Undo is gone. Undo is skipped where waiting costs money (a video being made is stopped and deleted at once) or the
+  page is left. Posted things say they stay on the platform, and nothing is unposted. Every DELETE is scoped to the
+  owner's own item in its own workspace.
+- **Alternatives.** A server-side soft delete with a purge sweep (a new item state every list must filter, and a
+  sweeper to run, for a 5 s window the browser can hold); a confirm with no Undo (one slip loses a long render); Undo
+  with no confirm (too easy to lose a video on a phone).
+- **Consequences.** The Undo lives in the page: closing the tab inside the 5 s runs the delete (the toast's commit on
+  page close). New owner-created things must ship with a delete in the same PR.
+
 ## ADR-121 RPM from the drive
 
 §45.56. Physics sets the RPM.

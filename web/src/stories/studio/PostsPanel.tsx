@@ -5,16 +5,85 @@
 // accounts" (§45.36 E9). On Clip Factory's shared developer app a post with no room left waits for the window to reset
 // and then goes out by itself; its row says so with the time (§45.37 G6: "Waiting: Clip Factory's posts go first.").
 // While the owner's Mac posts TikTok (§47.10) the TikTok row says what the Mac is doing (macRow), with Try again,
-// It's on TikTok (its link, or none) and the way to the TikTok card.
+// It's on TikTok (its link, or none) and the way to the TikTok card. Every row can go (§62): a post not sent yet has
+// Cancel post, any other row Delete (a posted one stays on its platform: only the app's row goes); a post being sent
+// right now has neither until it is done.
+import "../styles/sd-delete.css";
 import { useState } from "react";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
+import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
+import { storiesApi } from "../api/client.ts";
 import type { PublishingJob, WsMacStatus } from "../api/types.ts";
 import { storiesHref } from "../routes.ts";
-import { Tag, TechDetails, TextField } from "./kit.tsx";
+import { SIcon } from "../settings/bits.tsx";
+import { StSheet, Tag, TechDetails, TextField } from "./kit.tsx";
 import { macRow, TIKTOK_LINK, type MacRow } from "./macRow.ts";
 import * as MW from "./macWords.ts";
-import { accountProblem, accountShown, ago, PLATFORM_LABEL, PUBLISH_LABEL, PUBLISH_TONE, shortNumber } from "./words.ts";
+import { accountProblem, accountShown, ago, PLATFORM_LABEL, PUBLISH_LABEL, PUBLISH_TONE, say, shortNumber } from "./words.ts";
+
+/** What deleting a post row does and says (§62). */
+export interface PostDeleteWords {
+  /** a post not sent yet: it is canceled and never goes out */
+  cancel: boolean;
+  button: string;
+  title: string;
+  lines: string[];
+  toast: string;
+}
+
+export const POST_DELETE_WORDS = { keep: "Keep it", failed: "That post could not be deleted. Try again." };
+
+/** The row's Delete (or Cancel post), or null while it is being sent: nothing to tap until it is done. */
+export function postDeleteWords(job: Pick<PublishingJob, "platform" | "publishingStatus" | "waitingUntil" | "waiting" | "mac">, row?: Pick<MacRow, "spinner"> | null): PostDeleteWords | null {
+  const where = PLATFORM_LABEL[job.platform] ?? job.platform;
+  const s = job.publishingStatus;
+  const waiting = !!(job.waitingUntil || job.waiting);
+  if (s === "publishing" && !waiting) return null;
+  if (s === "mac" && job.mac?.state === "working" && (row?.spinner ?? true)) return null;
+  const cancel = s === "queued" || s === "publishing" || (s === "mac" && (job.mac?.state ?? "waiting") === "waiting");
+  if (cancel) return { cancel, button: "Cancel post", title: `Cancel the ${where} post?`, lines: ["It won't be posted."], toast: `Canceled the ${where} post.` };
+  const lines = s === "posted" ? [`This only removes it from the app. It stays on ${where}.`] : ["It goes from this list."];
+  return { cancel, button: "Delete", title: `Delete the ${where} post?`, lines, toast: `Deleted the ${where} post.` };
+}
+
+/** One post row's Delete (or Cancel post): the trash and the word. */
+function DeletePostButton({ words, onClick }: { words: PostDeleteWords; onClick: () => void }) {
+  return (
+    <button type="button" className="st-btn st-s-small" onClick={onClick}>
+      <SIcon name="trash" size={18} />
+      {words.button}
+    </button>
+  );
+}
+
+/** "Delete the TikTok post?": what goes (or that it won't be posted), "Keep it" and Delete / Cancel post. */
+export function ConfirmDeletePost({ words, onKeep, onDelete }: { words: PostDeleteWords; onKeep: () => void; onDelete: () => void }) {
+  return (
+    <StSheet
+      title={words.title}
+      onClose={onKeep}
+      className="st-vdel-sheet"
+      actions={
+        <>
+          <button type="button" className="st-btn" onClick={onKeep}>
+            {POST_DELETE_WORDS.keep}
+          </button>
+          <button type="button" className="st-btn st-btn--main" onClick={onDelete}>
+            <SIcon name="trash" size={20} />
+            {words.button}
+          </button>
+        </>
+      }
+    >
+      {words.lines.map((l) => (
+        <p key={l} className="st-vdel-line">
+          {l}
+        </p>
+      ))}
+    </StSheet>
+  );
+}
 
 /** The TikTok card on Social accounts' TikTok page, where My Mac posts TikTok is (§47.10). */
 export const MAC_CARD_HREF = `${storiesHref({ name: "connection", platform: "tiktok", result: null, ws: null })}#tiktok-mac`;
@@ -66,9 +135,13 @@ export function waitingLine(job: Pick<PublishingJob, "publishingStatus" | "waiti
   return job.waiting?.trim() || null;
 }
 
-export function PostRow({ job, onRetry, busy = false, mac }: { job: PublishingJob; onRetry: (j: PublishingJob) => void; busy?: boolean; mac?: PostMacProps }) {
+/** A row's Delete / Cancel post (§62): opens the confirm. */
+type OnDeletePost = (j: PublishingJob, words: PostDeleteWords) => void;
+
+export function PostRow({ job, onRetry, busy = false, mac, onDelete }: { job: PublishingJob; onRetry: (j: PublishingJob) => void; busy?: boolean; mac?: PostMacProps; onDelete?: OnDeletePost }) {
   const row = macRow(job, mac ? { on: mac.on, status: mac.status } : null);
-  if (row) return <MacPostRow job={job} row={row} mac={mac} onRetry={onRetry} busy={busy} />;
+  if (row) return <MacPostRow job={job} row={row} mac={mac} onRetry={onRetry} busy={busy} onDelete={onDelete} />;
+  const del = onDelete ? postDeleteWords(job) : null;
   const stuck = job.publishingStatus === "failed" || job.publishingStatus === "needs_attention";
   const m = job.metrics;
   const waiting = waitingLine(job);
@@ -133,13 +206,15 @@ export function PostRow({ job, onRetry, busy = false, mac }: { job: PublishingJo
             {busy ? "Trying…" : "Try again"}
           </button>
         ) : null}
+        {del && onDelete ? <DeletePostButton words={del} onClick={() => onDelete(job, del)} /> : null}
       </span>
     </li>
   );
 }
 
 /** A TikTok post the owner's Mac posts or posted (§47.10): the row's words, its chip and its buttons. */
-function MacPostRow({ job, row, mac, onRetry, busy }: { job: PublishingJob; row: MacRow; mac?: PostMacProps; onRetry: (j: PublishingJob) => void; busy: boolean }) {
+function MacPostRow({ job, row, mac, onRetry, busy, onDelete }: { job: PublishingJob; row: MacRow; mac?: PostMacProps; onRetry: (j: PublishingJob) => void; busy: boolean; onDelete?: OnDeletePost }) {
+  const del = onDelete ? postDeleteWords(job, row) : null;
   const [open, setOpen] = useState<"none" | "again" | "link" | "no_link">("none");
   const [link, setLink] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -298,6 +373,7 @@ function MacPostRow({ job, row, mac, onRetry, busy }: { job: PublishingJob; row:
               return null;
           }
         })}
+        {del && onDelete ? <DeletePostButton words={del} onClick={() => onDelete(job, del)} /> : null}
       </span>
       {open === "again" ? (
         <div className="st-s-post__actions" role="group" aria-label={MW.MAC_AGAIN_ASK}>
@@ -338,7 +414,26 @@ function MacPostRow({ job, row, mac, onRetry, busy }: { job: PublishingJob; row:
   );
 }
 
-export function PostsPanel({ jobs, onRetry, busyId, mac }: { jobs: PublishingJob[] | null; onRetry: (j: PublishingJob) => void; busyId: string | null; mac?: PostMacProps }) {
+/**
+ * The Posts panel. With `ws` and `onDeleted` every row has Delete (or Cancel post) and its confirm (§62); `onDeleted`
+ * drops the row from the list once it is gone.
+ */
+export function PostsPanel({
+  jobs,
+  onRetry,
+  busyId,
+  mac,
+  ws,
+  onDeleted,
+}: {
+  jobs: PublishingJob[] | null;
+  onRetry: (j: PublishingJob) => void;
+  busyId: string | null;
+  mac?: PostMacProps;
+  ws?: string;
+  onDeleted?: (j: PublishingJob) => void;
+}) {
+  const del = usePostDelete(ws, onDeleted);
   return (
     <section className="st-s-panel st-s-postspanel st-glass" aria-labelledby="st-posts-title">
       <h2 className="st-s-panel__title" id="st-posts-title">
@@ -351,10 +446,35 @@ export function PostsPanel({ jobs, onRetry, busyId, mac }: { jobs: PublishingJob
       ) : (
         <ul className="st-s-posts">
           {jobs.map((j) => (
-            <PostRow key={j.publishingJobId} job={j} onRetry={onRetry} busy={busyId === j.publishingJobId} mac={mac} />
+            <PostRow key={j.publishingJobId} job={j} onRetry={onRetry} busy={busyId === j.publishingJobId} mac={mac} onDelete={del.ask} />
           ))}
         </ul>
       )}
+      {del.sheet}
     </section>
   );
+}
+
+/** Deleting one post row: `ask` opens the confirm, `sheet` is it. A 404 means it is gone already: that counts. */
+export function usePostDelete(ws: string | undefined, onDeleted: ((j: PublishingJob) => void) | undefined) {
+  const toast = useToast();
+  const [asking, setAsking] = useState<{ job: PublishingJob; words: PostDeleteWords } | null>(null);
+  async function confirm() {
+    const a = asking;
+    setAsking(null);
+    if (!a || !ws) return;
+    try {
+      await storiesApi().deletePublishing(ws, a.job.publishingJobId);
+    } catch (e) {
+      if ((e as { status?: number } | null)?.status !== 404) {
+        toast.error(say(e, POST_DELETE_WORDS.failed));
+        return;
+      }
+    }
+    onDeleted?.(a.job);
+    toast.info(a.words.toast);
+  }
+  const ask = ws && onDeleted ? (job: PublishingJob, words: PostDeleteWords) => setAsking({ job, words }) : undefined;
+  const sheet = asking ? <ConfirmDeletePost words={asking.words} onKeep={() => setAsking(null)} onDelete={() => void confirm()} /> : null;
+  return { ask, sheet };
 }

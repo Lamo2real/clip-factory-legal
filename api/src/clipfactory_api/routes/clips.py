@@ -981,3 +981,54 @@ def _delete_files(app: App, item: dict[str, Any]) -> None:
     except Exception as e:
         # The clip is declined either way; its files stay unreachable (the API never links a declined clip).
         log("error", "clip.delete_files_failed", clipId=item["clipId"], error=type(e).__name__)
+
+
+# --- Delete a kept clip (owner request 2026-11-29: "Nothing should not be deletable.") -------------------------------
+
+STILL_SENDING = "This clip is being posted right now. Wait a minute, then try again."
+MAC_HAS_IT = "Your Mac is posting this clip right now. Wait until it's done, then try again."
+DELETE_CHANGED = "This clip just changed. Try again."
+
+
+def _sending(clip: Mapping[str, Any], rows: list[dict[str, Any]]) -> str | None:
+    """The kid-proof sentence when a post of the clip is being sent this moment, else None."""
+    if any(r.get("status") == posts.MAC_STATUS and r.get("macState") == "working" for r in rows):
+        return MAC_HAS_IT
+    if clip.get("status") == "publishing" or any(r.get("status") == "queued" for r in rows):
+        return STILL_SENDING
+    return None
+
+
+def _clip_posts(app: App, user_id: str, clip_id: str) -> list[dict[str, Any]]:
+    """Every post item of the clip: by its ``postIds`` (strongly consistent) and by gsi1, so none is left behind."""
+    found = {str(p["sk"]): p for p in posts.posts_for_clip(app.store, user_id, clip_id, consistent=True)}
+    for p in posts.posts_for_clip(app.store, user_id, clip_id):
+        found.setdefault(str(p["sk"]), p)
+    return list(found.values())
+
+
+def delete_clip(app: App, req: Request) -> Response:
+    """``DELETE /v1/clips/{clipId}`` → 204: deletes one of the caller's clips in any status, with its files, its
+    vector, its ``POST#`` items and their ``STAT#`` snapshots. It only removes the clip from the app: nothing on a
+    platform is taken down. ``CRSUB#`` items stay (what was sent to Content Rewards, as a job delete keeps them).
+    409 while a post is being sent (the clip is ``publishing``, a post is ``queued``, or the owner's Mac is posting
+    it); 404 for a clip that is not the caller's (or is gone already)."""
+    item = _clip_or_404(app, req)
+    clip_id = str(item["clipId"])
+    rows = _clip_posts(app, req.user_id, clip_id)
+    refusal = _sending(item, rows)
+    if refusal:
+        raise conflict(refusal)
+    # The clip goes first, only while its status is still the one read: a flow that started meanwhile wins (409),
+    # and nothing can start a flow on it afterwards.
+    if not app.store.delete_if(item["pk"], item["sk"], {"status": [item.get("status")]}):
+        raise conflict(DELETE_CHANGED)
+    pk = db.user_pk(req.user_id)
+    for row in rows:
+        app.store.delete(str(row["pk"]), str(row["sk"]))
+        for stat in app.store.query_all(pk, db.stat_prefix(str(row["postId"]))):
+            app.store.delete(pk, str(stat["sk"]))
+    _delete_files(app, item)
+    _delete_vector(app, req.user_id, clip_id)
+    log("info", "clip.deleted", clipId=clip_id, status=item.get("status"), posts=len(rows))
+    return no_content()

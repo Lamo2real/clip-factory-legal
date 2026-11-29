@@ -142,6 +142,32 @@ def put_whop_key(app: App, req: Request) -> Response:
     return ok(_get_paid(app, req.user_id))
 
 
+def forget_whop_key(app: App, req: Request) -> Response:
+    """ "Forget my key": deletes his saved Whop Client ID (the secret ``PUT …/whop/key`` made at run time, never a
+    Terraform one) and its hint. 409 "Stop Whop first." while Clip Factory still reads Whop. Every
+    ``PAYOUT#contentrewards#…`` stays. Nothing saved is fine (204)."""
+    env = _whop(app)
+    conn = app.store.get(db.user_pk(req.user_id), payconn_sk(WHOP)) or {}
+    if conn.get("status") in {"connected", "needs_reconnect"}:
+        raise conflict("Stop Whop first.")
+    name = env.secrets.name(WHOP, "app")
+    saved = env.secrets.read(name, fresh=True) or {}
+    if saved and saved.get("userId") not in (None, req.user_id):
+        raise not_found("Nothing to forget.")
+    env.secrets.delete(name)
+    if conn:
+        grants.mark(
+            app.store,
+            req.user_id,
+            WHOP,
+            app.clock(),
+            {"status": "not_connected"},
+            remove=("keyHint", "reason", "connectedAt", "refreshLeaseUntil"),
+        )
+    log("info", "getpaid.whop_key_forgotten", had=bool(saved))
+    return no_content()
+
+
 def connect_whop(app: App, req: Request) -> Response:
     env = _whop(app)
     saved = env.secrets.read(env.secrets.name(WHOP, "app"), fresh=True) or {}
@@ -200,6 +226,7 @@ def stop_whop(app: App, req: Request) -> Response:
 
 __all__ = [
     "connect_whop",
+    "forget_whop_key",
     "get_getpaid",
     "get_place",
     "patch_steps",

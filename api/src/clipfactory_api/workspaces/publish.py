@@ -838,3 +838,75 @@ def _retry_on_mac(store: db.Store, job: Item, destination: Destination, checked:
         raise conflict("This post changed a moment ago. Look at it again.") from e
     log("info", "ws_publish.retried", storyId=str(job.get("contentId") or ""), platform="tiktok", mac=True)
     return public_job(store.get(job["pk"], job["sk"]) or {**job, **fields})
+
+
+# --- delete (§62: everything can be deleted) -------------------------------------------------------------------
+
+SENDING: Final = "It is being posted right now. Wait a minute, then look again."
+CHANGED: Final = "This post changed a moment ago. Look at it again."
+
+
+def cancellable(job: Mapping[str, Any]) -> bool:
+    """Nothing of it has reached the platform yet, so deleting it cancels it: ``queued``, or ``publishing`` while it
+    waits for room on Clip Factory's shared app at its first call (G6), with no saved handle either way."""
+    if job.get("publishHandle"):
+        return False
+    status = job.get("publishingStatus")
+    return status == "queued" or (status == "publishing" and bool(job.get("waiting")))
+
+
+def _mac_delete(store: db.Store, job: Item, now: datetime) -> tuple[str, dict[str, list[Any]]]:
+    """What deleting a Mac job does (``canceled`` while it waits, else ``removed``) and the condition its delete
+    holds; ``409`` while the owner's Mac is posting it (a stuck claim, whose Mac stopped beating, may go)."""
+    from . import mac  # mac imports this module
+
+    state = job.get("macState")
+    if state == "working" and not mac.stuck(job, now):
+        raise conflict(mac.MAC_WORKING)
+    expect: dict[str, list[Any]] = {"publishingStatus": [MAC_STATUS], "macState": [state]}
+    return ("canceled" if state == "waiting" else "removed"), expect
+
+
+def delete_job(store: db.Store, user_id: str, workspace_id: str, publishing_job_id: str, *, now: datetime) -> str:
+    """``DELETE …/publishing/{id}``: the job's row goes, in one conditional delete on the job as read (its status,
+    ``updatedAt`` and, for a cancel, no saved handle), so a flow or Mac that takes it at the same moment wins and
+    this answers ``409``. A job not yet sent is canceled: the story flow's every write needs the item, so it never
+    goes out (``story_flow.publish_step``); a Mac job waiting for the Mac is canceled the same way (its claim needs
+    the item). A posted job's record is removed, never the post on the platform. ``409`` while it is being sent.
+    Returns ``canceled`` or ``removed``."""
+    job = job_item(store, user_id, workspace_id, publishing_job_id)
+    if job is None:
+        raise not_found("We could not find that post.")
+    job = settle_stuck(store, [job], now)[0]  # a job whose flow is gone is failed first, so it may go
+    status = job.get("publishingStatus")
+    expect: dict[str, list[Any]] = {"publishingStatus": [status], "updatedAt": [job.get("updatedAt")]}
+    absent: list[str] = []
+    if status == MAC_STATUS:
+        outcome, mac_expect = _mac_delete(store, job, now)
+        expect.update(mac_expect)
+    elif status in IN_FLIGHT:
+        if not cancellable(job):
+            raise conflict(SENDING)
+        outcome = "canceled"
+        absent.append("publishHandle")
+        run = job.get("flowRun")
+        if isinstance(run, int) and not isinstance(run, bool):
+            expect["flowRun"] = [run]
+    else:
+        outcome = "removed"
+    request = db.delete_request(str(job["pk"]), str(job["sk"]), expect_in=expect, expect_absent=absent)
+    try:
+        store.transact(deletes=[request])
+    except db.ConditionFailed:
+        current = job_item(store, user_id, workspace_id, publishing_job_id)
+        if current is None:
+            return outcome  # already gone: a second tap
+        if current.get("publishingStatus") in IN_FLIGHT and not cancellable(current):
+            raise conflict(SENDING) from None
+        raise conflict(CHANGED) from None
+    if status == MAC_STATUS:
+        from . import mac
+
+        mac.clear_needs_you(store, user_id, workspace_id, publishing_job_id)
+    log("info", "ws_publish.deleted", platform=str(job.get("platform") or ""), was=str(status), outcome=outcome)
+    return outcome

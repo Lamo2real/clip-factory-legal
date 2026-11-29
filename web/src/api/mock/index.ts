@@ -1416,6 +1416,20 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       const c = store.clips.find((x) => x.clipId === clipId);
       if (c) publishClip(c);
     },
+    async deleteClip(clipId) {
+      await delay();
+      const c = clip(clipId);
+      const mine = store.posts.filter((p) => p.clipId === clipId);
+      if (mine.some((p) => p.status === "mac" && p.mac?.state === "working")) {
+        throw conflict("Your Mac is posting this clip right now. Wait until it's done, then try again.");
+      }
+      if (c.status === "publishing" || mine.some((p) => p.status === "queued")) {
+        throw conflict("This clip is being posted right now. Wait a minute, then try again.");
+      }
+      store.clips = store.clips.filter((x) => x !== c);
+      store.posts = store.posts.filter((p) => p.clipId !== clipId);
+      mockLive.publish({ type: "clip", op: "delete", id: clipId });
+    },
     async declineClip(clipId) {
       await delay();
       const c = clip(clipId);

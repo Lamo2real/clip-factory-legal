@@ -1,5 +1,5 @@
 {
- "version": "d9ae6c59bab7",
+ "version": "f3bd65e68f9b",
  "parts": [
   {
    "id": "app-map",
@@ -394,6 +394,12 @@
    "title": "CONTRACTS: 61. Dimensional system and drawn motion, both apps (owner request, 2026-11-29)",
    "line": "ADR-118. Sizes are tokens; entries are drawn.",
    "chars": 8760
+  },
+  {
+   "id": "contracts-62",
+   "title": "CONTRACTS: 62. Delete everything (owner request, 2026-11-29)",
+   "line": "ADR-120. One pattern.",
+   "chars": 10218
   },
   {
    "id": "adr-01",
@@ -1099,7 +1105,13 @@
   },
   {
    "id": "adr-120",
-   "title": "DECISIONS: ADR-120 RPM from the drive",
+   "title": "DECISIONS: ADR-120 One delete pattern",
+   "line": "§62. Ask, Undo, delete.",
+   "chars": 1513
+  },
+  {
+   "id": "adr-121",
+   "title": "DECISIONS: ADR-121 RPM from the drive",
    "line": "§45.56. Physics sets the RPM.",
    "chars": 1120
   },

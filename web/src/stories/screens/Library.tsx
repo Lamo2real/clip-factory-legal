@@ -1,7 +1,8 @@
 // Lamo Stories › Library (docs/CONTRACTS.md §45.12, §45.16.7): only this workspace's files, never Lamo Clips' (that
 // Library reads CLIP# items only). Tabs: Projects (the stories themselves; one opens its files grouped by kind and a
 // Details panel with its production metadata), Videos, Storyboards, Characters, Pictures, Sounds, Scenes. Every item
-// shows its story or character and has Download (a video's MP4, or its WebM or MOV copy, by name). The address keeps
+// shows its story or character and has Download (a video's MP4, or its WebM or MOV copy, by name), and Delete unless
+// the video or character still needs it (studio/DeleteFile.tsx). The address keeps
 // the tab (`?kind=`) and the project (`?story=`). Projects pages with the API's cursor (Show more, §45.34 "All
 // projects"), and a `?story=` that is not in the pages loaded so far is fetched by itself before "could not find".
 // Videos lists each video's MP4 and its WebM and MOV copies (kind `video`, §45.35 D10). How it was made names the
@@ -20,6 +21,7 @@ import { storiesApi } from "../api/client.ts";
 import { STEP_LABEL, type AssetKind, type Character, type DownloadFormat, type LibraryItem, type ProductionJob, type StepKey, type Story } from "../api/types.ts";
 import { modelIdLine, modelUseWords, stoppedOn } from "../studio/ai.tsx";
 import { useArrival } from "../studio/arrive.ts";
+import { canDelete, DeleteFileButton, useDeleteFile } from "../studio/DeleteFile.tsx";
 import { usePaged } from "../studio/hooks.ts";
 import { filterOf, MoveToSeries, SeriesSwitch, seriesQuery, useSeriesList } from "../studio/SeriesSwitch.tsx";
 import { TechDetails } from "../studio/kit.tsx";
@@ -189,7 +191,7 @@ function Thumb({ item, pictures }: { item: LibraryItem; pictures: Map<string, st
  * The kind sits in the row's title slot and the story's name in its meta slot, so the name can wrap and keep its
  * focus ring (the title slot clips with an ellipsis).
  */
-function FileCard({ ws, item, pictures, stories }: { ws: string; item: LibraryItem; pictures: Map<string, string>; stories: Story[] | null }) {
+function FileCard({ ws, item, pictures, stories, onDelete }: { ws: string; item: LibraryItem; pictures: Map<string, string>; stories: Story[] | null; onDelete?: (item: LibraryItem) => void }) {
   const owner = item.storyId ? storiesHref({ name: "library", kind: null, storyId: item.storyId }) : item.characterId ? `/stories/characters/${encodeURIComponent(item.characterId)}` : null;
   return (
     <MediaRow
@@ -221,9 +223,19 @@ function FileCard({ ws, item, pictures, stories }: { ws: string; item: LibraryIt
           </span>
         </>
       }
-      controls={<DownloadButton ws={ws} item={item} stories={stories} />}
+      controls={
+        <>
+          <DownloadButton ws={ws} item={item} stories={stories} />
+          {onDelete && canDelete(item) ? <DeleteFileButton label={`${KIND_LABEL[item.kind].toLowerCase()} of ${item.title}`} onDelete={() => onDelete(item)} /> : null}
+        </>
+      }
     />
   );
+}
+
+/** The file as the Delete sheet names it. */
+function deletable(i: LibraryItem) {
+  return { assetId: i.assetId, what: KIND_LABEL[i.kind], title: i.title };
 }
 
 /**
@@ -295,6 +307,8 @@ function usePictures(ws: string, storyId: string | null, want: boolean) {
 function Files({ ws, tab, storyId, stories, onClear, seriesId }: { ws: string; tab: Exclude<LibraryTab, "projects">; storyId: string | null; stories: Story[] | null; onClear: () => void; seriesId?: string }) {
   const files = useFiles(ws, TAB_KINDS[tab], storyId, seriesId);
   const pictures = usePictures(ws, storyId, tab === "videos" || tab === "scenes");
+  const remove = useDeleteFile(ws);
+  const shown = files.items.filter((i) => !remove.hidden.has(i.assetId));
   const story = storyId ? stories?.find((s) => s.storyId === storyId) : undefined;
   // The files lift in, in order, when the tab first shows them (st-library.css .st-lib-arriving).
   const arriving = useArrival(!!files.data);
@@ -314,15 +328,15 @@ function Files({ ws, tab, storyId, stories, onClear, seriesId }: { ws: string; t
         <StError message={files.error} onRetry={() => void files.reload()} />
       ) : !files.data ? (
         <StLoading label="Opening the boxes…" />
-      ) : files.items.length === 0 ? (
+      ) : shown.length === 0 ? (
         <LibraryEmpty mood={EMPTY[tab].mood} tone={EMPTY[tab].tone} title={EMPTY[tab].title} action={<StLinkButton href="/stories/production/new" main>Make a video</StLinkButton>}>
           {EMPTY[tab].text}
         </LibraryEmpty>
       ) : (
         <>
           <ul className={cx("st-files", arriving && "st-lib-arriving")}>
-            {files.items.map((item) => (
-              <FileCard key={item.assetId} ws={ws} item={item} pictures={pictures} stories={stories} />
+            {shown.map((item) => (
+              <FileCard key={item.assetId} ws={ws} item={item} pictures={pictures} stories={stories} onDelete={(i) => remove.ask(deletable(i))} />
             ))}
           </ul>
           {files.hasMore ? (
@@ -332,6 +346,7 @@ function Files({ ws, tab, storyId, stories, onClear, seriesId }: { ws: string; t
           ) : null}
         </>
       )}
+      {remove.sheet}
     </>
   );
 }
@@ -629,6 +644,7 @@ function Project({ ws, story, cast, stories }: { ws: string; story: Story; cast:
     }
     return map;
   }, [files.data, story.storyId]);
+  const remove = useDeleteFile(ws);
   const status = statusWords(story);
   const cover = pictures.get(`cover:${story.storyId}`) ?? story.coverUrl;
   const progress = storyProgress(story.status);
@@ -681,14 +697,14 @@ function Project({ ws, story, cast, stories }: { ws: string; story: Story; cast:
           </LibraryEmpty>
         ) : (
           GROUPS.map((g) => {
-            const items = files.data!.filter((f) => g.kinds.includes(f.kind));
+            const items = files.data!.filter((f) => g.kinds.includes(f.kind) && !remove.hidden.has(f.assetId));
             if (!items.length) return null;
             return (
               <section key={g.title} className="st-group" aria-label={g.title}>
                 <h3 className="st-group__title st-plate st-display">{g.title}</h3>
                 <ul className="st-files">
                   {items.map((item) => (
-                    <FileCard key={item.assetId} ws={ws} item={item} pictures={pictures} stories={stories} />
+                    <FileCard key={item.assetId} ws={ws} item={item} pictures={pictures} stories={stories} onDelete={(i) => remove.ask(deletable(i))} />
                   ))}
                 </ul>
               </section>
@@ -697,6 +713,7 @@ function Project({ ws, story, cast, stories }: { ws: string; story: Story; cast:
         )}
       </div>
       <Details ws={ws} story={story} />
+      {remove.sheet}
     </div>
   );
 }

@@ -9,7 +9,9 @@
 }
 .perf__back {
   display: flex;
+  gap: var(--s6);
 }
+/* Delete sits right after Back (the far end of the row is the setup list's pill on a wide screen). */
 .perf__head {
   display: grid;
   gap: var(--s6);
@@ -775,6 +777,9 @@
 }
 .lib-card__see {
   justify-self: start;
+}
+.lib-card__delete {
+  justify-self: end;
 }
 
 /* ---------- Library and This week: the cards lift into place once, as the list first opens ----------

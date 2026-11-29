@@ -30,6 +30,8 @@ import { useSetup } from "../settings/setup/useSetup.ts";
 import { failedForPublicAccount, postError, tiktokAudited } from "../../lib/tiktokYourself.ts";
 import { rowNeedsMac, tiktokFacts, tiktokRow, type TikTokRow, type TikTokRowContext } from "../../lib/tiktokMac.ts";
 import { TikTokRowAction, useTikTokRowContext } from "./MacButtons.tsx";
+import { DeleteClipButton } from "./DeleteClip.tsx";
+import { useDeletedClips } from "../../lib/clipDeletes.ts";
 
 export interface LibraryData {
   clips: Clip[];
@@ -173,6 +175,8 @@ function AllClips() {
     ...(data?.clips ?? []).flatMap((c) => (c.campaignId ? [c.campaignId] : [])),
   ];
   const cr = useSubmissions({ campaignIds }, crState.state === "ok");
+  // Clips deleted on this device (Undo up, being sent, or done) are left out of the cards and the totals.
+  const deletedClips = useDeletedClips();
   // Keep again worked: swap in the fresh clip and its new posts.
   const kept = (clip: Clip, posts: Post[]) =>
     setData((d) =>
@@ -236,13 +240,13 @@ function AllClips() {
   );
 
   const clips = sortClips(
-    data?.clips.filter((c) =>
-      filter === "all" ? true : filter === "posted" ? c.status === "posted" : c.status !== "posted",
+    data?.clips.filter(
+      (c) => !deletedClips.has(c.clipId) && (filter === "all" ? true : filter === "posted" ? c.status === "posted" : c.status !== "posted"),
     ) ?? [],
     data?.posts ?? [],
     sort,
   );
-  const totals = (data?.posts ?? []).reduce(
+  const totals = (data?.posts ?? []).filter((p) => !deletedClips.has(p.clipId)).reduce(
     (t, p) => {
       if (!p.metrics) return t;
       return {
@@ -601,6 +605,7 @@ function LibraryCard({
       {neverStarted || stuck || (clip.status === "failed" && !onlyPublicTikTok) ? <UploadAgain clip={clip} posts={posts} onKept={onKept} /> : null}
       {crSubs.length ? <CrPostLines subs={crSubs} onChange={onCrChange} compact /> : null}
       <SimilarClips clipId={clip.clipId} />
+      <DeleteClipButton clip={clip} posts={posts} className="lib-card__delete" />
     </article>
   );
 }
