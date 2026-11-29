@@ -33,6 +33,7 @@ import {
   retryAsMore,
   secondsSince,
   useNow,
+  withOwnerWords,
 } from "../studio/VehicleDrafts.tsx";
 import { say } from "../studio/words.ts";
 import { MakeIcon } from "./Ideas.tsx";
@@ -41,7 +42,8 @@ import { characterHref, keepPhotos } from "./Characters.tsx";
 /** The most cartoon vehicles a draft keeps. */
 export const MAX_DRAFT_OPTIONS = 4;
 
-const carsOf = (d: VehicleDraft): CarInput[] => d.options.filter(isCar);
+/** The draft's vehicles, with what the owner typed before Design it (description, personality, traits) on each. */
+const carsOf = (d: VehicleDraft): CarInput[] => d.options.filter(isCar).map((c) => withOwnerWords(d.draftId, c));
 
 export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string }) {
   const toast = useToast();

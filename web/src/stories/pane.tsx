@@ -58,16 +58,29 @@ let parked: string | null = null;
  * While Clip Factory is on screen it waits and happens the moment Lamo Stories is back (StoriesApp), so the owner is
  * never moved out of Clip Factory and Clip Factory's history entry stays his.
  */
-export function storiesGoLater(to: string, opts: { replace?: boolean } = {}): void {
-  if (storiesBehind()) parked = to;
-  else navigate(to, opts);
+export function storiesGoLater(to: string, opts: { replace?: boolean; force?: boolean } = {}): void {
+  if (storiesBehind()) {
+    parked = to;
+    parkedForce = !!opts.force;
+  } else navigate(to, opts);
 }
+
+/** The parked page change passes a page's "Leave without saving?" (its work already went with it, as a vehicle
+ * draft's name does): read once, together with takeParkedStoriesGo. */
+let parkedForce = false;
 
 /** The page change that waited while Clip Factory was on screen (once: it is forgotten as it is read), else null. */
 export function takeParkedStoriesGo(): string | null {
   const to = parked;
   parked = null;
   return to;
+}
+
+/** Whether the page change takeParkedStoriesGo just gave passes the leave guard (read once). */
+export function takeParkedStoriesForce(): boolean {
+  const force = parkedForce;
+  parkedForce = false;
+  return force;
 }
 
 let parkedAway: { url: string; expiresAt: string | null } | null = null;

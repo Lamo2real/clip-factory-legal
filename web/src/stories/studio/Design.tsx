@@ -15,6 +15,7 @@
 // vehicle, into RedesignCompare).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { putFile } from "../../api/upload.ts";
+import { ReloadBar, ReloadSpark, useReloadWait } from "../../components/UpdateBar.tsx";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
 import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
@@ -31,8 +32,9 @@ import { Photos, type Photo } from "./Photos.tsx";
 import { fileProblem } from "./References.tsx";
 import { say } from "./words.ts";
 import { storiesGoLater } from "../pane.tsx";
+import { storiesReduceMotion } from "../prefs.ts";
 import { storiesHref } from "../routes.ts";
-import { rememberPhotos } from "./VehicleDrafts.tsx";
+import { rememberPhotos, rememberWords, type OwnerWords } from "./VehicleDrafts.tsx";
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown, fallback: string) => (typeof v === "string" ? v : fallback);
@@ -426,6 +428,20 @@ const MAX_OUTSIDE = 6;
 const MAX_INSIDE = 4;
 /** The most looks "Make more" sends to stay away from (the API's limit). */
 const MAX_AVOID = 8;
+/** A new vehicle's Design it waits this long for the draft to start (the API answers within 29 s), then says so. */
+export const START_LIMIT_MS = 35_000;
+/** What Design it says when a new vehicle has no name yet (the owner, 29 Nov: give it a name first). */
+export const NAME_FIRST = "Give it a name first.";
+export const START_TOO_LONG = "That took too long. Tap Design it to try again.";
+
+/** The promise, or a refusal once `ms` have gone by: nothing on this screen waits for ever. */
+function inTime<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(START_TOO_LONG)), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
 
 /** A saved picture of the vehicle in its photo strip (already in storage: never sent again). */
 function savedPhoto(p: { assetId: string; url: string; side?: PhotoSide }): Photo {
@@ -458,6 +474,9 @@ export function CarDesign({
   onPhotos,
   vehicle = "car",
   asDraft = false,
+  draftName = "",
+  draftWords,
+  onNeedName,
 }: {
   ws: string;
   info: AiInfo;
@@ -479,12 +498,26 @@ export function CarDesign({
    * A saved vehicle's redesign keeps the task on this screen.
    */
   asDraft?: boolean;
+  /** a NEW vehicle's name as the editor has it now: Design it needs one (it goes with the draft) */
+  draftName?: string;
+  /** what the owner typed in the editor (description, personality, traits): it goes with the draft's vehicles */
+  draftWords?: OwnerWords;
+  /** Design it was tapped with no name: the page opens the editor's Name and marks it */
+  onNeedName?: () => void;
 }) {
   const [open, setOpen] = useState(startOpen);
   const [words, setWords] = useState("");
   const [starting, setStarting] = useState(false);
+  /** The Reload animation's eased bar while the draft starts (the same curve as the update bar's Reload). */
+  const wait = useReloadWait(starting, storiesReduceMotion);
   /** set at once when a draft starts: a double tap (or Enter twice) in the same moment starts one */
   const startedRef = useRef(false);
+  /** The draft start still on its way (kept past the time limit, so Design it again waits for it, never makes a second). */
+  const pendingRef = useRef<Promise<{ draftId: string }> | null>(null);
+  /** The draft this screen already moved to (a late answer and a retry's answer are the same draft). */
+  const movedRef = useRef<string | null>(null);
+  /** False once this screen is gone: a late answer then never moves whatever page the owner is on now. */
+  const aliveRef = useRef(true);
   const [photos, setPhotos] = useState<Photo[]>(() => sorted(pictures.map(savedPhoto)));
   /** the strip a paste anywhere on the page goes to: the one the owner last used */
   const [pasteTo, setPasteTo] = useState<PhotoSide>("outside");
@@ -529,15 +562,29 @@ export function CarDesign({
     onPhotos?.(photos);
   }, [photos, onPhotos]);
 
-  useEffect(
-    () => () => {
+  // "Give it a name first." goes the moment the vehicle has one.
+  const named = !!draftName.trim();
+  useEffect(() => {
+    if (named) setProblem((p) => (p === NAME_FIRST ? null : p));
+  }, [named]);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
       for (const p of latest.current) if (p.url.startsWith("blob:")) URL.revokeObjectURL(p.url);
-    },
-    [],
-  );
+    };
+  }, []);
 
   function design(again = false) {
     if (busy || sending) return;
+    const fresh = asDraft && !characterId;
+    const given = draftName.replace(/\s+/g, " ").trim();
+    if (fresh && !given) {
+      setProblem(NAME_FIRST);
+      onNeedName?.();
+      return;
+    }
     const description = words.trim();
     if (!description && !ready.length) return setProblem("Add a photo of your vehicle, or say what it is like.");
     if (description.length > 600) return setProblem("Keep it to 600 letters.");
@@ -555,18 +602,36 @@ export function CarDesign({
     if (again) body.avoid = options.slice(-MAX_AVOID).map((o) => o.car);
     const override = sendPick(info, usual, pick);
     if (override) body.override = override;
-    if (asDraft && !characterId) {
+    if (fresh) {
       if (startedRef.current) return;
       startedRef.current = true;
       setStarting(true);
       const kept = ready;
-      storiesApi()
-        .createVehicleDraft(ws, { design: body })
-        .then((d) => {
-          rememberPhotos(d.draftId, kept);
-          storiesGoLater(storiesHref({ name: "car_draft", draftId: d.draftId }), { replace: true });
-        })
+      const typed = draftWords;
+      const work = pendingRef.current ?? storiesApi().createVehicleDraft(ws, { design: body, name: given });
+      if (!pendingRef.current) {
+        pendingRef.current = work;
+        const done = () => {
+          if (pendingRef.current === work) pendingRef.current = null;
+        };
+        work.then(done, done);
+      }
+      const go = (d: { draftId: string }) => {
+        if (movedRef.current === d.draftId) return;
+        movedRef.current = d.draftId;
+        rememberPhotos(d.draftId, kept);
+        if (typed) rememberWords(d.draftId, typed);
+        // Gone from New vehicle meanwhile: it waits in Vehicles, and the page the owner is on now stays.
+        if (!aliveRef.current) return;
+        // The name and the typed words went with the draft and the design replaces the looks, so the editor's own
+        // "Leave without saving?" must not hold this move (it held it before: the button said Starting… for ever).
+        storiesGoLater(storiesHref({ name: "car_draft", draftId: d.draftId }), { replace: true, force: true });
+      };
+      // An answer that comes after the time limit still opens its draft (no second draft on a retry).
+      work.then(go, () => undefined);
+      inTime(work, START_LIMIT_MS)
         .catch((e) => {
+          if (movedRef.current || !aliveRef.current) return;
           startedRef.current = false;
           setStarting(false);
           setProblem(say(e, "The helper is busy. Try again in a minute."));
@@ -662,9 +727,17 @@ export function CarDesign({
           Close
         </button>
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
-        <button type="button" className="st-btn st-btn--main" aria-disabled={busy || sending || undefined} onClick={() => design(false)}>
-          {starting ? "Starting…" : busy ? `Designing ${CARS_PER_DESIGN}…` : options.length && !changed ? "Design it again" : "Design it"}
-        </button>
+        {starting ? (
+          // The update bar's Reload animation (its spark and its eased bar), not words, while the draft starts.
+          <button type="button" className="st-btn st-btn--main st-s-design__go is-starting" aria-disabled aria-busy aria-label="Starting your design">
+            <ReloadSpark size={18} className="st-s-design__spark" />
+            <ReloadBar value={wait} label="Starting your design" className="st-s-design__bar" />
+          </button>
+        ) : (
+          <button type="button" className="st-btn st-btn--main st-s-design__go" aria-disabled={busy || sending || undefined} onClick={() => design(false)}>
+            {busy ? `Designing ${CARS_PER_DESIGN}…` : options.length && !changed ? "Design it again" : "Design it"}
+          </button>
+        )}
       </div>
       {options.length ? (
         <CarOptions

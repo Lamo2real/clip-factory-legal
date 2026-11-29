@@ -98,7 +98,13 @@ def test_a_draft_designs_then_is_ready(
     assert len(agentcore.calls) == 1
     stored = store.get(pk(), f"VDESIGN#{draft['draftId']}")
     assert stored is not None
-    assert (stored["type"], stored["userId"], stored["more"]) == (ws.TYPE_VEHICLE_DRAFT, USER, False)
+    assert (stored["type"], stored["userId"], stored["more"], stored["named"]) == (
+        ws.TYPE_VEHICLE_DRAFT,
+        USER,
+        False,
+        True,
+    )
+    assert "named" not in draft  # stored only, never shown
     # still going: a read changes nothing
     assert call("GET", f"{URL}/{draft['draftId']}")[1]["status"] == "designing"
     _finish(store, draft, result={"characters": [_car("A"), _car("B"), {"kind": "person", "name": "Not a car"}]})
@@ -106,7 +112,7 @@ def test_a_draft_designs_then_is_ready(
     assert status == 200
     assert (got["status"], [o["name"] for o in got["options"]], got["model"], got["effort"]) == (
         "ready",
-        ["A", "B"],
+        ["My car", "My car"],  # §45.53: the name given before Design it is every vehicle's name
         "fable-5-2",
         "high",
     )
@@ -132,6 +138,16 @@ def test_a_single_result_and_a_nameless_draft(call: Call, store: db.Store) -> No
     _finish(store, draft, result={"character": _car("Bolt")})
     got = call("GET", f"{URL}/{draft['draftId']}")[1]
     assert (got["status"], got["name"]) == ("ready", "Bolt")
+    # a nameless draft keeps each vehicle's own name (only the draft takes the first one's)
+    two = _make(call)
+    _finish(store, two, result={"characters": [_car("Bolt"), _car("Zap")]})
+    got = call("GET", f"{URL}/{two['draftId']}")[1]
+    assert (got["name"], [o["name"] for o in got["options"]]) == ("Bolt", ["Bolt", "Zap"])
+    # a long name is cut to a vehicle's 30 letters on the vehicles, and kept whole on the draft
+    long = _make(call, name="A" * 40)
+    _finish(store, long, result={"character": _car("Bolt")})
+    got = call("GET", f"{URL}/{long['draftId']}")[1]
+    assert (got["name"], got["options"][0]["name"]) == ("A" * 40, "A" * 30)
 
 
 def test_a_failed_task_fails_the_draft_and_an_empty_answer_too(call: Call, store: db.Store) -> None:
@@ -168,6 +184,25 @@ def test_a_missing_task_and_a_too_long_run_fail_the_draft(call: Call, store: db.
         store.update(pk(), f"TASK#{slow['taskId']}", {"status": "running", "heartbeatAt": clock.now.isoformat()})
     got = call("GET", f"{URL}/{slow['draftId']}")[1]
     assert (got["status"], got["message"]) == ("failed", "It took too long. Tap Try again.")
+
+
+def test_a_too_long_run_also_ends_its_task(call: Call, store: db.Store, clock: Clock, agentcore: FakeAgentCore) -> None:
+    """Past the draft's 15 minutes the task still heartbeating is fenced and its session stopped: it costs nothing
+    more, and a late answer cannot write (it found the draft already failed and used model money for nothing)."""
+    slow = _make(call)
+    session = _task(store, slow)["sessionId"]
+    for _ in range(4):
+        clock.now += timedelta(minutes=4)
+        store.update(pk(), f"TASK#{slow['taskId']}", {"status": "running", "heartbeatAt": clock.now.isoformat()})
+    got = call("GET", f"{URL}/{slow['draftId']}")[1]
+    assert (got["status"], got["message"]) == ("failed", "It took too long. Tap Try again.")
+    task = _task(store, slow)
+    assert (task["status"], task["error"]) == ("failed", "It took too long. Tap Try again.")
+    assert task["sessionId"] != session
+    assert session in agentcore.stopped
+    # a second read changes nothing more
+    assert call("GET", f"{URL}/{slow['draftId']}")[1]["status"] == "failed"
+    assert agentcore.stopped.count(session) == 1
 
 
 def test_the_agent_switched_off_or_refusing_to_start(call: Call, store: db.Store, agentcore: FakeAgentCore) -> None:

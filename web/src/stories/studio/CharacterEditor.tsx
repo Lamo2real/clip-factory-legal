@@ -93,6 +93,7 @@ export function CharacterEditor({
   saved,
   onChange,
   hold = true,
+  askName = 0,
 }: {
   initial: CharacterInput;
   /** what is saved now (a new character: nothing yet), so unsaved changes ask before the page changes; else `initial` */
@@ -114,6 +115,11 @@ export function CharacterEditor({
   otherMaker?: boolean;
   /** told on each change the owner makes */
   onEdit?: () => void;
+  /**
+   * Bumped when Design with AI was tapped before the vehicle has a name (the owner, 29 Nov): Name and personality
+   * opens, its Name is marked red with "Give it a name first." and takes the focus.
+   */
+  askName?: number;
 }) {
   const [c, setC] = useState<CharacterInput>(initial);
   const [part, setPart] = useState<EditorPart>(startPart ?? "looks");
@@ -133,12 +139,33 @@ export function CharacterEditor({
   /** Set by Next and Back: the part they open comes into view at its top, with the focus. */
   const jumped = useRef(false);
   const leave = useLeaveGuard(hold && !saving && !sameCharacter(c, saved ?? initial));
+  /** Set by askName: the Name field is marked until it has a name. */
+  const [needName, setNeedName] = useState(false);
+  const asked = useRef(askName);
+  const toName = useRef(false);
   const changed = useRef(onChange);
   changed.current = onChange;
 
   useEffect(() => {
     changed.current?.(c);
   }, [c]);
+
+  useEffect(() => {
+    // Only a new ask (a bump after the editor opened), never the count it opened with.
+    if (askName === asked.current) return;
+    asked.current = askName;
+    setNeedName(true);
+    toName.current = true;
+    setPart("name");
+  }, [askName]);
+
+  useEffect(() => {
+    if (!toName.current || part !== "name") return;
+    toName.current = false;
+    const field = panel.current?.querySelector<HTMLInputElement>("#st-editor-name");
+    field?.scrollIntoView?.({ block: "center", behavior: storiesReduceMotion() ? "auto" : "smooth" });
+    field?.focus({ preventScroll: true });
+  }, [part, needName, askName]);
 
   useEffect(() => {
     if (!jumped.current) return;
@@ -369,7 +396,15 @@ export function CharacterEditor({
 
         {part === "name" ? (
           <div className="st-s-editor__part" aria-label="Name and personality" tabIndex={-1}>
-            <TextField label="Name" value={c.name} max={CHAR_LIMITS.name} placeholder={car ? "For example: Rosso" : "For example: Pip"} onChange={(name) => set({ name })} />
+            <TextField
+              id="st-editor-name"
+              label="Name"
+              value={c.name}
+              max={CHAR_LIMITS.name}
+              placeholder={car ? "For example: Rosso" : "For example: Pip"}
+              problem={needName && !c.name.trim() ? "Give it a name first." : null}
+              onChange={(name) => set({ name })}
+            />
             <TextField
               label="What they look like"
               multiline

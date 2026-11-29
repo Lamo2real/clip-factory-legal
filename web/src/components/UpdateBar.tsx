@@ -1,6 +1,6 @@
 // The glass bar that says a new version is ready, names what changed, and runs the Reload progress. In a desktop app
 // too old to update itself (§12.6) the same bar offers the new app instead, until a web update needs it.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { burst, centerOf } from "../lib/confetti.ts";
 import { currentOs, oldAppDownloadUrl } from "../lib/device.ts";
 import { desktopAppCantUpdate } from "../lib/look.ts";
@@ -185,9 +185,7 @@ function Updating({ info }: { info: VersionInfo }) {
   const pct = Math.round(value * 100);
   return (
     <div className="update-bar__row update-bar__row--busy">
-      <span className={`update-bar__spark${done ? " is-done" : " is-spinning"}`} aria-hidden="true">
-        {done ? <DrawIcon key="done" name="checkCircle" size={22} duration={TICK_MS} /> : <Icon key="busy" name="sparkle" size={22} />}
-      </span>
+      <ReloadSpark done={done} />
       <div className="update-bar__text">
         <p className="update-bar__title">
           <span ref={status}>{done ? "All set!" : "Getting the new version"}</span>
@@ -195,18 +193,66 @@ function Updating({ info }: { info: VersionInfo }) {
             {pct}%
           </span>
         </p>
-        <div
-          ref={bar}
-          className={`update-bar__progress${done ? " is-done" : ""}`}
-          role="progressbar"
-          aria-label="Update progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-        >
-          <span className="update-bar__fill" style={{ transform: `scaleX(${value})` }} />
-        </div>
+        <ReloadBar ref={bar} value={value} done={done} label="Update progress" />
       </div>
     </div>
   );
+}
+
+/**
+ * The Reload animation's spinning spark (a tick that draws itself in once done). Shared: a button that starts long
+ * work (Clips Funded's vehicle Design it) shows this same spark while it waits.
+ */
+export function ReloadSpark({ done = false, size = 22, className = "" }: { done?: boolean; size?: number; className?: string }) {
+  return (
+    <span className={`update-bar__spark${done ? " is-done" : " is-spinning"}${className ? ` ${className}` : ""}`} aria-hidden="true">
+      {done ? <DrawIcon key="done" name="checkCircle" size={size} duration={TICK_MS} /> : <Icon key="busy" name="sparkle" size={size} />}
+    </span>
+  );
+}
+
+/** The Reload animation's eased bar with its light sweep (moved by transform alone). Shared like ReloadSpark. */
+export function ReloadBar({ ref, value, done = false, label, className = "" }: { ref?: Ref<HTMLDivElement>; value: number; done?: boolean; label: string; className?: string }) {
+  const pct = Math.round(value * 100);
+  return (
+    <div
+      ref={ref}
+      className={`update-bar__progress${done ? " is-done" : ""}${className ? ` ${className}` : ""}`}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+    >
+      <span className="update-bar__fill" style={{ transform: `scaleX(${value})` }} />
+    </div>
+  );
+}
+
+/**
+ * The Reload bar's own curve (progressAt: a quick eased rush to 75 %, then a slow creep towards 92 %) for a wait whose
+ * end is not known: it never reaches 100 % on its own. Calm motion: it simply sits at 75 %.
+ */
+export function useReloadWait(on: boolean, calm: () => boolean = prefersReducedMotion): number {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (!on) {
+      setValue(0);
+      return;
+    }
+    if (calm()) {
+      setValue(PROGRESS.rushTo);
+      return;
+    }
+    const start = performance.now();
+    let raf = 0;
+    const frame = () => {
+      // Never past the cap, where progressAt would finish the bar: the end comes from the work, not the clock.
+      setValue(progressAt(Math.min(performance.now() - start, PROGRESS.capMs - 1), null));
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [on, calm]);
+  return value;
 }
