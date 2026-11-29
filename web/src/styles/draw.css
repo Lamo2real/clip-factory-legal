@@ -30,9 +30,14 @@
 
   --stagger: 50ms; /* between list items lifting in order */
   --stagger-draw: 80ms; /* between lines of one drawing */
-  --stagger-max: 400ms; /* the last item never waits longer than this, however long the list */
+  /* The last item never waits longer than this, however long the list: with one lift (360) every arrival has landed
+     by 560 ms, inside the 650 ms a page is given to settle (CONTRACTS §61 U5), so nothing is still moving when it is
+     read, measured or tapped. Nested lists (rows in a panel) cap their whole wait at it too. */
+  --stagger-max: 200ms;
 
   --lift-y: 12px; /* how far below its place a layer starts */
+  /* Only the setup to-do's drop scales (setup-todo.css). A page's lift is a move alone: a control keeps its full
+     size (T1 44, T2 48) on every frame, so no target is ever smaller than its floor, not even mid-lift. */
   --lift-scale: 0.98;
   /* Where in a line's draw its fill starts to fade in (0.6 = after 60 % of the stroke). */
   --draw-fill-at: 0.6;
@@ -156,11 +161,19 @@
 }
 /* Children lift in reading order: each sets --i (0, 1, 2 ...), and the wait is capped so a long list never drags. */
 .lift-stagger > * {
-  animation-delay: calc(var(--lift-delay, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+  animation-delay: min(calc(var(--lift-delay, 0ms) + var(--i, 0) * var(--stagger)), var(--stagger-max));
+}
+/* A glass surface (or anything holding one) lifts on its transform alone: it is at full strength from its first frame,
+   so a page's panels never go see-through as it opens and the window never shows through (CONTRACTS §20.16, M9).
+   Only the name list is cut to the move; its delay and length stay the ones above. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.lift-in, .lift-stagger > *):is(.glass, :has(.glass)) {
+    animation-name: lift-move;
+  }
 }
 @keyframes lift-move {
   from {
-    transform: translateY(var(--lift-y)) scale(var(--lift-scale));
+    transform: translateY(var(--lift-y));
   }
   to {
     transform: none;

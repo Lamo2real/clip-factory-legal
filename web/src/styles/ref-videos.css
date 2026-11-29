@@ -64,7 +64,7 @@
   animation:
     lift-move var(--dur-lift) var(--ease-move) backwards,
     lift-fade var(--dur-lift) var(--ease-fade) backwards;
-  animation-delay: calc(var(--lift-delay, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+  animation-delay: min(calc(var(--lift-delay, 0ms) + var(--i, 0) * var(--stagger)), var(--stagger-max));
 }
 .ref-row__thumb {
   grid-row: span 2;

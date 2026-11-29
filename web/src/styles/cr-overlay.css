@@ -321,11 +321,12 @@ button.cr-logo__pick:hover {
   width: var(--z7);
   height: var(--z7);
 }
-/* Drawn Z7 (32), tapped at the touch size (TC: 44, 48 on phones). */
+/* Drawn Z7 (32), tapped at the touch height (TC: 44, 48 on phones). It grows up and down only: a tap area wider than
+   the button would poke out of it sideways (the sheet's layout check, cr-overlay.spec.ts). */
 .cr-logo__remove::after {
   content: "";
   position: absolute;
-  inset: calc((var(--z7) - var(--tc)) / 2);
+  inset: calc((var(--z7) - var(--tc)) / 2) 0;
 }
 .cr-logo--up .cr-logo__pick {
   opacity: 0.8;
@@ -448,10 +449,13 @@ button.cr-logo__pick:hover {
   display: inline-grid;
   place-items: center;
   position: relative;
-  width: var(--z6);
+  /* Drawn Z6 (28); its S6 margin is its own padding, so the tap area takes that room inside the button (the round
+     is painted on the content box only) and nothing pokes out of it sideways. */
+  width: calc(var(--z6) + var(--s6));
   height: var(--z6);
-  margin-right: var(--s6);
+  padding-right: var(--s6);
   border-radius: var(--r4);
+  background-clip: content-box;
   color: var(--ink-2);
   transition:
     background-color var(--dur-1) var(--ease-out),
@@ -468,8 +472,8 @@ button.cr-logo__pick:hover {
   background: var(--fill-press);
 }
 /* Touch: the chips are drawn Z8 (40) in a track with an S7 inset; each tap area reaches the track's edge (T1 44, T2 48
-   on phones) without changing the drawing. The x keeps clear of its picture's tap area: it grows into its own margin
-   and half the gap only, never over the picture (a wrong tap there would take a picture off the clip). */
+   on phones) without changing the drawing. The x keeps clear of its picture's tap area: it grows into its own room
+   (its padding) and up and down only, never over the picture (a wrong tap there would take a picture off the clip). */
 .cr-chip__pick::after,
 .cr-chip__x::after {
   content: "";
@@ -479,7 +483,7 @@ button.cr-logo__pick:hover {
   inset: calc((var(--z8) - var(--tc)) / 2) 0;
 }
 .cr-chip__x::after {
-  inset: calc((var(--z6) - var(--tc)) / 2) calc(-1 * (var(--s6) + var(--s6) / 2)) calc((var(--z6) - var(--tc)) / 2) 0;
+  inset: calc((var(--z6) - var(--tc)) / 2) 0;
 }
 /* A covered picture: a small vermilion dot on its chip. */
 .cr-chip__dot {

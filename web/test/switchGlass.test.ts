@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { dim, DIMENSIONS_CSS, px, pxs } from "./fixtures/dimensions.ts";
+import { dim, DIMENSIONS_CSS, px, pxs, STORIES_DIMENSIONS_CSS } from "./fixtures/dimensions.ts";
 import {
   AA,
   contrast,
@@ -524,7 +524,9 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     expect([track.get("display"), track.get("gap"), track.get("padding"), track.get("border-radius")]).toEqual(["grid", "var(--s8)", "var(--s7)", "var(--r-ws)"]);
     for (const app of ["cf", "cs"] as const) expect([px(track.get("gap")!, app), px(track.get("padding")!, app), dim("--r-ws", app)]).toEqual([2, 4, 18]);
     expect(DIMENSIONS_CSS).toMatch(/--r-ws-in: calc\(var\(--r-ws\) - var\(--s7\)\);/);
-    expect(DIMENSIONS_CSS.slice(DIMENSIONS_CSS.indexOf(".stories-app {"))).not.toMatch(/--(r-ws|s7|s6|s8|t1)\s*:/);
+    expect(DIMENSIONS_CSS, "Clips Funded's values stay out of the main sheet").not.toMatch(/stories-app/);
+    expect(STORIES_DIMENSIONS_CSS).toMatch(/\.stories-app \{/);
+    expect(STORIES_DIMENSIONS_CSS).not.toMatch(/--(r-ws|s7|s6|s8|t1)\s*:/);
     const opt = decls(body(".ws-switch__opt"));
     expect([opt.get("min-height"), opt.get("padding"), opt.get("line-height"), opt.get("border-radius")]).toEqual(["var(--t1)", "0 var(--s6)", "44px", "var(--r-ws-in)"]);
     expect([px(opt.get("min-height")!), pxs(opt.get("padding")!)]).toEqual([44, [0, 6]]);

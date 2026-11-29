@@ -6,15 +6,16 @@
 
    Read this before you use a token:
    - Lengths only. Colours, glass, type and motion stay in tokens.css and stories/styles/glass-tokens.css.
-   - Clip Factory's values sit on :root. Clips Funded's own values sit on .stories-app (its look differs: a smaller,
-     already concentric radius scale and an edge painted inside the box, so B = 0 there).
+   - Clip Factory's values sit on :root. Clips Funded's own values sit on .stories-app in its own lazily loaded
+     stylesheet, web/src/stories/styles/dimensions.css (its look differs: a smaller, already concentric radius scale
+     and an edge painted inside the box, so B = 0 there). They stay out of this file: Clip Factory's first download
+     never carries Clips Funded's styles (CONTRACTS §45.17).
    - A custom property resolves var() where it is declared, so every DERIVED token (a calc of other tokens) is declared
-     on ":root, .stories-app" and works out again with Clips Funded's own values inside it.
+     on :root here and again on .stories-app there, and works out again with Clips Funded's own values inside it.
    - The workspace switch and its Live chip are the shell's and must match in both apps (CONTRACTS §45.38): they use
      --r-ws and --r-ws-in, which .stories-app never overrides.
    - Phone first: the plain values are phones (< 768 px); the min-width: 768px block holds the computer values.
-   - Loaded once for both apps by main.tsx, right after tokens.css (Clips Funded is in the same bundle: its root
-     element .stories-app picks up the overrides below). Old names (--space-*, --r-*, --inset in tokens.css) are
+   - Loaded by main.tsx, right after tokens.css; Clips Funded's stories.css imports its overrides. Old names (--space-*, --r-*, --inset in tokens.css) are
      aliases of these codes; --tap, --st-r-*, --st-space-* and --st-tap* keep working until each file moves over. */
 
 :root {
@@ -120,32 +121,9 @@
   }
 }
 
-/* Clips Funded's own values: only where its look differs from Clip Factory's. */
-.stories-app {
-  --s1: clamp(16px, 1.6vw, 28px); /* = --st-inset */
-  --b: 0px; /* its edge is a 1.5 px ring painted inside the box (--st-edge-width): it takes no layout space */
-  --w6: 1180px;
-  --r1: 20px; /* = --st-r-surface: sheets, the rail, the tab bar */
-  --r3: 14px; /* = --st-r-control */
-  --r5: 20px; /* = --st-r-surface: cards */
-  --r8: 10px; /* = --st-r-inner */
-  --l1-y: 30px; /* L1 card: --st-glow-2 */
-  --l1-bl: 70px;
-  --l1-sp: -44px;
-  --l2-y: 12px; /* L2 raised: --st-depth-1 */
-  --l2-bl: 28px;
-  --l2-sp: -14px;
-  --l3-y: 24px; /* L3 float: --st-depth-2 */
-  --l3-bl: 48px;
-  --l3-sp: -20px;
-  --l4-y: 36px; /* L4 sheet: --st-glow-5 */
-  --l4-bl: 84px;
-  --l4-sp: -44px;
-}
-
-/* Derived tokens: worked out again inside .stories-app with its own values. */
-:root,
-.stories-app {
+/* Derived tokens. Clips Funded declares the same list again on .stories-app (stories/styles/dimensions.css), so each
+   one works out again there with its own values. Keep the two lists the same. */
+:root {
   --h1: calc(2 * var(--s1) + var(--h3)); /* header-min = 2·S1 + H3 (drawings) */
   --h2: calc(2 * var(--s1) + var(--h3)); /* footer-h = 2·S1 + H3 (a sheet's action row, drawings) */
   --h10: calc(var(--h9) - 2 * var(--s6)); /* tab item = H9 − 2·S6 = 54 */
@@ -172,8 +150,7 @@
 
 /* MH on browsers with dynamic viewport units (a phone's toolbars come and go). */
 @supports (height: 100dvh) {
-  :root,
-  .stories-app {
+  :root {
     --mh: calc(100dvh - 2 * var(--v1));
   }
 }

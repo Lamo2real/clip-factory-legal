@@ -2539,7 +2539,7 @@ ol.md__list {
 }
 
 /* ---------- Arrival motion (MOTION-SPEC §7, Settings) ----------
-   On arrival, the cards and panels lift into place in reading order (draw.css lift: 12 px and 0.98 to rest, the move
+   On arrival, the cards and panels lift into place in reading order (draw.css lift: 12 px to rest, the move
    eased in and out, the fade eased out, 50 ms apart, the last one never later than 400 ms). A list inside a panel
    starts once its panel is half up, so one thing leads at a time. Each glass card moves itself (never a wrapper of
    it): a wrapper with opacity under 1 would cut the glass off from the page behind for a moment. `backwards` hands
@@ -2551,7 +2551,16 @@ ol.md__list {
   animation:
     lift-move var(--dur-lift) var(--ease-move) backwards,
     lift-fade var(--dur-lift) var(--ease-fade) backwards;
-  animation-delay: calc(var(--lift-delay, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+  animation-delay: min(calc(var(--lift-delay, 0ms) + var(--i, 0) * var(--stagger)), var(--stagger-max));
+}
+/* The cards and panels are glass: they move alone and are at full strength from their first frame, so the page never
+   goes see-through as it opens (CONTRACTS §20.16). Only the rows inside a panel fade as they rise. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.tree-cards, .branch-cards) > li > :is(.tree-card, .branch-card),
+  .branch-body > .apple-panel,
+  :is(.skill-list, .learned__list, .follow__list) > li:is(.glass, :has(.glass)) {
+    animation-name: lift-move;
+  }
 }
 :is(.skill-list, .learned__list, .follow__list, .ref-list) {
   /* Worked out here, with the panel's own --i, before the rows set theirs. */

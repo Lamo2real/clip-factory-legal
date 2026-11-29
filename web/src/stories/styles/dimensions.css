@@ -1,0 +1,59 @@
+/* Dimensions: Clips Funded's own values of the shared size codes (web/src/styles/dimensions.css holds the codes and
+   Clip Factory's values on :root). Only where its look differs; it lives here, in Clips Funded's own lazily loaded
+   stylesheet, so Clip Factory's first download never carries it (CONTRACTS §45.17). Imported by stories.css first.
+   The derived tokens are declared again on .stories-app (a custom property resolves var() where it is declared), so
+   they work out with these values. Keep that list the same as the one in web/src/styles/dimensions.css. */
+
+.stories-app {
+  --s1: clamp(16px, 1.6vw, 28px); /* = --st-inset */
+  --b: 0px; /* its edge is a 1.5 px ring painted inside the box (--st-edge-width): it takes no layout space */
+  --w6: 1180px;
+  --r1: 20px; /* = --st-r-surface: sheets, the rail, the tab bar */
+  --r3: 14px; /* = --st-r-control */
+  --r5: 20px; /* = --st-r-surface: cards */
+  --r8: 10px; /* = --st-r-inner */
+  --l1-y: 30px; /* L1 card: --st-glow-2 */
+  --l1-bl: 70px;
+  --l1-sp: -44px;
+  --l2-y: 12px; /* L2 raised: --st-depth-1 */
+  --l2-bl: 28px;
+  --l2-sp: -14px;
+  --l3-y: 24px; /* L3 float: --st-depth-2 */
+  --l3-bl: 48px;
+  --l3-sp: -20px;
+  --l4-y: 36px; /* L4 sheet: --st-glow-5 */
+  --l4-bl: 84px;
+  --l4-sp: -44px;
+}
+
+/* Derived tokens: the same list as web/src/styles/dimensions.css, worked out again with the values above. */
+.stories-app {
+  --h1: calc(2 * var(--s1) + var(--h3)); /* header-min = 2·S1 + H3 (drawings) */
+  --h2: calc(2 * var(--s1) + var(--h3)); /* footer-h = 2·S1 + H3 (a sheet's action row, drawings) */
+  --h10: calc(var(--h9) - 2 * var(--s6)); /* tab item = H9 − 2·S6 = 54 */
+  --r2: calc(var(--r1) - var(--b) - var(--s6)); /* inner = R1 − B − S6: Clip Factory 27, Clips Funded 14 */
+  --r6: calc(var(--r5) - var(--b) - var(--s6)); /* panel inner = R5 − B − S6: 19 / 14 */
+  --r7: calc(var(--r3) - var(--s7)); /* control inner = R3 − S7: 14 / 10 */
+  --r10: calc(var(--r3) - var(--s6)); /* row inner = R3 − S6: 12 / 8 */
+  --r11: calc(var(--r5) - var(--s7)); /* panel track inner = R5 − S7: 22 / 16 */
+  --r-ws-in: calc(var(--r-ws) - var(--s7)); /* the switch's options and lens = 14, both apps */
+  --mh: calc(100vh - 2 * var(--v1)); /* MH = 100vh − 2·V1 */
+  --l1-e1: calc(var(--l1-bl) + var(--l1-sp) - var(--l1-y)); /* E1 top = BL + SP − Y */
+  --l1-e2: calc(var(--l1-bl) + var(--l1-sp)); /* E2 side = BL + SP */
+  --l1-e3: calc(var(--l1-bl) + var(--l1-sp) + var(--l1-y)); /* E3 bottom = BL + SP + Y */
+  --l2-e1: calc(var(--l2-bl) + var(--l2-sp) - var(--l2-y));
+  --l2-e2: calc(var(--l2-bl) + var(--l2-sp));
+  --l2-e3: calc(var(--l2-bl) + var(--l2-sp) + var(--l2-y));
+  --l3-e1: calc(var(--l3-bl) + var(--l3-sp) - var(--l3-y));
+  --l3-e2: calc(var(--l3-bl) + var(--l3-sp));
+  --l3-e3: calc(var(--l3-bl) + var(--l3-sp) + var(--l3-y));
+  --l4-e1: calc(var(--l4-bl) + var(--l4-sp) - var(--l4-y));
+  --l4-e2: calc(var(--l4-bl) + var(--l4-sp));
+  --l4-e3: calc(var(--l4-bl) + var(--l4-sp) + var(--l4-y));
+}
+
+@supports (height: 100dvh) {
+  .stories-app {
+    --mh: calc(100dvh - 2 * var(--v1));
+  }
+}

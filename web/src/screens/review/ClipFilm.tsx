@@ -60,6 +60,9 @@ export function ClipFilm() {
   const isSeen = useSyncExternalStore(subscribe, () => seen, () => true);
   // How many times it was told to play on this card (the first open of the fold on this device, or a Replay).
   const [run, setRun] = useState(0);
+  // Whether its fold is open: Replay is there only then, so a closed fold adds no control to the card (the normal
+  // way's controls stay exactly as they were, two-ways.spec.ts).
+  const [open, setOpen] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const calm = calmNow();
   // Not seen yet: it waits hidden inside the closed fold, so the first frame the owner sees is the empty start.
@@ -69,7 +72,9 @@ export function ClipFilm() {
   useEffect(() => {
     const fold = svg.current?.closest("details");
     if (!fold) return;
+    setOpen(fold.open);
     const onToggle = () => {
+      setOpen(fold.open);
       if (!fold.open || seen || calmNow()) return;
       markSeen();
       setRun((r) => r + 1);
@@ -103,7 +108,7 @@ export function ClipFilm() {
     <div className="clip-film">
       <div className="clip-film__head">
         <p className="field__label clip-film__title">How a clip works</p>
-        {calm ? null : (
+        {calm || !open ? null : (
           <button type="button" className="icon-btn clip-film__replay" aria-label="Replay how a clip works" onClick={() => setRun((r) => r + 1)}>
             <Icon name="retry" size={20} />
           </button>

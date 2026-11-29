@@ -558,7 +558,13 @@ html:has(.gp-page.has-pin) {
   animation:
     lift-move var(--dur-lift) var(--ease-move) backwards,
     lift-fade var(--dur-lift) var(--ease-fade) backwards;
-  animation-delay: calc(var(--lift-at, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+  animation-delay: min(calc(var(--lift-at, 0ms) + var(--i, 0) * var(--stagger)), var(--stagger-max));
+}
+/* A glass card (or one holding glass) moves alone: at full strength from its first frame (CONTRACTS §20.16). */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.gp-lift, .gp-lifts > *):is(.glass, :has(.glass)) {
+    animation-name: lift-move;
+  }
 }
 .gp-lifts > :nth-child(2) {
   --i: 1;
@@ -587,7 +593,7 @@ html:has(.gp-page.has-pin) {
 .gp-lifts .gp-pill,
 .gp-lift .gp-pill {
   animation: draw-fade var(--dur-fade) var(--ease-fade) backwards;
-  animation-delay: calc(var(--lift-at, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)) + var(--dur-lift) * 0.6);
+  animation-delay: calc(min(calc(var(--lift-at, 0ms) + var(--i, 0) * var(--stagger)), var(--stagger-max)) + var(--dur-lift) * 0.6);
 }
 @media (prefers-reduced-motion: reduce) {
   .gp-lift,

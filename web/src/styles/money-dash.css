@@ -1084,9 +1084,8 @@ a.dash-shared:hover {
 .money-dash > :is(.dash-head, .cr-all, .gp-money),
 .money-dash :is(.dash-kpi, .dash-chart-card, .dash-clips, .earn-card),
 .cr-money-page > .cr-money {
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  /* The move alone: the cards are glass, at full strength from their first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
   animation-delay: min(var(--i, 0) * var(--stagger), var(--stagger-max));
 }
 .money-dash > .cr-all {

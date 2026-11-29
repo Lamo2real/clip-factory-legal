@@ -250,7 +250,9 @@ html[data-titlebar="overlay"] .titlebar-drag {
     left: max(var(--v1), env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
-    gap: var(--s10);
+    /* 18, not the S10 20 snap: the menu, its foot and the Live chip keep the boxes the workspace switch is placed
+       against in both apps (stories-clips-unchanged.spec.ts, CONTRACTS §45.38). */
+    gap: 18px;
     width: var(--w8);
     padding: var(--s5) var(--s2);
     border-radius: var(--r1);

@@ -176,15 +176,14 @@
     animation: none;
   }
   /* Less motion (the system's or the app's own setting): no transition at all, the fan lands at once (the shared
-     1 ms would still wait for a drawn frame). */
+     1 ms would still wait for a drawn frame). The deal itself still runs, cut to 1 ms by base.css, so its end still
+     marks each cover dealt (Home.tsx) and the covers deal in (home-fan.spec.ts). */
   .reduce-motion .cover-stack__item {
     transition: none;
-    animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .cover-stack__item {
       transition: none;
-      animation: none;
     }
   }
   .cover-stack__item:nth-child(2) {
