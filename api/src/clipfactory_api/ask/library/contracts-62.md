@@ -1,6 +1,8 @@
-## 62. Real glass everywhere, no blur (owner request, 2026-11-29)
+## 62. Clear glass, no blur (owner request, 2026-11-29)
 
-ADR-120. The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;
+ADR-120. Clear glass, no blur.
+
+The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;
 the right side of each is the target): *"exchange every single spot where we use css blur to real glass like in the
 right side of the image. This goes for all pages' UI clip factory and clips funded, and you will not miss a single
 spot."* The target: a sharp, clear middle with no blur, the backdrop bent strongly at the rim and corners like a thick

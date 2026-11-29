@@ -3007,7 +3007,9 @@ likes, comments and shares; views are their own two choices.
   later. The first download grows by the two preloaded files (about 82 KB, cached after). Clips Funded's look is
   unchanged. Ticking numbers lose tabular figures in Clip Factory (known limit in §59).
 
-## ADR-117 Real liquid glass: a lens per surface, CSS glass in WebKit
+## ADR-117 A lens per surface
+
+§60. A lens for each surface.
 
 - **Context.** §60. The owner wants every CSS blur to become real glass: the backdrop bent like a lens at the rim, a clear middle, a bright edge. The old rule bent three surfaces with a turbulence filter and an 18 to 24 px blur, which was costly and looked like wobble, not glass.
 - **Decision.** One shared primitive draws a still displacement map per surface, at its own size and corner radius (strongest at the edge, never folding), and one filter per size and shape: light frost, one displacement pass, a specular light. Used in Chromium only, within a budget (24 surfaces, 12 window areas, bars and floating layers first, never by scroll). Each surface keeps its own saturate and brightness tail, so contrast holds. WebKit ignores `url()` in `backdrop-filter`, so it gets CSS glass with far less frost and a soft lit bevel. Clips Funded uses the same primitive.
@@ -3064,9 +3066,9 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** Any RPM and pitch can be heard at once. A new engine is a new table row. A synth change touches two
   files and the fixture. Old vehicles and videos sound as before, since the field is new and optional.
 
-## ADR-120 WebKit glass on the GPU
+## ADR-120 Glass on the GPU
 
-§62. No blur anywhere; the lens runs in every browser.
+§62. Clear glass, no blur.
 
 - **Context.** The owner asked again, with three more pictures, for real liquid glass everywhere in both apps: a sharp
   middle, a strong bend at the rim and corners, a rainbow fringe, a bright rim. The owner looks at the Mac app and

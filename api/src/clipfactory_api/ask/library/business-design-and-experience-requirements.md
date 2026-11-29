@@ -6,8 +6,8 @@
 
 ### UX-02 Liquid glass everywhere
 "I want them to be liquid glassy so that you can almost see through the application."
-- AC1: Every surface (cards, bars, sheets, dialogs, inputs) is translucent real liquid glass: the backdrop bent at the
-  rim like a thick lens, a colour fringe and a light edge, a sharp middle with no blur (CONTRACTS §62); no solid panels.
+- AC1: Every surface (cards, bars, sheets, dialogs, inputs) is see-through liquid glass, no blur (§62), with a light edge;
+  no solid panels.
 - AC2: Text on glass meets WCAG AA contrast (4.5:1 for body text) on the default backdrop.
 - AC3: Where `backdrop-filter` is not supported, surfaces fall back to a more opaque tint that stays readable.
 

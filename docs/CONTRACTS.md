@@ -22811,9 +22811,11 @@ that right away." Wins over §45.39's "Clip Factory keeps Inter and Times" and i
   `web/e2e/stories-fonts.spec.ts` Clip Factory's toasts in Fraunces; `web/e2e/stories-switch-slide.spec.ts` that no
   face is added while Clip Factory is on screen or by the slide.
 
-## 60. Real liquid glass: every blur becomes a lens (owner request, 2026-11-29)
+## 60. Real liquid glass (owner request, 2026-11-29)
 
-ADR-117. The owner, with a picture "Left: CSS blur. Right: real liquid glass.": *"I'd like you to exchange every single
+ADR-117. A lens each.
+
+The owner, with a picture "Left: CSS blur. Right: real liquid glass.": *"I'd like you to exchange every single
 spot where we use css blur to real glass like in the right side of the image"*. Wins over §22's "at most three
 refracting surfaces", ADR-87 rule 7 and the `#cf-refract` filter. Only how glass is drawn changes; colours, veils
 and words stay.
@@ -22980,9 +22982,11 @@ shadow geometry), touch targets and motion change; no glass recipe changes.
   switches), `web/test/designTokens.test.ts` (radii come from the scale, every code is defined),
   `web/test/styleFloors.test.ts` and the e2e `settle()` wait (every entry ends within 650 ms).
 
-## 62. Real glass everywhere, no blur (owner request, 2026-11-29)
+## 62. Clear glass, no blur (owner request, 2026-11-29)
 
-ADR-120. The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;
+ADR-120. Clear glass, no blur.
+
+The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;
 the right side of each is the target): *"exchange every single spot where we use css blur to real glass like in the
 right side of the image. This goes for all pages' UI clip factory and clips funded, and you will not miss a single
 spot."* The target: a sharp, clear middle with no blur, the backdrop bent strongly at the rim and corners like a thick
