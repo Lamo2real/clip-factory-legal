@@ -268,14 +268,12 @@
      glass still bends them, section 6); a picture and the desktop turn it on (below). Over the desktop (data-look="window") no web filter reaches it: 1, and the measured
      veils hold. The top level of glass only: glass inside glass is painted over its parent with no filter of its own
      (glass.css). Never animated, never changed on hover (the WebView2 budget). */
-  --st-blur: 14px;
-  --st-blur-float: 20px;
   --st-saturate: 1.5;
   --st-dim: 1; /* look.ts DIM.colours.glass */
   --st-dim-over: 1; /* look.ts DIM.colours.over */
   --st-filter-glass: none; /* cards and plates over the colours (nothing to blur, and WebView2 pays per filter) */
-  --st-filter-bar: blur(var(--st-blur)) brightness(var(--st-dim-over)) saturate(var(--st-saturate));
-  --st-filter-float: blur(var(--st-blur-float)) brightness(var(--st-dim-over)) saturate(var(--st-saturate));
+  --st-filter-bar: brightness(var(--st-dim-over)) saturate(var(--st-saturate));
+  --st-filter-float: brightness(var(--st-dim-over)) saturate(var(--st-saturate));
 
   --st-edge-width: 1.5px;
   --st-edge: linear-gradient(160deg, rgb(255 246 234 / 0.78), rgb(255 246 234 / 0.22) 20%, rgb(255 246 234 / 0.04) 40%, rgb(255 246 234 / 0.04) 62%, rgb(255 196 130 / 0.46));
@@ -332,10 +330,10 @@
   --st-lens-url: none;
   --st-lens-band: 26px; /* a hero's padding (the strongest bend lies clear of its words) */
   --st-saturate-lens: 1.5;
-  --lg-band: 34px;
-  --lg-depth: 16px;
-  --lg-mag: 12px;
-  --lg-frost: 1.5;
+  --lg-band: 60px;
+  --lg-depth: 28px;
+  --lg-mag: 18px;
+  --lg-fringe: 0.16;
   --lg-spec: 0.42;
 
   /* ========== 7. Radius: ONE scale, by kind (never by size), about 30 % less round, concentric ==========
@@ -481,7 +479,6 @@
 }
 .stories-app[data-look="window"],
 .stories-app[data-look="picture"] {
-  --lg-frost: 3.5; /* the owner's photo can be busy: a little more frost under words (as Clip Factory's) */
   /* A busy or white picture or desktop under anything: a glass control or pill on the page carries a veil itself (a
      card's over the desktop; over a picture the measured card floor, in the picture's own rule below). */
   --st-panel-strong: rgb(var(--st-veil-rgb) / var(--st-veil-card));
@@ -494,7 +491,7 @@
   --st-s-fill: rgb(var(--st-veil-rgb) / var(--st-veil-card));
   --st-s-fill-2: rgb(var(--st-veil-rgb) / calc(var(--st-veil-card) + 0.06));
   --st-s-fill-3: rgb(var(--st-well-rgb) / calc(var(--st-veil-card) + 0.12));
-  --st-filter-glass: blur(var(--st-blur)) brightness(var(--st-dim)) saturate(var(--st-saturate));
+  --st-filter-glass: brightness(var(--st-dim)) saturate(var(--st-saturate));
   /* A card inside a card (glass.css .st-glass .st-glass) is painted over its card, which already lays the measured veil
      and its own light, lighter at the top: it lays only a lift of light (--st-elev-raised-lift), the same top to bottom,
      and no veil of its own. A second smoky veil over the card made it darker than the card under it over a white
@@ -559,20 +556,18 @@
   --lg-spec: 0.5;
 }
 .stories-app :is(.st-glass--bar, .st-plate, .st-s-actionbar--pin) {
-  --lg-frost: 5;
   --lg-spec: 0.5;
 }
 .stories-app :is(.st-glass--float, .st-s-sheet, .st-s-sheet .dropdown__list, .st-drop) {
-  --lg-band: 36px;
-  --lg-depth: 17px;
-  --lg-frost: 4;
+  --lg-band: 60px;
+  --lg-depth: 28px;
   --lg-spec: 0.6;
 }
 .stories-app :is(.st-glass--control, .st-ref-actions--more > .st-chat-btn) {
   --lg-band: 14px;
   --lg-depth: 6.5px;
   --lg-mag: 3px;
-  --lg-frost: 1;
+  --lg-fringe: 0.1;
   --lg-spec: 0.55;
 }
 
@@ -616,4 +611,10 @@
     --st-dur-celebrate: 0ms;
     --st-dur-wiggle: 0ms;
   }
+}
+
+/* The app's see-through window (§60 L10, §62): nothing can bend the desktop, so no web filter is drawn. The closest
+   honest glass: the clear middle, the lit bevel and a faint prism fringe on the rim (soft, never a drawn line). */
+.stories-app[data-look="window"] {
+  --st-refract-edge: inset 0 0 3px 0 rgb(255 246 234 / 0.14), inset 2px 0 3px -2px rgb(255 96 80 / 0.22), inset -2px 0 3px -2px rgb(80 190 255 / 0.22), inset 0 0 12px -6px rgb(var(--st-shadow-rgb) / 0.3);
 }

@@ -1,0 +1,303 @@
+// Real liquid glass in WebKit (Safari, the iPhone, the Mac app's WKWebView) and Firefox: owner, 2026-11-29,
+// "exchange every single spot where we use css blur to real glass like in the right side of the image"; CONTRACTS §62,
+// ADR-120. Chromium bends the backdrop itself (lib/liquidGlass.ts watchLiquidGlass: an SVG filter in backdrop-filter);
+// WebKit cannot, so here each bending surface carries a canvas with the page's own backdrop in it, bent by the GPU
+// (lib/lensGL.ts) with the same lens, the same tokens and the same budget, lying exactly where the backdrop is on screen.
+//
+//   .lg-mirror           inside the surface, under its words (z-index -1 in the surface's own stacking context, which
+//                        .lg-mirrored gives it), clipped to its rounded box. It takes the surface's own background and
+//                        inner light (inherit) and lays them above the canvas (::after the tint, ::before the inner
+//                        light), so every veil and every contrast holds exactly as over the backdrop. The tint thins out
+//                        over the outermost --lg-clear (14 px, inside every surface's padding, where no word is): the rim
+//                        shows its bend, its colour fringe and its light clearly, as the thick edge of real glass does.
+//   .lg-mirror__canvas   the bent backdrop, at up to 2 canvas px per CSS px (lower on a device that falls behind).
+//
+// Following the page: a surface is drawn again only when it moved, changed size or the backdrop changed. A scroll
+// event comes just before its frame is drawn, so a card that scrolls is drawn where it is in that very frame; a sheet
+// sliding in is followed frame by frame until its transition ends; a fixed bar is never drawn again. The living
+// backdrop's slow drift is caught up every few seconds while nothing moves.
+//
+// The desktop behind the window (See-through in the app) is not part of the page: nothing to copy, no lens (§60 L10).
+// No canvas, no WebGL, a lost context: every surface keeps its CSS glass (tint, lit bevel, no blur).
+
+import { readPageBackdrop, layersKey, type MirrorLayer } from "./glassMirror.ts";
+import { rasterBackdrop } from "./backdropRaster.ts";
+import { LensGL, tailOf } from "./lensGL.ts";
+import { LIQUID_BUDGET, LIQUID_MAX_AREA, pickLiquid, tokenShape, type LensLook, type LensShape } from "./liquidGlass.ts";
+
+export interface MirrorWatchOptions {
+  selector: string;
+  /** the class put on a surface that bends (its CSS hooks: the tail, --lg-mirror-tail) */
+  onClass?: string;
+  first?: string;
+  skip?: (el: HTMLElement) => boolean;
+  /** surfaces that keep the CSS glass here (small controls: React rewrites their words in place) */
+  mirrorSkip?: (el: HTMLElement) => boolean;
+  shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null;
+  budget?: number;
+  maxArea?: number;
+  /** what the page's backdrop paints now (lib/glassMirror.ts) */
+  layers?: () => MirrorLayer[] | null;
+  /** the GPU renderer (tests pass their own) */
+  renderer?: () => LensGL | null;
+}
+
+/** The mirror's own rules (one copy on the page, shared by both apps). */
+export const MIRROR_CSS = `
+.lg-mirrored{isolation:isolate;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lg-mirror{position:absolute;inset:0;z-index:-1;display:block;border-radius:inherit;overflow:hidden;pointer-events:none;background:inherit;box-shadow:inherit;clip-path:border-box}
+.lg-mirror::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inherit}
+.lg-mirror::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:inherit;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent),linear-gradient(transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent),linear-gradient(transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent);mask-composite:intersect}
+.lg-mirror__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
+`;
+
+/** Small controls keep the CSS glass in the mirror: React writes their words in place, and a lens that small shows nothing. */
+export const MIRROR_MIN = 40;
+/** A device that takes longer than this (ms) to draw its lenses in a frame, or whose frames come late while they
+ * follow a scroll, draws them at a lower resolution. */
+export const SLOW_FRAME_MS = 7;
+/** How often the living backdrop's drift is caught up while nothing moves (ms). */
+export const DRIFT_EVERY = 6000;
+
+interface Item {
+  root: HTMLElement;
+  canvas: HTMLCanvasElement;
+  sink: ImageBitmapRenderingContext | CanvasRenderingContext2D;
+  look: string;
+  draw: { radius: number; band: number; depth: number; mag: number; fringe: number; spec: number; sat: number; bright: number };
+  at: string;
+  dirty: boolean;
+  staticPos: boolean;
+}
+
+function injectStyle() {
+  if (document.querySelector("style[data-lg-mirror]")) return;
+  const style = document.createElement("style");
+  style.dataset.lgMirror = "";
+  style.textContent = MIRROR_CSS;
+  document.head.append(style);
+}
+
+/**
+ * Watches `root` for glass surfaces and gives the first ones within the budget the mirror lens. Returns the way to
+ * stop, which takes everything away again (the canvases, the classes, the GPU context).
+ */
+export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () => void {
+  if (typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined" || typeof document === "undefined") return () => undefined;
+  const made = (o.renderer ?? LensGL.make)();
+  if (!made) return () => undefined;
+  const gl: LensGL = made;
+  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = tokenShape, budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop } = o;
+  injectStyle();
+  const items = new Map<HTMLElement, Item>();
+  const sizes = new Map<HTMLElement, { w: number; h: number }>();
+  let scale = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  let ready = false;
+  let stopped = false;
+  let sourceKey = "";
+  let generation = 0;
+  let frame = 0;
+  let followFrame = 0;
+  let movingUntil = 0;
+  let lastMove = 0;
+  let slow = 0;
+  let lastDraw = 0;
+
+  const view = () => ({ w: window.innerWidth, h: window.innerHeight });
+
+  const drop = (el: HTMLElement) => {
+    const it = items.get(el);
+    if (it) {
+      items.delete(el);
+      it.root.remove();
+      if (it.staticPos) el.style.removeProperty("position");
+    }
+    if (el.classList.contains("lg-mirrored")) el.classList.remove("lg-mirrored");
+    if (el.classList.contains(onClass)) el.classList.remove(onClass);
+  };
+
+  /** Reads the backdrop and, when it changed (or `force`), draws its picture for the GPU. */
+  const refreshSource = (force = false) => {
+    const now = layers();
+    const v = view();
+    const key = `${v.w}x${v.h}|${layersKey(now)}`;
+    if (!force && key === sourceKey) return;
+    sourceKey = key;
+    const mine = ++generation;
+    if (!now || !now.length) {
+      ready = false;
+      for (const el of Array.from(items.keys())) drop(el);
+      return;
+    }
+    void rasterBackdrop(now, v, Math.min(2, Math.max(1, window.devicePixelRatio || 1))).then((picture) => {
+      if (stopped || mine !== generation || !picture) return;
+      gl.setBackdrop(picture, v);
+      ready = true;
+      for (const it of items.values()) it.dirty = true;
+      schedule();
+      place();
+    });
+  };
+
+  const ensure = (el: HTMLElement, w: number, h: number) => {
+    const cs = getComputedStyle(el);
+    const shape = shapeOf(el, cs, w, h);
+    if (!shape) return drop(el);
+    const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
+    const tail = tailOf(cs.getPropertyValue("--lg-mirror-tail"));
+    const draw = { radius, band: shape.band, depth: shape.depth, mag: shape.mag, fringe: shape.fringe, spec: shape.spec, sat: tail.sat, bright: tail.bright };
+    const look = JSON.stringify(draw);
+    let it = items.get(el);
+    if (!it) {
+      const box = document.createElement("span");
+      box.className = "lg-mirror";
+      box.setAttribute("aria-hidden", "true");
+      const canvas = document.createElement("canvas");
+      canvas.className = "lg-mirror__canvas";
+      box.append(canvas);
+      const sink = (typeof OffscreenCanvas === "function" ? canvas.getContext("bitmaprenderer") : null) ?? canvas.getContext("2d", { alpha: false });
+      if (!sink) return drop(el);
+      const staticPos = cs.position === "static";
+      if (staticPos) el.style.position = "relative";
+      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos };
+      items.set(el, it);
+    }
+    // (React may rewrite the surface's words, textContent, or its class: put the mirror back)
+    if (it.root.parentElement !== el) el.prepend(it.root);
+    if (!el.classList.contains("lg-mirrored")) el.classList.add("lg-mirrored");
+    if (!el.classList.contains(onClass)) el.classList.add(onClass);
+    const cw = Math.max(1, Math.round(el.clientWidth * scale));
+    const ch = Math.max(1, Math.round(el.clientHeight * scale));
+    if (it.canvas.width !== cw || it.canvas.height !== ch) {
+      it.canvas.width = cw;
+      it.canvas.height = ch;
+      it.dirty = true;
+    }
+    if (it.look !== look) {
+      it.look = look;
+      it.draw = draw;
+      it.dirty = true;
+    }
+  };
+
+  /** Draws every surface that moved, changed or is new: every box read first, then the drawing. */
+  function place() {
+    if (!ready || stopped) return;
+    if (gl.lost()) return stop();
+    const v = view();
+    const boxes: [Item, HTMLElement, DOMRect][] = [];
+    for (const [el, it] of items) boxes.push([it, el, el.getBoundingClientRect()]);
+    const t0 = performance.now();
+    let drew = 0;
+    for (const [it, el, r] of boxes) {
+      if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.top > v.h || r.left > v.w) continue;
+      const x = r.left + el.clientLeft;
+      const y = r.top + el.clientTop;
+      const at = `${x.toFixed(2)},${y.toFixed(2)},${el.clientWidth},${el.clientHeight}`;
+      if (!it.dirty && at === it.at) continue;
+      it.at = at;
+      it.dirty = false;
+      gl.draw(it.canvas, { x, y, w: el.clientWidth, h: el.clientHeight, ...it.draw }, it.sink);
+      drew++;
+    }
+    if (!drew) return;
+    // A device that falls behind (its frames come late while the lenses follow a scroll, or drawing them takes too
+    // long) draws them at a lower resolution, never below 0.75 px per CSS px: the bend stays, only detail finer than it
+    // can show goes, and the frame rate holds. It never steps back up in a session (no lens changes back and forth).
+    const now = performance.now();
+    const gap = now - lastDraw;
+    lastDraw = now;
+    const late = (gap > 22 && gap < 120) || now - t0 > SLOW_FRAME_MS;
+    slow = late ? slow + 1 : Math.max(0, slow - 1);
+    if (slow >= 12 && scale > 0.75) {
+      slow = 0;
+      scale = Math.max(0.75, scale * 0.75);
+      schedule();
+    }
+    lastMove = now;
+  }
+
+  const step = () => {
+    followFrame = 0;
+    if (stopped) return;
+    place();
+    if (performance.now() < movingUntil) followFrame = requestAnimationFrame(step);
+  };
+  const follow = () => {
+    if (!followFrame && items.size) followFrame = requestAnimationFrame(step);
+  };
+  const onScroll = () => place();
+  const onMotion = () => {
+    movingUntil = performance.now() + 900;
+    follow();
+  };
+
+  const sizer = new ResizeObserver((entries) => {
+    for (const e of entries) {
+      const el = e.target as HTMLElement;
+      const box = e.borderBoxSize?.[0];
+      const w = Math.round(box ? box.inlineSize : el.getBoundingClientRect().width);
+      const h = Math.round(box ? box.blockSize : el.getBoundingClientRect().height);
+      if (w === 0 && h === 0 && sizes.has(el) && getComputedStyle(el).display !== "none") continue;
+      sizes.set(el, { w, h });
+    }
+    schedule();
+  });
+
+  const settle = () => {
+    frame = 0;
+    refreshSource();
+    const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el) && !mirrorSkip(el));
+    const surfaces = first ? [...all.filter((el) => el.matches(first)), ...all.filter((el) => !el.matches(first))] : all;
+    for (const el of surfaces) if (!sizes.has(el)) sizer.observe(el);
+    for (const el of Array.from(sizes.keys()))
+      if (!surfaces.includes(el) || !el.isConnected) {
+        sizer.unobserve(el);
+        sizes.delete(el);
+        drop(el);
+      }
+    if (!ready) return;
+    const listed = surfaces.filter((el) => sizes.has(el)).map((el) => ({ el, ...sizes.get(el)! }));
+    const chosen = new Set(pickLiquid(listed.filter((i) => i.w >= MIRROR_MIN && i.h >= MIRROR_MIN), view(), budget, maxArea));
+    for (const { el, w, h } of listed) {
+      if (chosen.has(el)) ensure(el, w, h);
+      else drop(el);
+    }
+    place();
+  };
+  function schedule() {
+    if (!frame && !stopped) frame = requestAnimationFrame(settle);
+  }
+
+  const changes = new MutationObserver(schedule);
+  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  // The backdrop's look lives on <html>, on Clip Factory's backdrop and on Clips Funded's page (a new look, picture or
+  // colours draws the copy again).
+  const looks = new MutationObserver(schedule);
+  looks.observe(document.documentElement, { attributes: true });
+  for (const el of Array.from(document.querySelectorAll(".backdrop, [data-own-glass]"))) looks.observe(el, { attributes: true, childList: true });
+  addEventListener("resize", schedule);
+  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  const MOTION = ["transitionrun", "animationstart", "transitionend", "animationend"] as const;
+  for (const t of MOTION) document.addEventListener(t, onMotion, { capture: true, passive: true });
+  const drift = setInterval(() => {
+    if (performance.now() - lastMove > 1500 && document.visibilityState === "visible") refreshSource(true);
+  }, DRIFT_EVERY);
+  schedule();
+
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    if (frame) cancelAnimationFrame(frame);
+    if (followFrame) cancelAnimationFrame(followFrame);
+    clearInterval(drift);
+    changes.disconnect();
+    looks.disconnect();
+    sizer.disconnect();
+    removeEventListener("resize", schedule);
+    document.removeEventListener("scroll", onScroll, { capture: true });
+    for (const t of MOTION) document.removeEventListener(t, onMotion, { capture: true });
+    for (const el of Array.from(items.keys())) drop(el);
+  }
+  return stop;
+}

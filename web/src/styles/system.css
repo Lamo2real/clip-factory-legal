@@ -542,7 +542,6 @@ h1.getapp__title {
   --glass-tint: linear-gradient(rgb(var(--green-rgb) / min(1, max(var(--float-veil) + var(--light-update-pay), var(--panel-veil)))), rgb(var(--green-rgb) / min(1, max(var(--float-veil) + var(--light-update-pay), var(--panel-veil)))));
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
-  --glass-blur: 20px;
   box-shadow: var(--glass-shadow-float);
   /* It lifts into place (move in-out, fade out-eased, no overshoot); its words, then Later, then Reload (the top
      layer, the brightest) fade in after it, one at a time. Its blur never animates. */

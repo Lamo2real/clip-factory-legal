@@ -62,15 +62,18 @@ describe("the lens map", () => {
 });
 
 describe("the filter", () => {
-  it("frosts lightly, bends once, lights the rim: no turbulence", () => {
-    const m = lensFilterMarkup("data:x", { w: 400, h: 240 }, CARD, { frost: 1.5, spec: 0.42 });
+  it("bends with a prism fringe at the rim and lights it: no blur, no turbulence (§62)", () => {
+    const m = lensFilterMarkup("data:x", { w: 400, h: 240 }, CARD, { fringe: 0.16, spec: 0.42 });
     expect(m).toMatch(/^<feImage href="data:x" x="0" y="0" width="400" height="240" preserveAspectRatio="none" result="map"\/>/);
-    expect(m).toContain('<feGaussianBlur in="SourceGraphic" stdDeviation="1.5"');
-    expect(m).toContain(`<feDisplacementMap in="soft" in2="map" scale="${lensScale(CARD)}"`);
+    // red bends a little more and blue a little less than green (the middle bends nothing, so it never splits)
+    const s = lensScale(CARD);
+    expect(m).toContain(`<feDisplacementMap in="SourceGraphic" in2="map" scale="${(s * 1.16).toFixed(2)}"`);
+    expect(m).toContain(`<feDisplacementMap in="SourceGraphic" in2="map" scale="${s.toFixed(2)}"`);
+    expect(m).toContain(`<feDisplacementMap in="SourceGraphic" in2="map" scale="${(s * 0.84).toFixed(2)}"`);
     expect(m).toContain('values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0.420 0 0"');
-    expect(m).not.toMatch(/feTurbulence/);
-    // A perfectly clear one skips the blur.
-    expect(lensFilterMarkup("data:x", { w: 10, h: 10 }, CARD, { frost: 0, spec: 0.5 })).not.toMatch(/feGaussianBlur/);
+    expect(m).not.toMatch(/feTurbulence|feGaussianBlur/);
+    // No fringe: one pass.
+    expect(lensFilterMarkup("data:x", { w: 10, h: 10 }, CARD, { fringe: 0, spec: 0.5 }).match(/<feDisplacementMap/g)).toHaveLength(1);
   });
 });
 

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { watchLiquidGlass } from "../lib/liquidGlass.ts";
+import { watchMirrorGlass } from "../lib/mirrorGlass.ts";
 
 /**
  * Every Clip Factory surface that draws its own backdrop-filter (the panes, the bars, the sheets and toasts, the Ask
@@ -49,7 +50,22 @@ export function liquidSkip(el: HTMLElement): boolean {
   if (el.classList.contains("lg-on")) return false;
   const cs = getComputedStyle(el);
   const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
-  return !f || f === "none" || !/blur\(/.test(f);
+  // (glass draws a backdrop-filter of its own, never a blur any more, §62: its saturation and dimming)
+  return !f || f === "none";
+}
+
+/** Small controls keep the CSS glass in the mirror (React writes their words in place, and a lens that small shows nothing). */
+export const MIRROR_SKIP = ".btn--glass, .chip, .ws-round, .live-dot";
+
+/** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-120). */
+export function mirrorBudget(): { budget: number; maxArea: number } {
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  return coarse ? { budget: 16, maxArea: 4 } : { budget: 24, maxArea: 8 };
+}
+
+/** Everywhere but Chromium (WebKit, Firefox): the lens bends a copy of the backdrop on the GPU (lib/mirrorGlass.ts). */
+export function canMirror(): boolean {
+  return typeof document !== "undefined" && typeof HTMLCanvasElement !== "undefined";
 }
 
 const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
@@ -65,8 +81,12 @@ export function useLiquidGlass(): void {
     const media = typeof matchMedia === "function" ? matchMedia(LESS_SEE_THROUGH) : null;
     let stop: (() => void) | null = null;
     const update = () => {
-      const want = html.classList.contains("refract") && !html.classList.contains("see-through") && !media?.matches;
-      if (want && !stop) stop = watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip });
+      const refract = html.classList.contains("refract");
+      const want = (refract || canMirror()) && !html.classList.contains("see-through") && !media?.matches;
+      if (want && !stop)
+        stop = refract
+          ? watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip })
+          : watchMirrorGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip, mirrorSkip: (el) => el.matches(MIRROR_SKIP), ...mirrorBudget() });
       else if (!want && stop) {
         stop();
         stop = null;

@@ -151,25 +151,45 @@ export interface FilterPart {
 }
 
 export interface LensLook {
-  /** the light frost of the middle, px of Gaussian deviation (0: perfectly clear) */
-  frost: number;
+  /** how far the colours split at the rim (the prism fringe of thick glass): red bends this much more, blue this much
+   * less, as a share of the bend (0: no fringe). The middle bends nothing, so it never splits: it stays sharp. */
+  fringe: number;
   /** how bright the specular rim is at its brightest, 0..1 (the top layer brightest) */
   spec: number;
 }
 
+export interface FilterBox {
+  /** how many displacement passes the fringe may take: 3 (red, green, blue apart), 2 (red apart) or 1 (no fringe) */
+  passes?: 1 | 2 | 3;
+}
+
 /**
- * The filter's inside: the backdrop, lightly frosted, bent by the map (rim and middle), then the specular light from
- * the map's blue laid over it in white. One displacement pass, no turbulence, no prism split.
+ * The filter's inside: the backdrop bent by the map (rim and middle), each colour by a slightly different amount at the
+ * rim (the prism fringe of thick glass; the middle bends nothing, so it stays sharp), then the specular light from the
+ * map's blue laid over it in white. No blur anywhere, no turbulence.
  */
-export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook): FilterPart[] {
+export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook, at: FilterBox = {}): FilterPart[] {
   const k = Math.max(0, Math.min(1, look.spec)).toFixed(3);
-  const parts: FilterPart[] = [
-    { tag: "feImage", attrs: { href: mapUrl, x: "0", y: "0", width: String(size.w), height: String(size.h), preserveAspectRatio: "none", result: "map" } },
-  ];
-  const src = look.frost > 0 ? "soft" : "SourceGraphic";
-  if (look.frost > 0) parts.push({ tag: "feGaussianBlur", attrs: { in: "SourceGraphic", stdDeviation: String(look.frost), edgeMode: "duplicate", result: "soft" } });
+  const scale = lensScale(shape);
+  const image: Record<string, string> = { href: mapUrl, x: "0", y: "0", width: String(size.w), height: String(size.h), preserveAspectRatio: "none", result: "map" };
+  const parts: FilterPart[] = [{ tag: "feImage", attrs: image }];
+  const fringe = Math.max(0, Math.min(0.4, look.fringe));
+  const passes = fringe > 0 ? (at.passes ?? 3) : 1;
+  const disp = (sc: number, result: string): FilterPart => ({ tag: "feDisplacementMap", attrs: { in: "SourceGraphic", in2: "map", scale: sc.toFixed(2), xChannelSelector: "R", yChannelSelector: "G", result } });
+  const keep = (from: string, m: string, result: string): FilterPart => ({ tag: "feColorMatrix", attrs: { in: from, type: "matrix", values: m, result } });
+  const add = (a: string, b: string, result: string): FilterPart => ({ tag: "feComposite", attrs: { in: a, in2: b, operator: "arithmetic", k1: "0", k2: "1", k3: "1", k4: "0", result } });
+  const R = "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0";
+  const G = "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0";
+  const B = "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0";
+  const GB = "0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0";
+  if (passes === 3) {
+    parts.push(disp(scale * (1 + fringe), "dr"), keep("dr", R, "r"), disp(scale, "dg"), keep("dg", G, "g"), disp(scale * (1 - fringe), "db"), keep("db", B, "b"), add("r", "g", "rg"), add("rg", "b", "bent"));
+  } else if (passes === 2) {
+    parts.push(disp(scale * (1 + 2 * fringe), "dr"), keep("dr", R, "r"), disp(scale, "dm"), keep("dm", GB, "gb"), add("r", "gb", "bent"));
+  } else {
+    parts.push(disp(scale, "bent"));
+  }
   parts.push(
-    { tag: "feDisplacementMap", attrs: { in: src, in2: "map", scale: String(lensScale(shape)), xChannelSelector: "R", yChannelSelector: "G", result: "bent" } },
     // white, as opaque as the map's blue times the rim's brightness
     { tag: "feColorMatrix", attrs: { in: "map", type: "matrix", values: `0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 ${k} 0 0`, result: "spec" } },
     { tag: "feComposite", attrs: { in: "spec", in2: "bent", operator: "over" } },
@@ -178,14 +198,14 @@ export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, 
 }
 
 /** The same as text (to read it in a test or a bug report; the page builds it as elements, never from text). */
-export function lensFilterMarkup(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook): string {
+export function lensFilterMarkup(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook, at: FilterBox = {}): string {
   const one = (p: FilterPart): string => {
     const attrs = Object.entries(p.attrs)
       .map(([k, v]) => ` ${k}="${v}"`)
       .join("");
     return p.children ? `<${p.tag}${attrs}>${p.children.map(one).join("")}</${p.tag}>` : `<${p.tag}${attrs}/>`;
   };
-  return lensFilterParts(mapUrl, size, shape, look).map(one).join("");
+  return lensFilterParts(mapUrl, size, shape, look, at).map(one).join("");
 }
 
 /** The default budget: surfaces that bend on one screen, and how many window areas of glass they may cover together
@@ -225,7 +245,7 @@ export interface WatchOptions {
   first?: string;
   /** leave a surface out (glass inside glass, a hidden one) */
   skip?: (el: HTMLElement) => boolean;
-  /** the rim, the depth, the magnifier, the frost and the light for one surface (read from its CSS tokens) */
+  /** the rim, the depth, the magnifier, the fringe and the light for one surface (read from its CSS tokens) */
   shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null;
   budget?: number;
   maxArea?: number;
@@ -237,21 +257,21 @@ export interface WatchOptions {
 const NS = "http://www.w3.org/2000/svg";
 let lensIds = 0;
 
-/** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-frost, --lg-spec (px, px, px, px, 0..1). */
+/** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-fringe, --lg-spec (px, px, px, share, 0..1). */
 export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number): (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null {
   const num = (name: string, fallback: number) => {
     const v = parseFloat(cs.getPropertyValue(name));
     return Number.isFinite(v) ? v : fallback;
   };
   const small = Math.min(w, h);
-  // Never more than a quarter of the short side: a short banner keeps a clear middle, as a tall pane does.
-  const band = Math.min(num("--lg-band", 22), Math.floor(small / 4));
+  // Never more than a third of the short side: a short banner keeps a clear middle, as a tall pane does.
+  const band = Math.min(num("--lg-band", 22), Math.floor(small / 3));
   if (band < 4) return null;
   return {
     band,
     depth: Math.min(num("--lg-depth", 14), band * LENS_FOLD),
     mag: Math.min(num("--lg-mag", 4), small / 8),
-    frost: num("--lg-frost", 1.5),
+    fringe: num("--lg-fringe", 0.14),
     spec: num("--lg-spec", 0.5),
   };
 }
@@ -336,7 +356,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     const shape = shapeOf(el, cs, w, h);
     if (!shape) return drop(el);
     const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
-    const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.frost}|${shape.spec}`;
+    const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.fringe}|${shape.spec}`;
     if (keyOf.get(el) === key) {
       // Unchanged, but a re-render may have rewritten its class (React writes the whole attribute): put the lens back.
       // (on() writes only what is missing, so this never feeds the watcher's own mutation observer.)

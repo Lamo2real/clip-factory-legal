@@ -7,10 +7,10 @@
   position: relative;
   isolation: isolate;
   background: var(--glass-light), var(--glass-tint);
-  /* 24px (18px over a photo), 1.6, and each look's own dimming (0.87 over the app's own backdrop, 0.5 over a photo,
-     1 in the window and on the floating layers, the overlays and the tab bar) */
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  /* no blur (§62): 1.6 and each look's own dimming (0.87 over the app's own backdrop, 0.5 over a photo, 1 in the
+     window and on the floating layers, the overlays and the tab bar); the lens bends what is behind (.lg-on) */
+  -webkit-backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
   border: 1px solid transparent; /* keeps the box size; no edge is drawn */
   border-radius: var(--r-lg);
   box-shadow: var(--glass-shadow-panel); /* the top glow, the shade at its foot, the drop */
@@ -33,8 +33,11 @@ owner's colours. Each look takes the veil and dimming that show the most (`bestG
 `--plate-veil` is what words need with nothing dimmed: 0.33 over the app's backdrop, 0.73 over a white photo.
 
 Variants: `.glass--green` (the lead panel: the hero, the sign-in card, Library's learnings), `.glass--vermilion`,
-`.glass--clear`. In Chromium every glass surface bends the backdrop like a lens (`.lg-on`, rim band, light frost, a bright edge; ADR-117,
-[CONTRACTS §60](CONTRACTS.md)) within a budget of 24 surfaces; the title plates stay flat. Safari and the iPhone get CSS glass with less frost.
+`.glass--clear`. Every glass surface bends the backdrop like a thick lens: a sharp middle with no blur, a strong bend
+at the rim and corners, a prism fringe where the colours split at the rim, a bright rim light (`.lg-on`; ADR-117 and
+ADR-120, [CONTRACTS §60 and §62](CONTRACTS.md)), within a budget of 24 surfaces; the title plates stay flat. Chromium
+bends the page behind it; Safari, the iPhone and the Mac app bend a copy of the backdrop on the GPU, with the tint
+thinned only over the outermost 14 px so the rim shows. No `blur()` anywhere in the UI.
 
 **Buttons.** Every action is the vermilion CTA (`.btn--primary` for the screen's one main action, `.btn--action` for
 the rest, the same look). Secondary buttons (`.btn--glass`) are one step brighter than what they sit on (`--fill`)

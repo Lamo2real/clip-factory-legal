@@ -315,8 +315,8 @@ html[data-strength="frosted"] .backdrop__frost {
   position: relative;
   isolation: isolate;
   background: var(--glass-light), var(--glass-tint);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  -webkit-backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
   border: var(--bw) solid transparent;
   border-radius: var(--r5);
   box-shadow: var(--glass-shadow-panel);
@@ -390,11 +390,6 @@ html[data-strength="frosted"] .backdrop__frost {
    it no room to read brighter, so the pay lowers it a step. */
 html:is(.see-through, [data-backdrop="picture"]) {
   --light-pay: 0.05; /* LIGHT_PAY_WHITE */
-}
-/* Over the owner's photo the CSS glass (WebKit, and anything past the lens budget) frosts less again, so the shapes of
-   the photo read through it as through real glass (§60). */
-html[data-backdrop="picture"] {
-  --glass-blur: 10px;
 }
 /* --panel-veil (lib/background.ts) is the least bottle green that keeps every text colour of this look (tokens.css)
    at WCAG AA over the lightest thing behind (a white desktop, a white photo); the panel tint adds the light's pay to
@@ -560,14 +555,13 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
    scrolled under it never fight its own), a floating layer (sheets, menus, toasts, the Ask panel: the brightest rim),
    a small control (a narrow rim). */
 :root {
-  --lg-band: 34px; /* how wide the bending rim is */
-  --lg-depth: 16px; /* how far the light moves at the very rim (at most 0.48 of the band) */
-  --lg-mag: 12px; /* how far the middle magnifies at the surface's edge */
-  --lg-frost: 1.5; /* the middle's light frost (Gaussian deviation, px): clear glass */
+  --lg-band: 60px; /* how wide the bending rim is */
+  --lg-depth: 28px; /* how far the light moves at the very rim (at most 0.48 of the band) */
+  --lg-mag: 18px; /* how far the middle magnifies at the surface's edge */
+  --lg-fringe: 0.16; /* the prism fringe at the rim (red bends this much more, blue less); the middle never splits */
   --lg-spec: 0.42; /* the specular rim at its brightest */
 }
 :is(.tabbar, .topbar, .update-bar, .setup-todo-bar__glass) {
-  --lg-frost: 5;
   --lg-spec: 0.5;
 }
 /* The sidebar is a bar nothing ever scrolls under (the shell is padded past it): clear glass, a bar's light. */
@@ -576,25 +570,27 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
 }
 /* Over the owner's own photo (which can be busy) the panes frost a little more, so words never fight its shapes. */
 html[data-backdrop="picture"] {
-  --lg-frost: 3.5;
 }
 :is(.tt-sheet, .sheet, .help-panel, .toast, .ws-menu, .dropdown__list, .money-dock, .setup-todo-panel, .drop-layer--clips) {
-  --lg-band: 36px;
-  --lg-depth: 17px;
-  --lg-frost: 4;
+  --lg-band: 60px;
+  --lg-depth: 28px;
   --lg-spec: 0.6;
 }
 :is(.ws-round, .ws-switch-host--topbar > .live-dot, .help-launcher) {
   --lg-band: 14px;
   --lg-depth: 6.5px;
   --lg-mag: 3px;
-  --lg-frost: 1;
+  --lg-fringe: 0.1;
   --lg-spec: 0.55;
 }
 /* Each one's own tail, as its CSS glass has it: the drop layer dims nothing. (The switch family carries its own in
    glide.css, the glass button and the chip theirs in components.css.) */
 .drop-layer--clips {
   --lg-tail: saturate(var(--glass-saturate));
+}
+/* WebKit's lens (lib/glassMirror.ts): the same tail on the surface's copy of the backdrop as on the backdrop itself. */
+.lg-on {
+  --lg-mirror-tail: var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)));
 }
 html.refract .lg-on.lg-on {
   /* The default tail is resolved on the surface itself (a fallback, never a :root custom property, whose var()s would
@@ -626,6 +622,15 @@ html.see-through .sidebar.glass {
    filter: lib/background.ts) over the window's glass. Clips Funded's own window look already drew none (stories
    glass.css); this makes the whole page, the shell's switch included, the same in both apps.
    e2e/see-through-still.spec.ts samples the sidebar and the panes over many scrolled frames in WebKit. */
+/* The Mac and Windows app's see-through window (§60 L10, §62): the desktop behind is not part of the page, so nothing
+   can bend it and no web filter is drawn there. The closest honest glass: the clear middle (the window's own glass),
+   the lit bevel and a faint prism fringe on the rim (red to the left, blue to the right, soft, never a drawn line). */
+html.see-through {
+  --prism-rim: inset 2px 0 3px -2px rgb(255 96 80 / 0.22), inset -2px 0 3px -2px rgb(80 190 255 / 0.22);
+  --light-rim-1: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.24), inset 5px 6px 10px -7px rgb(var(--bone-rgb) / 0.24), inset -5px -6px 10px -7px rgb(var(--bone-rgb) / 0.1), var(--prism-rim);
+  --light-rim-2: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.26), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.18), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.08), var(--prism-rim);
+  --light-rim-3: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.3), inset 6px 7px 12px -8px rgb(var(--bone-rgb) / 0.32), inset -6px -7px 12px -8px rgb(var(--bone-rgb) / 0.14), var(--prism-rim);
+}
 html.see-through body *,
 html.see-through body *::before,
 html.see-through body *::after {
@@ -634,7 +639,7 @@ html.see-through body *::after {
 }
 
 /* Browsers without backdrop-filter get a denser tint so text stays readable; the light still applies. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not ((backdrop-filter: saturate(1)) or (-webkit-backdrop-filter: saturate(1))) {
   .glass,
   .glass--clear,
   .glass--green {

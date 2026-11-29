@@ -1,0 +1,169 @@
+// WebKit's liquid glass, drawn by the GPU (CONTRACTS §62, ADR-120). WebKit runs no SVG filter inside backdrop-filter,
+// and an SVG filter on an element runs on the CPU there (measured: about 120 ms a frame for a page of cards, so it
+// could not follow a scroll). So each bending surface holds a canvas, and one shared WebGL program draws into it the
+// page's own backdrop (a picture of it, lib/backdropRaster.ts) bent by the very same lens as Chromium's
+// (lib/liquidGlass.ts lensPixel, worked out per pixel here): the rim bends inwards, most at the very edge; the middle
+// magnifies a little and stays sharp; red bends a little more and blue a little less at the rim (the prism fringe);
+// the specular light lies on the rim from the top left. Then the surface's own saturation and dimming (its CSS tail),
+// so every veil and contrast worked out over the backdrop holds over the copy.
+//
+// One WebGL context for the whole page (WebKit allows only a few): it draws a surface at a time into a shared canvas,
+// and the surface's own canvas takes the picture without a copy (ImageBitmapRenderingContext). A surface is drawn again only when it moved,
+// changed size or the backdrop changed.
+
+
+
+const VS = `attribute vec2 a;varying vec2 uv;void main(){uv=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}`;
+const FS = `precision highp float;
+varying vec2 uv;
+uniform sampler2D tex;
+uniform vec2 view;
+uniform vec4 rect;
+uniform float radius,band,depth,mag,fringe,spec,sat,bright;
+void main(){
+  vec2 size=rect.zw;vec2 p=uv*size;vec2 c=p-size*.5;
+  float r=min(radius,min(size.x,size.y)*.5);
+  vec2 q=abs(c)-(size*.5-r);
+  vec2 n;float inside;
+  vec2 sg=vec2(c.x<0.?-1.:1.,c.y<0.?-1.:1.);
+  if(q.x>0.&&q.y>0.){float l=max(length(q),1e-4);n=q/l*sg;inside=r-length(q);}
+  else if(q.x>q.y){n=vec2(sg.x,0.);inside=r-q.x;}
+  else{n=vec2(0.,sg.y);inside=r-q.y;}
+  float b=max(1.,band);
+  float t=(inside>=b||inside<-1.)?0.:1.-max(0.,inside)/b;
+  float bend=t*t*min(depth,b*0.48);
+  vec2 d=-n*bend-c/(size*.5)*mag;
+  vec2 o=rect.xy+p;
+  vec3 col=vec3(texture2D(tex,(o+d*(1.+fringe))/view).r,texture2D(tex,(o+d)/view).g,texture2D(tex,(o+d*(1.-fringe))/view).b);
+  float f=dot(n,vec2(-.62,-.78));
+  float s=t*t*t*(f>0.?f:-f*.35);
+  col=mix(col,vec3(1.),clamp(s*spec,0.,1.));
+  float y=dot(col,vec3(.2126,.7152,.0722));
+  col=clamp(mix(vec3(y),col,sat)*bright,0.,1.);
+  gl_FragColor=vec4(col,1.);
+}`;
+
+export interface LensDraw {
+  /** the surface's box in window px */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  radius: number;
+  band: number;
+  depth: number;
+  mag: number;
+  fringe: number;
+  spec: number;
+  /** the surface's CSS tail: saturate() and brightness() */
+  sat: number;
+  bright: number;
+}
+
+/** saturate() and brightness() of a CSS filter list (the rest is left out: the tails use only these two). */
+export function tailOf(css: string): { sat: number; bright: number } {
+  let sat = 1;
+  let bright = 1;
+  for (const m of css.matchAll(/(saturate|brightness)\(\s*([\d.]+)(%?)\s*\)/g)) {
+    const v = Number(m[2]) / (m[3] ? 100 : 1);
+    if (m[1] === "saturate") sat *= v;
+    else bright *= v;
+  }
+  return { sat, bright };
+}
+
+export class LensGL {
+  private gl: WebGLRenderingContext;
+  private off: OffscreenCanvas | HTMLCanvasElement;
+  private u: Record<string, WebGLUniformLocation | null> = {};
+  private tex: WebGLTexture | null;
+  private view = { w: 1, h: 1 };
+  ready = false;
+
+  private constructor(off: OffscreenCanvas | HTMLCanvasElement, gl: WebGLRenderingContext) {
+    this.off = off;
+    this.gl = gl;
+    const sh = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+      return s;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "a");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    for (const n of ["tex", "view", "rect", "radius", "band", "depth", "mag", "fringe", "spec", "sat", "bright"]) this.u[n] = gl.getUniformLocation(prog, n);
+    this.tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    for (const [k, v] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ] as const)
+      gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(this.u.tex!, 0);
+  }
+
+  /** The shared renderer, or null where WebGL is missing (the surfaces then keep their CSS glass). */
+  static make(doc: Document = document): LensGL | null {
+    try {
+      const off: OffscreenCanvas | HTMLCanvasElement = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(16, 16) : doc.createElement("canvas");
+      const gl = off.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: "low-power" }) as WebGLRenderingContext | null;
+      if (!gl) return null;
+      return new LensGL(off, gl);
+    } catch {
+      return null;
+    }
+  }
+
+  /** The backdrop to bend: a picture of the window (`view`, in window px). */
+  setBackdrop(picture: TexImageSource, view: { w: number; h: number }): void {
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    this.view = view;
+    gl.uniform2f(this.u.view!, view.w, view.h);
+    this.ready = true;
+  }
+
+  /** Draws one surface into its canvas (whose size, in canvas px, is already set): the shared canvas takes the
+   * surface's size, and the surface's canvas takes the picture without a copy (ImageBitmapRenderingContext), or with
+   * one GPU copy where that is missing. */
+  draw(target: HTMLCanvasElement, s: LensDraw, sink: ImageBitmapRenderingContext | CanvasRenderingContext2D): void {
+    if (!this.ready) return;
+    const gl = this.gl;
+    const w = target.width;
+    const h = target.height;
+    if (this.off.width !== w || this.off.height !== h) {
+      this.off.width = w;
+      this.off.height = h;
+    }
+    gl.viewport(0, 0, w, h);
+    gl.uniform4f(this.u.rect!, s.x, s.y, s.w, s.h);
+    gl.uniform1f(this.u.radius!, s.radius);
+    gl.uniform1f(this.u.band!, s.band);
+    gl.uniform1f(this.u.depth!, s.depth);
+    gl.uniform1f(this.u.mag!, s.mag);
+    gl.uniform1f(this.u.fringe!, s.fringe);
+    gl.uniform1f(this.u.spec!, s.spec);
+    gl.uniform1f(this.u.sat!, s.sat);
+    gl.uniform1f(this.u.bright!, s.bright);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if ("transferFromImageBitmap" in sink && "transferToImageBitmap" in this.off) sink.transferFromImageBitmap(this.off.transferToImageBitmap());
+    else (sink as CanvasRenderingContext2D).drawImage(this.off as CanvasImageSource, 0, 0);
+  }
+
+  lost(): boolean {
+    return this.gl.isContextLost();
+  }
+}

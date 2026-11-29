@@ -1021,7 +1021,6 @@
   --glass-tint: var(--glass-tint-overlay);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (SHEET_VEIL) */
   --glass-light: var(--glass-light-overlay);
-  --glass-blur: 20px;
   box-shadow: var(--glass-shadow-overlay);
   padding: clamp(16px, 3vw, 24px);
   border-radius: var(--r1);

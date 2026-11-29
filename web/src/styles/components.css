@@ -94,13 +94,13 @@
 .btn--glass {
   color: var(--ink);
   background: var(--fill);
-  -webkit-backdrop-filter: blur(8px) saturate(1.4);
-  backdrop-filter: blur(8px) saturate(1.4);
+  -webkit-backdrop-filter: saturate(1.4);
+  backdrop-filter: saturate(1.4);
   /* Real liquid glass where it can (glass.css, §60): a small control's narrow rim, its own saturation after it. */
   --lg-band: 14px;
   --lg-depth: 6.5px;
   --lg-mag: 3px;
-  --lg-frost: 1;
+  --lg-fringe: 0.1;
   --lg-spec: 0.55;
   --lg-tail: saturate(1.4);
   box-shadow: var(--glass-shadow-raise);
@@ -1189,7 +1189,6 @@
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
-  --glass-blur: 20px;
   box-shadow: var(--glass-shadow-float);
   pointer-events: auto;
   animation:
@@ -1451,13 +1450,13 @@
   border-radius: var(--r4);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shadow-2);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: saturate(1); /* glass, no blur (§62): the lens bends what is behind */
+  backdrop-filter: saturate(1);
   /* Real liquid glass where it can (glass.css, §60): a small control's narrow rim; a chip dims nothing. */
   --lg-band: 14px;
   --lg-depth: 6.5px;
   --lg-mag: 3px;
-  --lg-frost: 1;
+  --lg-fringe: 0.1;
   --lg-spec: 0.55;
   --lg-tail: saturate(1);
   font-weight: 600;

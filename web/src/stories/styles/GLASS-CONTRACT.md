@@ -206,9 +206,9 @@ broke AA on a sheet's control or the light's order over white (test/storiesLight
 | `--st-fill-figure`, `--st-fill-figure-hover` | set only inside a `.st-glass` or `.st-plate` over a picture or the desktop: a GlassPill or RoundGlassButton there is the light cream glass (0.08, hover 0.12), never a second veil; unset on the cream card |
 | `--st-fill-well`, `--st-fill-well-hover` | fields, tracks, the toggle's off track |
 | `--st-track` | a progress bar's empty part |
-| `--st-blur` 14px, `--st-blur-float` 20px (every look; 32px and 40px before 29 Nov, the owner: real glass, not CSS blur), `--st-saturate` 1.5 | the light frost where real liquid glass does not run (WebKit, low power, over the budget), liquid colour |
+| `--st-saturate` 1.5 (no `--st-blur` any more: CONTRACTS §62, no blur anywhere) | liquid colour |
 | `--st-dim`, `--st-dim-over` (1 in every look) | how far a glass's filter dims what it sees (`brightness()`; look.ts `DIM`, `filtered`): `--st-dim` cards, heroes, tinted tiles, the rail, a screen's glass notes (real liquid glass too, after its lens); `--st-dim-over` bars, plates, sheets. A dim showed less of the backdrop, not more (4), so none dims |
-| `--st-filter-glass` (none over the colours: nothing to blur, and WebView2 pays per filter; a picture and the desktop turn it on), `--st-filter-bar`, `--st-filter-float` | the backdrop filters: `blur() brightness() saturate()`, dimmed before saturated so no channel clips first. Only the top level of glass: glass inside glass (a `.st-glass` in a `.st-glass`, or in a plate where a plate has a filter of its own, a picture or the desktop; but a bar or a sheet) has none (glass.css), so what is drawn is what look.ts works out, and WebView2 pays for one filter, not two. Never animated, never changed on hover |
+| `--st-filter-glass` (none over the colours: nothing to blur, and WebView2 pays per filter; a picture and the desktop turn it on), `--st-filter-bar`, `--st-filter-float` | the backdrop filters: `brightness() saturate()` (no blur, CONTRACTS §62), dimmed before saturated so no channel clips first. Only the top level of glass: glass inside glass (a `.st-glass` in a `.st-glass`, or in a plate where a plate has a filter of its own, a picture or the desktop; but a bar or a sheet) has none (glass.css), so what is drawn is what look.ts works out, and WebView2 pays for one filter, not two. Never animated, never changed on hover |
 | `--st-raised-cover` 0.6 | over the colours a card inside a card covers this much more of what the hero's veil lets through (`--st-shade-raised`, look.ts `RAISED_COVER`), so the card's light under it never stacks past a sheet's |
 | `--st-edge-width` 1.5px, `--st-edge`, `--st-edge-hero`, `--st-edge-cream` | the thin light edge (a masked gradient ring, never a border) |
 | `--st-bevel-card`, `--st-bevel-hero`, `--st-bevel-control` | the curved, thick lit edge of real glass (§45.50): offset inner glows, bright top left and warm, faint bottom right, a soft inner refraction edge (`--st-refract-edge`: a 3 px soft glow hugging the rim and a faint shade inside it, never a drawn line), laid into each level's `--st-sheen*`; box-shadows only, nothing animated, never changed on hover. In WebKit this is the lens look |
@@ -289,8 +289,8 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
   resolution; a ResizeObserver rebuilds it only when that size changes; surfaces of one size share one filter). It
   bends the backdrop inwards in a band at the rim, strongest at the very edge (t²; never over 0.48 of the band, so the
   picture never folds), magnifies the middle a little, and lays a specular light along the rim (bright where it faces
-  the top left key light, faint bottom right). The middle stays clear: only a light frost. One displacement pass, no
-  turbulence, no `<animate>`, never a filter transition, never changed on hover.
+  the top left key light, faint bottom right). The middle stays sharp: no frost (§62). Three displacement passes (the
+  prism fringe), no turbulence, no `<animate>`, never a filter transition, never changed on hover.
 - **The tint stays.** The filter only bends and lights. Each surface keeps its own background (its measured veil and
   light, a hero's or a needs-you card's colour too): no rule changes a background under `.is-liquid`. Its output is
   never lighter than white, so dimmed and veiled every surface keeps the contrast `look.ts` works out over white
@@ -305,20 +305,29 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
 - **The budget.** `LENS_BUDGET` 24 surfaces and `LENS_MAX_AREA` 12 window areas per screen (Clip Factory's), none
   over 1.4 MP: the rail, the bars, the phone's top bar and the sheets first (`LENS_FIRST`, always on screen), then the
   rest in document order, never by scroll. The rest keep CSS glass.
-- **By layer** (the `--lg-*` tokens, the same numbers as Clip Factory's; the top layer brightest):
+- **By layer** (the `--lg-*` tokens, the same numbers as Clip Factory's; the top layer brightest; CONTRACTS §62):
 
-| Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-frost` | `--lg-spec` |
+| Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-fringe` | `--lg-spec` |
 |---|---|---|---|---|---|
-| a card, a note, a panel (`.stories-app`) | 34px | 16px | 12px | 1.5 | 0.42 |
-| a hero (`.st-glass--hero`, `.st-lens`) | 34px | 16px | 12px | 1.5 | 0.48 |
-| the rail, a bar, a plate, the studio's pinned action bar | 34px | 16px | 12px | 5 | 0.5 |
-| a sheet, a menu, the drop layer | 36px | 17px | 12px | 4 | 0.6 |
-| a control (`.st-glass--control`, the reference's More buttons) | 14px | 6.5px | 3px | 1 | 0.55 |
+| a card, a note, a panel (`.stories-app`) | 60px | 28px | 18px | 0.16 | 0.42 |
+| a hero (`.st-glass--hero`, `.st-lens`) | 60px | 28px | 18px | 0.16 | 0.48 |
+| the rail, a bar, a plate, the studio's pinned action bar | 60px | 28px | 18px | 0.16 | 0.5 |
+| a sheet, a menu, the drop layer | 60px | 28px | 18px | 0.16 | 0.6 |
+| a control (`.st-glass--control`, the reference's More buttons) | 14px | 6.5px | 3px | 0.1 | 0.55 |
 
-- **Where it does not run** (WebKit: the Mac app, Safari, the iPhone; a low-power device; Glass "simple"; a surface over
-  the budget): CSS glass, the light frost (`--st-blur` 14px, `--st-blur-float` 20px) and the lit bevel (5). Reduced
-  transparency, more contrast or Glass "solid": no lens and no backdrop filter, solid veils. The window look's rail
-  draws no backdrop-filter at all (WKWebView blinked on scroll, test/sidebarScrollStill.test.ts).
+- **No blur, ever (owner, 2026-11-29, again with three pictures: "you will not miss a single spot"; CONTRACTS §62).**
+  The middle is sharp: no frost in the lens, no `--st-blur`, no `blur()` in any filter. The rim splits the colours a
+  little (`--lg-fringe`: red bends more, blue less), as thick glass does.
+- **WebKit bends too** (the Mac app, Safari, the iPhone; `data-glass="liquid"` there as well): each chosen surface holds
+  a canvas with the stage in it (`.stories-app::before`, read as computed), bent on the GPU by the same lens
+  (lib/mirrorGlass.ts, lib/lensGL.ts). The surface's tint and bevel lie above the canvas (`inherit`), thinned only
+  over the outermost 14 px, and its dim and saturation are the same (`--lg-mirror-tail`, glass.css). Controls keep
+  their glass without a canvas. Budget 24 surfaces (16 on a phone).
+- **Where it does not run** (a low-power Chromium device; Glass "simple"; a surface over the budget): the tint and the
+  lit bevel (5), no blur. Reduced transparency, more contrast or Glass "solid": no lens and no backdrop filter, solid
+  veils. The window look: nothing can bend the desktop, so no web filter at all; the bevel carries a faint prism
+  fringe (`--st-refract-edge` there). The window look's rail draws no backdrop-filter at all (WKWebView blinked on
+  scroll, test/sidebarScrollStill.test.ts).
 
 `--st-lens-band` 26px stays: it is a hero's padding (the strongest bend lies clear of its words).
 

@@ -21,8 +21,9 @@
 // does not change while the owner scrolls); surfaces of one size share one filter; never animated. WebKit ignores url()
 // in backdrop-filter, so useStoriesBackground starts this only for data-glass="liquid" (Chromium, a capable device, no
 // reduced transparency) and never over the window's own glass; everywhere else a surface keeps its CSS glass (the light
-// frost, --st-blur, and the lit bevel: glass-tokens.css).
+// tint and the lit bevel, no blur: glass-tokens.css).
 
+import { watchMirrorGlass } from "../../lib/mirrorGlass.ts";
 import { LIQUID_BUDGET, LIQUID_MAX_AREA, watchLiquidGlass, type LensShape } from "../../lib/liquidGlass.ts";
 
 export { LENS_FOLD, lensFilterMarkup, lensMapUrl, lensPixel, lensPixels, lensScale, pickLiquid, tokenShape, type LensShape } from "../../lib/liquidGlass.ts";
@@ -84,10 +85,16 @@ export function lensSkip(el: HTMLElement): boolean {
   if (el.classList.contains(LIQUID)) return false;
   const cs = getComputedStyle(el);
   const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
-  return !f || f === "none" || !/blur\(/.test(f);
+  // (glass draws a backdrop-filter of its own, never a blur any more, §62: its saturation and dimming)
+  return !f || f === "none";
 }
 
+/** Small controls keep the CSS glass in the mirror (React writes their words in place; a lens that small shows nothing). */
+export const MIRROR_SKIP = ".st-glass--control, .st-ref-actions--more > .st-chat-btn";
+
 export interface LensOptions {
+  /** WebKit: bend a copy of the stage inside each surface (lib/glassMirror.ts) */
+  mirror?: boolean;
   budget?: number;
   maxArea?: number;
   makeMap?: (shape: LensShape) => string | null;
@@ -99,6 +106,29 @@ export interface LensOptions {
  * --st-lens-url; the rim, depth, magnifier, frost and light from their --lg-* tokens, glass-tokens.css). Returns the way
  * to stop, which takes everything away again (the filters, the classes, the custom property and the defs).
  */
-export function watchLenses(root: HTMLElement, { budget = LENS_BUDGET, maxArea = LENS_MAX_AREA, makeMap, ready }: LensOptions = {}): () => void {
-  return watchLiquidGlass(root, { selector: LENS_SURFACES, first: LENS_FIRST, skip: lensSkip, onClass: LIQUID, urlProp: LENS_URL, budget, maxArea, makeMap, ready });
+export function watchLenses(root: HTMLElement, { mirror = false, budget, maxArea, makeMap, ready }: LensOptions = {}): () => void {
+  if (mirror) {
+    // WebKit: the lens bends a copy of the stage on the GPU (lib/mirrorGlass.ts); a phone keeps a few fewer surfaces.
+    const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    return watchMirrorGlass(root, {
+      selector: LENS_SURFACES,
+      first: LENS_FIRST,
+      skip: lensSkip,
+      mirrorSkip: (el) => el.matches(MIRROR_SKIP),
+      onClass: LIQUID,
+      budget: budget ?? (coarse ? 16 : LENS_BUDGET),
+      maxArea: maxArea ?? (coarse ? 4 : 8),
+    });
+  }
+  return watchLiquidGlass(root, {
+    selector: LENS_SURFACES,
+    first: LENS_FIRST,
+    skip: lensSkip,
+    onClass: LIQUID,
+    urlProp: LENS_URL,
+    budget: budget ?? LENS_BUDGET,
+    maxArea: maxArea ?? LENS_MAX_AREA,
+    makeMap,
+    ready,
+  });
 }

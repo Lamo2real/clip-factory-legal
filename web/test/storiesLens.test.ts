@@ -117,11 +117,11 @@ describe("the lens (the shared one: lib/liquidGlass.ts)", () => {
     expect(px.data[3]).toBe(255);
   });
 
-  it("bends and lights in one displacement pass, a light frost only, nothing animated, no veil of its own", () => {
-    const f = lensFilterMarkup("data:image/png;base64,AA", { w: 320, h: 180 }, shape, { frost: 1.5, spec: 0.42 });
+  it("bends with a prism fringe (red, green and blue apart) and lights, no blur, nothing animated, no veil of its own", () => {
+    const f = lensFilterMarkup("data:image/png;base64,AA", { w: 320, h: 180 }, shape, { fringe: 0.16, spec: 0.42 });
     expect(f).toContain('<feImage href="data:image/png;base64,AA" x="0" y="0" width="320" height="180" preserveAspectRatio="none" result="map"/>');
-    expect(f.match(/<feDisplacementMap/g)).toHaveLength(1);
-    expect(f).toContain('stdDeviation="1.5"');
+    expect(f.match(/<feDisplacementMap/g)).toHaveLength(3);
+    expect(f).not.toMatch(/feGaussianBlur|stdDeviation/);
     expect(f).not.toMatch(/<feFlood|<animate/);
   });
 });
@@ -151,12 +151,9 @@ describe("the glass it draws", () => {
     for (const m of glassCss.matchAll(/transition[^;]*;/g)) expect(m[0]).not.toMatch(/filter/);
   });
 
-  it("where it cannot bend (WebKit, over the budget) the CSS glass is a light frost, not the old heavy blur", () => {
-    expect(num("--st-blur")).toBeLessThanOrEqual(16);
-    expect(num("--st-blur-float")).toBeLessThanOrEqual(20);
-    expect(num("--st-blur-float")).toBeGreaterThan(num("--st-blur"));
-    // no look brings the old heavy blur back
-    expect(tokensCss).not.toMatch(/--st-blur(-float)?:\s*(2[1-9]|[3-9]\d)px/);
+  it("no blur anywhere (§62): past the lens budget the CSS glass is its tint and its lit bevel", () => {
+    expect(tokensCss).not.toMatch(/--st-blur|blur\(/);
+    expect(glassCss).not.toMatch(/backdrop-filter:[^;]*blur\(/);
     // and the lens look is carried by the lit bevel: a soft refraction edge in every bevel, never a drawn line
     expect(token("--st-refract-edge")).toMatch(/^inset 0 0 \d+px/);
     for (const b of ["--st-bevel-card", "--st-bevel-hero"]) expect(token(b)).toContain("var(--st-refract-edge)");

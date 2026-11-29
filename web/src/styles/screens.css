@@ -2178,9 +2178,9 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   height: 100%;
   object-fit: cover;
 }
-/* The car behind frosted glass: soft edges you can guess, never a sharp picture. */
+/* The car behind the Frosted look's green frost (no blur anywhere, §62: the frost is the tint below). */
 .bg-tile__scene {
-  filter: blur(2.5px) saturate(1.1);
+  filter: saturate(1.1);
 }
 .bg-tile__frost {
   position: absolute;

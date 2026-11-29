@@ -31,7 +31,7 @@
   --stagger: 50ms; /* between list items lifting in order */
   --stagger-draw: 80ms; /* between lines of one drawing */
   /* The last item never waits longer than this, however long the list: with one lift (360) every arrival has landed
-     by 560 ms, inside the 650 ms a page is given to settle (CONTRACTS §61 U5), so nothing is still moving when it is
+     by 560 ms, inside the 650 ms a page is given to settle (CONTRACTS §62 U5), so nothing is still moving when it is
      read, measured or tapped. Nested lists (rows in a panel) cap their whole wait at it too. */
   --stagger-max: 200ms;
 

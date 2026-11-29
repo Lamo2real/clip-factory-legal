@@ -259,6 +259,13 @@
    The filter only bends and lights: the surface keeps its own background (its measured veil and light), and after the
    lens its own dim (--st-dim for cards, heroes, tinted tiles, the rail and a screen's glass notes; --st-dim-over for
    bars, plates and sheets: look.ts DIM) and saturation, so what is drawn is what look.ts works out. */
+/* WebKit's lens (lib/glassMirror.ts): the same dim and saturation on the surface's copy of the stage. */
+.stories-app .is-liquid {
+  --lg-mirror-tail: brightness(var(--st-dim)) saturate(var(--st-saturate-lens));
+}
+.stories-app .is-liquid:is(.st-glass--bar, .st-glass--float, .st-plate, .st-drop, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-stg-empty, .st-stg-loading, .st-stg-failed) {
+  --lg-mirror-tail: brightness(var(--st-dim-over)) saturate(var(--st-saturate-lens));
+}
 .refract .stories-app[data-glass="liquid"] .is-liquid.is-liquid {
   -webkit-backdrop-filter: var(--st-lens-url) brightness(var(--st-dim)) saturate(var(--st-saturate-lens));
   backdrop-filter: var(--st-lens-url) brightness(var(--st-dim)) saturate(var(--st-saturate-lens));

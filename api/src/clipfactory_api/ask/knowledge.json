@@ -1,5 +1,5 @@
 {
- "version": "5703dd2f69b1",
+ "version": "7cd0f8782310",
  "parts": [
   {
    "id": "app-map",
@@ -394,6 +394,12 @@
    "title": "CONTRACTS: 61. Dimensional system and drawn motion, both apps (owner request, 2026-11-29)",
    "line": "ADR-118. Sizes are tokens; entries are drawn.",
    "chars": 8760
+  },
+  {
+   "id": "contracts-62",
+   "title": "CONTRACTS: 62. Real liquid glass in WebKit too, and no blur anywhere (owner request, 2026-11-29)",
+   "line": "ADR-120. The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;",
+   "chars": 5209
   },
   {
    "id": "adr-01",
@@ -1098,6 +1104,12 @@
    "chars": 1570
   },
   {
+   "id": "adr-120",
+   "title": "DECISIONS: ADR-120 WebKit's liquid glass is drawn on the GPU from the page's own backdrop",
+   "line": "§62. No blur anywhere; the lens runs in every browser.",
+   "chars": 2366
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1341,13 +1353,13 @@
    "id": "ux-colour-tokens",
    "title": "UX_DESIGN_SYSTEM: Colour tokens",
    "line": "Green surfaces, bone words, vermilion actions.",
-   "chars": 8081
+   "chars": 8066
   },
   {
    "id": "ux-the-liquid-glass-recipe",
    "title": "UX_DESIGN_SYSTEM: The liquid glass recipe",
    "line": "glass-tint: var(--glass-tint-panel); / flat green: --panel-veil + --light-pay /",
-   "chars": 7621
+   "chars": 7875
   },
   {
    "id": "ux-the-logic-of-light",
