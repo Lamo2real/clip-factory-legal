@@ -1403,7 +1403,7 @@ ol.md__list {
 }
 .md__img {
   color: var(--ink-2);
-  font-style: italic;
+  font-style: normal;
 }
 .md__hr {
   border: 0;

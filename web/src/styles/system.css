@@ -191,7 +191,7 @@ h1.getapp__title {
   font-size: var(--fs-h1);
 }
 .getapp__title em {
-  font-style: italic;
+  font-style: normal;
 }
 .getapp__lede {
   color: var(--ink-2);

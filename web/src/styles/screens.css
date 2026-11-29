@@ -1341,7 +1341,7 @@
 }
 .review-card__hook {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-weight: 400;
   font-size: clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem);
   line-height: 1.05;
@@ -1613,7 +1613,7 @@
 }
 .lib-card__hook {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-weight: 400;
   font-size: 1.35rem;
   line-height: 1.1;

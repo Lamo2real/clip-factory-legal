@@ -1,5 +1,5 @@
 {
- "version": "d86d48407e7f",
+ "version": "143386a6334c",
  "parts": [
   {
    "id": "app-map",
@@ -129,7 +129,7 @@
    "id": "contracts-17",
    "title": "CONTRACTS: 17. Posting setup: a setup list per platform, real Connect, real posting (owner request, 2026-11-16)",
    "line": "The owner's words: \"Facebook,",
-   "chars": 107831
+   "chars": 107854
   },
   {
    "id": "contracts-18",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 558606
+   "chars": 558736
   },
   {
    "id": "contracts-46",
@@ -376,6 +376,12 @@
    "title": "CONTRACTS: 58. Can I earn yet? (owner request, 2026-11-28)",
    "line": "The owner: \"can you add a feature that tells me (gives me a notification when i can become monitized",
    "chars": 5417
+  },
+  {
+   "id": "contracts-59",
+   "title": "CONTRACTS: 59. One type pair: Clip Factory uses Clips Funded's fonts (owner request, 2026-11-29)",
+   "line": "The owner (29 Nov): \"I like the font combination, the exact same font on the exact same places for clips funded. I",
+   "chars": 3936
   },
   {
    "id": "adr-01",
@@ -1056,6 +1062,12 @@
    "chars": 557
   },
   {
+   "id": "adr-116",
+   "title": "DECISIONS: ADR-116 One type pair for both apps",
+   "line": "Context. §59: the owner wants Clip Factory in Clips Funded's fonts, \"the exact same font on the exact same",
+   "chars": 1066
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1317,7 +1329,7 @@
    "id": "ux-typography",
    "title": "UX_DESIGN_SYSTEM: Typography",
    "line": "Sizes are the tokens in web/src/styles/tokens.css; refer to them by name, never by a copied number.",
-   "chars": 2309
+   "chars": 3538
   },
   {
    "id": "ux-layout-and-spacing",

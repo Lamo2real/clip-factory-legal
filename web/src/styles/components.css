@@ -379,7 +379,7 @@
 .swash {
   position: relative;
   display: inline-block;
-  font-style: italic;
+  font-style: normal;
   white-space: nowrap;
 }
 .swash__line {
@@ -1038,7 +1038,7 @@
 .empty__title {
   font-family: var(--font-display);
   font-weight: 400;
-  font-style: italic;
+  font-style: normal;
   font-size: var(--fs-h2);
 }
 .empty__text {
