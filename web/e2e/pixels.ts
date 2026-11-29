@@ -8,7 +8,9 @@ export interface Pixels {
 }
 
 export async function decode(page: Page, png: Buffer): Promise<Pixels> {
-  return page.evaluate(async (b64) => {
+  // The pixels come back as one base64 string, not an array of numbers: WebKit's protocol hands a 400,000-number array
+  // over slowly (seconds per picture on the Linux runner), and a scroll check that reads 32 pictures ran out of time.
+  const out = await page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
     const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
     const cv = document.createElement("canvas");
@@ -16,8 +18,12 @@ export async function decode(page: Page, png: Buffer): Promise<Pixels> {
     cv.height = bmp.height;
     const ctx = cv.getContext("2d")!;
     ctx.drawImage(bmp, 0, 0);
-    return { width: bmp.width, height: bmp.height, data: Array.from(ctx.getImageData(0, 0, bmp.width, bmp.height).data) };
+    const rgba = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+    let bin = "";
+    for (let i = 0; i < rgba.length; i += 0x8000) bin += String.fromCharCode(...rgba.subarray(i, i + 0x8000));
+    return { width: bmp.width, height: bmp.height, rgba: btoa(bin) };
   }, png.toString("base64"));
+  return { width: out.width, height: out.height, data: Array.from(Buffer.from(out.rgba, "base64")) };
 }
 
 /** The relative luminance-ish grey (0..255) of one pixel. */

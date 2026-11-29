@@ -1113,6 +1113,16 @@ export function crMockApi({ store, setup, publish, finder, catalog, macOn }: CrM
       startReading(c, ms);
       save(state);
     },
+    /** The read that rulesChanged started ends now (a test holds it open with a long `ms`, then ends it here, so its
+     * click always lands while the rules are being read however slow the machine is). Says so, like the API. */
+    rulesRead(uuid: string) {
+      const c = state.campaigns.find((x) => x.campaignId === uuid);
+      if (!c || c.rulesState !== "reading") return;
+      c.readingMs = 0;
+      c.readingSince = now() - 1;
+      tick(c);
+      publish(`campaign:${c.campaignId}`);
+    },
     readFails(uuid: string) {
       const c = state.campaigns.find((x) => x.campaignId === uuid);
       if (c) c.rulesState = "failed";
