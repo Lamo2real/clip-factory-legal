@@ -24,7 +24,7 @@ import { STORIES_BRAND, WorkspaceMark, WorkspaceWordmark } from "../components/W
 import { navigate, useHash } from "../lib/router.ts";
 import { loadStoriesApi, setStoriesApi } from "./api/client.ts";
 import { GlideCalm } from "../components/Glide.tsx";
-import { AWAY_RAN_OUT, takeParkedStoriesAway, takeParkedStoriesGo, useAppPane } from "./pane.tsx";
+import { AWAY_RAN_OUT, takeParkedStoriesAway, takeParkedStoriesForce, takeParkedStoriesGo, useAppPane } from "./pane.tsx";
 import { THEME_COLOUR, useStoriesBackground } from "./look.ts";
 import { TAB_ORB } from "./glass/index.ts";
 import { followStoriesClicks, storiesReduceMotion } from "./prefs.ts";
@@ -539,9 +539,10 @@ function StoriesShell({ page }: { page: StoriesPage }) {
     if (away) toast.info(AWAY_RAN_OUT);
     const at = location.pathname + location.search + location.hash;
     const to = takeParkedStoriesGo();
+    const force = takeParkedStoriesForce();
     if (to) {
       takeStoriesScroll(at);
-      navigate(to, { replace: true });
+      navigate(to, { replace: true, force });
       return;
     }
     const y = takeStoriesScroll(at);

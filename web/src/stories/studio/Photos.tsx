@@ -79,6 +79,8 @@ export function Photos({
   const list = useRef(photos);
   list.current = photos;
   const [problem, setProblem] = useState<string | null>(null);
+  /** A photo did not fit: "Up to … Remove one first." shows only while the strip is still full (8 photos is fine). */
+  const [refusedFull, setRefusedFull] = useState(false);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const running = useRef(0);
   const queue = useRef<string[]>([]);
@@ -154,6 +156,7 @@ export function Photos({
 
   function add(files: File[]) {
     setProblem(null);
+    setRefusedFull(false);
     const next = [...list.current];
     let bad: string | null = null;
     for (const f of files) {
@@ -163,7 +166,7 @@ export function Photos({
         continue;
       }
       if (next.length >= max) {
-        bad = tooMany;
+        setRefusedFull(true);
         continue;
       }
       seq += 1;
@@ -178,6 +181,7 @@ export function Photos({
 
   function retry(key: string) {
     setProblem(null);
+    setRefusedFull(false);
     patch(key, { state: "sending" });
     setProgress((m) => ({ ...m, [key]: 0 }));
     queue.current.push(key);
@@ -186,6 +190,7 @@ export function Photos({
 
   function remove(key: string) {
     setProblem(null);
+    setRefusedFull(false);
     const gone = list.current.find((p) => p.key === key);
     if (gone?.url.startsWith("blob:")) URL.revokeObjectURL(gone.url);
     queue.current = queue.current.filter((k) => k !== key);
@@ -195,7 +200,7 @@ export function Photos({
   // Every dropped file goes to add(), which takes the pictures that fit and says why any other cannot be a photo (the
   // picker's own rules and words), so the drop zone checks nothing itself and never cuts a drop short.
   const drop = useFileDrop({ scope: "element", checkFile: () => null, maxFiles: Number.POSITIVE_INFINITY, onFiles: add });
-  const shown = problem ?? drop.refused;
+  const shown = problem ?? (refusedFull && full ? tooMany : null) ?? drop.refused;
 
   // A paste (Cmd/Ctrl+V) goes to add() too: on the strip itself, or (catchPaste) anywhere else on the page that is not
   // another drop place. React's own handler (on the strip) runs first and marks the paste as taken.
@@ -265,7 +270,7 @@ export function Photos({
             onClick={(e) => {
               if (!full) return;
               e.preventDefault();
-              setProblem(tooMany);
+              setRefusedFull(true);
             }}
             onChange={(e) => {
               const files = Array.from(e.target.files ?? []);

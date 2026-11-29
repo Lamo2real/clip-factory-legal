@@ -392,6 +392,9 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await page.getByLabel("What is it like? (you can skip this)").fill("my red hatchback, a bit old");
     // The model chip: the owner's pick for character_design (Fable 5.2 · High unless changed).
     await expect(page.locator(".st-s-design--car .st-s-ai-btn")).toBeVisible();
+    // A new vehicle is named before Design it (the owner, 29 Nov): the editor's Name and personality.
+    await page.locator(".st-s-editor__parts").getByText("Name and personality", { exact: true }).click();
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Zippy");
     await page.getByRole("button", { name: "Design it", exact: true }).click();
     const cards = page.locator(".st-s-caropts .st-s-pick__opt");
     await expect(cards).toHaveCount(3, { timeout: 20_000 });
@@ -549,7 +552,16 @@ test.describe("cars", () => {
       await expect(page.locator(".st-s-photos__item")).toHaveCount(3);
       await expect(page.locator(".st-s-photos__item.is-ready")).toHaveCount(3, { timeout: 15_000 });
       await page.getByLabel("What is it like? (you can skip this)").fill("my red hatchback, a bit old");
+      // No name yet: Design it says so in red and opens the editor's Name, marked and ready to type in.
       await page.getByRole("button", { name: "Design it", exact: true }).click();
+      await expect(page.locator(".st-s-design--car").getByText("Give it a name first.")).toBeVisible();
+      const name = page.getByRole("textbox", { name: "Name", exact: true });
+      await expect(name).toBeFocused();
+      await expect(name).toHaveAttribute("aria-invalid", "true");
+      await name.fill("Zoomer");
+      await expect(name).not.toHaveAttribute("aria-invalid", "true");
+      await page.getByRole("button", { name: "Design it", exact: true }).click();
+      await expect(page).toHaveURL(/\/stories\/vehicles\/draft\/[0-9A-Z]{26}$/, { timeout: 20_000 });
       const cards = page.locator(".st-s-caropts .st-s-pick__opt");
       await expect(cards).toHaveCount(3, { timeout: 20_000 });
       await expect(page.getByRole("heading", { name: "Pick one" })).toBeVisible();
