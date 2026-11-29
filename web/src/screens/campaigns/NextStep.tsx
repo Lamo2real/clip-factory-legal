@@ -7,7 +7,8 @@ import { createPortal } from "react-dom";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
 import type { Campaign, SaidAnswer, StopCode } from "../../api/types.ts";
-import { Icon } from "../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../components/Icon.tsx";
+import { DRAW_TOKENS } from "../../lib/drawIn.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button, LinkButton } from "../../components/ui.tsx";
 import { MEMBERSHIP_TEXT, SOFT_STOPS, crSetupFor, forDevice, pasteByHand, refused, reloadCr, signedIn, useCr, vermilionOf } from "../../lib/contentRewards.ts";
@@ -16,6 +17,9 @@ import { FIND_PATH, finderHref, useFinderSummary } from "../../lib/finder.ts";
 import { isTouchDevice } from "../../lib/crConnect.ts";
 import { Rich } from "../settings/setup/bits.tsx";
 import { GreenButton, OpenButton } from "./bits.tsx";
+
+/** "You're in!": the tick draws itself once its card has lifted into place (then the confetti, CampaignPage). */
+export const TICK_DELAY_MS = DRAW_TOKENS["--dur-lift"];
 
 export const RULES_MAX = 8000;
 /** Every setup page (the five platforms' and Content Rewards'): a link to one carries the way back to this card. */
@@ -286,7 +290,7 @@ export function NextStepPanel({
       </h2>
       {justIn && !/^You're in!/.test(step.text) ? (
         <p className="cr-next__text cr-next__in">
-          <Icon name="checkCircle" size={20} />
+          <DrawIcon name="checkCircle" size={20} delay={TICK_DELAY_MS} />
           <strong>You&apos;re in!</strong>
         </p>
       ) : null}
@@ -311,7 +315,11 @@ export function NextStepPanel({
         </ol>
       ) : (
         <p className="cr-next__text">
-          {reading ? <span className="spinner" aria-hidden="true" /> : <Icon name={isIn ? "checkCircle" : step.kind === "wait" ? "clock" : "info"} size={20} />}
+          {reading ? <span className="spinner" aria-hidden="true" /> : isIn ? (
+            <DrawIcon name="checkCircle" size={20} delay={TICK_DELAY_MS} />
+          ) : (
+            <Icon name={step.kind === "wait" ? "clock" : "info"} size={20} />
+          )}
           <span>
             <Rich text={step.text} />
           </span>

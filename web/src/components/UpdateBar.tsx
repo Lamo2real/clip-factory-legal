@@ -6,8 +6,14 @@ import { currentOs, oldAppDownloadUrl } from "../lib/device.ts";
 import { desktopAppCantUpdate } from "../lib/look.ts";
 import { prefersReducedMotion } from "../lib/prefs.ts";
 import { dismissUpdate, finishedAt, prepareUpdate, PROGRESS, progressAt, reloadInto, useUpdate, type VersionInfo } from "../lib/update.ts";
-import { Icon } from "./Icon.tsx";
+import { DrawIcon, Icon } from "./Icon.tsx";
 import { Button, LinkButton } from "./ui.tsx";
+
+/** The bar's mark draws itself in once the bar has half lifted (draw.css --dur-lift 360 / 2). */
+const SPARK_DELAY = 180;
+/** Done: the tick draws itself in first; the confetti starts when it is more than half drawn (one thing leads). */
+const TICK_MS = 420;
+const CONFETTI_AFTER_MS = 240;
 
 /** The new installer for an old desktop app, or null (a browser, a phone, or an app that updates itself). */
 function oldAppUpdateUrl(): string | null {
@@ -70,7 +76,7 @@ function AppOffer({ url, onLater }: { url: string; onLater: () => void }) {
   return (
     <div className="update-bar__row">
       <span className="update-bar__spark" aria-hidden="true">
-        <Icon name="download" size={22} />
+        <DrawIcon name="download" size={22} delay={SPARK_DELAY} />
       </span>
       <div className="update-bar__text">
         <p className="update-bar__title">Update the app</p>
@@ -91,7 +97,7 @@ function Offer({ info, onReload }: { info: VersionInfo; onReload: () => void }) 
   return (
     <div className="update-bar__row">
       <span className="update-bar__spark" aria-hidden="true">
-        <Icon name="sparkle" size={22} />
+        <DrawIcon name="sparkle" size={22} delay={SPARK_DELAY} />
       </span>
       <div className="update-bar__text">
         <p className="update-bar__title">New version ready</p>
@@ -138,6 +144,7 @@ function Updating({ info }: { info: VersionInfo }) {
     let raf = 0;
     let finished = false;
     let leave: ReturnType<typeof setTimeout> | undefined;
+    let party: ReturnType<typeof setTimeout> | undefined;
 
     void prepareUpdate().then(() => {
       readyAt = performance.now() - start;
@@ -148,7 +155,7 @@ function Updating({ info }: { info: VersionInfo }) {
       finished = true;
       setValue(1);
       setDone(true);
-      if (!reduced) burst(centerOf(status.current ?? bar.current), 70);
+      if (!reduced) party = setTimeout(() => burst(centerOf(status.current ?? bar.current), 70), CONFETTI_AFTER_MS);
       leave = setTimeout(() => reloadInto(latest.current), reduced ? 150 : 650);
     };
 
@@ -171,6 +178,7 @@ function Updating({ info }: { info: VersionInfo }) {
       cancelAnimationFrame(raf);
       clearTimeout(cap);
       clearTimeout(leave);
+      clearTimeout(party);
     };
   }, [version]);
 
@@ -178,7 +186,7 @@ function Updating({ info }: { info: VersionInfo }) {
   return (
     <div className="update-bar__row update-bar__row--busy">
       <span className={`update-bar__spark${done ? " is-done" : " is-spinning"}`} aria-hidden="true">
-        <Icon name={done ? "checkCircle" : "sparkle"} size={22} />
+        {done ? <DrawIcon key="done" name="checkCircle" size={22} duration={TICK_MS} /> : <Icon key="busy" name="sparkle" size={22} />}
       </span>
       <div className="update-bar__text">
         <p className="update-bar__title">

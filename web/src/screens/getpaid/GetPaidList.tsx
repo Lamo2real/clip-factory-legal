@@ -13,10 +13,14 @@ import { A, ErrorPanel, Skeleton } from "../../components/ui.tsx";
 import { getPaidPath, getPaidTime } from "../../getpaid/index.ts";
 import { BANK_PATH } from "../../getpaid/bank.ts";
 import { bankView, useBank } from "../../lib/bank.ts";
+import { staggerStyle } from "../../lib/drawIn.tsx";
 import { BANK_TEXT, useGetPaid } from "../../lib/getPaid.ts";
 import { BankPill, BankRing } from "./bank/BankLinks.tsx";
 import { cardReachedLines, needYouCard } from "./bank/BankMoney.tsx";
 import { StatusPill } from "./StatusPill.tsx";
+
+/** Your bank lifts in after the place cards above it (getpaid.css .gp-lift). */
+const BANK_LIFT = staggerStyle(6);
 
 export const GETPAID_SOON = "Get paid is coming in the next update.";
 
@@ -81,7 +85,7 @@ export function GetPaidList() {
       <p className="gp-summary" aria-live="polite">
         {data ? data.summary : <Skeleton className="line-skel" />}
       </p>
-      <ul className="setup-cards gp-cards" aria-label="Every place that can pay you">
+      <ul className={`setup-cards gp-cards${data ? " gp-lifts" : ""}`} aria-label="Every place that can pay you">
         {data
           ? data.places.map((card) => <PlaceCard key={card.place} card={card} />)
           : [0, 1, 2, 3, 4].map((i) => (
@@ -108,7 +112,7 @@ export function YourBank() {
   // a moment before it turns out it can.
   if (load.state === "loading")
     return (
-      <section className="gp-bank glass" aria-labelledby="gp-bank-title" data-bank="loading" data-help="getpaid-bank-card" aria-busy="true">
+      <section className="gp-bank glass gp-lift" style={BANK_LIFT} aria-labelledby="gp-bank-title" data-bank="loading" data-help="getpaid-bank-card" aria-busy="true">
         <span className="gp-bank__icon" aria-hidden="true">
           <Icon name="card" size={26} />
         </span>
@@ -122,7 +126,7 @@ export function YourBank() {
     );
   if (!view)
     return (
-      <section className="gp-bank glass" aria-labelledby="gp-bank-title" data-bank="none" data-help="getpaid-bank-card">
+      <section className="gp-bank glass gp-lift" style={BANK_LIFT} aria-labelledby="gp-bank-title" data-bank="none" data-help="getpaid-bank-card">
         <span className="gp-bank__icon" aria-hidden="true">
           <Icon name="card" size={26} />
         </span>
@@ -137,7 +141,7 @@ export function YourBank() {
   const reached = cardReachedLines(view);
   const need = needYouCard(view);
   return (
-    <div className="setup-card-wrap glass gp-card-wrap gp-bank-wrap">
+    <div className="setup-card-wrap glass gp-card-wrap gp-bank-wrap gp-lift" style={BANK_LIFT}>
       <A href={BANK_PATH} className="setup-card gp-bank-card" data-bank={view.status} data-help="getpaid-bank-card">
         <span className="setup-card__mark gp-mark bank-mark" aria-hidden="true">
           <Icon name="card" size={28} />

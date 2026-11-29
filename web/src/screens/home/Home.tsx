@@ -2,7 +2,7 @@ import type { AnimationEvent } from "react";
 import { api } from "../../api/index.ts";
 import type { Clip, Job, Platform } from "../../api/types.ts";
 import { useSessionIfAny } from "../../app/session.tsx";
-import { Icon } from "../../components/Icon.tsx";
+import { DrawIcon } from "../../components/Icon.tsx";
 import { Roll } from "../../components/Roll.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A, Button, ErrorPanel, LinkButton, Progress, Skeleton, Swash } from "../../components/ui.tsx";
@@ -19,6 +19,7 @@ import { StreamersRow } from "./StreamersRow.tsx";
 import { CampaignsRow } from "./CampaignsRow.tsx";
 import { LiveLine } from "../jobs/LiveLine.tsx";
 import { jobPercent, jobProgress } from "../../lib/jobProgress.ts";
+import { lift, liftAt, useArrival } from "../../lib/arrival.ts";
 
 const NO_SKIPS: readonly Platform[] = [];
 
@@ -69,6 +70,8 @@ export function Home() {
   // Nothing to fan beside Working now once Home knows (no cover yet, or it could not load): the hero is one column.
   const bare = failed !== null || (!!view && !view.review.some((c) => c.coverUrl));
   const inReview = (c: Clip) => c.status === "review";
+  // The covers lift in one after another the first time they show (not on a live update).
+  const arriving = useArrival(!!view);
   useLiveEvents(
     (e) => {
       if (e.type === "job") setData((d) => (d ? { ...d, jobs: applyJobEvent(d.jobs, e, 6) } : d));
@@ -134,13 +137,13 @@ export function Home() {
             </div>
           ) : view ? (
             // Six at most: the row shows as many as its width holds (2 on a phone, up to 6 on a big screen).
-            view.review.slice(0, TEASERS_MAX).map((c) => <ClipTeaser key={c.clipId} clip={c} />)
+            view.review.slice(0, TEASERS_MAX).map((c, i) => <ClipTeaser key={c.clipId} clip={c} arriving={arriving} i={i} />)
           ) : (
             Array.from({ length: TEASERS_MAX }, (_, i) => <Skeleton key={i} className="teaser-skel" />)
           )}
           {view && view.review.length === 0 ? (
-            <div className="teaser teaser--empty glass">
-              <Icon name="review" size={26} />
+            <div className={`teaser teaser--empty glass${lift(arriving)}`}>
+              <DrawIcon name="review" size={28} delay={120} />
               <p>All done here.</p>
             </div>
           ) : null}
@@ -231,7 +234,8 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
  * runs on the page's main thread instead of the compositor, so it stuttered whenever the page was busy.
  */
 function dealt(e: AnimationEvent<HTMLSpanElement>) {
-  if (e.animationName === "deal") e.currentTarget.dataset.dealt = "";
+  // The move is the deal's longer half (deal-fade ends with it): once it ends, the cover is dealt.
+  if (e.animationName === "deal-move") e.currentTarget.dataset.dealt = "";
 }
 
 /** The newest covers, fanned like prints on a table: proof of what the agent makes. Decorative. */
@@ -254,9 +258,9 @@ function CoverStack({ clips }: { clips: Clip[] }) {
   );
 }
 
-function ClipTeaser({ clip }: { clip: Clip }) {
+function ClipTeaser({ clip, arriving = false, i = 0 }: { clip: Clip; arriving?: boolean; i?: number }) {
   return (
-    <A href={`/review#clip-${clip.clipId}`} className="teaser glass">
+    <A href={`/review#clip-${clip.clipId}`} className={`teaser glass${lift(arriving, i)}`} style={liftAt(i)}>
       <span className="teaser__media">
         {clip.coverUrl ? <img src={clip.coverUrl} alt="" loading="lazy" /> : null}
         <span className="teaser__tag">{MOMENT_LABEL[clip.momentType]}</span>

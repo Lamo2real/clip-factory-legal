@@ -85,7 +85,7 @@ describe("type and target floors", () => {
     const screens = css("screens.css");
     expect(screens).toMatch(/\.home-row__cards \{\s*--cols: 2;[^}]*display: flex;/);
     // One short of a full row still fills it; fewer keep their usual size (240 px at most) instead of blowing up.
-    expect(screens).toMatch(/\.home-row__cards > \* \{[^}]*flex: 1 1 0;[^}]*max-width: min\(240px, \(100% - \(var\(--grow-cols\) - 1\) \* 12px\) \/ var\(--grow-cols\)\);/);
+    expect(screens).toMatch(/\.home-row__cards > \* \{[^}]*flex: 1 1 0;[^}]*max-width: min\(240px, \(100% - \(var\(--grow-cols\) - 1\) \* var\(--s2\)\) \/ var\(--grow-cols\)\);/);
     for (const [cols, hide] of [
       [3, 4],
       [4, 5],

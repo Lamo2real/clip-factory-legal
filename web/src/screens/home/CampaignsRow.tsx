@@ -10,9 +10,12 @@ import { A, LinkButton } from "../../components/ui.tsx";
 import { CAMPAIGNS_PATH, campaignPath, makeClipsPath, readyForClips, signedIn, useCr } from "../../lib/contentRewards.ts";
 import { FIND_PATH, newChipText, useFinderSummary } from "../../lib/finder.ts";
 import { plural } from "../../lib/format.ts";
+import { lift, liftAt, useArrival } from "../../lib/arrival.ts";
 import { BrandMark } from "../campaigns/bits.tsx";
 
 const MAX_SHOWN = 8;
+/** The round mark of an "add" or "find" chip: Z8, the size of a campaign's BrandMark (size={40}). */
+const TILE_MARK = { width: "var(--z8)", height: "var(--z8)" } as const;
 export const MAKE_CAMPAIGN_CLIPS = "Make campaign clips";
 /** A joined campaign that can't make clips yet says what comes first on its chip, never only "You're in". */
 export const FIRST_THING: Partial<Record<NextStepKind, string>> = {
@@ -25,6 +28,8 @@ export const FIRST_THING: Partial<Record<NextStepKind, string>> = {
 export function CampaignsRow() {
   const cr = useCr();
   const finder = useFinderSummary();
+  // The chips lift in one after another the first time they show (the glass chip itself lifts, never its <li>).
+  const arriving = useArrival(cr.state === "ok");
   if (cr.state !== "ok") return null;
   const { campaigns, connection } = cr.data;
   // No chip and no change while he stopped it (`on: false`) or the overview has no `finder`.
@@ -33,6 +38,8 @@ export function CampaignsRow() {
   if (!campaigns.length && !signedIn(connection) && !fresh) return null;
   const shown = campaigns.slice(0, MAX_SHOWN);
   const anyReady = shown.some(readyForClips);
+  // Each chip's place in the order, top to bottom.
+  let at = 0;
   return (
     <section className="home-row cr-row" aria-labelledby="cr-row-title">
       <div className="home-row__intro">
@@ -50,8 +57,8 @@ export function CampaignsRow() {
       <ul className="cr-row__list" aria-label="Your campaigns">
         {fresh > 0 ? (
           <li>
-            <A href={FIND_PATH} className="cr-row-chip glass is-add is-find" data-help="cr-finder-entry">
-              <span className="cr-brand cr-brand--letter" aria-hidden="true" style={{ width: 40, height: 40 }}>
+            <A href={FIND_PATH} className={`cr-row-chip glass is-add is-find${lift(arriving, at)}`} style={liftAt(at++)} data-help="cr-finder-entry">
+              <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="search" size={20} />
               </span>
               <span className="cr-row-chip__text">
@@ -68,7 +75,8 @@ export function CampaignsRow() {
             <li key={c.campaignId}>
               <A
                 href={ready ? makeClipsPath(c.campaignId) : campaignPath(c.campaignId)}
-                className={`cr-row-chip glass${c.membership === "in" || c.membership === "manual" ? " is-in" : ""}${ready ? " is-ready" : ""}`}
+                className={`cr-row-chip glass${c.membership === "in" || c.membership === "manual" ? " is-in" : ""}${ready ? " is-ready" : ""}${lift(arriving, at)}`}
+                style={liftAt(at++)}
                 data-campaign={c.campaignId}
               >
                 <BrandMark name={c.brand || c.name} url={c.brandPictureUrl} size={40} />
@@ -94,8 +102,8 @@ export function CampaignsRow() {
         })}
         {!campaigns.length && signedIn(connection) ? (
           <li>
-            <A href={CAMPAIGNS_PATH} className="cr-row-chip glass is-add">
-              <span className="cr-brand cr-brand--letter" aria-hidden="true" style={{ width: 40, height: 40 }}>
+            <A href={CAMPAIGNS_PATH} className={`cr-row-chip glass is-add${lift(arriving, at)}`} style={liftAt(at++)}>
+              <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="plus" size={20} />
               </span>
               <span className="cr-row-chip__text">
@@ -106,8 +114,8 @@ export function CampaignsRow() {
         ) : null}
         {finderOn && !fresh && campaigns.length ? (
           <li>
-            <A href={FIND_PATH} className="cr-row-chip glass is-add is-find">
-              <span className="cr-brand cr-brand--letter" aria-hidden="true" style={{ width: 40, height: 40 }}>
+            <A href={FIND_PATH} className={`cr-row-chip glass is-add is-find${lift(arriving, at)}`} style={liftAt(at++)}>
+              <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="search" size={20} />
               </span>
               <span className="cr-row-chip__text">

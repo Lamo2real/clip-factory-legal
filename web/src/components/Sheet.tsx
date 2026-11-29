@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import "../styles/sheet-seq.css";
 
 /** Everything Tab can land on inside a dialog. */
 const FOCUSABLE =
@@ -104,7 +105,7 @@ export function Sheet({
 
   return createPortal(
     <div
-      className="sheet-scrim"
+      className="sheet-scrim sheet-seq"
       onClickCapture={(e) => {
         tap.current = e.detail > 0 ? { x: e.clientX, y: e.clientY, at: performance.now() } : null;
       }}

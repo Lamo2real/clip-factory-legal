@@ -3,7 +3,7 @@
 // the owner picks one or taps Use my settings. While the owner's Mac posts TikTok (§47.9) the Review card's row lists
 // TikTok Studio's choices (Everyone, Friends, Only me) and starts on My settings; the Mac posts what is picked. Used in
 // the TikTok row on the Review card and on the TikTok sheet.
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 import type { TikTokCreator } from "../../api/types.ts";
 import { Dropdown } from "../../components/Dropdown.tsx";
 import { Icon } from "../../components/Icon.tsx";
@@ -14,18 +14,21 @@ export function TikTokPrivacy({
   value,
   branded,
   onChange,
+  style,
 }: {
   creator: TikTokCreator;
   value: string;
   /** Branded content is on: Only me and Followers show greyed with TikTok's line (TikTok's rule). */
   branded: boolean;
   onChange: (privacy: string) => void;
+  /** Its place in a sheet's order of rows (the TikTok sheet lifts them in one at a time). */
+  style?: CSSProperties;
 }) {
   const id = useId();
   const allowed = privacyChoices(creator.privacyOptions, branded);
   const onlyMe = onlyPrivateAllowed(creator.privacyOptions);
   return (
-    <div className="field">
+    <div className="field" style={style}>
       <span className="field__label" id={`${id}-label`}>
         Who can see it
       </span>

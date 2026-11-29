@@ -2,7 +2,7 @@
 // CONTRACTS §17.8), the same in the TikTok row on the Review card and on the Post to TikTok sheet. Branded content
 // (a paid partnership) can only be seen by Everyone or Friends: while Only me or Followers is picked it is greyed.
 // While the owner's Mac posts TikTok it adds the same label in TikTok Studio (§47.9), so the words are the same.
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 import { brandedBlocked, tiktokLabel } from "../../lib/tiktokChoices.ts";
 
 export function TikTokCommercial({
@@ -55,14 +55,14 @@ export function TikTokCommercial({
 }
 
 /** "By posting, you agree to TikTok's …": the Branded Content Policy joins the Music Usage Confirmation for branded content. */
-export function TikTokLegal({ className, branded }: { className: string; branded: boolean }) {
+export function TikTokLegal({ className, branded, style }: { className: string; branded: boolean; style?: CSSProperties }) {
   const music = (
     <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener noreferrer">
       Music Usage Confirmation
     </a>
   );
   return (
-    <p className={className}>
+    <p className={className} style={style}>
       By posting, you agree to TikTok&apos;s{" "}
       {branded ? (
         <>

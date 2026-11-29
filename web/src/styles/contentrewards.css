@@ -13,7 +13,7 @@
     rgb(var(--green-rgb) / 0.4);
 }
 .cr-more {
-  margin-inline-start: 6px;
+  margin-inline-start: var(--s6);
   font: inherit;
   font-weight: 700;
   background: none;
@@ -41,8 +41,8 @@
 /* Set up posting › Get paid by brands: the card sits apart from the five, after a gap (no line). */
 .cr-part {
   display: grid;
-  gap: 12px;
-  margin-top: var(--space-6);
+  gap: var(--s2);
+  margin-top: var(--s13);
 }
 .cr-part__title,
 .cr-section__title {
@@ -58,22 +58,22 @@
 /* Fold-outs inside a step: questions that open more lines, never numbered. */
 .cr-folds {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .cr-fold {
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
 .cr-fold__q {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 10px 14px;
+  gap: var(--s3);
+  min-height: var(--h3);
+  padding: var(--s3) var(--s5);
   font-weight: 650;
   list-style: none;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   transition: background-color var(--dur-1) var(--ease-out);
 }
 .cr-fold__q:hover {
@@ -92,8 +92,8 @@
 }
 .cr-fold__body {
   display: grid;
-  gap: 10px;
-  padding: 0 14px 14px;
+  gap: var(--s3);
+  padding: 0 var(--s5) var(--s5);
 }
 /* An unnumbered card ("Content Rewards said no?"): its one mark sits in the number's place, light on a soft fill
    (also while it is the open card: never the current step's dark-on-bone, which drew it dark on dark). */
@@ -109,9 +109,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
+  gap: var(--s2);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
 }
 .cr-waiting__text {
   flex: 1;
@@ -123,7 +123,7 @@
 .cr-waiting-wrap,
 .cr-said {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
 }
 .cr-said__lead,
 .cr-said__q {
@@ -141,7 +141,7 @@
 .cr-said__answers {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
 }
 .cr-said__answers .btn {
   max-width: 100%;
@@ -151,7 +151,7 @@
 /* The pilot email's box (kept on this device) and the bold From lines. */
 .cr-login {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   width: 100%;
   max-width: 34rem;
 }
@@ -165,14 +165,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 .cr-login__from p {
   flex: 1 1 12rem;
   min-width: 0;
 }
 .cr-login__change {
-  --btn-h: 48px;
+  --btn-h: var(--h3);
   margin-inline-start: auto;
 }
 .cr-place__words {
@@ -182,9 +182,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  padding: 14px 16px;
-  border-radius: var(--r-md);
+  gap: var(--s3) var(--s5);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r3);
 }
 .cr-calm > p {
   flex: 1;
@@ -195,16 +195,16 @@
 .cr-below {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: var(--space-4);
+  gap: var(--s3);
+  margin-top: var(--s9);
 }
 .cr-email {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   justify-items: start;
 }
 .cr-email .text-link {
-  min-height: 44px;
+  min-height: var(--t1);
   background: none;
   font: inherit;
   font-weight: 700;
@@ -212,7 +212,7 @@
 }
 .cr-email__body {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   width: 100%;
   min-width: 0;
 }
@@ -225,13 +225,23 @@
 .cr-campaigns,
 .cr-campaign {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--s9);
 }
 .cr-paste {
   display: grid;
-  gap: 10px;
-  padding: var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s3);
+  padding: var(--s1);
+  border-radius: var(--r5);
+}
+/* Every arrival on the campaign screens ends at rest: draw.css fills its lifts both ways, here they fill backwards
+   only, so a card or section that has landed keeps no transform (no stacking context or containing block of its own;
+   the pinned main button and any list inside float as before). The hidden start still holds during the wait. */
+:is(.cr-campaigns, .cr-campaign, .finder-page) :is(.lift-in, .lift-stagger > *) {
+  animation-fill-mode: backwards;
+}
+/* The finder's card leads, then the paste box lifts (one thing at a time); the campaign cards follow with their data. */
+.cr-campaigns > .cr-paste.lift-in {
+  --lift-delay: var(--stagger);
 }
 .cr-paste__actions {
   display: flex;
@@ -239,9 +249,9 @@
 }
 .cr-group {
   display: grid;
-  gap: 10px;
-  padding: var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s3);
+  padding: var(--s1);
+  border-radius: var(--r5);
 }
 .cr-group__title {
   margin: 0;
@@ -266,16 +276,16 @@
 }
 .cr-group__list {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .cr-choice {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
   width: 100%;
   min-height: 56px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: var(--ink);
@@ -293,7 +303,7 @@
 }
 .cr-choice__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   flex: 1;
   min-width: 0;
 }
@@ -306,23 +316,23 @@
 }
 .cr-cards {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .cr-card-wrap {
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .cr-card-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--s5);
   min-height: 64px;
-  padding: 14px 16px;
+  padding: var(--s5) var(--s9);
   color: var(--ink);
   text-decoration: none;
 }
 .cr-card-row__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   flex: 1;
   min-width: 0;
 }
@@ -351,20 +361,38 @@
 /* One campaign's card. */
 .cr-card {
   display: grid;
-  gap: var(--space-5);
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  gap: var(--s11);
+  padding: var(--s1);
+  border-radius: var(--r1);
   min-width: 0;
+}
+/* Its sections lift into place in reading order on arrival (the card itself is there at once: a page change is an
+   instant swap, §20.16), and the next step, the screen's main button, lifts last. Below the first screen they share
+   one turn, so nothing waits long. */
+.cr-card.lift-stagger > .cr-head {
+  --i: 0;
+}
+.cr-card.lift-stagger > .cr-pay {
+  --i: 1;
+}
+.cr-card.lift-stagger > .cr-rules {
+  --i: 2;
+}
+.cr-card.lift-stagger > :is(.cr-logo, .cr-videos, .cr-clips, .cr-foot) {
+  --i: 3;
+}
+.cr-card.lift-stagger > :is(.cr-next, .cr-pin) {
+  --i: 4;
 }
 .cr-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 14px;
+  gap: var(--s5);
 }
 .cr-head__text {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   flex: 1;
   min-width: 14ch;
 }
@@ -381,7 +409,7 @@
 }
 .cr-head__check {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   justify-items: end;
   margin-inline-start: auto;
 }
@@ -399,9 +427,9 @@
 
 .cr-next {
   display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--r-lg);
+  gap: var(--s2);
+  padding: var(--s9);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -410,7 +438,7 @@
 }
 .cr-next__text {
   display: flex;
-  gap: 10px;
+  gap: var(--s3);
   align-items: flex-start;
   margin: 0;
   font-weight: 700;
@@ -433,7 +461,7 @@
 .cr-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
   align-items: center;
 }
 .cr-next__main {
@@ -441,7 +469,7 @@
 }
 .cr-ask {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   justify-items: start;
 }
 .cr-ask__text {
@@ -457,13 +485,13 @@
 .cr-pin {
   position: sticky;
   /* Clear of the tab bar, which floats 10 px above the bottom edge (layout.css), with 12 px to spare. */
-  bottom: calc(var(--tabbar-h, 66px) + env(safe-area-inset-bottom) + 10px + 12px);
+  bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 10px + var(--s2));
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-self: flex-end;
-  gap: 10px;
+  gap: var(--s3);
   margin-inline-start: auto;
   max-width: 100%;
 }
@@ -491,7 +519,7 @@
 }
 .cr-rules-box {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 /* On a phone the pinned main button never covers the box he types in. */
 .cr-rules-box textarea {
@@ -504,22 +532,22 @@
 .cr-videos,
 .cr-clips {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .cr-pay__rows {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .cr-pay__row {
   display: flex;
-  gap: 10px;
+  gap: var(--s3);
   align-items: center;
   overflow-wrap: anywhere;
 }
 .cr-budget {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   justify-items: start;
 }
 .cr-budget > p {
@@ -531,17 +559,17 @@
 }
 .cr-ticks {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .cr-ticks > li {
   display: flex;
-  gap: 10px;
+  gap: var(--s3);
   align-items: flex-start;
   overflow-wrap: anywhere;
 }
 .cr-ticks > li > .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
   color: var(--green-ink);
 }
 .cr-ticks.is-hand > li > .icon {
@@ -553,24 +581,24 @@
 .cr-todo,
 .cr-unsure {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .cr-logo__ready {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
 }
 .cr-logo__tile {
   width: 160px;
   height: 64px;
   object-fit: contain;
-  border-radius: var(--r-sm);
+  border-radius: var(--r8);
   background: var(--fill);
 }
 .cr-logo__drop {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   justify-items: center;
   text-align: center;
 }
@@ -579,15 +607,15 @@
 }
 .cr-video-rows {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .cr-video-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  gap: var(--s4) var(--s2);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -603,13 +631,13 @@
 /* One line per campaign post (§38.6). */
 .cr-lines {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .cr-line {
   display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s4);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   min-width: 0;
@@ -625,7 +653,7 @@
 }
 .cr-line__text {
   display: flex;
-  gap: 10px;
+  gap: var(--s3);
   align-items: flex-start;
   margin: 0;
   font-weight: 650;
@@ -638,7 +666,7 @@
 .cr-line__text > .icon,
 .cr-line__text > .platform-mark {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .cr-line__hint {
   margin: 0;
@@ -647,36 +675,38 @@
 .cr-line__appeal,
 .cr-line__proof {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .cr-lines.is-compact .cr-line {
-  padding: 10px 12px;
+  padding: var(--s3) var(--s2);
 }
 .cr-sendnow {
-  margin: 0 var(--gutter) var(--space-4);
-  border-radius: var(--r-lg);
-  padding: 4px;
+  margin: 0 var(--gutter) var(--s9);
+  border-radius: var(--r5);
+  padding: var(--s7);
 }
 .cr-sendnow .cr-line {
   background: none;
+  /* It hugs the banner's corners (inset S7): concentric with it, R5 - B - S7 = 21. */
+  border-radius: calc(var(--r5) - var(--b) - var(--s7));
 }
 
 /* Home › Your campaigns. */
 .cr-row__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .cr-row-chip {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-height: 56px;
   max-width: 280px;
-  padding: 8px 14px 8px 8px;
+  padding: var(--s4) var(--s5) var(--s4) var(--s4);
   /* A glass panel of its own (the class is on the chip), so its words read on any window look. */
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   color: var(--ink);
   text-decoration: none;
 }
@@ -685,7 +715,7 @@
 }
 .cr-row-chip__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .cr-row-chip__name {
@@ -698,14 +728,14 @@
 /* Review: the strip, the places, the locked choices. */
 .cr-strip {
   display: grid;
-  gap: 6px;
-  padding: 10px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s6);
+  padding: var(--s3) var(--s5);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
 }
 .cr-strip__for {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: center;
   margin: 0;
   font-weight: 650;
@@ -714,26 +744,26 @@
 .cr-strip__ticks {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: var(--s6) var(--s5);
   font-size: var(--fs-small);
 }
 .cr-strip__ticks li {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--s7);
   align-items: center;
 }
 .cr-places {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .cr-places p {
   margin: 0;
 }
 .cr-places__unlinked {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  gap: var(--s6);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--tint-amber);
 }
 .cr-caption-note,
@@ -742,7 +772,7 @@
 }
 .cr-locked {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 .cr-locked p {
   margin: 0;
@@ -750,12 +780,12 @@
 
 .cr-job {
   display: grid;
-  gap: 10px;
-  margin-bottom: var(--space-5);
+  gap: var(--s3);
+  margin-bottom: var(--s11);
 }
 .cr-job .panel__title {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: baseline;
   flex-wrap: wrap;
 }
@@ -789,23 +819,23 @@
 }
 .cr-clip {
   display: grid;
-  gap: 10px;
-  padding: var(--inset);
-  border-radius: var(--r-lg);
-  margin-bottom: var(--space-4);
+  gap: var(--s3);
+  padding: var(--s1);
+  border-radius: var(--r5);
+  margin-bottom: var(--s9);
 }
 .cr-clip__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--s3);
 }
 
 /* Home › For a campaign: one row that scrolls sideways when there are many (it never wraps onto a second line). */
 .cr-for {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 /* "Which campaign": every campaign in view, in equal rows when they don't fit on one line (never a sideways scroll
@@ -815,20 +845,20 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   justify-self: stretch;
   max-width: 100%;
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .cr-for .segmented__opt {
   min-width: 0;
-  padding: 6px 12px;
+  padding: var(--s6) var(--s2);
   white-space: normal;
   line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
-  border-radius: calc(var(--r-lg) - 4px);
+  border-radius: var(--r11);
 }
 .cr-for__videos {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 
 /* Money › Content Rewards. */
@@ -837,9 +867,9 @@
 }
 .cr-money {
   display: grid;
-  gap: 12px;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  gap: var(--s2);
+  padding: var(--s1);
+  border-radius: var(--r1);
   scroll-margin-top: 96px;
 }
 .cr-money__lede,
@@ -851,15 +881,15 @@
 }
 .cr-tiles {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 .cr-tile {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   align-content: start;
-  padding: 14px 16px;
-  border-radius: var(--r-lg);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r5);
 }
 .cr-tile p {
   margin: 0;
@@ -877,21 +907,21 @@
 }
 .cr-money__list {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .cr-money__list li {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px 12px;
-  padding: 8px 12px;
-  border-radius: var(--r-md);
+  gap: var(--s7) var(--s2);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
 .cr-money__steps {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
 }
 
 /* Less motion: the fold's question takes its hover light at once, so a pointer resting where the last tap was (a fold
@@ -918,7 +948,7 @@
 /* "Check it yourself" as two short numbered lines. */
 .cr-next__lines {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -926,7 +956,7 @@
 }
 .cr-next__lines li {
   display: flex;
-  gap: 10px;
+  gap: var(--s3);
   align-items: flex-start;
   overflow-wrap: anywhere;
 }
@@ -934,8 +964,8 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   border-radius: 50%;
   background: var(--fill);
   font-weight: 800;
@@ -961,9 +991,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 14px 16px;
-  border-radius: var(--r-lg);
+  gap: var(--s3) var(--s9);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r5);
 }
 .cr-shortcut > p {
   flex: 1 1 18ch;
@@ -974,10 +1004,10 @@
 /* Campaigns › not connected yet: setting up comes first (§39.1). */
 .cr-setup-first {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   justify-items: start;
-  padding: var(--inset);
-  border-radius: var(--r-lg);
+  padding: var(--s1);
+  border-radius: var(--r5);
 }
 .cr-setup-first > p {
   margin: 0;
@@ -997,9 +1027,9 @@
 /* Home › the campaign way (/?campaign=, §39.1): the strip above the link box, its rule lines under it. */
 .cr-way {
   display: grid;
-  gap: 4px;
-  padding: 10px 12px 10px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s7);
+  padding: var(--s3) var(--s2) var(--s3) var(--s5);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
 }
 .cr-way__head {
@@ -1007,12 +1037,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: var(--s7) var(--s2);
 }
 .cr-way__title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   font-weight: 650;
   overflow-wrap: anywhere;
@@ -1027,12 +1057,12 @@
 }
 .cr-way__below {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .cr-way__lines {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1041,7 +1071,7 @@
 }
 .cr-way__lines li {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   overflow-wrap: anywhere;
 }
@@ -1053,9 +1083,9 @@
 /* Review › the fit block of a campaign clip (§39.3): soft fills only, an icon on every line (never colour alone). */
 .cr-fit {
   display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s4);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
   min-width: 0;
 }
@@ -1066,7 +1096,7 @@
 }
 .cr-fit__for {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: center;
   margin: 0;
   font-weight: 650;
@@ -1074,7 +1104,7 @@
 }
 .cr-fit__headline {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: center;
   margin: 0;
   font-size: var(--fs-h3);
@@ -1090,14 +1120,14 @@
 }
 .cr-fit__lines {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .cr-fit__line {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: flex-start;
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
@@ -1121,31 +1151,31 @@
 /* "I couldn't check these:" and only its own lines, on a soft fill (no edge); the other lines keep clear room below. */
 .cr-fit__checks {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  gap: var(--s6);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
 .cr-fit__checks + .cr-fit__more {
-  margin-top: 6px;
+  margin-top: var(--s6);
 }
 .cr-fit__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 10px;
+  gap: var(--s4) var(--s3);
   justify-content: flex-end;
 }
 .cr-fit__actions:empty {
   display: none;
 }
 .cr-fit__fold {
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
 .cr-fit__fold > .cr-fit__lines {
-  padding: 0 14px 12px;
+  padding: 0 var(--s5) var(--s2);
 }
 .cr-fit__fold[open] > .cr-fold__q .cr-fold__chev {
   transform: rotate(90deg);
@@ -1154,13 +1184,17 @@
 /* Review › a normal clip that could earn: one quiet glass line, both buttons optional. */
 .cr-suggest {
   display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s6);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
+}
+/* It comes on its own, after the card has landed: it lifts at once, never waiting on a card's own lift. */
+.cr-suggest.lift-in {
+  --lift-delay: 0ms;
 }
 .cr-suggest__title {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   align-items: center;
   margin: 0;
   font-weight: 650;
@@ -1178,7 +1212,7 @@
 .cr-suggest__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 10px;
+  gap: var(--s4) var(--s3);
   justify-content: flex-end;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1189,26 +1223,26 @@
 /* The clip page's fit (§39.3). */
 .cr-clip-fit {
   display: grid;
-  gap: 10px;
-  margin-bottom: var(--space-4);
-  border-radius: var(--r-lg);
+  gap: var(--s3);
+  margin-bottom: var(--s9);
+  border-radius: var(--r5);
 }
 .cr-clip-fit.glass {
-  padding: var(--inset);
+  padding: var(--s1);
 }
 .cr-clip-fit__copy {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 .cr-clip-fit__copy p {
   margin: 0;
 }
 .cr-clip-fit__all {
-  margin-block: var(--space-4);
-  border-radius: var(--r-lg);
+  margin-block: var(--s9);
+  border-radius: var(--r5);
 }
 .cr-clip-fit__all[open] > .cr-fold__q .cr-fold__chev {
   transform: rotate(90deg);
@@ -1218,9 +1252,9 @@
    each row's right end. */
 .cr-all {
   display: grid;
-  gap: 12px;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  gap: var(--s2);
+  padding: var(--s1);
+  border-radius: var(--r1);
   min-width: 0;
 }
 .cr-all.is-loading {
@@ -1228,7 +1262,7 @@
 }
 .cr-all__head {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
 }
 .cr-all__title {
   margin: 0;
@@ -1243,7 +1277,7 @@
 }
 .cr-all__rows {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1251,10 +1285,10 @@
 .cr-all__row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  gap: var(--s7) var(--s2);
   align-items: start;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -1269,7 +1303,7 @@
 }
 .cr-all__words {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1302,8 +1336,8 @@
 }
 .cr-all__cr {
   display: grid;
-  gap: 2px;
-  margin: 4px 0 0;
+  gap: var(--s8);
+  margin: var(--s7) 0 0;
   padding: 0;
   list-style: none;
   font-size: var(--fs-small);
@@ -1318,18 +1352,18 @@
 }
 .cr-all__total {
   display: grid;
-  gap: 6px;
-  padding-top: 4px;
+  gap: var(--s6);
+  padding-top: var(--s7);
 }
 .cr-all__sum {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
 }
 .cr-all__total-line {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: var(--s7) var(--s3);
 }
 .cr-all__total-label {
   font-weight: 750;
@@ -1364,14 +1398,14 @@
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
 }
 /* Phones and touch tablets with the money dock (§27.4): Ask's home spot sits at the card's right end, above the dock,
    so the card keeps that column clear: its words and buttons never come under Ask, and Ask stays shown. */
 .money-dash.is-dock .cr-all__row,
 .money-dash.is-dock .cr-all__head,
 .money-dash.is-dock .cr-all__total {
-  padding-inline-end: 64px;
+  padding-inline-end: var(--s15);
 }
 @media (min-width: 768px) {
   .money-dash.is-dock .cr-all__row,
@@ -1405,7 +1439,7 @@
 .gstep__rest {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--s5);
   min-width: 0;
 }
 /* Setup's steps 1 and 2 on phones: the step's lines come before the pair's sticky box, and its first thing is a room
@@ -1422,7 +1456,7 @@
 .cr-row-chip__state {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s7);
 }
 .cr-row-chip__state > .icon {
   flex: none;

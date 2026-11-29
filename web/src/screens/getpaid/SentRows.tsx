@@ -163,7 +163,7 @@ export function SentRows({ sent, rows, unpaid, here }: { sent: SentLine; rows: r
         </div>
       ) : null}
       {shown.length ? (
-        <ul className="gp-sent__rows" aria-label="Payments">
+        <ul className="gp-sent__rows gp-lifts" aria-label="Payments">
           {shown.map((r, i) => (
             <li key={`${r.date}-${i}`} className={`gp-sent__row is-${r.state}`} data-state={r.state}>
               <span className="gp-sent__date">{payoutDate(r.date)}</span>

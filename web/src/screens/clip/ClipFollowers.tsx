@@ -10,7 +10,7 @@ export function ClipFollowers({ perf }: { perf: ClipPerformance }) {
   const lines = clipFollowerLines(perf);
   if (!lines.length) return null;
   return (
-    <section className="perf-followers glass" aria-labelledby="perf-followers-title" data-help="clip-followers">
+    <section className="perf-followers glass lift-in" aria-labelledby="perf-followers-title" data-help="clip-followers">
       <h2 className="perf-followers__title" id="perf-followers-title">
         New followers from this clip
       </h2>

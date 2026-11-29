@@ -27,7 +27,7 @@ export function FileTile({ f, children, note }: { f: TileFile; children?: ReactN
   return (
     <span className="ask-file" title={f.name}>
       <span className="ask-file__icon" aria-hidden="true">
-        <Icon name={fileIcon(f.kind, f.format)} size={26} />
+        <Icon name={fileIcon(f.kind, f.format)} size={28} />
       </span>
       <span className="ask-file__text">
         <span className="ask-file__format">{f.format}</span>

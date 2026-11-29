@@ -384,9 +384,12 @@ does" → `/clips/{clipId}`; Back returns to where the owner came from (else `/l
   `(xi, yi)`: `M x0 y0 C x0 (y0 + 0.55·dy), xi (yi − 0.55·dy), xi yi` with `dy = yi − y0`. Stroke 2 px, round caps,
   bone at 85 % (always: the app is dark-only); the best platform's line is vermilion, 3 px, cased in bone. A 6 px dot
   at each end.
-* Draw-in: `pathLength="1"`, `stroke-dasharray: 1`, `stroke-dashoffset` 1 → 0 over 900 ms
-  `cubic-bezier(0.22, 1, 0.36, 1)`, staggered 80 ms in STATS_ORDER, once per page load; the stacks fade/rise 12 px as
-  their line arrives. `prefers-reduced-motion: reduce` or `settings.reduceMotion` → lines drawn at once, no fade.
+* Draw-in (the lines lead, MOTION-SPEC): `pathLength="1"`, `stroke-dasharray: 1 2`, `stroke-dashoffset` 1 → 0 over
+  900 ms (`--dur-draw-long`) on `--ease-move` (slow in, slow out), each line shown over its first 12 % so a round cap
+  never dots the start, staggered 80 ms (`--stagger-draw`) in STATS_ORDER, once per page load. Each stack's card lifts
+  12 px into place (`lift-move` and `lift-fade`, fill `backwards`) when its line is three quarters drawn (on phones
+  one step later, after the trunk), and a line's end dot fades in once the line has arrived.
+  `prefers-reduced-motion: reduce` or `settings.reduceMotion` → lines drawn at once, no fade.
 * The three layouts follow the width the page content really has (the stage, a CSS container `perfstage`; the
   desktop sidebar takes part of the window), not the window width: **fan** from a 1060 px stage, **rows** from
   620 px, **trunk** below. The JS (`layoutFor`) compares the same unrounded width. The ranges below name them by

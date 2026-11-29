@@ -29,11 +29,11 @@ html[data-titlebar="overlay"] .titlebar-drag {
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
   padding-top: var(--top-line);
-  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 36px);
+  padding-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 36px);
 }
 .main {
   width: 100%;
-  max-width: 1240px;
+  max-width: var(--w6);
   margin: 0 auto;
 }
 .main:focus-visible {
@@ -45,13 +45,15 @@ html[data-titlebar="overlay"] .titlebar-drag {
   place-items: center;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 24px;
+  padding: var(--s11);
 }
+/* The start-up mark breathes (a loop, not an entry): a symmetric slow-in, slow-out swell, no overshoot. Calm motion
+   stops it (base.css). The logo itself is never redrawn. */
 .brand__mark--boot {
   width: 72px;
   height: 72px;
   font-size: 2.8rem;
-  animation: breathe 1.6s var(--ease-out) infinite alternate;
+  animation: breathe 1.6s var(--ease-move) infinite alternate;
 }
 @keyframes breathe {
   to {
@@ -59,13 +61,28 @@ html[data-titlebar="overlay"] .titlebar-drag {
     opacity: 0.8;
   }
 }
+/* The whole-app error card (ErrorBoundary scope "app", and "could not start") lifts into place once, on its
+   transform alone: it is glass, so it is at full strength from its first frame (§20.16), and its icon draws itself
+   (<Empty>'s DrawIcon). A page's own error and "not found" inside the shell do not lift: a page change is still
+   (§20.16); only their icon draws. Calm motion: no lift. */
+.boot > .empty {
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot > .empty {
+    animation: none;
+  }
+}
+.reduce-motion .boot > .empty {
+  animation: none;
+}
 
 /* ---------- Brand ---------- */
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: var(--tap);
+  gap: var(--s3);
+  min-height: var(--tc);
   text-decoration: none;
   color: var(--ink);
 }
@@ -74,6 +91,8 @@ html[data-titlebar="overlay"] .titlebar-drag {
   display: grid;
   place-items: center;
   flex: none;
+  /* The logo: its 38 px tile stays literal, and its corner is --r-sm (Clip Factory's 12 on :root) rather than --r8,
+     because the very same mark is Clips Funded's logo too (WorkspaceMark.tsx) and --r8 is 10 inside Clips Funded. */
   width: 38px;
   height: 38px;
   border-radius: var(--r-sm);
@@ -81,7 +100,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   font-style: italic;
   font-size: 1.6rem;
   line-height: 1;
-  padding-right: 3px;
+  padding-right: var(--s7);
   /* The app icon in small: a bone tile, a green "C", the vermilion dot. */
   color: var(--on-bone);
   text-shadow: none;
@@ -108,8 +127,8 @@ html[data-titlebar="overlay"] .titlebar-drag {
   font-style: italic;
 }
 .brand--large .brand__mark {
-  width: 46px;
-  height: 46px;
+  width: var(--z2);
+  height: var(--z2);
   font-size: 2rem;
 }
 .brand--large .brand__name {
@@ -120,20 +139,20 @@ html[data-titlebar="overlay"] .titlebar-drag {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: var(--s2);
+  margin-bottom: var(--s5);
 }
 
 /* ---------- Phone tab bar ---------- */
 .tabbar {
   position: fixed;
   z-index: 40;
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
+  left: max(var(--v1), env(safe-area-inset-left));
+  right: max(var(--v1), env(safe-area-inset-right));
   bottom: calc(env(safe-area-inset-bottom) + 10px);
-  height: var(--tabbar-h);
-  padding: 6px;
-  border-radius: var(--r-lg);
+  height: var(--h9);
+  padding: var(--s6);
+  border-radius: var(--r5);
   /* A floating shell piece (ADR-87): flat green planned for white under it (TABBAR_VEIL + TABBAR_EXTRA_VEIL), a soft
      light from above, the float's top glow, bottom shade and drop. */
   --glass-tint: var(--glass-tint-tabbar);
@@ -145,7 +164,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
 /* Six tabs (§27.4): at the narrowest phones the bar's own padding gives way so each tab keeps 48 px. */
 @media (max-width: 359px) {
   .tabbar {
-    padding-inline: 2px;
+    padding-inline: var(--s8);
   }
 }
 .tabbar__list {
@@ -163,15 +182,19 @@ html[data-titlebar="overlay"] .titlebar-drag {
   position: relative;
   display: grid;
   place-items: center;
-  width: 54px;
+  /* H10 wide. Its height is the bar's own content box (H9 less the S6 inset and the 1 px glass border, B, on each
+     side: 52), so every tab sits exactly S6 inside the bar and its corner R6 (= R5 − B − S6) runs concentric with the
+     bar's. A 54 px tab would push 1 px past that inset and break the nesting. */
+  width: var(--h10);
   max-width: 100%;
-  height: 52px;
-  border-radius: var(--r-md);
+  height: calc(var(--h10) - 2 * var(--b));
+  border-radius: var(--r6);
   color: var(--ink-2);
+  /* The press springs back slow-in, slow-out: no overshoot. */
   transition:
     background-color var(--dur-2) var(--ease-out),
     color var(--dur-2),
-    transform var(--dur-2) var(--ease-spring);
+    transform var(--dur-2) var(--ease-move);
 }
 .tabbar__item:active {
   transform: scale(0.88);
@@ -206,7 +229,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   right: 2px;
 }
 .tabbar__item:focus-visible {
-  border-radius: var(--r-md);
+  border-radius: var(--r6);
 }
 
 /* ---------- Sidebar (768px and up) ---------- */
@@ -223,40 +246,40 @@ html[data-titlebar="overlay"] .titlebar-drag {
     position: fixed;
     z-index: 40;
     top: var(--top-line);
-    bottom: 14px;
-    left: max(14px, env(safe-area-inset-left));
+    bottom: var(--v1);
+    left: max(var(--v1), env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    width: var(--sidebar-w);
-    padding: 14px 12px;
-    border-radius: var(--r-xl);
+    gap: var(--s10);
+    width: var(--w8);
+    padding: var(--s5) var(--s2);
+    border-radius: var(--r1);
     transition: width var(--dur-3) var(--ease-out);
   }
   .sidebar.is-collapsed {
-    width: var(--sidebar-w-collapsed);
+    width: var(--w9);
   }
   .shell {
-    padding-left: calc(var(--sidebar-w) + 14px + var(--gutter));
+    padding-left: calc(var(--w8) + var(--v1) + var(--gutter));
     padding-top: var(--top-line);
-    padding-bottom: 48px;
+    padding-bottom: var(--s14);
     transition: padding-left var(--dur-3) var(--ease-out);
   }
   .app:has(.sidebar.is-collapsed) .shell {
-    padding-left: calc(var(--sidebar-w-collapsed) + 14px + var(--gutter));
+    padding-left: calc(var(--w9) + var(--v1) + var(--gutter));
   }
   .toasts {
-    bottom: 24px;
+    bottom: var(--s11);
   }
 }
 
 .sidebar__top {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
 }
 .sidebar__toggle {
-  margin-left: 6px;
+  margin-left: var(--s6);
 }
 .sidebar.is-collapsed .sidebar__top .brand {
   display: none;
@@ -266,15 +289,15 @@ html[data-titlebar="overlay"] .titlebar-drag {
 }
 .sidebar__list {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 .sidebar__item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 48px;
-  padding: 8px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s5);
+  min-height: var(--h3);
+  padding: var(--s4) var(--s5);
+  border-radius: var(--r3);
   color: var(--ink-2);
   font-weight: 600;
   text-decoration: none;
@@ -283,7 +306,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
     background-color var(--dur-2) var(--ease-out),
     box-shadow var(--dur-2) var(--ease-out),
     color var(--dur-2),
-    transform var(--dur-2) var(--ease-spring);
+    transform var(--dur-2) var(--ease-move);
 }
 /* Hover adds light (ADR-87): one raised step over the sidebar with light catching its top. */
 .sidebar__item:hover {
@@ -326,10 +349,10 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .sidebar__count {
   display: grid;
   place-items: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: var(--r-pill);
+  min-width: var(--z5);
+  height: var(--h8);
+  padding: 0 var(--s4);
+  border-radius: var(--r4);
   background: var(--vermilion-deep);
   color: #fff;
   /* Raised on its row: lit from above, shaded at the foot (soft, never a line). */
@@ -348,7 +371,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
 }
 .sidebar.is-collapsed .sidebar__item {
   justify-content: center;
-  padding: 8px;
+  padding: var(--s4);
 }
 .sidebar.is-collapsed .sidebar__label,
 .sidebar.is-collapsed .sidebar__count {
@@ -360,10 +383,10 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .sidebar__status {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: var(--tap);
-  padding: 8px 16px;
-  border-radius: var(--r-md);
+  gap: var(--s2);
+  min-height: var(--tc);
+  padding: var(--s4) var(--s9);
+  border-radius: var(--r3);
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--ink-2);
@@ -375,23 +398,23 @@ html[data-titlebar="overlay"] .titlebar-drag {
 }
 .sidebar.is-collapsed .sidebar__status {
   justify-content: center;
-  padding: 8px;
+  padding: var(--s4);
 }
 
 /* ---------- Pages ---------- */
 .page {
   display: grid;
-  gap: clamp(18px, 2.6vw, 28px);
+  gap: var(--s16);
 }
 .page-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 14px 24px;
+  gap: var(--s5) var(--s11);
   /* None from 768 px: the title's plate starts right on the top line, level with the menu (§11.1). Phones keep a
      little air under their top bar (the brand row), which is the first thing on the line there. */
-  padding-top: 6px;
+  padding-top: var(--s6);
 }
 @media (min-width: 768px) {
   .page-head {
@@ -400,7 +423,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
 }
 .page-head__text {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   flex: 1 1 420px;
 }
 /* The first row of a page ends before the setup list's pill when the pill shares the top line (--todo-room,
@@ -423,9 +446,9 @@ html[data-titlebar="overlay"] .titlebar-drag {
   ) {
   padding-inline: var(--loose-x);
 }
-/* A breadcrumb's words sit 6 px inside their own tap target. */
+/* A breadcrumb's words sit S6 inside their own tap target. */
 .crumbs__list {
-  padding-inline: calc(var(--loose-x) - 6px);
+  padding-inline: calc(var(--loose-x) - var(--s6));
 }
 .page-head__title {
   font-family: var(--font-display);
@@ -450,20 +473,20 @@ html[data-titlebar="overlay"] .titlebar-drag {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 .page-head__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
 }
 .back-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s7);
   justify-self: start;
-  min-height: var(--tap);
-  padding-inline: var(--loose-x) 10px;
+  min-height: var(--tc);
+  padding-inline: var(--loose-x) var(--s3);
   font-weight: 600;
   color: var(--ink-2);
   text-decoration: none;

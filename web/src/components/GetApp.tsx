@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { currentOs, OS_NAME, planFor, type DeviceOs, type DownloadManifest, type GetAppPlan } from "../lib/device.ts";
 import { bytes } from "../lib/format.ts";
 import { bannerSnoozed, downloadStarted, loadDownloads, promptInstall, rememberDownloaded, snoozeBanner, useInstall } from "../lib/pwa.ts";
-import { Icon, type IconName } from "./Icon.tsx";
+import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 import { useToast } from "./Toasts.tsx";
 import { useAction, watchResult } from "../lib/motion.ts";
 import { ActGlyph, Button, LinkButton } from "./ui.tsx";
@@ -58,7 +58,7 @@ export function GetAppPanel({
     return (
       <section className="getapp glass" aria-labelledby={`${id}-t`} id="get-app">
         <span className="getapp__badge" aria-hidden="true">
-          <Icon name="checkCircle" size={28} />
+          <DrawIcon name="checkCircle" size={28} />
         </span>
         <H className="getapp__title" id={`${id}-t`}>
           You have the <em>app</em>
@@ -87,7 +87,8 @@ export function GetAppPanel({
     <section className="getapp glass" aria-labelledby={`${id}-t`} id="get-app">
       <div className="getapp__head">
         <span className="getapp__badge" aria-hidden="true">
-          <Icon name="download" size={26} />
+          {/* The device glyph draws itself in once (the panel itself stays still: a page change is still, §20.16). */}
+          <DrawIcon name="download" size={28} />
         </span>
         <div className="getapp__text">
           <H className="getapp__title" id={`${id}-t`}>
@@ -396,7 +397,7 @@ export function GetAppBanner() {
   return (
     <aside className="getapp-banner glass" aria-label="Get the app">
       <span className="getapp-banner__icon" aria-hidden="true">
-        <Icon name="phone" size={22} />
+        <DrawIcon name="phone" size={22} />
       </span>
       <p className="getapp-banner__text">
         <strong>Get the app.</strong> Open Clip Factory from your home screen.

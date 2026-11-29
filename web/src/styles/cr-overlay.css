@@ -5,30 +5,30 @@
 /* ---------- The switch on the card ---------- */
 .cr-switch {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .cr-switch__body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 .cr-switch__tags {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 .cr-switch__working {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   font-weight: 650;
 }
 .cr-switch__bad {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   flex-basis: 100%;
   font-size: var(--fs-small);
   font-weight: 600;
@@ -44,7 +44,7 @@
 .cr-ed-backdrop {
   align-items: center;
   overflow: hidden;
-  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--s2) + env(safe-area-inset-bottom, 0px));
 }
 .cr-ed {
   display: flex;
@@ -62,24 +62,24 @@
 .cr-ed__body {
   display: grid;
   align-content: start;
-  gap: 14px;
+  gap: var(--s5);
   flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   /* room for the glow of the chosen picture and the delete buttons, which would be cut at the scroll edge */
-  margin-inline: -6px;
-  padding: 6px;
+  margin-inline: calc(-1 * var(--s6));
+  padding: var(--s6);
 }
 .cr-ed__grid {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
   min-width: 0;
 }
 .cr-ed__side {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   justify-items: center;
   min-width: 0;
 }
@@ -91,7 +91,7 @@
 }
 .cr-ed__controls {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
   min-width: 0;
 }
 
@@ -105,7 +105,7 @@
   flex: none;
   container-type: inline-size;
   overflow: hidden;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: rgb(var(--green-deep-rgb) / 0.6);
   box-shadow: var(--glass-shadow-raise);
   touch-action: none;
@@ -128,16 +128,16 @@
 .cr-ed__zone {
   position: absolute;
   background: rgb(var(--bone-rgb) / 0.12);
-  border-radius: var(--r-xs);
+  border-radius: var(--r8);
   pointer-events: none;
 }
 .cr-ed__item {
   position: absolute;
   transform: translate(-50%, -50%);
   touch-action: none;
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  border-radius: var(--r-xs);
+  outline: var(--b2) solid transparent;
+  outline-offset: var(--s8);
+  border-radius: var(--r8);
   transition:
     outline-color var(--dur-1) var(--ease-out),
     box-shadow var(--dur-1) var(--ease-out);
@@ -173,7 +173,7 @@
 .cr-ed__warn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   min-height: 1.5em;
   font-size: var(--fs-small);
   font-weight: 650;
@@ -190,11 +190,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
+  gap: var(--s3) var(--s9);
 }
 .cr-ed__size {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   flex: 1 1 160px;
   min-width: 0;
 }
@@ -205,7 +205,7 @@
 .cr-ed__whole {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   font-weight: 650;
 }
 .cr-ed__times {
@@ -213,26 +213,26 @@
 }
 .cr-ed__times label {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 .cr-ed__actions {
   flex: none;
   justify-content: flex-end;
-  padding-top: 4px;
+  padding-top: var(--s7);
 }
 
 /* The four corner buttons: a tiny frame, the chosen corner lit. */
 .cr-corners {
   display: grid;
-  grid-template-columns: repeat(2, var(--tap));
-  gap: 6px;
+  grid-template-columns: repeat(2, var(--tc));
+  gap: var(--s6);
 }
 .cr-corner {
   display: grid;
-  width: var(--tap);
-  height: var(--tap);
-  padding: 8px;
-  border-radius: var(--r-xs);
+  width: var(--tc);
+  height: var(--tc);
+  padding: var(--s4);
+  border-radius: var(--r8);
   background: var(--fill-control);
   box-shadow: var(--glass-shadow-raise);
   transition:
@@ -250,7 +250,8 @@
 .cr-corner > span {
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  /* The lit corner hugs the button's corner (inset S4): concentric, R8 - S4 = 4. */
+  border-radius: calc(var(--r8) - var(--s4));
   background: var(--bone);
 }
 .cr-corner--tl > span {
@@ -269,13 +270,13 @@
 /* ---------- The logo library ---------- */
 .cr-logos {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
 }
 .cr-logos__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 10px;
+  gap: var(--s3);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -283,15 +284,15 @@
 .cr-logo {
   position: relative;
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .cr-logo__pick {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  padding: 10px;
-  border-radius: var(--r-md);
+  padding: var(--s3);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   transition:
@@ -317,8 +318,14 @@ button.cr-logo__pick:hover {
   position: absolute;
   top: 4px;
   right: 4px;
-  width: 32px;
-  height: 32px;
+  width: var(--z7);
+  height: var(--z7);
+}
+/* Drawn Z7 (32), tapped at the touch size (TC: 44, 48 on phones). */
+.cr-logo__remove::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--z7) - var(--tc)) / 2);
 }
 .cr-logo--up .cr-logo__pick {
   opacity: 0.8;
@@ -327,15 +334,15 @@ button.cr-logo__pick:hover {
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 2px;
+  gap: var(--s8);
   box-sizing: border-box;
   width: 100%;
   height: 100%;
   min-height: 92px;
   min-width: 0;
-  padding: 8px;
+  padding: var(--s4);
   overflow-wrap: anywhere;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   text-align: center;
   background: var(--fill-control);
   box-shadow: var(--glass-shadow-raise);
@@ -376,22 +383,22 @@ button.cr-logo__pick:hover {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: var(--s6);
   max-width: 100%;
-  padding: 4px;
-  border-radius: var(--r-pill);
+  padding: var(--s7);
+  border-radius: var(--r4);
 }
 .cr-chips__glide {
   background: var(--selected);
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
 }
 .cr-chip {
   position: relative;
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  border-radius: var(--r-pill);
+  min-height: var(--z8);
+  border-radius: var(--r4);
   transition:
     background-color var(--dur-2) var(--ease-out),
     box-shadow var(--dur-2) var(--ease-out);
@@ -414,10 +421,10 @@ button.cr-logo__pick:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 40px;
-  padding: 4px 6px 4px 10px;
-  border-radius: var(--r-pill);
+  min-width: var(--z8);
+  height: var(--z8);
+  padding: var(--s7) var(--s6) var(--s7) var(--s3);
+  border-radius: var(--r4);
   font-weight: 650;
   font-size: 0.9rem;
   color: var(--ink-2);
@@ -429,21 +436,22 @@ button.cr-logo__pick:hover {
 }
 .cr-chip__pick img {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   object-fit: contain;
   pointer-events: none;
 }
 .cr-chip--text .cr-chip__pick {
-  padding-inline: 14px 6px;
+  padding-inline: var(--s5) var(--s6);
 }
 .cr-chip__x {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-right: 6px;
-  border-radius: var(--r-pill);
+  position: relative;
+  width: var(--z6);
+  height: var(--z6);
+  margin-right: var(--s6);
+  border-radius: var(--r4);
   color: var(--ink-2);
   transition:
     background-color var(--dur-1) var(--ease-out),
@@ -458,6 +466,20 @@ button.cr-logo__pick:hover {
 }
 .cr-chip__x:active {
   background: var(--fill-press);
+}
+/* Touch: the chips are drawn Z8 (40) in a track with an S7 inset; each tap area reaches the track's edge (T1 44, T2 48
+   on phones) without changing the drawing. The x keeps clear of its picture's tap area: it grows into its own margin
+   and half the gap only, never over the picture (a wrong tap there would take a picture off the clip). */
+.cr-chip__pick::after,
+.cr-chip__x::after {
+  content: "";
+  position: absolute;
+}
+.cr-chip__pick::after {
+  inset: calc((var(--z8) - var(--tc)) / 2) 0;
+}
+.cr-chip__x::after {
+  inset: calc((var(--z6) - var(--tc)) / 2) calc(-1 * (var(--s6) + var(--s6) / 2)) calc((var(--z6) - var(--tc)) / 2) 0;
 }
 /* A covered picture: a small vermilion dot on its chip. */
 .cr-chip__dot {
@@ -479,5 +501,5 @@ button.cr-logo__pick:hover {
   color: var(--ink-2);
 }
 .cr-logos__cap--none {
-  margin-top: -8px;
+  margin-top: calc(-1 * var(--s4));
 }

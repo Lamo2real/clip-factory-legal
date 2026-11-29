@@ -11,6 +11,7 @@ import { ActGlyph } from "../../../components/ui.tsx";
 import { BANK_GUIDE, EACH_TIME_BEFORE, EACH_TIME_LOOK, bankStepNumber, copyValue, countryName, eachTimeEvery, firstLine, mailtoOf, type BankCopy, type BankStep } from "../../../getpaid/bank.ts";
 import { useAction } from "../../../lib/motion.ts";
 import { Rich, copyText } from "../../settings/setup/bits.tsx";
+import { StepTick } from "../GetPaidStep.tsx";
 
 /** The bank key's two parts come from step 2: until it is done, their chips say so (never "Loading…" for ever). */
 export const KEY_FIRST = "Do step 2 first";
@@ -160,7 +161,8 @@ export function BankStepCard({
     >
       <button type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         <span className={`gstep__num${optional && !state.done ? " gp-step__optional" : ""}`} aria-hidden="true">
-          {state.done ? <Icon name="check" size={22} /> : optional ? "Optional" : n}
+          <StepTick done={state.done} />
+          {state.done ? null : optional ? "Optional" : n}
         </span>
         <span className="gstep__icon" aria-hidden="true">
           <Icon name={step.icon} size={22} />
@@ -330,7 +332,7 @@ export function BankSteps({
           <Icon name="chevronDown" size={20} className="icon act-turn" />
         </button>
       ) : null}
-      {folded ? null : <ol className="guide-steps">{BANK_GUIDE.steps.map(card)}</ol>}
+      {folded ? null : <ol className="guide-steps gp-lifts">{BANK_GUIDE.steps.map(card)}</ol>}
       <h2 className="setup-part__title" id="bank-each-title">
         Each time you get money
       </h2>

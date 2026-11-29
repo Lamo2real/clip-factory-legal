@@ -557,13 +557,13 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
           <h2 className="setup-part__title" id="gp-steps-title">
             Do these once
           </h2>
-          <ol className="guide-steps">{numbered}</ol>
+          <ol className="guide-steps gp-lifts">{numbered}</ol>
           {eachTime.length || guide.eachTime ? (
             <>
               <h2 className="setup-part__title" id="gp-each-title">
                 Each time you get money
               </h2>
-              {eachTime.length ? <ol className="guide-steps">{eachTime}</ol> : null}
+              {eachTime.length ? <ol className="guide-steps gp-lifts">{eachTime}</ol> : null}
               {guide.eachTime ? (
                 <div className="gp-each glass">
                   <ul className="gstep__say">
@@ -606,11 +606,11 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
               </p>
             )}
           </div>
-          {crOnce.length ? <ol className="guide-steps">{crOnce.map((s, i) => crCard(s, i + 1))}</ol> : null}
+          {crOnce.length ? <ol className="guide-steps gp-lifts">{crOnce.map((s, i) => crCard(s, i + 1))}</ol> : null}
           {crEach.length ? (
             <>
               <h2 className="setup-part__title">Each time you get money</h2>
-              <ol className="guide-steps">{crEach.map((s) => crCard(s, null))}</ol>
+              <ol className="guide-steps gp-lifts">{crEach.map((s) => crCard(s, null))}</ol>
             </>
           ) : null}
           <WhopCard conn={whop} main={!next && whop?.status !== "connected"} result={whopText} />

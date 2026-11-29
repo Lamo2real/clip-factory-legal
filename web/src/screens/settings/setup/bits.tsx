@@ -3,7 +3,32 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../../../components/Icon.tsx";
 import { ActGlyph } from "../../../components/ui.tsx";
+import { burst } from "../../../lib/confetti.ts";
+import { calmNow, DRAW_TOKENS } from "../../../lib/drawIn.tsx";
 import { useAction } from "../../../lib/motion.ts";
+
+/** How long a success tick draws before the confetti joins it: 60 % of its draw (strokes lead, MOTION-SPEC). */
+export const TICK_LEAD_MS = DRAW_TOKENS["--dur-draw"] * 0.6;
+
+/**
+ * The celebration's order: the tick draws in first, then the confetti bursts (`burst` itself stays off under calm
+ * motion). `wait` is anything that comes before the tick starts (a card lifting in). If the owner has moved to another
+ * page in that wait, the confetti is dropped, so it never bursts over the next page. Returns a cancel for callers that
+ * can clear it on unmount.
+ */
+export function burstAfterTick(origin?: { x: number; y: number } | (() => { x: number; y: number } | undefined), amount?: number, wait = 0): () => void {
+  const go = () => burst(typeof origin === "function" ? origin() : origin, amount);
+  if (calmNow()) {
+    go();
+    return () => {};
+  }
+  const at = typeof location === "undefined" ? "" : location.pathname;
+  const t = setTimeout(() => {
+    if (typeof location !== "undefined" && location.pathname !== at) return;
+    go();
+  }, wait + TICK_LEAD_MS);
+  return () => clearTimeout(t);
+}
 
 /** "Press **Create**." with the platform's button names in bold, exactly as on the platform. */
 export function Rich({ text }: { text: string }): ReactNode {

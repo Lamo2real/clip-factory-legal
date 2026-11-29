@@ -11,10 +11,9 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { api } from "../../../api/index.ts";
 import { ApiError, friendlyMessage } from "../../../api/errors.ts";
 import type { CrConnectResult, CrConnection } from "../../../api/types.ts";
-import { Icon } from "../../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../../components/Icon.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { Button, LinkButton } from "../../../components/ui.tsx";
-import { burst } from "../../../lib/confetti.ts";
 import { CONNECT_RESULT_TEXT, patchCr, reloadCr, signedIn } from "../../../lib/contentRewards.ts";
 import { ASK_LATE_MS, ASK_MIN_MS, ASK_RETURN_MS, connectPlace, crBridge, PLACE_WORDS, runConnect, type ConnectPlace } from "../../../lib/crConnect.ts";
 import { prefersReducedMotion } from "../../../lib/prefs.ts";
@@ -22,6 +21,7 @@ import { cheerOnNextTap } from "../../../lib/sound.ts";
 import { sounds } from "../../../lib/sounds.ts";
 import { CR_ASK } from "../../../setup/contentrewards.ts";
 import { GreenButton, Lines, Note } from "../../campaigns/bits.tsx";
+import { burstAfterTick } from "./bits.tsx";
 
 /** Why "What did Content Rewards say?" is on screen: it still waits, he tapped Cancel, or the wait ran out. */
 export type CrAskWhy = "waiting" | "canceled" | "no_answer";
@@ -183,7 +183,7 @@ export function useCrConnect(onConnection?: (c: CrConnection) => void): CrConnec
     void reloadCr();
     if (out.result === "connected") {
       // Once, right here (the door brought the window to the front). The success sound answers his next tap (§20.8).
-      if (!prefersReducedMotion()) burst(undefined, 140);
+      if (!prefersReducedMotion()) burstAfterTick(undefined, 140);
       cheerOnNextTap(sounds);
       toast.success(CONNECT_RESULT_TEXT.connected);
       return true;
@@ -358,7 +358,8 @@ export function CrResultCard({ result, onClose, next, action }: { result: CrConn
   const ok = result === "connected";
   return (
     <section className={`result-card${ok ? " result-card--ok" : ""} glass`} role={ok ? "status" : "alert"} data-result={result}>
-      <Icon name={ok ? "checkCircle" : "info"} size={30} />
+      {/* Connected: the tick draws itself first, then the confetti joins it (burstAfterTick). */}
+      {ok ? <DrawIcon name="checkCircle" size={30} /> : <Icon name="info" size={30} />}
       <div className="result-card__text">
         <h2 className="result-card__title">{ok ? "Connected!" : result === "read_only" ? "Connected, almost" : "Not connected yet"}</h2>
         <p>{CONNECT_RESULT_TEXT[result]}</p>

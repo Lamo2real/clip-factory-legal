@@ -9,6 +9,7 @@ import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { fraction, goalText, nearestGoal } from "../../lib/money.ts";
 import { DASH_PATH } from "../../lib/moneyDash.ts";
 import { useMoney } from "../../lib/useMoney.ts";
+import { lift, useArrival } from "../../lib/arrival.ts";
 import { MonthLines } from "../settings/MoneyBranch.tsx";
 
 /**
@@ -28,6 +29,8 @@ const NO_SKIPS: readonly Platform[] = [];
 export function MoneyTile({ skipped = NO_SKIPS }: { skipped?: readonly Platform[] }) {
   const { data } = useMoney();
   const line = data ? moneyTileLine(data, skipped) : null;
+  // The tile's glass lifts into place the first time it shows.
+  const arriving = useArrival(!!data && line !== null);
   if (!data || line === null) return null;
   const near = data.thisMonth.length ? null : nearestGoal(data.platforms);
   return (
@@ -41,7 +44,7 @@ export function MoneyTile({ skipped = NO_SKIPS }: { skipped?: readonly Platform[
           See money
         </LinkButton>
       </div>
-      <div className="money-tile__body glass">
+      <div className={`money-tile__body glass${lift(arriving)}`}>
         {data.thisMonth.length ? (
           <MonthLines view={data} />
         ) : near ? (

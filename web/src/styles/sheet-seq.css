@@ -1,0 +1,55 @@
+/* The small glass question's order (components/Sheet.tsx, MOTION-SPEC §2 "Sheet"): the scrim leads, short; the sheet
+   lifts into place once the scrim is three quarters in; then its title; then its words and buttons in reading order.
+   Movement eases in and out, fades ease out, nothing overshoots. Only opacity and transform move: the sheet's glass
+   blur never animates. Each button fades on its own (never their row), so a glass button is never cut off from what
+   is behind it while it arrives. Closing stays instant: the sheet is gone at once (Sheet.tsx swallowSecondClick).
+   The sheet's look and layout stay in settings.css; these rules only order the arrival.
+   Fill "backwards", never "both": a parent still holding a finished opacity animation becomes the backdrop root of the
+   glass inside it, and the sheet's blur would stop seeing the page (the question turned see-through in Chromium). */
+.sheet-scrim.sheet-seq {
+  animation: draw-fade var(--dur-scrim) var(--ease-fade) backwards;
+}
+.sheet-seq > .sheet,
+.sheet-seq .sheet__title,
+.sheet-seq .sheet__text,
+.sheet-seq .sheet__actions > * {
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+}
+.sheet-seq > .sheet {
+  animation-delay: calc(var(--dur-scrim) * 0.75);
+}
+.sheet-seq .sheet__title {
+  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5);
+}
+.sheet-seq .sheet__text {
+  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 2);
+}
+.sheet-seq .sheet__actions > * {
+  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * (3 + var(--i, 0)));
+}
+.sheet-seq .sheet__actions > :nth-child(2) {
+  --i: 1;
+}
+.sheet-seq .sheet__actions > :nth-child(n + 3) {
+  --i: 2;
+}
+
+/* Calm motion: everything is simply there. */
+.reduce-motion :is(.sheet-scrim.sheet-seq, .sheet-seq > .sheet, .sheet-seq .sheet__title, .sheet-seq .sheet__text, .sheet-seq .sheet__actions > *) {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-scrim.sheet-seq,
+  .sheet-seq > .sheet,
+  .sheet-seq .sheet__title,
+  .sheet-seq .sheet__text,
+  .sheet-seq .sheet__actions > * {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

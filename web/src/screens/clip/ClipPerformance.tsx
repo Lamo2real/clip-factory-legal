@@ -440,7 +440,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
 
           <div className="perf__actions">
             {notStarted ? (
-              <div className="perf__again" style={{ flexBasis: "100%" }}>
+              <div className="perf__again">
                 <UploadAgain clip={clip} posts={posts ?? []} onKept={kept} />
               </div>
             ) : null}

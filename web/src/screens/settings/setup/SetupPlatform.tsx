@@ -6,13 +6,12 @@ import { api } from "../../../api/index.ts";
 import { friendlyMessage } from "../../../api/errors.ts";
 import type { ConnectResult, Platform, ReviewState, YoutubePrivacy } from "../../../api/types.ts";
 import { useSession } from "../../../app/session.tsx";
-import { Icon } from "../../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../../components/Icon.tsx";
 import { PlatformMark } from "../../../components/PlatformMark.tsx";
 import { ProgressRing } from "../../../components/ProgressRing.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { Button, ErrorPanel, LinkButton, Segmented, Skeleton } from "../../../components/ui.tsx";
 import { backLabel, backLink, parseBack, type BackLink } from "../../../lib/backLink.ts";
-import { burst } from "../../../lib/confetti.ts";
 import { useCr } from "../../../lib/contentRewards.ts";
 import { useAction } from "../../../lib/motion.ts";
 import { config } from "../../../lib/config.ts";
@@ -38,7 +37,7 @@ import {
   YOUTUBE_PRIVACY_LABEL,
   type GuideStep,
 } from "../../../setup/index.ts";
-import { Rich } from "./bits.tsx";
+import { burstAfterTick, Rich } from "./bits.tsx";
 import { ChooseAccount } from "./ChooseAccount.tsx";
 import { CheckIt, KeyForm, NO_DRAFT, type KeyDraft } from "./KeyForm.tsx";
 import { StepCard } from "./StepCard.tsx";
@@ -185,7 +184,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   useEffect(() => {
     if (result !== "connected" || !setup || celebrated.current) return;
     celebrated.current = true;
-    burst(undefined, 140);
+    burstAfterTick(undefined, 140);
     toast.success(resultCopy(platform)[result]);
     cancelCheer.current = cheerOnNextTap(sounds);
   }, [result, setup, platform, toast]);
@@ -452,14 +451,14 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           label={`${guide.name}: ${progress.ready ? "ready" : `${progress.done} of ${progress.total} steps done`}`}
         >
           {/* A percentage, so it never clashes with the step numbers (optional steps do not count). */}
-          {progress.ready ? <Icon name="check" size={26} /> : `${Math.round(progress.fraction * 100)}%`}
+          {progress.ready ? <Icon name="check" size={28} /> : `${Math.round(progress.fraction * 100)}%`}
         </ProgressRing>
       </header>
 
       {result ? (
         result === "connected" ? (
           <section className="result-card result-card--ok glass" role="status">
-            {setup?.account.avatarUrl ? <img className="result-card__avatar" src={setup.account.avatarUrl} alt="" /> : <Icon name="checkCircle" size={34} />}
+            {setup?.account.avatarUrl ? <img className="result-card__avatar" src={setup.account.avatarUrl} alt="" /> : <DrawIcon name="checkCircle" size={34} />}
             <div className="result-card__text">
               <h2 className="result-card__title">
                 Connected as <strong className="user-text">{name ?? guide.name}</strong>
@@ -498,7 +497,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           choices={setup.account.choices ?? []}
           onChosen={(next, c) => {
             put(next);
-            burst(undefined, 140);
+            burstAfterTick(undefined, 140);
             // This runs inside the owner's tap on an account, so the success sound can play straight away.
             sounds.play("success");
             toast.success(`Connected as ${c.name}.`);
@@ -520,7 +519,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
               {part.title}
             </h2>
             {part.id === "public" && guide.publicNote ? <p className="setup-part__note">{guide.publicNote}</p> : null}
-            <ol className="guide-steps">
+            <ol className="guide-steps lift-stagger">
               {part.steps.map((step) => {
                 const primary = mainStep === step.id;
                 return (

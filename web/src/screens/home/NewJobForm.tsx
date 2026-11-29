@@ -5,7 +5,7 @@ import { putFile } from "../../api/upload.ts";
 import type { ClipTarget, JobAttachment, NewJobSource } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
 import { homeHint } from "../../lib/autopost.ts";
-import { Icon } from "../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { ActGlyph, Button, LinkButton, Progress, Segmented, Stepper } from "../../components/ui.tsx";
@@ -892,7 +892,7 @@ function JobForm() {
               onChange={(e) => pick(e.target.files?.[0] ?? null)}
             />
             <ActGlyph act={uploadAct}>
-              <Icon name={file ? "file" : "upload"} size={26} />
+              <Icon name={file ? "file" : "upload"} size={28} />
             </ActGlyph>
             <span className="dropzone__text">
               {file ? (
@@ -1052,7 +1052,9 @@ function JobForm() {
         // Pointer-only: the file box stays a labelled file input and the link box a labelled text box for keyboards.
         <div className={`newjob__drop${over === "busy" ? " is-busy" : ""}`} aria-hidden="true">
           <div className="newjob__drop-say">
-            <Icon name={over === "busy" ? "clock" : over === "link" ? "link" : "upload"} size={30} />
+            {/* The glyph draws itself in once the soft fill is mostly in (MOTION-SPEC: the drop glyph draws); a new kind
+                of drop draws its own glyph again. */}
+            <DrawIcon key={over} name={over === "busy" ? "clock" : over === "link" ? "link" : "upload"} size={30} delay={120} />
             <p>
               {over === "busy"
                 ? uploading

@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { px } from "./fixtures/dimensions.ts";
 import type { Api, CrConnection, CrConnectionPatch, CrMoney, CrOverview, SetupOverview } from "../src/api/types.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -698,8 +699,9 @@ describe("the Connect leftovers (final check of the Connect fixes)", () => {
     const css = readFileSync(join(import.meta.dirname, "..", "src", "styles", "contentrewards.css"), "utf8");
     const at = css.indexOf("\n.cr-login__change {");
     expect(at).toBeGreaterThanOrEqual(0);
-    const px = Number(/--btn-h:\s*(\d+)px/.exec(css.slice(at, css.indexOf("}", at)))?.[1]);
-    expect(px).toBeGreaterThanOrEqual(48);
+    // A px value or the dimension token that holds it (H3 48): the number is checked either way.
+    const h = /--btn-h:\s*([^;]+);/.exec(css.slice(at, css.indexOf("}", at)))?.[1] ?? "";
+    expect(px(h)).toBeGreaterThanOrEqual(48);
     await click(change);
     expect(pilot().querySelector<HTMLInputElement>("input[type='email']")!.value).toBe("faze.clips@gmail.com");
     expect(button("Change")).toBeUndefined();

@@ -10,7 +10,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { DropScope, FileDrop } from "../lib/useFileDrop.ts";
-import { Icon } from "./Icon.tsx";
+import { DrawIcon, Icon } from "./Icon.tsx";
 
 /** How long a refused drop keeps its pill on screen (drop.css fades it over its last 240 ms). */
 export const REFUSED_SHOW_MS = 1600;
@@ -58,7 +58,8 @@ export function DropOverlay(props: {
       aria-hidden="true"
     >
       <div className="drop-layer__pill">
-        <span className="drop-layer__icon">{mode === "refused" ? <Icon name="x" size={40} /> : (icon ?? <Icon name="upload" size={40} />)}</span>
+        {/* The upload arrow draws itself in as the layer fades in (once per drag: the layer keeps its key). */}
+        <span className="drop-layer__icon">{mode === "refused" ? <Icon name="x" size={40} /> : (icon ?? <DrawIcon name="upload" size={40} delay={80} />)}</span>
         <span className="drop-layer__words">{say}</span>
       </div>
     </div>

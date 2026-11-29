@@ -6,14 +6,16 @@ import { Icon } from "../../components/Icon.tsx";
 import { Roll } from "../../components/Roll.tsx";
 import { aiCostOf, dollars, minutes, tokens } from "../../lib/aiCost.ts";
 import { shortDate } from "../../lib/format.ts";
+import { lift, liftAt } from "../../lib/arrival.ts";
 
-export function AiCostBlock({ job }: { job: Job }) {
+/** `arriving` / `at`: the job page lifts its parts in order the first time it shows (lib/arrival.ts). */
+export function AiCostBlock({ job, arriving = false, at = 0 }: { job: Job; arriving?: boolean; at?: number }) {
   const cost = aiCostOf(job);
   if (!cost) return null;
   const sofar = job.status === "failed" || job.status === "canceled";
   const checked = cost.pricesChecked ? shortDate(`${cost.pricesChecked}T12:00:00Z`) : null;
   return (
-    <section className="panel glass ai-cost" aria-labelledby="ai-cost-title">
+    <section className={`panel glass ai-cost${lift(arriving)}`} style={liftAt(at)} aria-labelledby="ai-cost-title">
       <div className="panel__head">
         <h2 className="panel__title" id="ai-cost-title">
           What this cost

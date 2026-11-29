@@ -8,7 +8,7 @@ import { FIND_PATH, entryLine } from "../../lib/finder.ts";
 export function FinderEntry({ summary, primary }: { summary: CrFinderSummary; primary: boolean }) {
   const fresh = summary.on && summary.started && summary.newCount > 0;
   return (
-    <section className="finder-entry glass" data-help="cr-finder-entry" aria-labelledby="finder-entry-title">
+    <section className="finder-entry glass lift-in" data-help="cr-finder-entry" aria-labelledby="finder-entry-title">
       <div className="finder-entry__text">
         <h2 className="cr-section__title" id="finder-entry-title">
           Find campaigns

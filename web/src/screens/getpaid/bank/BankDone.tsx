@@ -5,11 +5,19 @@
 // in another browser), it says one sentence, with no button and no link.
 //
 // The pretend bank page (mock builds only) lives here too: it stands in for Enable Banking's and his bank's pages.
+import "../../../styles/getpaid.css";
 import "../../../styles/bank.css";
 import { useEffect, useState } from "react";
-import { Icon } from "../../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../../components/Icon.tsx";
 import { Button } from "../../../components/ui.tsx";
 import { BANK_PATH, DONE_NOT, DONE_OK, isBankResult } from "../../../getpaid/bank.ts";
+import { burst } from "../../../lib/confetti.ts";
+import { DRAW_TOKENS } from "../../../lib/drawIn.tsx";
+
+/** A bank success: the card lifts, its tick starts drawing once the card has half landed ... */
+export const TICK_DELAY_MS = DRAW_TOKENS["--dur-lift"] * 0.5;
+/** ... and the confetti comes once the tick is mostly drawn (one thing leads at a time). */
+export const TICK_LEAD_MS = TICK_DELAY_MS + DRAW_TOKENS["--dur-draw"] * 0.75;
 
 /** Where a signed-in browser goes: the bank page with the result (any other code is read there as an error). */
 export function bankDoneForward(search: string): string {
@@ -32,6 +40,14 @@ export function BankDone({ boot }: { boot: "loading" | "ready" | "signed_out" | 
   useEffect(() => {
     if (signedIn) location.replace(bankDoneForward(location.search));
   }, [signedIn]);
+  const shown = boot !== "loading" && !signedIn;
+  const ok = shown && new URLSearchParams(location.search).get("result") === "bank_connected";
+  // Connected: confetti once the tick has mostly drawn (burst does nothing under calm motion). No sound: nothing was tapped.
+  useEffect(() => {
+    if (!ok) return;
+    const t = window.setTimeout(() => burst(undefined, 120), TICK_LEAD_MS);
+    return () => window.clearTimeout(t);
+  }, [ok]);
   if (boot === "loading" || signedIn)
     return (
       <div className="boot" role="status" aria-label="Loading Clip Factory">
@@ -40,12 +56,11 @@ export function BankDone({ boot }: { boot: "loading" | "ready" | "signed_out" | 
         </span>
       </div>
     );
-  const ok = new URLSearchParams(location.search).get("result") === "bank_connected";
   return (
     <main className="bank-done" id="main">
-      <section className="bank-done__card glass" aria-labelledby="bank-done-title" data-result={ok ? "ok" : "not"}>
+      <section className="bank-done__card glass gp-lift" aria-labelledby="bank-done-title" data-result={ok ? "ok" : "not"}>
         <span className={`bank-done__mark${ok ? " is-ok" : ""}`} aria-hidden="true">
-          <Icon name={ok ? "checkCircle" : "info"} size={34} />
+          {ok ? <DrawIcon name="checkCircle" size={34} delay={TICK_DELAY_MS} /> : <Icon name="info" size={34} />}
         </span>
         <h1 className="bank-done__title" id="bank-done-title">
           Your bank

@@ -1,5 +1,7 @@
 ## Components
 
+Every shared part and its look.
+
 | Component | Notes |
 |---|---|
 | Button (primary) | Vermilion glass pill, icon + white text, 48 px tall minimum. One per screen. (The update bar's Reload is the app's own primary choice and is colourless: a liquid-glass lens, below.) |

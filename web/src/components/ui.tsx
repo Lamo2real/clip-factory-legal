@@ -443,10 +443,21 @@ export function Progress({ value, label, tone = "primary" }: { value: number; la
 
 export type Tone = "neutral" | "success" | "vermilion" | "bone" | "warn";
 
-export function Pill({ tone = "neutral", icon, children }: { tone?: Tone; icon?: IconName; children: ReactNode }) {
+/** `drawDelay`: the icon draws itself in once (DrawIcon, both calm switches honoured), starting after this many ms. */
+export function Pill({
+  tone = "neutral",
+  icon,
+  drawDelay,
+  children,
+}: {
+  tone?: Tone;
+  icon?: IconName;
+  drawDelay?: number;
+  children: ReactNode;
+}) {
   return (
     <span className={`pill pill--${tone}`}>
-      {icon ? <Icon name={icon} size={15} /> : null}
+      {icon ? drawDelay === undefined ? <Icon name={icon} size={15} /> : <DrawIcon name={icon} size={15} delay={drawDelay} /> : null}
       <span className="pill__text">{children}</span>
     </span>
   );

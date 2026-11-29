@@ -1,5 +1,7 @@
 ## Navigation
 
+Sidebar on a computer, tab bar on a phone.
+
 | Width | Navigation |
 |---|---|
 | < 768 px | Bottom glass tab bar, **icons only**, no words. Each icon has an `aria-label` and a tooltip on long-press. Five items: Home, New job, Review (with badge), Insights, Settings. Respects `env(safe-area-inset-bottom)`. Each target ≥ 48 × 48 px. "Get the app" is not a tab: it is the Settings › App & account › Get the app branch and a one-time banner on Home. |

@@ -19,6 +19,7 @@ import { applyJobEvent } from "../../lib/liveCache.ts";
 import { LiveLine } from "./LiveLine.tsx";
 import { mergeJobs, pollLimit } from "./mergeJobs.ts";
 import { jobPercent, jobProgress } from "../../lib/jobProgress.ts";
+import { LIFT_ITEMS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
 
 /** Show older jobs loads more below: its chevron points and steps down (§20.3 `--act-dir`). */
 const DOWN = { "--act-dir-in": "90deg" } as CSSProperties;
@@ -49,6 +50,8 @@ export function Jobs() {
   const active = jobs.some(isWorking);
   const failed = jobs.filter((j) => j.status === "failed");
   const chosen = jobs.filter((j) => picked.has(j.jobId));
+  // The rows lift in one after another the first time the list shows (not on a live update or in Select).
+  const arriving = useArrival(jobs.length > 0);
 
   function stopSelecting() {
     setSelecting(false);
@@ -202,16 +205,17 @@ export function Jobs() {
       ) : null}
       {jobs.length ? (
         <ul className={`job-list${selecting ? " is-selecting" : ""}`} aria-label={selecting ? "Pick jobs to delete" : undefined}>
-          {jobs.map((j) => (
-            <li key={j.jobId} className="job-item">
+          {jobs.map((j, i) => (
+            <li key={j.jobId} className="job-item" style={liftAt(i)}>
               {selecting ? (
                 <PickRow job={j} on={picked.has(j.jobId)} onToggle={() => toggle(j.jobId)} />
               ) : (
                 <>
-                  <JobRow job={j} />
+                  {/* The glass row lifts itself (never its <li>, so its see-through blur never snaps at the end). */}
+                  <JobRow job={j} arriving={arriving && i < LIFT_ITEMS} />
                   <button
                     type="button"
-                    className="icon-btn job-item__delete"
+                    className={`icon-btn job-item__delete${lift(arriving, i)}`}
                     aria-label={`Delete job: ${jobTitle(j)}`}
                     data-tip="Delete job"
                     onClick={() => setAsking([j])}
@@ -288,9 +292,9 @@ function PickRow({ job, on, onToggle }: { job: Job; on: boolean; onToggle: () =>
   );
 }
 
-function JobRow({ job }: { job: Job }) {
+function JobRow({ job, arriving = false }: { job: Job; arriving?: boolean }) {
   return (
-    <A href={`/jobs/${job.jobId}`} className="job-row glass" data-help={job.status === "failed" ? "failed-job" : undefined}>
+    <A href={`/jobs/${job.jobId}`} className={`job-row glass${lift(arriving)}`} data-help={job.status === "failed" ? "failed-job" : undefined}>
       <RowParts job={job} />
     </A>
   );
