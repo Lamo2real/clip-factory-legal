@@ -10,8 +10,10 @@
 // r ≥ rpm_last → the last alone; else the neighbours lo, hi with w = ln(r / rpm_lo) / ln(rpm_hi / rpm_lo) and gains
 // cos(w·π/2), sin(w·π/2). Times 0.35 + 0.65 × load. r < 1 (an electric motor stopped): 0 (the positions still move).
 // Then the end of engineSynth.ts's step 8 without the soft clip: fade in 960 samples, fade out 1440, peak 0.9.
+// §45.56: with the drive's `load` the gain is 0.25 + 0.45 × load + 0.30 × throttle instead, and its `pops` are added
+// (noise seed 0) after the mix and before the fades; without them every sample is the old one.
 
-import { rpmAt, SR } from "./engineSynth.ts";
+import { addPops, engineAmp, rpmAt, SR, throttleTrack, type DriveSound } from "./engineSynth.ts";
 import type { VehicleEngine } from "./types.ts";
 
 /** One steady loop of the owner's recording: the rpm it runs at and its 48 kHz mono samples. */
@@ -60,7 +62,7 @@ export function bandGains(rpms: readonly number[], r: number): number[] {
 /** The bands' sound along `curve`: `round(seconds × SR)` samples, peak 0.9 (silent stays silent). */
 export function renderBands(
   bands: readonly EngineBandSamples[],
-  spec: Pick<VehicleEngine, "idleRpm" | "redlineRpm" | "pitch">,
+  spec: Pick<VehicleEngine, "idleRpm" | "redlineRpm" | "pitch"> & DriveSound,
   curve: readonly (readonly [number, number])[],
   seconds: number,
 ): Float32Array {
@@ -75,6 +77,7 @@ export function renderBands(
   const span = Math.max(1, spec.redlineRpm - idle);
   const pitch = spec.pitch;
   const read = new Float64Array(m);
+  const th = throttleTrack(spec.load, n);
   for (let i = 0; i < n; i += 1) {
     const r = rpmAt(curve, i / SR);
     for (let k = 0; k < m; k += 1) {
@@ -94,8 +97,9 @@ export function renderBands(
     const g = bandGains(rpms, r);
     let v = 0;
     for (let k = 0; k < m; k += 1) if (g[k]! !== 0) v += g[k]! * read[k]!;
-    x[i] = v * (0.35 + 0.65 * clamp01((r - idle) / span));
+    x[i] = v * engineAmp(clamp01((r - idle) / span), th ? th[i]! : null);
   }
+  addPops(x, spec.pops, 0);
   for (let i = 0; i < n; i += 1) x[i] = x[i]! * Math.min(1, i / FADE_IN) * Math.min(1, (n - 1 - i) / FADE_OUT);
   let peak = 0;
   for (let i = 0; i < n; i += 1) {

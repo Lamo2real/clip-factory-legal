@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from .engine_sound import SR, _curve, _finish, _shifted_cumsum, rpm_at
+from .engine_sound import SR, _curve, _finish, _shifted_cumsum, add_pops, pop_times, rpm_at, throttle
 
 MIN_SPEED = 0.5
 MAX_SPEED = 2.0
@@ -77,6 +77,8 @@ def render_bands(
         nxt = j + 1
         nxt[nxt >= len(src)] = 0
         out += (src[j] + (src[nxt] - src[j]) * frac) * g
-    out *= 0.35 + 0.65 * load
+    th = throttle(spec, t)
+    out *= 0.35 + 0.65 * load if th is None else 0.25 + 0.45 * load + 0.30 * th
     out[rpm < 1] = 0.0  # an electric car that stands still is silent
+    add_pops(out, pop_times(spec), 0)  # the drive's overrun pops (seed 0), after the silence of a stopped motor
     return _finish(out, clip=False)

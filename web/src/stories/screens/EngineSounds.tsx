@@ -4,6 +4,10 @@
 // the owner's own sounds (drop a file or Pick a file; Edit its name, the RPM it was recorded at and the engine it is
 // most like; Delete after a "can't be undone" sheet) and the rev presets (built-in: Remove / Bring back; the owner's:
 // Add, Edit, Delete). A built-in one is only hidden (ENGLIB), so Bring back always works.
+// Round 3 (§45.56): every built-in engine and every built-in effect (a new "Car sounds" box: the car's own effects
+// first, then "More sounds") has "Use my own file instead" (pick, or drop a file on its row: the #249 upload and
+// check; the slot is set once the check is ready), "Back to the built-in sound" (asks first; the file stays in Your
+// sounds) and "Rename" ("Reset name" inside). Own sound effects show in Your sounds too, with their own play button.
 import "../styles/studio.css";
 import "../styles/sd-sounds.css";
 import "../styles/sd-engine.css";
@@ -15,21 +19,35 @@ import { ReloadSpark } from "../../components/UpdateBar.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { storiesApi } from "../api/client.ts";
-import type { EngineLibrary, EnginePreset, OwnEngineSound } from "../api/types.ts";
+import type { EngineLibrary, EnginePreset, EngineSlot, OwnEngineSound } from "../api/types.ts";
+import { CATALOG } from "../engine/catalog.ts";
 import { checkEngine, ENGINE_LIMITS, ENGINE_SOUNDS, engineSound, rpmWords, type EngineFamily } from "../engine/engineSounds.ts";
-import type { EngineSoundId, VehicleEngine } from "../engine/types.ts";
+import type { EngineSoundId, SfxId, VehicleEngine } from "../engine/types.ts";
 import { storiesHref } from "../routes.ts";
 import { forgetOwnSound, rememberOwnFile, useEngine, type OwnSoundRef } from "../studio/enginePlayer.ts";
 import {
+  builtInLabel,
   builtInPresetItems,
   ConfirmEngineDelete,
+  dropPending,
   ENGINE_WORDS as W,
   engineFrom,
+  engineLabel,
+  engineSlot,
   FAMILIES,
+  heardEngine,
+  kindOf,
   likeName,
+  NameSheet,
   nameProblem,
+  ownForSlot,
   ownPresetItem,
   ownRef,
+  pendingFor,
+  queueReplacement,
+  saveLibrary,
+  sfxName,
+  sfxSlot,
   pitchWords,
   problemLine,
   readyLine,
@@ -38,9 +56,10 @@ import {
   soundState,
   rpmLine,
   useEngineLibrary,
+  usingLine,
 } from "../studio/EngineSoundLib.tsx";
 import { Busy, celebrate, HearButton, Notice, Pick, ProgressBar, Slider, StSheet, TextField, type HearProp } from "../studio/kit.tsx";
-import { SAMPLE_WORDS } from "../studio/samples.ts";
+import { CAR_SFX, SAMPLE_WORDS, sampleUrl, useSamples, type SampleRef } from "../studio/samples.ts";
 import { isConflict, say } from "../studio/words.ts";
 import { setStoriesDevicePref } from "../prefs.ts";
 import { StIcon } from "../ui.tsx";
@@ -145,12 +164,20 @@ function ownSpec(s: OwnEngineSound): VehicleEngine {
 export function EngineSoundsScreen({ ws }: { ws: string }) {
   const { lib, error, reload } = useEngineLibrary(ws);
   const player = useEngine();
+  const samples = useSamples();
   const hear = (key: string, label: string, spec: VehicleEngine, ref?: OwnSoundRef | null): HearProp => ({
     label,
     playing: player.playing === key,
     state: player.state,
     onHear: () => player.toggle(key, spec, ref ?? null),
   });
+  const hearSample = (label: string, ref: SampleRef): HearProp => ({
+    label,
+    playing: samples.playing === sampleUrl(ref),
+    state: samples.state,
+    onHear: () => samples.toggle(ref),
+  });
+  const replace = useReplace(ws, lib);
   return (
     <section className="st-page st-studio st-s-make st-eng-page">
       <A href={storiesHref({ name: "cars" })} className="st-s-back st-s-back--orb">
@@ -178,11 +205,14 @@ export function EngineSoundsScreen({ ws }: { ws: string }) {
         <Busy plate>Getting your engine sounds…</Busy>
       ) : (
         <>
-          <BuiltInEngines ws={ws} lib={lib} hear={hear} />
-          <YourSounds ws={ws} lib={lib} hear={hear} failed={player.failed} />
+          <BuiltInEngines ws={ws} lib={lib} hear={hear} replace={replace} />
+          <CarSounds lib={lib} hear={hearSample} replace={replace} />
+          <YourSounds ws={ws} lib={lib} hear={hear} hearSample={hearSample} failed={player.failed} />
           <RevPresets ws={ws} lib={lib} hear={hear} />
+          {replace.sheets}
         </>
       )}
+      {replace.input}
     </section>
   );
 }
@@ -213,7 +243,7 @@ function useHide(ws: string, lib: EngineLibrary) {
   };
 }
 
-function BuiltInEngines({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hear: Hear }) {
+function BuiltInEngines({ ws, lib, hear, replace }: { ws: string; lib: EngineLibrary; hear: Hear; replace: Replace }) {
   const [family, setFamily] = useState<EngineFamily | "all">("all");
   const hide = useHide(ws, lib);
   const hidden = new Set(lib.hiddenSounds);
@@ -227,18 +257,17 @@ function BuiltInEngines({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hea
       <Pick label="Show" value={family} options={FAMILIES} onChange={setFamily} />
       {shown.length ? (
         <ul className="st-eng-list">
-          {shown.map((s) => (
-            <li key={s.id} className="st-eng-row">
-              <HearButton {...hear(`sound:${s.id}`, s.label, engineFrom(s))} playWord="Hear" />
-              <span className="st-eng-row__text">
-                <span className="st-eng-row__name">{s.label}</span>
-                <span className="st-eng-row__line">{s.line}</span>
-              </span>
-              <button type="button" className="st-btn" aria-label={`${W.remove} ${s.label}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenSounds: [...lib.hiddenSounds, s.id] }, `${s.label} is removed.`)}>
-                {W.remove}
-              </button>
-            </li>
-          ))}
+          {shown.map((s) => {
+            const label = engineLabel(lib, s.id);
+            const h = heardEngine(lib, engineFrom(s));
+            return (
+              <SlotRow key={s.id} slot={engineSlot(s.id)} label={label} line={s.line} lib={lib} replace={replace} hear={hear(`sound:${s.id}`, label, h.spec, h.ref)}>
+                <button type="button" className="st-btn" aria-label={`${W.remove} ${label}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenSounds: [...lib.hiddenSounds, s.id] }, `${label} is removed.`)}>
+                  {W.remove}
+                </button>
+              </SlotRow>
+            );
+          })}
         </ul>
       ) : (
         <p className="st-eng-sheet__line">None here.</p>
@@ -247,18 +276,22 @@ function BuiltInEngines({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hea
         <details className="st-s-tech st-eng-removed">
           <summary className="st-s-tech__sum">Removed ({removed.length})</summary>
           <ul className="st-eng-list">
-            {removed.map((s) => (
-              <li key={s.id} className="st-eng-row">
-                <HearButton {...hear(`sound:${s.id}`, s.label, engineFrom(s))} playWord="Hear" />
-                <span className="st-eng-row__text">
-                  <span className="st-eng-row__name">{s.label}</span>
-                  <span className="st-eng-row__line">{s.line}</span>
-                </span>
-                <button type="button" className="st-btn" aria-label={`${W.bringBack} ${s.label}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenSounds: lib.hiddenSounds.filter((x) => x !== s.id) }, `${s.label} is back.`)}>
-                  {W.bringBack}
-                </button>
-              </li>
-            ))}
+            {removed.map((s) => {
+              const label = engineLabel(lib, s.id);
+              const h = heardEngine(lib, engineFrom(s));
+              return (
+                <li key={s.id} className="st-eng-row">
+                  <HearButton {...hear(`sound:${s.id}`, label, h.spec, h.ref)} playWord="Hear" />
+                  <span className="st-eng-row__text">
+                    <span className="st-eng-row__name">{label}</span>
+                    <span className="st-eng-row__line">{s.line}</span>
+                  </span>
+                  <button type="button" className="st-btn" aria-label={`${W.bringBack} ${label}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenSounds: lib.hiddenSounds.filter((x) => x !== s.id) }, `${label} is back.`)}>
+                    {W.bringBack}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </details>
       ) : null}
@@ -310,7 +343,7 @@ function noSound(s: OwnEngineSound): boolean {
   return s.check?.status === "problem" && s.check.problem === "no_audio" && (s.source === "video" || s.contentType.startsWith("video/"));
 }
 
-function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary; hear: Hear; failed: string | null }) {
+function YourSounds({ ws, lib, hear, hearSample, failed }: { ws: string; lib: EngineLibrary; hear: Hear; hearSample: (label: string, ref: SampleRef) => HearProp; failed: string | null }) {
   const { patch, reload } = useEngineLibrary(ws);
   const toast = useToast();
   const id = useId();
@@ -427,6 +460,8 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
       forgetOwnSound(s.soundId);
       patch((l) => ({ ...l, sounds: l.sounds.filter((x) => x.soundId !== s.soundId) }));
       toast.success(`“${s.name}” is deleted.`);
+      // the API freed the slots it was in (a new version): the built-in sounds play again
+      void reloadRef.current();
     } catch (e) {
       toast.error(say(e, "That sound wasn't deleted. Try again."));
     }
@@ -506,6 +541,21 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
             <button type="button" className="st-btn st-btn--main" aria-label={`${W.checkAgain} ${s.name}`} onClick={() => void checkAgain(s)}>
               {W.checkAgain}
             </button>
+            {edit(s)}
+            {del(s)}
+          </span>
+        </li>
+      );
+    }
+    if (kindOf(s) === "sfx") {
+      return (
+        <li key={s.soundId} className="st-eng-row" data-sound-id={s.soundId}>
+          {s.url ? <HearButton {...hearSample(s.name, { kind: "file", id: s.soundId, url: s.url })} playWord="Hear" /> : null}
+          <span className="st-eng-row__text">
+            <span className="st-eng-row__name">{s.name}</span>
+            <span className="st-eng-row__line">{readyLine(s)}</span>
+          </span>
+          <span className="st-eng-row__btns">
             {edit(s)}
             {del(s)}
           </span>
@@ -598,7 +648,7 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
       {deleting ? (
         <ConfirmEngineDelete
           name={deleting.name}
-          line={`This can't be undone. Vehicles that use it go back to the ${likeName(deleting.like)} sound.`}
+          line={kindOf(deleting) === "sfx" ? "This can't be undone. The built-in sound plays again." : `This can't be undone. Vehicles that use it go back to the ${likeName(deleting.like)} sound.`}
           onKeep={() => setDeleting(null)}
           onDelete={() => void remove(deleting)}
         />
@@ -655,21 +705,22 @@ function EditSound({ ws, sound, hear, onClose }: { ws: string; sound: OwnEngineS
   const bad = nameProblem(name);
   const hint = hintFrom(hintLo, hintHi);
   const checked = !!sound.check;
+  const sfx = kindOf(sound) === "sfx";
   const draft: OwnEngineSound = { ...sound, name, recordedRpm: rpm, like };
   async function save() {
     setTried(true);
-    if (bad || hint.problem || busy) return;
+    if (bad || (!sfx && hint.problem) || busy) return;
     setBusy(true);
     setProblem(null);
     const hintChanged = (hint.hint?.hintFromRpm ?? null) !== (sound.hintFromRpm ?? null) || (hint.hint?.hintToRpm ?? null) !== (sound.hintToRpm ?? null);
-    const recheck = checked && (like !== sound.like || hintChanged);
+    const recheck = !sfx && checked && (like !== sound.like || hintChanged);
     try {
       let next = await storiesApi().updateEngineSound(ws, sound.soundId, {
         version,
         name: name.trim(),
-        ...(checked ? {} : { recordedRpm: rpm }),
-        like,
-        ...(hintChanged ? (hint.hint ?? { hintFromRpm: null, hintToRpm: null }) : {}),
+        ...(checked || sfx ? {} : { recordedRpm: rpm }),
+        ...(sfx ? {} : { like }),
+        ...(!sfx && hintChanged ? (hint.hint ?? { hintFromRpm: null, hintToRpm: null }) : {}),
       });
       if (recheck) {
         // saved; a check that still runs says so ("Still checking this sound…") and the owner taps Check again later
@@ -712,13 +763,13 @@ function EditSound({ ws, sound, hear, onClose }: { ws: string; sound: OwnEngineS
       }
     >
       <TextField label="Name" value={name} onChange={setName} max={ENGINE_LIMITS.nameMax} problem={tried ? bad : null} />
-      <EngineSelect label={W.engineType} value={like} onChange={(v) => setLike(v as EngineSoundId)} />
-      {checked ? (
+      {sfx ? null : <EngineSelect label={W.engineType} value={like} onChange={(v) => setLike(v as EngineSoundId)} />}
+      {sfx ? null : checked ? (
         <RevHint from={hintLo} to={hintHi} onFrom={setHintLo} onTo={setHintHi} problem={tried ? hint.problem : null} />
       ) : (
         <Slider label="Recorded RPM" min={RECORDED.min} max={RECORDED.max} step={RECORDED.step} value={rpm} words={rpmWords(rpm)} onChange={(n) => setRpm(Math.round(n))} />
       )}
-      {soundState(sound) === "ready" ? (
+      {!sfx && soundState(sound) === "ready" ? (
         <HearButton {...hear(`edit:${sound.soundId}`, `${name || sound.name} revving`, checked ? sweepSpec(draft) : ownSpec(draft), ownRef(draft))}>
           <span className="st-sd-hearrow__word">{checked ? W.sweep : W.hear}</span>
         </HearButton>
@@ -922,5 +973,264 @@ function PresetSheet({ ws, lib, preset, hear, onClose }: { ws: string; lib: Engi
       </HearButton>
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
     </StSheet>
+  );
+}
+
+// ---------- replacing a built-in sound with the owner's own file (§45.56) ----------
+
+interface Replace {
+  ws: string;
+  /** the file being sent for a slot: its progress 0..1 */
+  sending: Partial<Record<EngineSlot, number>>;
+  /** opens the file picker for this slot */
+  pick(slot: EngineSlot): void;
+  /** sends this file for this slot */
+  send(slot: EngineSlot, file: File): void;
+  back(slot: EngineSlot): void;
+  rename(slot: EngineSlot): void;
+  /** the one hidden file picker */
+  input: ReactNode;
+  /** the Back and Rename sheets */
+  sheets: ReactNode;
+}
+
+/** Sends one file for a slot: an engine-kind sound "like" that engine, or an sfx-kind one; the slot waits for its check. */
+async function sendForSlot(ws: string, slot: EngineSlot, file: File, onProgress: (n: number) => void): Promise<OwnEngineSound> {
+  const id = slot.slice(slot.indexOf(":") + 1);
+  const sfx = slot.startsWith("sfx:");
+  const up = await storiesApi().engineSoundUpload(ws, {
+    filename: file.name,
+    contentType: soundType(file)!,
+    size: file.size,
+    name: nameFromFile(file),
+    ...(sfx ? { kind: "sfx" as const } : { like: id as EngineSoundId }),
+  });
+  await putFile({ key: up.sound.soundId, uploadUrl: up.uploadUrl, headers: up.headers }, file, onProgress);
+  const done = await storiesApi().engineSoundComplete(ws, up.sound.soundId);
+  if (!sfx) rememberOwnFile(done.soundId, file);
+  queueReplacement(ws, slot, done.soundId);
+  return done;
+}
+
+function useReplace(ws: string, lib: EngineLibrary | null): Replace {
+  const { patch, reload } = useEngineLibrary(ws);
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const target = useRef<EngineSlot | null>(null);
+  const [sending, setSending] = useState<Partial<Record<EngineSlot, number>>>({});
+  const [backing, setBacking] = useState<EngineSlot | null>(null);
+  const [renaming, setRenaming] = useState<EngineSlot | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [nameProblemText, setNameProblem] = useState<string | null>(null);
+  const label = (slot: EngineSlot) => (slot.startsWith("engine:") ? engineLabel(lib, slot.slice(7) as EngineSoundId) : sfxName(lib, slot.slice(4)));
+
+  // A slot that now has the owner's file gets its celebration.
+  const had = useRef<Partial<Record<EngineSlot, string>> | null>(null);
+  useEffect(() => {
+    if (!lib) return;
+    const now = lib.ownFor ?? {};
+    const was = had.current;
+    had.current = now;
+    if (!was) return;
+    for (const [slot, id] of Object.entries(now) as [EngineSlot, string][]) {
+      if (was[slot] === id) continue;
+      celebrate(document.querySelector(`[data-slot="${slot}"]`), 90);
+      toast.success(`${label(slot)} uses your file.`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lib?.ownFor, toast]);
+
+  function send(slot: EngineSlot, file: File) {
+    const bad = soundFileProblem(file);
+    if (bad) return toast.error(bad);
+    if ((lib?.sounds.length ?? 0) >= ENGINE_LIMITS.ownSounds) return toast.error(UPLOAD_WORDS.full);
+    if (sending[slot] !== undefined) return;
+    setSending((all) => ({ ...all, [slot]: 0 }));
+    void sendForSlot(ws, slot, file, (n) => setSending((all) => ({ ...all, [slot]: n })))
+      .then((done) => {
+        patch((l) => ({ ...l, sounds: [...l.sounds.filter((x) => x.soundId !== done.soundId), done] }));
+      })
+      .catch((e: unknown) => toast.error(say(e, "That sound didn't send. Try again.")))
+      .finally(() => {
+        setSending((all) => {
+          const { [slot]: _gone, ...rest } = all;
+          return rest;
+        });
+        void reload();
+      });
+  }
+
+  async function goBack(slot: EngineSlot) {
+    setBacking(null);
+    dropPending(ws, slot);
+    try {
+      if (lib?.ownFor?.[slot]) {
+        await saveLibrary(ws, (l) => {
+          const { [slot]: _gone, ...ownFor } = l.ownFor ?? {};
+          return { ownFor };
+        });
+      } else patch((l) => ({ ...l }));
+      toast.success(`${label(slot)} is the built-in sound again.`);
+    } catch (e) {
+      toast.error(say(e, "That didn't work. Try again."));
+      void reload();
+    }
+  }
+
+  async function saveName(slot: EngineSlot, name: string | null) {
+    setBusy(true);
+    setNameProblem(null);
+    try {
+      await saveLibrary(ws, (l) => {
+        const { [slot]: _old, ...names } = l.names ?? {};
+        return { names: name && name !== builtInLabel(slot) ? { ...names, [slot]: name } : names };
+      });
+      celebrate(document.querySelector(`[data-slot="${slot}"]`), 70);
+      toast.success(name ? `“${name}” is saved.` : `${builtInLabel(slot)} has its own name again.`);
+      setRenaming(null);
+    } catch (e) {
+      setNameProblem(say(e, "That name didn't save. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const backLabel = backing ? builtInLabel(backing) : "";
+  return {
+    ws,
+    sending,
+    send,
+    pick(slot) {
+      target.current = slot;
+      input.current?.click();
+    },
+    back: setBacking,
+    rename(slot) {
+      setNameProblem(null);
+      setRenaming(slot);
+    },
+    input: (
+      <input
+        ref={input}
+        type="file"
+        accept={ACCEPT}
+        className="st-s-sr st-eng-replace-input"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file && target.current) send(target.current, file);
+        }}
+      />
+    ),
+    sheets: (
+      <>
+        {backing ? (
+          <StSheet
+            title={`Go back to the built-in ${backLabel}?`}
+            onClose={() => setBacking(null)}
+            actions={
+              <>
+                <button type="button" className="st-btn" onClick={() => setBacking(null)}>
+                  {W.keepFile}
+                </button>
+                <button type="button" className="st-btn st-btn--main" onClick={() => void goBack(backing)}>
+                  {W.goBack}
+                </button>
+              </>
+            }
+          >
+            <p className="st-eng-sheet__line">Your file stays in Your sounds.</p>
+          </StSheet>
+        ) : null}
+        {renaming ? (
+          <NameSheet
+            title={W.rename}
+            start={label(renaming)}
+            placeholder={builtInLabel(renaming)}
+            busy={busy}
+            problem={nameProblemText}
+            onCancel={() => setRenaming(null)}
+            onSave={(name) => void saveName(renaming, name)}
+            extra={
+              lib?.names?.[renaming] ? (
+                <button type="button" className="st-btn" aria-disabled={busy || undefined} onClick={() => !busy && void saveName(renaming, null)}>
+                  {W.resetName}
+                </button>
+              ) : null
+            }
+          />
+        ) : null}
+      </>
+    ),
+  };
+}
+
+/** One built-in engine or effect: play, its name and line (or what its own file is doing), and its buttons. A file
+ * dropped on the row replaces it too. */
+function SlotRow({ slot, label, line, lib, replace, hear, children }: { slot: EngineSlot; label: string; line?: string; lib: EngineLibrary; replace: Replace; hear: HearProp; children?: ReactNode }) {
+  const ws = replace.ws;
+  const drop = useFileDrop({ scope: "element", checkFile: soundFileProblem, onFiles: (files) => files[0] && replace.send(slot, files[0]) });
+  const progress = replace.sending[slot];
+  const set = ownForSlot(lib, slot);
+  const waiting = pendingFor(lib, ws, slot);
+  const waitState = waiting ? soundState(waiting) : null;
+  const replaced = !!set && soundState(set) === "ready";
+  let status: ReactNode = line ? <span className="st-eng-row__line">{line}</span> : null;
+  if (progress !== undefined) status = <ProgressBar value={progress} label={`Sending a file for ${label}`} />;
+  else if (waitState === "checking" || waitState === "sending")
+    status = (
+      <span className="st-eng-row__line" role="status">
+        {W.checkingFile}
+      </span>
+    );
+  else if (waiting && waitState === "problem") status = <span className="st-eng-row__line st-eng-row__problem">{problemLine(waiting)}</span>;
+  else if (replaced) status = <span className="st-eng-row__line st-eng-row__yours">{usingLine(set.name)}</span>;
+  return (
+    <li className={`st-eng-row st-eng-slot${drop.over ? " is-over" : ""}${replaced ? " is-replaced" : ""}`} data-slot={slot} {...drop.bind}>
+      {waitState === "checking" && progress === undefined ? <ReloadSpark size={18} className="st-eng-row__spark" /> : null}
+      <HearButton {...hear} playWord="Hear" />
+      <span className="st-eng-row__text">
+        <span className="st-eng-row__name">{label}</span>
+        {status}
+        {drop.refused ? <span className="st-eng-row__line st-eng-row__problem">{drop.refused}</span> : null}
+      </span>
+      <span className="st-eng-row__btns">
+        <button type="button" className="st-btn" aria-label={`${W.useMine}: ${label}`} aria-disabled={progress !== undefined || undefined} onClick={() => progress === undefined && replace.pick(slot)}>
+          {W.useMine}
+        </button>
+        {replaced || waiting ? (
+          <button type="button" className="st-btn" aria-label={`${W.back}: ${label}`} onClick={() => replace.back(slot)}>
+            {W.back}
+          </button>
+        ) : null}
+        <button type="button" className="st-btn" aria-label={`${W.rename} ${label}`} onClick={() => replace.rename(slot)}>
+          {W.rename}
+        </button>
+        {children}
+      </span>
+    </li>
+  );
+}
+
+/** "Car sounds": every built-in effect, the car's own first, then "More sounds" (folded). */
+function CarSounds({ lib, hear, replace }: { lib: EngineLibrary; hear: (label: string, ref: SampleRef) => HearProp; replace: Replace }) {
+  const others = CATALOG.sfx.map((e) => e.id).filter((id) => !CAR_SFX.includes(id));
+  const row = (id: SfxId) => {
+    const label = sfxName(lib, id);
+    return <SlotRow key={id} slot={sfxSlot(id)} label={label} lib={lib} replace={replace} hear={hear(label, { kind: "sfx", id })} />;
+  };
+  return (
+    <section className="st-glass st-eng-box lift-in" aria-labelledby="st-eng-car">
+      <h2 className="st-eng-box__title" id="st-eng-car">
+        {W.carSounds}
+      </h2>
+      <ul className="st-eng-list">{CAR_SFX.map(row)}</ul>
+      <details className="st-s-tech st-eng-removed">
+        <summary className="st-s-tech__sum">{W.moreSounds}</summary>
+        <ul className="st-eng-list">{others.map(row)}</ul>
+      </details>
+    </section>
   );
 }

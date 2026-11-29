@@ -139,7 +139,7 @@ owner's colours. Each look takes the veil and dimming that show the most (`bestG
 Variants: `.glass--green` (the lead panel: the hero, the sign-in card, Library's learnings), `.glass--vermilion`,
 `.glass--clear`. Every glass surface bends the backdrop like a thick lens: a sharp middle with no blur, a strong bend
 at the rim and corners, a prism fringe where the colours split at the rim, a bright rim light (`.lg-on`; ADR-117 and
-ADR-121, [CONTRACTS §60 and §63](CONTRACTS.md)), within a budget of 24 surfaces; the title plates stay flat. A pane on
+ADR-122, [CONTRACTS §60 and §63](CONTRACTS.md)), within a budget of 24 surfaces; the title plates stay flat. A pane on
 the backdrop is clear glass (a copy of the backdrop bent on the GPU, every browser) with its tint only under its words
 and controls, a soft scrim, so every contrast holds; glass over the page keeps its tint (Chromium bends the page
 behind it). No `blur()` anywhere in the UI.

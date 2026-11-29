@@ -92,6 +92,46 @@ def _curve(spec: Mapping[str, Any]) -> list[tuple[float, float]]:
     return pts or [(0.0, float(spec.get("idleRpm") or 0))]
 
 
+POP_S = 0.04
+POP_DECAY = 0.006
+POP_GAIN = 0.6
+MAX_POPS = 64
+
+
+def throttle(spec: Mapping[str, Any], t: np.ndarray) -> np.ndarray | None:
+    """The drive's throttle (§C/§D of round 3: ``spec.load``, ``[[t, 0..1], ...]``) at each time ``t``, linear between
+    two points and the nearest end outside; ``None`` when the spec has no ``load`` (an old event sounds as before)."""
+    raw = spec.get("load")
+    if not isinstance(raw, list | tuple):
+        return None
+    pts = sorted(
+        (float(p[0]), min(1.0, max(0.0, float(p[1])))) for p in raw if isinstance(p, list | tuple) and len(p) >= 2
+    )
+    if not pts:
+        return None
+    return np.interp(t, [p[0] for p in pts], [p[1] for p in pts])
+
+
+def pop_times(spec: Mapping[str, Any]) -> list[float]:
+    """The overrun pops of the drive (``spec.pops``, seconds; at most 64)."""
+    raw = spec.get("pops")
+    if not isinstance(raw, list | tuple):
+        return []
+    return [float(p) for p in raw[:MAX_POPS] if isinstance(p, int | float) and not isinstance(p, bool) and p >= 0]
+
+
+def add_pops(x: np.ndarray, pops: Sequence[float], seed: int) -> None:
+    """Each pop at ``tp``: ``0.6 × exp(−(t − tp)/0.006) × N(i)`` for ``t`` in ``[tp, tp + 0.04)``, added in place."""
+    n = len(x)
+    for tp in pops:
+        a = max(0, math.ceil(tp * SR))
+        b = min(n, math.ceil((tp + POP_S) * SR))
+        if b <= a:
+            continue
+        i = np.arange(a, b, dtype=np.float64)
+        x[a:b] += POP_GAIN * np.exp(-(i / SR - tp) / POP_DECAY) * noise(b - a, seed, a)
+
+
 def _finish(x: np.ndarray, *, clip: bool) -> np.ndarray:
     """Step 8: (soft clip at peak 1), 20 ms fade in and 30 ms fade out, then peak 0.9, as float32."""
     m = float(np.max(np.abs(x))) if x.size else 0.0
@@ -131,7 +171,8 @@ def render(
     t = np.arange(n, dtype=np.float64) / SR
     rpm = rpm_at(_curve(spec), t)
     load = np.clip((rpm - idle) / max(1.0, red - idle), 0.0, 1.0)
-    amp = 0.35 + 0.65 * load
+    th = throttle(spec, t)
+    amp = 0.35 + 0.65 * load if th is None else 0.25 + 0.45 * load + 0.30 * th
     if own is not None and np.asarray(own[0]).size:
         src = np.asarray(own[0], dtype=np.float64)
         step = np.maximum(0.05, rpm / max(1.0, float(own[1]))) * pitch
@@ -167,6 +208,7 @@ def render(
             cap = np.minimum(0.9 * spacing, cyc / 5)
             c = np.mod(theta[lo:hi], cycle)
             ld = load[lo:hi]
+            bend = 1 + 0.35 * ld if th is None else 1 + 0.25 * ld + 0.15 * th[lo:hi]
             acc = np.zeros(hi - lo, dtype=np.float64)
             comb = np.zeros(hi - lo, dtype=np.float64)
             d0 = np.minimum(0.004, cap)
@@ -177,7 +219,7 @@ def render(
                 age = age_deg / safe
                 for hz, decay, gain in res:
                     d = np.minimum(decay, cap)
-                    fr = hz * pitch * (1 + 0.35 * ld)
+                    fr = hz * pitch * bend
                     acc += g * gain * np.exp(-age / d) * np.sin(_TWO_PI * fr * age)
                 if n_amt:
                     comb += g * np.exp(-age / d0)
@@ -187,7 +229,8 @@ def render(
                         float(clat["gain"]) * g * np.exp(-age / dc) * np.sin(_TWO_PI * float(clat["hz"]) * pitch * age)
                     )
             if n_amt:
-                acc += n_amt * comb * noise(hi - lo, seed, lo)
+                burst = n_amt * comb if th is None else n_amt * comb * (0.6 + 0.8 * th[lo:hi])
+                acc += burst * noise(hi - lo, seed, lo)
             out[lo:hi] += np.where(live, acc, 0.0)
         body = [float(b) for b in e.get("body") or []]
         if body:
@@ -203,4 +246,5 @@ def render(
     out *= amp
     if not fire:
         out *= np.minimum(1.0, rpm / 500)
+    add_pops(out, pop_times(spec), seed)
     return _finish(out, clip=True)

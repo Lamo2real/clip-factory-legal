@@ -1,4 +1,4 @@
-// WebKit's liquid glass (CONTRACTS §63, ADR-121): the page's backdrop read as layers (lib/glassMirror.ts), painted into
+// WebKit's liquid glass (CONTRACTS §63, ADR-122): the page's backdrop read as layers (lib/glassMirror.ts), painted into
 // one picture (lib/backdropRaster.ts) and bent on the GPU by the same lens as Chromium's (lib/lensGL.ts), inside each
 // surface (lib/mirrorGlass.ts).
 import { readFileSync } from "node:fs";

@@ -3047,9 +3047,9 @@ likes, comments and shares; views are their own two choices.
   glass itself and fill `backwards` only, or the glass stops blurring (found twice while building). Nothing stored
   changes.
 
-## ADR-119 Engine sounds are synthesised from each engine's firing pattern
+## ADR-119 Engine sounds by firing pattern
 
-§45.54. One table, the same synth in the browser and the agent.
+§45.54. One table, two synths.
 
 - **Context.** The owner wants every common engine (V8, V6, inline 6, flat 6, V10, V12 and the rest) to pick from per
   vehicle, at its own idle and redline RPM and pitch, with full create, read, update and delete. Clips Funded posts
@@ -3086,7 +3086,22 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** The Undo lives in the page: closing the tab inside the 5 s runs the delete (the toast's commit on
   page close). New owner-created things must ship with a delete in the same PR.
 
-## ADR-121 Glass on the GPU
+## ADR-121 RPM from the drive
+
+§45.56. Physics sets the RPM.
+
+- **Context.** The owner wants the RPM to follow how fast the car goes, how hard it accelerates and which gear it is
+  in, decided by the AI when it builds a video, so the sound is realistic.
+- **Decision.** The AI writes only driving steps per scene (launch, accelerate, cruise, brake, coast, idle, burnout,
+  with a target speed), or none, in which case they come from the on-screen motion and the scene's words. The engine
+  simulates speed, gear and throttle at 100 Hz with gear ratios, final drive and wheel size, and writes RPM, load,
+  gear changes and overrun pops into the engine event. The web preview and the agent's mix use the same numbers.
+- **Alternatives.** The AI writing RPM directly (numbers that don't match the motion, and no shift drops); RPM from
+  on-screen speed alone (no gears, no launch, no load).
+- **Consequences.** The sound is a pure function of time, locked to the frames. Old scripts get derived steps; old
+  engine events without load sound as before. The gearbox is editable but has defaults, so the owner never needs it.
+
+## ADR-122 Glass on the GPU
 
 §63. Clear glass, no blur.
 

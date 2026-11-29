@@ -1,7 +1,7 @@
 // Real liquid glass for every pane on the backdrop, in every browser where WebGL runs (Safari, the iPhone, the Mac
 // app's WKWebView, Firefox and Chromium): owner, 2026-11-29,
 // "exchange every single spot where we use css blur to real glass like in the right side of the image"; CONTRACTS §63,
-// ADR-121. WebKit cannot bend what is behind a surface, so each pane on the backdrop carries a canvas with the page's
+// ADR-122. WebKit cannot bend what is behind a surface, so each pane on the backdrop carries a canvas with the page's
 // own backdrop in it, bent by the GPU (lib/lensGL.ts) with the same lens and tokens as Chromium's backdrop-filter lens
 // (lib/liquidGlass.ts), lying exactly where the backdrop is on screen; Chromium draws its panes the same way, so the
 // glass is one look everywhere, and keeps its own lens for the glass over the page.

@@ -6,11 +6,15 @@
 // none plays while Clip Factory is on screen (the same rules as samples.ts, whose sample it stops first).
 // Round 2: an own sound the agent's check made ready has steady loops per RPM band; every band is fetched, decoded
 // and resampled to 48 kHz once, and the rev is made by the band sampler (engine/engineBands.ts, as the videos are).
+// Round 3 (§45.56): "Hear a launch" plays the drive's launch (engine/drive.ts launchDemo: idle, launch, three
+// upshifts, brake to a stop) with the car's engine, RPMs, pitch and gearbox instead of the plain rev. A built-in
+// engine the owner replaced is played by the caller passing the replacement (EngineSoundLib heardEngine).
 import { useEffect, useSyncExternalStore } from "react";
 import { isMock } from "../../lib/config.ts";
+import { launchDemo } from "../engine/drive.ts";
 import { renderBands, type EngineBandSamples } from "../engine/engineBands.ts";
 import { PREVIEW_SECONDS, previewCurve } from "../engine/engineSounds.ts";
-import { renderEngine, SR, type OwnEngineSamples } from "../engine/engineSynth.ts";
+import { renderEngine, SR, type DriveSound, type OwnEngineSamples } from "../engine/engineSynth.ts";
 import type { VehicleEngine } from "../engine/types.ts";
 import { useAppActive } from "../pane.tsx";
 import { useStoriesDevicePrefs } from "../prefs.ts";
@@ -208,9 +212,28 @@ export function stopEngine(): void {
   emit();
 }
 
-/** The samples of one preview rev (4 s) of this engine. */
-export function previewSamples(spec: VehicleEngine, own?: OwnEngineSamples | null): Float32Array {
-  return renderEngine(spec, previewCurve(spec), PREVIEW_SECONDS, 7, own ?? null);
+/** What one play button plays: the 4 s rev, or the drive's launch. */
+export type EngineTake = "rev" | "launch";
+
+/** The rpm curve and length of one take, and (a launch) its throttle and overrun pops. */
+function takeCurve(spec: VehicleEngine, take: EngineTake): { curve: [number, number][]; seconds: number; drive: DriveSound } {
+  if (take === "launch") {
+    const d = launchDemo(spec);
+    return { curve: d.rpm, seconds: d.seconds, drive: { load: d.load, pops: d.pops } };
+  }
+  return { curve: previewCurve(spec), seconds: PREVIEW_SECONDS, drive: {} };
+}
+
+/** The samples of one preview rev (4 s) of this engine, or of its launch. */
+export function previewSamples(spec: VehicleEngine, own?: OwnEngineSamples | null, take: EngineTake = "rev"): Float32Array {
+  const t = takeCurve(spec, take);
+  return renderEngine({ ...spec, ...t.drive }, t.curve, t.seconds, 7, own ?? null);
+}
+
+/** The samples of the launch from a ready check's bands. */
+function launchBandSamples(spec: VehicleEngine, bands: readonly EngineBandSamples[]): Float32Array {
+  const t = takeCurve(spec, "launch");
+  return renderBands(bands, { ...spec, ...t.drive }, t.curve, t.seconds);
 }
 
 /**
@@ -219,7 +242,7 @@ export function previewSamples(spec: VehicleEngine, own?: OwnEngineSamples | nul
  * when it can't be loaded the built-in `spec.sound` plays and `failed` says so. Without Web Audio (jsdom) it only
  * logs, and plays until stopEngine.
  */
-export function playEngine(key: string, spec: VehicleEngine, own?: OwnSoundRef | null): boolean {
+export function playEngine(key: string, spec: VehicleEngine, own?: OwnSoundRef | null, take: EngineTake = "rev"): boolean {
   if (hearState() !== "ok") {
     log(key, "off");
     return false;
@@ -249,10 +272,10 @@ export function playEngine(key: string, spec: VehicleEngine, own?: OwnSoundRef |
     now.source = src;
     src.start();
   };
-  const builtIn = () => start(previewSamples({ ...spec, ownSoundId: undefined }));
+  const builtIn = () => start(previewSamples({ ...spec, ownSoundId: undefined }, null, take));
   if (own && spec.ownSoundId && own.bands?.length) {
     loadBands(c, own).then(
-      (b) => start(previewBandSamples(spec, b)),
+      (b) => start(take === "launch" ? launchBandSamples(spec, b) : previewBandSamples(spec, b)),
       () => {
         log(key, "error");
         if (now?.token !== token) return;
@@ -263,7 +286,7 @@ export function playEngine(key: string, spec: VehicleEngine, own?: OwnSoundRef |
     );
   } else if (own && spec.ownSoundId) {
     loadOwn(c, own).then(
-      (s) => start(previewSamples(spec, s)),
+      (s) => start(previewSamples(spec, s, take)),
       () => {
         log(key, "error");
         if (now?.token !== token) return;
@@ -299,6 +322,8 @@ export function useEngine(): {
   failed: string | null;
   toggle(key: string, spec: VehicleEngine, own?: OwnSoundRef | null): void;
   play(key: string, spec: VehicleEngine, own?: OwnSoundRef | null): void;
+  /** "Hear a launch": a tap on the key that plays stops it */
+  launch(key: string, spec: VehicleEngine, own?: OwnSoundRef | null): void;
   stop(): void;
 } {
   const playing = useSyncExternalStore(subscribe, playingNow, () => null);
@@ -320,6 +345,10 @@ export function useEngine(): {
     },
     play: (key, spec, own) => {
       playEngine(key, spec, own);
+    },
+    launch: (key, spec, own) => {
+      if (playingNow() === key) stopEngine();
+      else playEngine(key, spec, own, "launch");
     },
     stop: stopEngine,
   };

@@ -88,7 +88,7 @@ export const MIRROR_SKIP = [
   ".drop-layer--clips",
 ].join(", ");
 
-/** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-121). */
+/** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-122). */
 export function mirrorBudget(): { budget: number; maxArea: number } {
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   return coarse ? { budget: 16, maxArea: 4 } : { budget: 24, maxArea: 8 };

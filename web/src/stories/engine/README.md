@@ -155,8 +155,8 @@ An ambient engine hum pans with the scene's first car; the other ambient sounds 
   `presetId`) is checked by `checkEngine` (one plain sentence, or null) wherever a voice is checked; only a car may
   have one. Left out, the car makes the old generic engine hum.
 * `audioTrack` gives every `engine` effect of such a car `engine` (`EngineEvent`): the car's engine plus `rpm`, its
-  revs over the effect as `[seconds from the effect's start, rpm]` (idle, or cruising at 45 % of the range in a driving
-  scene; up to 75 % as the car sets off on a move, back after it). A place's driving hum belongs to the scene's first
+  revs over the effect as `[seconds from the effect's start, rpm]`, from the drive (below; the old curve,
+  `engineRpm`, is kept for older callers). A place's driving hum belongs to the scene's first
   car with an engine, a beat's engine to the beat's car. A car without one gets no `engine` field (old videos sound
   the same), so `ENGINE_VERSION` did not change.
 * `renderEngine(spec, curve, seconds, seed, own?)` makes 48 kHz mono, peak 0.9: firing pulses ringing the exhaust
@@ -166,6 +166,33 @@ An ambient engine hum pans with the scene's first car; the other ambient sounds 
   synth skips a pulse more than 16 decay times old and reads the pulses' sin and exp from tables (under 1e-6 from the
   exact sums, which the Python mixer may do). The owner's own recording, when given, loops at
   `rpm / recordedRpm × pitch` speed instead.
+
+### The drive (`drive.ts`, CONTRACTS §45.56)
+
+* How fast a car goes and how hard it accelerates decides its revs. A scene may carry `drive` (by cast id, ≤ 8
+  `DriveStep`s `{at, dur, do, toKmh?}`, `do` one of `idle launch accelerate cruise brake coast burnout`; the writer may
+  write it, never an RPM). Left out, `deriveDrive` works it out from the car's moves (speed from how far it goes on
+  screen: `clamp(25 + 140·v, 15, 220)` km/h, a truck ×0.75, at least 70 in a driving scene) and the scene's words
+  (title, note, caption: "floors it" launches, "slams the brakes" brakes over the last 35 % of the last move, "cruising
+  through" cruises; otherwise accelerate for 40 % then cruise; idle, or a 0.6 s coast then idle, between moves; a
+  driving scene cruises at 50 km/h between and without moves). `normalizeScript` drops unknown cars, sorts, clamps
+  into the scene and to 0..400 km/h; `fitDuration` scales it.
+* The gearbox is `voice.engine.gearbox` (`ratios`, `finalDrive`, `tyreM`, `shiftRpm`, each optional) over the family's
+  usual one (`gearboxFor` in `engineSounds.ts`; shift at 97 % of the redline). `simulateDrive` runs at 0.01 s:
+  rpm = v / tyreM × 60 × ratio × final; a launch holds 70 % of the redline while the clutch slips; a full-throttle
+  upshift at the shift point (0.25 s off the throttle, the revs fall to the next gear's), a downshift with a 0.15 s
+  blip below max(1.6 × idle, 35 % of the redline), a short-shift while cruising above 55 % of the redline; idle at a
+  stop; the redline is a hard cap; electric: one gear, rpm may be 0, no pops. Overrun pops (+0.04, +0.11, +0.21 s)
+  when the throttle snaps from ≥ 0.6 to ≤ 0.1 at ≥ half the redline.
+* `audioTrack` samples it every 0.05 s over each engine effect: `rpm` (≤ 2,048 points), `load` (throttle, same
+  times), `pops`, `gears` (changes only, from 1). With `load` the synth and the band sampler use the gain
+  0.25 + 0.45 × revs + 0.30 × throttle (the synth also bends its resonances by 1 + 0.25 × revs + 0.15 × throttle and
+  scales the combustion noise by 0.6 + 0.8 × throttle); pops add 0.6 × exp(−(t − tp)/0.006) × N(i) for samples
+  ceil(tp·SR) .. ceil((tp + 0.04)·SR) − 1 after the gain, before step 8 (synth seed; bands seed 0; an own single file
+  gets no pops). Without `load` every sample is the old one. `fixtures/engine-drive-golden.json` pins TS and Python
+  (`web/test/storiesEngineDrive.test.ts` writes it).
+* `drivePlanWords(script, i)` gives Review's words, one line per car ("Launch, 1st → 2nd at 9,300, …, brake to a
+  stop"); `launchDemo(spec)` is Hear a launch (idle, launch, three upshifts, brake to a stop).
 
 ## Coordinates in a script
 

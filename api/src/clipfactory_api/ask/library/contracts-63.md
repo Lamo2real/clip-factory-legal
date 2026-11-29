@@ -1,6 +1,6 @@
 ## 63. Clear glass, no blur (owner request, 2026-11-29)
 
-ADR-121. Clear glass, no blur.
+ADR-122. Clear glass, no blur.
 
 The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;
 the right side of each is the target): *"exchange every single spot where we use css blur to real glass like in the

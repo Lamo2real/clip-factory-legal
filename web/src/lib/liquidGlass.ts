@@ -11,7 +11,7 @@
 //
 // Where it works: Chromium (Chrome, Edge, the Windows app's WebView2) runs an SVG filter inside backdrop-filter.
 // WebKit (Safari, the iPhone, the Mac app's WKWebView) ignores url() there: it runs the same lens on the GPU over a
-// copy of the backdrop (lib/mirrorGlass.ts, ADR-121). Nothing here runs in WebKit.
+// copy of the backdrop (lib/mirrorGlass.ts, ADR-122). Nothing here runs in WebKit.
 //
 // Cost (WebView2 had a hover lag with one turbulence filter per card, ADR-87): one filter per distinct size (rows of
 // the same size share one), a still map at half resolution, three displacement passes (the fringe), no blur and no

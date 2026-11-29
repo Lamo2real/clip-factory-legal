@@ -133,6 +133,16 @@ VILLAIN_RULE = """- A cast member with "villain": true is the villain: it causes
 VEHICLE_RULE = """- A car of the cast says what it is in "vehicle" (car, truck, bus, motorbike, plane or boat) and how many people
   ride in it in "seats". It is still a car prop with its castId. A plane or a boat uses the sky or sea set while it
   moves; it never drives on a road."""
+DRIVE_DOS = ("idle", "launch", "accelerate", "cruise", "brake", "coast", "burnout")
+MAX_DRIVE_STEPS = 8
+# round 3 (§45.56): the writer says how each moving car drives; the engine turns it into rpm, throttle and gears
+DRIVE_RULE = """- A car of the cast that moves or drives in a scene may get the scene's "drive": for that castId, its steps in
+  the scene's own seconds (at, dur, do; at most 8), following the story: "floors it" or a race start is launch,
+  speeding up is accelerate, steady driving is cruise ("cruising through the city" about 50 km/h), lifting off is
+  coast, "slams the brakes" or stopping is brake, waiting with the engine on is idle, spinning the wheels on the spot
+  is burnout. toKmh is the speed the step heads for, realistic for the vehicle (a city street about 50, a motorway
+  110, a truck slower, a race car faster). Never write RPM or gears: the engine works them out from the drive. Leave
+  drive out for a car that stands still the whole scene."""
 TWO_VEHICLES_RULE = (
     """- With two cars in the cast, each one is its own car prop with its own castId; never swap them."""
 )
@@ -147,6 +157,8 @@ def cast_rules(cast: Sequence[dict[str, Any]] | None) -> str:
     cars = [c for c in members if c.get("kind") == "car"]
     if any("vehicle" in c for c in cars):
         lines.append(VEHICLE_RULE)
+    if cars:
+        lines.append(DRIVE_RULE)
     if len(cars) > 1:
         lines.append(TWO_VEHICLES_RULE)
     return "House rules for this cast:\n" + "\n".join(lines) if lines else ""
@@ -297,6 +309,26 @@ def scene_schema(
             "enum": [*car_ids, None],
             "description": "A car of the cast, on kind car only.",
         }
+        step = {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["at", "dur", "do"],
+            "properties": {
+                "at": _num(0, 15),
+                "dur": _num(0.1, 15),
+                "do": _enum(list(DRIVE_DOS)),
+                "toKmh": {**_num(0, 400), "type": ["number", "null"], "description": "The speed it heads for."},
+            },
+        }
+        drive = {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["castId", "steps"],
+            "properties": {
+                "castId": _enum(list(car_ids)),
+                "steps": {"type": "array", "minItems": 1, "maxItems": MAX_DRIVE_STEPS, "items": step},
+            },
+        }
     out: dict[str, Any] = {
         "type": "object",
         "additionalProperties": False,
@@ -319,6 +351,13 @@ def scene_schema(
             "note": {"type": ["string", "null"], "maxLength": 200},
         },
     }
+    if car_ids:
+        out["properties"]["drive"] = {
+            "type": ["array", "null"],
+            "maxItems": len(car_ids),
+            "items": drive,
+            "description": "How each moving car of the cast drives (never RPM); left out: worked out from its moves.",
+        }
     if art == NIGHT:
         cut = {
             "type": "object",
@@ -580,12 +619,52 @@ def clean_scene(raw: dict[str, Any], used: set[str], index: int) -> dict[str, An
     scene.setdefault("note", None)
     scene.setdefault("caption", None)
     scene["sfx"] = [clean(c) for c in scene.get("sfx") or [] if isinstance(c, dict)]
+    drive = drive_of(scene.get("drive"), scene)
+    scene.pop("drive", None)
+    if drive:
+        scene["drive"] = drive
     for p in scene.get("props") or []:
         if "color" in p and not _COLOR.match(str(p["color"])):
             del p["color"]
         if isinstance(p.get("color"), str):
             p["color"] = p["color"].lower()
     return scene
+
+
+def drive_of(raw: Any, scene: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """The writer's ``drive`` (a list of ``{castId, steps}``, or already the script's ``{castId: steps}``) as the
+    script's ``scene.drive``: only cars of this scene's props, each car's steps sorted, at most 8, ``toKmh`` 0..400; the
+    engine's validate and normalize check it again (script.ts)."""
+    cars = {str(p.get("castId")) for p in scene.get("props") or [] if isinstance(p, dict) and p.get("castId")}
+    if isinstance(raw, dict):
+        pairs = list(raw.items())
+    elif isinstance(raw, list):
+        pairs = [(d.get("castId"), d.get("steps")) for d in raw if isinstance(d, dict)]
+    else:
+        return {}
+    out: dict[str, list[dict[str, Any]]] = {}
+    for cid, steps in pairs:
+        if not isinstance(cid, str) or cid not in cars or cid in out or not isinstance(steps, list):
+            continue
+        kept = []
+        for st in steps:
+            if not isinstance(st, dict) or st.get("do") not in DRIVE_DOS:
+                continue
+            try:
+                one: dict[str, Any] = {
+                    "at": max(0.0, float(st["at"])),
+                    "dur": max(0.1, float(st["dur"])),
+                    "do": st["do"],
+                }
+                if st.get("toKmh") is not None:
+                    one["toKmh"] = min(400.0, max(0.0, float(st["toKmh"])))
+            except (KeyError, TypeError, ValueError):
+                continue
+            kept.append(one)
+        kept.sort(key=lambda st: st["at"])
+        if kept:
+            out[cid] = kept[:MAX_DRIVE_STEPS]
+    return out
 
 
 def clean_captions(raw: Sequence[dict[str, Any]] | None) -> list[dict[str, Any]]:

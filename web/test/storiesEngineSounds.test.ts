@@ -237,22 +237,28 @@ describe("audioTrack and a car's engine", () => {
     expect(engines.length).toBeGreaterThan(0);
     for (const e of engines) {
       expect(e.engine, `engine at ${e.at}`).toBeDefined();
-      const { rpm, ...rest } = e.engine!;
+      const { rpm, load, pops, gears, ...rest } = e.engine!;
       expect(rest).toEqual(ENG);
       expect(rpm[0]![0]).toBe(0);
-      expect(rpm.length).toBeLessThanOrEqual(64);
+      expect(rpm.length).toBeLessThanOrEqual(2048);
       for (let k = 1; k < rpm.length; k += 1) expect(rpm[k]![0]).toBeGreaterThan(rpm[k - 1]![0]);
       expect(rpm[rpm.length - 1]![0]).toBe(e.dur);
       for (const [t, r] of rpm) expect(Number.isInteger(r) && Math.round(t * 1000) / 1000 === t).toBe(true);
+      // §45.56: the drive gives the throttle at the same times, the gears and the pops
+      expect(load!.map(([t]) => t)).toEqual(rpm.map(([t]) => t));
+      for (const [, th] of load!) expect(th >= 0 && th <= 1).toBe(true);
+      expect(gears![0]![0]).toBe(0);
+      expect(pops!.length).toBeLessThanOrEqual(64);
+      for (const [, r] of rpm) expect(r).toBeLessThanOrEqual(ENG.redlineRpm);
     }
     // the rest is the same as without the engine
     expect(a.map(({ engine: _, ...e }) => e)).toEqual(plain);
-    // the owner's effect at 1 s in s1: the car sets off at once, revving up to 75 % and settling at cruise
+    // the owner's effect at 1 s in s1 (a driving scene): cruising, then the move speeds the car up through the gears
     const own = engines.find((e) => e.at === 1)!;
-    const cruise = Math.round(950 + 0.45 * 8050);
-    const rev = Math.round(950 + 0.75 * 8050);
-    expect(own.engine!.rpm.slice(0, 4)).toEqual([[0, cruise], [0.6, rev], [2.8, cruise], [4, cruise]]);
-    expect(own.engine!.rpm[4]).toEqual([4.6, cruise]);
+    const r = own.engine!.rpm;
+    expect(r[0]![1]).toBeGreaterThan(ENG.idleRpm);
+    expect(Math.max(...r.map(([, v]) => v))).toBeGreaterThan(r[0]![1]);
+    expect(own.engine!.load!.some(([, th]) => th === 1)).toBe(true);
   });
 
   it("a scene's driving hum belongs to its first car with an engine", () => {
