@@ -91,20 +91,24 @@ test.describe("All your money", () => {
     await open(page);
     const part = page.locator("#content-rewards");
     const see = row(page, "contentrewards").getByRole("link", { name: "See it all" });
+    // The scroll goes thousands of pixels down a page of glass: a CI runner draws it without a GPU (software
+    // rendering), where a frame can take seconds. The app follows the part until the page settles
+    // (lib/settledScroll.ts); the wait here is for the drawing.
+    const inView = { timeout: 20_000 };
     await see.click();
-    await expect(part).toBeInViewport();
+    await expect(part).toBeInViewport(inView);
     await expect(page.locator("#cr-money-title")).toBeFocused();
     // Back up and again: a second tap goes there too.
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(part).not.toBeInViewport();
     await see.click();
-    await expect(part).toBeInViewport();
+    await expect(part).toBeInViewport(inView);
     // From Settings › Posting › Money (another page): the part, not the top of Money.
     await page.goto("/settings/posting/money");
     await settle(page);
     await page.getByRole("link", { name: "Open Content Rewards money" }).click();
     await expect(page).toHaveURL(/\/money#content-rewards$/);
-    await expect(part).toBeInViewport();
+    await expect(part).toBeInViewport(inView);
     await expect(page.locator("#cr-money-title")).toBeFocused();
   });
 
