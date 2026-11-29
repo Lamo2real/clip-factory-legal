@@ -194,7 +194,10 @@ for (const [name, use] of [
       await expect(page.locator("main")).not.toContainText(/\bLive\b/);
     });
 
-    test("Facebook: 4 taps, then 2 after Instagram (one Meta tick); X: 5 taps, Premium never the vermilion", async ({ page }) => {
+    test("Facebook: 4 taps, then 2 after Instagram (one Meta tick); X: 5 taps, Premium never the vermilion", async ({ page, browserName }) => {
+      // Three places in one walk (11 taps, 5 page loads, 3 new tabs): CI's WebKit paints in software and ran past 120 s
+      // on the last taps at desktop size (the phone size takes about 57 s there). Same checks, more time.
+      test.slow(browserName === "webkit" && !phone, "the three-place walk paints in software in CI");
       await start(page, "/settings/posting/getpaid/facebook");
       let t = tap(4);
       await t.tap(tomato(page));
