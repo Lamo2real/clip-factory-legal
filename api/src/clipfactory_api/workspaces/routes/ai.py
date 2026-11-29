@@ -233,6 +233,12 @@ def chat_attachment(app: App, req: Request) -> Response:
     return ok(chat.attachment(app, user_id, ws_id, req.params["convId"], req.json(), now=now))
 
 
+def remove_chat_picture(app: App, req: Request) -> Response:
+    user_id, ws_id, _, now = _open(app, req)
+    chat.remove_picture(app, user_id, ws_id, req.params["convId"], req.params["assetId"], now=now)
+    return no_content()
+
+
 def stop_message(app: App, req: Request) -> Response:
     user_id, ws_id, _, now = _open(app, req)
     message = chat.stop(app, user_id, ws_id, req.params["convId"], req.params["msgId"], now=now)
@@ -394,6 +400,7 @@ ROUTES: list[Route] = [
     route("DELETE", f"{BASE}/chat/{{convId}}", delete_chat),
     route("POST", f"{BASE}/chat/{{convId}}/messages", send_message),
     route("POST", f"{BASE}/chat/{{convId}}/attachments", chat_attachment),
+    route("DELETE", f"{BASE}/chat/{{convId}}/attachments/{{assetId}}", remove_chat_picture),
     route("POST", f"{BASE}/chat/{{convId}}/messages/{{msgId}}/stop", stop_message),
     route("GET", f"{BASE}/memory", list_memory),
     route("POST", f"{BASE}/memory", add_memory),

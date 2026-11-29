@@ -168,6 +168,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     deleteReference: async (ws, characterId, assetId) =>
       (await call<{ character: Character }>("DELETE", w(ws, `/characters/${id(characterId)}/references/${id(assetId)}`))).character,
     makePortrait: async (ws, characterId) => (await call<{ job: ProductionJob }>("POST", w(ws, `/characters/${id(characterId)}/portrait`))).job,
+    deletePortrait: (ws, characterId) => call<void>("DELETE", w(ws, `/characters/${id(characterId)}/portrait`)),
     designUpload: (ws, file) => call<Upload>("POST", w(ws, "/characters/design/uploads"), file),
     designCharacter: async (ws, body) => (await call<{ task: AiTask }>("POST", w(ws, "/characters/design"), body)).task,
 
@@ -241,6 +242,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
       );
       return { items: r.items, nextCursor: r.nextCursor ?? null };
     },
+    deleteLibraryFile: (ws, assetId) => call<void>("DELETE", w(ws, `/library/${id(assetId)}`)),
 
     // Series (CONTRACTS §45.44): folders of story videos and their story so far.
     listSeries: async (ws) => (await call<{ series: Series[] }>("GET", w(ws, "/series"))).series,
@@ -304,6 +306,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     deleteConversation: (ws, convId) => call<void>("DELETE", w(ws, `/chat/${id(convId)}`)),
     sendMessage: (ws, convId, body) => call<{ user: Message; assistant: Message }>("POST", w(ws, `/chat/${id(convId)}/messages`), body),
     chatAttachment: (ws, convId, file) => call<Upload>("POST", w(ws, `/chat/${id(convId)}/attachments`), file),
+    deleteChatPicture: (ws, convId, assetId) => call<void>("DELETE", w(ws, `/chat/${id(convId)}/attachments/${id(assetId)}`)),
     stopMessage: async (ws, convId, msgId) => (await call<{ message: Message }>("POST", w(ws, `/chat/${id(convId)}/messages/${id(msgId)}/stop`))).message,
 
     listMemory: async (ws) => (await call<{ memory: MemoryItem[] }>("GET", w(ws, "/memory"))).memory,
@@ -342,6 +345,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     listPublishing: async (ws, storyId) => (await call<{ publishingJobs: PublishingJob[] }>("GET", w(ws, `/publishing${q({ storyId })}`))).publishingJobs,
     retryPublishing: async (ws, publishingJobId, body) =>
       (await call<{ publishingJob: PublishingJob }>("POST", w(ws, `/publishing/${id(publishingJobId)}/retry`), body ?? {})).publishingJob,
+    deletePublishing: (ws, publishingJobId) => call<void>("DELETE", w(ws, `/publishing/${id(publishingJobId)}`)),
 
     // My Mac posts TikTok (§47.10): the web's three Mac routes; the helper's own (ping, claim, step…) are its own.
     macStatus: (ws) => call<WsMacStatus>("GET", w(ws, "/tiktok/mac")),

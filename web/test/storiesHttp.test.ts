@@ -55,6 +55,7 @@ const CASES: Case[] = [
   ["referenceComplete", (a) => a.referenceComplete("stories", "c1", "a1"), "POST", `${B}/stories/characters/c1/references/a1/complete`, undefined, { character: 16 }, 16],
   ["deleteReference", (a) => a.deleteReference("stories", "c1", "a1"), "DELETE", `${B}/stories/characters/c1/references/a1`, undefined, { character: 17 }, 17],
   ["makePortrait", (a) => a.makePortrait("stories", "c1"), "POST", `${B}/stories/characters/c1/portrait`, undefined, { job: 18 }, 18],
+  ["deletePortrait", (a) => a.deletePortrait("stories", "c1"), "DELETE", `${B}/stories/characters/c1/portrait`, undefined, null, undefined],
   ["designUpload", (a) => a.designUpload("stories", { filename: "d.jpg", contentType: "image/jpeg", size: 9 }), "POST", `${B}/stories/characters/design/uploads`, { filename: "d.jpg", contentType: "image/jpeg", size: 9 }, { assetId: "d", uploadUrl: "u", headers: {} }, { assetId: "d", uploadUrl: "u", headers: {} }],
   ["designCharacter", (a) => a.designCharacter("stories", { description: "a bean", referenceAssetId: "d" }), "POST", `${B}/stories/characters/design`, { description: "a bean", referenceAssetId: "d" }, { task: 181 }, 181],
   ["listStories", (a) => a.listStories("stories", { status: "all", limit: 50, cursor: "x" }), "GET", `${B}/stories/stories?status=all&limit=50&cursor=x`, undefined, { stories: [19] }, { stories: [19], nextCursor: null }],
@@ -92,6 +93,7 @@ const CASES: Case[] = [
   ["writeCaptions", (a) => a.writeCaptions("stories", "s1", { override: { model: "haiku-5-5" } }), "POST", `${B}/stories/stories/s1/captions`, { override: { model: "haiku-5-5" } }, { task: 182 }, 182],
   ["download", (a) => a.download("stories", "s1"), "GET", `${B}/stories/stories/s1/download`, undefined, { url: "u", filename: "f.mp4" }, { url: "u", filename: "f.mp4" }],
   ["library", (a) => a.library("stories", { kind: "cover", storyId: "s1", limit: 10 }), "GET", `${B}/stories/library?kind=cover&storyId=s1&limit=10`, undefined, { items: [27], nextCursor: "n" }, { items: [27], nextCursor: "n" }],
+  ["deleteLibraryFile", (a) => a.deleteLibraryFile("stories", "f1"), "DELETE", `${B}/stories/library/f1`, undefined, null, undefined],
   // Series (§45.44): folders of story videos and their story so far.
   ["listSeries", (a) => a.listSeries("stories"), "GET", `${B}/stories/series`, undefined, { series: [190] }, [190]],
   ["createSeries", (a) => a.createSeries("stories", { name: "My first car", castIds: ["c1", "c2"] }), "POST", `${B}/stories/series`, { name: "My first car", castIds: ["c1", "c2"] }, { series: 191 }, 191],
@@ -162,6 +164,7 @@ const CASES: Case[] = [
   ["deleteConversation", (a) => a.deleteConversation("stories", "v1"), "DELETE", `${B}/stories/chat/v1`, undefined, null, undefined],
   ["sendMessage", (a) => a.sendMessage("stories", "v1", { text: "hi", override: { model: "haiku-5-5" } }), "POST", `${B}/stories/chat/v1/messages`, { text: "hi", override: { model: "haiku-5-5" } }, { user: 1, assistant: 2 }, { user: 1, assistant: 2 }],
   ["chatAttachment", (a) => a.chatAttachment("stories", "v1", { filename: "p.png", contentType: "image/png", size: 3 }), "POST", `${B}/stories/chat/v1/attachments`, { filename: "p.png", contentType: "image/png", size: 3 }, { assetId: "p", uploadUrl: "u", headers: {} }, { assetId: "p", uploadUrl: "u", headers: {} }],
+  ["deleteChatPicture", (a) => a.deleteChatPicture("stories", "v1", "p1"), "DELETE", `${B}/stories/chat/v1/attachments/p1`, undefined, null, undefined],
   ["stopMessage", (a) => a.stopMessage("stories", "v1", "m2"), "POST", `${B}/stories/chat/v1/messages/m2/stop`, undefined, { message: 57 }, 57],
 
   ["listMemory", (a) => a.listMemory("stories"), "GET", `${B}/stories/memory`, undefined, { memory: [58] }, [58]],
@@ -188,6 +191,7 @@ const CASES: Case[] = [
   ["publish", (a) => a.publish("stories", "s1", [{ platform: "youtube", socialAccountId: "stories.youtube" }]), "POST", `${B}/stories/stories/s1/publish`, { targets: [{ platform: "youtube", socialAccountId: "stories.youtube" }] }, { publishingJobs: [33] }, [33]],
   ["listPublishing", (a) => a.listPublishing("stories", "s1"), "GET", `${B}/stories/publishing?storyId=s1`, undefined, { publishingJobs: [34] }, [34]],
   ["retryPublishing", (a) => a.retryPublishing("stories", "p1", { confirmAccount: "UC1" }), "POST", `${B}/stories/publishing/p1/retry`, { confirmAccount: "UC1" }, { publishingJob: 35 }, 35],
+  ["deletePublishing", (a) => a.deletePublishing("stories", "p1"), "DELETE", `${B}/stories/publishing/p1`, undefined, null, undefined],
   // My Mac posts TikTok (§47.10): the web's own Mac routes (the helper's ping, claim, step, done and stopped are its own).
   ["macStatus", (a) => a.macStatus("stories"), "GET", `${B}/stories/tiktok/mac`, undefined, { on: true, helper: null, account: null, queue: [] }, { on: true, helper: null, account: null, queue: [] }],
   ["macLogin", (a) => a.macLogin("stories"), "POST", `${B}/stories/tiktok/mac/login`, { action: "sign_in" }, { helper: 36 }, { helper: 36 }],

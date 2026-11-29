@@ -9,7 +9,22 @@ import { isCar, type AssetKind, type Character, type LibraryItem, type StoriesAp
 import { ago, delay, HOUR, mockId, type MockStore } from "./store.ts";
 import { storiesWorkspace } from "./workspace.ts";
 
-export const KEYS = ["library"] as const;
+export const KEYS = ["library", "deleteLibraryFile"] as const;
+
+/** The files a video plays or is remade from, while they are its current ones (the API's rule, workspaces/library.py). */
+const NEEDED: ReadonlySet<AssetKind> = new Set(["final_video", "storyboard", "scene_still", "scene_clip"]);
+export const IN_USE = "The video needs this file. Delete the whole video in Production instead.";
+export const CHARACTER_PICTURE = "This is the character's own picture. Change it on the character's page.";
+export const BEING_MADE = "This video is being made. Try again when it is done.";
+
+/** Why a file can't be deleted on its own, or null (the API's `needed_by`). */
+export function neededBy(store: MockStore, item: LibraryItem): string | null {
+  const story = item.storyId ? store.stories.find((s) => s.storyId === item.storyId) : undefined;
+  if (story && NEEDED.has(item.kind) && item.meta.current !== 0) return IN_USE;
+  const character = item.characterId ? store.characters.find((c) => c.characterId === item.characterId) : undefined;
+  if (character && (character.portrait?.url === item.url || character.portrait?.assetId === item.assetId || character.references.some((r) => r.assetId === item.assetId || r.url === item.url))) return CHARACTER_PICTURE;
+  return null;
+}
 
 export function seed(_store: MockStore): void {}
 
@@ -120,7 +135,7 @@ export function afterSeed(store: MockStore): void {
 function withTitle(store: MockStore, item: LibraryItem): LibraryItem {
   const story = item.storyId ? store.stories.find((s) => s.storyId === item.storyId) : null;
   const character = item.characterId ? store.characters.find((c) => c.characterId === item.characterId) : null;
-  return { ...item, title: story?.title ?? character?.name ?? item.title };
+  return { ...item, title: story?.title ?? character?.name ?? item.title, inUse: neededBy(store, item) !== null };
 }
 
 export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
@@ -148,6 +163,20 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       const page = all.slice(start, start + limit).map((a) => withTitle(store, a));
       return { items: structuredClone(page), nextCursor: start + limit < all.length ? String(start + limit) : null };
+    },
+
+    async deleteLibraryFile(ws, assetId) {
+      await delay(140);
+      storiesWorkspace(store, ws);
+      const item = store.assets.find((a) => a.assetId === assetId && a.kind !== "design_ref");
+      const owner = item?.storyId ? store.stories.find((s) => s.storyId === item.storyId) : item?.characterId ? store.characters.find((c) => c.characterId === item.characterId) : undefined;
+      if (!item || !owner || owner.workspaceId !== ws) throw new ApiError(404, "not_found", "We could not find that file.");
+      const story = item.storyId ? store.stories.find((s) => s.storyId === item.storyId) : undefined;
+      if (story && (story.status === "producing" || story.currentJobId)) throw new ApiError(409, "conflict", BEING_MADE);
+      const why = neededBy(store, item);
+      if (why) throw new ApiError(409, "conflict", why);
+      if (story && item.kind === "cover" && item.meta.current !== 0 && story.coverUrl) delete story.coverUrl;
+      store.assets = store.assets.filter((a) => a.assetId !== assetId);
     },
   };
 }

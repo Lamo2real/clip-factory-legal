@@ -1,12 +1,13 @@
 // Settings › App & account › Notifications (docs/CONTRACTS.md §32.8): turn notifications on for this device, pick
 // which ones come, and send a test. On iPhone they only work inside the app on the Home Screen, so a Safari tab
 // shows the Home Screen steps instead of a button that could never work.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, friendlyMessage } from "../../api/index.ts";
-import type { NotifyChoices } from "../../api/types.ts";
+import type { NotifyChoices, PushDevice } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
 import { GetAppPanel } from "../../components/GetApp.tsx";
 import { Icon } from "../../components/Icon.tsx";
+import { Sheet } from "../../components/Sheet.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button, Pill, Skeleton } from "../../components/ui.tsx";
 import { currentOs } from "../../lib/device.ts";
@@ -27,6 +28,96 @@ const STATE_PILL: Record<PushState, { text: string; tone: "success" | "neutral" 
 export const NOT_READY_TEXT = "Notifications are not set up yet. They arrive with the next update.";
 export const UNSUPPORTED_TEXT = "This browser can't show notifications. Try Safari, Chrome, Edge or Firefox.";
 export const DESKTOP_TEXT = "The Mac and Windows app can't show notifications yet. Turn them on in Clip Factory on your phone, or in Safari or Chrome.";
+
+/** "Your devices" (owner, 2026-11-29: "Nothing should not be deletable."): the other devices that get notifications. */
+export const OTHER_DEVICES = "Your other devices";
+
+function addedOn(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+/**
+ * The other devices that get notifications, each with Remove (this device has Turn off here). Folded: most days there
+ * is nothing to do here. Nothing shows while there are none, or while the list can't be read.
+ */
+export function OtherDevices() {
+  const toast = useToast();
+  const [devices, setDevices] = useState<PushDevice[] | null>(null);
+  const [asking, setAsking] = useState<PushDevice | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    Promise.resolve()
+      .then(() => api().listPushDevices())
+      .then((all) => live && setDevices(all))
+      .catch(() => live && setDevices([]));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function remove(device: PushDevice) {
+    setAsking(null);
+    setBusy(device.deviceId);
+    try {
+      await api().deletePushDevice(device.deviceId);
+      setDevices((all) => (all ?? []).filter((d) => d.deviceId !== device.deviceId));
+      toast.success(`${device.deviceLabel} won't get notifications now.`);
+    } catch (e) {
+      toast.error(friendlyMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const here = deviceId();
+  const others = (devices ?? []).filter((d) => d.deviceId !== here);
+  if (!others.length) return null;
+  return (
+    <details className="cr-fold notify-devices" data-notify="devices">
+      <summary className="cr-fold__q">
+        <Icon name="bell" size={18} />
+        <span>
+          {OTHER_DEVICES} ({others.length})
+        </span>
+        <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+      </summary>
+      <ul className="cr-fold__body notify-devices__list">
+        {others.map((d) => (
+          <li key={d.deviceId} className="notify-devices__row" data-device={d.deviceId}>
+            <span className="notify-devices__name">
+              <strong className="user-text">{d.deviceLabel}</strong>
+              {addedOn(d.createdAt) ? <small> · added {addedOn(d.createdAt)}</small> : null}
+            </span>
+            <Button variant="glass" size="sm" icon="trash" loading={busy === d.deviceId} onClick={() => setAsking(d)}>
+              Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {asking ? (
+        <Sheet
+          title={`Remove ${asking.deviceLabel}?`}
+          onClose={() => setAsking(null)}
+          actions={
+            <>
+              <Button icon="x" onClick={() => setAsking(null)}>
+                Keep it
+              </Button>
+              <Button variant="danger" icon="trash" act="delete" onClick={() => void remove(asking)}>
+                Remove
+              </Button>
+            </>
+          }
+        >
+          <p>It stops getting notifications. Turn them on there again any time.</p>
+        </Sheet>
+      ) : null}
+    </details>
+  );
+}
 
 function inDesktopApp(): boolean {
   return typeof window !== "undefined" && !!(window as Window & { __CF_DESKTOP__?: unknown }).__CF_DESKTOP__;
@@ -151,6 +242,7 @@ export function NotifyBranch() {
             <p className="notify-device__note" role="status">
               {state === "blocked" ? (note ?? blockedHelp(os)) : note}
             </p>
+            {state === null ? null : <OtherDevices />}
           </div>
         </Apple>
       </Panel>

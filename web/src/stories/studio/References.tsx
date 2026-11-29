@@ -3,7 +3,9 @@
 // with a presigned PUT and a progress bar; the server then checks its size and type. Also the AI picture button,
 // shown only when AI pictures are on in Lamo Stories › Settings › Video › Picture maker (§45.34). A picture dropped on
 // the section is sent like a picked one (§45.40); while it is full or sending, a drop says why. A vehicle's pictures
-// come in two strips, Outside and Inside, and each keeps its side (§45.47).
+// come in two strips, Outside and Inside, and each keeps its side (§45.47). The AI picture has Remove (§62): after a
+// "Remove the AI picture?" sheet the character has none, until a new one is made.
+import "../styles/sd-delete.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { putFile } from "../../api/upload.ts";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
@@ -14,7 +16,8 @@ import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Character, PhotoSide } from "../api/types.ts";
 import { storiesHref } from "../routes.ts";
-import { celebrate, Notice, ProgressBar } from "./kit.tsx";
+import { SIcon } from "../settings/bits.tsx";
+import { celebrate, Notice, ProgressBar, StSheet } from "./kit.tsx";
 import { CHAR_LIMITS } from "./looks.ts";
 import { say } from "./words.ts";
 
@@ -255,6 +258,17 @@ function RefStrip({
   );
 }
 
+/** The AI picture's Remove and its sheet (§62). */
+export const PORTRAIT_WORDS = {
+  remove: "Remove",
+  removing: "Removing…",
+  keep: "Keep it",
+  title: "Remove the AI picture?",
+  line: (name: string) => `It is deleted. You can't get it back. ${name} keeps the drawing.`,
+  removed: "AI picture removed.",
+  failed: "The picture could not be removed. Try again.",
+};
+
 /**
  * The AI picture of a character (only when AI pictures are on). It waits for the picture, checking every 2 s. An older
  * pick of Amazon Nova Canvas (`ended`, §45.37 G7) says Amazon ended it, with one tap to Stability AI's pictures
@@ -278,6 +292,25 @@ export function Portrait({
   const [waiting, setWaiting] = useState<{ since: number; was: string | null } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [replacing, setReplacing] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const toast = useToast();
+
+  async function remove() {
+    setAsking(false);
+    if (removing) return;
+    setProblem(null);
+    setRemoving(true);
+    try {
+      await storiesApi().deletePortrait(ws, character.characterId);
+      onChange({ ...character, portrait: null });
+      toast.info(PORTRAIT_WORDS.removed);
+    } catch (e) {
+      setProblem(say(e, PORTRAIT_WORDS.failed));
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   async function replaceMaker() {
     if (!onReplace || replacing) return;
@@ -325,6 +358,32 @@ export function Portrait({
         AI picture
       </h2>
       {character.portrait ? <img className="st-s-portrait__img" src={character.portrait.url} alt={`AI picture of ${character.name}`} width={120} height={120} /> : null}
+      {character.portrait && waiting === null ? (
+        <button type="button" className="st-btn" aria-label={`${PORTRAIT_WORDS.remove} the AI picture of ${character.name}`} aria-disabled={removing || undefined} onClick={() => !removing && setAsking(true)}>
+          <SIcon name="trash" size={20} />
+          {removing ? PORTRAIT_WORDS.removing : PORTRAIT_WORDS.remove}
+        </button>
+      ) : null}
+      {asking ? (
+        <StSheet
+          title={PORTRAIT_WORDS.title}
+          onClose={() => setAsking(false)}
+          className="st-vdel-sheet"
+          actions={
+            <>
+              <button type="button" className="st-btn" onClick={() => setAsking(false)}>
+                {PORTRAIT_WORDS.keep}
+              </button>
+              <button type="button" className="st-btn st-btn--main" onClick={() => void remove()}>
+                <SIcon name="trash" size={20} />
+                {PORTRAIT_WORDS.remove}
+              </button>
+            </>
+          }
+        >
+          <p className="st-vdel-line">{PORTRAIT_WORDS.line(character.name)}</p>
+        </StSheet>
+      ) : null}
       {aiOn ? (
         <>
           <p className="st-s-refs__lede">Only for the app and the Library. Videos always use the drawing.</p>

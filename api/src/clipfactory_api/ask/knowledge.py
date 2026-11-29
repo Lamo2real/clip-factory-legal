@@ -99,7 +99,8 @@ def parse(raw: Any) -> Knowledge:
             )
         )
     index = "\n".join(
-        f"{e.id} · {e.title} · {e.line}" + (" · long: read it in parts (part 1, 2, …)" if e.long else "")
+        f"{e.id} · {e.title} · {e.line}"
+        + (" · long: read it in parts" if e.long else "")  # the part number: read_app_doc's `part`
         for e in library
     )
     parts.append(

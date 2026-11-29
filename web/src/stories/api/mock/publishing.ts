@@ -17,7 +17,7 @@ import { PLATFORM_NAME, sameAsClips } from "./social.ts";
 import { ago, delay, HOUR, mockId, type MockStore } from "./store.ts";
 import { storiesWorkspace } from "./workspace.ts";
 
-export const KEYS = ["publish", "listPublishing", "retryPublishing"] as const;
+export const KEYS = ["publish", "listPublishing", "retryPublishing", "deletePublishing"] as const;
 
 export function seed(_store: MockStore): void {}
 
@@ -318,6 +318,21 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       }
       return copy(j);
     },
+    // §62, as publish.delete_job: a post not sent yet is canceled (its walk finds nothing and stops), a stopped or
+    // posted row goes (a posted one stays on the platform), and one being sent, or one the Mac is posting, is a 409.
+    async deletePublishing(ws, publishingJobId) {
+      await delay(180);
+      storiesWorkspace(store, ws);
+      const i = store.publishing.findIndex((p) => p.publishingJobId === publishingJobId && p.workspaceId === ws);
+      if (i < 0) throw new ApiError(404, "not_found", "We could not find that post.");
+      const j = store.publishing[i]!;
+      if (j.publishingStatus === "publishing" && !j.waitingUntil && !j.waiting) throw new ApiError(409, "conflict", SENDING);
+      if (j.publishingStatus === "mac" && j.mac?.state === "working") throw new ApiError(409, "conflict", "Your Mac is posting it right now. Wait a minute.");
+      store.publishing.splice(i, 1);
+    },
   };
 }
+
+/** publish.SENDING */
+const SENDING = "It is being posted right now. Wait a minute, then look again.";
 

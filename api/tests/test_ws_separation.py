@@ -376,6 +376,7 @@ def _ai_flow(call: Recorder, s3: RecordingS3, runtime: FakeRuntime) -> None:
     ok("DELETE", "/providers/runway/key", expect=204)
     ok("DELETE", f"/memory/{mem['memId']}", expect=204)
     ok("DELETE", f"/references/{ref_id}", expect=204)
+    ok("DELETE", f"/chat/{conv['convId']}/attachments/{picture['assetId']}", expect=204)  # the answer was stopped
     ok("DELETE", f"/chat/{conv['convId']}", expect=204)
     ok("DELETE", f"/skills/{uploaded['skillId']}", expect=204)
 
@@ -532,7 +533,7 @@ def test_every_lamo_stories_route_stays_in_its_own_namespaces(
         for m, p, s, _ in flow
         if m == r.method and r.pattern.match(p) and s < 300
     }
-    assert len(hit) == len(ai_routes.ROUTES) == 45  # the real flow answered every AI route
+    assert len(hit) == len(ai_routes.ROUTES) == 46  # the real flow answered every AI route
 
     # every route of Lamo Stories' own table, with every id a seeded or a made-up one, writes and reads first
     values = {"ws": "stories", "platform": "youtube", "agentId": "creative_director", "modelKey": "custom-sweep",

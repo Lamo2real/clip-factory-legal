@@ -560,6 +560,8 @@ export interface Message {
   /** the Bedrock model id or inference profile really called, and its Region (§45.35 D5) */
   modelId?: string | null;
   region?: string | null;
+  /** how many of this message's pictures the owner took out (each shows "Picture removed"); missing when none */
+  picturesRemoved?: number;
   createdAt: string;
 }
 
@@ -1282,6 +1284,8 @@ export interface LibraryItem {
   version: number | null;
   createdAt: string;
   meta: Record<string, string | number>;
+  /** true: the video (or the character) still needs this file, so the Library offers no Delete; missing on older APIs */
+  inUse?: boolean;
 }
 
 export interface ProviderStatus {
@@ -1618,6 +1622,8 @@ export interface StoriesApi {
   referenceComplete(ws: string, characterId: string, assetId: string): Promise<Character>;
   deleteReference(ws: string, characterId: string, assetId: string): Promise<Character>;
   makePortrait(ws: string, characterId: string): Promise<ProductionJob>;
+  /** removes the character's AI picture (every portrait file), so it has none (§62) */
+  deletePortrait(ws: string, characterId: string): Promise<void>;
   /** a picture for "Design with AI" (an ASSET# of kind design_ref) */
   designUpload(ws: string, file: { filename: string; contentType: string; size: number }): Promise<Upload>;
   /**
@@ -1682,6 +1688,8 @@ export interface StoriesApi {
 
   /** seriesId: a series id, or "none" (§45.44); assets without a story show only under All */
   library(ws: string, q?: { kind?: AssetKind | "all"; storyId?: string; characterId?: string; limit?: number; cursor?: string; seriesId?: string }): Promise<{ items: LibraryItem[]; nextCursor: string | null }>;
+  /** one Library file and its stored copy; 409 (with what to do) when its video or character still needs it */
+  deleteLibraryFile(ws: string, assetId: string): Promise<void>;
 
   /** Series (§45.44): folders of story videos, newest first */
   listSeries(ws: string): Promise<Series[]>;
@@ -1757,6 +1765,8 @@ export interface StoriesApi {
   deleteConversation(ws: string, convId: string): Promise<void>;
   sendMessage(ws: string, convId: string, body: { text: string; attachments?: { assetId: string }[]; override?: ModelOverride }): Promise<{ user: Message; assistant: Message }>;
   chatAttachment(ws: string, convId: string, file: { filename: string; contentType: string; size: number }): Promise<Upload>;
+  /** takes one picture out: a waiting one (Take out) or a sent one (its message then says "Picture removed") */
+  deleteChatPicture(ws: string, convId: string, assetId: string): Promise<void>;
   stopMessage(ws: string, convId: string, msgId: string): Promise<Message>;
 
   listMemory(ws: string): Promise<MemoryItem[]>;
@@ -1791,6 +1801,8 @@ export interface StoriesApi {
   publish(ws: string, storyId: string, targets: PublishTarget[]): Promise<PublishingJob[]>;
   listPublishing(ws: string, storyId?: string): Promise<PublishingJob[]>;
   retryPublishing(ws: string, publishingJobId: string, body?: { options?: PublishOptions; confirmAccount?: string }): Promise<PublishingJob>;
+  /** §62: cancels a post not sent yet, or removes its row (a posted one stays on the platform); 409 while it is sent */
+  deletePublishing(ws: string, publishingJobId: string): Promise<void>;
 
   /** My Mac posts TikTok (§47.10): the switch is StoriesConfig.tiktokMac, saved with patchWorkspace */
   macStatus(ws: string): Promise<WsMacStatus>;

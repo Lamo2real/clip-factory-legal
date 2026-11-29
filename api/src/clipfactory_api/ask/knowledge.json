@@ -1,5 +1,5 @@
 {
- "version": "d9d471a0652b",
+ "version": "905f3d69a019",
  "parts": [
   {
    "id": "app-map",
@@ -394,6 +394,12 @@
    "title": "CONTRACTS: 61. Dimensional system and drawn motion, both apps (owner request, 2026-11-29)",
    "line": "ADR-118. Sizes are tokens; entries are drawn.",
    "chars": 8760
+  },
+  {
+   "id": "contracts-62",
+   "title": "CONTRACTS: 62. Delete everything (owner request, 2026-11-29)",
+   "line": "ADR-120. One pattern.",
+   "chars": 10218
   },
   {
    "id": "adr-01",
@@ -1096,6 +1102,12 @@
    "title": "DECISIONS: ADR-119 Engine sounds are synthesised from each engine's firing pattern",
    "line": "§45.54. One table, the same synth in the browser and the agent.",
    "chars": 1570
+  },
+  {
+   "id": "adr-120",
+   "title": "DECISIONS: ADR-120 One delete pattern",
+   "line": "§62. Ask, Undo, delete.",
+   "chars": 1513
   },
   {
    "id": "architecture-overview",
