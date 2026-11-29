@@ -93,10 +93,11 @@ Eight screen builders start on these names now while the foundation keeps refini
 - chat: web/src/stories/styles/chat.css, web/src/stories/screens/Chat.tsx, web/src/stories/screens/References.tsx,
   web/src/stories/chat/**
 
-Load order (stories.css): glass-tokens.css, glass.css, glass-figures.css, then the screens' files. fonts.css is not in
-the index: StoriesApp adds its @font-face rules with the first Stories screen (stories/fonts.ts), because a font face
-that arrives with the chunk the shell prefetches while Clip Factory is on screen repaints Clip Factory's words a pixel
-off (web/scripts/clips-unchanged.sh with Stories on).
+Load order (stories.css): glass-tokens.css, glass.css, glass-figures.css, then the screens' files. No font face is in
+the index or anywhere in Stories' files: since 29 Nov both apps use the same pair, so the faces are the main
+stylesheet's (web/src/styles/fonts.css, imported by main.tsx; docs/CONTRACTS.md §59) and are on the page from the
+first paint. A font face that arrived with the chunk the shell prefetches while Clip Factory is on screen would
+repaint Clip Factory's words a pixel off (web/scripts/clips-unchanged.sh with Stories on), so none ever does.
 Later files win at equal specificity, so a screen can place and size a figure, but must not set a token.
 
 ## The data attributes on `.stories-app` (set by `useStoriesBackground`, never by a screen)
@@ -334,8 +335,10 @@ surfaces (12 → 28 px), `--st-inset` inside a surface (16 → 28 px).
 
 ### 10. Type
 Fugaz One for the large text, Fraunces for the smaller text: the owner, 23 Nov, "i want to you to use Fugaz One font
-style in combination with Fraunces on the smaller text", and asked which app, "Clips Funded only". **Clips Funded
-only:** Clip Factory keeps Inter and Times, untouched.
+style in combination with Fraunces on the smaller text", and asked which app, "Clips Funded only". Clips Funded
+first; since 29 Nov Clip Factory uses the very same pair in the same roles (the owner: "the exact same font on the
+exact same places", docs/CONTRACTS.md §59): its `--font-display` is this `--st-font-display`, its `--font-ui` this
+`--st-font`, its `--font-mark` this `--st-font-mark`.
 
 - `--st-font-display`: "Fugaz One", "Arial Black", "Helvetica Neue", system-ui, sans-serif. The **large** text:
   headings and titles (h1-h3, `.st-display` and the other display classes), the hero, the big stat numerals, section
@@ -367,10 +370,10 @@ only:** Clip Factory keeps Inter and Times, untouched.
   strong`, 2ch). What sits beside them never moves as they tick.
 - **Loading:** both families are self-hosted from `web/public/fonts/stories/` on the app's own origin (no font CDN; the
   Mac and Windows app loads the deployed web app, so it gets them from there too) and precached by the service
-  worker, each with its OFL licence text beside its files. The faces load only through `stories/fonts.ts`
-  (`addStoriesFonts`, `fonts.css?inline`), never in the chunk Clip Factory prefetches, and the names are used only
-  under `.stories-app` and on its own toasts (`.st-toast`), both in Clips Funded' own style sheet, so ci.yml's "Funded
-  Clips is not in the main bundle" check still holds.
+  worker, each with its OFL licence text beside its files. The faces are declared once, in the main stylesheet
+  (`web/src/styles/fonts.css`, both apps', §59; `index.html` preloads the Latin Fraunces and Fugaz One files), never
+  in the chunk Clip Factory prefetches, so no face arrives while Clip Factory is on screen. No `--st-` name or `st-`
+  class goes into the main stylesheet, so ci.yml's "Clips Funded is not in the main bundle" check still holds.
 - **Sources and licences:**
 
   | family | for | designer | source | licence |

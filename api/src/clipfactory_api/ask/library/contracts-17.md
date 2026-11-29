@@ -282,9 +282,9 @@ the GitHub issues page `https://github.com/Lamo2real/clip-factory-legal/issues` 
 would be added to `web/public/about.html` and `web/public/legal/*.html`).
 Look (`web/public/legal/site.css`): the header shows the logo as in the app, regular "Clip" and italic "Factory"
 (`Clip <em>Factory</em>`, weight 400), with the two page links grouped so they wrap together; every header and footer
-link is at least 44 px tall. These pages load no webfonts on purpose (no second copy of the app's fonts in the offline
-cache): they use the app's own stacks, Inter or the system UI font for text and Times New Roman (Tinos's metric twin)
-for headings and the logo.
+link is at least 44 px tall. They use the app's own stacks and the app's own font files (§59): Fraunces for text and
+Fugaz One for headings, from `/fonts/stories/` (the same files the app's offline cache holds, so no second copy), and
+Times New Roman (Tinos's metric twin) for the logo.
 
 ### 17.4 API (all JWT, §5 errors; `routes/setup.py`, package `clipfactory_api/oauth/`)
 

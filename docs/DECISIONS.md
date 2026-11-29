@@ -2993,6 +2993,20 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** No new store shape, schedule or Lambda; one more stream prefix. Milestones follow the daily
   06:00 UTC run (or Check now). The owner still applies by hand in each app.
 
+## ADR-116 One type pair for both apps
+
+- **Context.** §59: the owner wants Clip Factory in Clips Funded's fonts, "the exact same font on the exact same
+  places".
+- **Decision.** Clip Factory's `--font-display` and `--font-ui` take Clips Funded's stacks (Fugaz One, Fraunces); two
+  new tokens keep what both apps already share as it was: `--font-mark` (Times, the logo) and `--font-shell` (Inter,
+  the workspace switch, so §45.38 holds). The faces move from Clips Funded's lazy `addStoriesFonts` into the main
+  stylesheet, declared once, with the two Latin files preloaded. Italic words become upright, as both faces are
+  roman only.
+- **Consequences.** One copy of each font, on the page from the first paint, in both apps: the old reason for the
+  lazy load (a face arriving while Clip Factory is on screen repaints it) is gone, because no face ever arrives
+  later. The first download grows by the two preloaded files (about 82 KB, cached after). Clips Funded's look is
+  unchanged. Ticking numbers lose tabular figures in Clip Factory (known limit in §59).
+
 ## ADR-117 Real liquid glass: a lens per surface, CSS glass in WebKit
 
 - **Context.** §60. The owner wants every CSS blur to become real glass: the backdrop bent like a lens at the rim, a clear middle, a bright edge. The old rule bent three surfaces with a turbulence filter and an 18 to 24 px blur, which was costly and looked like wobble, not glass.

@@ -14,7 +14,7 @@
 import "./styles/stories.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../api/errors.ts";
-import { appSwitched, onDockRoom, setStoriesWorkspaceShown, setSwitchBare, whenAppSlidesIn } from "../app/shell.ts";
+import { appSwitched, onDockRoom, setStoriesWorkspaceShown, setSwitchBare } from "../app/shell.ts";
 import { TopBarSwitch } from "../app/WorkspaceDock.tsx";
 import { useToast } from "../components/Toasts.tsx";
 import { Glide } from "../components/Glide.tsx";
@@ -25,7 +25,6 @@ import { loadStoriesApi, setStoriesApi } from "./api/client.ts";
 import { GlideCalm } from "../components/Glide.tsx";
 import { AWAY_RAN_OUT, takeParkedStoriesAway, takeParkedStoriesGo, useAppPane } from "./pane.tsx";
 import { THEME_COLOUR, useStoriesBackground } from "./look.ts";
-import { addStoriesFonts } from "./fonts.ts";
 import { TAB_ORB } from "./glass/index.ts";
 import { followStoriesClicks, storiesReduceMotion } from "./prefs.ts";
 import type { StoriesApi, Workspace } from "./api/types.ts";
@@ -345,11 +344,6 @@ function quickWorkspace(fromAddress: string | null): string | null {
 }
 
 export function StoriesApp({ page }: { page: StoriesPage }) {
-  // Its own fonts, put on the page by the first Stories screen drawn (never by the prefetched chunk: stories/fonts.ts):
-  // on screen, or the moment a slide brings it in. Mounted ahead of a tap behind Clip Factory (the pointer came to the
-  // switch), it waits, so Clip Factory's words on screen are never painted again by a face arriving.
-  const { active, hosted } = useAppPane();
-  useLayoutEffect(() => (active || !hosted ? addStoriesFonts() : whenAppSlidesIn("stories", () => addStoriesFonts())), [active, hosted]);
   // Its sliding highlights follow Lamo Stories' own calm-motion switch, never Clip Factory's once it has its own.
   return (
     <GlideCalm.Provider value={storiesReduceMotion}>

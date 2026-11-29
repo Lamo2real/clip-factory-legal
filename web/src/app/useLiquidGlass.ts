@@ -41,10 +41,11 @@ export const LIQUID_FIRST = [
 /**
  * Bends only what bends today: a surface whose own backdrop-filter is on (glass inside glass, the title plates, the
  * desktop window's sidebar and anything the reduced-transparency rules switched off draw none, and stay so).
- * Clips Funded's page is its own (its own watcher), except the shell's switch over it.
+ * Clips Funded's page ([data-own-glass]) is its own (its own watcher), except the shell's switch over it.
  */
 export function liquidSkip(el: HTMLElement): boolean {
-  if (el.closest(".stories-app") && !el.closest(".ws-switch-host, .ws-switch, .ws-menu")) return true;
+  // (marked by a neutral attribute, never its class: Clip Factory's bundle carries no Clips Funded name, ci.yml)
+  if (el.closest("[data-own-glass]") && !el.closest(".ws-switch-host, .ws-switch, .ws-menu")) return true;
   if (el.classList.contains("lg-on")) return false;
   const cs = getComputedStyle(el);
   const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");

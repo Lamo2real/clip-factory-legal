@@ -11,6 +11,8 @@ import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 const DIR = join(import.meta.dirname, "..", "src", "stories", "styles");
+// The faces both apps use (CONTRACTS §59): in the main stylesheet, read here on their own.
+const FACES_CSS = join(import.meta.dirname, "..", "src", "styles", "fonts.css");
 const files = readdirSync(DIR)
   .filter((f) => f.endsWith(".css"))
   .map((f) => [f, readFileSync(join(DIR, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")] as const);
@@ -142,7 +144,7 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
     for (const [f, text] of files)
       for (const r of rules(text)) {
         if (/^(from|to|\d+%)(\s*,\s*(from|to|\d+%))*$/.test(r.selector)) continue; // keyframe steps
-        if (r.selector === "@font-face") continue; // Stories' own fonts: checked on their own below
+        if (r.selector === "@font-face") outside.push(`${f}: @font-face`); // the faces are the main stylesheet's (fonts.css)
         for (const sel of r.selector.split(",").map((s) => s.trim())) {
           if (/(^|[\s>+~])(:root|html|body)\b/.test(sel)) outside.push(`${f}: ${sel}`);
           else if (!/\.stories-app\b|\.st-[a-z]/.test(sel)) outside.push(`${f}: ${sel}`);
@@ -151,8 +153,10 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
     expect(outside).toEqual([]);
   });
 
-  it("declare only Clips Funded' own fonts (Fugaz One and Fraunces, from /fonts/stories/), never one of Clip Factory's names", () => {
-    const faces = files.flatMap(([f, text]) => rules(text).filter((r) => r.selector === "@font-face").map((r) => [f, Object.fromEntries(decls(r.body))] as const));
+  it("declare only Clips Funded' fonts (Fugaz One and Fraunces, from /fonts/stories/), the faces both apps use", () => {
+    const faces = rules(readFileSync(FACES_CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""))
+      .filter((r) => r.selector === "@font-face")
+      .map((r) => ["fonts.css", Object.fromEntries(decls(r.body))] as const);
     expect(faces.length).toBeGreaterThan(0);
     for (const [f, d] of faces) {
       expect(d["font-family"], f).toMatch(/^"(Fugaz One|Fraunces)"$/);
@@ -184,17 +188,21 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
     for (const [f, text] of files) expect(text, f).not.toMatch(/Playfair|\bJost\b/);
   });
 
-  it("leave Clip Factory's own fonts as they are: Inter and Times, and no Clips Funded font name outside web/src/stories", () => {
+  it("are Clip Factory's too, role for role (the owner, 29 Nov: \"the exact same font on the exact same places\")", () => {
     const cf = readFileSync(join(import.meta.dirname, "..", "src", "styles", "tokens.css"), "utf8");
-    expect(/--font-ui:\s*([^;]+);/.exec(cf)?.[1]).toBe('"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
-    expect(/--font-display:\s*([^;]+);/.exec(cf)?.[1]).toBe('"Times New Roman", "Times New Roman MT", Tinos, Times, serif');
-    const SRC = join(import.meta.dirname, "..", "src");
-    const outside = (readdirSync(SRC, { recursive: true }) as string[])
-      .filter((p) => p.split(/[\\/]/)[0] !== "stories" && /\.(css|tsx?)$/.test(p))
-      .filter((p) => /Fugaz|Fraunces/.test(readFileSync(join(SRC, p), "utf8")));
-    expect(outside).toEqual([]);
-    expect(readFileSync(join(import.meta.dirname, "..", "index.html"), "utf8")).not.toMatch(/Fugaz|Fraunces|fonts\/stories/);
+    const t = tokens();
+    const cfToken = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(cf)?.[1];
+    // Large text in Fugaz One, the smaller text in Fraunces, the logo in Times: the very stacks Clips Funded sets.
+    expect(cfToken("--font-display")).toBe(t.get("--st-font-display"));
+    expect(cfToken("--font-ui")).toBe(t.get("--st-font"));
+    expect(cfToken("--font-mark")).toBe(t.get("--st-font-mark"));
+    // The workspace switch keeps the shell's Inter in both apps (§45.38).
+    expect(cfToken("--font-shell")).toBe('"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+    // The faces are declared once, in the main stylesheet, and their files preloaded by index.html.
+    const html = readFileSync(join(import.meta.dirname, "..", "index.html"), "utf8");
+    for (const f of ["Fraunces-latin.woff2", "FugazOne-Regular.woff2"]) expect(html).toContain(`<link rel="preload" href="/fonts/stories/${f}" as="font" type="font/woff2" crossorigin />`);
   });
+
 
   it("set Clips Funded' toasts in Fraunces: the shell draws them outside .stories-app, so .toasts .st-toast gets --st-font's very stack", () => {
     const toast = files.flatMap(([, text]) => rules(text).filter((r) => r.selector === ".toasts .st-toast").flatMap((r) => decls(r.body)));
@@ -425,7 +433,7 @@ describe("Clips Funded' own font files", () => {
   });
 
   it("are Fugaz One and Fraunces: every file in the folder is one a face declares, and Playfair's and Jost's files are gone", () => {
-    const declared = new Set(Array.from(readFileSync(join(DIR, "fonts.css"), "utf8").matchAll(/url\("\/fonts\/stories\/([A-Za-z-]+\.woff2)"\)/g), (m) => m[1]!));
+    const declared = new Set(Array.from(readFileSync(FACES_CSS, "utf8").matchAll(/url\("\/fonts\/stories\/([A-Za-z-]+\.woff2)"\)/g), (m) => m[1]!));
     // Nothing else ships (every file here is precached by the service worker): Playfair's and Jost's files are gone,
     // and the switch's browser test takes Fugaz One's own file as its wide stand-in font.
     const left = readdirSync(FONTS).filter((f) => !declared.has(f) && !/^OFL-(FugazOne|Fraunces)\.txt$/.test(f));
@@ -449,7 +457,7 @@ describe("Clips Funded' own font files", () => {
   });
 
   it("Fugaz One's unicode-range is exactly the characters its file draws (the next font draws every other one)", () => {
-    const face = /@font-face \{[^}]*"Fugaz One"[^}]*\}/.exec(readFileSync(join(DIR, "fonts.css"), "utf8"))![0];
+    const face = /@font-face \{[^}]*"Fugaz One"[^}]*\}/.exec(readFileSync(FACES_CSS, "utf8"))![0];
     const declared = /unicode-range: ([^;]+);/
       .exec(face)![1]!
       .split(", ")

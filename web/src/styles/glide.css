@@ -143,7 +143,7 @@
    reach it), and nothing of it paints outside its own box (the before/after pixel check, §45.19). */
 .ws-switch-host {
   position: relative;
-  font-family: var(--font-ui);
+  font-family: var(--font-shell);
   line-height: 1.5;
 }
 .ws-switch-host[hidden] {
@@ -165,7 +165,7 @@
     left: max(14px, env(safe-area-inset-left));
     width: var(--sidebar-w);
     pointer-events: none;
-    font-family: var(--font-ui);
+    font-family: var(--font-shell);
     line-height: 1.5;
   }
   .ws-dock.is-folded {

@@ -2363,7 +2363,8 @@ The owner (22 Nov, 18:01, with screenshots): "just like you have in the top or i
 ### 45.39 Type: Fugaz One for large text, Fraunces for smaller text (owner request, 2026-11-23; wins over anything above)
 
 The owner (23 Nov): "i want to you to use Fugaz One font style in combination with Fraunces on the smaller text".
-Asked which app, they picked **Clips Funded only**: Clip Factory keeps Inter and Times, untouched. The tokens and their
+Asked which app, they picked **Clips Funded only**: Clip Factory kept Inter and Times then. (Since 29 Nov Clip Factory
+uses the same pair too, and the faces load with the main stylesheet: §59 wins over this § where they differ.) The tokens and their
 full rules are in `web/src/stories/styles/GLASS-CONTRACT.md` §10 and `glass-tokens.css` §10.
 
 * **Large text: Fugaz One** (`--st-font-display`: "Fugaz One", "Arial Black", "Helvetica Neue", system-ui,

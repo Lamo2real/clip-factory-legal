@@ -329,8 +329,9 @@ const slideIn = new Map<AppName, Set<() => void>>();
 
 /**
  * Runs `fn` the moment a slide brings `app` in (its first frame on screen), once; returns how to take it back. For
- * what an app mounted ahead of a tap, but not on screen yet, puts on the page only once it is drawn: Clips Funded's
- * own fonts (stories/fonts.ts: a @font-face that arrives while Clip Factory is on screen repaints Clip Factory's words).
+ * what an app mounted ahead of a tap, but not on screen yet, puts on the page only once it is drawn (a @font-face, say,
+ * that arrived while Clip Factory is on screen would repaint Clip Factory's words; the fonts are the main stylesheet's
+ * since CONTRACTS §59, so none does).
  */
 export function whenAppSlidesIn(app: AppName, fn: () => void): () => void {
   let fns = slideIn.get(app);

@@ -704,7 +704,8 @@ export function lookProps(value: StoriesLook, glass: string = nativeGlass(), tie
   // the shade is (e2e/phone-edge-to-edge.spec.ts).
   style["--st-status-scrim"] = String(scrim);
   style["--st-status-shade"] = statusShade(scrim);
-  return { attrs: { "data-look": kind, "data-strength": value.strength, "data-glass": tier }, style };
+  // data-own-glass: this page runs its own lens (glass/lens.ts), so the shell's leaves it alone (app/useLiquidGlass.ts).
+  return { attrs: { "data-look": kind, "data-strength": value.strength, "data-glass": tier, "data-own-glass": "" }, style };
 }
 
 // ---------- The phone's status bar (an installed phone app runs edge to edge: the stage shows under the clock) ----------

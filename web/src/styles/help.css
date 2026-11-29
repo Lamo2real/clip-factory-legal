@@ -183,7 +183,7 @@
   min-width: 0;
   overflow-wrap: normal;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-weight: 400;
   font-size: 1.25rem;
   line-height: 1.15;

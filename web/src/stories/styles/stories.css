@@ -1,7 +1,7 @@
 /* stories.css: an index only. Its rules were split mechanically, in their original order, into one file per screen (22 Nov, for parallel work on the redesign).
    Keep this order: later files win over earlier ones at equal specificity. */
-/* fonts.css (the foundation: Fugaz One and Fraunces, self-hosted, OFL) is not imported here: StoriesApp puts it on the page
-   with the first Stories screen (stories/fonts.ts), so the prefetched chunk never repaints Clip Factory. */
+/* The fonts (Fugaz One and Fraunces, self-hosted, OFL) are not imported here: both apps use them, so they are the main
+   stylesheet's (web/src/styles/fonts.css), on the page from the first paint, and the prefetched chunk never adds a face. */
 @import "./glass-tokens.css"; /* the foundation: every --st-* token (the ONLY place they are defined) and the fonts */
 @import "./glass.css"; /* the foundation: the background behind the glass and the glass recipe as classes */
 @import "./glass-figures.css"; /* the foundation: the shared figures (stories/glass/*.tsx) */
