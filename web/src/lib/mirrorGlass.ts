@@ -54,6 +54,8 @@ export function gpuGlass(): boolean {
     const probe = typeof document === "undefined" ? null : LensGL.make();
     gpu = !!probe;
     probe?.dispose();
+    // (said on the page, for its tests: "gpu" where the lens runs, "none" where the glass keeps its own)
+    if (typeof document !== "undefined") document.documentElement.dataset.lens = gpu ? "gpu" : "none";
   }
   return gpu;
 }

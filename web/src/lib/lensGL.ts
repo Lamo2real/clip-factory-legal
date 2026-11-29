@@ -90,6 +90,9 @@ export function software(gl: WebGLRenderingContext): boolean {
   }
 }
 
+/** Past this (ms) for three 1024 px draws, the "GPU" is the CPU: the lens stays off (lib/mirrorGlass.ts). */
+export const SLOW_GPU_MS = 12;
+
 export class LensGL {
   private gl: WebGLRenderingContext;
   private off: OffscreenCanvas | HTMLCanvasElement;
@@ -162,12 +165,45 @@ export class LensGL {
           gl.getExtension("WEBGL_lose_context")?.loseContext();
           return null;
         }
-        if (off && gl) return new LensGL(off, gl);
+        if (off && gl) {
+          const lens = new LensGL(off, gl);
+          // A browser that hides its renderer's name (WebKit says "Apple GPU" everywhere) is timed instead: a GPU
+          // draws a large pane in well under a millisecond, the CPU takes many.
+          if (lens.bench() > SLOW_GPU_MS) {
+            lens.dispose();
+            return null;
+          }
+          return lens;
+        }
       } catch {
         /* the next way, or none */
       }
     }
     return null;
+  }
+
+  /** How long (ms) drawing a large pane three times takes here, to the last pixel. */
+  bench(): number {
+    const gl = this.gl;
+    const pic = typeof document !== "undefined" ? document.createElement("canvas") : null;
+    if (!pic) return 0;
+    pic.width = pic.height = 4;
+    this.setBackdrop(pic, { w: 1024, h: 1024 });
+    this.off.width = this.off.height = 1024;
+    gl.viewport(0, 0, 1024, 1024);
+    gl.uniform4f(this.u.rect!, 0, 0, 1024, 1024);
+    for (const n of ["radius", "band", "depth", "mag", "fringe", "spec", "sat", "bright"]) gl.uniform1f(this.u[n]!, 20);
+    const px = new Uint8Array(4);
+    // (one draw first, waited for: the shader is built on its first use, which says nothing about drawing)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const t0 = performance.now();
+    for (let i = 0; i < 3; i++) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const ms = performance.now() - t0;
+    this.ready = false;
+    this.off.width = this.off.height = 16;
+    return ms;
   }
 
   /** The surface's canvas takes the picture without a copy (an offscreen canvas that can hand it over). */
