@@ -471,7 +471,7 @@ test("the tab bar, the setup pill and the Ask sheet hold their words over a whit
     page.locator(selector).first().evaluate((layer) => {
       const s = getComputedStyle(layer);
       // The green of its tint (its bone light from above lies on top of it, ADR-87, and is measured from the pixels).
-      // (each green layer's strongest stop, the layers together: a bar's shade fades in below its top light, §62 G9)
+      // (each green layer's strongest stop, the layers together: a bar's shade fades in below its top light, §63 G9)
       const each = s.backgroundImage
         .split(/,\s*(?=linear-gradient|radial-gradient|url|none)/)
         .map((l) =>

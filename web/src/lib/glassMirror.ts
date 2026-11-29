@@ -1,5 +1,5 @@
 // What the page's backdrop paints, layer by layer, for WebKit's liquid glass (lib/mirrorGlass.ts: owner, 2026-11-29,
-// "exchange every single spot where we use css blur to real glass"; CONTRACTS §62, ADR-120). Both apps own what is
+// "exchange every single spot where we use css blur to real glass"; CONTRACTS §63, ADR-121). Both apps own what is
 // behind their glass: Clip Factory's backdrop (components/Backdrop.tsx: its living colours, the owner's picture or
 // colours) and Clips Funded's stage (.stories-app::before, by its neutral marker [data-own-glass]). Each layer is read
 // as computed now (its gradients, the owner's picture with its veil, the shade under a phone's clock), and the living

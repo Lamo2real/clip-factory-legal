@@ -1,4 +1,4 @@
-// WebKit's liquid glass (CONTRACTS §62, ADR-120): the page's backdrop read as layers (lib/glassMirror.ts), painted into
+// WebKit's liquid glass (CONTRACTS §63, ADR-121): the page's backdrop read as layers (lib/glassMirror.ts), painted into
 // one picture (lib/backdropRaster.ts) and bent on the GPU by the same lens as Chromium's (lib/lensGL.ts), inside each
 // surface (lib/mirrorGlass.ts).
 import { readFileSync } from "node:fs";
@@ -115,7 +115,7 @@ describe("corner gradients", () => {
 });
 
 describe("Clips Funded's glass tier", () => {
-  it("bends everywhere it can (no blur to fall back on, §62); solid when less transparency is asked", async () => {
+  it("bends everywhere it can (no blur to fall back on, §63); solid when less transparency is asked", async () => {
     const { glassTier } = await import("../src/stories/look.ts");
     const env = { refract: false, reducedTransparency: false, backdrop: true, lowPower: false, mirror: false };
     expect(glassTier({ ...env, refract: true }, undefined)).toBe("liquid");
@@ -126,7 +126,7 @@ describe("Clips Funded's glass tier", () => {
   });
 });
 
-describe("the scrim: clear glass, the tint only under what is read or tapped (§62 G4)", () => {
+describe("the scrim: clear glass, the tint only under what is read or tapped (§63 G4)", () => {
   it("dims and keeps the rim light off under the words, so every contrast holds", () => {
     const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
     expect(gl).toContain("mix(1.,bright,m)");

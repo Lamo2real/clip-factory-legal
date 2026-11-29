@@ -2178,7 +2178,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   height: 100%;
   object-fit: cover;
 }
-/* The car behind the Frosted look's green frost (no blur anywhere, §62: the frost is the tint below). */
+/* The car behind the Frosted look's green frost (no blur anywhere, §63: the frost is the tint below). */
 .bg-tile__scene {
   filter: saturate(1.1);
 }

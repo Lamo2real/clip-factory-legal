@@ -36,7 +36,7 @@ test("text under the phone tab bar is held back by its darker tint, never blurre
   await page.waitForTimeout(300);
   const bare = busyness(await decode(page, await page.screenshot({ clip })));
   expect(bare, "the words behind are there to see").toBeGreaterThan(4);
-  // Held back by the bar's own darker tint (the owner, 2026-11-29: "Yes, darker bars", CONTRACTS §62 G9), never by a
+  // Held back by the bar's own darker tint (the owner, 2026-11-29: "Yes, darker bars", CONTRACTS §63 G9), never by a
   // blur (the lens above has none): the words behind barely read through.
   expect(through, `through the bar ${through.toFixed(2)} vs bare ${bare.toFixed(2)}`).toBeLessThan(bare * 0.6);
 });
@@ -61,7 +61,7 @@ for (const size of [
           () =>
             page.evaluate(() =>
               Array.from(document.querySelectorAll<HTMLElement>(".lg-on")).every((el) => {
-                // (a pane on the backdrop bends a copy of it on the GPU, §62: its canvas covers it)
+                // (a pane on the backdrop bends a copy of it on the GPU, §63: its canvas covers it)
                 if (el.classList.contains("lg-mirrored")) {
                   const c = el.querySelector<HTMLCanvasElement>(":scope > .lg-mirror > canvas")?.getBoundingClientRect();
                   return !!c && Math.abs(c.width - el.clientWidth) <= 1 && Math.abs(c.height - el.clientHeight) <= 1;

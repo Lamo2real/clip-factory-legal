@@ -24,7 +24,7 @@ function crOnceSteps(finance: boolean | undefined) {
 
 export type GetPaidApi = Pick<
   import("../types.ts").Api,
-  "getPaid" | "getPaidPlace" | "setGetPaidStep" | "stopPaymentReading" | "saveWhopKey" | "connectWhop" | "stopWhop"
+  "getPaid" | "getPaidPlace" | "setGetPaidStep" | "stopPaymentReading" | "saveWhopKey" | "forgetWhopKey" | "connectWhop" | "stopWhop"
 >;
 
 const KEY = "cf-mock-getpaid";
@@ -769,6 +769,14 @@ export function getPaidMockApi(wait: () => Promise<void>, deps: GetPaidMockDeps)
       s.whop = { ...s.whop, status: s.whop.status === "connected" && !changedKey ? "connected" : "keys_saved", keyHint: hint, ...(changedKey && s.whop.status === "connected" ? { reason: "keys_changed" as const } : {}) };
       changed(s);
       return view();
+    },
+    async forgetWhopKey() {
+      await wait();
+      const s = load();
+      if (!s.whopOn) throw whopOff();
+      if (s.whop.status === "connected" || s.whop.status === "needs_reconnect") throw new ApiError(409, "conflict", "Stop Whop first.");
+      s.whop = { status: "not_connected" };
+      changed(s);
     },
     async connectWhop() {
       await wait();

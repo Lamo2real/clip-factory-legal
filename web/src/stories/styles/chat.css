@@ -1087,6 +1087,28 @@
   color: var(--st-on-cream-soft);
 }
 
+/* A sent picture with its own Remove (a small round glass trash at its corner), and a picture the owner removed:
+   a soft tile that says so, so the message still reads. */
+.st-chat-bubble__picbox {
+  position: relative;
+  display: block;
+}
+.st-chat-bubble__picbox .st-chat-pic__remove {
+  top: var(--s3);
+  right: var(--s3);
+}
+.st-chat-bubble__pic--gone {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--s3);
+  padding: var(--s4);
+  background: rgb(var(--st-shadow-rgb) / 0.06);
+  color: var(--st-on-cream-soft);
+  font-size: var(--st-fs-chip);
+  text-align: center;
+}
+
 .st-chat-thinking {
   display: inline-flex;
   align-items: center;

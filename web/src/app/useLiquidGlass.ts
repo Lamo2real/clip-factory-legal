@@ -52,12 +52,12 @@ export function liquidSkip(el: HTMLElement): boolean {
   if (el.classList.contains("lg-on") || el.classList.contains("lg-mirrored")) return false;
   const cs = getComputedStyle(el);
   const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
-  // (glass draws a backdrop-filter of its own, never a blur any more, §62: its saturation and dimming)
+  // (glass draws a backdrop-filter of its own, never a blur any more, §63: its saturation and dimming)
   return !f || f === "none";
 }
 
 /**
- * What keeps its glass without a canvas in WebKit (§62 G5): small controls (React writes their words in place, and a
+ * What keeps its glass without a canvas in WebKit (§63 G5): small controls (React writes their words in place, and a
  * lens that small shows nothing), and glass that lies over the page rather than straight on the backdrop: the bars the
  * page scrolls under, the floating layers and dialogs, the setup list (pages scroll under it), the switch on the
  * sidebar and its list. The canvas holds the backdrop only,
@@ -88,14 +88,14 @@ export const MIRROR_SKIP = [
   ".drop-layer--clips",
 ].join(", ");
 
-/** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-120). */
+/** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-121). */
 export function mirrorBudget(): { budget: number; maxArea: number } {
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   return coarse ? { budget: 16, maxArea: 4 } : { budget: 24, maxArea: 8 };
 }
 
 /** Where WebGL runs, every pane on the backdrop bends a copy of it on the GPU, in every browser (lib/mirrorGlass.ts):
- * clear glass with a scrim only under its words (§62 G4). */
+ * clear glass with a scrim only under its words (§63 G4). */
 export const canMirror = gpuGlass;
 
 const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";

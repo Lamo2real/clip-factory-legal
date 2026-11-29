@@ -15,6 +15,9 @@ export const LOGO_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp
 export const LOGO_MAX = 10 * 1024 * 1024;
 export const LOGO_WRONG_TYPE = "Clip Factory needs a PNG, JPG or WebP picture. Save the logo as PNG and try again.";
 export const LOGO_TOO_BIG = "That picture is too big. Use one under 10 MB.";
+/** "Remove" (owner, 2026-11-29: "Nothing should not be deletable."): the logo goes after 5 s unless Undo is tapped. */
+export const LOGO_REMOVED = "Logo removed.";
+export const LOGO_UNDO_MS = 5000;
 
 /** What is wrong with a picked logo file, or null. */
 export function logoProblem(file: Pick<File, "type" | "size" | "name">): string | null {
@@ -49,6 +52,9 @@ export function LogoBox({
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [changing, setChanging] = useState(false);
+  // Remove is waiting out its Undo: the box shows as empty, and a new logo in the meantime calls the removal off.
+  const removing = useRef<AbortController | null>(null);
+  const [gone, setGone] = useState(false);
   const logo = campaign.logo;
   const isIn = campaign.membership === "in" || campaign.membership === "manual";
 
@@ -58,10 +64,47 @@ export function LogoBox({
     },
   }));
 
+  /** A new logo while Remove still waits: the removal is called off (it would throw the new one away). */
+  function keepNew() {
+    removing.current?.abort();
+    removing.current = null;
+    setGone(false);
+  }
+
+  function remove() {
+    if (removing.current) return;
+    const stop = new AbortController();
+    removing.current = stop;
+    setGone(true);
+    setError(null);
+    toast.undo(LOGO_REMOVED, {
+      ms: LOGO_UNDO_MS,
+      signal: stop.signal,
+      onUndo: () => {
+        if (removing.current === stop) removing.current = null;
+        setGone(false);
+      },
+      onCommit: () => {
+        api()
+          .crDeleteLogo(campaign.campaignId)
+          .then((next) => {
+            onCampaign(next);
+            void reloadCr();
+          })
+          .catch((e: unknown) => toast.error(friendlyMessage(e)))
+          .finally(() => {
+            if (removing.current === stop) removing.current = null;
+            setGone(false);
+          });
+      },
+    });
+  }
+
   async function upload(file: File) {
     const wrong = logoProblem(file);
     setError(wrong);
     if (wrong) return false;
+    keepNew();
     const contentType = (file.type in LOGO_TYPES ? file.type : /\.png$/i.test(file.name) ? "image/png" : /\.webp$/i.test(file.name) ? "image/webp" : "image/jpeg") as keyof typeof LOGO_TYPES;
     try {
       setProgress(0);
@@ -83,6 +126,7 @@ export function LogoBox({
 
   async function fromLink(url: string) {
     if (!url.trim()) return false;
+    keepNew();
     setBusy(true);
     setError(null);
     try {
@@ -140,16 +184,21 @@ export function LogoBox({
       </h2>
       {!isIn ? (
         <p className="cr-quiet">You can get the logo once you&apos;re in.</p>
-      ) : logo.state === "ready" && !changing ? (
+      ) : logo.state === "ready" && !changing && !gone ? (
         <div className="cr-logo__ready">
           {logo.url ? <img className="cr-logo__tile" src={logo.url} alt="The campaign's logo" /> : null}
           <p className="gstep__note is-ok">
             <Icon name="checkCircle" size={18} />
             Logo added ✓
           </p>
-          <Button variant="glass" icon="edit" onClick={() => setChanging(true)}>
-            Change
-          </Button>
+          <div className="cr-logo__actions">
+            <Button variant="glass" icon="edit" onClick={() => setChanging(true)}>
+              Change
+            </Button>
+            <Button variant="glass" icon="trash" onClick={remove}>
+              Remove
+            </Button>
+          </div>
         </div>
       ) : (
         <>

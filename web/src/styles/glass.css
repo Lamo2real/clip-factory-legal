@@ -323,7 +323,7 @@ html[data-strength="frosted"] .backdrop__frost {
 }
 /* Bars the page scrolls under (the phone's tab bar, the update bar, the phone's setup bar, Jobs' select bar) are a step
    darker than their measured veil (the owner, 2026-11-29: "Yes, darker bars"): with no blur, words behind them never
-   read through. They keep the lens, its fringe and its rim; every other pane stays clear (CONTRACTS §62 G9). */
+   read through. They keep the lens, its fringe and its rim; every other pane stays clear (CONTRACTS §63 G9). */
 :root {
   /* (below its top light: the top of every bar stays the brightest layer on the page, the logic of light) */
   --bar-shade: linear-gradient(rgb(var(--green-rgb) / 0) 0, rgb(var(--green-rgb) / 0) 10px, rgb(var(--green-rgb) / 0.88) 20px, rgb(var(--green-rgb) / 0.88));
@@ -568,7 +568,7 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
   --lg-band: 34px; /* how wide the bending rim is (the lens over the page: a pane keeps its tint under it) */
   --lg-depth: 16px; /* how far the light moves at the very rim (at most 0.48 of the band) */
   --lg-mag: 12px; /* how far the middle magnifies at the surface's edge */
-  /* clear glass (a copy of the backdrop, its tint only under its words, §62 G2): the whole pane curves */
+  /* clear glass (a copy of the backdrop, its tint only under its words, §63 G2): the whole pane curves */
   --lg-band-clear: 160px;
   --lg-depth-clear: 64px;
   --lg-mag-clear: 32px;
@@ -600,7 +600,7 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
 .drop-layer--clips {
   --lg-tail: saturate(var(--glass-saturate));
 }
-/* A pane on the backdrop is clear glass (lib/mirrorGlass.ts, §62 G4): its tint lies only under its words (the scrim
+/* A pane on the backdrop is clear glass (lib/mirrorGlass.ts, §63 G4): its tint lies only under its words (the scrim
    masks .lg-mirror::after), and its light from above lies over the whole pane, as before (.lg-mirror::before), so the
    top of every pane is still its brightest. */
 .glass.lg-mirrored > .lg-mirror::after {
@@ -643,7 +643,7 @@ html.see-through .sidebar.glass {
    filter: lib/background.ts) over the window's glass. Clips Funded's own window look already drew none (stories
    glass.css); this makes the whole page, the shell's switch included, the same in both apps.
    e2e/see-through-still.spec.ts samples the sidebar and the panes over many scrolled frames in WebKit. */
-/* The Mac and Windows app's see-through window (§60 L10, §62): the desktop behind is not part of the page, so nothing
+/* The Mac and Windows app's see-through window (§60 L10, §63): the desktop behind is not part of the page, so nothing
    can bend it and no web filter is drawn there. The closest honest glass: the clear middle (the window's own glass),
    the lit bevel and a faint prism fringe on the rim (red to the left, blue to the right, soft, never a drawn line). */
 html.see-through {

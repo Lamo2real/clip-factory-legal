@@ -225,7 +225,7 @@ test("real liquid glass bends at most twenty-four surfaces, the rail first, each
   const measure = () =>
     page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>(".stories-app .is-liquid")).map((el) => {
-        // (a surface on the stage bends a copy of it on the GPU, §62: its canvas is its lens, at its size)
+        // (a surface on the stage bends a copy of it on the GPU, §63: its canvas is its lens, at its size)
         if (el.classList.contains("lg-mirrored")) {
           const c = el.querySelector<HTMLCanvasElement>(":scope > .lg-mirror > canvas")!.getBoundingClientRect();
           return { gpu: true, bf: "", w: el.clientWidth, h: el.clientHeight, fw: Math.round(c.width), fh: Math.round(c.height), maps: 1, moves: 0 };

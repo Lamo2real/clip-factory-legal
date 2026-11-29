@@ -206,9 +206,9 @@ broke AA on a sheet's control or the light's order over white (test/storiesLight
 | `--st-fill-figure`, `--st-fill-figure-hover` | set only inside a `.st-glass` or `.st-plate` over a picture or the desktop: a GlassPill or RoundGlassButton there is the light cream glass (0.08, hover 0.12), never a second veil; unset on the cream card |
 | `--st-fill-well`, `--st-fill-well-hover` | fields, tracks, the toggle's off track |
 | `--st-track` | a progress bar's empty part |
-| `--st-saturate` 1.5 (no `--st-blur` any more: CONTRACTS §62, no blur anywhere) | liquid colour |
+| `--st-saturate` 1.5 (no `--st-blur` any more: CONTRACTS §63, no blur anywhere) | liquid colour |
 | `--st-dim`, `--st-dim-over` (1 in every look) | how far a glass's filter dims what it sees (`brightness()`; look.ts `DIM`, `filtered`): `--st-dim` cards, heroes, tinted tiles, the rail, a screen's glass notes (real liquid glass too, after its lens); `--st-dim-over` bars, plates, sheets. A dim showed less of the backdrop, not more (4), so none dims |
-| `--st-filter-glass` (none over the colours: nothing to blur, and WebView2 pays per filter; a picture and the desktop turn it on), `--st-filter-bar`, `--st-filter-float` | the backdrop filters: `brightness() saturate()` (no blur, CONTRACTS §62), dimmed before saturated so no channel clips first. Only the top level of glass: glass inside glass (a `.st-glass` in a `.st-glass`, or in a plate where a plate has a filter of its own, a picture or the desktop; but a bar or a sheet) has none (glass.css), so what is drawn is what look.ts works out, and WebView2 pays for one filter, not two. Never animated, never changed on hover |
+| `--st-filter-glass` (none over the colours: nothing to blur, and WebView2 pays per filter; a picture and the desktop turn it on), `--st-filter-bar`, `--st-filter-float` | the backdrop filters: `brightness() saturate()` (no blur, CONTRACTS §63), dimmed before saturated so no channel clips first. Only the top level of glass: glass inside glass (a `.st-glass` in a `.st-glass`, or in a plate where a plate has a filter of its own, a picture or the desktop; but a bar or a sheet) has none (glass.css), so what is drawn is what look.ts works out, and WebView2 pays for one filter, not two. Never animated, never changed on hover |
 | `--st-raised-cover` 0.6 | over the colours a card inside a card covers this much more of what the hero's veil lets through (`--st-shade-raised`, look.ts `RAISED_COVER`), so the card's light under it never stacks past a sheet's |
 | `--st-edge-width` 1.5px, `--st-edge`, `--st-edge-hero`, `--st-edge-cream` | the thin light edge (a masked gradient ring, never a border) |
 | `--st-bevel-card`, `--st-bevel-hero`, `--st-bevel-control` | the curved, thick lit edge of real glass (§45.50): offset inner glows, bright top left and warm, faint bottom right, a soft inner refraction edge (`--st-refract-edge`: a 3 px soft glow hugging the rim and a faint shade inside it, never a drawn line), laid into each level's `--st-sheen*`; box-shadows only, nothing animated, never changed on hover. In WebKit this is the lens look |
@@ -278,7 +278,7 @@ glass. One scale, defined once in glass-tokens.css (5a) and held to look.ts (`EL
   one surface per level as the browser computed it, in every look).
 
 ### 6. Real liquid glass (owner, 2026-11-29: "exchange every single spot where we use css blur to real glass"; CONTRACTS §60)
-Every Clips Funded glass surface (it once drew a blur; none does now, §62) bends what is behind it like a lens: the very lens Clip Factory's
+Every Clips Funded glass surface (it once drew a blur; none does now, §63) bends what is behind it like a lens: the very lens Clip Factory's
 glass uses (`lib/liquidGlass.ts`), so both apps are one glass. glass/lens.ts (`watchLenses`, started by
 `useStoriesBackground` only for `data-glass="liquid"` while Stories is on screen, never in `data-look="window"`, where
 the desktop is not part of the page; it restarts when the look changes) gives each chosen surface `.is-liquid` and
@@ -289,7 +289,7 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
   resolution; a ResizeObserver rebuilds it only when that size changes; surfaces of one size share one filter). It
   bends the backdrop inwards in a band at the rim, strongest at the very edge (t²; never over 0.48 of the band, so the
   picture never folds), magnifies the middle a little, and lays a specular light along the rim (bright where it faces
-  the top left key light, faint bottom right). The middle stays sharp: no frost (§62). Three displacement passes (the
+  the top left key light, faint bottom right). The middle stays sharp: no frost (§63). Three displacement passes (the
   prism fringe), no turbulence, no `<animate>`, never a filter transition, never changed on hover.
 - **The tint stays.** The filter only bends and lights. Each surface keeps its own background (its measured veil and
   light, a hero's or a needs-you card's colour too): no rule changes a background under `.is-liquid`. Its output is
@@ -305,10 +305,10 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
 - **The budget.** `LENS_BUDGET` 24 surfaces and `LENS_MAX_AREA` 12 window areas per screen (Clip Factory's), none
   over 1.4 MP: the rail, the bars, the phone's top bar and the sheets first (`LENS_FIRST`, always on screen), then the
   rest in document order, never by scroll. The rest keep CSS glass.
-- **By layer** (the `--lg-*` tokens, the same numbers as Clip Factory's; the top layer brightest; CONTRACTS §62):
+- **By layer** (the `--lg-*` tokens, the same numbers as Clip Factory's; the top layer brightest; CONTRACTS §63):
 
 Chromium's lens over the page (a surface keeps its whole tint) reads `--lg-band`, `--lg-depth`, `--lg-mag`; clear
-glass (a copy of the stage, its tint only under its words, CONTRACTS §62) reads `--lg-band-clear` 160px,
+glass (a copy of the stage, its tint only under its words, CONTRACTS §63) reads `--lg-band-clear` 160px,
 `--lg-depth-clear` 64px and `--lg-mag-clear` 32px (at most half the short side), the rest the same.
 
 | Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-fringe` | `--lg-spec` |
@@ -319,13 +319,13 @@ glass (a copy of the stage, its tint only under its words, CONTRACTS §62) reads
 | a sheet, a menu, the drop layer | 36px | 17px | 12px | 0.16 | 0.6 |
 | a control (`.st-glass--control`, the reference's More buttons) | 14px | 6.5px | 3px | 0.1 | 0.55 |
 
-- **No blur, ever (owner, 2026-11-29, again with three pictures: "you will not miss a single spot"; CONTRACTS §62).**
+- **No blur, ever (owner, 2026-11-29, again with three pictures: "you will not miss a single spot"; CONTRACTS §63).**
   The middle is sharp: no frost in the lens, no `--st-blur`, no `blur()` in any filter. The rim splits the colours a
   little (`--lg-fringe`: red bends more, blue less), as thick glass does.
 - **Every surface on the stage bends a copy of it** (wherever WebGL runs: the Mac app, Safari, the iPhone and Chromium;
   `data-glass="liquid"`): it holds a canvas with the stage in it (`.stories-app::before`, read as computed), bent on
   the GPU by the same lens (lib/mirrorGlass.ts, lib/lensGL.ts). It is clear glass: its tint and bevel lie above the
-  canvas (`inherit`) only under its words, icons and controls, a soft scrim (lib/glassScrim.ts, CONTRACTS §62 G4), so
+  canvas (`inherit`) only under its words, icons and controls, a soft scrim (lib/glassScrim.ts, CONTRACTS §63 G4), so
   every floor holds there and the rest shows the stage bent and bright; its dim and saturation are the same
   (`--lg-mirror-tail`, glass.css), under the scrim only. Controls, bars, sheets and lists over the page keep their
   glass without a canvas (in Chromium the backdrop-filter lens). Budget 24 surfaces (16 on a phone).
@@ -545,7 +545,7 @@ dimmed every glass: over Ember that showed about as much as a thinner veil alone
 | Colours › Rose, Lagoon | 36 → 58 % | 38 → 50 % | 33 → 40 % | 27 → 30 % | 21 → 27 % | 8 → 10 % | none |
 | Colours › the owner's own (white: a 0.70 page veil) | 11 → 19 % | 11 → 16 % | 10 → 13 % | 8 → 10 % | 6 → 8 % | 2 → 3 % | none |
 | Frosted in a browser or on a phone (Ember under the 0.30 frost) | 25 → 56 % | 26 → 48 % | 23 → 39 % | 19 → 28 % | 15 → 19 % | 6 → 8 % | none |
-| a picture | 7.5 % | 11.5 % | 14 % | 13 % | 14 % | 6 % (unchanged) | the lens, no blur (CONTRACTS §62) |
+| a picture | 7.5 % | 11.5 % | 14 % | 13 % | 14 % | 6 % (unchanged) | the lens, no blur (CONTRACTS §63) |
 | See-through Clear (the desktop) | 7.5 % | 11.5 % | 14 % | 13 % | 14 % | 6 % (unchanged) | none (nothing can bend the desktop, §60 L10) |
 | See-through Frosted (under the 0.30 frost) | 1 → 5 % | 8 → 9.5 % | 11 → 12 % | 8 → 11 % | 11 → 12 % | 6 % | none (§60 L10) |
 
@@ -580,7 +580,7 @@ Every word against the lightest and the darkest pixel behind its own glyphs, at 
 
 Not the foundation's, for the shell: the brand wordmark in the phone top bar measured 1.1:1 over a busy picture or a
 busy desktop and 3.8:1 in the rail over a white picture with today's (old) rail. The phone top bar needs its
-`.st-plate` (or `.st-glass--bar`) and the rail `--st-tint-rail`. Nothing blurs behind glass any more (CONTRACTS §62);
+`.st-plate` (or `.st-glass--bar`) and the rail `--st-tint-rail`. Nothing blurs behind glass any more (CONTRACTS §63);
 the veils are planned for a white pixel behind, so words hold over the sharp, bent backdrop too.
 
 ## Dimension tokens on `.stories-app` (2026-11, dimensional pass)

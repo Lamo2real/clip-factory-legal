@@ -192,7 +192,7 @@ async function climb(page: Page, info: TestInfo, c: LookCase, shot: string, name
 
 /** Over a flat backdrop, inside a pane: its top is brighter than its bottom (the backdrop is the same at both). */
 async function paneTopBrighter(page: Page, info: TestInfo, c: LookCase, shot: string, sel: string): Promise<string> {
-  // A pane on the backdrop is clear glass (CONTRACTS §62 G4): its tint lies only under its words, so over a flat backdrop
+  // A pane on the backdrop is clear glass (CONTRACTS §63 G4): its tint lies only under its words, so over a flat backdrop
   // what is brighter depends on where its words are, not on its light. Its light from above still lies over the whole
   // pane, above its tint (glass.css .glass.lg-mirrored > .lg-mirror::before): that is what is checked there.
   const clear = await page.evaluate((s) => {

@@ -74,8 +74,8 @@ the light.
 | `.glass--vermilion` | the panel, a breath of vermilion (0.16 → 0.08), then green 0.20 over it | the panel's |
 | `.glass--clear` | the panel tint | the panel's |
 | Nested `.glass` | the relative raise: green 0.22 over the outer panel, no blur of its own | flat bone 0.09 |
-| Floating layers | `--glass-tint-float`: the larger of `--float-veil` (0.73) and the panel, + 0.16, a lens (no blur anywhere, §62; toasts, the Ask panel and sheet, the setup list, pill and sheet, the update bar): content scrolls under them, so they plan for white | `--glass-light-float`: bone 0.08 at the top |
-| The tab bar | `--glass-tint-tabbar`: `--tabbar-veil` (0.59) + 0.04, a lens (no blur, §62; icons only, 3:1 over white) | `--glass-light-tabbar`: bone 0.04 at the top |
+| Floating layers | `--glass-tint-float`: the larger of `--float-veil` (0.73) and the panel, + 0.16, a lens (no blur anywhere, §63; toasts, the Ask panel and sheet, the setup list, pill and sheet, the update bar): content scrolls under them, so they plan for white | `--glass-light-float`: bone 0.08 at the top |
+| The tab bar | `--glass-tint-tabbar`: `--tabbar-veil` (0.59) + 0.04, a lens (no blur, §63; icons only, 3:1 over white) | `--glass-light-tabbar`: bone 0.04 at the top |
 | The question sheet | `--glass-tint-overlay`: 0.86, over its own scrim | `--glass-light-overlay`: bone 0.12 at the top |
 | No `backdrop-filter` | green 0.92, flat | unchanged |
 | `prefers-reduced-transparency` | green 0.92 + 0.04, flat, and the backdrop veil 0.94; nothing blurs | unchanged |

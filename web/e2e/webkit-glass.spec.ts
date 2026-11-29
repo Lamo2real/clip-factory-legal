@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
-// Real liquid glass in WebKit (CONTRACTS §62, ADR-120): Safari, the iPhone and the Mac app bend a copy of the page's own
+// Real liquid glass in WebKit (CONTRACTS §63, ADR-121): Safari, the iPhone and the Mac app bend a copy of the page's own
 // backdrop on the GPU, inside each glass surface (lib/mirrorGlass.ts), and nothing in either app's UI blurs. Run in
 // WebKit (playwright.config.ts); where the test browser has no WebGL the surfaces keep their tint and lit bevel, and
 // only the no-blur half is checked.
 
 test.use({ reducedMotion: "reduce" });
 
-/** Every computed filter and backdrop-filter on the page that blurs (the living backdrop's glows excepted, §62 G1). */
+/** Every computed filter and backdrop-filter on the page that blurs (the living backdrop's glows excepted, §63 G1). */
 const blurs = () =>
   Array.from(document.querySelectorAll<HTMLElement>("body *"))
     .filter((el) => !el.closest(".backdrop"))

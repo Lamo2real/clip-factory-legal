@@ -1,4 +1,4 @@
-// WebKit's liquid glass, drawn by the GPU (CONTRACTS §62, ADR-120). WebKit runs no SVG filter inside backdrop-filter,
+// WebKit's liquid glass, drawn by the GPU (CONTRACTS §63, ADR-121). WebKit runs no SVG filter inside backdrop-filter,
 // and an SVG filter on an element runs on the CPU there (measured: about 120 ms a frame for a page of cards, so it
 // could not follow a scroll). So each bending surface holds a canvas, and one shared WebGL program draws into it the
 // page's own backdrop (a picture of it, lib/backdropRaster.ts) bent by the very same lens as Chromium's

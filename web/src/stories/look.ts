@@ -679,7 +679,7 @@ export function readGlassEnv(): GlassEnv {
 export function glassTier(env: GlassEnv, chosen: unknown = storiesPrefs().more[LOOK_KEYS.glass]): GlassTier {
   if (env.reducedTransparency || !env.backdrop) return "solid";
   // Chromium bends the backdrop itself, WebKit a copy of the stage (glass/lens.ts, the mirror); a low-power device
-  // bends fewer surfaces (useStoriesBackground), never none: there is no blur to fall back on (§62).
+  // bends fewer surfaces (useStoriesBackground), never none: there is no blur to fall back on (§63).
   const liquid = env.refract || !!env.mirror;
   if (isTier(chosen)) return chosen === "liquid" && !liquid ? "simple" : chosen;
   return liquid ? "liquid" : "simple";

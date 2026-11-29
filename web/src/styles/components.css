@@ -1450,7 +1450,7 @@
   border-radius: var(--r4);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shadow-2);
-  -webkit-backdrop-filter: saturate(1); /* glass, no blur (§62): the lens bends what is behind */
+  -webkit-backdrop-filter: saturate(1); /* glass, no blur (§63): the lens bends what is behind */
   backdrop-filter: saturate(1);
   /* Real liquid glass where it can (glass.css, §60): a small control's narrow rim; a chip dims nothing. */
   --lg-band: 14px;

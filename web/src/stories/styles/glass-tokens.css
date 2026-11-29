@@ -238,7 +238,7 @@
   --st-tint-rail: var(--st-light-1), var(--st-shade-rail);
   /* Bars the page scrolls under (the phone's tab bar, the chat's compose bar, a pinned action bar) are a step darker
      than their measured veil (the owner, 2026-11-29: "Yes, darker bars"): with no blur, words behind never read
-     through. They keep the lens, its fringe and its rim; every other surface stays clear (CONTRACTS §62 G9). */
+     through. They keep the lens, its fringe and its rim; every other surface stays clear (CONTRACTS §63 G9). */
   /* (below its top light: the top of every bar stays the brightest layer on the page, the logic of light) */
   --st-bar-shade: linear-gradient(rgb(var(--st-veil-rgb) / 0) 0, rgb(var(--st-veil-rgb) / 0) 10px, rgb(var(--st-veil-rgb) / 0.88) 20px, rgb(var(--st-veil-rgb) / 0.88));
   --st-tint-bar: var(--st-light-3), var(--st-bar-shade), var(--st-shade-bar);
@@ -263,7 +263,7 @@
   --st-s-fill-2: rgb(255 243 228 / 0.13);
   --st-s-fill-3: rgb(255 243 228 / 0.2);
 
-  /* Each glass's own backdrop-filter (no blur anywhere, owner 2026-11-29, CONTRACTS §62; the lens bends what is behind,
+  /* Each glass's own backdrop-filter (no blur anywhere, owner 2026-11-29, CONTRACTS §63; the lens bends what is behind,
      and past the budget the lit bevel below carries the glass): brightness() where dimming
      shows more than a veil alone (a picture: --st-dim for cards, heroes, tinted tiles and the rail, --st-dim-over for bars, plates and sheets; look.ts
      DIM), then saturate() for liquid colour. Dimmed first, so no channel clips before it is dimmed (look.ts filtered).
@@ -324,7 +324,7 @@
      Chromium: backdrop-filter: url(#its own filter) brightness() saturate(): a still displacement map made at the
      surface's own size and corner (ResizeObserver) bends the backdrop inwards at the rim, strongest at the very edge,
      magnifies the middle a little, splits the colours a little at the rim and lays a specular light along it from the
-     top left; the middle stays sharp (no blur, §62). At most 24 surfaces per screen, the bars and sheets first, the
+     top left; the middle stays sharp (no blur, §63). At most 24 surfaces per screen, the bars and sheets first, the
      rest in document order (glass/lens.ts), never animated. WebKit ignores url() there: it bends a copy of the stage
      on the GPU (lib/mirrorGlass.ts). The same numbers as Clip Factory's by layer, so both apps are one glass:
        --lg-band   how wide the bending rim is (px)        --lg-depth  how far light moves at the very rim (px, at most
@@ -620,7 +620,7 @@
   }
 }
 
-/* The app's see-through window (§60 L10, §62): nothing can bend the desktop, so no web filter is drawn. The closest
+/* The app's see-through window (§60 L10, §63): nothing can bend the desktop, so no web filter is drawn. The closest
    honest glass: the clear middle, the lit bevel and a faint prism fringe on the rim (soft, never a drawn line). */
 .stories-app[data-look="window"] {
   --st-refract-edge: inset 0 0 3px 0 rgb(255 246 234 / 0.14), inset 2px 0 3px -2px rgb(255 96 80 / 0.22), inset -2px 0 3px -2px rgb(80 190 255 / 0.22), inset 0 0 12px -6px rgb(var(--st-shadow-rgb) / 0.3);

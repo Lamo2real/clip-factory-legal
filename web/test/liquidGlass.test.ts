@@ -62,7 +62,7 @@ describe("the lens map", () => {
 });
 
 describe("the filter", () => {
-  it("bends with a prism fringe at the rim and lights it: no blur, no turbulence (§62)", () => {
+  it("bends with a prism fringe at the rim and lights it: no blur, no turbulence (§63)", () => {
     const m = lensFilterMarkup("data:x", { w: 400, h: 240 }, CARD, { fringe: 0.16, spec: 0.42 });
     expect(m).toMatch(/^<feImage href="data:x" x="0" y="0" width="400" height="240" preserveAspectRatio="none" result="map"\/>/);
     // red bends a little more and blue a little less than green (the middle bends nothing, so it never splits)

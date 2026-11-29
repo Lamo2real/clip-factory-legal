@@ -30,10 +30,28 @@ export const CR_MONEY_ID = "content-rewards";
  * already on).
  */
 export function showCrMoney(): boolean {
+  if (!scrollToCrMoney()) return false;
+  document.getElementById("cr-money-title")?.focus({ preventScroll: true });
+  // A tap while the page above is still filling in (a slow phone) moves the part down the page after the scroll: it is
+  // brought back into view then. Only when the part itself moved on the page, never because the owner scrolled away.
+  const where = () => {
+    const el = document.getElementById(CR_MONEY_ID);
+    return el ? el.getBoundingClientRect().top + window.scrollY : null;
+  };
+  let at = where();
+  for (const ms of [700, 1500])
+    setTimeout(() => {
+      const now = where();
+      if (now !== null && at !== null && Math.abs(now - at) > 24) scrollToCrMoney();
+      at = now;
+    }, ms);
+  return true;
+}
+
+function scrollToCrMoney(): boolean {
   const el = document.getElementById(CR_MONEY_ID);
   if (!el) return false;
   el.scrollIntoView?.({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  document.getElementById("cr-money-title")?.focus({ preventScroll: true });
   return true;
 }
 

@@ -1,5 +1,5 @@
 // Clear glass with a scrim only under the words (owner, 2026-11-29, again: the right side of the reference pictures,
-// glass you can clearly see through; CONTRACTS §62 G4). A glass surface's tint (its measured veil, the one every AA
+// glass you can clearly see through; CONTRACTS §63 G4). A glass surface's tint (its measured veil, the one every AA
 // floor is worked out for) lies only where something must be read or tapped: under its words, icons, pictures, fields,
 // controls and any glass or fill inside it, each padded by SCRIM_PAD and eased out over SCRIM_FEATHER. Everywhere else
 // the surface is clear glass: the bent backdrop, undimmed, with only a breath of its tint (SCRIM_BASE) so a pane still

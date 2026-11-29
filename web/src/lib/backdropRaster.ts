@@ -1,4 +1,4 @@
-// The page's backdrop as one picture, for WebKit's lens (lib/lensGL.ts bends it; CONTRACTS §62, ADR-120). The layers
+// The page's backdrop as one picture, for WebKit's lens (lib/lensGL.ts bends it; CONTRACTS §63, ADR-121). The layers
 // come from lib/glassMirror.ts readPageBackdrop (computed CSS: the browser has already turned every vw, var() and
 // keyword into px, % and rgb()), and are painted here as the browser paints them: background colour, then each
 // background image from the bottom one up (linear and radial gradients, the owner's picture), each in its own box,

@@ -39,6 +39,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("POST", f"{CHAR}/references/01J0000000000000000000000D/complete"),
     ("DELETE", f"{CHAR}/references/01J0000000000000000000000D"),
     ("POST", f"{CHAR}/portrait"),
+    ("DELETE", f"{CHAR}/portrait"),
     ("GET", f"{W}/stories"),
     ("POST", f"{W}/stories"),
     ("GET", STORY),
@@ -54,6 +55,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("GET", f"{STORY}/download"),
     ("POST", f"{STORY}/download"),
     ("GET", f"{W}/library"),
+    ("DELETE", f"{W}/library/01J0000000000000000000000L"),
     ("GET", f"{W}/providers"),
     ("POST", f"{W}/providers/luma-ray/check"),  # §45.37 G7: Try it moved from Nova Reel (ended) to Luma AI Ray2
     ("GET", f"{W}/guidance"),

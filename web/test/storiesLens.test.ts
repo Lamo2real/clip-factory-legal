@@ -151,7 +151,7 @@ describe("the glass it draws", () => {
     for (const m of glassCss.matchAll(/transition[^;]*;/g)) expect(m[0]).not.toMatch(/filter/);
   });
 
-  it("no blur anywhere (§62): past the lens budget the CSS glass is its tint and its lit bevel", () => {
+  it("no blur anywhere (§63): past the lens budget the CSS glass is its tint and its lit bevel", () => {
     expect(tokensCss).not.toMatch(/--st-blur|blur\(/);
     expect(glassCss).not.toMatch(/backdrop-filter:[^;]*blur\(/);
     // and the lens look is carried by the lit bevel: a soft refraction edge in every bevel, never a drawn line

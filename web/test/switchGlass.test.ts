@@ -308,7 +308,7 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     expect(handedBack).toEqual([]);
   });
 
-  it("the track, the round toggle and the menu take back a little light of what is behind them, its colours kept, no blur (§62)", () => {
+  it("the track, the round toggle and the menu take back a little light of what is behind them, its colours kept, no blur (§63)", () => {
     for (const selector of [".ws-switch", ".ws-round", ".ws-menu"]) {
       const d = decls(body(selector));
       const f = /^brightness\(([\d.]+)\)$/.exec(d.get("backdrop-filter") ?? "");

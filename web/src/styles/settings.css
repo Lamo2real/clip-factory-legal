@@ -2607,3 +2607,20 @@ ol.md__list {
     animation: none;
   }
 }
+/* Your other devices (Settings › Notifications): one row per device, Remove at its end. */
+.notify-devices__list {
+  list-style: none;
+  margin: 0;
+}
+.notify-devices__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+  min-width: 0;
+}
+.notify-devices__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

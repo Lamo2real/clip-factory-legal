@@ -511,7 +511,7 @@ function contrastKit() {
         if (o < 1) states = states.map((st) => ({ bg: st.bg, groups: [...st.groups, { behind: st.bg, o }] }));
         // A glass's backdrop-filter, in its own order: saturate() and brightness() (the switch's see-through glass
         // takes back a little light from behind, glide.css), each in sRGB as Chromium and WebKit apply the shorthands.
-        // (a pane on the backdrop bends a copy of it, its own tail applied in the lens under its words: §62 G4)
+        // (a pane on the backdrop bends a copy of it, its own tail applied in the lens under its words: §63 G4)
         const tail = a.classList.contains("lg-mirrored") ? cs.getPropertyValue("--lg-mirror-tail") : cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
         for (const f of tail.matchAll(/(saturate|brightness)\(([\d.]+)\)/g)) {
           const k = Number(f[2]);

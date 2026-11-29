@@ -6,12 +6,12 @@
 // radius (a stretched map would make the corners uneven) pushes the backdrop inwards in a band at the rim, strongest at
 // the very edge, as the thick rounded edge of real glass does, and magnifies the middle a little. A soft specular
 // light lies along the rim (bright top left, where the key light is, faint bottom right), the colours split a little
-// at the rim (the prism fringe, `fringe`), and the middle stays sharp: no blur anywhere (§62). Never animated: the map
+// at the rim (the prism fringe, `fringe`), and the middle stays sharp: no blur anywhere (§63). Never animated: the map
 // is a still picture, rebuilt only when the size changes.
 //
 // Where it works: Chromium (Chrome, Edge, the Windows app's WebView2) runs an SVG filter inside backdrop-filter.
 // WebKit (Safari, the iPhone, the Mac app's WKWebView) ignores url() there: it runs the same lens on the GPU over a
-// copy of the backdrop (lib/mirrorGlass.ts, ADR-120). Nothing here runs in WebKit.
+// copy of the backdrop (lib/mirrorGlass.ts, ADR-121). Nothing here runs in WebKit.
 //
 // Cost (WebView2 had a hover lag with one turbulence filter per card, ADR-87): one filter per distinct size (rows of
 // the same size share one), a still map at half resolution, three displacement passes (the fringe), no blur and no
@@ -273,8 +273,8 @@ export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number,
     return Number.isFinite(v) ? v : fallback;
   };
   const small = Math.min(w, h);
-  // At most half the short side: the whole pane curves like a thick lens, as in the owner's pictures (§62 G2).
-  // (clear glass, a copy of the backdrop with its tint only under its words, reads its own --lg-*-clear: §62 G2)
+  // At most half the short side: the whole pane curves like a thick lens, as in the owner's pictures (§63 G2).
+  // (clear glass, a copy of the backdrop with its tint only under its words, reads its own --lg-*-clear: §63 G2)
   const pick = (name: string, fallback: number) => (clear ? num(`${name}-clear`, num(name, fallback)) : num(name, fallback));
   const band = Math.min(pick("--lg-band", 22), Math.floor(small / (clear ? 2 : 4)));
   if (band < 4) return null;

@@ -41,7 +41,7 @@ import { installInputModality } from "./lib/inputModality.ts";
 import { installStatusBar } from "./app/statusBar.ts";
 import { installDropGuard } from "./lib/dropGuard.ts";
 
-// Refraction inside backdrop-filter only works in Chromium; elsewhere the lens bends a copy of the backdrop on the GPU (lib/mirrorGlass.ts, §62).
+// Refraction inside backdrop-filter only works in Chromium; elsewhere the lens bends a copy of the backdrop on the GPU (lib/mirrorGlass.ts, §63).
 const brands = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands;
 if (brands?.some((b) => b.brand === "Chromium")) document.documentElement.classList.add("refract");
 

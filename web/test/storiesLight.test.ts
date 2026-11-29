@@ -417,7 +417,7 @@ describe("over a light backdrop the light keeps its order (a picture or the desk
             for (const s of ups)
               for (const b of downs) {
                 // (a bar the page scrolls under is a step darker below its top light, the owner's "Yes, darker bars",
-                // CONTRACTS §62 G9: its top is still the brightest; its lower part holds the words behind it back)
+                // CONTRACTS §63 G9: its top is still the brightest; its lower part holds the words behind it back)
                 if (at === "bottom" && s.name === "a bar") continue;
                 if (!(L(s) >= L(b) + step)) problems.push(`${at} over ${name}: ${s.name} (${L(s).toFixed(4)}) is not ${step} above ${b.name} (${L(b).toFixed(4)})`);
               }

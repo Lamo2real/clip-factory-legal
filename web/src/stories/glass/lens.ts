@@ -2,7 +2,7 @@
 // CONTRACTS §60, §45.50). The very same lens as Clip Factory's (lib/liquidGlass.ts: one map, one filter, one look in
 // both apps): a displacement map drawn at each surface's own size and corner radius bends the backdrop inwards in a
 // band at the rim, strongest at the very edge, magnifies the middle a little, lays a specular light along the rim from
-// the top left, splits the colours a little at the rim and keeps the middle sharp (no blur, §62). This module only says which of Clips Funded's surfaces bend, in
+// the top left, splits the colours a little at the rim and keeps the middle sharp (no blur, §63). This module only says which of Clips Funded's surfaces bend, in
 // which order, and keeps the names its screens, tests and style sheets use (.is-liquid, --st-lens-url).
 //
 // What bends: every surface that draws a blur today. The cards and heroes (.st-glass, .st-lens) bend in every look, as
@@ -109,11 +109,11 @@ export function lensSkip(el: HTMLElement): boolean {
   if (el.classList.contains(LIQUID) || el.classList.contains("lg-mirrored")) return false;
   const cs = getComputedStyle(el);
   const f = cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
-  // (glass draws a backdrop-filter of its own, never a blur any more, §62: its saturation and dimming)
+  // (glass draws a backdrop-filter of its own, never a blur any more, §63: its saturation and dimming)
   return !f || f === "none";
 }
 
-/** What keeps its glass without a canvas in WebKit (§62 G5): small controls, and glass that lies over the page (the
+/** What keeps its glass without a canvas in WebKit (§63 G5): small controls, and glass that lies over the page (the
  * bars it scrolls under, the floating layers, the sheets and their lists, the pinned action bar, the drop layer): the
  * canvas holds the stage only, so over the page it would hide what lies under it. */
 export const MIRROR_SKIP =
@@ -149,7 +149,7 @@ export function watchLenses(
   const stops: (() => void)[] = [];
   if (mirror) {
     // Where WebGL runs: the surfaces on the stage bend a copy of it on the GPU, clear with a scrim under their words
-    // (lib/mirrorGlass.ts, §62); a phone keeps a few fewer surfaces.
+    // (lib/mirrorGlass.ts, §63); a phone keeps a few fewer surfaces.
     const coarse =
       typeof matchMedia === "function" &&
       matchMedia("(pointer: coarse)").matches;
