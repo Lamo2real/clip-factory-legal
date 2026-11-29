@@ -1,0 +1,272 @@
+// The owner's engine library (docs/CONTRACTS.md §45.54), shared by a vehicle's Sounds part (EngineSoundCard.tsx) and
+// the Engine sounds page (screens/EngineSounds.tsx): the built-in engines and rev presets (engine/engineSounds.ts),
+// the owner's own sounds and presets, and the built-in ones they removed (hidden; "Bring back" shows them again). One
+// copy per workspace, kept here, so a change on one screen shows on the other at once. Also the few pieces both use:
+// the words, the family filter, the "can't be undone" sheet and the name sheet.
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { storiesApi } from "../api/client.ts";
+import type { EngineLibrary, EnginePreset, OwnEngineSound } from "../api/types.ts";
+import { ENGINE_LIMITS, ENGINE_PRESETS, ENGINE_SOUNDS, engineSound, rpmWords, type EngineFamily, type EngineSound } from "../engine/engineSounds.ts";
+import type { EngineSoundId, VehicleEngine } from "../engine/types.ts";
+import type { OwnSoundRef } from "./enginePlayer.ts";
+import { StSheet, TextField, type PickOption } from "./kit.tsx";
+import { say } from "./words.ts";
+
+export const ENGINE_WORDS = {
+  engine: "Engine",
+  hear: "Hear it rev",
+  change: "Change engine",
+  none: "No engine sound",
+  noneLine: "It hums like any car.",
+  pick: "Pick an engine",
+  revLike: "Rev like",
+  idle: "Idle RPM",
+  redline: "Redline RPM",
+  pitch: "Pitch",
+  savePreset: "Save as my preset",
+  library: "Engine sounds",
+  yours: "Your sounds",
+  builtIn: "Built-in engines",
+  presets: "Rev presets",
+  remove: "Remove",
+  bringBack: "Bring back",
+  edit: "Edit",
+  delete: "Delete",
+  keep: "Keep it",
+  save: "Save",
+  cancel: "Cancel",
+  drop: "Drop a sound file here",
+  letGo: "Let go to add",
+  pickFile: "Pick a file",
+  failedOwn: "Your sound didn't play. This is the built-in one.",
+  loadFailed: "We could not get your engine sounds.",
+} as const;
+
+/** The family filter of the engine list. */
+export const FAMILIES: PickOption<EngineFamily | "all">[] = [
+  { value: "all", label: "All" },
+  { value: "car", label: "Cars" },
+  { value: "motorbike", label: "Motorbikes" },
+  { value: "truck", label: "Trucks" },
+  { value: "electric", label: "Electric" },
+];
+
+/** The pitch in words: Deeper, Normal, Higher. */
+export function pitchWords(p: number): string {
+  if (p < 0.95) return "Deeper";
+  if (p > 1.05) return "Higher";
+  return "Normal";
+}
+
+/** "Idle 950 · Redline 9,000 RPM" */
+export function rpmLine(idle: number, red: number): string {
+  return `Idle ${rpmWords(idle).replace(" RPM", "")} · Redline ${rpmWords(red)}`;
+}
+
+/** The engine a vehicle gets from a built-in sound at its own RPMs. */
+export function engineFrom(sound: EngineSound): VehicleEngine {
+  return { sound: sound.id, idleRpm: sound.idleRpm, redlineRpm: sound.redlineRpm, pitch: 1 };
+}
+
+/** A rev preset, built-in or the owner's, as one list item. */
+export interface PresetItem {
+  id: string;
+  name: string;
+  builtIn: boolean;
+  engine: VehicleEngine;
+  own?: EnginePreset;
+}
+
+export function builtInPresetItems(): PresetItem[] {
+  return ENGINE_PRESETS.map((p) => ({ id: p.id, name: p.name, builtIn: true, engine: { sound: p.sound, idleRpm: p.idleRpm, redlineRpm: p.redlineRpm, pitch: p.pitch, presetId: p.id } }));
+}
+
+export function ownPresetItem(p: EnginePreset): PresetItem {
+  return {
+    id: p.presetId,
+    name: p.name,
+    builtIn: false,
+    own: p,
+    engine: { sound: p.sound, ...(p.ownSoundId ? { ownSoundId: p.ownSoundId } : {}), idleRpm: p.idleRpm, redlineRpm: p.redlineRpm, pitch: p.pitch, presetId: p.presetId },
+  };
+}
+
+/** The presets to pick from: the built-in ones not removed, then the owner's. */
+export function shownPresets(lib: EngineLibrary | null): PresetItem[] {
+  const hidden = new Set(lib?.hiddenPresets ?? []);
+  return [...builtInPresetItems().filter((p) => !hidden.has(p.id)), ...(lib?.presets ?? []).map(ownPresetItem)];
+}
+
+/** The built-in engines to pick from (the removed ones left out, except the one this vehicle has). */
+export function shownSounds(lib: EngineLibrary | null, keep?: EngineSoundId): EngineSound[] {
+  const hidden = new Set(lib?.hiddenSounds ?? []);
+  return ENGINE_SOUNDS.filter((s) => !hidden.has(s.id) || s.id === keep);
+}
+
+/** The player's reference to one own sound. */
+export function ownRef(s: OwnEngineSound | undefined): OwnSoundRef | null {
+  return s ? { soundId: s.soundId, ...(s.url ? { url: s.url } : {}), recordedRpm: s.recordedRpm } : null;
+}
+
+/** An own sound's line: "Recorded at 1,000 RPM". */
+export function recordedLine(s: Pick<OwnEngineSound, "recordedRpm">): string {
+  return `Recorded at ${rpmWords(s.recordedRpm)}`;
+}
+
+/** The choices for "Sounds most like": every built-in engine. */
+export const LIKE_OPTIONS: PickOption<EngineSoundId>[] = ENGINE_SOUNDS.map((s) => ({ value: s.id, label: s.label }));
+
+/** The name of the built-in sound a deleted own sound falls back to ("V8 muscle"). */
+export function likeName(id: EngineSoundId): string {
+  return engineSound(id).label;
+}
+
+/** A preset name problem, or null. */
+export function nameProblem(name: string): string | null {
+  const n = name.trim();
+  if (!n) return "Give it a name.";
+  if (n.length > ENGINE_LIMITS.nameMax) return `Up to ${ENGINE_LIMITS.nameMax} letters.`;
+  return null;
+}
+
+// ---------- the one copy per workspace ----------
+
+interface Slot {
+  lib: EngineLibrary | null;
+  error: string | null;
+  loading: Promise<void> | null;
+}
+
+const slots = new Map<string, Slot>();
+const listeners = new Set<() => void>();
+let ticks = 0;
+
+function slot(ws: string): Slot {
+  let s = slots.get(ws);
+  if (!s) slots.set(ws, (s = { lib: null, error: null, loading: null }));
+  return s;
+}
+
+function emit(): void {
+  ticks += 1;
+  for (const fn of listeners) fn();
+}
+
+function load(ws: string): Promise<void> {
+  const s = slot(ws);
+  if (s.loading) return s.loading;
+  s.loading = Promise.resolve()
+    .then(() => storiesApi().listEngineSounds(ws))
+    .then(
+      (lib) => {
+        s.lib = lib;
+        s.error = null;
+      },
+      (e: unknown) => {
+        s.error = say(e, ENGINE_WORDS.loadFailed);
+      },
+    )
+    .finally(() => {
+      s.loading = null;
+      emit();
+    });
+  return s.loading;
+}
+
+/** Changes the kept copy (after a call the server answered). */
+export function patchEngineLibrary(ws: string, fn: (lib: EngineLibrary) => EngineLibrary): void {
+  const s = slot(ws);
+  if (!s.lib) return;
+  s.lib = fn(s.lib);
+  emit();
+}
+
+/** For tests: forget every kept library. */
+export function resetEngineLibraryForTests(): void {
+  slots.clear();
+  emit();
+}
+
+/** The workspace's engine library: loaded once, shared by every screen that shows it. */
+export function useEngineLibrary(ws: string | null): { lib: EngineLibrary | null; error: string | null; reload: () => Promise<void>; patch: (fn: (lib: EngineLibrary) => EngineLibrary) => void } {
+  useSyncExternalStore(
+    useCallback((fn: () => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    }, []),
+    () => ticks,
+    () => ticks,
+  );
+  useEffect(() => {
+    if (ws && !slot(ws).lib) void load(ws);
+  }, [ws]);
+  const s = ws ? slot(ws) : null;
+  return {
+    lib: s?.lib ?? null,
+    error: s?.error ?? null,
+    reload: () => (ws ? load(ws) : Promise.resolve()),
+    patch: (fn) => {
+      if (ws) patchEngineLibrary(ws, fn);
+    },
+  };
+}
+
+// ---------- the two sheets ----------
+
+/** "Delete “X”?" with what goes with it, "Keep it" and "Delete". */
+export function ConfirmEngineDelete({ name, line, onKeep, onDelete }: { name: string; line: string; onKeep: () => void; onDelete: () => void }) {
+  return (
+    <StSheet
+      title={`Delete “${name}”?`}
+      onClose={onKeep}
+      actions={
+        <>
+          <button type="button" className="st-btn" onClick={onKeep}>
+            {ENGINE_WORDS.keep}
+          </button>
+          <button type="button" className="st-btn st-btn--main" onClick={onDelete}>
+            {ENGINE_WORDS.delete}
+          </button>
+        </>
+      }
+    >
+      <p className="st-eng-sheet__line">{line}</p>
+    </StSheet>
+  );
+}
+
+/** Names a preset (Save as my preset, Add): one field, Save. */
+export function NameSheet({ title, start = "", busy, problem, onCancel, onSave }: { title: string; start?: string; busy: boolean; problem: string | null; onCancel: () => void; onSave: (name: string) => void }) {
+  const [name, setName] = useState(start);
+  const bad = nameProblem(name);
+  const [tried, setTried] = useState(false);
+  const go = () => {
+    setTried(true);
+    if (!bad && !busy) onSave(name.trim());
+  };
+  return (
+    <StSheet
+      title={title}
+      onClose={onCancel}
+      actions={
+        <>
+          <button type="button" className="st-btn" onClick={onCancel}>
+            {ENGINE_WORDS.cancel}
+          </button>
+          <button type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={go}>
+            {busy ? "Saving…" : ENGINE_WORDS.save}
+          </button>
+        </>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          go();
+        }}
+      >
+        <TextField label="Name" value={name} onChange={setName} max={ENGINE_LIMITS.nameMax} placeholder="My fast car" problem={problem ?? (tried ? bad : null)} />
+      </form>
+    </StSheet>
+  );
+}

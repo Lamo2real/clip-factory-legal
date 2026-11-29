@@ -2,11 +2,14 @@
 // person picks a voice (a "Hear" row plays each one at the chosen pitch, and letting go of the pitch slider plays the
 // voice at the new pitch), its noises and its favourite effects, each chip with its own play button; a car has no
 // voice and picks its car sounds first (§45.42). The samples are the videos' own sounds (samples.ts). Tapping a chip
-// only picks it; its play button plays it, and a second tap stops it.
+// only picks it; its play button plays it, and a second tap stops it. A car's engine (§45.54: which engine, its RPMs
+// and pitch) comes first, above its car sounds (EngineSoundCard.tsx).
 import { useState } from "react";
 import { CATALOG } from "../engine/catalog.ts";
 import type { CharacterKind, CharacterVoice, NoiseId, SfxId } from "../engine/types.ts";
 import { setStoriesDevicePref } from "../prefs.ts";
+import { currentChoice } from "../workspace.ts";
+import { EngineSoundCard } from "./EngineSoundCard.tsx";
 import { Chip, HearButton, Notice, Pick, Slider, type HearProp } from "./kit.tsx";
 import { CHAR_LIMITS, VOICE_STYLE } from "./looks.ts";
 import { CAR_SFX, playSample, SAMPLE_WORDS, sampleUrl, snapPitch, useSamples, type SampleRef } from "./samples.ts";
@@ -29,6 +32,7 @@ export function SoundsPart({
   voice,
   onChange,
   otherMaker,
+  ws,
 }: {
   kind: CharacterKind;
   /** the character's name, for the lede */
@@ -37,6 +41,8 @@ export function SoundsPart({
   onChange: (voice: CharacterVoice) => void;
   /** the workspace's effects maker is not the built-in one: the effects in videos can sound different */
   otherMaker?: boolean;
+  /** the workspace (its engine library); left out: the Clips Funded workspace open now */
+  ws?: string;
 }) {
   const samples = useSamples();
   const car = kind === "car";
@@ -80,6 +86,14 @@ export function SoundsPart({
       <div className="st-s-editor__part st-sd" aria-label="Sounds" tabIndex={-1}>
         {hints}
         <p className="st-s-editor__lede">{name} has no voice. Pick its car sounds.</p>
+        <EngineSoundCard
+          ws={ws ?? currentChoice().lastStoriesWorkspaceId}
+          engine={voice.engine}
+          onChange={(engine) => {
+            const { engine: _old, ...rest } = voice;
+            onChange(engine ? { ...rest, engine } : rest);
+          }}
+        />
         <div className="st-s-field">
           <span className="st-s-field__label">
             Car sounds ({voice.sfx.length} of {CHAR_LIMITS.sfx})

@@ -294,6 +294,38 @@ class StoryData:
             out.append(r)
         return out
 
+    async def engine_sounds(self, fence: JobFence, sound_ids: Sequence[str]) -> dict[str, tuple[bytes, float]]:
+        """The owner's own engine sounds a video uses (``ENGSND#``): each ready one of this workspace, as its file's
+        bytes and recorded rpm. A missing, unready, foreign or unreadable one is logged and left out (the vehicle's
+        built-in engine plays instead)."""
+        out: dict[str, tuple[bytes, float]] = {}
+        prefix = keys.ws_prefix(fence.user_id, fence.workspace_id)
+        for sid in dict.fromkeys(str(s) for s in sound_ids if s):
+            if not keys.SAFE_ID.match(sid):
+                log("warn", "stories.engine_sound_skipped", sound=sid[:40], why="id")
+                continue
+            try:
+                item = self._owned(
+                    await self.get(fence.pk, keys.engine_sound_sk(sid)), fence.user_id, fence.workspace_id
+                )
+                key = str((item or {}).get("key") or "")
+                if item is None or item.get("type") not in (None, keys.TYPE_ENGINE_SOUND):
+                    why = "missing"
+                elif item.get("status") != "ready":
+                    why = "not_ready"
+                elif not key.startswith(prefix):
+                    why = "key"
+                else:
+                    data = await self.store.get_bytes(key)
+                    out[sid] = (data, float(item.get("recordedRpm") or 1000))
+                    continue
+            except JobSuperseded:
+                raise
+            except Exception as e:
+                why = type(e).__name__
+            log("warn", "stories.engine_sound_skipped", sound=sid, why=why)
+        return out
+
     async def reference(self, user_id: str, workspace_id: str, ref_id: str) -> dict[str, Any] | None:
         item = await self.get(keys.ws_pk(user_id, workspace_id), keys.refvid_sk(ref_id), consistent=True)
         return self._owned(item, user_id, workspace_id)

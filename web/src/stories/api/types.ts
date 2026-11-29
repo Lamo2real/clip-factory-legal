@@ -9,6 +9,7 @@ import type {
   CharacterKind,
   CharacterLook,
   CharacterVoice,
+  EngineSoundId,
   Expression,
   MovementStyle,
   MusicMood,
@@ -965,6 +966,71 @@ export interface VehicleDraftBody {
   name?: string;
 }
 
+/** One of the owner's own engine sounds (ENGSND#, §45.54): an uploaded recording that revs with the vehicle. */
+export interface OwnEngineSound {
+  soundId: string;
+  /** 1..40 */
+  name: string;
+  /** the RPM the recording was made at: 300..20000 (default 1000) */
+  recordedRpm: number;
+  /** the built-in sound it is most like (used when the file can't be played) */
+  like: EngineSoundId;
+  contentType: string;
+  bytes: number;
+  status: "uploading" | "ready";
+  /** a link to play it (ready ones) */
+  url?: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A rev preset the owner made (ENGPRE#): a name for an engine, its RPMs and its pitch. */
+export interface EnginePreset {
+  presetId: string;
+  /** 1..40 */
+  name: string;
+  sound: EngineSoundId;
+  ownSoundId?: string;
+  idleRpm: number;
+  redlineRpm: number;
+  pitch: number;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The owner's engine library (GET …/engine-sounds): own sounds, own presets, the built-in ones hidden. */
+export interface EngineLibrary {
+  sounds: OwnEngineSound[];
+  presets: EnginePreset[];
+  hiddenSounds: EngineSoundId[];
+  /** built-in preset ids */
+  hiddenPresets: string[];
+  /** the ENGLIB version (0 when there is none yet) */
+  version: number;
+}
+
+/** The body of POST …/engine-sounds. */
+export interface EngineSoundUploadBody {
+  filename: string;
+  contentType: string;
+  size: number;
+  name: string;
+  recordedRpm?: number;
+  like?: EngineSoundId;
+}
+
+/** The body of POST …/engine-presets (PATCH: every field optional, plus `version`). */
+export interface EnginePresetBody {
+  name: string;
+  sound: EngineSoundId;
+  ownSoundId?: string;
+  idleRpm: number;
+  redlineRpm: number;
+  pitch: number;
+}
+
 /** A video's shape and size (CONTRACTS §45.34 "Video size and shape"); the size matches the aspect. */
 export interface StoryFormat {
   aspect: "9:16" | "1:1" | "16:9";
@@ -1543,6 +1609,21 @@ export interface StoriesApi {
   redesignVehicleDraft(ws: string, draftId: string, body?: { more?: boolean; override?: ModelOverride }): Promise<VehicleDraft>;
   /** always works (it leaves the task alone) */
   deleteVehicleDraft(ws: string, draftId: string): Promise<void>;
+  /** Engine sounds (§45.54): the owner's own sounds (ready ones with a play link), presets and hidden built-ins */
+  listEngineSounds(ws: string): Promise<EngineLibrary>;
+  /** a presigned PUT for one sound file (≤ 15 MB, ≤ 30 sounds) */
+  engineSoundUpload(ws: string, body: EngineSoundUploadBody): Promise<{ sound: OwnEngineSound; uploadUrl: string; headers: Record<string, string> }>;
+  engineSoundComplete(ws: string, soundId: string): Promise<OwnEngineSound>;
+  /** 409 when the version changed */
+  updateEngineSound(ws: string, soundId: string, body: { version: number; name?: string; recordedRpm?: number; like?: EngineSoundId }): Promise<OwnEngineSound>;
+  /** also deletes the file */
+  deleteEngineSound(ws: string, soundId: string): Promise<void>;
+  /** ≤ 50 presets */
+  createEnginePreset(ws: string, body: EnginePresetBody): Promise<EnginePreset>;
+  updateEnginePreset(ws: string, presetId: string, body: Partial<EnginePresetBody> & { version: number }): Promise<EnginePreset>;
+  deleteEnginePreset(ws: string, presetId: string): Promise<void>;
+  /** hides or brings back built-in engines and presets; 409 when the version changed */
+  saveEngineLibrary(ws: string, body: { version: number; hiddenSounds: EngineSoundId[]; hiddenPresets: string[] }): Promise<{ hiddenSounds: EngineSoundId[]; hiddenPresets: string[]; version: number }>;
   /** no `from`: runs exactly the story's stale steps ("Try again", "Check again", "Remake"); override: this job only */
   produce(ws: string, storyId: string, body?: { from?: StepKey; sceneIds?: string[]; override?: ModelOverride }): Promise<{ story: Story; job: ProductionJob }>;
   cancelStory(ws: string, storyId: string): Promise<{ story: Story; job: ProductionJob | null }>;

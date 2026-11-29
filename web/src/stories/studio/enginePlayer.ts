@@ -1,0 +1,263 @@
+// The engine sounds' play buttons (docs/CONTRACTS.md §45.54): one rev (idle, up to the redline, hold, back down) made
+// here by the engine synth (engine/engineSynth.ts, the same sums the videos' mixer does) into a 48 kHz AudioBuffer and
+// played through one AudioContext of this file's own, made and resumed inside the tap (iOS needs that). The owner's
+// own recordings are fetched from their link (or read from the file just sent), decoded and resampled to 48 kHz once.
+// One rev plays at a time; a second tap on the same button stops it. Clips Funded's Sounds switch turns it off, and
+// none plays while Clip Factory is on screen (the same rules as samples.ts, whose sample it stops first).
+import { useEffect, useSyncExternalStore } from "react";
+import { isMock } from "../../lib/config.ts";
+import { PREVIEW_SECONDS, previewCurve } from "../engine/engineSounds.ts";
+import { renderEngine, SR, type OwnEngineSamples } from "../engine/engineSynth.ts";
+import type { VehicleEngine } from "../engine/types.ts";
+import { useAppActive } from "../pane.tsx";
+import { useStoriesDevicePrefs } from "../prefs.ts";
+import { hearState, stopSample, type HearState } from "./samples.ts";
+
+/** An own sound the player can load: its id, its link (ready ones) and the RPM it was recorded at. */
+export interface OwnSoundRef {
+  soundId: string;
+  url?: string;
+  recordedRpm: number;
+}
+
+export interface EngineLogEntry {
+  at: number;
+  key: string;
+  action: "play" | "stop" | "off" | "error";
+}
+
+declare global {
+  interface Window {
+    /** Test hook: every rev played, stopped, refused or failed, in order. */
+    __cfEngineLog?: EngineLogEntry[];
+  }
+}
+
+function log(key: string, action: EngineLogEntry["action"]): void {
+  if (typeof window === "undefined" || !(isMock || import.meta.env.DEV || import.meta.env.MODE === "test")) return;
+  const list = (window.__cfEngineLog ??= []);
+  list.push({ at: Math.round(performance.now()), key, action });
+  if (list.length > 200) list.splice(0, list.length - 200);
+}
+
+interface Now {
+  key: string;
+  token: number;
+  source: AudioBufferSourceNode | null;
+}
+
+let ctx: AudioContext | null = null;
+let now: Now | null = null;
+let failed: string | null = null;
+let tokens = 0;
+let watching = false;
+const listeners = new Set<() => void>();
+/** decoded own sounds by id (48 kHz mono) */
+const owns = new Map<string, Promise<OwnEngineSamples>>();
+/** files the owner just sent, by sound id: played from this copy (no download) */
+const localFiles = new Map<string, Blob>();
+
+function emit(): void {
+  for (const fn of listeners) fn();
+}
+
+function context(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  try {
+    ctx ??= new Ctor();
+    if (ctx.state !== "running" && ctx.state !== "closed") {
+      const resumed: Promise<void> | undefined = ctx.resume();
+      resumed?.catch(() => undefined);
+    }
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+function watchPage(): void {
+  if (watching || typeof document === "undefined") return;
+  watching = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") stopEngine();
+  });
+}
+
+/** Keeps the file the owner just sent, so its play button plays it at once. */
+export function rememberOwnFile(soundId: string, file: Blob): void {
+  localFiles.set(soundId, file);
+  owns.delete(soundId);
+}
+
+/** Forgets an own sound (it was deleted). */
+export function forgetOwnSound(soundId: string): void {
+  localFiles.delete(soundId);
+  owns.delete(soundId);
+}
+
+/** Mono at 48 kHz: OfflineAudioContext resamples it (and mixes the channels down). */
+async function toMono48k(decoded: AudioBuffer): Promise<Float32Array> {
+  const Offline = typeof window !== "undefined" ? (window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext) : undefined;
+  if (decoded.sampleRate === SR && decoded.numberOfChannels === 1) return decoded.getChannelData(0).slice();
+  if (!Offline) return decoded.getChannelData(0).slice();
+  const length = Math.max(1, Math.ceil(decoded.duration * SR));
+  const off = new Offline(1, length, SR);
+  const src = off.createBufferSource();
+  src.buffer = decoded;
+  src.connect(off.destination);
+  src.start();
+  const out = await off.startRendering();
+  return out.getChannelData(0).slice();
+}
+
+function loadOwn(c: AudioContext, own: OwnSoundRef): Promise<OwnEngineSamples> {
+  const known = owns.get(own.soundId);
+  if (known) return known.then((s) => ({ ...s, recordedRpm: own.recordedRpm }));
+  const local = localFiles.get(own.soundId);
+  const bytes: Promise<ArrayBuffer> = local
+    ? local.arrayBuffer()
+    : own.url
+      ? fetch(own.url).then((r) => {
+          if (!r.ok) throw new Error(`${r.status}`);
+          return r.arrayBuffer();
+        })
+      : Promise.reject(new Error("no file"));
+  const made = bytes
+    .then((b) => c.decodeAudioData(b))
+    .then(toMono48k)
+    .then((samples) => ({ samples, recordedRpm: own.recordedRpm }));
+  made.catch(() => owns.delete(own.soundId));
+  owns.set(own.soundId, made);
+  return made;
+}
+
+/** Stops the rev that plays (nothing when none does). */
+export function stopEngine(): void {
+  if (!now) return;
+  const { key, source } = now;
+  now = null;
+  try {
+    source?.stop();
+  } catch {
+    // It had not started yet, or it had ended.
+  }
+  log(key, "stop");
+  emit();
+}
+
+/** The samples of one preview rev (4 s) of this engine. */
+export function previewSamples(spec: VehicleEngine, own?: OwnEngineSamples | null): Float32Array {
+  return renderEngine(spec, previewCurve(spec), PREVIEW_SECONDS, 7, own ?? null);
+}
+
+/**
+ * Plays one rev of `spec` under the name `key` (the button's own), in place of what plays. False when it cannot play
+ * now (Sounds off, or Clip Factory on screen). Call it from the tap. With `own`, the owner's recording revs instead;
+ * when it can't be loaded the built-in `spec.sound` plays and `failed` says so. Without Web Audio (jsdom) it only
+ * logs, and plays until stopEngine.
+ */
+export function playEngine(key: string, spec: VehicleEngine, own?: OwnSoundRef | null): boolean {
+  if (hearState() !== "ok") {
+    log(key, "off");
+    return false;
+  }
+  stopEngine();
+  stopSample();
+  watchPage();
+  failed = null;
+  const token = ++tokens;
+  const c = context();
+  now = { key, token, source: null };
+  log(key, "play");
+  emit();
+  if (!c) return true;
+  const start = (samples: Float32Array) => {
+    if (now?.token !== token) return;
+    const b = c.createBuffer(1, samples.length, SR);
+    b.getChannelData(0).set(samples);
+    const src = c.createBufferSource();
+    src.buffer = b;
+    src.connect(c.destination);
+    src.onended = () => {
+      if (now?.token !== token) return;
+      now = null;
+      emit();
+    };
+    now.source = src;
+    src.start();
+  };
+  const builtIn = () => start(previewSamples({ ...spec, ownSoundId: undefined }));
+  if (own && spec.ownSoundId) {
+    loadOwn(c, own).then(
+      (s) => start(previewSamples(spec, s)),
+      () => {
+        log(key, "error");
+        if (now?.token !== token) return;
+        failed = key;
+        builtIn();
+        emit();
+      },
+    );
+  } else {
+    // Let the tap's own frame draw the stop square first: the sums take a moment.
+    setTimeout(() => {
+      if (now?.token === token) builtIn();
+    }, 0);
+  }
+  return true;
+}
+
+const playingNow = () => now?.key ?? null;
+const failedNow = () => failed;
+function subscribe(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/**
+ * For components: the key that plays, whether a rev can play, the key whose own sound did not load, and toggle (a
+ * tap on the key that plays stops it). It stops what plays when the component goes, the app leaves the screen or
+ * the Sounds switch goes off.
+ */
+export function useEngine(): {
+  playing: string | null;
+  state: HearState;
+  failed: string | null;
+  toggle(key: string, spec: VehicleEngine, own?: OwnSoundRef | null): void;
+  play(key: string, spec: VehicleEngine, own?: OwnSoundRef | null): void;
+  stop(): void;
+} {
+  const playing = useSyncExternalStore(subscribe, playingNow, () => null);
+  const lastFailed = useSyncExternalStore(subscribe, failedNow, () => null);
+  useStoriesDevicePrefs();
+  const active = useAppActive();
+  const state = active ? hearState() : "behind";
+  useEffect(() => {
+    if (state !== "ok") stopEngine();
+  }, [state]);
+  useEffect(() => stopEngine, []);
+  return {
+    playing,
+    state,
+    failed: lastFailed,
+    toggle: (key, spec, own) => {
+      if (playingNow() === key) stopEngine();
+      else playEngine(key, spec, own);
+    },
+    play: (key, spec, own) => {
+      playEngine(key, spec, own);
+    },
+    stop: stopEngine,
+  };
+}
+
+/** For tests: forget the player's state. */
+export function resetEngineForTests(): void {
+  stopEngine();
+  failed = null;
+  owns.clear();
+  localFiles.clear();
+  ctx = null;
+}

@@ -9,6 +9,7 @@
 import { sceneBeds } from "./ambience.ts";
 import { CAR_CAST_SHAPES, CAR_CAST_SHAPES_ND, CAR_VIEW_SHAPES, carHasFace, checkCarLook, carShapes, carViewShapes } from "./car.ts";
 import { CATALOG, catalogIds } from "./catalog.ts";
+import { checkEngine } from "./engineSounds.ts";
 import { formatOf, formatsSentence } from "./frame.ts";
 import { clamp, hash, isHex } from "./math.ts";
 import { CARS, PROP_SHAPES_ND } from "./props.ts";
@@ -208,7 +209,8 @@ function checkLook(look: unknown, where: string, err: (m: string) => void): void
   }
 }
 
-function checkVoice(v: unknown, where: string, err: (m: string) => void): void {
+/** `car`: the voice is a vehicle's, which alone may carry an engine (§45.54). */
+function checkVoice(v: unknown, where: string, err: (m: string) => void, car = false): void {
   if (!isObj(v)) {
     err(`${where}: voice is missing ({ style, pitch, noises, sfx }).`);
     return;
@@ -217,6 +219,10 @@ function checkVoice(v: unknown, where: string, err: (m: string) => void): void {
   if (!isNum(v.pitch) || v.pitch < 0.5 || v.pitch > 2) err(`${where}: voice.pitch is ${show(v.pitch)}; use a number from 0.5 to 2.`);
   if (!Array.isArray(v.noises) || v.noises.length > 8 || v.noises.some((n) => !NOISES.has(n as string))) err(`${where}: voice.noises must be up to 8 of ${list([...NOISES])}.`);
   if (!Array.isArray(v.sfx) || v.sfx.length > 8 || v.sfx.some((n) => !SFX.has(n as string))) err(`${where}: voice.sfx must be up to 8 known effects.`);
+  if (v.engine !== undefined) {
+    const problem = car ? checkEngine(v.engine) : "Only a vehicle has an engine.";
+    if (problem) err(`${where}: voice.engine: ${problem}`);
+  }
 }
 
 /** True when the faces are different known ones with neutral among them. */
@@ -258,7 +264,7 @@ export function validateCharacter(input: unknown): { ok: true } | { ok: false; e
     // a car's look is its car; a person's look, if any, is ignored
     checkCarLook(input.car, where, err);
     if (!STYLES.has(input.movementStyle as string)) err(`${where}: movementStyle is ${show(input.movementStyle)}; use one of ${list([...STYLES])}.`);
-    checkVoice(input.voice, where, err);
+    checkVoice(input.voice, where, err, true);
     const v = isObj(input.voice) ? input.voice : null;
     if (v && (v.style !== "none" || (Array.isArray(v.noises) && v.noises.length > 0))) err(`${where}: A car has no voice. Pick its sounds instead.`);
     if (!carFaced(input.car)) {
@@ -367,7 +373,7 @@ function checkCars(cars: unknown, castIds: string[], err: (m: string) => void): 
     if (typeof m.name !== "string" || !m.name.trim() || m.name.length > 30) err(`${where}: name must be 1 to 30 characters.`);
     checkCarLook(m.car, where, err);
     if (!STYLES.has(m.movementStyle as string)) err(`${where}: movementStyle is ${show(m.movementStyle)}; use one of ${list([...STYLES])}.`);
-    checkVoice(m.voice, where, err);
+    checkVoice(m.voice, where, err, true);
     const v = isObj(m.voice) ? m.voice : null;
     if (v && (v.style !== "none" || (Array.isArray(v.noises) && v.noises.length > 0))) err(`${where}: a car has no voice: its voice.style is "none" and its voice.noises is []. Copy the saved car's voice.`);
     const face = carFaced(m.car);

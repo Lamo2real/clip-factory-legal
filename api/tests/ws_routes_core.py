@@ -11,6 +11,8 @@ TASK = f"{W}/tasks/01J0000000000000000000000E"
 SERIES = f"{W}/series/01J0000000000000000000000F"
 DRAFT = f"{W}/video-drafts/01J0000000000000000000000G"
 VEHICLE = f"{W}/vehicle-drafts/01J0000000000000000000000H"
+ENGSND = f"{W}/engine-sounds/01J0000000000000000000000J"
+ENGPRE = f"{W}/engine-presets/01J0000000000000000000000K"
 
 EXPECTED: set[tuple[str, str]] = {
     ("GET", "/v1/workspaces"),
@@ -75,4 +77,14 @@ EXPECTED: set[tuple[str, str]] = {
     ("GET", VEHICLE),
     ("POST", f"{VEHICLE}/design"),
     ("DELETE", VEHICLE),
+    # §45.54: engine sounds, rev presets and the hidden built-ins (routes/engine_sounds.py)
+    ("GET", f"{W}/engine-sounds"),
+    ("POST", f"{W}/engine-sounds"),
+    ("POST", f"{ENGSND}/complete"),
+    ("PATCH", ENGSND),
+    ("DELETE", ENGSND),
+    ("POST", f"{W}/engine-presets"),
+    ("PATCH", ENGPRE),
+    ("DELETE", ENGPRE),
+    ("PUT", f"{W}/engine-library"),
 }

@@ -25,6 +25,8 @@ export type StoriesPage =
   | { name: "car"; characterId: string }
   /** One vehicle draft's page (a "Design with AI" run kept on the server): `/stories/vehicles/draft/{draftId}` */
   | { name: "car_draft"; draftId: string }
+  /** The engine sounds library (§45.54): `/stories/vehicles/engine-sounds` (`/stories/cars/engine-sounds` too) */
+  | { name: "engine_sounds" }
   | { name: "production"; seriesId?: string }
   /**
    * Make a new video, filled in from the address (CONTRACTS §45.34): `?idea=`, `?ref=` (repeatable, up to 3 reference
@@ -116,6 +118,7 @@ export function matchStories(pathname: string, search: string): StoriesPage {
   if (a === "vehicles" || a === "cars") {
     if (b === undefined) return { name: "cars" };
     if (b === "new") return { name: "car_new" };
+    if (b === "engine-sounds") return { name: "engine_sounds" };
     if (ID.test(b)) return { name: "car", characterId: b };
   }
   if (a === "production") {
@@ -188,6 +191,8 @@ export function storiesHref(page: StoriesPage): string {
       return `${STORIES_ROOT}/vehicles/${encodeURIComponent(page.characterId)}`;
     case "car_draft":
       return `${STORIES_ROOT}/vehicles/draft/${encodeURIComponent(page.draftId)}`;
+    case "engine_sounds":
+      return `${STORIES_ROOT}/vehicles/engine-sounds`;
     case "ideas": {
       const q = new URLSearchParams();
       if (page.seriesId) q.set("series", page.seriesId);

@@ -1,0 +1,294 @@
+// Engine sounds on the web (docs/CONTRACTS.md §45.54): the Engine sounds page's address (/stories/vehicles/engine-sounds,
+// /stories/cars/engine-sounds too), a vehicle's Engine card in its Sounds part (above the car sounds, which stay):
+// "Rev like" presets set the engine and its RPMs, the sliders show "9,000 RPM", a redline too close to idle says so,
+// "Hear it rev" plays and a second tap stops, "Change engine" lists the engines with a family filter, "No engine sound"
+// takes it off, "Save as my preset" makes a preset; and the library page: Remove / Bring back a built-in engine, send
+// one's own sound (a wrong file is refused in words), Delete it after a "can't be undone" sheet, and Add, Edit and
+// Delete a preset. Rendered in jsdom with the mock's own engine part (no Web Audio: the player only logs).
+import { act, useState, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/api/upload.ts", async (load) => {
+  const real = await load<typeof import("../src/api/upload.ts")>();
+  return { ...real, putFile: async (_t: unknown, _f: Blob, onProgress?: (n: number) => void) => onProgress?.(1) };
+});
+
+import { ToastProvider } from "../src/components/Toasts.tsx";
+import { setStoriesApi } from "../src/stories/api/client.ts";
+import * as engineMock from "../src/stories/api/mock/engineSounds.ts";
+import { createStore, type MockStore } from "../src/stories/api/mock/store.ts";
+import type { StoriesApi } from "../src/stories/api/types.ts";
+import type { CharacterVoice } from "../src/stories/engine/types.ts";
+import { matchStories, storiesHref } from "../src/stories/routes.ts";
+import { EngineSoundsScreen, nameFromFile, soundFileProblem } from "../src/stories/screens/EngineSounds.tsx";
+import { resetEngineForTests } from "../src/stories/studio/enginePlayer.ts";
+import { resetEngineLibraryForTests } from "../src/stories/studio/EngineSoundLib.tsx";
+import { SoundsPart } from "../src/stories/studio/SoundsPart.tsx";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+HTMLCanvasElement.prototype.getContext = (() => null) as never;
+
+const WS = "stories";
+let store: MockStore;
+let root: Root | null = null;
+let host: HTMLElement;
+let lastVoice: CharacterVoice | null = null;
+
+function Harness({ start }: { start: CharacterVoice }) {
+  const [voice, setVoice] = useState(start);
+  lastVoice = voice;
+  return <SoundsPart kind="car" name="Rosso" voice={voice} onChange={setVoice} ws={WS} />;
+}
+
+function show(node: ReactNode) {
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root!.render(<ToastProvider>{node}</ToastProvider>));
+}
+
+/** Lets the mock answer (its delays are short timers). */
+async function settle(ms = 400) {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
+}
+
+const all = () => document.body;
+
+function button(name: string, within: ParentNode = all()): HTMLElement {
+  const found = Array.from(within.querySelectorAll<HTMLElement>("button, a, label.st-btn")).filter((b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === name);
+  expect(found, `one button "${name}"`).toHaveLength(1);
+  return found[0]!;
+}
+
+function chip(label: string): HTMLButtonElement {
+  const found = Array.from(all().querySelectorAll<HTMLButtonElement>("button[aria-pressed]")).filter((b) => b.textContent?.replace(/^[✓+]/, "").trim() === label);
+  expect(found, `one chip "${label}"`).toHaveLength(1);
+  return found[0]!;
+}
+
+function tap(el: Element) {
+  act(() => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  });
+}
+
+function slider(label: string): HTMLInputElement {
+  const l = Array.from(all().querySelectorAll("label")).find((x) => x.textContent?.trim() === label);
+  expect(l, `slider "${label}"`).toBeTruthy();
+  return document.getElementById(l!.htmlFor) as HTMLInputElement;
+}
+
+function slide(el: HTMLInputElement, value: number) {
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  act(() => {
+    set.call(el, String(value));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+function type(el: HTMLInputElement, text: string) {
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  act(() => {
+    set.call(el, text);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function pickFile(file: File) {
+  const input = all().querySelector<HTMLInputElement>('input[type="file"]')!;
+  Object.defineProperty(input, "files", { value: [file], configurable: true });
+  act(() => {
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+const engineLog = () => window.__cfEngineLog ?? [];
+
+beforeEach(() => {
+  localStorage.clear();
+  history.replaceState(null, "", "/stories/vehicles/new");
+  window.__cfEngineLog = [];
+  resetEngineForTests();
+  resetEngineLibraryForTests();
+  store = createStore();
+  setStoriesApi(engineMock.api(store) as unknown as StoriesApi);
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+  host?.remove();
+  document.body.innerHTML = "";
+  setStoriesApi(null);
+});
+
+describe("the address", () => {
+  it("is /stories/vehicles/engine-sounds, and the old /stories/cars one opens it too", () => {
+    expect(matchStories("/stories/vehicles/engine-sounds", "")).toEqual({ name: "engine_sounds" });
+    expect(matchStories("/stories/cars/engine-sounds", "")).toEqual({ name: "engine_sounds" });
+    expect(storiesHref({ name: "engine_sounds" })).toBe("/stories/vehicles/engine-sounds");
+    // a vehicle's own page is still its own
+    expect(matchStories("/stories/vehicles/01HZX", "")).toEqual({ name: "car", characterId: "01HZX" });
+  });
+});
+
+describe("a vehicle's Engine card", () => {
+  const CAR: CharacterVoice = { style: "none", pitch: 1, noises: [], sfx: ["engine", "honk"] };
+
+  it("sits above the car sounds, which stay, and starts with no engine sound", async () => {
+    show(<Harness start={CAR} />);
+    await settle();
+    const text = host.textContent ?? "";
+    expect(text).toContain("Engine");
+    expect(text).toContain("No engine sound");
+    expect(text.indexOf("Rev like")).toBeLessThan(text.indexOf("Car sounds"));
+    expect(chip("Engine").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Pick an engine")).toBeTruthy();
+  });
+
+  it("a Rev like preset sets the engine and its RPMs, shown as 9,000 RPM", async () => {
+    show(<Harness start={CAR} />);
+    await settle();
+    tap(chip("Porsche 911 GT3 RS"));
+    expect(lastVoice?.engine).toMatchObject({ sound: "flat6", idleRpm: 950, redlineRpm: 9000, presetId: "gt3rs" });
+    expect(chip("Porsche 911 GT3 RS").getAttribute("aria-pressed")).toBe("true");
+    expect(host.textContent).toContain("9,000 RPM");
+    expect(host.textContent).toContain("Flat 6 (boxer)");
+    // the car sounds are still there
+    expect(lastVoice?.sfx).toEqual(["engine", "honk"]);
+  });
+
+  it("the sliders change it (no longer the preset), and a redline too close to idle says so", async () => {
+    show(<Harness start={CAR} />);
+    await settle();
+    tap(chip("Porsche 911 GT3 RS"));
+    slide(slider("Redline RPM"), 7200);
+    expect(lastVoice?.engine?.redlineRpm).toBe(7200);
+    expect(lastVoice?.engine?.presetId).toBeUndefined();
+    expect(host.textContent).toContain("7,200 RPM");
+    slide(slider("Idle RPM"), 3000);
+    slide(slider("Redline RPM"), 3500);
+    expect(host.textContent).toContain("The redline must be at least 1,000 RPM above idle.");
+    // letting go of a slider plays the rev
+    expect(engineLog().some((e) => e.key === "card" && e.action === "play")).toBe(true);
+  });
+
+  it("Hear it rev plays, and a second tap stops it", async () => {
+    show(<Harness start={{ ...CAR, engine: { sound: "v8_cross", idleRpm: 700, redlineRpm: 6500, pitch: 1 } }} />);
+    await settle();
+    tap(button("Play V8 muscle revving"));
+    expect(engineLog().at(-1)).toMatchObject({ key: "card", action: "play" });
+    tap(button("Stop V8 muscle revving"));
+    expect(engineLog().at(-1)).toMatchObject({ key: "card", action: "stop" });
+  });
+
+  it("Change engine lists the engines with a family filter, and Pick sets one", async () => {
+    show(<Harness start={{ ...CAR, engine: { sound: "v8_cross", idleRpm: 700, redlineRpm: 6500, pitch: 1 } }} />);
+    await settle();
+    tap(button("Change engine"));
+    const sheet = all().querySelector(".st-eng-list-sheet")!;
+    expect(sheet.textContent).toContain("V12");
+    const moto = Array.from(sheet.querySelectorAll<HTMLInputElement>('input[type="radio"]')).find((r) => r.parentElement?.textContent?.includes("Motorbikes"))!;
+    act(() => moto.click());
+    expect(sheet.textContent).toContain("V-twin bike");
+    expect(sheet.textContent).not.toContain("V12");
+    const row = Array.from(sheet.querySelectorAll(".st-eng-row")).find((r) => r.textContent?.includes("V-twin bike"))!;
+    tap(button("Pick", row));
+    expect(lastVoice?.engine).toMatchObject({ sound: "vtwin" });
+    expect(all().querySelector(".st-eng-list-sheet")).toBeNull();
+  });
+
+  it("No engine sound takes the engine off (the old hum)", async () => {
+    show(<Harness start={{ ...CAR, engine: { sound: "v8_cross", idleRpm: 700, redlineRpm: 6500, pitch: 1 } }} />);
+    await settle();
+    tap(button("No engine sound"));
+    expect(lastVoice && "engine" in lastVoice).toBe(false);
+  });
+
+  it("Save as my preset names it, saves it, and it shows as a Rev like chip", async () => {
+    show(<Harness start={{ ...CAR, engine: { sound: "v10", idleRpm: 1000, redlineRpm: 8500, pitch: 1.2 } }} />);
+    await settle();
+    tap(button("Save as my preset"));
+    const field = all().querySelector<HTMLInputElement>(".st-s-sheet input")!;
+    type(field, "My Huracán");
+    tap(button("Save"));
+    await settle();
+    expect(engineMock.engineState(store, WS).presets).toHaveLength(1);
+    expect(lastVoice?.engine?.presetId).toBe(engineMock.engineState(store, WS).presets[0]!.presetId);
+    // the Rev like list shows the first presets; the new one is there once all are shown
+    tap(button("More presets"));
+    expect(chip("My Huracán").getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("the Engine sounds page", () => {
+  it("Remove hides a built-in engine and Bring back shows it again", async () => {
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    tap(button("Remove V12"));
+    await settle();
+    expect(engineMock.engineState(store, WS).hiddenSounds).toEqual(["v12"]);
+    expect(host.textContent).toContain("Removed (1)");
+    tap(button("Bring back V12"));
+    await settle();
+    expect(engineMock.engineState(store, WS).hiddenSounds).toEqual([]);
+  });
+
+  it("refuses a file that is not a sound, in words", () => {
+    expect(soundFileProblem(new File(["x"], "car.png", { type: "image/png" }))).toBe("Pick an MP3, WAV, M4A, AAC, OGG, WebM or FLAC sound.");
+    expect(soundFileProblem(new File(["x"], "rev.mp3", { type: "" }))).toBeNull();
+    expect(nameFromFile(new File(["x"], "my_gt3-rs.wav"))).toBe("my gt3 rs");
+  });
+
+  it("sends one's own sound, then Delete asks first (it can't be undone) and deletes it", async () => {
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    expect(host.textContent).toContain("Drop a sound file here");
+    pickFile(new File(["fake"], "photo.png", { type: "image/png" }));
+    expect(host.textContent).toContain("Pick an MP3, WAV, M4A, AAC, OGG, WebM or FLAC sound.");
+    pickFile(new File(["RIFF...."], "My V8.wav", { type: "audio/wav" }));
+    await settle(800);
+    expect(engineMock.engineState(store, WS).sounds).toHaveLength(1);
+    expect(host.textContent).toContain("My V8");
+    expect(host.textContent).toContain("Recorded at 1,000 RPM");
+    tap(button("Delete My V8"));
+    expect(all().textContent).toContain("Delete “My V8”?");
+    expect(all().textContent).toContain("This can't be undone. Vehicles that use it go back to the V8 muscle sound.");
+    tap(button("Keep it"));
+    expect(engineMock.engineState(store, WS).sounds).toHaveLength(1);
+    tap(button("Delete My V8"));
+    tap(button("Delete", all().querySelector(".st-s-sheet")!));
+    await settle();
+    expect(engineMock.engineState(store, WS).sounds).toHaveLength(0);
+    expect(host.textContent).not.toContain("Recorded at");
+  });
+
+  it("Add, Edit and Delete one's own preset; a built-in preset can be removed", async () => {
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    tap(button("Add"));
+    type(all().querySelector<HTMLInputElement>(".st-s-sheet input:not([type])")!, "Track day");
+    slide(slider("Redline RPM"), 9500);
+    tap(button("Save"));
+    await settle();
+    const [p] = engineMock.engineState(store, WS).presets;
+    expect(p).toMatchObject({ name: "Track day", sound: "v8_cross", redlineRpm: 9500 });
+    tap(button("Edit Track day"));
+    type(all().querySelector<HTMLInputElement>(".st-s-sheet input:not([type])")!, "Race day");
+    tap(button("Save"));
+    await settle();
+    expect(engineMock.engineState(store, WS).presets[0]!.name).toBe("Race day");
+    tap(button("Delete Race day"));
+    expect(all().textContent).toContain("This can't be undone.");
+    tap(button("Delete", all().querySelector(".st-s-sheet")!));
+    await settle();
+    expect(engineMock.engineState(store, WS).presets).toHaveLength(0);
+    tap(button("Remove Porsche 911 GT3 RS"));
+    await settle();
+    expect(engineMock.engineState(store, WS).hiddenPresets).toEqual(["gt3rs"]);
+  });
+});

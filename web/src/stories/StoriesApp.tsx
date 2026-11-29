@@ -83,7 +83,7 @@ const NAV: NavItem[] = [
   },
   // The vehicles' own place, right under Characters (§45.42.10, the owner: "where are cars? i need cars as well";
   // shown as Vehicles since §45.47, the page names stay).
-  { label: "Vehicles", icon: "car", page: { name: "cars" }, match: ["cars", "car_new", "car", "car_draft"] },
+  { label: "Vehicles", icon: "car", page: { name: "cars" }, match: ["cars", "car_new", "car", "car_draft", "engine_sounds"] },
   {
     label: "Production",
     icon: "clapper",
@@ -210,6 +210,7 @@ function Screen(props: StoriesScreenProps) {
     case "car_new":
     case "car":
     case "car_draft":
+    case "engine_sounds":
       return <CarsScreen {...props} />;
     case "production":
     case "production_new":

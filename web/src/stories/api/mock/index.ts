@@ -9,6 +9,7 @@ import * as characters from "./characters.ts";
 import * as chat from "./chat.ts";
 import * as dashboard from "./dashboard.ts";
 import * as drafts from "./drafts.ts";
+import * as engineSounds from "./engineSounds.ts";
 import * as ideas from "./ideas.ts";
 import * as library from "./library.ts";
 import * as mac from "./mac.ts";
@@ -31,7 +32,7 @@ interface Part {
 }
 
 // mac after publishing and dashboard: it hands TikTok to the owner's Mac while My Mac posts TikTok is on (§47.10).
-const PARTS: Part[] = [workspace, dashboard, library, social, publishing, onboarding, ai, skills, memory, ideas, characters, stories, drafts, vehicleDrafts, series, chat, references, mac];
+const PARTS: Part[] = [workspace, dashboard, library, social, publishing, onboarding, ai, skills, memory, ideas, characters, stories, drafts, vehicleDrafts, engineSounds, series, chat, references, mac];
 
 /**
  * Knobs a test sets before the app loads (page.addInitScript: window.__cfStoriesMock = { knobs: { fresh: true } }).
