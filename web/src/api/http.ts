@@ -255,7 +255,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     crLogoUpload: (campaignId, body) => call("POST", `/contentrewards/campaigns/${id(campaignId)}/logo`, body),
     crLogoDone: async (campaignId, key) => (await call<{ campaign: Campaign }>("POST", `/contentrewards/campaigns/${id(campaignId)}/logo/done`, { key })).campaign,
     crLogoLink: async (campaignId, url) => (await call<{ campaign: Campaign }>("POST", `/contentrewards/campaigns/${id(campaignId)}/logo/link`, { url })).campaign,
-    crDeleteLogo: async (campaignId) => (await call<{ campaign: Campaign }>("DELETE", `/contentrewards/campaigns/${id(campaignId)}/logo`)).campaign,
+    crDeleteLogo: async (campaignId) => (await call<{ campaign: Campaign }>("DELETE", `/contentrewards/campaigns/${id(campaignId)}/logo`, undefined, true)).campaign,
     crRemoveCampaign: (campaignId) => call("DELETE", `/contentrewards/campaigns/${id(campaignId)}`, undefined, true),
     crSubmissions: async (query) =>
       (await call<{ submissions: CrSubmission[] }>("GET", `/contentrewards/submissions${q({ clipId: query.clipId, campaignId: query.campaignId })}`)).submissions,
@@ -287,6 +287,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     setGetPaidStep: (step, done) => call("PATCH", "/getpaid/steps", { step, done }),
     stopPaymentReading: () => call("DELETE", "/getpaid/connections/adsense", undefined, true),
     saveWhopKey: (clientId) => call("PUT", "/getpaid/whop/key", { clientId }),
+    forgetWhopKey: () => call("DELETE", "/getpaid/whop/key", undefined, true),
     connectWhop: () => call("POST", "/getpaid/whop/connect"),
     stopWhop: () => call("DELETE", "/getpaid/connections/whop", undefined, true),
     // §40.5: Your bank. The two deletes are sent with keepalive: Stop and Forget may run as the page closes.

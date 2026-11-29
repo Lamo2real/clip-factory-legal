@@ -213,6 +213,7 @@ def test_at_most_80_ticks(call: Call, store: db.Store) -> None:
         ("PUT", "/v1/getpaid/whop/key", {"clientId": "app_AbCdEfGh1234"}),
         ("POST", "/v1/getpaid/whop/connect", None),
         ("DELETE", "/v1/getpaid/connections/whop", None),
+        ("DELETE", "/v1/getpaid/whop/key", None),
     ],
 )
 def test_the_whop_routes_are_coming_soon_while_off(
@@ -237,6 +238,38 @@ def test_the_whop_key(call: Call, cr_app: App, store: db.Store, secrets_client: 
     assert "app_AbCdEfGh1234wxyz" not in json.dumps(out)
     conn = store.get(PK, "PAYCONN#whop") or {}
     assert (conn["type"], conn["source"], conn["status"]) == ("payconn", "whop", "keys_saved")
+
+
+def test_forget_my_whop_key(call: Call, cr_app: App, store: db.Store, secrets_client: FakeSecretsManager) -> None:
+    """ "Forget my key" (owner, 2026-11-29: "Nothing should not be deletable."): only his saved key and its hint go."""
+    cr_app.whop_connect = True
+    payout = whop("2026-11-10", "po_1", "completed", 40_000_000)
+    store.put({"pk": PK, **payout})
+    assert call("PUT", "/v1/getpaid/whop/key", {"clientId": "app_AbCdEfGh1234wxyz"})[0] == 200
+    status, _ = call("DELETE", "/v1/getpaid/whop/key")
+    assert status == 204
+    assert secrets_client.json("cf-prod/platforms/whop/app") is None
+    conn = store.get(PK, "PAYCONN#whop") or {}
+    assert conn["status"] == "not_connected"
+    assert "keyHint" not in conn
+    _, body = call("GET", "/v1/getpaid")
+    assert body["connections"]["whop"]["status"] == "not_connected"
+    assert "keyHint" not in body["connections"]["whop"]
+    assert store.get(PK, payout["sk"]) is not None  # Whop's payouts stay records of real money
+    assert call("POST", "/v1/getpaid/whop/connect")[1]["error"]["message"] == "Save your Whop key first."
+    assert call("DELETE", "/v1/getpaid/whop/key")[0] == 204  # nothing saved is fine
+
+
+def test_forget_my_whop_key_waits_for_stop_whop(
+    call: Call, cr_app: App, store: db.Store, secrets_client: FakeSecretsManager
+) -> None:
+    cr_app.whop_connect = True
+    assert call("PUT", "/v1/getpaid/whop/key", {"clientId": "app_AbCdEfGh1234wxyz"})[0] == 200
+    for status_now in ("connected", "needs_reconnect"):
+        store.put({"pk": PK, "sk": "PAYCONN#whop", **WHOP_CONN, "status": status_now})
+        status, out = call("DELETE", "/v1/getpaid/whop/key")
+        assert (status, out["error"]["message"]) == (409, "Stop Whop first.")
+        assert secrets_client.json("cf-prod/platforms/whop/app") is not None
 
 
 def test_connect_whop_needs_a_key(call: Call, cr_app: App) -> None:

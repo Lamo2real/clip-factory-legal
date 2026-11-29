@@ -8,6 +8,7 @@ import { useState } from "react";
 import { api, friendlyMessage } from "../../api/index.ts";
 import type { PayConn } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
+import { Sheet } from "../../components/Sheet.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button } from "../../components/ui.tsx";
 import { putGetPaid, reloadGetPaid, WHOP_KEY, WHOP_KEY_BAD } from "../../lib/getPaid.ts";
@@ -22,6 +23,10 @@ export const WHOP_KEY_CHANGED = "Your Whop key changed. Tap Connect Whop again."
 export const WHOP_KEY_LEAD = "A grown-up does this once on the Mac.";
 /** The fold with the how-to (Whop's developer page, the app, the four ticks). */
 export const WHOP_HOW = "How do I make it?";
+/** "Forget my key" (owner, 2026-11-29: "Nothing should not be deletable."): only once Whop reading is stopped. */
+export const WHOP_FORGET = "Forget my key";
+export const WHOP_FORGET_Q = "Forget your Whop key?";
+export const WHOP_FORGET_TEXT = "To see Whop payouts again, a grown-up makes a new key. Your payouts stay.";
 const SCOPES = "Tick **user:balance:read**, **payout:withdrawal:read**, **payout:destination:read** and **identity:read**.";
 
 /** Starts Connect Whop: the authorize page in this tab (only Whop's https page, or the mock's own page). */
@@ -44,6 +49,7 @@ export function WhopCard({ conn, main, result }: { conn: PayConn | null; main: b
   const [busy, setBusy] = useState<"save" | "connect" | null>(null);
   const [stopping, setStopping] = useState(false);
   const [change, setChange] = useState(false);
+  const [forgetting, setForgetting] = useState<"ask" | "busy" | null>(null);
   const stopAct = useAction("disconnect");
 
   if (!conn)
@@ -109,6 +115,20 @@ export function WhopCard({ conn, main, result }: { conn: PayConn | null; main: b
           .finally(() => setStopping(false));
       },
     });
+  }
+
+  async function forget() {
+    setForgetting("busy");
+    try {
+      await api().forgetWhopKey();
+      await reloadGetPaid();
+      setChange(false);
+      toast.success("Whop key forgotten.");
+    } catch (e) {
+      toast.error(friendlyMessage(e));
+    } finally {
+      setForgetting(null);
+    }
   }
 
   // A changed key is still a saved key: its saved line shows, with a short note to sign in to Whop again.
@@ -224,8 +244,32 @@ export function WhopCard({ conn, main, result }: { conn: PayConn | null; main: b
           <Button variant="ghost" size="sm" onClick={() => setChange(true)}>
             Change key
           </Button>
+          {/* The server keeps the key while it reads Whop (409 "Stop Whop first."): Stop reading Whop comes first. */}
+          {!connected && !reconnect ? (
+            <Button variant="ghost" size="sm" icon="trash" loading={forgetting === "busy"} onClick={() => setForgetting("ask")}>
+              {WHOP_FORGET}
+            </Button>
+          ) : null}
         </p>
       )}
+      {forgetting === "ask" ? (
+        <Sheet
+          title={WHOP_FORGET_Q}
+          onClose={() => setForgetting(null)}
+          actions={
+            <>
+              <Button icon="x" onClick={() => setForgetting(null)}>
+                Keep it
+              </Button>
+              <Button variant="danger" icon="trash" act="delete" onClick={() => void forget()}>
+                Forget it
+              </Button>
+            </>
+          }
+        >
+          <p>{WHOP_FORGET_TEXT}</p>
+        </Sheet>
+      ) : null}
 
       <div className="gstep__actions">
         {!connected ? (

@@ -143,6 +143,7 @@ ROUTES: list[Route] = [
     route("GET", "/v1/getpaid", getpaid.get_getpaid),
     route("PATCH", "/v1/getpaid/steps", getpaid.patch_steps),
     route("PUT", "/v1/getpaid/whop/key", getpaid.put_whop_key),
+    route("DELETE", "/v1/getpaid/whop/key", getpaid.forget_whop_key),
     route("POST", "/v1/getpaid/whop/connect", getpaid.connect_whop),
     route("DELETE", "/v1/getpaid/connections/adsense", getpaid.stop_adsense),
     route("DELETE", "/v1/getpaid/connections/whop", getpaid.stop_whop),
