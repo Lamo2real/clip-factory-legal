@@ -293,7 +293,9 @@ test.describe("sounds", () => {
     await openSounds(page, C.rosso);
     await expect(page.getByText("Rosso has no voice. Pick its car sounds.")).toBeVisible();
     await expect(page.getByRole("slider", { name: "Voice pitch" })).toHaveCount(0);
-    const first = await page.locator(".st-sd .st-s-chips").first().locator(".st-s-hear").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    // the engine and its Rev like presets sit above the car sounds (§45.54)
+    const carSounds = page.locator(".st-sd .st-s-field").filter({ has: page.getByText(/^Car sounds \(\d+ of \d+\)$/) });
+    const first = await carSounds.locator(".st-s-chips").first().locator(".st-s-hear").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
     expect(first).toEqual(CAR_SFX.map((id) => `Play ${CATALOG.sfx.find((s) => s.id === id)!.label}`));
     const honk = page.waitForResponse((r) => r.url().endsWith("/sfx/honk.mp3"));
     await page.getByRole("button", { name: "Play Honk", exact: true }).click();
