@@ -1,0 +1,178 @@
+/* Dimensions: the shared size system of both apps (Clip Factory and Clips Funded).
+   One code per size, the same codes as the spec sheets in docs/design/drawings (the dimensional-drawing method:
+   dimensional-drawing by Enes Ozturk, MIT). Every number here was measured in the running app; nothing is guessed.
+   S spacing · H heights · Z square sizes · I icon sizes · B border · W widths · R radii · T touch · V viewport margin ·
+   MH max height · L shadow geometry (Y offset, BL blur, SP spread) and its envelopes E1 top, E2 side, E3 bottom.
+
+   Read this before you use a token:
+   - Lengths only. Colours, glass, type and motion stay in tokens.css and stories/styles/glass-tokens.css.
+   - Clip Factory's values sit on :root. Clips Funded's own values sit on .stories-app (its look differs: a smaller,
+     already concentric radius scale and an edge painted inside the box, so B = 0 there).
+   - A custom property resolves var() where it is declared, so every DERIVED token (a calc of other tokens) is declared
+     on ":root, .stories-app" and works out again with Clips Funded's own values inside it.
+   - The workspace switch and its Live chip are the shell's and must match in both apps (CONTRACTS §45.38): they use
+     --r-ws and --r-ws-in, which .stories-app never overrides.
+   - Phone first: the plain values are phones (< 768 px); the min-width: 768px block holds the computer values.
+   - Not wired yet. Old names (--space-*, --r-*, --tap, --inset, --st-r-*, --st-space-*, --st-tap*) keep working until
+     each file moves over (TOKENS-SPEC appendix A lists the swaps file by file). */
+
+:root {
+  /* ---------- S: spacing (px). S1 to S6 are the drawing roles; S7 and up complete the ladder. ---------- */
+  --s1: clamp(16px, 2.6vw, 24px); /* container pad: a card, panel or sheet's side padding (= --inset) */
+  --s2: 12px; /* inner pad: rows, inner cards, compact bars */
+  --s3: 10px; /* stack gap: between stacked lines and rows inside a box */
+  --s4: 8px; /* min gap between a FLEX slot and a HUG slot; icon to label in a button */
+  --s5: 14px; /* lead gap: lead icon or mark to its title; roomy row padding */
+  --s6: 6px; /* inner inset: a surface's edge to a child that hugs its corner */
+  --s7: 4px; /* control inset: a pick-one track's or switch's edge to its options */
+  --s8: 2px; /* hair gap: joined buttons, tight stacks */
+  --s9: 16px; /* phone container pad, field side padding, sheet scrim pad */
+  --s10: 20px; /* roomy pad: a button's side padding */
+  --s11: 24px; /* section gap, desktop pad */
+  --s12: 28px; /* big button's side padding */
+  --s13: 32px;
+  --s14: 48px;
+  --s15: 64px;
+  --s16: clamp(18px, 2.6vw, 28px); /* page gap: between the blocks of a page */
+
+  /* ---------- B: border. The formula's B is the border a nested corner must clear. ---------- */
+  --b: 1px; /* Clip Factory glass: border 1px solid transparent (it takes layout space) */
+  --bw: 1px; /* the width to write in border and outline declarations: never overridden, so no box moves */
+  --b2: 2px; /* focus, selected and dashed drop rings */
+
+  /* ---------- T: touch. ---------- */
+  --t1: 44px; /* touch min everywhere */
+  --t2: 48px; /* touch min on phones */
+  --tc: var(--t2); /* the touch min at this width (44 from 768 px) */
+
+  /* ---------- H: heights. ---------- */
+  --h3: 48px; /* action-h: the default button, a sidebar item, the phone top bar */
+  --h4: 44px; /* control-sm: a small button, an icon button, a rail item (= T1) */
+  --h5: 48px; /* input-h: text fields and selects */
+  --h6: 54px; /* lead action: the one big main button (Clip Factory 54 / 56, Clips Funded 52, both snap to 54) */
+  --h7: 28px; /* chip-h: chips and tags; Clips Funded's toggle */
+  --h8: 24px; /* badge-h: counts and ticks */
+  --h9: 66px; /* tab-h: the phone tab bar (= --tabbar-h, --st-tab-h) */
+
+  /* ---------- Z: square sizes, I: icon sizes. ---------- */
+  --z1: var(--tc); /* icon button */
+  --z2: 48px; /* round button: the phone workspace round, Clips Funded's round icon buttons */
+  --z3: 56px; /* Ask on a phone, big marks */
+  --z4: 64px; /* media thumb (= --st-thumb) */
+  --z5: 24px; /* badge, tick */
+  --z6: 28px; /* small mark */
+  --z7: 32px; /* small round: needs a 44 hit area when it is a target */
+  --z8: 40px; /* tile mark: needs a 44 hit area when it is a target */
+  --i1: 16px;
+  --i2: 18px; /* in buttons and rows (the most used) */
+  --i3: 20px;
+  --i4: 22px; /* Icon's default size, the sidebar */
+  --i5: 24px;
+  --i6: 28px;
+
+  /* ---------- W: widths. ---------- */
+  --w1: 560px; /* sheet (Clip Factory's CR sheet, Clips Funded's sheet) */
+  --w2: 440px; /* small sheet (Clip Factory .sheet) */
+  --w3: 460px; /* form column */
+  --w4: 640px; /* reading column */
+  --w5: 820px; /* wide column */
+  --w6: 1240px; /* the page */
+  --w7: 300px; /* a card's least width in a grid (min(100%, W7) to 1fr) */
+  --w8: 252px; /* sidebar and rail (= --sidebar-w) */
+  --w9: 80px; /* sidebar collapsed */
+  --w10: 260px; /* Settings' folder panel */
+  --w11: 304px; /* the Set up posting list */
+
+  /* ---------- R: radii (fixed steps; the derived ones are below). ---------- */
+  --r1: 34px; /* container: sheets, the sidebar, lead panels */
+  --r3: 18px; /* control: inputs, rows inside cards, sidebar items, toasts */
+  --r4: 999px; /* pill: R4 = h ÷ 2 for any height */
+  --r5: 26px; /* panel: the .glass default, cards, rows on the page, the tab bar */
+  --r8: 12px; /* small: small tiles and thumbs (Clip Factory's 10 snaps to 12) */
+  --r9: 6px; /* tiny: chat tails, tiny thumbs */
+  --r-ws: 18px; /* the workspace switch's track, both apps, never overridden */
+
+  /* ---------- V: viewport margin. MH: the tallest a floating layer may be. ---------- */
+  --v1: 12px; /* phone: the tab bar's and a sheet's distance from the screen's sides */
+  --v1t: 0px; /* phone top: edge to edge, no band; words start at --top-line */
+
+  /* ---------- L: shadow geometry of the widest layer, per elevation (px). ---------- */
+  --l1-y: 10px; /* L1 panel: --light-shadow-1 */
+  --l1-bl: 28px;
+  --l1-sp: -16px;
+  --l2-y: 6px; /* L2 raised: --light-shadow-2 */
+  --l2-bl: 14px;
+  --l2-sp: -8px;
+  --l3-y: 22px; /* L3 float: --light-shadow-3 (toasts, Ask, update bar) */
+  --l3-bl: 48px;
+  --l3-sp: -22px;
+  --l4-y: 30px; /* L4 overlay: --light-shadow-4 (sheets, menus) */
+  --l4-bl: 70px;
+  --l4-sp: -30px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --tc: var(--t1);
+    --v1: 14px; /* the sidebar and rail sit 14 from the window's edges */
+    --v1t: var(--v1);
+  }
+}
+
+/* Clips Funded's own values: only where its look differs from Clip Factory's. */
+.stories-app {
+  --s1: clamp(16px, 1.6vw, 28px); /* = --st-inset */
+  --b: 0px; /* its edge is a 1.5 px ring painted inside the box (--st-edge-width): it takes no layout space */
+  --w6: 1180px;
+  --r1: 20px; /* = --st-r-surface: sheets, the rail, the tab bar */
+  --r3: 14px; /* = --st-r-control */
+  --r5: 20px; /* = --st-r-surface: cards */
+  --r8: 10px; /* = --st-r-inner */
+  --l1-y: 30px; /* L1 card: --st-glow-2 */
+  --l1-bl: 70px;
+  --l1-sp: -44px;
+  --l2-y: 12px; /* L2 raised: --st-depth-1 */
+  --l2-bl: 28px;
+  --l2-sp: -14px;
+  --l3-y: 24px; /* L3 float: --st-depth-2 */
+  --l3-bl: 48px;
+  --l3-sp: -20px;
+  --l4-y: 36px; /* L4 sheet: --st-glow-5 */
+  --l4-bl: 84px;
+  --l4-sp: -44px;
+}
+
+/* Derived tokens: worked out again inside .stories-app with its own values. */
+:root,
+.stories-app {
+  --h1: calc(2 * var(--s1) + var(--h3)); /* header-min = 2·S1 + H3 (drawings) */
+  --h2: calc(2 * var(--s1) + var(--h3)); /* footer-h = 2·S1 + H3 (a sheet's action row, drawings) */
+  --h10: calc(var(--h9) - 2 * var(--s6)); /* tab item = H9 − 2·S6 = 54 */
+  --r2: calc(var(--r1) - var(--b) - var(--s6)); /* inner = R1 − B − S6: Clip Factory 27, Clips Funded 14 */
+  --r6: calc(var(--r5) - var(--b) - var(--s6)); /* panel inner = R5 − B − S6: 19 / 14 */
+  --r7: calc(var(--r3) - var(--s7)); /* control inner = R3 − S7: 14 / 10 */
+  --r10: calc(var(--r3) - var(--s6)); /* row inner = R3 − S6: 12 / 8 */
+  --r11: calc(var(--r5) - var(--s7)); /* panel track inner = R5 − S7: 22 / 16 */
+  --r-ws-in: calc(var(--r-ws) - var(--s7)); /* the switch's options and lens = 14, both apps */
+  --mh: calc(100vh - 2 * var(--v1)); /* MH = 100vh − 2·V1 */
+  --l1-e1: calc(var(--l1-bl) + var(--l1-sp) - var(--l1-y)); /* E1 top = BL + SP − Y */
+  --l1-e2: calc(var(--l1-bl) + var(--l1-sp)); /* E2 side = BL + SP */
+  --l1-e3: calc(var(--l1-bl) + var(--l1-sp) + var(--l1-y)); /* E3 bottom = BL + SP + Y */
+  --l2-e1: calc(var(--l2-bl) + var(--l2-sp) - var(--l2-y));
+  --l2-e2: calc(var(--l2-bl) + var(--l2-sp));
+  --l2-e3: calc(var(--l2-bl) + var(--l2-sp) + var(--l2-y));
+  --l3-e1: calc(var(--l3-bl) + var(--l3-sp) - var(--l3-y));
+  --l3-e2: calc(var(--l3-bl) + var(--l3-sp));
+  --l3-e3: calc(var(--l3-bl) + var(--l3-sp) + var(--l3-y));
+  --l4-e1: calc(var(--l4-bl) + var(--l4-sp) - var(--l4-y));
+  --l4-e2: calc(var(--l4-bl) + var(--l4-sp));
+  --l4-e3: calc(var(--l4-bl) + var(--l4-sp) + var(--l4-y));
+}
+
+/* MH on browsers with dynamic viewport units (a phone's toolbars come and go). */
+@supports (height: 100dvh) {
+  :root,
+  .stories-app {
+    --mh: calc(100dvh - 2 * var(--v1));
+  }
+}

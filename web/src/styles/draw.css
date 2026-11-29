@@ -1,0 +1,218 @@
+/* ---------- Draw, lift and fade: the shared entry motion of both apps (MOTION-SPEC, dimensional-drawing-motion) ----------
+   One thing leads at a time. Movement and strokes ease in and out (slow start, slow end); fades ease out. Nothing
+   bounces or overshoots. Lines draw in first and fills fade in after them, so a fill never flashes over a drawing.
+   Only opacity, transform and (on small SVGs) stroke-dashoffset / fill-opacity move: no layout, no filter, no
+   backdrop-filter, so the see-through glass is never re-blurred and scroll stays at 60 fps. No will-change here:
+   the browser promotes a running transform/opacity animation by itself and drops the layer when it ends, and a
+   small SVG's dash offset gains nothing from a layer.
+
+   Calm motion (the OS setting or the app's own switch, html.reduce-motion, which each app sets for its own pages):
+   every class below jumps to its end state. base.css already cuts every animation to 1 ms; the rules at the end of
+   this file also take the dash and the offsets away, so nothing waits on a 1 ms frame and no half-drawn line shows.
+
+   Two ways to use .draw-in:
+   1. CSS alone: <svg class="draw-in"> whose shapes carry pathLength="1". It plays once when it is inserted.
+   2. Through lib/drawIn.tsx (<DrawIn> or useDrawIn): it sets pathLength="1" and an index --i on every stroked shape
+      and switches data-draw between "hold" (hidden, no motion), "on" (drawing in) and "off" (a quick fade out). Those are transitions, so a replay or a stop starts from where
+      the line is now (interruptible), never from a jump. */
+
+:root {
+  /* Movement and strokes: slow in, slow out. The same curve as --ease-in-out (tokens.css), the owner's app-switch curve. */
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Fades: fast at first, settling gently. The same curve as --ease-out. Both y values stay inside 0..1: no overshoot. */
+  --ease-fade: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --dur-scrim: 160ms; /* a scrim or backdrop fading in: it leads, so it is short */
+  --dur-fade: 200ms; /* text, labels, fills, a toast's words */
+  --dur-lift: 360ms; /* a surface (sheet, card, toast, bar) lifting into place */
+  --dur-draw: 600ms; /* one icon or tick drawing itself */
+  --dur-draw-long: 900ms; /* a graph line (the performance trunk, the watch graph) */
+
+  --stagger: 50ms; /* between list items lifting in order */
+  --stagger-draw: 80ms; /* between lines of one drawing */
+  --stagger-max: 400ms; /* the last item never waits longer than this, however long the list */
+
+  --lift-y: 12px; /* how far below its place a layer starts */
+  --lift-scale: 0.98;
+  /* Where in a line's draw its fill starts to fade in (0.6 = after 60 % of the stroke). */
+  --draw-fill-at: 0.6;
+}
+
+/* ---------- 1. Line draw-in: CSS alone, plays once on insert ---------- */
+.draw-in :is(path, line, polyline, polygon, circle, ellipse, rect)[pathLength] {
+  stroke-dasharray: 1 2;
+  animation:
+    draw-stroke var(--draw-dur, var(--dur-draw)) var(--ease-move) both,
+    draw-show var(--draw-dur, var(--dur-draw)) linear both,
+    draw-fill var(--dur-fade) var(--ease-fade) both;
+  animation-delay:
+    calc(var(--draw-delay, 0ms) + var(--i, 0) * var(--stagger-draw)),
+    calc(var(--draw-delay, 0ms) + var(--i, 0) * var(--stagger-draw)),
+    calc(var(--draw-delay, 0ms) + var(--i, 0) * var(--stagger-draw) + var(--draw-dur, var(--dur-draw)) * var(--draw-fill-at));
+}
+/* Shapes with no pathLength (a filled dot, a dashed guide) and text only fade, after the lines. */
+.draw-in :is(path, line, polyline, polygon, circle, ellipse, rect):not([pathLength]),
+.draw-in text {
+  animation: draw-fade var(--dur-fade) var(--ease-fade) both;
+  animation-delay: calc(var(--draw-delay, 0ms) + var(--draw-dur, var(--dur-draw)) * var(--draw-fill-at));
+}
+@keyframes draw-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* A round cap would show a dot before the line starts: the line becomes visible over its first 12 %. */
+@keyframes draw-show {
+  from {
+    opacity: 0;
+  }
+  12%,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes draw-fill {
+  from {
+    fill-opacity: 0;
+  }
+  to {
+    fill-opacity: var(--draw-fill-o, 1);
+  }
+}
+@keyframes draw-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- 2. Line draw-in driven by lib/drawIn.tsx: transitions, so it is interruptible ---------- */
+.draw-in[data-draw] :is(path, line, polyline, polygon, circle, ellipse, rect, text) {
+  animation: none;
+}
+.draw-in[data-draw] [data-draw-kind="line"] {
+  stroke-dasharray: 1 2;
+}
+/* "hold" is the hidden start (no transition, so arming or a replay never animates the way out); "off" is the same
+   look reached with a quick fade, for a stop. */
+.draw-in:is([data-draw="hold"], [data-draw="off"]) [data-draw-kind="line"] {
+  stroke-dashoffset: 1;
+  opacity: 0;
+  fill-opacity: 0;
+}
+.draw-in:is([data-draw="hold"], [data-draw="off"]) [data-draw-kind="fade"] {
+  opacity: 0;
+}
+/* Going off (a stop or the start of a replay) is quick and all at once: only the way in tells the story. */
+.draw-in[data-draw="off"] :is([data-draw-kind="line"], [data-draw-kind="fade"]) {
+  transition:
+    stroke-dashoffset var(--dur-fade) var(--ease-fade),
+    opacity var(--dur-fade) var(--ease-fade),
+    fill-opacity var(--dur-fade) var(--ease-fade);
+}
+.draw-in[data-draw="on"] [data-draw-kind="line"] {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  fill-opacity: var(--draw-fill-o, 1);
+  transition:
+    stroke-dashoffset var(--draw-dur, var(--dur-draw)) var(--ease-move) calc(var(--draw-delay, 0ms) + var(--i, 0) * var(--stagger-draw)),
+    opacity calc(var(--draw-dur, var(--dur-draw)) * 0.12) linear calc(var(--draw-delay, 0ms) + var(--i, 0) * var(--stagger-draw)),
+    fill-opacity var(--dur-fade) var(--ease-fade)
+      calc(var(--draw-delay, 0ms) + var(--i, 0) * var(--stagger-draw) + var(--draw-dur, var(--dur-draw)) * var(--draw-fill-at));
+}
+.draw-in[data-draw="on"] [data-draw-kind="fade"] {
+  opacity: 1;
+  transition: opacity var(--dur-fade) var(--ease-fade) calc(var(--draw-delay, 0ms) + var(--draw-last, 0ms) + var(--draw-dur, var(--dur-draw)) * var(--draw-fill-at));
+}
+/* ---------- 3. A layer lifting into place ---------- */
+/* Two animations on two properties, so the move eases in and out while the fade eases out. */
+.lift-in,
+.lift-stagger > * {
+  animation:
+    lift-move var(--lift-dur, var(--dur-lift)) var(--ease-move) both,
+    lift-fade var(--lift-dur, var(--dur-lift)) var(--ease-fade) both;
+}
+.lift-in {
+  animation-delay: var(--lift-delay, 0ms);
+}
+/* Children lift in reading order: each sets --i (0, 1, 2 ...), and the wait is capped so a long list never drags. */
+.lift-stagger > * {
+  animation-delay: calc(var(--lift-delay, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+}
+@keyframes lift-move {
+  from {
+    transform: translateY(var(--lift-y)) scale(var(--lift-scale));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes lift-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- 4. A plain fade (a scrim, words, a badge) ---------- */
+.fade-in {
+  animation: draw-fade var(--fade-dur, var(--dur-fade)) var(--ease-fade) both;
+  animation-delay: var(--fade-delay, 0ms);
+}
+.fade-in--scrim {
+  --fade-dur: var(--dur-scrim);
+}
+
+/* ---------- 5. A sheet's order: the scrim leads, then the sheet, its header, then its rows ----------
+   Put these on the parts (scrim .fade-in.fade-in--scrim, sheet .lift-in.seq-surface, header .lift-in.seq-head,
+   body .lift-stagger.seq-body) and each waits for the one before it to be mostly done. */
+.seq-surface {
+  --lift-delay: calc(var(--dur-scrim) * 0.75);
+}
+.seq-head {
+  --lift-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5);
+}
+.seq-body {
+  --lift-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 2);
+}
+
+/* ---------- Calm motion: the end state at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .draw-in :is(path, line, polyline, polygon, circle, ellipse, rect, text),
+  .draw-in[data-draw] [data-draw-kind] {
+    animation: none;
+    transition: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+    fill-opacity: var(--draw-fill-o, 1);
+  }
+  .lift-in,
+  .lift-stagger > *,
+  .fade-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+.reduce-motion .draw-in :is(path, line, polyline, polygon, circle, ellipse, rect, text),
+.reduce-motion .draw-in[data-draw] [data-draw-kind] {
+  animation: none;
+  transition: none;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  opacity: 1;
+  fill-opacity: var(--draw-fill-o, 1);
+}
+.reduce-motion :is(.lift-in, .lift-stagger > *, .fade-in) {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
