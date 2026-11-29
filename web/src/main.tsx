@@ -3,11 +3,15 @@ import "@fontsource/tinos/400.css";
 import "@fontsource/tinos/400-italic.css";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
+// Lengths (the dimensional token codes of docs/design/drawings): both apps, Clips Funded overrides on .stories-app.
+import "./styles/dimensions.css";
 import "./styles/base.css";
 import "./styles/glass.css";
 import "./styles/components.css";
 import "./styles/fly.css";
 import "./styles/motion.css";
+// Draw, lift and fade: the shared entry motion of both apps (draw-in lines, lifting layers, sheet order).
+import "./styles/draw.css";
 import "./styles/layout.css";
 import "./styles/screens.css";
 import "./styles/system.css";

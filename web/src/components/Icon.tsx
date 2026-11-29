@@ -1,5 +1,6 @@
 // One icon family: 24 px grid, 1.8 px round strokes, no fills. Drawn here so every glyph matches.
-import type { SVGProps } from "react";
+import { useRef, type SVGProps } from "react";
+import { useDrawIn, type DrawInOptions } from "../lib/drawIn.tsx";
 
 const PATHS = {
   home: "M3.5 10.5 12 3.8l8.5 6.7M6 9v10.2c0 .4.3.8.8.8H10v-5.5h4V20h3.2c.5 0 .8-.4.8-.8V9",
@@ -100,9 +101,40 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 22, ...rest }: { name: IconName; size?: number } & SVGProps<SVGSVGElement>) {
+type IconProps = { name: IconName; size?: number } & Omit<SVGProps<SVGSVGElement>, "ref">;
+
+export function Icon({ name, size = 22, ...rest }: IconProps) {
   return (
     <svg
+      className="icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      {...rest}
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+/**
+ * The same icon, drawing its line in once when it appears (MOTION-SPEC: strokes before fills, slow in and slow out).
+ * For a meaningful moment only, such as an empty state, a success tick or a finished step: never for icons in a list
+ * or on every render. Under calm motion it is a plain Icon.
+ */
+export function DrawIcon({ name, size = 22, delay, duration, play, ...rest }: IconProps & Pick<DrawInOptions, "delay" | "duration" | "play">) {
+  const ref = useRef<SVGSVGElement>(null);
+  useDrawIn(ref, { delay, duration, play });
+  return (
+    <svg
+      ref={ref}
       className="icon"
       width={size}
       height={size}

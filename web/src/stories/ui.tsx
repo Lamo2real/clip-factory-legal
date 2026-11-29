@@ -429,15 +429,15 @@ export function starBurst(origin?: { x: number; y: number }, amount = 46): void 
   const tick = (now: number) => {
     const t = now - start;
     ctx.clearRect(0, 0, W, H);
+    // Worked out from the time alone (the closed form of the 60 Hz steps it was tuned at), so the burst is the same on
+    // a 120 Hz screen and never slows down when a frame is dropped.
+    const n = Math.max(0, t / (1000 / 60));
     for (const s of stars) {
-      s.vy += 0.16;
-      s.vx *= 0.985;
-      s.x += s.vx;
-      s.y += s.vy;
-      s.spin += 0.08;
+      const x = s.x + (s.vx * 0.985 * (1 - 0.985 ** n)) / (1 - 0.985);
+      const y = s.y + s.vy * n + (0.16 * n * (n + 1)) / 2;
       ctx.globalAlpha = Math.max(0, 1 - t / LIFE);
       ctx.fillStyle = s.color;
-      drawStar(s.x, s.y, s.r, s.spin);
+      drawStar(x, y, s.r, s.spin + 0.08 * n);
     }
     if (t < LIFE) requestAnimationFrame(tick);
     else canvas.remove();

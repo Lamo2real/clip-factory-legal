@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { dim } from "./fixtures/dimensions.ts";
 import type { AccountStatus, Platform, PlatformSetup } from "../src/api/types.ts";
 import {
   activeSkips,
@@ -254,7 +255,13 @@ describe("the list's styles follow the house rules (§17.13)", () => {
 });
 
 describe("the open column never squeezes a page (§17.13)", () => {
-  const px = (text: string, token: string) => Number(new RegExp(`${token}:\\s*(\\d+)px`).exec(text)![1]);
+  // A token's px, written either as a number or as one of the dimension codes (dimensions.css) that holds it.
+  const px = (text: string, token: string) => {
+    const value = new RegExp(`${token}:\\s*([^;]+);`).exec(text)![1]!.trim();
+    const n = /^var\(/.test(value) ? dim(/^var\((--[a-z0-9-]+)\)$/.exec(value)![1]!) : Number(/^(\d+)px$/.exec(value)![1]);
+    if (typeof n !== "number" || Number.isNaN(n)) throw new Error(`${token} is not a length: ${value}`);
+    return n;
+  };
   const sidebar = px(css("tokens.css"), "--sidebar-w");
   const column = px(css("setup-todo.css"), "--todo-w");
   const [, low, vw, high] = /--gutter:\s*clamp\((\d+)px,\s*([\d.]+)vw,\s*(\d+)px\)/.exec(css("tokens.css"))!.map(Number) as [number, number, number, number];

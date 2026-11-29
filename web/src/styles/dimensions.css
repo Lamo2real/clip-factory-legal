@@ -13,8 +13,9 @@
    - The workspace switch and its Live chip are the shell's and must match in both apps (CONTRACTS §45.38): they use
      --r-ws and --r-ws-in, which .stories-app never overrides.
    - Phone first: the plain values are phones (< 768 px); the min-width: 768px block holds the computer values.
-   - Not wired yet. Old names (--space-*, --r-*, --tap, --inset, --st-r-*, --st-space-*, --st-tap*) keep working until
-     each file moves over (TOKENS-SPEC appendix A lists the swaps file by file). */
+   - Loaded once for both apps by main.tsx, right after tokens.css (Clips Funded is in the same bundle: its root
+     element .stories-app picks up the overrides below). Old names (--space-*, --r-*, --inset in tokens.css) are
+     aliases of these codes; --tap, --st-r-*, --st-space-* and --st-tap* keep working until each file moves over. */
 
 :root {
   /* ---------- S: spacing (px). S1 to S6 are the drawing roles; S7 and up complete the ladder. ---------- */

@@ -17,13 +17,14 @@
   stroke: rgb(var(--line-rgb) / 0.22);
 }
 /* The bone casing under the arc keeps it at 3:1 on any panel (leaf alone is 1.94:1 over a light window). */
+/* The arc draws in when the ring appears and eases to each new value: slow in, slow out (ProgressRing.tsx). */
 .ring__case {
   stroke: var(--bone);
-  transition: stroke-dashoffset 900ms var(--ease-out);
+  transition: stroke-dashoffset var(--dur-draw-long) var(--ease-move);
 }
 .ring__fill {
   stroke: var(--green-leaf);
-  transition: stroke-dashoffset 900ms var(--ease-out);
+  transition: stroke-dashoffset var(--dur-draw-long) var(--ease-move);
 }
 .ring.is-full .ring__fill {
   stroke: var(--vermilion);

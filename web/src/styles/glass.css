@@ -317,8 +317,8 @@ html[data-strength="frosted"] .backdrop__frost {
   background: var(--glass-light), var(--glass-tint);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-  border: 1px solid transparent;
-  border-radius: var(--r-lg);
+  border: var(--bw) solid transparent;
+  border-radius: var(--r5);
   box-shadow: var(--glass-shadow-panel);
 }
 /* The lead panel (the hero, the sign-in card, Library's learnings, the week's quote): the brightest pane on the page,
@@ -447,10 +447,10 @@ html:is(.see-through, [data-backdrop])
     .dash-head__link,
     :is(.money-dash, .dash-body) > .dash-grey
   ) {
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: var(--glass-light-panel), var(--glass-tint-plate);
   box-shadow: var(--glass-shadow-panel);
-  padding-block: 8px;
+  padding-block: var(--s4);
 }
 /* The breadcrumb's parts are 48 px tap targets already: room enough above and below its words. */
 html:is(.see-through, [data-backdrop]) .crumbs__list.crumbs__list {
@@ -459,17 +459,17 @@ html:is(.see-through, [data-backdrop]) .crumbs__list.crumbs__list {
 /* The ones that are not on the text line (the brand beside its tile, the centred ones) get even room on both sides. */
 html:is(.see-through, [data-backdrop])
   :is(.topbar .brand__name, .perf__head, .perf__updated > span, .week__title, .week__learn) {
-  padding-inline: 12px;
+  padding-inline: var(--s2);
 }
 /* The page title and its line are a plate of their own, with a panel's corner and more room above and below. (Doubled
    class: the shared rule above weighs as much as two classes through :is.) */
 html:is(.see-through, [data-backdrop]) .dash-head__link.dash-head__link {
-  padding-inline: 12px;
+  padding-inline: var(--s2);
 }
 html:is(.see-through, [data-backdrop]) .page-head__text.page-head__text,
 html:is(.see-through, [data-backdrop]) .dash-head__text.dash-head__text {
   padding-block: clamp(18px, 2.4vw, 28px);
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 /* Headings and lines between panels hug their words instead of running the full width as a bar. */
 html:is(.see-through, [data-backdrop])

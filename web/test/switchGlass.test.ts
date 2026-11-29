@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { dim, DIMENSIONS_CSS, px, pxs } from "./fixtures/dimensions.ts";
 import {
   AA,
   contrast,
@@ -517,14 +518,22 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
   });
 
   it("only its paint changed: the track, the options and the toggle keep their boxes", () => {
+    // The lengths are the dimension codes (dimensions.css) that hold the same numbers in both apps: the switch takes
+    // the shell's own --r-ws / --r-ws-in, which Clips Funded never overrides, so it is the same in both (§45.38).
     const track = decls(body(".ws-switch"));
-    expect([track.get("display"), track.get("gap"), track.get("padding"), track.get("border-radius")]).toEqual(["grid", "2px", "4px", "var(--r-md)"]);
+    expect([track.get("display"), track.get("gap"), track.get("padding"), track.get("border-radius")]).toEqual(["grid", "var(--s8)", "var(--s7)", "var(--r-ws)"]);
+    for (const app of ["cf", "cs"] as const) expect([px(track.get("gap")!, app), px(track.get("padding")!, app), dim("--r-ws", app)]).toEqual([2, 4, 18]);
+    expect(DIMENSIONS_CSS).toMatch(/--r-ws-in: calc\(var\(--r-ws\) - var\(--s7\)\);/);
+    expect(DIMENSIONS_CSS.slice(DIMENSIONS_CSS.indexOf(".stories-app {"))).not.toMatch(/--(r-ws|s7|s6|s8|t1)\s*:/);
     const opt = decls(body(".ws-switch__opt"));
-    expect([opt.get("min-height"), opt.get("padding"), opt.get("line-height"), opt.get("border-radius")]).toEqual(["44px", "0 6px", "44px", "calc(var(--r-md) - 4px)"]);
-    expect(decls(body(".glide--ws")).get("border-radius")).toBe("calc(var(--r-md) - 4px)");
+    expect([opt.get("min-height"), opt.get("padding"), opt.get("line-height"), opt.get("border-radius")]).toEqual(["var(--t1)", "0 var(--s6)", "44px", "var(--r-ws-in)"]);
+    expect([px(opt.get("min-height")!), pxs(opt.get("padding")!)]).toEqual([44, [0, 6]]);
+    expect(decls(body(".glide--ws")).get("border-radius")).toBe("var(--r-ws-in)");
     const round = decls(body(".ws-round"));
-    expect([round.get("width"), round.get("height"), round.get("border-radius"), round.get("padding")]).toEqual(["44px", "44px", "50%", "0"]);
-    expect(decls(body(".ws-round--slim"))).toEqual(new Map([["width", "100%"], ["border-radius", "var(--r-pill)"]]));
+    expect([round.get("width"), round.get("height"), round.get("border-radius"), round.get("padding")]).toEqual(["var(--t1)", "var(--t1)", "50%", "0"]);
+    expect([px(round.get("width")!), px(round.get("height")!)]).toEqual([44, 44]);
+    expect(decls(body(".ws-round--slim"))).toEqual(new Map([["width", "100%"], ["border-radius", "var(--r4)"]]));
+    expect(dim("--r4", "cs")).toBe(999);
   });
 });
 

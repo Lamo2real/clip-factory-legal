@@ -182,27 +182,31 @@
   --fs-small: 0.875rem;
   --fs-xs: 0.78rem;
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 64px;
+  /* Lengths live in dimensions.css (the drawing codes S, R, T ...). These older names stay as aliases of them, so a
+     file that still writes them gets the same value; new rules write the codes. */
+  --space-1: var(--s7); /* 4 */
+  --space-2: var(--s4); /* 8 */
+  --space-3: var(--s2); /* 12 */
+  --space-4: var(--s9); /* 16 */
+  --space-5: var(--s11); /* 24 */
+  --space-6: var(--s13); /* 32 */
+  --space-7: var(--s14); /* 48 */
+  --space-8: var(--s15); /* 64 */
   --gutter: clamp(16px, 3.2vw, 36px);
   /* Where words start inside a panel: its side padding. Panels use it, and words that sit loose on the page (page
      titles, breadcrumbs, lines between panels) start the same distance in, plus the panel's 1 px rim (--loose-x), so
      every left edge of text on a page is one line. */
-  --inset: clamp(16px, 2.6vw, 24px);
-  --loose-x: calc(var(--inset) + 1px);
+  --inset: var(--s1); /* Clip Factory's S1: clamp(16px, 2.6vw, 24px), worked out here on :root */
+  --loose-x: calc(var(--inset) + var(--bw));
 
+  /* Worked out here on :root, so an old name keeps Clip Factory's value even inside Clips Funded; the codes (--r1 ...)
+     take Clips Funded's own values there. --r-xs stays 10 until its file moves to --r8 (12, a +2 snap). */
   --r-xs: 10px; /* small chips, thumbs and inputs inside rows */
-  --r-sm: 12px;
-  --r-md: 18px;
-  --r-lg: 26px;
-  --r-xl: 34px;
-  --r-pill: 999px;
+  --r-sm: var(--r8); /* 12 */
+  --r-md: var(--r3); /* 18 */
+  --r-lg: var(--r5); /* 26 */
+  --r-xl: var(--r1); /* 34 */
+  --r-pill: var(--r4); /* 999 */
 
   --tap: 44px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -219,9 +223,9 @@
   --dur-2: 260ms;
   --dur-3: 520ms;
 
-  --sidebar-w: 252px;
-  --sidebar-w-collapsed: 80px;
-  --tabbar-h: 66px;
+  --sidebar-w: var(--w8); /* 252 */
+  --sidebar-w-collapsed: var(--w9); /* 80 */
+  --tabbar-h: var(--h9); /* 66 */
 
   /* The one top line (docs/CONTRACTS.md §11.1). --titlebar-h is the band the desktop window's own buttons (the macOS
      traffic lights) float in; 0 everywhere else. --top-safe is what nothing may sit in: that band or the phone's

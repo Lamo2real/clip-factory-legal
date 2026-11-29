@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dim, px } from "./fixtures/dimensions.ts";
 import {
   AA,
   BONE,
@@ -949,7 +950,9 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     expect(plates).toContain("background: var(--glass-light-panel), var(--glass-tint-plate);");
     expect(plates).not.toMatch(/backdrop-filter/);
     expect(plates).toContain("box-shadow: var(--glass-shadow-panel);");
-    expect(plates).toContain("padding-block: 8px;");
+    // 8 px (S4): the smallest top padding above words, so the 8 px catch light never sits under them.
+    expect(plates).toContain("padding-block: var(--s4);");
+    expect(px("var(--s4)")).toBe(8);
     // The title plates hold their words by their tint alone (worked out with nothing blurred): no filter of their own.
     expect(block(glass, ":is(.page-head__text, .dash-head__text)")).toBe("");
     // No button rule here any more: the fills are context-aware, so components.css draws them in every look.
@@ -1132,7 +1135,9 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     expect(g.get("--glass-light")).toBe("var(--glass-light-panel)");
     expect(block(glass, ".glass")).toContain("background: var(--glass-light), var(--glass-tint);");
     expect(block(glass, ".glass")).toContain("box-shadow: var(--glass-shadow-panel);");
-    expect(block(glass, ".glass")).toContain("border: 1px solid transparent;");
+    // B: a 1 px clear border (BW), which takes layout space (the formula's B = 1 in Clip Factory).
+    expect(block(glass, ".glass")).toContain("border: var(--bw) solid transparent;");
+    expect([px("var(--bw)"), px("var(--bw)", "cs"), dim("--b")]).toEqual([1, 1, 1]);
     const lead = declared(block(glass, ".glass--green"));
     expect([lead.get("--glass-tint"), lead.get("--glass-light")]).toEqual(["var(--glass-tint-lead)", "var(--glass-light-lead)"]);
     // Two flat stops of bottle green (the tests read their alphas), and the pay on the veil.

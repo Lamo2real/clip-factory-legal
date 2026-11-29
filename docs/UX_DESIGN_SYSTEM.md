@@ -365,7 +365,11 @@ read "6 h 10 min". Neither ever says "60 min" or "24 h".
 
 ## Layout and spacing
 
-- Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64. Tokens `--space-1` … `--space-8`.
+- Lengths come from `web/src/styles/dimensions.css`: the same codes as the drawing sheets in `docs/design/drawings`
+  (S spacing, H heights, Z squares, B border, W widths, R radii, T touch, V1 viewport margin). Clips Funded's own values
+  sit on `.stories-app`. The older names below are aliases of those codes.
+- Spacing scale (px): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 48, 64 (`--s1` … `--s16`). The older `--space-1` …
+  `--space-8` (4 to 64) are aliases.
 - Radii come from the scale below. Every `border-radius` uses a token (or `calc()` on one for the inner corner of a
   padded box); only hairline bars and tiny thumbs under 8 px, circles (`50%`) and `inherit` stay literal.
   `web/test/designTokens.test.ts` fails on any other hard-coded radius.
@@ -373,11 +377,11 @@ read "6 h 10 min". Neither ever says "60 min" or "24 h".
 | Token | Value | Use |
 |---|---|---|
 | `--r-xs` | `10px` | Small chips, thumbs and inputs inside rows |
-| `--r-sm` | `12px` | Inputs, buttons inside cards, small tiles |
-| `--r-md` | `18px` | Cards, chat bubbles, list rows |
-| `--r-lg` | `26px` | Panels and glass surfaces (the `.glass` default) |
-| `--r-xl` | `34px` | Hero cards and the clip page's big panels |
-| `--r-pill` | `999px` | Pills, chips and pill buttons |
+| `--r-sm` | `var(--r8)` | 12 px. Inputs, buttons inside cards, small tiles |
+| `--r-md` | `var(--r3)` | 18 px. Cards, chat bubbles, list rows |
+| `--r-lg` | `var(--r5)` | 26 px. Panels and glass surfaces (the `.glass` default) |
+| `--r-xl` | `var(--r1)` | 34 px. Hero cards and the clip page's big panels |
+| `--r-pill` | `var(--r4)` | 999 px. Pills, chips and pill buttons |
 
 - Content max width 1200 px, centred. Gutters 16 px on phones, 24 px on tablets, 32 px on desktop.
 - **One text line down the left of a page.** Panels pad their sides by `--inset`; words that sit loose on the page
@@ -390,8 +394,8 @@ read "6 h 10 min". Neither ever says "60 min" or "24 h".
 
 | Token | Value | Use |
 |---|---|---|
-| `--inset` | `clamp(16px, 2.6vw, 24px)` | A panel's side padding: where words start inside it |
-| `--loose-x` | `calc(var(--inset) + 1px)` | Where loose words start: a panel's rim plus `--inset` |
+| `--inset` | `var(--s1)` | `clamp(16px, 2.6vw, 24px)`. A panel's side padding: where words start inside it |
+| `--loose-x` | `calc(var(--inset) + var(--bw))` | Where loose words start: a panel's rim plus `--inset` |
 - Grid: one column on phones; cards in rows of 2 from 768 px, 3 from 1100 px (`repeat(auto-fill, minmax(min(100%, 300px), 1fr))`).
 - Breakpoints: phone < 768 px, tablet 768–1099 px, desktop ≥ 1100 px.
 

@@ -120,7 +120,7 @@ a {
   outline: 2.5px solid var(--vermilion-deep);
   outline-offset: 3px;
   box-shadow: var(--focus);
-  border-radius: var(--r-sm);
+  border-radius: var(--r8);
 }
 /* The page itself takes focus after every route change (App.tsx) so screen readers start at its heading. Rings are
    for controls: a keyboard route change must not draw one around the whole page. */
@@ -153,8 +153,8 @@ main[tabindex="-1"]:focus-visible {
   left: 12px;
   top: -80px;
   z-index: 100;
-  padding: 12px 18px;
-  border-radius: var(--r-pill);
+  padding: var(--s2) var(--s10);
+  border-radius: var(--r4);
   background: var(--selected);
   color: var(--on-bone);
   text-shadow: none;
@@ -226,13 +226,13 @@ main[tabindex="-1"]:focus-visible {
 .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   font-weight: 600;
   color: var(--vermilion-ink);
   text-decoration: underline;
   text-decoration-color: rgb(var(--vermilion-rgb) / 0.4);
   /* 44 x 44 is the floor at every width (UX_DESIGN_SYSTEM.md §Touch targets); phones raise it to 48 (system.css). */
-  min-height: 44px;
+  min-height: var(--t1);
 }
 .text-link:hover {
   text-decoration-color: currentColor;
