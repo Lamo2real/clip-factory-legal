@@ -2001,6 +2001,14 @@ def get_library(app: App, req: Request) -> Response:
     )
 
 
+def delete_library_file(app: App, req: Request) -> Response:
+    """One Library file (the owner's "Nothing should not be deletable", 29 Nov): ``library.delete_asset``'s rule."""
+    ctx = _ctx(app, req)
+    asset_id = _id(req, "assetId", library.NOT_FOUND)
+    library.delete_asset(app, ctx.user_id, ctx.ws_id, asset_id, at=ctx.at())
+    return no_content()
+
+
 def get_providers(app: App, req: Request) -> Response:
     ctx = _ctx(app, req)
     records = _all(ctx, ws.PROVIDER_SK, ws.TYPE_PROVIDER)
@@ -2225,6 +2233,7 @@ ROUTES: list[Route] = [
     route("GET", W + "/stories/{storyId}/download", download),
     route("POST", W + "/stories/{storyId}/download", download),
     route("GET", W + "/library", get_library),
+    route("DELETE", W + "/library/{assetId}", delete_library_file),
     route("GET", W + "/providers", get_providers),
     route("POST", W + "/providers/{providerId}/check", check_provider),
     route("GET", W + "/guidance", get_guidance),

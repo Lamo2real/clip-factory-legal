@@ -55,6 +55,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("GET", f"{STORY}/download"),
     ("POST", f"{STORY}/download"),
     ("GET", f"{W}/library"),
+    ("DELETE", f"{W}/library/01J0000000000000000000000L"),
     ("GET", f"{W}/providers"),
     ("POST", f"{W}/providers/luma-ray/check"),  # §45.37 G7: Try it moved from Nova Reel (ended) to Luma AI Ray2
     ("GET", f"{W}/guidance"),

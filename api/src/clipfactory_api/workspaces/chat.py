@@ -32,6 +32,7 @@ from . import ai_config as cfg
 from . import ai_resolve as res
 from . import guard, shapes
 from . import types as ws
+from .expr import Update
 
 DEFAULT_TITLE: Final = "New chat"
 TITLE_MAX: Final = 80
@@ -57,6 +58,7 @@ WAIT: Final = "Wait for the answer, or tap Stop."
 STOPPED_LINE: Final = "The answer stopped. Tap Try again."
 DID_NOT_START: Final = "The answer did not start. Tap Try again."
 NOT_UPLOADED: Final = "That picture did not finish uploading. Add it again."
+PICTURE_NOT_FOUND: Final = "We could not find that picture."
 PROJECT_KINDS: Final = {
     "idea": (ws.IDEA_SK, "idea"),
     "story": (ws.STORY_SK, "video"),
@@ -169,6 +171,9 @@ def public_message(app: Any, item: Mapping[str, Any], pictures_before: datetime 
         out.update(shapes.call_record(item))
     if item.get("error"):
         out["error"] = str(item["error"])
+    removed = item.get("picturesRemoved")
+    if isinstance(removed, int | float) and not isinstance(removed, bool) and removed > 0:
+        out["picturesRemoved"] = int(removed)  # the owner took these out; the message says "Picture removed"
     return out
 
 
@@ -520,6 +525,71 @@ def attachment(
         raise conflict("Too many pictures at once. Try again.")
     url = app.media.presign_put_sized(key, str(content_type), size, UPLOAD_SECONDS)
     return {"assetId": asset_id, "uploadUrl": url, "headers": {"Content-Type": str(content_type)}}
+
+
+def remove_picture(app: Any, user_id: str, workspace_id: str, conv_id: str, asset_id: str, *, now: datetime) -> None:
+    """Takes one picture out: a waiting one (the tray's "Take out") leaves the conversation's ``uploads``; a sent one
+    leaves its message's ``attachments`` (the message keeps its words and counts it in ``picturesRemoved``, so the chat
+    shows "Picture removed"). Then its file goes (best effort; only a file under this conversation's ``chat/`` folder).
+    404 when this conversation has no such picture; 409 while an answer is being written (it may be reading it)."""
+    store = app.store
+    if not is_ulid(asset_id):
+        raise not_found(PICTURE_NOT_FOUND)
+    prefix = chat_prefix(user_id, workspace_id, conv_id)
+    for _ in range(SEND_TRIES):
+        conv = _conv(store, user_id, workspace_id, conv_id)
+        raw = conv.get("uploads") if isinstance(conv.get("uploads"), Mapping) else {}
+        record = (raw or {}).get(asset_id)
+        if not isinstance(record, Mapping):
+            break
+        left = {str(k): v for k, v in (raw or {}).items() if k != asset_id}
+        try:
+            store.update(
+                str(conv["pk"]),
+                str(conv["sk"]),
+                {"uploads": left, "rev": rev(conv) + 1},
+                **on_rev(conv, user_id, workspace_id),
+            )
+        except db.ConditionFailed:
+            continue  # a message or another picture changed the conversation meanwhile: read it again
+        _drop_files(app, [record], prefix, conv_id)
+        return
+    else:
+        raise conflict("Too many changes at once. Try again.")
+    last = _last_answer(app, user_id, workspace_id, conv_id, now)
+    if last is not None and last.get("status") in ACTIVE:
+        raise conflict(WAIT)
+    for m in cfg.query_owned(store, user_id, workspace_id, msg_prefix(conv_id)):
+        pictures = [a for a in m.get("attachments") or [] if isinstance(a, Mapping)]
+        gone = [a for a in pictures if a.get("assetId") == asset_id]
+        if not gone:
+            continue
+        kept = [dict(a) for a in pictures if a.get("assetId") != asset_id]
+        count = m.get("picturesRemoved")
+        before = int(count) if isinstance(count, int | float) and not isinstance(count, bool) else 0
+        update = Update(
+            str(m["pk"]),
+            str(m["sk"]),
+            sets={"attachments": kept, "picturesRemoved": before + len(gone), "updatedAt": iso(now)},
+        )
+        try:
+            update.equals("userId", user_id).equals("workspaceId", workspace_id).run(store)
+        except db.ConditionFailed as e:
+            raise not_found(PICTURE_NOT_FOUND) from e
+        _drop_files(app, gone, prefix, conv_id)
+        return
+    raise not_found(PICTURE_NOT_FOUND)
+
+
+def _drop_files(app: Any, pictures: list[Mapping[str, Any]], prefix: str, conv_id: str) -> None:
+    for picture in pictures:
+        key = str(picture.get("key") or "")
+        if not key.startswith(prefix) or ".." in key:
+            continue  # only this conversation's own uploads
+        try:
+            app.media.delete(key)
+        except Exception as e:  # the link is gone already; the file goes with the chat at the latest
+            log("warning", "ws.chat_picture_left", error=type(e).__name__, convId=conv_id)
 
 
 def rev(conv: Mapping[str, Any]) -> int:
