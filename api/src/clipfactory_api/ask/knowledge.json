@@ -1,5 +1,5 @@
 {
- "version": "59bd5cb297b0",
+ "version": "bae7396d1ae3",
  "parts": [
   {
    "id": "app-map",
@@ -399,7 +399,7 @@
    "id": "contracts-62",
    "title": "CONTRACTS: 62. Real glass everywhere, no blur (owner request, 2026-11-29)",
    "line": "ADR-120. The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;",
-   "chars": 6061
+   "chars": 6432
   },
   {
    "id": "adr-01",

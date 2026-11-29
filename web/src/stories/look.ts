@@ -812,7 +812,7 @@ export function useStoriesBackground(root: RefObject<HTMLElement | null>, active
     const el = root.current;
     if (!el || !active || el.dataset.glass !== "liquid" || el.dataset.look === "window") return;
     const env = readGlassEnv();
-    return watchLenses(el, { mirror: !env.refract, ...(env.lowPower ? { budget: 12, maxArea: 6 } : {}) });
+    return watchLenses(el, { mirror: !env.refract, ...(env.lowPower && env.refract ? { budget: 12, maxArea: 6 } : {}) });
   }, [root, value, active, lessTransparency]);
   return value;
 }

@@ -4,8 +4,10 @@
 // WebKit cannot, so here each bending surface carries a canvas with the page's own backdrop in it, bent by the GPU
 // (lib/lensGL.ts) with the same lens, the same tokens and the same budget, lying exactly where the backdrop is on screen.
 //
-//   .lg-mirror           inside the surface, under its words (z-index -1 in the surface's own stacking context, which
-//                        .lg-mirrored gives it), clipped to its rounded box. It takes the surface's own background and
+//   .lg-mirror           inside the surface (its last child, so no :first-child or :nth-child rule of the page moves;
+//                        a page rule for a surface's children never moves it either: .lg-mirrored > .lg-mirror), under
+//                        its words (z-index -1 in the surface's own stacking context, which .lg-mirrored gives it),
+//                        clipped to its rounded box. It takes the surface's own background and
 //                        inner light (inherit) and lays them above the canvas (::after the tint, ::before the inner
 //                        light), so every veil and every contrast holds exactly as over the backdrop. The tint thins out
 //                        over the outermost --lg-clear (14 px, inside every surface's padding, where no word is): the rim
@@ -36,8 +38,8 @@ export interface MirrorWatchOptions {
   shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null;
   budget?: number;
   maxArea?: number;
-  /** what the page's backdrop paints now (lib/glassMirror.ts) */
-  layers?: () => MirrorLayer[] | null;
+  /** what the page's backdrop paints now (lib/glassMirror.ts; undefined: not on screen now, keep the copy) */
+  layers?: () => MirrorLayer[] | null | undefined;
   /** the GPU renderer (tests pass their own) */
   renderer?: () => LensGL | null;
 }
@@ -46,6 +48,7 @@ export interface MirrorWatchOptions {
 export const MIRROR_CSS = `
 .lg-mirrored{isolation:isolate;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .lg-mirror{position:absolute;inset:0;z-index:-1;display:block;border-radius:inherit;overflow:hidden;pointer-events:none;background:inherit;box-shadow:inherit;clip-path:border-box}
+.lg-mirrored>.lg-mirror{position:absolute!important;inset:0!important;z-index:-1!important;display:block!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;opacity:1!important;transform:none!important;animation:none!important;transition:none!important;visibility:visible!important;grid-area:auto!important;flex:none!important}
 .lg-mirror::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inherit}
 .lg-mirror::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:inherit;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent),linear-gradient(transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent),linear-gradient(transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent);mask-composite:intersect}
 .lg-mirror__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
@@ -89,7 +92,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   if (!made) return () => undefined;
   let gl: LensGL = made;
   /** when the GPU context was last made again (a lost one is made again at most every 10 s) */
-  let remadeAt = 0;
+  let remadeAt = -Infinity;
   const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = tokenShape, budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop } = o;
   injectStyle();
   const items = new Map<HTMLElement, Item>();
@@ -98,6 +101,9 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   let ready = false;
   let stopped = false;
   let sourceKey = "";
+  let driftKey = "";
+  /** While the apps slide past each other, both backdrops move with their panes: every copy and picture waits. */
+  const sliding = () => !!document.querySelector("[data-app-slide]");
   let generation = 0;
   let frame = 0;
   let followFrame = 0;
@@ -105,8 +111,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   let lastMove = 0;
   let slow = 0;
   let lastDraw = 0;
-  /** the shortest gap between two drawing passes seen (the screen's own frame, 16.7 ms, or 33 ms in Low Power Mode) */
-  let frameGap = Infinity;
+  /** the last gaps between drawing passes: their median is the screen's own frame (16.7 ms, or 33 ms in Low Power Mode) */
+  const gaps: number[] = [];
   /** the backdrop has glows that drift (Clip Factory's living colours): caught up every DRIFT_EVERY ms */
   let drifts = false;
 
@@ -127,14 +133,19 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const refreshSource = (force = false) => {
     // While the apps slide past each other both backdrops are on screen: the copy waits for the slide to end (its own
     // look comes back then), so a surface never shows the other app's backdrop.
-    if (document.querySelector("[data-app-slide]")) {
+    if (sliding()) {
       setTimeout(schedule, 250);
       return;
     }
     const now = layers();
+    // (the app's backdrop is not on screen now: its copy stays as it was)
+    if (now === undefined) return;
     const v = view();
     const key = `${v.w}x${v.h}|${layersKey(now)}`;
-    if (!force && key === sourceKey) return;
+    // (a forced copy, the drift caught up, only when a glow has moved: a held-still backdrop is never drawn again)
+    const drift = (now ?? []).map((l) => (l.img ? `${l.css["transform"] ?? ""}` : "")).join("|");
+    if (key === sourceKey && (!force || drift === driftKey)) return;
+    driftKey = drift;
     sourceKey = key;
     const mine = ++generation;
     if (!now || !now.length) {
@@ -178,13 +189,14 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos };
       items.set(el, it);
     }
-    // (React may rewrite the surface's words, textContent, or its class: put the mirror back)
-    if (it.root.parentElement !== el) el.prepend(it.root);
+    // (React may rewrite the surface's words, textContent, or add a child after it: put the mirror back, last)
+    if (el.lastElementChild !== it.root) el.append(it.root);
     if (!el.classList.contains("lg-mirrored")) el.classList.add("lg-mirrored");
     if (!el.classList.contains(onClass)) el.classList.add(onClass);
     const cw = Math.max(1, Math.round(el.clientWidth * scale));
     const ch = Math.max(1, Math.round(el.clientHeight * scale));
-    if (it.canvas.width !== cw || it.canvas.height !== ch) {
+    // (a hidden surface, the other app's at rest, keeps its last picture: back on screen it is there at once)
+    if (el.clientWidth && el.clientHeight && (it.canvas.width !== cw || it.canvas.height !== ch)) {
       it.canvas.width = cw;
       it.canvas.height = ch;
       it.dirty = true;
@@ -198,7 +210,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
 
   /** Draws every surface that moved, changed or is new: every box read first, then the drawing. */
   function place() {
-    if (!ready || stopped) return;
+    if (!ready || stopped || sliding()) return;
     if (gl.lost()) return remake();
     const v = view();
     const boxes: [Item, HTMLElement, DOMRect][] = [];
@@ -226,9 +238,12 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     const gap = now - lastDraw;
     lastDraw = now;
     if (gap > 120) slow = 0;
-    else {
-      frameGap = Math.min(frameGap, Math.max(8, gap));
-      const late = gap > frameGap * 1.6 || now - t0 > SLOW_FRAME_MS;
+    else if (gap >= 6) {
+      // (two passes in one frame, a scroll event and the frame's own step, say nothing about the frame)
+      gaps.push(gap);
+      if (gaps.length > 30) gaps.shift();
+      const frameGap = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)]!;
+      const late = (gaps.length >= 8 && gap > frameGap * 1.6) || now - t0 > SLOW_FRAME_MS;
       slow = late ? slow + 1 : Math.max(0, slow - 1);
     }
     if (slow >= 12 && scale > 0.75) {
@@ -274,7 +289,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       const cs = getComputedStyle(el);
       return /(auto|scroll)/.test(`${cs.overflowX} ${cs.overflowY}`);
     };
-    const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el) && !mirrorSkip(el) && !scrolls(el));
+    // (and a <details>: closed, it hides every child but its summary, the canvas too)
+    const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el) && !mirrorSkip(el) && el.tagName !== "DETAILS" && !scrolls(el));
     const surfaces = first ? [...all.filter((el) => el.matches(first)), ...all.filter((el) => !el.matches(first))] : all;
     for (const el of surfaces) if (!sizes.has(el)) sizer.observe(el);
     for (const el of Array.from(sizes.keys()))
@@ -314,8 +330,17 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
 
   /** A lost GPU context (WebKit drops one under memory pressure) is made again, its backdrop drawn again. */
   function remake() {
+    if (stopped) return;
     const t = performance.now();
-    if (t - remadeAt < 10_000) return;
+    if (t - remadeAt < 10_000) {
+      // (made again a moment ago: the surfaces keep their CSS glass until the next try)
+      if (ready) {
+        ready = false;
+        for (const el of Array.from(items.keys())) drop(el);
+        setTimeout(remake, 10_000 - (t - remadeAt));
+      }
+      return;
+    }
     remadeAt = t;
     ready = false;
     gl.dispose();

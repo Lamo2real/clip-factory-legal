@@ -23,6 +23,7 @@
 // reduced transparency) and never over the window's own glass; everywhere else a surface keeps its CSS glass (the light
 // tint and the lit bevel, no blur: glass-tokens.css).
 
+import { readPageBackdrop } from "../../lib/glassMirror.ts";
 import { watchMirrorGlass } from "../../lib/mirrorGlass.ts";
 import { LIQUID_BUDGET, LIQUID_MAX_AREA, watchLiquidGlass, type LensShape } from "../../lib/liquidGlass.ts";
 
@@ -117,6 +118,7 @@ export function watchLenses(root: HTMLElement, { mirror = false, budget, maxArea
       first: LENS_FIRST,
       skip: lensSkip,
       mirrorSkip: (el) => el.matches(MIRROR_SKIP),
+      layers: () => readPageBackdrop(document, "own"),
       onClass: LIQUID,
       budget: budget ?? (coarse ? 16 : LENS_BUDGET),
       maxArea: maxArea ?? (coarse ? 4 : 8),

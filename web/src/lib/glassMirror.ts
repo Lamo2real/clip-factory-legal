@@ -96,14 +96,18 @@ function glowLayers(backdrop: HTMLElement, origin: DOMRect, shapes: Partial<Reco
 
 /**
  * What the page's backdrop paints now, layer by layer in window px; null where there is nothing of the page's own to
- * copy (the desktop behind the window, no backdrop at all).
+ * copy (the desktop behind the window, no backdrop at all); undefined while the app's backdrop is not on screen (the
+ * other app is): its copy is kept as it was, so back on screen nothing is drawn again or pops.
+ * `which`: Clip Factory's backdrop ("clip"), Clips Funded's stage ("own"), or whichever is on screen ("any"). Each
+ * app's watcher reads its own, so a surface never shows the other app's backdrop.
  */
-export function readPageBackdrop(doc: Document = document): MirrorLayer[] | null {
+export function readPageBackdrop(doc: Document = document, which: "any" | "clip" | "own" = "any"): MirrorLayer[] | null | undefined {
   const view = doc.defaultView;
   if (!view || doc.documentElement.classList.contains("see-through")) return null;
   const vw = view.innerWidth;
   const vh = view.innerHeight;
-  const stage = ownStage(doc);
+  const stage = which === "clip" ? null : ownStage(doc);
+  if (which === "own" && !stage) return doc.querySelector("[data-own-glass]") ? undefined : null;
   if (stage) {
     // Clips Funded's stage: one fixed layer over the window, every light of it in its background.
     const cs = view.getComputedStyle(stage, "::before");
@@ -115,7 +119,7 @@ export function readPageBackdrop(doc: Document = document): MirrorLayer[] | null
     return layers;
   }
   const backdrop = doc.querySelector<HTMLElement>(".backdrop:not(.backdrop--cover):not(.backdrop--away):not(.backdrop--window)");
-  if (!backdrop) return null;
+  if (!backdrop) return doc.querySelector(".backdrop.backdrop--away:not(.backdrop--cover)") ? undefined : null;
   const box = backdrop.getBoundingClientRect();
   if (!box.width || !box.height) return null;
   const own = view.getComputedStyle(backdrop);

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { watchLiquidGlass } from "../lib/liquidGlass.ts";
+import { readPageBackdrop } from "../lib/glassMirror.ts";
 import { watchMirrorGlass } from "../lib/mirrorGlass.ts";
 
 /**
@@ -57,7 +58,8 @@ export function liquidSkip(el: HTMLElement): boolean {
 /**
  * What keeps its glass without a canvas in WebKit (§62 G5): small controls (React writes their words in place, and a
  * lens that small shows nothing), and glass that lies over the page rather than straight on the backdrop: the bars the
- * page scrolls under, the floating layers, the switch on the sidebar and its list. The canvas holds the backdrop only,
+ * page scrolls under, the floating layers and dialogs, the setup list (pages scroll under it), the switch on the
+ * sidebar and its list. The canvas holds the backdrop only,
  * so over the page it would hide what lies under it; these keep their tint, through which the page shows (no blur).
  */
 export const MIRROR_SKIP = [
@@ -68,8 +70,13 @@ export const MIRROR_SKIP = [
   ".ws-switch",
   ".ws-menu",
   ".tabbar",
-  ".topbar",
   ".update-bar",
+  ".setup-todo",
+  ".setup-todo__pill",
+  ".setup-todo-panel",
+  ".select-bar",
+  ".mk__dialog",
+  ".help-viewer",
   ".setup-todo-bar__glass",
   ".help-launcher",
   ".help-panel",
@@ -109,7 +116,7 @@ export function useLiquidGlass(): void {
       if (want && !stop)
         stop = refract
           ? watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip })
-          : watchMirrorGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip, mirrorSkip: (el) => el.matches(MIRROR_SKIP), ...mirrorBudget() });
+          : watchMirrorGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip, mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() });
       else if (!want && stop) {
         stop();
         stop = null;
