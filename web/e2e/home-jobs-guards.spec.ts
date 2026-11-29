@@ -24,6 +24,35 @@ const asksOnUnload = (page: Page) =>
     return e.defaultPrevented;
   });
 
+/**
+ * A real double tap: the second tap comes 150 ms after the first, timed in the page itself, at the middle of `second`
+ * if it is there by then (it takes the first one's place), else where the first tap landed. Two taps sent one by one
+ * from the test could reach a busy page a second or more apart, and that is two taps, not a double tap. Each tap goes
+ * to whatever is on top at that point. Resolves with the link box's value just before the second tap.
+ */
+function doubleTap(page: Page, first: string, second: string): Promise<string> {
+  return page.evaluate(
+    ([a, b]) =>
+      new Promise<string>((done) => {
+        const middle = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height / 2] as const;
+        };
+        const tap = ([x, y]: readonly [number, number]) =>
+          document.elementFromPoint(x, y)?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+        const at = middle(document.querySelector(a)!);
+        tap(at);
+        setTimeout(() => {
+          const before = document.querySelector<HTMLInputElement>("form.newjob .linkbox__input")!.value;
+          const there = document.querySelector(b);
+          tap(there ? middle(there) : at);
+          done(before);
+        }, 150);
+      }),
+    [first, second] as const,
+  );
+}
+
 async function pickVideo(page: Page, name = "clip.mp4") {
   await page.getByRole("radio", { name: "Pick a video" }).check({ force: true });
   await form(page).locator('.dropzone input[type="file"]').setInputFiles({ name, mimeType: "video/mp4", buffer: Buffer.alloc(2048) });
@@ -37,23 +66,18 @@ test.describe("on a phone", () => {
     await page.goto("/");
     await settle(page);
     await page.evaluate((t) => navigator.clipboard.writeText(t), VIDEO);
-    const paste = form(page).getByRole("button", { name: "Paste", exact: true });
-    const p = (await paste.boundingBox())!;
-    await page.mouse.click(p.x + p.width / 2, p.y + p.height / 2);
+    await expect(form(page).getByRole("button", { name: "Paste", exact: true })).toBeVisible();
+    // The second tap of the double tap lands where Clear has just appeared (or on Paste, if the clipboard is slower).
+    await doubleTap(page, "form.newjob .linkbox__paste", "form.newjob .linkbox__clear");
     await expect(linkBox(page)).toHaveValue(VIDEO);
-    // The second tap of the double tap lands where Clear has just appeared.
-    const clear = form(page).getByRole("button", { name: "Clear link" });
-    const c = (await clear.boundingBox())!;
-    await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
     // Then Make clips comes into view (the page may scroll once the double tap is over).
     await page.waitForTimeout(1000);
     await expect(linkBox(page)).toHaveValue(VIDEO);
+    await expect(form(page).getByRole("button", { name: "Clear link" })).toBeVisible();
 
-    // A double tap on Clear: the second tap lands on the Paste that took its place.
-    const c2 = (await clear.boundingBox())!;
-    await page.mouse.click(c2.x + c2.width / 2, c2.y + c2.height / 2);
+    // A double tap on Clear: the first tap empties the box, the second lands on the Paste that took its place.
+    expect(await doubleTap(page, "form.newjob .linkbox__clear", "form.newjob .linkbox__paste")).toBe("");
     await expect(linkBox(page)).toHaveValue("");
-    await page.mouse.click(c2.x + c2.width / 2, c2.y + c2.height / 2);
     await page.waitForTimeout(500);
     await expect(linkBox(page)).toHaveValue("");
   });
@@ -132,6 +156,21 @@ test("leaving Home while a video uploads asks first: Stay keeps it going, and a 
   await expect(page).toHaveURL(/\/jobs\/[0-9A-Z]{26}$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 1 })).toContainText("clip.mp4");
   expect(await asksOnUnload(page)).toBe(false);
+});
+
+test("two Make clips in one go start one job", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  await linkBox(page).fill(VIDEO);
+  await expect(page.getByText("YouTube video found.")).toBeVisible();
+  // Both before the button redraws as busy (the same moment, as on a phone too slow to draw between two taps).
+  await page.evaluate(() => {
+    const f = document.querySelector<HTMLFormElement>("form.newjob")!;
+    f.requestSubmit();
+    f.requestSubmit();
+  });
+  await expect(page).toHaveURL(/\/jobs\/[0-9A-Z]{26}$/, { timeout: 20_000 });
+  expect(await calls(page, "createJob")).toBe(1);
 });
 
 test("Leave in the question stops the upload and goes where the owner tapped", async ({ page }) => {

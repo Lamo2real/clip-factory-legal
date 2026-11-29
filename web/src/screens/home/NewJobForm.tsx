@@ -157,6 +157,9 @@ function JobForm() {
   const actions = useRef<HTMLDivElement>(null);
   // When Paste and Clear last swapped places (a second tap that soon is ignored).
   const swappedAt = useRef(-Infinity);
+  // Set on the first Make clips (before anything is awaited) and cleared when it ends: a second submit that comes
+  // before the button has redrawn as busy (two in one task) sends nothing, so one tap never starts two jobs.
+  const starting = useRef(false);
   // The link changed by the owner (typed, pasted, dropped): a link that turns good then brings Make clips into view.
   const linkByHand = useRef(false);
   // From a failed job (Use a video file): its name, so the owner sees which job the file is for.
@@ -621,11 +624,18 @@ function JobForm() {
     e.preventDefault();
     setTouched(true);
     if (isCampaignLink) {
-      if (!busy) await addPasted();
+      if (busy || starting.current) return;
+      starting.current = true;
+      try {
+        await addPasted();
+      } finally {
+        starting.current = false;
+      }
       return;
     }
-    if (!ready || busy) return;
+    if (!ready || busy || starting.current) return;
     if (stopForFailed(failedChips(attach.current()))) return;
+    starting.current = true;
     setBusy(true);
     try {
       let source: NewJobSource;
@@ -713,6 +723,7 @@ function JobForm() {
       setProgress(null);
       setWaitingFiles(false);
       abort.current = null;
+      starting.current = false;
     }
   }
 
