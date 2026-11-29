@@ -1,5 +1,5 @@
 {
- "version": "bae7396d1ae3",
+ "version": "ae5f45457599",
  "parts": [
   {
    "id": "app-map",
@@ -399,7 +399,7 @@
    "id": "contracts-62",
    "title": "CONTRACTS: 62. Real glass everywhere, no blur (owner request, 2026-11-29)",
    "line": "ADR-120. The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;",
-   "chars": 6432
+   "chars": 6991
   },
   {
    "id": "adr-01",
@@ -1107,7 +1107,7 @@
    "id": "adr-120",
    "title": "DECISIONS: ADR-120 WebKit glass on the GPU",
    "line": "§62. No blur anywhere; the lens runs in every browser.",
-   "chars": 2319
+   "chars": 2388
   },
   {
    "id": "architecture-overview",
@@ -1359,7 +1359,7 @@
    "id": "ux-the-liquid-glass-recipe",
    "title": "UX_DESIGN_SYSTEM: The liquid glass recipe",
    "line": "glass-tint: var(--glass-tint-panel); / flat green: --panel-veil + --light-pay /",
-   "chars": 7875
+   "chars": 7949
   },
   {
    "id": "ux-the-logic-of-light",

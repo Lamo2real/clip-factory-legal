@@ -17,6 +17,7 @@ const VS = `attribute vec2 a;varying vec2 uv;void main(){uv=vec2(a.x*.5+.5,.5-a.
 const FS = `precision highp float;
 varying vec2 uv;
 uniform sampler2D tex;
+uniform sampler2D scrim;
 uniform vec2 view;
 uniform vec4 rect;
 uniform float radius,band,depth,mag,fringe,spec,sat,bright;
@@ -37,9 +38,12 @@ void main(){
   vec3 col=vec3(texture2D(tex,(o+d*(1.+fringe))/view).r,texture2D(tex,(o+d)/view).g,texture2D(tex,(o+d*(1.-fringe))/view).b);
   float f=dot(n,vec2(-.62,-.78));
   float s=t*t*t*(f>0.?f:-f*.35);
-  col=mix(col,vec3(1.),clamp(s*spec,0.,1.));
+  // (the scrim: where the surface keeps its tint, under its words, it dims as before and the rim light stays off,
+  // so nothing lighter than what its contrast was worked out over ever lies under a word)
+  float m=texture2D(scrim,uv).a;
+  col=mix(col,vec3(1.),clamp(s*spec*(1.-m),0.,1.));
   float y=dot(col,vec3(.2126,.7152,.0722));
-  col=clamp(mix(vec3(y),col,sat)*bright,0.,1.);
+  col=clamp(mix(vec3(y),col,sat)*mix(1.,bright,m),0.,1.);
   gl_FragColor=vec4(col,1.);
 }`;
 
@@ -77,6 +81,7 @@ export class LensGL {
   private off: OffscreenCanvas | HTMLCanvasElement;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private tex: WebGLTexture | null;
+  private scrimTex: WebGLTexture | null = null;
   private view = { w: 1, h: 1 };
   ready = false;
 
@@ -101,7 +106,7 @@ export class LensGL {
     const loc = gl.getAttribLocation(prog, "a");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ["tex", "view", "rect", "radius", "band", "depth", "mag", "fringe", "spec", "sat", "bright"]) this.u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ["tex", "scrim", "view", "rect", "radius", "band", "depth", "mag", "fringe", "spec", "sat", "bright"]) this.u[n] = gl.getUniformLocation(prog, n);
     this.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     for (const [k, v] of [
@@ -112,6 +117,20 @@ export class LensGL {
     ] as const)
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.uniform1i(this.u.tex!, 0);
+    // The scrim (lib/glassScrim.ts) on unit 1: where the surface dims (under its words); full until a surface gives one.
+    this.scrimTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.scrimTex);
+    for (const [k, v] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ] as const)
+      gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    gl.uniform1i(this.u.scrim!, 1);
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   /** The shared renderer, or null where WebGL is missing (the surfaces then keep their CSS glass). */
@@ -142,6 +161,7 @@ export class LensGL {
     this.ready = false;
     try {
       gl.deleteTexture(this.tex);
+      gl.deleteTexture(this.scrimTex);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {
       /* already gone */
@@ -163,9 +183,14 @@ export class LensGL {
   /** Draws one surface into its canvas (whose size, in canvas px, is already set): the shared canvas takes the
    * surface's size, and the surface's canvas takes the picture without a copy (ImageBitmapRenderingContext), or with
    * one GPU copy where that is missing. */
-  draw(target: HTMLCanvasElement, s: LensDraw, sink: ImageBitmapRenderingContext | CanvasRenderingContext2D): void {
+  draw(target: HTMLCanvasElement, s: LensDraw, sink: ImageBitmapRenderingContext | CanvasRenderingContext2D, scrim?: TexImageSource | null): void {
     if (!this.ready) return;
     const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.scrimTex);
+    if (scrim) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scrim);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    gl.activeTexture(gl.TEXTURE0);
     const w = target.width;
     const h = target.height;
     if (this.off.width !== w || this.off.height !== h) {

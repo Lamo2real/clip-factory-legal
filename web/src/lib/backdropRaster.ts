@@ -48,11 +48,43 @@ function words(s: string): string[] {
   return out;
 }
 
-/** A length (px or % of `of`); null when it is not one. */
+/** The window, for vw, vh, vmin and vmax (Chromium keeps them in computed gradients; WebKit turns them into px). */
+let viewport = { w: typeof window === "undefined" ? 0 : window.innerWidth, h: typeof window === "undefined" ? 0 : window.innerHeight };
+export function setViewport(v: { w: number; h: number }) {
+  viewport = v;
+}
+
+/** A length (px, %, vw, vh, vmin, vmax, or a calc() of them, as % of `of`); null when it is not one. */
 export function len(v: string, of: number): number | null {
-  if (/^-?[\d.]+px$/.test(v)) return parseFloat(v);
-  if (/^-?[\d.]+%$/.test(v)) return (parseFloat(v) / 100) * of;
-  if (/^-?[\d.]+$/.test(v)) return parseFloat(v);
+  const m = /^(-?[\d.]+(?:e-?\d+)?)(px|%|vw|vh|vmin|vmax)?$/.exec(v);
+  if (m) {
+    const n = parseFloat(m[1]!);
+    switch (m[2]) {
+      case "%":
+        return (n / 100) * of;
+      case "vw":
+        return (n / 100) * viewport.w;
+      case "vh":
+        return (n / 100) * viewport.h;
+      case "vmin":
+        return (n / 100) * Math.min(viewport.w, viewport.h);
+      case "vmax":
+        return (n / 100) * Math.max(viewport.w, viewport.h);
+      default:
+        return n;
+    }
+  }
+  // calc(a + b - c): each term on its own (no products: the stage writes none)
+  const c = /^calc\((.*)\)$/.exec(v);
+  if (c) {
+    let sum = 0;
+    for (const [, sign, term] of c[1]!.matchAll(/([+-]?)\s*([^\s+]+(?:\([^)]*\))?)/g)) {
+      const t = len(term!, of);
+      if (t === null) return null;
+      sum += sign === "-" ? -t : t;
+    }
+    return sum;
+  }
   return null;
 }
 
@@ -100,9 +132,32 @@ export function stops(items: string[], line: number): { color: string; at: numbe
   return raw.map((r) => ({ color: r.color, at: r.at! }));
 }
 
+const CLEAR = /^(transparent|rgba\(\s*[\d.]+,\s*[\d.]+,\s*[\d.]+,\s*0\s*\)|rgb\([^)]*\/\s*0\s*\))$/;
+
+/** A clear stop takes its neighbour's colour (still clear): CSS fades a colour out through its own alpha (premultiplied),
+ * where a canvas would fade it through black. */
+export function premultiplied(list: { color: string; at: number }[]): { color: string; at: number }[] {
+  const rgb = (c: string) => /rgba?\(\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(c);
+  const clear = (c: string) => CLEAR.test(c.trim());
+  const as0 = (c: string | undefined) => {
+    const m = c ? rgb(c) : null;
+    return m ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0)` : null;
+  };
+  return list.flatMap((s, i) => {
+    if (!clear(s.color)) return [s];
+    // the nearest coloured stop on each side: a clear stop between two colours is each of them, clear, at one place
+    const before = list.slice(0, i).reverse().find((n) => !clear(n.color));
+    const after = list.slice(i + 1).find((n) => !clear(n.color));
+    const a = as0(before?.color) ?? as0(after?.color);
+    const b = as0(after?.color) ?? a;
+    if (!a) return [s];
+    return a === b ? [{ color: a, at: s.at }] : [{ color: a, at: s.at }, { color: b!, at: s.at }];
+  });
+}
+
 /** Adds stops to a canvas gradient that runs over [0, 1] of its line (stops outside it are folded onto its ends). */
 function addStops(g: CanvasGradient, list: { color: string; at: number }[]) {
-  for (const s of list) {
+  for (const s of premultiplied(list)) {
     try {
       g.addColorStop(Math.max(0, Math.min(1, s.at)), s.color);
     } catch {
@@ -151,7 +206,7 @@ export function paintGradient(ctx: CanvasRenderingContext2D, image: string, w: n
   const size: string[] = [];
   let at: string[] = [];
   const head = args[0]!;
-  const looksLikeHead = /^(circle|ellipse|closest|farthest|at |-?[\d.]+(px|%))/.test(head) && !/^(rgb|#|hsl)/.test(head);
+  const looksLikeHead = /^(circle|ellipse|closest|farthest|at |calc\(|-?[\d.]+(px|%|vw|vh|vmin|vmax))/.test(head) && !/^(rgb|#|hsl)/.test(head);
   if (looksLikeHead) {
     args.shift();
     const parts = words(head);
@@ -309,6 +364,7 @@ async function paintLayer(ctx: CanvasRenderingContext2D, l: MirrorLayer): Promis
 
 /** The backdrop as the window shows it, `scale` canvas px per window px; null where nothing can draw it. */
 export async function rasterBackdrop(layers: readonly MirrorLayer[], view: { w: number; h: number }, scale: number, doc: Document = document): Promise<HTMLCanvasElement | null> {
+  setViewport(view);
   const c = doc.createElement("canvas");
   c.width = Math.max(1, Math.round(view.w * scale));
   c.height = Math.max(1, Math.round(view.h * scale));

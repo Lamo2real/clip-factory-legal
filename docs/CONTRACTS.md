@@ -22995,27 +22995,32 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   the backdrop itself, which the glass bends, not glass; lib/blurredBlob.ts reads that number for the phone's status
   bar), the soft edges of `box-shadow`s (the lit bevel, never a drawn line), feature queries, and words in comments
   and tests about the old blur.
-- **G2. The lens, stronger.** Band 60 (at most a third of the short side), depth 22 (well inside the 0.48 fold, so the rim bends strongly without smearing),
-  magnifier 18, spec as §60 L5; small controls band 14, depth 6.5, mag 3. A prism fringe at the rim (`--lg-fringe`,
-  0.16, small controls 0.1): red bends that much more, blue that much less; the middle bends nothing, so it never
-  splits and stays sharp. Chromium: three displacement passes (red, green, blue) and the specular light, no frost.
-- **G3. WebKit bends too.** Safari, the iPhone app, the Mac app's WKWebView (and Firefox) cannot bend what is behind
-  a surface, and an SVG filter on an element runs on the CPU there (measured: about 220 ms a frame for a page of
-  cards). Both apps own what is behind their glass, so each bending surface carries a canvas with the page's own
-  backdrop in it, bent on the GPU by the very same lens (`lib/mirrorGlass.ts`, `lib/lensGL.ts`, one WebGL context
-  for the page): the backdrop's layers read as computed (`lib/glassMirror.ts`: Clip Factory's backdrop, its living
-  glows as their pictures where they are in their drift, the owner's picture with its veil, the Colours; Clips
-  Funded's stage), painted once into a picture (`lib/backdropRaster.ts`) and drawn again only when the look, the
-  picture or the window changes, or every 6 s while nothing moves (the drift). A surface is drawn again only when it
-  moved or changed: a scroll event comes just before its frame, so a card is drawn where it is in that frame; a sheet
-  sliding in is followed frame by frame; a fixed bar never again.
-- **G4. Words stay readable.** The canvas lies under the surface's words; above it the surface's own tint and inner
-  light (CSS `inherit`), so every veil and every contrast worked out over the backdrop holds over the copy, with the
-  surface's own saturation and dimming applied in the lens. The tint thins out over the outermost 14 px
-  (`--lg-clear`, inside every surface's padding, where no word is), so the rim shows its bend, fringe and light
-  clearly. Over a photo the veils stay as thick as AA needs over white (§45 and §22 numbers), so the bend shows most
-  at the rim and through the tint. That is the one place the references and the kid-proof floors pull apart, and the
-  floors win.
+- **G2. The lens, strong, as in the pictures.** A wide band (96 px, at most a third of the short side), depth 40
+  (well inside the 0.48 fold), magnifier 24, spec as §60 L5; small controls band 14, depth 6.5, mag 3. A prism fringe
+  at the rim (`--lg-fringe`, 0.16, small controls 0.1): red bends that much more, blue that much less; the middle bends
+  nothing, so it never splits and stays sharp. No frost.
+- **G3. Every pane on the backdrop bends a copy of it, in every browser.** Safari, the iPhone app, the Mac app's
+  WKWebView (and Firefox) cannot bend what is behind a surface, and an SVG filter on an element runs on the CPU there
+  (measured: about 220 ms a frame for a page of cards). Both apps own what is behind their glass, so wherever WebGL
+  runs (Chromium too, so the glass looks the same everywhere) each pane on the backdrop carries a canvas with the
+  page's own backdrop in it, bent on the GPU by the very same lens (`lib/mirrorGlass.ts`, `lib/lensGL.ts`, one WebGL
+  context per app): the backdrop's layers read as computed (`lib/glassMirror.ts`: Clip Factory's backdrop, its living
+  glows as their pictures where they are in their drift, the owner's picture with its veil, the Colours; Clips Funded's
+  stage), painted once into a picture (`lib/backdropRaster.ts`, as CSS paints them: px, %, vw, vh, vmin, vmax, calc(),
+  colours fading through their own alpha) and drawn again only when the look, the picture or the window changes, or
+  when a glow has drifted (every 6 s while nothing moves). A surface is drawn again only when it moved or changed: a
+  scroll event comes just before its frame, so a card is drawn where it is in that frame; a sheet sliding in is
+  followed frame by frame; a fixed bar never again. In Chromium the glass over the page (G5) keeps the backdrop-filter
+  lens, which bends the page itself.
+- **G4. Clear glass, a scrim only under the words.** (Owner, again: the right side of the pictures, glass you can
+  clearly see through.) A pane's tint (its measured veil and light, `inherit`, above the canvas) lies only where
+  something is read or tapped: under its words, icons, pictures, fields, controls and any filled box or glass inside
+  it, each padded 10 px at full tint and eased out over 22 px (`lib/glassScrim.ts`, a soft picture at a quarter of the
+  pane's size, drawn again when its content or size changes). Everywhere else the pane is clear glass: the bent
+  backdrop, bright (its dimming only under the scrim) with 18 % of its tint, so a pane still reads as a pane. Under every
+  word the veil and the dimming are exactly what every AA floor is worked out for, and the rim light stays off there,
+  so nothing lighter than what was measured ever lies under a word (`e2e/contrast.spec.ts` and
+  `e2e/stories-glass.spec.ts` measure it). Past 400 marks (a long list) a pane keeps its whole tint.
 - **G5. Which surfaces, budget.** The same lists as §60 L2 and L2a. In WebKit these keep their glass without a canvas:
   small controls (glass buttons, chips, the round toggle, the Live chip, Clips Funded's control glass) and anything
   under 40 px (React writes their words in place, and a lens that small shows nothing); a surface that scrolls its own

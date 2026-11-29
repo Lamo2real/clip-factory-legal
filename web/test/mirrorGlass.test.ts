@@ -57,10 +57,10 @@ describe("the GPU lens is Chromium's lens", () => {
     expect(gl).toContain("vec2(-.62,-.78)");
     for (const f of ["lensGL.ts", "mirrorGlass.ts", "backdropRaster.ts"]) expect(readFileSync(join(SRC, "lib", f), "utf8"), f).not.toMatch(/filter\s*[:=]\s*["'`]?blur|\.filter = .*blur/);
   });
-  it("keeps the words' tint over the copy, thinned only over the outermost rim inside every surface's padding", () => {
+  it("keeps the words' tint over the copy, only where something is read or tapped (the scrim)", () => {
     expect(MIRROR_CSS).toMatch(/\.lg-mirror::after\{[^}]*background:inherit/);
     expect(MIRROR_CSS).toMatch(/\.lg-mirror::before\{[^}]*box-shadow:inherit/);
-    expect(MIRROR_CSS).toContain("var(--lg-clear,14px)");
+    expect(MIRROR_CSS).toMatch(/\.lg-mirror::after\{[^}]*mask:var\(--lg-scrim/);
     expect(MIRROR_CSS).toMatch(/\.lg-mirrored\{[^}]*backdrop-filter:none!important/);
     expect(MIRROR_CSS).not.toMatch(/blur/);
   });
@@ -123,5 +123,36 @@ describe("Clips Funded's glass tier", () => {
     expect(glassTier({ ...env, mirror: true }, undefined)).toBe("liquid");
     expect(glassTier({ ...env }, undefined)).toBe("simple");
     expect(glassTier({ ...env, refract: true, reducedTransparency: true }, undefined)).toBe("solid");
+  });
+});
+
+describe("the scrim: clear glass, the tint only under what is read or tapped (§62 G4)", () => {
+  it("dims and keeps the rim light off under the words, so every contrast holds", () => {
+    const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
+    expect(gl).toContain("mix(1.,bright,m)");
+    expect(gl).toContain("spec*(1.-m)");
+  });
+  it("pads every mark at full tint, and leaves the clear glass only a breath of it", async () => {
+    const { SCRIM_BASE, SCRIM_PAD, SCRIM_FEATHER } = await import("../src/lib/glassScrim.ts");
+    expect(SCRIM_BASE).toBeLessThanOrEqual(0.2);
+    expect(SCRIM_PAD).toBeGreaterThanOrEqual(8);
+    expect(SCRIM_FEATHER).toBeGreaterThan(SCRIM_PAD);
+  });
+});
+
+describe("the stage as Chromium computes it", () => {
+  it("reads vw, vh, vmin, vmax and calc() lengths", async () => {
+    const { setViewport } = await import("../src/lib/backdropRaster.ts");
+    setViewport({ w: 1440, h: 900 });
+    expect(len("50vmax", 0)).toBe(720);
+    expect(len("10vmin", 0)).toBe(90);
+    expect(len("7vw", 0)).toBeCloseTo(100.8);
+    expect(len("calc(10vw + 20px)", 0)).toBe(164);
+  });
+  it("fades a colour out through its own alpha, as CSS does (never through black)", async () => {
+    const { premultiplied } = await import("../src/lib/backdropRaster.ts");
+    expect(premultiplied([{ color: "rgba(226, 98, 31, 0.46)", at: 0 }, { color: "rgba(0, 0, 0, 0)", at: 0.7 }])[1]!.color).toBe("rgba(226, 98, 31, 0)");
+    // between two colours, a clear stop is each of them, clear, at one place
+    expect(premultiplied([{ color: "rgb(255, 0, 0)", at: 0 }, { color: "transparent", at: 0.5 }, { color: "rgb(0, 0, 255)", at: 1 }]).map((s) => s.color)).toEqual(["rgb(255, 0, 0)", "rgba(255, 0, 0, 0)", "rgba(0, 0, 255, 0)", "rgb(0, 0, 255)"]);
   });
 });

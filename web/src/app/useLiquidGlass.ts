@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { watchLiquidGlass } from "../lib/liquidGlass.ts";
 import { readPageBackdrop } from "../lib/glassMirror.ts";
-import { watchMirrorGlass } from "../lib/mirrorGlass.ts";
+import { gpuGlass, watchMirrorGlass } from "../lib/mirrorGlass.ts";
 
 /**
  * Every Clip Factory surface that draws its own backdrop-filter (the panes, the bars, the sheets and toasts, the Ask
@@ -93,10 +93,9 @@ export function mirrorBudget(): { budget: number; maxArea: number } {
   return coarse ? { budget: 16, maxArea: 4 } : { budget: 24, maxArea: 8 };
 }
 
-/** Everywhere but Chromium (WebKit, Firefox): the lens bends a copy of the backdrop on the GPU (lib/mirrorGlass.ts). */
-export function canMirror(): boolean {
-  return typeof document !== "undefined" && typeof HTMLCanvasElement !== "undefined";
-}
+/** Where WebGL runs, every pane on the backdrop bends a copy of it on the GPU, in every browser (lib/mirrorGlass.ts):
+ * clear glass with a scrim only under its words (§62 G4). */
+export const canMirror = gpuGlass;
 
 const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
 
@@ -112,11 +111,16 @@ export function useLiquidGlass(): void {
     let stop: (() => void) | null = null;
     const update = () => {
       const refract = html.classList.contains("refract");
-      const want = (refract || canMirror()) && !html.classList.contains("see-through") && !media?.matches;
-      if (want && !stop)
-        stop = refract
-          ? watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip })
-          : watchMirrorGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip, mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() });
+      const gpu = !html.classList.contains("see-through") && !media?.matches && canMirror();
+      const want = (refract || gpu) && !html.classList.contains("see-through") && !media?.matches;
+      if (want && !stop) {
+        const stops: (() => void)[] = [];
+        // The panes on the backdrop: clear glass, the backdrop bent on the GPU, a scrim under the words (every browser).
+        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip, mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() }));
+        // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
+        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || !el.matches(MIRROR_SKIP) : liquidSkip }));
+        stop = () => stops.forEach((s) => s());
+      }
       else if (!want && stop) {
         stop();
         stop = null;

@@ -1,17 +1,19 @@
-// Real liquid glass in WebKit (Safari, the iPhone, the Mac app's WKWebView) and Firefox: owner, 2026-11-29,
+// Real liquid glass for every pane on the backdrop, in every browser where WebGL runs (Safari, the iPhone, the Mac
+// app's WKWebView, Firefox and Chromium): owner, 2026-11-29,
 // "exchange every single spot where we use css blur to real glass like in the right side of the image"; CONTRACTS §62,
-// ADR-120. Chromium bends the backdrop itself (lib/liquidGlass.ts watchLiquidGlass: an SVG filter in backdrop-filter);
-// WebKit cannot, so here each bending surface carries a canvas with the page's own backdrop in it, bent by the GPU
-// (lib/lensGL.ts) with the same lens, the same tokens and the same budget, lying exactly where the backdrop is on screen.
+// ADR-120. WebKit cannot bend what is behind a surface, so each pane on the backdrop carries a canvas with the page's
+// own backdrop in it, bent by the GPU (lib/lensGL.ts) with the same lens and tokens as Chromium's backdrop-filter lens
+// (lib/liquidGlass.ts), lying exactly where the backdrop is on screen; Chromium draws its panes the same way, so the
+// glass is one look everywhere, and keeps its own lens for the glass over the page.
 //
 //   .lg-mirror           inside the surface (its last child, so no :first-child or :nth-child rule of the page moves;
 //                        a page rule for a surface's children never moves it either: .lg-mirrored > .lg-mirror), under
 //                        its words (z-index -1 in the surface's own stacking context, which .lg-mirrored gives it),
 //                        clipped to its rounded box. It takes the surface's own background and
 //                        inner light (inherit) and lays them above the canvas (::after the tint, ::before the inner
-//                        light), so every veil and every contrast holds exactly as over the backdrop. The tint thins out
-//                        over the outermost --lg-clear (14 px, inside every surface's padding, where no word is): the rim
-//                        shows its bend, its colour fringe and its light clearly, as the thick edge of real glass does.
+//                        light), the tint only where something is read or tapped (the scrim, lib/glassScrim.ts, as
+//                        --lg-scrim): under every word the veil holds exactly as over the backdrop, and everywhere else
+//                        the surface is clear glass, its backdrop bent and bright.
 //   .lg-mirror__canvas   the bent backdrop, at up to 2 canvas px per CSS px (lower on a device that falls behind).
 //
 // Following the page: a surface is drawn again only when it moved, changed size or the backdrop changed. A scroll
@@ -24,6 +26,7 @@
 
 import { readPageBackdrop, layersKey, type MirrorLayer } from "./glassMirror.ts";
 import { rasterBackdrop } from "./backdropRaster.ts";
+import { drawScrim, readMarks } from "./glassScrim.ts";
 import { LensGL, tailOf } from "./lensGL.ts";
 import { LIQUID_BUDGET, LIQUID_MAX_AREA, pickLiquid, tokenShape, type LensLook, type LensShape } from "./liquidGlass.ts";
 
@@ -44,13 +47,24 @@ export interface MirrorWatchOptions {
   renderer?: () => LensGL | null;
 }
 
+let gpu: boolean | null = null;
+/** WebGL runs here (probed once, the probe's context given back at once): the lens can bend a copy of the backdrop. */
+export function gpuGlass(): boolean {
+  if (gpu === null) {
+    const probe = typeof document === "undefined" ? null : LensGL.make();
+    gpu = !!probe;
+    probe?.dispose();
+  }
+  return gpu;
+}
+
 /** The mirror's own rules (one copy on the page, shared by both apps). */
 export const MIRROR_CSS = `
 .lg-mirrored{isolation:isolate;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .lg-mirror{position:absolute;inset:0;z-index:-1;display:block;border-radius:inherit;overflow:hidden;pointer-events:none;background:inherit;box-shadow:inherit;clip-path:border-box}
-.lg-mirrored>.lg-mirror{position:absolute!important;inset:0!important;z-index:-1!important;display:block!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;opacity:1!important;transform:none!important;animation:none!important;transition:none!important;visibility:visible!important;grid-area:auto!important;flex:none!important}
+.lg-mirrored>.lg-mirror{position:absolute!important;inset:0!important;z-index:-1!important;display:block!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;opacity:1!important;transform:none!important;animation:none!important;transition:none!important;grid-area:auto!important;flex:none!important}
 .lg-mirror::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inherit}
-.lg-mirror::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:inherit;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent),linear-gradient(transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent),linear-gradient(transparent,#000 var(--lg-clear,14px),#000 calc(100% - var(--lg-clear,14px)),transparent);mask-composite:intersect}
+.lg-mirror::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:inherit;-webkit-mask:var(--lg-scrim,linear-gradient(#000,#000)) 0 0/100% 100% no-repeat;mask:var(--lg-scrim,linear-gradient(#000,#000)) 0 0/100% 100% no-repeat}
 .lg-mirror__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
 `;
 
@@ -71,6 +85,10 @@ interface Item {
   at: string;
   dirty: boolean;
   staticPos: boolean;
+  /** where the surface keeps its tint (lib/glassScrim.ts), and whether its content changed since it was drawn */
+  scrim: HTMLCanvasElement | null;
+  scrimDirty: boolean;
+  scrimUrl: string;
 }
 
 function injectStyle() {
@@ -186,7 +204,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (!sink) return drop(el);
       const staticPos = cs.position === "static";
       if (staticPos) el.style.position = "relative";
-      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos };
+      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos, scrim: null, scrimDirty: true, scrimUrl: "" };
       items.set(el, it);
     }
     // (React may rewrite the surface's words, textContent, or add a child after it: put the mirror back, last)
@@ -200,12 +218,33 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       it.canvas.width = cw;
       it.canvas.height = ch;
       it.dirty = true;
+      it.scrimDirty = true;
     }
+    if (it.scrimDirty && el.clientWidth && el.clientHeight) rescrim(el, it);
     if (it.look !== look) {
       it.look = look;
       it.draw = draw;
       it.dirty = true;
     }
+  };
+
+  /** Where the surface keeps its tint: under what is read or tapped (lib/glassScrim.ts). */
+  const rescrim = (el: HTMLElement, it: Item) => {
+    it.scrimDirty = false;
+    const scrim = drawScrim(document, el.clientWidth, el.clientHeight, readMarks(el), it.scrim ?? undefined);
+    if (!scrim) return;
+    it.scrim = scrim;
+    let url: string;
+    try {
+      url = `url("${scrim.toDataURL("image/png")}")`;
+    } catch {
+      url = "";
+    }
+    if (url && url !== it.scrimUrl) {
+      it.scrimUrl = url;
+      it.root.style.setProperty("--lg-scrim", url);
+    }
+    it.dirty = true;
   };
 
   /** Draws every surface that moved, changed or is new: every box read first, then the drawing. */
@@ -225,7 +264,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (!it.dirty && at === it.at) continue;
       it.at = at;
       it.dirty = false;
-      gl.draw(it.canvas, { x, y, w: el.clientWidth, h: el.clientHeight, ...it.draw }, it.sink);
+      gl.draw(it.canvas, { x, y, w: el.clientWidth, h: el.clientHeight, ...it.draw }, it.sink, it.scrim);
       drew++;
     }
     if (!drew) return;
@@ -312,8 +351,19 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (!frame && !stopped) frame = requestAnimationFrame(settle);
   }
 
-  const changes = new MutationObserver(schedule);
-  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  const changes = new MutationObserver((records) => {
+    // A surface whose content changed lays its scrim again (never for the lens's own parts).
+    for (const r of records) {
+      const own = r.type === "childList" && [...r.addedNodes, ...r.removedNodes].every((n) => (n as Element).classList?.contains("lg-mirror"));
+      if (own) continue;
+      const t = r.target.nodeType === 1 ? (r.target as Element) : r.target.parentElement;
+      const host = t?.closest(".lg-mirrored") as HTMLElement | null;
+      const it = host ? items.get(host) : undefined;
+      if (it) it.scrimDirty = true;
+    }
+    schedule();
+  });
+  changes.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
   // The backdrop's look lives on <html>, on Clip Factory's backdrop and on Clips Funded's page (a new look, picture or
   // colours draws the copy again).
   const looks = new MutationObserver(schedule);

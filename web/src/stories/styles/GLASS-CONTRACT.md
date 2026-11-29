@@ -309,20 +309,22 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
 
 | Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-fringe` | `--lg-spec` |
 |---|---|---|---|---|---|
-| a card, a note, a panel (`.stories-app`) | 60px | 22px | 18px | 0.16 | 0.42 |
-| a hero (`.st-glass--hero`, `.st-lens`) | 60px | 22px | 18px | 0.16 | 0.48 |
-| the rail, a bar, a plate, the studio's pinned action bar | 60px | 22px | 18px | 0.16 | 0.5 |
-| a sheet, a menu, the drop layer | 60px | 22px | 18px | 0.16 | 0.6 |
+| a card, a note, a panel (`.stories-app`) | 96px | 40px | 24px | 0.16 | 0.42 |
+| a hero (`.st-glass--hero`, `.st-lens`) | 96px | 40px | 24px | 0.16 | 0.48 |
+| the rail, a bar, a plate, the studio's pinned action bar | 96px | 40px | 24px | 0.16 | 0.5 |
+| a sheet, a menu, the drop layer | 96px | 40px | 24px | 0.16 | 0.6 |
 | a control (`.st-glass--control`, the reference's More buttons) | 14px | 6.5px | 3px | 0.1 | 0.55 |
 
 - **No blur, ever (owner, 2026-11-29, again with three pictures: "you will not miss a single spot"; CONTRACTS §62).**
   The middle is sharp: no frost in the lens, no `--st-blur`, no `blur()` in any filter. The rim splits the colours a
   little (`--lg-fringe`: red bends more, blue less), as thick glass does.
-- **WebKit bends too** (the Mac app, Safari, the iPhone; `data-glass="liquid"` there as well): each chosen surface holds
-  a canvas with the stage in it (`.stories-app::before`, read as computed), bent on the GPU by the same lens
-  (lib/mirrorGlass.ts, lib/lensGL.ts). The surface's tint and bevel lie above the canvas (`inherit`), thinned only
-  over the outermost 14 px, and its dim and saturation are the same (`--lg-mirror-tail`, glass.css). Controls keep
-  their glass without a canvas. Budget 24 surfaces (16 on a phone).
+- **Every surface on the stage bends a copy of it** (wherever WebGL runs: the Mac app, Safari, the iPhone and Chromium;
+  `data-glass="liquid"`): it holds a canvas with the stage in it (`.stories-app::before`, read as computed), bent on
+  the GPU by the same lens (lib/mirrorGlass.ts, lib/lensGL.ts). It is clear glass: its tint and bevel lie above the
+  canvas (`inherit`) only under its words, icons and controls, a soft scrim (lib/glassScrim.ts, CONTRACTS §62 G4), so
+  every floor holds there and the rest shows the stage bent and bright; its dim and saturation are the same
+  (`--lg-mirror-tail`, glass.css), under the scrim only. Controls, bars, sheets and lists over the page keep their
+  glass without a canvas (in Chromium the backdrop-filter lens). Budget 24 surfaces (16 on a phone).
 - **Where it does not run** (Glass "simple"; a surface over the budget; in WebKit the bars, sheets, menus and floating
   layers that lie over the page): the tint and the lit bevel (5), no blur. A low-power device bends the first 12. Reduced transparency, more contrast or Glass "solid": no lens and no backdrop filter, solid
   veils. The window look: nothing can bend the desktop, so no web filter at all; the bevel carries a faint prism

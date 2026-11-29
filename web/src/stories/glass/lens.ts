@@ -24,10 +24,25 @@
 // tint and the lit bevel, no blur: glass-tokens.css).
 
 import { readPageBackdrop } from "../../lib/glassMirror.ts";
-import { watchMirrorGlass } from "../../lib/mirrorGlass.ts";
-import { LIQUID_BUDGET, LIQUID_MAX_AREA, watchLiquidGlass, type LensShape } from "../../lib/liquidGlass.ts";
+import { gpuGlass, watchMirrorGlass } from "../../lib/mirrorGlass.ts";
+import {
+  LIQUID_BUDGET,
+  LIQUID_MAX_AREA,
+  watchLiquidGlass,
+  type LensShape,
+} from "../../lib/liquidGlass.ts";
 
-export { LENS_FOLD, lensFilterMarkup, lensMapUrl, lensPixel, lensPixels, lensScale, pickLiquid, tokenShape, type LensShape } from "../../lib/liquidGlass.ts";
+export {
+  LENS_FOLD,
+  lensFilterMarkup,
+  lensMapUrl,
+  lensPixel,
+  lensPixels,
+  lensScale,
+  pickLiquid,
+  tokenShape,
+  type LensShape,
+} from "../../lib/liquidGlass.ts";
 
 /** At most this many surfaces bend on one screen (Clip Factory's budget: one look, one cost); the rest keep CSS glass. */
 export const LENS_BUDGET = LIQUID_BUDGET;
@@ -69,7 +84,8 @@ export const LENS_WHERE_BLUR = [
 ].join(", ");
 export const LENS_SURFACES = `${LENS_ALWAYS}, ${LENS_WHERE_BLUR}`;
 /** Always on screen, so first in the budget: the rail, the bars, the phone's top bar, the sheets, menus and toasts. */
-export const LENS_FIRST = ".st-rail, .st-glass--bar, .st-glass--float, .st-top, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-drop";
+export const LENS_FIRST =
+  ".st-rail, .st-glass--bar, .st-glass--float, .st-top, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-drop";
 /** Bars and sheets keep their own filter inside glass (glass.css); every other glass inside glass has none. */
 const KEEPS_OWN = ".st-glass--bar, .st-glass--float";
 
@@ -78,10 +94,17 @@ export function lensSkip(el: HTMLElement): boolean {
   if (el.closest(".ws-switch-host, .ws-switch, .ws-menu")) return true;
   if (el.matches(LENS_ALWAYS)) {
     if (el.matches(KEEPS_OWN)) return false;
-    const parent = el.parentElement?.closest<HTMLElement>(".st-glass, .st-plate");
+    const parent = el.parentElement?.closest<HTMLElement>(
+      ".st-glass, .st-plate",
+    );
     if (!parent) return false;
     // A plate is a parent only where it has a filter of its own (a picture or the desktop): over the colours it is the page.
-    return parent.classList.contains("st-glass") || !!parent.closest('.stories-app:is([data-look="window"], [data-look="picture"])');
+    return (
+      parent.classList.contains("st-glass") ||
+      !!parent.closest(
+        '.stories-app:is([data-look="window"], [data-look="picture"])',
+      )
+    );
   }
   if (el.classList.contains(LIQUID)) return false;
   const cs = getComputedStyle(el);
@@ -93,11 +116,14 @@ export function lensSkip(el: HTMLElement): boolean {
 /** What keeps its glass without a canvas in WebKit (§62 G5): small controls, and glass that lies over the page (the
  * bars it scrolls under, the floating layers, the sheets and their lists, the pinned action bar, the drop layer): the
  * canvas holds the stage only, so over the page it would hide what lies under it. */
-export const MIRROR_SKIP = ".st-glass--control, .st-ref-actions--more > .st-chat-btn, .st-glass--bar, .st-glass--float, .st-top, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-drop";
+export const MIRROR_SKIP =
+  ".st-glass--control, .st-ref-actions--more > .st-chat-btn, .st-glass--bar, .st-glass--float, .st-top, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-drop";
 
 export interface LensOptions {
-  /** WebKit: bend a copy of the stage inside each surface (lib/glassMirror.ts) */
+  /** the surfaces on the stage bend a copy of it inside them (lib/mirrorGlass.ts); by default wherever WebGL runs */
   mirror?: boolean;
+  /** Chromium: the rest bend what is behind them (backdrop-filter); without `mirror`, every surface does */
+  bend?: boolean;
   budget?: number;
   maxArea?: number;
   makeMap?: (shape: LensShape) => string | null;
@@ -109,30 +135,53 @@ export interface LensOptions {
  * --st-lens-url; the rim, depth, magnifier, fringe and light from their --lg-* tokens, glass-tokens.css). Returns the way
  * to stop, which takes everything away again (the filters, the classes, the custom property and the defs).
  */
-export function watchLenses(root: HTMLElement, { mirror = false, budget, maxArea, makeMap, ready }: LensOptions = {}): () => void {
-  if (mirror) {
-    // WebKit: the lens bends a copy of the stage on the GPU (lib/mirrorGlass.ts); a phone keeps a few fewer surfaces.
-    const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-    return watchMirrorGlass(root, {
-      selector: LENS_SURFACES,
-      first: LENS_FIRST,
-      skip: lensSkip,
-      mirrorSkip: (el) => el.matches(MIRROR_SKIP),
-      layers: () => readPageBackdrop(document, "own"),
-      onClass: LIQUID,
-      budget: budget ?? (coarse ? 16 : LENS_BUDGET),
-      maxArea: maxArea ?? (coarse ? 4 : 8),
-    });
-  }
-  return watchLiquidGlass(root, {
-    selector: LENS_SURFACES,
-    first: LENS_FIRST,
-    skip: lensSkip,
-    onClass: LIQUID,
-    urlProp: LENS_URL,
-    budget: budget ?? LENS_BUDGET,
-    maxArea: maxArea ?? LENS_MAX_AREA,
+export function watchLenses(
+  root: HTMLElement,
+  {
+    mirror = gpuGlass(),
+    bend = true,
+    budget,
+    maxArea,
     makeMap,
     ready,
-  });
+  }: LensOptions = {},
+): () => void {
+  const stops: (() => void)[] = [];
+  if (mirror) {
+    // Where WebGL runs: the surfaces on the stage bend a copy of it on the GPU, clear with a scrim under their words
+    // (lib/mirrorGlass.ts, §62); a phone keeps a few fewer surfaces.
+    const coarse =
+      typeof matchMedia === "function" &&
+      matchMedia("(pointer: coarse)").matches;
+    stops.push(
+      watchMirrorGlass(root, {
+        selector: LENS_SURFACES,
+        first: LENS_FIRST,
+        skip: lensSkip,
+        mirrorSkip: (el) => el.matches(MIRROR_SKIP),
+        layers: () => readPageBackdrop(document, "own"),
+        onClass: LIQUID,
+        budget: budget ?? (coarse ? 16 : LENS_BUDGET),
+        maxArea: maxArea ?? (coarse ? 4 : 8),
+      }),
+    );
+  }
+  // Chromium (`bend`): the rest (the bars, sheets and controls over the page) bend the page itself.
+  if (bend)
+    stops.push(
+      watchLiquidGlass(root, {
+        selector: LENS_SURFACES,
+        first: LENS_FIRST,
+        skip: mirror
+          ? (el) => lensSkip(el) || !el.matches(MIRROR_SKIP)
+          : lensSkip,
+        onClass: LIQUID,
+        urlProp: LENS_URL,
+        budget: budget ?? LENS_BUDGET,
+        maxArea: maxArea ?? LENS_MAX_AREA,
+        makeMap,
+        ready,
+      }),
+    );
+  return () => stops.forEach((s) => s());
 }

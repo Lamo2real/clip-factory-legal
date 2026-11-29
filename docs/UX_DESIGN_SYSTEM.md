@@ -139,9 +139,10 @@ owner's colours. Each look takes the veil and dimming that show the most (`bestG
 Variants: `.glass--green` (the lead panel: the hero, the sign-in card, Library's learnings), `.glass--vermilion`,
 `.glass--clear`. Every glass surface bends the backdrop like a thick lens: a sharp middle with no blur, a strong bend
 at the rim and corners, a prism fringe where the colours split at the rim, a bright rim light (`.lg-on`; ADR-117 and
-ADR-120, [CONTRACTS §60 and §62](CONTRACTS.md)), within a budget of 24 surfaces; the title plates stay flat. Chromium
-bends the page behind it; Safari, the iPhone and the Mac app bend a copy of the backdrop on the GPU, with the tint
-thinned only over the outermost 14 px so the rim shows. No `blur()` anywhere in the UI.
+ADR-120, [CONTRACTS §60 and §62](CONTRACTS.md)), within a budget of 24 surfaces; the title plates stay flat. A pane on
+the backdrop is clear glass (a copy of the backdrop bent on the GPU, every browser) with its tint only under its words
+and controls, a soft scrim, so every contrast holds; glass over the page keeps its tint (Chromium bends the page
+behind it). No `blur()` anywhere in the UI.
 
 **Buttons.** Every action is the vermilion CTA (`.btn--primary` for the screen's one main action, `.btn--action` for
 the rest, the same look). Secondary buttons (`.btn--glass`) are one step brighter than what they sit on (`--fill`)

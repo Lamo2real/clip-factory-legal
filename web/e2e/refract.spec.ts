@@ -60,6 +60,11 @@ for (const size of [
           () =>
             page.evaluate(() =>
               Array.from(document.querySelectorAll<HTMLElement>(".lg-on")).every((el) => {
+                // (a pane on the backdrop bends a copy of it on the GPU, §62: its canvas covers it)
+                if (el.classList.contains("lg-mirrored")) {
+                  const c = el.querySelector<HTMLCanvasElement>(":scope > .lg-mirror > canvas")?.getBoundingClientRect();
+                  return !!c && Math.abs(c.width - el.clientWidth) <= 1 && Math.abs(c.height - el.clientHeight) <= 1;
+                }
                 const id = /url\("?#([^")]+)"?\)/.exec(getComputedStyle(el).backdropFilter)?.[1];
                 const f = id ? document.getElementById(id) : null;
                 return !!f && Number(f.getAttribute("width")) === el.offsetWidth && Number(f.getAttribute("height")) === el.offsetHeight;
@@ -84,12 +89,14 @@ for (const size of [
             };
           }),
           turbulence: document.querySelectorAll("feTurbulence").length,
+          mirrored: document.querySelectorAll(".lg-mirrored").length,
           bar: Array.from(document.querySelectorAll<HTMLElement>(".sidebar, .tabbar")).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden").map((el) => el.classList.contains("lg-on")),
           plates: Array.from(document.querySelectorAll<HTMLElement>(".page-head__text, .dash-head__text")).map((el) => getComputedStyle(el).backdropFilter),
         };
       });
       const names = seen.bending.map((b) => b.name).join(", ");
-      expect(seen.bending.length, `${path} at ${size.width}: something bends`).toBeGreaterThan(0);
+      expect(seen.bending.length + seen.mirrored, `${path} at ${size.width}: something bends`).toBeGreaterThan(0);
+      expect(seen.mirrored, `${path} at ${size.width}: panes on the backdrop`).toBeLessThanOrEqual(24);
       expect(seen.bending.length, `${path} at ${size.width}: ${names}`).toBeLessThanOrEqual(24);
       for (const b of seen.bending) {
         expect(b.on, `${path}: ${b.name}`).toBe(true);
