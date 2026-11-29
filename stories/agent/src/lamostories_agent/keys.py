@@ -111,6 +111,21 @@ def engine_sound_sk(sound_id: str) -> str:
     return f"ENGSND#{sound_id}"
 
 
+def engine_sound_dir(user_id: str, workspace_id: str, sound_id: str) -> str:
+    """``ws/{u}/{w}/engine-sounds/{soundId}/``: an own sound's check files (its loops and, for a video, its sound)."""
+    return f"{ws_prefix(user_id, workspace_id)}engine-sounds/{sound_id}/"
+
+
+def engine_band_key(user_id: str, workspace_id: str, sound_id: str, k: int) -> str:
+    """One steady loop the check cut (48 kHz mono 16-bit WAV), ``k`` from 0 (§45.55)."""
+    return f"{engine_sound_dir(user_id, workspace_id, sound_id)}band-{int(k)}.wav"
+
+
+def engine_audio_key(user_id: str, workspace_id: str, sound_id: str) -> str:
+    """A video upload's own sound (AAC in m4a), kept after the video is deleted (§45.55)."""
+    return f"{engine_sound_dir(user_id, workspace_id, sound_id)}sound.m4a"
+
+
 def idea_sk(idea_id: str) -> str:
     return f"IDEA#{idea_id}"
 

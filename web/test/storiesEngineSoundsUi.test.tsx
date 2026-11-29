@@ -21,7 +21,7 @@ import { createStore, type MockStore } from "../src/stories/api/mock/store.ts";
 import type { EnginePreset, OwnEngineSound, StoriesApi } from "../src/stories/api/types.ts";
 import type { CharacterVoice } from "../src/stories/engine/types.ts";
 import { matchStories, storiesHref } from "../src/stories/routes.ts";
-import { EngineSoundsScreen, nameFromFile, soundFileProblem } from "../src/stories/screens/EngineSounds.tsx";
+import { ACCEPT, EngineSoundsScreen, nameFromFile, setEnginePollForTests, soundFileProblem } from "../src/stories/screens/EngineSounds.tsx";
 import { resetEngineForTests } from "../src/stories/studio/enginePlayer.ts";
 import { resetEngineLibraryForTests } from "../src/stories/studio/EngineSoundLib.tsx";
 import { SoundsPart } from "../src/stories/studio/SoundsPart.tsx";
@@ -98,9 +98,9 @@ function type(el: HTMLInputElement, text: string) {
   });
 }
 
-function pickFile(file: File) {
+function pickFile(...files: File[]) {
   const input = all().querySelector<HTMLInputElement>('input[type="file"]')!;
-  Object.defineProperty(input, "files", { value: [file], configurable: true });
+  Object.defineProperty(input, "files", { value: files, configurable: true });
   act(() => {
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
@@ -110,8 +110,8 @@ const engineLog = () => window.__cfEngineLog ?? [];
 
 const AT = "2026-11-29T10:00:00.000Z";
 /** Puts one own sound straight into the mock (ready, or half-sent). */
-function ownSound(soundId: string, name: string, status: OwnEngineSound["status"] = "ready"): OwnEngineSound {
-  const s: OwnEngineSound = { soundId, name, recordedRpm: 1000, like: "v8_cross", contentType: "audio/wav", bytes: 10, status, ...(status === "ready" ? { url: `mock://stories/engine-sounds/${soundId}` } : {}), version: 2, createdAt: AT, updatedAt: AT };
+function ownSound(soundId: string, name: string, status: OwnEngineSound["status"] = "ready", check?: OwnEngineSound["check"]): OwnEngineSound {
+  const s: OwnEngineSound = { soundId, name, recordedRpm: 1000, like: "v8_cross", contentType: "audio/wav", bytes: 10, status, ...(status === "ready" ? { url: `mock://stories/engine-sounds/${soundId}` } : {}), ...(check ? { check } : {}), version: 2, createdAt: AT, updatedAt: AT };
   engineMock.engineState(store, WS).sounds.push(s);
   return s;
 }
@@ -136,6 +136,8 @@ beforeEach(() => {
   resetEngineLibraryForTests();
   store = createStore();
   setStoriesApi(engineMock.api(store) as unknown as StoriesApi);
+  engineMock.setCheckMsForTests(150);
+  setEnginePollForTests(100);
 });
 
 afterEach(() => {
@@ -144,6 +146,8 @@ afterEach(() => {
   host?.remove();
   document.body.innerHTML = "";
   setStoriesApi(null);
+  engineMock.setCheckMsForTests(1500);
+  setEnginePollForTests(2000);
 });
 
 describe("the address", () => {
@@ -267,7 +271,7 @@ describe("the Engine sounds page", () => {
   });
 
   it("refuses a file that is not a sound, in words", () => {
-    expect(soundFileProblem(new File(["x"], "car.png", { type: "image/png" }))).toBe("Pick an MP3, WAV, M4A, AAC, OGG, WebM or FLAC sound.");
+    expect(soundFileProblem(new File(["x"], "car.png", { type: "image/png" }))).toBe("Pick a sound or video file: MP3, WAV, M4A, AAC, OGG, FLAC, MP4, MOV, MKV or WebM.");
     expect(soundFileProblem(new File(["x"], "rev.mp3", { type: "" }))).toBeNull();
     expect(nameFromFile(new File(["x"], "my_gt3-rs.wav"))).toBe("my gt3 rs");
   });
@@ -275,14 +279,14 @@ describe("the Engine sounds page", () => {
   it("sends one's own sound, then Delete asks first (it can't be undone) and deletes it", async () => {
     show(<EngineSoundsScreen ws={WS} />);
     await settle();
-    expect(host.textContent).toContain("Drop a sound file here");
+    expect(host.textContent).toContain("Drop sound or video files here");
+    expect(host.textContent).toContain("Use your own recordings or free ones. Not from YouTube or TV.");
     pickFile(new File(["fake"], "photo.png", { type: "image/png" }));
-    expect(host.textContent).toContain("Pick an MP3, WAV, M4A, AAC, OGG, WebM or FLAC sound.");
+    expect(host.textContent).toContain("Pick a sound or video file: MP3, WAV, M4A, AAC, OGG, FLAC, MP4, MOV, MKV or WebM.");
     pickFile(new File(["RIFF...."], "My V8.wav", { type: "audio/wav" }));
     await settle(800);
     expect(engineMock.engineState(store, WS).sounds).toHaveLength(1);
     expect(host.textContent).toContain("My V8");
-    expect(host.textContent).toContain("Recorded at 1,000 RPM");
     tap(button("Delete My V8"));
     expect(all().textContent).toContain("Delete “My V8”?");
     expect(all().textContent).toContain("This can't be undone. Vehicles that use it go back to the V8 muscle sound.");
@@ -292,7 +296,7 @@ describe("the Engine sounds page", () => {
     tap(button("Delete", all().querySelector(".st-s-sheet")!));
     await settle();
     expect(engineMock.engineState(store, WS).sounds).toHaveLength(0);
-    expect(host.textContent).not.toContain("Recorded at");
+    expect(Array.from(host.querySelectorAll(".st-eng-row__name")).map((n) => n.textContent)).not.toContain("My V8");
   });
 
   it("Add, Edit and Delete one's own preset; a built-in preset can be removed", async () => {
@@ -412,5 +416,185 @@ describe("the Engine sounds page", () => {
     tap(button("Save"));
     await settle();
     expect(engineMock.engineState(store, WS).presets[0]).toMatchObject({ name: "Race day", version: 5 });
+  });
+});
+
+describe("own recordings: the check (round 2)", () => {
+  const row = (name: string) => Array.from(host.querySelectorAll<HTMLElement>(".st-eng-row")).find((r) => r.querySelector(".st-eng-row__name")?.textContent === name)!;
+
+  it("upload → Checking your sound… (the Reload spark) → Ready: 900 to 6,000 RPM, with Hear the sweep", async () => {
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    pickFile(new File(["RIFF...."], "My_V8.wav", { type: "audio/wav" }));
+    await settle(300);
+    const [s] = engineMock.engineState(store, WS).sounds;
+    expect(s).toMatchObject({ name: "My V8", like: "v8_cross", source: "audio" });
+    // checking until the pretend check ends (it may already have; then it is ready)
+    if (s!.check?.status === "checking") {
+      expect(row("My V8").textContent).toContain("Checking your sound…");
+      expect(row("My V8").querySelector(".update-bar__spark.is-spinning")).toBeTruthy();
+    }
+    await settle(600);
+    expect(row("My V8").textContent).toContain("Ready: 900 to 6,000 RPM");
+    expect(button("Hear the sweep of My V8")).toBeTruthy();
+    expect(all().textContent).toContain("“My V8” is ready.");
+    tap(button("Hear the sweep of My V8"));
+    expect(engineLog().at(-1)).toMatchObject({ key: `own:${s!.soundId}`, action: "play" });
+  });
+
+  it("the engine type and the rev hint picked above go with the upload", async () => {
+    const api = engineMock.api(store);
+    const spy = vi.fn(api.engineSoundUpload);
+    setStoriesApi({ ...api, engineSoundUpload: spy } as unknown as StoriesApi);
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    choose(host.querySelector<HTMLSelectElement>(".st-eng-box select")!, "flat6");
+    type(host.querySelector<HTMLInputElement>('input[aria-label="From RPM"]')!, "900");
+    pickFile(new File(["x"], "gt3.wav", { type: "audio/wav" }));
+    // only one number: says so, sends nothing
+    expect(host.textContent).toContain("Fill in both numbers, the second one higher.");
+    expect(spy).not.toHaveBeenCalled();
+    type(host.querySelector<HTMLInputElement>('input[aria-label="To RPM"]')!, "9000");
+    pickFile(new File(["x"], "gt3.wav", { type: "audio/wav" }));
+    await settle(300);
+    expect(spy.mock.calls[0]![1]).toMatchObject({ name: "gt3", like: "flat6", hintFromRpm: 900, hintToRpm: 9000 });
+  });
+
+  it("several files at once each become their own sound, named from the file", async () => {
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    pickFile(new File(["a"], "idle.wav", { type: "audio/wav" }), new File(["b"], "launch.mp4", { type: "video/mp4" }), new File(["c"], "pass-by.mov", { type: "video/quicktime" }));
+    await settle(900);
+    const sounds = engineMock.engineState(store, WS).sounds;
+    expect(sounds.map((s) => s.name).sort()).toEqual(["idle", "launch", "pass by"]);
+    expect(sounds.find((s) => s.name === "launch")).toMatchObject({ contentType: "video/mp4", source: "video" });
+  });
+
+  it("a problem shows one line with its fix, and Check again checks it again", async () => {
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    pickFile(new File(["x"], "windy day.wav", { type: "audio/wav" }));
+    await settle(900);
+    expect(row("windy day").textContent).toContain("Too much wind. Record out of the wind.");
+    expect(button("Delete windy day")).toBeTruthy();
+    tap(button("Check again windy day"));
+    await settle(120);
+    expect(engineMock.engineState(store, WS).sounds[0]!.check?.status).toBe("checking");
+    expect(row("windy day").textContent).toContain("Checking your sound…");
+  });
+
+  it("a video with no sound track says so; the API's own sentence wins when it sends one", async () => {
+    ownSound("S1", "Silent clip", "ready", { status: "problem", problem: "no_audio" });
+    ownSound("S2", "Odd one", "ready", { status: "problem", problem: "not_engine", problemWords: "Our own words." });
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    expect(row("Silent clip").textContent).toContain("That video has no sound.");
+    expect(row("Odd one").textContent).toContain("Our own words.");
+  });
+
+  it("a video with no sound offers only Delete (its video is gone, so no Check again)", async () => {
+    const s = ownSound("S1", "Silent lap", "ready", { status: "problem", problem: "no_audio" });
+    Object.assign(s, { contentType: "video/mp4", source: "video" });
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    expect(row("Silent lap").textContent).toContain("That video has no sound. Delete it and add another one.");
+    expect(row("Silent lap").querySelector('[aria-label="Check again Silent lap"]')).toBeNull();
+    expect(button("Delete Silent lap").classList.contains("st-btn--main")).toBe(true);
+    tap(button("Delete Silent lap"));
+    tap(button("Delete", sheet()));
+    await settle();
+    expect(engineMock.engineState(store, WS).sounds).toEqual([]);
+  });
+
+  it("a finished upload never sticks on Sending…, even when a list read during the send answers late", async () => {
+    const api = engineMock.api(store);
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    let completing = false;
+    const list = vi.fn(async (ws: string) => {
+      const slow = completing;
+      const snap = structuredClone(await api.listEngineSounds(ws)); // what the server had when it was asked
+      if (slow) await sleep(600); // asked mid-send, answers after the send finished
+      return snap;
+    });
+    const complete = vi.fn(async (ws: string, id: string) => {
+      completing = true;
+      await sleep(300);
+      const done = await api.engineSoundComplete(ws, id);
+      completing = false;
+      return done;
+    });
+    setStoriesApi({ ...api, listEngineSounds: list, engineSoundComplete: complete } as unknown as StoriesApi);
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle(400);
+    const before = list.mock.calls.length;
+    pickFile(new File(["RIFF...."], "Late_V8.wav", { type: "audio/wav" }));
+    await settle(250);
+    expect(list.mock.calls.length).toBeGreaterThan(before); // got again while sending
+    await settle(2500);
+    expect(complete).toHaveBeenCalled();
+    expect(row("Late V8").textContent).not.toContain("Sending…");
+    expect(row("Late V8").textContent).toContain("Ready: 900 to 6,000 RPM");
+  });
+
+  it("Change engine offers only own sounds whose check is ready (and old ones with no check)", async () => {
+    ownSound("S1", "Old one");
+    ownSound("S2", "Checked", "ready", { status: "ready", bands: [{ rpm: 1000, seconds: 2, url: "mock://b" }], rpmMin: 1000, rpmMax: 1000, single: true });
+    ownSound("S3", "Still checking", "ready", { status: "checking", taskId: "T" });
+    ownSound("S4", "Windy", "ready", { status: "problem", problem: "too_windy" });
+    show(<Harness start={{ style: "none", pitch: 1, noises: [], sfx: [], engine: { sound: "v8_cross", idleRpm: 700, redlineRpm: 6500, pitch: 1 } }} />);
+    await settle();
+    tap(button("Change engine"));
+    const list = all().querySelector(".st-eng-list-sheet")!;
+    expect(list.textContent).toContain("Old one");
+    expect(list.textContent).toContain("Checked");
+    expect(list.textContent).toContain("Ready: 1,000 to 1,000 RPM");
+    expect(list.textContent).not.toContain("Still checking");
+    expect(list.textContent).not.toContain("Windy");
+  });
+
+  it("one steady sound found says the other RPMs are made from it", async () => {
+    ownSound("S2", "One band", "ready", { status: "ready", bands: [{ rpm: 2000, seconds: 2, url: "mock://b" }], rpmMin: 2000, rpmMax: 2000, single: true });
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    expect(row("One band").textContent).toContain("Only one steady sound found. Other RPMs are made from it.");
+  });
+
+  it("editing the engine type saves, then checks it again on its own", async () => {
+    ownSound("S2", "Checked", "ready", { status: "ready", bands: [{ rpm: 1000, seconds: 2 }], rpmMin: 1000, rpmMax: 4000 });
+    const api = engineMock.api(store);
+    const check = vi.fn(api.checkEngineSound);
+    setStoriesApi({ ...api, checkEngineSound: check } as unknown as StoriesApi);
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    tap(button("Edit Checked"));
+    expect(sheet().textContent).toContain("Engine type");
+    expect(sheet().textContent).toContain("It revs from");
+    expect(sheet().textContent).not.toContain("Recorded RPM");
+    choose(sheet().querySelector<HTMLSelectElement>("select")!, "v12");
+    tap(button("Save"));
+    await settle();
+    expect(check).toHaveBeenCalledWith(WS, "S2");
+    expect(engineMock.engineState(store, WS).sounds[0]).toMatchObject({ like: "v12" });
+  });
+
+  it("video files are accepted (their sound is taken); sizes are refused in words", () => {
+    for (const [name, typ] of [["a.mp4", "video/mp4"], ["a.mov", "video/quicktime"], ["a.webm", "video/webm"], ["a.m4v", ""], ["a.mkv", "video/x-matroska"]] as const) expect(soundFileProblem(new File(["x"], name, { type: typ })), name).toBeNull();
+    const big = (name: string, typ: string, size: number) => {
+      const f = new File(["x"], name, { type: typ });
+      Object.defineProperty(f, "size", { value: size });
+      return f;
+    };
+    expect(soundFileProblem(big("a.mp4", "video/mp4", 500 * 1024 * 1024 + 1))).toBe("That file is too big. Pick one under 500 MB.");
+    expect(soundFileProblem(big("a.mp4", "video/mp4", 400 * 1024 * 1024))).toBeNull();
+    expect(soundFileProblem(big("a.wav", "audio/wav", 501 * 1024 * 1024))).toBe("That file is too big. Pick one under 500 MB.");
+    expect(ACCEPT).toBe("audio/*,video/mp4,video/quicktime,video/webm,video/x-matroska,.m4v,.mkv");
+  });
+
+  it("the picker takes sound and video files, several at once", async () => {
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
+    expect(input.accept).toBe(ACCEPT);
+    expect(input.multiple).toBe(true);
   });
 });

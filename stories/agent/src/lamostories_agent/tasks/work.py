@@ -48,7 +48,11 @@ KIND_AGENT = {
     "captions": "storyboard",
     "check_models": "creative_director",
     "series_recap": "creative_director",  # the story so far of a series (§45.44), on the task text_edit's model
+    "engine_sound_check": "",  # not AI work (§45.55): no agent, no model, no usage
 }
+# Kinds that are not AI work: no model is resolved or called, no usage is written, and they run when the AI or an
+# agent is switched off. They still heartbeat and end under the task's session like every other kind.
+NOT_AI = frozenset({"engine_sound_check"})
 FAILURE = {
     "brainstorm": "The idea helper could not finish. Tap Try again.",
     "expand_idea": "The idea helper could not finish. Tap Try again.",
@@ -57,6 +61,7 @@ FAILURE = {
     "captions": "The caption helper could not finish. Tap Try again.",
     "check_models": "Checking the models did not finish. Tap Try again.",
     "series_recap": "Clips Funded could not write the story so far. Tap Write it again.",
+    "engine_sound_check": "Checking your sound did not finish. Tap Check again.",
 }
 UNKNOWN_KIND = "Clips Funded's agent does not know that kind of AI work yet."
 GONE = "What this was for was changed or deleted meanwhile. Tap Try again."
@@ -138,7 +143,7 @@ def _agent_name(agent_id: str) -> str:
 
 
 def handlers() -> dict[str, Handler]:
-    from . import captions, check, design, ideas, series
+    from . import captions, check, design, ideas, series, sound_check
 
     return {
         "brainstorm": ideas.brainstorm,
@@ -148,6 +153,7 @@ def handlers() -> dict[str, Handler]:
         "captions": captions.captions_again,
         "check_models": check.check_models,
         "series_recap": series.recap,
+        "engine_sound_check": sound_check.engine_sound_check,
     }
 
 
@@ -180,7 +186,9 @@ async def run_task(svc: Services, payload: dict[str, Any], *, kinds: tuple[str, 
     ctx = models.CallContext(user_id, workspace_id, agent_id, session_id, task_id=task_id)
     env = TaskEnv(svc, ctx, user_id, workspace_id, pk, item, task_input(item), override_of(item.get("override")), fence)
     try:
-        off = None if kind == "check_models" else await asyncio.to_thread(agent_off, svc, pk, agent_id)
+        off = (
+            None if kind == "check_models" or kind in NOT_AI else await asyncio.to_thread(agent_off, svc, pk, agent_id)
+        )
         if off:
             return await _fail(fence, off)
         at = now_iso()

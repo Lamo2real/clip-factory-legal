@@ -16,7 +16,7 @@ import pytest
 
 from clipfactory_api import db
 from clipfactory_api.app import App
-from clipfactory_api.workspaces import catalog
+from clipfactory_api.workspaces import catalog, config, tasks
 from clipfactory_api.workspaces import engine_sounds as rules
 from clipfactory_api.workspaces import types as ws
 from conftest import OTHER, Call, Clock
@@ -90,6 +90,10 @@ def test_the_ids_match_the_engine_table() -> None:
     assert (limits["ownBytes"], limits["nameMax"]) == (rules.MAX_BYTES, rules.NAME_MAX)
     for preset in TABLE["presets"]:  # every built-in preset passes the API's own check
         rules.rev(preset, "")
+    assert {s["id"]: s["label"] for s in TABLE["sounds"]} == rules.ENGINE_LABELS
+    assert rules.MAX_VIDEO_BYTES == 524288000
+    if "videoBytes" in limits:
+        assert limits["videoBytes"] == rules.MAX_VIDEO_BYTES
 
 
 # --- a vehicle's engine ----------------------------------------------------------------------------------------
@@ -174,8 +178,15 @@ def test_an_own_sound_uploads_completes_changes_and_deletes(call: Call, s3_clien
 @pytest.mark.parametrize(
     ("change", "status", "message"),
     [
-        ({"contentType": "video/mp4"}, 400, rules.WRONG_TYPE),
-        ({"size": 15 * 1024 * 1024 + 1}, 413, rules.TOO_BIG),
+        ({"contentType": "video/x-msvideo"}, 400, rules.WRONG_TYPE),
+        ({"size": 500 * 1024 * 1024 + 1}, 413, rules.TOO_BIG),
+        ({"contentType": "video/mp4", "size": 524288001}, 413, rules.TOO_BIG_VIDEO),
+        ({"hintFromRpm": 900}, 400, rules.HINT_BOTH),
+        ({"hintToRpm": 900}, 400, rules.HINT_BOTH),
+        ({"hintFromRpm": 900, "hintToRpm": 20001}, 400, rules.HINT_RANGE),
+        ({"hintFromRpm": -1, "hintToRpm": 900}, 400, rules.HINT_RANGE),
+        ({"hintFromRpm": 900, "hintToRpm": 900}, 400, rules.HINT_ORDER),
+        ({"hintFromRpm": 900.5, "hintToRpm": 2000}, 400, rules.HINT_RANGE),
         ({"size": 0}, 400, rules.UNUSABLE),
         ({"name": "  "}, 400, rules.NO_NAME),
         ({"name": "x" * 41}, 400, rules.NAME_LONG),
@@ -289,3 +300,258 @@ def test_another_owners_items_are_never_reached(call: Call, store: db.Store, s3_
     assert call("DELETE", f"{SOUNDS}/{theirs}")[0] == 204
     assert store.get(pk(OTHER), f"ENGSND#{theirs}") is not None
     assert store.get(pk(), f"ENGSND#{theirs}") is not None
+
+
+# --- round 2: the check (engine_sound_check), hints, videos ----------------------------------------------------
+
+
+def _task(store: db.Store, sound: dict[str, Any]) -> dict[str, Any]:
+    item = store.get(pk(), f"ENGSND#{sound['soundId']}")
+    assert item is not None
+    task = store.get(pk(), f"TASK#{item['check']['taskId']}")
+    assert task is not None
+    return task
+
+
+def _finish(store: db.Store, task: dict[str, Any], result: dict[str, Any], status: str = "done") -> None:
+    store.put({**task, "status": status, "result": result})
+
+
+def _bands(sound_id: str, rpms: tuple[int, ...] = (4000, 900, 7000)) -> list[dict[str, Any]]:
+    return [
+        {"rpm": r, "key": f"{prefix()}engine-sounds/{sound_id}/band-{k}.wav", "seconds": 2.0}
+        for k, r in enumerate(rpms)
+    ]
+
+
+def test_the_check_is_a_task_that_is_not_ai() -> None:
+    assert "engine_sound_check" in tasks.KINDS
+    assert "engine_sound_check" in tasks.NOT_AI
+    assert config.agent_for_task("engine_sound_check") is None  # no agent owns it: the AI-off switch never applies
+
+
+def test_complete_starts_the_check_and_a_read_settles_it(
+    call: Call, s3_client: FakeS3, store: db.Store, agentcore: FakeAgentCore
+) -> None:
+    # Every agent switched off: the check still runs (it is not AI).
+    for agent in config.agents():
+        seed_item(store, f"AGENT#{agent['agentId']}", ws.TYPE_AGENT, agentId=agent["agentId"], active=False)
+    done = _ready(call, s3_client, like="flat6", hintFromRpm=900, hintToRpm=9000)
+    assert (done["source"], done["hintFromRpm"], done["hintToRpm"], done["typeWords"]) == (
+        "audio", 900, 9000, "Flat 6 (boxer)"
+    )  # fmt: skip
+    assert done["check"] == {"status": "checking"}
+    task = _task(store, done)
+    assert task["kind"] == "engine_sound_check"
+    assert task["input"] == {
+        "soundId": done["soundId"], "key": f"{prefix()}engine-sounds/{done['soundId']}.mp3",
+        "contentType": "audio/mpeg", "like": "flat6", "hintFromRpm": 900, "hintToRpm": 9000,
+    }  # fmt: skip
+    assert "override" not in task
+    assert "agentId" not in task
+    assert agentcore.calls[-1]["payload"]["action"] == "run_task"
+    assert agentcore.calls[-1]["payload"]["taskId"] == task["taskId"]
+    # Still running: the list shows checking.
+    assert call("GET", SOUNDS)[1]["sounds"][0]["check"]["status"] == "checking"
+    _finish(store, task, {"bands": _bands(done["soundId"]), "rpmMin": 900, "rpmMax": 7000, "single": False})
+    status, listed = call("GET", SOUNDS)
+    assert status == 200
+    check = listed["sounds"][0]["check"]
+    assert (check["status"], check["rpmMin"], check["rpmMax"], check["single"]) == ("ready", 900, 7000, False)
+    assert [b["rpm"] for b in check["bands"]] == [900, 4000, 7000]
+    assert all(b["url"].split("?")[0].endswith(".wav") and "key" not in b for b in check["bands"])
+    assert "taskId" not in check
+    stored = store.get(pk(), f"ENGSND#{done['soundId']}")
+    assert stored is not None
+    assert stored["version"] == done["version"]  # settling does not bump: an edit on the version read still works
+
+
+@pytest.mark.parametrize(
+    ("result", "status", "problem"),
+    [
+        ({"problem": "too_windy"}, "done", "too_windy"),
+        ({"problem": "made_up"}, "done", "unreadable"),
+        ({"bands": []}, "done", "unreadable"),
+        ({"bands": [{"rpm": 900, "key": "ws/other/band-0.wav", "seconds": 2}]}, "done", "unreadable"),
+        (None, "failed", "unreadable"),
+    ],
+)
+def test_a_problem_shows_its_words(
+    call: Call, s3_client: FakeS3, store: db.Store, result: Any, status: str, problem: str
+) -> None:
+    done = _ready(call, s3_client)
+    _finish(store, _task(store, done), result, status)
+    check = call("GET", SOUNDS)[1]["sounds"][0]["check"]
+    assert (check["status"], check["problem"], check["problemWords"]) == (
+        "problem",
+        problem,
+        rules.PROBLEM_WORDS[problem],
+    )
+
+
+def test_a_dead_check_is_unreadable(call: Call, s3_client: FakeS3, store: db.Store, clock: Clock) -> None:
+    done = _ready(call, s3_client)
+    clock.now += timedelta(minutes=4)  # queued with no heartbeat: the helper stopped
+    check = call("GET", SOUNDS)[1]["sounds"][0]["check"]
+    assert (check["status"], check["problem"]) == ("problem", "unreadable")
+    assert _task(store, done)["status"] == "failed"
+    # A check whose task was never written is let go after its grace minute.
+    other = _ready(call, s3_client)
+    store.delete(pk(), f"TASK#{_task(store, other)['taskId']}")
+    assert call("GET", SOUNDS)[1]["sounds"][1]["check"]["status"] == "checking"
+    clock.now += timedelta(minutes=2)
+    assert call("GET", SOUNDS)[1]["sounds"][1]["check"]["problem"] == "unreadable"
+
+
+def test_a_video_keeps_only_its_sound(call: Call, s3_client: FakeS3, store: db.Store) -> None:
+    size = 300 * 1024 * 1024
+    body = {"filename": "lap.mov", "contentType": "video/quicktime", "size": size, "name": "Lap"}
+    status, up = call("POST", SOUNDS, body)
+    assert status == 200, up
+    sound = up["sound"]
+    assert sound["source"] == "video"
+    video = f"{prefix()}engine-sounds/{sound['soundId']}.mov"
+    assert up["uploadUrl"].split("?")[0].endswith(video)
+    s3_client.objects[video] = b"\0" * 16
+    status, done = call("POST", f"{SOUNDS}/{sound['soundId']}/complete")
+    assert status == 200, done
+    assert "url" not in done  # the video itself is never played
+    audio = f"{prefix()}engine-sounds/{sound['soundId']}/sound.m4a"
+    s3_client.objects[audio] = b"\0" * 8
+    result = {"bands": _bands(sound["soundId"], (1200,)), "rpmMin": 1200, "rpmMax": 1200, "single": True}
+    _finish(store, _task(store, done), {**result, "audioKey": audio, "audioContentType": "audio/mp4", "audioBytes": 8})
+    assert video in s3_client.objects  # the agent never deletes it: only the API's settle does
+    got = call("GET", SOUNDS)[1]["sounds"][0]
+    assert (got["contentType"], got["bytes"], got["source"], got["check"]["single"]) == ("audio/mp4", 8, "video", True)
+    assert got["url"].split("?")[0].endswith("sound.m4a")
+    assert video not in s3_client.objects
+    stored = store.get(pk(), f"ENGSND#{sound['soundId']}")
+    assert stored is not None
+    assert stored["key"] == audio
+    # Check again reads the sound track, not the video.
+    status, again = call("POST", f"{SOUNDS}/{sound['soundId']}/check")
+    assert status == 202, again
+    assert _task(store, again)["input"]["key"] == audio
+
+
+def test_a_video_with_no_sound(call: Call, s3_client: FakeS3, store: db.Store) -> None:
+    body = {"filename": "a.mkv", "contentType": "video/x-matroska", "size": 16, "name": "Quiet"}
+    sound = call("POST", SOUNDS, body)[1]["sound"]
+    s3_client.objects[f"{prefix()}engine-sounds/{sound['soundId']}.mkv"] = b"\0" * 16
+    done = call("POST", f"{SOUNDS}/{sound['soundId']}/complete")[1]
+    _finish(store, _task(store, done), {"problem": "no_audio"})
+    video = f"{prefix()}engine-sounds/{sound['soundId']}.mkv"
+    assert video in s3_client.objects
+    check = call("GET", SOUNDS)[1]["sounds"][0]["check"]
+    assert check["problemWords"] == "That video has no sound."
+    assert video not in s3_client.objects  # nothing to keep: the settle deletes it
+    # Check again would read a file that is gone: refused with what to do instead.
+    status, body = call("POST", f"{SOUNDS}/{sound['soundId']}/check")
+    assert (status, body["error"]["message"]) == (409, rules.NO_AUDIO_AGAIN)
+    assert rules.NO_AUDIO_AGAIN == "That video has no sound. Delete it and add another one."
+    assert call("DELETE", f"{SOUNDS}/{sound['soundId']}") == (204, None)
+
+
+def test_a_failed_settle_write_keeps_the_video(
+    call: Call, s3_client: FakeS3, store: db.Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clipfactory_api.workspaces.routes import engine_sounds as routes
+
+    body = {"filename": "lap.mp4", "contentType": "video/mp4", "size": 16, "name": "Lap"}
+    sound = call("POST", SOUNDS, body)[1]["sound"]
+    video = f"{prefix()}engine-sounds/{sound['soundId']}.mp4"
+    s3_client.objects[video] = b"\0" * 16
+    done = call("POST", f"{SOUNDS}/{sound['soundId']}/complete")[1]
+    audio = f"{prefix()}engine-sounds/{sound['soundId']}/sound.m4a"
+    s3_client.objects[audio] = b"\0" * 8
+    result = {"bands": _bands(sound["soundId"], (1200,)), "rpmMin": 1200, "rpmMax": 1200, "single": True}
+    _finish(store, _task(store, done), {**result, "audioKey": audio, "audioContentType": "audio/mp4", "audioBytes": 8})
+    real = routes.Update.run
+
+    def refused(self: Any, store_: db.Store) -> Any:
+        raise db.ConditionFailed()
+
+    monkeypatch.setattr(routes.Update, "run", refused)
+    call("GET", SOUNDS)
+    assert video in s3_client.objects  # the item still names the video: it is kept
+    monkeypatch.setattr(routes.Update, "run", real)
+    assert call("GET", SOUNDS)[1]["sounds"][0]["contentType"] == "audio/mp4"
+    assert video not in s3_client.objects
+
+
+def test_delete_while_checking_gives_the_check_up_first(
+    call: Call, s3_client: FakeS3, store: db.Store, agentcore: FakeAgentCore
+) -> None:
+    done = _ready(call, s3_client)
+    task = _task(store, done)
+    store.put({**task, "status": "running", "heartbeatAt": task.get("createdAt")})
+    band = f"{prefix()}engine-sounds/{done['soundId']}/band-0.wav"
+    s3_client.objects[band] = b"1"
+    assert call("DELETE", f"{SOUNDS}/{done['soundId']}") == (204, None)
+    after = store.get(pk(), f"TASK#{task['taskId']}")
+    assert after is not None
+    assert after["status"] == "failed"
+    assert after["sessionId"] != task["sessionId"]  # the agent's fence trips
+    assert task["sessionId"] in agentcore.stopped
+    assert store.get(pk(), f"ENGSND#{done['soundId']}") is None
+    assert [k for k in s3_client.objects if done["soundId"] in k] == []
+
+
+def test_check_again_hints_and_delete(call: Call, s3_client: FakeS3, store: db.Store) -> None:
+    done = _ready(call, s3_client)
+    url = f"{SOUNDS}/{done['soundId']}"
+    status, body = call("POST", f"{url}/check")
+    assert (status, body["error"]["message"]) == (409, rules.STILL_CHECKING)
+    first = _task(store, done)
+    _finish(store, first, {"bands": _bands(done["soundId"]), "rpmMin": 900, "rpmMax": 7000, "single": False})
+    # A change of engine type or hint does not check again by itself.
+    status, changed = call(
+        "PATCH", url, {"version": done["version"], "like": "v12", "hintFromRpm": 800, "hintToRpm": 9000}
+    )
+    assert status == 200, changed
+    assert (changed["like"], changed["typeWords"], changed["hintFromRpm"], changed["check"]["status"]) == (
+        "v12", "V12", 800, "ready"
+    )  # fmt: skip
+    assert _task(store, done)["taskId"] == first["taskId"]
+    status, body = call("PATCH", url, {"version": changed["version"], "hintFromRpm": 800})
+    assert (status, body["error"]["message"]) == (400, rules.HINT_BOTH)
+    status, again = call("POST", f"{url}/check")
+    assert status == 202, again
+    assert again["check"] == {"status": "checking"}
+    task = _task(store, again)
+    assert task["taskId"] != first["taskId"]
+    assert task["input"]["like"] == "v12"
+    assert (task["input"]["hintFromRpm"], task["input"]["hintToRpm"]) == (800, 9000)
+    status, cleared = call("PATCH", url, {"version": again["version"], "hintFromRpm": None, "hintToRpm": None})
+    assert status == 200, cleared
+    assert "hintFromRpm" not in cleared
+    assert "hintToRpm" not in cleared
+    # Delete: the file and every band file go; another sound's files stay.
+    other = _ready(call, s3_client)
+    keep = f"{prefix()}engine-sounds/{other['soundId']}/band-0.wav"
+    for band in _bands(done["soundId"]):
+        s3_client.objects[band["key"]] = b"1"
+    s3_client.objects[keep] = b"1"
+    assert call("DELETE", url) == (204, None)
+    assert [k for k in s3_client.objects if done["soundId"] in k] == []
+    assert keep in s3_client.objects
+    assert call("POST", f"{url}/check")[0] == 404
+
+
+def test_check_needs_a_sent_file(call: Call, s3_client: FakeS3) -> None:
+    sound = _upload(call, s3_client)
+    status, body = call("POST", f"{SOUNDS}/{sound['soundId']}/check")
+    assert (status, body["error"]["message"]) == (400, rules.UNFINISHED)
+    assert call("POST", f"{SOUNDS}/not-an-id/check")[0] == 404
+
+
+def test_an_old_sound_with_no_check_keeps_working(call: Call, store: db.Store) -> None:
+    old = "01J0000000000000000000000Q"
+    seed_item(store, f"ENGSND#{old}", ws.TYPE_ENGINE_SOUND, soundId=old, name="Old", recordedRpm=3000, like="v8_cross", key=f"{prefix()}engine-sounds/{old}.mp3", contentType="audio/mpeg", bytes=10, status="ready", version=2, createdAt="2026-11-01T00:00:00.000Z")  # fmt: skip
+    got = call("GET", SOUNDS)[1]["sounds"][0]
+    assert "check" not in got
+    assert "source" not in got
+    assert got["url"].split("?")[0].endswith(".mp3")
+    status, again = call("POST", f"{SOUNDS}/{old}/check")  # Check again works on an old one too
+    assert status == 202, again
+    assert again["check"]["status"] == "checking"

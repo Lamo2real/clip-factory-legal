@@ -22,7 +22,7 @@ from typing import Any
 
 import numpy as np
 
-from . import engine_sound, proc
+from . import engine_bands, engine_sound, proc
 from .util import log
 
 SR = 48_000
@@ -741,7 +741,7 @@ def mix(
     effects: Mapping[str, np.ndarray] | None = None,
     bed: np.ndarray | None = None,
     voices: Sequence[tuple[float, np.ndarray]] | None = None,
-    engines: Mapping[str, tuple[np.ndarray, float]] | None = None,
+    engines: Mapping[str, Any] | None = None,
 ) -> np.ndarray:
     """The story's sound as (2, n) float32 at 48 kHz: every event at its time, volume and pan, over the mood's music
     ducked while effects play. Not loudness-normalized yet (``master`` does that).
@@ -754,7 +754,9 @@ def mix(
 
     An ``engine`` effect that carries the vehicle's ``engine`` (the owner's pick, its rpm curve) is that engine
     (``engine_sound``), before any made effect: the owner's per-vehicle choice wins. ``engines`` holds the owner's own
-    uploaded sounds by ``ownSoundId`` (mono 48 kHz samples, recorded rpm); a missing one plays the built-in engine."""
+    uploaded sounds by ``ownSoundId``: ``(mono 48 kHz samples, recorded rpm)`` for one checked before §45.55, or
+    ``{"bands": [(rpm, mono 48 kHz samples), ...]}`` for one whose check is ready (the band sampler plays it); a missing
+    one plays the built-in engine."""
     n = _n(seconds)
     fx = np.zeros((2, n))
     for i, e in enumerate(sorted(events, key=lambda e: float(e.get("at") or 0))):
@@ -811,7 +813,7 @@ def vehicle_engine(
     spec: Mapping[str, Any],
     dur: Any,
     rng: np.random.Generator,
-    engines: Mapping[str, tuple[np.ndarray, float]] | None,
+    engines: Mapping[str, Any] | None,
     left: float,
 ) -> np.ndarray:
     """A vehicle's own engine for an ``engine`` event (its ``dur``, or 2 s; never past the video's end)."""
@@ -821,6 +823,11 @@ def vehicle_engine(
     own = (engines or {}).get(own_id) if own_id else None
     seed = int(rng.integers(0, 2**31))
     try:
+        if isinstance(own, Mapping):
+            bands = [(float(r), np.asarray(x, dtype=np.float64)) for r, x in own.get("bands") or ()]
+            if bands:
+                return engine_bands.render_bands(bands, spec, None, seconds).astype(np.float64)
+            own = None
         return engine_sound.render(spec, seconds, seed, own=own).astype(np.float64)
     except (ValueError, TypeError, KeyError, OSError) as err:  # a broken pick plays the old engine hum, never fails
         log("warn", "stories.engine_sound_failed", error=type(err).__name__)

@@ -13,7 +13,7 @@
   "pitchStep": 0.05,
   "ownSounds": 30,
   "presets": 50,
-  "ownBytes": 15728640,
+  "ownBytes": 524288000,
   "nameMax": 40
  },
  "preview": [

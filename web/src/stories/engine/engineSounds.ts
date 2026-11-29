@@ -83,7 +83,7 @@ export interface EngineTable {
 // ---- engineSounds.json, written out (do not edit by hand) ----------------------------------------------------
 export const ENGINE_TABLE: EngineTable = {
   version: 1,
-  limits: {"idleMin":0,"idleMax":3000,"idleStep":50,"redlineMin":1500,"redlineMax":20000,"redlineStep":100,"gapMin":1000,"pitchMin":0.5,"pitchMax":2,"pitchStep":0.05,"ownSounds":30,"presets":50,"ownBytes":15728640,"nameMax":40},
+  limits: {"idleMin":0,"idleMax":3000,"idleStep":50,"redlineMin":1500,"redlineMax":20000,"redlineStep":100,"gapMin":1000,"pitchMin":0.5,"pitchMax":2,"pitchStep":0.05,"ownSounds":30,"presets":50,"ownBytes":524288000,"nameMax":40},
   preview: [[0,"idle"],[0.6,"idle"],[2.2,"redline"],[2.5,"redline"],[3.5,"idle"],[4,"idle"]],
   sounds: [
     {"id":"i3","label":"3-cylinder","line":"Thrummy little buzz. Small cars.","family":"car","cylinders":3,"cycleDeg":720,"fire":[0,240,480],"gains":[1,0.95,0.9],"res":[{"hz":180,"decayMs":6,"gain":1},{"hz":520,"decayMs":3,"gain":0.5}],"body":[0.5,0.3,0.15],"noise":0.15,"hiss":0,"whine":[],"clatter":null,"idleRpm":850,"redlineRpm":6500,"examples":["Ford Fiesta ST","Toyota GR Yaris"]},
