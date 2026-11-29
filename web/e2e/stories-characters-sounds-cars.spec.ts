@@ -558,7 +558,7 @@ test.describe("cars", () => {
       const name = page.getByRole("textbox", { name: "Name", exact: true });
       await expect(name).toBeFocused();
       await expect(name).toHaveAttribute("aria-invalid", "true");
-      await name.fill("Bolt");
+      await name.fill("Zoomer");
       await expect(name).not.toHaveAttribute("aria-invalid", "true");
       await page.getByRole("button", { name: "Design it", exact: true }).click();
       await expect(page).toHaveURL(/\/stories\/vehicles\/draft\/[0-9A-Z]{26}$/, { timeout: 20_000 });
