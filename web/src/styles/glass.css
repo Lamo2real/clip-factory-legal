@@ -594,7 +594,7 @@ html[data-backdrop="picture"] {
 /* Each one's own tail, as its CSS glass has it: the switch, its round toggle, the Live chip under it and its list take
    back only their own fixed light (glide.css, §45.38 S5); the drop layer dims nothing. (The glass button and the chip
    carry theirs in components.css.) */
-:is(.ws-switch, .ws-round, .ws-switch-host--topbar > .live-dot, .ws-menu) {
+:is(.ws-switch, .ws-round, .ws-dock > .ws-dock__live > .live-dot, .ws-switch-host--topbar > .live-dot, .ws-menu) {
   --lg-tail: brightness(0.9);
 }
 .drop-layer--clips {

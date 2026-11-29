@@ -1175,10 +1175,13 @@ test.describe("every page keeps the owner's rules", () => {
       if (path === "/stories/connections") await expect(page.locator(".st-connections .st-btn--main")).toHaveCount(0);
       for (const sel of sels) {
         const el = page.locator(sel).first();
-        const before = await el.evaluate((e) => getComputedStyle(e).backgroundColor);
+        // A rail row's hover light is a layer of its own that fades in (::before opacity, §60 L9: the rail's glass is never
+        // repainted on hover); everything else lights its own fill.
+        const look = (e: Element) => (e.matches(".st-rail__item") ? getComputedStyle(e, "::before").opacity : getComputedStyle(e).backgroundColor);
+        const before = await el.evaluate(look);
         await el.hover();
         // The hover's colour eases in; a slow frame (a busy machine) must not read it before its first step.
-        await expect.poll(() => el.evaluate((e) => getComputedStyle(e).backgroundColor), { message: `${path} ${sel}`, timeout: 3000 }).not.toBe(before);
+        await expect.poll(() => el.evaluate(look), { message: `${path} ${sel}`, timeout: 3000 }).not.toBe(before);
         await page.mouse.move(0, 0);
       }
     }
