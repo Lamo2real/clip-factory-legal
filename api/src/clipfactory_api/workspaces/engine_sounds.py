@@ -5,7 +5,11 @@ A car's ``voice.engine`` names a built-in engine sound (``catalog.ENGINE_SOUNDS`
 RPM (redline) and pitch. Three new item types, new fields only:
 
 * ``ENGSND#{soundId}`` (``ws_engine_sound``): an own sound file at ``ws/{u}/{w}/engine-sounds/{soundId}.{ext}``,
-  ``uploading`` until the file is checked, then ``ready``. At most 30, each at most 15 MB.
+  ``uploading`` until the file is checked, then ``ready``. At most 30, each at most 500 MB.
+  Round 2 (owner request 2026-11-29) adds, new fields only: ``source`` (audio or video), the optional rev hint
+  ``hintFromRpm``/``hintToRpm`` and ``check`` (the agent task ``engine_sound_check``: ``checking`` → ``ready`` with
+  steady RPM bands at ``ws/{u}/{w}/engine-sounds/{soundId}/band-{k}.wav``, or a ``problem``). A video is not kept: the
+  check takes its sound track to ``…/{soundId}/sound.m4a`` and the item's ``key``/``contentType``/``bytes`` follow it.
 * ``ENGPRE#{presetId}`` (``ws_engine_preset``): an own rev preset. At most 50.
 * ``ENGLIB`` (``ws_engine_library``, one item): the built-in sounds and presets the owner removed ("deleting" a
   built-in hides it; "Bring back" shows it again).
@@ -17,9 +21,11 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
+from datetime import datetime, timedelta
 from typing import Any, Final, Protocol
 
 from .. import validate
+from ..clock import iso, parse
 from ..errors import bad_request, too_large
 from ..ids import is_ulid
 from . import catalog
@@ -37,7 +43,15 @@ PITCH_MIN: Final = 0.5
 PITCH_MAX: Final = 2.0
 MAX_OWN_SOUNDS: Final = 30
 MAX_PRESETS: Final = 50
-MAX_BYTES: Final = 15 * 1024 * 1024
+MAX_BYTES: Final = 500 * 1024 * 1024  # a long phone WAV is well over 15 MB
+MAX_VIDEO_BYTES: Final = 500 * 1024 * 1024  # 524288000: only its sound track is kept
+HINT_MIN: Final = 0
+HINT_MAX: Final = 20000
+MAX_BANDS: Final = 6
+CHECK_KIND: Final = "engine_sound_check"
+CHECK_TOO_LONG: Final = timedelta(minutes=15)
+CHECK_START_GRACE: Final = timedelta(seconds=60)  # the item claims its task id a moment before the task is written
+PROBLEMS: Final = ("too_short", "too_quiet", "clipped", "too_windy", "not_engine", "no_audio", "unreadable")
 NAME_MAX: Final = 40
 RECORDED_MIN: Final = 300
 RECORDED_MAX: Final = 20000
@@ -58,12 +72,45 @@ SOUND_TYPES: Final = {
     "audio/webm": "webm",
     "audio/flac": "flac",
 }
+VIDEO_TYPES: Final = {
+    "video/mp4": "mp4",
+    "video/quicktime": "mov",
+    "video/x-m4v": "m4v",
+    "video/webm": "webm",
+    "video/x-matroska": "mkv",
+}
+FILE_TYPES: Final = {**SOUND_TYPES, **VIDEO_TYPES}
+# engineSounds.json ``sounds[].label`` (the test checks them): the engine type in words, ``typeWords`` on each sound
+ENGINE_LABELS: Final = {
+    "i3": "3-cylinder",
+    "i4": "4-cylinder",
+    "i5": "5-cylinder",
+    "i6": "Inline 6",
+    "v6": "V6",
+    "v8_cross": "V8 muscle",
+    "v8_super": "V8 supercharged",
+    "v8_flat": "V8 racing",
+    "v10": "V10",
+    "v12": "V12",
+    "w12": "W12",
+    "w16": "W16",
+    "flat4": "Flat 4 (boxer)",
+    "flat6": "Flat 6 (boxer)",
+    "rotary": "Rotary",
+    "single": "1-cylinder bike",
+    "vtwin": "V-twin bike",
+    "i4_bike": "4-cylinder bike",
+    "diesel": "Diesel",
+    "electric": "Electric",
+}
+HINT_FIELDS: Final = ("hintFromRpm", "hintToRpm")
 ENGINE_KEYS: Final = ("sound", "ownSoundId", "idleRpm", "redlineRpm", "pitch", "presetId")
 PRESET_FIELDS: Final = ("name", "sound", "ownSoundId", "idleRpm", "redlineRpm", "pitch")
 
-TOO_BIG: Final = "That sound file is too big. Pick one under 15 MB."
-WRONG_TYPE: Final = "Pick an MP3, WAV, M4A, AAC, OGG, WebM or FLAC sound."
-UNUSABLE: Final = "That sound could not be used. Pick an MP3, WAV, M4A, AAC, OGG, WebM or FLAC sound under 15 MB."
+TOO_BIG: Final = "That file is too big. Pick one under 500 MB."
+TOO_BIG_VIDEO: Final = "That file is too big. Pick one under 500 MB."
+WRONG_TYPE: Final = "Pick a sound or video file: MP3, WAV, M4A, AAC, OGG, FLAC, MP4, MOV, MKV or WebM."
+UNUSABLE: Final = "That file could not be used. Pick a sound or video under 500 MB."
 UNFINISHED: Final = "The sound did not finish sending. Try again."
 TOO_MANY_SOUNDS: Final = "You have 30 sounds. Delete one first."
 TOO_MANY_PRESETS: Final = "You have 50 presets. Delete one first."
@@ -82,6 +129,19 @@ IDLE_RANGE: Final = "Idle RPM must be between 0 and 3,000."
 REDLINE_RANGE: Final = "Redline RPM must be between 1,500 and 20,000."
 PITCH_RANGE: Final = "Pitch must be between 0.5 and 2."
 RECORDED_RANGE: Final = "Recorded RPM must be between 300 and 20,000."
+HINT_BOTH: Final = "Fill in both RPMs, or neither."
+HINT_RANGE: Final = "RPM must be between 0 and 20,000."
+HINT_ORDER: Final = "The second RPM must be higher than the first."
+STILL_CHECKING: Final = "Still checking this sound. Try again in a moment."
+PROBLEM_WORDS: Final = {
+    "too_short": "Too short. Use 10 seconds or more.",
+    "too_quiet": "Too quiet. Record closer to the engine.",
+    "clipped": "Too loud: it crackles. Record a bit further away.",
+    "too_windy": "Too much wind. Record out of the wind.",
+    "not_engine": "We can't hear an engine clearly. Record close to it, with no talking or music.",
+    "no_audio": "That video has no sound.",
+    "unreadable": "That file could not be read. Try another one.",
+}
 
 
 class EngineCtx(Protocol):
@@ -111,7 +171,20 @@ def sounds_prefix(user_id: str, workspace_id: str) -> str:
 
 
 def sound_key(user_id: str, workspace_id: str, sound_id: str, content_type: str) -> str:
-    return f"{sounds_prefix(user_id, workspace_id)}{sound_id}.{SOUND_TYPES[content_type]}"
+    return f"{sounds_prefix(user_id, workspace_id)}{sound_id}.{FILE_TYPES[content_type]}"
+
+
+def bands_prefix(user_id: str, workspace_id: str, sound_id: str) -> str:
+    """``ws/{u}/{w}/engine-sounds/{soundId}/``: the check's band files and a video's sound track."""
+    return f"{sounds_prefix(user_id, workspace_id)}{sound_id}/"
+
+
+def is_video(content_type: Any) -> bool:
+    return content_type in VIDEO_TYPES
+
+
+def max_bytes(content_type: Any) -> int:
+    return MAX_VIDEO_BYTES if is_video(content_type) else MAX_BYTES
 
 
 # --- checks ----------------------------------------------------------------------------------------------------
@@ -183,16 +256,32 @@ def engine(value: Any) -> Item:
     return out
 
 
+def hints(body: Mapping[str, Any]) -> Item | None:
+    """``hintFromRpm``/``hintToRpm`` ("It revs from … to … RPM"): both or neither, 0..20,000, to above from.
+    None when neither is given (or both are null: on a PATCH that clears them), else ``{hintFromRpm, hintToRpm}``."""
+    low, high = body.get("hintFromRpm"), body.get("hintToRpm")
+    if low is None and high is None:
+        return None
+    if low is None or high is None:
+        raise bad_request(HINT_BOTH, "hintFromRpm" if low is None else "hintToRpm")
+    low_rpm = _int(low, "hintFromRpm", HINT_MIN, HINT_MAX, HINT_RANGE)
+    high_rpm = _int(high, "hintToRpm", HINT_MIN, HINT_MAX, HINT_RANGE)
+    if high_rpm <= low_rpm:
+        raise bad_request(HINT_ORDER, "hintToRpm")
+    return {"hintFromRpm": low_rpm, "hintToRpm": high_rpm}
+
+
 def upload_body(body: Mapping[str, Any]) -> tuple[str, int, str, int, str]:
-    """``{filename, contentType, size, name, recordedRpm?, like?}`` → (type, size, name, recordedRpm, like)."""
-    validate.only_keys(body, {"filename", "contentType", "size", "name", "recordedRpm", "like"})
+    """``{filename, contentType, size, name, recordedRpm?, like?, hintFromRpm?, hintToRpm?}`` → (type, size, name,
+    recordedRpm, like); the hints are read with ``hints``. A sound or a video is at most 500 MB."""
+    validate.only_keys(body, {"filename", "contentType", "size", "name", "recordedRpm", "like", *HINT_FIELDS})
     validate.required_string(body, "filename", max_len=255)
     content_type = str(body.get("contentType") or "").lower()
-    if content_type not in SOUND_TYPES:
+    if content_type not in FILE_TYPES:
         raise bad_request(WRONG_TYPE, "contentType")
     size = validate.whole_number(body.get("size"))
-    if size is not None and size > MAX_BYTES:
-        raise too_large(TOO_BIG)
+    if size is not None and size > max_bytes(content_type):
+        raise too_large(TOO_BIG_VIDEO if is_video(content_type) else TOO_BIG)
     if size is None or size < 1:
         raise bad_request(UNUSABLE, "size")
     recorded = RECORDED_DEFAULT if body.get("recordedRpm") is None else recorded_rpm(body.get("recordedRpm"))
@@ -200,9 +289,10 @@ def upload_body(body: Mapping[str, Any]) -> tuple[str, int, str, int, str]:
     return content_type, size, name(body.get("name")), recorded, like
 
 
-def sound_patch(body: Mapping[str, Any]) -> tuple[int, Item]:
-    """``{version, name?, recordedRpm?, like?}`` → (version, the sets)."""
-    validate.only_keys(body, {"version", "name", "recordedRpm", "like"})
+def sound_patch(body: Mapping[str, Any]) -> tuple[int, Item, bool]:
+    """``{version, name?, recordedRpm?, like?, hintFromRpm?, hintToRpm?}`` → (version, the sets, drop the hints).
+    Both hints null removes them. A change of ``like`` or the hints does not run the check again (the web asks)."""
+    validate.only_keys(body, {"version", "name", "recordedRpm", "like", *HINT_FIELDS})
     version = validate.integer(body.get("version"), "version", lo=1, hi=10**9)
     sets: Item = {}
     if body.get("name") is not None:
@@ -211,7 +301,14 @@ def sound_patch(body: Mapping[str, Any]) -> tuple[int, Item]:
         sets["recordedRpm"] = recorded_rpm(body.get("recordedRpm"))
     if body.get("like") is not None:
         sets["like"] = sound_id(body.get("like"), "like")
-    return version, sets
+    drop = False
+    if any(k in body for k in HINT_FIELDS):
+        given = hints(body)
+        if given is None:
+            drop = True
+        else:
+            sets.update(given)
+    return version, sets, drop
 
 
 def preset_body(body: Mapping[str, Any]) -> Item:
@@ -262,7 +359,15 @@ def _base(ctx: EngineCtx, sk: str, kind: str) -> Item:
 
 
 def new_sound(
-    ctx: EngineCtx, *, new_id: str, content_type: str, size: int, label: str, recorded: int, like: str
+    ctx: EngineCtx,
+    *,
+    new_id: str,
+    content_type: str,
+    size: int,
+    label: str,
+    recorded: int,
+    like: str,
+    hint: Mapping[str, Any] | None = None,
 ) -> Item:
     at = ctx.at()
     return {
@@ -274,6 +379,8 @@ def new_sound(
         "key": sound_key(ctx.user_id, ctx.ws_id, new_id, content_type),
         "contentType": content_type,
         "bytes": size,
+        "source": "video" if is_video(content_type) else "audio",
+        **(dict(hint) if hint else {}),
         "status": "uploading",
         "version": 1,
         "createdAt": at,
@@ -312,6 +419,9 @@ SOUND_PUBLIC: Final = (
     "like",
     "contentType",
     "bytes",
+    "source",
+    "hintFromRpm",
+    "hintToRpm",
     "status",
     "version",
     "createdAt",
@@ -321,10 +431,154 @@ PRESET_PUBLIC: Final = ("presetId", *PRESET_FIELDS, "version", "createdAt", "upd
 
 
 def public_sound(item: Mapping[str, Any], presign: Callable[[str], str]) -> Item:
-    """OwnEngineSound; a ready one has ``url`` (a GET for an hour). The key never leaves the API."""
-    out = {k: item.get(k) for k in SOUND_PUBLIC}
-    if item.get("status") == "ready" and isinstance(item.get("key"), str):
+    """OwnEngineSound; a ready one has ``url`` (a GET for an hour; never for a video, which is not kept) and, once
+    checked, ``check`` with each band's ``url``. The keys never leave the API. Absent optional fields stay out."""
+    out = {k: item.get(k) for k in SOUND_PUBLIC if k not in OPTIONAL_PUBLIC or item.get(k) is not None}
+    if item.get("status") == "ready" and isinstance(item.get("key"), str) and not is_video(item.get("contentType")):
         out["url"] = presign(str(item["key"]))
+    out["typeWords"] = ENGINE_LABELS.get(str(item.get("like")), ENGINE_LABELS[LIKE_DEFAULT])
+    check = public_check(item.get("check"), presign)
+    if check is not None:
+        out["check"] = check
+    return out
+
+
+OPTIONAL_PUBLIC: Final = ("source", "hintFromRpm", "hintToRpm")
+
+
+def public_check(check: Any, presign: Callable[[str], str]) -> Item | None:
+    """``{status, problem?, problemWords?, bands?: {rpm, seconds, url}[], rpmMin?, rpmMax?, single?, checkedAt?}``."""
+    if not isinstance(check, Mapping) or check.get("status") not in CHECK_STATUSES:
+        return None
+    out: Item = {"status": check["status"]}
+    if check["status"] == "problem":
+        problem = check.get("problem") if check.get("problem") in PROBLEMS else "unreadable"
+        out.update(problem=problem, problemWords=PROBLEM_WORDS[str(problem)])
+    if check["status"] == "ready":
+        out["bands"] = [
+            {"rpm": int(b["rpm"]), "seconds": b["seconds"], "url": presign(str(b["key"]))}
+            for b in check.get("bands") or []
+            if isinstance(b, Mapping) and isinstance(b.get("key"), str)
+        ]
+        for k in ("rpmMin", "rpmMax", "single"):
+            if check.get(k) is not None:
+                out[k] = check[k]
+    if check.get("checkedAt"):
+        out["checkedAt"] = check["checkedAt"]
+    return out
+
+
+# --- the check (agent task ``engine_sound_check``: no model, no AI switch, no usage) ----------------------------
+
+CHECK_STATUSES: Final = ("checking", "ready", "problem")
+
+
+def check_input(item: Mapping[str, Any]) -> Item:
+    """The task's input: ``{soundId, key, contentType, like, hintFromRpm?, hintToRpm?}``."""
+    out: Item = {
+        "soundId": str(item["soundId"]),
+        "key": str(item["key"]),
+        "contentType": str(item.get("contentType") or ""),
+        "like": str(item.get("like") or LIKE_DEFAULT),
+    }
+    for k in HINT_FIELDS:
+        if item.get(k) is not None:
+            out[k] = int(item[k])
+    return out
+
+
+def checking(task_id: str, at: str) -> Item:
+    """What ``check`` becomes when a check starts (claimed before the task is written)."""
+    return {"status": "checking", "taskId": task_id, "startedAt": at}
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        return None
+    return float(value)
+
+
+def bands_of(result: Mapping[str, Any], prefix: str) -> list[Item] | None:
+    """The task's ``bands``, checked: 1..6 of ``{rpm, key, seconds}``, every key under the sound's own folder, sorted
+    by rpm. None when they do not check (the sound is then ``unreadable``)."""
+    raw = result.get("bands")
+    if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_BANDS:
+        return None
+    out: list[Item] = []
+    for band in raw:
+        if not isinstance(band, Mapping):
+            return None
+        rpm = validate.whole_number(band.get("rpm"))
+        seconds = _number(band.get("seconds"))
+        key = band.get("key")
+        if rpm is None or not 1 <= rpm <= HINT_MAX or seconds is None or seconds <= 0:
+            return None
+        if not isinstance(key, str) or not key.startswith(prefix) or "/" in key[len(prefix) :] or ".." in key:
+            return None
+        out.append({"rpm": rpm, "key": key, "seconds": round(seconds, 3)})
+    out.sort(key=lambda b: int(b["rpm"]))
+    return out
+
+
+def audio_of(result: Any, prefix: str) -> Item:
+    """A video's extracted sound track (``audioKey``, ``audioContentType``, ``audioBytes``) as the item's new
+    ``key``/``contentType``/``bytes``; empty when the result has none or it does not check."""
+    if not isinstance(result, Mapping):
+        return {}
+    key, content_type = result.get("audioKey"), result.get("audioContentType")
+    size = validate.whole_number(result.get("audioBytes"))
+    if not isinstance(key, str) or not key.startswith(prefix) or "/" in key[len(prefix) :] or ".." in key:
+        return {}
+    if content_type not in SOUND_TYPES or size is None or not 0 < size <= MAX_VIDEO_BYTES:
+        return {}
+    return {"key": key, "contentType": content_type, "bytes": size}
+
+
+def settle_check(item: Mapping[str, Any], task: Mapping[str, Any] | None, now: datetime, prefix: str) -> Item | None:
+    """What a ``checking`` sound's fields become given its (already settled) task: None while it is still going.
+    A dead or failed task, or a result that does not check, is ``problem: unreadable``."""
+    check = item.get("check")
+    if not isinstance(check, Mapping) or check.get("status") != "checking":
+        return None
+    at = iso(now)
+    started = parse(check.get("startedAt"))
+    if task is None:
+        if started is not None and now - started <= CHECK_START_GRACE:
+            return None
+        return {"check": _problem(check, "unreadable", at)}
+    status = task.get("status")
+    if status == "failed":
+        return {"check": _problem(check, "unreadable", at)}
+    if status != "done":
+        if started is not None and now - started > CHECK_TOO_LONG:
+            return {"check": _problem(check, "unreadable", at)}
+        return None
+    found = task.get("result")
+    result: Mapping[str, Any] = found if isinstance(found, Mapping) else {}
+    sets: Item = audio_of(result, prefix)
+    if result.get("problem") is not None:
+        problem = str(result["problem"]) if result.get("problem") in PROBLEMS else "unreadable"
+        return {**sets, "check": _problem(check, problem, at)}
+    bands = bands_of(result, prefix)
+    if bands is None:
+        return {**sets, "check": _problem(check, "unreadable", at)}
+    rpms = [int(b["rpm"]) for b in bands]
+    done: Item = {
+        "status": "ready",
+        "taskId": check.get("taskId"),
+        "bands": bands,
+        "rpmMin": min(rpms),
+        "rpmMax": max(rpms),
+        "single": len(bands) == 1,
+        "checkedAt": at,
+    }
+    return {**sets, "check": {k: v for k, v in done.items() if v is not None}}
+
+
+def _problem(check: Mapping[str, Any], problem: str, at: str) -> Item:
+    out: Item = {"status": "problem", "problem": problem, "checkedAt": at}
+    if check.get("taskId"):
+        out["taskId"] = check["taskId"]
     return out
 
 

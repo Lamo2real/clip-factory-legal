@@ -81,6 +81,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("GET", f"{W}/engine-sounds"),
     ("POST", f"{W}/engine-sounds"),
     ("POST", f"{ENGSND}/complete"),
+    ("POST", f"{ENGSND}/check"),
     ("PATCH", ENGSND),
     ("DELETE", ENGSND),
     ("POST", f"{W}/engine-presets"),

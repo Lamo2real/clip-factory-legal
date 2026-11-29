@@ -5,6 +5,10 @@ a built-in one is hidden and can be brought back.
 Same guards as every route: ``core._ctx`` (another owner's workspace is a 404, Lamo Clips a 409) and ``ctx.owned``.
 Every change after creation is conditional on the version the screen read (409 when it changed meanwhile). Files
 live only under ``ws/{u}/{w}/engine-sounds/``; a presigned PUT signs the type and the exact length (15 minutes).
+
+Round 2 (owner request 2026-11-29): a finished upload starts the check, an agent task ``engine_sound_check`` that is
+not AI (no model, no override, no AI-off refusal, no usage). ``POST …/check`` runs it again; every read settles a
+``checking`` sound from its task (a conditional write on the version read, so concurrent readers agree).
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from ...errors import bad_request, conflict, not_found
 from ...http import Request, Response, Route, no_content, ok, route
 from ...ids import is_ulid, ulid
 from ...workspaces import engine_sounds as rules
+from ...workspaces import jobs, tasks
 from ...workspaces import types as ws
 from ...workspaces.expr import Update
 from . import core
@@ -43,9 +48,16 @@ def _in_prefix(ctx: Ctx, key: Any) -> bool:
     return isinstance(key, str) and key.startswith(rules.sounds_prefix(ctx.user_id, ctx.ws_id))
 
 
+def _bands_prefix(ctx: Ctx, item: Item) -> str:
+    return rules.bands_prefix(ctx.user_id, ctx.ws_id, str(item["soundId"]))
+
+
 def _drop_file(ctx: Ctx, item: Item) -> None:
+    """The sound's file and its folder (the check's band files and a video's sound track)."""
     if _in_prefix(ctx, item.get("key")):
         ctx.app.media.delete(str(item["key"]))
+    if is_ulid(item.get("soundId")):
+        ctx.app.media.delete_prefix(_bands_prefix(ctx, item))
 
 
 def _stale(ctx: Ctx, item: Item) -> bool:
@@ -58,6 +70,58 @@ def _stale(ctx: Ctx, item: Item) -> bool:
 
 def _sound(ctx: Ctx, sound_id: str) -> Item | None:
     return ctx.owned(ctx.store.get(ctx.pk, rules.sound_sk(sound_id)), ws.TYPE_ENGINE_SOUND)
+
+
+def settle(ctx: Ctx, item: Item) -> Item | None:
+    """The sound as it really is: a ``checking`` one follows its task. The write is conditional on the version read
+    (a new check or a change meanwhile wins; the next read settles again) and does not bump it, so a screen's edit
+    on the version it read still goes through. None when the sound was deleted meanwhile."""
+    check = item.get("check")
+    if not isinstance(check, dict) or check.get("status") != "checking":
+        return item
+    task = None
+    if check.get("taskId"):
+        task = ctx.owned(ctx.store.get(ctx.pk, tasks.task_sk(str(check["taskId"]))), ws.TYPE_TASK)
+    settled = jobs.settle_task(ctx.store, task, ctx.now, stop=ctx.stop()) if task is not None else None
+    sets = rules.settle_check(item, settled, ctx.now, _bands_prefix(ctx, item))
+    if sets is None:
+        return item
+    if settled is not None and settled.get("status") in jobs.TASK_ACTIVE:  # past its time: end it, it costs nothing
+        jobs.give_up_task(ctx.store, settled, ctx.now, jobs.TASK_STOPPED, stop=ctx.stop())
+    update = Update(ctx.pk, str(item["sk"]), sets={**sets, "updatedAt": ctx.at()})
+    update.equals("version", int(item.get("version") or 1)).equals("userId", ctx.user_id)
+    try:
+        done = update.run(ctx.store)
+    except db.ConditionFailed:
+        return _sound(ctx, str(item["soundId"]))
+    old = item.get("key")
+    if sets.get("key") and sets["key"] != old and _in_prefix(ctx, old):
+        with contextlib.suppress(Exception):  # the uploaded video is not kept (the agent deletes it too)
+            ctx.app.media.delete(str(old))
+    return done
+
+
+def _settled(ctx: Ctx, item: Item) -> Item:
+    found = settle(ctx, item)
+    if found is None:
+        raise not_found(rules.NO_SOUND)
+    return found
+
+
+def _start_check(ctx: Ctx, item: Item) -> Item:
+    """Makes and starts the check the sound already claimed (``check.taskId``), then settles: a refused start is a
+    failed task, so the sound shows ``unreadable`` with Check again. Not AI: no switch, model or override applies."""
+    task = tasks.new_task(
+        ctx.user_id,
+        ctx.ws_id,
+        kind=rules.CHECK_KIND,
+        task_input=rules.check_input(item),
+        override=None,
+        now=ctx.now,
+        task_id=str(item["check"]["taskId"]),
+    )
+    tasks.start(ctx.store, ctx.deps.agent, task, ctx.now, started=ctx.req.started, stop=ctx.stop())
+    return _settled(ctx, item)
 
 
 def _preset(ctx: Ctx, preset_id: str) -> Item | None:
@@ -80,7 +144,9 @@ def all_sounds(ctx: Ctx) -> list[Item]:
                 if ctx.store.delete_if(ctx.pk, str(item["sk"]), {"status": ["uploading"]}):
                     _drop_file(ctx, item)
             continue
-        out.append(item)
+        settled = settle(ctx, item)
+        if settled is not None:
+            out.append(settled)
     out.sort(key=lambda s: (str(s.get("createdAt") or ""), str(s.get("soundId"))))
     return out
 
@@ -118,13 +184,23 @@ def list_engine_sounds(app: App, req: Request) -> Response:
 
 
 def sound_upload(app: App, req: Request) -> Response:
-    """``{filename, contentType, size, name, recordedRpm?, like?}`` → ``{sound, uploadUrl, headers}``."""
+    """``{filename, contentType, size, name, recordedRpm?, like?, hintFromRpm?, hintToRpm?}`` →
+    ``{sound, uploadUrl, headers}``. A sound or a video (≤ 500 MB; only a video's sound track is kept)."""
     ctx = core._ctx(app, req)
-    content_type, size, label, recorded, like = rules.upload_body(validate.obj(req.json()))
+    body = validate.obj(req.json())
+    content_type, size, label, recorded, like = rules.upload_body(body)
+    hint = rules.hints(body)
     if len(all_sounds(ctx)) >= rules.MAX_OWN_SOUNDS:
         raise conflict(rules.TOO_MANY_SOUNDS)
     item = rules.new_sound(
-        ctx, new_id=ulid(), content_type=content_type, size=size, label=label, recorded=recorded, like=like
+        ctx,
+        new_id=ulid(),
+        content_type=content_type,
+        size=size,
+        label=label,
+        recorded=recorded,
+        like=like,
+        hint=hint,
     )
     ctx.store.put(item, if_absent=True)
     upload = app.media.presign_put_sized(str(item["key"]), content_type, size, seconds=rules.UPLOAD_SECONDS)
@@ -138,14 +214,15 @@ def sound_upload(app: App, req: Request) -> Response:
 
 
 def sound_complete(app: App, req: Request) -> Response:
-    """The file arrived: checked (size, type), then ``ready``. Already ready: the same answer again."""
+    """The file arrived: checked (size, type), then ``ready`` and its check started (``check.status: checking``).
+    Already ready: the same answer again (settled)."""
     ctx = core._ctx(app, req)
     sound_id = _param_id(req, "soundId", rules.NO_SOUND)
     item = _sound(ctx, sound_id)
     if item is None:
         raise not_found(rules.NO_SOUND)
     if item.get("status") == "ready":
-        return ok(rules.public_sound(item, _url(ctx)))
+        return ok(rules.public_sound(_settled(ctx, item), _url(ctx)))
     key = item.get("key")
     if not _in_prefix(ctx, key):
         raise not_found(rules.NO_SOUND)
@@ -154,11 +231,13 @@ def sound_complete(app: App, req: Request) -> Response:
         raise bad_request(rules.UNFINISHED)
     size = int(head.get("ContentLength") or 0)
     stored_type = str(head.get("ContentType") or item.get("contentType")).lower()
-    if not 0 < size <= rules.MAX_BYTES or stored_type != item.get("contentType"):
+    if not 0 < size <= rules.max_bytes(item.get("contentType")) or stored_type != item.get("contentType"):
         app.media.delete(str(key))
         ctx.store.delete(ctx.pk, str(item["sk"]))
         raise bad_request(rules.UNUSABLE)
-    update = Update(ctx.pk, str(item["sk"]), sets={"status": "ready", "bytes": size, "updatedAt": ctx.at()}).bump()
+    at = ctx.at()
+    sets = {"status": "ready", "bytes": size, "updatedAt": at, "check": rules.checking(ulid(), at)}
+    update = Update(ctx.pk, str(item["sk"]), sets=sets).bump()
     update.equals("status", "uploading").equals("version", int(item.get("version") or 1))
     update.equals("userId", ctx.user_id)
     try:
@@ -168,24 +247,52 @@ def sound_complete(app: App, req: Request) -> Response:
         if again is None:
             raise not_found(rules.NO_SOUND) from e
         if again.get("status") == "ready":
-            return ok(rules.public_sound(again, _url(ctx)))
+            return ok(rules.public_sound(_settled(ctx, again), _url(ctx)))
         raise conflict(rules.SOUND_CHANGED) from e
-    return ok(rules.public_sound(done, _url(ctx)))
+    return ok(rules.public_sound(_start_check(ctx, done), _url(ctx)))
+
+
+def sound_check(app: App, req: Request) -> Response:
+    """Check again (after a change of engine type or rev hint, or after a problem): a new ``engine_sound_check`` on
+    the stored file. 409 while a check still runs (one at a time: they share the band files); the agent deletes the
+    old band files."""
+    ctx = core._ctx(app, req)
+    sound_id = _param_id(req, "soundId", rules.NO_SOUND)
+    found = _sound(ctx, sound_id)
+    if found is None:
+        raise not_found(rules.NO_SOUND)
+    item = _settled(ctx, found)
+    if item.get("status") != "ready" or not _in_prefix(ctx, item.get("key")):
+        raise bad_request(rules.UNFINISHED)
+    if (item.get("check") or {}).get("status") == "checking":
+        raise conflict(rules.STILL_CHECKING)
+    at = ctx.at()
+    update = Update(ctx.pk, str(item["sk"]), sets={"check": rules.checking(ulid(), at), "updatedAt": at}).bump()
+    update.equals("version", int(item.get("version") or 1)).equals("status", "ready").equals("userId", ctx.user_id)
+    try:
+        claimed = update.run(ctx.store)
+    except db.ConditionFailed as e:
+        if _sound(ctx, sound_id) is None:
+            raise not_found(rules.NO_SOUND) from e
+        raise conflict(rules.SOUND_CHANGED) from e
+    return ok(rules.public_sound(_start_check(ctx, claimed), _url(ctx)), 202)
 
 
 def sound_update(app: App, req: Request) -> Response:
-    """``{version, name?, recordedRpm?, like?}`` → the sound (409 when it changed meanwhile)."""
+    """``{version, name?, recordedRpm?, like?, hintFromRpm?, hintToRpm?}`` → the sound (409 when it changed
+    meanwhile). Both hints null removes them. It does not check again: the web calls ``…/check`` after saving."""
     ctx = core._ctx(app, req)
     sound_id = _param_id(req, "soundId", rules.NO_SOUND)
-    version, sets = rules.sound_patch(validate.obj(req.json()))
+    version, sets, drop = rules.sound_patch(validate.obj(req.json()))
     item = _sound(ctx, sound_id)
     if item is None:
         raise not_found(rules.NO_SOUND)
     if int(item.get("version") or 1) != version:
         raise conflict(rules.SOUND_CHANGED)
-    if not sets:
-        return ok(rules.public_sound(item, _url(ctx)))
-    update = Update(ctx.pk, str(item["sk"]), sets={**sets, "updatedAt": ctx.at()}).bump()
+    removes = [k for k in rules.HINT_FIELDS if drop and item.get(k) is not None]
+    if not sets and not removes:
+        return ok(rules.public_sound(_settled(ctx, item), _url(ctx)))
+    update = Update(ctx.pk, str(item["sk"]), sets={**sets, "updatedAt": ctx.at()}, removes=removes).bump()
     update.equals("version", version).equals("userId", ctx.user_id)
     try:
         done = update.run(ctx.store)
@@ -193,11 +300,11 @@ def sound_update(app: App, req: Request) -> Response:
         if _sound(ctx, sound_id) is None:
             raise not_found(rules.NO_SOUND) from e
         raise conflict(rules.SOUND_CHANGED) from e
-    return ok(rules.public_sound(done, _url(ctx)))
+    return ok(rules.public_sound(_settled(ctx, done), _url(ctx)))
 
 
 def sound_delete(app: App, req: Request) -> Response:
-    """204 whether or not it was still there; its file goes too. Vehicles and presets that named it play their
+    """204 whether or not it was still there; its file and its folder (band files, sound track) go too. Vehicles and presets that named it play their
     built-in ``sound`` instead (the synth's fallback)."""
     ctx = core._ctx(app, req)
     item = _sound(ctx, _param_id(req, "soundId", rules.NO_SOUND))
@@ -286,6 +393,7 @@ ROUTES: list[Route] = [
     route("GET", W + "/engine-sounds", list_engine_sounds),
     route("POST", W + "/engine-sounds", sound_upload),
     route("POST", W + "/engine-sounds/{soundId}/complete", sound_complete),
+    route("POST", W + "/engine-sounds/{soundId}/check", sound_check),
     route("PATCH", W + "/engine-sounds/{soundId}", sound_update),
     route("DELETE", W + "/engine-sounds/{soundId}", sound_delete),
     route("POST", W + "/engine-presets", preset_create),

@@ -294,11 +294,12 @@ class StoryData:
             out.append(r)
         return out
 
-    async def engine_sounds(self, fence: JobFence, sound_ids: Sequence[str]) -> dict[str, tuple[bytes, float]]:
-        """The owner's own engine sounds a video uses (``ENGSND#``): each ready one of this workspace, as its file's
-        bytes and recorded rpm. A missing, unready, foreign or unreadable one is logged and left out (the vehicle's
-        built-in engine plays instead)."""
-        out: dict[str, tuple[bytes, float]] = {}
+    async def engine_sounds(self, fence: JobFence, sound_ids: Sequence[str]) -> dict[str, Any]:
+        """The owner's own engine sounds a video uses (``ENGSND#``) of this workspace. One whose check is ready
+        (§45.55) is ``{"bands": [(rpm, WAV bytes), ...]}`` (its loops, lowest rpm first); one from before the check
+        (no ``check``) is its file's bytes and recorded rpm when ready. A missing, unready, still checking, failed,
+        foreign or unreadable one is logged and left out (the vehicle's built-in engine plays instead)."""
+        out: dict[str, Any] = {}
         prefix = keys.ws_prefix(fence.user_id, fence.workspace_id)
         for sid in dict.fromkeys(str(s) for s in sound_ids if s):
             if not keys.SAFE_ID.match(sid):
@@ -309,8 +310,16 @@ class StoryData:
                     await self.get(fence.pk, keys.engine_sound_sk(sid)), fence.user_id, fence.workspace_id
                 )
                 key = str((item or {}).get("key") or "")
+                check = (item or {}).get("check")
                 if item is None or item.get("type") not in (None, keys.TYPE_ENGINE_SOUND):
                     why = "missing"
+                elif isinstance(check, dict):
+                    found = await self._engine_bands(fence, sid, check)
+                    if isinstance(found, str):
+                        why = found
+                    else:
+                        out[sid] = {"bands": found}
+                        continue
                 elif item.get("status") != "ready":
                     why = "not_ready"
                 elif not key.startswith(prefix):
@@ -325,6 +334,23 @@ class StoryData:
                 why = type(e).__name__
             log("warn", "stories.engine_sound_skipped", sound=sid, why=why)
         return out
+
+    async def _engine_bands(self, fence: JobFence, sid: str, check: dict[str, Any]) -> list[tuple[float, bytes]] | str:
+        """A ready check's loops as ``(rpm, bytes)``, lowest rpm first, or why they are not used."""
+        if check.get("status") != "ready":
+            return f"check_{str(check.get('status') or 'none')[:20]}"
+        rows = check.get("bands")
+        if not isinstance(rows, list) or not rows:
+            return "no_bands"
+        folder = keys.engine_sound_dir(fence.user_id, fence.workspace_id, sid)
+        found: list[tuple[float, bytes]] = []
+        for row in rows[:6]:
+            band_key = str((row or {}).get("key") or "") if isinstance(row, dict) else ""
+            rpm = float((row or {}).get("rpm") or 0) if isinstance(row, dict) else 0.0
+            if not band_key.startswith(folder) or ".." in band_key or rpm <= 0:
+                return "band_key"
+            found.append((rpm, await self.store.get_bytes(band_key)))
+        return sorted(found, key=lambda b: b[0])
 
     async def reference(self, user_id: str, workspace_id: str, ref_id: str) -> dict[str, Any] | None:
         item = await self.get(keys.ws_pk(user_id, workspace_id), keys.refvid_sk(ref_id), consistent=True)

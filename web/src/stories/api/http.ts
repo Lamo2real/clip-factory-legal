@@ -208,6 +208,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     },
     engineSoundUpload: (ws, body) => call<{ sound: OwnEngineSound; uploadUrl: string; headers: Record<string, string> }>("POST", w(ws, "/engine-sounds"), body),
     engineSoundComplete: (ws, soundId) => call<OwnEngineSound>("POST", w(ws, `/engine-sounds/${id(soundId)}/complete`)),
+    checkEngineSound: (ws, soundId) => call<OwnEngineSound>("POST", w(ws, `/engine-sounds/${id(soundId)}/check`)),
     updateEngineSound: (ws, soundId, body) => call<OwnEngineSound>("PATCH", w(ws, `/engine-sounds/${id(soundId)}`), body),
     deleteEngineSound: (ws, soundId) => call<void>("DELETE", w(ws, `/engine-sounds/${id(soundId)}`)),
     createEnginePreset: (ws, body) => call<EnginePreset>("POST", w(ws, "/engine-presets"), body),

@@ -5,7 +5,7 @@
 // the words, the family filter, the "can't be undone" sheet and the name sheet.
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { storiesApi } from "../api/client.ts";
-import type { EngineLibrary, EnginePreset, OwnEngineSound } from "../api/types.ts";
+import type { EngineLibrary, EnginePreset, EngineSoundProblem, OwnEngineSound } from "../api/types.ts";
 import { ENGINE_LIMITS, ENGINE_PRESETS, ENGINE_SOUNDS, engineSound, rpmWords, type EngineFamily, type EngineSound } from "../engine/engineSounds.ts";
 import type { EngineSoundId, VehicleEngine } from "../engine/types.ts";
 import type { OwnSoundRef } from "./enginePlayer.ts";
@@ -35,7 +35,14 @@ export const ENGINE_WORDS = {
   keep: "Keep it",
   save: "Save",
   cancel: "Cancel",
-  drop: "Drop a sound file here",
+  drop: "Drop sound or video files here",
+  checking: "Checking your sound…",
+  checkAgain: "Check again",
+  sweep: "Hear the sweep",
+  single: "Only one steady sound found. Other RPMs are made from it.",
+  free: "Use your own recordings or free ones. Not from YouTube or TV.",
+  engineType: "Engine type",
+  revsFrom: "It revs from",
   letGo: "Let go to add",
   pickFile: "Pick a file",
   failedOwn: "Your sound didn't play. This is the built-in one.",
@@ -103,9 +110,41 @@ export function shownSounds(lib: EngineLibrary | null, keep?: EngineSoundId): En
   return ENGINE_SOUNDS.filter((s) => !hidden.has(s.id) || s.id === keep);
 }
 
-/** The owner's own sounds that can be played and picked: the sent ones (a half-sent one is only "Sending…"). */
+/** Each check problem's one line, with its fix. */
+export const PROBLEM_WORDS: Record<EngineSoundProblem, string> = {
+  too_short: "Too short. Use 10 seconds or more.",
+  too_quiet: "Too quiet. Record closer to the engine.",
+  clipped: "Too loud: it crackles. Record a bit further away.",
+  too_windy: "Too much wind. Record out of the wind.",
+  not_engine: "We can't hear an engine clearly. Record close to it, with no talking or music.",
+  no_audio: "That video has no sound.",
+  unreadable: "That file could not be read. Try another one.",
+};
+
+/** Where an own sound stands: half-sent, being checked, a problem, or ready (an old one with no check is ready). */
+export function soundState(s: OwnEngineSound): "sending" | "checking" | "problem" | "ready" {
+  if (s.status !== "ready") return "sending";
+  if (!s.check) return "ready";
+  if (s.check.status === "checking") return "checking";
+  if (s.check.status === "problem") return "problem";
+  return "ready";
+}
+
+/** The owner's own sounds that can be played and picked: sent and checked ready (or old ones with no check). */
 export function readySounds(lib: EngineLibrary | null): OwnEngineSound[] {
-  return (lib?.sounds ?? []).filter((s) => s.status === "ready");
+  return (lib?.sounds ?? []).filter((s) => soundState(s) === "ready");
+}
+
+/** A problem sound's one line with its fix: the API's own sentence, else ours. */
+export function problemLine(s: OwnEngineSound): string {
+  return s.check?.problemWords ?? PROBLEM_WORDS[s.check?.problem ?? "unreadable"];
+}
+
+/** "Ready: 900 to 8,500 RPM" */
+export function readyLine(s: OwnEngineSound): string {
+  const c = s.check;
+  if (!c || c.rpmMin === undefined || c.rpmMax === undefined) return recordedLine(s);
+  return `Ready: ${rpmWords(c.rpmMin).replace(" RPM", "")} to ${rpmWords(c.rpmMax)}`;
 }
 
 /**
@@ -115,7 +154,21 @@ export function readySounds(lib: EngineLibrary | null): OwnEngineSound[] {
 export function ownRef(s: OwnEngineSound | undefined): OwnSoundRef | null {
   if (!s) return null;
   const ws = wsOfSound(s.soundId);
-  return { soundId: s.soundId, ...(s.url ? { url: s.url } : {}), recordedRpm: s.recordedRpm, ...(ws ? { fresh: (force: boolean) => freshOwnUrl(ws, s.soundId, force) } : {}) };
+  const c = s.check;
+  const bands = c?.status === "ready" && c.bands?.length ? c.bands : null;
+  return {
+    soundId: s.soundId,
+    ...(s.url ? { url: s.url } : {}),
+    recordedRpm: s.recordedRpm,
+    ...(ws ? { fresh: (force: boolean) => freshOwnUrl(ws, s.soundId, force) } : {}),
+    ...(bands
+      ? {
+          bands: bands.map((b) => ({ rpm: b.rpm, ...(b.url ? { url: b.url } : {}) })),
+          bandsKey: `${s.soundId}:${c?.taskId ?? c?.checkedAt ?? ""}`,
+          ...(ws ? { freshBands: (force: boolean) => freshOwnBands(ws, s.soundId, force) } : {}),
+        }
+      : {}),
+  };
 }
 
 /** An own sound's line: "Recorded at 1,000 RPM". */
@@ -200,6 +253,13 @@ export async function freshOwnUrl(ws: string, soundId: string, force: boolean): 
   const s = slot(ws);
   if (force || !s.lib || Date.now() - s.loadedAt > STALE_MS) await load(ws);
   return s.lib?.sounds.find((x) => x.soundId === soundId)?.url;
+}
+
+/** An own sound's band links, from a library got in the last 50 minutes (`force`: got again now). */
+export async function freshOwnBands(ws: string, soundId: string, force: boolean): Promise<{ rpm: number; url?: string }[] | undefined> {
+  const s = slot(ws);
+  if (force || !s.lib || Date.now() - s.loadedAt > STALE_MS) await load(ws);
+  return s.lib?.sounds.find((x) => x.soundId === soundId)?.check?.bands?.map((b) => ({ rpm: b.rpm, ...(b.url ? { url: b.url } : {}) }));
 }
 
 /** Changes the kept copy (after a call the server answered). */

@@ -973,16 +973,54 @@ export interface OwnEngineSound {
   name: string;
   /** the RPM the recording was made at: 300..20000 (default 1000) */
   recordedRpm: number;
-  /** the built-in sound it is most like (used when the file can't be played) */
+  /** the ENGINE TYPE the owner picked ("Engine type"): the check reads its firing order, and it plays when the file can't */
   like: EngineSoundId;
   contentType: string;
   bytes: number;
   status: "uploading" | "ready";
   /** a link to play it (ready ones) */
   url?: string;
+  /** "It revs from … to … RPM" (both or neither; to > from; 0..20000) */
+  hintFromRpm?: number;
+  hintToRpm?: number;
+  /** what was sent (from its content type): a sound file, or a video whose sound was taken */
+  source?: "audio" | "video";
+  /** the agent's check (round 2): the steady loops per RPM band it found, or the problem. None on #247's old ones. */
+  check?: EngineSoundCheck;
+  /** the engine type in words ("V8 muscle"), from the API */
+  typeWords?: string;
   version: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Why a sound didn't pass the check (each has its own line and fix on screen). */
+export type EngineSoundProblem = "too_short" | "too_quiet" | "clipped" | "too_windy" | "not_engine" | "no_audio" | "unreadable";
+
+/** One steady loop the check cut out: the rpm it runs at, its file key, its length and (in a list answer) a link. */
+export interface EngineSoundBand {
+  rpm: number;
+  /** the stored file (the API's list answer leaves it out) */
+  key?: string;
+  seconds: number;
+  /** presigned, 1 h */
+  url?: string;
+}
+
+/** The agent's check of an own sound (engine_sound_check, no AI): checking, ready with its bands, or a problem. */
+export interface EngineSoundCheck {
+  status: "checking" | "ready" | "problem";
+  taskId?: string;
+  problem?: EngineSoundProblem;
+  /** the API's own sentence for the problem (shown when given) */
+  problemWords?: string;
+  /** sorted by rpm, 1..6 */
+  bands?: EngineSoundBand[];
+  rpmMin?: number;
+  rpmMax?: number;
+  /** only one steady band was found */
+  single?: boolean;
+  checkedAt?: string;
 }
 
 /** A rev preset the owner made (ENGPRE#): a name for an engine, its RPMs and its pitch. */
@@ -1019,6 +1057,9 @@ export interface EngineSoundUploadBody {
   name: string;
   recordedRpm?: number;
   like?: EngineSoundId;
+  /** both or neither */
+  hintFromRpm?: number;
+  hintToRpm?: number;
 }
 
 /** The body of POST …/engine-presets (PATCH: every field optional, plus `version`; `ownSoundId: null` takes it off). */
@@ -1611,11 +1652,13 @@ export interface StoriesApi {
   deleteVehicleDraft(ws: string, draftId: string): Promise<void>;
   /** Engine sounds (§45.54): the owner's own sounds (half-sent ones too, status "uploading"; ready ones with a play link), presets and hidden built-ins */
   listEngineSounds(ws: string): Promise<EngineLibrary>;
-  /** a presigned PUT for one sound file (≤ 15 MB, ≤ 30 sounds) */
+  /** a presigned PUT for one sound file (≤ 500 MB, ≤ 30 sounds) */
   engineSoundUpload(ws: string, body: EngineSoundUploadBody): Promise<{ sound: OwnEngineSound; uploadUrl: string; headers: Record<string, string> }>;
   engineSoundComplete(ws: string, soundId: string): Promise<OwnEngineSound>;
   /** 409 when the version changed */
-  updateEngineSound(ws: string, soundId: string, body: { version: number; name?: string; recordedRpm?: number; like?: EngineSoundId }): Promise<OwnEngineSound>;
+  updateEngineSound(ws: string, soundId: string, body: { version: number; name?: string; recordedRpm?: number; like?: EngineSoundId; hintFromRpm?: number | null; hintToRpm?: number | null }): Promise<OwnEngineSound>;
+  /** runs the check again (after the engine type or the rev hint changed): the sound comes back "checking" */
+  checkEngineSound(ws: string, soundId: string): Promise<OwnEngineSound>;
   /** also deletes the file */
   deleteEngineSound(ws: string, soundId: string): Promise<void>;
   /** ≤ 50 presets */

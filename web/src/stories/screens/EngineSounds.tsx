@@ -7,10 +7,11 @@
 import "../styles/studio.css";
 import "../styles/sd-sounds.css";
 import "../styles/sd-engine.css";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { putFile } from "../../api/upload.ts";
 import { A } from "../../components/ui.tsx";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
+import { ReloadSpark } from "../../components/UpdateBar.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { storiesApi } from "../api/client.ts";
@@ -30,8 +31,11 @@ import {
   ownPresetItem,
   ownRef,
   pitchWords,
+  problemLine,
+  readyLine,
   readySounds,
   recordedLine,
+  soundState,
   rpmLine,
   useEngineLibrary,
 } from "../studio/EngineSoundLib.tsx";
@@ -41,7 +45,7 @@ import { isConflict, say } from "../studio/words.ts";
 import { setStoriesDevicePref } from "../prefs.ts";
 import { StIcon } from "../ui.tsx";
 
-/** The sound files the API takes, and their words. */
+/** The sound and video files the API takes (a video's sound is taken, the video is not kept), by their ending. */
 const TYPES: Record<string, string> = {
   mp3: "audio/mpeg",
   wav: "audio/wav",
@@ -50,21 +54,55 @@ const TYPES: Record<string, string> = {
   ogg: "audio/ogg",
   webm: "audio/webm",
   flac: "audio/flac",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  m4v: "video/x-m4v",
+  mkv: "video/x-matroska",
 };
-const OK_TYPES = new Set(["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/ogg", "audio/webm", "audio/flac"]);
-const ACCEPT = [...OK_TYPES, ...Object.keys(TYPES).map((e) => `.${e}`)].join(",");
+const OK_TYPES = new Set([
+  "audio/mpeg",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/aac",
+  "audio/ogg",
+  "audio/webm",
+  "audio/flac",
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+  "video/x-m4v",
+  "video/x-matroska",
+]);
+/** The picker's filter: every sound, and the video kinds. */
+export const ACCEPT = "audio/*,video/mp4,video/quicktime,video/webm,video/x-matroska,.m4v,.mkv";
+/** The most one video may be: 500 MB (its sound is taken). A sound file: ENGINE_LIMITS.ownBytes (also 500 MB). */
+export const VIDEO_MAX_BYTES = 500 * 1024 * 1024;
+/** At most this many files are sent at once; the rest wait their turn. */
+export const PARALLEL_SENDS = 2;
 export const UPLOAD_WORDS = {
-  badType: "Pick an MP3, WAV, M4A, AAC, OGG, WebM or FLAC sound.",
-  tooBig: "That sound file is too big. Pick one under 15 MB.",
+  badType: "Pick a sound or video file: MP3, WAV, M4A, AAC, OGG, FLAC, MP4, MOV, MKV or WebM.",
+  tooBig: "That file is too big. Pick one under 500 MB.",
+  videoTooBig: "That file is too big. Pick one under 500 MB.",
   full: "You have 30 sounds. Delete one first.",
-  oneAtATime: "One file at a time.",
   none: "No sounds yet. Drop an engine recording here.",
   sendingLeft: "Sending…",
+  waiting: "Waiting…",
   changed: "This changed somewhere else. Check it and save again.",
+  hint: "Fill in both numbers, the second one higher.",
 } as const;
 const RECORDED = { min: 300, max: 20000, step: 100 } as const;
+const HINT_MAX = 20000;
 
-/** The type the API is sent: the file's own, else from its ending (.mp3), else none. */
+/** How often the list is got again while a sound is being checked. */
+let pollMs = 2000;
+/** For tests: how often the list is got again while a sound is being checked. */
+export function setEnginePollForTests(ms: number): void {
+  pollMs = ms;
+}
+
+/** The type the API is sent: the file's own, else from its ending (.mp3, .mov), else none. */
 export function soundType(file: File): string | null {
   if (OK_TYPES.has(file.type)) return file.type;
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
@@ -73,7 +111,9 @@ export function soundType(file: File): string | null {
 
 /** Why this file can't be a sound, or null. */
 export function soundFileProblem(file: File): string | null {
-  if (!soundType(file)) return UPLOAD_WORDS.badType;
+  const type = soundType(file);
+  if (!type) return UPLOAD_WORDS.badType;
+  if (type.startsWith("video/")) return file.size > VIDEO_MAX_BYTES ? UPLOAD_WORDS.videoTooBig : null;
   if (file.size > ENGINE_LIMITS.ownBytes) return UPLOAD_WORDS.tooBig;
   return null;
 }
@@ -82,6 +122,18 @@ export function soundFileProblem(file: File): string | null {
 export function nameFromFile(file: File): string {
   const base = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
   return (base || "My engine").slice(0, ENGINE_LIMITS.nameMax).trim();
+}
+
+/** The rev hint as typed (two boxes): none, both numbers, or the problem. */
+export function hintFrom(from: string, to: string): { hint: { hintFromRpm: number; hintToRpm: number } | null; problem: string | null } {
+  const f = from.trim();
+  const t = to.trim();
+  if (!f && !t) return { hint: null, problem: null };
+  const a = Number(f);
+  const b = Number(t);
+  const ok = (n: number) => f !== "" && t !== "" && Number.isInteger(n) && n >= 0 && n <= HINT_MAX;
+  if (!ok(a) || !ok(b) || b <= a) return { hint: null, problem: UPLOAD_WORDS.hint };
+  return { hint: { hintFromRpm: a, hintToRpm: b }, problem: null };
 }
 
 /** How an own sound plays: its own recording, at the RPMs of the engine it is most like. */
@@ -216,55 +268,150 @@ function BuiltInEngines({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hea
 
 interface Sending {
   key: string;
+  file: File;
+  name: string;
+  like: EngineSoundId;
+  hint: { hintFromRpm: number; hintToRpm: number } | null;
   /** once the API made it */
   soundId?: string;
-  name: string;
   progress: number;
+  /** waiting for its turn (at most PARALLEL_SENDS go at once) */
+  waiting: boolean;
+}
+
+/** "It revs from [ ] to [ ] RPM": two small number boxes, both or neither. */
+function RevHint({ from, to, onFrom, onTo, problem }: { from: string; to: string; onFrom: (v: string) => void; onTo: (v: string) => void; problem: string | null }) {
+  const id = useId();
+  return (
+    <div className="st-s-field st-eng-hint" role="group" aria-labelledby={`${id}-l`}>
+      <span className="st-s-field__label" id={`${id}-l`}>
+        {W.revsFrom}
+      </span>
+      <span className="st-eng-hint__row">
+        <input className="st-s-input st-eng-hint__num" type="number" inputMode="numeric" min={0} max={HINT_MAX} step={100} placeholder="900" aria-label="From RPM" value={from} onChange={(e) => onFrom(e.target.value)} />
+        <span className="st-eng-hint__word">to</span>
+        <input className="st-s-input st-eng-hint__num" type="number" inputMode="numeric" min={0} max={HINT_MAX} step={100} placeholder="7000" aria-label="To RPM" value={to} onChange={(e) => onTo(e.target.value)} />
+        <span className="st-eng-hint__word">RPM</span>
+      </span>
+      {problem ? <span className="st-s-field__problem">{problem}</span> : null}
+    </div>
+  );
+}
+
+/** How an own sound's sweep plays: its lowest steady RPM up to its highest and back. */
+function sweepSpec(s: OwnEngineSound): VehicleEngine {
+  const lo = s.check?.rpmMin ?? engineSound(s.like).idleRpm;
+  const hi = s.check?.rpmMax ?? engineSound(s.like).redlineRpm;
+  return { sound: s.like, ownSoundId: s.soundId, idleRpm: lo, redlineRpm: Math.max(lo, hi), pitch: 1 };
 }
 
 function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary; hear: Hear; failed: string | null }) {
-  const { patch } = useEngineLibrary(ws);
+  const { patch, reload } = useEngineLibrary(ws);
   const toast = useToast();
   const id = useId();
   const box = useRef<HTMLElement>(null);
-  const [sending, setSending] = useState<Sending | null>(null);
+  const [sending, setSending] = useState<Sending[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [editing, setEditing] = useState<OwnEngineSound | null>(null);
   const [deleting, setDeleting] = useState<OwnEngineSound | null>(null);
+  const [like, setLike] = useState<EngineSoundId>("v8_cross");
+  const [hintLo, setHintLo] = useState("");
+  const [hintHi, setHintHi] = useState("");
+  const [hintTried, setHintTried] = useState(false);
+  const hint = hintFrom(hintLo, hintHi);
+  const queue = useRef<Sending[]>([]);
+  const running = useRef(0);
+  const count = useRef(0);
+  count.current = lib.sounds.length + sending.filter((x) => !x.soundId).length;
   const full = lib.sounds.length >= ENGINE_LIMITS.ownSounds;
 
-  async function send(file: File) {
-    setProblem(null);
-    if (sending) return;
-    if (full) return setProblem(UPLOAD_WORDS.full);
-    const bad = soundFileProblem(file);
-    if (bad) return setProblem(bad);
-    const name = nameFromFile(file);
-    const key = `${Date.now()}`;
-    setSending({ key, name, progress: 0 });
+  // While a sound is being checked the list is got again every 2 s (not while the page is hidden), and a check that
+  // ends ready gets its celebration.
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  const checking = lib.sounds.some((s) => soundState(s) === "checking");
+  useEffect(() => {
+    if (!checking) return;
+    const t = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState !== "hidden") void reloadRef.current();
+    }, pollMs);
+    return () => clearInterval(t);
+  }, [checking]);
+  const before = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const s of lib.sounds) {
+      const now = soundState(s);
+      const was = before.current.get(s.soundId);
+      if (was === "checking" && now === "ready") {
+        celebrate(box.current?.querySelector(`[data-sound-id="${s.soundId}"]`) ?? box.current, 90);
+        toast.success(`“${s.name}” is ready.`);
+      }
+      before.current.set(s.soundId, now);
+    }
+  }, [lib.sounds, toast]);
+
+  async function sendOne(job: Sending) {
+    const update = (fn: (x: Sending) => Sending) => setSending((all) => all.map((x) => (x.key === job.key ? fn(x) : x)));
+    update((x) => ({ ...x, waiting: false }));
     try {
-      const up = await storiesApi().engineSoundUpload(ws, { filename: file.name, contentType: soundType(file)!, size: file.size, name });
-      setSending((s) => (s?.key === key ? { ...s, soundId: up.sound.soundId } : s));
-      await putFile({ key: up.sound.soundId, uploadUrl: up.uploadUrl, headers: up.headers }, file, (progress) => setSending((s) => (s?.key === key ? { ...s, progress } : s)));
+      const up = await storiesApi().engineSoundUpload(ws, { filename: job.file.name, contentType: soundType(job.file)!, size: job.file.size, name: job.name, like: job.like, ...(job.hint ?? {}) });
+      update((x) => ({ ...x, soundId: up.sound.soundId }));
+      await putFile({ key: up.sound.soundId, uploadUrl: up.uploadUrl, headers: up.headers }, job.file, (progress) => update((x) => ({ ...x, progress })));
       const done = await storiesApi().engineSoundComplete(ws, up.sound.soundId);
-      rememberOwnFile(done.soundId, file);
+      rememberOwnFile(done.soundId, job.file);
       patch((l) => ({ ...l, sounds: [...l.sounds.filter((s) => s.soundId !== done.soundId), done] }));
-      celebrate(box.current, 90);
       toast.success(`“${done.name}” is added.`);
     } catch (e) {
       setProblem(say(e, "That sound didn't send. Try again."));
+      void reloadRef.current();
     } finally {
-      setSending(null);
+      setSending((all) => all.filter((x) => x.key !== job.key));
     }
+  }
+
+  function pump() {
+    while (running.current < PARALLEL_SENDS && queue.current.length) {
+      const job = queue.current.shift()!;
+      running.current += 1;
+      void sendOne(job).finally(() => {
+        running.current -= 1;
+        pump();
+      });
+    }
+  }
+
+  /** Every file becomes its own sound, named from its file, with the engine type and rev hint picked above. */
+  function send(files: File[]) {
+    setProblem(null);
+    setHintTried(true);
+    if (hint.problem) return;
+    const jobs: Sending[] = [];
+    let refused: string | null = null;
+    for (const file of files) {
+      const bad = soundFileProblem(file);
+      if (bad) {
+        refused ??= bad;
+        continue;
+      }
+      if (count.current + jobs.length >= ENGINE_LIMITS.ownSounds) {
+        refused ??= UPLOAD_WORDS.full;
+        break;
+      }
+      jobs.push({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, name: nameFromFile(file), like, hint: hint.hint, progress: 0, waiting: true });
+    }
+    if (refused) setProblem(refused);
+    if (!jobs.length) return;
+    setSending((all) => [...all, ...jobs]);
+    queue.current.push(...jobs);
+    pump();
   }
 
   const drop = useFileDrop({
     scope: "element",
     checkFile: soundFileProblem,
-    maxFiles: 1,
-    tooMany: UPLOAD_WORDS.oneAtATime,
-    onFiles: (files) => void send(files[0]!),
-    busy: sending ? "Wait a moment." : null,
+    maxFiles: ENGINE_LIMITS.ownSounds,
+    tooMany: UPLOAD_WORDS.full,
+    onFiles: (files) => send(files),
   });
   const shown = problem ?? drop.refused;
 
@@ -280,84 +427,155 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
     }
   }
 
+  async function checkAgain(s: OwnEngineSound) {
+    try {
+      const next = await storiesApi().checkEngineSound(ws, s.soundId);
+      forgetOwnSound(s.soundId);
+      patch((l) => ({ ...l, sounds: l.sounds.map((x) => (x.soundId === next.soundId ? next : x)) }));
+    } catch (e) {
+      toast.error(say(e, "That didn't work. Try again."));
+    }
+  }
+
+  const sendingIds = new Set(sending.map((x) => x.soundId).filter(Boolean));
+  const del = (s: OwnEngineSound) => (
+    <button type="button" className="st-btn" aria-label={`${W.delete} ${s.name}`} onClick={() => setDeleting(s)}>
+      {W.delete}
+    </button>
+  );
+  const edit = (s: OwnEngineSound) => (
+    <button type="button" className="st-btn" aria-label={`${W.edit} ${s.name}`} onClick={() => setEditing(s)}>
+      {W.edit}
+    </button>
+  );
+
+  function row(s: OwnEngineSound) {
+    const st = soundState(s);
+    if (st === "sending") {
+      if (sendingIds.has(s.soundId)) return null;
+      // half-sent (the file never arrived): no play, no pick, only Delete
+      return (
+        <li key={s.soundId} className="st-eng-row is-sending" data-sound-id={s.soundId}>
+          <span className="st-eng-row__text">
+            <span className="st-eng-row__name">{s.name}</span>
+            <span className="st-eng-row__line">{UPLOAD_WORDS.sendingLeft}</span>
+          </span>
+          <span className="st-eng-row__btns">{del(s)}</span>
+        </li>
+      );
+    }
+    if (st === "checking") {
+      return (
+        <li key={s.soundId} className="st-eng-row is-checking" data-sound-id={s.soundId}>
+          <ReloadSpark size={18} className="st-eng-row__spark" />
+          <span className="st-eng-row__text">
+            <span className="st-eng-row__name">{s.name}</span>
+            <span className="st-eng-row__line" role="status">
+              {W.checking}
+            </span>
+          </span>
+          <span className="st-eng-row__btns">{del(s)}</span>
+        </li>
+      );
+    }
+    if (st === "problem") {
+      return (
+        <li key={s.soundId} className="st-eng-row is-problem" data-sound-id={s.soundId}>
+          <span className="st-eng-row__text">
+            <span className="st-eng-row__name">{s.name}</span>
+            <span className="st-eng-row__line st-eng-row__problem">{problemLine(s)}</span>
+          </span>
+          <span className="st-eng-row__btns">
+            <button type="button" className="st-btn st-btn--main" aria-label={`${W.checkAgain} ${s.name}`} onClick={() => void checkAgain(s)}>
+              {W.checkAgain}
+            </button>
+            {edit(s)}
+            {del(s)}
+          </span>
+        </li>
+      );
+    }
+    if (s.check) {
+      return (
+        <li key={s.soundId} className="st-eng-row" data-sound-id={s.soundId}>
+          <span className="st-eng-row__text">
+            <span className="st-eng-row__name">{s.name}</span>
+            <span className="st-eng-row__line">{failed === `own:${s.soundId}` ? W.failedOwn : readyLine(s)}</span>
+            {s.check.single ? <span className="st-eng-row__line">{W.single}</span> : null}
+          </span>
+          <span className="st-eng-row__btns">
+            <HearButton {...hear(`own:${s.soundId}`, s.name, sweepSpec(s), ownRef(s))} playWord={`${W.sweep} of`} className="st-eng-row__sweep">
+              <span className="st-sd-hearrow__word">{W.sweep}</span>
+            </HearButton>
+            {edit(s)}
+            {del(s)}
+          </span>
+        </li>
+      );
+    }
+    return (
+      <li key={s.soundId} className="st-eng-row" data-sound-id={s.soundId}>
+        <HearButton {...hear(`own:${s.soundId}`, s.name, ownSpec(s), ownRef(s))} playWord="Hear" />
+        <span className="st-eng-row__text">
+          <span className="st-eng-row__name">{s.name}</span>
+          <span className="st-eng-row__line">{failed === `own:${s.soundId}` ? W.failedOwn : recordedLine(s)}</span>
+        </span>
+        <span className="st-eng-row__btns">
+          {edit(s)}
+          {del(s)}
+        </span>
+      </li>
+    );
+  }
+
   return (
     <section className="st-glass st-eng-box st-drop-host lift-in" aria-labelledby="st-eng-yours" ref={box} {...drop.bind}>
       <DropOverlay drop={drop} scope="element" look="stories" words={{ file: W.letGo, busy: "Sending the sound…" }} icon={<StIcon name="music" size={40} />} />
       <h2 className="st-eng-box__title" id="st-eng-yours">
         {W.yours}
       </h2>
-      {lib.sounds.length || sending ? (
+      {lib.sounds.length || sending.length ? (
         <ul className="st-eng-list">
-          {lib.sounds.map((s) =>
-            s.status !== "ready" ? (
-              sending?.soundId === s.soundId ? null : (
-                // half-sent (the file never arrived): no play, no pick, only Delete
-                <li key={s.soundId} className="st-eng-row is-sending">
-                  <span className="st-eng-row__text">
-                    <span className="st-eng-row__name">{s.name}</span>
-                    <span className="st-eng-row__line">{UPLOAD_WORDS.sendingLeft}</span>
-                  </span>
-                  <span className="st-eng-row__btns">
-                    <button type="button" className="st-btn" aria-label={`${W.delete} ${s.name}`} onClick={() => setDeleting(s)}>
-                      {W.delete}
-                    </button>
-                  </span>
-                </li>
-              )
-            ) : (
-            <li key={s.soundId} className="st-eng-row">
-              <HearButton {...hear(`own:${s.soundId}`, s.name, ownSpec(s), ownRef(s))} playWord="Hear" />
+          {lib.sounds.map(row)}
+          {sending.map((x) => (
+            <li key={x.key} className="st-eng-row is-sending">
               <span className="st-eng-row__text">
-                <span className="st-eng-row__name">{s.name}</span>
-                <span className="st-eng-row__line">{failed === `own:${s.soundId}` ? W.failedOwn : recordedLine(s)}</span>
-              </span>
-              <span className="st-eng-row__btns">
-                <button type="button" className="st-btn" aria-label={`${W.edit} ${s.name}`} onClick={() => setEditing(s)}>
-                  {W.edit}
-                </button>
-                <button type="button" className="st-btn" aria-label={`${W.delete} ${s.name}`} onClick={() => setDeleting(s)}>
-                  {W.delete}
-                </button>
+                <span className="st-eng-row__name">{x.name}</span>
+                {x.waiting ? <span className="st-eng-row__line">{UPLOAD_WORDS.waiting}</span> : <ProgressBar value={x.progress} label={`Sending ${x.name}`} />}
               </span>
             </li>
-            ),
-          )}
-          {sending ? (
-            <li className="st-eng-row is-sending">
-              <span className="st-eng-row__text">
-                <span className="st-eng-row__name">{sending.name}</span>
-                <ProgressBar value={sending.progress} label={`Sending ${sending.name}`} />
-              </span>
-            </li>
-          ) : null}
+          ))}
         </ul>
       ) : null}
+      <EngineSelect label={W.engineType} value={like} onChange={(v) => setLike(v as EngineSoundId)} />
+      <RevHint from={hintLo} to={hintHi} onFrom={setHintLo} onTo={setHintHi} problem={hintTried ? hint.problem : null} />
       <div className={`st-eng-drop${drop.over ? " is-over" : ""}`}>
         <span className="st-eng-drop__words">{W.drop}</span>
         <input
           type="file"
           accept={ACCEPT}
+          multiple
           className="st-s-sr"
           id={`${id}-f`}
-          aria-disabled={full || !!sending || undefined}
+          aria-disabled={full || undefined}
           onClick={(e) => {
-            if (!full && !sending) return;
+            if (!full) return;
             e.preventDefault();
-            if (full) setProblem(UPLOAD_WORDS.full);
+            setProblem(UPLOAD_WORDS.full);
           }}
           onChange={(e) => {
-            const f = e.target.files?.[0];
+            const files = Array.from(e.target.files ?? []);
             e.target.value = "";
-            if (f) void send(f);
+            if (files.length) send(files);
           }}
         />
-        <label htmlFor={`${id}-f`} className="st-btn st-btn--main" aria-disabled={full || !!sending || undefined}>
+        <label htmlFor={`${id}-f`} className="st-btn st-btn--main" aria-disabled={full || undefined}>
           <StIcon name="plus" size={20} />
           {W.pickFile}
         </label>
-        <span className="st-s-field__hint">MP3, WAV, M4A, AAC, OGG, WebM or FLAC. Up to 15 MB.</span>
+        <span className="st-s-field__hint">{W.free}</span>
       </div>
-      {!lib.sounds.length && !sending ? <p className="st-eng-sheet__line">{UPLOAD_WORDS.none}</p> : null}
+      {!lib.sounds.length && !sending.length ? <p className="st-eng-sheet__line">{UPLOAD_WORDS.none}</p> : null}
       {shown ? <Notice tone="bad">{shown}</Notice> : null}
       {editing ? <EditSound ws={ws} sound={editing} hear={hear} onClose={() => setEditing(null)} /> : null}
       {deleting ? (
@@ -402,29 +620,53 @@ function EngineSelect({ label, value, onChange, extra }: { label: string; value:
   );
 }
 
+/** Edit an own sound: its name, engine type and rev hint (a checked one is checked again when those change); an old
+ * one with no check keeps its Recorded RPM. */
 function EditSound({ ws, sound, hear, onClose }: { ws: string; sound: OwnEngineSound; hear: Hear; onClose: () => void }) {
   const { patch, reload } = useEngineLibrary(ws);
   const toast = useToast();
   const [name, setName] = useState(sound.name);
   const [rpm, setRpm] = useState(sound.recordedRpm);
   const [like, setLike] = useState<EngineSoundId>(sound.like);
+  const [hintLo, setHintLo] = useState(sound.hintFromRpm === undefined ? "" : String(sound.hintFromRpm));
+  const [hintHi, setHintHi] = useState(sound.hintToRpm === undefined ? "" : String(sound.hintToRpm));
   /** the version saved against: got again after a 409 (the owner's typed edits stay) */
   const [version, setVersion] = useState(sound.version);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const bad = nameProblem(name);
+  const hint = hintFrom(hintLo, hintHi);
+  const checked = !!sound.check;
   const draft: OwnEngineSound = { ...sound, name, recordedRpm: rpm, like };
   async function save() {
     setTried(true);
-    if (bad || busy) return;
+    if (bad || hint.problem || busy) return;
     setBusy(true);
     setProblem(null);
+    const hintChanged = (hint.hint?.hintFromRpm ?? null) !== (sound.hintFromRpm ?? null) || (hint.hint?.hintToRpm ?? null) !== (sound.hintToRpm ?? null);
+    const recheck = checked && (like !== sound.like || hintChanged);
     try {
-      const next = await storiesApi().updateEngineSound(ws, sound.soundId, { version, name: name.trim(), recordedRpm: rpm, like });
-      patch((l) => ({ ...l, sounds: l.sounds.map((s) => (s.soundId === next.soundId ? next : s)) }));
+      let next = await storiesApi().updateEngineSound(ws, sound.soundId, {
+        version,
+        name: name.trim(),
+        ...(checked ? {} : { recordedRpm: rpm }),
+        like,
+        ...(hintChanged ? (hint.hint ?? { hintFromRpm: null, hintToRpm: null }) : {}),
+      });
+      if (recheck) {
+        // saved; a check that still runs says so ("Still checking this sound…") and the owner taps Check again later
+        try {
+          next = await storiesApi().checkEngineSound(ws, sound.soundId);
+          forgetOwnSound(sound.soundId);
+        } catch (e) {
+          toast.error(say(e, "That didn't work. Try again."));
+        }
+      }
+      const saved = next;
+      patch((l) => ({ ...l, sounds: l.sounds.map((s) => (s.soundId === saved.soundId ? saved : s)) }));
       celebrate(document.querySelector(".st-eng-edit"), 70);
-      toast.success(`“${next.name}” is saved.`);
+      toast.success(`“${saved.name}” is saved.`);
       onClose();
     } catch (e) {
       if (isConflict(e)) {
@@ -453,11 +695,17 @@ function EditSound({ ws, sound, hear, onClose }: { ws: string; sound: OwnEngineS
       }
     >
       <TextField label="Name" value={name} onChange={setName} max={ENGINE_LIMITS.nameMax} problem={tried ? bad : null} />
-      <Slider label="Recorded RPM" min={RECORDED.min} max={RECORDED.max} step={RECORDED.step} value={rpm} words={rpmWords(rpm)} onChange={(n) => setRpm(Math.round(n))} />
-      <EngineSelect label="Sounds most like" value={like} onChange={(v) => setLike(v as EngineSoundId)} />
-      <HearButton {...hear(`edit:${sound.soundId}`, `${name || sound.name} revving`, ownSpec(draft), ownRef(draft))}>
-        <span className="st-sd-hearrow__word">{W.hear}</span>
-      </HearButton>
+      <EngineSelect label={W.engineType} value={like} onChange={(v) => setLike(v as EngineSoundId)} />
+      {checked ? (
+        <RevHint from={hintLo} to={hintHi} onFrom={setHintLo} onTo={setHintHi} problem={tried ? hint.problem : null} />
+      ) : (
+        <Slider label="Recorded RPM" min={RECORDED.min} max={RECORDED.max} step={RECORDED.step} value={rpm} words={rpmWords(rpm)} onChange={(n) => setRpm(Math.round(n))} />
+      )}
+      {soundState(sound) === "ready" ? (
+        <HearButton {...hear(`edit:${sound.soundId}`, `${name || sound.name} revving`, checked ? sweepSpec(draft) : ownSpec(draft), ownRef(draft))}>
+          <span className="st-sd-hearrow__word">{checked ? W.sweep : W.hear}</span>
+        </HearButton>
+      ) : null}
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
     </StSheet>
   );
