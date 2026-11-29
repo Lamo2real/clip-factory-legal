@@ -102,6 +102,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   let lastMove = 0;
   let slow = 0;
   let lastDraw = 0;
+  /** the backdrop has glows that drift (Clip Factory's living colours): caught up every DRIFT_EVERY ms */
+  let drifts = false;
 
   const view = () => ({ w: window.innerWidth, h: window.innerHeight });
 
@@ -129,7 +131,10 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       for (const el of Array.from(items.keys())) drop(el);
       return;
     }
-    void rasterBackdrop(now, v, Math.min(2, Math.max(1, window.devicePixelRatio || 1))).then((picture) => {
+    // Smooth colours lose nothing at one px per CSS px; a photo keeps up to two.
+    const photo = now.some((l) => /url\(/.test(l.css["background-image"] ?? ""));
+    drifts = now.some((l) => !!l.img);
+    void rasterBackdrop(now, v, photo ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1).then((picture) => {
       if (stopped || mine !== generation || !picture) return;
       gl.setBackdrop(picture, v);
       ready = true;
@@ -281,7 +286,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const MOTION = ["transitionrun", "animationstart", "transitionend", "animationend"] as const;
   for (const t of MOTION) document.addEventListener(t, onMotion, { capture: true, passive: true });
   const drift = setInterval(() => {
-    if (performance.now() - lastMove > 1500 && document.visibilityState === "visible") refreshSource(true);
+    if (drifts && ready && performance.now() - lastMove > 1500 && document.visibilityState === "visible") refreshSource(true);
   }, DRIFT_EVERY);
   schedule();
 
