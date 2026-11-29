@@ -240,6 +240,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
       );
       return { items: r.items, nextCursor: r.nextCursor ?? null };
     },
+    deleteLibraryFile: (ws, assetId) => call<void>("DELETE", w(ws, `/library/${id(assetId)}`)),
 
     // Series (CONTRACTS §45.44): folders of story videos and their story so far.
     listSeries: async (ws) => (await call<{ series: Series[] }>("GET", w(ws, "/series"))).series,
@@ -303,6 +304,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     deleteConversation: (ws, convId) => call<void>("DELETE", w(ws, `/chat/${id(convId)}`)),
     sendMessage: (ws, convId, body) => call<{ user: Message; assistant: Message }>("POST", w(ws, `/chat/${id(convId)}/messages`), body),
     chatAttachment: (ws, convId, file) => call<Upload>("POST", w(ws, `/chat/${id(convId)}/attachments`), file),
+    deleteChatPicture: (ws, convId, assetId) => call<void>("DELETE", w(ws, `/chat/${id(convId)}/attachments/${id(assetId)}`)),
     stopMessage: async (ws, convId, msgId) => (await call<{ message: Message }>("POST", w(ws, `/chat/${id(convId)}/messages/${id(msgId)}/stop`))).message,
 
     listMemory: async (ws) => (await call<{ memory: MemoryItem[] }>("GET", w(ws, "/memory"))).memory,

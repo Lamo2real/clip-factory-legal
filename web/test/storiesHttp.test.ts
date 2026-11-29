@@ -91,6 +91,7 @@ const CASES: Case[] = [
   ["writeCaptions", (a) => a.writeCaptions("stories", "s1", { override: { model: "haiku-5-5" } }), "POST", `${B}/stories/stories/s1/captions`, { override: { model: "haiku-5-5" } }, { task: 182 }, 182],
   ["download", (a) => a.download("stories", "s1"), "GET", `${B}/stories/stories/s1/download`, undefined, { url: "u", filename: "f.mp4" }, { url: "u", filename: "f.mp4" }],
   ["library", (a) => a.library("stories", { kind: "cover", storyId: "s1", limit: 10 }), "GET", `${B}/stories/library?kind=cover&storyId=s1&limit=10`, undefined, { items: [27], nextCursor: "n" }, { items: [27], nextCursor: "n" }],
+  ["deleteLibraryFile", (a) => a.deleteLibraryFile("stories", "f1"), "DELETE", `${B}/stories/library/f1`, undefined, null, undefined],
   // Series (§45.44): folders of story videos and their story so far.
   ["listSeries", (a) => a.listSeries("stories"), "GET", `${B}/stories/series`, undefined, { series: [190] }, [190]],
   ["createSeries", (a) => a.createSeries("stories", { name: "My first car", castIds: ["c1", "c2"] }), "POST", `${B}/stories/series`, { name: "My first car", castIds: ["c1", "c2"] }, { series: 191 }, 191],
@@ -161,6 +162,7 @@ const CASES: Case[] = [
   ["deleteConversation", (a) => a.deleteConversation("stories", "v1"), "DELETE", `${B}/stories/chat/v1`, undefined, null, undefined],
   ["sendMessage", (a) => a.sendMessage("stories", "v1", { text: "hi", override: { model: "haiku-5-5" } }), "POST", `${B}/stories/chat/v1/messages`, { text: "hi", override: { model: "haiku-5-5" } }, { user: 1, assistant: 2 }, { user: 1, assistant: 2 }],
   ["chatAttachment", (a) => a.chatAttachment("stories", "v1", { filename: "p.png", contentType: "image/png", size: 3 }), "POST", `${B}/stories/chat/v1/attachments`, { filename: "p.png", contentType: "image/png", size: 3 }, { assetId: "p", uploadUrl: "u", headers: {} }, { assetId: "p", uploadUrl: "u", headers: {} }],
+  ["deleteChatPicture", (a) => a.deleteChatPicture("stories", "v1", "p1"), "DELETE", `${B}/stories/chat/v1/attachments/p1`, undefined, null, undefined],
   ["stopMessage", (a) => a.stopMessage("stories", "v1", "m2"), "POST", `${B}/stories/chat/v1/messages/m2/stop`, undefined, { message: 57 }, 57],
 
   ["listMemory", (a) => a.listMemory("stories"), "GET", `${B}/stories/memory`, undefined, { memory: [58] }, [58]],

@@ -32,7 +32,7 @@ import type {
 } from "../types.ts";
 import { delay, type MockStore } from "./store.ts";
 
-export const KEYS = ["listConversations", "createConversation", "getConversation", "patchConversation", "deleteConversation", "sendMessage", "chatAttachment", "stopMessage"] as const;
+export const KEYS = ["listConversations", "createConversation", "getConversation", "patchConversation", "deleteConversation", "sendMessage", "chatAttachment", "deleteChatPicture", "stopMessage"] as const;
 
 // ---------- Models and the resolver (the API's rules, §45.25) ----------
 
@@ -600,6 +600,23 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       const assetId = newId();
       s.pictures.set(assetId, { convId, contentType: file.contentType });
       return { assetId, uploadUrl: `mock://chat/${convId}/${assetId}`, headers: { "content-type": file.contentType } };
+    },
+
+    async deleteChatPicture(ws, convId, assetId) {
+      await delay(90);
+      find(store, ws, convId);
+      advance(store);
+      const waiting = s.pictures.get(assetId);
+      if (waiting && waiting.convId === convId) {
+        s.pictures.delete(assetId);
+        return;
+      }
+      if (store.messages.some((m) => m.convId === convId && m.role === "assistant" && (m.status === "pending" || m.status === "streaming")))
+        throw new ApiError(409, "conflict", "Wait for the answer, or tap Stop.");
+      const m = store.messages.find((x) => x.convId === convId && x.attachments.some((a) => a.assetId === assetId));
+      if (!m) throw new ApiError(404, "not_found", "We could not find that picture.");
+      m.attachments = m.attachments.filter((a) => a.assetId !== assetId);
+      m.picturesRemoved = (m.picturesRemoved ?? 0) + 1;
     },
 
     async stopMessage(ws, convId, msgId) {
