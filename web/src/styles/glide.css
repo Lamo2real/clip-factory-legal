@@ -612,3 +612,36 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
 :is(.ws-switch, .ws-round, .ws-dock > .ws-dock__live > .live-dot, .ws-switch-host--topbar > .live-dot, .ws-menu) {
   --lg-tail: brightness(0.9);
 }
+
+/* The see-through desktop window draws no backdrop-filter anywhere (glass.css, §60 L10: WKWebView regrouped the native
+   backdrop layers as the page scrolled, and the panes flipped between dark and clear). The switch family's little
+   light taken back, brightness(0.9) of what is behind, is the same pixels as a 10 % black under its own fill (sRGB,
+   as browsers apply the shorthand: 0.9 × behind is black at 0.1 over it). Every fill here is black at an alpha a (or
+   none), and a black a over that 10 % black is one black at 0.1 + 0.9 a. So there each is drawn as exactly that, and
+   nothing is left for the compositor to decide; the words keep the AA the switch's tests work out with the dim
+   (test/switchGlass.test.ts, e2e/switch-glass.spec.ts). The stacked switch inside the list takes no dim (it has no
+   filter of its own there). */
+html.see-through :is(.ws-switch, .ws-dock > .ws-dock__live > .live-dot) {
+  background-color: rgb(0 0 0 / 0.1);
+}
+html.see-through .ws-menu .ws-switch {
+  background-color: transparent;
+}
+html.see-through[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch {
+  background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.66, var(--panel-veil))));
+}
+html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot) {
+  background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.6, var(--panel-veil))));
+}
+html.see-through .ws-round {
+  background-color: rgb(0 0 0 / 0.28); /* 0.1 + 0.9 × 0.2 */
+}
+html.see-through .ws-round:hover {
+  background-color: rgb(0 0 0 / 0.208); /* 0.1 + 0.9 × 0.12 */
+}
+html.see-through .ws-menu {
+  background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.78, var(--panel-veil))));
+}
+html.see-through [data-app-pane="stories"] :is([data-look="window"], [data-look="picture"]) .ws-menu {
+  background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.92, var(--panel-veil))));
+}

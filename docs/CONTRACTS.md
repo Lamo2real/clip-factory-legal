@@ -22814,3 +22814,15 @@ and words stay.
   6 rounds, 1440 px): Chromium 60 fps in both apps before and after, event-to-paint p95 Clips Funded 40-56 ms before,
   24-48 ms after (Clip Factory 48-56 ms); WebKit (Playwright) 17 ms median frames in both, worst frame 19-29 ms before
   and 24-27 ms after (noise; Playwright's WebKit paints no backdrop blur, so the Mac app's cost is not measured here).
+- **L10. The see-through window is drawn one way on every frame (owner, 2026-11-29, Review in the Mac app: "When I
+  scroll the image or in the sidebar, it's just bugging out. Sometimes it's clear, sometimes it's darker... I cannot
+  tolerate any bugs in the application whatsoever").** Cause: in WKWebView every `backdrop-filter` is a native backdrop
+  layer, and WebKit regroups and re-samples them as content scrolls under or past them (the review cards, the playing
+  video, the setup rail, the update bar, the switch and the Live chip over the sidebar), so a pane was drawn one way on
+  one frame and another on the next: a dark solid green, then clear. #238 took the sidebar's own filter away, but the
+  ones around and over it stayed. In this look no web filter can see the desktop (it is behind the page, under the
+  window's own glass), so they only ever blurred the page's own transparent backdrop. Now nothing on the page draws one
+  there (`html.see-through body *`, both apps; Clips Funded's own pages already drew none). The switch family's
+  `brightness(0.9)` is the same pixels as a 10 % black under its fill, so there its black fill `a` is drawn as
+  `0.1 + 0.9 a`: every word keeps the AA its tests work out. `e2e/see-through-still.spec.ts` (WebKit and Chromium):
+  no filter anywhere, and the sidebar and the setup rail keep one look over 16 scrolled frames.
