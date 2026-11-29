@@ -606,3 +606,9 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
     animation: none;
   }
 }
+
+/* Real liquid glass (glass.css, §60): where Chromium bends them, the switch, its round toggle, the Live chip under it
+   and its list take back only their own fixed little light after the lens (S5), as their CSS glass does. */
+:is(.ws-switch, .ws-round, .ws-dock > .ws-dock__live > .live-dot, .ws-switch-host--topbar > .live-dot, .ws-menu) {
+  --lg-tail: brightness(0.9);
+}

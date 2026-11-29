@@ -901,12 +901,12 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     // back only their own fixed little light, the same in every look (a look's 0.5 again would halve the panel under
     // them); test/switchGlass.test.ts works that number out over every look's panels. Each is exactly that recipe.
     for (const d of dims) {
-      if (d.startsWith("glide.css: ")) expect(d, d).toMatch(/^glide\.css: blur\(\d+px\) brightness\(0\.9\)$/);
+      if (d.startsWith("glide.css: ") && d !== "glide.css: brightness(0.9)") expect(d, d).toMatch(/^glide\.css: blur\(\d+px\) brightness\(0\.9\)$/);
       // The switch family's lens tail (glass.css §60) is the same fixed little light.
-      else if (d === "glass.css: brightness(0.9)") continue;
+      else if (d === "glide.css: brightness(0.9)") continue;
       else expect(d, d).toMatch(/saturate\([^)]*\)\)? brightness\(var\(--glass-brightness\)\)$/);
     }
-    expect(dims.filter((d) => !d.startsWith("glide.css: ") && d !== "glass.css: brightness(0.9)").length, "the panes' own").toBeGreaterThanOrEqual(3);
+    expect(dims.filter((d) => !d.startsWith("glide.css: ") && d !== "glide.css: brightness(0.9)").length, "the panes' own").toBeGreaterThanOrEqual(3);
     const root = declared(block(rules("tokens.css"), ":root"));
     expect(Number(root.get("--glass-brightness"))).toBe(BRAND_BRIGHTNESS);
     expect(Number(root.get("--panel-veil"))).toBe(BRAND_PANEL_VEIL);
