@@ -177,7 +177,8 @@ for (const size of [
         if (size.touch) await go.tap();
         else await go.click();
         await expect(step(page, "connect").locator(".gstep__head")).toHaveAttribute("aria-expanded", "true");
-        await expect(step(page, "connect").locator(".gstep__head")).toBeInViewport();
+        // (a 1920 px page of glass drawn without a GPU on CI: a frame of the scroll can take seconds)
+        await expect(step(page, "connect").locator(".gstep__head")).toBeInViewport({ timeout: 20_000 });
       });
     }
   });

@@ -18,6 +18,7 @@ import { config } from "../../../lib/config.ts";
 import { X_MONTHLY_USD } from "../../../lib/metrics.ts";
 import { prefersReducedMotion } from "../../../lib/prefs.ts";
 import { useHash } from "../../../lib/router.ts";
+import { scrollIntoViewSettled } from "../../../lib/settledScroll.ts";
 import { doneLine, postsPrivate, progressOf, stepDone, stillConnectedLine } from "../../../lib/setupProgress.ts";
 import { settingsPath } from "../../../lib/settingsTree.ts";
 import { MAC_OPEN_BUTTON, macOn } from "../../../lib/tiktokMac.ts";
@@ -249,7 +250,11 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
       n.delete(id);
       return n;
     });
-    setTimeout(() => document.getElementById(`step-${id}`)?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" }), 60);
+    // Once it is drawn open; then it is followed while the page settles (the step opening, others folding).
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`step-${id}`);
+      if (el) scrollIntoViewSettled(el, { block: "center" });
+    });
   };
 
   /** Keys saved or a file sent: the step ticks itself, and stays open so its result can be seen. */

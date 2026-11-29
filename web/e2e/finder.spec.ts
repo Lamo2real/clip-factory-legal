@@ -191,11 +191,12 @@ for (const [name, use] of [
       await expect(row).toContainText("You're in! Clip Pro Pickleball: CNPL Rallies & Highlights is in your campaigns.");
       await expect(page.locator(".finder-match.is-open")).toHaveCount(0);
       const vh = page.viewportSize()!.height;
+      // (a page of glass drawn without a GPU on CI: a frame of the scroll can take seconds)
       await expect
         .poll(async () => {
           const b = await row.locator(".finder-in__main .btn").boundingBox();
           return !!b && b.y >= 0 && b.y + b.height <= vh;
-        })
+        }, { timeout: 20_000 })
         .toBe(true);
       await expect(row.locator(".finder-in__main .btn")).toBeFocused();
     });
