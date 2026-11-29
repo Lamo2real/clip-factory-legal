@@ -38,6 +38,7 @@ export const ENGINE_WORDS = {
   drop: "Drop sound or video files here",
   checking: "Checking your sound…",
   checkAgain: "Check again",
+  noSound: "That video has no sound. Delete it and add another one.",
   sweep: "Hear the sweep",
   single: "Only one steady sound found. Other RPMs are made from it.",
   free: "Use your own recordings or free ones. Not from YouTube or TV.",
@@ -198,6 +199,8 @@ interface Slot {
   lib: EngineLibrary | null;
   error: string | null;
   loading: Promise<void> | null;
+  /** a fresh load queued behind the one in flight (that one may have started before the latest change) */
+  next: Promise<void> | null;
   /** when `lib` came from the server (Date.now()) */
   loadedAt: number;
 }
@@ -211,7 +214,7 @@ let ticks = 0;
 
 function slot(ws: string): Slot {
   let s = slots.get(ws);
-  if (!s) slots.set(ws, (s = { lib: null, error: null, loading: null, loadedAt: 0 }));
+  if (!s) slots.set(ws, (s = { lib: null, error: null, loading: null, next: null, loadedAt: 0 }));
   return s;
 }
 
@@ -220,9 +223,18 @@ function emit(): void {
   for (const fn of listeners) fn();
 }
 
-function load(ws: string): Promise<void> {
+/** Gets the library. `fresh`: never the answer of a load already in flight (it may have started before a sound
+ * finished sending, and would show it as still sending): a new one runs right after it. */
+function load(ws: string, fresh = false): Promise<void> {
   const s = slot(ws);
-  if (s.loading) return s.loading;
+  if (s.loading) {
+    if (!fresh) return s.loading;
+    s.next ??= s.loading.then(() => {
+      s.next = null;
+      return load(ws);
+    });
+    return s.next;
+  }
   s.loading = Promise.resolve()
     .then(() => storiesApi().listEngineSounds(ws))
     .then(
@@ -293,7 +305,7 @@ export function useEngineLibrary(ws: string | null): { lib: EngineLibrary | null
   return {
     lib: s?.lib ?? null,
     error: s?.error ?? null,
-    reload: () => (ws ? load(ws).then(() => slot(ws).lib) : Promise.resolve(null)),
+    reload: () => (ws ? load(ws, true).then(() => slot(ws).lib) : Promise.resolve(null)),
     patch: (fn) => {
       if (ws) patchEngineLibrary(ws, fn);
     },

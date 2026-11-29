@@ -492,6 +492,50 @@ describe("own recordings: the check (round 2)", () => {
     expect(row("Odd one").textContent).toContain("Our own words.");
   });
 
+  it("a video with no sound offers only Delete (its video is gone, so no Check again)", async () => {
+    const s = ownSound("S1", "Silent lap", "ready", { status: "problem", problem: "no_audio" });
+    Object.assign(s, { contentType: "video/mp4", source: "video" });
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle();
+    expect(row("Silent lap").textContent).toContain("That video has no sound. Delete it and add another one.");
+    expect(row("Silent lap").querySelector('[aria-label="Check again Silent lap"]')).toBeNull();
+    expect(button("Delete Silent lap").classList.contains("st-btn--main")).toBe(true);
+    tap(button("Delete Silent lap"));
+    tap(button("Delete", sheet()));
+    await settle();
+    expect(engineMock.engineState(store, WS).sounds).toEqual([]);
+  });
+
+  it("a finished upload never sticks on Sending…, even when a list read during the send answers late", async () => {
+    const api = engineMock.api(store);
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    let completing = false;
+    const list = vi.fn(async (ws: string) => {
+      const slow = completing;
+      const snap = structuredClone(await api.listEngineSounds(ws)); // what the server had when it was asked
+      if (slow) await sleep(600); // asked mid-send, answers after the send finished
+      return snap;
+    });
+    const complete = vi.fn(async (ws: string, id: string) => {
+      completing = true;
+      await sleep(300);
+      const done = await api.engineSoundComplete(ws, id);
+      completing = false;
+      return done;
+    });
+    setStoriesApi({ ...api, listEngineSounds: list, engineSoundComplete: complete } as unknown as StoriesApi);
+    show(<EngineSoundsScreen ws={WS} />);
+    await settle(400);
+    const before = list.mock.calls.length;
+    pickFile(new File(["RIFF...."], "Late_V8.wav", { type: "audio/wav" }));
+    await settle(250);
+    expect(list.mock.calls.length).toBeGreaterThan(before); // got again while sending
+    await settle(2500);
+    expect(complete).toHaveBeenCalled();
+    expect(row("Late V8").textContent).not.toContain("Sending…");
+    expect(row("Late V8").textContent).toContain("Ready: 900 to 6,000 RPM");
+  });
+
   it("Change engine offers only own sounds whose check is ready (and old ones with no check)", async () => {
     ownSound("S1", "Old one");
     ownSound("S2", "Checked", "ready", { status: "ready", bands: [{ rpm: 1000, seconds: 2, url: "mock://b" }], rpmMin: 1000, rpmMax: 1000, single: true });

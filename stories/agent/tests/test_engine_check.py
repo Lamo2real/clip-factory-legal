@@ -310,7 +310,7 @@ def test_a_video_keeps_only_its_sound(tmp_path: Path, ext: str, ctype: str) -> N
     audio_key = f"{SOUNDS}S1/sound.m4a"
     assert result["audioKey"] == audio_key and result["audioContentType"] == "audio/mp4"
     assert result["audioBytes"] == len(s3.objects[audio_key]) > 0
-    assert key in s3.deleted and key not in s3.objects
+    assert key in s3.objects and key not in s3.deleted  # the API deletes the video once it has settled
     # a 220 Hz tone is one steady "engine" at 220 / 4 x 60 = 3300 rpm
     assert result["single"] is True and abs(result["bands"][0]["rpm"] / 3300 - 1) < 0.05
     assert model.calls == []
@@ -324,10 +324,56 @@ def test_a_video_keeps_only_its_sound(tmp_path: Path, ext: str, ctype: str) -> N
 
 
 @needs_ffmpeg
-def test_a_video_with_no_sound_is_no_audio_and_still_deleted(tmp_path: Path) -> None:
+def test_a_video_with_no_sound_is_no_audio_and_left_for_the_api(tmp_path: Path) -> None:
     key = f"{SOUNDS}S1.mp4"
     svc, db, s3, _ = world(tmp_path, key, make_video(tmp_path / "in.mp4", audio=False), contentType="video/mp4")
     assert run(svc) == "done"
     assert db.get(PK, "TASK#T1")["result"] == {"problem": "no_audio"}
-    assert key in s3.deleted and key not in s3.objects
+    assert key in s3.objects and key not in s3.deleted
     assert not [k for k in s3.writes if k.endswith(".m4a")]
+
+
+@needs_ffmpeg
+def test_a_failed_extraction_keeps_the_video_for_check_again(tmp_path: Path, monkeypatch: Any) -> None:
+    from lamostories_agent.tasks import sound_check
+
+    key = f"{SOUNDS}S1.mp4"
+    svc, db, s3, _ = world(tmp_path, key, make_video(tmp_path / "in.mp4", audio=True), contentType="video/mp4")
+    real = sound_check._run
+
+    def broken(*argv: str) -> Any:
+        if argv[-1].endswith("sound.m4a"):
+            raise sound_check.Unreadable("1")
+        return real(*argv)
+
+    monkeypatch.setattr(sound_check, "_run", broken)
+    assert run(svc) == "done"
+    assert db.get(PK, "TASK#T1")["result"] == {"problem": "unreadable"}
+    assert key in s3.objects and s3.deleted == []
+
+
+@needs_ffmpeg
+def test_audio_webm_is_a_sound_not_a_video(tmp_path: Path) -> None:
+    x, _ = sweep("v8_cross", 800, 6500)
+    wav = tmp_path / "in.wav"
+    wav.write_bytes(engine_check.wav_bytes(x))
+    webm = tmp_path / "in.webm"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "libopus", str(webm)],
+                   check=True, capture_output=True)  # fmt: skip
+    key = f"{SOUNDS}S1.webm"
+    svc, db, s3, _ = world(tmp_path, key, webm.read_bytes(), contentType="audio/webm")
+    assert run(svc) == "done"
+    result = db.get(PK, "TASK#T1")["result"]
+    assert "audioKey" not in result and "bands" in result
+    assert key in s3.objects and not [k for k in s3.writes if k.endswith(".m4a")]
+
+
+def test_video_ness_is_the_type_then_the_file_ending(tmp_path: Path, monkeypatch: Any) -> None:
+    from lamostories_agent.tasks import sound_check
+
+    seen: list[bool] = []
+    monkeypatch.setattr(sound_check, "_check", lambda env, sid, key, video, work: seen.append(video) or {})
+    for n, (ctype, ext) in enumerate((("audio/webm", ".webm"), ("video/webm", ".webm"), ("", ".webm"), ("", ".wav"))):
+        svc, _, _, _ = world(tmp_path / str(n), f"{SOUNDS}S1{ext}", b"x", contentType=ctype)
+        assert run(svc) == "done"
+    assert seen == [False, True, True, False]

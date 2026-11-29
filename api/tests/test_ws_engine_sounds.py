@@ -420,6 +420,7 @@ def test_a_video_keeps_only_its_sound(call: Call, s3_client: FakeS3, store: db.S
     s3_client.objects[audio] = b"\0" * 8
     result = {"bands": _bands(sound["soundId"], (1200,)), "rpmMin": 1200, "rpmMax": 1200, "single": True}
     _finish(store, _task(store, done), {**result, "audioKey": audio, "audioContentType": "audio/mp4", "audioBytes": 8})
+    assert video in s3_client.objects  # the agent never deletes it: only the API's settle does
     got = call("GET", SOUNDS)[1]["sounds"][0]
     assert (got["contentType"], got["bytes"], got["source"], got["check"]["single"]) == ("audio/mp4", 8, "video", True)
     assert got["url"].split("?")[0].endswith("sound.m4a")
@@ -439,8 +440,61 @@ def test_a_video_with_no_sound(call: Call, s3_client: FakeS3, store: db.Store) -
     s3_client.objects[f"{prefix()}engine-sounds/{sound['soundId']}.mkv"] = b"\0" * 16
     done = call("POST", f"{SOUNDS}/{sound['soundId']}/complete")[1]
     _finish(store, _task(store, done), {"problem": "no_audio"})
+    video = f"{prefix()}engine-sounds/{sound['soundId']}.mkv"
+    assert video in s3_client.objects
     check = call("GET", SOUNDS)[1]["sounds"][0]["check"]
     assert check["problemWords"] == "That video has no sound."
+    assert video not in s3_client.objects  # nothing to keep: the settle deletes it
+    # Check again would read a file that is gone: refused with what to do instead.
+    status, body = call("POST", f"{SOUNDS}/{sound['soundId']}/check")
+    assert (status, body["error"]["message"]) == (409, rules.NO_AUDIO_AGAIN)
+    assert rules.NO_AUDIO_AGAIN == "That video has no sound. Delete it and add another one."
+    assert call("DELETE", f"{SOUNDS}/{sound['soundId']}") == (204, None)
+
+
+def test_a_failed_settle_write_keeps_the_video(
+    call: Call, s3_client: FakeS3, store: db.Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clipfactory_api.workspaces.routes import engine_sounds as routes
+
+    body = {"filename": "lap.mp4", "contentType": "video/mp4", "size": 16, "name": "Lap"}
+    sound = call("POST", SOUNDS, body)[1]["sound"]
+    video = f"{prefix()}engine-sounds/{sound['soundId']}.mp4"
+    s3_client.objects[video] = b"\0" * 16
+    done = call("POST", f"{SOUNDS}/{sound['soundId']}/complete")[1]
+    audio = f"{prefix()}engine-sounds/{sound['soundId']}/sound.m4a"
+    s3_client.objects[audio] = b"\0" * 8
+    result = {"bands": _bands(sound["soundId"], (1200,)), "rpmMin": 1200, "rpmMax": 1200, "single": True}
+    _finish(store, _task(store, done), {**result, "audioKey": audio, "audioContentType": "audio/mp4", "audioBytes": 8})
+    real = routes.Update.run
+
+    def refused(self: Any, store_: db.Store) -> Any:
+        raise db.ConditionFailed()
+
+    monkeypatch.setattr(routes.Update, "run", refused)
+    call("GET", SOUNDS)
+    assert video in s3_client.objects  # the item still names the video: it is kept
+    monkeypatch.setattr(routes.Update, "run", real)
+    assert call("GET", SOUNDS)[1]["sounds"][0]["contentType"] == "audio/mp4"
+    assert video not in s3_client.objects
+
+
+def test_delete_while_checking_gives_the_check_up_first(
+    call: Call, s3_client: FakeS3, store: db.Store, agentcore: FakeAgentCore
+) -> None:
+    done = _ready(call, s3_client)
+    task = _task(store, done)
+    store.put({**task, "status": "running", "heartbeatAt": task.get("createdAt")})
+    band = f"{prefix()}engine-sounds/{done['soundId']}/band-0.wav"
+    s3_client.objects[band] = b"1"
+    assert call("DELETE", f"{SOUNDS}/{done['soundId']}") == (204, None)
+    after = store.get(pk(), f"TASK#{task['taskId']}")
+    assert after is not None
+    assert after["status"] == "failed"
+    assert after["sessionId"] != task["sessionId"]  # the agent's fence trips
+    assert task["sessionId"] in agentcore.stopped
+    assert store.get(pk(), f"ENGSND#{done['soundId']}") is None
+    assert [k for k in s3_client.objects if done["soundId"] in k] == []
 
 
 def test_check_again_hints_and_delete(call: Call, s3_client: FakeS3, store: db.Store) -> None:

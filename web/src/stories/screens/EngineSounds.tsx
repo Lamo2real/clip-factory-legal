@@ -305,6 +305,11 @@ function sweepSpec(s: OwnEngineSound): VehicleEngine {
   return { sound: s.like, ownSoundId: s.soundId, idleRpm: lo, redlineRpm: Math.max(lo, hi), pitch: 1 };
 }
 
+/** A video with no sound: the API deleted it, so it cannot be checked again. */
+function noSound(s: OwnEngineSound): boolean {
+  return s.check?.status === "problem" && s.check.problem === "no_audio" && (s.source === "video" || s.contentType.startsWith("video/"));
+}
+
 function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary; hear: Hear; failed: string | null }) {
   const { patch, reload } = useEngineLibrary(ws);
   const toast = useToast();
@@ -325,11 +330,11 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
   count.current = lib.sounds.length + sending.filter((x) => !x.soundId).length;
   const full = lib.sounds.length >= ENGINE_LIMITS.ownSounds;
 
-  // While a sound is being checked the list is got again every 2 s (not while the page is hidden), and a check that
-  // ends ready gets its celebration.
+  // While a sound is being sent or checked the list is got again every 2 s (not while the page is hidden), and a
+  // check that ends ready gets its celebration.
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
-  const checking = lib.sounds.some((s) => soundState(s) === "checking");
+  const checking = lib.sounds.some((s) => soundState(s) === "checking") || sending.length > 0;
   useEffect(() => {
     if (!checking) return;
     const t = setInterval(() => {
@@ -363,9 +368,9 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
       toast.success(`“${done.name}” is added.`);
     } catch (e) {
       setProblem(say(e, "That sound didn't send. Try again."));
-      void reloadRef.current();
     } finally {
       setSending((all) => all.filter((x) => x.key !== job.key));
+      void reloadRef.current(); // a list got while it was sending still shows it as sending
     }
   }
 
@@ -438,8 +443,8 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
   }
 
   const sendingIds = new Set(sending.map((x) => x.soundId).filter(Boolean));
-  const del = (s: OwnEngineSound) => (
-    <button type="button" className="st-btn" aria-label={`${W.delete} ${s.name}`} onClick={() => setDeleting(s)}>
+  const del = (s: OwnEngineSound, main = false) => (
+    <button type="button" className={main ? "st-btn st-btn--main" : "st-btn"} aria-label={`${W.delete} ${s.name}`} onClick={() => setDeleting(s)}>
       {W.delete}
     </button>
   );
@@ -475,6 +480,18 @@ function YourSounds({ ws, lib, hear, failed }: { ws: string; lib: EngineLibrary;
             </span>
           </span>
           <span className="st-eng-row__btns">{del(s)}</span>
+        </li>
+      );
+    }
+    if (st === "problem" && noSound(s)) {
+      // the video is gone (it had no sound to keep): nothing to check again, only Delete
+      return (
+        <li key={s.soundId} className="st-eng-row is-problem" data-sound-id={s.soundId}>
+          <span className="st-eng-row__text">
+            <span className="st-eng-row__name">{s.name}</span>
+            <span className="st-eng-row__line st-eng-row__problem">{W.noSound}</span>
+          </span>
+          <span className="st-eng-row__btns">{del(s, true)}</span>
         </li>
       );
     }

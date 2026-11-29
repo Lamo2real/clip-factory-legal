@@ -94,11 +94,19 @@ def settle(ctx: Ctx, item: Item) -> Item | None:
         done = update.run(ctx.store)
     except db.ConditionFailed:
         return _sound(ctx, str(item["soundId"]))
+    # Only now that the item names its sound track is the uploaded video deleted (the agent never deletes it, so a
+    # failed check leaves it for Check again). A video with no sound has nothing to keep: it goes too.
     old = item.get("key")
-    if sets.get("key") and sets["key"] != old and _in_prefix(ctx, old):
-        with contextlib.suppress(Exception):  # the uploaded video is not kept (the agent deletes it too)
+    moved = bool(sets.get("key")) and sets["key"] != old
+    if (moved or _no_audio(sets)) and rules.is_video(item.get("contentType")) and _in_prefix(ctx, old):
+        with contextlib.suppress(Exception):
             ctx.app.media.delete(str(old))
     return done
+
+
+def _no_audio(item: Item) -> bool:
+    check = item.get("check")
+    return isinstance(check, dict) and check.get("status") == "problem" and check.get("problem") == "no_audio"
 
 
 def _settled(ctx: Ctx, item: Item) -> Item:
@@ -266,6 +274,8 @@ def sound_check(app: App, req: Request) -> Response:
         raise bad_request(rules.UNFINISHED)
     if (item.get("check") or {}).get("status") == "checking":
         raise conflict(rules.STILL_CHECKING)
+    if rules.is_video(item.get("contentType")) and _no_audio(item):  # its video was deleted: nothing to check
+        raise conflict(rules.NO_AUDIO_AGAIN)
     at = ctx.at()
     update = Update(ctx.pk, str(item["sk"]), sets={"check": rules.checking(ulid(), at), "updatedAt": at}).bump()
     update.equals("version", int(item.get("version") or 1)).equals("status", "ready").equals("userId", ctx.user_id)
@@ -303,12 +313,24 @@ def sound_update(app: App, req: Request) -> Response:
     return ok(rules.public_sound(_settled(ctx, done), _url(ctx)))
 
 
+def _give_up_check(ctx: Ctx, item: Item) -> None:
+    """A check still running is given up first (its session asked to end, a new ``sessionId``), so the agent's fence
+    stops it before it writes more files into the folder that is about to go."""
+    check = item.get("check")
+    if not isinstance(check, dict) or check.get("status") != "checking" or not check.get("taskId"):
+        return
+    task = ctx.owned(ctx.store.get(ctx.pk, tasks.task_sk(str(check["taskId"]))), ws.TYPE_TASK)
+    if task is not None:
+        jobs.give_up_task(ctx.store, task, ctx.now, jobs.TASK_STOPPED, stop=ctx.stop())
+
+
 def sound_delete(app: App, req: Request) -> Response:
-    """204 whether or not it was still there; its file and its folder (band files, sound track) go too. Vehicles and presets that named it play their
-    built-in ``sound`` instead (the synth's fallback)."""
+    """204 whether or not it was still there; a running check is given up first, then its file and its folder (band
+    files, sound track) go too. Vehicles and presets that named it play their built-in ``sound`` instead."""
     ctx = core._ctx(app, req)
     item = _sound(ctx, _param_id(req, "soundId", rules.NO_SOUND))
     if item is not None:
+        _give_up_check(ctx, item)
         ctx.store.delete(ctx.pk, str(item["sk"]))
         _drop_file(ctx, item)
     return no_content()

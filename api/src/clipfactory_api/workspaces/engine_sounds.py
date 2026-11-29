@@ -9,7 +9,9 @@ RPM (redline) and pitch. Three new item types, new fields only:
   Round 2 (owner request 2026-11-29) adds, new fields only: ``source`` (audio or video), the optional rev hint
   ``hintFromRpm``/``hintToRpm`` and ``check`` (the agent task ``engine_sound_check``: ``checking`` → ``ready`` with
   steady RPM bands at ``ws/{u}/{w}/engine-sounds/{soundId}/band-{k}.wav``, or a ``problem``). A video is not kept: the
-  check takes its sound track to ``…/{soundId}/sound.m4a`` and the item's ``key``/``contentType``/``bytes`` follow it.
+  check takes its sound track to ``…/{soundId}/sound.m4a`` and the item's ``key``/``contentType``/``bytes`` follow it;
+  the API deletes the video only once that item write went through (a video with no sound is deleted then too, and
+  is not checked again).
 * ``ENGPRE#{presetId}`` (``ws_engine_preset``): an own rev preset. At most 50.
 * ``ENGLIB`` (``ws_engine_library``, one item): the built-in sounds and presets the owner removed ("deleting" a
   built-in hides it; "Bring back" shows it again).
@@ -133,6 +135,7 @@ HINT_BOTH: Final = "Fill in both RPMs, or neither."
 HINT_RANGE: Final = "RPM must be between 0 and 20,000."
 HINT_ORDER: Final = "The second RPM must be higher than the first."
 STILL_CHECKING: Final = "Still checking this sound. Try again in a moment."
+NO_AUDIO_AGAIN: Final = "That video has no sound. Delete it and add another one."
 PROBLEM_WORDS: Final = {
     "too_short": "Too short. Use 10 seconds or more.",
     "too_quiet": "Too quiet. Record closer to the engine.",

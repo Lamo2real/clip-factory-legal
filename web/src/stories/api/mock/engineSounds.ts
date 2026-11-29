@@ -60,6 +60,7 @@ export const WORDS = {
   videoTooBig: "That file is too big. Pick one under 500 MB.",
   badType: "Pick a sound or video file: MP3, WAV, M4A, AAC, OGG, FLAC, MP4, MOV, MKV or WebM.",
   stillChecking: "Still checking this sound. Try again in a moment.",
+  noAudioAgain: "That video has no sound. Delete it and add another one.",
   fullSounds: "You have 30 sounds. Delete one first.",
   fullPresets: "You have 50 presets. Delete one first.",
   gap: "The redline must be at least 1,000 RPM above idle.",
@@ -327,6 +328,7 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       if (x.status !== "ready") fail(409, "conflict", WORDS.notSent);
       settleChecks(s);
       if (x.check?.status === "checking") fail(409, "conflict", WORDS.stillChecking);
+      if (x.check?.status === "problem" && x.check.problem === "no_audio" && (x.source === "video" || x.contentType.startsWith("video/"))) fail(409, "conflict", WORDS.noAudioAgain);
       startCheck(x);
       x.version += 1;
       x.updatedAt = iso();

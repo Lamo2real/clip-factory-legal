@@ -1,8 +1,9 @@
 """**Check an own engine sound** (task ``engine_sound_check``, §45.55): no AI, no model, no usage, never refused when
 the AI is off. It reads the owner's upload from the media bucket, for a video keeps only its sound (the first audio
-stream as AAC in m4a, ``engine-sounds/{soundId}/sound.m4a``) and deletes the video, runs ``engine_check`` on at most the
-first 180 s, writes each steady loop as ``engine-sounds/{soundId}/band-{k}.wav`` (old loops of an earlier check are
-deleted) and ends the task ``done`` with ``{bands, rpmMin, rpmMax, single}`` or ``{problem}`` (plus ``audioKey``,
+stream as AAC in m4a, ``engine-sounds/{soundId}/sound.m4a``; it never deletes the upload: the API does that once it
+moved the item to the sound track, so a failed run leaves the video for Check again), runs ``engine_check`` on at
+most the first 180 s, writes each steady loop as ``engine-sounds/{soundId}/band-{k}.wav`` (old loops of an earlier
+check are deleted) and ends the task ``done`` with ``{bands, rpmMin, rpmMax, single}`` or ``{problem}`` (plus ``audioKey``,
 ``audioContentType`` and ``audioBytes`` when a video's sound was kept). The API settles the ``ENGSND#`` item from it.
 
 Input: ``{soundId, key, contentType, like, hintFromRpm?, hintToRpm?}``.
@@ -45,7 +46,8 @@ def engine_sound_check(env: TaskEnv) -> Outcome:
         log("warning", "stories.engine_check_bad_input", task=env.ctx.task_id)
         raise TaskFailed(BAD_INPUT)
     content_type = str(inp.get("contentType") or "").lower()
-    video = content_type.startswith("video/") or key.lower().endswith(VIDEO_EXT)
+    # the type decides (audio/webm is a sound); the file ending only when the type is missing
+    video = content_type.startswith("video/") if content_type else key.lower().endswith(VIDEO_EXT)
     work = env.svc.work_dir / f"engine-check-{env.ctx.task_id or sid}"
     work.mkdir(parents=True, exist_ok=True)
     try:
@@ -69,9 +71,7 @@ def _check(env: TaskEnv, sid: str, key: str, video: bool, work: Path) -> dict[st
         if streams is None:
             return {"problem": "unreadable"}
         if not streams:
-            _alive(env)
-            _delete(env, [key])
-            return {"problem": "no_audio"}
+            return {"problem": "no_audio"}  # the API deletes the video once it settles this
         sound = work / "sound.m4a"
         try:
             _run(env.svc.ffmpeg, "-v", "error", "-y", "-i", str(upload), "-map", "0:a:0", "-vn", "-sn", "-dn",
@@ -81,7 +81,6 @@ def _check(env: TaskEnv, sid: str, key: str, video: bool, work: Path) -> dict[st
         audio_key = keys.engine_audio_key(env.user_id, env.workspace_id, sid)
         _alive(env)
         _put_file(env, sound, audio_key, AUDIO_TYPE)
-        _delete(env, [key])
         upload.unlink(missing_ok=True)
         result.update(audioKey=audio_key, audioContentType=AUDIO_TYPE, audioBytes=sound.stat().st_size)
         source = sound
@@ -91,10 +90,10 @@ def _check(env: TaskEnv, sid: str, key: str, video: bool, work: Path) -> dict[st
         return {**result, "problem": "unreadable"}
     like = str(env.input.get("like") or "")
     check = engine_check.analyse(samples, like, engine_check.hint_of(env.input))
-    _alive(env)
     written: list[str] = []
     if check.problem is None:
         for k, band in enumerate(check.bands):
+            _alive(env)  # before every write: a deleted sound or a newer run gives this one up
             band_key = keys.engine_band_key(env.user_id, env.workspace_id, sid, k)
             s3.put_object(
                 Bucket=bucket, Key=band_key, Body=engine_check.wav_bytes(band.samples), ContentType="audio/wav"
@@ -103,6 +102,7 @@ def _check(env: TaskEnv, sid: str, key: str, video: bool, work: Path) -> dict[st
     stale = [
         keys.engine_band_key(env.user_id, env.workspace_id, sid, k) for k in range(len(written), engine_check.MAX_BANDS)
     ]
+    _alive(env)
     _delete(env, stale)
     if check.problem is not None:
         return {**result, "problem": check.problem}
