@@ -494,7 +494,7 @@ describe("Social accounts (§45.36 E13, E14, E18)", () => {
     // two a line at most, and each row's link fills its glass so rows in one line are the same height (stories.css).
     const css = source("stories/styles/stories.css");
     expect(css).toMatch(
-      /\.st-social-rows \{[^}]*grid-template-columns: repeat\(auto-fill, minmax\(max\(min\(100%, 340px\), calc\(\(100% - var\(--st-space-4\)\) \/ 2\)\), 1fr\)\);/,
+      /\.st-social-rows \{[^}]*grid-template-columns: repeat\(auto-fill, minmax\(max\(min\(100%, 340px\), calc\(\(100% - var\(--s9\)\) \/ 2\)\), 1fr\)\);/,
     );
     expect(css).toMatch(
       /\.st-social-row-wrap \{[^}]*display: grid;[^}]*grid-template-rows: 1fr auto;/,

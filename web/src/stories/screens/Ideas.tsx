@@ -12,6 +12,7 @@
 import "../styles/studio.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "../../components/Toasts.tsx";
+import { DRAW_TOKENS, staggerStyle, useDrawIn } from "../../lib/drawIn.tsx";
 import { useLoad } from "../../lib/hooks.ts";
 import { navigate, setLeaveGuard } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
@@ -21,6 +22,7 @@ import { storiesReduceMotion } from "../prefs.ts";
 import { isStoriesPath, storiesHref } from "../routes.ts";
 import { useAppActive } from "../pane.tsx";
 import { merged, ModelMenu, sendPick, TaskLine, useAiInfo, useAiTask, usualFor, type AiInfo } from "../studio/ai.tsx";
+import { arrive, makeCalm, useArrival } from "../studio/arrive.ts";
 import { useWorkspace } from "../studio/hooks.ts";
 import { Busy, celebrate, Notice, Pick, StSheet, Tag, TextField } from "../studio/kit.tsx";
 import { filterOf, inFilter, MoveToSeries, SeriesSwitch, seriesQuery, useSeriesList } from "../studio/SeriesSwitch.tsx";
@@ -210,6 +212,8 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
     [ideas.data, hidden, filter, seriesFilter, seriesList],
   );
   const all = (ideas.data ?? []).filter((i) => !hidden.has(i.ideaId) && inFilter(i, seriesFilter, seriesList));
+  // The board's cards lift in, in order, when it first shows (studio/arrive.ts).
+  const arriving = useArrival(!!ideas.data);
 
   const put = (idea: Idea) => ideas.setData((list) => (list ? (list.some((i) => i.ideaId === idea.ideaId) ? list.map((i) => (i.ideaId === idea.ideaId ? idea : i)) : [idea, ...list]) : [idea]));
 
@@ -313,7 +317,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
       ) : null}
 
       {drafts ? (
-        <section className="st-glass st-lens st-s-drafts" ref={draftsRef} aria-labelledby="st-drafts-title">
+        <section className="st-glass st-lens st-s-drafts lift-in" ref={draftsRef} aria-labelledby="st-drafts-title">
           <div className="st-s-drafts__head">
             <h2 className="st-s-drafts__title" id="st-drafts-title">
               {drafts.from}
@@ -323,9 +327,10 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
             </button>
           </div>
           <p className="st-s-drafts__lede">Nothing is kept until you tap Save.</p>
-          <ul className="st-s-drafts__list">
+          {/* The panel lifts first, then its drafts, in order (draw.css .lift-stagger). */}
+          <ul className="st-s-drafts__list lift-stagger">
             {drafts.drafts.map((d, k) => (
-              <li key={k} className={cx("st-s-draft", d.saved && "is-saved")} data-draft={k}>
+              <li key={k} className={cx("st-s-draft", d.saved && "is-saved")} style={staggerStyle(k)} data-draft={k}>
                 <Tag tone={CATEGORY_TONE[d.input.category]}>{CATEGORY_LABEL[d.input.category]}</Tag>
                 {d.needsAdvice ? <Tag tone="coral">Needs checked advice</Tag> : null}
                 <h3 className="st-s-draft__title">{d.input.title}</h3>
@@ -366,9 +371,11 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
         </Glass>
       ) : (
         <ul className="st-s-board">
-          {shown.map((idea) => (
+          {shown.map((idea, i) => (
             <IdeaCard
               key={idea.ideaId}
+              i={i}
+              arriving={arriving}
               ws={ws}
               info={info}
               idea={idea}
@@ -478,7 +485,7 @@ function NewIdeaForm({ series, draft, onDraft, onSave, onCancel }: { series: Ser
 
   return (
     <form
-      className="st-glass st-lens st-s-panel st-s-make-panel"
+      className="st-glass st-lens st-s-panel st-s-make-panel lift-in"
       aria-label="New idea"
       onSubmit={(e) => {
         e.preventDefault();
@@ -711,7 +718,7 @@ function AskForIdeas({
 
   return (
     <form
-      className="st-glass st-lens st-s-panel st-s-make-panel"
+      className="st-glass st-lens st-s-panel st-s-make-panel lift-in"
       aria-label="Ask for ideas"
       hidden={!shown}
       onSubmit={(e) => {
@@ -740,6 +747,8 @@ function AskForIdeas({
 }
 
 function IdeaCard({
+  i,
+  arriving,
   ws,
   info,
   idea,
@@ -750,6 +759,9 @@ function IdeaCard({
   onDelete,
   onDrafts,
 }: {
+  /** its place on the board, and whether the board is arriving (it then lifts in at that place: studio/arrive.ts) */
+  i: number;
+  arriving: boolean;
   ws: string;
   info: AiInfo;
   idea: Idea;
@@ -843,8 +855,11 @@ function IdeaCard({
       </li>
     );
   // Every card may bend its rim (.st-lens): the lens code gives it to the first three on screen that are small enough.
+  // While the board arrives the card lifts in at its place, then its Edit and Delete icons draw themselves.
+  const lift = arrive(i, arriving);
+  const drawAt = arriving ? Math.min(i * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"]) + DRAW_TOKENS["--dur-lift"] * 0.75 : undefined;
   return (
-    <li ref={cardRef} className={cx("st-glass st-lens", hero && "st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, hero && "is-hero")} data-idea={idea.ideaId}>
+    <li ref={cardRef} className={cx("st-glass st-lens", hero && "st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, hero && "is-hero", lift.className)} style={lift.style} data-idea={idea.ideaId}>
       <div className="st-s-idea__main">
         <div className="st-s-idea__top">
           <span className="st-s-idea__tags">
@@ -853,10 +868,10 @@ function IdeaCard({
             {blocked ? <Tag tone="coral">Needs checked advice</Tag> : null}
           </span>
           <span className="st-s-idea__tools">
-            <GlassPill icon={<MakeIcon name="edit" size={18} />} aria-label={`Edit ${idea.title}`} aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
+            <GlassPill icon={<MakeIcon name="edit" size={18} drawAt={drawAt} />} aria-label={`Edit ${idea.title}`} aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
               Edit
             </GlassPill>
-            <GlassPill icon={<MakeIcon name="delete" size={18} />} aria-label={`Delete ${idea.title}`} onClick={onDelete}>
+            <GlassPill icon={<MakeIcon name="delete" size={18} drawAt={drawAt == null ? undefined : drawAt + DRAW_TOKENS["--stagger-draw"]} />} aria-label={`Delete ${idea.title}`} onClick={onDelete}>
               Delete
             </GlassPill>
             <MoveToSeries
@@ -957,10 +972,19 @@ const ICON_PATHS = {
   delete: "M5 7h14M10 7V4.8h4V7M7 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h5.2a1.5 1.5 0 0 0 1.5-1.3L17 7M10.3 11v5.5M13.7 11v5.5",
 } as const;
 
-/** The make screens' own small icons (round strokes, like Stories' StIcon), beside the words Edit and Delete. */
-export function MakeIcon({ name, size = 22 }: { name: keyof typeof ICON_PATHS; size?: number }) {
+const NEVER_DRAW = () => true;
+
+/**
+ * The make screens' own small icons (round strokes, like Stories' StIcon), beside the words Edit and Delete. With
+ * `drawAt` (ms) on its first render, its lines draw themselves in once after that wait (lib/drawIn.tsx); without it,
+ * or under calm motion, it shows as drawn.
+ */
+export function MakeIcon({ name, size = 22, drawAt }: { name: keyof typeof ICON_PATHS; size?: number; drawAt?: number }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [delay] = useState(drawAt);
+  useDrawIn(ref, { delay, calm: delay == null ? NEVER_DRAW : makeCalm });
   return (
-    <svg className="st-s-makeicon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg ref={ref} className="st-s-makeicon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d={ICON_PATHS[name]} />
     </svg>
   );

@@ -2,18 +2,18 @@
    A row one glass step up inside its glass card (control 14), on the liquid-glass contract's tokens. */
 .st-stg-try {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
-  margin-top: var(--st-space-1);
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-control);
+  margin-top: var(--s7);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 .st-stg-try__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
 }
 .st-stg-try__name {
   min-width: 0;
@@ -23,5 +23,5 @@
 }
 .st-stg-try__run {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }

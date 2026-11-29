@@ -302,6 +302,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
   /** each bending surface's key */
   const keyOf = new Map<HTMLElement, string>();
   const sizes = new Map<HTMLElement, { w: number; h: number }>();
+  /** the lens a surface still shows while its new one (a new size) is decoded: it never drops to plain blur between */
+  const held = new Map<HTMLElement, string>();
   let stopped = false;
 
   const release = (key: string) => {
@@ -312,10 +314,17 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       shared.delete(key);
     }
   };
+  const unhold = (el: HTMLElement) => {
+    const key = held.get(el);
+    if (key === undefined) return;
+    held.delete(el);
+    release(key);
+  };
   const drop = (el: HTMLElement) => {
     const key = keyOf.get(el);
     if (key !== undefined) release(key);
     keyOf.delete(el);
+    unhold(el);
     // Only when there (a class write is a mutation, and the watcher listens for those).
     if (el.classList.contains(onClass)) el.classList.remove(onClass);
     if (el.style.getPropertyValue(urlProp)) el.style.removeProperty(urlProp);
@@ -332,7 +341,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       // Unchanged, but a re-render may have rewritten its class (React writes the whole attribute): put the lens back.
       // (on() writes only what is missing, so this never feeds the watcher's own mutation observer.)
       const same = shared.get(key);
-      if (same?.ready) on(el, same.filter.id);
+      const showing = same?.ready ? same : shared.get(held.get(el) ?? "");
+      if (showing?.ready) on(el, showing.filter.id);
       return;
     }
     let s = shared.get(key);
@@ -360,18 +370,30 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       void ready(url).then(() => {
         if (stopped || shared.get(key) !== made) return;
         made.ready = true;
-        for (const [e, k] of keyOf) if (k === key) on(e, made.filter.id);
+        for (const [e, k] of keyOf)
+          if (k === key) {
+            on(e, made.filter.id);
+            unhold(e);
+          }
       });
     }
     const old = keyOf.get(el);
     s.users++;
     keyOf.set(el, key);
-    if (old !== undefined) release(old);
-    if (s.ready) on(el, s.filter.id);
-    else if (el.style.getPropertyValue(urlProp)) {
-      // (its old filter is gone: plain CSS glass until the new one is ready)
-      el.style.removeProperty(urlProp);
-      el.classList.remove(onClass);
+    if (s.ready) {
+      on(el, s.filter.id);
+      if (old !== undefined) release(old);
+      unhold(el);
+    } else if (old !== undefined && !held.has(el) && shared.get(old)?.ready) {
+      // Its old lens stays on until the new one is ready (a bar that grows never flashes back to plain blur).
+      held.set(el, old);
+    } else {
+      if (old !== undefined) release(old);
+      if (!held.has(el) && el.style.getPropertyValue(urlProp)) {
+        // (no lens to keep: plain CSS glass until the new one is ready)
+        el.style.removeProperty(urlProp);
+        el.classList.remove(onClass);
+      }
     }
   };
   const on = (el: HTMLElement, id: string) => {
@@ -388,7 +410,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       const h = Math.round(box ? box.blockSize : el.getBoundingClientRect().height);
       // A hidden surface (the other app's pane at rest, display: none) keeps its last size and its lens: it costs
       // nothing to paint, and it is ready the moment the slide between the apps starts (no pop from blur to lens).
-      if (w === 0 && h === 0 && sizes.has(el)) continue;
+      // A surface hidden on its own (a card a narrower row leaves out) lets its lens go: it is no longer on screen.
+      if (w === 0 && h === 0 && sizes.has(el) && getComputedStyle(el).display !== "none") continue;
       sizes.set(el, { w, h });
     }
     schedule();

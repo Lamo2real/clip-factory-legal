@@ -299,7 +299,7 @@ export function StorageSection({ ws }: { ws: string }) {
   const extra = prod.extraFormats ?? [];
 
   return (
-    <div className="st-stg-cards">
+    <div className="st-stg-cards lift-stagger">
       <SectionBar>
         <p className="st-stg-small">Your files stay apart from Clip Factory's.</p>
         <SavedMark saved={saved} busy={busy} />

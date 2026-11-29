@@ -3,10 +3,11 @@
 // a star burst with the success cheer, and the plain sentence of a failed call. Styled by ../styles/chat.css. Click
 // and deny sounds come from the app's global click handler (a switched-off control is aria-disabled, never disabled,
 // so a tap on it is still heard as "no").
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ApiError } from "../../api/errors.ts";
 import { Glide } from "../../components/Glide.tsx";
+import { calmNow, useDrawIn } from "../../lib/drawIn.tsx";
 import { trapTab } from "../../components/Sheet.tsx";
 import { ArcDial, cx, RoundGlassButton } from "../glass/index.ts";
 import { storiesBehind, storiesReduceMotion, storiesSound } from "../prefs.ts";
@@ -61,9 +62,17 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
 
 // ---------- The creative director (the face of the assistant and of the empty states) ----------
 
-export function Director({ size = 44, mood = "smile" }: { size?: number; mood?: "smile" | "think" | "oops" | "cheer" }) {
+/**
+ * The director's round face. `draw` (an empty state, a wait, a hello) draws its face lines in once when it appears,
+ * then its fills fade in (strokes before fills, lib/drawIn.tsx); under calm motion it shows as it is. Its mood stays
+ * fixed while drawn, so the face never redraws.
+ */
+export function Director({ size = 44, mood = "smile", draw = false }: { size?: number; mood?: "smile" | "think" | "oops" | "cheer"; draw?: boolean }) {
+  const face = useRef<SVGSVGElement>(null);
+  const calm = useCallback(() => !draw || calmNow() || storiesReduceMotion(), [draw]);
+  useDrawIn(face, { calm });
   return (
-    <svg className={`st-chat-director st-chat-director--${mood}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <svg ref={face} className={`st-chat-director st-chat-director--${mood}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <circle cx="32" cy="36" r="22" fill="#FFD9A8" />
       <path d="M12 26c2-11 12-17 22-16 9 1 15 6 17 12-8-3-27-3-39 4z" fill="#E0763A" />
       <circle cx="40" cy="11" r="3" fill="#FF8A3D" />
@@ -77,8 +86,8 @@ export function Director({ size = 44, mood = "smile" }: { size?: number; mood?: 
           <circle cx="40" cy="33.6" r="1" fill="#FFF6EA" />
         </>
       )}
-      <circle cx="19" cy="42" r="3" fill="#FF7F6A" opacity="0.5" />
-      <circle cx="45" cy="42" r="3" fill="#FF7F6A" opacity="0.5" />
+      <circle cx="19" cy="42" r="3" fill="#FF7F6A" fillOpacity="0.5" />
+      <circle cx="45" cy="42" r="3" fill="#FF7F6A" fillOpacity="0.5" />
       {mood === "oops" ? (
         <ellipse cx="32" cy="46" rx="3.2" ry="3.8" fill="#2A160B" />
       ) : mood === "think" ? (
@@ -97,7 +106,7 @@ export function Director({ size = 44, mood = "smile" }: { size?: number; mood?: 
 export function Empty({ mood = "smile", title, children, action, card = false }: { mood?: "smile" | "think" | "oops" | "cheer"; title: string; children?: ReactNode; action?: ReactNode; card?: boolean }) {
   return (
     <div className={cx("st-chat-empty", card && "st-glass")}>
-      <Director size={96} mood={mood} />
+      <Director size={96} mood={mood} draw />
       <h2 className="st-chat-empty__title">{title}</h2>
       {children ? <p className="st-chat-empty__text">{children}</p> : null}
       {action ? <div className="st-chat-empty__action">{action}</div> : null}
@@ -112,7 +121,7 @@ export function Empty({ mood = "smile", title, children, action, card = false }:
 export function Waiting({ label = "Getting it ready…", plate = false }: { label?: string; plate?: boolean }) {
   return (
     <div className={cx("st-chat-wait", plate && "st-plate")} role="status">
-      <Director size={56} mood="think" />
+      <Director size={56} mood="think" draw />
       <span>{label}</span>
     </div>
   );
@@ -255,16 +264,17 @@ export function Sheet({ title, onClose, children, actions, wide = false }: { tit
 
   const host = (typeof document !== "undefined" && document.querySelector(".stories-app")) || document.body;
   return createPortal(
+    // One thing leads at a time (draw.css): the shade fades in, then the sheet lifts, then its head, then its body.
     <div className="st-chat-scrim" onClick={(e) => e.target === e.currentTarget && close.current()}>
-      <div ref={box} className={cx("st-chat-sheet st-glass st-glass--float", wide && "st-chat-sheet--wide")} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} tabIndex={-1} onKeyDown={keys}>
-        <div className="st-chat-sheet__head">
+      <div ref={box} className={cx("st-chat-sheet st-glass st-glass--float lift-in seq-surface", wide && "st-chat-sheet--wide")} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} tabIndex={-1} onKeyDown={keys}>
+        <div className="st-chat-sheet__head lift-in seq-head">
           <h2 className="st-chat-sheet__title" id={`${id}-t`}>
             {title}
           </h2>
           <Btn quiet icon="close" label="Close" onClick={() => close.current()} />
         </div>
-        <div className="st-chat-sheet__body">{children}</div>
-        {actions ? <div className="st-chat-sheet__actions">{actions}</div> : null}
+        <div className="st-chat-sheet__body lift-in seq-body">{children}</div>
+        {actions ? <div className="st-chat-sheet__actions lift-in seq-body">{actions}</div> : null}
       </div>
     </div>,
     host,
@@ -314,6 +324,24 @@ export function centerOf(el: Element | null | undefined): { x: number; y: number
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
+/** One step of the star burst: a 60 Hz frame. */
+export const STAR_STEP_MS = 1000 / 60;
+const STAR_FALL = 0.15; // px per step added to the fall each step
+const STAR_DRAG = 0.985; // the sideways speed kept each step
+
+/**
+ * Where a star is after `steps` steps (any real number of 60 Hz frames since the burst): the closed form of adding the
+ * fall and the drag once per frame, so it depends on the time only, never on how many frames were drawn.
+ */
+export function starAt(s: { x: number; y: number; vx: number; vy: number; spin: number }, steps: number): { x: number; y: number; spin: number } {
+  const n = Math.max(0, steps);
+  return {
+    x: s.x + (s.vx * STAR_DRAG * (1 - STAR_DRAG ** n)) / (1 - STAR_DRAG),
+    y: s.y + s.vy * n + (STAR_FALL * n * (n + 1)) / 2,
+    spin: s.spin + 0.08 * n,
+  };
+}
+
 /** A short burst of stars from a point, and the success sound. Only the sound when motion is reduced. */
 export function cheer(origin?: { x: number; y: number }): void {
   storiesSound("success");
@@ -342,19 +370,17 @@ export function cheer(origin?: { x: number; y: number }): void {
   const tick = (now: number) => {
     const t = now - start;
     ctx.clearRect(0, 0, W, H);
+    // Where each star is comes from the time alone (starAt), so every screen shows the same burst at the same moment.
+    const steps = t / STAR_STEP_MS;
     for (const s of stars) {
-      s.vy += 0.15;
-      s.vx *= 0.985;
-      s.x += s.vx;
-      s.y += s.vy;
-      s.spin += 0.08;
+      const at = starAt(s, steps);
       ctx.globalAlpha = Math.max(0, 1 - t / LIFE);
       ctx.fillStyle = s.color;
       ctx.beginPath();
       for (let k = 0; k < 10; k++) {
         const rad = k % 2 === 0 ? s.r : s.r * 0.45;
-        const a = s.spin + (k * Math.PI) / 5;
-        ctx.lineTo(s.x + Math.cos(a) * rad, s.y + Math.sin(a) * rad);
+        const a = at.spin + (k * Math.PI) / 5;
+        ctx.lineTo(at.x + Math.cos(a) * rad, at.y + Math.sin(a) * rad);
       }
       ctx.closePath();
       ctx.fill();

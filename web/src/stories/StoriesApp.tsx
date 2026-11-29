@@ -19,6 +19,7 @@ import { TopBarSwitch } from "../app/WorkspaceDock.tsx";
 import { useToast } from "../components/Toasts.tsx";
 import { Glide } from "../components/Glide.tsx";
 import { A } from "../components/ui.tsx";
+import { staggerStyle } from "../lib/drawIn.tsx";
 import { STORIES_BRAND, WorkspaceMark, WorkspaceWordmark } from "../components/WorkspaceMark.tsx";
 import { navigate, useHash } from "../lib/router.ts";
 import { loadStoriesApi, setStoriesApi } from "./api/client.ts";
@@ -295,8 +296,24 @@ const SHEET_BARS = ".st-s-sheet__actions, .st-chat-sheet__actions";
 export function toastLift(bar: Pick<HTMLElement, "getBoundingClientRect"> | null, width: number, height: number): number {
   if (!bar || width > PHONE_MAX) return 0;
   const r = bar.getBoundingClientRect();
-  if (r.height <= 0 || r.top >= height) return 0;
-  return Math.max(0, Math.round(height - r.top + 8));
+  const top = landedTop(bar, r.top);
+  if (r.height <= 0 || top >= height) return 0;
+  return Math.max(0, Math.round(height - top + 8));
+}
+
+/**
+ * Where an element's top is once it has landed: a sheet and its button bar lift into place (a translateY that eases
+ * to 0, draw.css), so the move still running on it and on its parents is taken off. The toasts then go where the
+ * buttons end up, never where they are passing through.
+ */
+function landedTop(el: Pick<HTMLElement, "getBoundingClientRect">, top: number): number {
+  if (typeof HTMLElement === "undefined" || !(el instanceof HTMLElement) || typeof DOMMatrixReadOnly === "undefined") return top;
+  let landed = top;
+  for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+    const t = getComputedStyle(node).transform;
+    if (t && t !== "none") landed -= new DOMMatrixReadOnly(t).m42;
+  }
+  return landed;
 }
 
 /**
@@ -636,7 +653,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       {solo ? null : (
         <nav className="st-tabbar st-glass st-glass--bar" aria-label="Clips Funded" data-bottom-bar="">
           <ul className="st-tabbar__list">
-            {/* The round active highlight (the figure's orb) slides between the tabs. */}
+            {/* The active highlight (the figure's orb) slides between the tabs. */}
             <Glide active=".st-tabbar__item.is-active" className={`glide--st-tab ${TAB_ORB}`} as="li" />
             {TABS.map((item) => (
               <li key={item.label} className="st-tabbar__cell">
@@ -664,10 +681,17 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       )}
       {more ? (
         <div className="st-more" id="st-more" role="dialog" aria-label="More pages">
-          <button type="button" className="st-more__shade" aria-label="Close" onClick={() => setMore(false)} />
-          <div className="st-more__sheet st-glass st-glass--float">
-            {MORE.map((item) => (
-              <A key={item.label} href={storiesHref(item.page)} className={`st-more__item${on(item) ? " is-active" : ""}`} aria-current={on(item) ? "page" : undefined}>
+          {/* A sheet's order (draw.css): the shade leads, then the sheet lifts into place, then its rows in order. */}
+          <button type="button" className="st-more__shade fade-in fade-in--scrim" aria-label="Close" onClick={() => setMore(false)} />
+          <div className="st-more__sheet st-glass st-glass--float lift-in seq-surface lift-stagger">
+            {MORE.map((item, i) => (
+              <A
+                key={item.label}
+                href={storiesHref(item.page)}
+                className={`st-more__item seq-body${on(item) ? " is-active" : ""}`}
+                style={staggerStyle(i)}
+                aria-current={on(item) ? "page" : undefined}
+              >
                 <StIcon name={item.icon} size={24} />
                 {item.label}
               </A>

@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DIMENSIONS_CSS, dim, px } from "./fixtures/dimensions.ts";
 import { DIM, ELEVATION, ELEVATION_TOP, FROSTED, MEASURED, PRESETS, SATURATIONS, VEIL, WHITE, contrast, filtered, hexToRgb, lit, luminance, meshSpots, mix, stageSpots, veilsFor, type Rgb, type Veils } from "../src/stories/look.ts";
 
 const STYLES = join(import.meta.dirname, "..", "src", "stories", "styles");
@@ -207,12 +208,16 @@ describe("Settings' styles keep the owner's rules", () => {
     expect(bad).toEqual([]);
   });
 
-  it("round corners from Stories' own --st-r-* scale only (by kind, concentric: calc(var(--st-r-…) - gap))", () => {
+  it("round corners from Clips Funded's own scale only (the R codes of dimensions.css, by kind, concentric)", () => {
+    // Clips Funded's radius scale: surface 20, control 14, inner 10, tiny 6, round. The fixed codes must resolve to it
+    // inside .stories-app; the derived ones (R2, R6, R7, R10, R11) are worked out from it (R − B − inset, B = 0 here).
+    const SCALE = new Set([20, 14, 10, 6, 999]);
+    for (const code of ["--r1", "--r3", "--r4", "--r5", "--r8", "--r9"]) expect(SCALE.has(dim(code, "cs") as number), code).toBe(true);
     const loose: string[] = [];
     for (const [f, text] of ALL)
       for (const m of text.matchAll(/border(?:-[a-z-]+)?-radius:\s*([^;]+);/g))
-        for (const part of m[1]!.replace(/calc\(var\(--st-r-(surface|control|inner|tiny)\)\s*-\s*[^)]*\)/g, "var(--st-r-inner)").split(/\s+/)) {
-          if (/^var\(--st-r-(surface|control|inner|tiny|round)\)$/.test(part) || /^(0|inherit)$/.test(part)) continue;
+        for (const part of m[1]!.replace(/calc\(var\(--(st-r-(surface|control|inner|tiny)|r\d+)\)\s*-\s*[^)]*\)/g, "var(--r7)").split(/\s+/)) {
+          if (/^var\(--st-r-(surface|control|inner|tiny|round)\)$/.test(part) || /^var\(--r([1-9]|1[01])\)$/.test(part) || /^(0|inherit)$/.test(part)) continue;
           loose.push(`${f}: ${m[0]}`);
         }
     expect(loose).toEqual([]);
@@ -252,9 +257,9 @@ describe("Settings' styles keep the owner's rules", () => {
     expect(own).toEqual([]);
   });
 
-  it("set no --st-* design token (glass-tokens.css is the only place); their one local value is --st-stg-…", () => {
+  it("set no --st-* design token (glass-tokens.css is the only place); their local values are --st-stg-… (and draw.css's lift order --i)", () => {
     const set: string[] = [];
-    for (const r of allRules()) for (const [k] of decls(r.body)) if (k.startsWith("--") && !k.startsWith("--st-stg-")) set.push(`${r.file}: ${r.selector} { ${k} }`);
+    for (const r of allRules()) for (const [k] of decls(r.body)) if (k.startsWith("--") && !k.startsWith("--st-stg-") && k !== "--i") set.push(`${r.file}: ${r.selector} { ${k} }`);
     expect(set).toEqual([]);
   });
 
@@ -301,8 +306,13 @@ describe("Settings' styles keep the owner's rules", () => {
     for (const sel of [".st-stg-tab", ".st-stg-pick__opt", ".st-stg-btn", ".st-stg-switch", ".st-stg-select,\n.st-stg-input,\n.st-stg-textarea", ".st-stg-toggle"]) {
       const base = at(sel).map((r) => Object.fromEntries(decls(r.body)));
       expect(base.length, sel).toBeGreaterThan(0);
-      expect(base.some((d) => d["min-height"] === "48px" || d["min-height"] === "56px" || d.height === "48px"), sel).toBe(true);
+      // 48 written out, or TC (dimensions.css: T2 48 on a phone, T1 44 from 768 px).
+      expect(base.some((d) => [48, 56].includes(px(d["min-height"] ?? "", "cs")) || px(d.height ?? "", "cs") === 48), sel).toBe(true);
     }
+    // TC is 48 on a phone and drops to T1 44 from 768 px, the same edge Settings' phone rules use.
+    expect(dim("--tc", "cs")).toBe(48);
+    expect(dim("--t1", "cs")).toBe(44);
+    expect(DIMENSIONS_CSS).toMatch(/@media \(min-width: 768px\)\s*\{\s*:root\s*\{\s*--tc: var\(--t1\)/);
   });
 });
 

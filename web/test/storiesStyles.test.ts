@@ -102,12 +102,15 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
     expect(rings).toEqual([]);
   });
 
-  it("round corners from Stories' own --st-r-* scale only, never Clip Factory's --r-* (8 px and up never hard-coded)", () => {
+  it("round corners from Clips Funded's own scale only (--st-r-* or the --rN codes it resolves), never Clip Factory's --r-* (8 px and up never hard-coded)", () => {
     const loose: string[] = [];
     for (const [f, text] of files)
       for (const m of text.matchAll(/border(?:-[a-z-]+)?-radius:\s*([^;]+);/g))
-        for (const part of m[1]!.replace(/calc\(var\(--st-r-[a-z]+\)[^)]*\)/g, "var(--st-r-inner)").split(/\s+/)) {
-          if (/^var\(--st-r-(surface|control|inner|tiny|round)\)$/.test(part) || /^(0|50%|inherit)$/.test(part)) continue;
+        // The dimensional codes (--r1 ... --r11, dimensions.css) resolve to Clips Funded's own scale inside .stories-app;
+        // a corner worked out from them (calc(var(--rN) - inset)) is concentric by construction, and so is one around a
+        // round child that hugs it (calc(var(--zN) / 2 + inset): the child's radius plus the gap).
+        for (const part of m[1]!.replace(/calc\(var\(--(?:st-r-[a-z]+|r\d+|z\d+)\)(?:[^()]|\([^()]*\))*\)/g, "var(--st-r-inner)").split(/\s+/)) {
+          if (/^var\(--(st-r-(surface|control|inner|tiny|round)|r\d+)\)$/.test(part) || /^(0|50%|inherit)$/.test(part)) continue;
           const px = /^(\d+(?:\.\d+)?)px$/.exec(part);
           if (px && Number(px[1]) < 8) continue;
           loose.push(`${f}: ${m[0]}`);

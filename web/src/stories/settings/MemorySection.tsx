@@ -128,7 +128,7 @@ export function MemorySection({ ws }: { ws: string }) {
   };
 
   return (
-    <div className="st-stg-cards">
+    <div className="st-stg-cards lift-stagger">
       <SetCard title="Add something to remember" icon="plus" lede="One short fact or wish. Like: Lamo likes slapstick endings.">
         <form
           className="st-stg-mem__add"

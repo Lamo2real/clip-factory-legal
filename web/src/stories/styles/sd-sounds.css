@@ -1,11 +1,11 @@
 /* The character editor's Sounds part (docs/CONTRACTS.md §45.41): a round glass play button before each chip, the
-   "Hear" row of the two voices, and the one-line hints. No borders: fills and shadows; radii from --st-r-*. */
+   "Hear" row of the two voices, and the one-line hints. No borders: fills and shadows; sizes from styles/dimensions.css. */
 
 /* A chip with its play button: the two sit together as one item of the chip row. */
 .st-s-chipwrap {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s7);
 }
 
 /* The play button: the contract's round glass button (glass-figures.css), cream while it plays. */
@@ -43,12 +43,12 @@
 .st-s-hear--words {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-width: var(--st-tap);
-  min-height: var(--st-tap);
-  padding: 0 18px 0 14px;
+  gap: var(--s4);
+  min-width: var(--t1);
+  min-height: var(--t1);
+  padding: 0 var(--s10) 0 var(--s5);
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   font: var(--st-weight-ui) var(--st-fs-small) / 1.15 var(--st-font);
   font-optical-sizing: auto;
   color: var(--st-text);
@@ -69,7 +69,7 @@
 .st-sd-hearrow__btns {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 
 /* The hints at the top of the part: Sounds are off (with "Turn on"), and another effects maker. */
@@ -77,10 +77,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
   margin: 0;
-  padding: 8px 8px 8px 14px;
-  border-radius: var(--st-r-control);
+  padding: var(--s4) var(--s4) var(--s4) var(--s5);
+  border-radius: var(--r3);
   color: var(--st-text);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
@@ -99,13 +99,13 @@
 /* ---------- Phones: 48 px targets ---------- */
 @media (max-width: 767px), (pointer: coarse) {
   .st-s-hear.st-round-btn {
-    width: 48px;
-    height: 48px;
+    width: var(--z2);
+    height: var(--z2);
   }
 
   .st-s-hear--words {
-    min-width: 48px;
-    min-height: 48px;
+    min-width: var(--t2);
+    min-height: var(--t2);
   }
 }
 

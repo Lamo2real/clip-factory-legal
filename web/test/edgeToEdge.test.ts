@@ -745,8 +745,8 @@ describe("Clips Funded's sticky panels stop below the status bar (an installed i
     };
     expect(sticky("chat.css", ".st-chat-side")).toMatch(/top: calc\(var\(--top-safe, 0px\) \+ 12px\);/);
     expect(sticky("sd-review.css", ".st-s-review__player")).toMatch(/top: calc\(var\(--top-safe, 0px\) \+ 16px\);/);
-    expect(sticky("sd-characters.css", ".st-s-editor__stage")).toMatch(/top: calc\(var\(--top-safe, 0px\) \+ var\(--st-space-4\)\);/);
-    expect(sticky("sd-ideas.css", ".st-s-ideaedit:has(> .st-s-ideaedit__full) > .st-s-ideaedit__basics")).toMatch(/top: calc\(var\(--top-safe, 0px\) \+ var\(--st-space-4\)\);/);
+    expect(sticky("sd-characters.css", ".st-s-editor__stage")).toMatch(/top: calc\(var\(--top-safe, 0px\) \+ var\(--s9\)\);/);
+    expect(sticky("sd-ideas.css", ".st-s-ideaedit:has(> .st-s-ideaedit__full) > .st-s-ideaedit__basics")).toMatch(/top: calc\(var\(--top-safe, 0px\) \+ var\(--s9\)\);/);
     // The chat list it holds stays within the window below it.
     expect(rule(read("src", "stories", "styles", "chat.css"), ".st-chat-side > .st-chat-list")).toMatch(/max-height: calc\(100vh - 36px - var\(--top-safe, 0px\)\);/);
   });

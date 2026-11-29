@@ -1,6 +1,7 @@
 // The list of conversations (docs/CONTRACTS.md §45.27: history stays with each conversation; rename, delete).
 import { useState } from "react";
 import { A } from "../../components/ui.tsx";
+import { staggerStyle } from "../../lib/drawIn.tsx";
 import type { Conversation } from "../api/types.ts";
 import { storiesHref } from "../routes.ts";
 import { Btn, ago } from "./kit.tsx";
@@ -29,13 +30,14 @@ export function ChatList({
   }
 
   return (
-    <ul className="st-chat-list" aria-label="Your chats">
-      {conversations.map((c) => {
+    // The rows lift into place in reading order when the list arrives (draw.css .lift-stagger, the wait capped).
+    <ul className="st-chat-list lift-stagger" aria-label="Your chats">
+      {conversations.map((c, i) => {
         const about = c.projectRef ? `${PROJECT_WORD[c.projectRef.kind]}: ${knownProjectName(c.projectRef) ?? "…"}` : null;
         const when = ago(c.lastMessageAt ?? c.createdAt);
         if (editing?.convId === c.convId)
           return (
-            <li key={c.convId} className="st-chat-row is-editing">
+            <li key={c.convId} className="st-chat-row is-editing" style={staggerStyle(i)}>
               <label className="st-chat-field">
                 <span className="st-chat-field__label">New name</span>
                 <input
@@ -66,7 +68,7 @@ export function ChatList({
             </li>
           );
         return (
-          <li key={c.convId} className={`st-chat-row${c.convId === activeId ? " is-on" : ""}`}>
+          <li key={c.convId} className={`st-chat-row${c.convId === activeId ? " is-on" : ""}`} style={staggerStyle(i)}>
             <A href={storiesHref({ name: "chat_conv", convId: c.convId })} className="st-chat-row__main" aria-current={c.convId === activeId ? "page" : undefined}>
               <span className="st-chat-row__title">{c.title}</span>
               <span className="st-chat-row__line">{[about, when].filter(Boolean).join(" · ")}</span>

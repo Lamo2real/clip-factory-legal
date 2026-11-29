@@ -20,22 +20,22 @@
 .st-s-review__player {
   display: grid;
   justify-items: center;
-  gap: 12px;
+  gap: var(--s2);
 }
 
 .st-s-review__side {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
 }
 
 /* The bezel: hero glass round the player (.st-glass.st-glass--hero.st-lens in the markup). The picture inside hugs the
-   bezel, so its radius is the bezel's less its padding (surface 20 − --st-bezel-pad 10 = inner 10). */
+   bezel, so its radius is the bezel's less its padding (R5 − S3: 20 − 10 = 10). */
 .st-s-player {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   max-width: 100%;
-  padding: var(--st-bezel-pad) var(--st-bezel-pad) var(--st-space-3);
-  border-radius: var(--st-r-surface);
+  padding: var(--s3) var(--s3) var(--s2);
+  border-radius: var(--r5);
 }
 
 .st-s-player:not(.st-glass) {
@@ -48,7 +48,7 @@
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: var(--st-r-inner);
+  border-radius: calc(var(--r5) - var(--s3));
   background: var(--st-base-3);
   box-shadow: var(--st-depth-2);
 }
@@ -56,7 +56,7 @@
 .st-s-player__empty {
   display: grid;
   place-items: center;
-  padding: 18px;
+  padding: var(--s10);
   text-align: center;
   color: var(--st-text-soft);
   font-weight: var(--st-weight-ui);
@@ -73,12 +73,12 @@
 }
 
 .st-s-decide {
-  gap: 12px;
+  gap: var(--s2);
 }
 
 .st-s-decide__main {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 
 .st-s-decide__main .st-s-big {
@@ -88,24 +88,24 @@
 .st-s-decide__more {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 
 /* A form opened inside the decision card: a shallow well (radius control). */
 .st-s-form {
   display: grid;
-  gap: 12px;
-  padding: 14px;
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s5);
+  border-radius: var(--r3);
   background: rgb(var(--st-well-rgb) / 0.24);
 }
 
 /* "Based on": a mint-tinted glass card (its colour cut to --st-tint-cut over the tinted veil). */
 .st-s-sources {
   display: grid;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: var(--st-r-surface);
+  gap: var(--s6);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r5);
   line-height: var(--st-lh-body);
   background: var(--st-light-3), linear-gradient(rgb(var(--st-mint-rgb) / var(--st-tint-cut)), rgb(var(--st-mint-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   -webkit-backdrop-filter: var(--st-filter-glass);
@@ -125,20 +125,31 @@
 
 .st-s-sources ul {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   margin: 0;
   padding-left: 1.1em;
   overflow-wrap: anywhere;
 }
 
-/* A video waiting in the queue: a glass card; the cover hugs its corner (surface 20 − 6 = control 14). */
+/* Each source is a link a finger can hit: a T1 44 tall row (the rows touch, so the 4 px gap goes). */
+.st-s-sources > ul {
+  gap: 0;
+}
+
+.st-s-sources > ul > li > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--t1);
+}
+
+/* A video waiting in the queue: a glass card; the cover hugs its corner (R6 = R5 − B − S6: 20 − 0 − 6 = 14). */
 .st-s-qcard {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 14px;
+  gap: var(--s5);
   align-items: center;
-  padding: var(--st-gap-surface) var(--st-space-4) var(--st-gap-surface) var(--st-gap-surface);
-  border-radius: var(--st-r-surface);
+  padding: var(--s6) var(--s9) var(--s6) var(--s6);
+  border-radius: var(--r5);
   color: var(--st-text);
   text-decoration: none;
   transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
@@ -163,7 +174,7 @@
   width: 72px;
   height: 128px;
   object-fit: cover;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r6);
   box-shadow: var(--st-depth-1);
 }
 
@@ -176,7 +187,7 @@
 .st-s-qcard__text {
   display: grid;
   justify-items: start;
-  gap: 4px;
+  gap: var(--s7);
 }
 
 .st-s-qcard__title {
@@ -206,14 +217,14 @@
 
 .st-s-captions {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
 }
 
 .st-s-cues,
 .st-s-sfx,
 .st-s-sfx__list {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -223,9 +234,9 @@
 .st-s-cue,
 .st-s-sfx__scene {
   display: grid;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--st-r-control);
+  gap: var(--s3);
+  padding: var(--s5);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -234,7 +245,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: var(--s6) var(--s2);
 }
 
 .st-s-cue__head > span {
@@ -249,7 +260,7 @@
 .st-s-cue__times {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 10px 16px;
+  gap: var(--s3) var(--s9);
 }
 
 .st-s-sfx__scene > .st-btn,
@@ -276,20 +287,20 @@
   font-variation-settings: "SOFT" 0, "WONK" 0;
 }
 
-/* One sound in a scene: a deeper row inside it (control 14 − the 4 px gap = inner 10). */
+/* One sound in a scene: a deeper row inside it (R7 = R3 − S7: 14 − 4 = 10). */
 .st-s-sfx__row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   align-items: end;
-  gap: 10px 14px;
-  padding: 10px;
-  border-radius: var(--st-r-inner);
+  gap: var(--s3) var(--s5);
+  padding: var(--s3);
+  border-radius: var(--r7);
   background: rgb(var(--st-well-rgb) / 0.28);
 }
 
 .st-s-sfx__pick {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 
 .st-s-sfx__row > .st-btn {
@@ -299,7 +310,7 @@
 .st-s-timeline {
   position: relative;
   height: 86px;
-  margin: 0 24px;
+  margin: 0 var(--s11);
 }
 
 .st-s-timeline__line {
@@ -308,14 +319,14 @@
   right: 0;
   top: 36px;
   height: 6px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-track);
 }
 
 .st-s-timeline__ends {
   position: absolute;
-  left: -24px;
-  right: -24px;
+  left: calc(-1 * var(--s11));
+  right: calc(-1 * var(--s11));
   bottom: 0;
   display: flex;
   justify-content: space-between;
@@ -329,17 +340,17 @@
 .st-s-timeline__mark {
   position: absolute;
   top: 17px;
-  width: 44px;
-  height: 44px;
-  margin-left: -22px;
+  width: var(--t1);
+  height: var(--t1);
+  margin-left: calc(var(--t1) / -2);
   padding: 0;
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-knob);
   box-shadow: var(--st-glow-accent), var(--st-depth-1);
   touch-action: none;
   transition:
-    transform var(--st-dur-hover) var(--st-ease-out),
+    transform var(--st-dur-hover) var(--ease-move),
     background-color var(--st-dur-hover) var(--st-ease-out);
 }
 
@@ -353,17 +364,27 @@
   box-shadow: var(--st-focus-ring);
 }
 
+/* On a phone a finger needs T2 48: the knob stays 44 to the eye, its hit area grows 2 px each side. */
+@media (max-width: 767.98px) {
+  .st-s-timeline__mark::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--t2) - var(--t1)) / -2);
+    border-radius: inherit;
+  }
+}
+
 .st-s-timeline__name {
   position: absolute;
   bottom: calc(100% + 2px);
   left: 50%;
   transform: translateX(-50%);
   max-width: 120px;
-  padding: 1px 6px;
+  padding: 1px var(--s6);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-radius: var(--st-r-tiny);
+  border-radius: var(--r9);
   color: var(--st-on-cream);
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
@@ -375,7 +396,7 @@
 /* ---------- Posts: each post a row (radius control) on the Posts glass card ---------- */
 .st-s-posts {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -384,10 +405,10 @@
 .st-s-post {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 10px 12px;
+  gap: var(--s3) var(--s2);
   align-items: start;
-  padding: 12px;
-  border-radius: var(--st-r-control);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -405,23 +426,23 @@
 .st-s-post__mark {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--st-r-round);
+  width: var(--z8);
+  height: var(--z8);
+  border-radius: var(--r4);
   color: var(--st-text);
   background: var(--st-fill-well);
 }
 
 .st-s-post__body {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 
 .st-s-post__top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
 }
 
 .st-s-post__top strong {
@@ -439,6 +460,18 @@
   font-size: var(--st-fs-small);
 }
 
+/* The Mac's busy line: its spinning dot then the words, S4 apart. */
+.st-s-post__busy {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
+/* The TikTok link field takes the whole row; its buttons go under it. */
+.st-s-post__field {
+  flex: 1 1 100%;
+}
+
 .st-s-post__why {
   color: var(--st-coral-ink);
   font-weight: var(--st-weight-ui);
@@ -448,7 +481,7 @@
 .st-s-post__numbers {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: var(--s7) var(--s5);
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
 }
@@ -463,5 +496,57 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--s4);
+}
+
+/* "Posted!": the ringed tick that draws itself in at the top of the sent sheet. */
+.st-s-posted__tick {
+  justify-self: start;
+  color: var(--st-mint-ink);
+}
+
+/* ---------- A video's page arriving (Review.tsx .st-s-arriving; MOTION-SPEC §2, Review stack) ----------
+   One layer leads at a time: the player lifts first, then the side column's cards in order (the decision with its one
+   main button first), then the panels below the player. Each glass card lifts itself (never a wrapper: a fading
+   wrapper would cut its see-through glass). Move on --ease-move, fade on --ease-fade, waits capped at --stagger-max.
+   The class goes away once the page has arrived, so later changes, hovers and re-renders show at rest. */
+.st-s-arriving :is(.st-s-review__player > .st-s-player, .st-s-review__side > *, .st-s-review ~ .st-s-panel) {
+  /* Glass: each lifts on its move alone, at full strength from its first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
+  animation-delay: min(calc(var(--st-arrive-i, 0) * var(--stagger)), var(--stagger-max));
+}
+
+.st-s-arriving .st-s-review__side > :nth-child(1) {
+  --st-arrive-i: 1;
+}
+
+.st-s-arriving .st-s-review__side > :nth-child(2) {
+  --st-arrive-i: 2;
+}
+
+.st-s-arriving .st-s-review__side > :nth-child(3) {
+  --st-arrive-i: 3;
+}
+
+.st-s-arriving .st-s-review__side > :nth-child(4) {
+  --st-arrive-i: 4;
+}
+
+.st-s-arriving .st-s-review__side > :nth-child(5) {
+  --st-arrive-i: 5;
+}
+
+.st-s-arriving .st-s-review__side > :nth-child(n + 6),
+.st-s-arriving .st-s-review ~ .st-s-panel {
+  --st-arrive-i: 6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-s-arriving :is(.st-s-review__player > .st-s-player, .st-s-review__side > *, .st-s-review ~ .st-s-panel) {
+    animation: none;
+  }
+}
+
+.reduce-motion .st-s-arriving :is(.st-s-review__player > .st-s-player, .st-s-review__side > *, .st-s-review ~ .st-s-panel) {
+  animation: none;
 }

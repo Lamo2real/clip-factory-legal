@@ -237,7 +237,7 @@ export function AgentsSection({ ws }: { ws: string }) {
   const quality = agent.agentId === "quality_assurance";
 
   return (
-    <div className="st-stg-cards">
+    <div className="st-stg-cards lift-stagger">
       <SectionBar>
         <p className="st-stg-small">Clips Funded's own agents. Clip Factory's agent stays as it is.</p>
         <SavedMark saved={saved} busy={ai.busy} />

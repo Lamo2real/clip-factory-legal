@@ -407,7 +407,7 @@ export function SkillsSection({ ws }: { ws: string }) {
   const names = (s: Skill) => s.agentIds.map((id) => agents.find((a) => a.agentId === id)?.name ?? id);
 
   return (
-    <div className="st-stg-cards">
+    <div className="st-stg-cards lift-stagger">
       <SetCard title="Add a skill" icon="plus" lede="Upload a SKILL.md (up to 1 MB) or .zip (up to 20 MB), or write one.">
         <div className="st-stg-actions">
           <FilePick label="Upload a file" off={add.progress !== null ? "Uploading…" : undefined} onFile={(f, el) => void add.upload(f, undefined, el)} />

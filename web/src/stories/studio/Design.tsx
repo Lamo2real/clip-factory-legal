@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { putFile } from "../../api/upload.ts";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
+import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { Icon } from "../chat/kit.tsx";
 import { storiesApi } from "../api/client.ts";
@@ -195,7 +196,7 @@ export function RedesignCompare({ now, next, onUse, onDrop }: { now: CharacterIn
     </figure>
   );
   return (
-    <section className="st-s-redesign st-glass st-glass--tinted" aria-labelledby="st-redesign-title">
+    <section className="st-s-redesign st-glass st-glass--tinted lift-in" aria-labelledby="st-redesign-title">
       <h2 className="st-s-design__title" id="st-redesign-title">
         The new {now.name}
       </h2>
@@ -206,9 +207,9 @@ export function RedesignCompare({ now, next, onUse, onDrop }: { now: CharacterIn
       {changed.length ? (
         <>
           <p className="st-s-redesign__lede">What changes:</p>
-          <ul className="st-s-redesign__list">
-            {changed.map((c) => (
-              <li key={c.part} className="st-s-redesign__item">
+          <ul className="st-s-redesign__list lift-stagger">
+            {changed.map((c, i) => (
+              <li key={c.part} className="st-s-redesign__item" style={staggerStyle(i)}>
                 <Tag tone="sun">{c.label}</Tag>
                 {c.detail ? <span className="st-s-redesign__detail">{c.detail}</span> : null}
               </li>
@@ -345,7 +346,7 @@ export function DesignPanel({
     );
 
   return (
-    <section className="st-s-design st-glass st-glass--hero st-drop-host" aria-labelledby="st-design-title" ref={box} {...drop.bind}>
+    <section className="st-s-design st-glass st-glass--hero st-drop-host lift-in" aria-labelledby="st-design-title" ref={box} {...drop.bind}>
       <DropOverlay drop={drop} scope="element" look="stories" words={{ file: "Drop your picture here", busy: "Sending the picture…" }} icon={<Icon name="picture" size={40} />} />
       <h2 className="st-s-design__title" id="st-design-title">
         Design with AI
@@ -609,7 +610,7 @@ export function CarDesign({
   const inMax = Math.min(MAX_INSIDE, MAX_PHOTOS - outs.length);
   const full = (max: number, side: number, words: string) => (max < side ? `Up to ${MAX_PHOTOS} photos. Remove one first.` : words);
   return (
-    <section className="st-s-design st-s-design--car st-glass st-glass--hero" aria-labelledby="st-design-title" ref={box}>
+    <section className="st-s-design st-s-design--car st-glass st-glass--hero lift-in" aria-labelledby="st-design-title" ref={box}>
       <h2 className="st-s-design__title" id="st-design-title">
         Design with AI
       </h2>

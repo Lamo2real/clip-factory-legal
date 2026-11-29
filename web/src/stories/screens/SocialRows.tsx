@@ -13,6 +13,15 @@ import { ArcDial } from "../glass/index.ts";
 import { storiesDeniedSound } from "../prefs.ts";
 import { skipQuestion, socialHref } from "../skips.ts";
 import { PLATFORM_NAME, StButton, StIcon, type StTone } from "../ui.tsx";
+import { DRAW_TOKENS, staggerStyle } from "../../lib/drawIn.tsx";
+import { DrawGlyph, halfLanded, staggerAt } from "./socialDraw.tsx";
+
+/**
+ * When the rows start lifting in (st-social-rows.css: three stagger steps, after the header, the way back to the
+ * setup and the progress card), and how long their arrival lasts (the longest wait plus one lift).
+ */
+const ROWS_AT = DRAW_TOKENS["--stagger"] * 3;
+const ARRIVE_MS = ROWS_AT + DRAW_TOKENS["--stagger-max"] + DRAW_TOKENS["--dur-lift"];
 
 /** The rows' order, as Clip Factory's Set up posting lists them. */
 export const ROW_ORDER: readonly Platform[] = ["youtube", "tiktok", "instagram", "facebook", "x"];
@@ -101,7 +110,7 @@ export function socialProgress(accounts: readonly SocialAccount[]): { ready: num
 /** The list page's header card: a round glass puck with the plug, the title and one line. */
 export function SocialHead() {
   return (
-    <header className="st-social-head st-glass st-glass--hero st-lens">
+    <header className="st-social-head st-glass st-glass--hero st-lens lift-in">
       <span className="st-round-btn st-round-btn--lg st-social-head__puck" aria-hidden="true">
         <StIcon name="plug" size={26} />
       </span>
@@ -118,7 +127,7 @@ export function SocialProgress({ accounts }: { accounts: readonly SocialAccount[
   const id = useId();
   const pr = socialProgress(accounts);
   return (
-    <section className="st-social-progress st-glass" aria-labelledby={id} data-ready={pr.ready} data-total={pr.total}>
+    <section className="st-social-progress st-glass lift-in" aria-labelledby={id} data-ready={pr.ready} data-total={pr.total}>
       {pr.total > 0 ? (
         <ArcDial className="st-social-progress__dial" value={pr.ready} max={Math.max(1, pr.total)} label={pr.title} valueText={pr.title}>
           <span className="st-social-progress__num st-num">{pr.ready}</span>
@@ -148,7 +157,23 @@ function whileBusy(busy: boolean, go: () => void): (e: MouseEvent<HTMLButtonElem
 }
 
 /** One platform's row: the link to its page, and under a hairline its Skip (asked first) or Un-skip line. */
-function RowItem({ a, busy, onSkip, onUnskip }: { a: SocialAccount; busy: boolean; onSkip: (p: Platform) => Promise<boolean>; onUnskip: (p: Platform) => Promise<boolean> }) {
+function RowItem({
+  a,
+  i,
+  arriving,
+  busy,
+  onSkip,
+  onUnskip,
+}: {
+  a: SocialAccount;
+  /** the row's place in the arrival order (.lift-stagger) */
+  i: number;
+  /** the page is still arriving: a ready row's tick waits for its row to half land */
+  arriving: boolean;
+  busy: boolean;
+  onSkip: (p: Platform) => Promise<boolean>;
+  onUnskip: (p: Platform) => Promise<boolean>;
+}) {
   const p = a.platform;
   const name = PLATFORM_NAME[p];
   const row = rowOf(a);
@@ -178,7 +203,7 @@ function RowItem({ a, busy, onSkip, onUnskip }: { a: SocialAccount; busy: boolea
     keep();
   };
   return (
-    <li className="st-social-row-wrap st-glass" data-platform={p} data-state={row.state}>
+    <li className="st-social-row-wrap st-glass" data-platform={p} data-state={row.state} style={staggerStyle(i)}>
       <A href={socialHref(p)} className={`st-social-row is-${row.state}`}>
         <span className={`st-social-row__mark st-conn__mark st-conn__mark--${p}`} aria-hidden="true">
           <PlatformMark platform={p} size={28} />
@@ -192,7 +217,8 @@ function RowItem({ a, busy, onSkip, onUnskip }: { a: SocialAccount; busy: boolea
         </span>
         {row.state === "ready" ? (
           <span className="st-social-row__done" aria-hidden="true">
-            <StIcon name="check" size={18} />
+            {/* The tick draws itself in: on arrival once its row has half landed, later (it just got ready) at once. */}
+            <DrawGlyph name="check" size={18} delay={arriving ? halfLanded(staggerAt(ROWS_AT, i)) : 0} />
           </span>
         ) : (
           <span className="st-social-row__todo" aria-hidden="true" />
@@ -244,7 +270,10 @@ function RowItem({ a, busy, onSkip, onUnskip }: { a: SocialAccount; busy: boolea
   );
 }
 
-/** The five rows, in order; two columns from about 700 px, one on phones. */
+/**
+ * The five rows, in order; two columns from about 700 px, one on phones. They lift in reading order on the page's
+ * arrival (.lift-stagger: a CSS animation plays once, when a row is inserted, never on a re-render).
+ */
 export function SocialRowList({
   accounts,
   busy,
@@ -256,10 +285,15 @@ export function SocialRowList({
   onSkip: (p: Platform) => Promise<boolean>;
   onUnskip: (p: Platform) => Promise<boolean>;
 }) {
+  const [arriving, setArriving] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setArriving(false), ARRIVE_MS);
+    return () => clearTimeout(t);
+  }, []);
   return (
-    <ul className="st-social-rows" aria-label="Your five places">
-      {inRowOrder(accounts).map((a) => (
-        <RowItem key={a.platform} a={a} busy={busy} onSkip={onSkip} onUnskip={onUnskip} />
+    <ul className="st-social-rows lift-stagger" aria-label="Your five places">
+      {inRowOrder(accounts).map((a, i) => (
+        <RowItem key={a.platform} a={a} i={i} arriving={arriving} busy={busy} onSkip={onSkip} onUnskip={onUnskip} />
       ))}
     </ul>
   );

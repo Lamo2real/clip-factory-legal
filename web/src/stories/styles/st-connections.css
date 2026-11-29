@@ -4,25 +4,30 @@
    padded past the rim's band). The boxes inside are warm translucent tiles with a soft top highlight
    (--st-fill-control: a light cream lift over the colours, a card's veil over a picture or the desktop), wells deeper
    (what is copied or typed), the notes tinted with the measured veil (--st-veil-tinted, the colour cut to
-   --st-tint-cut), so every word keeps 4.5:1 over Ember, a picture, and a white or busy desktop. Tokens only; radii
-   from --st-r-*; light, never a border; no cursor; hover on every control. */
+   --st-tint-cut), so every word keeps 4.5:1 over Ember, a picture, and a white or busy desktop. Lengths from the
+   dimension codes only (styles/dimensions.css, Clips Funded's own values on .stories-app): R5 the cards (glass.css),
+   R3 the boxes inside, R4 the pucks and dots; S1 a card's padding, S2 / S4 / S6 / S9 the gaps; T1 the pucks, TC every
+   target (48 on a phone). Light, never a border; no cursor; hover on every control.
+   Motion (MOTION-SPEC, styles/draw.css): a card lifts into place with .lift-in (Connections.tsx), the move on the
+   in-and-out curve and the fade on its own; an "Are you sure?" box lifts the same way. Nothing bounces; calm motion
+   shows everything at rest at once. */
 
 .st-conns {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: var(--st-space-4);
+  gap: var(--s9);
   align-items: start;
 }
 /* Social accounts' five cards flow by their own height (§45.36 E18): Connections.tsx deals each card a column (the
    shortest so far) and sets how many 1 px rows it spans, so a tall card (Instagram with its Meta box) never leaves a
    hole beside a short one, and a card that grows only pushes the cards under it in its own column. The 16 px gap
-   (--st-space-4) is CARD_GAP there, and 340 px is CARD_MIN. */
+   (S9, --s9) is CARD_GAP there, and 340 px is CARD_MIN. */
 .st-conns[data-cols] {
   grid-template-columns: repeat(var(--st-cols, 2), minmax(0, 1fr));
   grid-auto-rows: 1px;
   grid-auto-flow: row dense;
   row-gap: 0;
-  column-gap: var(--st-space-4);
+  column-gap: var(--s9);
 }
 .st-conns[data-cols] > .st-conn {
   grid-column: var(--st-col, auto);
@@ -31,15 +36,14 @@
 .st-conn {
   display: grid;
   align-content: start;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
-  padding: var(--st-inset);
-  animation: st-rise var(--st-dur-enter) var(--st-ease-out) both;
+  padding: var(--s1);
 }
 /* A card that needs the owner: hero glass (PlatformCard), padded so a bending rim never reaches words, with a warm
    tint from the top left over the measured tinted veil. */
 .st-conn.st-lens {
-  padding: max(var(--st-inset), var(--st-lens-band));
+  padding: max(var(--s1), var(--st-lens-band));
 }
 .st-conn--needs_reconnect,
 .st-conn--same_as_clips {
@@ -54,7 +58,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
   min-width: 0;
 }
 /* The platform's mark in a round glass puck (round: it is the account's face, like an avatar). */
@@ -62,9 +66,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--st-tap);
-  height: var(--st-tap);
-  border-radius: var(--st-r-round);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: var(--r4);
   color: var(--st-text-strong);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
@@ -82,9 +86,9 @@
 .st-who {
   display: flex;
   align-items: center;
-  gap: var(--st-space-3);
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -92,9 +96,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--st-tap);
-  height: var(--st-tap);
-  border-radius: var(--st-r-round);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: var(--r4);
   object-fit: cover;
 }
 .st-who__avatar--none {
@@ -103,7 +107,7 @@
 }
 .st-who__text {
   display: grid;
-  gap: 1px;
+  gap: 1px; /* a hairline between the name and the handle: no token (TOKENS-SPEC S 1 stays literal) */
   min-width: 0;
 }
 .st-who__name {
@@ -129,15 +133,15 @@
 .st-note {
   display: flex;
   align-items: flex-start;
-  gap: var(--st-space-2);
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s4);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   font-size: var(--st-fs-small);
   overflow-wrap: anywhere;
 }
 .st-note .st-icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .st-note--coral {
   color: var(--st-coral-ink);
@@ -166,20 +170,21 @@
    stays readable inside the lighter rows it sits in, and in Settings). */
 .st-tech-fold {
   min-width: 0;
-  padding: 0 var(--st-space-3);
-  border-radius: var(--st-r-control);
+  padding: 0 var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-well);
 }
 .st-tech-fold__sum {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: var(--st-tap);
+  gap: var(--s6);
+  min-height: var(--tc);
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
   font-weight: var(--st-weight-ui);
   list-style: none;
-  border-radius: var(--st-r-inner);
+  /* It fills the fold's top edge (inset 0), so its corner is the fold's own: R3 (TOKENS-SPEC 4, CS fix 2). */
+  border-radius: var(--r3);
   transition: color var(--st-dur-hover) var(--st-ease-out);
 }
 .st-tech-fold__sum::-webkit-details-marker {
@@ -204,17 +209,24 @@
 }
 .st-tech-fold__body {
   display: grid;
-  gap: 6px;
-  padding-bottom: var(--st-space-3);
+  gap: var(--s6);
+  padding-bottom: var(--s2);
   color: var(--st-text-muted);
   font-size: var(--st-fs-small);
   overflow-wrap: anywhere;
 }
+/* The More fold's body and the developer app's choice: a stack with the card's own gap (as .st-conn and .st-app__go). */
+:is(.st-conn__more-body, .st-conn__setup) {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+  padding-bottom: var(--s2);
+}
 .st-tech-fold__body ul {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--s10);
   list-style: disc;
 }
 .st-tech-fold__body li::marker {
@@ -228,10 +240,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--st-tap);
-  height: var(--st-tap);
-  margin: -8px -8px -8px auto;
-  border-radius: var(--st-r-round);
+  width: var(--tc);
+  height: var(--tc);
+  margin: calc(-1 * var(--s4)) calc(-1 * var(--s4)) calc(-1 * var(--s4)) auto;
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: inherit;
@@ -256,19 +268,19 @@
 .st-conn__before {
   display: flex;
   align-items: flex-start;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   color: var(--st-text-amber);
   font-size: var(--st-fs-small);
 }
 .st-conn__before .st-icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .st-conn__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-conn__since {
   color: var(--st-text-soft);
@@ -277,9 +289,9 @@
 /* What the platform allows for a second account: a row that only shows, its dots sky. */
 .st-limits {
   display: grid;
-  gap: 6px;
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s6);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -294,7 +306,7 @@
 }
 .st-limits__list {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
 }
@@ -304,7 +316,7 @@
 }
 .st-limits__list li {
   position: relative;
-  padding-left: var(--st-space-4);
+  padding-left: var(--s9);
 }
 .st-limits__list li::before {
   content: "";
@@ -313,13 +325,13 @@
   top: 0.6em;
   width: 6px;
   height: 6px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-sky);
 }
 /* Pick the account Lamo Stories posts to: glass rows (controls) with the account's picture. */
 .st-choose {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-choose__ask {
   color: var(--st-text-strong);
@@ -327,17 +339,17 @@
 }
 .st-choose__list {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .st-choice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
   width: 100%;
-  min-height: 56px;
-  padding: var(--st-space-2) var(--st-space-4) var(--st-space-2) var(--st-space-2);
-  border-radius: var(--st-r-control);
+  min-height: 56px; /* a row, not a square: no Z3 (TOKENS-SPEC appendix A [check]) */
+  padding: var(--s4) var(--s9) var(--s4) var(--s4);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text);
@@ -356,7 +368,7 @@
 }
 .st-choice img {
   flex: none;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
 }
 .st-choice__name {
   flex: 1 1 110px;
@@ -372,7 +384,7 @@
 .st-choice .st-chip {
   white-space: normal;
   line-height: 1.2;
-  padding-block: var(--st-space-1);
+  padding-block: var(--s7);
 }
 .st-choice:disabled {
   opacity: 0.7;
@@ -380,14 +392,15 @@
 /* "Are you sure?": an amber-tinted box with the tinted veil, over what its own filter dims (glass-tokens.css 5). */
 .st-sure {
   display: grid;
-  gap: var(--st-space-3);
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-light-3), linear-gradient(rgb(var(--st-amber-rgb) / var(--st-tint-cut)), rgb(var(--st-amber-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen-control);
-  animation: st-rise 220ms var(--st-ease-out) both;
+  /* Glass: it lifts on its move alone, at full strength from its first frame (draw.css, CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
 }
 .st-sure__ask {
   color: var(--st-text);
@@ -399,12 +412,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
-/* Phones: the fold's line is a 48 px target too. */
-@media (max-width: 767.98px) {
-  .st-tech-fold__sum {
-    min-height: var(--st-tap-phone);
-  }
+/* ---------- The TikTok Mac card (studio/TikTokMac.tsx): its words beside the switch, its steps under the line ---------- */
+.st-conn__mac-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.st-conn__mac-steps {
+  margin: var(--s6) 0 0;
+  padding: 0;
+  list-style: none;
 }

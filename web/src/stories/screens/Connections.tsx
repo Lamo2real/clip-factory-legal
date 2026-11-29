@@ -65,6 +65,7 @@ import {
 import type { StoriesScreenProps } from "./types.ts";
 import { appReady as isAppReady, SocialHead, SocialProgress, SocialRowList } from "./SocialRows.tsx";
 import { socialHref, useSkip } from "../skips.ts";
+import { DrawGlyph, halfLanded } from "./socialDraw.tsx";
 
 export { appReady } from "./SocialRows.tsx";
 
@@ -355,9 +356,6 @@ export function unsaid(limits: readonly string[], said: readonly string[]): stri
   return limits.map((l) => sentences(l).filter((s) => !known.has(s)).join(" ")).filter(Boolean);
 }
 
-/** The More fold's body: a stack with the card's own gap (as .st-conn and .st-app__go). */
-const MORE_BODY: CSSProperties = { display: "grid", gap: "var(--st-space-3)", minWidth: 0, paddingBottom: "var(--st-space-3)" };
-
 /** A box of text with a Copy button (the redirect URI). */
 function CopyLine({ label, value, copyLabel }: { label: string; value: string; copyLabel?: string }) {
   const toast = useToast();
@@ -405,7 +403,8 @@ function CheckLine({ check }: { check: KeyCheck | undefined }) {
   if (!check) return null;
   return (
     <p className={`st-note ${check.ok ? "st-note--mint" : "st-note--coral"}`} role="status">
-      <StIcon name={check.ok ? "check" : "alert"} size={18} />
+      {/* A check that passed draws its tick (each check is its own moment); a problem's sign just shows. */}
+      {check.ok ? <DrawGlyph key={check.at} name="check" size={18} /> : <StIcon name="alert" size={18} />}
       {check.message}
       {check.ok && check.account === "dead" ? " But Clips Funded's sign-in to the account stopped working: tap Connect again." : ""}
       <span className="st-note__when"> Checked {relative(check.at)}.</span>
@@ -744,7 +743,8 @@ function IntendedAsk({ a, busy, onYes, onAnother }: { a: SocialAccount; busy: bo
   return (
     <div className="st-intended" role="group" aria-label={`Is this your Clips Funded ${place}?`}>
       <p className="st-intended__said" role="status">
-        <StIcon name="check" size={18} />
+        {/* Connected: the tick draws itself once the box has half landed (social.css lifts it in). */}
+        <DrawGlyph name="check" size={18} delay={halfLanded(0)} />
         {connectedAsSentence(a)}.
       </p>
       <p className="st-intended__ask">
@@ -884,7 +884,7 @@ export function PlatformCard({
   const canDisconnect = a.connectionStatus !== "not_connected";
 
   return (
-    <li className={`st-conn st-conn--${a.connectionStatus} ${inStep ? "st-conn--in-step" : NEEDS_OWNER.has(a.connectionStatus) ? "st-glass st-glass--hero st-lens st-lens--tinted" : "st-glass"}`} style={inStep ? undefined : LENS_TONE[a.connectionStatus]} data-platform={p}>
+    <li className={`st-conn lift-in st-conn--${a.connectionStatus} ${inStep ? "st-conn--in-step" : NEEDS_OWNER.has(a.connectionStatus) ? "st-glass st-glass--hero st-lens st-lens--tinted" : "st-glass"}`} style={inStep ? undefined : LENS_TONE[a.connectionStatus]} data-platform={p}>
       <header className="st-conn__head">
         <span className={`st-conn__mark st-conn__mark--${p}`}>
           <PlatformMark platform={p} size={24} title={`${name} logo`} />
@@ -1034,7 +1034,7 @@ export function PlatformCard({
             </StButton>
           </div>
           {setupOpen ? (
-            <div className="st-conn__setup" id={setupId} style={MORE_BODY}>
+            <div className="st-conn__setup" id={setupId}>
               <AppPart ws={ws} a={a} meta={otherMeta} busy={busy} run={run} />
             </div>
           ) : null}
@@ -1065,7 +1065,7 @@ export function PlatformCard({
           More
           <span className="sr-only"> for {name}</span>
         </summary>
-        <div className="st-conn__more-body" style={MORE_BODY}>
+        <div className="st-conn__more-body">
           {a.connectionStatus !== "not_connected" ? (
             <dl className="st-auth">
               <div>
@@ -1194,7 +1194,7 @@ export function SetupBack({ ws }: { ws: string }) {
   const { data } = useOnboarding(ws);
   if (!data || data.finishedAt) return null;
   return (
-    <aside className="st-setupback st-glass st-glass--hero st-lens" aria-label="Setting up Clips Funded">
+    <aside className="st-setupback st-glass st-glass--hero st-lens lift-in" aria-label="Setting up Clips Funded">
       <ArcDial className="st-setupback__dial" value={data.done} max={data.total} label={`${data.done} of ${data.total} done`} valueText={`${data.done} of ${data.total} done`}>
         <span className="st-setupback__num st-num">{data.done}</span>
         <span className="st-setupback__of">of {data.total}</span>

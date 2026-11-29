@@ -188,6 +188,8 @@ test("the setup: the ArcDial in a hero glass head, the steps on glass with a cre
   await expect(list).toHaveCSS("border-top-left-radius", "20px");
   await expect(glide).toHaveCSS("border-top-left-radius", "14px");
   await page.waitForTimeout(500);
+  // The list and its rows lift into place on arrival (st-setup.css): measure where they come to rest.
+  await list.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
   const [lb, gb, first] = await Promise.all([list.boundingBox(), glide.boundingBox(), page.locator(".st-steps__item").first().boundingBox()]);
   for (const b of [gb!, first!]) {
     expect(b.x - lb!.x, "inset on the left").toBeCloseTo(6, 0);
@@ -259,12 +261,13 @@ test("Social accounts: a hero glass header, a glass progress card, five glass ro
     expect(wide[i]!.top, `line ${i / 2 + 1}`).toBe(wide[i + 1]!.top);
     expect(Math.abs(wide[i]!.height - wide[i + 1]!.height), `line ${i / 2 + 1}: the same height`).toBeLessThanOrEqual(1);
   }
-  // Each row: its logo on a tile (an inner corner), its name in Fugaz One, a link at least 72 px tall (a control corner).
+  // Each row: its logo on a tile (hugging the link's corner: R3 14 less the link's 12 px padding), its name in Fugaz
+  // One, a link at least 72 px tall (nested in the glass: R6 = 20 − 6).
   const link = page.locator('.st-social-row-wrap[data-platform="youtube"] a.st-social-row');
   await expect(link).toHaveCSS("border-top-left-radius", "14px");
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(72);
   await expect(page.locator('.st-social-row-wrap[data-platform="youtube"]')).toHaveCSS("border-top-left-radius", "20px");
-  await expect(page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__mark')).toHaveCSS("border-top-left-radius", "10px");
+  await expect(page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__mark')).toHaveCSS("border-top-left-radius", "2px");
   expect(await page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__name').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Fugaz One/);
   expect(await page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__line').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Fraunces/);
   // The ready one has the orange disc; the others an empty ring of light.

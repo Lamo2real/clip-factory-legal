@@ -4,9 +4,10 @@
 // Funded after each approval (or by the owner, who can edit it), which the idea helper and the story writer read so the
 // next episode follows on. Kid-proof: Series → New series → a name → tap the cast → Make it → Make the next episode.
 import "../styles/sd-series.css";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
+import { useDrawIn } from "../../lib/drawIn.tsx";
 import { useLoad, usePoll } from "../../lib/hooks.ts";
 import { navigate } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
@@ -15,6 +16,7 @@ import { useAppActive } from "../pane.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
 import { storiesHref } from "../routes.ts";
 import { CastPicker, castOrder, castProblem } from "../studio/CastPicker.tsx";
+import { makeCalm, useArrival } from "../studio/arrive.ts";
 import { Busy, celebrate, Notice, StSheet, TextField } from "../studio/kit.tsx";
 import { forgetSeries, rememberSeries, seriesChanged } from "../studio/SeriesSwitch.tsx";
 import { say } from "../studio/words.ts";
@@ -56,11 +58,32 @@ function Cover({ url }: { url: string | null }) {
   return <span className="st-series-cover">{url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <StIcon name="folder" />}</span>;
 }
 
+/** Only the first cards lift in (about a screenful); the ones further down show at rest, so nothing waits off screen. */
+const LIFT_MAX = 12;
+
+/** The class and the order (--i) for card `i` while its list arrives (sd-series.css .st-series-arrive), else nothing. */
+function lift(i: number, on: boolean): { className: string; style?: CSSProperties } {
+  return on && i < LIFT_MAX ? { className: " lift-in st-series-arrive", style: { ["--i" as string]: i } } : { className: "" };
+}
+
+/** The empty Series' folder: its outline draws itself in once, then the words and the button are there to tap. */
+function EmptyFolder() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useDrawIn(ref, { calm: makeCalm });
+  return (
+    <span ref={ref} className="st-series-empty__mark" aria-hidden="true">
+      <StIcon name="folder" />
+    </span>
+  );
+}
+
 // ---------- The folders ----------
 
 function Home({ ws }: { ws: string }) {
   const list = useLoad(() => storiesApi().listSeries(ws), ws, "st-series");
   const [making, setMaking] = useState(false);
+  // The folders lift in, in order, when the list first shows (sd-series.css, draw.css).
+  const arriving = useArrival(!!list.data);
   return (
     <section className="st-page st-studio st-s-make st-series">
       <header className="st-s-head">
@@ -81,7 +104,7 @@ function Home({ ws }: { ws: string }) {
         <Busy>Getting your series…</Busy>
       ) : list.data.length === 0 ? (
         <div className="st-series-empty st-glass">
-          <StIcon name="folder" />
+          <EmptyFolder />
           <p>Keep a story's videos together.</p>
           <button type="button" className="st-btn st-btn--main" onClick={() => setMaking(true)}>
             New series
@@ -89,9 +112,9 @@ function Home({ ws }: { ws: string }) {
         </div>
       ) : (
         <ul className="st-series-grid">
-          {list.data.map((s) => (
+          {list.data.map((s, i) => (
             <li key={s.seriesId}>
-              <A href={storiesHref({ name: "series_one", seriesId: s.seriesId })} className="st-series-card st-glass">
+              <A href={storiesHref({ name: "series_one", seriesId: s.seriesId })} className={`st-series-card st-glass${lift(i, arriving).className}`} style={lift(i, arriving).style}>
                 <Cover url={s.coverUrl} />
                 <span className="st-series-card__body">
                   <span className="st-series-card__name">{s.name}</span>
@@ -191,6 +214,8 @@ function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
   const s = series.data;
   const writing = !!s?.recap && s.recap.status !== "failed";
   usePoll(() => series.reload(), writing && active, 2000);
+  // The episodes lift in, in order, when the folder first shows them.
+  const arriving = useArrival(!!s);
 
   const put = (next: Series) => {
     series.setData(() => next);
@@ -258,8 +283,8 @@ function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
           <p className="st-series-quiet">{episodesWord(0)}</p>
         ) : (
           <ul className="st-series-episodes">
-            {s.episodes.map((e) => (
-              <li key={e.storyId}>
+            {s.episodes.map((e, i) => (
+              <li key={e.storyId} className={lift(i, arriving).className.trim() || undefined} style={lift(i, arriving).style}>
                 <A href={storiesHref({ name: "review_story", storyId: e.storyId })} className="st-series-ep">
                   <Cover url={e.coverUrl ?? null} />
                   <span className="st-series-ep__body">

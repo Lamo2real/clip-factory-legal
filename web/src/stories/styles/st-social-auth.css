@@ -2,14 +2,16 @@
    The developer-app sheet and the authorization rows are warm translucent tiles with a soft top highlight
    (--st-fill-control: a light cream lift over the colours, a card's veil over a picture or the desktop, so there they
    are a step deeper); what is copied or typed (the redirect URIs, the key boxes) sits in a well, deeper than both.
-   Every word keeps 4.5:1 or more over every background. Tokens only (styles/GLASS-CONTRACT.md); radii from --st-r-*; light, never a border; no cursor. */
+   Every word keeps 4.5:1 or more over every background. Tokens only (styles/GLASS-CONTRACT.md); lengths from the
+   dimension codes (styles/dimensions.css: R3 the tiles and wells, R4 the dots, S2 / S4 / S6 / S7 / S9 the gaps, H5 a
+   key box); light, never a border; no cursor. */
 
 .st-auth {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  gap: 6px var(--st-space-4);
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s6) var(--s9);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   font-size: var(--st-fs-small);
@@ -26,9 +28,9 @@
 /* The developer app: an inner glass tile in the card. */
 .st-app {
   display: grid;
-  gap: var(--st-space-3);
-  padding: var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -36,7 +38,7 @@
 .st-conn .st-app__title {
   display: flex;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   color: var(--st-text-strong);
   font-family: var(--st-font-display);
   font-size: var(--st-fs-body);
@@ -59,7 +61,7 @@
 .st-app__guide {
   display: grid;
   justify-items: start;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   color: var(--st-text-soft);
 }
 .st-app__now code,
@@ -72,17 +74,17 @@
 }
 .st-app__go {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 .st-app__notes {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
 }
 .st-app__notes li {
   position: relative;
-  padding-left: var(--st-space-4);
+  padding-left: var(--s9);
 }
 .st-app__notes li::before {
   content: "";
@@ -91,7 +93,7 @@
   top: 0.6em;
   width: 6px;
   height: 6px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-accent);
 }
 .st-app__warn {
@@ -104,7 +106,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-note--mint {
   color: var(--st-mint-ink);
@@ -120,14 +122,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--st-space-1) var(--st-space-3);
-  padding: var(--st-space-2) var(--st-space-2) var(--st-space-2) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s7) var(--s2);
+  padding: var(--s4) var(--s4) var(--s4) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-well);
 }
 .st-copy__label {
   grid-column: 1 / -1;
-  padding-top: var(--st-space-1);
+  padding-top: var(--s7);
   color: var(--st-text-soft);
   font-size: var(--st-fs-chip);
   font-weight: var(--st-weight-ui);
@@ -141,7 +143,7 @@
 }
 .st-keys {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 .st-keys__ask {
   color: var(--st-text-strong);
@@ -153,7 +155,7 @@
 }
 .st-field {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
 }
 .st-field__label {
   color: var(--st-text);
@@ -163,10 +165,10 @@
 /* A key box: a well (control 14), deeper on hover, the cream and orange ring on focus. */
 .st-input {
   width: 100%;
-  min-height: var(--st-tap-phone);
-  padding: 0 var(--st-space-4);
+  min-height: var(--h5);
+  padding: 0 var(--s9);
   border: 0;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background: var(--st-fill-well);
   box-shadow: inset 0 2px 8px -3px rgb(var(--st-shadow-rgb) / 0.6);
   color: var(--st-text-strong);
@@ -199,8 +201,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-3) var(--st-space-4);
-  padding: max(var(--st-space-4), var(--st-lens-band));
+  gap: var(--s2) var(--s9);
+  padding: max(var(--s9), var(--st-lens-band));
 }
 .st-setupback__dial.st-dial {
   width: 84px;

@@ -25,7 +25,9 @@ Eight screen builders start on these names now while the foundation keeps refini
    - inner 10: inside a control (segment options and their highlight, thumbs in a tile, icon pucks)
    - tiny 6: inside an inner (a caption box on a player, a hairline bar's ends)
    - round: only where round is the shape: pills and chips, counts, knobs and toggles, round icon buttons, avatars,
-     dots, the dial, the tab bar's active highlight
+     dots, the dial
+   - the phone tab bar's tabs and their sliding highlight follow the bar's corner (concentric, R2 14 inside the bar's
+     R1 20 at its 6 px pad); the 48 px orb inside a tab is R2 less its own inset, 11 (dimensions.css codes)
    - **Concentric rule:** a child that hugs its parent's corner gets the parent's radius minus the gap between them.
      The gaps are picked so the scale lines up: surface 20 − `--st-gap-surface` 6 = control 14; control 14 −
      `--st-gap-control` 4 = inner 10; inner 10 − 4 = tiny 6; a surface around a player with `--st-bezel-pad` 10 =
@@ -329,7 +331,7 @@ gaps `--st-gap-surface` 6px, `--st-gap-control` 4px, `--st-bezel-pad` 10px (rule
 surfaces (12 → 28 px), `--st-inset` inside a surface (16 → 28 px).
 
 ### 9. Sizes
-`--st-tap` 44px, `--st-tap-phone` 48px, `--st-tap-main` 52px, `--st-rail-w` (the shell's sidebar width),
+`--st-tap` 44px, `--st-tap-phone` 48px, the main button H6 `--h6` 54px (was `--st-tap-main` 52, now the shared code), `--st-rail-w` (the shell's sidebar width),
 `--st-tab-h` 66px, `--st-knob-size` 22px, `--st-toggle-w` 48px, `--st-toggle-h` 28px, `--st-thumb` 64px,
 `--st-dial` 168px, `--st-dial-track` 10px.
 
@@ -473,7 +475,7 @@ glass-figures.css (the figures' own classes; screens place and size them, never 
 - `GlassToggle({ checked: boolean; onChange(next: boolean); label: string; id?; className? })`: `role="switch"`, orange when on.
 - `CreamCard({ title: ReactNode; eyebrow?: ReactNode; children?; toggle?: ReactNode /* a GlassToggle */; footer?: ReactNode; as?: "section" | "article" | "div"; headingLevel?: 2 | 3 | 4; className? })`
 - `MediaRow({ thumb?: string | ReactNode; thumbAlt?: string; title: ReactNode; meta?: ReactNode; progress?: number | null /* 0..1 */; progressLabel?: string; progressText?: ReactNode; controls?: ReactNode; as?: "div" | "li" | "article"; className? })`
-- `PhoneTabHighlight({ className? })` and `TAB_ORB` ("st-tab-orb"): the round active highlight; put it in the active tab, or give the bar's `<Glide>` the class so it slides. The bar itself is `.st-glass.st-glass--bar`.
+- `PhoneTabHighlight({ className? })` and `TAB_ORB` ("st-tab-orb"): the active highlight, concentric with the bar (R2 14, its orb 11); put it in the active tab, or give the bar's `<Glide>` the class so it slides. The bar itself is `.st-glass.st-glass--bar`.
 - `cx(...names)`: Stories' own class joiner.
 - `glass/lens.ts` (the foundation's; a screen only adds `.st-lens` to a hero, or a new blurring class to
   `LENS_WHERE_BLUR`): `watchLenses(root, opts?)` → stop, `lensSkip`, `LENS_SURFACES`, `LENS_ALWAYS`,
@@ -566,3 +568,22 @@ busy desktop and 3.8:1 in the rail over a white picture with today's (old) rail.
 `.st-plate` (or `.st-glass--bar`) and the rail `--st-tint-rail`. WebKit in headless Playwright on a Mac does not really
 blur behind glass (a known gap of its software compositor): judge WebKit's blur in the real Mac app, never there;
 the veils are planned for a white pixel behind, so words hold either way.
+
+## Dimension tokens on `.stories-app` (2026-11, dimensional pass)
+
+Lengths only: colours, glass recipes and fonts stay as above. The token file is `web/src/styles/dimensions.css`;
+Clip Factory's values are on `:root`, Clips Funded's overrides sit on `.stories-app` beside the `--st-*` tokens.
+
+* **Radii:** `--r1` 20 (sheet, lead panel), `--r3` 14 (control), `--r5` 20 (card, panel), `--r8` 10 (small tile). The
+  pill (`--r4`) and the tiny 6 (`--r9`) are shared. Clip Factory's rounder 34 / 18 / 26 / 12 never leak in.
+* **Derived radii re-resolve here:** `--r2` and `--r6` = 20 - 0 - 6 = 14, `--r7` = 14 - 4 = 10, `--r10` = 8,
+  `--r11` = 16. They match `--st-r-control` and `--st-r-inner`.
+* **Border:** `--b` is 0 here (the 1.5 px edge is painted inside the box); `--bw` stays 1 px so shared Clip Factory
+  parts (Toasts, Sheet, Dropdown) never lose their line.
+* **Concentric rule:** inner radius = outer radius - inset (border plus padding). Fix a nested corner only when the
+  child truly hugs the corner (its edge is within 2x the inset of the parent's corner). A free-standing button
+  (14 in a 20 card with 12 to 16 padding) keeps its radius.
+* **The workspace switch and Live chip use shared tokens** (`--r-ws` 18, `--r-ws-in` 14, never overridden), so they
+  stay pixel-identical in both apps (CONTRACTS section 45.38).
+* Snap only values the spec lists (2 px or less of visual change); never shrink a touch target (44 minimum, 48 on
+  phones where the spec says).

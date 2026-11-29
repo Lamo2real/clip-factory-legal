@@ -8,8 +8,8 @@
 
 .st-page {
   display: grid;
-  gap: clamp(18px, 2.4vw, 26px);
-  padding: 0 0 var(--st-space-8);
+  gap: var(--s16);
+  padding: 0 0 var(--s14);
 }
 /* The heading row is a backing plate (.st-plate): nothing over Ember, a glass plate in Picture and See-through. */
 .st-head {
@@ -17,12 +17,12 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 14px 24px;
-  padding-top: 6px;
+  gap: var(--s5) var(--s11);
+  padding-top: var(--s6);
 }
 .st-head__text {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   flex: 1 1 380px;
   min-width: 0;
 }
@@ -42,7 +42,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 10px;
+  gap: var(--s3);
   margin-left: auto;
 }
 /* On a phone the actions wrap under the words: they line up with the title, not with the right edge. */
@@ -55,7 +55,7 @@
 
 /* A card: the glass recipe (StCard adds .st-glass: the smoky veil, the inner top highlight, the thin light edge). */
 .st-card {
-  padding: var(--st-inset);
+  padding: var(--s1);
 }
 
 /* ---------- Buttons: glass controls at the control radius; the one main action is the warm orange ---------- */
@@ -66,11 +66,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   border: 0;
-  border-radius: var(--st-r-control);
-  min-height: var(--st-tap);
-  padding: 0 var(--st-space-5);
+  border-radius: var(--r3);
+  min-height: var(--t1);
+  padding: 0 var(--s10);
   font: var(--st-weight-ui) 1rem/1.1 var(--st-font);
   font-optical-sizing: auto;
   font-variation-settings: "SOFT" 0, "WONK" 0;
@@ -85,7 +85,7 @@
     background-color var(--st-dur-hover) var(--st-ease-out),
     color var(--st-dur-hover) var(--st-ease-out),
     box-shadow var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-spring);
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-btn:hover {
   background-color: var(--st-fill-control-hover);
@@ -94,8 +94,8 @@
   transform: scale(0.96);
 }
 .st-btn--main {
-  min-height: var(--st-tap-main);
-  padding: 0 var(--st-space-6);
+  min-height: var(--h6);
+  padding: 0 var(--s11);
   color: var(--st-on-cream);
   background-color: var(--st-action);
   /* A soft light across its top (over the fill, so the hover colour shows through). */
@@ -194,10 +194,10 @@
 }
 @media (max-width: 767px) {
   .st-btn {
-    min-height: var(--st-tap-phone);
+    min-height: var(--t2);
   }
   .st-btn--main {
-    min-height: var(--st-tap-main);
+    min-height: var(--h6);
   }
 }
 
@@ -206,10 +206,10 @@
 .st-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 12px;
-  border-radius: var(--st-r-round);
+  gap: var(--s6);
+  min-height: var(--h7);
+  padding: 0 var(--s2);
+  border-radius: var(--r4);
   font: var(--st-weight-ui) var(--st-fs-chip)/1 var(--st-font);
   font-optical-sizing: auto;
   font-variation-settings: "SOFT" 0, "WONK" 0;
@@ -286,10 +286,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--st-tap);
-  min-width: var(--st-tap);
-  padding: 0 6px;
-  border-radius: var(--st-r-inner);
+  min-height: var(--t1);
+  min-width: var(--t1);
+  padding: 0 var(--s6);
+  border-radius: var(--r7);
   color: var(--st-text-amber);
   font-weight: var(--st-weight-ui);
   text-decoration: underline;
@@ -310,10 +310,10 @@
 .st-back {
   display: inline-flex;
   align-items: center;
-  gap: var(--st-space-2);
-  min-height: var(--st-tap);
-  padding: 0 var(--st-space-4) 0 5px;
-  border-radius: var(--st-r-round);
+  gap: var(--s4);
+  min-height: var(--t1);
+  padding: 0 var(--s9) 0 var(--s6);
+  border-radius: var(--r4);
   background-color: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text);
@@ -331,8 +331,8 @@
   box-sizing: border-box;
   width: 34px;
   height: 34px;
-  padding: 8px;
-  border-radius: var(--st-r-round);
+  padding: var(--s4);
+  border-radius: var(--r4);
   background: rgb(var(--st-cream-rgb) / 0.14);
   box-shadow: var(--st-sheen-control);
   transform: rotate(180deg);
@@ -348,8 +348,8 @@
 .st-empty {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: clamp(24px, 4vw, 40px) var(--st-inset);
+  gap: var(--s3);
+  padding: clamp(24px, 4vw, 40px) var(--s1);
   background: radial-gradient(120% 70% at 50% 0%, rgb(var(--st-amber-rgb) / 0.14), transparent 62%), var(--st-tint-card);
   text-align: center;
 }
@@ -371,15 +371,15 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  margin-top: 6px;
+  gap: var(--s3);
+  margin-top: var(--s6);
 }
 /* A short wait: loose words on the page, so on a backing plate (StLoading adds .st-plate). Its room stays the same
    in every look (the plate's own padding over a picture or the desktop would shrink it). */
 .st-loading {
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: var(--s4);
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
@@ -389,15 +389,15 @@
 }
 .st-loading,
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-loading.st-plate {
-  padding: 36px 16px;
+  padding: 36px var(--s9);
 }
 /* Something did not load: a coral-tinted glass card (StError adds .st-glass.st-glass--tinted). */
 .st-error {
   --st-tone-rgb: var(--st-coral-rgb);
   display: grid;
   justify-items: center;
-  gap: 12px;
-  padding: 28px var(--st-inset);
+  gap: var(--s2);
+  padding: var(--s12) var(--s1);
   color: var(--st-text);
   text-align: center;
 }
@@ -408,7 +408,7 @@
 .st-calm {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--s5);
   color: var(--st-text-soft);
   font-weight: var(--st-weight-ui);
 }
@@ -417,20 +417,21 @@
   display: block;
   overflow: visible;
 }
+/* Pip's idle loops are character, not entry: symmetric, slow-in slow-out bobs (--ease-move), no bounce. */
 .st-mascot__body {
   transform-box: view-box;
   transform-origin: 60px 106px;
-  animation: st-bob 2.8s ease-in-out infinite;
+  animation: st-bob 2.8s var(--ease-move) infinite;
 }
 .st-mascot__arm--wave {
   transform-box: view-box;
   transform-origin: 88px 66px;
-  animation: st-wave 1.7s ease-in-out infinite;
+  animation: st-wave 1.7s var(--ease-move) infinite;
 }
 .st-mascot--cheer .st-mascot__arm--l,
 .st-mascot--cheer .st-mascot__arm--r {
   transform-box: view-box;
-  animation: st-cheer 0.9s ease-in-out infinite alternate;
+  animation: st-cheer 0.9s var(--ease-move) infinite alternate;
 }
 .st-mascot--cheer .st-mascot__arm--l {
   transform-origin: 32px 62px;
@@ -440,10 +441,18 @@
   animation-delay: 0.45s;
 }
 .st-mascot__zzz {
-  animation: st-float 2.6s ease-in-out infinite;
+  animation: st-float 2.6s var(--ease-move) infinite;
 }
 .st-mascot__dot {
-  animation: st-float 2s ease-in-out infinite;
+  animation: st-float 2s var(--ease-move) infinite;
+}
+/* While Pip draws itself in (ui.tsx StMascot draw), its loops wait: they start once the drawing is done. */
+.st-mascot.draw-in :is(.st-mascot__body, .st-mascot__zzz) {
+  animation: none;
+}
+/* Off screen its loops rest (ui.tsx: an IntersectionObserver sets .is-away). */
+.st-mascot.is-away :is(.st-mascot__body, .st-mascot__arm, .st-mascot__zzz, .st-mascot__dot) {
+  animation-play-state: paused;
 }
 @keyframes st-bob {
   0%,
@@ -485,17 +494,15 @@
     transform: translateY(14px);
   }
 }
+/* A badge arriving: a fade and a grow from 0.9, no overshoot (use it with --ease-move). */
 @keyframes st-pop {
-  0% {
-    transform: scale(0.6);
+  from {
+    transform: scale(0.9);
     opacity: 0;
   }
-  70% {
-    transform: scale(1.08);
+  to {
+    transform: none;
     opacity: 1;
-  }
-  100% {
-    transform: scale(1);
   }
 }
 
@@ -508,19 +515,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 18px;
-  padding: var(--st-gap-surface);
-  animation: st-rise var(--st-dur-enter) var(--st-ease-out) both;
+  gap: var(--s4) var(--s2);
+  margin-bottom: var(--s10);
+  padding: var(--s6);
+  /* It lifts into place (draw.css) on its move alone: it is glass, so it is at full strength from its first frame
+     (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
 }
 .st-needs__mark {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  margin: 4px 0 4px 4px;
-  border-radius: var(--st-r-round);
+  width: var(--t1);
+  height: var(--t1);
+  margin: var(--s7) 0 var(--s7) var(--s7);
+  border-radius: var(--r4);
   background: var(--st-coral);
   color: var(--st-on-cream);
   box-shadow: var(--st-sheen-control), 0 8px 18px -10px rgb(var(--st-coral-rgb) / 0.8);
@@ -528,7 +537,7 @@
 .st-needs__text {
   flex: 1 1 180px;
   min-width: 0;
-  padding-block: 6px;
+  padding-block: var(--s6);
   color: var(--st-text);
   overflow-wrap: anywhere;
 }
@@ -542,7 +551,7 @@
 .st-needs__actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   margin-left: auto;
 }
 .st-needs__hide {

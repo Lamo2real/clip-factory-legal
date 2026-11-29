@@ -6,11 +6,17 @@
    here) with warm amber glyphs, and cream and glass pills for "What happened lately". Coral and mint only where they
    say something (needs you, stopped, done); orange only for shapes and the screen's one main action. Rows inside a
    tile are lighter glass (--st-fill-control: cream light over Ember, a deeper veil over a picture or the desktop, so
-   their words hold over all three). Radii from the --st-r-* scale only (kinds: surface for the cards, control for
-   rows, round for marks, pills and counts); words from the contract's word tokens only (light on glass, espresso on
-   cream and on the status fills); hover never moves glass. The layout follows the page's own width (container
-   st-dash), not the window's: the rail takes a different share at each size. Figures are placed and sized here, never
-   restyled inside (rule 2).
+   their words hold over all three). Lengths from the dimension codes only (styles/dimensions.css, Clips Funded's own
+   values on .stories-app): R5 the cards, R3 the rows, R4 the marks, pills and counts; S1 a card's padding, S2 / S4 /
+   S7 / S9 the gaps; Z and T the marks and targets. Words from the contract's word tokens only (light on glass,
+   espresso on cream and on the status fills); hover never moves glass. The layout follows the page's own width
+   (container st-dash), not the window's: the rail takes a different share at each size. Figures are placed and sized
+   here, never restyled inside (rule 2).
+
+   Motion (MOTION-SPEC, styles/draw.css): one thing leads at a time. The Continue card lifts first, then the setup's
+   card, then the tiles in reading order (.lift-stagger, --i from Dashboard.tsx, 50 ms apart, capped); the setup's
+   arc draws itself in once its card has half landed (groove, then the arc, then the knob fades in). Under calm motion
+   everything is simply there.
 
    The Continue and setup cards keep their names (.st-continue, .st-setupcard: tests read them). Their fill and rest
    shadow are the glass classes' own (.st-glass--hero, .st-glass in the markup): this file only lays them out and
@@ -37,23 +43,22 @@
   grid-column: span 12;
   display: grid;
   align-content: start;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
-  padding: var(--st-inset);
-  animation: st-rise var(--st-dur-enter) var(--st-ease-out) both;
+  padding: var(--s1);
 }
 .st-tile__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-3) var(--st-space-4);
+  gap: var(--s2) var(--s9);
   min-width: 0;
 }
 .st-tile__title {
   display: flex;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
   margin: 0;
   color: var(--st-text-strong);
@@ -75,8 +80,8 @@
   flex: none;
   min-width: 30px;
   height: 30px;
-  padding: 0 var(--st-space-2);
-  border-radius: var(--st-r-round);
+  padding: 0 var(--s4);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text-strong);
@@ -111,13 +116,12 @@
   grid-column: span 6;
   position: relative;
   align-content: space-between;
-  gap: var(--st-space-4);
+  gap: var(--s9);
   min-height: 150px;
   color: var(--st-text);
   text-decoration: none;
-  transition:
-    background-color var(--st-dur-hover) var(--st-ease-out),
-    box-shadow var(--st-dur-hover) var(--st-ease-out);
+  /* Only the fill fades on hover: a card-sized shadow is never animated (it would repaint the whole card each frame). */
+  transition: background-color var(--st-dur-hover) var(--st-ease-out);
 }
 .st-dash-stat--link:hover {
   background-color: rgb(var(--st-well-rgb) / 0.26);
@@ -126,8 +130,8 @@
 /* The round glass marks (decorations inside a link or a row, aria-hidden: the row is the target, so they may be
    smaller than a tap). Only their size is set here; the glyph inside is the Dashboard's own icon, in warm amber. */
 .st-dash :is(.st-dash-stat__icon, .st-needs-list__mark) {
-  width: 40px;
-  height: 40px;
+  width: var(--z8);
+  height: var(--z8);
   min-height: 0;
 }
 .st-dash :is(.st-dash-stat__go, .st-making__go, .st-accounts__mark, .st-activity__icon) {
@@ -136,8 +140,8 @@
   min-height: 0;
 }
 .st-dash .st-perf__icon {
-  width: 32px;
-  height: 32px;
+  width: var(--z7);
+  height: var(--z7);
   min-height: 0;
 }
 .st-dash :is(.st-dash-stat__icon, .st-perf__icon, .st-dash-continue__icon, .st-dash-setup__mark, .st-round-btn.st-activity__icon) > .st-icon,
@@ -147,8 +151,8 @@
 /* The way in: a round glass mark at the top right, the figure's cream when the tile is hovered. */
 .st-dash-stat__go {
   position: absolute;
-  top: var(--st-inset);
-  right: var(--st-inset);
+  top: var(--s1);
+  right: var(--s1);
 }
 .st-dash-stat--link:hover .st-dash-stat__go {
   background: var(--st-cream);
@@ -162,7 +166,6 @@
   align-content: space-between;
   min-width: 0;
   min-height: 150px;
-  animation: st-rise var(--st-dur-enter) var(--st-ease-out) both;
 }
 /* The next video's length: the same big numeral and small unit as the glass tiles beside it (StatNumeral's cut:
    Fugaz One at its one weight, the unit in Fraunces), in espresso words on the cream. */
@@ -195,12 +198,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-1) var(--st-space-2);
+  gap: var(--s7) var(--s4);
 }
 .st-dash-next__label {
   display: inline-flex;
+  align-self: stretch; /* as tall as the toggle's row (T1, T2 on a phone): the word is a whole tap target */
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   color: var(--st-on-cream);
   font-size: var(--st-fs-small);
   font-weight: var(--st-weight-ui);
@@ -221,7 +225,7 @@
 
 .st-needs-list {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -232,9 +236,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s4) var(--s2);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -254,7 +258,7 @@
 .st-needs-list__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin-left: auto;
 }
 
@@ -262,7 +266,7 @@
 
 .st-making {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -271,10 +275,10 @@
 .st-making__row {
   display: flex;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
-  padding-right: var(--st-space-3);
-  border-radius: var(--st-r-control);
+  padding-right: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text);
@@ -307,7 +311,7 @@
 
 .st-accounts {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -318,8 +322,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-1) var(--st-space-3);
-  min-height: 44px;
+  gap: var(--s7) var(--s2);
+  min-height: var(--t1);
 }
 .st-accounts__row > .st-chip {
   margin-left: auto;
@@ -339,7 +343,7 @@
 .st-perf {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -347,10 +351,10 @@
 .st-perf__item {
   display: grid;
   align-content: start;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -370,18 +374,18 @@
 /* The pills wrap onto another line where the row is narrow: every choice in sight, never behind a hidden scroll. */
 .st-dash-pills .st-pick {
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   padding: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: none;
 }
 .st-dash-pills .st-pick__opt {
   flex-direction: row;
   align-items: center;
   flex: none;
-  min-height: var(--st-tap);
-  padding: 0 var(--st-space-4);
-  border-radius: var(--st-r-round);
+  min-height: var(--tc); /* T1 44, T2 48 on a phone */
+  padding: 0 var(--s9);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text);
@@ -403,19 +407,14 @@
   box-shadow: none;
 }
 .stories-app .st-dash-pills .glide--st {
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
-}
-@media (max-width: 767.98px) {
-  .st-dash-pills .st-pick__opt {
-    min-height: var(--st-tap-phone);
-  }
 }
 
 .st-activity {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -423,10 +422,10 @@
 .st-activity__row {
   display: flex;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-height: 52px;
-  padding: var(--st-space-1) var(--st-space-3) var(--st-space-1) var(--st-space-2);
-  border-radius: var(--st-r-control);
+  padding: var(--s7) var(--s2) var(--s7) var(--s4);
+  border-radius: var(--r3);
   color: var(--st-text);
   text-decoration: none;
   transition: background-color var(--st-dur-hover) var(--st-ease-out);
@@ -440,7 +439,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   color: var(--st-on-cream);
   box-shadow: var(--st-sheen-cream);
 }
@@ -473,9 +472,9 @@
 .st-dash .st-calm {
   display: flex;
   align-items: center;
-  gap: var(--st-space-4);
-  padding: var(--st-space-2) var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s9);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text-soft);
@@ -494,17 +493,14 @@
 .st-dash .st-continue {
   display: flex;
   align-items: center;
-  gap: var(--st-space-4);
+  gap: var(--s9);
   min-height: 72px;
-  padding: var(--st-inset);
-  border-radius: var(--st-r-surface);
+  padding: var(--s1);
+  border-radius: var(--r5);
   color: var(--st-text);
   text-decoration: none;
   transform: none;
-  transition:
-    background-color var(--st-dur-hover) var(--st-ease-out),
-    box-shadow var(--st-dur-hover) var(--st-ease-out);
-  animation: st-rise var(--st-dur-enter) var(--st-ease-out) both;
+  transition: background-color var(--st-dur-hover) var(--st-ease-out);
 }
 .st-dash .st-continue:hover {
   background-color: rgb(var(--st-well-rgb) / 0.26);
@@ -512,14 +508,14 @@
   transform: none;
 }
 .st-dash .st-dash-continue__icon {
-  width: 48px;
-  height: 48px;
+  width: var(--z2);
+  height: var(--z2);
 }
 .st-dash .st-continue__text {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .st-dash .st-continue__kind {
@@ -536,8 +532,8 @@
 }
 /* The one way in: a round cream mark (the figure's cream), the accent's orange while the card is hovered. */
 .st-dash .st-dash-continue__go {
-  width: 44px;
-  height: 44px;
+  width: var(--t1);
+  height: var(--t1);
   min-height: 0;
 }
 .st-dash .st-continue:hover .st-dash-continue__go {
@@ -552,12 +548,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-4) var(--st-space-5);
+  gap: var(--s9) var(--s10);
   margin: 0;
-  padding: var(--st-inset);
-  border-radius: var(--st-r-surface);
+  padding: var(--s1);
+  border-radius: var(--r5);
   color: var(--st-text);
-  animation: st-rise var(--st-dur-enter) var(--st-ease-out) both;
 }
 .st-dash .st-setupcard__dial {
   flex: none;
@@ -574,7 +569,7 @@
 }
 .st-dash .st-setupcard__text {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   flex: 1 1 240px;
   min-width: 0;
 }
@@ -598,11 +593,11 @@
 }
 /* After Finish with steps skipped: a plain glass card listing them as small glass pills (§45.36 E15). */
 .st-dash .st-setupcard--left {
-  padding: var(--st-space-4) var(--st-inset);
+  padding: var(--s9) var(--s1);
 }
 .st-dash .st-dash-setup__mark {
-  width: 48px;
-  height: 48px;
+  width: var(--z2);
+  height: var(--z2);
 }
 .st-dash .st-setupcard--left .st-setupcard__title {
   font-size: var(--st-fs-body);
@@ -610,8 +605,8 @@
 .st-dash .st-setupcard__list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
-  margin: var(--st-space-2) 0 0;
+  gap: var(--s4);
+  margin: var(--s4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -619,9 +614,9 @@
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  min-height: 32px;
-  padding: var(--st-space-1) var(--st-space-3);
-  border-radius: var(--st-r-round);
+  min-height: var(--z7);
+  padding: var(--s7) var(--s2);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text);
@@ -636,18 +631,18 @@
    chevron (the whole row opens the studio). */
 @container st-dash (max-width: 399px) {
   .st-tiles {
-    gap: var(--st-space-3);
+    gap: var(--s2);
   }
   .st-tile,
   .st-dash-next {
-    padding: var(--st-space-4) var(--st-space-3);
+    padding: var(--s9) var(--s2);
   }
   .st-dash-stat {
     min-height: 136px;
   }
   .st-dash-stat__go {
-    top: var(--st-space-3);
-    right: var(--st-space-3);
+    top: var(--s2);
+    right: var(--s2);
   }
   .st-dash-next {
     min-height: 136px;
@@ -659,10 +654,10 @@
     display: none;
   }
   .st-making__row {
-    padding-right: var(--st-space-1);
+    padding-right: var(--s7);
   }
   .st-perf__item {
-    padding: var(--st-space-3);
+    padding: var(--s2);
   }
   /* The arc is the hero of its card: big and in the middle, the words and the way on under it. */
   .st-dash .st-setupcard:not(.st-setupcard--left) {
@@ -682,8 +677,8 @@
     align-items: flex-start;
   }
   .st-dash .st-dash-setup__mark {
-    width: 40px;
-    height: 40px;
+    width: var(--z8);
+    height: var(--z8);
   }
   /* The pills take their own lines under the title. */
   .st-dash-pills {
@@ -709,3 +704,22 @@
     grid-column: span 6;
   }
 }
+
+/* ---------- Arrival: lift in order, the arc draws in ---------- */
+
+/* The tiles wait for the Continue and setup cards above them (one stagger step each). */
+.st-dash .st-setupcard {
+  --lift-delay: var(--stagger);
+}
+.st-dash .st-tiles {
+  --lift-delay: calc(var(--stagger) * 2);
+}
+/* The cream card's place in that order (Dashboard.tsx gives the glass tiles theirs). */
+.st-dash-next {
+  --i: 4;
+}
+.st-tiles--start .st-dash-next {
+  --i: 1;
+}
+/* The setup's arc draws itself in through ArcDial (glass/ArcDial.tsx, glass-figures.css), the one copy every dial
+   shares: the arc grows from empty to its value, then the white knob fades in at its place. */

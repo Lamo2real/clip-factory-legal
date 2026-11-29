@@ -1,7 +1,8 @@
 /* ---------- Series (CONTRACTS §45.44): the folders, one folder, the "All ▾" switch, the Series: field, Move ----------
    The warm liquid glass (styles/GLASS-CONTRACT.md): every surface is the contract's glass, every number a --st-*
-   token. Fugaz One on headings (--st-font-display), Fraunces on the words (--st-font). No borders, no cursor rules,
-   light only; every target at least 44 px. */
+   token and every length a shared dimension code (styles/dimensions.css). Fugaz One on headings (--st-font-display),
+   Fraunces on the words (--st-font). No borders, no cursor rules, light only; every target at least 44 px (48 on a
+   phone). */
 
 /* ---------- The switch and the field ---------- */
 
@@ -39,7 +40,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
 }
 
 .st-series-field__label {
@@ -54,14 +55,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 /* ---------- The sheet's big choices ---------- */
 
 .st-series-choices {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -72,12 +73,12 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   width: 100%;
-  min-height: var(--st-tap-main);
-  padding: var(--st-space-3) var(--st-space-4);
+  min-height: var(--h6);
+  padding: var(--s2) var(--s9);
   border: 0;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   background-image: var(--st-light-4);
   box-shadow: var(--st-sheen-control);
@@ -130,11 +131,11 @@
 .st-series-move {
   display: inline-flex;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-series-more {
-  min-width: var(--st-tap-main);
+  min-width: var(--h6);
 }
 
 /* ---------- The page: Series and one folder ---------- */
@@ -167,7 +168,7 @@
   grid-template-rows: auto 1fr;
   overflow: hidden;
   height: 100%;
-  border-radius: var(--st-r-surface);
+  border-radius: var(--r5);
   background: var(--st-tint-card);
   box-shadow: var(--st-sheen), var(--st-depth-1), var(--st-glow-behind);
   color: var(--st-text);
@@ -195,16 +196,16 @@
 }
 
 .st-series-cover .st-icon {
-  width: 56px;
-  height: 56px;
+  width: var(--z3);
+  height: var(--z3);
   color: var(--st-text-soft);
 }
 
 .st-series-card__body {
   display: grid;
   align-content: start;
-  gap: var(--st-space-1);
-  padding: var(--st-space-4) var(--st-inset);
+  gap: var(--s7);
+  padding: var(--s9) var(--s1);
 }
 
 .st-series-card__name {
@@ -225,9 +226,9 @@
 .st-series-empty {
   display: grid;
   justify-items: center;
-  gap: var(--st-space-4);
-  padding: var(--st-space-7) var(--st-inset);
-  border-radius: var(--st-r-surface);
+  gap: var(--s9);
+  padding: var(--s13) var(--s1);
+  border-radius: var(--r5);
   background:
     radial-gradient(42% 34% at 50% 18%, rgb(var(--st-amber-rgb) / 0.2), transparent 72%),
     var(--st-tint-card);
@@ -235,9 +236,14 @@
   text-align: center;
 }
 
+.st-series-empty__mark {
+  display: grid;
+  place-items: center;
+}
+
 .st-series-empty .st-icon {
-  width: 64px;
-  height: 64px;
+  width: var(--z4);
+  height: var(--z4);
   color: var(--st-text-soft);
 }
 
@@ -252,21 +258,21 @@
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: var(--st-space-4);
-  padding: var(--st-inset);
-  border-radius: var(--st-r-surface);
+  gap: var(--s9);
+  padding: var(--s1);
+  border-radius: var(--r5);
   background: var(--st-tint-hero, var(--st-tint-card));
   box-shadow: var(--st-sheen-hero, var(--st-sheen)), var(--st-depth-2), var(--st-glow-behind);
 }
 
 .st-series-head .st-series-cover {
   width: 120px;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
 }
 
 .st-series-head__text {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   min-width: 0;
 }
 
@@ -287,7 +293,7 @@
   display: flex;
   flex-wrap: wrap;
   grid-column: 1 / -1;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 @media (width < 560px) {
@@ -306,9 +312,9 @@
 
 .st-series-section {
   display: grid;
-  gap: var(--st-space-3);
-  padding: var(--st-inset);
-  border-radius: var(--st-r-surface);
+  gap: var(--s2);
+  padding: var(--s1);
+  border-radius: var(--r5);
   background: var(--st-tint-card);
   box-shadow: var(--st-sheen), var(--st-depth-1);
 }
@@ -318,7 +324,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 .st-series-section__title {
@@ -346,7 +352,7 @@
 .st-series-coming,
 .st-series-cast {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -359,7 +365,7 @@
 .st-series-ep {
   display: grid;
   overflow: hidden;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   background-image: var(--st-light-4);
   box-shadow: var(--st-sheen-control);
@@ -382,8 +388,8 @@
 
 .st-series-ep__body {
   display: grid;
-  gap: var(--st-space-1);
-  padding: var(--st-space-3) var(--st-space-4);
+  gap: var(--s7);
+  padding: var(--s2) var(--s9);
 }
 
 .st-series-ep__n {
@@ -409,8 +415,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2);
-  padding: 0 var(--st-space-4) var(--st-space-3);
+  gap: var(--s4);
+  padding: 0 var(--s9) var(--s2);
 }
 
 .st-series-coming li {
@@ -418,14 +424,23 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-2);
-  min-height: var(--st-tap);
-  padding: var(--st-space-2) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: 0 var(--s4);
+  min-height: var(--tc);
+  padding: 0 var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 
+/* The row's words keep their old air above and below when they wrap. */
+.st-series-coming li > span {
+  padding-block: var(--s4);
+}
+
+/* Its link is a whole target (TC: 44, 48 on a phone), not just its line of words: the row's height is the link's. */
 .st-series-coming a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tc);
   color: var(--st-text-strong);
   font-weight: 600;
 }
@@ -437,7 +452,7 @@
 .st-series-cast li {
   display: grid;
   justify-items: center;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   color: var(--st-text-strong);
   font-size: var(--st-fs-small);
   text-align: center;
@@ -446,23 +461,32 @@
 .st-series-menu {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 .st-series-chip {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 /* Library › Projects: a project's Move sits under its card, at the end. */
 .st-project__move {
   display: flex;
   justify-content: flex-end;
-  padding-top: var(--st-space-2);
+  padding-top: var(--s4);
 }
 
 .st-project__move:empty {
   display: none;
+}
+
+/* ---------- Motion (docs MOTION-SPEC §7: Series) ----------
+   When the folders or a folder's episodes first show, each card lifts into place in reading order (draw.css .lift-in
+   on the card itself, never on its list item: a fading wrapper would cut the card's see-through glass), 50 ms apart,
+   the last one waiting at most 200 ms. Only on arrival: Series.tsx takes the class off once they have landed. Calm
+   motion shows them at rest at once (draw.css). */
+.st-series-arrive {
+  --lift-delay: min(calc(var(--i, 0) * var(--stagger)), var(--stagger-max));
 }

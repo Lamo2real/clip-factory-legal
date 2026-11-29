@@ -242,7 +242,8 @@ describe("Add a model in plain words (§45.36 E14, E17)", () => {
     const pick = byText("[role=radio]", /Mistral Large/, card("Default model")).querySelector(".st-stg-pick__chip .st-stg-chips")!;
     expect(Array.from(pick.children).map((c) => c.textContent)).toEqual(["Added by you", "Not checked yet"]);
     const css = source("stories/styles/settings.css");
-    expect(css).toMatch(/\.st-stg-chips \{[^}]*gap: 6px;[^}]*margin-left: auto;/);
+    // The usual gap: S6 (6 px, dimensions.css).
+    expect(css).toMatch(/\.st-stg-chips \{[^}]*gap: (6px|var\(--s6\));[^}]*margin-left: auto;/);
     expect(css).toMatch(/\.st-stg-pick--stack \.st-stg-pick__chip \{\s*margin-left: auto;/);
   });
 });

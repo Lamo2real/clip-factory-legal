@@ -34,13 +34,14 @@ import {
 } from "../api/types.ts";
 import { DEFAULT_CAR } from "../engine/car.ts";
 import { CATALOG } from "../engine/catalog.ts";
-import { Glass, GlassPill } from "../glass/index.ts";
+import { cx, Glass, GlassPill } from "../glass/index.ts";
 import { storiesGoLater } from "../pane.tsx";
 import { CarPreview } from "../preview/CarPreview.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
 import { CharacterPreview } from "../preview/CharacterPreview.tsx";
 import { storiesHref } from "../routes.ts";
 import { useAiInfo } from "../studio/ai.tsx";
+import { arrive, useArrival } from "../studio/arrive.ts";
 import { CharacterEditor } from "../studio/CharacterEditor.tsx";
 import { CarDesign, DesignPanel, RedesignCompare } from "../studio/Design.tsx";
 import { useWorkspace } from "../studio/hooks.ts";
@@ -92,6 +93,8 @@ function Gallery({ ws }: { ws: string }) {
   const list = useLoad(() => storiesApi().listCharacters(ws), ws, "st-characters");
   // The whole cast: the people, then the vehicles (each with its Vehicle tag).
   const people = list.data ? [...list.data.filter((c) => !isCar(c)), ...list.data.filter(isCar)] : null;
+  // The cards lift in, in order, when the cast first shows (studio/arrive.ts).
+  const arriving = useArrival(!!people);
   return (
     <section className="st-page st-studio st-s-make">
       <header className="st-s-head">
@@ -124,9 +127,9 @@ function Gallery({ ws }: { ws: string }) {
         </EmptyCast>
       ) : (
         <ul className="st-s-cast">
-          {people.map((c) => (
+          {people.map((c, i) => (
             <li key={c.characterId}>
-              <A href={characterHref(c)} className="st-glass st-lens st-s-cast__card">
+              <CastCard href={characterHref(c)} i={i} arriving={arriving}>
                 <span className="st-s-cast__stage">
                   <CastPreview c={c} size={132} label={`${c.name}, moving`} />
                 </span>
@@ -136,12 +139,22 @@ function Gallery({ ws }: { ws: string }) {
                   {isCar(c) ? <Tag tone="coral">Vehicle</Tag> : <Tag tone="sky">{CATALOG.movementStyles.find((m) => m.id === c.movementStyle)?.label ?? c.movementStyle}</Tag>}
                   <Tag>In {count(c.storyCount, "video")}</Tag>
                 </span>
-              </A>
+              </CastCard>
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** One glass card of the cast (Characters and Vehicles): while the list arrives it lifts in at its place `i`. */
+export function CastCard({ href, i, arriving, children }: { href: string; i: number; arriving: boolean; children: ReactNode }) {
+  const lift = arrive(i, arriving);
+  return (
+    <A href={href} className={cx("st-glass st-lens st-s-cast__card", lift.className)} style={lift.style}>
+      {children}
+    </A>
   );
 }
 

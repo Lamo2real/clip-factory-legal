@@ -10,6 +10,7 @@ import { storiesApi } from "../api/client.ts";
 import type { VideoDraft, VideoDraftForm } from "../api/types.ts";
 import { storiesHref } from "../routes.ts";
 import { SIcon } from "../settings/bits.tsx";
+import { arrive } from "./arrive.ts";
 import { newScene, written, type ScriptDraft } from "./ownScript.ts";
 import { ago, DRAFT_WORDS, say } from "./words.ts";
 
@@ -47,11 +48,13 @@ export function useDrafts(ws: string) {
   return { items: (list.data ?? []).filter((d) => !hidden.has(d.draftId)), loaded: !!list.data, error: list.error, reload: list.reload, remove };
 }
 
-/** One draft: its name, how old its last change is, Open and Delete. */
-export function DraftRow({ draft, onDelete }: { draft: VideoDraft; onDelete: () => void }) {
+/** One draft: its name, how old its last change is, Open and Delete. `i` and `arriving`: its place as the list
+ * first shows, when it lifts into place in reading order (studio/arrive.ts). */
+export function DraftRow({ draft, onDelete, i = 0, arriving = false }: { draft: VideoDraft; onDelete: () => void; i?: number; arriving?: boolean }) {
   const href = storiesHref({ name: "production_new", ideaId: null, draftId: draft.draftId });
+  const lift = arrive(i, arriving);
   return (
-    <li className="st-s-run st-glass st-vd-row">
+    <li className={`st-s-run st-glass st-vd-row${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
       <span className="st-s-run__cover" aria-hidden="true">
         <span className="st-s-run__blank" />
       </span>

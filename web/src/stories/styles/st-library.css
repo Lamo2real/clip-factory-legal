@@ -5,8 +5,9 @@
    and state) beside "How it was made", whose production runs are wells inside the card. Nothing empty is ever a
    blank box: a character on lit glass and the one tap that fixes it.
    Only the contract's tokens (styles/GLASS-CONTRACT.md); radii by kind and concentric: a media row keeps one even
-   inset, --st-bezel-pad, on every side, and its thumbnail hugs the row's corners at that gap (20 - 10 = 10); the runs
-   hug "How it was made" at the surface gap (20 - 6 = 14). */
+   inset, S3 (--s3, 10), on every side, and its thumbnail hugs the row's corners at that gap (R5 − S3 = 20 − 10 = 10);
+   the runs hug "How it was made" at the surface gap (R6 = R5 − S6 = 20 − 6 = 14). Lengths are the shared dimension
+   codes (styles/dimensions.css). */
 
 .st-library__panel {
   display: grid;
@@ -21,7 +22,7 @@
   isolation: isolate;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
 }
 /* On a phone the seven pills are one row that scrolls sideways (they took three rows and pushed the projects under
@@ -30,11 +31,11 @@
 @media (max-width: 767.98px) {
   .st-library__kinds {
     flex-wrap: nowrap;
-    margin: calc(-1 * var(--st-space-2));
-    padding: var(--st-space-2);
+    margin: calc(-1 * var(--s4));
+    padding: var(--s4);
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scroll-padding-inline: var(--st-space-2);
+    scroll-padding-inline: var(--s4);
     scroll-snap-type: x proximity;
     scrollbar-width: none;
   }
@@ -51,9 +52,9 @@
 .st-library__kinds > .st-tabs__tab {
   flex-direction: row;
   align-items: center;
-  gap: var(--st-space-2);
-  padding: 0 var(--st-space-4);
-  border-radius: var(--st-r-round);
+  gap: var(--s4);
+  padding: 0 var(--s9);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   color: var(--st-text);
   font-weight: var(--st-weight-ui);
@@ -61,7 +62,7 @@
     background-color var(--st-dur-hover) var(--st-ease-out),
     color var(--st-dur-hover) var(--st-ease-out),
     box-shadow var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-out);
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-library__kinds > .st-tabs__tab:not(.is-on):hover {
   background: var(--st-fill-control-hover);
@@ -81,7 +82,7 @@
   box-shadow: none;
 }
 .stories-app .st-library__glide {
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-selected);
   box-shadow: var(--st-depth-1), var(--st-glow-behind);
 }
@@ -107,9 +108,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
   margin: 0;
-  padding: var(--st-space-2) var(--st-space-2) var(--st-space-2) var(--st-inset);
+  padding: var(--s4) var(--s4) var(--s4) var(--s1);
   color: var(--st-text-soft);
 }
 .st-filter__words {
@@ -136,26 +137,26 @@
 .st-files {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
 }
-/* Each row is a media row on its own glass with one even inset on every side (--st-bezel-pad 10). The thumbnail fills
+/* Each row is a media row on its own glass with one even inset on every side (S3, 10). The thumbnail fills
    the row's height at that inset, so it hugs the row's corners (20 - 10 = 10, like the reference's media row); the
    words get a little air of their own above and below. On a phone a file's Download keeps the same inset on both
    sides and at the bottom. */
 .st-file.st-media,
 .st-project .st-media {
-  padding: var(--st-bezel-pad);
+  padding: var(--s3);
 }
 .st-file > .st-media__thumb,
 .st-project .st-media__thumb {
   align-self: stretch;
   height: auto;
-  min-height: var(--st-thumb);
+  min-height: var(--z4);
   aspect-ratio: auto;
-  /* 20 - 10 = 10: the contract's bezel step */
-  border-radius: var(--st-r-inner);
+  /* R5 − B − S3 = 20 − 0 − 10 = 10: it hugs the row's corners at the row's one even inset */
+  border-radius: calc(var(--r5) - var(--b) - var(--s3));
 }
 .st-file > .st-media__text,
 .st-project .st-media__text {
-  padding-block: var(--st-space-1);
+  padding-block: var(--s7);
 }
 .st-file {
   min-width: 0;
@@ -199,7 +200,7 @@
 .st-file__kind {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   color: var(--st-text-amber);
   white-space: normal;
   overflow-wrap: anywhere;
@@ -221,9 +222,9 @@ a.st-file__title {
   align-items: center;
   width: fit-content;
   max-width: 100%;
-  min-height: var(--st-tap);
-  min-width: var(--st-tap);
-  border-radius: var(--st-r-tiny);
+  min-height: var(--t1);
+  min-width: var(--t1);
+  border-radius: var(--r9);
   text-decoration: underline;
   text-decoration-color: transparent;
   text-decoration-thickness: 2px;
@@ -258,18 +259,19 @@ a.st-file__title:hover {
   min-width: 0;
 }
 .st-project .st-media {
-  grid-template-columns: var(--st-thumb) minmax(0, 1fr) auto;
+  grid-template-columns: var(--z4) minmax(0, 1fr) auto;
   grid-template-areas: "thumb text controls";
 }
 .st-project .st-media__controls {
-  padding-inline-end: var(--st-space-1);
+  padding-inline-end: var(--s7);
 }
 .st-project__go {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--st-r-round);
+  /* Z8: a mark, not a target (the whole row is the link) */
+  width: var(--z8);
+  height: var(--z8);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control), var(--st-depth-1);
   color: var(--st-text);
@@ -284,7 +286,7 @@ a.st-file__title:hover {
 /* On the narrowest phones the words need the room more than the arrow does (the whole row is still the link). */
 @media (max-width: 399.98px) {
   .st-project .st-media {
-    grid-template-columns: var(--st-thumb) minmax(0, 1fr);
+    grid-template-columns: var(--z4) minmax(0, 1fr);
     grid-template-areas: "thumb text";
   }
   .st-project .st-media__controls {
@@ -326,7 +328,7 @@ a.st-file__title:hover {
 }
 .st-project__state {
   display: block;
-  margin-top: var(--st-space-1);
+  margin-top: var(--s7);
 }
 /* How far it has come: the media row's hairline bar (orange, a shape) with the state's words beside it. The bar is
    for the eyes only (Library.tsx): the words say the same. */
@@ -334,8 +336,8 @@ a.st-file__title:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-1) var(--st-space-3);
-  margin-top: var(--st-space-2);
+  gap: var(--s7) var(--s2);
+  margin-top: var(--s4);
   min-width: 0;
 }
 .st-project__track {
@@ -343,15 +345,17 @@ a.st-file__title:hover {
   flex: 1 1 6rem;
   height: 6px;
   overflow: hidden;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-track);
 }
+/* The fill is the track's full width and slides in from the left (Library.tsx sets its translateX; the track clips
+   it): only the compositor's work, slow start and slow end (--ease-move), never a width per frame. */
 .st-project__fill {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   border-radius: inherit;
   background: var(--st-accent);
-  transition: width var(--st-dur-progress) var(--st-ease-progress);
+  transition: transform var(--st-dur-progress) var(--ease-move);
 }
 
 /* The newest project leads the list: a lit hero row across the whole grid, a bigger cover and a display title. */
@@ -360,7 +364,7 @@ a.st-file__title:hover {
 }
 .st-project--featured .st-media {
   grid-template-columns: clamp(72px, 14vw, 120px) minmax(0, 1fr) auto;
-  column-gap: var(--st-space-4);
+  column-gap: var(--s9);
 }
 @media (max-width: 399.98px) {
   .st-project--featured .st-media {
@@ -387,8 +391,8 @@ a.st-file__title:hover {
 .st-state {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 24px;
+  gap: var(--s6);
+  min-height: var(--h8);
   color: var(--st-text);
   font-family: var(--st-font);
   font-size: var(--st-fs-chip);
@@ -402,7 +406,7 @@ a.st-file__title:hover {
   flex: none;
   width: 9px;
   height: 9px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
 }
@@ -442,10 +446,10 @@ a.st-file__title:hover {
 .st-shelf {
   display: grid;
   justify-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(28px, 5vw, 56px) var(--st-inset);
+  padding: clamp(28px, 5vw, 56px) var(--s1);
   text-align: center;
 }
 /* The warm light behind the character only: no words sit on it. */
@@ -472,8 +476,8 @@ a.st-file__title:hover {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--st-space-3);
-  margin-top: var(--st-space-2);
+  gap: var(--s2);
+  margin-top: var(--s4);
 }
 
 /* ---------- One project: the hero, its files by group, how it was made ---------- */
@@ -505,19 +509,19 @@ a.st-file__title:hover {
 .st-projectview__head {
   display: grid;
   justify-items: start;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
   /* Never thinner than the band a liquid rim may bend, so it never reaches the words. */
-  padding: max(var(--st-inset), var(--st-lens-band) - var(--st-space-2)) max(var(--st-inset), var(--st-lens-band));
+  padding: max(var(--s1), var(--st-lens-band) - var(--s4)) max(var(--s1), var(--st-lens-band));
 }
 /* The way back: a round glass button with "All projects" beside it, one link (44 px, 48 on a phone). Hover lights
    the button; the words brighten. */
 .st-projectview__head > .st-projectview__back {
-  gap: var(--st-space-3);
-  min-height: var(--st-tap);
-  margin-inline-start: calc(-1 * var(--st-space-1));
-  padding: 0 var(--st-space-3) 0 0;
-  border-radius: var(--st-r-round);
+  gap: var(--s2);
+  min-height: var(--t1);
+  margin-inline-start: calc(-1 * var(--s7));
+  padding: 0 var(--s2) 0 0;
+  border-radius: var(--r4);
   color: var(--st-text-soft);
   font-weight: var(--st-weight-ui);
 }
@@ -529,9 +533,9 @@ a.st-file__title:hover {
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--st-tap);
-  height: var(--st-tap);
-  border-radius: var(--st-r-round);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control), var(--st-depth-1);
   color: var(--st-text);
@@ -542,30 +546,30 @@ a.st-file__title:hover {
 }
 @media (max-width: 767.98px) {
   .st-projectview__head > .st-projectview__back {
-    min-height: var(--st-tap-phone);
+    min-height: var(--t2);
   }
   .st-projectview__puck {
-    width: var(--st-tap-phone);
-    height: var(--st-tap-phone);
+    width: var(--t2);
+    height: var(--t2);
   }
 }
 .st-projectview__hero {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--st-space-4) var(--st-space-5);
+  gap: var(--s9) var(--s10);
   width: 100%;
   min-width: 0;
 }
 .st-projectview__cover {
   width: clamp(72px, 12vw, 112px);
   aspect-ratio: 9 / 16;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   box-shadow: var(--st-depth-2), var(--st-glow-behind);
 }
 .st-projectview__text {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
 }
 .st-projectview__title {
@@ -579,12 +583,12 @@ a.st-file__title:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-1) var(--st-space-3);
+  gap: var(--s7) var(--s2);
   margin: 0;
   color: var(--st-text-soft);
 }
 .st-projectview__meta > .st-textlink {
-  margin-inline-start: calc(-1 * var(--st-space-1));
+  margin-inline-start: calc(-1 * var(--s7));
 }
 /* How far it has come: a hairline bar, orange (a shape) on the track. */
 .st-projectview__bar {
@@ -594,16 +598,16 @@ a.st-file__title:hover {
   max-width: 32rem;
   height: 8px;
   overflow: hidden;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-track);
 }
 .st-projectview__fill {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   border-radius: inherit;
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
-  transition: width var(--st-dur-progress) var(--st-ease-progress);
+  transition: transform var(--st-dur-progress) var(--ease-move);
 }
 @media (max-width: 359.98px) {
   .st-projectview__hero {
@@ -614,12 +618,12 @@ a.st-file__title:hover {
 .st-projectview__files {
   display: grid;
   align-content: start;
-  gap: var(--st-space-6);
+  gap: var(--s11);
   min-width: 0;
 }
 .st-group {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
 }
 /* A group's name is loose on the page: a plate holds it in Picture and See-through. */
@@ -637,23 +641,23 @@ a.st-file__title:hover {
 .st-details {
   display: grid;
   align-content: start;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
-  padding: var(--st-gap-surface);
+  padding: var(--s6);
 }
 .st-details > :not(.st-runs) {
-  margin-inline: calc(var(--st-inset) - var(--st-gap-surface));
+  margin-inline: calc(var(--s1) - var(--s6));
 }
 .st-details > :first-child {
-  margin-top: calc(var(--st-inset) - var(--st-gap-surface));
+  margin-top: calc(var(--s1) - var(--s6));
 }
 .st-details > :last-child:not(.st-runs) {
-  margin-bottom: calc(var(--st-inset) - var(--st-gap-surface));
+  margin-bottom: calc(var(--s1) - var(--s6));
 }
 .st-details__title {
   display: flex;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   color: var(--st-text-strong);
   font-family: var(--st-font-display);
   font-size: var(--st-fs-h3);
@@ -664,23 +668,24 @@ a.st-file__title:hover {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--st-r-round);
+  /* Z8: decoration, not a target */
+  width: var(--z8);
+  height: var(--z8);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text-amber);
 }
 .st-facts {
   display: grid;
-  gap: var(--st-space-3) var(--st-space-4);
+  gap: var(--s2) var(--s9);
   margin: 0;
 }
 /* A label stays with its answer: a pair sits at the top of its row, however tall its neighbour is. */
 .st-facts > div {
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .st-facts dt {
@@ -709,17 +714,18 @@ a.st-file__title:hover {
 }
 .st-runs {
   display: grid;
-  gap: var(--st-gap-control);
+  gap: var(--s7);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .st-run {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
-  padding: var(--st-space-4);
-  border-radius: var(--st-r-control);
+  padding: var(--s9);
+  /* R5 − B − S6 = 14: each run hugs "How it was made" at the surface gap */
+  border-radius: var(--r6);
   background: var(--st-fill-well);
 }
 .st-run__head {
@@ -732,7 +738,7 @@ a.st-file__title:hover {
 }
 .st-run__steps {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -741,8 +747,8 @@ a.st-file__title:hover {
   display: grid;
   grid-template-columns: 12px minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--st-space-3);
-  min-height: 28px;
+  gap: var(--s2);
+  min-height: var(--h7);
   color: var(--st-text);
   font-size: var(--st-fs-small);
 }
@@ -750,7 +756,7 @@ a.st-file__title:hover {
 .st-run__dot {
   width: 10px;
   height: 10px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: rgb(var(--st-cream-rgb) / 0.24);
 }
 .st-run__step.is-done .st-run__dot {
@@ -770,4 +776,63 @@ a.st-file__title:hover {
   color: var(--st-text-muted);
   font-size: var(--st-fs-chip);
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- Motion (docs MOTION-SPEC §7: Library) ----------
+   When a list of projects or files first shows, its rows lift into place in reading order (draw.css lift-move +
+   lift-fade: the move eases in and out, the fade eases out), 50 ms apart and the last waiting at most 200 ms (--stagger-max). The
+   lift goes on each glass row itself, never on a wrapper (a fading wrapper would cut the see-through glass): a file's
+   row is its own list item; a project's link and its Move lift together at the item's place. Only the first twelve
+   (about a screenful) move; Library.tsx takes .st-lib-arriving off once they have landed, so a re-render, a new page
+   of "Show more" or a tab change shows at rest. Calm motion: at rest at once. */
+.st-lib-arriving > :nth-child(1) {
+  --i: 0;
+}
+.st-lib-arriving > :nth-child(2) {
+  --i: 1;
+}
+.st-lib-arriving > :nth-child(3) {
+  --i: 2;
+}
+.st-lib-arriving > :nth-child(4) {
+  --i: 3;
+}
+.st-lib-arriving > :nth-child(5) {
+  --i: 4;
+}
+.st-lib-arriving > :nth-child(6) {
+  --i: 5;
+}
+.st-lib-arriving > :nth-child(7) {
+  --i: 6;
+}
+.st-lib-arriving > :nth-child(8) {
+  --i: 7;
+}
+.st-lib-arriving > :nth-child(9) {
+  --i: 8;
+}
+.st-lib-arriving > :nth-child(10) {
+  --i: 9;
+}
+.st-lib-arriving > :nth-child(11) {
+  --i: 10;
+}
+.st-lib-arriving > :nth-child(12) {
+  --i: 11;
+}
+.st-files.st-lib-arriving > .st-file:nth-child(-n + 12),
+.st-projects.st-lib-arriving > .st-project:nth-child(-n + 12) > :is(.st-project__link, .st-project__move) {
+  /* Glass rows: each lifts on its move alone, at full strength from its first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
+  animation-delay: min(calc(var(--i, 0) * var(--stagger)), var(--stagger-max));
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-files.st-lib-arriving > .st-file:nth-child(n),
+  .st-projects.st-lib-arriving > .st-project:nth-child(n) > :is(.st-project__link, .st-project__move) {
+    animation: none;
+  }
+}
+.reduce-motion :is(.st-files.st-lib-arriving > .st-file:nth-child(n), .st-projects.st-lib-arriving > .st-project > :is(.st-project__link, .st-project__move)) {
+  animation: none;
 }

@@ -1,15 +1,18 @@
 /* Clip Factory Stories › Social accounts and the setup's own parts added in round 3 (docs/CONTRACTS.md §45.34): both
    Meta redirect URIs, "Is this your Lamo Stories {place}?" after a connect, and the setup's first step listing the
-   models and their state. On the liquid glass (styles/GLASS-CONTRACT.md): tokens only, radii from --st-r-*, light
-   never a border, no cursor, nothing under the 13 px floor, every word at 4.5:1 over all three backgrounds. */
+   models and their state. On the liquid glass (styles/GLASS-CONTRACT.md): lengths from the dimension codes only
+   (styles/dimensions.css, Clips Funded's own values on .stories-app: R3 the boxes, S2 / S4 / S6 / S8 / S9 the gaps),
+   light never a border, no cursor, nothing under the 13 px floor, every word at 4.5:1 over all three backgrounds.
+   Motion (MOTION-SPEC, styles/draw.css): the "Is this your …?" box lifts into place (move and fade on their own
+   curves, no overshoot); its tick draws itself in (Connections.tsx). Calm motion shows it at rest at once. */
 
 .st-redirects {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-app__uris {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-app__uris-note {
   color: var(--st-text-soft);
@@ -21,19 +24,20 @@
    its own filter dims, as every glass's: glass-tokens.css 5). */
 .st-intended {
   display: grid;
-  gap: var(--st-space-3);
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-light-3), linear-gradient(rgb(var(--st-mint-rgb) / var(--st-tint-cut)), rgb(var(--st-mint-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen-control);
-  animation: st-rise 220ms var(--st-ease-out) both;
+  /* Glass: it lifts on its move alone, at full strength from its first frame (draw.css, CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
 }
 .st-intended__said {
   display: flex;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   color: var(--st-mint-ink);
   font-weight: var(--st-weight-ui);
   overflow-wrap: anywhere;
@@ -52,22 +56,22 @@
 /* The setup's first step: the models and their state, tiles that only show (the look-aware control fill). Its h3 is a
    section name, so Fugaz One (st-frame.css), at its one weight like every other Fugaz One word. */
 .st-setup .st-setup__sub {
-  margin-top: var(--st-space-1);
+  margin-top: var(--s7);
   color: var(--st-text-strong);
   font-size: var(--st-fs-body);
   font-weight: 400;
 }
 .st-setup__models {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .st-setup__model {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px var(--st-space-3);
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s8) var(--s2);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -82,4 +86,10 @@
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
   overflow-wrap: anywhere;
+}
+
+/* A glyph that draws itself in (screens/socialDraw.tsx): the span around the icon takes no box of its own, so the icon
+   keeps its place in every row, note and puck. */
+.st-drawglyph {
+  display: contents;
 }

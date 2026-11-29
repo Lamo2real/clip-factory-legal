@@ -1,16 +1,17 @@
 /* sd-script.css: "Write it myself", the owner's own scene list (docs/CONTRACTS.md §45.46.9), its "Your video" preview, the "Your script" chip and Review's "Your script" panel.
-   Only the contract's --st-* tokens and --st-r-* radii (GLASS-CONTRACT rules 1 to 4): scene rows and tiles are controls
-   (14), chips and pills round; the scene numbers in Fraunces. No motion of its own (calm motion owns motion), no
+   Only the contract's --st-* tokens and the dimensional codes (dimensions.css: --sN spacing, --rN radii, --tN touch,
+   which resolve to Clips Funded's own scale here; GLASS-CONTRACT rules 1 to 4): scene rows and tiles are controls
+   (R3 14), chips and pills round (R4); the scene numbers in Fraunces. No motion of its own (calm motion owns motion), no
    borders, no cursor; every control has its hover and its focus ring. */
 
 .st-sc {
   display: grid;
-  gap: var(--st-space-4);
+  gap: var(--s9);
   min-width: 0;
 }
 
 .st-sc-lede {
-  margin-top: calc(var(--st-space-2) * -1);
+  margin-top: calc(var(--s4) * -1);
 }
 
 .st-sc-head {
@@ -18,7 +19,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-sc-head__title {
@@ -32,14 +33,14 @@
 
 .st-sc-paste {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 /* ---------- The scenes ---------- */
 
 .st-sc-list {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -47,10 +48,10 @@
 
 .st-sc-scene {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
-  padding: var(--st-space-3) var(--st-space-4) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  padding: var(--s2) var(--s9) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -64,7 +65,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-sc-scene__num {
@@ -79,7 +80,7 @@
 
 .st-sc-scene__tools {
   display: inline-flex;
-  gap: var(--st-space-1);
+  gap: var(--s7);
 }
 
 .st-sc-tool {
@@ -109,14 +110,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
 }
 
 .st-sc-who {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
 }
 
@@ -139,9 +140,9 @@
 /* A question about a name: on a deeper well, so its words keep 4.5:1 over any look. */
 .st-sc-ask {
   display: grid;
-  gap: var(--st-space-2);
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-inner);
+  gap: var(--s4);
+  padding: var(--s2);
+  border-radius: var(--r7);
   background: linear-gradient(rgb(var(--st-amber-rgb) / 0.1), rgb(var(--st-amber-rgb) / 0.1)), var(--st-fill-well);
 }
 
@@ -154,7 +155,7 @@
 .st-sc-ask__answers {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-sc-ask .st-pill[aria-disabled="true"] {
@@ -169,25 +170,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 .st-sc-places {
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 /* ---------- "Your video": one tile a scene, in order ---------- */
 
 .st-sc-preview {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
 }
 
 .st-sc-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -196,12 +197,12 @@
 .st-sc-tile {
   display: grid;
   align-content: start;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   width: 100%;
-  min-height: var(--st-tap);
-  padding: var(--st-space-3);
+  min-height: var(--t1);
+  padding: var(--s2);
   border: 0;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   text-align: start;
   color: var(--st-text);
   background: var(--st-fill-control);
@@ -238,9 +239,9 @@
 .st-sc-tile__num {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--st-r-round);
+  width: var(--z6);
+  height: var(--z6);
+  border-radius: var(--r4);
   color: var(--st-on-cream);
   background: var(--st-cream);
   font-family: var(--st-font);
@@ -274,13 +275,13 @@
 /* ---------- The story so far, the chip, and Review's "Your script" ---------- */
 
 .st-sc-sofar {
-  padding: var(--st-space-2) var(--st-space-3);
-  border-radius: var(--st-r-control);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 
 .st-sc-sofar__sum {
-  min-height: var(--st-tap);
+  min-height: var(--t1);
   display: flex;
   align-items: center;
   color: var(--st-text);
@@ -294,11 +295,11 @@
 .st-sc-sofar__sum:focus-visible {
   outline: none;
   box-shadow: var(--st-focus-ring);
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
 }
 
 .st-sc-sofar__text {
-  margin: 0 0 var(--st-space-2);
+  margin: 0 0 var(--s4);
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
   line-height: var(--st-lh-body);
@@ -312,7 +313,7 @@
 
 .st-sc-written {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -320,9 +321,9 @@
 
 .st-sc-written__scene {
   display: grid;
-  gap: var(--st-space-1);
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s7);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 
@@ -344,16 +345,16 @@
   font-size: var(--st-fs-small);
 }
 
-@media (max-width: 767px), (pointer: coarse) {
+@media (max-width: 767.98px), (pointer: coarse) {
   .st-sc-tile,
   .st-sc-sofar__sum {
-    min-height: var(--st-tap-phone);
+    min-height: var(--t2);
   }
 }
 
 @media (max-width: 420px) {
   .st-sc-scene {
-    padding-inline: var(--st-space-3);
+    padding-inline: var(--s2);
   }
 
   .st-sc-tiles {

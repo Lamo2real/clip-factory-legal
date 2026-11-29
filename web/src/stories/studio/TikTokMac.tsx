@@ -16,6 +16,7 @@ import { useAppActive } from "../pane.tsx";
 import { storiesHref } from "../routes.ts";
 import { useWorkspaceConfig } from "../settings/data.ts";
 import { StButton, StIcon, StLinkButton } from "../ui.tsx";
+import { DrawGlyph, halfLanded } from "../screens/socialDraw.tsx";
 import { loginReason, macHelperNew, macNotSeen } from "./macRow.ts";
 import * as W from "./macWords.ts";
 
@@ -101,7 +102,7 @@ export function TikTokMac({ ws, account }: { ws: string; account: SocialAccount 
     <section className="st-conn__mac" id={MAC_CARD_ID} ref={box} aria-labelledby={`${id}-t`}>
       <div className="st-note st-note--sky st-note--wide">
         <StIcon name="screen" size={18} />
-        <span style={{ flex: "1 1 auto" }}>
+        <span className="st-conn__mac-text">
           <strong id={`${id}-t`}>{W.MAC_TITLE}</strong>
           <br />
           {on ? W.MAC_CARD_ON : W.MAC_CARD_OFF}
@@ -116,8 +117,10 @@ export function TikTokMac({ ws, account }: { ws: string; account: SocialAccount 
               {status.error}
             </p>
           ) : state ? (
-            <div className={`st-note st-note--${state.tone}`} role="status">
-              <StIcon name={state.tone === "coral" ? "alert" : "bulb"} size={18} />
+            // The Mac's status lifts into place when it first shows, and its sign draws itself in once (a new sign, a
+            // new moment: a check-in that only changes the words does not draw again).
+            <div className={`st-note st-note--${state.tone} lift-in`} role="status">
+              <DrawGlyph key={state.tone === "coral" ? "alert" : "bulb"} name={state.tone === "coral" ? "alert" : "bulb"} size={18} delay={halfLanded(0)} />
               <span>
                 {state.line}
                 {state.note ? (
@@ -129,7 +132,7 @@ export function TikTokMac({ ws, account }: { ws: string; account: SocialAccount 
                   </>
                 ) : null}
                 {state.steps ? (
-                  <ol className="st-conn__mac-steps" style={{ listStyle: "none", margin: "6px 0 0", padding: 0 }}>
+                  <ol className="st-conn__mac-steps">
                     {state.steps.map((s) => (
                       <li key={s}>{s}</li>
                     ))}

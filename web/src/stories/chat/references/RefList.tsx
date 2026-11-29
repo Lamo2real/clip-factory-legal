@@ -2,7 +2,7 @@
 // likes: uploaded, dropped anywhere on the page, or pasted as a link that Clips Funded's own runtime fetches; each
 // opens its own page. A link row says "Getting it…" until the video is here (the list checks every 3 s), then it
 // cheers and opens, like a finished upload; one that did not arrive opens too, where its page says why and what to do.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { DropOverlay } from "../../../components/DropOverlay.tsx";
 import { A } from "../../../components/ui.tsx";
 import { usePoll } from "../../../lib/hooks.ts";
@@ -13,6 +13,7 @@ import { cx, MediaRow } from "../../glass/index.ts";
 import { storiesGoLater } from "../../pane.tsx";
 import type { ReferenceVideo } from "../../api/types.ts";
 import { storiesHref } from "../../routes.ts";
+import { useArrival } from "../../studio/arrive.ts";
 import { referencesChanged } from "../../studio/hooks.ts";
 import { Btn, cheer, Chip, clock, Empty, Icon, Progress, sentence, size, UndoBar, Waiting } from "../kit.tsx";
 import { modelLabel, useModels } from "../models.ts";
@@ -37,7 +38,10 @@ export function statusOf(status: string): { text: string; tone: "sun" | "coral" 
 }
 
 /** "From TikTok" for a reference made from a link, else null. */
-export function fromLine(link: string | null | undefined): string | null {
+export /** Card `i`'s wait before it lifts (reading order, capped: draw.css --stagger, --stagger-max). */
+const liftWait = (i: number): CSSProperties => ({ ["--lift-delay" as string]: `min(calc(${i} * var(--stagger)), var(--stagger-max))` });
+
+function fromLine(link: string | null | undefined): string | null {
   const site = link ? siteOf(link) : null;
   return site ? `From ${SITE_NAME[site]}` : null;
 }
@@ -156,6 +160,8 @@ export function RefList({ ws }: { ws: string }) {
   // A paste anywhere on the page does the same (never into another field, never into Ask).
   usePagePaste({ enabled: true, box: link.box, checkFile: videoProblem, maxFiles: DROP_MAX, onFiles: send, onLink: link.fill, onRefused: link.say });
 
+  // The cards lift into place in reading order when the list first shows (studio/arrive.ts).
+  const arriving = useArrival(list !== null);
   const shown = (list ?? []).filter((r) => !(pending && pending.id === r.refId) && !uploads.some((u) => u.droppedRefId === r.refId || (u.refId === r.refId && u.status !== "done")));
   const refused = refusedDelete("reference");
   // One main action at a time: "Upload a video", except while the box holds a video link (then Add).
@@ -233,9 +239,10 @@ export function RefList({ ws }: { ws: string }) {
         <Waiting plate label="Finding your reference videos…" />
       ) : shown.length ? (
         <ul className="st-ref-grid" aria-label="Your reference videos">
-          {shown.map((r) => (
+          {shown.map((r, i) => (
             <li key={r.refId}>
-              <A href={storiesHref({ name: "reference", refId: r.refId })} className="st-ref-card st-glass">
+              {/* The lift goes on the glass card itself (a fading wrapper would cut its see-through glass). */}
+              <A href={storiesHref({ name: "reference", refId: r.refId })} className={cx("st-ref-card st-glass", arriving && "lift-in")} style={arriving ? liftWait(i) : undefined}>
                 <MediaRow
                   thumb={
                     <span className="st-ref-card__tile" aria-hidden="true">
@@ -276,7 +283,7 @@ function UploadRow({ u, onRetry }: { u: UploadJob; onRetry: () => void }) {
               ? "Stopped. Nothing was kept."
               : (u.problem ?? "The upload stopped before it finished.");
   return (
-    <li className={`st-ref-upload st-glass is-${u.status}`}>
+    <li className={`st-ref-upload st-glass lift-in is-${u.status}`}>
       <div className="st-media">
         <span className="st-media__thumb st-ref-upload__thumb" aria-hidden="true">
           <Icon name="film" size={28} />

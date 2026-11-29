@@ -1,12 +1,12 @@
 /* Clip Factory Stories · the frame (the shell builder's file): the base of .stories-app, the rail on a computer, the
-   phone top bar, the phone glass tab bar with its round active highlight, and the More sheet.
+   phone top bar, the phone glass tab bar with its sliding active highlight, and the More sheet.
    "Ember Glass" (styles/GLASS-CONTRACT.md): smoky warm glass over a warm espresso room, cream solids, an orange accent
    for shapes only. Every --st-* token is defined in glass-tokens.css; this file only uses them. Everything is scoped
    under .stories-app (or starts st-), so nothing here reaches a Clip Factory screen, and there is no :root, html or
    body rule. The shell's workspace switch with its Live chip (app/WorkspaceDock.tsx) is drawn outside .stories-app;
    the rail's foot and the top bar keep its box free exactly as before (--ws-dock-room). The owner's rules hold here
    and test/storiesStyles.test.ts checks them: no cursor CSS, light never a border (the thin glass edge is the glass
-   classes' masked ring), radii from the --st-r-* scale (concentric), no text under the floor, AA contrast. */
+   classes' masked ring), radii from Clips Funded's own scale (the --rN codes of dimensions.css, which .stories-app resolves to 20 / 14 / 10 / 6: concentric), no text under the floor, AA contrast. */
 
 .stories-app {
   position: relative;
@@ -79,13 +79,13 @@
 .st-skip {
   position: fixed;
   z-index: 80;
-  left: 16px;
+  left: var(--s9);
   top: -80px;
   display: inline-flex;
   align-items: center;
-  min-height: var(--st-tap);
-  padding: 0 var(--st-space-5);
-  border-radius: var(--st-r-control);
+  min-height: var(--t1);
+  padding: 0 var(--s10);
+  border-radius: var(--r3);
   background: var(--st-cream);
   color: var(--st-on-cream);
   font-weight: var(--st-weight-ui);
@@ -93,7 +93,7 @@
   box-shadow: var(--st-depth-2);
 }
 .st-skip:focus-visible {
-  top: calc(var(--top-line) + 4px);
+  top: calc(var(--top-line) + var(--s7));
 }
 
 /* ---------- The frame: a rail on wide screens, a top bar and a tab bar on phones ---------- */
@@ -101,11 +101,11 @@
 .st-frame {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: var(--top-line) max(var(--gutter), env(safe-area-inset-right)) calc(var(--st-tab-h) + env(safe-area-inset-bottom) + 36px) max(var(--gutter), env(safe-area-inset-left));
+  padding: var(--top-line) max(var(--gutter), env(safe-area-inset-right)) calc(var(--h9) + env(safe-area-inset-bottom) + 36px) max(var(--gutter), env(safe-area-inset-left));
 }
 .st-main {
   width: 100%;
-  max-width: 1180px;
+  max-width: var(--w6);
   margin: 0 auto;
 }
 .st-main:focus-visible {
@@ -117,12 +117,12 @@
 .st-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
+  gap: var(--s3);
+  min-height: var(--h3);
   min-width: 0;
   color: var(--ws-wordmark);
   text-decoration: none;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   transition: background-color var(--st-dur-hover) var(--st-ease-out);
 }
 .st-brand:hover {
@@ -170,12 +170,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: var(--s2);
+  margin-bottom: var(--s5);
 }
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-top.st-plate {
-  padding: var(--st-gap-surface);
-  margin: calc(-1 * var(--st-gap-surface)) calc(-1 * var(--st-gap-surface)) calc(14px - var(--st-gap-surface));
+  padding: var(--s6);
+  margin: calc(-1 * var(--s6)) calc(-1 * var(--s6)) calc(var(--s5) - var(--s6));
 }
 /* The smallest phones: the brand keeps its mark and drops its name, so the shell's toggle keeps its place (§45.38). */
 .st-top:has(> .ws-switch-host--topbar[data-ws-squeeze]) .st-brand__name {
@@ -186,24 +186,24 @@
   display: none;
 }
 
-/* The phone tab bar: one glass bar (.st-glass.st-glass--bar, heavy blur in every look) with round tabs; the round
-   active highlight (.st-tab-orb on the bar's <Glide>) slides between them and the chosen icon gets an orange dot. */
+/* The phone tab bar: one glass bar (.st-glass.st-glass--bar, heavy blur in every look) with tabs concentric with it;
+   the active highlight (.st-tab-orb on the bar's <Glide>) slides between them and the chosen icon gets an orange dot. */
 .st-tabbar {
   position: fixed;
   z-index: var(--st-z-nav);
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
+  left: max(var(--v1), env(safe-area-inset-left));
+  right: max(var(--v1), env(safe-area-inset-right));
   bottom: calc(env(safe-area-inset-bottom) + 10px);
-  max-width: 560px;
-  height: var(--st-tab-h);
+  max-width: var(--w1);
+  height: var(--h9);
   margin-inline: auto;
-  padding: var(--st-gap-surface);
-  border-radius: var(--st-r-surface);
+  padding: var(--s6);
+  border-radius: var(--r1);
   box-shadow: var(--st-sheen-raised), var(--st-depth-3), var(--st-glow-3); /* level 3, as .st-glass--bar */
 }
 @media (max-width: 359px) {
   .st-tabbar {
-    padding-inline: 2px;
+    padding-inline: var(--s8);
   }
 }
 .st-tabbar__list {
@@ -225,17 +225,19 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 54px;
+  width: var(--h10);
   max-width: 100%;
-  min-width: var(--st-tap-phone);
+  min-width: var(--t2);
   aspect-ratio: 1;
-  border-radius: var(--st-r-round);
+  /* R2 = R1 − B − S6 (20 − 0 − 6 = 14): concentric with the bar, which it hugs 6 px from its corners. A circle here
+     (27) was rounder than the bar around it. */
+  border-radius: var(--r2);
   color: var(--st-text-soft);
   text-decoration: none;
   transition:
     background-color var(--st-dur-hover) var(--st-ease-out),
     color var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-spring);
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-tabbar__item:hover {
   color: var(--st-text);
@@ -261,7 +263,7 @@
   width: 5px;
   height: 5px;
   margin-left: -2.5px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
   opacity: 0;
@@ -279,10 +281,10 @@
   top: 1px;
   right: 0;
 }
-/* The round highlight that slides (the figure .st-tab-orb; <Glide>'s own base paints the shell's colours, so its
-   fill, round shape and light are said again here). */
+/* The highlight that slides (the figure .st-tab-orb; <Glide>'s own base paints the shell's colours, so its fill,
+   shape and light are said again here). It is the tab's own shape: concentric with the bar (R2). */
 .stories-app .glide--st-tab {
-  border-radius: var(--st-r-round);
+  border-radius: var(--r2);
   background: rgb(var(--st-cream-rgb) / 0.16);
   box-shadow: var(--st-sheen-control), var(--st-glow-behind);
 }
@@ -290,10 +292,10 @@
 .st-count {
   display: inline-grid;
   place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: var(--st-r-round);
+  min-width: var(--z5);
+  height: var(--h8);
+  padding: 0 var(--s6);
+  border-radius: var(--r4);
   background: var(--st-coral);
   color: var(--st-on-cream);
   font-size: var(--st-fs-min);
@@ -316,25 +318,25 @@
 }
 .st-more__sheet {
   position: absolute;
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
-  bottom: calc(env(safe-area-inset-bottom) + var(--st-tab-h) + 20px);
-  max-width: 560px;
+  left: max(var(--v1), env(safe-area-inset-left));
+  right: max(var(--v1), env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + var(--h9) + var(--s10));
+  max-width: var(--w1);
   margin-inline: auto;
   display: grid;
-  gap: var(--st-gap-control);
-  padding: var(--st-gap-surface);
-  animation: st-rise var(--st-dur-enter) var(--st-ease-out) both;
+  gap: var(--s7);
+  padding: var(--s6);
+  /* Its entry is the sheet order of draw.css (StoriesApp: the shade fades, the sheet lifts, then its rows). */
 }
 .st-more__item {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--s5);
   min-height: 52px;
-  padding: 0 16px;
-  border-radius: var(--st-r-control);
+  padding: 0 var(--s9);
+  border-radius: var(--r3);
   color: var(--st-text);
   font-size: var(--st-fs-body);
   font-weight: var(--st-weight-ui);
@@ -361,7 +363,7 @@
     display: none;
   }
   .st-frame {
-    padding: var(--top-line) max(var(--gutter), env(safe-area-inset-right)) 48px calc(var(--st-rail-w) + 14px + var(--gutter));
+    padding: var(--top-line) max(var(--gutter), env(safe-area-inset-right)) var(--s14) calc(var(--w8) + var(--v1) + var(--gutter));
   }
   /* The rail: a glass surface (.st-glass with the rail's own veil). Its rows sit the surface gap from its sides, so
      their control radius is concentric with its surface radius (20 - 6 = 14). */
@@ -369,23 +371,23 @@
     position: fixed;
     z-index: var(--st-z-nav);
     top: var(--top-line);
-    bottom: 14px;
-    left: max(14px, env(safe-area-inset-left));
+    bottom: var(--v1);
+    left: max(var(--v1), env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    width: var(--st-rail-w);
-    padding: 14px var(--st-gap-surface);
+    gap: var(--s5);
+    width: var(--w8);
+    padding: var(--s5) var(--s6);
     /* The brand and the switcher at its foot always stay in view; only the list of pages scrolls in a short window
        (§45.36 E16), so going to Clip Factory is one click at every height. */
     overflow: hidden;
-    border-radius: var(--st-r-surface);
+    border-radius: var(--r1);
     background: var(--st-tint-rail); /* level 1: a page panel (glass-tokens.css 5a) */
     box-shadow: var(--st-sheen-panel), var(--st-depth-2), var(--st-glow-1);
   }
   .st-rail .st-brand {
     flex: none;
-    padding: 0 14px;
+    padding: 0 var(--s5);
   }
   .st-rail .st-rail__list {
     /* It takes all the room between the brand and the foot, so its own height is that room (whatever the window's
@@ -397,8 +399,8 @@
        taller than its rows would otherwise stretch each row and spread the pages down the whole rail. */
     align-content: start;
     /* Its scroll box reaches the rail's own edges, so the highlight's glow and focus rings are not cut short. */
-    margin: -6px calc(-1 * var(--st-gap-surface));
-    padding: 6px var(--st-gap-surface);
+    margin: calc(-1 * var(--s6)) calc(-1 * var(--s6));
+    padding: var(--s6) var(--s6);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -421,14 +423,14 @@
      the chosen page is scrolled into view (StoriesApp). */
   @container st-rail-list (height < 620px) {
     .st-rail .st-rail__item {
-      min-height: 44px;
-      padding-block: 6px;
+      min-height: var(--t1);
+      padding-block: var(--s6);
     }
   }
   @container st-rail-list (height < 572px) {
     .st-rail .st-rail__item {
-      min-height: 40px;
-      padding-block: 4px;
+      min-height: var(--z8);
+      padding-block: var(--s7);
     }
   }
   /* A folded sidebar in a short window has the switch beside its fold button, over the brand's name here: the shell
@@ -442,7 +444,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  gap: var(--st-gap-control);
+  gap: var(--s7);
 }
 .st-rail__list > li:not(.glide) {
   position: relative;
@@ -451,10 +453,10 @@
 .st-rail__item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 8px 14px;
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  min-height: var(--h3);
+  padding: var(--s4) var(--s5);
+  border-radius: var(--r3);
   color: var(--st-text-soft);
   font-size: var(--st-fs-body);
   font-weight: var(--st-weight-ui);
@@ -468,7 +470,7 @@
   isolation: isolate;
   transition:
     color var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-spring);
+    transform var(--dur-2) var(--ease-move);
 }
 .st-rail__item::before {
   content: "";
@@ -480,7 +482,6 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-2) var(--ease-out);
-  will-change: opacity;
 }
 .st-rail__item:hover {
   color: var(--st-text);
@@ -507,7 +508,7 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
   opacity: 0;
@@ -522,14 +523,14 @@
   text-overflow: ellipsis;
 }
 .stories-app .glide--st-rail {
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background: var(--st-selected);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1), var(--st-glow-behind);
 }
 .st-rail__foot {
   margin-top: auto;
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 
 /* Keyboard focus on the frame's controls: the cream and orange ring (light, never an outline). */

@@ -118,7 +118,7 @@ function PlatformPage({ ws, platform, result }: { ws: string; platform: Platform
   };
   return (
     <section className="st-page st-connections st-social-one" data-platform={platform} ref={here}>
-      <nav aria-label="Breadcrumb" className="st-crumbs st-plate">
+      <nav aria-label="Breadcrumb" className="st-crumbs st-plate lift-in">
         <A href="/stories/connections" className="st-textlink st-crumbs__link">
           Social accounts
         </A>

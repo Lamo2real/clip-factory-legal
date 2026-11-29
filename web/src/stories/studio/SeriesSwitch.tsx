@@ -4,11 +4,13 @@
 // series and No series, then one confirm). The list of series is read once per workspace and shared by every piece on
 // the page (useSeriesList); with no series in the workspace the switch and the field are not shown at all.
 import "../styles/sd-series.css";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useToast } from "../../components/Toasts.tsx";
+import { useDrawIn } from "../../lib/drawIn.tsx";
 import { storiesApi } from "../api/client.ts";
 import type { Series } from "../api/types.ts";
 import { StIcon } from "../ui.tsx";
+import { makeCalm } from "./arrive.ts";
 import { StSheet } from "./kit.tsx";
 import { say } from "./words.ts";
 
@@ -106,9 +108,15 @@ function nameOf(v: SeriesFilter, list: Series[]): string {
   return list.find((s) => s.seriesId === v)?.name ?? "All";
 }
 
+/**
+ * The switch's ▾: it draws itself in when the switch shows (it says "this opens a list"), once; under calm motion it
+ * is simply there (lib/drawIn.tsx).
+ */
 function Caret() {
+  const ref = useRef<SVGSVGElement>(null);
+  useDrawIn(ref, { calm: makeCalm, delay: 120 });
   return (
-    <svg className="st-series-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg ref={ref} className="st-series-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d="M6 9l6 6 6-6" />
     </svg>
   );

@@ -46,6 +46,8 @@ import {
 } from "../ui.tsx";
 import { isSkippedPlatform, leftOf, useSkip } from "../skips.ts";
 import { DisconnectedNote, isPlatform, PlatformCard, useSocial } from "./Connections.tsx";
+import { staggerStyle } from "../../lib/drawIn.tsx";
+import { DrawGlyph } from "./socialDraw.tsx";
 import type { StoriesScreenProps } from "./types.ts";
 
 export { leftOf };
@@ -604,6 +606,9 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
   const data = ob.data;
   // Un-skip a platform the owner skipped: one tap, the setup and the dashboard follow (skips.ts).
   const platformSkip = useSkip(ws);
+  // The steps already done when the page opened: their ticks just show; a step done while it is open draws its tick.
+  const doneAtOpen = useRef<ReadonlySet<OnboardStep> | null>(null);
+  if (data && !doneAtOpen.current) doneAtOpen.current = new Set(data.steps.filter((s) => s.state === "done").map((s) => s.step));
 
   // Open at the first step still to do, once the server said where things are.
   useEffect(() => {
@@ -770,12 +775,12 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
     case "done":
       body = data.finishedAt ? (
         <div className="st-setup__done">
-          <StMascot mood="cheer" size={120} />
+          <StMascot mood="cheer" size={120} draw />
           <p className="st-setup__text">Clips Funded is set up. Have fun making videos!</p>
         </div>
       ) : (
         <div className="st-setup__done">
-          <StMascot mood="cheer" size={120} tone="mint" />
+          <StMascot mood="cheer" size={120} tone="mint" draw />
           <p className="st-setup__text">
             {left.length
               ? `You can make videos now. ${left.length === 1 ? "One thing is left" : `${left.length} things are left`}: the dashboard keeps ${left.length === 1 ? "it" : "them"} for you.`
@@ -826,7 +831,7 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
     <section className="st-page st-setup" data-step={step}>
       {/* The hero: the setup's ring (the ArcDial: an orange arc, its white knob, a big light numeral), the title and
           what it means. It keeps the name st-ring, the setup's ring as before. */}
-      <header className="st-setup__head st-glass st-glass--hero st-lens">
+      <header className="st-setup__head st-glass st-glass--hero st-lens lift-in">
         <ArcDial className="st-ring st-setup__dial" value={data.done} max={data.total} label={`${data.done} of ${data.total} done`} valueText={`${data.done} of ${data.total} done`}>
           <span className="st-setup__dial-num st-num">{data.done}</span>
           <span className="st-setup__dial-of">of {data.total}</span>
@@ -842,10 +847,10 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
 
       <div className="st-setup__grid">
         <nav className="st-steps" aria-label="Setup steps">
-          <ol className="st-steps__list st-glass">
+          <ol className="st-steps__list st-glass lift-in">
             <Glide active=".st-steps__item.is-on" className="glide--st-steps" as="li" />
             {data.steps.map((s, n) => (
-              <li key={s.step}>
+              <li key={s.step} className="lift-in" style={staggerStyle(n)}>
                 <button
                   type="button"
                   className={`st-steps__item is-${s.state}${s.step === step ? " is-on" : ""}`}
@@ -853,7 +858,7 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
                   onClick={() => go(s.step)}
                 >
                   <span className="st-steps__mark" aria-hidden="true">
-                    {s.state === "done" ? <StIcon name="check" size={18} /> : n + 1}
+                    {s.state === "done" ? <DrawGlyph name="check" size={18} draw={!doneAtOpen.current?.has(s.step)} /> : n + 1}
                   </span>
                   <span className="st-steps__label">{s.label}</span>
                   <span className="sr-only">{s.state === "done" ? " (done)" : s.state === "skipped" ? " (skipped)" : ""}</span>
@@ -864,7 +869,7 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
           </ol>
         </nav>
 
-        <div className="st-setup__panel st-glass" ref={panel} tabIndex={-1} aria-labelledby="st-setup-step">
+        <div className="st-setup__panel st-glass lift-in" ref={panel} tabIndex={-1} aria-labelledby="st-setup-step">
           <p className="st-setup__count">
             <span className="st-caps">
               Step {i + 1} of {SETUP_ORDER.length}
@@ -879,7 +884,8 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
           </p>
           <h2 className="st-setup__title" id="st-setup-step">
             <span className="st-setup__title-icon" aria-hidden="true">
-              <StIcon name={ICON[step]} size={22} />
+              {/* A new step, a new moment: its glyph draws itself in each time a step opens. */}
+              <DrawGlyph key={step} name={ICON[step]} size={22} />
             </span>
             <span className="st-display">{WORDS[step].title}</span>
           </h2>
@@ -894,7 +900,7 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
             it is not counted and waits on Social accounts): only why a platform is still to do
             when its account is Lamo Clips' own is said here, named, in the server's words (§45.35 D11). */}
         {left.some((s) => s.line) ? (
-          <section className="st-left st-glass" aria-label="Why a step is still to do">
+          <section className="st-left st-glass lift-in" aria-label="Why a step is still to do">
             <ul className="st-left__why">
               {left
                 .filter((s) => s.line)

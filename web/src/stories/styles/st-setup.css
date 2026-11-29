@@ -1,8 +1,15 @@
 /* Clip Factory Stories › the setup (Setup.tsx) on the liquid glass (styles/GLASS-CONTRACT.md): a hero glass head with
    the ArcDial (an orange arc with its white knob and a big light numeral), the step list on glass with a cream
-   highlight that slides, the step itself on a glass panel, and What is left as glass pills. Tokens only (glass-tokens.css
-   defines them); radii from the one --st-r-* scale, concentric; light, never a border; no cursor; hover on every
-   control; nothing under the 13 px floor.
+   highlight that slides, the step itself on a glass panel, and What is left as glass pills. Colours from glass-tokens.css;
+   lengths from the dimension codes (styles/dimensions.css, Clips Funded's own values on .stories-app), concentric: the
+   step list's glass R5 padded S6, so its rows and the cream highlight are R6 (R5 − B − S6); R3 the tiles, R4 the dots;
+   S1 a panel's padding, S2 / S4 / S8 / S9 the gaps; H6 a step's row, Z7 its dot, T1 the step's puck. Light, never a
+   border; no cursor; hover on every control; nothing under the 13 px floor.
+   Motion (MOTION-SPEC §2, §7; styles/draw.css): one thing leads at a time. The hero lifts first (its ring draws itself
+   in, ArcDial), then the step list's glass, the step, What is left; the step rows lift in order inside their glass
+   once it has half landed (the cream highlight is already in place under them: lower layers first). A step's puck
+   draws its glyph each time a step opens, and a step done while the page is open draws its tick (Setup.tsx). Calm
+   motion shows everything at rest at once.
    Words: --st-text* and the tone inks on glass, --st-text-muted only in a well, --st-on-cream* on the cream highlight;
    the bright --st-accent is only a shape here (the dial, the current step's dot, icons). The layout follows the
    setup's own width (a container), so the shell's rail and the page's width never squeeze it. */
@@ -66,9 +73,9 @@
     "lede lede"
     "later later";
   align-items: center;
-  gap: var(--st-space-3) var(--st-space-4);
+  gap: var(--s2) var(--s9);
   /* Never thinner than the liquid rim's band, so a bending rim never reaches the dial or the words. */
-  padding: max(var(--st-inset), var(--st-lens-band));
+  padding: max(var(--s1), var(--st-lens-band));
 }
 .st-setup__dial.st-dial {
   grid-area: dial;
@@ -134,8 +141,8 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  gap: 2px;
-  padding: var(--st-gap-surface);
+  gap: var(--s8);
+  padding: var(--s6);
 }
 .st-steps__list > li:not(.glide) {
   position: relative;
@@ -144,11 +151,11 @@
 .st-steps__item {
   display: flex;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   width: 100%;
-  min-height: var(--st-tap-main);
-  padding: var(--st-space-1) var(--st-space-3) var(--st-space-1) var(--st-space-2);
-  border-radius: var(--st-r-control);
+  min-height: var(--h6);
+  padding: var(--s7) var(--s2) var(--s7) var(--s4);
+  border-radius: var(--r6);
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
   font-weight: var(--st-weight-ui);
@@ -183,7 +190,7 @@
   background: rgb(var(--st-copper-rgb) / 0.1);
 }
 .stories-app .glide--st-steps {
-  border-radius: var(--st-r-control);
+  border-radius: var(--r6);
   background: var(--st-selected);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
 }
@@ -196,9 +203,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--st-r-round);
+  width: var(--z7);
+  height: var(--z7);
+  border-radius: var(--r4);
   background: var(--st-fill-well);
   color: var(--st-text);
   font-size: var(--st-fs-chip);
@@ -226,8 +233,8 @@
 }
 .st-steps__skipped {
   flex: none;
-  padding: 2px var(--st-space-2);
-  border-radius: var(--st-r-round);
+  padding: var(--s8) var(--s4);
+  border-radius: var(--r4);
   background: linear-gradient(rgb(var(--st-amber-rgb) / 0.14), rgb(var(--st-amber-rgb) / 0.14)), rgb(var(--st-well-rgb) / 0.42);
   color: var(--st-text-amber);
   font-size: var(--st-fs-min);
@@ -243,9 +250,9 @@
   grid-area: panel;
   display: grid;
   align-content: start;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
-  padding: var(--st-inset);
+  padding: var(--s1);
 }
 .st-setup__panel:focus-visible {
   outline: none;
@@ -255,13 +262,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   color: var(--st-text-amber);
 }
 .st-setup .st-setup__title {
   display: flex;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   color: var(--st-text-strong);
   font-family: var(--st-font-display);
   font-size: var(--st-fs-h2);
@@ -277,9 +284,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--st-tap);
-  height: var(--st-tap);
-  border-radius: var(--st-r-round);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-accent);
@@ -289,7 +296,7 @@
 }
 .st-setup__body {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
 }
 .st-setup__text {
@@ -298,7 +305,7 @@
 }
 .st-setup__facts {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 /* Rows that only show something: warm translucent tiles with a soft top highlight. --st-fill-control follows the look:
    over the colours a light cream lift (over Ember's lightest pixel every word keeps 4.5:1 or more), over a picture or
@@ -306,23 +313,23 @@
 .st-setup__facts li {
   display: flex;
   align-items: flex-start;
-  gap: var(--st-space-3);
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text);
 }
 .st-setup__facts .st-icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
   color: var(--st-text-amber);
 }
 .st-setup__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
 }
 .st-setup__hint {
   color: var(--st-text-soft);
@@ -336,25 +343,25 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--st-space-2);
-  padding-top: var(--st-space-1);
+  gap: var(--s4);
+  padding-top: var(--s7);
 }
 .st-setup__done {
   display: grid;
   justify-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   text-align: center;
 }
 .st-agents {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-agent {
   display: flex;
   align-items: center;
-  gap: var(--st-space-3);
-  padding: var(--st-space-2) var(--st-space-3) var(--st-space-2) var(--st-space-2);
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s4) var(--s2) var(--s4) var(--s4);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -366,7 +373,7 @@
 }
 .st-agent__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .st-agent__text strong {
@@ -385,9 +392,9 @@
   grid-area: left;
   display: grid;
   align-content: start;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
-  padding: var(--st-inset);
+  padding: var(--s1);
 }
 .st-setup .st-left__title {
   color: var(--st-text-strong);
@@ -398,7 +405,7 @@
 .st-left__list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-left__list > li {
   min-width: 0;
@@ -407,7 +414,7 @@
 /* A long step name wraps inside its pill rather than pushing past the panel at 320 px. */
 .st-left__item.st-pill {
   max-width: 100%;
-  padding-block: var(--st-space-1);
+  padding-block: var(--s7);
   white-space: normal;
   text-align: left;
 }
@@ -422,7 +429,7 @@
 /* A platform held because its account is Clip Factory's own: why, under the list (§45.35 D11). */
 .st-left__why {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 /* Wider: the steps, and what is left under them, beside the step, from a setup 560 px wide (about a 885 px window with
@@ -434,7 +441,7 @@
     grid-template-areas:
       "dial title later"
       "dial lede later";
-    row-gap: var(--st-space-2);
+    row-gap: var(--s4);
   }
   .st-setup__dial.st-dial {
     width: 132px;
@@ -491,6 +498,31 @@
 }
 @media (min-width: 768px) {
   .stories-app.is-alone .st-frame {
-    padding-bottom: 48px;
+    padding-bottom: var(--s14);
   }
+}
+
+/* ---------- Arrival: lift in order (Setup.tsx puts .lift-in on each glass and on each step row) ---------- */
+
+/* Once landed, nothing is held (fill backwards, not both): at rest no surface or row keeps a transform of its own. */
+:is(.st-setup__head, .st-steps__list, .st-setup__panel, .st-left).lift-in,
+.st-steps__list > li.lift-in {
+  animation-fill-mode: backwards;
+}
+
+.st-steps__list.lift-in {
+  --lift-delay: var(--stagger);
+}
+.st-setup__panel.lift-in {
+  --lift-delay: calc(var(--stagger) * 2);
+}
+.st-left.lift-in {
+  --lift-delay: calc(var(--stagger) * 3);
+}
+/* The rows follow their glass once it is under way, then each other. Their whole wait is capped at --stagger-max
+   (draw.css), so the last row has landed by 560 ms, inside the 650 ms a page is given to settle: nothing is still
+   moving when it is read, measured or tapped. Only the rows lift, never the cream highlight's own <li> (Glide moves
+   it with a transform of its own). */
+.st-steps__list > li.lift-in {
+  --lift-delay: min(calc(var(--stagger) * 2 + var(--i, 0) * var(--stagger)), var(--stagger-max));
 }

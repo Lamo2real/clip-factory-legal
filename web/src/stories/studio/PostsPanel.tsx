@@ -195,7 +195,7 @@ function MacPostRow({ job, row, mac, onRetry, busy }: { job: PublishingJob; row:
           {accountShown({ accountName: job.accountName, handle: job.handle ?? null }) ?? "The connected account"}
         </span>
         {row.spinner ? (
-          <span className="st-s-post__when st-s-post__mac" role="status" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span className="st-s-post__when st-s-post__mac st-s-post__busy" role="status">
             <span className="st-s-busy__dot" aria-hidden="true" />
             {row.line}
           </span>
@@ -312,7 +312,7 @@ function MacPostRow({ job, row, mac, onRetry, busy }: { job: PublishingJob; row:
       ) : null}
       {open === "link" ? (
         <div className="st-s-post__actions" role="group" aria-label={MW.MAC_ON_TIKTOK}>
-          <div style={{ flex: "1 1 100%" }}>
+          <div className="st-s-post__field">
             <TextField label={MW.MAC_LINK_LABEL} value={link} onChange={setLink} max={300} placeholder="https://www.tiktok.com/@…/video/…" />
           </div>
           <button type="button" className={small} aria-disabled={saving || undefined} onClick={() => !saving && setOpen("no_link")}>

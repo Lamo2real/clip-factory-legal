@@ -3,9 +3,11 @@
 // waiting, skipped or stopped, with "Scene 3 of 6" while a step works through the scenes, and the eased progress bar.
 // A video made from the owner's own script (§45.46) says "Your script" and "Add your words" (the job's own labels, as
 // the API gives them) and "Setting up your scenes…" while it runs.
+import { useState } from "react";
 import { STEP_ORDER, type ProductionJob, type StepKey, type Story, type StoryStatus, type StoryStep } from "../api/types.ts";
 import { ProgressBar } from "./kit.tsx";
 import { stepLabel } from "./ownScript.ts";
+import { DrawTick } from "./tick.tsx";
 import { OWN_STEP_WORD, STEP_WORD } from "./words.ts";
 
 /** The steps to draw: the job's own, else what the story says (stale steps still to make, the rest done). */
@@ -40,7 +42,8 @@ export function nowLine(job: ProductionJob | null, steps: StoryStep[], status?: 
   return now.n && now.n > 1 ? `${word}: scene ${Math.min(now.n, (now.i ?? 0) + 1)} of ${now.n}` : `${word}…`;
 }
 
-const MARK: Record<StoryStep["status"], string> = { done: "✓", running: "", pending: "", failed: "!", skipped: "–" };
+// A done step shows a tick (drawn, below); the rest a mark or the step's number.
+const MARK: Record<StoryStep["status"], string> = { done: "", running: "", pending: "", failed: "!", skipped: "–" };
 
 export function StepTrack({
   job,
@@ -60,6 +63,9 @@ export function StepTrack({
   line?: boolean;
 }) {
   const steps = stepsOf(job, story);
+  // The steps already done when the track first showed: their ticks are there at once. A step that finishes while it
+  // is on screen draws its tick in (MOTION-SPEC §7, Production: the done step's tick draws).
+  const [doneAtStart] = useState(() => new Set(steps.filter((s) => s.status === "done").map((s) => s.key)));
   const live = job && (job.status === "queued" || job.status === "running");
   const progress = job ? job.progress : steps.filter((s) => s.status === "done" || s.status === "skipped").length / steps.length;
   return (
@@ -68,7 +74,7 @@ export function StepTrack({
         {steps.map((s, i) => (
           <li key={s.key} className={`st-s-track__step is-${s.status}`} aria-current={s.status === "running" ? "step" : undefined}>
             <span className="st-s-track__dot" aria-hidden="true">
-              {s.status === "running" ? <span className="st-s-track__spin" /> : MARK[s.status] || i + 1}
+              {s.status === "running" ? <span className="st-s-track__spin" /> : s.status === "done" ? <DrawTick size={compact ? 13 : 16} draw={!doneAtStart.has(s.key)} /> : MARK[s.status] || i + 1}
             </span>
             <span className={compact ? "st-s-sr" : "st-track__label"}>
               {s.label}

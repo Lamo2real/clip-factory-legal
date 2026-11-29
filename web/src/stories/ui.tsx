@@ -5,11 +5,12 @@
 // pieces and add screen-level ones in their own files. Click and deny sounds come from the app's global
 // click handler (web/src/lib/sound.ts): nothing here plays a tap sound itself. Every sound and calm-motion check here
 // follows Lamo Stories' own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
-import { Component, useEffect, useId, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
+import { Component, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
 import { friendlyMessage } from "../api/errors.ts";
 import { A } from "../components/ui.tsx";
 import { Glide } from "../components/Glide.tsx";
 import { usePoll } from "../lib/hooks.ts";
+import { calmNow, DRAW_TOKENS, useDrawIn } from "../lib/drawIn.tsx";
 import { storiesApi } from "./api/client.ts";
 import { RoundGlassButton } from "./glass/index.ts";
 import { storiesBehind, useAppActive } from "./pane.tsx";
@@ -246,16 +247,23 @@ export type MascotMood = "wave" | "sleepy" | "oops" | "cheer" | "think";
 /** Pip's colours on the warm stage: an amber, coral, mint or sky body, espresso eyes, cream light. */
 const PIP = { body: { sun: "#FFB766", coral: "#FF7F6A", mint: "#6FD9A4", sky: "#7CC6E6" }, ink: "#2A160B", light: "#FFF6EA", cheek: "#FF7F6A", floor: "#0F0A07" } as const;
 
-/** Pip, the little bean who stands in for "nothing here yet": a character, never a blank box. */
-export function StMascot({ mood = "wave", size = 120, tone = "sun" }: { mood?: MascotMood; size?: number; tone?: StTone }) {
+/**
+ * Pip, the little bean who stands in for "nothing here yet": a character, never a blank box. With `draw` its lines
+ * (the light on its head, its smile, its arms) draw themselves in first, then its body and face fade in, and only
+ * then does it start to bob (MOTION-SPEC: strokes before fills, one thing leads at a time). Under Clips Funded's calm
+ * motion it shows at once. Its loops rest while it is off screen.
+ */
+export function StMascot({ mood = "wave", size = 120, tone = "sun", draw = false }: { mood?: MascotMood; size?: number; tone?: StTone; draw?: boolean }) {
   const body = PIP.body[tone];
   const eyesOpen = mood !== "sleepy";
+  const ref = useRef<SVGSVGElement>(null);
+  useMascotMotion(ref, draw);
   return (
-    <svg className={`st-mascot st-mascot--${mood}`} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <ellipse cx="60" cy="110" rx="30" ry="5" fill={PIP.floor} opacity="0.45" />
+    <svg ref={ref} className={`st-mascot st-mascot--${mood}`} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <ellipse cx="60" cy="110" rx="30" ry="5" fill={PIP.floor} fillOpacity="0.45" />
       <g className="st-mascot__body">
         <path d="M60 18c20 0 32 18 32 44s-12 44-32 44-32-18-32-44 12-44 32-44z" fill={body} />
-        <path d="M44 30c5-6 11-8 16-8" stroke={PIP.light} strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.55" />
+        <path d="M44 30c5-6 11-8 16-8" stroke={PIP.light} strokeWidth="5" strokeLinecap="round" fill="none" strokeOpacity="0.55" />
         {eyesOpen ? (
           <>
             <ellipse cx="50" cy="54" rx="5.5" ry={mood === "oops" ? 7.5 : 6.5} fill={PIP.ink} />
@@ -268,8 +276,8 @@ export function StMascot({ mood = "wave", size = 120, tone = "sun" }: { mood?: M
             <path d="M44.5 55q5.5 4 11 0M64.5 55q5.5 4 11 0" stroke={PIP.ink} strokeWidth="3.2" strokeLinecap="round" fill="none" />
           </>
         )}
-        <circle cx="42" cy="66" r="4.5" fill={PIP.cheek} opacity="0.5" />
-        <circle cx="78" cy="66" r="4.5" fill={PIP.cheek} opacity="0.5" />
+        <circle cx="42" cy="66" r="4.5" fill={PIP.cheek} fillOpacity="0.5" />
+        <circle cx="78" cy="66" r="4.5" fill={PIP.cheek} fillOpacity="0.5" />
         {mood === "oops" ? (
           <ellipse cx="60" cy="72" rx="5" ry="6" fill={PIP.ink} />
         ) : mood === "think" ? (
@@ -300,11 +308,50 @@ export function StMascot({ mood = "wave", size = 120, tone = "sun" }: { mood?: M
   );
 }
 
+/** A mascot that never draws: the draw-in hook below is a no-op for it. */
+const NEVER = () => true;
+/** Calm motion as Clips Funded sees it: its own switch or the device, and the page's html.reduce-motion (the CSS's). */
+const stCalm = (): boolean => storiesReduceMotion() || calmNow();
+
+/**
+ * The mascot's motion: the draw-in (when asked), then its idle loops, which rest while it is off screen (an
+ * IntersectionObserver: a loop no one can see costs nothing).
+ */
+function useMascotMotion(ref: { current: SVGSVGElement | null }, draw: boolean): void {
+  useDrawIn(ref, { calm: draw ? stCalm : NEVER });
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (svg.classList.contains("draw-in")) {
+      // Once every line is drawn and every fill is in, the drawing hands over to the loops: the marks come off, which
+      // changes nothing on screen (a drawn line and a plain one look the same).
+      const lines = svg.querySelectorAll('[data-draw-kind="line"]').length;
+      const done = Math.max(0, lines - 1) * DRAW_TOKENS["--stagger-draw"] + DRAW_TOKENS["--dur-draw"] + DRAW_TOKENS["--dur-fade"];
+      timer = setTimeout(() => {
+        svg.classList.remove("draw-in");
+        svg.removeAttribute("data-draw");
+      }, done);
+    }
+    const watch =
+      typeof IntersectionObserver === "function"
+        ? new IntersectionObserver((seen) => {
+            for (const e of seen) svg.classList.toggle("is-away", !e.isIntersecting);
+          })
+        : null;
+    watch?.observe(svg);
+    return () => {
+      if (timer) clearTimeout(timer);
+      watch?.disconnect();
+    };
+  }, [ref]);
+}
+
 /** An empty state with a character in it, on a glass card: what is missing and the one tap that fixes it. */
 export function StEmpty({ mood = "wave", tone = "sun", title, children, action }: { mood?: MascotMood; tone?: StTone; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="st-empty st-glass">
-      <StMascot mood={mood} tone={tone} size={112} />
+      <StMascot mood={mood} tone={tone} size={112} draw />
       <h2 className="st-empty__title">{title}</h2>
       {children ? <p className="st-empty__text">{children}</p> : null}
       {action ? <div className="st-empty__action">{action}</div> : null}
@@ -700,12 +747,25 @@ export function forgetOnboarding(): void {
   onboardFlight.clear();
 }
 
-/** A progress ring with "4 of 11 done" beside it for screen readers; the arc eases to its place. */
+/**
+ * A progress ring with "4 of 11 done" beside it for screen readers. Its arc draws itself in when the ring appears
+ * (from empty to its value, slow in and slow out: the line draw-in recipe, pathLength 1), then eases to each new
+ * value; under Clips Funded's calm motion it shows the value at once.
+ */
 export function StRing({ done, total, size = 88, label = true }: { done: number; total: number; size?: number; label?: boolean }) {
   const stroke = Math.max(6, Math.round(size / 9));
   const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
   const part = total > 0 ? Math.min(1, Math.max(0, done / total)) : 0;
+  // Empty on the first frame, the value one frame later: the CSS transition (st-setup.css) draws it in.
+  const [shown, setShown] = useState(() => (stCalm() ? part : 0));
+  useEffect(() => {
+    if (stCalm()) {
+      setShown(part);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setShown(part));
+    return () => cancelAnimationFrame(frame);
+  }, [part]);
   return (
     <span className={`st-ring${part >= 1 ? " is-full" : ""}`} style={{ width: size, height: size }} role="img" aria-label={`${done} of ${total} done`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
@@ -718,8 +778,9 @@ export function StRing({ done, total, size = 88, label = true }: { done: number;
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - part)}
+          pathLength={1}
+          strokeDasharray="1 2"
+          strokeDashoffset={1 - shown}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </svg>
