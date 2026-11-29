@@ -3064,7 +3064,7 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** Any RPM and pitch can be heard at once. A new engine is a new table row. A synth change touches two
   files and the fixture. Old vehicles and videos sound as before, since the field is new and optional.
 
-## ADR-120 WebKit's liquid glass is drawn on the GPU from the page's own backdrop
+## ADR-120 WebKit glass on the GPU
 
 §62. No blur anywhere; the lens runs in every browser.
 

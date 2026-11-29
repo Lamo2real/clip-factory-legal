@@ -1,5 +1,5 @@
 {
- "version": "a73e5d7e0c16",
+ "version": "59bd5cb297b0",
  "parts": [
   {
    "id": "app-map",
@@ -397,9 +397,9 @@
   },
   {
    "id": "contracts-62",
-   "title": "CONTRACTS: 62. Real liquid glass in WebKit too, and no blur anywhere (owner request, 2026-11-29)",
+   "title": "CONTRACTS: 62. Real glass everywhere, no blur (owner request, 2026-11-29)",
    "line": "ADR-120. The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;",
-   "chars": 6084
+   "chars": 6061
   },
   {
    "id": "adr-01",
@@ -1105,9 +1105,9 @@
   },
   {
    "id": "adr-120",
-   "title": "DECISIONS: ADR-120 WebKit's liquid glass is drawn on the GPU from the page's own backdrop",
+   "title": "DECISIONS: ADR-120 WebKit glass on the GPU",
    "line": "§62. No blur anywhere; the lens runs in every browser.",
-   "chars": 2366
+   "chars": 2319
   },
   {
    "id": "architecture-overview",

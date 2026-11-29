@@ -1,4 +1,4 @@
-## 62. Real liquid glass in WebKit too, and no blur anywhere (owner request, 2026-11-29)
+## 62. Real glass everywhere, no blur (owner request, 2026-11-29)
 
 ADR-120. The owner sent the request again with three more pictures (blue stripes, a code editor, a city at night;
 the right side of each is the target): *"exchange every single spot where we use css blur to real glass like in the
