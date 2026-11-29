@@ -5,15 +5,15 @@
   .st-back,
   a.st-file__title,
   .st-left__item {
-    min-height: var(--st-tap-phone);
+    min-height: var(--t2);
   }
   .st-textlink,
   a.st-file__title,
   .st-note__close {
-    min-width: var(--st-tap-phone);
+    min-width: var(--t2);
   }
   .st-note__close {
-    height: var(--st-tap-phone);
+    height: var(--t2);
   }
 }
 

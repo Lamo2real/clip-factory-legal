@@ -151,7 +151,8 @@ describe("the figures", () => {
     render(<MediaRow thumb="/x.jpg" title="Bunny's big day" meta="0:42" progress={0.25} progressText="0:10" controls={<RoundGlassButton label="Play">▶</RoundGlassButton>} />);
     expect($<HTMLImageElement>(".st-media__thumb img")?.getAttribute("src")).toBe("/x.jpg");
     expect($("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("25");
-    expect($<HTMLElement>(".st-media__fill")?.style.width).toBe("25%");
+    // slid in from the left: only its transform moves
+    expect($<HTMLElement>(".st-media__fill")?.style.transform).toBe("translateX(-75%)");
     expect($(".st-media__controls button")).not.toBeNull();
     render(<MediaRow title="No bar" progress={null} />);
     expect($("[role=progressbar]")).toBeNull();
@@ -174,12 +175,13 @@ describe("the figures", () => {
     expect($(".st-dial__knob")?.getAttribute("cx")).toBe(String(knobAt(0.4).x));
   });
 
-  it("PhoneTabHighlight: the round highlight, decorative, and still round when it rides on the bar's Glide", () => {
+  it("PhoneTabHighlight: the highlight, decorative, and concentric with the bar when it rides on the bar's Glide", () => {
     render(<PhoneTabHighlight />);
     expect($(".st-tab-orb")?.getAttribute("aria-hidden")).toBe("true");
-    // Glide sizes its own box to the tab: the orb is then drawn round in its middle
+    // Glide sizes its own box to the tab: the orb is then drawn in its middle, its corner the bar's inner radius (R2)
+    // less its own inset in the tab, so it nests concentric with the bar (dimensional drawing: R_in = R_out - inset)
     const figures = readFileSync(join(import.meta.dirname, "..", "src", "stories", "styles", "glass-figures.css"), "utf8");
-    expect(figures).toMatch(/\.glide\.st-tab-orb::before \{[^}]*width: var\(--st-tap-phone\);[^}]*border-radius: var\(--st-r-round\);/);
+    expect(figures).toMatch(/\.glide\.st-tab-orb::before \{[^}]*width: var\(--t2\);[^}]*--st-orb-in: calc\(\(var\(--h10\) - var\(--t2\)\) \/ 2\);[^}]*border-radius: calc\(var\(--r2\) - var\(--st-orb-in\)\);/);
   });
 });
 

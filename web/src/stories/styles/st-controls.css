@@ -12,11 +12,11 @@
   isolation: isolate;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-gap-control);
+  gap: var(--s7);
 }
 .st-pick {
-  padding: var(--st-gap-control);
-  border-radius: var(--st-r-control);
+  padding: var(--s7);
+  border-radius: var(--r3);
   background-color: var(--st-fill-well);
   box-shadow: inset 0 2px 8px -3px rgb(var(--st-shadow-rgb) / 0.55);
 }
@@ -35,17 +35,17 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 2px;
-  min-height: var(--st-tap);
-  padding: 6px 16px;
-  border-radius: var(--st-r-inner);
+  gap: var(--s8);
+  min-height: var(--t1);
+  padding: var(--s6) var(--s9);
+  border-radius: var(--r7);
   color: var(--st-text-soft);
   font-weight: var(--st-weight-ui);
   text-align: left;
   transition:
     color var(--st-dur-glide) var(--st-ease-out),
     background-color var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-spring);
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-pick__opt:not(.is-on):hover {
   color: var(--st-text);
@@ -76,7 +76,7 @@
   color: var(--st-on-cream-soft);
 }
 .stories-app .glide--st {
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
   background: var(--st-selected);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
 }
@@ -84,14 +84,14 @@
 /* ---------- Tabs: glass pills, the chosen one solid cream ---------- */
 
 .st-tabs {
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-tabs__tab {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
-  padding: 0 var(--st-space-4);
-  border-radius: var(--st-r-round);
+  gap: var(--s4);
+  padding: 0 var(--s9);
+  border-radius: var(--r4);
   color: var(--st-text);
   background-color: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
@@ -117,7 +117,7 @@
   box-shadow: none;
 }
 .stories-app .st-tabs > .glide--st {
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-cream);
   box-shadow: var(--st-depth-1), var(--st-glow-behind);
 }
@@ -130,7 +130,7 @@
 @media (max-width: 767px) {
   .st-pick__opt,
   .st-tabs__tab {
-    min-height: var(--st-tap-phone);
+    min-height: var(--t2);
   }
 }
 
@@ -140,12 +140,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-4);
-  padding: 10px 0;
+  gap: var(--s9);
+  padding: var(--s3) 0;
 }
 .st-toggle-row__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .st-toggle-row__label {

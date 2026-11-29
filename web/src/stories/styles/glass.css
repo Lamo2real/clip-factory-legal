@@ -120,7 +120,7 @@
 /* Each kind sits on its level of light (glass-tokens.css 5a): its level's light over its veil, lighter at the top, a
    bright top rim (in its sheen), a glow; a higher level is never darker than a lower one over the same backdrop. */
 .st-glass {
-  border-radius: var(--st-r-surface);
+  border-radius: var(--r5);
   background: var(--st-tint-card); /* level 2 */
   color: var(--st-text);
   -webkit-backdrop-filter: var(--st-filter-glass);
@@ -164,7 +164,7 @@
   box-shadow: var(--st-sheen-raised), var(--st-depth-1), var(--st-glow-3);
 }
 .st-glass--control {
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background: var(--st-fill-control); /* level 4: its light over the surface it sits on */
   background-image: var(--st-light-4);
   box-shadow: var(--st-sheen-control), var(--st-glow-4);
@@ -179,7 +179,7 @@
 
 /* The solid cream: the one highlighted card among the glass, the active pill, the steppers. Espresso words. */
 .st-cream {
-  border-radius: var(--st-r-surface);
+  border-radius: var(--r5);
   background: var(--st-tint-cream);
   color: var(--st-on-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-2), var(--st-glow-behind);
@@ -216,13 +216,13 @@
 
 /* Words loose on the page: a plate only where anything can be behind them. */
 .st-plate {
-  border-radius: var(--st-r-surface);
+  border-radius: var(--r5);
 }
 .st-plate::after {
   opacity: 0;
 }
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-plate {
-  padding: var(--st-space-3) var(--st-space-4);
+  padding: var(--s2) var(--s9);
   background: var(--st-tint-plate); /* level 1: a page panel (over the colours a plate is the page itself: level 0) */
   -webkit-backdrop-filter: var(--st-filter-bar);
   backdrop-filter: var(--st-filter-bar);
@@ -317,7 +317,7 @@
 /* ---------- Settings › Look (settings/LookSection.tsx) ---------- */
 .st-look {
   display: grid;
-  gap: var(--st-space-4);
+  gap: var(--s9);
   min-width: 0;
 }
 /* A little picture of each choice: what you get. It sits in the option (control 14 − its 4 px gap = inner 10). */
@@ -326,9 +326,9 @@
   display: inline-block;
   flex: none;
   width: 72px;
-  height: 46px;
+  height: var(--h3);
   overflow: hidden;
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
   background: var(--st-base) center / cover no-repeat;
   box-shadow: var(--st-sheen-control), var(--st-depth-1);
 }
@@ -347,7 +347,7 @@
 .st-look__pane {
   position: absolute;
   inset: 22% 30% 22% 12%;
-  border-radius: var(--st-r-tiny);
+  border-radius: var(--r9);
   background: rgb(var(--st-veil-rgb) / 0.62);
   box-shadow: inset 0 4px 6px -4px rgb(255 240 220 / 0.6);
 }
@@ -356,7 +356,7 @@
 }
 .st-look__art--picture .st-look__pane {
   inset: 26%;
-  border-radius: var(--st-r-tiny);
+  border-radius: var(--r9);
   background:
     radial-gradient(5px 5px at 70% 32%, var(--st-cream) 0 98%, transparent),
     linear-gradient(150deg, transparent 52%, rgb(var(--st-cream-rgb) / 0.7) 53% 66%, transparent 67%),
@@ -369,8 +369,8 @@
 .st-look__swatch {
   width: 18px;
   height: 18px;
-  margin-left: -5px;
-  border-radius: var(--st-r-round);
+  margin-left: calc(-1 * var(--s6));
+  border-radius: var(--r4);
   box-shadow:
     inset 0 4px 6px -3px rgb(255 250 240 / 0.55),
     -2px 0 6px -1px rgb(var(--st-shadow-rgb) / 0.6);
@@ -382,14 +382,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-4);
+  gap: var(--s9);
   min-width: 0;
 }
 .st-look__thumb {
   flex: none;
   width: 112px;
   aspect-ratio: 16 / 10;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background-position: center;
   background-size: cover;
   box-shadow: var(--st-sheen-control), var(--st-depth-1);
@@ -399,7 +399,7 @@
   flex: 1 1 220px;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
 }
 

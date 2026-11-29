@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } fr
 import { PlatformMark } from "../../../components/PlatformMark.tsx";
 import { filesFrom } from "../../../features/help/pictures.ts";
 import { detectOs } from "../../../lib/device.ts";
+import { calmNow, DrawIn } from "../../../lib/drawIn.tsx";
 import { extractLink } from "../../../lib/links.ts";
 import { isEditableTarget } from "../../../lib/dropGuard.ts";
 import { OWN_DROP_SELECTOR } from "../../../lib/useFileDrop.ts";
@@ -18,6 +19,7 @@ import { storiesApi } from "../../api/client.ts";
 import { REF_LINK_REFUSED, refLink, SITE_NAME, type RefSite } from "../../api/refLinks.ts";
 import type { ReferenceVideo } from "../../api/types.ts";
 import { cx } from "../../glass/index.ts";
+import { storiesReduceMotion } from "../../prefs.ts";
 import { useAppActive } from "../../pane.tsx";
 import { Icon, sentence } from "../kit.tsx";
 
@@ -189,7 +191,14 @@ export function RefLinkBox({ link }: { link: RefLink }) {
   return (
     <div className={cx("st-ref-link", look.kind === "ok" && "has-site", button && "has-btn")} ref={link.box}>
       <span className="st-ref-link__mark" aria-hidden="true">
-        {look.kind === "ok" ? <SiteMark site={look.site} /> : <LinkMark />}
+        {/* The link glyph draws itself in; a site's own mark is never redrawn, it fades in (draw.css). */}
+        {look.kind === "ok" ? (
+          <span key={look.site} className="st-ref-link__site fade-in">
+            <SiteMark site={look.site} />
+          </span>
+        ) : (
+          <LinkMark />
+        )}
       </span>
       <label className="sr-only" htmlFor={id}>
         Video link
@@ -240,11 +249,14 @@ function SiteMark({ site }: { site: RefSite }) {
 
 function LinkMark() {
   return (
-    <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <DrawIn width={22} height={22} viewBox="0 0 24 24" aria-hidden="true" focusable="false" calm={linkCalm}>
       <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.2 1.2M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.2-1.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    </DrawIn>
   );
 }
+
+/** Calm motion: the app's own switch, the OS, or Clips Funded's own Motion setting. */
+const linkCalm = () => calmNow() || storiesReduceMotion();
 
 /**
  * A paste anywhere on the page (§45.40.3): video files start uploads (through `checkFile`, the same check as the

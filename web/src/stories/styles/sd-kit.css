@@ -45,13 +45,13 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px 20px;
+  gap: var(--s2) var(--s10);
 }
 
 .st-s-head > .st-plate {
   display: grid;
   justify-items: start;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   max-width: 100%;
 }
 
@@ -73,8 +73,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
+  gap: var(--s4);
+  margin: var(--s4) 0 0;
   max-width: 62ch;
   color: var(--st-text-soft);
   font-size: var(--st-fs-body);
@@ -89,17 +89,17 @@
 .st-s-head__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
 }
 
 /* Back: a small glass pill ("‹ Production"). */
 .st-s-back {
   display: inline-flex;
   align-items: center;
-  gap: var(--st-space-1);
-  min-height: var(--st-tap);
-  padding: 0 var(--st-space-4) 0 var(--st-space-3);
-  border-radius: var(--st-r-round);
+  gap: var(--s7);
+  min-height: var(--t1);
+  padding: 0 var(--s9) 0 var(--s2);
+  border-radius: var(--r4);
   color: var(--st-text);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
@@ -125,8 +125,8 @@
 /* Back with its round glass button (the produce screens): the ‹ in a round glass orb, the word beside it on the
    head's plate. The whole link is the target; hover lights the orb. */
 .st-s-back--orb {
-  gap: var(--st-space-2);
-  padding: 0 var(--st-space-3) 0 0;
+  gap: var(--s4);
+  padding: 0 var(--s2) 0 0;
   background: transparent;
   box-shadow: none;
   font-size: var(--st-fs-small);
@@ -140,9 +140,9 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: var(--st-tap);
-  height: var(--st-tap);
-  border-radius: var(--st-r-round);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control), var(--st-depth-1);
   color: var(--st-text-strong);
@@ -162,7 +162,7 @@
 
 /* A section title loose on the page (it sits on a .st-plate in the markup, hugging its words). */
 .st-s-section {
-  margin: 8px 0 0;
+  margin: var(--s4) 0 0;
   color: var(--st-text-strong);
   font-family: var(--st-font-display);
   font-size: var(--st-fs-h3);
@@ -177,7 +177,7 @@
 
 /* A section's title and what follows it inside one section (Review's queue groups; the page's own grid spaces the rest). */
 :not(.st-studio) > .st-s-section + :is(.st-s-queue, .st-s-runs, .st-s-notice, .st-s-busy, .st-s-field__hint) {
-  margin-top: 12px;
+  margin-top: var(--s2);
 }
 
 /* Links in words: warm amber, underlined (the bright orange is never a text colour). */
@@ -202,11 +202,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: var(--st-tap);
-  min-width: var(--st-tap);
+  gap: var(--s6);
+  min-height: var(--t1);
+  min-width: var(--t1);
+  /* 18 px sides, kept off the 20 px --s10 snap: at 20 the phone's button rows wrap (Production's Made cards, Review's
+     decide card), and layouts stay as they were. */
   padding: 0 18px;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   font-family: var(--st-font);
   font-weight: var(--st-weight-ui);
   font-optical-sizing: auto;
@@ -224,7 +226,7 @@
 }
 
 .st-s-small {
-  padding: 0 14px;
+  padding: 0 var(--s5);
   font-size: var(--st-fs-small);
 }
 
@@ -234,8 +236,8 @@
 }
 
 .st-s-big {
-  min-height: var(--st-tap-main);
-  padding: 0 28px;
+  min-height: var(--h6);
+  padding: 0 var(--s12);
   font-size: 1.125rem;
 }
 
@@ -291,11 +293,11 @@
 .st-s-iconbtn {
   display: inline-grid;
   place-items: center;
-  width: var(--st-tap);
-  height: var(--st-tap);
+  width: var(--t1);
+  height: var(--t1);
   padding: 0;
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   font: 400 1.75rem / 1 var(--st-font-display);
   color: var(--st-text);
   background: var(--st-fill-control);
@@ -320,9 +322,9 @@
 .st-s-editor-box,
 .st-s-drafts {
   display: grid;
-  gap: 14px;
-  padding: var(--st-inset);
-  border-radius: var(--st-r-surface);
+  gap: var(--s5);
+  padding: var(--s1);
+  border-radius: var(--r5);
 }
 
 /* A panel kept on the page while another one is open (Ask for ideas keeps its topic and its running ask). */
@@ -348,7 +350,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   color: var(--st-text-strong);
   font-family: var(--st-font-display);
@@ -371,9 +373,9 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--st-r-round);
+  width: var(--z7);
+  height: var(--z7);
+  border-radius: var(--r4);
   color: var(--st-on-cream);
   background: var(--st-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
@@ -394,9 +396,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
-  padding: 14px 16px;
-  border-radius: var(--st-r-control);
+  gap: var(--s3) var(--s5);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r3);
   color: var(--st-text);
   line-height: var(--st-lh-body);
   background: var(--st-light-3), linear-gradient(rgb(var(--st-s-tone) / var(--st-tint-cut)), rgb(var(--st-s-tone) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
@@ -428,18 +430,18 @@
 .st-s-notice__action {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
   margin-left: auto;
 }
 
 .st-s-problems {
-  margin: 8px 0;
+  margin: var(--s4) 0;
   padding-left: 1.2em;
 }
 
 .st-s-topics {
   display: block;
-  margin-top: 8px;
+  margin-top: var(--s4);
   color: var(--st-text-soft);
 }
 
@@ -447,9 +449,9 @@
 .st-s-tag {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
-  padding: 3px 12px;
-  border-radius: var(--st-r-round);
+  min-height: var(--h7);
+  padding: var(--s7) var(--s2);
+  border-radius: var(--r4);
   font-family: var(--st-font);
   font-size: var(--st-fs-chip);
   font-weight: var(--st-weight-ui);
@@ -485,7 +487,7 @@
 .st-s-busy {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
   margin: 0;
   color: var(--st-text-soft);
   font-weight: var(--st-weight-ui);
@@ -497,10 +499,10 @@
 }
 
 .st-s-busy__dot {
-  width: 22px;
-  height: 22px;
+  width: var(--z5);
+  height: var(--h8);
   flex: 0 0 22px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: conic-gradient(var(--st-accent) 0 70%, rgb(var(--st-cream-rgb) / 0.18) 70% 100%);
   mask: radial-gradient(circle, transparent 6px, #000 7px);
   animation: st-s-spin 900ms linear infinite;
@@ -515,7 +517,7 @@
 /* ---------- Fields: a deep well (radius control) ---------- */
 .st-s-field {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
 }
 
@@ -554,10 +556,10 @@
 
 .st-s-input {
   width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
+  min-height: var(--h3);
+  padding: var(--s2) var(--s5);
   border: 0;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   font: var(--st-weight-body) var(--st-fs-body) / 1.4 var(--st-font);
   font-optical-sizing: auto;
   font-variation-settings: "SOFT" 0, "WONK" 0;
@@ -604,18 +606,18 @@
 /* A group of fields (a fieldset): a shallow well inside the panel. */
 .st-s-group {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
   margin: 0;
-  padding: 16px;
+  padding: var(--s9);
   border: 0;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background: rgb(var(--st-well-rgb) / 0.24);
 }
 
 .st-s-group__title {
   float: left;
   width: 100%;
-  margin: 0 0 4px;
+  margin: 0 0 var(--s7);
   padding: 0;
   color: var(--st-text-amber);
   font-family: var(--st-font-display);
@@ -638,13 +640,13 @@
   flex-wrap: wrap;
   width: fit-content;
   max-width: 100%;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   padding: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
 }
 
 .st-s-pick > .glide {
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-cream);
   box-shadow: var(--st-depth-1), var(--st-glow-behind);
 }
@@ -654,10 +656,12 @@
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--st-tap);
-  padding: 8px 18px;
-  border-radius: var(--st-r-round);
+  gap: var(--s4);
+  min-height: var(--t1);
+  /* 18 at the sides, not the listed S10 20 snap: 4 px more per option wraps the editor's part pills onto extra rows on
+     phones (the vehicle page grew about 150 px), and the snap is only meant where nothing moves more than 2 px. */
+  padding: var(--s4) calc(var(--s10) - var(--s8));
+  border-radius: var(--r4);
   font-weight: var(--st-weight-ui);
   color: var(--st-text);
   background: var(--st-fill-control);
@@ -698,7 +702,7 @@
 
 .st-s-pick__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
 }
 
 .st-s-pick__line {
@@ -717,20 +721,20 @@
   display: grid;
   width: auto;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: 8px;
+  gap: var(--s4);
   padding: 0;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
 }
 
 .st-s-pick--big > .glide {
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
 }
 
 .st-s-pick--big .st-s-pick__opt {
   align-items: flex-start;
   min-height: 76px;
-  padding: 14px 16px;
-  border-radius: var(--st-r-control);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 
@@ -769,11 +773,11 @@
   isolation: isolate;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 
 .st-s-swatches > .glide {
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-cream);
   box-shadow: var(--st-depth-1), var(--st-glow-behind);
 }
@@ -783,9 +787,9 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--st-r-round);
+  width: var(--z2);
+  height: var(--h3);
+  border-radius: var(--r4);
   transition:
     transform var(--st-dur-hover) var(--st-ease-out),
     background-color var(--st-dur-hover) var(--st-ease-out);
@@ -811,7 +815,7 @@
 .st-s-swatch__dot {
   width: 30px;
   height: 30px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   box-shadow: 0 3px 10px rgb(var(--st-shadow-rgb) / 0.5);
 }
 
@@ -820,12 +824,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--s5);
 }
 
 .st-s-switch-row__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
 }
 
 .st-s-switch-row__label {
@@ -841,7 +845,7 @@
 .st-s-switch {
   flex: 0 0 auto;
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
 }
 
 .st-s-switch[aria-disabled="true"] .st-toggle__track {
@@ -853,7 +857,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: var(--s6) var(--s2);
 }
 
 .st-s-slider__value {
@@ -871,7 +875,7 @@
 .st-s-slider__stepper.st-stepper {
   max-width: 100%;
   margin-inline-start: auto;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 /* The − and + (drawn signs; the size is the large-text one, so Fugaz One at its one weight). */
@@ -908,7 +912,7 @@
   top: 50%;
   height: 14px;
   margin-top: -7px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: rgb(var(--st-mint-rgb) / 0.34);
   pointer-events: none;
 }
@@ -918,7 +922,7 @@
   position: relative;
   display: block;
   width: 100%;
-  height: 44px;
+  height: var(--t1);
   margin: 0;
   background: transparent;
   appearance: none;
@@ -927,28 +931,28 @@
 
 .st-s-range::-webkit-slider-runnable-track {
   height: 8px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: linear-gradient(90deg, var(--st-action-top), var(--st-accent)) 0 0 / var(--st-s-at) 100% no-repeat, var(--st-track);
 }
 
 .st-s-range::-moz-range-track {
   height: 8px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-track);
 }
 
 .st-s-range::-moz-range-progress {
   height: 8px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-accent);
 }
 
 .st-s-range::-webkit-slider-thumb {
-  width: 28px;
-  height: 28px;
-  margin-top: -10px;
+  width: var(--z6);
+  height: var(--z6);
+  margin-top: calc(-1 * var(--s3));
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-knob);
   box-shadow: var(--st-glow-accent), var(--st-depth-1);
   appearance: none;
@@ -957,10 +961,10 @@
 }
 
 .st-s-range::-moz-range-thumb {
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-knob);
   box-shadow: var(--st-glow-accent), var(--st-depth-1);
 }
@@ -988,7 +992,7 @@
 .st-s-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -998,11 +1002,11 @@
 .st-s-chipbtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: var(--st-tap);
-  padding: 0 14px;
+  gap: var(--s6);
+  min-height: var(--t1);
+  padding: 0 var(--s5);
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   font: var(--st-weight-ui) var(--st-fs-small) / 1.15 var(--st-font);
   font-optical-sizing: auto;
   font-variation-settings: "SOFT" 0, "WONK" 0;
@@ -1042,9 +1046,9 @@
 .st-s-chipbtn__tick {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--st-r-round);
+  width: var(--z5);
+  height: var(--h8);
+  border-radius: var(--r4);
   color: var(--st-text);
   background: rgb(var(--st-cream-rgb) / 0.14);
   font-weight: var(--st-weight-ui);
@@ -1061,7 +1065,7 @@
   display: block;
   height: 8px;
   overflow: hidden;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-track);
 }
 
@@ -1071,13 +1075,15 @@
   border-radius: inherit;
   background: linear-gradient(90deg, var(--st-action-top), var(--st-accent));
   box-shadow: var(--st-glow-accent);
-  /* Eased: slow at the start and the end, fast in the middle. */
-  transition: width var(--st-dur-progress) var(--st-ease-progress);
+  /* Full width, slid in from the left (kit.tsx ProgressBar sets translateX; the track clips it). Eased: slow at the
+     start and the end, fast in the middle. */
+  transform: translateX(-100%);
+  transition: transform var(--st-dur-progress) var(--ease-move);
 }
 
 .st-s-track {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
 }
 
 /* The eight steps always fill whole rows: 1, 2, 4 or 8 a row by the track's own width (never 7 and 1 alone). */
@@ -1088,7 +1094,7 @@
 .st-s-track__steps {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1117,9 +1123,9 @@
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 4px 8px;
-  padding: 10px;
-  border-radius: var(--st-r-control);
+  gap: var(--s7) var(--s4);
+  padding: var(--s3);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   font-weight: var(--st-weight-ui);
@@ -1130,9 +1136,9 @@
 .st-s-track__dot {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--st-r-round);
+  width: var(--z6);
+  height: var(--z6);
+  border-radius: var(--r4);
   font-weight: var(--st-weight-ui);
   font-size: var(--st-fs-chip);
   font-variant-numeric: lining-nums tabular-nums;
@@ -1167,7 +1173,7 @@
 .st-s-track__spin {
   width: 14px;
   height: 14px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: conic-gradient(var(--st-on-accent) 0 70%, transparent 70% 100%);
   mask: radial-gradient(circle, transparent 3px, #000 4px);
   animation: st-s-spin 900ms linear infinite;
@@ -1197,7 +1203,7 @@
 .st-s-track--compact .st-s-track__steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 
 .st-s-track--compact .st-s-track__step {
@@ -1208,8 +1214,8 @@
 }
 
 .st-s-track--compact .st-s-track__dot {
-  width: 24px;
-  height: 24px;
+  width: var(--z5);
+  height: var(--z5);
   font-size: var(--st-fs-min);
 }
 
@@ -1217,10 +1223,10 @@
 .st-s-empty {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 28px 18px;
+  gap: var(--s3);
+  padding: var(--s12) var(--s10);
   text-align: center;
-  border-radius: var(--st-r-surface);
+  border-radius: var(--r5);
 }
 
 .st-s-empty:not(.st-glass) {
@@ -1247,7 +1253,7 @@
 
 .st-s-empty__bulb {
   position: relative;
-  width: 64px;
+  width: var(--z4);
   height: 84px;
 }
 
@@ -1255,7 +1261,7 @@
   content: "";
   position: absolute;
   inset: 0 6px 22px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: radial-gradient(circle at 40% 35%, var(--st-cream), var(--st-action) 70%);
   box-shadow: 0 0 40px rgb(var(--st-amber-rgb) / 0.6);
 }
@@ -1267,14 +1273,14 @@
   right: 20px;
   bottom: 4px;
   height: 18px;
-  border-radius: var(--st-r-tiny);
+  border-radius: var(--r9);
   background: var(--st-cream-2);
 }
 
 .st-s-empty__film {
   width: 96px;
-  height: 64px;
-  border-radius: var(--st-r-inner);
+  height: var(--z4);
+  border-radius: var(--r7);
   background:
     radial-gradient(circle, var(--st-base) 4px, transparent 5px) 0 4px / 16px 14px repeat-x,
     radial-gradient(circle, var(--st-base) 4px, transparent 5px) 0 calc(100% - 4px) / 16px 14px repeat-x,

@@ -1,6 +1,6 @@
 /* ---------- The make screens (Ideas and Characters): shared parts ----------
-   The warm liquid glass (styles/GLASS-CONTRACT.md): every surface is the contract's glass, every number a --st-*
-   token. No cursor rules, light never a border, hover on every control, a glass surface never moves. */
+   The warm liquid glass (styles/GLASS-CONTRACT.md): every surface is the contract's glass, every length a code from
+   styles/dimensions.css (S spacing, R radii, T touch ...), every colour a --st-* token. No cursor rules, light never a border, hover on every control, a glass surface never moves. */
 
 /* The studio title and its line sit on a backing plate (.st-plate): nothing over Ember, a glass plate in Picture and
    See-through, where a white desktop or a busy photo can be behind them. */
@@ -12,21 +12,21 @@
 /* The kit's panels, empty states and drafts carry the glass on the make screens (the kit keeps its own look
    elsewhere): the card veil, the soft inner top highlight, depth and the warm glow behind. */
 .st-s-make :is(.st-s-make-panel, .st-s-drafts, .st-s-make-empty).st-glass {
-  border-radius: var(--st-r-surface);
+  border-radius: var(--r5);
   background: var(--st-tint-card);
   box-shadow: var(--st-sheen), var(--st-depth-1), var(--st-glow-behind);
 }
 
 .st-s-make .st-s-make-panel,
 .st-s-make .st-s-drafts {
-  gap: var(--st-space-4);
-  padding: var(--st-inset);
+  gap: var(--s9);
+  padding: var(--s1);
 }
 
 /* An empty board or cast: a warm light high in the card, never behind the words. */
 .st-s-make .st-s-make-empty.st-glass {
-  gap: var(--st-space-3);
-  padding: var(--st-space-7) var(--st-inset);
+  gap: var(--s2);
+  padding: var(--s13) var(--s1);
   background:
     radial-gradient(42% 34% at 50% 18%, rgb(var(--st-amber-rgb) / 0.2), transparent 72%),
     var(--st-tint-card);
@@ -70,17 +70,17 @@
 .st-s-idea {
   display: flex;
   flex-direction: column;
-  gap: var(--st-space-4);
-  padding: var(--st-inset);
+  gap: var(--s9);
+  padding: var(--s1);
   /* Brought into view when it becomes the hero: clear of the page's edge and the phone's tab bar. */
-  scroll-margin-block: var(--st-space-6) calc(var(--st-tab-h) + var(--st-space-6));
+  scroll-margin-block: var(--s11) calc(var(--h9) + var(--s11));
 }
 
 .st-s-idea__main {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 .st-s-idea__top {
@@ -88,7 +88,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-s-idea__tags,
@@ -96,14 +96,14 @@
 .st-s-concept__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-1) var(--st-space-2);
+  gap: var(--s7) var(--s4);
 }
 
 .st-s-idea__tags {
   flex: 1 1 12rem;
   align-items: center;
   min-width: 0;
-  min-height: var(--st-tap);
+  min-height: var(--t1);
 }
 
 /* Edit and Delete: glass pills with their words and a small icon at the card's top right (under the tags when the
@@ -115,7 +115,7 @@
   justify-content: flex-end;
   /* Edit, Delete and Move (§45.44) wrap inside the card on a small phone instead of running off it. */
   max-width: 100%;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin-inline-start: auto;
 }
 
@@ -146,8 +146,8 @@
    piece darkens and the words keep their contrast. */
 .st-s-idea__advice {
   margin: 0;
-  padding: var(--st-space-3) var(--st-space-4);
-  border-radius: var(--st-r-control);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   color: var(--st-mint-ink);
   background:
     linear-gradient(rgb(var(--st-mint-rgb) / var(--st-tint-cut)), rgb(var(--st-mint-rgb) / var(--st-tint-cut))),
@@ -168,9 +168,9 @@
 .st-s-idea__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin-top: auto;
-  padding-top: var(--st-space-1);
+  padding-top: var(--s7);
 }
 
 /* The full idea: a reading panel of lighter glass inside the hero (the same --st-fill-control as the advice: light
@@ -178,9 +178,9 @@
 .st-s-concept {
   display: grid;
   align-content: start;
-  gap: var(--st-space-3);
-  padding: var(--st-space-4) var(--st-space-5);
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s9) var(--s10);
+  border-radius: var(--r3);
   color: var(--st-text);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
@@ -208,7 +208,7 @@
 /* The steps, each with its number in a small round count. */
 .st-s-make .st-s-concept__beats {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   counter-reset: st-beat;
@@ -216,9 +216,9 @@
 
 .st-s-concept__beats > li {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: var(--z6) minmax(0, 1fr);
   align-items: start;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   counter-increment: st-beat;
 }
 
@@ -226,10 +226,10 @@
   content: counter(st-beat);
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   margin-top: 0.1em;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   color: var(--st-text-amber);
   background: var(--st-fill-control-hover);
   box-shadow: var(--st-sheen-control);
@@ -254,7 +254,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
     align-items: start;
-    column-gap: var(--st-space-6);
+    column-gap: var(--s11);
   }
 }
 
@@ -264,7 +264,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-s-drafts__title {
@@ -286,7 +286,7 @@
 .st-s-drafts__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: var(--st-space-3);
+  gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -296,9 +296,9 @@
   display: grid;
   align-content: start;
   justify-items: start;
-  gap: var(--st-space-2);
-  padding: var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s4);
+  padding: var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   transition: background-color var(--st-dur-hover) var(--st-ease-out);
@@ -324,7 +324,7 @@
   .st-s-ideaedit:has(> .st-s-ideaedit__full) {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     align-items: start;
-    column-gap: var(--st-space-6);
+    column-gap: var(--s11);
   }
 
   .st-s-ideaedit > :not(.st-s-ideaedit__basics, .st-s-ideaedit__full) {
@@ -334,7 +334,7 @@
 
 .st-s-ideaedit__basics {
   display: grid;
-  gap: var(--st-space-4);
+  gap: var(--s9);
 }
 
 /* Beside a long full idea, the basics stay in view while the steps scroll by. */
@@ -342,7 +342,7 @@
   .st-s-ideaedit:has(> .st-s-ideaedit__full) > .st-s-ideaedit__basics {
     position: sticky;
     /* Below an installed iPad app's status bar, which the page runs under (--top-safe). */
-    top: calc(var(--top-safe, 0px) + var(--st-space-4));
+    top: calc(var(--top-safe, 0px) + var(--s9));
   }
 }
 
@@ -351,7 +351,7 @@
 .st-s-length .st-stepper {
   justify-self: start;
   max-width: 100%;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 /* The make screens' small icons. */
@@ -359,9 +359,20 @@
   display: block;
 }
 
+/* Cards arriving (studio/arrive.ts): each glass card lifts in its reading order (--i), 50 ms apart, the last one
+   waiting at most 400 ms (draw.css .lift-in; calm motion shows them at rest). */
+.st-s-arrive {
+  --lift-delay: min(calc(var(--i, 0) * var(--stagger)), var(--stagger-max));
+}
+
+/* The AI's drafts: the panel leads, its drafts follow once it is half way up (one thing at a time). */
+.st-s-drafts__list.lift-stagger {
+  --lift-delay: calc(var(--dur-lift) * 0.5);
+}
+
 /* ---------- Phones: every target 48 px ---------- */
 @media (max-width: 767px), (pointer: coarse) {
   .st-s-filter .st-s-pick__opt {
-    min-height: var(--st-tap-phone);
+    min-height: var(--t2);
   }
 }

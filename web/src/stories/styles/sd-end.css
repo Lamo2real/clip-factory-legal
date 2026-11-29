@@ -10,46 +10,46 @@
   .st-s-iconbtn,
   .st-s-timeline__mark,
   .st-s-range {
-    min-height: 48px;
+    min-height: var(--h3);
   }
 
   .st-studio .st-btn,
   .st-s-sheet .st-btn,
   .st-s-iconbtn,
   .st-s-timeline__mark {
-    min-width: 48px;
+    min-width: var(--z2);
   }
 
   .st-s-iconbtn,
   .st-s-timeline__mark {
-    width: 48px;
-    height: 48px;
+    width: var(--z2);
+    height: var(--z2);
   }
 
   .st-s-timeline__mark {
-    margin-left: -24px;
+    margin-left: calc(-1 * var(--s11));
     top: 15px;
   }
 
   .st-s-swatch {
-    width: 48px;
-    height: 48px;
+    width: var(--z2);
+    height: var(--z2);
   }
 
   .st-s-range {
-    height: 48px;
+    height: var(--h3);
   }
 
   /* The switch, the length's − and + and the back orb grow with the rest on a touch screen of any width. */
   .st-s-switch.st-toggle {
-    height: var(--st-tap-phone);
-    min-height: var(--st-tap-phone);
+    height: var(--t2);
+    min-height: var(--t2);
   }
 
   .st-s-slider__stepper .st-stepper__btn,
   .st-s-back__orb {
-    width: var(--st-tap-phone);
-    height: var(--st-tap-phone);
+    width: var(--t2);
+    height: var(--t2);
   }
 
   .st-s-head__actions,
@@ -87,7 +87,8 @@
   .st-s-busy__dot,
   .st-s-track__spin,
   .st-s-scrim,
-  .st-s-sheet {
+  .st-s-sheet,
+  .st-s-sheet > :is(.st-s-sheet__head, .st-s-sheet__body, .st-s-sheet__actions) {
     animation: none;
   }
 }
@@ -95,7 +96,8 @@
 .reduce-motion .st-s-busy__dot,
 .reduce-motion .st-s-track__spin,
 .reduce-motion .st-s-scrim,
-.reduce-motion .st-s-sheet {
+.reduce-motion .st-s-sheet,
+.reduce-motion .st-s-sheet > :is(.st-s-sheet__head, .st-s-sheet__body, .st-s-sheet__actions) {
   animation: none;
 }
 
@@ -144,8 +146,8 @@
 .st-s-more-row {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  margin-top: 4px;
+  gap: var(--s3);
+  margin-top: var(--s7);
 }
 
 /* The shape picker: a small filled frame of each shape beside its words. */
@@ -155,17 +157,17 @@
   flex: 0 0 auto;
   width: 34px;
   height: 34px;
-  margin-right: 10px;
+  margin-right: var(--s3);
 }
 
 .st-s-shape {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
 }
 
 .st-s-shape__art {
   display: block;
-  border-radius: var(--st-r-tiny);
+  border-radius: var(--r9);
   background: rgb(var(--st-cream-rgb) / 0.6);
   box-shadow: 0 4px 10px rgb(var(--st-shadow-rgb) / 0.35);
 }
@@ -176,7 +178,7 @@
 
 .st-s-shape__art--tall {
   width: 18px;
-  height: 32px;
+  height: var(--z7);
 }
 
 .st-s-shape__art--square {
@@ -185,7 +187,7 @@
 }
 
 .st-s-shape__art--wide {
-  width: 32px;
+  width: var(--z7);
   height: 18px;
 }
 
@@ -201,9 +203,9 @@
 
 .st-s-draftcaps {
   display: grid;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--st-r-control);
+  gap: var(--s3);
+  padding: var(--s5);
+  border-radius: var(--r3);
   background: linear-gradient(rgb(var(--st-sky-rgb) / var(--st-tint-cut)), rgb(var(--st-sky-rgb) / var(--st-tint-cut))), rgb(var(--st-well-rgb) / 0.24);
 }
 
@@ -218,7 +220,7 @@
 
 .st-s-draftcaps__list {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -226,7 +228,7 @@
 
 .st-s-draftcaps__row {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 
 .st-s-draftcaps__place {
@@ -236,16 +238,16 @@
 .st-s-draftcaps__pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 8px;
+  gap: var(--s4);
 }
 
 .st-s-draftcaps__was,
 .st-s-draftcaps__new {
   display: grid;
   align-content: start;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: var(--st-r-inner);
+  gap: var(--s7);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r7);
   background: var(--st-fill-control);
 }
 
@@ -280,7 +282,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--s4);
 }
 
 /* The account a post would go to, asked about before it is sent. */
@@ -304,7 +306,7 @@
 
 .st-s-sfx__row.is-place {
   background: linear-gradient(rgb(var(--st-mint-rgb) / 0.1), rgb(var(--st-mint-rgb) / 0.1)), rgb(var(--st-well-rgb) / 0.28);
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
 }
 
 /* A redesign beside the character as it is: amber-tinted glass (the markup adds .st-glass .st-glass--tinted), the
@@ -313,9 +315,9 @@
 .st-s-redesign {
   --st-tone-rgb: var(--st-amber-rgb);
   display: grid;
-  gap: var(--st-space-3);
-  padding: var(--st-inset);
-  border-radius: var(--st-r-surface);
+  gap: var(--s2);
+  padding: var(--s1);
+  border-radius: var(--r5);
 }
 
 .st-s-redesign.st-glass,
@@ -332,16 +334,16 @@
 .st-s-redesign__pair {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 .st-s-redesign__fig {
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
-  padding: var(--st-bezel-pad);
-  border-radius: var(--st-r-control);
+  padding: var(--s3);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -360,7 +362,7 @@
 .st-s-redesign__list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -370,7 +372,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   max-width: 100%;
 }
 
@@ -383,12 +385,12 @@
 /* Edit an idea (Ideas): the form inside the hero card. */
 .st-s-ideaedit {
   display: grid;
-  gap: var(--st-space-4);
+  gap: var(--s9);
 }
 
 .st-s-lines__list {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -398,7 +400,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-s-lines > .st-btn {
@@ -448,19 +450,19 @@
 
 /* "Technical details": the folder, the seed, the versions and the model ids, folded away in a shallow well. */
 .st-s-tech {
-  margin-top: 12px;
-  padding: 0 12px 6px;
-  border-radius: var(--st-r-control);
+  margin-top: var(--s2);
+  padding: 0 var(--s2) var(--s6);
+  border-radius: var(--r3);
   background: rgb(var(--st-well-rgb) / 0.24);
 }
 
 .st-s-tech__sum {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--t1);
   color: var(--st-text-soft);
   font-weight: var(--st-weight-ui);
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
   transition: color var(--st-dur-hover) var(--st-ease-out);
 }
 
@@ -478,14 +480,14 @@
 }
 
 .st-s-tech__body {
-  padding-bottom: 8px;
+  padding-bottom: var(--s4);
   overflow-wrap: anywhere;
 }
 
 /* The Library's exact models of a run, one step a line. */
 .st-tech__ids {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -496,7 +498,7 @@
 .st-s-techfacts {
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: 6px 16px;
+  gap: var(--s6) var(--s9);
   margin: 0;
 }
 
@@ -514,17 +516,17 @@
 @media (max-width: 560px) {
   .st-s-techfacts {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: var(--s8);
   }
 
   .st-s-techfacts dd {
-    margin-bottom: 8px;
+    margin-bottom: var(--s4);
   }
 }
 
 @media (max-width: 767px), (pointer: coarse) {
   .st-s-tech__sum {
-    min-height: 48px;
+    min-height: var(--h3);
   }
 }
 
@@ -551,8 +553,8 @@
 /* Ids folded away in a post row and an account card: closer to the words they belong to. */
 .st-s-post__tech,
 .st-s-dest__tech {
-  margin-top: 4px;
-  padding: 0 10px 4px;
+  margin-top: var(--s7);
+  padding: 0 var(--s3) var(--s7);
 }
 
 .st-s-dest__tech .st-s-dest__id {
@@ -569,8 +571,8 @@
 }
 
 .st-s-ai-btn__status {
-  padding: 2px 8px;
-  border-radius: var(--st-r-round);
+  padding: var(--s8) var(--s4);
+  border-radius: var(--r4);
   color: var(--st-on-cream);
   background: var(--st-coral);
   font: var(--st-weight-ui) var(--st-fs-min) / 1.2 var(--st-font);
@@ -582,7 +584,7 @@
 /* What made a finished AI task, and its exact model behind Technical details. */
 .st-s-taskmade {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 
@@ -594,18 +596,18 @@
 }
 
 .st-s-taskmade__tech {
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 
 /* Under a failed task's notice: what it was tried with. */
 .st-s-taskmade--failed {
-  margin-top: 6px;
+  margin-top: var(--s6);
 }
 
 /* The exact model of each step, one a line, in the Made with list's own fold. */
 .st-s-used__ids {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -620,8 +622,8 @@
 .st-s-ai-btn.is-bad {
   flex-wrap: wrap;
   max-width: 100%;
-  padding-block: 6px;
-  row-gap: 4px;
+  padding-block: var(--s6);
+  row-gap: var(--s7);
 }
 
 .st-s-ai-btn.is-bad .st-s-ai-btn__status,
@@ -632,8 +634,8 @@
 /* The drawing style pick (§45.45): a small sample character drawn in each style beside its words. */
 .st-s-art {
   display: grid;
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--s2);
+  margin-top: var(--s2);
 }
 
 .st-s-artpick .st-s-pick__opt {
@@ -642,6 +644,6 @@
 }
 
 .st-s-artpick .st-s-pick__art {
-  width: 56px;
-  height: 56px;
+  width: var(--z3);
+  height: var(--z3);
 }

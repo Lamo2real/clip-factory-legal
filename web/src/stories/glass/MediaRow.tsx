@@ -34,7 +34,8 @@ export function MediaRow({ thumb, thumbAlt = "", title, meta, progress, progress
       {f !== null ? (
         <span className="st-media__bar">
           <span className="st-media__track" role="progressbar" aria-label={progressLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(f * 100)}>
-            <span className="st-media__fill" style={{ width: `${f * 100}%` }} />
+            {/* Full width, slid in from the left: only its transform moves (no layout per frame). */}
+            <span className="st-media__fill" style={{ transform: `translateX(${(f - 1) * 100}%)` }} />
           </span>
           {progressText ? <span className="st-media__time">{progressText}</span> : null}
         </span>

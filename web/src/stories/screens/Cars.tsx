@@ -19,13 +19,14 @@ import { CarPreview } from "../preview/CarPreview.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
 import { storiesHref } from "../routes.ts";
 import { useAiInfo } from "../studio/ai.tsx";
+import { useArrival } from "../studio/arrive.ts";
 import { Busy, Notice, Tag } from "../studio/kit.tsx";
 import { CAR_MOVE_LINE } from "../studio/looks.ts";
 import { count } from "../studio/words.ts";
 import { ConfirmDelete, VehicleDraftCard, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
 import type { VehicleDraft } from "../api/types.ts";
 import { StIcon } from "../ui.tsx";
-import { CharacterPage, NewCharacter } from "./Characters.tsx";
+import { CastCard, CharacterPage, NewCharacter } from "./Characters.tsx";
 import { VehicleDraftPage } from "./VehicleDraft.tsx";
 import type { StoriesScreenProps } from "./types.ts";
 
@@ -56,6 +57,9 @@ function CarGallery({ ws }: { ws: string }) {
   const [asking, setAsking] = useState<VehicleDraft | null>(null);
   const none = !!cars && cars.length === 0 && drafts.loaded && drafts.items.length === 0;
   const some = !!cars?.length || drafts.items.length > 0;
+  // The draft cards, then the vehicle cards, lift in, in one order, when the list first shows (studio/arrive.ts).
+  const arriving = useArrival(!!cars && drafts.loaded);
+  const draftCount = drafts.items.length;
   return (
     <section className="st-page st-studio st-s-make st-s-cars">
       <header className="st-s-head">
@@ -90,9 +94,11 @@ function CarGallery({ ws }: { ws: string }) {
       </span>
       {drafts.items.length ? (
         <ul className="st-vdc-list" aria-label="Vehicle drafts">
-          {drafts.items.map((d) => (
+          {drafts.items.map((d, i) => (
             <VehicleDraftCard
               key={d.draftId}
+              i={i}
+              arriving={arriving}
               draft={d}
               info={info}
               celebrateNow={drafts.fresh.has(d.draftId)}
@@ -115,9 +121,9 @@ function CarGallery({ ws }: { ws: string }) {
       ) : null}
       {cars && cars.length ? (
         <ul className="st-s-cast">
-          {cars.map((c) => (
+          {cars.map((c, i) => (
             <li key={c.characterId}>
-              <A href={storiesHref({ name: "car", characterId: c.characterId })} className="st-glass st-lens st-s-cast__card">
+              <CastCard href={storiesHref({ name: "car", characterId: c.characterId })} i={draftCount + i} arriving={arriving}>
                 <span className="st-s-cast__stage">
                   <CastPreview c={c} size={132} label={`${c.name}, moving`} />
                 </span>
@@ -127,7 +133,7 @@ function CarGallery({ ws }: { ws: string }) {
                   <Tag tone="coral">Vehicle</Tag>
                   <Tag>In {count(c.storyCount, "video")}</Tag>
                 </span>
-              </A>
+              </CastCard>
             </li>
           ))}
         </ul>

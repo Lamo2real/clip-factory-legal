@@ -18,6 +18,7 @@ import { ApiError, friendlyMessage } from "../../api/errors.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
+import { staggerStyle } from "../../lib/drawIn.tsx";
 import { count, relative } from "../../lib/format.ts";
 import { storiesApi } from "../api/client.ts";
 import { STEP_LABEL, type ErrorAccount, type Onboarding, type ProjectRef, type StoriesApi, type StoriesDashboard, type StoryStatus } from "../api/types.ts";
@@ -80,7 +81,8 @@ export function videosUnit(n: number): string {
   return unit ? `${unit} ${word}` : word;
 }
 
-function Stat({ value, label, tone, icon, href }: { value: number; label: string; tone: StTone; icon: StIconName; href?: string }) {
+/** `i`: the tile's place in the arrival order (it lifts in after the ones before it, .lift-stagger in st-dashboard.css). */
+function Stat({ value, label, tone, icon, href, i }: { value: number; label: string; tone: StTone; icon: StIconName; href?: string; i: number }) {
   const n = splitCount(value);
   const body = (
     <>
@@ -96,11 +98,13 @@ function Stat({ value, label, tone, icon, href }: { value: number; label: string
     </>
   );
   return href ? (
-    <A href={href} className={`st-tile st-glass st-dash-stat st-dash-stat--${tone} st-dash-stat--link`}>
+    <A href={href} className={`st-tile st-glass st-dash-stat st-dash-stat--${tone} st-dash-stat--link`} style={staggerStyle(i)}>
       {body}
     </A>
   ) : (
-    <div className={`st-tile st-glass st-dash-stat st-dash-stat--${tone}`}>{body}</div>
+    <div className={`st-tile st-glass st-dash-stat st-dash-stat--${tone}`} style={staggerStyle(i)}>
+      {body}
+    </div>
   );
 }
 
@@ -113,7 +117,7 @@ export function stillStuck(job: { publishingStatus: string; error?: string | und
   return job.error?.trim() || "It is still stuck. Tap Open to see what to fix, then tap Try again.";
 }
 
-function NeedsYou({ ws, items }: { ws: string; items: StoriesDashboard["needsYou"] }) {
+function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needsYou"]; i: number }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   // The API asks before a post goes to another account than before (error.account, §45.34): yes or not now, here.
@@ -142,7 +146,7 @@ function NeedsYou({ ws, items }: { ws: string; items: StoriesDashboard["needsYou
     }
   };
   return (
-    <section className="st-tile st-glass st-tile--wide st-tile--needs" aria-labelledby="st-dash-needs">
+    <section className="st-tile st-glass st-tile--wide st-tile--needs" aria-labelledby="st-dash-needs" style={staggerStyle(i)}>
       <h2 className="st-tile__title st-display" id="st-dash-needs">
         <StIcon name="alert" size={22} />
         Needs you
@@ -210,9 +214,9 @@ function NeedsYou({ ws, items }: { ws: string; items: StoriesDashboard["needsYou
   );
 }
 
-function Producing({ items }: { items: StoriesDashboard["producing"] }) {
+function Producing({ items, i }: { items: StoriesDashboard["producing"]; i: number }) {
   return (
-    <section className="st-tile st-glass st-tile--wide" aria-labelledby="st-dash-making">
+    <section className="st-tile st-glass st-tile--wide" aria-labelledby="st-dash-making" style={staggerStyle(i)}>
       <h2 className="st-tile__title st-display" id="st-dash-making">
         <StIcon name="clapper" size={22} />
         Being made now
@@ -253,10 +257,10 @@ function Producing({ items }: { items: StoriesDashboard["producing"] }) {
 }
 
 /** The accounts not skipped (the API leaves a skipped one out): "N of M" counts only these. */
-function Accounts({ items }: { items: StoriesDashboard["accounts"] }) {
+function Accounts({ items, i }: { items: StoriesDashboard["accounts"]; i: number }) {
   const connected = items.filter((a) => a.status === "connected").length;
   return (
-    <section className="st-tile st-glass" aria-labelledby="st-dash-accounts">
+    <section className="st-tile st-glass" aria-labelledby="st-dash-accounts" style={staggerStyle(i)}>
       <h2 className="st-tile__title st-display" id="st-dash-accounts">
         <StIcon name="plug" size={22} />
         Connected accounts
@@ -287,7 +291,7 @@ function Accounts({ items }: { items: StoriesDashboard["accounts"] }) {
   );
 }
 
-function Performance({ perf }: { perf: StoriesDashboard["performance"] }) {
+function Performance({ perf, i }: { perf: StoriesDashboard["performance"]; i: number }) {
   const none = perf.posts === 0 || perf.checkedAt === null;
   const nums: { icon: StIconName; label: string; value: number }[] = [
     { icon: "eye", label: "Views", value: perf.views },
@@ -296,7 +300,7 @@ function Performance({ perf }: { perf: StoriesDashboard["performance"] }) {
     { icon: "share", label: "Shares", value: perf.shares },
   ];
   return (
-    <section className="st-tile st-glass" aria-labelledby="st-dash-perf">
+    <section className="st-tile st-glass" aria-labelledby="st-dash-perf" style={staggerStyle(i)}>
       <h2 className="st-tile__title st-display" id="st-dash-perf">
         <StIcon name="star" size={22} />
         How the videos do
@@ -337,14 +341,14 @@ export function activityPills(items: StoriesDashboard["activity"]): { value: Act
   return kinds.length < 2 ? [] : [{ value: "all", label: "All" }, ...kinds.map((k) => ({ value: k, label: ACTIVITY[k].words }))];
 }
 
-function Activity({ items }: { items: StoriesDashboard["activity"] }) {
+function Activity({ items, i }: { items: StoriesDashboard["activity"]; i: number }) {
   const [pick, setPick] = useState<ActivityShow>("all");
   const pills = activityPills(items);
   // A kind that left the list (the poll brought new lines) shows everything again.
   const show: ActivityShow = pick !== "all" && pills.some((p) => p.value === pick) ? pick : "all";
   const shown = show === "all" ? items : items.filter((a) => a.kind === show);
   return (
-    <section className="st-tile st-glass st-tile--wide" aria-labelledby="st-dash-activity">
+    <section className="st-tile st-glass st-tile--wide" aria-labelledby="st-dash-activity" style={staggerStyle(i)}>
       <div className="st-tile__head">
         <h2 className="st-tile__title st-display" id="st-dash-activity">
           <StIcon name="clock" size={22} />
@@ -485,7 +489,7 @@ function ContinueCard({ ws }: { ws: string }) {
   if (!open) return null;
   const words = PROJECT_WORDS[open.kind];
   return (
-    <A href={open.href} className="st-continue st-glass st-glass--hero st-lens" data-kind={open.kind}>
+    <A href={open.href} className="st-continue st-glass st-glass--hero st-lens lift-in" data-kind={open.kind}>
       <span className="st-round-btn st-dash-continue__icon" aria-hidden="true">
         <StIcon name={words.icon} size={24} />
       </span>
@@ -506,7 +510,7 @@ function ContinueCard({ ws }: { ws: string }) {
  */
 function SetupLeft({ left }: { left: { step: string; label: string }[] }) {
   return (
-    <section className="st-setupcard st-setupcard--left st-glass" aria-labelledby="st-setupleft-title">
+    <section className="st-setupcard st-setupcard--left st-glass lift-in" aria-labelledby="st-setupleft-title">
       <span className="st-round-btn st-dash-setup__mark" aria-hidden="true">
         <StIcon name="bulb" size={24} />
       </span>
@@ -542,7 +546,7 @@ function SetupCard({ data }: { data: Onboarding | null }) {
   const left = leftOf(data);
   if (data.finishedAt) return left.length ? <SetupLeft left={left} /> : null;
   return (
-    <section className="st-setupcard st-glass st-glass--hero st-lens" aria-labelledby="st-setupcard-title">
+    <section className="st-setupcard st-glass st-glass--hero st-lens lift-in" aria-labelledby="st-setupcard-title">
       <ArcDial value={data.done} max={Math.max(1, data.total)} label="Setup" valueText={`${data.done} of ${data.total} done`} className="st-setupcard__dial">
         <span className="st-dial__value">{data.done}</span>
         <span className="st-setupcard__of">
@@ -608,22 +612,24 @@ export function DashboardScreen({ ws }: StoriesScreenProps) {
           <StEmpty title="Your studio is ready" action={<StLinkButton href="/stories/production/new" main={!settingUp}>Make your first video</StLinkButton>}>
             Pick an idea and a character. Clips Funded draws it.
           </StEmpty>
-          <div className="st-tiles st-tiles--start">
-            <Accounts items={data.accounts} />
+          <div className="st-tiles st-tiles--start lift-stagger">
+            <Accounts items={data.accounts} i={0} />
             <NextVideo ws={ws} />
           </div>
         </>
       ) : (
-        <div className="st-tiles">
-          <NeedsYou ws={ws} items={data.needsYou} />
-          <Stat value={data.counts.made} label="Animations made" tone="mint" icon="film" href="/stories/library?kind=videos" />
-          <Stat value={data.counts.review + data.counts.needsCheck} label="Waiting for review" tone="sun" icon="screen" href="/stories/review" />
-          <Stat value={data.counts.published} label="Published" tone="sky" icon="share" href="/stories/library" />
+        // The tiles lift in reading order: i is fixed per tile, so a card that loads late never shifts the others
+        // (the cream card, which takes no style, has its place in st-dashboard.css).
+        <div className="st-tiles lift-stagger">
+          <NeedsYou ws={ws} items={data.needsYou} i={0} />
+          <Stat value={data.counts.made} label="Animations made" tone="mint" icon="film" href="/stories/library?kind=videos" i={1} />
+          <Stat value={data.counts.review + data.counts.needsCheck} label="Waiting for review" tone="sun" icon="screen" href="/stories/review" i={2} />
+          <Stat value={data.counts.published} label="Published" tone="sky" icon="share" href="/stories/library" i={3} />
           <NextVideo ws={ws} />
-          <Producing items={data.producing} />
-          <Accounts items={data.accounts} />
-          <Performance perf={data.performance} />
-          <Activity items={data.activity} />
+          <Producing items={data.producing} i={5} />
+          <Accounts items={data.accounts} i={6} />
+          <Performance perf={data.performance} i={7} />
+          <Activity items={data.activity} i={8} />
         </div>
       )}
       {error && data ? (

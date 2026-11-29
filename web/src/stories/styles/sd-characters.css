@@ -21,9 +21,9 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-content: start;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   height: 100%;
-  padding: var(--st-bezel-pad) var(--st-bezel-pad) var(--st-space-5);
+  padding: var(--s3) var(--s3) var(--s10);
   text-align: center;
   text-decoration: none;
   color: var(--st-text);
@@ -50,9 +50,10 @@
   place-items: center;
   justify-self: stretch;
   min-height: 160px;
-  margin-bottom: var(--st-space-2);
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-inner);
+  margin-bottom: var(--s4);
+  padding: var(--s2);
+  /* Concentric with the card it hugs: the card's corner less the bezel (R5 − B − S3, 10 in Clips Funded). */
+  border-radius: calc(var(--r5) - var(--b) - var(--s3));
   background:
     radial-gradient(62% 58% at 50% 62%, rgb(var(--st-amber-rgb) / 0.36), transparent 74%),
     var(--st-fill-control);
@@ -67,7 +68,7 @@
 .st-s-cast__name,
 .st-s-cast__line,
 .st-s-cast__tags {
-  padding: 0 var(--st-space-3);
+  padding: 0 var(--s2);
 }
 
 .st-s-cast__name {
@@ -92,7 +93,7 @@
 
 .st-s-cast__tags {
   justify-content: center;
-  margin-top: var(--st-space-1);
+  margin-top: var(--s7);
 }
 
 /* One card across a phone: the stage beside the words, like a media row. */
@@ -102,8 +103,8 @@
     grid-template-rows: auto auto 1fr;
     justify-items: start;
     align-items: start;
-    column-gap: var(--st-space-4);
-    padding: var(--st-bezel-pad) var(--st-space-4) var(--st-bezel-pad) var(--st-bezel-pad);
+    column-gap: var(--s9);
+    padding: var(--s3) var(--s9) var(--s3) var(--s3);
     text-align: left;
   }
 
@@ -111,11 +112,11 @@
     grid-row: 1 / span 3;
     align-self: stretch;
     margin-bottom: 0;
-    padding: var(--st-space-2);
+    padding: var(--s4);
   }
 
   .st-s-cast__name {
-    margin-top: var(--st-space-4);
+    margin-top: var(--s9);
   }
 
   .st-s-cast__name,
@@ -146,7 +147,7 @@
   .st-s-editor__stage {
     position: sticky;
     /* Below an installed iPad app's status bar, which the page runs under (--top-safe). */
-    top: calc(var(--top-safe, 0px) + var(--st-space-4));
+    top: calc(var(--top-safe, 0px) + var(--s9));
   }
 }
 
@@ -160,7 +161,7 @@
 .st-s-refs,
 .st-s-portrait {
   position: relative;
-  border-radius: var(--st-r-surface);
+  border-radius: var(--r5);
   color: var(--st-text);
   background: var(--st-tint-card);
   box-shadow: var(--st-sheen), var(--st-depth-1), var(--st-glow-behind);
@@ -193,8 +194,8 @@
 .st-s-editor__preview {
   display: grid;
   justify-items: center;
-  gap: var(--st-space-2);
-  padding: var(--st-space-5) var(--st-space-3);
+  gap: var(--s4);
+  padding: var(--s10) var(--s2);
   background:
     radial-gradient(58% 44% at 50% 40%, rgb(var(--st-amber-rgb) / 0.2), transparent 72%),
     var(--st-tint-hero);
@@ -209,7 +210,7 @@
 .st-s-editor__now {
   display: grid;
   justify-items: center;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   margin: 0;
   text-align: center;
 }
@@ -231,13 +232,13 @@
 
 .st-s-editor__panel {
   display: grid;
-  gap: var(--st-space-4);
-  padding: var(--st-inset);
+  gap: var(--s9);
+  padding: var(--s1);
 }
 
 .st-s-editor__part {
   display: grid;
-  gap: var(--st-space-4);
+  gap: var(--s9);
 }
 
 .st-s-editor__lede {
@@ -250,7 +251,7 @@
 .st-s-faces {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-  gap: var(--st-space-3);
+  gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -259,9 +260,9 @@
 .st-s-face {
   display: grid;
   justify-items: center;
-  gap: var(--st-space-2);
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s4);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   transition: background-color var(--st-dur-hover) var(--st-ease-out);
@@ -296,12 +297,12 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-s-trait-add {
   display: flex;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-s-trait-add .st-s-input {
@@ -312,8 +313,8 @@
 .st-s-refs,
 .st-s-portrait {
   display: grid;
-  gap: var(--st-space-3);
-  padding: var(--st-inset);
+  gap: var(--s2);
+  padding: var(--s1);
 }
 
 .st-s-refs__title {
@@ -338,6 +339,9 @@
   color: var(--st-sky-ink);
   text-decoration: underline;
   text-underline-offset: 0.18em;
+  /* A T1 (44 px) tap inside the line: block padding on an inline link grows its hit area, never the line's height
+     (an inline box is as tall as its font, about 1em, plus this padding). */
+  padding-block: calc((var(--t1) - 1em) / 2);
 }
 
 .st-s-make .st-s-refs__lede a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):hover {
@@ -347,7 +351,7 @@
 .st-s-refs__list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -363,7 +367,7 @@
   width: 88px;
   height: 88px;
   object-fit: cover;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   box-shadow: var(--st-depth-1);
 }
 
@@ -375,9 +379,9 @@
 /* Remove a picture: a round coral button with an espresso cross. */
 .st-s-refs__remove {
   position: absolute;
-  top: var(--st-space-1);
-  right: var(--st-space-1);
-  border-radius: var(--st-r-round);
+  top: var(--s7);
+  right: var(--s7);
+  border-radius: var(--r4);
   color: var(--st-on-cream);
   background: var(--st-coral);
   box-shadow: var(--st-depth-1);
@@ -391,7 +395,7 @@
 
 .st-s-refs__sending {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   color: var(--st-text);
   font-weight: var(--st-weight-ui);
 }
@@ -404,8 +408,8 @@
 .st-s-refs__strip {
   position: relative;
   display: grid;
-  gap: var(--st-space-2);
-  border-radius: var(--st-r-control);
+  gap: var(--s4);
+  border-radius: var(--r3);
 }
 
 .st-s-refs__side {
@@ -422,6 +426,49 @@
   box-shadow: var(--st-focus-ring);
 }
 
+/* ---------- The editor arriving (MOTION-SPEC §7: the editor's sections lift) ----------
+   One thing leads at a time: the character's stage lifts into place first, the panel follows once the stage is half
+   way up, then the cards under the stage (pictures to aim for, the AI picture). Each is a glass surface lifting as
+   itself (move and fade, draw.css's keyframes, no overshoot); its blur never animates. backwards, not both: once
+   landed each is back to its own styles. Plays once per showing of the editor; calm motion shows it at rest. */
+.st-s-editor__preview,
+.st-s-editor__panel,
+.st-s-editor__stage > :is(.st-s-refs, .st-s-portrait) {
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  animation-delay: var(--st-arrive-at, 0ms);
+}
+
+.st-s-editor__panel {
+  --st-arrive-at: calc(var(--dur-lift) * 0.5);
+}
+
+.st-s-editor__stage > :is(.st-s-refs, .st-s-portrait) {
+  --st-arrive-at: calc(var(--dur-lift) * 0.75);
+}
+
+.st-s-editor__stage > :is(.st-s-refs, .st-s-portrait) ~ :is(.st-s-refs, .st-s-portrait) {
+  --st-arrive-at: calc(var(--dur-lift) * 0.75 + var(--stagger));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-s-editor__preview,
+  .st-s-editor__panel,
+  .st-s-editor__stage > :is(.st-s-refs, .st-s-portrait) {
+    animation: none;
+  }
+}
+
+.reduce-motion :is(.st-s-editor__preview, .st-s-editor__panel, .st-s-editor__stage > :is(.st-s-refs, .st-s-portrait)) {
+  animation: none;
+}
+
+/* A redesign's result (Design.tsx RedesignCompare): the card lifts first, then what changes, in order. */
+.st-s-redesign__list.lift-stagger {
+  --lift-delay: calc(var(--dur-lift) * 0.5);
+}
+
 /* Next and Back move the focus to the part they open (for the keyboard's next Tab); the part itself draws no ring. */
 .st-s-editor__part:focus {
   outline: none;
@@ -430,6 +477,6 @@
 /* ---------- Phones: every target 48 px ---------- */
 @media (max-width: 767px), (pointer: coarse) {
   :is(.st-s-editor__parts, .st-s-moves) .st-s-pick__opt {
-    min-height: var(--st-tap-phone);
+    min-height: var(--t2);
   }
 }

@@ -9,11 +9,15 @@
    section head with its note and Saved mark) sit in one .st-plate, which turns into a glass plate in Picture and
    See-through.
 
-   Every number comes from glass-tokens.css (this file sets no --st-* design token and no veil; its one local value
-   is --st-stg-lilac, the sixth series colour of the charts, set on .st-stg). Every selector starts st-stg (or sits
+   Colours, glass and timings come from glass-tokens.css; lengths are the shared dimension codes of
+   styles/dimensions.css (S spacing, H/Z/T sizes and touch, R radii on Clips Funded's own scale: R5 20 cards, R3 14
+   rows and controls, R7 10 options in a track, R4 pills). This file sets no --st-* design token and no veil; its local
+   values are --st-stg-lilac (the sixth series colour of the charts) and --st-stg-loop-after, set on .st-stg, plus the
+   lift order --i of draw.css. Motion: presses and progress ease slow in and slow out (--ease-move), the cards lift in
+   order on arrival, the buddy's lines draw before its fills. Every selector starts st-stg (or sits
    under .stories-app), so nothing reaches a Clip Factory screen. The owner's rules hold: the cursor never changes,
    every control has a hover state, no visible borders (fills, light and soft shadows instead), radii from the
-   --st-r-* scale only (one scale by kind, concentric), no type under the 13 px floor, every word at 4.5:1 over all
+   Clips Funded scale only (one scale by kind, concentric), no type under the 13 px floor, every word at 4.5:1 over all
    three backgrounds (a white or busy desktop or photo too), nothing overflows from 320 px, targets 48 px on phones
    and 44 px from 768 px, never `disabled`, no filter that animates or changes on hover, and calm motion makes
    nothing travel (presses only scale). Tones are fills and marks only; their words use the tone inks. The bright
@@ -23,6 +27,7 @@
 
 .st-stg {
   --st-stg-lilac: #b9a8ff; /* the sixth series colour of the usage charts and the storage meter */
+  --st-stg-loop-after: 1.1s; /* a buddy's loop waits for its lines to draw and its fills to fade in (bits.tsx) */
   display: grid;
   gap: var(--st-gap);
   min-width: 0;
@@ -30,18 +35,18 @@
 /* The hero: the page head over the section pills. Its padding keeps words clear of the rim that may bend. */
 .st-stg-top {
   display: grid;
-  gap: var(--st-space-5);
+  gap: var(--s10);
   min-width: 0;
-  padding: var(--st-inset);
+  padding: var(--s1);
 }
 @media (min-width: 768px) {
   .st-stg-top {
-    padding: max(var(--st-inset), var(--st-lens-band));
+    padding: max(var(--s1), var(--st-lens-band));
   }
 }
 .st-stg-head {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
 }
 .st-stg-head__title {
@@ -64,8 +69,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
-  margin: var(--st-space-1) 0 0;
+  gap: var(--s4) var(--s2);
+  margin: var(--s7) 0 0;
 }
 .st-stg-head__setup-go {
   text-decoration: none;
@@ -94,7 +99,7 @@
   isolation: isolate;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -106,16 +111,16 @@
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
-    scroll-padding-inline: var(--st-inset);
+    scroll-padding-inline: var(--s1);
     scrollbar-width: none;
     /* Out to the hero's edges, with room for the focus ring and the chosen pill's shadow inside the scroller. */
-    margin: calc(-1 * var(--st-space-2)) calc(-1 * var(--st-inset));
-    padding: var(--st-space-2) var(--st-inset);
+    margin: calc(-1 * var(--s4)) calc(-1 * var(--s1));
+    padding: var(--s4) var(--s1);
     /* A pill scrolled toward an edge fades out within the hero's padding, so no word is ever drawn over the hero's
        bending rim or its lit edge (the strongest bend lies in that padding); at rest at either end every pill
        is whole, inside the scroller's own padding. */
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--st-inset), #000 calc(100% - var(--st-inset)), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 var(--st-inset), #000 calc(100% - var(--st-inset)), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--s1), #000 calc(100% - var(--s1)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--s1), #000 calc(100% - var(--s1)), transparent);
   }
 }
 /* A mouse on a narrow window: a thin scrollbar, so the last pills can be reached without a touch screen. */
@@ -126,7 +131,7 @@
   }
 }
 .st-stg-tabs > .glide {
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-selected);
   box-shadow: var(--st-depth-1), var(--st-glow-behind);
 }
@@ -139,13 +144,8 @@
   scroll-snap-align: start;
 }
 .st-stg-tab {
-  min-height: 48px;
+  min-height: var(--tc); /* TC: T2 48 on a phone, T1 44 from 768 px */
   text-decoration: none;
-}
-@media (min-width: 768px) {
-  .st-stg-tab {
-    min-height: 44px;
-  }
 }
 .st-stg-tab:active {
   transform: scale(0.97);
@@ -167,7 +167,7 @@
 
 .st-stg-section {
   display: grid;
-  gap: var(--st-space-4);
+  gap: var(--s9);
   min-width: 0;
 }
 /* The section head: one plate with the title, the lede, and the section's bar (its note and the Saved mark), the bar's
@@ -177,7 +177,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--st-space-1) var(--st-space-3);
+  gap: var(--s7) var(--s2);
   min-width: 0;
 }
 .st-stg-section__head > :not(.st-stg-section__title, .st-stg-section__bar) {
@@ -189,7 +189,7 @@
 }
 .st-stg-section__bar .st-stg-small {
   grid-column: 1 / -1;
-  margin-top: var(--st-space-2);
+  margin-top: var(--s4);
 }
 .st-stg-section__bar .st-stg-saved {
   grid-row: 1;
@@ -214,14 +214,46 @@
   gap: var(--st-gap);
   min-width: 0;
 }
+/* The cards lift into place in reading order when a section opens (.lift-stagger, draw.css): 50 ms apart, the wait
+   capped at 400 ms, so a long section never drags. Only on arrival: a re-render or a save never replays it. Once
+   landed a card keeps no transform at all (fill backwards, not both), so it never becomes the containing block of a
+   fixed layer inside it and its glass stays exactly as before. */
+.st-stg-cards.lift-stagger > *,
+.st-stg-card.lift-in {
+  animation-fill-mode: backwards;
+}
+.st-stg-cards.lift-stagger > :nth-child(2) {
+  --i: 1;
+}
+.st-stg-cards.lift-stagger > :nth-child(3) {
+  --i: 2;
+}
+.st-stg-cards.lift-stagger > :nth-child(4) {
+  --i: 3;
+}
+.st-stg-cards.lift-stagger > :nth-child(5) {
+  --i: 4;
+}
+.st-stg-cards.lift-stagger > :nth-child(6) {
+  --i: 5;
+}
+.st-stg-cards.lift-stagger > :nth-child(7) {
+  --i: 6;
+}
+.st-stg-cards.lift-stagger > :nth-child(8) {
+  --i: 7;
+}
+.st-stg-cards.lift-stagger > :nth-child(n + 9) {
+  --i: 8;
+}
 /* A section's bar on its own (no head to sit in): the note and the Saved mark side by side. The mark keeps its place
    (empty until a save), so nothing jumps when "Saved" shows. */
 .st-stg-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-4);
-  min-height: 32px;
+  gap: var(--s4) var(--s9);
+  min-height: var(--z7);
 }
 .st-stg-bar > .st-stg-saved {
   justify-content: center;
@@ -232,24 +264,24 @@
 
 .st-stg-card {
   display: grid;
-  gap: var(--st-space-4);
+  gap: var(--s9);
   min-width: 0;
-  padding: var(--st-inset);
+  padding: var(--s1);
 }
 .st-stg-card__head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--st-space-3) var(--st-space-4);
+  gap: var(--s2) var(--s9);
 }
 /* The card's mark: a round glass puck with the icon in amber, or in a tone's ink on that tone. */
 .st-stg-card__mark {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--st-r-round);
+  width: var(--h4);
+  height: var(--h4);
+  border-radius: var(--r4);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control), var(--st-depth-1);
   color: var(--st-text-amber);
@@ -271,7 +303,7 @@
 }
 .st-stg-card__titles {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   flex: 1 1 220px;
   min-width: 0;
 }
@@ -293,7 +325,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   flex: 1 1 100%;
   min-width: 0;
 }
@@ -304,7 +336,7 @@
   }
 }
 .st-stg-subhead {
-  margin: 6px 0 0;
+  margin: var(--s6) 0 0;
   color: var(--st-text-strong);
   font-size: var(--st-fs-body);
   font-weight: 500;
@@ -331,10 +363,10 @@
 .st-stg-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 var(--st-space-3);
-  border-radius: var(--st-r-round);
+  gap: var(--s6);
+  min-height: var(--h7);
+  padding: 0 var(--s2);
+  border-radius: var(--r4);
   color: var(--st-text);
   background: var(--st-fill-control);
   font-family: var(--st-font);
@@ -362,10 +394,10 @@
 .st-stg-note {
   display: flex;
   align-items: flex-start;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
-  padding: 10px var(--st-space-3);
-  border-radius: var(--st-r-control);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   font-size: var(--st-fs-small);
   overflow-wrap: anywhere;
 }
@@ -399,10 +431,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--st-space-2);
-  min-height: 48px;
+  gap: var(--s4);
+  min-height: var(--tc);
   max-width: 100%;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   color: var(--st-text);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
@@ -415,12 +447,7 @@
     background-color var(--st-dur-hover) var(--st-ease-out),
     color var(--st-dur-hover) var(--st-ease-out),
     box-shadow var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-out);
-}
-@media (min-width: 768px) {
-  .st-stg-btn {
-    min-height: 44px;
-  }
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-stg-btn:hover {
   background: var(--st-fill-control-hover);
@@ -454,14 +481,9 @@
   background: rgb(var(--st-coral-rgb) / 0.24);
 }
 .st-stg-btn--small {
-  min-width: 48px;
-  padding: 0 14px;
+  min-width: var(--tc);
+  padding: 0 var(--s5);
   font-size: var(--st-fs-small);
-}
-@media (min-width: 768px) {
-  .st-stg-btn--small {
-    min-width: 44px;
-  }
 }
 /* Not usable now: still readable (no fading), flatter, and the tap plays the deny sound. */
 .st-stg-btn[aria-disabled="true"] {
@@ -492,7 +514,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 @media (min-width: 768px) {
   .st-stg-actions {
@@ -501,9 +523,9 @@
 }
 .st-stg-confirm {
   display: grid;
-  gap: 10px;
-  padding: var(--st-space-3) 14px;
-  border-radius: var(--st-r-control);
+  gap: var(--s3);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: rgb(var(--st-coral-rgb) / 0.14);
   color: var(--st-text);
 }
@@ -516,10 +538,10 @@
   isolation: isolate;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-gap-control);
+  gap: var(--s7);
   min-width: 0;
-  padding: var(--st-gap-control);
-  border-radius: var(--st-r-control);
+  padding: var(--s7);
+  border-radius: var(--r3);
   background: var(--st-fill-well);
   box-shadow: inset 0 2px 8px -4px rgb(var(--st-shadow-rgb) / 0.55);
 }
@@ -534,7 +556,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .st-stg-pick > .glide {
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
   background: var(--st-selected);
   box-shadow: var(--st-depth-1);
 }
@@ -546,23 +568,18 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
-  min-height: 48px;
-  padding: var(--st-space-2) 14px;
-  border-radius: var(--st-r-inner);
+  min-height: var(--tc);
+  padding: var(--s4) var(--s5);
+  border-radius: var(--r7);
   color: var(--st-text-soft);
   font-weight: var(--st-weight-ui);
   text-align: left;
   transition:
     color var(--st-dur-glide) var(--st-ease-out),
     background-color var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-out);
-}
-@media (min-width: 768px) {
-  .st-stg-pick__opt {
-    min-height: 44px;
-  }
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-stg-pick__opt:not(.is-on):hover {
   color: var(--st-text);
@@ -588,7 +605,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-1) 10px;
+  gap: var(--s7) var(--s3);
   max-width: 100%;
 }
 /* In a list of rows each row's marks sit at its right edge, together (§45.36 E17). */
@@ -598,7 +615,7 @@
 .st-stg-pick__chip {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 .st-stg-pick--stack .st-stg-pick__chip {
   margin-left: auto;
@@ -626,15 +643,15 @@
 /* A pick-one bar loose on the page (Agents' "Pick an agent") is a glass pane itself: radius surface, and its options
    hug it 6 px in, so they are control 14 (20 − 6). */
 .st-stg-pick.st-glass {
-  padding: var(--st-gap-surface);
-  gap: var(--st-gap-surface);
-  border-radius: var(--st-r-surface);
+  padding: var(--s6);
+  gap: var(--s6);
+  border-radius: var(--r5);
   background: var(--st-tint-card);
   box-shadow: var(--st-sheen), var(--st-depth-1), var(--st-glow-behind);
 }
 .st-stg-pick.st-glass > .glide,
 .st-stg-pick.st-glass > .st-stg-pick__opt {
-  border-radius: var(--st-r-control);
+  border-radius: var(--r6); /* R5 − B − S6 = 20 − 0 − 6 = 14 */
 }
 
 /* ---------- Switches: the shared orange toggle (.st-toggle: a 48 × 28 track, the white knob; a deep well when off),
@@ -644,13 +661,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-4);
+  gap: var(--s9);
   min-width: 0;
-  padding: 6px 0;
+  padding: var(--s6) 0;
 }
 .st-stg-switchrow__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .st-stg-switchrow__label {
@@ -665,20 +682,14 @@
 }
 .st-stg-switch {
   flex: none;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   width: auto;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0 2px 0 var(--st-space-1);
-  border-radius: var(--st-r-round);
+  min-width: var(--tc);
+  min-height: var(--tc);
+  padding: 0 var(--s8) 0 var(--s7);
+  border-radius: var(--r4);
   color: var(--st-text-soft);
   transition: color var(--st-dur-hover) var(--st-ease-out);
-}
-@media (min-width: 768px) {
-  .st-stg-switch {
-    min-width: 44px;
-    min-height: 44px;
-  }
 }
 .st-stg-switch[aria-checked="true"] {
   color: var(--st-text);
@@ -703,7 +714,7 @@
 .st-stg-field,
 .st-stg-selectbox {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .st-stg-selectbox--bare {
@@ -715,11 +726,11 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 48px;
+  min-height: var(--tc);
   margin: 0;
-  padding: 10px 14px;
+  padding: var(--s3) var(--s5);
   border: 0;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   color: var(--st-text);
   background-color: var(--st-fill-well);
   box-shadow: inset 0 2px 8px -4px rgb(var(--st-shadow-rgb) / 0.55);
@@ -731,12 +742,6 @@
   transition:
     background-color var(--st-dur-hover) var(--st-ease-out),
     box-shadow var(--st-dur-hover) var(--st-ease-out);
-}
-@media (min-width: 768px) {
-  .st-stg-select,
-  .st-stg-input {
-    min-height: 44px;
-  }
 }
 .st-stg-select {
   appearance: none;
@@ -777,7 +782,7 @@
 }
 .st-stg-form {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
 }
 
@@ -794,10 +799,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: var(--s6) var(--s5);
   margin: 0;
-  padding: 10px 14px;
-  border-radius: var(--st-r-control);
+  padding: var(--s3) var(--s5);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   color: var(--st-text);
@@ -814,18 +819,19 @@
 .st-stg-saved {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 var(--st-space-3);
-  border-radius: var(--st-r-round);
+  gap: var(--s6);
+  min-height: var(--z7);
+  padding: 0 var(--s2);
+  border-radius: var(--r4);
   color: var(--st-mint-ink);
   font-size: var(--st-fs-small);
   font-weight: var(--st-weight-ui);
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(var(--s7));
+  /* It rises into place (slow in, slow out, no overshoot) while it fades in; its tick draws itself (SavedMark). */
   transition:
-    opacity var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-enter) var(--st-ease-spring);
+    opacity var(--st-dur-hover) var(--ease-fade),
+    transform var(--st-dur-enter) var(--ease-move);
 }
 /* It sits in the section head's plate (loose over Ember): the mint over a well, so it reads over the brightest stage. */
 .st-stg-saved.is-on,
@@ -842,20 +848,24 @@
   position: relative;
   overflow: hidden;
   height: 10px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-fill-well);
 }
 .st-stg-progress__fill {
   display: block;
+  width: 100%;
   height: 100%;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
-  transition: width var(--st-dur-progress) var(--st-ease-progress);
+  /* Full width and slid in from the left (bits.tsx sets translateX to the value): only transform moves, slow start
+     and slow end, so nothing is laid out again per frame. The track's round, clipped ends keep its shape. */
+  transform: translateX(-100%);
+  transition: transform var(--st-dur-progress) var(--ease-move);
 }
 .st-stg-progress__fill.is-waiting {
   width: 40%;
-  animation: st-stg-sweep 1.4s var(--st-ease-progress) infinite;
+  animation: st-stg-sweep 1.4s var(--ease-move) infinite;
 }
 @keyframes st-stg-sweep {
   from {
@@ -867,7 +877,7 @@
 }
 .st-stg-check {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   justify-items: end;
   min-width: min(100%, 220px);
 }
@@ -879,7 +889,7 @@
 
 .st-stg-assign {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -889,10 +899,10 @@
 }
 .st-stg-assign__row {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-control);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
@@ -905,8 +915,8 @@
   .st-stg-assign__cols {
     display: grid;
     grid-template-columns: minmax(150px, 1.1fr) minmax(170px, 1fr) minmax(150px, 0.8fr) minmax(170px, 1fr);
-    gap: var(--st-space-3);
-    padding: 0 var(--st-space-3);
+    gap: var(--s2);
+    padding: 0 var(--s2);
     color: var(--st-text-amber);
     font-family: var(--st-font-caps);
     font-size: var(--st-fs-caps);
@@ -917,7 +927,7 @@
   .st-stg-assign__row {
     grid-template-columns: minmax(150px, 1.1fr) minmax(170px, 1fr) minmax(150px, 0.8fr) minmax(170px, 1fr);
     align-items: center;
-    gap: var(--st-space-3);
+    gap: var(--s2);
   }
   .st-stg-assign__row > .st-stg-note {
     grid-column: 1 / -1;
@@ -925,7 +935,7 @@
 }
 .st-stg-assign__pick {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   min-width: 0;
 }
 .st-stg-assign__lab {
@@ -941,7 +951,7 @@
 .st-stg-assign__name,
 .st-stg-assign__now {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .st-stg-assign__title,
@@ -953,7 +963,7 @@
 .st-stg-assign__none {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--t1);
   margin: 0;
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
@@ -962,7 +972,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-1) var(--st-space-2);
+  gap: var(--s7) var(--s4);
   color: var(--st-text-soft);
   font-size: var(--st-fs-small);
 }
@@ -973,7 +983,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--st-space-1) var(--st-space-2);
+  gap: var(--s7) var(--s4);
   margin: 0;
   color: var(--st-text-strong);
   font-family: var(--st-font-display);
@@ -994,7 +1004,7 @@
 .st-stg-usage {
   container-type: inline-size;
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1006,9 +1016,9 @@
   display: grid;
   grid-template-columns: 14px minmax(0, 1fr) fit-content(45%);
   align-items: center;
-  gap: var(--st-space-1) 10px;
-  padding: 10px var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s7) var(--s3);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 .st-stg-usage__name {
@@ -1030,7 +1040,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--s6);
   color: var(--st-text-strong);
   font-weight: var(--st-weight-ui);
   font-variant-numeric: lining-nums tabular-nums;
@@ -1053,7 +1063,7 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
 }
 .st-stg-sw--sun {
   background: var(--st-action);
@@ -1076,10 +1086,10 @@
 .st-stg-chart {
   display: flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--s8);
   height: 130px;
-  padding: 10px var(--st-space-2) 0;
-  border-radius: var(--st-r-control);
+  padding: var(--s3) var(--s4) 0;
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
@@ -1089,7 +1099,7 @@
   align-items: flex-end;
   min-width: 0;
   height: 100%;
-  border-radius: var(--st-r-tiny) var(--st-r-tiny) 0 0;
+  border-radius: var(--r9) var(--r9) 0 0;
   transition: background-color var(--st-dur-hover) var(--st-ease-out);
 }
 /* The day under the mouse lights up behind its bar (a fill, never a filter). */
@@ -1102,7 +1112,7 @@
   width: 100%;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--st-r-tiny) var(--st-r-tiny) 0 0;
+  border-radius: var(--r9) var(--r9) 0 0;
 }
 .st-stg-chart__part {
   display: block;
@@ -1114,23 +1124,23 @@
 .st-stg-chart__axis {
   display: flex;
   justify-content: space-between;
-  margin: -6px var(--st-space-1) 0;
+  margin: calc(-1 * var(--s6)) var(--s7) 0;
   color: var(--st-text-soft);
   font-size: var(--st-fs-caps);
   font-weight: 450;
 }
 .st-stg-days {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .st-stg-days__day {
   display: grid;
-  gap: 2px;
-  padding: var(--st-space-2) var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s8);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 .st-stg-days__date {
@@ -1149,7 +1159,7 @@
 .st-stg-providers,
 .st-stg-keys {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1158,10 +1168,10 @@
 .st-stg-provider,
 .st-stg-keyrow {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-control);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 .st-stg-price__head,
@@ -1171,14 +1181,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
 }
 .st-stg-price__name,
 .st-stg-provider__name,
 .st-stg-keyrow__name {
   display: inline-flex;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
   color: var(--st-text);
   font-weight: var(--st-weight-ui);
@@ -1200,7 +1210,7 @@
 .st-stg-price__form,
 .st-stg-keyrow__form {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 @media (min-width: 700px) {
@@ -1217,12 +1227,12 @@
 
 .st-stg-me {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
 }
 .st-stg-me__pickers {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 @media (min-width: 700px) {
   .st-stg-me__pickers {
@@ -1232,7 +1242,7 @@
 }
 .st-stg-instr {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
 }
 .st-stg-instr__head {
@@ -1240,27 +1250,27 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
 }
 .st-stg-skills {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   min-width: 0;
 }
 .st-stg-skilllist {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .st-stg-skilllist__row {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: var(--z7) minmax(0, 1fr);
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
-  padding: 10px var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s4) var(--s2);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
@@ -1271,9 +1281,9 @@
 .st-stg-skilllist__n {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--st-r-round);
+  width: var(--z7);
+  height: var(--z7);
+  border-radius: var(--r4);
   color: var(--st-on-cream);
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
@@ -1282,7 +1292,7 @@
 }
 .st-stg-skilllist__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .st-stg-skilllist__title {
@@ -1298,11 +1308,11 @@
   display: flex;
   grid-column: 1 / -1;
   justify-content: flex-end;
-  gap: var(--st-space-1);
+  gap: var(--s7);
 }
 @media (min-width: 700px) {
   .st-stg-skilllist__row {
-    grid-template-columns: 32px minmax(0, 1fr) auto auto;
+    grid-template-columns: var(--z7) minmax(0, 1fr) auto auto;
   }
   .st-stg-skilllist__row > .st-stg-chip {
     grid-column: auto;
@@ -1313,7 +1323,7 @@
 }
 .st-stg-addskill {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   align-items: end;
 }
 @media (min-width: 600px) {
@@ -1326,17 +1336,17 @@
 
 .st-stg-skillcards {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .st-stg-skill {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
-  padding: 14px;
-  border-radius: var(--st-r-control);
+  padding: var(--s5);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
@@ -1350,18 +1360,18 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-1) var(--st-space-3);
+  gap: var(--s7) var(--s2);
 }
 .st-stg-skill__head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
 }
 .st-stg-skill__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   flex: 1 1 220px;
   min-width: 0;
 }
@@ -1374,7 +1384,7 @@
 .st-stg-skill__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 .st-stg-skill__users {
   margin: 0;
@@ -1384,13 +1394,13 @@
 }
 .st-stg-skill__detail {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
-  padding-top: 6px;
+  padding-top: var(--s6);
 }
 .st-stg-assignlist {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1399,8 +1409,8 @@
   overflow: auto;
   max-height: 320px;
   margin: 0;
-  padding: var(--st-space-3) 14px;
-  border-radius: var(--st-r-control);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   color: var(--st-text);
   background: var(--st-fill-well);
   box-shadow: inset 0 2px 8px -4px rgb(var(--st-shadow-rgb) / 0.55);
@@ -1410,7 +1420,7 @@
 }
 .st-stg-versions {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1421,44 +1431,44 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-gap-control) 10px;
-  padding: var(--st-gap-control) var(--st-gap-control) var(--st-gap-control) var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s7) var(--s3);
+  padding: var(--s7) var(--s7) var(--s7) var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   color: var(--st-text);
   font-size: var(--st-fs-small);
   overflow-wrap: anywhere;
 }
 .st-stg-versions__row .st-stg-btn {
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
 }
 
 /* ---------- Memory ---------- */
 
 .st-stg-mem__add {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-stg-mem__addfoot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-stg-mems {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .st-stg-mem {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
-  padding: var(--st-space-3) 14px;
-  border-radius: var(--st-r-control);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
@@ -1476,31 +1486,31 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
 }
 .st-stg-mem__btns {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   margin-left: auto;
 }
 .st-stg-mem__form {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 /* ---------- Video and storage ---------- */
 
 .st-stg-facts {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
 }
 .st-stg-facts > div {
   display: grid;
-  gap: 2px;
-  padding: var(--st-space-2) var(--st-space-3);
-  border-radius: var(--st-r-control);
+  gap: var(--s8);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 .st-stg-facts dt {
@@ -1519,13 +1529,13 @@
 /* The usual length: a big light numeral with its small unit, white − and + steppers around an orange track. */
 .st-stg-length {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-stg-length__value {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
   margin: 0;
   color: var(--st-text-soft);
   font-size: var(--st-fs-body);
@@ -1549,7 +1559,7 @@
 .st-stg-length__row {
   display: flex;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 /* − and +: the white rounded-square steppers (.st-stepper__btn from the figures, whose hover is the brighter cream
    and a deeper shadow); a press only scales, so nothing travels with calm motion. */
@@ -1558,7 +1568,7 @@
   transition:
     background-color var(--st-dur-hover) var(--st-ease-out),
     box-shadow var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-out);
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-stg-round:hover {
   box-shadow: var(--st-sheen-cream), var(--st-depth-2);
@@ -1574,7 +1584,7 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 48px;
+  height: var(--t2); /* the slider's touch strip */
 }
 .st-stg-range::before {
   content: "";
@@ -1583,8 +1593,8 @@
   right: 0;
   top: 50%;
   height: 12px;
-  margin-top: -6px;
-  border-radius: var(--st-r-round);
+  margin-top: -6px; /* half its height: it centres the track (not a spacing token) */
+  border-radius: var(--r4);
   background: linear-gradient(90deg, var(--st-accent) 0 var(--st-stg-range, 40%), rgb(var(--st-well-rgb) / 0.55) var(--st-stg-range, 40%) 100%);
   box-shadow: inset 0 2px 6px -2px rgb(var(--st-shadow-rgb) / 0.5);
 }
@@ -1595,7 +1605,7 @@
   width: 40%;
   top: calc(50% + 10px);
   height: 5px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-mint);
   opacity: 0.85;
   pointer-events: none;
@@ -1603,7 +1613,7 @@
 .st-stg-range input {
   position: relative;
   width: 100%;
-  height: 48px;
+  height: var(--t2);
   margin: 0;
   border: 0;
   background: transparent;
@@ -1611,29 +1621,29 @@
   -webkit-appearance: none;
 }
 .st-stg-range input::-webkit-slider-runnable-track {
-  height: 48px;
+  height: var(--t2);
   background: transparent;
 }
 .st-stg-range input::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 34px;
   height: 34px;
-  margin-top: 7px;
+  margin-top: 7px; /* (48 − 34) ÷ 2: it centres the knob on the strip (not snapped) */
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-knob);
   box-shadow: var(--st-depth-1), var(--st-glow-accent);
-  transition: transform var(--st-dur-hover) var(--st-ease-out);
+  transition: transform var(--st-dur-hover) var(--ease-move);
 }
 .st-stg-range input::-moz-range-track {
-  height: 48px;
+  height: var(--t2);
   background: transparent;
 }
 .st-stg-range input::-moz-range-thumb {
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-knob);
   box-shadow: var(--st-depth-1), var(--st-glow-accent);
 }
@@ -1653,7 +1663,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--st-space-1) var(--st-space-2);
+  gap: var(--s7) var(--s4);
   margin: 0;
   padding: 0 58px;
   color: var(--st-text-soft);
@@ -1667,10 +1677,10 @@
 }
 .st-stg-meter {
   display: flex;
-  gap: 3px;
+  gap: var(--s7);
   height: 16px;
   overflow: hidden;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-fill-well);
 }
 .st-stg-meter__part {
@@ -1685,7 +1695,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px var(--st-space-3);
+  gap: var(--s3) var(--s2);
 }
 .st-stg-stepper__value {
   color: var(--st-text-soft);
@@ -1706,13 +1716,13 @@
 .st-stg-failed {
   display: grid;
   justify-items: center;
-  gap: var(--st-space-2);
-  padding: 18px var(--st-space-3);
+  gap: var(--s4);
+  padding: var(--s10) var(--s2);
   text-align: center;
 }
 /* Loose on the page (a whole section waiting or failed): a glass plate in Picture and See-through, like .st-plate. */
 .stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-stg-section, .st-stg-cards) > :is(.st-stg-empty, .st-stg-loading, .st-stg-failed) {
-  border-radius: var(--st-r-surface);
+  border-radius: var(--r5);
   background: var(--st-tint-plate);
   -webkit-backdrop-filter: var(--st-filter-bar);
   backdrop-filter: var(--st-filter-bar);
@@ -1760,13 +1770,15 @@
 .st-stg-buddy__cheek {
   fill: var(--st-coral);
 }
-.st-stg-buddy__arm {
+.st-stg-buddy__arm,
+.st-stg-buddy[data-draw] .st-stg-buddy__arm {
   transform-box: fill-box;
   transform-origin: 0% 100%;
-  animation: st-stg-wave 1.8s ease-in-out infinite;
+  /* (also under [data-draw], which stops every other animation in a drawing) It starts once the drawing is in. */
+  animation: st-stg-wave 1.8s var(--ease-move) var(--st-stg-loop-after, 1.1s) infinite;
 }
 .st-stg-buddy--think {
-  animation: st-stg-bob 1.6s ease-in-out infinite;
+  animation: st-stg-bob 1.6s var(--ease-move) var(--st-stg-loop-after, 1.1s) infinite;
 }
 @keyframes st-stg-wave {
   0%,
@@ -1792,10 +1804,21 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .st-stg-buddy__arm,
+  .st-stg-buddy[data-draw] .st-stg-buddy__arm,
   .st-stg-buddy--think,
   .st-stg-progress__fill.is-waiting {
     animation: none;
   }
+  .st-stg-cards.lift-stagger > *,
+  .st-stg-card.lift-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The app's own calm-motion switch too (Clips Funded's Motion setting puts .reduce-motion on the page). */
+.reduce-motion :is(.st-stg-buddy__arm, .st-stg-buddy--think, .st-stg-progress__fill.is-waiting) {
+  animation: none;
 }
 
 /* ---------- Round 3 (builder W3c): Add a model, makers' use, storage, sounds and motion ---------- */
@@ -1805,24 +1828,18 @@
 .st-stg-toggles {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-stg-toggle {
-  min-width: 48px;
-  min-height: 48px;
-  padding: 6px var(--st-space-4);
+  min-width: var(--tc);
+  min-height: var(--tc);
+  padding: var(--s6) var(--s9);
   font-size: var(--st-fs-small);
   transition:
     background-color var(--st-dur-hover) var(--st-ease-out),
     color var(--st-dur-hover) var(--st-ease-out),
     box-shadow var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--st-ease-out);
-}
-@media (min-width: 768px) {
-  .st-stg-toggle {
-    min-height: 44px;
-    min-width: 44px;
-  }
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-stg-toggle:not(.is-on):hover {
   color: var(--st-text);
@@ -1831,23 +1848,23 @@
   transform: scale(0.96);
 }
 .st-stg-modelform {
-  padding: 14px;
-  border-radius: var(--st-r-control);
+  padding: var(--s5);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 .st-stg-owns {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .st-stg-own {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
-  padding: var(--st-space-3);
-  border-radius: var(--st-r-control);
+  padding: var(--s2);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 .st-stg-own .st-stg-modelform {
@@ -1858,7 +1875,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
 }
 .st-stg-own__name {
   min-width: 0;
@@ -1872,24 +1889,25 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--s6);
   margin-left: auto;
 }
 /* "Technical details" (the shared StTech fold): on Stories' radius scale and the glass step of a row. On a card it is
    a row of its own (control 14); inside a row (a fact, a model's row, the add-a-model form) it adds no fill and
    lines up with the row's words. Its summary lights to the strong cream under the mouse (never orange words). */
 .st-stg-tech {
-  margin-top: 2px;
-  border-radius: var(--st-r-control);
+  margin-top: var(--s8);
+  border-radius: var(--r3);
   background: var(--st-fill-control);
 }
 :is(.st-stg-facts > div, .st-stg-own, .st-stg-modelform) .st-stg-tech {
   padding: 0;
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
   background: transparent;
 }
 .st-stg-tech > .st-tech-fold__sum {
-  border-radius: var(--st-r-inner);
+  /* It hugs its fold at no inset, so it takes the fold's own corner: R3 on a card, R7 inside a row. */
+  border-radius: inherit;
   color: var(--st-text-soft);
 }
 .st-stg-tech > .st-tech-fold__sum:hover,
@@ -1907,14 +1925,14 @@
 }
 .st-stg-suggest {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .st-stg-where {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--st-space-1) var(--st-space-3);
-  margin: 0 0 var(--st-space-2);
+  gap: var(--s7) var(--s2);
+  margin: 0 0 var(--s4);
   color: var(--st-text);
   overflow-wrap: anywhere;
 }
@@ -1924,7 +1942,7 @@
 .st-stg-cleanup {
   display: grid;
   justify-items: start;
-  gap: 10px;
+  gap: var(--s3);
 }
 .st-stg-usage__free {
   min-width: 0;
@@ -1938,7 +1956,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 2px 6px;
+  gap: var(--s8) var(--s6);
   color: var(--st-text-amber);
 }
 .st-stg-chart--render .st-stg-chart__part {
@@ -1950,7 +1968,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .st-stg-hear > .st-stg-selectbox {
@@ -1963,14 +1981,14 @@
 /* Add a model: "Another Region" types the code beside the list. */
 .st-stg-region {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 
 /* Settings › Video's drawing styles (§45.45): a small sample character drawn in each style above its name. */
 .st-stg-pick__pic {
   display: block;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 4px;
+  width: var(--z3);
+  height: var(--z3);
+  margin-bottom: var(--s7);
 }

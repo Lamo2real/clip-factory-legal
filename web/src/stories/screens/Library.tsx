@@ -19,6 +19,7 @@ import { navigate } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
 import { STEP_LABEL, type AssetKind, type Character, type DownloadFormat, type LibraryItem, type ProductionJob, type StepKey, type Story } from "../api/types.ts";
 import { modelIdLine, modelUseWords, stoppedOn } from "../studio/ai.tsx";
+import { useArrival } from "../studio/arrive.ts";
 import { usePaged } from "../studio/hooks.ts";
 import { filterOf, MoveToSeries, SeriesSwitch, seriesQuery, useSeriesList } from "../studio/SeriesSwitch.tsx";
 import { TechDetails } from "../studio/kit.tsx";
@@ -295,6 +296,8 @@ function Files({ ws, tab, storyId, stories, onClear, seriesId }: { ws: string; t
   const files = useFiles(ws, TAB_KINDS[tab], storyId, seriesId);
   const pictures = usePictures(ws, storyId, tab === "videos" || tab === "scenes");
   const story = storyId ? stories?.find((s) => s.storyId === storyId) : undefined;
+  // The files lift in, in order, when the tab first shows them (st-library.css .st-lib-arriving).
+  const arriving = useArrival(!!files.data);
   return (
     <>
       {storyId ? (
@@ -317,7 +320,7 @@ function Files({ ws, tab, storyId, stories, onClear, seriesId }: { ws: string; t
         </LibraryEmpty>
       ) : (
         <>
-          <ul className="st-files">
+          <ul className={cx("st-files", arriving && "st-lib-arriving")}>
             {files.items.map((item) => (
               <FileCard key={item.assetId} ws={ws} item={item} pictures={pictures} stories={stories} />
             ))}
@@ -365,7 +368,7 @@ function LibraryEmpty({ mood, tone, title, children, action }: { mood: MascotMoo
   return (
     <Glass variant="hero" className="st-shelf">
       <span className="st-shelf__glow" aria-hidden="true" />
-      <StMascot mood={mood} tone={tone} size={112} />
+      <StMascot mood={mood} tone={tone} size={112} draw />
       <h2 className="st-shelf__title st-display">{title}</h2>
       {children ? <p className="st-shelf__text">{children}</p> : null}
       {action ? <div className="st-shelf__action">{action}</div> : null}
@@ -402,7 +405,7 @@ function ProjectCard({ ws, story, cover, cast, featured = false, onMoved }: { ws
               ) : (
                 <span className="st-project__bar">
                   <span className="st-project__track" aria-hidden="true">
-                    <span className="st-project__fill" style={{ width: `${progress * 100}%` }} />
+                    <span className="st-project__fill" style={{ transform: `translateX(${(progress - 1) * 100}%)` }} />
                   </span>
                   {chip}
                 </span>
@@ -661,7 +664,7 @@ function Project({ ws, story, cast, stories }: { ws: string; story: Story; cast:
             </p>
             {progress !== null ? (
               <span className="st-projectview__bar" role="progressbar" aria-label={status.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-                <span className="st-projectview__fill" style={{ width: `${progress * 100}%` }} />
+                <span className="st-projectview__fill" style={{ transform: `translateX(${(progress - 1) * 100}%)` }} />
               </span>
             ) : null}
           </div>
@@ -716,6 +719,8 @@ function ProjectById({ ws, storyId, cast, stories }: { ws: string; storyId: stri
 
 function Projects({ ws, storyId, stories, cast }: { ws: string; storyId: string | null; stories: StoryPages; cast: Character[] | null }) {
   const covers = usePictures(ws, null, true);
+  // The projects lift in, in order, when the list first shows (st-library.css .st-lib-arriving).
+  const arriving = useArrival(!!stories.data);
   if (stories.error && !stories.data) return <StError message={stories.error} onRetry={() => void stories.reload()} />;
   if (!stories.data) return <StLoading label="Opening the boxes…" />;
   if (storyId) {
@@ -731,7 +736,7 @@ function Projects({ ws, storyId, stories, cast }: { ws: string; storyId: string 
     );
   return (
     <>
-      <ul className="st-projects">
+      <ul className={cx("st-projects", arriving && "st-lib-arriving")}>
         {stories.data.map((s, i) => (
           <ProjectCard key={s.storyId} ws={ws} story={s} cover={covers.get(`cover:${s.storyId}`)} cast={cast} featured={i === 0} onMoved={() => void stories.reload()} />
         ))}

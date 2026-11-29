@@ -12,19 +12,19 @@
 
 .st-vdc {
   display: grid;
-  gap: var(--st-space-3);
-  padding: var(--st-space-4);
+  gap: var(--s2);
+  padding: var(--s9);
   color: var(--st-text);
 }
 
 .st-vdc__main {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--st-space-3);
+  gap: var(--s2);
   align-items: start;
   color: inherit;
   text-decoration: none;
-  border-radius: var(--st-r-inner);
+  border-radius: var(--r7);
 }
 
 .st-vdc__main:hover .st-vdc__name {
@@ -39,22 +39,22 @@
 
 .st-vdc__photos {
   display: flex;
-  gap: 4px;
+  gap: var(--s7);
   max-width: 120px;
 }
 
 .st-vdc__photos img,
 .st-vdc__blank {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--st-r-control);
+  width: var(--z3);
+  height: var(--z3);
+  border-radius: var(--r3);
   object-fit: cover;
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
 
 .st-vdc__photos img + img {
-  margin-left: -28px;
+  margin-left: calc(var(--z3) / -2); /* each photo after the first tucks half under the one before */
 }
 
 .st-vdc__blank {
@@ -63,7 +63,7 @@
 
 .st-vdc__body {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
 }
 
@@ -79,12 +79,12 @@
 .st-vdc__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-vdc__wait {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 .st-vdc__line {
@@ -100,19 +100,19 @@
 .st-vdc__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   justify-content: flex-end;
 }
 
 .st-vdc__actions .st-btn {
-  min-height: var(--st-tap);
+  min-height: var(--t1);
 }
 
 /* A draft's own page: the photos it was made from, read only. */
 .st-vdp__photos {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -121,7 +121,7 @@
 .st-vdp__photos img {
   width: 88px;
   height: 88px;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   object-fit: cover;
   box-shadow: var(--st-sheen-control);
 }

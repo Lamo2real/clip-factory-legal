@@ -171,7 +171,7 @@ export function LookSection() {
       <SectionBar>
         <p className="st-stg-small">Kept on this device. Clip Factory's own background stays as it is.</p>
       </SectionBar>
-      <SetCard title="Background" icon="brush" id="look" lede="Pick one. It changes at once.">
+      <SetCard title="Background" icon="brush" id="look" lede="Pick one. It changes at once." className="lift-in">
         <div className="st-look">
           <SetPick label="Background" value={look.mode} options={modes} onChange={(mode) => setStoriesLook({ mode })} stack className="st-look__modes" />
           {look.mode === "see-through" ? (

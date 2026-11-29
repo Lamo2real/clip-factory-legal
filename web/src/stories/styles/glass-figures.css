@@ -9,10 +9,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--st-space-2);
-  min-height: var(--st-tap);
-  padding: 0 var(--st-space-4);
-  border-radius: var(--st-r-round);
+  gap: var(--s4);
+  min-height: var(--t1);
+  padding: 0 var(--s9);
+  border-radius: var(--r4);
   /* --st-fill-figure: the light cream glass inside a glass surface over a picture or the desktop (glass-tokens.css) */
   background: var(--st-fill-figure, var(--st-fill-control));
   /* level 4: its light over the surface it sits on, lighter at the top, a bright top rim (glass-tokens.css 5a) */
@@ -33,7 +33,7 @@
 }
 .st-pill--small {
   min-height: 36px;
-  padding: 0 var(--st-space-3);
+  padding: 0 var(--s2);
 }
 button.st-pill:hover,
 a.st-pill:hover {
@@ -59,9 +59,9 @@ a.st-pill.is-on:hover {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: var(--st-tap);
-  height: var(--st-tap);
-  border-radius: var(--st-r-round);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: var(--r4);
   background: var(--st-fill-figure, var(--st-fill-control));
   background-image: var(--st-light-4); /* level 4 (glass-tokens.css 5a) */
   box-shadow: var(--st-sheen-control), var(--st-depth-1), var(--st-glow-4);
@@ -71,8 +71,8 @@ a.st-pill.is-on:hover {
     box-shadow var(--st-dur-hover) var(--st-ease-out);
 }
 .st-round-btn--lg {
-  width: var(--st-tap-main);
-  height: var(--st-tap-main);
+  width: var(--h6);
+  height: var(--h6);
 }
 .st-round-btn:hover {
   background: var(--st-fill-figure-hover, var(--st-fill-control-hover));
@@ -101,7 +101,7 @@ a.st-pill.is-on:hover {
   right: 9px;
   width: 9px;
   height: 9px;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
 }
@@ -109,7 +109,7 @@ a.st-pill.is-on:hover {
 /* ---------- StatNumeral: a big light numeral with a small unit ---------- */
 .st-stat {
   display: grid;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   min-width: 0;
 }
 .st-stat__value {
@@ -186,6 +186,8 @@ a.st-pill.is-on:hover {
   transition:
     cx var(--st-dur-progress) var(--st-ease-progress),
     cy var(--st-dur-progress) var(--st-ease-progress);
+  /* On arrival the arc draws first; the knob (a fill) fades in at its place once 60 % of the arc is drawn. */
+  animation: draw-fade var(--dur-fade) var(--ease-fade) calc(var(--st-dur-progress) * var(--draw-fill-at)) backwards;
 }
 .st-dial__knob {
   fill: var(--st-knob);
@@ -199,7 +201,7 @@ a.st-pill.is-on:hover {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: var(--s8);
   max-width: 70%;
   text-align: center;
 }
@@ -216,16 +218,16 @@ a.st-pill.is-on:hover {
 .st-stepper {
   display: inline-flex;
   align-items: center;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 .st-stepper__btn {
   display: inline-grid;
   place-items: center;
   /* Never squeezed under the tap size by a wide value beside it (Fugaz One is wider than the face before it). */
   flex: none;
-  width: var(--st-tap);
-  height: var(--st-tap);
-  border-radius: var(--st-r-control);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: var(--r3);
   background: var(--st-cream);
   color: var(--st-on-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
@@ -266,7 +268,7 @@ a.st-pill.is-on:hover {
   align-items: center;
   flex: none;
   width: var(--st-toggle-w);
-  height: var(--st-tap);
+  height: var(--t1);
   padding: 0;
   background: none;
 }
@@ -274,7 +276,7 @@ a.st-pill.is-on:hover {
   position: relative;
   width: 100%;
   height: var(--st-toggle-h);
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-fill-well);
   box-shadow: inset 0 2px 6px -2px rgb(var(--st-shadow-rgb) / 0.6);
   transition: background-color var(--st-dur-hover) var(--st-ease-out);
@@ -288,7 +290,7 @@ a.st-pill.is-on:hover {
   left: 3px;
   width: var(--st-knob-size);
   height: var(--st-knob-size);
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-knob);
   box-shadow: var(--st-depth-1);
   transition:
@@ -312,14 +314,14 @@ a.st-pill.is-on:hover {
 /* ---------- CreamCard: the one solid cream card among the glass (an orange toggle slot) ---------- */
 .st-cream-card {
   display: grid;
-  gap: var(--st-space-2);
-  padding: var(--st-inset);
+  gap: var(--s4);
+  padding: var(--s1);
 }
 .st-cream-card__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 .st-cream-card__eyebrow {
   color: var(--st-on-cream-orange);
@@ -343,20 +345,20 @@ a.st-pill.is-on:hover {
 /* ---------- MediaRow: a thumbnail, a progress bar and controls ---------- */
 .st-media {
   display: grid;
-  grid-template-columns: var(--st-thumb) minmax(0, 1fr);
+  grid-template-columns: var(--z4) minmax(0, 1fr);
   grid-template-areas: "thumb text" "thumb bar" "controls controls";
   align-items: center;
-  column-gap: var(--st-space-3);
-  row-gap: var(--st-space-2);
+  column-gap: var(--s2);
+  row-gap: var(--s4);
   min-width: 0;
-  padding: var(--st-gap-surface);
+  padding: var(--s6);
 }
 .st-media__thumb {
   grid-area: thumb;
-  width: var(--st-thumb);
+  width: var(--z4);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background: var(--st-fill-well);
 }
 .st-media__thumb > img,
@@ -391,7 +393,7 @@ a.st-pill.is-on:hover {
   grid-area: bar;
   display: flex;
   align-items: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-width: 0;
 }
 .st-media__track {
@@ -399,15 +401,18 @@ a.st-pill.is-on:hover {
   flex: 1;
   height: 6px;
   overflow: hidden;
-  border-radius: var(--st-r-round);
+  border-radius: var(--r4);
   background: var(--st-track);
 }
 .st-media__fill {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   border-radius: inherit;
   background: var(--st-accent);
-  transition: width var(--st-dur-progress) var(--st-ease-progress);
+  /* MediaRow slides it in from the left with translateX (the track clips it): slow start, slow end, and only the
+     compositor's work. */
+  transform: translateX(-100%);
+  transition: transform var(--st-dur-progress) var(--ease-move);
 }
 /* The percent ticks while a video is being made. Neither Fugaz One nor Fraunces has tabular figures, so the box is as
    wide as "100%" (0 is the widest digit; 4ch holds 100% with room) and the track beside it never changes length. */
@@ -424,31 +429,35 @@ a.st-pill.is-on:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 .st-media__controls:empty {
   display: none;
 }
 @media (min-width: 560px) {
   .st-media {
-    grid-template-columns: var(--st-thumb) minmax(0, 1fr) auto;
+    grid-template-columns: var(--z4) minmax(0, 1fr) auto;
     grid-template-areas: "thumb text controls" "thumb bar controls";
   }
 }
 
-/* ---------- PhoneTabHighlight: the round active highlight of the phone tab bar ---------- */
+/* ---------- PhoneTabHighlight: the active highlight of the phone tab bar ----------
+   It sits in the middle of a tab (H10, 54), which hugs the bar 6 px from its corners: its corner is concentric with
+   the bar's, R2 less its own inset in the tab ((54 - 48) / 2 = 3), so 14 - 3 = 11. */
 .st-tab-orb {
   display: block;
-  width: var(--st-tap-phone);
-  height: var(--st-tap-phone);
-  border-radius: var(--st-r-round);
+  width: var(--t2);
+  height: var(--t2);
+  /* its inset in the tab: (H10 − T2) / 2 = 3 */
+  --st-orb-in: calc((var(--h10) - var(--t2)) / 2);
+  border-radius: calc(var(--r2) - var(--st-orb-in));
   background: rgb(var(--st-cream-rgb) / 0.16);
   box-shadow: var(--st-sheen-control), var(--st-glow-behind);
 }
 /* On the bar's sliding <Glide> (className "… st-tab-orb"): Glide sizes its box to the tab, so the box itself stays
-   clear and the orb is drawn round in its middle, sliding with it. */
+   clear and the orb is drawn in its middle, sliding with it. */
 .glide.st-tab-orb {
-  border-radius: var(--st-r-control);
+  border-radius: var(--r2);
   background: none;
   box-shadow: none;
 }
@@ -456,10 +465,12 @@ a.st-pill.is-on:hover {
   content: "";
   position: absolute;
   inset: 0;
-  width: var(--st-tap-phone);
-  height: var(--st-tap-phone);
+  width: var(--t2);
+  height: var(--t2);
   margin: auto;
-  border-radius: var(--st-r-round);
+  /* its inset in the tab: (H10 − T2) / 2 = 3 */
+  --st-orb-in: calc((var(--h10) - var(--t2)) / 2);
+  border-radius: calc(var(--r2) - var(--st-orb-in));
   background: rgb(var(--st-cream-rgb) / 0.16);
   box-shadow: var(--st-sheen-control), var(--st-glow-behind);
 }
@@ -468,7 +479,7 @@ a.st-pill.is-on:hover {
 :is(.st-pill, .st-round-btn, .st-stepper__btn) {
   transition-property: background-color, color, box-shadow, transform;
   transition-duration: var(--st-dur-hover), var(--st-dur-hover), var(--st-dur-hover), var(--st-dur-tap);
-  transition-timing-function: var(--st-ease-out), var(--st-ease-out), var(--st-ease-out), var(--st-ease-spring);
+  transition-timing-function: var(--st-ease-out), var(--st-ease-out), var(--st-ease-out), var(--ease-move);
 }
 :is(button.st-pill, a.st-pill, .st-round-btn, .st-stepper__btn):active {
   transform: scale(0.95);
@@ -503,14 +514,14 @@ a.st-pill.is-on:hover {
   .st-round-btn,
   .st-stepper__btn,
   .st-toggle {
-    min-height: var(--st-tap-phone);
+    min-height: var(--t2);
   }
   .st-round-btn,
   .st-stepper__btn {
-    width: var(--st-tap-phone);
-    height: var(--st-tap-phone);
+    width: var(--t2);
+    height: var(--t2);
   }
   .st-toggle {
-    height: var(--st-tap-phone);
+    height: var(--t2);
   }
 }

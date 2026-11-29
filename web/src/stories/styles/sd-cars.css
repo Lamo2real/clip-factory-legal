@@ -1,5 +1,5 @@
 /* ---------- Vehicle characters (docs/CONTRACTS.md §45.42, §45.47): the kind tiles, What is it?, the photo strip, "Pick one" and the car
-   editor's moves. Liquid glass from the tokens (styles/GLASS-CONTRACT.md): no borders, --st-r-* radii, words of
+   editor's moves. Liquid glass from the tokens (styles/GLASS-CONTRACT.md): no borders, sizes from styles/dimensions.css, words of
    0.78rem and up, AA contrast; headings in Fugaz One (--st-font-display), words in Fraunces (the body font). ---------- */
 
 /* What are you making? Two big glass tiles to start, a small pick-one bar once one is picked. */
@@ -9,14 +9,14 @@
 
 .st-s-kind--tiles .st-s-pick--big {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 560px;
+  max-width: var(--w1);
 }
 
 .st-s-kind--tiles .st-s-pick__opt {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   min-height: 132px;
   text-align: center;
 }
@@ -55,7 +55,7 @@
 
 .st-s-vkind .st-s-pick--big {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--s3);
 }
 
 @container (min-width: 330px) {
@@ -74,9 +74,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--st-space-1);
+  gap: var(--s7);
   min-height: 84px;
-  padding: 10px 6px;
+  padding: var(--s3) var(--s6);
   text-align: center;
 }
 
@@ -102,7 +102,7 @@
 /* Outside and Inside (§45.47): two photo strips, one under the other, with the one hint above them. */
 .st-s-photosides {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
 }
 
 .st-s-photosides__hint {
@@ -116,9 +116,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-3);
-  padding: var(--st-space-4);
-  border-radius: var(--st-r-control);
+  gap: var(--s2);
+  padding: var(--s9);
+  border-radius: var(--r3);
   background: var(--st-fill-well);
   box-shadow: var(--st-sheen-control);
   transition:
@@ -134,7 +134,7 @@
 .st-s-photos__list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--st-space-2);
+  gap: var(--s4);
   width: 100%;
   margin: 0;
   padding: 0;
@@ -145,8 +145,8 @@
 .st-s-photos__item {
   position: relative;
   display: grid;
-  gap: var(--st-space-1);
-  padding: 14px 14px 0 0;
+  gap: var(--s7);
+  padding: var(--s5) var(--s5) 0 0;
 }
 
 .st-s-photos__pic,
@@ -163,7 +163,7 @@
   display: block;
   width: 72px;
   height: 72px;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   object-fit: cover;
   background: var(--st-fill-control);
   box-shadow: var(--st-depth-1);
@@ -180,7 +180,7 @@
 .st-s-photos__retry {
   padding: 0;
   border: 0;
-  border-radius: var(--st-r-control);
+  border-radius: var(--r3);
   background: none;
   overflow: hidden;
 }
@@ -195,8 +195,8 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 4px;
-  border-radius: var(--st-r-control);
+  padding: var(--s7);
+  border-radius: var(--r3);
   color: #fff6e5;
   background: rgb(28 24 66 / 0.78);
   font-size: 0.8125rem;
@@ -243,7 +243,7 @@
 /* ---------- Pick one (CarOptions.tsx): 3 across, 2 on phones; the picked card under the sliding highlight ---------- */
 .st-s-caropts {
   display: grid;
-  gap: var(--st-space-3);
+  gap: var(--s2);
   container-type: inline-size;
 }
 
@@ -258,7 +258,7 @@
 
 .st-s-caropts__grid .st-s-pick--big {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--s3);
 }
 
 @container (min-width: 520px) {
@@ -270,8 +270,8 @@
 .st-s-caropts__grid .st-s-pick__opt {
   flex-direction: column;
   align-items: center;
-  gap: var(--st-space-1);
-  padding: 10px 10px 12px;
+  gap: var(--s7);
+  padding: var(--s3) var(--s3) var(--s2);
   text-align: center;
 }
 
@@ -301,7 +301,7 @@
 /* ---------- Vehicles (screens/Cars.tsx): the one big "Make a vehicle", and Characters' Make a vehicle ---------- */
 .st-s-makecar--big {
   min-height: 56px;
-  padding: 0 var(--st-space-6);
+  padding: 0 var(--s11);
   font-family: var(--st-font-display);
   font-size: 1.15rem;
   font-weight: 400;
@@ -316,12 +316,58 @@
   box-shadow: var(--st-focus-ring);
 }
 
+/* ---------- Arriving tiles: What are you making? and What is it? (MOTION-SPEC §7, kind tiles: a list) ----------
+   When the tiles first show they lift into place in reading order, 50 ms apart (draw.css's lift-move and lift-fade:
+   the move eases in and out, the fade eases out, nothing overshoots). The picked highlight (the Glide, the first child)
+   only fades in with the first tile: its place is its own transform, which nothing else may touch. Each glyph then
+   draws itself once (VehicleKind.tsx, lib/drawIn.tsx). Plays once per showing; a pick never replays it. */
+:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > .st-s-pick__opt {
+  /* backwards, not both: once landed the tile is back to its own styles (its press and hover still work). */
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  animation-delay: min(calc(var(--st-tile-i, 0) * var(--stagger)), var(--stagger-max));
+}
+
+:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > .glide {
+  animation: lift-fade var(--dur-lift) var(--ease-fade) backwards;
+}
+
+/* The tiles' order (the Glide is child 1, so the first tile is child 2). */
+:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(3) {
+  --st-tile-i: 1;
+}
+
+:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(4) {
+  --st-tile-i: 2;
+}
+
+:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(5) {
+  --st-tile-i: 3;
+}
+
+:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(6) {
+  --st-tile-i: 4;
+}
+
+:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(7) {
+  --st-tile-i: 5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .st-s-photos__zone {
     transition: none;
+  }
+
+  :is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :is(.glide, .st-s-pick__opt) {
+    animation: none;
   }
 }
 
 .reduce-motion .st-s-photos__zone {
   transition: none;
+}
+
+.reduce-motion :is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :is(.glide, .st-s-pick__opt) {
+  animation: none;
 }

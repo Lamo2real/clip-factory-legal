@@ -96,9 +96,11 @@ describe("the social screens' styles keep the contract", () => {
     expect([decl(go.body, "background"), decl(go.body, "color")]).toEqual(["var(--st-cream)", "var(--st-on-cream)"]);
     // Two rows a line at most (each at least half the line), one on a phone; the radii by kind: surface, control, inner.
     const list = rules(css["st-social-rows.css"]).find((r) => r.selector === ".st-social-rows")!;
-    expect(decl(list.body, "grid-template-columns")).toBe("repeat(auto-fill, minmax(max(min(100%, 340px), calc((100% - var(--st-space-4)) / 2)), 1fr))");
+    expect(decl(list.body, "grid-template-columns")).toBe("repeat(auto-fill, minmax(max(min(100%, 340px), calc((100% - var(--s9)) / 2)), 1fr))");
+    // The radii nest (dimensions.css): the link in the wrap's glass at R6 (R5 − B − S6), the logo tile hugging the
+    // link's left corners at R3 less the link's padding (S2; S4 on a phone).
     const radius = (sel: string) => decl(rules(css["st-social-rows.css"]).find((r) => r.selector === sel)!.body, "border-radius");
-    expect([radius(".st-social-row"), radius(".st-social-row__mark.st-conn__mark")]).toEqual(["var(--st-r-control)", "var(--st-r-inner)"]);
+    expect([radius(".st-social-row"), radius(".st-social-row__mark.st-conn__mark")]).toEqual(["var(--r6)", "calc(var(--r3) - var(--s2))"]);
     // The wrap is a glass surface (glass.css rounds it), and no glass moves on hover: only the link's fill changes.
     const hovers = rules(css["st-social-rows.css"]).filter((r) => /:hover/.test(r.selector));
     expect(hovers.length).toBeGreaterThanOrEqual(2);
@@ -106,9 +108,9 @@ describe("the social screens' styles keep the contract", () => {
     expect(css["st-social-rows.css"]).not.toMatch(/\.st-social-row-wrap[^{]*:hover/);
   });
 
-  it("round every corner from the one --st-r-* scale", () => {
+  it("round every corner from the dimension codes (R1 to R11, or one worked out from them: concentric)", () => {
     for (const f of FILES)
-      for (const m of css[f].matchAll(/border-radius:\s*([^;]+);/g)) expect(m[1], `${f}: ${m[0]}`).toMatch(/^var\(--st-r-(surface|control|inner|tiny|round)\)$/);
+      for (const m of css[f].matchAll(/border-radius:\s*([^;]+);/g)) expect(m[1], `${f}: ${m[0]}`).toMatch(/^(var\(--r\d+\)|calc\(var\(--r\d+\) - var\(--s\d+\)\))$/);
   });
 
   it("fill the tiles inside a card with the look-aware control fill: a lift over the colours, a card's veil over a picture or the desktop", () => {

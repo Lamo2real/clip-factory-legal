@@ -4,9 +4,10 @@
 // words and number formats the sections share. Builder F2 owns this folder. Click and deny sounds come from the app's
 // global click handler (web/src/lib/sound.ts): a control that cannot be used is aria-disabled (it plays the deny
 // sound), never `disabled` (that would swallow the click and its sound).
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Glide } from "../../components/Glide.tsx";
+import { useDrawIn } from "../../lib/drawIn.tsx";
 import { storiesBehind, storiesReduceMotion, storiesSound } from "../prefs.ts";
 import type { Effort, ModelInfo, ProviderStatus } from "../api/types.ts";
 import { EFFORT_LABEL, HOST_LABEL, MODEL_STATUS_WORDS, hostIdOf } from "../api/types.ts";
@@ -50,13 +51,25 @@ export function SIcon({ name, size = 22 }: { name: SIconName; size?: number }) {
   );
 }
 
+/** An icon at a meaningful moment (the Saved tick): its line draws itself in once when it appears (draw.css), slow in
+ *  and slow out. Under calm motion (the OS or Clips Funded's own Motion setting) it shows at once, as SIcon. */
+export function DrawSIcon({ name, size = 22, delay }: { name: SIconName; size?: number; delay?: number }) {
+  const ref = useRef<SVGSVGElement>(null);
+  useDrawIn(ref, { delay, calm: storiesReduceMotion });
+  return (
+    <svg ref={ref} className="st-stg-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
 // ---------- A card for one setting: a smoky glass pane (.st-glass, the liquid-glass contract) ----------
 
-export function SetCard({ title, icon, lede, actions, children, id, tone }: { title: string; icon: SIconName; lede?: ReactNode; actions?: ReactNode; children?: ReactNode; id?: string; tone?: Tone }) {
+export function SetCard({ title, icon, lede, actions, children, id, tone, className }: { title: string; icon: SIconName; lede?: ReactNode; actions?: ReactNode; children?: ReactNode; id?: string; tone?: Tone; className?: string }) {
   const auto = useId();
   const head = `${id ?? auto}-h`;
   return (
-    <section className={`st-glass st-stg-card${tone ? ` st-stg-card--${tone}` : ""}`} aria-labelledby={head} id={id}>
+    <section className={`st-glass st-stg-card${tone ? ` st-stg-card--${tone}` : ""}${className ? ` ${className}` : ""}`} aria-labelledby={head} id={id}>
       <div className="st-stg-card__head">
         <span className={`st-stg-card__mark st-stg-card__mark--${tone ?? "sun"}`} aria-hidden="true">
           <SIcon name={icon} size={22} />
@@ -348,7 +361,7 @@ export function SavedMark({ saved, busy = false }: { saved: boolean; busy?: bool
     <span className={`st-stg-saved${saved ? " is-on" : ""}${busy ? " is-busy" : ""}`} role="status" aria-live="polite">
       {busy ? "Saving…" : saved ? (
         <>
-          <SIcon name="check" size={18} />
+          <DrawSIcon name="check" size={18} delay={120} />
           Saved
         </>
       ) : null}
@@ -356,12 +369,14 @@ export function SavedMark({ saved, busy = false }: { saved: boolean; busy?: bool
   );
 }
 
-/** An eased progress bar (never a bare spinner). `value` null: waiting, with a gentle sweep. */
+/** An eased progress bar (never a bare spinner). `value` null: waiting, with a gentle sweep. The fill is full width
+ *  and slides in from the left (transform only, slow start and slow end in settings.css): no layout per frame. */
 export function Progress({ value, label }: { value: number | null; label: string }) {
   const pct = value === null ? null : Math.round(Math.max(0, Math.min(1, value)) * 100);
+  const fill: CSSProperties | undefined = pct === null ? undefined : { transform: `translateX(${pct - 100}%)` };
   return (
     <div className="st-stg-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? undefined}>
-      <span className={`st-stg-progress__fill${pct === null ? " is-waiting" : ""}`} style={pct === null ? undefined : { width: `${pct}%` }} />
+      <span className={`st-stg-progress__fill${pct === null ? " is-waiting" : ""}`} style={fill} />
     </div>
   );
 }
@@ -400,19 +415,20 @@ export function cheer(from?: Element | null): void {
   const tick = (now: number) => {
     const t = now - start;
     ctx.clearRect(0, 0, W, H);
+    // Worked out from the time alone (the closed form of the 60 Hz steps it was tuned at), so the burst is the same on
+    // a 120 Hz screen and never slows down when a frame is dropped.
+    const n = Math.max(0, t / (1000 / 60));
     for (const s of stars) {
-      s.vy += 0.15;
-      s.vx *= 0.985;
-      s.x += s.vx;
-      s.y += s.vy;
-      s.spin += 0.08;
+      const x = s.x + (s.vx * 0.985 * (1 - 0.985 ** n)) / (1 - 0.985);
+      const y = s.y + s.vy * n + (0.15 * n * (n + 1)) / 2;
+      const spin = s.spin + 0.08 * n;
       ctx.globalAlpha = Math.max(0, 1 - t / LIFE);
       ctx.fillStyle = s.color;
       ctx.beginPath();
       for (let k = 0; k < 10; k++) {
         const rad = k % 2 === 0 ? s.r : s.r * 0.45;
-        const ang = s.spin + (k * Math.PI) / 5;
-        ctx.lineTo(s.x + Math.cos(ang) * rad, s.y + Math.sin(ang) * rad);
+        const ang = spin + (k * Math.PI) / 5;
+        ctx.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);
       }
       ctx.closePath();
       ctx.fill();
@@ -426,10 +442,15 @@ export function cheer(from?: Element | null): void {
 // ---------- Empty states: a little character, never a blank box ----------
 
 export function Buddy({ mood = "wave", size = 96 }: { mood?: "wave" | "think" | "sleepy"; size?: number }) {
-  // Its colours come from settings.css (.st-stg-buddy__*), in the warm palette's tokens.
+  // Its colours come from settings.css (.st-stg-buddy__*), in the warm palette's tokens. When it appears, its lines
+  // (face, arms) draw themselves first, then its body, eyes and cheeks fade in, then its loop starts (settings.css);
+  // under calm motion it shows at once. The soft parts keep their see-through as fill-opacity, so the fade (opacity)
+  // ends exactly where the drawing was.
+  const ref = useRef<SVGSVGElement>(null);
+  useDrawIn(ref, { calm: storiesReduceMotion });
   return (
-    <svg className={`st-stg-buddy st-stg-buddy--${mood}`} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <ellipse className="st-stg-buddy__shadow" cx="60" cy="110" rx="28" ry="5" opacity="0.45" />
+    <svg ref={ref} className={`st-stg-buddy st-stg-buddy--${mood}`} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <ellipse className="st-stg-buddy__shadow" cx="60" cy="110" rx="28" ry="5" fillOpacity="0.45" />
       <path className="st-stg-buddy__body" d="M60 20c19 0 30 17 30 42s-11 42-30 42-30-17-30-42 11-42 30-42z" />
       {mood === "sleepy" ? (
         <path className="st-stg-buddy__line" d="M45 56q5 4 10 0M65 56q5 4 10 0" strokeWidth="3.2" strokeLinecap="round" fill="none" />
@@ -441,8 +462,8 @@ export function Buddy({ mood = "wave", size = 96 }: { mood?: "wave" | "think" | 
           <circle className="st-stg-buddy__shine" cx="72" cy="52.5" r="1.7" />
         </>
       )}
-      <circle className="st-stg-buddy__cheek" cx="42" cy="67" r="4.5" opacity="0.5" />
-      <circle className="st-stg-buddy__cheek" cx="78" cy="67" r="4.5" opacity="0.5" />
+      <circle className="st-stg-buddy__cheek" cx="42" cy="67" r="4.5" fillOpacity="0.5" />
+      <circle className="st-stg-buddy__cheek" cx="78" cy="67" r="4.5" fillOpacity="0.5" />
       {mood === "think" ? (
         <path className="st-stg-buddy__line" d="M53 73h14" strokeWidth="3.4" strokeLinecap="round" />
       ) : (

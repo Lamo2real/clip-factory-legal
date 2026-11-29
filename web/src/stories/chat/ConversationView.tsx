@@ -590,7 +590,7 @@ export function ConversationView({
 
       {messages.length === 0 ? (
         <div className="st-chat-start st-glass">
-          <Director size={72} mood="cheer" />
+          <Director size={72} mood="cheer" draw />
           <p className="st-chat-start__hello">Hi! I'm your creative director. What shall we make?</p>
           <div className="st-chat-start__ideas">
             {SUGGESTIONS.map((s) => (

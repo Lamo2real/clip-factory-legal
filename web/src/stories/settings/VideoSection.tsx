@@ -454,7 +454,7 @@ export function VideoSection({ ws }: { ws: string }) {
   };
 
   return (
-    <div className="st-stg-cards">
+    <div className="st-stg-cards lift-stagger">
       <SectionBar>
         <p className="st-stg-small">The makers of pictures, video and sound. Story writers are in Settings › AI.</p>
         <SavedMark saved={saved} busy={busy} />

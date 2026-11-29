@@ -367,3 +367,18 @@ the same prims for a missing `art` and for `"classic"`. `inFrame` puts the style
 A scene's frames depend only on that scene, the cast's looks and the script's seed (and, for the last scene of a
 safety story, its end card): changing another scene's length, or giving another scene a new seed, leaves every one of
 its frames exactly the same. Only an edited scene needs animating again.
+
+## Motion: Clips Funded's UI versus the engine's video
+
+The dimensional motion rules (`docs/design/drawings`, tokens in `web/src/styles/draw.css`) apply to Clips Funded's
+**UI** (screens, cards, sheets, bars, drawings), never to what the engine renders.
+
+* **UI:** `--ease-move` (slow start, slow end) for anything that moves and every progress fill; `--ease-fade` for
+  opacity. No bounce on surfaces. Animate only `transform` and `opacity` (`stroke-dashoffset` on small SVGs). It is
+  interruptible (CSS transitions or Web Animations, no `requestAnimationFrame` loop that writes React's styles) and
+  honours both `prefers-reduced-motion` and the app's own Motion setting (`html.reduce-motion`, `lib/motion.ts`).
+  Taps make sounds, motion never does.
+* **Engine video content:** the draw lists, previews and final frames keep their own motion (squash, overshoot,
+  anticipation are story language). It stays a pure function of the scene, its cast and the seed, as above. Calm
+  motion pauses the preview's autoplay, not the video's look.
+* **Kept on purpose:** the send-flight and action-glyph overshoots (CONTRACTS sections 19 and 20).

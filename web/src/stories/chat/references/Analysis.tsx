@@ -11,7 +11,8 @@ const TONES = ["sun", "sky", "mint", "coral"] as const;
 export function AnalysisView({ analysis, durationSec, onSeek }: { analysis: ReferenceAnalysis; durationSec: number | null; onSeek: ((sec: number) => void) | null }) {
   const total = Math.max(durationSec ?? 0, ...analysis.shots.map((s) => s.end), 1);
   return (
-    <div className="st-ref-analysis">
+    // The cards lift into place in reading order (draw.css .lift-stagger; chat.css numbers them).
+    <div className="st-ref-analysis lift-stagger">
       <Glass as="section" className="st-ref-block st-ref-block--wide" aria-labelledby="st-ref-what">
         <h2 id="st-ref-what" className="st-ref-block__title">
           What happens

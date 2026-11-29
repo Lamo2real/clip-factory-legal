@@ -59,6 +59,7 @@ import { filterOf, MoveToSeries, SeriesField, seriesQuery, SeriesSwitch, useSeri
 import { ArcDial, MediaRow, StatNumeral } from "../glass/index.ts";
 import { usePaged, useReferenceList, useSameScript, useWorkspace } from "../studio/hooks.ts";
 import { formatOf, formatWords, sameFormat, ShapePicker } from "../studio/shape.tsx";
+import { arrive, useArrival } from "../studio/arrive.ts";
 import { ArtPicker, artOf, artWords, storyArt } from "../studio/art.tsx";
 import { Busy, celebrate, Notice, Pick, ShowMore, Slider, Switch, Tag, TechDetails, TextField } from "../studio/kit.tsx";
 import { useLeaveGuard } from "../studio/leaveGuard.tsx";
@@ -130,12 +131,16 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
   const drafts = useDrafts(ws);
   const reuse = useReuse(ws);
   const draftsHere = drafts.items.filter((d) => !seriesId || (seriesId === "none" ? !d.form.seriesId : d.form.seriesId === seriesId));
+  // The rows lift into place in reading order when the list first shows (studio/arrive.ts): the drafts, then Being
+  // made, Not made yet and Made, one order across the groups (the wait is capped, so a long list never drags).
+  const arriving = useArrival(!!list.data);
+  const at = (group: number, k: number) => [draftsHere.length, making.length, waiting.length].slice(0, group).reduce((n, x) => n + x, 0) + k;
   const draftGroup = draftsHere.length ? (
     <>
       <h2 className="st-s-section st-plate">{DRAFT_WORDS.group}</h2>
       <ul className="st-s-runs">
-        {draftsHere.map((d) => (
-          <DraftRow key={d.draftId} draft={d} onDelete={() => drafts.remove(d)} />
+        {draftsHere.map((d, k) => (
+          <DraftRow key={d.draftId} draft={d} onDelete={() => drafts.remove(d)} i={at(0, k)} arriving={arriving} />
         ))}
       </ul>
     </>
@@ -178,8 +183,8 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
             <>
               <h2 className="st-s-section st-plate">Being made</h2>
               <ul className="st-s-runs">
-                {making.map((r) => (
-                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} />
+                {making.map((r, k) => (
+                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} i={at(1, k)} arriving={arriving} />
                 ))}
               </ul>
             </>
@@ -188,8 +193,8 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
             <>
               <h2 className="st-s-section st-plate">Not made yet</h2>
               <ul className="st-s-runs">
-                {waiting.map((r) => (
-                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} />
+                {waiting.map((r, k) => (
+                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} i={at(2, k)} arriving={arriving} />
                 ))}
               </ul>
             </>
@@ -198,8 +203,8 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
             <>
               <h2 className="st-s-section st-plate">Made</h2>
               <ul className="st-s-runs">
-                {made.map((r) => (
-                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} reuse={reuse} />
+                {made.map((r, k) => (
+                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} reuse={reuse} i={at(3, k)} arriving={arriving} />
                 ))}
               </ul>
             </>
@@ -211,11 +216,12 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
   );
 }
 
-function RunRow({ ws, story, job, onMoved, reuse }: { ws: string; story: Story; job: ProductionJob | null; onMoved: () => void; reuse?: ReturnType<typeof useReuse> }) {
+function RunRow({ ws, story, job, onMoved, reuse, i = 0, arriving = false }: { ws: string; story: Story; job: ProductionJob | null; onMoved: () => void; reuse?: ReturnType<typeof useReuse>; i?: number; arriving?: boolean }) {
   const href = storiesHref({ name: "production_story", storyId: story.storyId });
   const watch = ["review", "needs_check", "approved", "published"].includes(story.status);
+  const lift = arrive(i, arriving);
   return (
-    <li className="st-s-run st-glass">
+    <li className={`st-s-run st-glass${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
       <A href={href} className="st-s-run__cover" aria-label={`Open ${story.title}`}>
         {story.coverUrl ? <img src={story.coverUrl} alt="" width={54} height={96} /> : <span className="st-s-run__blank" aria-hidden="true" />}
       </A>
@@ -1097,6 +1103,9 @@ function RefPicker({
 
 // ---------- One video's production page ----------
 
+/** The lift class of arrive() as a class-name suffix (empty at rest). */
+const liftCls = (l: { className?: string }) => (l.className ? ` ${l.className}` : "");
+
 function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
   const toast = useToast();
   const loaded = useLoad(() => storiesApi().getStory(ws, storyId), `${ws}:${storyId}`);
@@ -1195,6 +1204,12 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
   }
 
   const firstStale = useMemo(() => STEP_ORDER.find((k) => story?.stale.includes(k)) ?? null, [story]);
+  // When the page first shows: the preview leads (it stays put, its lens is measured where it is), then the steps,
+  // the storyboard (its scenes after it, in order) and the details lift into place (studio/arrive.ts).
+  const arriving = useArrival(!!story);
+  const liftSteps = arrive(1, arriving);
+  const liftBoard = arrive(2, arriving);
+  const liftDetails = arrive(3, arriving);
 
   if (loaded.error && !story)
     return (
@@ -1272,7 +1287,7 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
         }
       />
 
-      <section className="st-s-panel st-glass" aria-label="The steps">
+      <section className={`st-s-panel st-glass${liftCls(liftSteps)}`} style={liftSteps.style} aria-label="The steps">
         <StepTrack job={job} story={story} label={`Making ${story.title}`} bar={false} line={false} />
         {asking ? (
           <UnusableSheet
@@ -1285,21 +1300,21 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
         ) : null}
       </section>
 
-      <section className="st-s-panel st-glass" aria-labelledby="st-board-title">
+      <section className={`st-s-panel st-glass${liftCls(liftBoard)}`} style={liftBoard.style} aria-labelledby="st-board-title">
         <h2 className="st-s-panel__title" id="st-board-title">
           Storyboard
         </h2>
         {story.scenes.length ? (
           <>
             <p className="st-s-field__hint">Tap a scene to play it.</p>
-            <Filmstrip script={script} scenes={story.scenes} />
+            <Filmstrip script={script} scenes={story.scenes} liftFrom={3} />
           </>
         ) : (
           <p className="st-s-field__hint">{live ? (story.ownScript ? "Setting up your scenes… they show up here soon." : "Writing the story… the scenes show up here soon.") : "No storyboard yet."}</p>
         )}
       </section>
 
-      <details className="st-s-details st-glass">
+      <details className={`st-s-details st-glass${liftCls(liftDetails)}`} style={liftDetails.style}>
         <summary className="st-s-details__sum">Production details</summary>
         <dl className="st-s-facts">
           {story.ownScript ? (

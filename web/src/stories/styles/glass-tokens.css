@@ -352,7 +352,11 @@
        surface 20 − 6 (--st-gap-surface) = control 14 · control 14 − 4 (--st-gap-control) = inner 10
        inner 10 − 4 = tiny 6 · a surface around a player (--st-bezel-pad 10) = inner 10
      Any other gap: calc(var(--st-r-…) - the gap), never a new number. The shell's switch is not Stories': it keeps
-     the shell's own --r-md, identical in both workspaces. */
+     the shell's own --r-ws, identical in both workspaces.
+     The dimensional codes (web/src/styles/dimensions.css) resolve to this same scale inside .stories-app, and the
+     frame and kit files use them: R1 / R5 = surface 20, R3 = control 14, R7 = inner 10, R9 = tiny 6, R4 = round;
+     S6 = surface gap 6, S7 = control gap 4, S3 = bezel 10; S1 = --st-inset; T1 / T2 = --st-tap / --st-tap-phone. These
+     names stay for the files not moved over yet. */
   --st-r-surface: 20px;
   --st-r-control: 14px;
   --st-r-inner: 10px;
@@ -377,7 +381,7 @@
   /* ========== 9. Sizes ========== */
   --st-tap: 44px; /* every target */
   --st-tap-phone: 48px; /* every target under 768 px */
-  --st-tap-main: 52px; /* the main action */
+  --st-tap-main: var(--h6); /* the main action: H6 54 (dimensions.css; it was 52, a 2 px snap so both apps share one lead height) */
   --st-rail-w: var(--sidebar-w, 252px); /* as wide as Clip Factory's sidebar: the shell's switch sits over both */
   --st-tab-h: 66px;
   --st-knob-size: 22px;

@@ -29,6 +29,7 @@ import { navigate } from "../../lib/router.ts";
 import { storiesHref } from "../routes.ts";
 import { ReuseButton, useReuse } from "../studio/Reuse.tsx";
 import { cleanPick, insteadPick, madeWith, ModelMenu, ModelsUsed, NextRun, runTask, sendPick, SettingsFix, StoryAi, storyUsual, UnusableSheet, unusableAsk, useAiInfo } from "../studio/ai.tsx";
+import { arrive, useArrival } from "../studio/arrive.ts";
 import { artWords, storyArt } from "../studio/art.tsx";
 import { CaptionEditor, type CaptionTab } from "../studio/CaptionEditor.tsx";
 import { Filmstrip } from "../studio/Filmstrip.tsx";
@@ -164,6 +165,8 @@ function QueueGroup({ ws, group, series }: { ws: string; group: (typeof QUEUE)[n
     "st-s-review-group",
     (s) => s.storyId,
   );
+  // The group's cards lift into place in order when it first shows (studio/arrive.ts).
+  const arriving = useArrival(!!list.data);
   if (list.error && !list.data)
     return (
       <section aria-label={group.title}>
@@ -187,22 +190,26 @@ function QueueGroup({ ws, group, series }: { ws: string; group: (typeof QUEUE)[n
       <h2 className="st-s-section st-plate">{group.title}</h2>
       {items.length ? (
         <ul className="st-s-queue">
-          {items.map((s) => (
-            <li key={s.storyId}>
-              <A href={storiesHref({ name: "review_story", storyId: s.storyId })} className="st-s-qcard st-glass">
-                {s.coverUrl ? <img className="st-s-qcard__cover" src={s.coverUrl} alt="" width={90} height={160} /> : <span className="st-s-qcard__cover is-blank" aria-hidden="true" />}
-                <span className="st-s-qcard__text">
-                  <Tag tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Tag>
-                  <span className="st-s-qcard__title">{s.title}</span>
-                  <span className="st-s-qcard__meta">
-                    {CATEGORY_LABEL[s.category]} · {seconds(s.actualDurationSec ?? s.durationSec)}
+          {items.map((s, i) => {
+            const lift = arrive(i, arriving);
+            return (
+              <li key={s.storyId}>
+                {/* The lift goes on the glass card itself (a fading wrapper would cut its see-through glass). */}
+                <A href={storiesHref({ name: "review_story", storyId: s.storyId })} className={`st-s-qcard st-glass${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
+                  {s.coverUrl ? <img className="st-s-qcard__cover" src={s.coverUrl} alt="" width={90} height={160} /> : <span className="st-s-qcard__cover is-blank" aria-hidden="true" />}
+                  <span className="st-s-qcard__text">
+                    <Tag tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Tag>
+                    <span className="st-s-qcard__title">{s.title}</span>
+                    <span className="st-s-qcard__meta">
+                      {CATEGORY_LABEL[s.category]} · {seconds(s.actualDurationSec ?? s.durationSec)}
+                    </span>
+                    {s.status === "needs_check" && s.safety?.problems.length ? <span className="st-s-qcard__why">{s.safety.problems.length === 1 ? "1 fact to fix" : `${s.safety.problems.length} facts to fix`}</span> : null}
+                    {s.posted.length ? <span className="st-s-qcard__meta">On {s.posted.map((p) => PLATFORM_LABEL[p.platform]).join(", ")}</span> : null}
                   </span>
-                  {s.status === "needs_check" && s.safety?.problems.length ? <span className="st-s-qcard__why">{s.safety.problems.length === 1 ? "1 fact to fix" : `${s.safety.problems.length} facts to fix`}</span> : null}
-                  {s.posted.length ? <span className="st-s-qcard__meta">On {s.posted.map((p) => PLATFORM_LABEL[p.platform]).join(", ")}</span> : null}
-                </span>
-              </A>
-            </li>
-          ))}
+                </A>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="st-s-field__hint st-plate">{group.empty}</p>
@@ -303,6 +310,9 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   const wasLive = useRef(false);
 
   const story = loaded.data?.story ?? null;
+  // When the page first shows, its layers lift into place one after another: the player, then the decision and the
+  // rest of the side column, then the panels below (sd-review.css .st-s-arriving; MOTION-SPEC §2, Review stack).
+  const arriving = useArrival(!!story);
   const approvedNow = story?.status === "approved" || story?.status === "published";
   // The copies the video has besides its MP4 (read once it can be downloaded, again after a new version).
   const copies = useLoad(async () => (approvedNow ? await copiesOf(ws, storyId) : []), `${ws}:${storyId}:copies:${approvedNow ? (story?.scriptVersion ?? 0) : "no"}`);
@@ -573,7 +583,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   const width = colWidth < 500 ? Math.max(180, Math.min(250, colWidth - 40)) : Math.max(200, Math.min(340, colWidth));
 
   return (
-    <section className="st-page st-studio">
+    <section className={`st-page st-studio${arriving ? " st-s-arriving" : ""}`}>
       <header className="st-s-head">
         <div className="st-plate">
           <A href={storiesHref({ name: "review" })} className="st-s-back st-s-back--orb">
@@ -915,6 +925,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
           <Filmstrip
             script={script}
             scenes={story.scenes}
+            liftFrom={8}
             actions={
               editable && story.status !== "failed"
                 ? (sceneId) => (

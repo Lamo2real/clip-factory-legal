@@ -4,12 +4,12 @@
 
 .st-cast {
   display: grid;
-  gap: var(--st-space-2);
+  gap: var(--s4);
 }
 
 /* A row's name ("People", "Vehicles"): a short wide-tracked caps caption in Fraunces, like a scene's number. */
 .st-cast__row {
-  margin: var(--st-space-2) 0 0;
+  margin: var(--s4) 0 0;
   color: var(--st-text-soft);
   font-family: var(--st-font-caps);
   font-size: var(--st-fs-caps);
@@ -46,5 +46,5 @@
 
 /* Main character and Villain: the pick-one bars under the people, a little apart from the tiles. */
 .st-cast__role {
-  margin-top: var(--st-space-2);
+  margin-top: var(--s4);
 }

@@ -42,6 +42,7 @@ import { storiesApi } from "../api/client.ts";
 import { STORIES_PLATFORMS, type ErrorAccount, type Platform, type PublishOptions, type PublishingJob, type PublishTarget, type SocialAccount, type StoriesConfig, type Story, type TikTokCreator, type WsMacStatus } from "../api/types.ts";
 import { socialHref } from "../skips.ts";
 import { Busy, celebrate, Notice, Pick, StSheet, Switch, TechDetails } from "./kit.tsx";
+import { DrawTick } from "./tick.tsx";
 import { MAC_TIKTOK_OPTIONS, macSetUp } from "./macRow.ts";
 import * as MW from "./macWords.ts";
 import { MAC_CARD_HREF, PostRow, SocialAccountsLink, waitingLine, type PostMacProps } from "./PostsPanel.tsx";
@@ -718,6 +719,8 @@ function SentSheet({ sent, onClose, onRetry, mac }: { sent: PublishingJob[]; onC
         </button>
       }
     >
+      {/* Posted: the tick draws itself in (strokes, then the star burst's sparkle around the title). */}
+      {done ? <DrawTick ring size={36} className="st-s-posted__tick" /> : null}
       <p className="st-s-field__hint">
         {done
           ? "Your video is up. The numbers come in over the next 7 days."

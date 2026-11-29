@@ -684,7 +684,7 @@ export function AiSection({ ws }: { ws: string }) {
   };
 
   return (
-    <div className="st-stg-cards">
+    <div className="st-stg-cards lift-stagger">
       <SectionBar>
         <p className="st-stg-small">Clips Funded's own models. Clip Factory's stay as they are.</p>
         <SavedMark saved={saved} busy={ai.busy} />

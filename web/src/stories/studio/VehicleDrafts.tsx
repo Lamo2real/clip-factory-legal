@@ -13,7 +13,9 @@ import { usePoll } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";
 import type { AiTask, VehicleDraft } from "../api/types.ts";
 import { storiesHref } from "../routes.ts";
+import { cx } from "../glass/index.ts";
 import { modelLine, type AiInfo, type useAiTask } from "./ai.tsx";
+import { arrive } from "./arrive.ts";
 import { celebrate, ProgressBar, StSheet, Tag } from "./kit.tsx";
 import type { Photo } from "./Photos.tsx";
 import { VEHICLE_KINDS } from "./VehicleKind.tsx";
@@ -217,12 +219,17 @@ export function ConfirmDelete({ draft, onKeep, onDelete }: { draft: VehicleDraft
 /** One draft on the Vehicles list: the kind, the first photos, one word of status and what goes with it. */
 export function VehicleDraftCard({
   draft,
+  i = 0,
+  arriving = false,
   info,
   celebrateNow,
   onTryAgain,
   onDelete,
 }: {
   draft: VehicleDraft;
+  /** its place on the list, and whether the list is arriving (it then lifts in at that place: arrive.ts) */
+  i?: number;
+  arriving?: boolean;
   info: AiInfo;
   /** it turned ready while the owner was watching: a small celebration, once */
   celebrateNow: boolean;
@@ -241,8 +248,9 @@ export function VehicleDraftCard({
   }, [celebrateNow]);
   const href = storiesHref({ name: "car_draft", draftId: draft.draftId });
   const photos = useMemo(() => draft.photos.slice(0, 3), [draft.photos]);
+  const lift = arrive(i, arriving);
   return (
-    <li ref={box} className={`st-glass st-lens st-vdc st-vdc--${draft.status}`} data-status={draft.status}>
+    <li ref={box} className={cx("st-glass st-lens st-vdc", `st-vdc--${draft.status}`, lift.className)} style={lift.style} data-status={draft.status}>
       <A href={href} className="st-vdc__main" aria-label={`${draftTitle(draft)}. ${STATUS_WORD[draft.status]}.`}>
         <span className="st-vdc__photos" aria-hidden="true">
           {photos.length ? photos.map((p) => <img key={p.assetId} src={p.url} alt="" width={56} height={56} />) : <span className="st-vdc__blank" />}

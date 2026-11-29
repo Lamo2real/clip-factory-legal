@@ -456,12 +456,15 @@ export function Tag({ tone = "plain", children }: { tone?: "sun" | "coral" | "mi
   return <span className={`st-s-tag st-s-tag--${tone}`}>{children}</span>;
 }
 
-/** The eased progress bar (fast in the middle, slow at the start and the end). */
+/**
+ * The eased progress bar (fast in the middle, slow at the start and the end). Its fill is full width and slides in
+ * from the left (translateX, clipped by the track): only the compositor's work, no layout per frame.
+ */
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
     <span className="st-s-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-      <span className="st-s-progress__fill" style={{ width: `${pct}%` }} />
+      <span className="st-s-progress__fill" style={{ transform: `translateX(${pct - 100}%)` }} />
     </span>
   );
 }

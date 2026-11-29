@@ -1,8 +1,11 @@
 // "What is it?" (docs/CONTRACTS.md §45.47): the kind of vehicle a new vehicle is, as icon-and-word tiles (Car, Truck,
 // Bus, Motorbike, Plane, Boat) under the sliding highlight (Pick). It is never stored: the design gets it as
 // `vehicle` (the bodies the agent may use), and a vehicle's family is always worked out from its body (VEHICLE_OF).
+import { useRef } from "react";
+import { DRAW_TOKENS, useDrawIn } from "../../lib/drawIn.tsx";
 import type { VehicleType } from "../api/types.ts";
 import type { CarBody } from "../engine/types.ts";
+import { makeCalm } from "./arrive.ts";
 import { Pick, type PickOption } from "./kit.tsx";
 
 /** The tiles, in the owner's order. */
@@ -35,15 +38,21 @@ const ICON: Record<VehicleType, string> = {
   boat: "M3 15h18l-2.5 4.5H5.5zM12 3v12M12 4l6 9h-6M12 7l-4 6h4M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1",
 };
 
-function KindIcon({ kind }: { kind: VehicleType }) {
+/**
+ * A kind's glyph. When the tiles first show, each one draws itself once just after its tile has lifted in (the tiles'
+ * order and timing: sd-cars.css; the draw: lib/drawIn.tsx). Calm motion shows it drawn.
+ */
+function KindIcon({ kind, i }: { kind: VehicleType; i: number }) {
+  const ref = useRef<SVGSVGElement>(null);
+  useDrawIn(ref, { delay: Math.min(i * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"]) + DRAW_TOKENS["--dur-lift"] * 0.75, calm: makeCalm });
   return (
-    <svg className="st-s-vkind__icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg ref={ref} className="st-s-vkind__icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={ICON[kind]} />
     </svg>
   );
 }
 
-const OPTIONS: PickOption<VehicleType>[] = VEHICLE_KINDS.map((k) => ({ ...k, art: <KindIcon kind={k.value} /> }));
+const OPTIONS: PickOption<VehicleType>[] = VEHICLE_KINDS.map((k, i) => ({ ...k, art: <KindIcon kind={k.value} i={i} /> }));
 
 /** "What is it?": the six kinds, on a backing plate (it sits loose on the page). */
 export function VehicleKind({ value, onChange }: { value: VehicleType; onChange: (v: VehicleType) => void }) {

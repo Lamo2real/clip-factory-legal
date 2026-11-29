@@ -157,7 +157,7 @@ export function ChatScreen({ ws, page }: StoriesScreenProps) {
             <ConversationView key={convId} ws={ws} convId={convId} listTitle={list?.find((c) => c.convId === convId)?.title} onConversation={onConversation} onMissing={() => void startChat()} />
           ) : (
             <div className="st-chat-pick-one st-glass">
-              <Director size={88} mood="cheer" />
+              <Director size={88} mood="cheer" draw />
               <p>Pick a chat on the left, or tap New chat.</p>
             </div>
           )}

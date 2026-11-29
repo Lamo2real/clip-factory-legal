@@ -2,7 +2,7 @@
    a well like the chat's fields (a fill and a soft inner shade, no edges); the site's mark sits at its start and one
    button (Paste, or Add once it holds a video link) at its end. The line under it says what the box holds. On phones
    the box and Upload stack, each full width and 48 px tall or more. Imported by RefLinkBox.tsx (chat.css is not
-   touched). */
+   touched). Sizes are the dimension codes (styles/dimensions.css), which resolve to Clips Funded's own scale. */
 
 .st-ref-add {
   flex: 1 1 100%;
@@ -13,13 +13,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--st-space-2) var(--st-space-3);
+  gap: var(--s4) var(--s2);
 }
 
 /* Upload a video stands as tall as the box beside it. */
 .st-ref-add__row > .st-chat-btn {
   flex: none;
-  min-height: var(--st-tap-main);
+  min-height: var(--h6);
 }
 
 .st-ref-link {
@@ -33,10 +33,10 @@
   border: 0;
   display: block;
   width: 100%;
-  min-height: var(--st-tap-main);
+  min-height: var(--h6);
   margin: 0;
-  padding: 12px 14px 12px 48px;
-  border-radius: var(--st-r-control);
+  padding: var(--s2) var(--s5) var(--s2) var(--s14);
+  border-radius: var(--r3);
   font-family: var(--st-font);
   font-size: var(--st-fs-body);
   font-weight: var(--st-weight-body);
@@ -73,16 +73,21 @@
 .st-ref-link__mark {
   position: absolute;
   top: 50%;
-  left: 14px;
+  left: var(--s5);
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--z5);
+  height: var(--z5);
   transform: translateY(-50%);
   color: var(--st-text-soft);
   pointer-events: none;
   /* The cut-outs of the YouTube and Facebook marks show the well's light glass, never Clip Factory's green. */
   --mark-cut: rgb(var(--st-cream-rgb) / 0.92);
+}
+
+.st-ref-link__site {
+  display: grid;
+  place-items: center;
 }
 
 .st-ref-link.has-site .st-ref-link__mark {
@@ -91,10 +96,15 @@
 
 .st-ref-link__btn {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  bottom: 4px;
+  top: var(--s7);
+  right: var(--s7);
+  bottom: var(--s7);
   min-width: 96px;
+}
+
+/* It hugs the box's end, 4 px in: its corners are the box's less that gap, so the two curves run parallel. */
+.st-chat-btn.st-ref-link__btn {
+  border-radius: var(--r7);
 }
 
 .st-ref-line {
@@ -107,7 +117,7 @@
 }
 
 .st-ref-line:not(:empty) {
-  margin-top: var(--st-space-2);
+  margin-top: var(--s4);
 }
 
 @media (max-width: 767px) {

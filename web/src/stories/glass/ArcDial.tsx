@@ -1,6 +1,8 @@
 // An arc with a white knob at the value (the Setup progress ring, the studio's render progress). It is a progress
 // bar to assistive tech (role="progressbar" with its value and words); the arc itself is decorative.
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { calmNow } from "../../lib/drawIn.tsx";
+import { storiesReduceMotion } from "../prefs.ts";
 import { cx } from "./cx.ts";
 
 export interface ArcDialProps {
@@ -35,10 +37,25 @@ export function knobAt(fraction: number, sweep = 240): { x: number; y: number } 
   return { x: Math.round((50 + R * Math.cos(a)) * 100) / 100, y: Math.round((50 + R * Math.sin(a)) * 100) / 100 };
 }
 
+/** Calm motion: Clips Funded's own switch or the device, or the page's html.reduce-motion. */
+const calm = (): boolean => storiesReduceMotion() || calmNow();
+
 export function ArcDial({ value, max = 1, label, valueText, size, sweep = 240, children, className }: ArcDialProps) {
   // An id that is safe inside url(#…) whatever React's useId looks like.
   const id = `st-dial-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const f = dialFraction(value, max);
+  // The arc draws itself in when the dial appears (empty on the first frame, its value one frame later: the CSS
+  // transition, slow in and slow out), then eases to each new value. The knob waits at its place and fades in as the
+  // arc arrives (strokes before fills). Under Clips Funded's calm motion it shows the value at once.
+  const [shown, setShown] = useState(() => (calm() ? f : 0));
+  useEffect(() => {
+    if (calm()) {
+      setShown(f);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setShown(f));
+    return () => cancelAnimationFrame(frame);
+  }, [f]);
   const pct = Math.round(f * 100);
   const start = 90 + (360 - sweep) / 2;
   const knob = knobAt(f, sweep);
@@ -63,7 +80,7 @@ export function ArcDial({ value, max = 1, label, valueText, size, sweep = 240, c
           </linearGradient>
         </defs>
         <circle className="st-dial__groove" cx="50" cy="50" r={R} pathLength={360} strokeDasharray={`${sweep} 360`} transform={`rotate(${start} 50 50)`} />
-        <circle className="st-dial__arc" cx="50" cy="50" r={R} pathLength={360} strokeDasharray={`${sweep * f} 360`} transform={`rotate(${start} 50 50)`} stroke={`url(#${id}-arc)`} />
+        <circle className="st-dial__arc" cx="50" cy="50" r={R} pathLength={360} strokeDasharray={`${sweep * shown} 360`} transform={`rotate(${start} 50 50)`} stroke={`url(#${id}-arc)`} />
         <circle className="st-dial__knob-shade" cx={knob.x} cy={knob.y + 1.2} r="7" />
         <circle className="st-dial__knob" cx={knob.x} cy={knob.y} r="6" />
       </svg>

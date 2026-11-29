@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import type { Story, StoryScript } from "../api/types.ts";
 import { StoryPreview } from "../preview/StoryPreview.tsx";
+import { arrive, useArrival } from "./arrive.ts";
 import { seconds } from "./words.ts";
 
 /** The words that show during one scene: its own scene words and every caption that starts inside it. */
@@ -38,6 +39,7 @@ export function Filmstrip({
   actions,
   width = 132,
   label = "Storyboard",
+  liftFrom = 0,
 }: {
   script: StoryScript | null;
   scenes: Story["scenes"];
@@ -45,9 +47,14 @@ export function Filmstrip({
   actions?: (sceneId: string) => ReactNode;
   width?: number;
   label?: string;
+  /** The first card's place in its page's arrival order: the cards lift in after the panel holding them. */
+  liftFrom?: number;
 }) {
   const [playing, setPlaying] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  // When the strip first shows, its cards lift into place in order (studio/arrive.ts; the wait is capped, so the
+  // cards past the edge never hold anything up).
+  const arriving = useArrival(true);
   if (!scenes.length) return null;
   const shape = frameShape(script);
   return (
@@ -56,8 +63,9 @@ export function Filmstrip({
         const live = playing === sc.sceneId || hover === sc.sceneId;
         const words = sceneWords(script, sc.sceneId);
         const inScript = !!script?.scenes.some((x) => x.sceneId === sc.sceneId);
+        const lift = arrive(liftFrom + i, arriving);
         return (
-          <li key={sc.sceneId} className={`st-s-film__card${live ? " is-live" : ""}`} onPointerEnter={() => setHover(sc.sceneId)} onPointerLeave={() => setHover(null)}>
+          <li key={sc.sceneId} className={`st-s-film__card${live ? " is-live" : ""}${lift.className ? ` ${lift.className}` : ""}`} style={lift.style} onPointerEnter={() => setHover(sc.sceneId)} onPointerLeave={() => setHover(null)}>
             <button
               type="button"
               className="st-s-film__frame"
