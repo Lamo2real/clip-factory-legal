@@ -255,6 +255,22 @@ describe("the watcher", () => {
     expect(heroes.some((h) => h.classList.contains("is-liquid") || h.style.getPropertyValue("--st-lens-url"))).toBe(false);
   });
 
+  it("gives a rewritten card its lens back", async () => {
+    sized();
+    const root = document.createElement("div");
+    root.className = "stories-app";
+    root.innerHTML = '<section class="st-glass st-glass--hero st-lens" id="roomy"></section>';
+    document.body.append(root);
+    stop = watchLenses(root, opts);
+    await tick();
+    const card = document.getElementById("roomy")!;
+    expect(card.classList.contains("is-liquid")).toBe(true);
+    // a re-render rewrites the class: the lens comes back
+    card.className = "st-glass st-glass--hero st-lens is-open";
+    await tick();
+    expect(card.classList.contains("is-liquid")).toBe(true);
+  });
+
   it("bends every glass that blurs today, the bars and sheets first, never glass inside glass or the shell's switch", async () => {
     sized();
     const root = document.createElement("div");

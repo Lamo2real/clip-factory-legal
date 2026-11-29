@@ -892,7 +892,8 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
   it("every brightness() in a backdrop-filter is the look's own, last, and the CSS starts at the app's own backdrop's", () => {
     const dims: string[] = [];
     for (const f of readdirSync(STYLES).filter((n) => n.endsWith(".css")))
-      for (const m of rules(f).matchAll(/(?:backdrop-filter|--lg-tail):\s*([^;]+);/g)) if (/brightness\(/.test(m[1]!)) dims.push(`${f}: ${m[1]!.trim()}`);
+      for (const m of rules(f).matchAll(/(?:backdrop-filter|--lg-tail):\s*([^;]+);/g))
+        if (/brightness\(/.test(m[1]!)) dims.push(`${f}: ${m[1]!.trim().replace(/^var\(--lg-url\) var\(--lg-tail, (.*)\)$/, "$1")}`); // the lens's default tail
     expect(dims.length).toBeGreaterThanOrEqual(5);
     // The look's own number (lib/look.ts), after the blur and the saturation, so the maths' order is the browser's.
     // Except the workspace switch and the Live chip under it (glide.css, §45.38 S5): not panes but a lens drawn over
@@ -1387,9 +1388,12 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     expect(moving).toEqual([]);
     // Real liquid glass (§60): a bending surface swaps its blur for its own lens, then keeps its own tail (saturation and
     // dimming), so every contrast worked out for it holds. No turbulence filter is left.
-    expect(block(glass, "html.refract .lg-on.lg-on")).toContain("-webkit-backdrop-filter: var(--lg-url) var(--lg-tail);");
-    expect(block(glass, "html.refract .lg-on.lg-on")).toMatch(/(^|\s)backdrop-filter: var\(--lg-url\) var\(--lg-tail\);/);
-    expect(declared(block(glass, ":root")).get("--lg-tail")).toBe("saturate(var(--glass-saturate)) brightness(var(--glass-brightness))");
+    // The default tail is a fallback, resolved on the surface itself: a layer planned for white (--glass-brightness 1)
+    // keeps it under the lens. A :root custom property would fix its var()s at :root's 0.87.
+    const tail = "var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)))";
+    expect(block(glass, "html.refract .lg-on.lg-on")).toContain(`-webkit-backdrop-filter: var(--lg-url) ${tail};`);
+    expect(block(glass, "html.refract .lg-on.lg-on")).toContain(`\n  backdrop-filter: var(--lg-url) ${tail};`);
+    for (const f of readdirSync(STYLES).filter((n) => n.endsWith(".css"))) expect(declared(block(rules(f), ":root")).get("--lg-tail"), f).toBeUndefined();
     expect(glass).not.toMatch(/cf-refract|--glass-refract-blur/);
     // The page title plates hold their words by their tint alone: no blur and no bend of their own (app/useLiquidGlass.ts
     // bends only a surface whose own filter is on).

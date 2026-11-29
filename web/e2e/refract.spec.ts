@@ -16,7 +16,8 @@ test("text under the phone tab bar is frosted by its lens", async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.classList.contains("refract"))).toBe(true);
   const bar = page.locator("nav.tabbar");
   await expect(bar, "the tab bar bends").toHaveClass(/\blg-on\b/);
-  expect(await bar.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/^url\("?#lg-\d+"?\) saturate\(/);
+  // Its own tail: planned for white, it dims nothing (--glass-brightness 1 on the bar, never :root's).
+  expect(await bar.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/^url\("?#lg-\d+"?\) saturate\([\d.]+\) brightness\(1\)$/);
   const box = (await bar.boundingBox())!;
   // Sharp white words right under the bar, and the bar's own icons hidden so only what is behind it is measured.
   await page.evaluate((y) => {
@@ -49,8 +50,21 @@ for (const size of [
     for (const path of SCREENS) {
       await page.goto(path);
       await settle(page);
-      await page.waitForTimeout(300);
       expect(await page.evaluate(() => document.documentElement.classList.contains("refract")), path).toBe(true);
+      // The lenses are drawn two a frame: wait until every bending surface's filter is its own size.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() =>
+              Array.from(document.querySelectorAll<HTMLElement>(".lg-on")).every((el) => {
+                const id = /url\("?#([^")]+)"?\)/.exec(getComputedStyle(el).backdropFilter)?.[1];
+                const f = id ? document.getElementById(id) : null;
+                return !!f && Number(f.getAttribute("width")) === el.offsetWidth && Number(f.getAttribute("height")) === el.offsetHeight;
+              }),
+            ),
+          { timeout: 10_000, message: `${path}: every lens is drawn at its surface's size` },
+        )
+        .toBe(true);
       const seen = await page.evaluate(() => {
         const bending = Array.from(document.querySelectorAll<HTMLElement>("body *")).filter((el) => /url\(/.test(getComputedStyle(el).backdropFilter));
         return {

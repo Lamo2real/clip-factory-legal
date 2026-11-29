@@ -328,7 +328,13 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     if (!shape) return drop(el);
     const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
     const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.frost}|${shape.spec}`;
-    if (keyOf.get(el) === key) return;
+    if (keyOf.get(el) === key) {
+      // Unchanged, but a re-render may have rewritten its class (React writes the whole attribute): put the lens back.
+      // (on() writes only what is missing, so this never feeds the watcher's own mutation observer.)
+      const same = shared.get(key);
+      if (same?.ready) on(el, same.filter.id);
+      return;
+    }
     let s = shared.get(key);
     if (!s) {
       // Over this frame's share: next frame (it keeps its CSS glass, or its old lens, until then).
@@ -380,6 +386,9 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       const box = e.borderBoxSize?.[0];
       const w = Math.round(box ? box.inlineSize : el.getBoundingClientRect().width);
       const h = Math.round(box ? box.blockSize : el.getBoundingClientRect().height);
+      // A hidden surface (the other app's pane at rest, display: none) keeps its last size and its lens: it costs
+      // nothing to paint, and it is ready the moment the slide between the apps starts (no pop from blur to lens).
+      if (w === 0 && h === 0 && sizes.has(el)) continue;
       sizes.set(el, { w, h });
     }
     schedule();

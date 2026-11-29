@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { LENS_FOLD, LIQUID_MAX_ONE, lensFilterMarkup, lensPixel, lensPixels, lensScale, pickLiquid, type LensShape } from "../src/lib/liquidGlass.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LENS_FOLD, LIQUID_MAX_ONE, lensFilterMarkup, lensPixel, lensPixels, lensScale, pickLiquid, watchLiquidGlass, type LensShape } from "../src/lib/liquidGlass.ts";
 
 // Real liquid glass (CONTRACTS §60, ADR-117): the map that bends the backdrop like the thick rounded edge of glass.
 
@@ -89,5 +89,78 @@ describe("the budget", () => {
       { el: "ok", w: 300, h: 300 },
     ];
     expect(pickLiquid(items, view)).toEqual(["ok"]);
+  });
+});
+
+describe("the watcher", () => {
+  let stop: (() => void) | null = null;
+  afterEach(() => {
+    stop?.();
+    stop = null;
+    document.body.innerHTML = "";
+    vi.unstubAllGlobals();
+  });
+  /** A ResizeObserver that reports each surface at `size` (changeable), and frames as timers. */
+  const fake = (size: { w: number; h: number }) => {
+    const live: { cb: ResizeObserverCallback; els: Element[] }[] = [];
+    class FakeResize {
+      els: Element[] = [];
+      constructor(public cb: ResizeObserverCallback) {
+        live.push(this);
+      }
+      observe(el: Element) {
+        this.els.push(el);
+        this.cb([{ target: el, borderBoxSize: [{ inlineSize: size.w, blockSize: size.h }] } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", FakeResize);
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => setTimeout(() => fn(0), 0) as unknown as number);
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
+    /** report every surface again at its current `size` (a resize, or display: none at 0 × 0) */
+    return () => {
+      for (const o of live) o.cb(o.els.map((target) => ({ target, borderBoxSize: [{ inlineSize: size.w, blockSize: size.h }] }) as unknown as ResizeObserverEntry), o as unknown as ResizeObserver);
+    };
+  };
+  const opts = { selector: ".pane", makeMap: () => "data:image/png;base64,AA", ready: () => Promise.resolve() };
+  const tick = () => new Promise((r) => setTimeout(r, 30));
+
+  it("gives a surface its lens back when a re-render rewrites its class", async () => {
+    fake({ w: 320, h: 180 });
+    document.body.innerHTML = '<section class="pane" id="p"></section>';
+    const p = document.getElementById("p")!;
+    stop = watchLiquidGlass(document.body, opts);
+    await tick();
+    expect(p.classList.contains("lg-on")).toBe(true);
+    const url = p.style.getPropertyValue("--lg-url");
+    // React writes the whole attribute (the Ask launcher opening: "help-launcher glass is-open")
+    p.className = "pane is-open";
+    await tick();
+    expect(p.classList.contains("lg-on")).toBe(true);
+    expect(p.style.getPropertyValue("--lg-url")).toBe(url);
+  });
+
+  it("keeps a hidden surface's lens (the other app's pane at rest), so the slide never pops from blur to lens", async () => {
+    const size = { w: 320, h: 180 };
+    const report = fake(size);
+    document.body.innerHTML = '<section class="pane" id="p"></section>';
+    const p = document.getElementById("p")!;
+    stop = watchLiquidGlass(document.body, opts);
+    await tick();
+    const url = p.style.getPropertyValue("--lg-url");
+    Object.assign(size, { w: 0, h: 0 });
+    report();
+    await tick();
+    expect(p.classList.contains("lg-on")).toBe(true);
+    expect(p.style.getPropertyValue("--lg-url")).toBe(url);
+    expect(document.querySelectorAll(".lg-defs filter")).toHaveLength(1);
+    // a real resize still gets a lens of its new size
+    Object.assign(size, { w: 400, h: 180 });
+    report();
+    await tick();
+    await tick();
+    const f = document.querySelector(`filter${p.style.getPropertyValue("--lg-url").slice(4, -1)}`);
+    expect(f?.getAttribute("width")).toBe("400");
   });
 });

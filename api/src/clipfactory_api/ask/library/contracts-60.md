@@ -10,7 +10,9 @@ and words stay.
   (never folding: depth at most 0.48 of the band), plus a gentle magnifier across the middle, and its blue channel is
   a light from the top left, faint at the bottom right. Filter: map, light frost, displace, specular, composite. No
   turbulence. Same size and shape share one filter. The map is used only once decoded. Never animated; rebuilt only
-  when a size changes.
+  when a size changes. A re-render that rewrites a surface's class gets its lens back at once; a hidden pane (the other
+  app at rest) keeps its lens, so the slide between the apps never pops from blur to lens. Each surface's default tail
+  is resolved on the surface itself, so a layer planned for white keeps brightness 1 under the lens.
 - **L2. Which surfaces.** `app/useLiquidGlass.ts` gives `.lg-on` and `--lg-url` to every surface that drew its own
   `backdrop-filter`: `.glass` panes, `.btn--glass`, `.chip`, `.ws-switch`, `.ws-round`, the Live chip, `.ws-menu`,
   `.drop-layer--clips`. Glass inside glass and the title plates stay as they are. The switch bends the same in both

@@ -565,7 +565,6 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
   --lg-mag: 12px; /* how far the middle magnifies at the surface's edge */
   --lg-frost: 1.5; /* the middle's light frost (Gaussian deviation, px): clear glass */
   --lg-spec: 0.42; /* the specular rim at its brightest */
-  --lg-tail: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
 }
 :is(.tabbar, .topbar, .update-bar, .setup-todo-bar__glass) {
   --lg-frost: 5;
@@ -602,8 +601,10 @@ html[data-backdrop="picture"] {
   --lg-tail: saturate(var(--glass-saturate));
 }
 html.refract .lg-on.lg-on {
-  -webkit-backdrop-filter: var(--lg-url) var(--lg-tail);
-  backdrop-filter: var(--lg-url) var(--lg-tail);
+  /* The default tail is resolved on the surface itself (a fallback, never a :root custom property, whose var()s would
+     be fixed at :root's values): a layer planned for white keeps its own --glass-brightness 1. */
+  -webkit-backdrop-filter: var(--lg-url) var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)));
+  backdrop-filter: var(--lg-url) var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)));
 }
 
 /* The desktop window (html.see-through): the sidebar draws no backdrop-filter (owner, 2026-11-28: "this sidebar is
