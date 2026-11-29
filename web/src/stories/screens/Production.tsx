@@ -118,7 +118,7 @@ async function runsPage(ws: string, cursor?: string, seriesId?: string): Promise
 function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
   const seriesId = seriesQuery(filter);
   const list = usePaged((cursor) => runsPage(ws, cursor, seriesId), seriesId ? `${ws}:${seriesId}` : ws, "st-production-runs", (r) => r.story.storyId);
-  // Delete (§45.62): one card's Delete, or "Pick several" and Delete N; a deleted video leaves the list at once
+  // Delete (§62): one card's Delete, or "Pick several" and Delete N; a deleted video leaves the list at once
   const del = useDeleteVideos(ws, () => void list.reload());
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -1166,7 +1166,7 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
   const job = loaded.data?.job ?? null;
   const script: StoryScript | null = useSameScript(loaded.data?.script ?? null);
   const live = isLive(job) || story?.status === "producing";
-  // Delete (§45.62): the sheet, then the delete at once and back to Production
+  // Delete (§62): the sheet, then the delete at once and back to Production
   const del = useDeleteVideos(ws, (ok) => ok && storiesGoLater(storiesHref({ name: "production" }), { replace: true }), { undo: false });
 
   // Not while Clip Factory is on screen: a run that finished meanwhile is noticed, and celebrated, once this page is

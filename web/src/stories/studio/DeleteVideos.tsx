@@ -1,4 +1,4 @@
-// Clips Funded › Production: delete videos (docs/CONTRACTS.md §45.62). Every video on the list has its own Delete
+// Clips Funded › Production: delete videos (docs/CONTRACTS.md §62). Every video on the list has its own Delete
 // (a trash icon and the word), and "Pick several" ticks many to delete together. A sheet names the video(s) and says
 // what goes; a posted one says it only leaves the app (never unposted). A video nothing is making leaves the list at
 // once with a "Deleted" toast and Undo for 5 s; the real DELETE runs when Undo is gone. A video still being made is

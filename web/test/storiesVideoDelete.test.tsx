@@ -1,4 +1,4 @@
-// Production › delete videos (docs/CONTRACTS.md §45.62): every card has Delete (trash and the word) beside Move and
+// Production › delete videos (docs/CONTRACTS.md §62): every card has Delete (trash and the word) beside Move and
 // Open; a sheet names the video and says it can't be got back (a posted one: it stays on the platform; one being
 // made: it stops first); "Deleted" with Undo for 5 s, then the real delete; Pick several deletes many at once; a video's
 // own page deletes it and goes back. Rendered with the mock's parts (fake timers).
