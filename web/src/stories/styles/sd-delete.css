@@ -67,6 +67,11 @@
   box-shadow: var(--st-focus-ring);
 }
 
+/* While picking, the list ends with room for the bar, so the last card can scroll up above it. */
+.st-vdel-room {
+  padding-bottom: calc(var(--z3) + 2 * var(--s6) + 24px);
+}
+
 /* The bar floats at the bottom, above the phone's tab bar. */
 .st-vdel-bar {
   position: fixed;
