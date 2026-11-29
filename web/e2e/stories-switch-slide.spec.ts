@@ -1,6 +1,7 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test, type CDPSession, type Page } from "@playwright/test";
+import { expect, test as base, type CDPSession, type Page } from "@playwright/test";
 import { asMacWindow } from "./desktopWindow.ts";
 import { settle, stillBackdrop } from "./helpers.ts";
 
@@ -49,6 +50,77 @@ const SLOW_IN_OUT = [0.65, 0, 0.35, 1];
 /** A cubic-bezier's four numbers, however it is written ("cubic-bezier(.65,0,.35,1)" or "cubic-bezier(0.65, 0, 0.35, 1)"). */
 const curve = (easing: string) => (easing.match(/-?\d*\.?\d+/g) ?? []).map(Number);
 
+/** Held while one of this file's slides is measured, by every Playwright worker on this machine (and every checkout). */
+const MEASURING = join(tmpdir(), "cf-e2e-switch-slide.lock");
+/** Whether this worker holds it now (for its whole test, on a Mac: see `test` below). */
+let holding = false;
+
+/** Takes the lock (waiting for as long as it takes; one left by a worker that died is taken over after 60 s). */
+async function take(): Promise<void> {
+  for (;;) {
+    try {
+      mkdirSync(MEASURING);
+      holding = true;
+      return;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      try {
+        if (Date.now() - statSync(MEASURING).mtimeMs > 60_000) rmSync(MEASURING, { recursive: true, force: true });
+      } catch {
+        // Let go meanwhile by its worker.
+      }
+      await new Promise((r) => setTimeout(r, 20 + Math.random() * 30));
+    }
+  }
+}
+
+function letGo() {
+  if (!holding) return;
+  holding = false;
+  rmSync(MEASURING, { recursive: true, force: true });
+}
+
+/**
+ * Runs `measure` (a slide, and the frames at rest just before it) while no other worker on this machine measures one,
+ * so the slides of the workers beside it are never measured with it. Within a test that holds the lock already (on a
+ * Mac), it just runs.
+ */
+async function alone<T>(measure: () => Promise<T>): Promise<T> {
+  if (holding) return measure();
+  await take();
+  try {
+    return await measure();
+  } finally {
+    letGo();
+  }
+}
+
+/**
+ * On a Mac, where this file's frames are counted (see the top of this file), its tests run one at a time on the
+ * machine, whatever the number of workers: they all draw the see-through glass page on the Mac's one GPU, and with six
+ * workers (six browsers, the others opening that page, sliding or taking pictures) the page measured drew frames 100 to
+ * 600 ms apart in the middle of a slide, and at rest after it, while its main thread did nothing (29 Nov: the slide
+ * runs on the compositor, and its frame times stepped on the screen's 16.7 ms beats); the same tests one at a time drew
+ * every frame (6 of 6). That measured the other browsers, not the app. The wait for the lock is added to the test's
+ * time, never taken from it. Elsewhere (no frame timing counts there) only each measured slide waits for the others.
+ */
+const test = base.extend<{ oneAtATime: undefined }>({
+  oneAtATime: [
+    async ({ browserName }, run, testInfo) => {
+      if (process.platform !== "darwin" || !browserName) return run(undefined);
+      const asked = Date.now();
+      await take();
+      testInfo.setTimeout(testInfo.timeout + (Date.now() - asked));
+      try {
+        await run(undefined);
+      } finally {
+        letGo();
+      }
+    },
+    { auto: true },
+  ],
+});
+
 interface Recorded {
   /** The slide's animation: its id, duration, when it was first seen (ms after the tap) and how it ended. */
   slides: {
@@ -57,6 +129,8 @@ interface Recorded {
     /** The curve its Web Animation runs on (its effect's easing). */
     easing: string;
     seenAt: number;
+    /** The page's frame it was made in (frames counted by the recorder's requestAnimationFrame). */
+    frame: number;
     end?: "finished" | "cancelled";
     property: string;
   }[];
@@ -65,6 +139,10 @@ interface Recorded {
   tapAt: number;
   /** When the tap's click came (ms after the pointer went down): the switch acts on the click. */
   clickAt: number | null;
+  /** The page's frame the click came in (the recorder's frame count then). */
+  clickFrame: number | null;
+  /** Frames the page has drawn since the recorder started (the recorder's own count). */
+  frameNo: number;
   /** When the address changed (ms after the tap). */
   changedAt: number | null;
   /** The bar's element is the one from before the tap (the switch was never remounted). */
@@ -151,6 +229,8 @@ async function record(page: Page) {
       frames: [],
       tapAt: 0,
       clickAt: null,
+      clickFrame: null,
+      frameNo: 0,
       changedAt: null,
       sameBar: false,
       longTasks: [],
@@ -175,6 +255,7 @@ async function record(page: Page) {
       "click",
       () => {
         r.clickAt = performance.now() - r.tapAt;
+        r.clickFrame = r.frameNo;
       },
       { capture: true, once: true },
     );
@@ -189,6 +270,7 @@ async function record(page: Page) {
           duration: Number(a.effect?.getTiming().duration ?? 0),
           easing: String(a.effect?.getTiming().easing ?? ""),
           seenAt: performance.now() - r.tapAt,
+          frame: r.frameNo,
           property: Object.keys(kf[0] ?? {})
             .filter((k) => !["offset", "easing", "composite", "computedOffset"].includes(k))
             .join(","),
@@ -207,7 +289,16 @@ async function record(page: Page) {
       subtree: true,
       attributes: true,
     });
+    // The moment the highlight's slide is made, read in the very call that makes it (the glide's own animate), so when
+    // it began and in which frame are the page's own, never how soon a busy machine ran the recorder after it.
+    const animate = glide.animate.bind(glide);
+    glide.animate = (...args: Parameters<HTMLElement["animate"]>) => {
+      const a = animate(...args);
+      look();
+      return a;
+    };
     const tick = (t: number) => {
+      r.frameNo++;
       if (r.tapAt) r.frames.push(t);
       look();
       if (location.pathname !== from && r.changedAt === null) {
@@ -347,13 +438,16 @@ for (const [label, glass] of [
       ["Clips Funded", /\/stories$/],
       ["Clip Factory", /\/library$/],
     ] as const) {
-      const rest = await restFrame(page);
-      await record(page);
-      const tasks = chromium
-        ? await trace(page, () => tapChoice(page, to).then(() => page.waitForURL(url)))
-        : (await tapChoice(page, to), await page.waitForURL(url), null);
-      if (to === "Clips Funded") await storiesReady(page);
-      else await settle(page);
+      const { rest, tasks } = await alone(async () => {
+        const rest = await restFrame(page);
+        await record(page);
+        const tasks = chromium
+          ? await trace(page, () => tapChoice(page, to).then(() => page.waitForURL(url)))
+          : (await tapChoice(page, to), await page.waitForURL(url), null);
+        if (to === "Clips Funded") await storiesReady(page);
+        else await settle(page);
+        return { rest, tasks };
+      });
       const r = await page.evaluate(() => (window as unknown as { __slide: Recorded }).__slide);
       const slides = r.slides.filter((s) => s.id === "glide-slide");
       // One slide, a real one (450 ms, as long as the panes', on transform only), run to its end: never cut short by a
@@ -363,10 +457,15 @@ for (const [label, glass] of [
       expect(curve(slides[0]!.easing), `${to}: slow in, slow out (${slides[0]!.easing})`).toEqual(SLOW_IN_OUT);
       expect(slides[0]!.property, `${to}: transform only`).toBe("transform");
       expect(slides[0]!.end, `${to}: run to its end`).toBe("finished");
-      // It began on the tap's own frame: there before the page drew its next frame after the tap's click (the time
-      // from the pointer going down to the click is the test machine's own, so it is not counted).
+      // It began on the tap's own frame: made in the same frame as the tap's click, before the page drew its next frame
+      // (the page's own frame count, so a busy machine's slower click task is not counted against it). Where the
+      // timing counts (on a Mac) it was also made within one frame's time of the click (the time from the pointer
+      // going down to the click is the test machine's own, so it is not counted). On the Linux CI runners the click's
+      // own task alone took 20 to 22 ms (run 46289899508, 29 Nov) with the slide made in it, so a clock there measured
+      // the runner.
       expect(r.clickAt, `${to}: the tap's click`).not.toBeNull();
-      expect(slides[0]!.seenAt - r.clickAt!, `${to}: started at once (on the click's own frame)`).toBeLessThan(Math.max(17, rest.median));
+      expect(slides[0]!.frame, `${to}: started at once (on the click's own frame)`).toBe(r.clickFrame);
+      if (timing) expect(slides[0]!.seenAt - r.clickAt!, `${to}: started at once (within a frame of the click)`).toBeLessThan(Math.max(17, rest.median));
       // The switch stayed mounted, and the page changed only once the slide had landed.
       expect(r.sameBar, `${to}: the same switch before and after`).toBe(true);
       expect(r.changedAt, `${to}: the page changed after the slide`).toBeGreaterThanOrEqual(slides[0]!.seenAt + APP_SLIDE_MS - 20);
@@ -550,6 +649,11 @@ interface PaneRun {
   changedAt: number | null;
   anims: PaneAnim[];
   frames: PaneFrame[];
+  /**
+   * The page read once more as Clips Funded's pane's slide ended (its Web Animation's finish, before the app brings
+   * the panes to rest), whatever frames a busy machine drew before it.
+   */
+  ends: PaneFrame[];
   /** The top of the page on screen just before the tap. */
   topBefore: number | null;
   /** How many times anything took data-app-slide (a pane, or the backdrop). */
@@ -583,6 +687,7 @@ async function recordPanes(page: Page, { inTap = false } = {}) {
       changedAt: null,
       anims: [],
       frames: [],
+      ends: [],
       topBefore: mainOf(from)?.getBoundingClientRect().top ?? null,
       slideMarks: 0,
       inTap: null,
@@ -635,7 +740,10 @@ async function recordPanes(page: Page, { inTap = false } = {}) {
         };
         r.anims.push(rec);
         a.finished.then(
-          () => (rec.end = "finished"),
+          () => {
+            rec.end = "finished";
+            if (rec.what === "stories") r.ends.push(sample());
+          },
           () => (rec.end = "cancelled"),
         );
       }
@@ -652,30 +760,34 @@ async function recordPanes(page: Page, { inTap = false } = {}) {
       const b = el?.getBoundingClientRect();
       return b ? [b.x, b.y, b.width, b.height].map((n) => n.toFixed(1)).join(",") : "none";
     };
+    /** The page as it is now (each frame, and once as the slide ends). */
+    const sample = (): PaneFrame => {
+      const lay = (["clips", "stories"] as const)
+        .map((app) => {
+          const c = pane(app)?.firstElementChild as HTMLElement | null | undefined;
+          return c ? [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight].join(",") : "-";
+        })
+        .join("|");
+      return {
+        t: performance.now() - r.tapAt,
+        path: location.pathname,
+        shown: { clips: pane("clips") ? getComputedStyle(pane("clips")!).display : "none", stories: pane("stories") ? getComputedStyle(pane("stories")!).display : "none" },
+        sliding: !!document.querySelector("[data-app-pane][data-app-slide]"),
+        dock: `${box(document.querySelector(".ws-dock .ws-switch-host"))} ${box(document.querySelector(".ws-dock .ws-dock__live"))}`,
+        layout: lay,
+        outTop: mainOf(from)?.getBoundingClientRect().top ?? null,
+        inTop: mainOf(to)?.getBoundingClientRect().top ?? null,
+        lit: !!pane("clips")?.querySelector("nav.sidebar .sidebar__item.is-active"),
+        litGlide: (() => {
+          const g = pane("clips")?.querySelector<HTMLElement>("nav.sidebar .glide");
+          return g ? getComputedStyle(g).opacity : "none";
+        })(),
+      };
+    };
     const tick = () => {
       if (r.tapAt) {
         look();
-        const lay = (["clips", "stories"] as const)
-          .map((app) => {
-            const c = pane(app)?.firstElementChild as HTMLElement | null | undefined;
-            return c ? [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight].join(",") : "-";
-          })
-          .join("|");
-        r.frames.push({
-          t: performance.now() - r.tapAt,
-          path: location.pathname,
-          shown: { clips: pane("clips") ? getComputedStyle(pane("clips")!).display : "none", stories: pane("stories") ? getComputedStyle(pane("stories")!).display : "none" },
-          sliding: !!document.querySelector("[data-app-pane][data-app-slide]"),
-          dock: `${box(document.querySelector(".ws-dock .ws-switch-host"))} ${box(document.querySelector(".ws-dock .ws-dock__live"))}`,
-          layout: lay,
-          outTop: mainOf(from)?.getBoundingClientRect().top ?? null,
-          inTop: mainOf(to)?.getBoundingClientRect().top ?? null,
-          lit: !!pane("clips")?.querySelector("nav.sidebar .sidebar__item.is-active"),
-          litGlide: (() => {
-            const g = pane("clips")?.querySelector<HTMLElement>("nav.sidebar .glide");
-            return g ? getComputedStyle(g).opacity : "none";
-          })(),
-        });
+        r.frames.push(sample());
       }
       if (location.pathname !== startPath && r.changedAt === null) r.changedAt = performance.now() - r.tapAt;
       if (!r.tapAt || performance.now() - r.tapAt < 2200) requestAnimationFrame(tick);
@@ -748,11 +860,13 @@ test("the whole app slides like a sliding window, both ways: transform only, to 
     ["Clips Funded", /\/stories$/],
     ["Clip Factory", /\/library$/],
   ] as const) {
-    const rest = await restFrame(page);
-    await recordPanes(page);
-    await tapChoice(page, to);
-    await page.waitForURL(url);
-    const r = await landedPanes(page);
+    const { rest, r } = await alone(async () => {
+      const rest = await restFrame(page);
+      await recordPanes(page);
+      await tapChoice(page, to);
+      await page.waitForURL(url);
+      return { rest, r: await landedPanes(page) };
+    });
     const going = to === "Clips Funded" ? "stories" : "clips";
     const label = `${browserName} → ${to}`;
 
@@ -797,8 +911,15 @@ test("the whole app slides like a sliding window, both ways: transform only, to 
     // Both panes are on screen only while they slide; before and after, only the app on screen is.
     const during = r.frames.filter((f) => f.sliding);
     const after = r.frames.filter((f) => !f.sliding && f.t > (r.changedAt ?? Infinity));
-    expect(during.length, `${label}: frames drawn while it slid`).toBeGreaterThan(2);
-    for (const f of during) expect([f.shown.clips, f.shown.stories], `${label}: both panes on screen at ${f.t.toFixed(0)} ms`).toEqual(["block", "block"]);
+    // Where the browser draws on the GPU (Chromium on a Mac) more than two frames; where it draws in software (the
+    // Linux CI runners, 4 cores and no GPU, at 75 to 200 ms a frame, the page coming in first drawn in one of them) a
+    // 450 ms slide can be two frames there (run 46289899508, 29 Nov: 2, both tries), which is the runner's speed, not
+    // the app's. Everywhere the page is read once more as the slide ends, so each check below has the frames after
+    // the first to compare (with two frames drawn: the second frame and the slide's end).
+    expect(during.length, `${label}: frames drawn while it slid`).toBeGreaterThan(process.platform === "darwin" ? 2 : 1);
+    expect(r.ends.map((f) => f.sliding), `${label}: the page read as the slide ended, still sliding`).toEqual([true]);
+    const slid = [...during, ...r.ends];
+    for (const f of slid) expect([f.shown.clips, f.shown.stories], `${label}: both panes on screen at ${f.t.toFixed(0)} ms`).toEqual(["block", "block"]);
     expect(after.length, `${label}: frames after it landed`).toBeGreaterThan(2);
     for (const f of after) {
       expect(f.shown[going], `${label}: the app now on screen at ${f.t.toFixed(0)} ms`).toBe("contents");
@@ -806,12 +927,12 @@ test("the whole app slides like a sliding window, both ways: transform only, to 
     }
     // Nothing is laid out again while they move (only their transforms change): every page box the same from the
     // second frame on (the first frame puts the page coming in at its place).
-    expect(new Set(during.slice(1).map((f) => f.layout)).size, `${label}: no layout while it slid (${[...new Set(during.map((f) => f.layout))].join(" / ")})`).toBe(1);
+    expect(new Set(slid.slice(1).map((f) => f.layout)).size, `${label}: no layout while it slid (${[...new Set(slid.map((f) => f.layout))].join(" / ")})`).toBe(1);
     // Coming back, Clip Factory slides in with its page already lit (its sidebar's highlight on, from the first frame
     // it is laid out), never lighting up only once it has landed.
     if (going === "clips") {
-      for (const f of during) expect(f.lit, `${label}: a page lit in Clip Factory's sidebar at ${f.t.toFixed(0)} ms`).toBe(true);
-      for (const f of during.slice(1)) expect(f.litGlide, `${label}: its highlight shown at ${f.t.toFixed(0)} ms`).toBe("1");
+      for (const f of slid) expect(f.lit, `${label}: a page lit in Clip Factory's sidebar at ${f.t.toFixed(0)} ms`).toBe(true);
+      for (const f of slid.slice(1)) expect(f.litGlide, `${label}: its highlight shown at ${f.t.toFixed(0)} ms`).toBe("1");
     }
     // The dock (the switch and the Live chip) never moves.
     expect(new Set(r.frames.map((f) => f.dock)).size, `${label}: the dock stayed put (${[...new Set(r.frames.map((f) => f.dock))].join(" / ")})`).toBe(1);
