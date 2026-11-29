@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Drawing kit adapted from dimensional-drawing by Enes Ozturk (MIT). -->
+<title>Queue Card Drawing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&display=swap">
+<style>
+/* One dimensional drawing sheet, black on white, single light theme by design. */
+:root{--paper:#ececec;--sheet:#ffffff;--ink:#111;--ink2:#444;--ink3:#7a7a7a;--fill:#f3f3f3;--fill2:#e6e6e6;--f:'Arimo','Helvetica Neue',Helvetica,Arial,sans-serif;color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f)}
+.wrap{max-width:1760px;margin:0 auto;padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.scroll{overflow-x:auto;background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+svg{display:block;width:100%;min-width:1100px;height:auto}
+.tb{background:var(--sheet);display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr;margin-bottom:24px;border:1.2px solid var(--ink);border-radius:16px;overflow:hidden}
+.tb>div{border-right:.8px solid var(--ink);border-bottom:.8px solid var(--ink);padding:10px 14px;min-width:0}
+.tb>div:nth-child(4),.tb>div:nth-child(7){border-right:0}
+.tb .big{grid-row:span 2;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.tb h1{line-height:1;margin:4px 0 0;font-weight:400;letter-spacing:.1em;font-size:clamp(28px,4vw,44px);text-transform:uppercase}
+.lbl{text-transform:uppercase;font-size:9.5px;font-weight:400;letter-spacing:.06em;color:var(--ink2)}
+.tb .v{font-size:13px;margin-top:2px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);font-variant-numeric:tabular-nums}
+.tb .big .v{font-size:11px;color:var(--ink2);line-height:1.6}
+.tb .notes{grid-column:1/-1;border-right:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 24px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);line-height:1.9}
+.tb .notes ol{margin:4px 0 0;padding-left:20px}
+.tb .nh{font-weight:700;font-size:13px;letter-spacing:.06em}
+.tb .nh span{font-weight:400;font-size:11.5px;margin-left:6px}
+.tb .figs{grid-column:1/-1;border-right:0;border-bottom:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 18px}
+.tb .figs>div{border-left:.8px solid var(--ink);padding-left:14px}
+.tb .figs>div:first-child{border-left:0;padding-left:0}
+.tb .figs .v{font-size:18px;letter-spacing:.06em;text-transform:none;margin-top:4px}
+@media (max-width:640px){.tb{grid-template-columns:1fr 1fr}.tb .big{grid-column:1/-1;grid-row:auto}.tb>div{border-right:0}}
+.sheetwrap{margin-bottom:28px}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--ink2);padding:10px 2px 0;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.foot b{font-weight:700;color:var(--ink)}
+/* drawing */
+.border{fill:none;stroke:var(--ink);stroke-width:1.2}
+.obj{fill:var(--sheet);stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.well{fill:var(--fill);stroke:var(--ink);stroke-width:1}
+.slot{fill:none;stroke:var(--ink2);stroke-width:.8;stroke-dasharray:4 3}
+.opt{fill:none;stroke:var(--ink3);stroke-width:.8;stroke-dasharray:2 3}
+.hug{fill:var(--fill2);stroke:var(--ink);stroke-width:1}
+.thin{fill:none;stroke:var(--ink);stroke-width:.8}
+.gfill{fill:var(--fill2);stroke:none}
+.ph{fill:none;stroke:var(--ink3);stroke-width:.8;stroke-dasharray:14 3 3 3}
+.cl{fill:none;stroke:var(--ink3);stroke-width:.7;stroke-dasharray:16 3 2 3}
+.dl{stroke:var(--ink);stroke-width:.7;fill:none}
+.ext{stroke:var(--ink);stroke-width:.55;fill:none}
+.arrow{fill:var(--ink)}
+.hl{stroke:var(--ink2);stroke-width:.7}
+.hs{stroke:var(--ink);stroke-width:.8}
+.env{fill:none;stroke:var(--ink);stroke-width:.8;stroke-dasharray:10 3 2 3}
+.dt{font:400 11px var(--f);fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:4px;stroke-linejoin:round}
+.dts{font:400 9.5px var(--f);fill:var(--ink2);letter-spacing:.06em;text-transform:uppercase;paint-order:stroke;stroke:var(--sheet);stroke-width:3px}
+.sl{font:400 9px var(--f);fill:var(--ink2);letter-spacing:.08em;text-transform:uppercase}
+.nt{font:400 11.5px var(--f);fill:var(--ink);letter-spacing:.06em;text-transform:uppercase}
+.nth{font:700 13px var(--f);fill:var(--ink);letter-spacing:.06em}
+.vt{font:400 12px var(--f);fill:var(--ink);letter-spacing:.1em;text-transform:uppercase}
+.nb{fill:var(--sheet);stroke:var(--ink);stroke-width:.9}
+.nbt{font:400 9.5px var(--f);fill:var(--ink)}
+.lead{stroke:var(--ink);stroke-width:.7;fill:none}
+.dot{fill:var(--ink)}
+.th{font:400 10.5px var(--f);fill:var(--ink);letter-spacing:.05em;text-transform:uppercase}
+.tc{font:400 10.5px var(--f);fill:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="tb">
+    <div class="big">
+      <div><div class="lbl">UI component · dimensional drawing</div><h1>Queue card</h1></div>
+      <div class="v">Architecture only: a list card (A) and a list row with progress and actions (B). Slots, spacing, radii, layers.</div>
+    </div>
+    <div><div class="lbl">Dwg no.</div><div class="v">UI-CARD-011</div></div>
+    <div><div class="lbl">Rev</div><div class="v">A · 2026-11-29</div></div>
+    <div><div class="lbl">Sheets</div><div class="v">1</div></div>
+    <div><div class="lbl">Units</div><div class="v">CSS px @ 1×</div></div>
+    <div><div class="lbl">Scale</div><div class="v">As noted per view</div></div>
+    <div><div class="lbl">Source</div><div class="v">Component CSS + Chromium measure, 1440 and 390 wide</div></div>
+    <div class="notes">
+      <div><span class="nh">NOTES:<span>(UNLESS OTHERWISE SPECIFIED)</span></span><ol>
+        <li>Do not scale from screen. Read the numbers.</li>
+        <li>All dimensions in CSS px at 1×. B = 0: the glass edge is painted inside the box.</li>
+        <li>Slots are placeholders. Text, images and copy are not part of the drawing.</li>
+        <li>Every dimension is a variable (S6, R6, HC1…). Values and formulas are in the tables; derived values are formulas.</li></ol></div>
+      <div><span class="nh" aria-hidden="true">&nbsp;</span><ol start="5">
+        <li>HUG = sized by its content · FLEX = takes the remaining space · FILL = full width of its parent.</li>
+        <li>R4 (pill) = border-radius 999px, which renders as height ÷ 2.</li>
+        <li>[TBD] = not defined in the source. Drawn as a proportional schematic.</li>
+        <li>Grayscale by design. Color, glass tint and type are out of scope.</li></ol></div>
+    </div>
+    <div class="figs">
+      <div><div class="lbl">W · card-w</div><div class="v">FILL</div></div>
+      <div><div class="lbl">S6 · card-inset</div><div class="v">6</div></div>
+      <div><div class="lbl">S9 · pad-end</div><div class="v">16</div></div>
+      <div><div class="lbl">R5 · r-card</div><div class="v">20</div></div>
+      <div><div class="lbl">R6 · r-cover</div><div class="v">R5 − B − S6</div></div>
+      <div><div class="lbl">HA · card-a-h</div><div class="v">2·S6 + HC1</div></div>
+      <div><div class="lbl">CQ · actions-beside</div><div class="v">list ≥ 760</div></div>
+    </div>
+  </header>
+  <div class="sheetwrap"><div class="scroll"><svg id="sh1" viewBox="0 0 1700 1060" role="img" aria-label="Single sheet: plan views of a list card and a list row with variable dimensions, shadow envelope, exploded view, nested corner, radius, text stack, progress track and narrow layout details, variable tables"></svg></div>
+  <div class="foot"><span>2026-11-29 &nbsp;|&nbsp; UI component reference</span><span><b>Queue card and run row, architecture</b> &nbsp;|&nbsp; 1</span></div></div>
+</div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';let sv,A,HAT,uid=0;
+function mk(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);(p||sv).appendChild(e);return e}
+function tx(x,y,s,c,a,p){const t=mk('text',Object.assign({x:x,y:y,class:c||'dt'},a||{}),p);t.textContent=s;return t}
+function rr(x,y,w,h,r,c){return mk('rect',{x:x,y:y,width:w,height:h,rx:r,class:c})}
+function begin(id){sv=document.getElementById(id);sv.innerHTML='';const n=uid++;const d=mk('defs',{});const m=mk('marker',{id:'ar'+n,viewBox:'0 0 10 10',refX:10,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse',markerUnits:'userSpaceOnUse'},d);mk('path',{d:'M0,1.7 L10,5 L0,8.3 z',class:'arrow'},m);
+ const pt=mk('pattern',{id:'hat'+n,width:5,height:5,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},d);mk('line',{x1:0,y1:0,x2:0,y2:5,class:'hl'},pt);A='url(#ar'+n+')';HAT='url(#hat'+n+')';rr(20,20,1660,1020,16,'border')}
+
+/* ---- kit ---- */
+function dimH(x1,x2,y,e1,e2,l,o){o=o||{};[[x1,e1],[x2,e2]].forEach(([x,e])=>{if(e==null)return;const s=Math.sign(y-e)||1;mk('line',{x1:x,y1:e+s*3,x2:x,y2:y+s*5,class:'ext'})});
+ if(x2-x1>=28)mk('line',{x1:x1,y1:y,x2:x2,y2:y,class:'dl','marker-start':A,'marker-end':A});else{mk('line',{x1:x1-13,y1:y,x2:x1,y2:y,class:'dl','marker-end':A});mk('line',{x1:x2+13,y1:y,x2:x2,y2:y,class:'dl','marker-end':A});mk('line',{x1:x1,y1:y,x2:x2,y2:y,class:'dl'})}
+ tx((x1+x2)/2+(o.dx||0),(o.below?y+13:y-4)+(o.dy||0),l,o.c||'dt',{'text-anchor':'middle'})}
+function dimV(y1,y2,x,e1,e2,l,o){o=o||{};[[y1,e1],[y2,e2]].forEach(([y,e])=>{if(e==null)return;const s=Math.sign(x-e)||1;mk('line',{x1:e+s*3,y1:y,x2:x+s*5,y2:y,class:'ext'})});
+ if(y2-y1>=28)mk('line',{x1:x,y1:y1,x2:x,y2:y2,class:'dl','marker-start':A,'marker-end':A});else{mk('line',{x1:x,y1:y1-13,x2:x,y2:y1,class:'dl','marker-end':A});mk('line',{x1:x,y1:y2+13,x2:x,y2:y2,class:'dl','marker-end':A});mk('line',{x1:x,y1:y1,x2:x,y2:y2,class:'dl'})}
+ const c=(y1+y2)/2+(o.dy||0);if(o.side){const r=o.side==='r';tx(r?x+6:x-6,c+4,l,o.c||'dt',{'text-anchor':r?'start':'end'})}else tx(x-5,c,l,o.c||'dt',{'text-anchor':'middle',transform:'rotate(-90 '+(x-5)+' '+c+')'})}
+function callout(px,py,ex,ey,l,dir,c){const s=dir||(ex>=px?1:-1);mk('circle',{cx:px,cy:py,r:1.8,class:'dot'});mk('polyline',{points:px+','+py+' '+ex+','+ey+' '+(ex+s*10)+','+ey,class:'lead'});tx(ex+s*14,ey+4,l,c||'dt',{'text-anchor':s>0?'start':'end'})}
+function rad(cx,cy,r,c,l,L){const sx=c.includes('l')?-1:1,sy=c.includes('t')?-1:1;const ox=cx-sx*r,oy=cy-sy*r;const px=ox+sx*r*Math.SQRT1_2,py=oy+sy*r*Math.SQRT1_2;callout(px,py,px+sx*L,py+sy*L,l,sx)}
+function nb(x,y,n){mk('rect',{x:x-6,y:y-6,width:12,height:12,class:'nb'});tx(x,y+3.5,String(n),'nbt',{'text-anchor':'middle'})}
+function slotLabel(x,y,w,h,l,al){tx(al==='l'?x+6:x+w/2,y+h/2+3.2,l,'sl',{'text-anchor':al==='l'?'start':'middle'})}
+function title(x,y,t,s,anchor){const an=anchor||'middle';tx(x,y,t,'vt',{'text-anchor':an});if(s)tx(x,y+14,s,'dts',{'text-anchor':an})}
+function notes(list){const NX=50,NY=58;tx(NX,NY,'NOTES:','nth');tx(NX+62,NY,'(UNLESS OTHERWISE SPECIFIED)','nt');
+ list.forEach(([n,t],i)=>{const y=NY+30+i*23;if(n){nb(NX+6,y-4,n);tx(NX+22,y,t,'nt')}else tx(NX,y,t,'nt')})}
+function table(x,y,ttl,rows){const ws=[44,84,120],rh=17;tx(x,y-8,ttl,'vt');
+ const all=[['Code','Variable','Value']].concat(rows);all.forEach((r,i)=>{let cx2=x;r.forEach((c,j)=>{mk('rect',{x:cx2,y:y+i*rh,width:ws[j],height:rh,class:'thin'});tx(cx2+(j?ws[j]/2:6),y+i*rh+12,c,i?'tc':'th',{'text-anchor':j?'middle':'start'});cx2+=ws[j]})});return y+all.length*rh+34}
+function detailRef(cx,cy,r,lbl,lx,ly){mk('circle',{cx:cx,cy:cy,r:r,class:'ph'});const a=Math.atan2(ly-cy,lx-cx);mk('line',{x1:cx+r*Math.cos(a),y1:cy+r*Math.sin(a),x2:lx,y2:ly,class:'lead'});tx(lx+(lx<cx?-4:4),ly+4,lbl,'dts',{'text-anchor':lx<cx?'end':'start'})}
+function xbox(x,y,w,h,c){mk('rect',{x:x,y:y,width:w,height:h,rx:c&&c.r||0,class:(c&&c.cls)||'well'});mk('path',{d:'M'+x+','+y+' L'+(x+w)+','+(y+h)+' M'+(x+w)+','+y+' L'+x+','+(y+h),class:'thin'})}
+
+/* ---- variables (CS scope of the token spec; measured in Chromium at 1440 and 390) ---- */
+const VAR={
+ spacing:[['S2','list-gap · row','12'],['S4','body-gap','8'],['S5','col-gap A','14'],['S6','card-inset','6'],['S7','stack-gap','4'],['S9','pad-end · col B','16'],['S10','btn-pad-x','20 (now 18)']],
+ size:[['B','border','0 (painted)'],['T1','touch-min','44'],['TC','touch at width','48 phone / 44'],['H4','btn-h ≥ 768','44'],['H3','btn-h phone','48'],['H7','tag-h','28'],['Z5','step-dot','24'],['HP','bar-h','8 (literal)'],['HM','meta-h','HUG · REF 22'],['WC1','cover-a-w','72 (literal)'],['HC1','cover-a-h','128 (literal)'],['WC2','cover-b-w','54 (literal)'],['HC2','cover-b-h','96 (literal)'],['HA','card-a-h','2·S6+HC1 = 140'],['TRK','track-h','HUG · REF 80'],['HB','card-b-h','NOTE 8 · REF 190'],['W','card-w','FILL'],['CQ','actions-beside','list ≥ 760']],
+ radius:[['R5','r-card','20'],['R6','r-cover','R5−B−S6 = 14'],['R3','r-btn','14'],['R4','r-pill','h ÷ 2']],
+ shadow:[['Y','shadow-y','30'],['BL','shadow-blur','70'],['SP','shadow-spread','−44'],['E1','env-top','BL+SP−Y = −4'],['E2','env-side','BL+SP = 26'],['E3','env-bottom','BL+SP+Y = 56'],['ED','rest depth env','2 / 14 / 26'],['EH','hover env','4 / 28 / 56']]
+};
+
+begin('sh1');
+notes([
+ [1,'CARD A IS ONE LINK: THE WHOLE CARD IS THE TAP AREA.'],
+ [2,'COVERS HUG THE CORNER: R6 = R5 − B − S6 = 14.'],
+ [3,'TEXT COLUMN FLEXES AND WRAPS ANYWHERE.'],
+ [4,'OPTIONAL ROWS SHOW ONLY WHEN SET; HA THEN GROWS.'],
+ [5,'ACTIONS HUG, END-ALIGNED, CENTERED. GAP [TBD].'],
+ [6,'LIST UNDER CQ: ACTIONS MOVE UNDER (DETAIL F).'],
+ [7,'TITLE LINK MIN-HEIGHT TC. STEP DOTS WRAP.'],
+ [8,'HB = 2·S6 + 4·S4 + T1 + HM + TRK = 190 (REF).'],
+ [9,'KEEP E2 EACH SIDE, E3 BELOW, ED ABOVE: NEVER CLIP.'],
+ [10,'A HOVER ANIMATES SHADOW: COMPOSITOR FIX [TBD].'],
+ [11,'BAR FILL ANIMATES WIDTH: COMPOSITOR FIX [TBD].'],
+ [0,'GLASS STAYS SEE-THROUGH; THE TOP LAYER IS BRIGHTEST.'],
+ [0,'CARDS FILL THE LIST; HEIGHTS HUG THEIR CONTENT.']
+]);
+
+/* =================== PLAN A · queue card, REF W 358 (phone), 1.5:1 =================== */
+{const k=1.5,PX=760,PY=112,X=v=>PX+v*k,Y=v=>PY+v*k;
+ mk('rect',{x:X(0),y:Y(0),width:358*k,height:140*k,rx:20*k,class:'obj'});
+ mk('rect',{x:X(6),y:Y(6),width:72*k,height:128*k,rx:14*k,class:'well'});
+ mk('path',{d:'M'+X(6)+','+Y(20)+' L'+X(78)+','+Y(120)+' M'+X(78)+','+Y(20)+' L'+X(6)+','+Y(120),class:'thin'});
+ mk('rect',{x:X(42)-26,y:Y(78)-9,width:52,height:16,style:'fill:var(--fill);stroke:none'});slotLabel(X(6),Y(70),72*k,16*k,'Cover');
+ mk('rect',{x:X(92),y:Y(18),width:118*k,height:28*k,rx:14*k,class:'hug'});slotLabel(X(92),Y(18),118*k,28*k,'Tag · hug');
+ mk('rect',{x:X(92),y:Y(50),width:250*k,height:24*k,rx:2,class:'slot'});slotLabel(X(92),Y(50),250*k,24*k,'Title slot · flex · wraps','l');
+ mk('rect',{x:X(92),y:Y(78),width:180*k,height:20*k,rx:2,class:'slot'});slotLabel(X(92),Y(78),180*k,20*k,'Meta slot · hug','l');
+ mk('rect',{x:X(92),y:Y(102),width:150*k,height:20*k,rx:2,class:'opt'});slotLabel(X(92),Y(102),150*k,20*k,'Optional row · hug','l');
+ mk('line',{x1:X(-14),y1:Y(70),x2:X(372),y2:Y(70),class:'cl'});
+ const ty=Y(0)-30;
+ dimH(X(0),X(6),ty,Y(0),Y(6),'S6',{dx:-16});dimH(X(6),X(78),ty,null,Y(6),'WC1');dimH(X(78),X(92),ty,null,Y(18),'S5',{dx:2,dy:-11});
+ dimH(X(92),X(342),ty,null,Y(50),'FLEX',{c:'dts'});dimH(X(342),X(358),ty,null,Y(0),'S9',{dx:18});
+ dimH(X(0),X(358),Y(0)-62,Y(0)-34,Y(0)-34,'W · FILL · REF 358');
+ dimV(Y(0),Y(6),X(358)+34,X(358),X(358),'S6',{side:'r',dy:-6});dimV(Y(6),Y(134),X(358)+34,null,null,'HC1',{side:'r'});dimV(Y(134),Y(140),X(358)+34,X(358),X(358),'S6',{side:'r',dy:6});
+ dimV(Y(0),Y(140),X(0)-30,X(0),X(0),'HA (REF 140)');
+ rad(X(0),Y(140),20*k,'bl','R5',20);callout(X(6)+14*k*(1-Math.SQRT1_2),Y(6)+14*k*(1-Math.SQRT1_2),X(0)-6,Y(0)-18,'R6',-1);rad(X(210),Y(46),14*k,'br','R4',14);
+ nb(X(30),Y(112),2);nb(X(342)-8,Y(62),3);nb(X(242)+12,Y(112),4);nb(X(346),Y(128),1);nb(X(346)-16,Y(128),10);
+ detailRef(X(8),Y(132),15,'DETAIL C',X(-26),Y(158));
+ detailRef(X(150),Y(60),34,'DETAIL E',X(300),Y(160));
+ title(X(179),Y(140)+48,'Plan A · queue card','Scale 1.5:1 · reference W = 358 (phone) · any width, FILL');}
+
+/* =================== PLAN B · run row, list >= CQ, REF W 760, 0.85:1 =================== */
+{const k=.85,PX=720,PY=470,X=v=>PX+v*k,Y=v=>PY+v*k;
+ mk('rect',{x:X(0),y:Y(0),width:760*k,height:190*k,rx:20*k,class:'obj'});
+ mk('rect',{x:X(6),y:Y(6),width:54*k,height:96*k,rx:14*k,class:'well'});
+ mk('rect',{x:X(76),y:Y(14),width:224*k,height:44*k,rx:2,class:'slot'});slotLabel(X(76),Y(14),224*k,44*k,'Title · hug · min T1','l');
+ mk('rect',{x:X(308),y:Y(22),width:90*k,height:28*k,rx:14*k,class:'hug'});slotLabel(X(308),Y(22),90*k,28*k,'Tag');
+ mk('rect',{x:X(76),y:Y(66),width:474*k,height:22*k,rx:2,class:'slot'});slotLabel(X(76),Y(66),474*k,22*k,'Meta slot · flex · wraps','l');
+ for(let i=0;i<8;i++){mk('circle',{cx:X(76+12+i*30),cy:Y(108),r:12*k,class:i<3?'hug':'thin'})}
+ mk('rect',{x:X(76),y:Y(132),width:474*k,height:8*k,rx:4*k,class:'thin'});mk('rect',{x:X(76)+.6,y:Y(132)+.6,width:180*k,height:8*k-1.2,rx:4*k,class:'gfill'});
+ mk('rect',{x:X(76),y:Y(152),width:300*k,height:24*k,rx:2,class:'slot'});slotLabel(X(76),Y(152),300*k,24*k,'Now slot · hug','l');
+ mk('rect',{x:X(566),y:Y(73),width:100*k,height:44*k,rx:14*k,class:'hug'});slotLabel(X(566),Y(73)+10,100*k,44*k,'Action');
+ mk('rect',{x:X(666),y:Y(73),width:78*k,height:44*k,rx:14*k,class:'hug'});slotLabel(X(666),Y(73)+10,78*k,44*k,'Action');
+ mk('line',{x1:X(552),y1:Y(95),x2:X(772),y2:Y(95),class:'cl'});
+ const ty=Y(0)-28;
+ dimH(X(0),X(6),ty,Y(0),Y(6),'S6',{dx:-14});dimH(X(6),X(60),ty,null,Y(6),'WC2');dimH(X(60),X(76),ty,null,Y(14),'S9',{dx:4,dy:-11});
+ dimH(X(76),X(550),ty,null,Y(14),'FLEX',{c:'dts'});dimH(X(550),X(566),ty,null,Y(73),'S9',{dy:-11});dimH(X(566),X(744),ty,null,Y(73),'HUG',{c:'dts'});dimH(X(744),X(760),ty,null,Y(0),'S9',{dx:16});
+ dimH(X(0),X(760),Y(0)-58,Y(0)-32,Y(0)-32,'W · FILL · REF 760 (= CQ)');nb(X(520),Y(0)-62,6);
+ dimV(Y(0),Y(6),X(760)+26,X(760),X(760),'S6',{side:'r',dy:-6});dimV(Y(6),Y(184),X(760)+26,null,null,'HUG',{side:'r',c:'dts'});dimV(Y(184),Y(190),X(760)+26,X(760),X(760),'S6',{side:'r',dy:6});
+ const lx=X(0)-20;
+ [[6,14,'S4',-5],[14,58,'T1',0],[58,66,'S4',-3],[66,88,'HM',0],[88,96,'S4',3],[96,176,'TRK',0],[176,184,'S4',5]].forEach(([a,b,l,d],i)=>dimV(Y(a),Y(b),lx,i===0?X(76):null,X(76),l,{side:'l',dy:d}));
+ dimV(Y(0),Y(190),X(0)-74,X(0)-58,X(0)-58,'HB (REF 190)');nb(X(0)-74,Y(190)+14,8);
+ dimV(Y(6),Y(102),X(33),null,null,'HC2',{dy:-15});
+ dimV(Y(73),Y(117),X(744)+12,X(744),X(744),'H4',{side:'r'});
+ callout(X(760)-5,Y(190)-5,X(720),Y(190)+18,'R5',-1);rad(X(744),Y(117),14*k,'br','R3',12);
+ nb(X(655),Y(64),5);nb(X(290),Y(36),7);
+ detailRef(X(160),Y(128),46,'DETAIL D',X(300),Y(214));
+ title(X(380),Y(190)+46,'Plan B · run row, list ≥ CQ','Scale 0.85:1 · reference W = 760 · cover, body FLEX, actions HUG');}
+
+/* =================== shadow envelope (card A, L1), 0.75:1 =================== */
+{const s=.75,EX=136,EY=410,ex=v=>EX+v*s,ey=v=>EY+v*s;
+ mk('rect',{x:ex(-26),y:ey(4),width:410*s,height:(140+56-4)*s,class:'env'});
+ mk('rect',{x:ex(44),y:ey(74),width:270*s,height:52*s,fill:HAT,class:'hs'});
+ mk('rect',{x:ex(0),y:ey(0),width:358*s,height:140*s,rx:20*s,class:'obj','fill-opacity':.82});
+ callout(ex(330),ey(4),ex(392),ey(-14),'E1 = −4 · ED 2 above',1);
+ dimH(ex(-26),ex(0),ey(196)+18,ey(196),ey(140),'E2',{below:true});dimH(ex(358),ex(384),ey(196)+18,ey(140),ey(196),'E2',{below:true});
+ dimV(ey(140),ey(196),ex(179),null,null,'E3',{side:'r'});
+ nb(ex(384)+16,ey(196)-6,9);
+ title(ex(179),ey(196)+58,'Shadow envelope','Scale 0.75:1 · card A at rest · E from Y, BL, SP');}
+
+/* =================== exploded view (card A) =================== */
+{const sc=.55,TX=330,TY=842,gap=50,a=.94*sc,b=.17*sc,c=-.34*sc,dd=.47*sc;
+ const P=(x,y,z)=>[TX+a*x+c*y,TY+b*x+dd*y-z];
+ const G=z=>mk('g',{transform:'matrix('+a+','+b+','+c+','+dd+','+TX+','+(TY-z)+')'});
+ const R2=(g,x,y,w,h,r,cls,extra)=>mk('rect',Object.assign({x:x,y:y,width:w,height:h,rx:r,class:cls,'vector-effect':'non-scaling-stroke'},extra||{}),g);
+ [[0,0],[358,0],[358,140],[0,140]].forEach(([x,y])=>{const p1=P(x,y,gap),p2=P(x,y,gap*4);mk('line',{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],class:'ph'})});
+ let g=G(0);R2(g,-20,-20,398,180,0,'thin');
+ g=G(gap);R2(g,44,74,270,52,0,'hs',{fill:HAT});
+ g=G(gap*2);R2(g,0,0,358,140,20,'obj');
+ g=G(gap*3);R2(g,6,6,72,128,14,'well');R2(g,92,18,118,28,14,'hug');
+ g=G(gap*4);R2(g,92,50,250,24,2,'slot');R2(g,92,78,180,20,2,'slot');R2(g,92,102,150,20,2,'opt');
+ const LX=268;
+ [[0,[-20,160],'L0 · Canvas','Page behind the glass'],[gap,[44,126],'L1 · Shadow','Footprint · Y · BL · SP'],[gap*2,[0,140],'L2 · Glass card','R5 · B 0 · see-through'],[gap*3,[6,134],'L3 · Inset','Cover R6 · tag R4'],[gap*4,[92,122],'L4 · Slots','Title · meta · optional']].forEach(([z,[x,y],t,st])=>{
+  const p1=P(x,y,z);mk('circle',{cx:p1[0],cy:p1[1],r:1.8,class:'dot'});mk('polyline',{points:p1[0]+','+p1[1]+' '+(LX+10)+','+p1[1]+' '+LX+','+p1[1],class:'lead'});
+  tx(LX-4,p1[1]-2,t,'vt',{'text-anchor':'end'});tx(LX-4,p1[1]+11,st,'dts',{'text-anchor':'end'})});
+ title(330,TY+108,'Exploded view','Axonometric · card A · z gaps not to scale');}
+
+/* =================== Detail C · nested corner 4:1 =================== */
+{const K=4,CX=618,CY=905;const P=(u,v)=>[CX+u*K,CY-v*K];
+ const arc=(o,r,c)=>{const a1=P(o,38),a2=P(o,c),a3=P(c,o),a4=P(38,o);return 'M'+a1+' L'+a2+' A'+r*K+' '+r*K+' 0 0 0 '+a3+' L'+a4};
+ mk('path',{d:arc(0,20,20),class:'obj',fill:'none'});mk('path',{d:arc(6,14,20),class:'thin'});
+ const cc=P(20,20);mk('path',{d:'M'+(cc[0]-8)+','+cc[1]+' h16 M'+cc[0]+','+(cc[1]-8)+' v16',class:'thin'});
+ [[20,'R5',200],[14,'R6',250]].forEach(([r,l,dg],i)=>{const an=dg*Math.PI/180,ex=cc[0]+r*K*Math.cos(an),ey=cc[1]-r*K*Math.sin(an);mk('line',{x1:cc[0],y1:cc[1],x2:ex,y2:ey,class:'dl','marker-end':A});i?tx((cc[0]+ex)/2+8,(cc[1]+ey)/2+4,l,'dt',{'text-anchor':'start'}):tx(P(8,21.5)[0],P(8,21.5)[1],l,'dt',{'text-anchor':'start'})});
+ dimH(P(0,0)[0],P(6,0)[0],P(0,34)[1],P(0,38)[1],P(6,38)[1],'S6',{dx:24});
+ tx(cc[0]+12,cc[1]-12,'SHARED CENTER','dts');tx(P(8,31)[0],P(8,31)[1],'R6 = R5 − B − S6','dt');tx(P(8,27)[0],P(8,27)[1],'B = 0','dts');
+ title(CX+76,CY+32,'Detail C · nested corner','Scale 4:1');}
+
+/* =================== radius details 1.6:1 =================== */
+{const q=1.6,y0=806,items=[['R5','Card',20],['R6','Cover',14],['R3','Action',14],['R4','Tag (h = H7)',14]];
+ items.forEach(([c,n,r],i)=>{const x0=830+i*70,L=26;const P=(u,v)=>[x0+u*q,y0-v*q];
+  mk('path',{d:'M'+P(0,L)+' L'+P(0,r)+' A'+r*q+' '+r*q+' 0 0 0 '+P(r,0)+' L'+P(L,0),class:'obj',fill:'none'});
+  const cc=P(r,r);mk('path',{d:'M'+(cc[0]-5)+','+cc[1]+' h10 M'+cc[0]+','+(cc[1]-5)+' v10',class:'thin'});
+  const an=225*Math.PI/180;mk('line',{x1:cc[0],y1:cc[1],x2:cc[0]+r*q*Math.cos(an),y2:cc[1]-r*q*Math.sin(an),class:'dl','marker-end':A});
+  tx(x0+L*q/2+4,y0-L*q+14,c,'dt');tx(x0,y0+16,n,'dts');});
+ title(965,y0+42,'Radius details','Scale 1.6:1');}
+
+/* =================== Detail E · text stack (card A) 1:1 =================== */
+{const X0=870,Y0=878,X=v=>X0+v,Y=v=>Y0+v;
+ mk('line',{x1:X(0),y1:Y(-8),x2:X(0),y2:Y(112),class:'ph'});
+ mk('rect',{x:X(0),y:Y(0),width:118,height:28,rx:14,class:'hug'});slotLabel(X(0),Y(0),118,28,'Tag · hug');
+ mk('rect',{x:X(0),y:Y(32),width:220,height:24,rx:2,class:'slot'});slotLabel(X(0),Y(32),220,24,'Title slot · flex','l');
+ mk('rect',{x:X(0),y:Y(60),width:160,height:20,rx:2,class:'slot'});slotLabel(X(0),Y(60),160,20,'Meta slot','l');
+ mk('rect',{x:X(0),y:Y(84),width:140,height:20,rx:2,class:'opt'});slotLabel(X(0),Y(84),140,20,'Optional row','l');
+ const lx=X(-14);[[0,28,'H7'],[32,56,'HUG'],[60,80,'HUG'],[84,104,'HUG']].forEach(([a,b,l])=>dimV(Y(a),Y(b),lx,X(0),X(0),l,{side:'l',c:l==='H7'?'dt':'dts'}));
+ const rx2=X(232);[[28,32],[56,60],[80,84]].forEach(([a,b])=>dimV(Y(a),Y(b),rx2,X(220),X(220),'S7',{side:'r'}));
+ title(X(110),Y(104)+24,'Detail E · text stack','Scale 1:1 · justify start · align center in HA');}
+
+/* =================== Detail D · step track 1.5:1 =================== */
+{const K=1.5,X0=1176,Y0=752,X=v=>X0+v*K,Y=v=>Y0+v*K;
+ for(let i=0;i<5;i++)mk('circle',{cx:X(12+i*30),cy:Y(12),r:12*K,class:i<2?'hug':'thin'});
+ tx(X(147),Y(16),'· · ·','dt');
+ mk('rect',{x:X(0),y:Y(36),width:156*K,height:8*K,rx:4*K,class:'thin'});mk('rect',{x:X(0)+.6,y:Y(36)+.6,width:60*K,height:8*K-1.2,rx:4*K,class:'gfill'});
+ mk('rect',{x:X(0),y:Y(56),width:140*K,height:24*K,rx:2,class:'slot'});slotLabel(X(0),Y(56),140*K,24*K,'Now slot · hug','l');
+ dimH(X(0),X(24),Y(0)-12,Y(0),Y(0),'Z5',{dx:-4});dimH(X(24),X(30),Y(0)-12,null,Y(6),'S6',{dx:16});
+ const lx=X(0)-12;[[0,24,'Z5'],[24,36,'S2'],[36,44,'HP'],[44,56,'S2'],[56,80,'HUG']].forEach(([a,b,l],i)=>dimV(Y(a),Y(b),lx,i===0?X(0):null,X(0),l,{side:'l',c:l==='HUG'?'dts':'dt'}));
+ nb(X(116),Y(48)+6,11);
+ title(X(78),Y(80)+28,'Detail D · step track','Scale 1.5:1 · dots HUG and wrap · bar FILL, R4');}
+
+/* =================== Detail F · run row, list < CQ (phone REF 358), 0.32:1 =================== */
+{const s=.32,X0=1176,Y0=930,X=v=>X0+v*s,Y=v=>Y0+v*s;
+ mk('rect',{x:X(0),y:Y(0),width:358*s,height:294*s,rx:20*s,class:'obj'});
+ mk('rect',{x:X(6),y:Y(6),width:54*s,height:96*s,rx:14*s,class:'well'});
+ mk('rect',{x:X(76),y:Y(14),width:266*s,height:202*s,rx:2,class:'slot'});
+ mk('rect',{x:X(180),y:Y(236),width:78*s,height:48*s,rx:14*s,class:'hug'});mk('rect',{x:X(264),y:Y(236),width:78*s,height:48*s,rx:14*s,class:'hug'});
+ dimV(Y(224),Y(236),X(358)+10,X(358)-16,X(358)-16,'S2',{side:'r'});
+ dimV(Y(236),Y(284),X(358)+10,null,X(342),'H3',{side:'r',dy:6});
+ tx(X(76)+4,Y(110),'BODY','sl');
+ tx(X(0)+3,Y(268),'ACTIONS','sl');
+ title(X(358)+44,Y(30),'Detail F','',"start");tx(X(358)+44,Y(30)+14,'List < CQ','dts');tx(X(358)+44,Y(30)+28,'Scale 0.32:1','dts');tx(X(358)+44,Y(30)+42,'REF 358 × 294','dts');tx(X(358)+44,Y(30)+56,'Actions · end','dts');}
+
+/* =================== tables =================== */
+{let y=table(1426,86,'Spacing',VAR.spacing);y=table(1426,y,'Size',VAR.size);y=table(1426,y,'Radius',VAR.radius);table(1426,y,'Shadow · L1',VAR.shadow);}
+})();
+</script>
+</body>
+</html>

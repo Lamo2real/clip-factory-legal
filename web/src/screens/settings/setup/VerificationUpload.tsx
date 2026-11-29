@@ -113,7 +113,7 @@ export function VerificationUpload({
         onDragLeave={() => setOver(false)}
         onDrop={drop}
       >
-        <Icon name="upload" size={26} />
+        <Icon name="upload" size={28} />
         <p className="upload-box__text">Drop TikTok&apos;s file here, or</p>
         <input
           ref={input}

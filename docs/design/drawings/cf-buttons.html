@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buttons and Chips</title>
+<!-- Drawing kit adapted from dimensional-drawing by Enes Ozturk (MIT). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&display=swap">
+<style>
+/* One dimensional drawing sheet: buttons and chips. Black line on white paper, grays only, single light theme by design. */
+:root{--paper:#ececec;--sheet:#ffffff;--ink:#111;--ink2:#444;--ink3:#7a7a7a;--fill:#f3f3f3;--fill2:#e6e6e6;--fill3:#d2d2d2;--f:'Arimo','Helvetica Neue',Helvetica,Arial,sans-serif;color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f)}
+.wrap{max-width:1760px;margin:0 auto;padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.scroll{overflow-x:auto;background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+svg{display:block;width:100%;min-width:1100px;height:auto}
+.tb{background:var(--sheet);display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr;margin-bottom:24px;border:1.2px solid var(--ink);border-radius:16px;overflow:hidden}
+.tb>div{border-right:.8px solid var(--ink);border-bottom:.8px solid var(--ink);padding:10px 14px;min-width:0}
+.tb>div:nth-child(4),.tb>div:nth-child(7){border-right:0}
+.tb .big{grid-row:span 2;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.tb h1{font-size:clamp(28px,4vw,44px);line-height:1;margin:4px 0 0;font-weight:400;letter-spacing:.1em;text-transform:uppercase}
+.lbl{text-transform:uppercase;font-size:9.5px;font-weight:400;letter-spacing:.06em;color:var(--ink2)}
+.tb .v{font-size:13px;margin-top:2px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);font-variant-numeric:tabular-nums}
+.tb .big .v{font-size:11px;color:var(--ink2);line-height:1.6}
+.tb .notes{grid-column:1/-1;border-right:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 24px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);line-height:1.9}
+.tb .notes ol{margin:4px 0 0;padding-left:20px}
+.tb .nh{font-weight:700;font-size:13px;letter-spacing:.06em}
+.tb .nh span{font-weight:400;font-size:11.5px;margin-left:6px}
+.tb .figs{grid-column:1/-1;border-right:0;border-bottom:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 18px}
+.tb .figs>div{border-left:.8px solid var(--ink);padding-left:14px}
+.tb .figs>div:first-child{border-left:0;padding-left:0}
+.tb .figs .v{font-size:18px;letter-spacing:.06em;text-transform:none;margin-top:4px}
+@media (max-width:640px){.tb{grid-template-columns:1fr 1fr}.tb .big{grid-column:1/-1;grid-row:auto}.tb>div:nth-child(4),.tb>div:nth-child(7){border-right:.8px solid var(--ink)}}
+.sheetwrap{margin-bottom:28px}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);padding:10px 2px 0}
+.foot b{font-weight:700;color:var(--ink)}
+/* drawing */
+.border{fill:none;stroke:var(--ink);stroke-width:1.2}
+.obj{fill:var(--sheet);stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.well{fill:var(--fill);stroke:var(--ink);stroke-width:1}
+.slot{fill:none;stroke:var(--ink2);stroke-width:.8;stroke-dasharray:4 3}
+.hug{fill:var(--fill2);stroke:var(--ink);stroke-width:1}
+.thin{fill:none;stroke:var(--ink);stroke-width:.8}
+.ph{fill:none;stroke:var(--ink3);stroke-width:.8;stroke-dasharray:14 3 3 3}
+.cl{fill:none;stroke:var(--ink3);stroke-width:.7;stroke-dasharray:16 3 2 3}
+.dl{stroke:var(--ink);stroke-width:.7;fill:none}
+.ext{stroke:var(--ink);stroke-width:.55;fill:none}
+.arrow{fill:var(--ink)}
+.hl{stroke:var(--ink2);stroke-width:.7}
+.hs{stroke:var(--ink);stroke-width:.8}
+.env{fill:none;stroke:var(--ink);stroke-width:.8;stroke-dasharray:10 3 2 3}
+.dt{font:400 11px var(--f);fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:4px;stroke-linejoin:round}
+.dts{font:400 9.5px var(--f);fill:var(--ink2);letter-spacing:.06em;text-transform:uppercase;paint-order:stroke;stroke:var(--sheet);stroke-width:3px}
+.sl{font:400 9px var(--f);fill:var(--ink2);letter-spacing:.08em;text-transform:uppercase}
+.nt{font:400 11.5px var(--f);fill:var(--ink);letter-spacing:.06em;text-transform:uppercase}
+.nth{font:700 13px var(--f);fill:var(--ink);letter-spacing:.06em}
+.vt{font:400 12px var(--f);fill:var(--ink);letter-spacing:.1em;text-transform:uppercase}
+.nb{fill:var(--sheet);stroke:var(--ink);stroke-width:.9}
+.nbt{font:400 9.5px var(--f);fill:var(--ink)}
+.lead{stroke:var(--ink);stroke-width:.7;fill:none}
+.dot{fill:var(--ink)}
+.th{font:400 10.5px var(--f);fill:var(--ink);letter-spacing:.05em;text-transform:uppercase}
+.tc{font:400 10.5px var(--f);fill:var(--ink)}
+.sn{font:700 10px var(--f);fill:var(--ink);letter-spacing:.08em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="tb">
+    <div class="big">
+      <div><div class="lbl">UI component · dimensional drawing</div><h1>Buttons and chips</h1></div>
+      <div class="v">Primary, secondary, pill, icon button, check chip and status chip. States side by side; hit area against drawn height. Architecture only.</div>
+    </div>
+    <div><div class="lbl">Dwg no.</div><div class="v">UI-BTN-001</div></div>
+    <div><div class="lbl">Rev</div><div class="v">A · 2026-11-29</div></div>
+    <div><div class="lbl">Sheets</div><div class="v">1</div></div>
+    <div><div class="lbl">Units</div><div class="v">CSS px @ 1×</div></div>
+    <div><div class="lbl">Scale</div><div class="v">Noted per view</div></div>
+    <div><div class="lbl">Source</div><div class="v">Component styles · 123 buttons, 96 chips · 1440 and 390 wide</div></div>
+    <div class="notes">
+      <div><span class="nh">NOTES:<span>(UNLESS OTHERWISE SPECIFIED)</span></span><ol>
+        <li>Do not scale from screen. Read the codes.</li>
+        <li>CSS px at 1×. Phone values first; computer values at 768 and wider.</li>
+        <li>Slots are placeholders. Labels, icons and marks are not drawn.</li>
+        <li>Every dimension is a code; values and formulas are in the tables.</li></ol></div>
+      <div><span class="nh" aria-hidden="true">&nbsp;</span><ol start="5">
+        <li>HUG = sized by its content · FLEX = takes the remaining space · FILL = full width of its parent.</li>
+        <li>R4 (pill) = border-radius 999px, which renders as height ÷ 2.</li>
+        <li>[TBD] = not defined in the source. Drawn as a proportional schematic.</li>
+        <li>Grayscale by design (this sheet only). Gray steps stand for light steps.</li></ol></div>
+    </div>
+    <div class="figs">
+      <div><div class="lbl">H3 · action-h</div><div class="v">48</div></div>
+      <div><div class="lbl">H7 · chip-h</div><div class="v">28</div></div>
+      <div><div class="lbl">TC · touch-now</div><div class="v">T2 / T1</div></div>
+      <div><div class="lbl">S10 · pad-x-md</div><div class="v">20</div></div>
+      <div><div class="lbl">S4 · gap</div><div class="v">8</div></div>
+      <div><div class="lbl">R4 · r-pill</div><div class="v">h ÷ 2</div></div>
+      <div><div class="lbl">RF · r-focus</div><div class="v">R4 + F2</div></div>
+    </div>
+  </header>
+  <div class="sheetwrap"><div class="scroll"><svg id="sh1" viewBox="0 0 1700 1060" role="img" aria-label="Single sheet: plan view of the primary button, focus ring detail, states of the secondary button and the check chip, shadow envelope, exploded layer view, chip, icon button and status chip details, hit area against drawn height, radius details and variable tables"></svg></div>
+  <div class="foot"><span>2026-11-29 &nbsp;|&nbsp; UI component reference</span><span><b>Buttons and chips, architecture</b> &nbsp;|&nbsp; 1</span></div></div>
+</div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';let sv,A,HAT,uid=0;
+function mk(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);(p||sv).appendChild(e);return e}
+function tx(x,y,s,c,a,p){const t=mk('text',Object.assign({x:x,y:y,class:c||'dt'},a||{}),p);t.textContent=s;return t}
+function rr(x,y,w,h,r,c,p){return mk('rect',{x:x,y:y,width:w,height:h,rx:r,class:c},p)}
+function begin(id){sv=document.getElementById(id);sv.innerHTML='';const n=uid++;const d=mk('defs',{});const m=mk('marker',{id:'ar'+n,viewBox:'0 0 10 10',refX:10,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse',markerUnits:'userSpaceOnUse'},d);mk('path',{d:'M0,1.7 L10,5 L0,8.3 z',class:'arrow'},m);
+ const pt=mk('pattern',{id:'hat'+n,width:5,height:5,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},d);mk('line',{x1:0,y1:0,x2:0,y2:5,class:'hl'},pt);A='url(#ar'+n+')';HAT='url(#hat'+n+')';rr(20,20,1660,1020,16,'border')}
+
+/* ---- kit ---- */
+function dimH(x1,x2,y,e1,e2,l,o){o=o||{};[[x1,e1],[x2,e2]].forEach(([x,e])=>{if(e==null)return;const s=Math.sign(y-e)||1;mk('line',{x1:x,y1:e+s*3,x2:x,y2:y+s*5,class:'ext'})});
+ if(x2-x1>=28)mk('line',{x1:x1,y1:y,x2:x2,y2:y,class:'dl','marker-start':A,'marker-end':A});else{mk('line',{x1:x1-13,y1:y,x2:x1,y2:y,class:'dl','marker-end':A});mk('line',{x1:x2+13,y1:y,x2:x2,y2:y,class:'dl','marker-end':A});mk('line',{x1:x1,y1:y,x2:x2,y2:y,class:'dl'})}
+ tx((x1+x2)/2+(o.dx||0),(o.below?y+13:y-4)+(o.dy||0),l,o.c||'dt',{'text-anchor':'middle'})}
+function dimV(y1,y2,x,e1,e2,l,o){o=o||{};[[y1,e1],[y2,e2]].forEach(([y,e])=>{if(e==null)return;const s=Math.sign(x-e)||1;mk('line',{x1:e+s*3,y1:y,x2:x+s*5,y2:y,class:'ext'})});
+ if(y2-y1>=28)mk('line',{x1:x,y1:y1,x2:x,y2:y2,class:'dl','marker-start':A,'marker-end':A});else{mk('line',{x1:x,y1:y1-13,x2:x,y2:y1,class:'dl','marker-end':A});mk('line',{x1:x,y1:y2+13,x2:x,y2:y2,class:'dl','marker-end':A});mk('line',{x1:x,y1:y1,x2:x,y2:y2,class:'dl'})}
+ const c=(y1+y2)/2+(o.dy||0);if(o.side){const r=o.side==='r';tx(r?x+6:x-6,c+4,l,o.c||'dt',{'text-anchor':r?'start':'end'})}else tx(x-5,c,l,o.c||'dt',{'text-anchor':'middle',transform:'rotate(-90 '+(x-5)+' '+c+')'})}
+function callout(px,py,ex,ey,l,dir,c){const s=dir||(ex>=px?1:-1);mk('circle',{cx:px,cy:py,r:1.8,class:'dot'});mk('polyline',{points:px+','+py+' '+ex+','+ey+' '+(ex+s*10)+','+ey,class:'lead'});tx(ex+s*14,ey+4,l,c||'dt',{'text-anchor':s>0?'start':'end'})}
+function rad(cx,cy,r,c,l,L){const sx=c.includes('l')?-1:1,sy=c.includes('t')?-1:1;const ox=cx-sx*r,oy=cy-sy*r;const px=ox+sx*r*Math.SQRT1_2,py=oy+sy*r*Math.SQRT1_2;callout(px,py,px+sx*L,py+sy*L,l,sx)}
+function nb(x,y,n){mk('rect',{x:x-6,y:y-6,width:12,height:12,class:'nb'});tx(x,y+3.5,String(n),'nbt',{'text-anchor':'middle'})}
+function slotLabel(x,y,w,h,l){tx(x+w/2,y+h/2+3.2,l,'sl',{'text-anchor':'middle'})}
+function title(x,y,t,s){tx(x,y,t,'vt',{'text-anchor':'middle'});if(s)tx(x,y+14,s,'dts',{'text-anchor':'middle'})}
+function xbox(x,y,w,h,p){rr(x,y,w,h,0,'thin',p);mk('path',{d:'M'+x+','+y+' L'+(x+w)+','+(y+h)+' M'+(x+w)+','+y+' L'+x+','+(y+h),class:'thin'},p)}
+function notes(list){const NX=50,NY=58;tx(NX,NY,'NOTES:','nth');tx(NX+62,NY,'(UNLESS OTHERWISE SPECIFIED)','nt');
+ list.forEach(([n,t],i)=>{const y=NY+30+i*24;if(n){nb(NX+6,y-4,n);tx(NX+22,y,t,'nt')}else tx(NX,y,t,'nt')})}
+function table(x,y,ttl,rows){const ws=[40,80,104],rh=17;tx(x,y-8,ttl,'vt');
+ const all=[['Code','Variable','Value']].concat(rows);all.forEach((r,i)=>{let cx2=x;r.forEach((c,j)=>{mk('rect',{x:cx2,y:y+i*rh,width:ws[j],height:rh,class:'thin'});tx(cx2+(j?ws[j]/2:6),y+i*rh+12,c,i?'tc':'th',{'text-anchor':j?'middle':'start'});cx2+=ws[j]})});return y+all.length*rh+36}
+function detailRef(cx,cy,r,lbl,lx,ly){mk('circle',{cx:cx,cy:cy,r:r,class:'ph'});const a=Math.atan2(ly-cy,lx-cx);mk('line',{x1:cx+r*Math.cos(a),y1:cy+r*Math.sin(a),x2:lx,y2:ly,class:'lead'});tx(lx+(lx<cx?-4:4),ly+4,lbl,'dts',{'text-anchor':lx<cx?'end':'start'})}
+function face(x,y,w,h,r,fill,extra){return mk('rect',Object.assign({x:x,y:y,width:w,height:h,rx:r,class:'obj',style:'fill:'+fill},extra||{}))}
+
+const VAR={
+ spacing:[['S2','pad-x-chip','12'],['S3','pad-y-lg','10'],['S4','gap · pad-y-md','8'],['S6','pad-y-sm · chip','6'],['S7','pad-y-status','4'],['S9','pad-x-sm','16'],['S10','pad-x-md','20'],['S12','pad-x-lg','28']],
+ size:[['H3','action-h','48 [DT 46 NOW]'],['H4','control-sm','44'],['H6','lead-h','54'],['H7','chip-h','28'],['T1','touch-min','44'],['T2','touch-phone','48'],['TC','touch-now','T2 PH · T1 DT'],['Z1','icon-btn','= TC'],['Z5','check','24 [22 NOW]'],['Z7','small-round','32'],['I0','status-icon','[TBD] (15)'],['I1','icon-sm','16'],['I2','icon-md','18'],['I3','icon-lg','20'],['B2','spinner-ring','2'],['W','btn-w','HUG → FILL']],
+ keep:[['K1','hit-overhang','(TC−Z7)÷2 = 6'],['K2','ovh-phone','(T2−Z7)÷2 = 8'],['K3','status-hit','NONE']],
+ radius:[['R4','r-pill','h ÷ 2'],['R4','r-btn (H3)','H3÷2 = 24'],['R4','r-status (H7)','H7÷2 = 14'],['RF','r-focus','R4+F2 = 29.5']],
+ shadow:[['Y','glow-y','10'],['BL','glow-blur','24'],['SP','glow-spread','−10'],['E1','env-top','BL+SP−Y = 4'],['E2','env-side','BL+SP = 14'],['E3','env-bottom','BL+SP+Y = 24'],['L2','raise Y/BL/SP','6/14/−8 · E 0/6/12']],
+ state:[['F1','focus-in','3'],['F2','focus-out','5.5'],['D1','lift · no blur','−1 (Y)'],['P1','press-btn','× 0.955'],['P2','press-chip','× 0.95'],['P3','press-icon','× 0.9'],['O1','disabled','opacity 0.5']],
+ sizes:[['SM','h · py · px','H4 · S6 · S9'],['MD','h · py · px','H3 · S4 · S10'],['LG','h · py · px','H6 · S3 · S12'],['CHIP','h · py · px','H3 · S6 · S2'],['STAT','h · py · px','H7 · S7 · S2']]
+};
+
+begin('sh1');
+notes([[1,'WIDTH HUGS ITS SLOTS. MAX-WIDTH = FILL (BLOCK).'],[2,'LABEL WRAPS ANYWHERE. HEIGHT GROWS PAST H3 (MIN).'],[3,'ICON SLOT OPTIONAL. GAP S4 ONLY WHEN PRESENT.'],[4,'ALL ENDS R4 = H ÷ 2. ICON BUTTON IS A CIRCLE.'],[5,'HIT AREA ≥ TC. DRAWN HEIGHT MAY BE SMALLER.'],[6,'STATUS CHIP IS NOT A TARGET. NO HIT AREA.'],[7,'KEEP E1 / E2 / E3 CLEAR. NEVER CLIP THE GLOW.'],[8,'FOCUS RING SITS OUTSIDE THE BOX: F1, THEN F2.'],[0,'STATES CHANGE LIGHT AND SCALE ONLY, NEVER SIZE.'],[0,'PHONE (< 768): TC = T2, SM TAKES H3, LG H6.']]);
+
+/* ===== Plan view · primary CTA (MD) 2.6:1 ===== */
+{const k=2.6,OX=600,OY=150,X=v=>OX+v*k,Y=v=>OY+v*k,W=140,H=48;
+ mk('line',{x1:X(-12),y1:Y(24),x2:X(152),y2:Y(24),class:'cl'});mk('line',{x1:X(30),y1:Y(-6),x2:X(30),y2:Y(54),class:'cl'});
+ face(X(0),Y(0),W*k,H*k,24*k,'var(--fill3)');
+ mk('line',{x1:X(1),y1:Y(8),x2:X(139),y2:Y(8),class:'ph'});mk('line',{x1:X(1),y1:Y(40),x2:X(139),y2:Y(40),class:'ph'});
+ xbox(X(20),Y(14),20*k,20*k);rr(X(48),Y(14),72*k,20*k,2,'slot');slotLabel(X(48),Y(14),72*k,20*k,'Label slot · hug');
+ nb(X(44),Y(4),3);nb(X(126),Y(44),2);
+ const ty=Y(-9);dimH(X(0),X(20),ty,Y(24),Y(14),'S10');dimH(X(20),X(40),ty,null,Y(14),'I3');dimH(X(40),X(48),ty,null,Y(14),'S4',{dy:-12});dimH(X(48),X(120),ty,null,Y(14),'HUG',{c:'dts'});dimH(X(120),X(140),ty,null,Y(24),'S10');
+ dimH(X(0),X(140),Y(-22),Y(-12),Y(-12),'W');tx(X(70),Y(-27)-6,'W = HUG → FILL · REF 140','dts',{'text-anchor':'middle'});nb(X(112),Y(-30),1);
+ dimV(Y(0),Y(48),X(-11),X(0),X(0),'H3 (MIN)');
+ const rx=X(150);dimV(Y(0),Y(8),rx,X(132),X(140),'S4',{side:'r'});dimV(Y(8),Y(40),rx,null,null,'HUG',{side:'r',c:'dts'});dimV(Y(40),Y(48),rx,null,X(132),'S4',{side:'r'});
+ rad(X(0),Y(48),24*k,'bl','R4 = H3 ÷ 2',20);nb(X(-6),Y(56),4);
+ detailRef(X(132),Y(6),16,'DETAIL G',X(146),Y(-16));
+ title(X(70),Y(48)+44,'Plan view · primary (MD)','Scale 2.6:1 · SM / LG see Button sizes');}
+
+/* ===== Detail G · focus ring, shared center 4:1 ===== */
+{const K=4,CX=1062,CY=246;
+ const arc=r=>'M'+(CX-14)+','+(CY-r)+' L'+CX+','+(CY-r)+' A'+r+' '+r+' 0 0 1 '+(CX+r)+','+CY+' L'+(CX+r)+','+(CY+14);
+ mk('path',{d:arc(24*K+1.5*K),fill:'none',stroke:'var(--fill3)','stroke-width':3*K});
+ mk('path',{d:arc(24*K+4.25*K),fill:'none',stroke:'var(--ink2)','stroke-width':2.5*K});
+ mk('path',{d:arc(24*K),class:'obj',fill:'none'});
+ mk('path',{d:'M'+(CX-6)+','+CY+' h12 M'+CX+','+(CY-6)+' v12',class:'thin'});
+ [[24*K,'R4',62],[29.5*K,'RF',22]].forEach(([r,l,dg])=>{const a=dg*Math.PI/180,ex=CX+r*Math.cos(a),ey=CY-r*Math.sin(a);mk('line',{x1:CX,y1:CY,x2:ex,y2:ey,class:'dl','marker-end':A});tx(CX+r*.5*Math.cos(a)-(dg>45?10:-6),CY-r*.5*Math.sin(a)+(dg>45?0:14),l,'dt',{'text-anchor':dg>45?'end':'start'})});
+ const b=CY+30;dimH(CX+96,CX+108,b,CY+14,CY+14,'F1',{below:true,dx:-14});dimH(CX+96,CX+118,b+26,CY+14,CY+14,'F2',{below:true,dx:-16});
+ nb(CX+12,CY-128,8);
+ title(1112,352,'Detail G · focus ring','Scale 4:1 · RF = R4 + F2');}
+
+/* ===== States · secondary button, 1:1 ===== */
+{const Y0=392,w=100,h=48;
+ const st=[['Rest','L2 raise'],['Hover','+1 step · D1'],['Press','× P1 · −1 step'],['Focus','+ F1 · F2'],['Disabled','× O1 · no shadow'],['Loading','spinner I2 · B2']];
+ st.forEach(([n,c],i)=>{const x=470+i*118,cx=x+w/2,cy=Y0+h/2;let g=sv;
+  if(n==='Hover'){rr(x,Y0,w,h,24,'ph');face(x,Y0-1,w,h,24,'var(--fill)');}
+  else if(n==='Press'){rr(x,Y0,w,h,24,'ph');const s=.955;face(cx-w*s/2,cy-h*s/2,w*s,h*s,24*s,'var(--fill3)');}
+  else if(n==='Focus'){rr(x-1.5,Y0-1.5,w+3,h+3,25.5,'',null).setAttribute('style','fill:none;stroke:var(--fill3);stroke-width:3');rr(x-4.25,Y0-4.25,w+8.5,h+8.5,28.25,'',null).setAttribute('style','fill:none;stroke:var(--ink2);stroke-width:2.5');face(x,Y0,w,h,24,'var(--fill2)');}
+  else if(n==='Disabled'){g=mk('g',{opacity:.5});mk('rect',{x:x,y:Y0,width:w,height:h,rx:24,class:'obj',style:'fill:var(--fill2)'},g);}
+  else face(x,Y0,w,h,24,'var(--fill2)');
+  const dy=n==='Hover'?-1:0,sc=n==='Press'?.955:1,X=v=>cx+(v-w/2)*sc,Yy=v=>cy+(v-h/2)*sc+dy;
+  if(n==='Loading'){mk('circle',{cx:X(30),cy:Yy(24),r:8,fill:'none',stroke:'var(--ink)','stroke-width':2,'stroke-dasharray':'37.7 12.6'})}
+  else xbox(X(20),Yy(14),20*sc,20*sc,g);
+  rr(X(48),Yy(14),32*sc,20*sc,2,'slot',g);
+  tx(cx,Y0+h+18,n,'sn',{'text-anchor':'middle'});tx(cx,Y0+h+31,c,'dts',{'text-anchor':'middle'});});
+ title(815,498,'States · secondary button','Scale 1:1 · gray step = light step · phantom = rest');}
+
+/* ===== States · check chip, 1:1 ===== */
+{const Y0=548,w=122,h=48;
+ const st=[['Off','raise L2'],['On','brightest · tick'],['Press','× P2 · −1 step'],['Focus','+ F1 · F2'],['Disabled','× O1']];
+ st.forEach(([n,c],i)=>{const x=470+i*140,cx=x+w/2,cy=Y0+h/2;let g=sv;const sc=n==='Press'?.95:1;
+  const X=v=>cx+(v-w/2)*sc,Yy=v=>cy+(v-h/2)*sc;
+  if(n==='Focus'){rr(x-1.5,Y0-1.5,w+3,h+3,25.5,'').setAttribute('style','fill:none;stroke:var(--fill3);stroke-width:3');rr(x-4.25,Y0-4.25,w+8.5,h+8.5,28.25,'').setAttribute('style','fill:none;stroke:var(--ink2);stroke-width:2.5');}
+  if(n==='Press')rr(x,Y0,w,h,24,'ph');
+  if(n==='Disabled')g=mk('g',{opacity:.5});
+  mk('rect',{x:X(0),y:Yy(0),width:w*sc,height:h*sc,rx:24*sc,class:'obj',style:'fill:'+(n==='On'?'var(--sheet)':n==='Press'?'var(--fill3)':'var(--fill2)')+(n==='On'?';stroke-width:2.4':'')},g);
+  xbox(X(12),Yy(15),18*sc,18*sc,g);rr(X(38),Yy(14),40*sc,20*sc,2,'slot',g);
+  const on=n==='On';mk('circle',{cx:X(98),cy:Yy(24),r:12*sc,class:on?'':'thin',style:on?'fill:var(--ink)':'fill:var(--fill)'},g);
+  if(on)mk('path',{d:'M'+X(92.5)+','+Yy(24.5)+' l4,4 l7,-8',fill:'none',stroke:'var(--sheet)','stroke-width':2},g);
+  tx(cx,Y0+h+18,n,'sn',{'text-anchor':'middle'});tx(cx,Y0+h+31,c,'dts',{'text-anchor':'middle'});});
+ title(815,654,'States · platform check chip','Scale 1:1 · on = brightest layer, filled check');}
+
+/* ===== Shadow envelope · primary 2:1 ===== */
+{const s=2,EX=86,EY=356,ex=v=>EX+v*s,ey=v=>EY+v*s;
+ mk('rect',{x:ex(-14),y:ey(-4),width:168*s,height:76*s,class:'env'});
+ mk('rect',{x:ex(10),y:ey(20),width:120*s,height:28*s,rx:14*s,fill:HAT,class:'hs'});
+ face(ex(0),ey(0),140*s,48*s,24*s,'var(--fill3)',{'fill-opacity':.82});
+ dimV(ey(-4),ey(0),ex(146),null,ex(116),'E1',{side:'l'});
+ dimH(ex(-14),ex(0),ey(48+38),ey(72),ey(48),'E2',{below:true});dimH(ex(140),ex(154),ey(48+38),ey(48),ey(72),'E2',{below:true});
+ dimV(ey(48),ey(72),ex(70),null,null,'E3',{side:'r'});
+ callout(ex(112),ey(44),ex(128),ey(62),'GLOW FOOTPRINT',1,'dts');
+ nb(ex(154)+14,ey(-4)+8,7);
+ title(ex(70),ey(72)+50,'Shadow envelope · primary','Scale 2:1 · E1 / E2 / E3 from Y, BL, SP');}
+
+/* ===== Exploded view · button layers ===== */
+{const sc=1.2,TX=262,TY=905,gap=52,a=.94*sc,b=.17*sc,c=-.34*sc,dd=.47*sc,W=140,H=48;
+ const P=(x,y,z)=>[TX+a*x+c*y,TY+b*x+dd*y-z];
+ const G=z=>mk('g',{transform:'matrix('+a+','+b+','+c+','+dd+','+TX+','+(TY-z)+')'});
+ const R2=(g,x,y,w,h,r,cls,extra)=>mk('rect',Object.assign({x:x,y:y,width:w,height:h,rx:r,class:cls,'vector-effect':'non-scaling-stroke'},extra||{}),g);
+ const L2=(g,x1,y1,x2,y2,cls)=>mk('line',{x1:x1,y1:y1,x2:x2,y2:y2,class:cls,'vector-effect':'non-scaling-stroke'},g);
+ [[0,0],[W,0],[W,H],[0,H]].forEach(([x,y])=>{const p1=P(x,y,gap),p2=P(x,y,gap*5);mk('line',{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],class:'ph'})});
+ let g=G(0);R2(g,-16,-16,W+32,H+32,0,'thin');
+ g=G(gap);R2(g,10,20,120,28,14,'hs',{fill:HAT});R2(g,-5.5,-5.5,W+11,H+11,29.5,'env');
+ g=G(gap*2);R2(g,0,0,W,H,24,'obj',{style:'fill:var(--fill3)'});
+ g=G(gap*3);R2(g,0,0,W,H,24,'thin');L2(g,24,4,116,4,'ph');L2(g,24,44,116,44,'ph');
+ g=G(gap*4);R2(g,0,0,W,H,24,'slot');L2(g,44,48,64,0,'thin');L2(g,60,48,80,0,'thin');mk('circle',{cx:100,cy:24,r:14,class:'ph','vector-effect':'non-scaling-stroke'},g);
+ g=G(gap*5);R2(g,20,14,20,20,0,'thin');L2(g,20,14,40,34,'thin');L2(g,40,14,20,34,'thin');R2(g,48,14,72,20,2,'slot');
+ const LX=212;
+ [[0,[-16,H+16],'Layer 0 · Surface','Page or glass under it'],[gap,[-5.5,H],'Layer 1 · Shadows','Y · BL · SP · F1 · F2'],[gap*2,[0,H],'Layer 2 · Face','R4 · fill step by state'],[gap*3,[0,H-8],'Layer 3 · Inset light','Top light · foot shade'],[gap*4,[0,H-12],'Layer 4 · Shine / ripple','Behind slots · z −1'],[gap*5,[20,34],'Layer 5 · Slots','Icon I3 opt. · label hug']].forEach(([z,[x,y],t,st])=>{
+  const p1=P(x,y,z);mk('circle',{cx:p1[0],cy:p1[1],r:1.8,class:'dot'});mk('polyline',{points:p1[0]+','+p1[1]+' '+(LX+10)+','+p1[1]+' '+LX+','+p1[1],class:'lead'});
+  tx(LX-4,p1[1]-2,t,'vt',{'text-anchor':'end'});tx(LX-4,p1[1]+11,st,'dts',{'text-anchor':'end'})});
+ title(235,1000,'Exploded view · button layers','Axonometric · paint order · z gaps not to scale');}
+
+/* ===== Detail D · platform check chip 2:1 ===== */
+{const k=2,OX=490,OY=748,X=v=>OX+v*k,Y=v=>OY+v*k,W=122,H=48;
+ mk('line',{x1:X(-8),y1:Y(24),x2:X(130),y2:Y(24),class:'cl'});
+ face(X(0),Y(0),W*k,H*k,24*k,'var(--fill2)');
+ xbox(X(12),Y(15),18*k,18*k);rr(X(38),Y(14),40*k,20*k,2,'slot');slotLabel(X(38),Y(14),40*k,20*k,'Label · hug');
+ mk('circle',{cx:X(98),cy:Y(24),r:12*k,class:'thin',style:'fill:var(--fill)'});rr(X(90),Y(16),16*k,16*k,0,'slot');
+ const ty=Y(-8);dimH(X(0),X(12),ty,Y(24),Y(15),'S2',{dx:-8});dimH(X(12),X(30),ty,null,Y(15),'I2');dimH(X(30),X(38),ty,null,Y(14),'S4',{dy:-12});dimH(X(38),X(78),ty,null,Y(14),'HUG',{c:'dts'});dimH(X(78),X(86),ty,null,Y(12),'S4',{dy:-12});dimH(X(86),X(110),ty,null,Y(12),'Z5');dimH(X(110),X(122),ty,null,Y(24),'S2',{dx:8});
+ dimV(Y(0),Y(48),X(-10),X(0),X(0),'H3 (MIN)');
+ const rx=X(134);dimV(Y(0),Y(6),rx,X(118),X(118),'S6',{side:'r'});dimV(Y(6),Y(42),rx,null,null,'HUG',{side:'r',c:'dts'});dimV(Y(42),Y(48),rx,X(118),X(118),'S6',{side:'r'});
+ callout(X(98),Y(32),X(104),Y(58),'I1 · INSET (Z5−I1)÷2 = 4',1);
+ callout(X(21),Y(33),X(14),Y(58),'MARK · I2',-1);
+ title(X(61),940,'Detail D · platform chip','Scale 2:1 · W = HUG · on: see states');}
+
+/* ===== Detail E · icon button 2:1 ===== */
+{const k=2,OX=836,OY=752,X=v=>OX+v*k,Y=v=>OY+v*k,Z=44;
+ mk('line',{x1:X(-6),y1:Y(22),x2:X(50),y2:Y(22),class:'cl'});mk('line',{x1:X(22),y1:Y(-6),x2:X(22),y2:Y(50),class:'cl'});
+ mk('circle',{cx:X(22),cy:Y(22),r:22*k,class:'obj',style:'fill:none;stroke-dasharray:6 4'});
+ xbox(X(12),Y(12),20*k,20*k);
+ dimH(X(0),X(44),Y(-10),Y(22),Y(22),'Z1 = TC');
+ dimV(Y(0),Y(12),X(54),X(22),X(32),'(Z1−I)÷2',{side:'r'});dimV(Y(12),Y(32),X(54),null,null,'I = I1–I3',{side:'r'});
+ callout(X(22+22*Math.SQRT1_2),Y(22+22*Math.SQRT1_2),X(46),Y(52),'R4 = Z1 ÷ 2',1);
+ tx(X(22),Y(66),'DASHED = NO FILL AT REST','dts',{'text-anchor':'middle'});
+ nb(X(48),Y(-2),4);
+ title(X(22),940,'Detail E · icon button','Scale 2:1 · hover adds fill');}
+
+/* ===== Detail F · status chip 2:1 ===== */
+{const k=2,OX=1060,OY=770,X=v=>OX+v*k,Y=v=>OY+v*k,W=75,H=28;
+ face(X(0),Y(0),W*k,H*k,14*k,'var(--fill2)');
+ rr(X(12),Y(6.5),15*k,15*k,0,'thin');mk('path',{d:'M'+X(12)+','+Y(6.5)+' L'+X(27)+','+Y(21.5)+' M'+X(27)+','+Y(6.5)+' L'+X(12)+','+Y(21.5),class:'thin'});
+ rr(X(33),Y(4),30*k,20*k,2,'slot');
+ const ty=Y(-8);dimH(X(0),X(12),ty,Y(14),Y(6.5),'S2',{dx:-8});dimH(X(12),X(27),ty,null,Y(6.5),'I0',{dy:-12});dimH(X(27),X(33),ty,null,Y(4),'S6',{dx:8});dimH(X(33),X(63),ty,null,Y(4),'HUG',{c:'dts'});dimH(X(63),X(75),ty,null,Y(14),'S2',{dx:8});
+ dimV(Y(0),Y(28),X(-22),X(0),X(0),'H7');
+ dimV(Y(0),Y(4),X(-8),X(6),X(6),'S7',{side:'l'});dimV(Y(24),Y(28),X(-8),X(6),X(6),'S7',{side:'l'});
+ tx(X(37),Y(38),'TONES: NEUTRAL · OK · ALERT','dts',{'text-anchor':'middle'});
+ tx(X(37),Y(45),'WARN · INVERTED','dts',{'text-anchor':'middle'});
+ tx(X(37),Y(52),'LABEL ELLIPSIS · NO WRAP','dts',{'text-anchor':'middle'});
+ nb(X(80),Y(-2),6);
+ title(X(37),940,'Detail F · status chip','Scale 2:1 · not a target');}
+
+/* ===== Detail H · hit area vs drawn height 2:1 ===== */
+{const k=2,TOP=706;
+ // a: small round Z7 inside TC
+ {const cx=1304,cy=TOP+44;const hit=44*k,dr=32*k;
+  mk('rect',{x:cx-hit/2,y:cy-hit/2,width:hit,height:hit,rx:hit/2,fill:HAT,class:'hs'});
+  mk('rect',{x:cx-hit/2,y:cy-hit/2,width:hit,height:hit,rx:hit/2,class:'slot'});
+  mk('circle',{cx:cx,cy:cy,r:dr/2,class:'obj',style:'fill:var(--fill2)'});
+  dimV(cy-hit/2,cy+hit/2,cx-hit/2-12,cx-hit/2,cx-hit/2,'TC');
+  dimV(cy-dr/2,cy+dr/2,cx+hit/2+10,cx+dr/2,cx+dr/2,'Z7',{side:'r'});
+  dimV(cy+dr/2,cy+hit/2,cx+hit/2+10,cx+dr/2,cx,'K1',{side:'r',dy:12});
+  tx(cx,cy+hit/2+18,'SMALL ROUND','sn',{'text-anchor':'middle'});tx(cx,cy+hit/2+31,'drawn < hit','dts',{'text-anchor':'middle'});}
+ // b: SM button H4 = T1 drawn = hit; phone phantom T2
+ {const x=1440,cy=TOP+44,w=50*k,h=44*k,hp=48*k;
+  mk('rect',{x:x,y:cy-hp/2,width:w,height:hp,rx:hp/2,class:'ph'});
+  face(x,cy-h/2,w,h,h/2,'var(--fill2)');rr(x+12*k,cy-10*k,26*k,20*k,2,'slot');
+  dimV(cy-h/2,cy+h/2,x-30,x+6,x+6,'H4 = T1');
+  dimV(cy-hp/2,cy+hp/2,x-12,x+4,x+4,'T2 PH');
+  tx(x+w/2,cy+hp/2+14,'SM BUTTON','sn',{'text-anchor':'middle'});tx(x+w/2,cy+hp/2+27,'drawn = hit','dts',{'text-anchor':'middle'});}
+ // c: status chip H7, no hit area
+ {const x=1590,cy=TOP+44,w=36*k,h=28*k;
+  face(x,cy-h/2,w,h,h/2,'var(--fill2)');rr(x+10*k,cy-7*k,16*k,14*k,2,'slot');
+  dimV(cy-h/2,cy+h/2,x-14,x,x,'H7');
+  tx(x+w/2,cy+44+18,'STATUS CHIP','sn',{'text-anchor':'middle'});tx(x+w/2,cy+44+31,'no hit area (K3)','dts',{'text-anchor':'middle'});}
+ nb(1250,TOP-6,5);
+ title(1445,884,'Detail H · hit area vs drawn height','Scale 2:1 · hatched = hit beyond drawn · long-dash = phone');}
+
+/* ===== Radius details 1.2:1 ===== */
+{const q=1.2,y0=982,items=[['R4·H6','LG',27],['R4·H3','MD · chip',24],['R4·H4','SM',22],['R4·H7','Status',14],['Z5÷2','Check',12]];
+ items.forEach(([c,n,r],i)=>{const x0=1236+i*88,L=32;const P=(u,v)=>[x0+u*q,y0-v*q];
+  mk('path',{d:'M'+P(0,L)+' L'+P(0,r)+' A'+r*q+' '+r*q+' 0 0 0 '+P(r,0)+' L'+P(L,0),class:'obj',fill:'none'});
+  const cc=P(r,r);mk('path',{d:'M'+(cc[0]-4)+','+cc[1]+' h8 M'+cc[0]+','+(cc[1]-4)+' v8',class:'thin'});
+  const a=225*Math.PI/180;mk('line',{x1:cc[0],y1:cc[1],x2:cc[0]+r*q*Math.cos(a),y2:cc[1]-r*q*Math.sin(a),class:'dl','marker-end':A});
+  tx(x0+8,y0-L*q-6,c,'dt');tx(x0,y0+14,n,'dts');});
+ title(1445,1014,'Radius details','Scale 1.2:1 · all R4 = h ÷ 2');}
+
+/* ===== Tables ===== */
+{let y=table(1214,86,'Spacing',VAR.spacing);y=table(1214,y,'Size',VAR.size);table(1214,y,'Keep-out',VAR.keep);}
+{let y=table(1448,86,'Radius',VAR.radius);y=table(1448,y,'Shadow',VAR.shadow);y=table(1448,y,'State',VAR.state);table(1448,y,'Button sizes',VAR.sizes);}
+})();
+</script>
+</body>
+</html>

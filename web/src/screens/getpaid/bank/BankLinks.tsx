@@ -103,7 +103,7 @@ export function BankLinks({
       <h2 className="setup-part__title" id="bank-links-title">
         Your banks
       </h2>
-      <ul className="bank-links__list">
+      <ul className="bank-links__list gp-lifts">
         {view.links.map((link) =>
           link.status === "stopped" ? (
             <li key={link.linkId} className="bank-link is-stopped" data-link={link.linkId} data-status="stopped">

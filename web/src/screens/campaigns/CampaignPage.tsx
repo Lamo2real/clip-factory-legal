@@ -44,7 +44,8 @@ import { sounds } from "../../lib/sounds.ts";
 import { Rich } from "../settings/setup/bits.tsx";
 import { BrandMark, BrandText, Fold, Note, OpenButton } from "./bits.tsx";
 import { LogoBox, type LogoBoxHandle } from "./LogoBox.tsx";
-import { NextStepPanel, RulesBox, useKeptRules } from "./NextStep.tsx";
+import { NextStepPanel, RulesBox, TICK_DELAY_MS, useKeptRules } from "./NextStep.tsx";
+import { DRAW_TOKENS } from "../../lib/drawIn.tsx";
 
 /** Videos to clip's own way on, from a channel's video link to Home's campaign way. */
 const MAKE_CLIPS_HERE = "Make clips for this campaign";
@@ -59,6 +60,7 @@ export function CampaignPage({ campaignId }: { campaignId: string }) {
   const toast = useToast();
   const logo = useRef<LogoBoxHandle>(null);
   const celebrated = useRef(false);
+  const confettiAt = useRef(0);
   const [justIn, setJustIn] = useState(false);
   // Phones: the screen's one vermilion is pinned at the bottom right while the card is on screen (§38.1).
   const pin = usePinMain();
@@ -118,7 +120,8 @@ export function CampaignPage({ campaignId }: { campaignId: string }) {
     if (campaign?.celebrate !== "in" || celebrated.current) return;
     celebrated.current = true;
     setJustIn(true);
-    if (!prefersReducedMotion()) burst(undefined, 140);
+    // The tick at the next step draws first, then the confetti (MOTION-SPEC "Celebration").
+    if (!prefersReducedMotion()) confettiAt.current = window.setTimeout(() => burst(undefined, 140), TICK_DELAY_MS + DRAW_TOKENS["--dur-draw"] * 0.75);
     const stop = cheerOnNextTap(sounds);
     toast.success("You're in!");
     void api()
@@ -126,6 +129,8 @@ export function CampaignPage({ campaignId }: { campaignId: string }) {
       .catch(() => undefined);
     return () => stop();
   }, [campaign, toast]);
+  // Only leaving the page stops the confetti on its way (a fresh read of the campaign never does).
+  useEffect(() => () => window.clearTimeout(confettiAt.current), []);
 
   // "Read the rules" (§39.3) opens this card at `#rules`: once the card is drawn, the rules come into view.
   const toRules = useRef(typeof location !== "undefined" && location.hash === "#rules");
@@ -212,7 +217,7 @@ export function CampaignPage({ campaignId }: { campaignId: string }) {
   const pickVideo = c.nextStep.kind === "pick_video";
   return (
     <div className="page page--narrow cr-campaign">
-      <article className={`cr-card glass${pin ? " has-pin" : ""}`} data-help="cr-campaign-card" aria-labelledby="cr-name">
+      <article className={`cr-card glass lift-stagger${pin ? " has-pin" : ""}`} data-help="cr-campaign-card" aria-labelledby="cr-name">
         <header className="cr-head">
           <BrandMark name={c.brand || c.name} url={c.brandPictureUrl} size={56} />
           <div className="cr-head__text">

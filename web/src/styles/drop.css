@@ -9,16 +9,18 @@
 }
 /* A zone with no corners of its own (a card's contents): the layer is rounded anyway. Nothing shows at rest. */
 .drop-host--round {
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .drop-layer {
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: var(--s9);
   pointer-events: none;
   text-align: center;
   color: var(--ink);
-  animation: drop-in 160ms var(--ease-out) both;
+  /* The layer leads, short, like a scrim; its upload arrow then draws itself in (DropOverlay's DrawIcon). Only its
+     opacity moves: its blur never animates. */
+  animation: drop-in var(--dur-scrim) var(--ease-fade) both;
 }
 .drop-layer--element {
   position: absolute;
@@ -35,18 +37,18 @@
 .drop-layer__pill {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
   max-width: min(100%, 34rem);
-  padding: 14px 24px 14px 18px;
-  border-radius: var(--r-pill);
+  padding: var(--s5) var(--s11) var(--s5) var(--s10);
+  border-radius: var(--r4);
 }
 .drop-layer__icon {
   display: grid;
   flex: none;
 }
 .drop-layer__icon > svg {
-  width: 40px;
-  height: 40px;
+  width: var(--z8);
+  height: var(--z8);
 }
 .drop-layer__words {
   font-size: 1.15rem;
@@ -56,7 +58,7 @@
   text-wrap: balance;
 }
 .drop-layer.is-refused {
-  animation: drop-out 240ms var(--ease-out) 1360ms forwards;
+  animation: drop-out 240ms var(--ease-fade) 1360ms forwards;
 }
 .drop-layer.is-refused .drop-layer__pill {
   animation: drop-shake 360ms var(--ease-out) both;

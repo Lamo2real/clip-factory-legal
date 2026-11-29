@@ -113,9 +113,9 @@
 .fly-btn {
   --btn-h: 44px;
   flex: none;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: var(--t1);
+  height: var(--t1);
+  min-height: var(--t1);
   padding: 0;
   border-radius: 50%;
   /* The glyph flies out past the button's edge. */

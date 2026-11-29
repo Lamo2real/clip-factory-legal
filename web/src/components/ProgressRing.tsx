@@ -1,6 +1,9 @@
 // A round progress ring (leaf green on a faint bone track) with words in the middle: the posting setup's "2 of 5 ready" and
-// each platform's progress (docs/CONTRACTS.md §17.1). It fills with a short ease unless motion is reduced (CSS).
-import type { ReactNode } from "react";
+// each platform's progress (docs/CONTRACTS.md §17.1). Its arc draws itself in when the ring appears (from empty to the
+// value, slow in and slow out: the line draw-in recipe, pathLength 1) and eases to each new value after that; under
+// calm motion it shows the value at once (CSS cuts the transition, and the first frame already holds the value).
+import { useEffect, useState, type ReactNode } from "react";
+import { calmNow } from "../lib/drawIn.tsx";
 
 export function ProgressRing({
   value,
@@ -20,9 +23,20 @@ export function ProgressRing({
   className?: string;
 }) {
   const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  // What the arc shows: empty on the first frame, then the value one frame later, so the CSS transition draws it in.
+  const [shown, setShown] = useState(() => (calmNow() ? v : 0));
+  useEffect(() => {
+    if (calmNow()) {
+      setShown(v);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setShown(v));
+    return () => cancelAnimationFrame(frame);
+  }, [v]);
   const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
   const full = v >= 1;
+  // pathLength 1: a dash of 1 is the whole circle and the gap of 2 always hides the rest, so the offset is 1 - value.
+  const arc = { pathLength: 1, strokeDasharray: "1 2", strokeDashoffset: 1 - shown };
   return (
     <span
       className={`ring${full ? " is-full" : ""} ${className}`}
@@ -45,8 +59,7 @@ export function ProgressRing({
             strokeWidth={stroke + 3}
             fill="none"
             strokeLinecap="round"
-            strokeDasharray={c}
-            strokeDashoffset={c * (1 - v)}
+            {...arc}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
           />
         ) : null}
@@ -58,8 +71,7 @@ export function ProgressRing({
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - v)}
+          {...arc}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </svg>

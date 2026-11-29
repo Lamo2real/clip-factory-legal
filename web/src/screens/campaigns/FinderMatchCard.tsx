@@ -12,6 +12,7 @@ import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { Button, Progress } from "../../components/ui.tsx";
 import { crCampaignUrl } from "../../lib/contentRewards.ts";
+import { staggerStyle } from "../../lib/drawIn.tsx";
 import { ANYONE_CAN_JOIN, IF_YOU_SEE, STEPS_APPLY, STEPS_OPEN_BY_HAND, STEPS_OPEN_SIGNED_IN, clockTime, leftChip, leftPctOf, openedRecently } from "../../lib/finder.ts";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { CR_DISCOVER } from "../../setup/contentrewards.ts";
@@ -30,6 +31,7 @@ export const STEPS_LEAD = "On Content Rewards:";
 
 export function FinderMatchCard({
   match,
+  order = 0,
   open,
   isNew,
   openedAt,
@@ -46,6 +48,8 @@ export function FinderMatchCard({
   onNotForMe,
 }: {
   match: FinderMatch;
+  /** Its turn in the list's lift on arrival (--i, MOTION-SPEC "Card lists"). */
+  order?: number;
   open: boolean;
   /** From the page's frozen "New" set (it never vanishes while he reads). */
   isNew: boolean;
@@ -123,7 +127,7 @@ export function FinderMatchCard({
 
   if (!open)
     return (
-      <li className="finder-match glass" data-help="cr-finder-match" data-campaign={match.campaignId}>
+      <li className="finder-match glass" data-help="cr-finder-match" data-campaign={match.campaignId} style={staggerStyle(order)}>
         {head}
         <div className="finder-match__folded">{openBtn(false)}</div>
       </li>
@@ -219,7 +223,7 @@ export function FinderMatchCard({
   const inPlace = pin ? null : <div className="finder-match__main">{mainBtn}</div>;
 
   return (
-    <li className={`finder-match glass is-open${pin ? " has-pin" : ""}`} data-help="cr-finder-match" data-campaign={match.campaignId}>
+    <li className={`finder-match glass is-open${pin ? " has-pin" : ""}`} data-help="cr-finder-match" data-campaign={match.campaignId} style={staggerStyle(order)}>
       {head}
       <div className="finder-match__body" id={`${id}-body`}>
         {wasOpened ? (

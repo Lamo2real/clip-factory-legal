@@ -3,32 +3,33 @@
 /* ---------- Bigger targets on phones: every control at least 48px ---------- */
 @media (max-width: 767px) {
   :root {
-    --tap: 48px;
+    --tap: var(--t2);
   }
   .btn,
   .btn--sm {
-    --btn-h: 48px;
+    --btn-h: var(--t2);
   }
+  /* The one big main button: H6 54 in both apps (was 56 here, a 2 px snap); still above T2. */
   .btn--lg {
-    --btn-h: 56px;
+    --btn-h: var(--h6);
   }
   .segmented__opt {
-    min-height: 48px;
+    min-height: var(--t2);
   }
   .toast__close {
-    width: 48px;
-    height: 48px;
-    margin: -12px -2px -12px 0;
+    width: var(--t2);
+    height: var(--t2);
+    margin: calc(-1 * var(--s2)) calc(-1 * var(--s8)) calc(-1 * var(--s2)) 0;
   }
   .text-link {
-    min-height: 48px;
+    min-height: var(--t2);
   }
   .back-link {
-    min-height: 48px;
+    min-height: var(--t2);
   }
   .post__open {
-    width: 48px;
-    height: 48px;
+    width: var(--z1);
+    height: var(--z1);
   }
 }
 
@@ -36,11 +37,11 @@
 .linkbox__paste {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   flex: none;
-  min-height: var(--tap);
-  padding: 6px 16px 6px 12px;
-  border-radius: var(--r-pill);
+  min-height: var(--tc);
+  padding: var(--s6) var(--s9) var(--s6) var(--s2);
+  border-radius: var(--r4);
   font-weight: 650;
   font-size: 0.92rem;
   /* Paste is an action: the vermilion CTA. */
@@ -49,7 +50,7 @@
   text-shadow: 0 1px 0 rgb(90 14 6 / 0.35);
   box-shadow: 0 4px 10px -6px rgb(var(--vermilion-rgb) / 0.6);
   transition:
-    transform var(--dur-2) var(--ease-spring),
+    transform var(--dur-2) var(--ease-move),
     background-color var(--dur-1);
 }
 .linkbox__paste:hover {
@@ -64,7 +65,7 @@
 .panel__note {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s4);
   flex: 1 1 100%;
   font-weight: 600;
   font-size: var(--fs-small);
@@ -83,23 +84,23 @@
   position: relative;
   overflow: hidden;
   align-items: center;
-  padding-block: 8px;
+  padding-block: var(--s4);
 }
 .toast__undo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   flex: none;
-  min-height: var(--tap);
-  padding: 6px 16px 6px 12px;
-  border-radius: var(--r-pill);
+  min-height: var(--tc);
+  padding: var(--s6) var(--s9) var(--s6) var(--s2);
+  border-radius: var(--r4);
   font-weight: 700;
   color: var(--ink);
   /* A ghost on the toast: a faint lift; it rises one step with a top light on hover (ADR-87). */
   background: var(--fill-ghost);
   box-shadow: none;
   transition:
-    transform var(--dur-2) var(--ease-spring),
+    transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-1) var(--ease-out);
 }
 .toast__undo:hover {
@@ -111,7 +112,36 @@
   background: var(--fill-press);
   box-shadow: var(--light-press);
 }
-/* The time left to undo, shrinking along the bottom edge. */
+/* The close X is drawn 36 px; from 768 px the button itself is T1 44 all the same (phones make it T2 48). Its round
+   is painted 36 inside it and the margins take the extra 8 back, so the toast keeps its size and nothing pokes out of
+   the button (a hit area drawn outside it would make the button scroll sideways). */
+@media (min-width: 768px) {
+  .toast__close {
+    --toast-x-out: calc((var(--t1) - 36px) / 2);
+    position: relative;
+    isolation: isolate;
+    width: var(--t1);
+    height: var(--t1);
+    margin: calc(-1 * var(--s6) - var(--toast-x-out)) calc(-1 * var(--toast-x-out));
+  }
+  .toast__close::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--toast-x-out);
+    border-radius: 50%;
+  }
+  .toast__close:hover {
+    background: none;
+    box-shadow: none;
+  }
+  .toast__close:hover::before {
+    background: var(--fill);
+    box-shadow: var(--light-rim-sm);
+  }
+}
+/* The time left to undo, shrinking along the bottom edge. It starts once the toast has landed (Toasts.tsx sets its
+   delay and length so it still ends exactly when Undo does), and it stays linear: it is a countdown. */
 .toast__timer {
   position: absolute;
   left: 0;
@@ -124,8 +154,9 @@
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
+/* Calm motion cuts every animation to 1 ms: the countdown keeps its real length (Toasts.tsx sets --undo-ms). */
 .reduce-motion .toast .toast__timer {
-  animation-duration: 8000ms !important;
+  animation-duration: var(--undo-ms, 8000ms) !important;
 }
 @keyframes undo-timer {
   to {
@@ -136,7 +167,7 @@
 /* ---------- Sidebar: Get the app ---------- */
 .sidebar__foot {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 .sidebar__getapp {
   color: var(--ink);
@@ -153,24 +184,29 @@
 
 /* ---------- Get the app panel ---------- */
 .getapp {
+  /* The panel's own padding, also the badge's distance from the panel's corner (its radius is worked out from it). */
+  --getapp-pad: clamp(20px, 4vw, 32px);
+  /* How far in its badge's corner sits, for the badge's radius: the padding, capped so that radius stays ≥ S6 6. */
+  --getapp-in: min(var(--getapp-pad), var(--r2));
   display: grid;
-  gap: 18px;
-  padding: clamp(20px, 4vw, 32px);
-  border-radius: var(--r-xl);
-  scroll-margin-top: 16px;
+  gap: var(--s10);
+  padding: var(--getapp-pad);
+  border-radius: var(--r1);
+  scroll-margin-top: var(--s9);
 }
 .getapp__head {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: var(--s9);
 }
+/* It hugs the panel's top-left corner: concentric with it (R1 − B − the panel's padding), never sharper than 6. */
 .getapp__badge {
   display: grid;
   place-items: center;
   flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--r-md);
+  width: var(--z3);
+  height: var(--z3);
+  border-radius: calc(var(--r1) - var(--b) - var(--getapp-in));
   color: var(--on-bone);
   text-shadow: none;
   background: var(--selected);
@@ -178,7 +214,7 @@
 }
 .getapp__text {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .getapp__title {
@@ -199,19 +235,19 @@ h1.getapp__title {
 }
 .getapp__plan {
   display: grid;
-  gap: 14px;
+  gap: var(--s5);
 }
 .getapp__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 18px;
+  gap: var(--s4) var(--s10);
 }
 .getapp__download {
   min-width: min(100%, 280px);
 }
 .getapp__alt {
-  min-height: var(--tap);
+  min-height: var(--tc);
   font-size: var(--fs-small);
 }
 .getapp__meta {
@@ -222,9 +258,9 @@ h1.getapp__title {
 .getapp__safari {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  gap: var(--s3);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   font-size: var(--fs-small);
@@ -240,7 +276,10 @@ h1.getapp__title {
   color: var(--ink);
   font-weight: 600;
   background: var(--tint-leaf);
-  animation: rise var(--dur-2) var(--ease-out);
+  /* It arrives after a tap (Download), not with the page: it lifts into place, no overshoot. */
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
 }
 .getapp__safari {
   color: var(--ink);
@@ -252,9 +291,9 @@ h1.getapp__title {
 }
 .getapp__other {
   display: grid;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px solid transparent;
+  gap: var(--s4);
+  padding-top: var(--s5);
+  border-top: var(--bw) solid transparent;
 }
 .getapp__other-label {
   font-size: var(--fs-small);
@@ -264,11 +303,11 @@ h1.getapp__title {
 .getapp__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .getapp__chip {
-  gap: 8px;
-  padding-left: 12px;
+  gap: var(--s4);
+  padding-left: var(--s2);
 }
 .getapp__chip.is-on {
   color: var(--on-bone);
@@ -280,17 +319,17 @@ h1.getapp__title {
 /* Picture steps: a little drawing of what to tap, a number, and three or four words. */
 .steps {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   counter-reset: none;
 }
 .step {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   align-content: start;
   min-width: 0;
-  padding: 12px;
-  border-radius: var(--r-lg);
+  padding: var(--s2);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -299,7 +338,8 @@ h1.getapp__title {
   display: grid;
   place-items: center;
   min-height: 92px;
-  border-radius: var(--r-md);
+  /* It hugs the step card's top corners: concentric with it (R5 − the card's padding; the card has no border). */
+  border-radius: calc(var(--r5) - var(--s2));
   /* A drawing box, one step up from its card and lit from above like a panel (ADR-87). */
   background: var(--glass-light-panel), var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2);
@@ -307,12 +347,12 @@ h1.getapp__title {
 }
 .step__n {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: var(--s4);
+  left: var(--s4);
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   border-radius: 50%;
   font-weight: 800;
   font-size: 0.9rem;
@@ -322,7 +362,7 @@ h1.getapp__title {
 }
 .step__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
 }
 .step__title {
   font-size: 1.02rem;
@@ -335,14 +375,14 @@ h1.getapp__title {
 .art {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   color: var(--ink-2);
 }
 .art--bar {
   width: min(78%, 190px);
   justify-content: space-between;
-  padding: 8px 12px;
-  border-radius: var(--r-sm);
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r8);
   /* A drawing of Safari: a bone browser card, with Safari's own blue. */
   color: var(--on-bone);
   text-shadow: none;
@@ -350,53 +390,66 @@ h1.getapp__title {
   box-shadow: var(--light-shadow-2);
 }
 .art--end {
-  gap: 8px;
+  gap: var(--s4);
 }
 .art__url {
   flex: 1;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--r9);
   background: rgb(var(--green-rgb) / 0.16);
 }
 .art__hit {
+  position: relative;
   display: grid;
   place-items: center;
-  border-radius: var(--r-xs);
-  padding: 4px;
+  border-radius: var(--r8);
+  padding: var(--s7);
   color: #0a64d8;
   background: rgb(10 100 216 / 0.1);
   box-shadow: none;
-  animation: art-pulse 1.8s var(--ease-out) infinite;
+}
+/* "Tap here": a soft blue glow that breathes. The glow is its own layer that only fades (no box-shadow repaint
+   each frame); it rests unseen, so under calm motion (1 ms, once) it is simply not there. */
+.art__hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 12px 3px rgb(10 100 216 / 0.35);
+  opacity: 0;
+  pointer-events: none;
+  animation: art-pulse 1.8s var(--ease-move) infinite;
 }
 @keyframes art-pulse {
   50% {
-    box-shadow: 0 0 12px 3px rgb(10 100 216 / 0.35);
+    opacity: 1;
   }
 }
 .art--menu {
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
+  gap: var(--s7);
   /* As wide as the words need ("Add to Home Screen" must read in full, to match the real menu), never wider than the
      picture box; on a narrow step card the label wraps instead of being cut. */
   width: max-content;
   min-width: min(80%, 200px);
   max-width: 100%;
-  padding: 6px;
-  border-radius: var(--r-sm);
+  padding: var(--s6);
+  border-radius: var(--r8);
   color: var(--on-bone);
   text-shadow: none;
   background: #f7f2e8;
   box-shadow: var(--light-shadow-2);
 }
+/* The rows hug the menu's corners: concentric with it (R8 − its padding). */
 .art__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 24px;
-  padding: 4px 8px;
-  border-radius: var(--r-xs);
+  gap: var(--s4);
+  min-height: var(--h8);
+  padding: var(--s7) var(--s4);
+  border-radius: calc(var(--r8) - var(--s6));
 }
 .art__row--dim {
   min-height: 12px;
@@ -415,7 +468,7 @@ h1.getapp__title {
 }
 .art--add {
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s4);
 }
 .art__icon .brand__mark {
   width: 44px;
@@ -423,8 +476,8 @@ h1.getapp__title {
   font-size: 1.9rem;
 }
 .art__pill {
-  padding: 3px 14px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s5);
+  border-radius: var(--r4);
   font-size: 0.8rem;
   font-weight: 700;
   color: #0a64d8;
@@ -437,18 +490,19 @@ h1.getapp__title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 12px;
-  padding: 12px var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s3) var(--s2);
+  padding: var(--s2) var(--s1);
+  border-radius: var(--r5);
   /* No entrance: it opens with Home, and a panel fading in on a page change is a blink (§20.16). */
 }
+/* It sits in the banner's top-left corner: concentric with it (R5 − B − the banner's top padding). */
 .getapp-banner__icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-sm);
+  width: var(--t1);
+  height: var(--t1);
+  border-radius: calc(var(--r5) - var(--b) - var(--s2));
   background: var(--tint-leaf);
 }
 .getapp-banner__text {
@@ -459,7 +513,7 @@ h1.getapp__title {
 .getapp-banner__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
   flex: 1 1 100%;
 }
 .getapp-banner__actions .btn {
@@ -475,11 +529,13 @@ h1.getapp__title {
 .update-bar {
   position: fixed;
   z-index: 55;
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px);
-  padding: 10px 10px 10px 14px;
-  border-radius: var(--r-lg);
+  left: max(var(--v1), env(safe-area-inset-left));
+  right: max(var(--v1), env(safe-area-inset-right));
+  /* 18 above the tab bar, the same as Ask's launcher (help.css), which sits on top of it with its own gap: the 20 snap
+     here alone would close that gap (help.spec.ts). */
+  bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 18px);
+  padding: var(--s3) var(--s3) var(--s3) var(--s5);
+  border-radius: var(--r5);
   /* The one floating layer that darkens more (UPDATE_EXTRA_VEIL): over a white thumbnail the AA cap leaves no room for
      Reload to read 0.08 over Later with bone words otherwise. The pay is added to the floating veil, not to a heavier
      panel's (Frosted stays 0.95, never opaque). */
@@ -488,27 +544,45 @@ h1.getapp__title {
   --glass-light: var(--glass-light-float);
   --glass-blur: 20px;
   box-shadow: var(--glass-shadow-float);
-  animation: update-in 620ms var(--ease-spring) both;
+  /* It lifts into place (move in-out, fade out-eased, no overshoot); its words, then Later, then Reload (the top
+     layer, the brightest) fade in after it, one at a time. Its blur never animates. */
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
 }
-@keyframes update-in {
-  from {
-    opacity: 0;
-    transform: translateY(calc(100% + 24px));
-  }
+.update-bar__text,
+.update-bar__later,
+.update-bar__reload,
+.update-bar__get-app {
+  /* "backwards": nothing holds a finished animation, so no layer is left as the backdrop root of the glass in it. */
+  animation: draw-fade var(--dur-fade) var(--ease-fade) backwards;
+  animation-delay: calc(var(--dur-lift) * 0.5);
+}
+.update-bar__later {
+  animation-delay: calc(var(--dur-lift) * 0.5 + var(--stagger) * 2);
+}
+.update-bar__reload,
+.update-bar__get-app {
+  animation-delay: calc(var(--dur-lift) * 0.5 + var(--stagger) * 4);
+}
+/* The busy row came with a tap on Reload, in a bar already up: its words stay put. */
+.update-bar__row--busy .update-bar__text {
+  animation: none;
 }
 .update-bar__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 12px;
+  gap: var(--s3) var(--s2);
 }
+/* It hugs the bar's top-left corner: concentric with it (R5 − B − the bar's padding). Not a target (Z8). */
 .update-bar__spark {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-sm);
+  width: var(--z8);
+  height: var(--z8);
+  border-radius: calc(var(--r5) - var(--b) - var(--s3));
   color: var(--vermilion-ink);
   background: var(--tint-vermilion);
   box-shadow: none;
@@ -516,10 +590,10 @@ h1.getapp__title {
 .update-bar__spark.is-spinning .icon {
   animation: spark-spin 1.6s var(--ease-out) infinite;
 }
+/* Done: the tick draws itself in (UpdateBar's DrawIcon), no pop. */
 .update-bar__spark.is-done {
   color: var(--green-ink);
   background: var(--tint-leaf);
-  animation: pop 420ms var(--ease-spring);
 }
 @keyframes spark-spin {
   50% {
@@ -531,7 +605,7 @@ h1.getapp__title {
 }
 .update-bar__text {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   flex: 1 1 180px;
   min-width: 0;
 }
@@ -539,7 +613,7 @@ h1.getapp__title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s4);
   font-weight: 700;
   font-size: 0.95rem;
 }
@@ -551,12 +625,12 @@ h1.getapp__title {
 .update-bar__areas {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 .update-bar__pill {
   max-width: 100%;
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
+  padding: var(--s7) var(--s3);
+  border-radius: var(--r4);
   font-size: 0.8rem;
   font-weight: 650;
   color: var(--ink);
@@ -566,7 +640,7 @@ h1.getapp__title {
 }
 .update-bar__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--s4);
   flex: 1 1 100%;
 }
 .update-bar__actions .btn {
@@ -575,7 +649,7 @@ h1.getapp__title {
 .update-bar__progress {
   position: relative;
   height: 10px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   background: rgb(var(--bone-rgb) / 0.14);
   box-shadow: inset 0 1px 2px rgb(var(--shadow-rgb) / 0.3);
   overflow: hidden;
@@ -587,22 +661,40 @@ h1.getapp__title {
   transform-origin: left center;
   background: linear-gradient(90deg, var(--vermilion), var(--vermilion) 60%, var(--vermilion-light));
   box-shadow: 0 0 12px rgb(var(--vermilion-rgb) / 0.55);
+  /* The sweep below moves past the fill's ends: it shows only on the fill. */
+  overflow: hidden;
 }
-/* A light sweep running along the fill while it works. */
+/* A light sweep running along the fill while it works: a highlight moved with transform (no repaint each frame). */
 .update-bar__fill::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.4) 45%, transparent 70%);
-  background-size: 200% 100%;
-  animation: sweep 1.1s linear infinite;
+  animation: update-sweep 1.1s linear infinite;
 }
-@keyframes sweep {
+@keyframes update-sweep {
   from {
-    background-position: 150% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: -50% 0;
+    transform: translateX(100%);
+  }
+}
+.reduce-motion .update-bar__fill::after {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-bar__fill::after {
+    opacity: 0;
+  }
+}
+/* Calm: the bar and its words are simply there, with no lift and no staggered fade (MOTION-SPEC §4). */
+.reduce-motion :is(.update-bar, .update-bar__text, .update-bar__later, .update-bar__reload, .update-bar__get-app) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.update-bar, .update-bar__text, .update-bar__later, .update-bar__reload, .update-bar__get-app) {
+    animation: none;
   }
 }
 .update-bar__progress.is-done .update-bar__fill {
@@ -643,15 +735,15 @@ h1.getapp__title {
   .update-bar {
     left: var(--gutter);
     right: var(--gutter);
-    bottom: 20px;
+    bottom: var(--s10);
     max-width: 760px;
     margin-inline: auto;
   }
   html:has(.sidebar) .update-bar {
-    left: calc(var(--sidebar-w) + 14px + var(--gutter));
+    left: calc(var(--w8) + var(--v1) + var(--gutter));
   }
   html:has(.sidebar.is-collapsed) .update-bar {
-    left: calc(var(--sidebar-w-collapsed) + 14px + var(--gutter));
+    left: calc(var(--w9) + var(--v1) + var(--gutter));
   }
   .has-update-bar .shell {
     padding-bottom: 120px;

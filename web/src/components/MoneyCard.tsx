@@ -1,11 +1,12 @@
 // One platform's money card (docs/CONTRACTS.md §25.7): its state pill, one plain line, the money it reported (tagged
 // as that platform's estimate, never "paid"), up to three eased goal bars with the rest under More, explanations
 // behind a small "?", a grey "2–3 days behind · checked 2 h ago" line, and at most one vermilion button.
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api, friendlyMessage } from "../api/index.ts";
 import type { MoneyCard as Card, MoneyGoal, MoneyRevenue } from "../api/types.ts";
 import { checkedAgo, formatMoney, fraction, goalText, SHOWN_GOALS, STATE_TONE } from "../lib/money.ts";
 import { PLATFORM_LABEL } from "../lib/format.ts";
+import { DRAW_TOKENS, useDrawIn } from "../lib/drawIn.tsx";
 import { useAction } from "../lib/motion.ts";
 import { CopyChip } from "../screens/settings/setup/bits.tsx";
 import { Icon } from "./Icon.tsx";
@@ -85,13 +86,23 @@ function Goals({ goals }: { goals: MoneyGoal[] }) {
 function MoneySpark({ revenue }: { revenue: MoneyRevenue }) {
   const days = revenue.last30;
   if (days.length < 2) return null;
+  return <SparkLine revenue={revenue} />;
+}
+
+/** The line draws itself in once, left to right (a graph line: --dur-draw-long). Calm motion: shown at once. */
+function SparkLine({ revenue }: { revenue: MoneyRevenue }) {
+  const ref = useRef<SVGSVGElement>(null);
+  useDrawIn(ref, { duration: DRAW_TOKENS["--dur-draw-long"] });
+  const days = revenue.last30;
   const w = 120;
   const h = 32;
   const max = Math.max(...days.map((d) => d.amountMicros), 1);
   const pts = days.map((d, i) => `${Math.round((i / (days.length - 1)) * (w - 4) + 2)},${Math.round(h - 2 - (d.amountMicros / max) * (h - 4))}`).join(" ");
   return (
-    <svg className="spark money-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`Each day for the last ${days.length} days that ${PLATFORM_LABEL[revenue.platform]} reported`}>
-      <polyline className="spark__line" points={pts} fill="none" vectorEffect="non-scaling-stroke" />
+    <svg ref={ref} className="spark money-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`Each day for the last ${days.length} days that ${PLATFORM_LABEL[revenue.platform]} reported`}>
+      {/* No non-scaling-stroke, the same as Sparkline: it would break the draw-in's pathLength dash when the box is
+          narrower than its 120 units (the stroke thins a hair there instead). */}
+      <polyline className="spark__line" points={pts} fill="none" />
     </svg>
   );
 }

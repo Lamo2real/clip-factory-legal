@@ -30,10 +30,11 @@ import { addedText, carriedFiles, classify, COUNTER_FROM as ASK_COUNTER_FROM, FI
 import { MarkupEditor, type MarkupResult } from "./MarkupEditor.tsx";
 import { api } from "../../api/index.ts";
 import { useSessionIfAny } from "../../app/session.tsx";
-import { Icon, type IconName } from "../../components/Icon.tsx";
+import { DrawIcon, Icon, type IconName } from "../../components/Icon.tsx";
 import { Flight, PaperPlaneIcon, useLaunch } from "../../components/PaperPlane.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { ActGlyph, Button } from "../../components/ui.tsx";
+import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useMedia } from "../../lib/hooks.ts";
 import { useAction, watchResult } from "../../lib/motion.ts";
 import { getPrefs, prefersReducedMotion } from "../../lib/prefs.ts";
@@ -105,6 +106,9 @@ const TUCK_EVERY_MS = 120;
 const TUCK_CHECKS = 10;
 
 const FOCUSABLE = 'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+/** The panel head's Ask mark draws itself in on the first open of a page load only (MOTION-SPEC: once a session). */
+let markDrawn = false;
 
 const busyText = (seconds: number) => `Let's take a short break. You can ask again in ${seconds} seconds.`;
 
@@ -187,6 +191,11 @@ export function HelpPanel({
   const inputId = useId();
   const toast = useToast();
   const [text, setText] = useState("");
+  // Read once per mount; set after the first commit, so StrictMode's second render still draws.
+  const [drawMark] = useState(() => !markDrawn);
+  useEffect(() => {
+    markDrawn = true;
+  }, []);
   const [now, setNow] = useState(() => Date.now());
   const [slow, setSlow] = useState(false);
   const pics = usePicturesOn();
@@ -937,9 +946,9 @@ export function HelpPanel({
   const lookingAtPicture = state.thinking && lastUser?.role === "user" && !!lastUser.pictures?.length;
 
   const chips = (key: string) => (
-    <ul className="help-chips" aria-label="Questions you can ask" key={key}>
-      {suggestions.map((s) => (
-        <li key={s}>
+    <ul className="help-chips lift-stagger" aria-label="Questions you can ask" key={key}>
+      {suggestions.map((s, i) => (
+        <li key={s} style={staggerStyle(i)}>
           <button
             type="button"
             className="help-chip"
@@ -1203,7 +1212,8 @@ export function HelpPanel({
     >
       <header className="help-panel__head">
         <span className="help-panel__spark" aria-hidden="true">
-          <AskMark size={22} />
+          {/* It draws once the panel is half in (the panel's lift is 320 ms). */}
+          <AskMark size={22} draw={drawMark} delay={160} />
         </span>
         <h2 className="help-panel__title" id={titleId}>
           Ask Clip Factory
@@ -1410,7 +1420,7 @@ export function HelpPanel({
       </form>
       {dropping ? (
         <div className="help-drop" aria-hidden="true">
-          <Icon name={filesOn ? "paperclip" : "image"} size={56} />
+          <DrawIcon key={filesOn ? "paperclip" : "image"} name={filesOn ? "paperclip" : "image"} size={56} />
           <p>{filesOn ? DROP_ANY_TEXT : DROP_TEXT}</p>
         </div>
       ) : null}

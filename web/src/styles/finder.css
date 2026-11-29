@@ -9,14 +9,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
-  padding: 16px var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s2) var(--s9);
+  padding: var(--s9) var(--s1);
+  border-radius: var(--r5);
   min-width: 0;
 }
 .finder-entry__text {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   flex: 1 1 16ch;
   min-width: 0;
 }
@@ -24,7 +24,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
 }
 .finder-entry__line {
   margin: 0;
@@ -41,7 +41,7 @@
 /* ---------- The page ---------- */
 .finder-page {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--s9);
   align-content: start;
 }
 .finder-page > .page-head {
@@ -51,8 +51,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  margin-top: 10px;
+  gap: var(--s4) var(--s2);
+  margin-top: var(--s3);
   font-size: var(--fs-small);
   font-weight: 600;
 }
@@ -63,14 +63,14 @@
 /* A state of the page: one sentence that says what to do next. */
 .finder-state {
   display: grid;
-  gap: 10px;
-  padding: 16px var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s3);
+  padding: var(--s9) var(--s1);
+  border-radius: var(--r5);
 }
 .finder-state__text {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   font-weight: 650;
   overflow-wrap: anywhere;
@@ -78,7 +78,7 @@
 .finder-state__text > .icon,
 .finder-state__text > .spinner {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .finder-state__sub {
   margin: 0;
@@ -90,7 +90,7 @@
 .finder-match__main {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
   align-items: center;
 }
 
@@ -106,13 +106,13 @@
 .finder-ins,
 .finder-list {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
 }
 .finder-in {
   display: grid;
-  gap: 12px;
-  padding: 16px var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s2);
+  padding: var(--s9) var(--s1);
+  border-radius: var(--r5);
 }
 /* Focused by the page when the add by itself brings it (its button takes the focus ring when it has one). */
 .finder-in:focus {
@@ -126,7 +126,7 @@
 .finder-in__text {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   font-size: 1.05rem;
   overflow-wrap: anywhere;
@@ -139,9 +139,9 @@
 /* ---------- What you want ---------- */
 .finder-want {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  gap: var(--s9);
+  padding: var(--s1);
+  border-radius: var(--r1);
   min-width: 0;
   scroll-margin-top: 96px;
 }
@@ -150,13 +150,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 16px var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s3) var(--s9);
+  padding: var(--s9) var(--s1);
+  border-radius: var(--r5);
 }
 .finder-want__fold {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   flex: 1 1 20ch;
   min-width: 0;
 }
@@ -168,13 +168,13 @@
 }
 .finder-want__row {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   justify-items: start;
   min-width: 0;
 }
 .finder-want__label {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   margin: 0;
   font-weight: 700;
 }
@@ -187,7 +187,7 @@
   background: var(--fill);
 }
 .finder-want .segmented__opt {
-  min-height: 44px;
+  min-height: var(--t1);
 }
 /* "Money left" and "Who can join" where their plain words don't fit on one row (phones up to about 465 px, measured
    on the row itself, not the window): each choice takes an even half (a 2 x 2 grid, and two halves side by side)
@@ -202,29 +202,29 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .finder-want__row--even .segmented__opt {
-    padding: 6px 10px;
+    padding: var(--s6) var(--s3);
     line-height: 1.2;
     text-wrap: balance;
   }
   .finder-want__row--even .segmented:has(> .segmented__opt:nth-of-type(3)) {
-    border-radius: var(--r-lg);
+    border-radius: var(--r5);
   }
   .finder-want__row--even .segmented:has(> .segmented__opt:nth-of-type(3)) > :is(.segmented__opt, .glide) {
-    border-radius: calc(var(--r-lg) - 4px);
+    border-radius: var(--r11);
   }
 }
 .finder-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .finder-chip-wrap {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   justify-items: start;
 }
 .finder-chip {
-  min-height: 44px;
+  min-height: var(--t1);
 }
 .finder-chip[aria-disabled="true"] {
   opacity: 0.55;
@@ -242,13 +242,13 @@
 }
 .finder-want__switches {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
 }
 .finder-want__skip,
 .finder-want__noplace {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -262,7 +262,7 @@
 .finder-want__skip > .icon,
 .finder-want__noplace > .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .finder-want.has-pin,
 .finder-match.has-pin {
@@ -277,7 +277,7 @@
 /* ---------- The matches ---------- */
 .finder-matches {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .finder-matches.is-dim {
@@ -291,18 +291,19 @@
 }
 .finder-match {
   display: grid;
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
   min-width: 0;
 }
 .finder-match__head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
   width: 100%;
   min-height: 64px;
-  padding: 14px var(--inset);
+  padding: var(--s5) var(--s1);
   border: 0;
-  border-radius: var(--r-lg);
+  /* The card's own box inside its 1 px glass edge: R5 - B, so its focus light follows the card's corner. */
+  border-radius: calc(var(--r5) - var(--b));
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -314,7 +315,7 @@
 }
 .finder-match__title {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   flex: 1;
   min-width: 0;
 }
@@ -330,7 +331,7 @@
 .finder-match__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 .finder-match__chev {
   flex: none;
@@ -342,13 +343,13 @@
 .finder-match__folded {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 0 var(--inset) 14px;
+  gap: var(--s3);
+  padding: 0 var(--s1) var(--s5);
 }
 .finder-match__body {
   display: grid;
-  gap: 14px;
-  padding: 0 var(--inset) var(--inset);
+  gap: var(--s5);
+  padding: 0 var(--s1) var(--s1);
   min-width: 0;
 }
 .finder-match.has-pin .finder-match__body {
@@ -364,10 +365,10 @@
 }
 .finder-match__why {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
   overflow-wrap: anywhere;
 }
@@ -376,7 +377,7 @@
 }
 .finder-match__lines {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -384,19 +385,19 @@
 .finder-line {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--s3);
   overflow-wrap: anywhere;
 }
 .finder-line > .icon {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s8);
 }
 .finder-line.is-heads > .icon {
   color: var(--vermilion-ink);
 }
 .finder-steps {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   min-width: 0;
 }
 .finder-steps__lead {
@@ -406,7 +407,7 @@
 .finder-match__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
   align-items: center;
 }
 
@@ -416,13 +417,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 
 /* ---------- Under the matches ---------- */
 .finder-quiet {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   color: var(--ink-2);
 }
 .finder-quiet > p {
@@ -437,21 +438,21 @@
 }
 .finder-skipped {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .finder-skipped > li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: var(--s7) var(--s3);
   overflow-wrap: anywhere;
 }
 .finder-ask {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   justify-items: start;
-  padding: 16px var(--inset);
-  border-radius: var(--r-lg);
+  padding: var(--s9) var(--s1);
+  border-radius: var(--r5);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -461,7 +462,7 @@
 .finder-ask__done {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   font-weight: 650;
 }
 .finder-ask .cr-fold {
@@ -472,8 +473,8 @@
 }
 .finder-ask__msg {
   margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r3);
   background: var(--fill);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
@@ -493,23 +494,23 @@
   }
   .finder-want .segmented__opt,
   .finder-chip {
-    min-height: 48px;
+    min-height: var(--t2);
   }
   /* The pinned vermilion rides over its card, so on phones and touch tablets the page ends with room for it (its
      height, 12 px over it, the home bar): every line scrolls up above it. */
   .finder-page:has(.cr-pin) {
-    padding-bottom: calc(var(--finder-pin-h) + 12px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--finder-pin-h) + var(--s2) + env(safe-area-inset-bottom));
   }
 }
 :root {
-  /* The pinned bar's height: one big button (56 px, system.css), 60 when its label takes two lines (320 px). */
+  /* The pinned bar's height: one big button (H6 54, system.css), 60 when its label takes two lines (320 px). */
   --finder-pin-h: 60px;
 }
 /* The vermilion is pinned at every width on this page, so at every width focus and scrolls stop above the pinned
    bar's lane (WCAG 2.4.11): the tab bar's band, the home bar, the pin's 22 px over it, the bar and 12 px. A control he
    focuses, a category or language chip on a wide screen too, is never under it. */
 html:has(.finder-page .cr-pin) {
-  scroll-padding-bottom: calc(var(--tabbar-h, 66px) + env(safe-area-inset-bottom) + 22px + var(--finder-pin-h) + 12px);
+  scroll-padding-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 10px + var(--s2) + var(--finder-pin-h) + var(--s2));
 }
 
 @media (prefers-reduced-motion: reduce) {

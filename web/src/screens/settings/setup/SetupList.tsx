@@ -17,6 +17,7 @@ import { GUIDES, SETUP_ORDER, timeLine } from "../../../setup/index.ts";
 import { Apple, Panel } from "../parts.tsx";
 import { CR_LOAD_FAILED, CR_SETUP_PATH, crCardLine, crSetupCount, crSnapshot, useCr } from "../../../lib/contentRewards.ts";
 import { crBridge } from "../../../lib/crConnect.ts";
+import { staggerStyle } from "../../../lib/drawIn.tsx";
 import { useSetup } from "./useSetup.ts";
 import { useSkips } from "./useSkips.ts";
 
@@ -72,8 +73,9 @@ export function SetupList() {
       )}
       {failed && error ? <ErrorPanel message={error} onRetry={() => void reload()} /> : null}
       {failed ? null : (
-        <ul className="setup-cards" aria-label="The five platforms">
-          {SETUP_ORDER.map((p) => {
+        // The cards lift in reading order once the setups are in (not the placeholders, not on a reload).
+        <ul className={`setup-cards${data ? " lift-stagger" : ""}`} aria-label="The five platforms">
+          {SETUP_ORDER.map((p, i) => {
             const guide = GUIDES[p];
             const setup = data?.platforms.find((x) => x.platform === p);
             const progress = progressOf(guide, setup);
@@ -81,7 +83,7 @@ export function SetupList() {
             const isSkipped = row?.state === "skipped";
             return (
               // One glass card per platform: the link, and under a hairline its Skip or Un-skip line (§17.13).
-              <li key={p} className={`setup-card-wrap${data ? " glass" : ""}`}>
+              <li key={p} className={`setup-card-wrap${data ? " glass" : ""}`} style={staggerStyle(i)}>
                 {data ? (
                   <A href={setupPath(p)} className={`setup-card${setup?.ready ? " is-ready" : ""}${isSkipped ? " is-skipped" : ""}`} data-platform={p} data-help={`setup-${p}`}>
                     <span className={`setup-card__mark is-${p}`}>
@@ -100,7 +102,7 @@ export function SetupList() {
                     {setup?.ready || isSkipped ? (
                       <Icon name="chevronRight" size={20} className="icon setup-card__go" />
                     ) : (
-                      <span className="setup-card__go" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontWeight: 700, whiteSpace: "nowrap" }}>
+                      <span className="setup-card__go setup-card__go--word">
                         Set up
                         <Icon name="chevronRight" size={20} />
                       </span>
@@ -175,7 +177,7 @@ export function CrCardPart() {
       <h2 className="setup-part__title cr-part__title" id="cr-part-title">
         Get paid by brands
       </h2>
-      <ul className="setup-cards" aria-label="Get paid by brands">
+      <ul className="setup-cards lift-stagger" aria-label="Get paid by brands">
         <li className="setup-card-wrap glass">
           {soon ? (
             <div className="setup-card is-soon" data-help="cr-setup-card">

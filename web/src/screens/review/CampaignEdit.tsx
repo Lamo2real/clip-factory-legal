@@ -480,11 +480,11 @@ export function CampaignEdit({
   const warnId = `${id}-warn`;
   return createPortal(
     <div
-      className="tt-sheet-backdrop cr-ed-backdrop"
+      className="tt-sheet-backdrop cr-ed-backdrop tt-seq"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="tt-sheet glass cr-ed drop-host"
+        className="tt-sheet glass cr-ed drop-host lift-in seq-surface"
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
@@ -495,7 +495,7 @@ export function CampaignEdit({
         data-help="cr-editor"
         {...drop.bind}
       >
-        <header className="tt-sheet__head">
+        <header className="tt-sheet__head lift-in seq-head">
           <h2 className="tt-sheet__title" id={`${id}-title`}>
             {W.edit}
           </h2>
@@ -509,7 +509,7 @@ export function CampaignEdit({
           </button>
         </header>
 
-        <div className="cr-ed__body">
+        <div className="cr-ed__body lift-in seq-body">
           <div className="cr-ed__grid">
             <div className="cr-ed__side">
               <div
@@ -835,7 +835,7 @@ export function CampaignEdit({
                     onClick={(e) => !pick && e.preventDefault()}
                     aria-disabled={!pick || undefined}
                   >
-                    <span style={{ flex: 1, minWidth: 0 }}>{W.part}</span>
+                    <span>{W.part}</span>
                     <Icon
                       name="chevronRight"
                       size={18}
@@ -874,7 +874,7 @@ export function CampaignEdit({
             </p>
           ) : null}
         </div>
-        <footer className="tt-sheet__actions cr-ed__actions">
+        <footer className="tt-sheet__actions cr-ed__actions lift-in seq-body">
           {before ? (
             <Button
               variant="ghost"

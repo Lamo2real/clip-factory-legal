@@ -47,7 +47,7 @@ test("the covers spring open on hover instead of jumping, and the finished deal 
   const items = await dealtHome(page);
   // No deal is left on a cover once it is dealt: a finished animation of transform keeps the spring off Chromium's
   // compositor.
-  const deals = await items.evaluateAll((els) => els.flatMap((el) => el.getAnimations()).filter((a) => (a as CSSAnimation).animationName === "deal").length);
+  const deals = await items.evaluateAll((els) => els.flatMap((el) => el.getAnimations()).filter((a) => (a as CSSAnimation).animationName?.startsWith("deal")).length);
   expect(deals).toBe(0);
   await expect(items.first()).toHaveCSS("will-change", "transform");
 

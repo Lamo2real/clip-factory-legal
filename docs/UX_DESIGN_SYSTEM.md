@@ -15,6 +15,8 @@ this file is the full reference. The code lives in `web/`; tokens are CSS custom
 
 ## Colour tokens
 
+Green surfaces, bone words, vermilion actions.
+
 The palette is the November 2026 bottle-green look ([DECISIONS.md ADR-43](DECISIONS.md#adr-43-bottle-green-glass-bone-words-vermilion-actions)):
 **green is the surface, bone is the words, vermilion is the action.** Since ADR-45 the glass is see-through and draws
 no edges anywhere (no borders, rings, rims or hairlines): a pane shows by its lens, tint and shadow, a control by its
@@ -365,7 +367,13 @@ read "6 h 10 min". Neither ever says "60 min" or "24 h".
 
 ## Layout and spacing
 
-- Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64. Tokens `--space-1` … `--space-8`.
+Sizes are the codes of the drawing sheets.
+
+- Lengths come from `web/src/styles/dimensions.css`: the same codes as the drawing sheets in `docs/design/drawings`
+  (S spacing, H heights, Z squares, B border, W widths, R radii, T touch, V1 viewport margin). Clips Funded's own values
+  sit on `.stories-app`. The older names below are aliases of those codes.
+- Spacing scale (px): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 48, 64 (`--s1` … `--s16`). The older `--space-1` …
+  `--space-8` (4 to 64) are aliases.
 - Radii come from the scale below. Every `border-radius` uses a token (or `calc()` on one for the inner corner of a
   padded box); only hairline bars and tiny thumbs under 8 px, circles (`50%`) and `inherit` stay literal.
   `web/test/designTokens.test.ts` fails on any other hard-coded radius.
@@ -373,13 +381,13 @@ read "6 h 10 min". Neither ever says "60 min" or "24 h".
 | Token | Value | Use |
 |---|---|---|
 | `--r-xs` | `10px` | Small chips, thumbs and inputs inside rows |
-| `--r-sm` | `12px` | Inputs, buttons inside cards, small tiles |
-| `--r-md` | `18px` | Cards, chat bubbles, list rows |
-| `--r-lg` | `26px` | Panels and glass surfaces (the `.glass` default) |
-| `--r-xl` | `34px` | Hero cards and the clip page's big panels |
-| `--r-pill` | `999px` | Pills, chips and pill buttons |
+| `--r-sm` | `var(--r8)` | 12 px. Inputs, buttons inside cards, small tiles |
+| `--r-md` | `var(--r3)` | 18 px. Cards, chat bubbles, list rows |
+| `--r-lg` | `var(--r5)` | 26 px. Panels and glass surfaces (the `.glass` default) |
+| `--r-xl` | `var(--r1)` | 34 px. Hero cards and the clip page's big panels |
+| `--r-pill` | `var(--r4)` | 999 px. Pills, chips and pill buttons |
 
-- Content max width 1200 px, centred. Gutters 16 px on phones, 24 px on tablets, 32 px on desktop.
+- Content max width 1240 px (W6; Clips Funded 1180), centred. Page gutter `--gutter`: `clamp(16px, 3.2vw, 36px)`.
 - **One text line down the left of a page.** Panels pad their sides by `--inset`; words that sit loose on the page
   (the page title and its line, breadcrumbs, back links, headings and lines between panels, the review count, a
   skill's meta line) start `--loose-x` in (the panel's 1 px rim plus `--inset`), so their first letter lines up with
@@ -390,16 +398,46 @@ read "6 h 10 min". Neither ever says "60 min" or "24 h".
 
 | Token | Value | Use |
 |---|---|---|
-| `--inset` | `clamp(16px, 2.6vw, 24px)` | A panel's side padding: where words start inside it |
-| `--loose-x` | `calc(var(--inset) + 1px)` | Where loose words start: a panel's rim plus `--inset` |
+| `--inset` | `var(--s1)` | `clamp(16px, 2.6vw, 24px)`. A panel's side padding: where words start inside it |
+| `--loose-x` | `calc(var(--inset) + var(--bw))` | Where loose words start: a panel's rim plus `--inset` |
 - Grid: one column on phones; cards in rows of 2 from 768 px, 3 from 1100 px (`repeat(auto-fill, minmax(min(100%, 300px), 1fr))`).
 - Breakpoints: phone < 768 px, tablet 768–1099 px, desktop ≥ 1100 px.
+
+### Dimension tokens
+
+The codes of the drawing sheets ([docs/design/drawings](design/drawings/index.html), [the code map](design/drawings/README.md)),
+with the rules in [CONTRACTS §61](CONTRACTS.md#61-dimensional-system-and-drawn-motion-both-apps-owner-request-2026-11-29).
+Values are Clip Factory / Clips Funded (one value = shared); phones first, computer from 768 px.
+
+| Code | Variable | Value | Role |
+|---|---|---|---|
+| S1 | `--s1` | clamp(16, 2.6vw, 24) / clamp(16, 1.6vw, 28) | container pad (= `--inset`) |
+| S2 to S8 | `--s2` … `--s8` | 12, 10, 8, 14, 6, 4, 2 | inner pad, stack gap, least gap FLEX to HUG, lead gap, inner inset, control inset, hair gap |
+| S9 to S16 | `--s9` … `--s16` | 16, 20, 24, 28, 32, 48, 64, page gap clamp(18, 2.6vw, 28) | |
+| B, BW, B2 | `--b`, `--bw`, `--b2` | 1 / 0, 1, 2 | border a nested corner clears; width to write; focus ring |
+| T1, T2, TC | `--t1`, `--t2`, `--tc` | 44, 48, 48 phone / 44 computer | least tap target |
+| H3 to H9 | `--h3` … `--h9` | 48, 44, 48, 54, 28, 24, 66 | button, small control, input, main button, chip, badge, tab bar |
+| Z1 to Z8 | `--z1` … `--z8` | TC, 48, 56, 64, 24, 28, 32, 40 | icon button, round button, big mark, thumb, tick, small mark, small round, tile mark |
+| I1 to I6 | `--i1` … `--i6` | 16, 18, 20, 22, 24, 28 | icon sizes |
+| W1 to W11 | `--w1` … `--w11` | 560, 440, 460, 640, 820, 1240 / 1180, 300, 252, 80, 260, 304 | sheet, small sheet, form, reading, wide, page, card least, sidebar, collapsed, folders, setup list |
+| R1, R5, R3, R8 | `--r1`, `--r5`, `--r3`, `--r8` | 34 / 20, 26 / 20, 18 / 14, 12 / 10 | container, panel, control, small tile |
+| R2, R6 | `--r2`, `--r6` | R1 − B − S6, R5 − B − S6 | a child hugging a container's or panel's corner |
+| R7, R10, R11 | `--r7`, `--r10`, `--r11` | R3 − S7, R3 − S6, R5 − S7 | options in a track, a row's corner child, options in a panel track |
+| R4, R9 | `--r4`, `--r9` | 999 (h ÷ 2), 6 | pill, tiny |
+| R-ws | `--r-ws`, `--r-ws-in` | 18, 14 | the workspace switch, never overridden (§45.38) |
+| V1, MH | `--v1`, `--mh` | 12 phone / 14, 100dvh − 2·V1 | distance from the window's edges, max height |
+| L1 to L4 | `--l1-y` … `--l4-e3` | Y, BL, SP; E1 = BL + SP − Y, E2 = BL + SP, E3 = BL + SP + Y | shadow geometry and the room it needs |
+
+Slots are HUG, FLEX or FILL. A nested corner is R_outer − B − inset (only for a child that truly hugs the corner).
+Tap targets never shrink; a smaller drawing grows its hit area instead.
 
 **Layout inspiration** (the "Sorrel" reference): a big serif italic headline on a green hero card, pill buttons beside
 it, a row of cards below, and a rating-style stat block (for example "8 clips waiting · 3 jobs running · 24 posted").
 The person in the reference image is not used.
 
 ## Navigation
+
+Sidebar on a computer, tab bar on a phone.
 
 | Width | Navigation |
 |---|---|
@@ -515,6 +553,8 @@ unless its name already says it all.
 - The list is a `listbox` linked to the box; Up and Down move, Enter opens, Escape clears.
 
 ## Components
+
+Every shared part and its look.
 
 | Component | Notes |
 |---|---|
@@ -963,19 +1003,48 @@ when a new skill is saved.
 
 ## Motion and delight
 
-- Durations: 120 ms (press), 200 ms (hover, toggle), 320 ms (sheets, page fade). Easing `cubic-bezier(.2,.8,.2,1)`.
-- Buttons press to `scale(0.97)` and spring back.
+Calm, eased motion and a few delights.
+
+- Durations: 140 ms (hover), 120 ms (press), and the entry tokens below. Buttons press to `scale(0.97)` and ease back
+  on `--ease-move` (no overshoot).
 - **Delight moments** (the "dopamine hits"), only these:
   - Confirm a clip: a short burst of vermilion and green confetti from the button, the card slides away, the badge counts down.
   - A job finishes: the progress ring fills and glows once; a toast "8 clips are ready to review".
   - A skill is added (written or uploaded): success sound, confetti, the toast "Your skill is ready. Clip Factory will
-    use it every time.", and the new row pops in with a small bounce on the way back.
+    use it every time.", and the new row lifts into place.
   - An update is installed: the Reload progress bar ([the reload curve](#the-reload-curve)) ends in a small sparkle.
 - **Numbers roll.** A number that changes while it is on screen rolls like an odometer: digits slide up when it
   grew and down when it shrank, 750 ms, `--ease-in-out`, never on first load, no sound
   ([CONTRACTS §49](CONTRACTS.md#49-numbers-roll-when-they-change-owner-request-2026-11-24)).
 - Reduced motion (system `prefers-reduced-motion` or `reduceMotion` in Settings): no confetti, no drifting backdrop,
   fades only (action motions too, see below), and numbers swap with no roll.
+
+### Drawn motion (entries, `draw.css`, `lib/drawIn.tsx`)
+
+Rules in [CONTRACTS §61](CONTRACTS.md#61-dimensional-system-and-drawn-motion-both-apps-owner-request-2026-11-29): one
+thing leads, movement and strokes ease in and out, fades ease out, no bounce, strokes before fills, layers lift
+bottom to top, off under calm motion.
+
+| Token | Value | Use |
+|---|---|---|
+| `--ease-move` | `cubic-bezier(0.65, 0, 0.35, 1)` | every move, scale, stroke and progress fill |
+| `--ease-fade` | `cubic-bezier(0.16, 1, 0.3, 1)` | every fade |
+| `--dur-scrim` | `160ms` | a scrim fading in (it leads) |
+| `--dur-fade` | `200ms` | words, labels, fills |
+| `--dur-lift` | `360ms` | a sheet, card, toast or bar lifting into place |
+| `--dur-draw` | `600ms` | an icon or tick drawing itself |
+| `--dur-draw-long` | `900ms` | a graph line |
+| `--stagger` | `50ms` | between list items (index `--i`), capped by `--stagger-max` 200 ms (every arrival lands by 560 ms) |
+| `--stagger-draw` | `80ms` | between lines of one drawing |
+| `--lift-y` | `12px` | how far below its place a layer starts |
+
+- Classes: `.draw-in` (an SVG whose shapes carry `pathLength="1"`), `.lift-in`, `.lift-stagger` (with `--i`),
+  `.fade-in`, and the sheet order `.seq-surface`, `.seq-head`, `.seq-body`. In React: `<DrawIn>`, `useDrawIn(ref)`,
+  and `drawProgress(t, start, dur)` for anything frame-driven.
+- Draw-in only on small SVGs (ticks, empty icons, rings, graph lines), never on brand marks.
+- An entry runs on the glass surface itself and fills `backwards` only, or the glass stops blurring.
+- Review's "Checks before posting" fold opens with "How a clip works", a 3.6 s film of the card drawing itself
+  (plays once per device, Replay after; calm motion shows the last frame).
 
 ### Action motion (every action button acts out what it does)
 

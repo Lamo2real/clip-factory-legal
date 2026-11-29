@@ -66,24 +66,41 @@ export function burst(origin?: { x: number; y: number }, amount = 90): void {
     const t = now - start;
     ctx.clearRect(0, 0, W, H);
     const fade = Math.max(0, 1 - Math.max(0, t - LIFE * 0.6) / (LIFE * 0.4));
+    // Where each piece is is worked out from the time alone (piecePlace), so a 120 Hz screen and a slow one show the
+    // same burst at the same moment; a dropped frame never slows it down.
+    const steps = t / STEP_MS;
     for (const p of pieces) {
-      p.vy += 0.32;
-      p.vx *= 0.985;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.r += p.spin;
+      const at = piecePlace(p, steps);
       ctx.save();
       ctx.globalAlpha = fade;
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.r);
+      ctx.translate(at.x, at.y);
+      ctx.rotate(at.r);
       ctx.fillStyle = p.color;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)));
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(at.r * 2)));
       ctx.restore();
     }
     if (t < LIFE) requestAnimationFrame(frame);
     else canvas.remove();
   };
   requestAnimationFrame(frame);
+}
+
+/** The burst was tuned at 60 frames a second: one step of its motion is one such frame. */
+export const STEP_MS = 1000 / 60;
+const GRAVITY = 0.32; // px per step, added to the fall each step
+const DRAG = 0.985; // the sideways speed kept each step
+
+/**
+ * Where a piece is after `steps` steps (any real number of 60 Hz frames since the burst): the closed form of adding the
+ * gravity and the drag once per frame, so it depends on the time only, never on how many frames were drawn.
+ */
+export function piecePlace(p: Pick<Piece, "x" | "y" | "vx" | "vy" | "r" | "spin">, steps: number): { x: number; y: number; r: number } {
+  const n = Math.max(0, steps);
+  return {
+    x: p.x + (p.vx * DRAG * (1 - DRAG ** n)) / (1 - DRAG),
+    y: p.y + p.vy * n + (GRAVITY * n * (n + 1)) / 2,
+    r: p.r + p.spin * n,
+  };
 }
 
 /** The centre of an element, for bursting from a button. */

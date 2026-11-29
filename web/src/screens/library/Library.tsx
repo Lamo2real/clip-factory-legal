@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useArrival } from "./arrival.ts";
 import { api } from "../../api/index.ts";
 import { CrPostLines } from "../../components/CrPostLine.tsx";
 import { useCr, useSubmissions } from "../../lib/contentRewards.ts";
@@ -185,6 +186,9 @@ function AllClips() {
     );
   // The filter lives in the address (?show=), so opening a clip and going Back, or a reload, keeps it.
   const [, redraw] = useState(0);
+  // The cards lift into place once, as the Library first opens (never on a filter or sort change).
+  const grid = useRef<HTMLUListElement>(null);
+  useArrival(grid, !!data);
   const search = typeof location === "undefined" ? "" : location.search;
   const filter = filterFrom(search);
   const sort = sortFrom(search);
@@ -333,7 +337,7 @@ function AllClips() {
           {clips.length === 0 ? (
             <LibraryEmpty filter={filter} anyKept={data.clips.length > 0} onShowAll={() => setFilter("all")} />
           ) : (
-            <ul className="library-grid">
+            <ul ref={grid} className="library-grid">
               {clips.map((c) => (
                 <li key={c.clipId}>
                   <LibraryCard

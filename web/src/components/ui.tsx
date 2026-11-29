@@ -11,7 +11,7 @@ import {
 import { ACT_ICON, useAction, watchResult, type ActionHandle, type ActionKind } from "../lib/motion.ts";
 import { Glide } from "./Glide.tsx";
 import { navigate } from "../lib/router.ts";
-import { Icon, type IconName } from "./Icon.tsx";
+import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 
 /** `primary` is the screen's one main action; `action` is every other action button. Both wear the vermilion CTA. */
 type Variant = "primary" | "action" | "glass" | "ghost" | "danger";
@@ -267,7 +267,7 @@ export function Swash({ children }: { children: ReactNode }) {
     <span className="swash">
       {children}
       <svg className="swash__line" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d="M3 12.5C40 5.5 92 3.6 135 6.2c22 1.3 42 3.6 62 7.3" />
+        <path pathLength="1" d="M3 12.5C40 5.5 92 3.6 135 6.2c22 1.3 42 3.6 62 7.3" />
       </svg>
     </span>
   );
@@ -424,6 +424,9 @@ export function Stepper({
 
 export function Progress({ value, label, tone = "primary" }: { value: number; label: string; tone?: "primary" | "success" }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
+  // The fill is full width and slides in from the left (transform only, eased slow in and slow out in CSS); --p keeps
+  // its running light on the part that shows.
+  const fill = { transform: `translateX(${pct - 100}%)`, "--p": pct / 100 } as CSSProperties;
   return (
     <div
       className={`progress progress--${tone}`}
@@ -433,17 +436,28 @@ export function Progress({ value, label, tone = "primary" }: { value: number; la
       aria-valuemax={100}
       aria-valuenow={pct}
     >
-      <span className="progress__fill" style={{ inlineSize: `${pct}%` }} />
+      <span className="progress__fill" style={fill} />
     </div>
   );
 }
 
 export type Tone = "neutral" | "success" | "vermilion" | "bone" | "warn";
 
-export function Pill({ tone = "neutral", icon, children }: { tone?: Tone; icon?: IconName; children: ReactNode }) {
+/** `drawDelay`: the icon draws itself in once (DrawIcon, both calm switches honoured), starting after this many ms. */
+export function Pill({
+  tone = "neutral",
+  icon,
+  drawDelay,
+  children,
+}: {
+  tone?: Tone;
+  icon?: IconName;
+  drawDelay?: number;
+  children: ReactNode;
+}) {
   return (
     <span className={`pill pill--${tone}`}>
-      {icon ? <Icon name={icon} size={15} /> : null}
+      {icon ? drawDelay === undefined ? <Icon name={icon} size={15} /> : <DrawIcon name={icon} size={15} delay={drawDelay} /> : null}
       <span className="pill__text">{children}</span>
     </span>
   );
@@ -470,7 +484,7 @@ export function Empty({
   return (
     <div className="empty glass">
       <span className="empty__icon">
-        <Icon name={icon} size={26} />
+        <DrawIcon name={icon} size={28} delay={120} />
       </span>
       <Heading className="empty__title">{title}</Heading>
       {children ? <p className="empty__text">{children}</p> : null}

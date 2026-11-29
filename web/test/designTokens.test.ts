@@ -65,15 +65,21 @@ describe("docs/UX_DESIGN_SYSTEM.md matches tokens.css", () => {
   });
 });
 
-describe("corner radii use the --r-* scale", () => {
+describe("corner radii use the radius scale (--r1 ... --r11, --r-ws, and the older --r-* names)", () => {
   it("no border-radius is a hard-coded length of 8px or more", () => {
     const loose: string[] = [];
+    // A radius token: a dimension code R1 to R11 (dimensions.css), the shell switch's --r-ws / --r-ws-in, or an older
+    // name (tokens.css, now an alias of a code).
+    const TOKEN = /^var\(--r(?:\d+|-ws(?:-in)?|-(?:xs|sm|md|lg|xl|pill))\)$/;
     for (const [file, text] of all) {
-      if (file === "tokens.css") continue;
+      if (file === "tokens.css" || file === "dimensions.css") continue;
       for (const m of text.matchAll(/border(?:-[a-z-]+)?-radius:\s*([^;]+);/g))
-        // A nested corner (`calc(var(--r-lg) - 6px)`, the inner radius of a padded box) follows the scale too.
-        for (const part of m[1]!.replace(/calc\(var\(--r-[a-z]+\)[^)]*\)/g, "var(--r-sm)").split(/\s+/)) {
-          if (/^var\(--r-(xs|sm|md|lg|xl|pill)\)$/.test(part) || /^(0|50%|inherit)$/.test(part)) continue;
+        // A nested corner (`calc(var(--r5) - var(--s2))`, `calc(var(--r-lg) - 6px)`: the inner radius of a padded box)
+        // follows the scale too, as long as it starts from a radius token and takes away lengths or tokens only.
+        for (const part of m[1]!
+          .replace(/calc\(var\(--r(?:\d+|-ws(?:-in)?|-[a-z]+)\)(?:\s*-\s*(?:var\(--[a-z0-9-]+\)|\d+(?:\.\d+)?px))+\)/g, "var(--r8)")
+          .split(/\s+/)) {
+          if (TOKEN.test(part) || /^(0|50%|inherit)$/.test(part)) continue;
           // Hairline bars and tiny thumbs (2-6px) may stay literal: they are below the smallest token on purpose.
           const px = /^(\d+(?:\.\d+)?)px$/.exec(part);
           if (px && Number(px[1]) < 8) continue;
@@ -81,5 +87,12 @@ describe("corner radii use the --r-* scale", () => {
         }
     }
     expect(loose).toEqual([]);
+  });
+
+  it("every radius code a stylesheet writes is defined in dimensions.css", () => {
+    const dims = css("dimensions.css");
+    const used = new Set<string>();
+    for (const [, text] of all) for (const m of text.matchAll(/var\((--r(?:\d+|-ws(?:-in)?))\)/g)) used.add(m[1]!);
+    expect([...used].filter((name) => !new RegExp(`${name}:`).test(dims))).toEqual([]);
   });
 });

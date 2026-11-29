@@ -11,6 +11,7 @@ import { friendlyMessage } from "../../api/errors.ts";
 import type { Clip, MacHelper, MacLoginAction, Post, TikTokMacStatus } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
 import { useToast } from "../../components/Toasts.tsx";
+import { DrawIcon } from "../../components/Icon.tsx";
 import { Button, ErrorPanel, Skeleton } from "../../components/ui.tsx";
 import { timeWords } from "../../lib/autopost.ts";
 import { usePoll } from "../../lib/hooks.ts";
@@ -427,6 +428,8 @@ export function TikTokMacBranch() {
           {status ? (
             <div className="autopost__where">
               <p className="autopost__line" data-mac="helper">
+                {/* The Mac checked in and all is well: its tick draws itself in once (shown at once under calm motion). */}
+                {status.helper?.state === "ok" ? <DrawIcon name="checkCircle" size={18} className="icon autopost__tick" /> : null}
                 {helperLine(status.helper)}
               </p>
               <MacLoginBack helper={status.helper} />

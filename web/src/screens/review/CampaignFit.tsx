@@ -6,7 +6,7 @@
 // ("X pays too. Set it up…") is left out; a campaign that pays only there keeps its own blocker.
 import { useId, useState } from "react";
 import type { CampaignFit as Fit, FitItem, FitState, Platform } from "../../api/types.ts";
-import { Icon, type IconName } from "../../components/Icon.tsx";
+import { DrawIcon, Icon, type IconName } from "../../components/Icon.tsx";
 import { A, Button, LinkButton } from "../../components/ui.tsx";
 import { herePath, withBack } from "../../lib/backLink.ts";
 import { campaignPath } from "../../lib/contentRewards.ts";
@@ -165,7 +165,7 @@ export function CampaignFit({
       </p>
       <h3 className={`cr-fit__headline${ok ? " is-ok" : ""}`} id={`${id}-h`}>
         {/* Only Clip Factory's own "Can earn" gets the check mark; his own check is an eye, never our tick. */}
-        <Icon name={ok ? "checkCircle" : checked ? "eye" : fit.verdict === "wait" ? "clock" : fit.verdict === "doesnt_fit" ? "xCircle" : "info"} size={20} />
+        {ok ? <DrawIcon name="checkCircle" size={20} /> : <Icon name={checked ? "eye" : fit.verdict === "wait" ? "clock" : fit.verdict === "doesnt_fit" ? "xCircle" : "info"} size={20} />}
         <span>{headline}</span>
       </h3>
 

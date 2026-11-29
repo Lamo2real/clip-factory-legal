@@ -1,5 +1,7 @@
 // A tiny views-over-time line for one platform stack (docs/CONTRACTS.md §16.8). Hidden with fewer than two points.
+import { useRef } from "react";
 import type { SeriesPoint } from "../api/types.ts";
+import { DRAW_TOKENS, useDrawIn } from "../lib/drawIn.tsx";
 import { compact } from "../lib/metrics.ts";
 
 export const SPARK_W = 120;
@@ -21,12 +23,16 @@ export function sparkPoints(series: SeriesPoint[], w = SPARK_W, h = SPARK_H): st
 }
 
 export function Sparkline({ series, best = false }: { series: SeriesPoint[] | undefined; best?: boolean }) {
+  // The line draws itself in once, after its card has lifted (the clip page sets --draw-delay); calm motion: just there.
+  const ref = useRef<SVGSVGElement>(null);
+  useDrawIn(ref, { duration: DRAW_TOKENS["--dur-draw-long"] });
   if (!series || series.length < 2) return null;
   const first = series[0]!.views;
   const last = series.at(-1)!.views;
   const pts = sparkPoints(series);
   return (
     <svg
+      ref={ref}
       className={`spark${best ? " is-best" : ""}`}
       width={SPARK_W}
       height={SPARK_H}
@@ -35,7 +41,9 @@ export function Sparkline({ series, best = false }: { series: SeriesPoint[] | un
       role="img"
       aria-label={`Views went from ${compact(first)} to ${compact(last)}`}
     >
-      <polyline className="spark__line" points={pts} fill="none" vectorEffect="non-scaling-stroke" />
+      {/* No non-scaling-stroke: it would break the draw-in's pathLength dash. The box is 120 x 32 at scale 1 (narrower
+          only in a very tight stack, where the stroke thins a hair). */}
+      <polyline className="spark__line" points={pts} fill="none" />
     </svg>
   );
 }

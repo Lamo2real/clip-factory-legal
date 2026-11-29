@@ -38,7 +38,7 @@
   width: var(--ws-mark-size);
   height: var(--ws-mark-size);
   padding-right: calc(var(--ws-mark-size) * 0.08);
-  border-radius: 7px;
+  border-radius: var(--r9); /* shared by both apps (6), so the toggle stays the same in each */
   font-family: var(--font-mark);
   font-style: italic;
   font-size: calc(var(--ws-mark-size) * 0.67);

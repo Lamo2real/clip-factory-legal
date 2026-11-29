@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import type { Platform } from "../api/types.ts";
 import { useSession } from "../app/session.tsx";
-import { burst } from "../lib/confetti.ts";
+import { DRAW_TOKENS, staggerStyle } from "../lib/drawIn.tsx";
 import { useMedia } from "../lib/hooks.ts";
 import { prefersReducedMotion } from "../lib/prefs.ts";
 import { useRoute } from "../lib/router.ts";
@@ -32,9 +32,10 @@ import {
 } from "../lib/setupTodo.ts";
 import { sounds } from "../lib/sounds.ts";
 import { GUIDES, SETUP_ORDER } from "../setup/index.ts";
+import { burstAfterTick } from "../screens/settings/setup/bits.tsx";
 import { useSetup } from "../screens/settings/setup/useSetup.ts";
 import { useSkips } from "../screens/settings/setup/useSkips.ts";
-import { Icon } from "./Icon.tsx";
+import { DrawIcon, Icon } from "./Icon.tsx";
 import { PlatformMark } from "./PlatformMark.tsx";
 import { ProgressRing } from "./ProgressRing.tsx";
 import { trapTab } from "./Sheet.tsx";
@@ -43,6 +44,8 @@ import { Button, LinkButton } from "./ui.tsx";
 
 /** How long the "All set!" card takes to slide away. */
 const LEAVE_MS = 520;
+/** The "All set!" card is half lifted when its tick starts to draw (the confetti follows the tick). */
+const DONE_TICK_AT = DRAW_TOKENS["--dur-lift"] * 0.5;
 
 const store = {
   get(key: string): string | null {
@@ -123,10 +126,15 @@ export function SetupTodo() {
       setAsking(null);
       setPhase("celebrate");
       sounds.play("success");
-      requestAnimationFrame(() => {
-        const r = card.current?.getBoundingClientRect();
-        burst(r ? { x: r.left + r.width / 2, y: r.top + Math.min(r.height, 80) } : undefined, 110);
-      });
+      // The card lifts in, its tick draws, then the confetti bursts from the card (read where it is by then).
+      burstAfterTick(
+        () => {
+          const r = card.current?.getBoundingClientRect();
+          return r ? { x: r.left + r.width / 2, y: r.top + Math.min(r.height, 80) } : undefined;
+        },
+        110,
+        DONE_TICK_AT,
+      );
       return;
     }
     setPhase("gone");
@@ -239,7 +247,7 @@ export function SetupTodo() {
           role="status"
         >
           <span className="setup-todo__done-icon" aria-hidden="true">
-            <Icon name="checkCircle" size={26} />
+            <DrawIcon name="checkCircle" size={28} delay={DONE_TICK_AT} />
           </span>
           <span className="setup-todo__done-text">
             <strong>All set!</strong>
@@ -419,20 +427,18 @@ function TodoList({ rows, onSkip }: { rows: TodoRow[]; onSkip: (p: Platform) => 
   // vermilion button: there the list's Set up is glass.
   const route = useRoute();
   const routeName = route.name;
+  // The rows that were ready when the list arrived: their ticks are at rest; a row that gets ready later draws its tick.
+  const [readyAtStart] = useState(() => new Set(rows.filter((r) => r.state === "ready").map((r) => r.platform)));
   const quietGo = routeName === "cr_setup" || routeName === "campaigns" || routeName === "campaigns_find" || routeName === "campaign" || routeName === "getpaid" || routeName === "getpaid-bank" || (routeName === "settings" && route.branch === "getpaid");
   return (
     <ul className="setup-todo__rows" aria-label="Places to set up">
-      {rows.map((row) => {
+      {rows.map((row, i) => {
         const name = GUIDES[row.platform].name;
         return (
-          <li key={row.platform} className={`todo-row is-${row.state}`} data-platform={row.platform} data-state={row.state}>
+          <li key={row.platform} className={`todo-row is-${row.state}`} data-platform={row.platform} data-state={row.state} style={staggerStyle(i)}>
             <span className={`todo-row__mark is-${row.platform}`} aria-hidden="true">
               <PlatformMark platform={row.platform} size={20} />
-              {row.state === "ready" ? (
-                <span className="todo-row__tick">
-                  <Icon name="check" size={12} />
-                </span>
-              ) : null}
+              {row.state === "ready" ? <TodoTick fresh={!readyAtStart.has(row.platform)} /> : null}
             </span>
             <span className="todo-row__text">
               <span className="todo-row__name">{name}</span>
@@ -452,6 +458,16 @@ function TodoList({ rows, onSkip }: { rows: TodoRow[]; onSkip: (p: Platform) => 
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * A ready row's green tick. Ready when the list arrived: the dot grows in with its row, the tick at rest. Ready while
+ * the list is open (just finished): the tick draws itself in, the moment it is done.
+ */
+function TodoTick({ fresh }: { fresh: boolean }) {
+  return (
+    <span className={`todo-row__tick${fresh ? " is-fresh" : ""}`}>{fresh ? <DrawIcon name="check" size={12} delay={DRAW_TOKENS["--dur-fade"] * 0.5} /> : <Icon name="check" size={12} />}</span>
   );
 }
 

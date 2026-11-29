@@ -97,6 +97,7 @@ export function DeleteJobsSheet({
         </>
       }
     >
+      {/* No lift of its own: the sheet sequence (sheet-seq.css) already brings in the sheet's words in order. */}
       <ul className="delete-sheet__facts">
         {words.facts.map((f) => (
           <li key={f.text}>

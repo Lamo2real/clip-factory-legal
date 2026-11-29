@@ -2,7 +2,7 @@
    Glass rows, no edges (ADR-45): a cover, the clip's words, then its one action on the right; the arrow cursor only
    (§20). Every action is 44 px or taller (48 on phones, system.css). */
 .autopost__state {
-  margin-top: -6px;
+  margin-top: calc(-1 * var(--s6));
 }
 /* The Post every list opens over the panels below it (each glass panel is its own layer), like a Review place row. */
 .autopost__above:has(.dropdown.is-open) {
@@ -10,7 +10,7 @@
 }
 .autopost__controls {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   width: 100%;
 }
 .autopost__result,
@@ -18,20 +18,26 @@
   font-weight: 650;
   overflow-wrap: anywhere;
 }
+/* The Mac checked in: a small tick before its line, on the line's first row. */
+.autopost__tick {
+  margin-inline-end: var(--s6);
+  vertical-align: -3px;
+  color: var(--green-ink);
+}
 .autopost__where {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .autopost__left {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .autopost__left-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  min-height: 44px;
+  gap: var(--s6) var(--s3);
+  min-height: var(--t1);
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
@@ -42,17 +48,17 @@
 }
 .autopost__list {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .autopost__row,
 .autopost__run {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 10px;
-  min-height: 48px;
-  padding: 6px 6px 6px 8px;
-  border-radius: var(--r-md);
+  gap: var(--s6) var(--s3);
+  min-height: var(--h3);
+  padding: var(--s6) var(--s6) var(--s6) var(--s4);
+  border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
 }
@@ -77,14 +83,14 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--z7);
+  height: var(--z7);
   overflow: hidden;
-  border-radius: var(--r-xs);
+  border-radius: var(--r8);
   background: var(--fill);
 }
 .autopost__cover {
-  height: 48px;
+  height: var(--h3);
   aspect-ratio: 9 / 16;
   width: auto;
 }
@@ -95,7 +101,7 @@
 }
 .autopost__text {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   min-width: 0;
 }
 .autopost__hook,
@@ -120,11 +126,11 @@
 .autopost__opens {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
 }
 .autopost__wait {
   width: 96px;
-  height: 44px;
+  height: var(--t1);
 }
 /* Test it first: a glass panel of its own that folds open (closed to start). */
 .autopost__test > .cr-fold__q {
@@ -134,16 +140,16 @@
   transform: rotate(90deg);
 }
 .autopost__test > .cr-fold__body {
-  padding: 0 0 16px;
+  padding: 0 0 var(--s9);
 }
 .autopost__runs {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   justify-items: start;
 }
 .autopost__run-now {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 /* Review's one quiet line above its actions (§46.2) and Home's hint keep the card's own small type. */
 .autopost-line {
@@ -158,7 +164,7 @@
    Send these to my Mac asks once (its confirm line and two buttons); the quiet stop line sits under the switch's line. */
 .mac-send {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .mac-send__confirm {
   font-weight: 650;
@@ -167,9 +173,9 @@
 .mac-send__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 .apple-panel__note.mac-stop {
-  margin-top: -10px;
+  margin-top: calc(-1 * var(--s3));
   overflow-wrap: anywhere;
 }

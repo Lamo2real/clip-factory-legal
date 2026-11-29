@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
 import { api } from "../../api/index.ts";
 import { ApiError, friendlyMessage } from "../../api/errors.ts";
 import type { Campaign, Captions, Clip, Platform, Post, TikTokCreator, TikTokPostOptions, YoutubePrivacy } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
-import { Icon } from "../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { A, Button, Empty, ErrorPanel, LinkButton, PageHeader, Pill, Skeleton } from "../../components/ui.tsx";
 import { burst, centerOf } from "../../lib/confetti.ts";
@@ -46,6 +46,9 @@ import { fitMain, fixedWords, liveFit, reloadFit, uploadOffWords, useClipFit, us
 import { canMacFetch } from "../../lib/macFetch.ts";
 import { TikTokLegal } from "./TikTokCommercial.tsx";
 import { TikTokSheet } from "./TikTokSheet.tsx";
+import { ClipFilm } from "./ClipFilm.tsx";
+import { calmNow, DRAW_TOKENS, EASE_MOVE } from "../../lib/drawIn.tsx";
+import "../../styles/review.css";
 import { useUnsaved } from "../../features/help/unsaved.ts";
 import { TIKTOK_PUBLIC_HINT, tiktokAudited } from "../../lib/tiktokYourself.ts";
 import { useAutoPost } from "../settings/AutoPostBranch.tsx";
@@ -283,7 +286,27 @@ export function Review({ jobId }: { jobId: string | null }) {
     focusNext.current = null;
     el?.focus();
   });
+  // The cards below a card that left rise one step into its place (MOTION-SPEC, Review stack): where each one was is
+  // read just before the card goes, and each one that moved up eases from there (transform only, on the list item, never
+  // on the glass card itself).
+  const list = useRef<HTMLOListElement>(null);
+  const rise = useRef<Map<string, number> | null>(null);
+  const shownIds = visible?.map((c) => c.clipId).join(" ") ?? "";
+  useLayoutEffect(() => {
+    const from = rise.current;
+    rise.current = null;
+    if (from) riseIntoPlace(list.current, from);
+  }, [shownIds]);
+  // The first cards lift in when Review first shows them (only then: not on live news, Undo or a filter change).
+  const [entering, setEntering] = useState(true);
+  const hasCards = !!visible?.length;
+  useEffect(() => {
+    if (!hasCards || !entering) return;
+    const t = setTimeout(() => setEntering(false), ENTRY_MS);
+    return () => clearTimeout(t);
+  }, [hasCards, entering]);
   const remove = (clipId: string) => {
+    rise.current = listTops(list.current);
     leaving(clipId);
     setData((d) => (d ? d.filter((c) => c.clipId !== clipId) : d));
   };
@@ -322,6 +345,7 @@ export function Review({ jobId }: { jobId: string | null }) {
 
   /** "Throw away" happens for real only after 8 seconds, so a slip of the finger can be undone. */
   function throwAway(clip: Clip) {
+    rise.current = listTops(list.current);
     leaving(clip.clipId);
     throwAwayWithUndo(clip, toast, () => {
       stashed.delete(clip.clipId);
@@ -393,9 +417,10 @@ export function Review({ jobId }: { jobId: string | null }) {
         }
       />
       {justKept.length ? (
-        <section className="kept-now glass" aria-labelledby="kept-now-title">
+        <section className="kept-now glass lift-in" aria-labelledby="kept-now-title">
           <h2 className="kept-now__title" id="kept-now-title">
-            <Icon name="checkCircle" size={20} />
+            {/* The success tick draws itself once the panel has lifted into place. */}
+            <DrawIcon name="checkCircle" size={20} delay={KEPT_TICK_DELAY} />
             {allSaved ? SAVED_FOR_SETUP : "Uploaded just now"}
           </h2>
           <ul className="kept-now__list">
@@ -484,7 +509,7 @@ export function Review({ jobId }: { jobId: string | null }) {
           <p className="review-count" aria-live="polite">
             {jobId ? reviewCountForJob(visible.length, me?.counts.review) : `${plural(visible.length, "clip")} waiting`}
           </p>
-          <ol className="review-list">
+          <ol className="review-list" ref={list}>
             {visible.map((c, i) => (
               <li key={c.clipId} id={`clip-${c.clipId}`} className="review-list__item">
                 <ReviewCard
@@ -493,6 +518,7 @@ export function Review({ jobId }: { jobId: string | null }) {
                   setupFailed={setupFailed}
                   onCheckAgain={() => void setup.reload()}
                   next={i === 0}
+                  entry={entering && i < ENTRY_CARDS && !returning.has(c.clipId) ? i : undefined}
                   returning={returning.has(c.clipId)}
                   onDone={remove}
                   onKept={kept}
@@ -513,6 +539,46 @@ export function Review({ jobId }: { jobId: string | null }) {
     </div>
   );
 }
+
+/** How many of the first cards lift in on arrival (the rest are below the fold and appear at rest). */
+const ENTRY_CARDS = 3;
+/** The first cards' arrival is over by then (its last part, the third card, is in place at about 460 ms). */
+const ENTRY_MS = 700;
+/** Uploaded just now's tick starts once its panel is mostly in place (75 % of --dur-lift). */
+const KEPT_TICK_DELAY = DRAW_TOKENS["--dur-lift"] * 0.75;
+/** The arrival of the top card, one thing at a time (MOTION-SPEC, Review stack): the card (its media frame) lifts, the
+ *  picture fades in, then the name, then the buttons. The cards below lift 50 ms apart. In ms. */
+export const CARD_ENTRY = { picture: 100, name: 150, actions: 240 } as const;
+
+/** Where each card of the list is, from the list's top (scrolling does not change it). */
+function listTops(list: HTMLElement | null): Map<string, number> | null {
+  if (!list || calmNow()) return null;
+  const top = list.getBoundingClientRect().top;
+  return new Map(Array.from(list.children, (li) => [li.id, li.getBoundingClientRect().top - top]));
+}
+
+/** How far below its new place a card that moved up starts rising: one step (two lift heights), never the whole height
+ *  of the card that left (a tall card would make the next one fly up the screen). In px. */
+const RISE_PX = 24;
+
+/** Each card that moved up since `from` rises one step into its new place (transform only, interruptible). */
+function riseIntoPlace(list: HTMLElement | null, from: Map<string, number>) {
+  if (!list || calmNow()) return;
+  const top = list.getBoundingClientRect().top;
+  for (const li of Array.from(list.children) as HTMLElement[]) {
+    const was = from.get(li.id);
+    if (was == null || typeof li.animate !== "function") continue;
+    const dy = was - (li.getBoundingClientRect().top - top);
+    if (dy < 1) continue;
+    li.animate([{ transform: `translateY(${Math.min(dy, RISE_PX)}px)` }, { transform: "none" }], {
+      duration: DRAW_TOKENS["--dur-lift"],
+      easing: `cubic-bezier(${EASE_MOVE.join(", ")})`,
+    });
+  }
+}
+
+/** A part of the top card arriving at `at` ms, quickly (--dur-fade), so the whole arrival is over in under 0.5 s. */
+const partStyle = (at: number): CSSProperties => ({ ["--lift-delay" as string]: `${at}ms`, ["--lift-dur" as string]: "var(--dur-fade)" });
 
 /** Review's Uploaded just now, a clip Upload only saved: every place waits for set up (§33.1). */
 export const SAVED_FOR_SETUP = "Saved, waiting for set up";
@@ -554,6 +620,7 @@ function ReviewCard({
   setupFailed,
   onCheckAgain,
   next,
+  entry,
   returning,
   onDone,
   onKept,
@@ -586,6 +653,8 @@ function ReviewCard({
   onCheckAgain: () => void;
   /** The top card: its Upload is the screen's one main (vermilion) button; the cards below get a quiet Upload. */
   next: boolean;
+  /** Its place in the list while Review first shows its cards: it lifts in (the top one part by part). */
+  entry?: number;
   /** Just put back by Undo: the card plays its return (§20.7). */
   returning: boolean;
   onDone: (clipId: string) => void;
@@ -1246,9 +1315,13 @@ function ReviewCard({
   // is a paid partnership).
   const macLine = macUploadLine(macCtx, ttChoices.privacy === "PUBLIC_TO_EVERYONE", tiktokLabel(ttChoices) ?? (isCampaign ? MAC_LABEL_PAID : null));
 
+  // Arriving (Review's first cards): the card lifts; on the top card its parts follow one at a time.
+  const arriving = entry !== undefined;
+  const lead = entry === 0;
   return (
     <article
-      className={`review-card glass${live || campaign ? " review-card--campaign" : ""}${leaving ? " is-leaving" : returning ? " is-returning" : ""}`}
+      className={`review-card glass${live || campaign ? " review-card--campaign" : ""}${leaving ? " is-leaving" : returning ? " is-returning" : arriving ? " lift-in" : ""}`}
+      style={arriving ? { ["--lift-delay" as string]: `${Math.min(entry * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"])}ms` } : undefined}
       aria-labelledby={`hook-${clip.clipId}`}
     >
       {live ? (
@@ -1277,7 +1350,7 @@ function ReviewCard({
           <Pill tone="success">Score {clip.score}/10</Pill>
           <Pill tone="neutral">{clip.layout === "facecam_top" ? "Facecam on top" : "Blurred fill"}</Pill>
         </div>
-        <h2 className="review-card__hook user-text" id={`hook-${clip.clipId}`} tabIndex={-1}>
+        <h2 className={`review-card__hook user-text${lead ? " lift-in" : ""}`} style={lead ? partStyle(CARD_ENTRY.name) : undefined} id={`hook-${clip.clipId}`} tabIndex={-1}>
           {clip.hook}
         </h2>
         <YourTake text={clip.take} />
@@ -1304,7 +1377,8 @@ function ReviewCard({
         <div className="player">
           {videoUrl ? (
             <video
-              className="player__video"
+              className={`player__video${lead ? " fade-in" : ""}`}
+              style={lead ? { ["--fade-delay" as string]: `${CARD_ENTRY.picture}ms` } : undefined}
               src={videoUrl}
               poster={coverUrl}
               onError={renewMedia}
@@ -1316,7 +1390,13 @@ function ReviewCard({
           ) : (
             <>
               {coverUrl ? (
-                <img className="player__video" src={coverUrl} alt={`Cover for: ${clip.hook}`} onError={renewMedia} />
+                <img
+                  className={`player__video${lead ? " fade-in" : ""}`}
+                  style={lead ? { ["--fade-delay" as string]: `${CARD_ENTRY.picture}ms` } : undefined}
+                  src={coverUrl}
+                  alt={`Cover for: ${clip.hook}`}
+                  onError={renewMedia}
+                />
               ) : null}
               <span className="player__note">
                 <Icon name="play" size={16} />
@@ -1336,6 +1416,7 @@ function ReviewCard({
             </span>
             <Icon name="chevronRight" size={18} className="icon checklist__chev act-turn" />
           </summary>
+          <ClipFilm />
           <ul className="checklist__items">
             {clip.checklist.items.map((i) => (
               <li key={i.key} className={i.pass ? "is-pass" : "is-fail"}>
@@ -1535,7 +1616,7 @@ function ReviewCard({
         {placesReady && !noneReady && tiktokOn ? (
           <TikTokLegal className="tt-legal" branded={ttChoices.commercial && ttChoices.branded} />
         ) : null}
-        <div className="review-card__actions" ref={confirmRef} data-help-dodge="">
+        <div className={`review-card__actions${lead ? " lift-stagger" : ""}`} style={lead ? partStyle(CARD_ENTRY.actions) : undefined} ref={confirmRef} data-help-dodge="">
           {/* Upload may have reached the server: it can't be thrown away now, Try again is the one way on. */}
           {sent ? null : (
             <Button variant="ghost" icon="trash" act="throw" data-help="throw-away" disabled={busy !== null || leaving} onClick={throwAway}>

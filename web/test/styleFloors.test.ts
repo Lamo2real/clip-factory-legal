@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { px } from "./fixtures/dimensions.ts";
 import { CHIP_DEEPEN, CHIP_UNDER, dimRgb, luminance as lum, mix, PICTURE_BRIGHTNESS, PICTURE_PANEL_VEIL, seeThroughVeils, VEIL, type Rgb } from "../src/lib/background.ts";
 
 const STYLES = join(import.meta.dirname, "..", "src", "styles");
@@ -44,7 +45,11 @@ describe("type and target floors", () => {
   });
 
   it("text links are at least 44 px tall at every width", () => {
-    expect(rule(css("base.css"), ".text-link")).toMatch(/min-height:\s*44px/);
+    // T1 (dimensions.css) is the touch minimum, 44 px in both apps.
+    const min = /min-height:\s*([^;]+);/.exec(rule(css("base.css"), ".text-link"))?.[1] ?? "";
+    expect(min).toMatch(/^(44px|var\(--t1\))$/);
+    expect(px(min)).toBe(44);
+    expect(px(min, "cs")).toBe(44);
   });
 
   it("the page that takes focus after a route change draws no ring", () => {
@@ -80,7 +85,7 @@ describe("type and target floors", () => {
     const screens = css("screens.css");
     expect(screens).toMatch(/\.home-row__cards \{\s*--cols: 2;[^}]*display: flex;/);
     // One short of a full row still fills it; fewer keep their usual size (240 px at most) instead of blowing up.
-    expect(screens).toMatch(/\.home-row__cards > \* \{[^}]*flex: 1 1 0;[^}]*max-width: min\(240px, \(100% - \(var\(--grow-cols\) - 1\) \* 12px\) \/ var\(--grow-cols\)\);/);
+    expect(screens).toMatch(/\.home-row__cards > \* \{[^}]*flex: 1 1 0;[^}]*max-width: min\(240px, \(100% - \(var\(--grow-cols\) - 1\) \* var\(--s2\)\) \/ var\(--grow-cols\)\);/);
     for (const [cols, hide] of [
       [3, 4],
       [4, 5],

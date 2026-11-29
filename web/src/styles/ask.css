@@ -22,7 +22,7 @@
     var(--light-rim-3),
     var(--light-shade-1),
     var(--light-shadow-3);
-  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  transition: transform 160ms var(--ease-move), box-shadow 160ms var(--ease-fade);
 }
 @media (prefers-reduced-motion: reduce) {
   .help-launcher.is-drop {
@@ -38,7 +38,7 @@
 /* The search key card's first step: a real button. */
 .ask-key__get {
   justify-self: start;
-  min-height: 48px;
+  min-height: var(--h3);
 }
 
 /* ---------- The tray: picture tiles and file tiles ---------- */
@@ -66,7 +66,7 @@
 .help-pic.is-file {
   width: 168px;
   max-width: 100%;
-  height: 64px;
+  height: var(--z4);
   background: var(--fill-control);
 }
 .is-sheet .help-pic.is-file {
@@ -87,8 +87,8 @@
 }
 .ask-marked {
   position: absolute;
-  left: 4px;
-  bottom: 4px;
+  left: var(--s7);
+  bottom: var(--s7);
   display: grid;
   place-items: center;
   width: 20px;
@@ -119,11 +119,11 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   width: 100%;
   height: 100%;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--s4) var(--s3);
   border-radius: inherit;
 }
 .ask-file__icon {
@@ -132,7 +132,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: var(--r-xs);
+  border-radius: var(--r8);
   color: var(--on-bone);
   text-shadow: none;
   background: var(--selected);
@@ -168,7 +168,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
   font-size: var(--fs-small);
 }
@@ -178,15 +178,15 @@
 .ask-carry__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .ask-carry__item {
   display: inline-flex;
   align-items: center;
   max-width: 220px;
-  padding-left: 10px;
-  border-radius: var(--r-pill);
+  padding-left: var(--s3);
+  border-radius: var(--r4);
   background: var(--fill-control);
 }
 .ask-carry__name {
@@ -200,9 +200,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  margin: -8px -6px -8px -4px;
+  width: var(--t1);
+  height: var(--t1);
+  margin: calc(-1 * var(--s4)) calc(-1 * var(--s6)) calc(-1 * var(--s4)) calc(-1 * var(--s7));
   border: 0;
   border-radius: 50%;
   color: var(--ink);
@@ -211,7 +211,7 @@
 .ask-carry__drop::before {
   content: "";
   position: absolute;
-  inset: 6px;
+  inset: var(--s6);
   border-radius: 50%;
 }
 .ask-carry__drop > svg {
@@ -224,11 +224,11 @@
 /* Stop (while an answer streams): a green glass square where the plane was. */
 .ask-stop {
   position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
+  right: var(--s7);
+  bottom: var(--s7);
+  width: var(--t1);
+  min-width: var(--t1);
+  height: var(--t1);
   padding: 0;
   border-radius: 50%;
   color: var(--green-ink);
@@ -240,33 +240,33 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--s6);
   margin: 0;
   padding: 0;
 }
 /* Inside the bone bubble: a solid green tile with bone words, so it reads clearly. */
 .ask-sent .ask-file {
   width: 168px;
-  height: 64px;
-  border-radius: var(--r-sm);
+  height: var(--z4);
+  border-radius: var(--r10);
   color: var(--ink);
   background: rgb(var(--green-rgb) / 0.94);
 }
 .ask-sent .help-sent__tile {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: var(--z4);
+  height: var(--z4);
 }
 
 /* ---------- A streamed answer ---------- */
 .ask-msg {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .ask-answer {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   max-width: none;
   padding: 0;
   border-radius: 0;
@@ -277,7 +277,7 @@
   margin: 0;
 }
 .ask-answer .md__h {
-  margin: 4px 0 0;
+  margin: var(--s7) 0 0;
 }
 .md__link-text {
   text-decoration: underline;
@@ -289,9 +289,9 @@
   place-items: center;
   min-width: 20px;
   height: 20px;
-  margin: 0 2px;
-  padding: 0 5px;
-  border-radius: var(--r-pill);
+  margin: 0 var(--s8);
+  padding: 0 var(--s6);
+  border-radius: var(--r4);
   vertical-align: 2px;
   font-size: var(--fs-xs);
   font-weight: 700;
@@ -303,7 +303,7 @@
 }
 .ask-code {
   min-width: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   overflow: hidden;
   background: rgb(var(--green-deep-rgb) / 0.86);
 }
@@ -311,8 +311,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 4px 6px 0 14px;
+  gap: var(--s4);
+  padding: var(--s7) var(--s6) 0 var(--s5);
   font-size: var(--fs-xs);
   color: var(--ink-2);
 }
@@ -323,18 +323,25 @@
   overflow-wrap: normal;
 }
 .ask-copy {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 var(--s2);
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   font: inherit;
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--ink);
   background: var(--fill-control);
+}
+/* The pill is drawn 36 tall; its tap area is T1 44 (4 px more above and below, inside the code box's top padding). */
+.ask-copy::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--t1) - 36px) / -2) 0;
 }
 .ask-copy:hover {
   background: var(--fill-hover);
@@ -345,7 +352,7 @@
 .md__table-wrap {
   max-width: 100%;
   overflow-x: auto;
-  border-radius: var(--r-sm);
+  border-radius: var(--r8);
   background: var(--fill);
 }
 .md__table {
@@ -355,7 +362,7 @@
 }
 .md__table th,
 .md__table td {
-  padding: 7px 12px;
+  padding: var(--s4) var(--s2);
   text-align: left;
   vertical-align: top;
 }
@@ -371,33 +378,28 @@
 .ask-status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
 .ask-status__mark {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   border-radius: 50%;
   color: var(--on-bone);
   text-shadow: none;
   background: var(--selected);
-  animation: ask-breathe 1.6s ease-in-out infinite;
-}
-@keyframes ask-breathe {
-  50% {
-    transform: scale(0.88);
-    opacity: 0.8;
-  }
+  /* The Ask mark's own breath (glide.css owns @keyframes ask-breathe; a second copy here never won, it loads later). */
+  animation: ask-breathe 1.6s var(--ease-move) infinite;
 }
 
 .ask-sources {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  gap: var(--s6);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--fill);
 }
 .ask-sources__title {
@@ -407,12 +409,12 @@
 }
 .ask-sources__list {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
 }
 .ask-source {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
   font-size: var(--fs-small);
 }
@@ -447,19 +449,19 @@
 }
 .ask-unread {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   font-size: var(--fs-small);
 }
 .ask-unread li {
   display: flex;
-  gap: 6px;
+  gap: var(--s6);
   align-items: flex-start;
 }
 .ask-tip {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
+  gap: var(--s4);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r3);
   background: var(--tint-leaf);
   font-size: var(--fs-small);
 }
@@ -474,11 +476,11 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--s11);
   /* Below the phone's status bar (the page runs under it): its clock never lies over the editor's head. */
-  padding-top: max(24px, calc(var(--top-safe) + 8px));
+  padding-top: max(var(--s11), calc(var(--top-safe) + var(--s4)));
   background: rgb(var(--shadow-rgb) / 0.62);
-  animation: mk-in 220ms var(--ease-out) both;
+  animation: mk-in var(--dur-scrim) var(--ease-fade) both;
 }
 /* The page under the editor rests while it is open (MarkupEditor.tsx puts mk-open on <html>). It is inert, under the
    editor's veil and, where the dialog lies, under the dialog's own blur, so its panes blur nothing of their own (as
@@ -510,16 +512,47 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
     "head head"
     "stage stage"
     "tools actions";
-  gap: 10px;
+  gap: var(--s3);
   width: min(1100px, 100%);
   height: min(820px, 100%);
-  padding: 14px;
-  border-radius: var(--r-lg);
+  padding: var(--s5);
+  border-radius: var(--r5);
   --glass-tint: var(--glass-tint-overlay);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (SHEET_VEIL) */
   --glass-light: var(--glass-light-overlay);
   box-shadow: var(--glass-shadow-overlay);
-  animation: mk-pop 260ms var(--ease-spring) both;
+  /* The sheet order (draw.css): the veil leads, then the dialog lifts into place (move and fade on their own curves,
+     no overshoot), then its title, then the picture, the tools and the actions. Its blur never animates. Fill is
+     backwards only: a transform held after the end would make each part the box its absolute children (the phone's
+     ×) are placed in. */
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+  animation-delay: calc(var(--dur-scrim) * 0.75);
+}
+.mk__head,
+.mk-tools {
+  animation:
+    lift-move var(--dur-lift) var(--ease-move) backwards,
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+}
+.mk__head {
+  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5);
+}
+/* The picture and the actions only fade (no move): the canvas maps each tap from where it is drawn, and the phone's
+   × (in the actions, placed against the dialog) must never be placed against a moving bar. */
+.mk__stage,
+.mk__actions {
+  animation: draw-fade var(--dur-fade) var(--ease-fade) backwards;
+}
+.mk__stage {
+  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 2);
+}
+.mk-tools {
+  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 3);
+}
+.mk__actions {
+  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 4);
 }
 .mk.is-tablet .mk__dialog {
   width: 92vw;
@@ -529,9 +562,9 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   grid-area: head;
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
-  padding: 0 4px;
+  padding: 0 var(--s7);
 }
 .mk__title {
   font-family: var(--font-display);
@@ -554,7 +587,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   grid-area: stage;
   position: relative;
   min-height: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   overflow: hidden;
   background: rgb(var(--green-deep-rgb) / 0.7);
 }
@@ -573,9 +606,9 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   justify-self: start;
   position: relative;
   display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: var(--r-pill);
+  gap: var(--s8);
+  padding: var(--s7);
+  border-radius: var(--r4);
   background: var(--fill);
   box-shadow: var(--light-rim-2), var(--light-shade-2);
 }
@@ -584,12 +617,12 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0 14px;
+  gap: var(--s6);
+  min-width: var(--z2);
+  min-height: var(--h3);
+  padding: 0 var(--s5);
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   font: inherit;
   font-weight: 600;
   color: var(--ink);
@@ -604,7 +637,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 }
 .mk-tools__glide {
   background: var(--selected);
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
 }
 .mk__actions {
   grid-area: actions;
@@ -612,7 +645,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   align-self: center;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 /* Holding Undo (Redo on phones) never opens the text callout or a context menu. */
@@ -625,12 +658,12 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 .mk-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0 14px;
+  gap: var(--s6);
+  min-width: var(--z2);
+  min-height: var(--h3);
+  padding: 0 var(--s5);
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   font: inherit;
   font-weight: 600;
   color: var(--green-ink);
@@ -644,7 +677,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   box-shadow: var(--light-rim-2-hover), var(--light-shade-2), var(--light-shadow-2-hover);
 }
 .mk__save {
-  min-height: 48px;
+  min-height: var(--h3);
 }
 .mk__confirm {
   position: absolute;
@@ -652,10 +685,10 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   bottom: 96px;
   z-index: 2;
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   width: min(360px, calc(100% - 32px));
-  padding: 14px 16px;
-  border-radius: var(--r-md);
+  padding: var(--s5) var(--s9);
+  border-radius: var(--r3);
   transform: translateX(-50%);
   /* Over the picture, which can be white: nearly solid, lit from above like a menu. */
   background: var(--glass-light-menu), rgb(var(--green-rgb) / 0.96);
@@ -667,7 +700,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 .mk__confirm-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s4);
 }
 
 /* Phones: full screen, the picture between the top safe area and the bottom bar; Save and Undo bottom right. */
@@ -684,15 +717,15 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   display: none;
 }
 .mk.is-phone .mk__head {
-  min-height: 44px;
+  min-height: var(--t1);
   align-items: center;
   padding-right: 52px;
 }
 /* Cancel (×) top right on phones; in the page it comes after Clear, before Save. */
 .mk.is-phone .mk__close {
   position: absolute;
-  top: calc(var(--top-safe) + 4px);
-  right: max(8px, env(safe-area-inset-right));
+  top: calc(var(--top-safe) + var(--s7));
+  right: max(var(--s4), env(safe-area-inset-right));
   z-index: 1;
 }
 @media (max-width: 419px) {
@@ -704,7 +737,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
       "stage"
       "tools"
       "actions";
-    row-gap: 8px;
+    row-gap: var(--s4);
   }
 }
 .mk.is-phone .mk-tool__name,
@@ -718,15 +751,15 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 }
 .mk.is-phone .mk-tool,
 .mk.is-phone .mk-btn {
-  padding: 0 12px;
+  padding: 0 var(--s2);
 }
 .mk.is-phone .mk__actions {
-  gap: 4px;
+  gap: var(--s7);
 }
 .mk.is-phone .mk__save {
   min-height: 56px;
   min-width: 84px;
-  padding: 0 12px;
+  padding: 0 var(--s2);
 }
 /* Tablets: Undo and Clear as icons, so Save, Cancel, Undo and Clear all sit in the right half. */
 .mk.is-tablet .mk-btn__word {
@@ -738,20 +771,20 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   white-space: nowrap;
 }
 .mk.is-tablet .mk-btn {
-  padding: 0 12px;
+  padding: 0 var(--s2);
 }
 .mk.is-tablet .mk__close {
-  min-width: 48px;
-  min-height: 48px;
+  min-width: var(--z2);
+  min-height: var(--h3);
   margin-left: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   color: var(--green-ink);
   background: var(--tint-leaf);
 }
 @media (max-width: 359px) {
   .mk.is-phone .mk-tool,
   .mk.is-phone .mk-btn {
-    padding: 0 10px;
+    padding: 0 var(--s3);
   }
 }
 
@@ -760,22 +793,16 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
     opacity: 0;
   }
 }
-@keyframes mk-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
 
 /* ---------- Settings › App & account › Ask ---------- */
 .ask-key {
   display: grid;
-  gap: 12px;
+  gap: var(--s2);
   min-width: 0;
 }
 .ask-key__steps {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   padding-left: 1.4em;
   list-style: decimal;
 }
@@ -785,12 +812,12 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 .ask-key__state {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s4);
   color: var(--green-ink);
 }
 .ask-key__form {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .ask-key__label {
@@ -802,7 +829,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
 }
 .ask-key__input {
@@ -812,7 +839,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 .ask-key__msg {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   min-height: 1.4em;
   font-size: var(--fs-small);
 }
@@ -824,19 +851,38 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 }
 .ask-can {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
 }
 .ask-can li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s4);
+}
+
+/* A drawn Ask mark (AskMark draw, the panel's head on the first open): its dot fades in after the lines, then
+   breathes as every Ask mark does (glide.css). draw.css holds a drawing's shapes still, so the breath comes back here. */
+.ask-mark.draw-in[data-draw="on"] .ask-mark__dot {
+  animation: ask-breathe 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--draw-delay, 0ms) + var(--draw-last, 0ms) + var(--draw-dur, var(--dur-draw)) * var(--draw-fill-at) + var(--dur-fade));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-mark.draw-in .ask-mark__dot {
+    animation: none;
+  }
+}
+.reduce-motion .ask-mark.draw-in .ask-mark__dot {
+  animation: none;
 }
 
 /* ---------- Less motion: nothing moves (the editor just appears; the status mark stays still) ---------- */
 @media (prefers-reduced-motion: reduce) {
   .ask-status__mark,
   .mk,
-  .mk__dialog {
+  .mk__dialog,
+  .mk__head,
+  .mk__stage,
+  .mk-tools,
+  .mk__actions {
     animation: none !important;
   }
   .mk *,
@@ -847,8 +893,9 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 .reduce-motion .ask-status__mark,
 .reduce-motion .mk,
 .reduce-motion .mk__dialog,
+.reduce-motion :is(.mk__head, .mk__stage, .mk-tools, .mk__actions),
 .mk.is-reduced,
-.mk.is-reduced .mk__dialog {
+.mk.is-reduced :is(.mk__dialog, .mk__head, .mk__stage, .mk-tools, .mk__actions) {
   animation: none !important;
 }
 .mk.is-reduced *,

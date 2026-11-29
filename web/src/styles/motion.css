@@ -133,7 +133,7 @@
 .act--check.is-play .act__item::before,
 .act--check.is-play .act__item::after {
   content: "";
-  border: 2px solid var(--green-leaf);
+  border: var(--b2) solid var(--green-leaf);
   /* A gentler ease than --ease-out, and the opacity holds until 45 %, so a child sees the ring (not a 100 ms flash). */
   animation: act-ring var(--act-mid) cubic-bezier(0.33, 1, 0.68, 1) both;
 }
@@ -868,9 +868,32 @@ details[open] > summary > .act-turn,
 .motion-gallery__grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s3);
 }
 .motion-gallery__panel {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
+}
+.motion-gallery__draw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s11);
+}
+.motion-gallery__draw > .progress {
+  flex: 1 1 var(--w7);
+}
+.motion-gallery__lift {
+  display: flex;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.motion-gallery__lift > li {
+  padding: var(--s3) var(--s9);
+  border-radius: var(--r3);
+}
+.motion-gallery__panel > .btn {
+  justify-self: start;
 }

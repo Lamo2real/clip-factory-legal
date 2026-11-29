@@ -3,9 +3,9 @@
 // lines, Copy chips, "If you see X, do Y" hints and the green answer. A step Clip Factory can see ticks itself and
 // says how ("YouTube says you're in"); a step it can't see has the green answer. A done step folds to a tick row that
 // says who said so. A `phone` step on a computer says to use the phone and has no Open.
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import type { Platform } from "../../api/types.ts";
-import { Icon } from "../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { Button } from "../../components/ui.tsx";
 import { phoneApp } from "../../getpaid/index.ts";
 import type { GetPaidStep as Step } from "../../getpaid/types.ts";
@@ -18,6 +18,22 @@ export interface StepState {
   by: "you" | "auto" | null;
   /** "YouTube says you're in" */
   auto?: string;
+}
+
+/**
+ * A done step's tick. It draws itself in only at the moment the step becomes done on this visit (his tap, or the
+ * platform saying so while the page is open); a step that was already done shows its tick at rest. Keep it mounted
+ * (it renders nothing while the step is not done) so it can tell the moment apart.
+ */
+export function StepTick({ done }: { done: boolean }) {
+  const [was, setWas] = useState(done);
+  const [fresh, setFresh] = useState(false);
+  if (was !== done) {
+    setWas(done);
+    setFresh(done);
+  }
+  if (!done) return null;
+  return fresh ? <DrawIcon name="check" size={22} /> : <Icon name="check" size={22} />;
 }
 
 /** Who said a done step is done: the platform's words, or "You said it's done". */
@@ -112,7 +128,8 @@ export function GetPaidStep({
     >
       <button type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         <span className={`gstep__num${reading && !state.done ? " gp-step__optional" : ""}`} aria-hidden="true">
-          {state.done ? <Icon name="check" size={22} /> : reading ? "Optional" : number !== null ? number : <Icon name={step.icon} size={20} />}
+          <StepTick done={state.done} />
+          {state.done ? null : reading ? "Optional" : number !== null ? number : <Icon name={step.icon} size={20} />}
         </span>
         {number !== null || reading ? (
           <span className="gstep__icon" aria-hidden="true">

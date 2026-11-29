@@ -27,6 +27,7 @@ import { DeleteJobsSheet } from "./DeleteJobsSheet.tsx";
 import { deleteWithUndo, onJobsBack, useDeletedJobs } from "../../lib/jobDeletes.ts";
 import { navigate } from "../../lib/router.ts";
 import { jobPercent, jobProgress } from "../../lib/jobProgress.ts";
+import { LIFT_ITEMS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
 
 const CLIP_STATUS: Record<ClipStatus, { label: string; tone: Tone }> = {
   review: { label: "Needs a look", tone: "vermilion" },
@@ -160,6 +161,10 @@ export function JobDetail({ jobId }: { jobId: string }) {
     });
   }
 
+  // The page's parts lift into place in reading order the first time the job shows: its title, then Progress, then
+  // the source, the cost and the clips (not on a live update).
+  const arriving = useArrival(!!job);
+
   if ((error && !data && missing) || deleted) {
     return <JobGone />;
   }
@@ -188,12 +193,12 @@ export function JobDetail({ jobId }: { jobId: string }) {
     <div className="page job-detail">
       <BackLink />
       <header className="page-head">
-        <div className="page-head__text">
+        <div className={`page-head__text${lift(arriving)}`} style={liftAt(0)}>
           <h1 className="page-head__title page-head__title--sm user-text">{jobTitle(job)}</h1>
           {/* The tag rides inside the title's plate, on the line with the start time, so it never floats outside it
               (CONTRACTS §11.1). */}
           <div className="page-head__meta">
-            <JobStatusPill status={job.status} />
+            <JobStatusPill status={job.status} draw />
             <p className="page-head__lede">
               Started {relative(job.createdAt)} · aiming for{" "}
               {job.clipTarget.min === job.clipTarget.max
@@ -205,7 +210,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
       </header>
 
       <div className="detail-grid">
-        <section className="panel glass" aria-labelledby="progress-title">
+        <section className={`panel glass${lift(arriving)}`} style={liftAt(1)} aria-labelledby="progress-title">
           <div className="panel__head">
             <h2 className="panel__title" id="progress-title">
               Progress
@@ -301,7 +306,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
           ) : null}
         </section>
 
-        <section className="panel glass source-card" aria-labelledby="source-title">
+        <section className={`panel glass source-card${lift(arriving)}`} style={liftAt(2)} aria-labelledby="source-title">
           <h2 className="panel__title" id="source-title">
             Source
           </h2>
@@ -323,9 +328,11 @@ export function JobDetail({ jobId }: { jobId: string }) {
         </section>
       </div>
 
-      <AiCostBlock job={job} />
+      <AiCostBlock job={job} arriving={arriving} at={3} />
 
-      {job.campaignId ? <JobCampaignStrip campaignId={job.campaignId} note={job.campaignNote} clipIds={data.clips.map((c) => c.clipId)} /> : null}
+      {job.campaignId ? (
+        <JobCampaignStrip campaignId={job.campaignId} note={job.campaignNote} clipIds={data.clips.map((c) => c.clipId)} arriving={arriving} />
+      ) : null}
 
       <section className="clips-section" aria-labelledby="clips-title">
         <h2 className="display-3" id="clips-title">
@@ -337,9 +344,10 @@ export function JobDetail({ jobId }: { jobId: string }) {
           </p>
         ) : (
           <ul className="clip-grid">
-            {data.clips.map((c) => (
-              <li key={c.clipId}>
-                <ClipTile clip={c} />
+            {data.clips.map((c, i) => (
+              // The clips lift together, last, after the panels above them.
+              <li key={c.clipId} style={liftAt(5)}>
+                <ClipTile clip={c} arriving={arriving && i < 2 * LIFT_ITEMS} />
               </li>
             ))}
           </ul>
@@ -374,7 +382,7 @@ export function clipTileHref(clip: Pick<Clip, "clipId" | "status">): string | nu
   return `/clips/${clip.clipId}`;
 }
 
-function ClipTile({ clip }: { clip: Clip }) {
+function ClipTile({ clip, arriving = false }: { clip: Clip; arriving?: boolean }) {
   const href = clipTileHref(clip);
   const body = (
     <>
@@ -392,11 +400,11 @@ function ClipTile({ clip }: { clip: Clip }) {
     </>
   );
   return href ? (
-    <A href={href} className="clip-tile glass">
+    <A href={href} className={`clip-tile glass${lift(arriving)}`}>
       {body}
     </A>
   ) : (
-    <div className="clip-tile clip-tile--static glass">{body}</div>
+    <div className={`clip-tile clip-tile--static glass${lift(arriving)}`}>{body}</div>
   );
 }
 
@@ -439,7 +447,7 @@ function BackLink() {
  * the API has no Content Rewards. The job's own copy of the rules stays on the server, so the name and the count come
  * from the job's campaign; once that campaign is removed the strip says only "Campaign clips".
  */
-function JobCampaignStrip({ campaignId, note, clipIds }: { campaignId: string; note?: string; clipIds: string[] }) {
+function JobCampaignStrip({ campaignId, note, clipIds, arriving = false }: { campaignId: string; note?: string; clipIds: string[]; arriving?: boolean }) {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   // "No Content Rewards" comes from the overview (an API from before §38, or switched off), never from this one
   // campaign: a campaign he removed answers 404, and the job still keeps its copy, its note and its lines (§38.8).
@@ -460,7 +468,7 @@ function JobCampaignStrip({ campaignId, note, clipIds }: { campaignId: string; n
   const mine = subs.subs.filter((s) => clipIds.includes(s.clipId));
   if (off) return null;
   return (
-    <section className="panel glass cr-job" aria-labelledby="cr-job-title">
+    <section className={`panel glass cr-job${lift(arriving)}`} style={liftAt(4)} aria-labelledby="cr-job-title">
       <h2 className="panel__title" id="cr-job-title" data-cr="job-strip">
         <Icon name="coin" size={20} />
         <span className="cr-job__strip">

@@ -637,11 +637,13 @@ test.describe("desktop journeys", () => {
     await settle(page);
     await page.getByLabel("YouTube, Twitch or Kick link").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     await expect(page.locator(".newjob")).toContainText(/YouTube/);
-    // The rules changed on Content Rewards a moment ago: Home doesn't know yet. The read takes 4 s here, so a slow
-    // machine's click still lands while it runs.
-    await cr(page, "rulesChanged", IDS.faze, 4000);
+    // The rules changed on Content Rewards a moment ago: Home doesn't know yet. The read is held open until the click
+    // has been answered (a busy CI runner took over 4 s to hand a click to the page), then ends by the mock's news.
+    await cr(page, "rulesChanged", IDS.faze, 60_000);
     await page.getByRole("button", { name: "Make campaign clips", exact: true }).click();
     await expect(page.locator(".newjob")).toContainText("Reading the rules… I start your clips when they are ready.");
+    await expect(page).toHaveURL(/\/\?campaign=/);
+    await cr(page, "rulesRead", IDS.faze);
     await expect(page).toHaveURL(/\/jobs\/[A-Za-z0-9_-]+$/, { timeout: 10_000 });
   });
 

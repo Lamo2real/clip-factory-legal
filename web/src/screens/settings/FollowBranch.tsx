@@ -15,7 +15,7 @@ import type {
   LiveEvent,
 } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
-import { Icon } from "../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { Sheet } from "../../components/Sheet.tsx";
 import { useToast } from "../../components/Toasts.tsx";
@@ -304,7 +304,8 @@ function AddStreamer({ onAdded }: { onAdded: (f: Follow) => void }) {
             <div className="follow-ask__buttons">
               <button type="button" className={`follow-yes${yes ? " is-on" : ""}`} aria-pressed={yes} aria-describedby={`${id}-ask`} onClick={() => setYes((v) => !v)}>
                 <span className="follow-yes__box" aria-hidden="true">
-                  {yes ? <Icon name="check" size={18} /> : null}
+                  {/* The tick draws itself in when he ticks it (lib/drawIn.tsx; shown at once under calm motion). */}
+                  {yes ? <DrawIcon name="check" size={18} /> : null}
                 </span>
                 <span>Yes, they said I can</span>
               </button>

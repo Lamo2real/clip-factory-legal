@@ -6,6 +6,7 @@ import type { AccountChoice, Platform, PlatformSetup } from "../../../api/types.
 import { Icon } from "../../../components/Icon.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { ActGlyph } from "../../../components/ui.tsx";
+import { staggerStyle } from "../../../lib/drawIn.tsx";
 import { useAction } from "../../../lib/motion.ts";
 
 export function ChooseAccount({
@@ -40,9 +41,9 @@ export function ChooseAccount({
         Pick the account your clips go to
       </h2>
       <p className="choose__lede">{name} showed more than one. Tap the one for your clips.</p>
-      <ul className="choose__list">
-        {choices.map((c) => (
-          <li key={c.id}>
+      <ul className="choose__list lift-stagger">
+        {choices.map((c, i) => (
+          <li key={c.id} style={staggerStyle(i)}>
             <AccountCard choice={c} busy={busy === c.id} locked={busy !== null} onPick={() => pick(c)} />
           </li>
         ))}

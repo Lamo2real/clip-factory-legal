@@ -6,7 +6,7 @@
   --dash-yt: rgb(var(--bone-rgb) / 0.9);
   --dash-fb: var(--green-leaf);
   position: relative;
-  gap: 16px;
+  gap: var(--s9);
 }
 
 /* ---------- Header ---------- */
@@ -14,12 +14,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: 2px 16px;
-  padding-top: 6px;
+  gap: var(--s8) var(--s9);
+  padding-top: var(--s6);
 }
 .dash-head__text {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
   padding-inline: var(--loose-x);
 }
@@ -30,7 +30,7 @@
   align-self: end;
   text-align: right;
   font-size: var(--fs-small);
-  padding-inline: 4px;
+  padding-inline: var(--s7);
 }
 .dash-grey {
   color: var(--ink-2);
@@ -41,7 +41,7 @@
   padding-inline: 0;
 }
 .dash-body > .dash-head__link {
-  margin-top: -6px;
+  margin-top: calc(-1 * var(--s6));
 }
 
 /* ---------- Wide screens: a full-width glass band under the title that stays at the top ---------- */
@@ -55,8 +55,8 @@
   top: calc(max(var(--top-safe) + 8px, var(--status-shade-h)) + var(--todo-bar-h, 0px));
   display: flex;
   justify-content: flex-end;
-  padding: 6px;
-  border-radius: var(--r-lg);
+  padding: var(--s6);
+  border-radius: var(--r5);
   /* The page scrolls under it: a floating layer's tint and light. */
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
@@ -76,7 +76,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--s6) var(--s3);
   min-width: 0;
   /* Two short rows (the apps, then the days) so it stays in the right half; one row once the band is wide. */
   max-width: min(100%, 340px);
@@ -90,7 +90,7 @@
 /* While a new filter loads, the last numbers stay in place but dimmed, so they never read as the new filter's. */
 .dash-body {
   display: grid;
-  gap: 16px;
+  gap: var(--s9);
   min-width: 0;
 }
 .dash-body.is-loading,
@@ -108,16 +108,16 @@
 }
 .dash-apps {
   display: flex;
-  gap: 2px;
+  gap: var(--s8);
 }
 .dash-app {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--t1);
+  height: var(--t1);
   padding: 0;
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
   background: none;
   color: var(--ink);
   font: inherit;
@@ -126,7 +126,7 @@
   transition:
     background-color var(--dur-2) var(--ease-out),
     color var(--dur-2),
-    scale var(--dur-1) var(--ease-out);
+    scale var(--dur-1) var(--ease-move);
 }
 .dash-app:hover:not(.is-on) {
   background: var(--fill-hover);
@@ -153,9 +153,9 @@
   flex-wrap: nowrap;
 }
 .dash-period .segmented__opt {
-  min-height: 44px;
+  min-height: var(--t1);
   min-width: 56px;
-  padding: 6px 12px;
+  padding: var(--s6) var(--s2);
 }
 
 /* ---------- Phones and touch tablets: the dock ---------- */
@@ -172,10 +172,10 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 6px;
+  gap: var(--s6);
   height: 110px;
-  padding: 8px;
-  border-radius: var(--r-lg);
+  padding: var(--s4);
+  border-radius: var(--r5);
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
@@ -187,28 +187,28 @@
 }
 .money-dock .dash-period .segmented {
   padding: 0;
-  gap: 4px;
+  gap: var(--s7);
   background: none;
 }
 .money-dock .dash-period .segmented__opt {
-  padding: 6px 8px;
+  padding: var(--s6) var(--s4);
   font-size: 0.85rem;
 }
 /* Short phones (320 x 568, the desktop app's 380 x 600): a tighter header and Monthly card, so the main number sits
    above the dock on first load instead of under it. */
 @media (max-height: 640px) {
   .money-dash.is-dock {
-    gap: 10px;
+    gap: var(--s3);
   }
   .money-dash.is-dock .dash-body {
-    gap: 10px;
+    gap: var(--s3);
   }
   .money-dash.is-dock .dash-head {
     padding-top: 0;
   }
   .money-dash.is-dock .dash-kpi--main {
     min-height: 0;
-    padding-block: 12px 14px;
+    padding-block: var(--s2) var(--s5);
   }
   .money-dash.is-dock .dash-kpi--main .dash-kpi__lines {
     margin-block: 0;
@@ -226,7 +226,7 @@
     bottom: var(--dock-base);
   }
   .money-dock .dash-period .segmented__opt {
-    padding: 6px 12px;
+    padding: var(--s6) var(--s2);
   }
 }
 /* What the apps and days change draws no box of its own (the page's grid lays out its parts as before)… */
@@ -276,35 +276,35 @@ html.has-money-dock.has-update-bar .app:has(> .help-launcher) .shell {
 .dash-banner {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
+  gap: var(--s3);
+  padding: var(--s2) var(--s9);
+  border-radius: var(--r3);
   background: var(--tint-amber);
   color: #ffeec4;
   font-weight: 600;
 }
 .dash-notes {
   display: grid;
-  gap: 12px;
-  padding: 14px var(--inset);
-  border-radius: var(--r-lg);
+  gap: var(--s2);
+  padding: var(--s5) var(--s1);
+  border-radius: var(--r5);
 }
 .dash-note {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   justify-items: start;
 }
 .dash-note p {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4);
   flex-wrap: wrap;
 }
 .dash-note__mark {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--z6);
+  height: var(--z6);
   border-radius: 50%;
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2);
@@ -313,16 +313,16 @@ html.has-money-dock.has-update-bar .app:has(> .help-launcher) .shell {
 .dash-note__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s6);
   list-style: none;
 }
 .dash-shared {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 4px 14px 4px 10px;
-  border-radius: var(--r-pill);
+  gap: var(--s6);
+  min-height: var(--t1);
+  padding: var(--s7) var(--s5) var(--s7) var(--s3);
+  border-radius: var(--r4);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: var(--ink);
@@ -339,17 +339,17 @@ a.dash-shared:hover {
 .dash-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--s2);
 }
 .dash-kpi {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s7);
   min-width: 0;
   min-height: 124px;
-  padding: 14px 16px 16px;
-  border-radius: var(--r-lg);
+  padding: var(--s5) var(--s9) var(--s9);
+  border-radius: var(--r5);
 }
 .dash-kpi--main,
 .dash-kpi--yearly {
@@ -357,7 +357,7 @@ a.dash-shared:hover {
 }
 .dash-kpi--main {
   min-height: 168px;
-  padding: 18px var(--inset) 20px;
+  padding: var(--s10) var(--s1) var(--s10);
 }
 .dash-kpi--yearly {
   min-height: 108px;
@@ -370,7 +370,7 @@ a.dash-shared:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s4);
   flex-wrap: wrap;
 }
 .dash-kpi__label {
@@ -387,20 +387,20 @@ a.dash-shared:hover {
 }
 .dash-kpi__lines {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: var(--s6);
 }
 .dash-kpi__line {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   justify-items: start;
 }
 .dash-kpi__amount {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: var(--s7) var(--s3);
   min-width: 0;
 }
 .dash-num {
@@ -424,7 +424,7 @@ a.dash-shared:hover {
   .dash-chip .pill {
     max-width: none;
     white-space: normal;
-    padding-inline: 8px;
+    padding-inline: var(--s4);
     font-size: var(--fs-xs);
   }
   .dash-chip .pill .icon,
@@ -439,7 +439,7 @@ a.dash-shared:hover {
 /* In the card's top-right corner (never top left, where a thumb can't reach). On a short phone the tighter Monthly card
    (below) keeps it above Ask's home spot, so Ask never has to fade out on landing. */
 .dash-why {
-  margin: -10px -10px -10px 0;
+  margin: calc(-1 * var(--s3)) calc(-1 * var(--s3)) calc(-1 * var(--s3)) 0;
 }
 .dash-why__text {
   flex-basis: 100%;
@@ -457,18 +457,18 @@ a.dash-shared:hover {
 .dash-empty__line {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   font-weight: 600;
 }
 .dash-kpi--empty {
-  gap: 12px;
+  gap: var(--s2);
 }
 .dash-empty__link {
   align-self: flex-end;
 }
 .dash-skel {
   min-height: 124px;
-  border-radius: var(--r-lg);
+  border-radius: var(--r5);
 }
 .dash-skel--main,
 .dash-skel--wide {
@@ -495,7 +495,7 @@ a.dash-shared:hover {
 @container (min-width: 880px) {
   .dash-grid {
     grid-template-columns: minmax(0, 7fr) minmax(0, 2.5fr) minmax(0, 2.5fr);
-    gap: 16px;
+    gap: var(--s9);
   }
   .dash-kpi--main {
     grid-column: 1;
@@ -531,9 +531,9 @@ a.dash-shared:hover {
 .dash-chart-card,
 .dash-clips {
   display: grid;
-  gap: 10px;
-  padding: 16px var(--inset) 18px;
-  border-radius: var(--r-lg);
+  gap: var(--s3);
+  padding: var(--s9) var(--s1) var(--s10);
+  border-radius: var(--r5);
   min-width: 0;
 }
 .dash-section-head {
@@ -541,7 +541,7 @@ a.dash-shared:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: var(--s4) var(--s2);
 }
 .dash-section-title {
   font-family: var(--font-display);
@@ -554,12 +554,12 @@ a.dash-shared:hover {
 }
 .dash-currency {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   justify-items: end;
 }
 .dash-chart {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .dash-chart__max {
@@ -572,7 +572,7 @@ a.dash-shared:hover {
   position: relative;
   width: 100%;
   touch-action: pan-y;
-  border-radius: var(--r-xs);
+  border-radius: var(--r8);
 }
 .dash-chart__plot:focus-visible {
   box-shadow: var(--focus);
@@ -581,18 +581,26 @@ a.dash-shared:hover {
   display: block;
   overflow: visible;
 }
+/* One thing leads: the baseline grows out from the left first, then the bars grow up from it in date order (each
+   8 ms after the one before, the last never later than 240 ms). Bars are fills, so they grow; nothing here draws.
+   Both move with --ease-move (slow start, slow end) and only by transform. */
 .dash-chart__base {
   fill: rgb(var(--bone-rgb) / 0.14);
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: dash-base var(--dur-lift) var(--ease-move) backwards;
 }
 .dash-bar {
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: dash-grow 520ms var(--ease-out) backwards;
+  animation: dash-grow var(--dur-3) var(--ease-move) backwards;
+  animation-delay: calc(var(--dur-lift) * 0.5 + min(var(--i, 0) * 8ms, 240ms));
 }
 .dash-bar-stack {
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: dash-grow 520ms var(--ease-out) backwards;
+  animation: dash-grow var(--dur-3) var(--ease-move) backwards;
+  animation-delay: calc(var(--dur-lift) * 0.5 + min(var(--i, 0) * 8ms, 240ms));
 }
 .dash-bar-stack .dash-bar {
   animation: none;
@@ -609,13 +617,18 @@ a.dash-shared:hover {
     transform: scaleY(0);
   }
 }
-.reduce-motion .dash-bar,
-.reduce-motion .dash-bar-stack {
+@keyframes dash-base {
+  from {
+    transform: scaleX(0);
+  }
+}
+.reduce-motion :is(.dash-bar, .dash-bar-stack, .dash-chart__base) {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .dash-bar,
-  .dash-bar-stack {
+  .dash-bar-stack,
+  .dash-chart__base {
     animation: none;
   }
 }
@@ -623,8 +636,8 @@ a.dash-shared:hover {
   position: absolute;
   top: -6px;
   translate: -50% -100%;
-  padding: 6px 10px;
-  border-radius: var(--r-sm);
+  padding: var(--s6) var(--s3);
+  border-radius: var(--r8);
   /* Over the bars: nearly solid, lit from above like a menu. */
   background: var(--glass-light-menu), rgb(var(--green-rgb) / 0.94);
   box-shadow: var(--light-rim-sm), var(--light-shadow-3);
@@ -644,19 +657,19 @@ a.dash-shared:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s4);
   color: var(--ink-2);
   font-size: var(--fs-xs);
   font-weight: 600;
 }
 .dash-legend {
   display: inline-flex;
-  gap: 12px;
+  gap: var(--s2);
 }
 .dash-legend__item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
 }
 .dash-legend__swatch {
   width: 12px;
@@ -677,7 +690,7 @@ a.dash-shared:hover {
 }
 .dash-chart__list {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   list-style: none;
   max-height: 320px;
   overflow: auto;
@@ -685,9 +698,9 @@ a.dash-shared:hover {
 .dash-chart__list li {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  padding: 6px 10px;
-  border-radius: var(--r-xs);
+  gap: var(--s2);
+  padding: var(--s6) var(--s3);
+  border-radius: var(--r8);
   font-size: var(--fs-small);
 }
 .dash-chart__list li:nth-child(odd) {
@@ -702,21 +715,21 @@ a.dash-shared:hover {
   margin-left: auto;
 }
 .dash-sort .segmented__opt {
-  min-height: 44px;
+  min-height: var(--t1);
 }
 .mclip-list {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   list-style: none;
 }
 .mclip {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: var(--z2) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--s2);
   min-height: 104px;
-  padding: 10px 10px 10px 8px;
-  border-radius: var(--r-md);
+  padding: var(--s3) var(--s3) var(--s3) var(--s4);
+  border-radius: var(--r3);
   color: var(--ink);
   text-decoration: none;
   transition: background-color var(--dur-2) var(--ease-out);
@@ -737,9 +750,9 @@ a.dash-shared:hover {
 .mclip__thumb {
   display: grid;
   place-items: center;
-  width: 48px;
+  width: var(--z2);
   height: 85px;
-  border-radius: var(--r-xs);
+  border-radius: var(--r8);
   background: var(--green-2);
   overflow: hidden;
 }
@@ -750,7 +763,7 @@ a.dash-shared:hover {
 }
 .mclip__mid {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   min-width: 0;
 }
 .mclip__title {
@@ -763,13 +776,13 @@ a.dash-shared:hover {
 }
 .mclip__apps {
   display: grid;
-  gap: 2px;
+  gap: var(--s8);
   list-style: none;
 }
 .mclip__app {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s6);
   font-size: var(--fs-small);
   min-width: 0;
 }
@@ -778,7 +791,7 @@ a.dash-shared:hover {
 }
 .mclip__marks {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--s7);
 }
 .mclip__mark {
   display: inline-grid;
@@ -798,7 +811,7 @@ a.dash-shared:hover {
 .mclip__total {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s7);
   justify-self: end;
   text-align: right;
 }
@@ -816,11 +829,11 @@ a.dash-shared:hover {
 .mclip-skel {
   display: block;
   min-height: 104px;
-  border-radius: var(--r-md);
+  border-radius: var(--r3);
 }
 .dash-empty-list {
-  padding: 16px;
-  border-radius: var(--r-md);
+  padding: var(--s9);
+  border-radius: var(--r3);
   color: var(--ink-2);
 }
 .dash-more {
@@ -868,7 +881,7 @@ a.dash-shared:hover {
     grid-column: 3;
     grid-row: 1 / span 3;
     display: flex;
-    gap: 6px;
+    gap: var(--s6);
   }
   .mclip__app {
     flex-direction: column;
@@ -876,7 +889,7 @@ a.dash-shared:hover {
     justify-content: center;
     flex: none;
     width: 96px;
-    gap: 2px;
+    gap: var(--s8);
   }
   /* The apps that don't share: their marks on one line and their views wrapping under them, never squeezed. */
   .mclip__app--none {
@@ -916,7 +929,7 @@ a.dash-shared:hover {
    that is Ready glows a little: the top layer is the brightest. */
 .earn {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .earn__title {
@@ -929,22 +942,22 @@ a.dash-shared:hover {
 .earn__skel {
   display: block;
   height: 160px;
-  border-radius: var(--r-xl);
+  border-radius: var(--r1);
 }
 .earn__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   align-items: start;
-  gap: 12px;
+  gap: var(--s2);
   min-width: 0;
 }
 .earn-card {
   display: grid;
   align-content: start;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
-  padding: var(--inset);
-  border-radius: var(--r-xl);
+  padding: var(--s1);
+  border-radius: var(--r1);
   overflow-wrap: anywhere;
 }
 /* Only a glow: the card keeps the glass's own light and tint (never a background of its own), so its words keep AA
@@ -955,7 +968,7 @@ a.dash-shared:hover {
 .earn-card__head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
   min-width: 0;
 }
 .earn-card__title {
@@ -970,21 +983,21 @@ a.dash-shared:hover {
 }
 .earn-goals {
   display: grid;
-  gap: 10px;
+  gap: var(--s3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .earn-goal {
   display: grid;
-  gap: 6px;
+  gap: var(--s6);
   min-width: 0;
 }
 .earn-goal__line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--s7) var(--s4);
   margin: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1003,7 +1016,7 @@ a.dash-shared:hover {
   position: relative;
   display: block;
   height: 12px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r4);
   background: rgb(var(--bone-rgb) / 0.14);
   overflow: hidden;
 }
@@ -1014,7 +1027,7 @@ a.dash-shared:hover {
   border-radius: inherit;
   background: linear-gradient(90deg, var(--green-leaf), #8cc7a8);
   transform-origin: left center;
-  animation: earn-grow 1200ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation: earn-grow 1200ms var(--ease-move) both;
 }
 .earn-goal.is-reached .earn-bar__fill {
   background: linear-gradient(90deg, var(--green-leaf), var(--bone));
@@ -1041,14 +1054,14 @@ a.dash-shared:hover {
 }
 .earn-card__details {
   display: grid;
-  gap: 8px;
+  gap: var(--s4);
   min-width: 0;
 }
 .earn-card__notes {
   display: grid;
-  gap: 4px;
+  gap: var(--s7);
   margin: 0;
-  padding-inline-start: 18px;
+  padding-inline-start: var(--s10);
   color: var(--ink-2);
   font-size: var(--fs-small);
 }
@@ -1060,5 +1073,53 @@ a.dash-shared:hover {
 .earn-card__sources {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--s7) var(--s2);
+}
+
+/* ---------- Arrival: the page's cards lift into place in reading order (MOTION-SPEC §7) ----------
+   The title, All your money, Get paid, the four number cards, the chart, the clips and the earn cards, 50 ms apart
+   (the wait is capped at 400 ms). Only on arrival: the cards stay mounted while the apps or days change, so a filter
+   never replays it. On the glass cards themselves (never a wrapper), so the see-through blur is never put in a group;
+   the sticky band and the phone dock never move. "backwards": a landed card lets go of transform. */
+.money-dash > :is(.dash-head, .cr-all, .gp-money),
+.money-dash :is(.dash-kpi, .dash-chart-card, .dash-clips, .earn-card),
+.cr-money-page > .cr-money {
+  /* The move alone: the cards are glass, at full strength from their first frame (CONTRACTS §20.16). */
+  animation: lift-move var(--dur-lift) var(--ease-move) backwards;
+  animation-delay: min(var(--i, 0) * var(--stagger), var(--stagger-max));
+}
+.money-dash > .cr-all {
+  --i: 1;
+}
+.money-dash > .gp-money {
+  --i: 2;
+}
+.money-dash .dash-kpi--monthly {
+  --i: 3;
+}
+.money-dash .dash-kpi--weekly {
+  --i: 4;
+}
+.money-dash .dash-kpi--daily {
+  --i: 5;
+}
+.money-dash .dash-kpi--yearly {
+  --i: 6;
+}
+.money-dash .dash-chart-card {
+  --i: 7;
+}
+.money-dash :is(.dash-clips, .earn-card),
+.cr-money-page > .cr-money {
+  --i: 8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .money-dash > :is(.dash-head, .cr-all, .gp-money),
+  .money-dash :is(.dash-kpi, .dash-chart-card, .dash-clips, .earn-card),
+  .cr-money-page > .cr-money {
+    animation: none;
+  }
+}
+.reduce-motion :is(.money-dash > :is(.dash-head, .cr-all, .gp-money), .money-dash :is(.dash-kpi, .dash-chart-card, .dash-clips, .earn-card), .cr-money-page > .cr-money) {
+  animation: none;
 }

@@ -2,7 +2,7 @@
 // fold-outs, the Open button (exact https page, new tab), brand text shown as plain escaped words with Show more,
 // the brand's picture or a round letter, and the green answer button.
 import { useId, useLayoutEffect, useState, type ReactNode } from "react";
-import { Icon, type IconName } from "../../components/Icon.tsx";
+import { DrawIcon, Icon, type IconName } from "../../components/Icon.tsx";
 import { Button } from "../../components/ui.tsx";
 import { usePinMain } from "../../lib/contentRewards.ts";
 import type { CrFold, CrStep } from "../../setup/types.ts";
@@ -206,6 +206,14 @@ export function CrStepCard({
 }) {
   const bodyId = `step-${step.id}-body`;
   const manual = step.manual !== false;
+  // A step finished while the page is open draws its tick in (as StepCard does); one already done when the page
+  // opened shows its tick at rest, so a page of done steps does not draw them all at once.
+  const [wasDone, setWasDone] = useState(done);
+  const [justDone, setJustDone] = useState(false);
+  if (done !== wasDone) {
+    setWasDone(done);
+    if (done) setJustDone(true);
+  }
   // Phones: the step's vermilion Open sits last in the card and stays pinned at the bottom right while the card is on
   // screen (§38.1). Elsewhere it sits right under the step's lines.
   const pin = usePinMain() && primary && !!step.open;
@@ -291,7 +299,7 @@ export function CrStepCard({
       <button type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         {/* An unnumbered card ("Content Rewards said no?") wears its own mark once, in the number's place. */}
         <span className="gstep__num" aria-hidden="true">
-          {done ? <Icon name="check" size={22} /> : number !== null ? number : <Icon name={step.icon} size={20} />}
+          {done ? justDone ? <DrawIcon name="check" size={22} /> : <Icon name="check" size={22} /> : number !== null ? number : <Icon name={step.icon} size={20} />}
         </span>
         {number !== null ? (
           <span className="gstep__icon" aria-hidden="true">

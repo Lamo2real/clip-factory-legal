@@ -340,7 +340,7 @@ export function YoutubeBranch() {
           <summary className="cr-fold__q">
             <Icon name="info" size={18} />
             {/* Still a heading (its section is named by it), in the fold's own place for the words. */}
-            <h3 className="cookie-guide__title" id={guideId} style={{ flex: 1, minWidth: 0 }}>
+            <h3 className="cookie-guide__title" id={guideId}>
               How to get cookies
             </h3>
             <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />

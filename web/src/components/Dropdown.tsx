@@ -205,7 +205,7 @@ export function Dropdown({
           ref={list}
           id={`${id}-list`}
           className="dropdown__list"
-          style={up ? { top: "auto", bottom: "calc(100% + 6px)" } : undefined}
+          style={up ? { top: "auto", bottom: "calc(100% + var(--s6))" } : undefined}
           data-up={up || undefined}
           data-state={animated ? (open && entered ? "open" : "closed") : undefined}
           role="listbox"
