@@ -52,11 +52,13 @@ import { CATALOG } from "../engine/catalog.ts";
 import { storiesHref } from "../routes.ts";
 import { cleanPick, effortName, insteadPick, madeWith, ModelIdList, modelIdLine, ModelMenu, modelName, modelOf, ModelsUsed, NextRun, runTask, sendPick, SettingsFix, shortName, stoppedOn, StoryAi, storyUsual, UnusableSheet, unusableAsk, useAiInfo, usedOf, usualFor, type AiInfo } from "../studio/ai.tsx";
 import { CastPicker, castOrder, castProblem, FULL_STORY, NO_MAIN, NO_ROLES, PEOPLE_MAX, rolesOf, SAME_VILLAIN, STORY_CAST_MAX, storyCastProblem, storyOrder, TOO_MANY_PEOPLE, TOO_MANY_VEHICLES, type RolePick } from "../studio/CastPicker.tsx";
+import { DeleteVideoButton, PickBar, useDeleteVideos, VIDEO_DELETE_WORDS } from "../studio/DeleteVideos.tsx";
 import { AUTOSAVE_MS, DraftRow, DraftsFold, draftScript, scriptOfDraft, useDrafts } from "../studio/Drafts.tsx";
 import { ReuseButton, useReuse } from "../studio/Reuse.tsx";
 import { Filmstrip } from "../studio/Filmstrip.tsx";
 import { filterOf, MoveToSeries, SeriesField, seriesQuery, SeriesSwitch, useSeriesList, type SeriesFilter } from "../studio/SeriesSwitch.tsx";
-import { ArcDial, MediaRow, StatNumeral } from "../glass/index.ts";
+import { ArcDial, GlassPill, MediaRow, StatNumeral } from "../glass/index.ts";
+import { SIcon } from "../settings/bits.tsx";
 import { usePaged, useReferenceList, useSameScript, useWorkspace } from "../studio/hooks.ts";
 import { formatOf, formatWords, sameFormat, ShapePicker } from "../studio/shape.tsx";
 import { arrive, useArrival } from "../studio/arrive.ts";
@@ -116,7 +118,25 @@ async function runsPage(ws: string, cursor?: string, seriesId?: string): Promise
 function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
   const seriesId = seriesQuery(filter);
   const list = usePaged((cursor) => runsPage(ws, cursor, seriesId), seriesId ? `${ws}:${seriesId}` : ws, "st-production-runs", (r) => r.story.storyId);
-  const all = list.data ?? [];
+  // Delete (§45.62): one card's Delete, or "Pick several" and Delete N; a deleted video leaves the list at once
+  const del = useDeleteVideos(ws, () => void list.reload());
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const all = (list.data ?? []).filter((r) => !del.hidden.has(r.story.storyId));
+  const togglePick = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
+  const stopPicking = () => {
+    setPicking(false);
+    setPicked(new Set());
+  };
+  const rowProps = (r: Run) => ({
+    onDelete: () => del.ask([r.story]),
+    ...(picking ? { pick: { on: picked.has(r.story.storyId), toggle: () => togglePick(r.story.storyId) } } : {}),
+  });
   // Being made: a run is on (a draft whose run is queued too). A draft nothing is making (never started, or stopped
   // with Cancel) and a stopped one wait for the owner's tap, under "Not made yet".
   const making = all.filter((r) => r.story.status === "producing" || (r.story.status === "draft" && !notMadeYet(r.story)));
@@ -154,10 +174,26 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
           <p className="st-s-head__lede">Every video you make shows up here.</p>
         </div>
         <SeriesSwitch ws={ws} value={filter} onChange={(v) => navigate(storiesHref({ name: "production", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
+        {list.data && all.length ? (
+          <button type="button" className="st-btn" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>
+            {picking ? VIDEO_DELETE_WORDS.done : VIDEO_DELETE_WORDS.pick}
+          </button>
+        ) : null}
         <A href={newVideo} className="st-btn st-btn--main">
           Make a new video
         </A>
       </header>
+      {del.sheet}
+      {picking ? (
+        <PickBar
+          count={picked.size}
+          onDone={stopPicking}
+          onDelete={() => {
+            del.ask(all.filter((r) => picked.has(r.story.storyId)).map((r) => r.story));
+            setPicked(new Set());
+          }}
+        />
+      ) : null}
       {list.error && !list.data ? (
         <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
           {list.error}
@@ -184,7 +220,7 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
               <h2 className="st-s-section st-plate">Being made</h2>
               <ul className="st-s-runs">
                 {making.map((r, k) => (
-                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} i={at(1, k)} arriving={arriving} />
+                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} {...rowProps(r)} i={at(1, k)} arriving={arriving} />
                 ))}
               </ul>
             </>
@@ -194,7 +230,7 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
               <h2 className="st-s-section st-plate">Not made yet</h2>
               <ul className="st-s-runs">
                 {waiting.map((r, k) => (
-                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} i={at(2, k)} arriving={arriving} />
+                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} {...rowProps(r)} i={at(2, k)} arriving={arriving} />
                 ))}
               </ul>
             </>
@@ -204,7 +240,7 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
               <h2 className="st-s-section st-plate">Made</h2>
               <ul className="st-s-runs">
                 {made.map((r, k) => (
-                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} reuse={reuse} i={at(3, k)} arriving={arriving} />
+                  <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} {...rowProps(r)} reuse={reuse} i={at(3, k)} arriving={arriving} />
                 ))}
               </ul>
             </>
@@ -216,12 +252,18 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
   );
 }
 
-function RunRow({ ws, story, job, onMoved, reuse, i = 0, arriving = false }: { ws: string; story: Story; job: ProductionJob | null; onMoved: () => void; reuse?: ReturnType<typeof useReuse>; i?: number; arriving?: boolean }) {
+function RunRow({ ws, story, job, onMoved, onDelete, pick, reuse, i = 0, arriving = false }: { ws: string; story: Story; job: ProductionJob | null; onMoved: () => void; onDelete: () => void; pick?: { on: boolean; toggle: () => void }; reuse?: ReturnType<typeof useReuse>; i?: number; arriving?: boolean }) {
   const href = storiesHref({ name: "production_story", storyId: story.storyId });
   const watch = ["review", "needs_check", "approved", "published"].includes(story.status);
   const lift = arrive(i, arriving);
   return (
-    <li className={`st-s-run st-glass${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
+    <li className={`st-s-run st-glass${pick ? " st-vdel-picking" : ""}${pick?.on ? " is-picked" : ""}${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
+      {pick ? (
+        <label className="st-vdel-pick">
+          <input type="checkbox" checked={pick.on} onChange={pick.toggle} aria-label={`Pick ${story.title}`} />
+          <span className="st-vdel-pick__box" aria-hidden="true" />
+        </label>
+      ) : null}
       <A href={href} className="st-s-run__cover" aria-label={`Open ${story.title}`}>
         {story.coverUrl ? <img src={story.coverUrl} alt="" width={54} height={96} /> : <span className="st-s-run__blank" aria-hidden="true" />}
       </A>
@@ -239,6 +281,7 @@ function RunRow({ ws, story, job, onMoved, reuse, i = 0, arriving = false }: { w
       </span>
       <span className="st-s-run__go">
         <MoveToSeries ws={ws} kind="story" id={story.storyId} title={story.title} current={story.seriesId ?? null} onMoved={onMoved} />
+        <DeleteVideoButton title={story.title} onDelete={onDelete} />
         {reuse ? <ReuseButton story={story} busy={reuse.busy} onReuse={(id) => void reuse.reuse(id)} /> : null}
         {watch ? (
           <A href={storiesHref({ name: "review_story", storyId: story.storyId })} className="st-btn">
@@ -1123,6 +1166,8 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
   const job = loaded.data?.job ?? null;
   const script: StoryScript | null = useSameScript(loaded.data?.script ?? null);
   const live = isLive(job) || story?.status === "producing";
+  // Delete (§45.62): the sheet, then the delete at once and back to Production
+  const del = useDeleteVideos(ws, (ok) => ok && storiesGoLater(storiesHref({ name: "production" }), { replace: true }), { undo: false });
 
   // Not while Clip Factory is on screen: a run that finished meanwhile is noticed, and celebrated, once this page is
   // back on screen (never confetti or a toast over Clip Factory).
@@ -1248,7 +1293,11 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
             <Tag tone={STATUS_TONE[story.status]}>{statusLabel(story)}</Tag>
           </p>
         </div>
+        <GlassPill icon={<SIcon name="trash" size={18} />} onClick={() => del.ask([story])}>
+          {VIDEO_DELETE_WORDS.remove}
+        </GlassPill>
       </header>
+      {del.sheet}
 
       <Preview
         story={story}
