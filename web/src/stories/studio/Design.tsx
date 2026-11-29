@@ -34,7 +34,7 @@ import { say } from "./words.ts";
 import { storiesGoLater } from "../pane.tsx";
 import { storiesReduceMotion } from "../prefs.ts";
 import { storiesHref } from "../routes.ts";
-import { rememberPhotos } from "./VehicleDrafts.tsx";
+import { rememberPhotos, rememberWords, type OwnerWords } from "./VehicleDrafts.tsx";
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown, fallback: string) => (typeof v === "string" ? v : fallback);
@@ -475,6 +475,7 @@ export function CarDesign({
   vehicle = "car",
   asDraft = false,
   draftName = "",
+  draftWords,
   onNeedName,
 }: {
   ws: string;
@@ -499,6 +500,8 @@ export function CarDesign({
   asDraft?: boolean;
   /** a NEW vehicle's name as the editor has it now: Design it needs one (it goes with the draft) */
   draftName?: string;
+  /** what the owner typed in the editor (description, personality, traits): it goes with the draft's vehicles */
+  draftWords?: OwnerWords;
   /** Design it was tapped with no name: the page opens the editor's Name and marks it */
   onNeedName?: () => void;
 }) {
@@ -509,6 +512,12 @@ export function CarDesign({
   const wait = useReloadWait(starting, storiesReduceMotion);
   /** set at once when a draft starts: a double tap (or Enter twice) in the same moment starts one */
   const startedRef = useRef(false);
+  /** The draft start still on its way (kept past the time limit, so Design it again waits for it, never makes a second). */
+  const pendingRef = useRef<Promise<{ draftId: string }> | null>(null);
+  /** The draft this screen already moved to (a late answer and a retry's answer are the same draft). */
+  const movedRef = useRef<string | null>(null);
+  /** False once this screen is gone: a late answer then never moves whatever page the owner is on now. */
+  const aliveRef = useRef(true);
   const [photos, setPhotos] = useState<Photo[]>(() => sorted(pictures.map(savedPhoto)));
   /** the strip a paste anywhere on the page goes to: the one the owner last used */
   const [pasteTo, setPasteTo] = useState<PhotoSide>("outside");
@@ -559,12 +568,13 @@ export function CarDesign({
     if (named) setProblem((p) => (p === NAME_FIRST ? null : p));
   }, [named]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
       for (const p of latest.current) if (p.url.startsWith("blob:")) URL.revokeObjectURL(p.url);
-    },
-    [],
-  );
+    };
+  }, []);
 
   function design(again = false) {
     if (busy || sending) return;
@@ -597,14 +607,31 @@ export function CarDesign({
       startedRef.current = true;
       setStarting(true);
       const kept = ready;
-      inTime(storiesApi().createVehicleDraft(ws, { design: body, name: given }), START_LIMIT_MS)
-        .then((d) => {
-          rememberPhotos(d.draftId, kept);
-          // The name went with the draft and the design replaces the editor's looks, so the editor's "Leave without
-          // saving?" must not hold this move (it held it before, and the button said Starting… for ever).
-          storiesGoLater(storiesHref({ name: "car_draft", draftId: d.draftId }), { replace: true, force: true });
-        })
+      const typed = draftWords;
+      const work = pendingRef.current ?? storiesApi().createVehicleDraft(ws, { design: body, name: given });
+      if (!pendingRef.current) {
+        pendingRef.current = work;
+        const done = () => {
+          if (pendingRef.current === work) pendingRef.current = null;
+        };
+        work.then(done, done);
+      }
+      const go = (d: { draftId: string }) => {
+        if (movedRef.current === d.draftId) return;
+        movedRef.current = d.draftId;
+        rememberPhotos(d.draftId, kept);
+        if (typed) rememberWords(d.draftId, typed);
+        // Gone from New vehicle meanwhile: it waits in Vehicles, and the page the owner is on now stays.
+        if (!aliveRef.current) return;
+        // The name and the typed words went with the draft and the design replaces the looks, so the editor's own
+        // "Leave without saving?" must not hold this move (it held it before: the button said Starting… for ever).
+        storiesGoLater(storiesHref({ name: "car_draft", draftId: d.draftId }), { replace: true, force: true });
+      };
+      // An answer that comes after the time limit still opens its draft (no second draft on a retry).
+      work.then(go, () => undefined);
+      inTime(work, START_LIMIT_MS)
         .catch((e) => {
+          if (movedRef.current || !aliveRef.current) return;
           startedRef.current = false;
           setStarting(false);
           setProblem(say(e, "The helper is busy. Try again in a minute."));

@@ -68,7 +68,7 @@ async function show(node: React.ReactNode) {
 
 const PHOTOS = Array.from({ length: 8 }, (_, i) => ({ assetId: `01JPHOTO00000000000000000${i}`, url: "", side: i < 5 ? ("outside" as const) : ("inside" as const) }));
 
-function car(props: { draftName?: string; onNeedName?: () => void } = {}) {
+function car(props: { draftName?: string; draftWords?: { description: string; personality: string; traits: string[] }; onNeedName?: () => void } = {}) {
   return <CarDesign ws="stories" info={LISTED_INFO} onDraft={() => undefined} pictures={PHOTOS} asDraft {...props} />;
 }
 
@@ -125,18 +125,57 @@ describe("Design it for a new vehicle", () => {
     expect(Number(designIt().querySelector('[role="progressbar"]')!.getAttribute("aria-valuenow"))).toBeLessThan(100);
   });
 
-  it("never waits for ever: past the time limit it says so in one line and Design it works again", async () => {
-    answer = () => new Promise<VehicleDraft>(() => undefined);
+  it("never waits for ever: past the time limit it says so in one line, and Design it works again without a second draft", async () => {
+    let late: (d: VehicleDraft) => void = () => undefined;
+    answer = () => new Promise<VehicleDraft>((ok) => (late = ok));
     await show(car({ draftName: "Rosso" }));
     await act(async () => designIt().click());
     await wait(START_LIMIT_MS + 100);
     expect(text()).toContain(START_TOO_LONG);
     expect(designIt().textContent).toBe("Design it");
-    answer = async () => ({ draftId: DRAFT_ID }) as VehicleDraft;
+    // Tapped again while the first start is still on its way: it waits for that one, never a second draft.
     await act(async () => designIt().click());
     await wait(100);
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(1);
+    expect(designIt().getAttribute("aria-busy")).toBe("true");
+    // The late answer opens its draft.
+    await act(async () => late({ draftId: DRAFT_ID } as VehicleDraft));
+    await wait(100);
     expect(location.pathname).toBe(`/stories/vehicles/draft/${DRAFT_ID}`);
+  });
+
+  it("an answer that comes after the time limit still opens its draft", async () => {
+    let late: (d: VehicleDraft) => void = () => undefined;
+    answer = () => new Promise<VehicleDraft>((ok) => (late = ok));
+    await show(car({ draftName: "Rosso" }));
+    await act(async () => designIt().click());
+    await wait(START_LIMIT_MS + 100);
+    await act(async () => late({ draftId: DRAFT_ID } as VehicleDraft));
+    await wait(100);
+    expect(location.pathname).toBe(`/stories/vehicles/draft/${DRAFT_ID}`);
+  });
+
+  it("a late answer after the owner left New vehicle never moves the page they are on", async () => {
+    let late: (d: VehicleDraft) => void = () => undefined;
+    answer = () => new Promise<VehicleDraft>((ok) => (late = ok));
+    await show(car({ draftName: "Rosso" }));
+    await act(async () => designIt().click());
+    await act(async () => root.unmount());
+    history.replaceState(null, "", "/stories/characters");
+    await act(async () => late({ draftId: DRAFT_ID } as VehicleDraft));
+    await wait(100);
+    expect(location.pathname).toBe("/stories/characters");
+  });
+
+  it("what the owner typed in the editor goes with the draft's vehicles; what he left empty does not", async () => {
+    const { withOwnerWords, forgetPhotos } = await import("../src/stories/studio/VehicleDrafts.tsx");
+    await show(car({ draftName: "Rosso", draftWords: { description: "", personality: "Brave and calm", traits: [" fast ", ""] } }));
+    await act(async () => designIt().click());
+    await wait(100);
+    const ai = { description: "A small red hatchback", personality: "Cheeky", traits: ["loud"] };
+    expect(withOwnerWords(DRAFT_ID, ai)).toEqual({ description: "A small red hatchback", personality: "Brave and calm", traits: ["fast"] });
+    forgetPhotos(DRAFT_ID);
+    expect(withOwnerWords(DRAFT_ID, ai)).toEqual(ai);
   });
 
   it("a refused start says the server's line and lets the owner try again", async () => {

@@ -20025,11 +20025,16 @@ denied ... red text and highlight the give it a name option".
 - **Name first.** A new vehicle's Design it needs a name (the editor's Name and personality). With none, nothing is
   sent: Design it says "Give it a name first." in red, the editor opens Name and personality, marks Name red with the
   same line and puts the focus in it; both lines go once it has a name. The name goes with the draft (`POST
-  /vehicle-drafts` `name`), and the draft's vehicles carry it. A saved vehicle's redesign is unchanged.
+  /vehicle-drafts` `name`; the item adds `named: true`), and settling puts it on every vehicle (cut to 30 letters); a
+  draft with no name of its own keeps each vehicle's name. What the owner typed in the editor (description,
+  personality, traits) stays with the draft's vehicles in that tab and wins over the helper's. A saved vehicle's
+  redesign is unchanged.
 - **The move.** Once the draft answers, the page change passes the leave guard (`navigate` `force`; also when it
-  waited behind Clip Factory): the name went with the draft and the design replaces the looks.
+  waited behind Clip Factory): the name and words went with the draft and the design replaces the looks, faces,
+  moves and sounds. If the owner already left New vehicle, nothing moves: the draft waits in Vehicles.
 - **Time limits.** The start waits at most 35 s, then says "That took too long. Tap Design it to try again." and Design
-  it works again; any refusal shows its one line and Design it works again. A draft past its 15 minutes also ends its
+  it works again (a tap then waits for the same start, never a second draft, and a late answer still opens its
+  draft); any refusal shows its one line and Design it works again. A draft past its 15 minutes also ends its
   task (failed with the same line, new `sessionId`, session stopped once), so it spends nothing more.
 - **The wait.** While the draft starts the button shows the update bar's Reload animation (`ReloadSpark` and
   `ReloadBar` from `UpdateBar.tsx`, on `progressAt`'s curve, never past 92 %; calm motion: still at 75 %), not words;

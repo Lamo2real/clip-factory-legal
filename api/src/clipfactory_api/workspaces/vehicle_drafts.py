@@ -106,6 +106,8 @@ def new_item(
         "workspaceId": ctx.ws_id,
         "draftId": draft_id,
         "name": name,
+        # §45.53: the owner named it before Design it (its vehicles all take that name); an older draft has no key
+        "named": bool(name.strip()),
         "vehicle": ask.vehicle or "car",
         "design": stored_design(ask),
         "photos": photos_of(ask, assets),
@@ -168,6 +170,10 @@ def settle_sets(draft: Mapping[str, Any], task: Mapping[str, Any] | None, now: d
         return _failed(at, str(task.get("error") or STOPPED), task)
     if status == "done":
         cars = cars_of(task.get("result"))
+        # §45.53: a name the owner gave before Design it is every vehicle's name (not one copied from option 1)
+        given = " ".join(str(draft.get("name") or "").split())[: characters.NAME_MAX].rstrip()
+        if given and draft.get("named") is True:
+            cars = [{**c, "name": given} for c in cars]
         if not cars:
             return _failed(at, EMPTY, task)
         previous = [o for o in draft.get("options") or [] if isinstance(o, Mapping)]

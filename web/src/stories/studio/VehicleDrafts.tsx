@@ -307,6 +307,28 @@ export function recallPhotos(draftId: string): Photo[] {
 
 export function forgetPhotos(draftId: string): void {
   kept.delete(draftId);
+  words.delete(draftId);
+}
+
+/** What the owner typed in the editor before Design it (§45.53): it stays with the draft's vehicles in this tab. */
+export interface OwnerWords {
+  description: string;
+  personality: string;
+  traits: string[];
+}
+
+const words = new Map<string, OwnerWords>();
+
+export function rememberWords(draftId: string, w: OwnerWords): void {
+  const traits = w.traits.map((t) => t.trim()).filter(Boolean);
+  if (w.description.trim() || w.personality.trim() || traits.length) words.set(draftId, { description: w.description.trim(), personality: w.personality.trim(), traits });
+}
+
+/** A vehicle with the owner's own words on it: what he typed wins over the helper's, and what he left empty does not. */
+export function withOwnerWords<T extends OwnerWords>(draftId: string, c: T): T {
+  const w = words.get(draftId);
+  if (!w) return c;
+  return { ...c, ...(w.description ? { description: w.description } : {}), ...(w.personality ? { personality: w.personality } : {}), ...(w.traits.length ? { traits: w.traits } : {}) };
 }
 
 /**
