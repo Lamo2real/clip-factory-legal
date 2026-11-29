@@ -199,15 +199,22 @@
 
 /* ---------- 5. A sheet's order: the scrim leads, then the sheet, its header, then its rows ----------
    Put these on the parts (scrim .fade-in.fade-in--scrim, sheet .lift-in.seq-surface, header .lift-in.seq-head,
-   body .lift-stagger.seq-body) and each waits for the one before it to be mostly done. */
+   body .lift-stagger.seq-body) and each starts a step after the one before it. The sheet waits until the scrim is
+   three quarters in; the steps after it share what is left of --stagger-max, so the last part starts by 200 ms and
+   lands by 560 ms like every other arrival (CONTRACTS M3). A longer chain (the buttons once landed at 860 ms) kept a
+   question's buttons moving after a page had settled: a tap, or a check that the button stands still, came too late. */
+:root {
+  --seq-at: calc(var(--dur-scrim) * 0.75); /* 120: the sheet starts */
+  --seq-step: calc((var(--stagger-max) - var(--seq-at)) / 4); /* 20: header, words, first button, last button */
+}
 .seq-surface {
-  --lift-delay: calc(var(--dur-scrim) * 0.75);
+  --lift-delay: var(--seq-at);
 }
 .seq-head {
-  --lift-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5);
+  --lift-delay: calc(var(--seq-at) + var(--seq-step));
 }
 .seq-body {
-  --lift-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 2);
+  --lift-delay: calc(var(--seq-at) + var(--seq-step) * 2);
 }
 
 /* ---------- Calm motion: the end state at once ---------- */

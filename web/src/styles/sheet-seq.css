@@ -17,17 +17,19 @@
     lift-move var(--dur-lift) var(--ease-move) backwards,
     lift-fade var(--dur-lift) var(--ease-fade) backwards;
 }
+/* The steps are draw.css's (section 5): the sheet at --seq-at, then one --seq-step each, so the last button starts by
+   --stagger-max and has landed by 560 ms, like every arrival (CONTRACTS M3). */
 .sheet-seq > .sheet {
-  animation-delay: calc(var(--dur-scrim) * 0.75);
+  animation-delay: var(--seq-at);
 }
 .sheet-seq .sheet__title {
-  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5);
+  animation-delay: calc(var(--seq-at) + var(--seq-step));
 }
 .sheet-seq .sheet__text {
-  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * 2);
+  animation-delay: calc(var(--seq-at) + var(--seq-step) * 2);
 }
 .sheet-seq .sheet__actions > * {
-  animation-delay: calc(var(--dur-scrim) * 0.75 + var(--dur-lift) * 0.5 + var(--stagger) * (3 + var(--i, 0)));
+  animation-delay: min(calc(var(--seq-at) + var(--seq-step) * (3 + var(--i, 0))), var(--stagger-max));
 }
 .sheet-seq .sheet__actions > :nth-child(2) {
   --i: 1;
