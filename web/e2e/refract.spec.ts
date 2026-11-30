@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { settle } from "./helpers.ts";
+import { settle, waitLensReady } from "./helpers.ts";
 import { busyness, decode } from "./pixels.ts";
 
 // Real liquid glass (CONTRACTS §60 and §61, ADR-117 and ADR-118): in Chromium every surface that draws its own
@@ -13,6 +13,7 @@ test("text under the phone tab bar is held back by its darker tint, never blurre
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await settle(page);
+  await waitLensReady(page);
   expect(await page.evaluate(() => document.documentElement.classList.contains("refract"))).toBe(true);
   const bar = page.locator("nav.tabbar");
   await expect(bar, "the tab bar bends").toHaveClass(/\blg-on\b/);
@@ -54,8 +55,11 @@ for (const size of [
     for (const path of SCREENS) {
       await page.goto(path);
       await settle(page);
+      // The lenses are drawn two a frame, each once its map is decoded: the page marks when every one is drawn
+      // (lib/lensReady.ts), so the checks below never read a page whose lenses have not started yet.
+      await waitLensReady(page);
       expect(await page.evaluate(() => document.documentElement.classList.contains("refract")), path).toBe(true);
-      // The lenses are drawn two a frame: wait until every bending surface's filter is its own size.
+      // Every bending surface's filter is its own size.
       await expect
         .poll(
           () =>
@@ -118,6 +122,8 @@ test("nothing bends when the device asks for more contrast", async ({ page }) =>
   await page.emulateMedia({ contrast: "more" });
   await page.goto("/");
   await settle(page);
+  // (nothing bends: the page is marked ready as soon as that is known)
+  await waitLensReady(page);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>("body *")).filter((el) => /url\(/.test(getComputedStyle(el).backdropFilter)).length)).toBe(0);
   expect(await page.locator(".lg-on").count()).toBe(0);

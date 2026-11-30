@@ -350,8 +350,8 @@
   /* the magnifier (owner, 2026-11-30: "the kind of thing that detectives have"): CONTRACTS §63 G10 */
   --lg-zoom: 1.18;
   --lg-barrel: 0.3;
-  --lg-zoom-clear: 1.32;
-  --lg-barrel-clear: 0.45;
+  --lg-zoom-clear: 1.5; /* (1.32, then 1.42, until 2026-11-30: too faint over a smooth photo) */
+  --lg-barrel-clear: 0.3; /* (0.45 until 2026-11-30: its outward bow squeezed a small pane's picture sideways into streaks) */
   --lg-fringe: 0.16;
   --lg-spec: 0.42;
 

@@ -309,8 +309,8 @@ the desktop is not part of the page; it restarts when the look changes) gives ea
 
 Chromium's lens over the page (a surface keeps its whole tint) reads `--lg-band`, `--lg-depth`, `--lg-mag`; clear
 glass (a copy of the stage, its tint only under its words, CONTRACTS §63) reads `--lg-band-clear` 160px,
-`--lg-depth-clear` 64px (at most half the short side), and the magnifier `--lg-zoom-clear` 1.32 with
-`--lg-barrel-clear` 0.45 (a detective's glass, CONTRACTS §63 G10; Chromium's own lens `--lg-zoom` 1.18, `--lg-barrel`
+`--lg-depth-clear` 64px (at most 0.12 of the short side and 0.2 of the band, `RIM_SLOPE`), and the magnifier
+`--lg-zoom-clear` 1.5 with `--lg-barrel-clear` 0.3 (a detective's glass, CONTRACTS §63 G10; Chromium's own lens `--lg-zoom` 1.18, `--lg-barrel`
 0.3; bars, sheets, lists, the drop layer and controls zoom nothing), the rest the same. One even neutral smoke across
 the pane (G11 below), no scrim. The `--lg-fringe` column is now a share of 10 px at the rim (`--lg-fringe-px`).
 

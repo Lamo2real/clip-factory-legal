@@ -38,6 +38,15 @@ export async function settle(page: Page) {
 }
 
 /**
+ * Waits until every lens on the page is drawn at its surface's size (html[data-lens-ready], lib/lensReady.ts): set by
+ * the lens watchers once they are settled, taken off at once when the page changes. Where nothing bends (more contrast,
+ * see-through, no lens at all) it is set as soon as that is known.
+ */
+export async function waitLensReady(page: Page, timeout = 15_000) {
+  await page.waitForFunction(() => document.documentElement.dataset.lensReady === "1", undefined, { timeout });
+}
+
+/**
  * Holds the living backdrop still (its blobs, rings and caustics keep their first pose) for checks that are not about
  * the backdrop. WebKit on Linux (CI) paints without a GPU: those nine full-screen drifts, blurred 56 px and blended,
  * make every frame repaint the whole page, so a frame costs more the more pixels there are (a 1920 px page, or an

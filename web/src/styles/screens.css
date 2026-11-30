@@ -238,8 +238,12 @@
   gap: var(--s9);
   padding: var(--s1);
   border-radius: var(--r5);
-  /* Raised on the hero (ADR-87): one step brighter than the lead panel, lit from above. */
-  background: var(--fill);
+  /* Raised on the hero (ADR-87): one step brighter than the lead panel, lit from above. Its bone lift fades out within
+     its first 48 px (a flat lift over the whole card is a light no smoke under it can take back: the hero's smoke had
+     to hide the road under every field, §63 G13); the raise itself is the shadow and the bevel. */
+  background:
+    linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / 0) 48px),
+    rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)));
   box-shadow: var(--glass-shadow-raise);
 }
 .newjob .segmented {
