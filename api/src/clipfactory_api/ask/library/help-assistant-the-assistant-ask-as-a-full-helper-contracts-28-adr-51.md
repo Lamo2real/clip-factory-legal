@@ -6,8 +6,10 @@ corpus. The §19 path above (corpus + Haiku rewrite, `POST /v1/help/answers`) st
 **How Ask thinks.** Claude Opus 5.5 on Claude in Amazon Bedrock (the `bedrock-mantle` Messages API, in-Region
 `eu-north-1`), adaptive thinking at effort `medium`, streamed. Every request has the same cached prefix: the tools
 (sorted), then the system blocks in this order: the owner's skills (§18.6, always first), the knowledge pack
-(`api/src/clipfactory_api/ask/knowledge.json`, about 47k tokens: the app map from the help corpus, the owner manual,
-every setup step of the five guides, every place in Settings, the app's routes and the library index) and the Ask
+(`api/src/clipfactory_api/ask/knowledge.json`, about 102k tokens of its 110k cap: the app map from the help corpus, the owner manual,
+every setup step of the five guides, every place in Settings, the app's routes and the library index; SETUP_POSTING's
+source-link lists and maintainer notes are left out of the owner manual and read on demand with `read_app_doc`, e.g.
+`setup-posting-get-paid-sources`) and the Ask
 rules (`ask/prompt.py`, with the one 1-hour cache breakpoint; rule 11 names the model, so "which model are you?" gets
 Claude Opus 5.5). The owner's live state (`ask/state.py`: jobs with error codes, setup per platform with steps done of
 the total and the next step's id and title, settings, skills, follows, this week's numbers, money) goes after his
