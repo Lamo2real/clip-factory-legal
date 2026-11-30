@@ -571,12 +571,21 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
   /* clear glass (a copy of the backdrop, its tint only under its words, §63 G2): the whole pane curves */
   --lg-band-clear: 160px;
   --lg-depth-clear: 64px;
-  --lg-mag-clear: 32px;
+  --lg-mag-clear: 0px;
+  /* the magnifier (owner, 2026-11-30: "almost like a increasing glass ... the kind of thing that detectives have"):
+     the backdrop zoomed at the middle and easing towards the rim, so its lines bow outwards (§63 G10) */
+  --lg-zoom: 1.18;
+  --lg-barrel: 0.3;
+  --lg-zoom-clear: 1.32;
+  --lg-barrel-clear: 0.45;
   --lg-fringe: 0.16; /* the prism fringe at the rim (red bends this much more, blue less); the middle never splits */
   --lg-spec: 0.42; /* the specular rim at its brightest */
 }
 :is(.tabbar, .topbar, .update-bar, .setup-todo-bar__glass) {
   --lg-spec: 0.5;
+  /* (glass over the page magnifies nothing: the page moving under it would swim) */
+  --lg-zoom: 1;
+  --lg-barrel: 0;
 }
 /* The sidebar is a bar nothing ever scrolls under (the shell is padded past it): clear glass, a bar's light. */
 .sidebar {
@@ -584,11 +593,15 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
 }
 /* Over the owner's own photo (which can be busy) the panes frost a little more, so words never fight its shapes. */
 :is(.tt-sheet, .sheet, .help-panel, .toast, .ws-menu, .dropdown__list, .money-dock, .setup-todo-panel, .drop-layer--clips) {
+  --lg-zoom: 1;
+  --lg-barrel: 0;
   --lg-band: 36px;
   --lg-depth: 17px;
   --lg-spec: 0.6;
 }
 :is(.ws-round, .ws-switch-host--topbar > .live-dot, .help-launcher) {
+  --lg-zoom: 1;
+  --lg-barrel: 0;
   --lg-band: 14px;
   --lg-depth: 6.5px;
   --lg-mag: 3px;

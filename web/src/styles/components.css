@@ -97,6 +97,8 @@
   -webkit-backdrop-filter: saturate(1.4);
   backdrop-filter: saturate(1.4);
   /* Real liquid glass where it can (glass.css, §60): a small control's narrow rim, its own saturation after it. */
+  --lg-zoom: 1;
+  --lg-barrel: 0;
   --lg-band: 14px;
   --lg-depth: 6.5px;
   --lg-mag: 3px;
@@ -1453,6 +1455,8 @@
   -webkit-backdrop-filter: saturate(1); /* glass, no blur (§63): the lens bends what is behind */
   backdrop-filter: saturate(1);
   /* Real liquid glass where it can (glass.css, §60): a small control's narrow rim; a chip dims nothing. */
+  --lg-zoom: 1;
+  --lg-barrel: 0;
   --lg-band: 14px;
   --lg-depth: 6.5px;
   --lg-mag: 3px;

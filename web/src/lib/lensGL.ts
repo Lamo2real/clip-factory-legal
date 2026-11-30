@@ -20,7 +20,7 @@ uniform sampler2D tex;
 uniform sampler2D scrim;
 uniform vec2 view;
 uniform vec4 rect;
-uniform float radius,band,depth,mag,fringe,spec,sat,bright;
+uniform float radius,band,depth,mag,zoom,barrel,fringe,spec,sat,bright;
 void main(){
   vec2 size=rect.zw;vec2 p=uv*size;vec2 c=p-size*.5;
   float b=max(1.,band);
@@ -37,7 +37,12 @@ void main(){
   float bend=t*t*min(depth,b*0.48);
   // (the scrim: under the words the backdrop lies almost still, so nothing busy moves behind a word)
   float m=texture2D(scrim,uv).a;
-  vec2 d=(-n*bend-c/(size*.5)*mag)*(1.-.8*m);
+  // The magnifier (a detective's glass): the whole pane reads from nearer its middle by 1/zoom, easing towards the rim
+  // (barrel), so the backdrop is zoomed in the middle and its lines bow outwards at the edges and corners. It stays even
+  // under the words (it is smooth); only the rim's own bend lies still there.
+  vec2 u=c/(size*.5);
+  vec2 z=c*((1.+barrel*dot(u,u)*.5)/zoom-1.);
+  vec2 d=(-n*bend-u*mag)*(1.-.8*m)+z;
   vec2 o=rect.xy+p;
   vec3 col=vec3(texture2D(tex,(o+d*(1.+fringe))/view).r,texture2D(tex,(o+d)/view).g,texture2D(tex,(o+d*(1.-fringe))/view).b);
   float f=dot(n,vec2(-.62,-.78));
@@ -60,6 +65,9 @@ export interface LensDraw {
   band: number;
   depth: number;
   mag: number;
+  /** the magnifier: zoom at the middle (1: none) and its ease towards the rim (barrel) */
+  zoom?: number;
+  barrel?: number;
   fringe: number;
   spec: number;
   /** the surface's CSS tail: saturate() and brightness() */
@@ -123,7 +131,7 @@ export class LensGL {
     const loc = gl.getAttribLocation(prog, "a");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ["tex", "scrim", "view", "rect", "radius", "band", "depth", "mag", "fringe", "spec", "sat", "bright"]) this.u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ["tex", "scrim", "view", "rect", "radius", "band", "depth", "mag", "zoom", "barrel", "fringe", "spec", "sat", "bright"]) this.u[n] = gl.getUniformLocation(prog, n);
     this.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     for (const [k, v] of [
@@ -259,6 +267,8 @@ export class LensGL {
     gl.uniform1f(this.u.band!, s.band);
     gl.uniform1f(this.u.depth!, s.depth);
     gl.uniform1f(this.u.mag!, s.mag);
+    gl.uniform1f(this.u.zoom!, s.zoom ?? 1);
+    gl.uniform1f(this.u.barrel!, s.barrel ?? 0);
     gl.uniform1f(this.u.fringe!, s.fringe);
     gl.uniform1f(this.u.spec!, s.spec);
     gl.uniform1f(this.u.sat!, s.sat);

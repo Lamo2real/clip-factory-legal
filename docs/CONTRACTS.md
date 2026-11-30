@@ -23229,6 +23229,16 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   (`--prism-rim`, Clips Funded's `--st-refract-edge` in its window look), soft, never a drawn line.
 - **G7. Calm.** Reduced transparency and more contrast: no lens anywhere, solid glass (§60 L3). Reduced motion: the
   lens never animates on its own anyway; it only follows what moves.
+- **G10. A magnifying glass (the owner, 2026-11-30, with two pictures: "it might be glassy, but it's still blurry. I
+  want it to be liquid, see-through, glassy, almost like a increasing glass ... the kind of thing that detectives
+  have").** Every pane on the backdrop is a thick convex lens: the backdrop is zoomed 1.32 times at its middle
+  (`--lg-zoom-clear`), easing towards its rim (`--lg-barrel-clear` 0.45: barrel), so its lines bow outwards at the
+  edges and corners, on top of the rim's bend, fringe and light. Crystal clear: no tint across the pane at all (the
+  scrim under the words, G4, keeps every floor; its feather now eases to nothing), and the title plates are clear glass
+  too (their green only under their words). Chromium's own lens zooms 1.18 (`--lg-zoom`, `--lg-barrel` 0.3) where it
+  bends a pane. Glass over the page (bars, sheets, menus, toasts, the switch, small controls) magnifies nothing: the
+  page moving under it would swim. The zoom is smooth and stays under the words (only the rim's own bend lies still
+  there); nothing animates.
 - **G9. Darker bars (the owner, 2026-11-29: "Yes, darker bars").** With no blur, page words read through the bars the
   page scrolls under. Those bars (the phone's tab bar, the update bar, Jobs' select bar;
   Clips Funded's tab bar, compose bar and pinned action bar) lay a darker shade under their tint, below their top

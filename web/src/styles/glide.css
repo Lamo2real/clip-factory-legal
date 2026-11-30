@@ -612,6 +612,9 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
    and its list take back only their own fixed little light after the lens (S5), as their CSS glass does. */
 :is(.ws-switch, .ws-round, .ws-dock > .ws-dock__live > .live-dot, .ws-switch-host--topbar > .live-dot, .ws-menu) {
   --lg-tail: brightness(0.9);
+  /* (the shell's switch magnifies nothing: identical in both apps, its words over the sidebar) */
+  --lg-zoom: 1;
+  --lg-barrel: 0;
 }
 
 /* The see-through desktop window draws no backdrop-filter anywhere (glass.css, §60 L10: WKWebView regrouped the native

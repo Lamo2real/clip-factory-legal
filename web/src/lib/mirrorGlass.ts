@@ -38,7 +38,7 @@ export interface MirrorWatchOptions {
   skip?: (el: HTMLElement) => boolean;
   /** surfaces that keep the CSS glass here (small controls: React rewrites their words in place) */
   mirrorSkip?: (el: HTMLElement) => boolean;
-  shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null;
+  shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & LensLook) | null;
   budget?: number;
   maxArea?: number;
   /** what the page's backdrop paints now (lib/glassMirror.ts; undefined: not on screen now, keep the copy) */
@@ -171,7 +171,7 @@ interface Item {
   canvas: HTMLCanvasElement;
   sink: ImageBitmapRenderingContext | CanvasRenderingContext2D;
   look: string;
-  draw: { radius: number; band: number; depth: number; mag: number; fringe: number; spec: number; sat: number; bright: number };
+  draw: { radius: number; band: number; depth: number; mag: number; zoom: number; barrel: number; fringe: number; spec: number; sat: number; bright: number };
   at: string;
   dirty: boolean;
   staticPos: boolean;
@@ -285,7 +285,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (!shape) return drop(el);
     const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
     const tail = tailOf(cs.getPropertyValue("--lg-mirror-tail"));
-    const draw = { radius, band: shape.band, depth: shape.depth, mag: shape.mag, fringe: shape.fringe, spec: shape.spec, sat: tail.sat, bright: tail.bright };
+    const draw = { radius, band: shape.band, depth: shape.depth, mag: shape.mag, zoom: shape.zoom ?? 1, barrel: shape.barrel ?? 0, fringe: shape.fringe, spec: shape.spec, sat: tail.sat, bright: tail.bright };
     const look = JSON.stringify(draw);
     let it = items.get(el);
     if (!it) {

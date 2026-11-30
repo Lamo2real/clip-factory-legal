@@ -88,6 +88,10 @@ export const MIRROR_SKIP = [
   ".drop-layer--clips",
 ].join(", ");
 
+/** The page's title plates (glass.css: they draw no filter of their own and keep out of the bending budget over the
+ * page) are clear glass too where the copy runs: their green only under their words (owner, 2026-11-30, §63 G10). */
+export const MIRROR_PLATES = ".page-head__text, .dash-head__text";
+
 /** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-122). */
 export function mirrorBudget(): { budget: number; maxArea: number } {
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -120,7 +124,7 @@ export function useLiquidGlass(): void {
       if (want && !stop) {
         const stops: (() => void)[] = [];
         // The panes on the backdrop: clear glass, the backdrop bent on the GPU, a scrim under the words (every browser).
-        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: liquidSkip, mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() }));
+        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() }));
         // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
         // (without a GPU, one pass and no fringe: each pass is drawn on the CPU there)
         if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1 }));

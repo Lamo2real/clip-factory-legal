@@ -30,6 +30,11 @@ export interface LensShape {
   depth: number;
   /** how far the middle magnifies at the edge of the surface, px (a gentle lens across the whole pane) */
   mag: number;
+  /** the magnifier (owner, 2026-11-30: "almost like a increasing glass ... the kind of thing that detectives have"):
+   * the backdrop zoomed this much at the middle (1: none) ... */
+  zoom?: number;
+  /** ... and easing off towards the rim, so its lines bow outwards there (barrel; 0: an even zoom) */
+  barrel?: number;
 }
 
 /** The deepest bend for a band: past half of it, the bent picture would fold over itself at the edge. */
@@ -45,7 +50,7 @@ const LIGHT = { x: -0.62, y: -0.78 };
  * read), most at the very edge, easing to nothing at the band's inner side; the whole surface magnifies a little.
  * Rounded corners bend along their own curve.
  */
-export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag }: LensShape): [number, number, number] {
+export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag, zoom = 1, barrel = 0 }: LensShape): [number, number, number] {
   // (the rim bends along a corner at least as round as the band is wide: a sharper one would turn the light's way in by
   // 90 degrees at the corner's diagonal, a wedge in the bent picture)
   const r = Math.max(0, Math.min(Math.max(radius, band), w / 2, h / 2));
@@ -83,10 +88,12 @@ export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag
   // The middle: a gentle magnifier, reading from a little nearer the centre the further out a point is.
   const mx = w > 0 ? (px / (w / 2)) * mag : 0;
   const my = h > 0 ? (py / (h / 2)) * mag : 0;
+  // The magnifier: read from nearer the middle by 1 / zoom, easing towards the rim (barrel): a thick convex lens.
+  const [zx, zy] = zoomShift(px, py, w, h, zoom, barrel);
   // Read from inside: at the left rim (n points left) look to the right, so red goes over 128.
-  const dx = -nx * bend - mx;
-  const dy = -ny * bend - my;
-  const full = Math.max(1, Math.min(depth, b * LENS_FOLD) + mag);
+  const dx = -nx * bend - mx + zx;
+  const dy = -ny * bend - my + zy;
+  const full = lensReach({ w, h, band, depth, mag, zoom, barrel });
   // The specular light: where the rim faces the key light, strongest at the very edge; a faint second light where
   // the light leaves the glass (bottom right).
   // (the light lies towards LIGHT: a rim whose outward normal points that way faces it)
@@ -95,10 +102,28 @@ export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag
   return [Math.round(128 + (dx / full) * 127), Math.round(128 + (dy / full) * 127), Math.round(Math.min(1, spec) * 255)];
 }
 
+/** The magnifier's shift at (px, py) from the middle of a w × h surface: where it reads from, minus where it is. */
+export function zoomShift(px: number, py: number, w: number, h: number, zoom: number, barrel: number): [number, number] {
+  if (zoom === 1 && barrel === 0) return [0, 0];
+  const ux = w > 0 ? px / (w / 2) : 0;
+  const uy = h > 0 ? py / (h / 2) : 0;
+  // (rho² 1 at a corner, 0.5 at the middle of a side)
+  const k = (1 + barrel * ((ux * ux + uy * uy) / 2)) / zoom - 1;
+  return [px * k, py * k];
+}
+
+/** The farthest the lens moves the backdrop anywhere on a surface (its map's full swing). */
+export function lensReach(shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & { w?: number; h?: number }): number {
+  const zoom = shape.zoom ?? 1;
+  const barrel = shape.barrel ?? 0;
+  const half = Math.max(shape.w ?? 0, shape.h ?? 0) / 2;
+  const z = zoom === 1 && barrel === 0 ? 0 : half * Math.max(Math.abs(1 / zoom - 1), Math.abs((1 + barrel) / zoom - 1));
+  return Math.max(1, Math.min(shape.depth, Math.max(1, shape.band) * LENS_FOLD) + shape.mag + z);
+}
+
 /** How far a full 0..255 swing of the map moves the backdrop, for feDisplacementMap's `scale`. */
-export function lensScale(shape: Pick<LensShape, "band" | "depth" | "mag">): number {
-  const full = Math.max(1, Math.min(shape.depth, Math.max(1, shape.band) * LENS_FOLD) + shape.mag);
-  return Number((full / 0.498).toFixed(1));
+export function lensScale(shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & { w?: number; h?: number }): number {
+  return Number((lensReach(shape) / 0.498).toFixed(1));
 }
 
 /** The map as RGBA pixels (row by row) at `sx` × `sy` of the surface's size (MAP_SCALE). */
@@ -127,7 +152,7 @@ const MAP_CACHE = 48;
 /** The map as a PNG data URL (a canvas), or null where there is no canvas (tests, old browsers). */
 export function lensMapUrl(shape: LensShape): string | null {
   if (typeof document === "undefined") return null;
-  const key = `${shape.w}x${shape.h}|${shape.radius}|${shape.band}|${shape.depth}|${shape.mag}`;
+  const key = `${shape.w}x${shape.h}|${shape.radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.zoom ?? 1}|${shape.barrel ?? 0}`;
   const had = maps.get(key);
   if (had) return had;
   const url = drawMap(shape);
@@ -177,9 +202,9 @@ export interface FilterBox {
  * rim (the prism fringe of thick glass; the middle bends nothing, so it stays sharp), then the specular light from the
  * map's blue laid over it in white. No blur anywhere, no turbulence.
  */
-export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook, at: FilterBox = {}): FilterPart[] {
+export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel">, look: LensLook, at: FilterBox = {}): FilterPart[] {
   const k = Math.max(0, Math.min(1, look.spec)).toFixed(3);
-  const scale = lensScale(shape);
+  const scale = lensScale({ ...shape, w: size.w, h: size.h });
   const image: Record<string, string> = { href: mapUrl, x: "0", y: "0", width: String(size.w), height: String(size.h), preserveAspectRatio: "none", result: "map" };
   const parts: FilterPart[] = [{ tag: "feImage", attrs: image }];
   const fringe = Math.max(0, Math.min(0.4, look.fringe));
@@ -207,7 +232,7 @@ export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, 
 }
 
 /** The same as text (to read it in a test or a bug report; the page builds it as elements, never from text). */
-export function lensFilterMarkup(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook, at: FilterBox = {}): string {
+export function lensFilterMarkup(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel">, look: LensLook, at: FilterBox = {}): string {
   const one = (p: FilterPart): string => {
     const attrs = Object.entries(p.attrs)
       .map(([k, v]) => ` ${k}="${v}"`)
@@ -255,7 +280,7 @@ export interface WatchOptions {
   /** leave a surface out (glass inside glass, a hidden one) */
   skip?: (el: HTMLElement) => boolean;
   /** the rim, the depth, the magnifier, the fringe and the light for one surface (read from its CSS tokens) */
-  shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null;
+  shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & LensLook) | null;
   budget?: number;
   maxArea?: number;
   makeMap?: (shape: LensShape) => string | null;
@@ -270,7 +295,7 @@ const NS = "http://www.w3.org/2000/svg";
 let lensIds = 0;
 
 /** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-fringe, --lg-spec (px, px, px, share, 0..1). */
-export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number, clear = false): (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null {
+export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number, clear = false): (Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & LensLook) | null {
   const num = (name: string, fallback: number) => {
     const v = parseFloat(cs.getPropertyValue(name));
     return Number.isFinite(v) ? v : fallback;
@@ -285,6 +310,9 @@ export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number,
     band,
     depth: Math.min(pick("--lg-depth", 14), band * LENS_FOLD),
     mag: Math.min(pick("--lg-mag", 4), small / 8),
+    // (the magnifier: 1 and 0 where a surface sets none)
+    zoom: Math.max(1, Math.min(2, pick("--lg-zoom", 1))),
+    barrel: Math.max(0, Math.min(1, pick("--lg-barrel", 0))),
     fringe: num("--lg-fringe", 0.14),
     spec: num("--lg-spec", 0.5),
   };
@@ -372,7 +400,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     const shape = shapeOf(el, cs, w, h);
     if (!shape) return drop(el);
     const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
-    const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.fringe}|${shape.spec}`;
+    const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.zoom ?? 1}|${shape.barrel ?? 0}|${shape.fringe}|${shape.spec}`;
     if (keyOf.get(el) === key) {
       // Unchanged, but a re-render may have rewritten its class (React writes the whole attribute): put the lens back.
       // (on() writes only what is missing, so this never feeds the watcher's own mutation observer.)

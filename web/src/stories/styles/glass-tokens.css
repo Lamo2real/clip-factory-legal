@@ -339,7 +339,12 @@
   --lg-mag: 12px;
   --lg-band-clear: 160px;
   --lg-depth-clear: 64px;
-  --lg-mag-clear: 32px;
+  --lg-mag-clear: 0px;
+  /* the magnifier (owner, 2026-11-30: "the kind of thing that detectives have"): CONTRACTS §63 G10 */
+  --lg-zoom: 1.18;
+  --lg-barrel: 0.3;
+  --lg-zoom-clear: 1.32;
+  --lg-barrel-clear: 0.45;
   --lg-fringe: 0.16;
   --lg-spec: 0.42;
 
@@ -564,13 +569,20 @@
 }
 .stories-app :is(.st-glass--bar, .st-plate, .st-s-actionbar--pin) {
   --lg-spec: 0.5;
+  /* (glass over the page magnifies nothing: the page moving under it would swim) */
+  --lg-zoom: 1;
+  --lg-barrel: 0;
 }
 .stories-app :is(.st-glass--float, .st-s-sheet, .st-s-sheet .dropdown__list, .st-drop) {
+  --lg-zoom: 1;
+  --lg-barrel: 0;
   --lg-band: 36px;
   --lg-depth: 17px;
   --lg-spec: 0.6;
 }
 .stories-app :is(.st-glass--control, .st-ref-actions--more > .st-chat-btn) {
+  --lg-zoom: 1;
+  --lg-barrel: 0;
   --lg-band: 14px;
   --lg-depth: 6.5px;
   --lg-mag: 3px;

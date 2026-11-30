@@ -134,7 +134,7 @@ describe("the scrim: clear glass, the tint only under what is read or tapped (§
   });
   it("pads every mark at full tint, and leaves the clear glass only a breath of it", async () => {
     const { SCRIM_BASE, SCRIM_PAD, SCRIM_FEATHER } = await import("../src/lib/glassScrim.ts");
-    expect(SCRIM_BASE).toBeLessThanOrEqual(0.2);
+    expect(SCRIM_BASE).toBeLessThanOrEqual(0.2); // (0 since §63 G10)
     expect(SCRIM_PAD).toBeGreaterThanOrEqual(8);
     expect(SCRIM_FEATHER).toBeGreaterThan(SCRIM_PAD);
   });
@@ -154,5 +154,27 @@ describe("the stage as Chromium computes it", () => {
     expect(premultiplied([{ color: "rgba(226, 98, 31, 0.46)", at: 0 }, { color: "rgba(0, 0, 0, 0)", at: 0.7 }])[1]!.color).toBe("rgba(226, 98, 31, 0)");
     // between two colours, a clear stop is each of them, clear, at one place
     expect(premultiplied([{ color: "rgb(255, 0, 0)", at: 0 }, { color: "transparent", at: 0.5 }, { color: "rgb(0, 0, 255)", at: 1 }]).map((s) => s.color)).toEqual(["rgb(255, 0, 0)", "rgba(255, 0, 0, 0)", "rgba(0, 0, 255, 0)", "rgb(0, 0, 255)"]);
+  });
+});
+
+describe("a magnifying glass (owner, 2026-11-30: \"the kind of thing that detectives have\"; §63 G10)", () => {
+  it("reads from nearer the middle by 1/zoom, easing towards the rim (barrel), in both lenses", async () => {
+    const { zoomShift, lensReach } = await import("../src/lib/liquidGlass.ts");
+    // the middle stays where it is; half way out it reads from nearer the middle: zoomed
+    expect(zoomShift(0, 0, 400, 200, 1.32, 0.45).map((v) => v + 0)).toEqual([0, 0]);
+    const [hx] = zoomShift(100, 0, 400, 200, 1.32, 0.45);
+    expect(hx).toBeLessThan(0);
+    // at a corner the barrel eases it back towards where it is (the lines bow outwards there)
+    const [cx] = zoomShift(200, 100, 400, 200, 1.32, 0.45);
+    expect(Math.abs(cx / 200)).toBeLessThan(Math.abs(hx / 100));
+    // no zoom, no shift; and the map's swing covers the largest shift
+    expect(zoomShift(120, 40, 400, 200, 1, 0)).toEqual([0, 0]);
+    expect(lensReach({ band: 20, depth: 8, mag: 0, zoom: 1.32, barrel: 0.45, w: 400, h: 200 })).toBeGreaterThanOrEqual(200 * (1 - 1 / 1.32));
+    const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
+    expect(gl).toContain("(1.+barrel*dot(u,u)*.5)/zoom-1.");
+  });
+  it("clear glass keeps no tint across the pane, only under its words", async () => {
+    const { SCRIM_BASE } = await import("../src/lib/glassScrim.ts");
+    expect(SCRIM_BASE).toBe(0);
   });
 });

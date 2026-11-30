@@ -3126,5 +3126,6 @@ likes, comments and shares; views are their own two choices.
   backdrop, not the page's words behind a bar (they show sharp and bent through the bar's tint in Chromium, and the
   tint alone in WebKit). The living backdrop's drift is caught up every 6 s. A slow device lowers the lens's
   resolution rather than its frame rate. A pane's tint follows its content (the scrim is drawn again when it changes).
-  Nothing stored changes.
+  A pane is also a magnifying glass (§63 G10, the owner's second picture): the zoom and barrel are one smooth term
+  added to the same per-pixel displacement, so they cost nothing more.   Nothing stored changes.
 

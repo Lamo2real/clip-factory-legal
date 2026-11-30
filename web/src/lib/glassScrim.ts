@@ -9,8 +9,9 @@
 // surface's content or size changes. It masks the tint layer above the lens (.lg-mirror::after) and tells the lens
 // where to dim (lib/lensGL.ts).
 
-/** Clear glass keeps this much of its tint (0..1): a pane still reads as a pane. */
-export const SCRIM_BASE = 0.18;
+/** Clear glass keeps this much of its tint (0..1): none, crystal clear (owner, 2026-11-30: no colour across the pane;
+ * its rim light and bevel say where it is). */
+export const SCRIM_BASE = 0;
 /** Room kept around everything read or tapped, at full tint (CSS px). */
 export const SCRIM_PAD = 10;
 /** Over this much more (CSS px) the tint eases out to the clear glass. */
