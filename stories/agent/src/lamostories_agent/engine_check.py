@@ -455,6 +455,45 @@ def make_loop(seg: np.ndarray, cycle_s: float) -> np.ndarray | None:
     return (loop * (PEAK / m)).astype(np.float32)
 
 
+# --- an own effect (round 3: a sound of kind ``sfx``) ---------------------------------------------------------------
+
+SFX_SILENCE_DBFS = -50.0  # leading and trailing samples under this are cut
+SFX_MAX_SECONDS = 8.0
+SFX_MIN_SECONDS = 0.1
+
+
+@dataclass
+class Effect:
+    problem: str | None = None
+    samples: np.ndarray | None = None  # float32 at 48 kHz mono, peak 0.9
+
+    @property
+    def seconds(self) -> float:
+        return round(len(self.samples) / SR, 3) if self.samples is not None else 0.0
+
+
+def effect_clip(x: np.ndarray) -> Effect:
+    """An own effect (a horn, a door, a skid): the silence before and after it (under -50 dBFS) cut, at most 8 s,
+    peak 0.9. ``too_quiet`` when nothing is above the silence or the kept sound's RMS is under -45 dBFS,
+    ``too_short`` when under 0.1 s is left."""
+    x = np.asarray(x, dtype=np.float64)
+    floor = 10 ** (SFX_SILENCE_DBFS / 20)
+    loud = np.flatnonzero(np.abs(x) >= floor) if x.size else np.zeros(0, dtype=np.int64)
+    if not loud.size:
+        out = Effect("too_quiet")
+    else:
+        seg = x[int(loud[0]) : int(loud[-1]) + 1][: round(SFX_MAX_SECONDS * SR)]
+        rms = float(np.sqrt(np.mean(seg * seg)))
+        if len(seg) < SFX_MIN_SECONDS * SR:
+            out = Effect("too_short")
+        elif rms <= 0 or 20 * math.log10(rms) < QUIET_DBFS:
+            out = Effect("too_quiet")
+        else:
+            out = Effect(None, (seg * (PEAK / float(np.max(np.abs(seg))))).astype(np.float32))
+    log("info", "stories.effect_check", problem=out.problem, seconds=out.seconds, inSeconds=round(len(x) / SR, 2))
+    return out
+
+
 # --- files --------------------------------------------------------------------------------------------------------
 
 

@@ -4,12 +4,15 @@
 // back when it changed (SceneEdit.sfx replaces it), so Remake then remixes the sound. The place's own sounds (wind,
 // rain, traffic, a car's engine) are in each scene's list from its start, with ids "{sceneId}.amb{k}" (the engine's
 // BED_ID, CONTRACTS §45.34): labelled "(whole scene)", they can be moved or removed like any other. Changes not saved
-// ask "Leave without saving?" before the page changes.
+// ask "Leave without saving?" before the page changes. Round 3 (§45.56): under a scene with a car that has an engine,
+// one small line per car says how it drives ("Engine: Launch, 1st → 2nd at 7,800, …"; engine/drive.ts). Words only.
+import "../styles/sd-engine.css";
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Dropdown } from "../../components/Dropdown.tsx";
 import type { MusicMood, SfxCue, Story, StoryPatch, StoryScript } from "../api/types.ts";
 import { BED_ID } from "../engine/ambience.ts";
 import { CATALOG } from "../engine/catalog.ts";
+import { drivePlanWords } from "../engine/drive.ts";
 import type { SfxId } from "../engine/types.ts";
 import { Notice, Pick, Slider } from "./kit.tsx";
 import { useLeaveGuard } from "./leaveGuard.tsx";
@@ -94,6 +97,27 @@ function Timeline({ duration, cues, onMove, label }: { duration: number; cues: S
   );
 }
 
+/** "Engine: …" for each car of the scene that has an engine (none: nothing). */
+function EngineLines({ script, index }: { script: StoryScript; index: number }) {
+  const lines = useMemo(() => {
+    try {
+      return drivePlanWords(script, index);
+    } catch {
+      return [];
+    }
+  }, [script, index]);
+  if (!lines.length) return null;
+  return (
+    <ul className="st-s-sfx__engine" aria-label={`Engine in scene ${index + 1}`}>
+      {lines.map((l, k) => (
+        <li key={k} className="st-s-field__hint">
+          Engine: {l}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function SfxEditor({ story, script, saving, onSave }: { story: Story; script: StoryScript; saving: boolean; onSave: (e: Edit) => void }) {
   const [lists, setLists] = useState<Record<string, SfxCue[]>>(() => Object.fromEntries(script.scenes.map((sc) => [sc.sceneId, [...sc.sfx]])));
   const [mood, setMood] = useState<MusicMood>(story.musicMood);
@@ -137,6 +161,7 @@ export function SfxEditor({ story, script, saving, onSave }: { story: Story; scr
               <h3 className="st-s-sfx__title">
                 Scene {i + 1}: {sc.title} <span>({clock(sc.durationSec)})</span>
               </h3>
+              <EngineLines script={script} index={i} />
               <Timeline duration={sc.durationSec} cues={list} label={`Sounds in scene ${i + 1}`} onMove={(id, at) => edit(sc.sceneId, (l) => l.map((c) => (c.id === id ? { ...c, at } : c)))} />
               {list.length ? (
                 <ul className="st-s-sfx__list">

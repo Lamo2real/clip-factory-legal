@@ -9,6 +9,9 @@ live only under ``ws/{u}/{w}/engine-sounds/``; a presigned PUT signs the type an
 Round 2 (owner request 2026-11-29): a finished upload starts the check, an agent task ``engine_sound_check`` that is
 not AI (no model, no override, no AI-off refusal, no usage). ``POST …/check`` runs it again; every read settles a
 ``checking`` sound from its task (a conditional write on the version read, so concurrent readers agree).
+
+Round 3 (§45.56): an upload may be ``kind: sfx`` (its check keeps one trimmed ``sfx.wav``); ``PUT engine-library``
+also takes ``ownFor`` (a built-in's slot → an own sound of that kind) and ``names``; deleting a sound frees its slots.
 """
 
 from __future__ import annotations
@@ -167,10 +170,15 @@ def all_presets(ctx: Ctx) -> list[Item]:
 
 
 def _check_own(ctx: Ctx, fields: Item) -> None:
-    """A preset's ``ownSoundId`` is one of this workspace's own sounds."""
+    """A preset's ``ownSoundId`` is one of this workspace's own engine sounds (not an effect)."""
     own = fields.get("ownSoundId")
-    if own is not None and _sound(ctx, str(own)) is None:
+    if own is None:
+        return
+    found = _sound(ctx, str(own))
+    if found is None:
         raise bad_request(rules.OWN_GONE, "ownSoundId")
+    if rules.sound_kind(found) != "engine":
+        raise bad_request(rules.NOT_AN_ENGINE, "ownSoundId")
 
 
 # --- the list --------------------------------------------------------------------------------------------------
@@ -179,11 +187,12 @@ def _check_own(ctx: Ctx, fields: Item) -> None:
 def list_engine_sounds(app: App, req: Request) -> Response:
     ctx = core._ctx(app, req)
     url = _url(ctx)
+    sounds = all_sounds(ctx)
     return ok(
         {
-            "sounds": [rules.public_sound(s, url) for s in all_sounds(ctx)],
+            "sounds": [rules.public_sound(s, url) for s in sounds],
             "presets": [rules.public_preset(p) for p in all_presets(ctx)],
-            **rules.public_library(_library(ctx)),
+            **rules.public_library(_library(ctx), {str(s.get("soundId")) for s in sounds}),
         }
     )
 
@@ -192,11 +201,13 @@ def list_engine_sounds(app: App, req: Request) -> Response:
 
 
 def sound_upload(app: App, req: Request) -> Response:
-    """``{filename, contentType, size, name, recordedRpm?, like?, hintFromRpm?, hintToRpm?}`` →
-    ``{sound, uploadUrl, headers}``. A sound or a video (≤ 500 MB; only a video's sound track is kept)."""
+    """``{filename, contentType, size, name, recordedRpm?, like?, hintFromRpm?, hintToRpm?, kind?}`` →
+    ``{sound, uploadUrl, headers}``. A sound or a video (≤ 500 MB; only a video's sound track is kept); ``kind``
+    ``engine`` (the default) or ``sfx``."""
     ctx = core._ctx(app, req)
     body = validate.obj(req.json())
     content_type, size, label, recorded, like = rules.upload_body(body)
+    kind = rules.kind_of(body)
     hint = rules.hints(body)
     if len(all_sounds(ctx)) >= rules.MAX_OWN_SOUNDS:
         raise conflict(rules.TOO_MANY_SOUNDS)
@@ -209,6 +220,7 @@ def sound_upload(app: App, req: Request) -> Response:
         recorded=recorded,
         like=like,
         hint=hint,
+        kind=kind,
     )
     ctx.store.put(item, if_absent=True)
     upload = app.media.presign_put_sized(str(item["key"]), content_type, size, seconds=rules.UPLOAD_SECONDS)
@@ -326,14 +338,34 @@ def _give_up_check(ctx: Ctx, item: Item) -> None:
 
 def sound_delete(app: App, req: Request) -> Response:
     """204 whether or not it was still there; a running check is given up first, then its file and its folder (band
-    files, sound track) go too. Vehicles and presets that named it play their built-in ``sound`` instead."""
+    files, sound track) go too. Vehicles and presets that named it play their built-in ``sound`` instead, and every
+    built-in slot it replaced (``ownFor``) goes back to the built-in, in the same request."""
     ctx = core._ctx(app, req)
     item = _sound(ctx, _param_id(req, "soundId", rules.NO_SOUND))
     if item is not None:
         _give_up_check(ctx, item)
         ctx.store.delete(ctx.pk, str(item["sk"]))
         _drop_file(ctx, item)
+        _free_slots(ctx, str(item["soundId"]))
     return no_content()
+
+
+def _free_slots(ctx: Ctx, sound_id: str) -> None:
+    """Takes the sound out of ``ownFor`` (version bump, conditional on the version read; a race reads and tries once
+    more). If both lose, the list still leaves a slot naming a gone sound out."""
+    for attempt in range(2):
+        library = _library(ctx)
+        own_for = rules.without_sound(library, sound_id)
+        if library is None or own_for is None:
+            return
+        update = Update(ctx.pk, ws.ENGINE_LIBRARY_SK, sets={"ownFor": own_for, "updatedAt": ctx.at()}).bump()
+        update.equals("version", int(library.get("version") or 0)).equals("userId", ctx.user_id)
+        try:
+            update.run(ctx.store)
+            return
+        except db.ConditionFailed:
+            if attempt:
+                return
 
 
 # --- own presets -----------------------------------------------------------------------------------------------
@@ -388,19 +420,30 @@ def preset_delete(app: App, req: Request) -> Response:
 
 
 def library_save(app: App, req: Request) -> Response:
-    """``{version, hiddenSounds, hiddenPresets}`` → the same with the new version (409 when it changed meanwhile)."""
+    """``{version, hiddenSounds, hiddenPresets, ownFor?, names?}`` → ``{hiddenSounds, hiddenPresets, ownFor, names,
+    version}`` with the new version (409 when it changed meanwhile). ``ownFor``/``names`` left out keep what is
+    stored. Each ``ownFor`` sound is one of this workspace's own, of the slot's kind (engine slot ← engine sound)."""
     ctx = core._ctx(app, req)
-    version, hidden_sounds, hidden_presets = rules.library_body(validate.obj(req.json()))
+    version, hidden_sounds, hidden_presets, own_for, names = rules.library_body(validate.obj(req.json()))
     current = _library(ctx)
     if int((current or {}).get("version") or 0) != version:
         raise conflict(rules.LIBRARY_CHANGED)
+    if own_for:
+        found = {s: _sound(ctx, s) for s in set(own_for.values())}
+        problem = rules.own_for_problem(own_for, {k: v for k, v in found.items() if v is not None})
+        if problem is not None:
+            raise bad_request(*problem)
     try:
         if current is None:
-            item = rules.new_library(ctx, hidden_sounds, hidden_presets)
+            item = rules.new_library(ctx, hidden_sounds, hidden_presets, own_for, names)
             ctx.store.put(item, if_absent=True)
             saved: Item = item
         else:
-            sets = {"hiddenSounds": hidden_sounds, "hiddenPresets": hidden_presets, "updatedAt": ctx.at()}
+            sets: Item = {"hiddenSounds": hidden_sounds, "hiddenPresets": hidden_presets, "updatedAt": ctx.at()}
+            if own_for is not None:
+                sets["ownFor"] = own_for
+            if names is not None:
+                sets["names"] = names
             update = Update(ctx.pk, ws.ENGINE_LIBRARY_SK, sets=sets).bump()
             update.equals("version", version).equals("userId", ctx.user_id)
             saved = update.run(ctx.store)

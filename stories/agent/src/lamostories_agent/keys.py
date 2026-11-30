@@ -22,6 +22,10 @@ TYPE_USAGE: Final = "ws_usage"
 TYPE_MODELSTATUS: Final = "ws_modelstatus"
 TYPE_SERIES: Final = "ws_series"
 TYPE_ENGINE_SOUND: Final = "ws_engine_sound"
+TYPE_ENGINE_LIBRARY: Final = "ws_engine_library"
+ENGINE_LIBRARY_SK: Final = "ENGLIB"  # the built-in sounds the owner removed, renamed or replaced (one item)
+# a slot of ``ENGLIB.ownFor``: a built-in engine (``engine:{EngineSoundId}``) or effect (``sfx:{SfxId}``)
+ENGINE_SLOT: Final = re.compile(r"^(engine|sfx):[a-z0-9_]{1,40}$")
 ACTIVITY_DAYS: Final = 90
 USAGE_DAYS: Final = 400
 
@@ -124,6 +128,11 @@ def engine_band_key(user_id: str, workspace_id: str, sound_id: str, k: int) -> s
 def engine_audio_key(user_id: str, workspace_id: str, sound_id: str) -> str:
     """A video upload's own sound (AAC in m4a), kept after the video is deleted (§45.55)."""
     return f"{engine_sound_dir(user_id, workspace_id, sound_id)}sound.m4a"
+
+
+def engine_sfx_key(user_id: str, workspace_id: str, sound_id: str) -> str:
+    """An own sound of kind ``sfx`` (a horn, a door): trimmed, at most 8 s, peak 0.9 (48 kHz mono 16-bit WAV)."""
+    return f"{engine_sound_dir(user_id, workspace_id, sound_id)}sfx.wav"
 
 
 def idea_sk(idea_id: str) -> str:

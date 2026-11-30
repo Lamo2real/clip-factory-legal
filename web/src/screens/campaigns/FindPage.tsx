@@ -12,7 +12,7 @@ import { useSession } from "../../app/session.tsx";
 import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { DRAW_TOKENS } from "../../lib/drawIn.tsx";
-import { prefersReducedMotion } from "../../lib/prefs.ts";
+import { scrollIntoViewSettled } from "../../lib/settledScroll.ts";
 import { Button, LinkButton, PageHeader, Skeleton } from "../../components/ui.tsx";
 import { CAMPAIGNS_PATH, campaignPath, makeClipsPath, reloadCr, shortDay, useCrOnReturn, useNow } from "../../lib/contentRewards.ts";
 import {
@@ -265,9 +265,9 @@ export function FindPage() {
     const raf = requestAnimationFrame(() => {
       const row = insRef.current?.querySelector<HTMLElement>(":scope > li");
       if (!row) return;
-      // Calm motion: the OS setting or the app's own Motion switch (MOTION-SPEC 6.5).
-      const still = prefersReducedMotion();
-      row.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+      // Calm motion (the OS setting or the app's own Motion switch, MOTION-SPEC 6.5) is in scrollIntoViewSettled. The
+      // open match above folds and the rows fill in meanwhile: the row is followed until the page settles.
+      scrollIntoViewSettled(row, { block: "center" });
       (row.querySelector<HTMLElement>(".finder-in__main a, .finder-in__main button") ?? row).focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(raf);

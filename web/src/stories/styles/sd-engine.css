@@ -212,3 +212,56 @@
   font: var(--st-fs-small) / 1.3 var(--st-font);
   color: var(--st-text);
 }
+
+/* Round 3 (§45.56): a built-in engine or effect row takes a dropped file (it glows like the drop zone); one that plays
+   the owner's file says so in the warm amber of "picked"; the card's top line names this car's engine; the gearbox
+   sits in a closed "More details" fold; Review says how each car drives, one small line per car. */
+.st-eng-slot {
+  transition:
+    background-color var(--st-dur-hover) var(--st-ease-out),
+    box-shadow var(--st-dur-hover) var(--st-ease-out);
+}
+
+.st-eng-slot.is-over {
+  background-color: var(--st-fill-control-hover);
+  box-shadow: 0 0 26px rgb(var(--st-amber-rgb) / 0.55);
+}
+
+.st-eng-slot.is-replaced {
+  box-shadow: 0 0 14px rgb(var(--st-amber-rgb) / 0.25);
+}
+
+.st-eng-row__yours {
+  color: var(--st-text-strong);
+}
+
+.st-eng-card__this strong {
+  font-weight: var(--st-weight-ui);
+}
+
+.st-eng-card__yours {
+  font: var(--st-fs-small) / 1.2 var(--st-font);
+  color: var(--st-text-soft);
+}
+
+.st-eng-more__body {
+  display: grid;
+  gap: var(--s3);
+  padding-top: var(--s4);
+}
+
+.st-eng-more__ratios {
+  width: 100%;
+}
+
+.st-s-sfx__engine {
+  display: grid;
+  gap: var(--s8);
+  margin: 0 0 var(--s4);
+  padding: 0;
+  list-style: none;
+}
+
+.st-s-sfx__engine .st-s-field__hint {
+  overflow-wrap: anywhere;
+}

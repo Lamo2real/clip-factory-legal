@@ -16,6 +16,12 @@ RPM (redline) and pitch. Three new item types, new fields only:
 * ``ENGLIB`` (``ws_engine_library``, one item): the built-in sounds and presets the owner removed ("deleting" a
   built-in hides it; "Bring back" shows it again).
 
+Round 3 (§45.56, owner request 2026-11-29), new fields only: ``ENGLIB`` gains ``ownFor`` (slot → own soundId: the
+owner's file plays instead of that built-in) and ``names`` (slot → the owner's name for it); a slot is
+``"engine:{EngineSoundId}"`` or ``"sfx:{SfxId}"``. ``ENGSND#`` gains ``kind`` (``engine``, the default when missing,
+or ``sfx``): an sfx sound's check keeps one trimmed ``…/{soundId}/sfx.wav`` (at most 8 s) instead of RPM bands. A
+vehicle's ``voice.engine`` gains the optional ``gearbox`` (``ratios``, ``finalDrive``, ``tyreM``, ``shiftRpm``).
+
 Pure: the routes are in ``routes/engine_sounds.py``.
 """
 
@@ -24,6 +30,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
+from itertools import pairwise
 from typing import Any, Final, Protocol
 
 from .. import validate
@@ -62,6 +69,20 @@ LIKE_DEFAULT: Final = "v8_cross"
 UPLOAD_SECONDS: Final = 15 * 60
 URL_SECONDS: Final = 60 * 60
 UPLOAD_GRACE_SECONDS: Final = 60 * 60  # an upload never completed is let go after an hour
+KINDS: Final = ("engine", "sfx")  # an ENGSND# with no ``kind`` is an engine
+SFX_MAX_SECONDS: Final = 8.0
+SFX_FILE: Final = "sfx.wav"
+SFX_PROBLEMS: Final = ("too_short", "too_quiet", "no_audio", "unreadable")
+ENGINE_SLOT: Final = "engine:"
+SFX_SLOT: Final = "sfx:"
+GEARS_MAX: Final = 10
+RATIO_MIN: Final = 0.3
+RATIO_MAX: Final = 6.0
+FINAL_MIN: Final = 1.0
+FINAL_MAX: Final = 12.0
+TYRE_MIN: Final = 1.2
+TYRE_MAX: Final = 3.0
+SHIFT_MIN: Final = 1000
 
 SOUND_TYPES: Final = {
     "audio/mpeg": "mp3",
@@ -106,7 +127,8 @@ ENGINE_LABELS: Final = {
     "electric": "Electric",
 }
 HINT_FIELDS: Final = ("hintFromRpm", "hintToRpm")
-ENGINE_KEYS: Final = ("sound", "ownSoundId", "idleRpm", "redlineRpm", "pitch", "presetId")
+ENGINE_KEYS: Final = ("sound", "ownSoundId", "idleRpm", "redlineRpm", "pitch", "presetId", "gearbox")
+GEARBOX_KEYS: Final = ("ratios", "finalDrive", "tyreM", "shiftRpm")
 PRESET_FIELDS: Final = ("name", "sound", "ownSoundId", "idleRpm", "redlineRpm", "pitch")
 
 TOO_BIG: Final = "That file is too big. Pick one under 500 MB."
@@ -136,6 +158,21 @@ HINT_RANGE: Final = "RPM must be between 0 and 20,000."
 HINT_ORDER: Final = "The second RPM must be higher than the first."
 STILL_CHECKING: Final = "Still checking this sound. Try again in a moment."
 NO_AUDIO_AGAIN: Final = "That video has no sound. Delete it and add another one."
+PICK_KIND: Final = "kind must be engine or sfx."
+BAD_SLOT: Final = "That is not a built-in sound."
+WRONG_KIND_ENGINE: Final = "Pick an engine recording for an engine sound."
+WRONG_KIND_SFX: Final = "Pick a sound effect file for this sound."
+NOT_AN_ENGINE: Final = "That sound is an effect, not an engine. Pick an engine recording."
+RATIOS_RANGE: Final = "Gear ratios: 1 to 10 numbers from 0.3 to 6, each smaller than the one before."
+FINAL_RANGE: Final = "Final drive must be between 1 and 12."
+TYRE_RANGE: Final = "Wheel size must be between 1.2 and 3 m."
+
+
+def shift_range(redline: int) -> str:
+    """The Shift at problem, in the web's words (checkGearbox in web/src/stories/engine/engineSounds.ts)."""
+    return f"Shift at must be a whole number from {SHIFT_MIN:,} RPM to the redline ({redline:,} RPM)."
+
+
 PROBLEM_WORDS: Final = {
     "too_short": "Too short. Use 10 seconds or more.",
     "too_quiet": "Too quiet. Record closer to the engine.",
@@ -145,6 +182,7 @@ PROBLEM_WORDS: Final = {
     "no_audio": "That video has no sound.",
     "unreadable": "That file could not be read. Try another one.",
 }
+SFX_PROBLEM_WORDS: Final = {**PROBLEM_WORDS, "too_short": "Too short. Pick a sound you can hear."}
 
 
 class EngineCtx(Protocol):
@@ -256,6 +294,45 @@ def engine(value: Any) -> Item:
         if not isinstance(preset, str) or not (preset in catalog.ENGINE_PRESETS or is_ulid(preset)):
             raise bad_request("voice.engine.presetId must be a preset id.", "voice.engine.presetId")
         out["presetId"] = preset
+    if body.get("gearbox") is not None:
+        out["gearbox"] = gearbox(body.get("gearbox"), int(out["redlineRpm"]))
+    return out
+
+
+def _real(value: Any, field: str, lo: float, hi: float, message: str) -> float | int:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise bad_request(message, field)
+    if not lo <= value <= hi:
+        raise bad_request(message, field)
+    return value
+
+
+def gearbox(value: Any, redline: int) -> Item:
+    """``voice.engine.gearbox`` (§45.56): every key optional (missing = the engine family's default). ``ratios`` 1..10
+    numbers 0.3..6, strictly decreasing; ``finalDrive`` 1..12; ``tyreM`` (the wheel's circumference) 1.2..3.0 m;
+    ``shiftRpm`` a whole number 1,000..the redline. Kept as given."""
+    body = validate.obj(value, "voice.engine.gearbox")
+    validate.only_keys(body, GEARBOX_KEYS)
+    out: Item = {}
+    ratios = body.get("ratios")
+    if ratios is not None:
+        field = "voice.engine.gearbox.ratios"
+        if not isinstance(ratios, list) or not 1 <= len(ratios) <= GEARS_MAX:
+            raise bad_request(RATIOS_RANGE, field)
+        checked = [_real(r, field, RATIO_MIN, RATIO_MAX, RATIOS_RANGE) for r in ratios]
+        if any(b >= a for a, b in pairwise(checked)):
+            raise bad_request(RATIOS_RANGE, field)
+        out["ratios"] = checked
+    if body.get("finalDrive") is not None:
+        out["finalDrive"] = _real(
+            body.get("finalDrive"), "voice.engine.gearbox.finalDrive", FINAL_MIN, FINAL_MAX, FINAL_RANGE
+        )
+    if body.get("tyreM") is not None:
+        out["tyreM"] = _real(body.get("tyreM"), "voice.engine.gearbox.tyreM", TYRE_MIN, TYRE_MAX, TYRE_RANGE)
+    if body.get("shiftRpm") is not None:
+        out["shiftRpm"] = _int(
+            body.get("shiftRpm"), "voice.engine.gearbox.shiftRpm", SHIFT_MIN, redline, shift_range(redline)
+        )
     return out
 
 
@@ -277,7 +354,7 @@ def hints(body: Mapping[str, Any]) -> Item | None:
 def upload_body(body: Mapping[str, Any]) -> tuple[str, int, str, int, str]:
     """``{filename, contentType, size, name, recordedRpm?, like?, hintFromRpm?, hintToRpm?}`` → (type, size, name,
     recordedRpm, like); the hints are read with ``hints``. A sound or a video is at most 500 MB."""
-    validate.only_keys(body, {"filename", "contentType", "size", "name", "recordedRpm", "like", *HINT_FIELDS})
+    validate.only_keys(body, {"filename", "contentType", "size", "name", "recordedRpm", "like", "kind", *HINT_FIELDS})
     validate.required_string(body, "filename", max_len=255)
     content_type = str(body.get("contentType") or "").lower()
     if content_type not in FILE_TYPES:
@@ -290,6 +367,21 @@ def upload_body(body: Mapping[str, Any]) -> tuple[str, int, str, int, str]:
     recorded = RECORDED_DEFAULT if body.get("recordedRpm") is None else recorded_rpm(body.get("recordedRpm"))
     like = LIKE_DEFAULT if body.get("like") is None else sound_id(body.get("like"), "like")
     return content_type, size, name(body.get("name")), recorded, like
+
+
+def kind_of(body: Mapping[str, Any]) -> str:
+    """An upload's ``kind`` (§45.56): ``engine`` (the default) or ``sfx``."""
+    value = body.get("kind")
+    if value is None:
+        return "engine"
+    if value not in KINDS:
+        raise bad_request(PICK_KIND, "kind")
+    return str(value)
+
+
+def sound_kind(item: Mapping[str, Any]) -> str:
+    """A stored sound's kind: an item from before round 3 (no ``kind``) is an engine."""
+    return "sfx" if item.get("kind") == "sfx" else "engine"
 
 
 def sound_patch(body: Mapping[str, Any]) -> tuple[int, Item, bool]:
@@ -334,15 +426,67 @@ def preset_patch(body: Mapping[str, Any], current: Mapping[str, Any]) -> tuple[i
     return version, fields, drop and current.get("ownSoundId") is not None
 
 
-def library_body(body: Mapping[str, Any]) -> tuple[int, list[str], list[str]]:
-    """``{version, hiddenSounds, hiddenPresets}`` → (version, the two lists, deduplicated, in catalogue order)."""
-    validate.only_keys(body, {"version", "hiddenSounds", "hiddenPresets"})
+def library_body(
+    body: Mapping[str, Any],
+) -> tuple[int, list[str], list[str], dict[str, str] | None, dict[str, str] | None]:
+    """``{version, hiddenSounds, hiddenPresets, ownFor?, names?}`` → (version, the two lists, deduplicated, in
+    catalogue order, ownFor, names). ``ownFor``/``names`` left out (None) keep what is stored; given, they replace it
+    (``{}`` clears). The route checks ``ownFor``'s sounds (this workspace's, the slot's kind)."""
+    validate.only_keys(body, {"version", "hiddenSounds", "hiddenPresets", "ownFor", "names"})
     version = validate.integer(body.get("version"), "version", lo=0, hi=10**9)
+    own_for = None if body.get("ownFor") is None else _own_for(body.get("ownFor"))
+    names = None if body.get("names") is None else _names(body.get("names"))
     return (
         version,
         _known(body.get("hiddenSounds"), "hiddenSounds", catalog.ENGINE_SOUNDS),
         _known(body.get("hiddenPresets"), "hiddenPresets", catalog.ENGINE_PRESETS),
+        own_for,
+        names,
     )
+
+
+def slot_kind(slot: Any) -> str | None:
+    """``"engine:{id}"`` (the 20 engines) → ``engine``, ``"sfx:{id}"`` (every catalogue effect) → ``sfx``, else None."""
+    if not isinstance(slot, str):
+        return None
+    if slot.startswith(ENGINE_SLOT) and slot[len(ENGINE_SLOT) :] in catalog.ENGINE_SOUNDS:
+        return "engine"
+    if slot.startswith(SFX_SLOT) and slot[len(SFX_SLOT) :] in catalog.SFX:
+        return "sfx"
+    return None
+
+
+def _slot_map(value: Any, field: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise bad_request(f"{field} must be an object.", field)
+    for slot in value:
+        if slot_kind(slot) is None:
+            raise bad_request(BAD_SLOT, f"{field}.{slot}")
+    return value
+
+
+def _own_for(value: Any) -> dict[str, str]:
+    raw = _slot_map(value, "ownFor")
+    out: dict[str, str] = {}
+    for slot, sound in raw.items():
+        out[str(slot)] = own_sound_id(sound, f"ownFor.{slot}")
+    return out
+
+
+def _names(value: Any) -> dict[str, str]:
+    raw = _slot_map(value, "names")
+    return {str(slot): name(label, f"names.{slot}") for slot, label in raw.items()}
+
+
+def own_for_problem(own_for: Mapping[str, str], sounds: Mapping[str, Mapping[str, Any]]) -> tuple[str, str] | None:
+    """(message, field) when a slot names a sound this workspace does not have, or one of the other kind."""
+    for slot, sound in own_for.items():
+        found = sounds.get(sound)
+        if found is None:
+            return OWN_GONE, f"ownFor.{slot}"
+        if sound_kind(found) != slot_kind(slot):
+            return (WRONG_KIND_ENGINE if slot_kind(slot) == "engine" else WRONG_KIND_SFX), f"ownFor.{slot}"
+    return None
 
 
 def _known(value: Any, field: str, options: tuple[str, ...]) -> list[str]:
@@ -371,6 +515,7 @@ def new_sound(
     recorded: int,
     like: str,
     hint: Mapping[str, Any] | None = None,
+    kind: str = "engine",
 ) -> Item:
     at = ctx.at()
     return {
@@ -383,6 +528,7 @@ def new_sound(
         "contentType": content_type,
         "bytes": size,
         "source": "video" if is_video(content_type) else "audio",
+        "kind": kind,
         **(dict(hint) if hint else {}),
         "status": "uploading",
         "version": 1,
@@ -403,11 +549,19 @@ def new_preset(ctx: EngineCtx, *, new_id: str, fields: Mapping[str, Any]) -> Ite
     }
 
 
-def new_library(ctx: EngineCtx, hidden_sounds: list[str], hidden_presets: list[str]) -> Item:
+def new_library(
+    ctx: EngineCtx,
+    hidden_sounds: list[str],
+    hidden_presets: list[str],
+    own_for: Mapping[str, str] | None = None,
+    names: Mapping[str, str] | None = None,
+) -> Item:
     return {
         **_base(ctx, ws.ENGINE_LIBRARY_SK, ws.TYPE_ENGINE_LIBRARY),
         "hiddenSounds": hidden_sounds,
         "hiddenPresets": hidden_presets,
+        **({"ownFor": dict(own_for)} if own_for else {}),
+        **({"names": dict(names)} if names else {}),
         "version": 1,
         "updatedAt": ctx.at(),
     }
@@ -435,12 +589,20 @@ PRESET_PUBLIC: Final = ("presetId", *PRESET_FIELDS, "version", "createdAt", "upd
 
 def public_sound(item: Mapping[str, Any], presign: Callable[[str], str]) -> Item:
     """OwnEngineSound; a ready one has ``url`` (a GET for an hour; never for a video, which is not kept) and, once
-    checked, ``check`` with each band's ``url``. The keys never leave the API. Absent optional fields stay out."""
+    checked, ``check`` with each band's ``url``. The keys never leave the API. Absent optional fields stay out.
+    ``kind`` is always given (``engine`` when stored without one); an sfx sound's ``url`` is its checked ``sfx.wav``
+    (none until the check is ready)."""
     out = {k: item.get(k) for k in SOUND_PUBLIC if k not in OPTIONAL_PUBLIC or item.get(k) is not None}
-    if item.get("status") == "ready" and isinstance(item.get("key"), str) and not is_video(item.get("contentType")):
+    kind = sound_kind(item)
+    out["kind"] = kind
+    if kind == "sfx":
+        check_item = item.get("check")
+        if isinstance(check_item, Mapping) and check_item.get("status") == "ready" and check_item.get("sfxKey"):
+            out["url"] = presign(str(check_item["sfxKey"]))
+    elif item.get("status") == "ready" and isinstance(item.get("key"), str) and not is_video(item.get("contentType")):
         out["url"] = presign(str(item["key"]))
     out["typeWords"] = ENGINE_LABELS.get(str(item.get("like")), ENGINE_LABELS[LIKE_DEFAULT])
-    check = public_check(item.get("check"), presign)
+    check = public_check(item.get("check"), presign, kind)
     if check is not None:
         out["check"] = check
     return out
@@ -449,15 +611,20 @@ def public_sound(item: Mapping[str, Any], presign: Callable[[str], str]) -> Item
 OPTIONAL_PUBLIC: Final = ("source", "hintFromRpm", "hintToRpm")
 
 
-def public_check(check: Any, presign: Callable[[str], str]) -> Item | None:
-    """``{status, problem?, problemWords?, bands?: {rpm, seconds, url}[], rpmMin?, rpmMax?, single?, checkedAt?}``."""
+def public_check(check: Any, presign: Callable[[str], str], kind: str = "engine") -> Item | None:
+    """``{status, problem?, problemWords?, bands?: {rpm, seconds, url}[], rpmMin?, rpmMax?, single?, checkedAt?}``;
+    an sfx sound's ready check is ``{status, seconds, checkedAt}`` (its file is the sound's ``url``)."""
     if not isinstance(check, Mapping) or check.get("status") not in CHECK_STATUSES:
         return None
     out: Item = {"status": check["status"]}
     if check["status"] == "problem":
         problem = check.get("problem") if check.get("problem") in PROBLEMS else "unreadable"
-        out.update(problem=problem, problemWords=PROBLEM_WORDS[str(problem)])
-    if check["status"] == "ready":
+        words = SFX_PROBLEM_WORDS if kind == "sfx" else PROBLEM_WORDS
+        out.update(problem=problem, problemWords=words[str(problem)])
+    if check["status"] == "ready" and kind == "sfx":
+        if check.get("seconds") is not None:
+            out["seconds"] = check["seconds"]
+    elif check["status"] == "ready":
         out["bands"] = [
             {"rpm": int(b["rpm"]), "seconds": b["seconds"], "url": presign(str(b["key"]))}
             for b in check.get("bands") or []
@@ -477,12 +644,14 @@ CHECK_STATUSES: Final = ("checking", "ready", "problem")
 
 
 def check_input(item: Mapping[str, Any]) -> Item:
-    """The task's input: ``{soundId, key, contentType, like, hintFromRpm?, hintToRpm?}``."""
+    """The task's input: ``{soundId, key, contentType, like, kind, hintFromRpm?, hintToRpm?}`` (``kind`` ``sfx``:
+    keep one trimmed ``sfx.wav``, no bands)."""
     out: Item = {
         "soundId": str(item["soundId"]),
         "key": str(item["key"]),
         "contentType": str(item.get("contentType") or ""),
         "like": str(item.get("like") or LIKE_DEFAULT),
+        "kind": sound_kind(item),
     }
     for k in HINT_FIELDS:
         if item.get(k) is not None:
@@ -523,6 +692,15 @@ def bands_of(result: Mapping[str, Any], prefix: str) -> list[Item] | None:
     return out
 
 
+def sfx_of(result: Mapping[str, Any], prefix: str) -> Item | None:
+    """An sfx check's ``{sfxKey, seconds}``: the key is exactly ``{prefix}sfx.wav``, 0 < seconds ≤ 8 (a hair over is
+    rounding). None when it does not check (the sound is then ``unreadable``)."""
+    key, seconds = result.get("sfxKey"), _number(result.get("seconds"))
+    if key != f"{prefix}{SFX_FILE}" or seconds is None or not 0 < seconds <= SFX_MAX_SECONDS + 0.05:
+        return None
+    return {"sfxKey": key, "seconds": round(min(seconds, SFX_MAX_SECONDS), 3)}
+
+
 def audio_of(result: Any, prefix: str) -> Item:
     """A video's extracted sound track (``audioKey``, ``audioContentType``, ``audioBytes``) as the item's new
     ``key``/``contentType``/``bytes``; empty when the result has none or it does not check."""
@@ -561,7 +739,15 @@ def settle_check(item: Mapping[str, Any], task: Mapping[str, Any] | None, now: d
     sets: Item = audio_of(result, prefix)
     if result.get("problem") is not None:
         problem = str(result["problem"]) if result.get("problem") in PROBLEMS else "unreadable"
+        if sound_kind(item) == "sfx" and problem not in SFX_PROBLEMS:
+            problem = "unreadable"
         return {**sets, "check": _problem(check, problem, at)}
+    if sound_kind(item) == "sfx":
+        sfx = sfx_of(result, prefix)
+        if sfx is None:
+            return {**sets, "check": _problem(check, "unreadable", at)}
+        ready: Item = {"status": "ready", "taskId": check.get("taskId"), **sfx, "checkedAt": at}
+        return {**sets, "check": {k: v for k, v in ready.items() if v is not None}}
     bands = bands_of(result, prefix)
     if bands is None:
         return {**sets, "check": _problem(check, "unreadable", at)}
@@ -589,10 +775,29 @@ def public_preset(item: Mapping[str, Any]) -> Item:
     return {k: item[k] for k in PRESET_PUBLIC if item.get(k) is not None}
 
 
-def public_library(item: Mapping[str, Any] | None) -> Item:
+def public_library(item: Mapping[str, Any] | None, sound_ids: set[str] | None = None) -> Item:
+    """``{hiddenSounds, hiddenPresets, ownFor, names, version}``; given this workspace's sound ids, a slot naming a
+    sound that is gone is left out (it plays the built-in again)."""
     item = item or {}
+    found_own, found_names = item.get("ownFor"), item.get("names")
+    own: Mapping[str, Any] = found_own if isinstance(found_own, Mapping) else {}
+    names: Mapping[str, Any] = found_names if isinstance(found_names, Mapping) else {}
     return {
         "hiddenSounds": [s for s in item.get("hiddenSounds") or [] if s in catalog.ENGINE_SOUNDS],
         "hiddenPresets": [p for p in item.get("hiddenPresets") or [] if p in catalog.ENGINE_PRESETS],
+        "ownFor": {
+            str(k): str(v)
+            for k, v in own.items()
+            if slot_kind(k) is not None and isinstance(v, str) and (sound_ids is None or v in sound_ids)
+        },
+        "names": {str(k): str(v) for k, v in names.items() if slot_kind(k) is not None and isinstance(v, str)},
         "version": int(item.get("version") or 0),
     }
+
+
+def without_sound(item: Mapping[str, Any] | None, sound: str) -> dict[str, str] | None:
+    """The library's ``ownFor`` with every slot of this sound taken out; None when no slot named it."""
+    own = (item or {}).get("ownFor")
+    if not isinstance(own, Mapping) or sound not in own.values():
+        return None
+    return {str(k): str(v) for k, v in own.items() if v != sound}

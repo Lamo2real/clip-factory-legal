@@ -167,7 +167,7 @@ export function previewCurve(spec: Pick<VehicleEngine, "idleRpm" | "redlineRpm">
 /** The preview's length in seconds. */
 export const PREVIEW_SECONDS: number = ENGINE_TABLE.preview[ENGINE_TABLE.preview.length - 1]![0];
 
-const ENGINE_KEYS = new Set(["sound", "ownSoundId", "idleRpm", "redlineRpm", "pitch", "presetId"]);
+const ENGINE_KEYS = new Set(["sound", "ownSoundId", "idleRpm", "redlineRpm", "pitch", "presetId", "gearbox"]);
 const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -186,5 +186,88 @@ export function checkEngine(value: unknown): string | null {
   if (!isInt(e.redlineRpm) || e.redlineRpm < L.redlineMin || e.redlineRpm > L.redlineMax) return `The redline must be a whole number from ${rpmWords(L.redlineMin)} to ${rpmWords(L.redlineMax)}.`;
   if (e.redlineRpm < e.idleRpm + L.gapMin) return `The redline must be at least ${rpmWords(L.gapMin)} above idle.`;
   if (!isNum(e.pitch) || e.pitch < L.pitchMin || e.pitch > L.pitchMax) return `Pitch must be a number from ${L.pitchMin} to ${L.pitchMax}.`;
+  if (e.gearbox !== undefined) return checkGearbox(e.gearbox, e.redlineRpm);
+  return null;
+}
+
+// ---- the gearbox (§45.56): drive.ts turns a car's drive into rpm with it ------------------------------------
+
+/** What a car's own gearbox may be (More details in the vehicle editor; the API and the agent check the same). */
+export const GEARBOX_LIMITS = { gearsMin: 1, gearsMax: 10, ratioMin: 0.3, ratioMax: 6, finalMin: 1, finalMax: 12, tyreMin: 1.2, tyreMax: 3, shiftMin: 1000 } as const;
+
+/** A whole gearbox, every part filled in. */
+export interface Gearbox {
+  /** 1st gear first, strictly decreasing */
+  ratios: number[];
+  finalDrive: number;
+  /** tyre circumference, metres */
+  tyreM: number;
+  /** the rpm a full-throttle upshift happens at */
+  shiftRpm: number;
+  /** the hardest acceleration in 1st gear, m/s² (by family; not a setting) */
+  aMax: number;
+  /** an electric motor: one gear, no idle, no shifts, no pops */
+  electric: boolean;
+}
+
+interface GearboxDefault {
+  ratios: number[];
+  finalDrive: number;
+  tyreM: number;
+  aMax: number;
+}
+
+/** The usual gearbox of each engine family (a car's by its redline). */
+export const GEARBOX_DEFAULTS: { carLow: GearboxDefault; carHigh: GearboxDefault; truck: GearboxDefault; motorbike: GearboxDefault; electric: GearboxDefault } = {
+  carLow: { ratios: [3.6, 2.2, 1.5, 1.15, 0.92, 0.75], finalDrive: 3.7, tyreM: 2.0, aMax: 6 },
+  carHigh: { ratios: [3.9, 2.6, 1.9, 1.5, 1.2, 1.0, 0.85], finalDrive: 3.9, tyreM: 2.05, aMax: 8 },
+  truck: { ratios: [4.7, 2.9, 1.8, 1.3, 1.0, 0.8], finalDrive: 3.9, tyreM: 2.4, aMax: 3 },
+  motorbike: { ratios: [2.8, 2.0, 1.6, 1.35, 1.2, 1.08], finalDrive: 6.0, tyreM: 1.9, aMax: 7 },
+  electric: { ratios: [9.0], finalDrive: 1.0, tyreM: 2.1, aMax: 9 },
+};
+
+/** The usual shift point: 97 % of the redline to the nearest 100, never below idle + 1,000 (nor above the redline). */
+export function defaultShiftRpm(spec: Pick<VehicleEngine, "idleRpm" | "redlineRpm">): number {
+  return Math.min(spec.redlineRpm, Math.max(spec.idleRpm + 1000, Math.round((0.97 * spec.redlineRpm) / 100) * 100));
+}
+
+const goodRatios = (r: unknown): r is number[] => {
+  const G = GEARBOX_LIMITS;
+  if (!Array.isArray(r) || r.length < G.gearsMin || r.length > G.gearsMax) return false;
+  for (let k = 0; k < r.length; k += 1) {
+    const v = r[k] as unknown;
+    if (!isNum(v) || v < G.ratioMin || v > G.ratioMax) return false;
+    if (k > 0 && v >= (r[k - 1] as number)) return false;
+  }
+  return true;
+};
+
+/** The car's whole gearbox: its own parts where it has good ones, else the usual ones for its family and redline. */
+export function gearboxFor(spec: Pick<VehicleEngine, "sound" | "idleRpm" | "redlineRpm"> & Partial<VehicleEngine>): Gearbox {
+  const G = GEARBOX_LIMITS;
+  const family = engineSound(spec.sound).family;
+  const d = family === "car" ? (spec.redlineRpm >= 8000 ? GEARBOX_DEFAULTS.carHigh : GEARBOX_DEFAULTS.carLow) : GEARBOX_DEFAULTS[family];
+  const own = spec.gearbox ?? {};
+  const ratios = goodRatios(own.ratios) ? [...own.ratios] : [...d.ratios];
+  const finalDrive = isNum(own.finalDrive) && own.finalDrive >= G.finalMin && own.finalDrive <= G.finalMax ? own.finalDrive : d.finalDrive;
+  const tyreM = isNum(own.tyreM) && own.tyreM >= G.tyreMin && own.tyreM <= G.tyreMax ? own.tyreM : d.tyreM;
+  const shiftRpm = isNum(own.shiftRpm) && own.shiftRpm >= G.shiftMin && own.shiftRpm <= spec.redlineRpm ? own.shiftRpm : defaultShiftRpm(spec);
+  const electric = family === "electric";
+  return { ratios: electric ? ratios.slice(0, 1) : ratios, finalDrive, tyreM, shiftRpm, aMax: d.aMax, electric };
+}
+
+const GEARBOX_KEYS = new Set(["ratios", "finalDrive", "tyreM", "shiftRpm"]);
+
+/** The first problem with a car's own gearbox as one short sentence, or null when it is fine. */
+export function checkGearbox(value: unknown, redlineRpm: number): string | null {
+  const G = GEARBOX_LIMITS;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return "The gearbox is not right. Tap Use the usual ones.";
+  const g = value as Record<string, unknown>;
+  const extra = Object.keys(g).find((k) => !GEARBOX_KEYS.has(k));
+  if (extra !== undefined) return `The gearbox has a part it does not know: "${extra.slice(0, 40)}".`;
+  if (g.ratios !== undefined && !goodRatios(g.ratios)) return `Gear ratios must be ${G.gearsMin} to ${G.gearsMax} numbers from ${G.ratioMin} to ${G.ratioMax}, each smaller than the one before.`;
+  if (g.finalDrive !== undefined && (!isNum(g.finalDrive) || g.finalDrive < G.finalMin || g.finalDrive > G.finalMax)) return `Final drive must be a number from ${G.finalMin} to ${G.finalMax}.`;
+  if (g.tyreM !== undefined && (!isNum(g.tyreM) || g.tyreM < G.tyreMin || g.tyreM > G.tyreMax)) return `Wheel size must be a number from ${G.tyreMin} to ${G.tyreMax} m.`;
+  if (g.shiftRpm !== undefined && (!isInt(g.shiftRpm) || g.shiftRpm < G.shiftMin || g.shiftRpm > redlineRpm)) return `Shift at must be a whole number from ${rpmWords(G.shiftMin)} to the redline (${rpmWords(redlineRpm)}).`;
   return null;
 }

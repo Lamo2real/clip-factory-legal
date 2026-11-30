@@ -12,6 +12,7 @@ import { burst } from "../../lib/confetti.ts";
 import { CR_SETUP_PATH, MOVE_MIN_CENTS, amountText, patchCr, reloadCr, shortDay, usd, useCr, dayDate } from "../../lib/contentRewards.ts";
 import { relative } from "../../lib/format.ts";
 import { prefersReducedMotion } from "../../lib/prefs.ts";
+import { scrollIntoViewSettled } from "../../lib/settledScroll.ts";
 import { useHash } from "../../lib/router.ts";
 import { cheerOnNextTap } from "../../lib/sound.ts";
 import { sounds } from "../../lib/sounds.ts";
@@ -30,28 +31,12 @@ export const CR_MONEY_ID = "content-rewards";
  * already on).
  */
 export function showCrMoney(): boolean {
-  if (!scrollToCrMoney()) return false;
-  document.getElementById("cr-money-title")?.focus({ preventScroll: true });
-  // A tap while the page above is still filling in (a slow phone) moves the part down the page after the scroll: it is
-  // brought back into view then. Only when the part itself moved on the page, never because the owner scrolled away.
-  const where = () => {
-    const el = document.getElementById(CR_MONEY_ID);
-    return el ? el.getBoundingClientRect().top + window.scrollY : null;
-  };
-  let at = where();
-  for (const ms of [700, 1500])
-    setTimeout(() => {
-      const now = where();
-      if (now !== null && at !== null && Math.abs(now - at) > 24) scrollToCrMoney();
-      at = now;
-    }, ms);
-  return true;
-}
-
-function scrollToCrMoney(): boolean {
   const el = document.getElementById(CR_MONEY_ID);
   if (!el) return false;
-  el.scrollIntoView?.({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  // A tap while the page above is still filling in (a slow phone) moves the part down the page after the scroll: it
+  // follows it there until the page settles, unless the owner scrolls, taps or types meanwhile.
+  scrollIntoViewSettled(el);
+  document.getElementById("cr-money-title")?.focus({ preventScroll: true });
   return true;
 }
 
@@ -237,32 +222,16 @@ export function CrMoneyPart() {
   }, [money, toast]);
 
   // Arriving at /money#content-rewards: the router opens every page at its top, so once this part is drawn it comes into
-  // view and gets the focus. The page above it is still filling in for a moment, so it is brought back into view
-  // while that happens, unless the owner scrolls or types meanwhile.
+  // view and gets the focus (on the next frame, once it is laid out). The page above it may still be filling in:
+  // showCrMoney follows the part until it settles.
   const drawn = cr.state !== "missing" && cr.state !== "loading";
   useEffect(() => {
     if (!drawn || hash !== CR_MONEY_ID || arrived.current) return;
-    arrived.current = true;
-    let moved = false;
-    const stop = () => (moved = true);
-    const opts = { passive: true, once: true } as const;
-    window.addEventListener("wheel", stop, opts);
-    window.addEventListener("touchmove", stop, opts);
-    window.addEventListener("keydown", stop, opts);
-    const timers = [120, 600, 1400].map((ms) =>
-      setTimeout(() => {
-        const el = document.getElementById(CR_MONEY_ID);
-        if (moved || !el) return;
-        const top = el.getBoundingClientRect().top;
-        if (ms === 120 || Math.abs(top) > 24) showCrMoney();
-      }, ms),
-    );
-    return () => {
-      timers.forEach(clearTimeout);
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchmove", stop);
-      window.removeEventListener("keydown", stop);
-    };
+    const frame = requestAnimationFrame(() => {
+      arrived.current = true;
+      showCrMoney();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [drawn, hash]);
   useEffect(() => {
     if (hash !== CR_MONEY_ID) arrived.current = false;
