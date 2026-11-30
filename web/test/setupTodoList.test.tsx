@@ -211,6 +211,11 @@ describe("the panel and the skip question", () => {
     expect(document.activeElement).toBe(button("Set up Instagram"));
 
     // Un-skip lives in Settings › Posting › Set up posting: the TikTok card says Skipped, and one tap brings it back.
+    // That is a fresh sign-in, so the skip is all saved first: the mock's save takes up to 240 ms and its read as little
+    // as 160 ms, so a sign-in started before the save lands reads the settings from before the skip.
+    await act(async () => {
+      await put.mock.results[0]!.value;
+    });
     act(() => root.unmount());
     document.body.innerHTML = "";
     put.mockClear();

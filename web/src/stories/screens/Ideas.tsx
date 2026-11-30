@@ -10,7 +10,7 @@
 // series' ideas (the address holds it, `?series=`); inside a series New idea and Ask for ideas file the result there
 // with the series' cast, `?ask=1` opens Ask for ideas at once, and each card can Move to another series.
 import "../styles/studio.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "../../components/Toasts.tsx";
 import { DRAW_TOKENS, staggerStyle, useDrawIn } from "../../lib/drawIn.tsx";
 import { useLoad } from "../../lib/hooks.ts";
@@ -140,6 +140,13 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
   const savingDrafts = useRef(new Set<IdeaInput>());
   const typed = draftTyped(draft);
   const unsaved = typed || edited.size > 0;
+  // What is unsaved on screen right now, for the guard below: it is put in place and taken away after the page has
+  // drawn, so a page change that comes in between (a tap right after Save on a busy machine) must not ask about
+  // typing that was just saved.
+  const unsavedNow = useRef(unsaved);
+  useLayoutEffect(() => {
+    unsavedNow.current = unsaved;
+  });
   const active = useAppActive();
 
   useEffect(() => {
@@ -163,11 +170,11 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
     const off = active
       ? setLeaveGuard(
           (to, proceed) => {
-            if (!isStoriesPath(to.split(/[?#]/)[0] ?? "")) return false;
+            if (!unsavedNow.current || !isStoriesPath(to.split(/[?#]/)[0] ?? "")) return false;
             setQuestion({ kind: "leave", proceed });
             return true;
           },
-          (to) => isStoriesPath(to.split(/[?#]/)[0] ?? ""),
+          (to) => unsavedNow.current && isStoriesPath(to.split(/[?#]/)[0] ?? ""),
         )
       : null;
     const unload = (e: BeforeUnloadEvent) => {
@@ -846,6 +853,8 @@ function IdeaCard({
           onSave={async (patch) => {
             const next = await storiesApi().patchIdea(ws, idea.ideaId, patch);
             onChange(next);
+            // Saved: nothing here is unsaved any more, from the same draw that closes the form.
+            onEdited?.(idea.ideaId, false);
             setEditing(false);
             if (next.concept && patch.concept) setShowConcept(true);
             celebrate(document.querySelector(`[data-idea="${idea.ideaId}"]`), 60);
