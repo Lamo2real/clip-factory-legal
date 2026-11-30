@@ -15,7 +15,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   --todo-top: 60px;
   --todo-clear: 60px;
   --todo-bar-h: 66px;
-  --todo-feather: 22px;
+  --todo-feather: 30px;
   scroll-padding-top: calc(var(--top-safe) + var(--todo-bar-h) + var(--todo-feather) + 8px);
 }
 .app:has(> .setup-todo[data-mode="pill"]) .shell {
