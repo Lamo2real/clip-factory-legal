@@ -152,9 +152,13 @@ test.describe("every section keeps the owner's rules", () => {
     // Every shape can be picked now (§45.34): the glide slides to it with a tap.
     await shape.getByRole("radio", { name: /1:1 square/ }).click();
     await expect(shape.getByRole("radio", { name: /1:1 square/ })).toHaveAttribute("aria-checked", "true");
-    await page.waitForTimeout(500);
-    const [sg, so] = await Promise.all([shape.locator(".glide").boundingBox(), shape.getByRole("radio", { name: /1:1 square/ }).boundingBox()]);
-    expect(Math.abs(sg!.x - so!.x)).toBeLessThan(2);
+    // The glide settles under it (it starts two frames after the tap, Glide.tsx: on a busy runner those frames are slow).
+    await expect
+      .poll(async () => {
+        const [sg, so] = await Promise.all([shape.locator(".glide").boundingBox(), shape.getByRole("radio", { name: /1:1 square/ }).boundingBox()]);
+        return Math.abs(sg!.x - so!.x);
+      })
+      .toBeLessThan(2);
     expect(await page.evaluate(() => (window.__cfSoundLog ?? []).map((e) => e.kind))).toEqual(["tap"]);
     // What cannot be used plays the deny sound: at 15 seconds, "shorter" goes no further.
     await page.getByRole("slider", { name: "Usual video length in seconds" }).fill("15");
@@ -167,10 +171,12 @@ test.describe("every section keeps the owner's rules", () => {
     await quality.getByRole("radio", { name: /^Best/ }).click();
     await expect(quality.getByRole("radio", { name: /^Best/ })).toHaveAttribute("aria-checked", "true");
     // The glide settles under the chosen option.
-    await page.waitForTimeout(500);
-    const [g, o] = await Promise.all([quality.locator(".glide").boundingBox(), quality.getByRole("radio", { name: /^Best/ }).boundingBox()]);
-    expect(Math.abs(g!.x - o!.x)).toBeLessThan(2);
-    expect(Math.abs(g!.width - o!.width)).toBeLessThan(2);
+    await expect
+      .poll(async () => {
+        const [g, o] = await Promise.all([quality.locator(".glide").boundingBox(), quality.getByRole("radio", { name: /^Best/ }).boundingBox()]);
+        return Math.max(Math.abs(g!.x - o!.x), Math.abs(g!.width - o!.width));
+      })
+      .toBeLessThan(2);
     expect(await page.evaluate(() => (window.__cfSoundLog ?? []).map((e) => e.kind))).toEqual(["tap", "deny", "tap"]);
   });
 });

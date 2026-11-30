@@ -1,5 +1,5 @@
 {
- "version": "14218e1b4694",
+ "version": "d1d6d545a0f8",
  "parts": [
   {
    "id": "app-map",
@@ -147,7 +147,7 @@
    "id": "contracts-20",
    "title": "CONTRACTS: 20. Action animations (owner request, 2026-11-16)",
    "line": "The owner's words: \"Most buttons in the application should have that: the animation of sending a paper plane or",
-   "chars": 51966
+   "chars": 52773
   },
   {
    "id": "contracts-21",
