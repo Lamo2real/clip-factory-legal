@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { blocks, CONTROLS, DODGE_HOLD_MS, DODGE_SETTLE_MS, type Box } from "../src/features/help/dodge.ts";
 import { SPOT_ARRIVE_CAP_MS } from "../src/features/help/spotlight.ts";
+
+// CI draws the glass without a GPU, so a smooth scroll can take several seconds there (as in #254): wait for the same
+// end state for longer than the app's own arrival cap.
+const SPOT_SCROLL_WAIT_MS = Math.max(SPOT_ARRIVE_CAP_MS, 20_000);
 import { animationsDone, findOverflow, launcherSettled, settle } from "./helpers.ts";
 import { watchFor } from "./motionHelpers.ts";
 
@@ -79,14 +83,21 @@ async function fallbackFonts(page: Page) {
   });
 }
 
-/** True when the top element at the centre of the spotlit target is the target (or inside it). */
+/**
+ * True when what lit up can be reached: the top element at the centre of the ring is the spotlit target (or inside it).
+ * The ring is on the target itself, or on its heading when the target is taller than most of the window (a grid of 30
+ * sound cards, spotlight.ts ringTarget): that heading is what scrolls in, and the tall grid's own middle can sit below
+ * the window (it did on CI, where Linux's fonts make the cards a little taller).
+ */
 async function spotlitIsReachable(page: Page) {
   return page.evaluate(() => {
     const el = document.querySelector<HTMLElement>("[data-help-spotlit]");
     if (!el) return "nothing spotlit";
-    const r = el.getBoundingClientRect();
+    const ring = document.querySelector<HTMLElement>(".help-ring");
+    if (!ring) return "no ring";
+    const r = ring.getBoundingClientRect();
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return top && (el === top || el.contains(top)) ? "ok" : `covered by ${top?.className ?? "nothing"}`;
+    return top && (el === top || el.contains(top)) ? "ok" : `covered by ${top?.className ?? "nothing (off screen)"}`;
   });
 }
 
@@ -148,7 +159,7 @@ for (const size of SIZES) {
       await expect(page).toHaveURL(/\/review$/);
       await expect(page.locator('[data-help-spotlit][data-help~="upload"]')).toBeVisible();
       // The ring stays lit for its full time once Keep has scrolled in, however long the scroll takes on this machine.
-      await expect.poll(() => spotlitIsReachable(page), { timeout: SPOT_ARRIVE_CAP_MS }).toBe("ok");
+      await expect.poll(() => spotlitIsReachable(page), { timeout: SPOT_SCROLL_WAIT_MS }).toBe("ok");
       // Open it again: the question and its steps are still there (memory only).
       // The panel may still step away by itself while the page scrolls Keep in: close it if it is there, then wait for
       // the one end state (no panel) either way.
@@ -235,7 +246,7 @@ for (const size of SIZES) {
       await expect(page.locator(".help-ring")).toBeVisible();
       if (size.phone) await expect(panel(page)).toBeHidden();
       // On wide screens the panel stays open unless it would cover what lit up.
-      else await expect.poll(() => spotlitIsReachable(page), { timeout: SPOT_ARRIVE_CAP_MS }).toBe("ok");
+      else await expect.poll(() => spotlitIsReachable(page), { timeout: SPOT_SCROLL_WAIT_MS }).toBe("ok");
     });
 
     test("the Ask box spans the panel and sends with a paper plane", async ({ page }) => {

@@ -5,6 +5,8 @@
 // The 2.4 s count from when the control has arrived (on screen and still), not from when the scroll starts: on a slow
 // machine the page change and the smooth scroll can take a second or two, and the owner must still see it lit.
 
+import { scrollIntoViewSettled } from "../../lib/settledScroll.ts";
+
 export const SPOT_WAIT_MS = 4000;
 export const SPOT_SHOW_MS = 2400;
 /** The control counts as arrived once it has not moved for this long while on screen. */
@@ -115,8 +117,10 @@ export async function spotlight(ids: readonly string[], { reduced, waitMs = SPOT
     waitScroll = false;
   };
   addEventListener("scroll", scrolled, { capture: true, passive: true });
-  if (el === spot) el.scrollIntoView?.({ block: "center", behavior });
-  else window.scrollTo?.({ top: Math.max(0, window.scrollY + r0.top - TALL_TOP), behavior });
+  // A control: brought to the middle and kept there while the page above it is still filling in (a slow phone, cards
+  // still loading), so it can't end up off screen; that stops when the owner scrolls or taps (lib/settledScroll.ts).
+  const unfollow = el === spot ? scrollIntoViewSettled(el, { block: "center" }) : () => undefined;
+  if (el !== spot) window.scrollTo?.({ top: Math.max(0, window.scrollY + r0.top - TALL_TOP), behavior });
 
   const ring = document.createElement("div");
   ring.className = `help-ring ${reduced ? "is-static" : "is-coming"}`;
@@ -168,6 +172,7 @@ export async function spotlight(ids: readonly string[], { reduced, waitMs = SPOT
     cancelAnimationFrame(raf);
     clearTimeout(timer);
     clearTimeout(cap);
+    unfollow();
     removeEventListener("scroll", scrolled, { capture: true });
     ring.remove();
     spot.removeAttribute("data-help-spotlit");
