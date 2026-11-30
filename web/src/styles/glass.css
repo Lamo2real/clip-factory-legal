@@ -189,7 +189,7 @@
 
 /* See-through in the desktop app (the window look): the page itself is transparent, so the window's own glass
    (macOS Liquid Glass or vibrancy, Windows acrylic or blur) shows the desktop behind it, blurred. Between the panels
-   nothing more is drawn for Clear (a green frost for Frosted), so the shapes behind stay guessable. The panels'
+   nothing more is drawn for Clear (a grey frost for Frosted), so the shapes behind stay guessable. The panels'
    own tint for this look is set further down, after the glass recipes it replaces. */
 html.see-through,
 html.see-through body {

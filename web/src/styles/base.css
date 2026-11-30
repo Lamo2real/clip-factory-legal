@@ -130,10 +130,42 @@ main[tabindex="-1"]:focus-visible {
   box-shadow: none;
 }
 
-/* Scrollbars on the few intentionally scrolling boxes. */
+/* Every scrollbar, in both apps (owner, 2026-11-30: "the scrolling bar to the right is still green ... make it gray
+   ... it should blend in"): a thin rounded neutral grey thumb on a clear track. Chromium and Firefox read
+   scrollbar-color; WebKit (the Mac app, Safari) draws the ::-webkit-scrollbar parts. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(var(--bone-rgb) / 0.35) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: var(--r-pill);
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+/* With a mouse (the Mac app, a computer's browser) the page's own scrollbar sits in a gutter that shows the window's
+   ground: that ground is neutral there, never the bottle green (the owner, 2026-11-30). The body then lays no ground
+   of its own over the fixed backdrop. Phones keep the backdrop's own top edge for a bounce (§11.1, no band). */
+@media (hover: hover) and (pointer: fine) {
+  html:not(.see-through) {
+    background: #141414;
+  }
+  html:not(.see-through) body {
+    background: transparent;
+  }
 }
 
 .sr-only {
