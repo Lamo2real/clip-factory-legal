@@ -1,6 +1,8 @@
-## 60. Real liquid glass: every blur becomes a lens (owner request, 2026-11-29)
+## 60. Real liquid glass (owner request, 2026-11-29)
 
-ADR-117. The owner, with a picture "Left: CSS blur. Right: real liquid glass.": *"I'd like you to exchange every single
+ADR-117. A lens each.
+
+The owner, with a picture "Left: CSS blur. Right: real liquid glass.": *"I'd like you to exchange every single
 spot where we use css blur to real glass like in the right side of the image"*. Wins over §22's "at most three
 refracting surfaces", ADR-87 rule 7 and the `#cf-refract` filter. Only how glass is drawn changes; colours, veils
 and words stay.

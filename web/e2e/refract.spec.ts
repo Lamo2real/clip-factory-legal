@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 import { settle } from "./helpers.ts";
 import { busyness, decode } from "./pixels.ts";
 
-// Real liquid glass (CONTRACTS §60, ADR-117): in Chromium every surface that draws its own backdrop-filter bends what
-// is behind it with a lens of its own size (lib/liquidGlass.ts, app/useLiquidGlass.ts). A bar the page scrolls under
-// still frosts the words under it (its lens's frost), so they never fight the bar's own. And the budget holds
-// (Windows WebView2, ADR-87): at most twenty-four surfaces bend on a screen, the bars first, never a title plate.
+// Real liquid glass (CONTRACTS §60 and §61, ADR-117 and ADR-118): in Chromium every surface that draws its own
+// backdrop-filter bends what is behind it with a lens of its own size (lib/liquidGlass.ts, app/useLiquidGlass.ts), with
+// no blur at all: the words a bar's tint holds at AA lie bent under it, never frosted. And the budget holds (Windows
+// WebView2, ADR-87): at most twenty-four surfaces bend on a screen, the bars first, never a title plate.
 
 test.use({ reducedMotion: "reduce" });
 
-test("text under the phone tab bar is frosted by its lens", async ({ page }) => {
+test("text under the phone tab bar is held back by its darker tint, never blurred", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await settle(page);
@@ -18,6 +18,8 @@ test("text under the phone tab bar is frosted by its lens", async ({ page }) => 
   await expect(bar, "the tab bar bends").toHaveClass(/\blg-on\b/);
   // Its own tail: planned for white, it dims nothing (--glass-brightness 1 on the bar, never :root's).
   expect(await bar.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/^url\("?#lg-\d+"?\) saturate\([\d.]+\) brightness\(1\)$/);
+  // The lens has no blur in it (§61): it bends and splits the colours at the rim, and lights it.
+  expect(await bar.evaluate((el) => document.querySelector(/url\("?(#lg-\d+)"?\)/.exec(getComputedStyle(el).backdropFilter)![1]!)!.innerHTML)).not.toMatch(/feGaussianBlur/);
   const box = (await bar.boundingBox())!;
   // Sharp white words right under the bar, and the bar's own icons hidden so only what is behind it is measured.
   await page.evaluate((y) => {
@@ -33,8 +35,10 @@ test("text under the phone tab bar is frosted by its lens", async ({ page }) => 
   await page.addStyleTag({ content: "nav.tabbar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }" });
   await page.waitForTimeout(300);
   const bare = busyness(await decode(page, await page.screenshot({ clip })));
-  expect(bare, "the words behind are there to blur").toBeGreaterThan(4);
-  expect(through, `blurred ${through.toFixed(2)} vs sharp ${bare.toFixed(2)}`).toBeLessThan(bare * 0.25);
+  expect(bare, "the words behind are there to see").toBeGreaterThan(4);
+  // Held back by the bar's own darker tint (the owner, 2026-11-29: "Yes, darker bars", CONTRACTS §63 G9), never by a
+  // blur (the lens above has none): the words behind barely read through.
+  expect(through, `through the bar ${through.toFixed(2)} vs bare ${bare.toFixed(2)}`).toBeLessThan(bare * 0.6);
 });
 
 /** Every screen of the app, Money included. */
@@ -57,6 +61,11 @@ for (const size of [
           () =>
             page.evaluate(() =>
               Array.from(document.querySelectorAll<HTMLElement>(".lg-on")).every((el) => {
+                // (a pane on the backdrop bends a copy of it on the GPU, §63: its canvas covers it)
+                if (el.classList.contains("lg-mirrored")) {
+                  const c = el.querySelector<HTMLCanvasElement>(":scope > .lg-mirror > canvas")?.getBoundingClientRect();
+                  return !!c && Math.abs(c.width - el.clientWidth) <= 1 && Math.abs(c.height - el.clientHeight) <= 1;
+                }
                 const id = /url\("?#([^")]+)"?\)/.exec(getComputedStyle(el).backdropFilter)?.[1];
                 const f = id ? document.getElementById(id) : null;
                 return !!f && Number(f.getAttribute("width")) === el.offsetWidth && Number(f.getAttribute("height")) === el.offsetHeight;
@@ -81,12 +90,14 @@ for (const size of [
             };
           }),
           turbulence: document.querySelectorAll("feTurbulence").length,
+          mirrored: document.querySelectorAll(".lg-mirrored").length,
           bar: Array.from(document.querySelectorAll<HTMLElement>(".sidebar, .tabbar")).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden").map((el) => el.classList.contains("lg-on")),
           plates: Array.from(document.querySelectorAll<HTMLElement>(".page-head__text, .dash-head__text")).map((el) => getComputedStyle(el).backdropFilter),
         };
       });
       const names = seen.bending.map((b) => b.name).join(", ");
-      expect(seen.bending.length, `${path} at ${size.width}: something bends`).toBeGreaterThan(0);
+      expect(seen.bending.length + seen.mirrored, `${path} at ${size.width}: something bends`).toBeGreaterThan(0);
+      expect(seen.mirrored, `${path} at ${size.width}: panes on the backdrop`).toBeLessThanOrEqual(24);
       expect(seen.bending.length, `${path} at ${size.width}: ${names}`).toBeLessThanOrEqual(24);
       for (const b of seen.bending) {
         expect(b.on, `${path}: ${b.name}`).toBe(true);

@@ -308,15 +308,13 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     expect(handedBack).toEqual([]);
   });
 
-  it("the track, the round toggle and the menu blur what is behind them and take back a little light, its colours kept", () => {
+  it("the track, the round toggle and the menu take back a little light of what is behind them, its colours kept, no blur (§63)", () => {
     for (const selector of [".ws-switch", ".ws-round", ".ws-menu"]) {
       const d = decls(body(selector));
-      const f = /^blur\((\d+)px\) brightness\(([\d.]+)\)$/.exec(d.get("backdrop-filter") ?? "");
+      const f = /^brightness\(([\d.]+)\)$/.exec(d.get("backdrop-filter") ?? "");
       expect(f, `${selector}: ${d.get("backdrop-filter")}`).not.toBeNull();
-      expect(Number(f![1]), selector).toBeGreaterThanOrEqual(12);
-      if (selector !== ".ws-menu") expect(Number(f![1]), selector).toBeLessThanOrEqual(16);
-      expect(Number(f![2]), selector).toBeGreaterThanOrEqual(0.9);
-      expect(Number(f![2]), selector).toBeLessThanOrEqual(1);
+      expect(Number(f![1]), selector).toBeGreaterThanOrEqual(0.9);
+      expect(Number(f![1]), selector).toBeLessThanOrEqual(1);
       expect(d.get("-webkit-backdrop-filter"), selector).toBe(d.get("backdrop-filter"));
     }
     // The stacked switch inside the list is the list's glass: the list is its Backdrop Root, so a blur of its own would

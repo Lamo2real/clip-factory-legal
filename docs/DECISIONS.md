@@ -3007,7 +3007,9 @@ likes, comments and shares; views are their own two choices.
   later. The first download grows by the two preloaded files (about 82 KB, cached after). Clips Funded's look is
   unchanged. Ticking numbers lose tabular figures in Clip Factory (known limit in §59).
 
-## ADR-117 Real liquid glass: a lens per surface, CSS glass in WebKit
+## ADR-117 A lens per surface
+
+§60. A lens for each surface.
 
 - **Context.** §60. The owner wants every CSS blur to become real glass: the backdrop bent like a lens at the rim, a clear middle, a bright edge. The old rule bent three surfaces with a turbulence filter and an 18 to 24 px blur, which was costly and looked like wobble, not glass.
 - **Decision.** One shared primitive draws a still displacement map per surface, at its own size and corner radius (strongest at the edge, never folding), and one filter per size and shape: light frost, one displacement pass, a specular light. Used in Chromium only, within a budget (24 surfaces, 12 window areas, bars and floating layers first, never by scroll). Each surface keeps its own saturate and brightness tail, so contrast holds. WebKit ignores `url()` in `backdrop-filter`, so it gets CSS glass with far less frost and a soft lit bevel. Clips Funded uses the same primitive.
@@ -3098,4 +3100,32 @@ likes, comments and shares; views are their own two choices.
   on-screen speed alone (no gears, no launch, no load).
 - **Consequences.** The sound is a pure function of time, locked to the frames. Old scripts get derived steps; old
   engine events without load sound as before. The gearbox is editable but has defaults, so the owner never needs it.
+
+## ADR-122 Glass on the GPU
+
+§63. Clear glass, no blur.
+
+- **Context.** The owner asked again, with three more pictures, for real liquid glass everywhere in both apps: a sharp
+  middle, a strong bend at the rim and corners, a rainbow fringe, a bright rim. The owner looks at the Mac app and
+  the iPhone, both WebKit, where §60 drew only CSS glass with a light blur. WebKit cannot run an SVG filter inside
+  `backdrop-filter`; it runs one on an element, but on the CPU: measured about 220 ms a frame for a page of cards, so
+  it cannot follow a scroll.
+- **Decision.** Both apps own what is behind their glass. So wherever WebGL runs, each pane on the backdrop holds a
+  canvas with the page's own backdrop, read from its computed CSS and painted once into a picture, and one WebGL
+  program draws the same lens as Chromium's into it per pane (per pixel, so no map picture: the rim bend, the
+  magnifier, the red-green-blue fringe, the rim light, the pane's own saturation and dimming). It is drawn again only
+  when the pane moves or the backdrop changes. The pane is clear glass: its tint (the measured veil) lies only under
+  what is read or tapped, a soft scrim, so the contrast floors hold exactly there and the rest shows the backdrop
+  bent and bright. Glass over the page keeps its tint (and in Chromium its backdrop-filter lens, now with the fringe
+  and without the frost). No `blur()` remains in either app's UI.
+- **Alternatives.** An SVG filter on a copy of the backdrop (§60's rejected copy, measured: about 220 ms a frame in
+  WebKit, 40 to 120 ms even for a few cards). One full-window canvas behind the page (a lens a frame late at the edge
+  of every card that scrolls, and wrong under glass that lies over the page). A canvas and context per surface
+  (WebKit allows only a few contexts). Keeping a light blur in WebKit (what the owner asked to remove).
+- **Consequences.** The Mac app and the iPhone now bend like Chromium. In WebKit what bends is the page's own
+  backdrop, not the page's words behind a bar (they show sharp and bent through the bar's tint in Chromium, and the
+  tint alone in WebKit). The living backdrop's drift is caught up every 6 s. A slow device lowers the lens's
+  resolution rather than its frame rate. A pane's tint follows its content (the scrim is drawn again when it changes).
+  A pane is also a magnifying glass (§63 G10, the owner's second picture): the zoom and barrel are one smooth term
+  added to the same per-pixel displacement, so they cost nothing more.   Nothing stored changes.
 

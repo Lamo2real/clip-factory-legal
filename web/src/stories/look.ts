@@ -23,7 +23,7 @@
 // (app/shell.ts setPageGlass), which alone writes html.see-through, from the wish of the app on screen.
 import { useEffect, useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 import { setPageGlass, statusShade, usePictureTop } from "../app/shell.ts";
-import { LENS_BUDGET, watchLenses } from "./glass/lens.ts";
+import { LENS_BUDGET, useGpuKnown, watchLenses } from "./glass/lens.ts";
 import { onStoriesPrefs, setStoriesPref, storiesPrefs } from "./workspace.ts";
 
 /** The desktop app's real window glass (its wrapper says which in window.__CF_GLASS__); "none" anywhere else. */
@@ -653,30 +653,36 @@ export interface GlassEnv {
   reducedTransparency: boolean;
   /** backdrop-filter works at all */
   backdrop: boolean;
-  /** 4 cores or fewer, 4 GB or less, or Save-Data: the liquid glass stays off */
+  /** 4 cores or fewer, 4 GB or less, or Save-Data: fewer surfaces bend (half the budget) */
   lowPower: boolean;
+  /** an SVG filter runs on an element (WebKit, Firefox): the lens bends a copy of the stage */
+  mirror?: boolean;
 }
 
 /** Solid glass: the device asks for less transparency, or for more contrast (as glass-tokens.css's @media does). */
 const REDUCED_TRANSPARENCY = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
 export function readGlassEnv(): GlassEnv {
-  if (typeof window === "undefined" || typeof document === "undefined") return { refract: false, reducedTransparency: false, backdrop: true, lowPower: true };
+  if (typeof window === "undefined" || typeof document === "undefined") return { refract: false, reducedTransparency: false, backdrop: true, lowPower: true, mirror: false };
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   const supports = typeof CSS !== "undefined" && typeof CSS.supports === "function";
   return {
     refract: document.documentElement.classList.contains("refract"),
     // (more contrast too: the style sheet's solid glass, glass-tokens.css, asks for both)
     reducedTransparency: typeof matchMedia === "function" && matchMedia(REDUCED_TRANSPARENCY).matches,
-    backdrop: supports ? CSS.supports("backdrop-filter", "blur(1px)") || CSS.supports("-webkit-backdrop-filter", "blur(1px)") : true,
+    backdrop: supports ? CSS.supports("backdrop-filter", "saturate(1)") || CSS.supports("-webkit-backdrop-filter", "saturate(1)") : true,
+    mirror: typeof HTMLCanvasElement !== "undefined",
     lowPower: (nav.deviceMemory !== undefined && nav.deviceMemory <= 4) || (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 4) || nav.connection?.saveData === true,
   };
 }
 
-/** Liquid only in Chromium on a capable device; WebKit gets CSS glass (light frost, lit bevel); reduced transparency gets solid glass. */
+/** Liquid in Chromium on a capable device and in WebKit (the mirror lens); reduced transparency gets solid glass. */
 export function glassTier(env: GlassEnv, chosen: unknown = storiesPrefs().more[LOOK_KEYS.glass]): GlassTier {
   if (env.reducedTransparency || !env.backdrop) return "solid";
-  if (isTier(chosen)) return chosen === "liquid" && !env.refract ? "simple" : chosen;
-  return env.refract && !env.lowPower ? "liquid" : "simple";
+  // Chromium bends the backdrop itself, WebKit a copy of the stage (glass/lens.ts, the mirror); a low-power device
+  // bends fewer surfaces (useStoriesBackground), never none: there is no blur to fall back on (§63).
+  const liquid = env.refract || !!env.mirror;
+  if (isTier(chosen)) return chosen === "liquid" && !liquid ? "simple" : chosen;
+  return liquid ? "liquid" : "simple";
 }
 
 /** At most this many surfaces bend on one screen (WebView2's budget, Clip Factory's too); the rest keep CSS glass (glass/lens.ts). */
@@ -784,6 +790,7 @@ export function useReducedTransparency(): boolean {
  * screen, so the window's glass shows the desktop. `active` (Stories is on screen) turns the liquid glass on.
  */
 export function useStoriesBackground(root: RefObject<HTMLElement | null>, active: boolean): StoriesLook {
+  const gpu = useGpuKnown();
   const value = useStoriesLook();
   const lessTransparency = useReducedTransparency();
   // The owner's picture under the phone's clock, read from its own pixels (it covers the window: no bleed).
@@ -805,7 +812,8 @@ export function useStoriesBackground(root: RefObject<HTMLElement | null>, active
   useEffect(() => {
     const el = root.current;
     if (!el || !active || el.dataset.glass !== "liquid" || el.dataset.look === "window") return;
-    return watchLenses(el);
-  }, [root, value, active, lessTransparency]);
+    const env = readGlassEnv();
+    return watchLenses(el, { mirror: gpu, bend: env.refract, ...(env.lowPower && env.refract ? { budget: 12, maxArea: 6 } : {}) });
+  }, [root, value, active, lessTransparency, gpu]);
   return value;
 }

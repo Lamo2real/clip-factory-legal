@@ -225,10 +225,15 @@ test("real liquid glass bends at most twenty-four surfaces, the rail first, each
   const measure = () =>
     page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>(".stories-app .is-liquid")).map((el) => {
+        // (a surface on the stage bends a copy of it on the GPU, §63: its canvas is its lens, at its size)
+        if (el.classList.contains("lg-mirrored")) {
+          const c = el.querySelector<HTMLCanvasElement>(":scope > .lg-mirror > canvas")!.getBoundingClientRect();
+          return { gpu: true, bf: "", w: el.clientWidth, h: el.clientHeight, fw: Math.round(c.width), fh: Math.round(c.height), maps: 1, moves: 0 };
+        }
         const url = el.style.getPropertyValue("--st-lens-url");
         const f = document.querySelector(url.slice(4, -1));
         const r = el.getBoundingClientRect();
-        return { bf: getComputedStyle(el).backdropFilter, w: Math.round(r.width), h: Math.round(r.height), fw: Number(f?.getAttribute("width")), fh: Number(f?.getAttribute("height")), maps: f?.querySelectorAll("feImage").length, moves: f?.querySelectorAll("animate, animateTransform").length };
+        return { gpu: false, bf: getComputedStyle(el).backdropFilter, w: Math.round(r.width), h: Math.round(r.height), fw: Number(f?.getAttribute("width")), fh: Number(f?.getAttribute("height")), maps: f?.querySelectorAll("feImage").length, moves: f?.querySelectorAll("animate, animateTransform").length };
       }),
     );
   // A page card can still change size a moment after its rim was drawn (a font arrives); the rim is redrawn to the new
@@ -238,7 +243,7 @@ test("real liquid glass bends at most twenty-four surfaces, the rail first, each
   for (const l of lenses) {
     // The lens's own map (the shared lens, lib/liquidGlass.ts), then the glass's own dim (brightness(), look.ts DIM: 1
     // in every look) and saturation, never animated, no CSS blur of its own.
-    expect(l.bf).toMatch(/^url\("?#lg-\d+"?\) brightness\((?:1|0?\.\d+)\) saturate\(1\.5\)$/);
+    if (!l.gpu) expect(l.bf).toMatch(/^url\("?#lg-\d+"?\) brightness\((?:1|0?\.\d+)\) saturate\(1\.5\)$/);
     expect([l.fw, l.fh]).toEqual([l.w, l.h]);
     expect(l.maps).toBe(1);
     expect(l.moves).toBe(0);

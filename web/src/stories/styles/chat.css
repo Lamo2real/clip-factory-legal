@@ -1900,7 +1900,7 @@
   line-height: var(--st-lh-body);
 }
 
-.st-ref-block > p:last-child {
+.st-ref-block > p:not(:has(~ :not(.lg-mirror))) {
   margin-bottom: 0;
 }
 

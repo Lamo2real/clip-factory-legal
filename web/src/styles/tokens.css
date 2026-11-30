@@ -79,7 +79,6 @@
   --plate-veil: 0.33;
   --glass-brightness: 0.87;
   --backdrop-veil: 0;
-  --glass-blur: 12px; /* the CSS glass (WebKit, and past the lens budget): a light frost (§60); 10px over a photo (glass.css) */
   --glass-saturate: 1.6; /* GLASS_SATURATE */
   /* Layers content scrolls under (toasts, the update bar, the setup list and pill, the Ask panel): a thumbnail can
      sit under them, so they plan for white. FLOAT_VEIL and TABBAR_VEIL (icons only, 3:1). */

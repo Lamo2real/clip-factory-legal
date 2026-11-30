@@ -653,7 +653,7 @@ a.st-file__title:hover {
 .st-details > :first-child {
   margin-top: calc(var(--s1) - var(--s6));
 }
-.st-details > :last-child:not(.st-runs) {
+.st-details > :not(.st-runs):not(.lg-mirror):not(:has(~ :not(.lg-mirror))) {
   margin-bottom: calc(var(--s1) - var(--s6));
 }
 .st-details__title {

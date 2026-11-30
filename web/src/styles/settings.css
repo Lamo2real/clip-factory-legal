@@ -744,14 +744,15 @@
   border-top-left-radius: var(--r1);
   border-top-right-radius: var(--r1);
 }
-.apple-panel > .apple:last-child::after {
+/* (the last child but WebKit's lens canvas, lib/mirrorGlass.ts) */
+.apple-panel > .apple:not(:has(~ :not(.lg-mirror)))::after {
   bottom: calc(-1 * (var(--s7) + var(--bw)));
   border-bottom-left-radius: var(--r1);
   border-bottom-right-radius: var(--r1);
 }
 /* The last of several apples with something after it (a note, a list): its row ends where a divider would be (no
    line is drawn, ADR-45: the space is kept so the light ends on the row's own edge). */
-.apple-panel:has(> .apple ~ .apple) > .apple:not(:has(~ .apple)):not(:last-child) {
+.apple-panel:has(> .apple ~ .apple) > .apple:not(:has(~ .apple)):has(~ :not(.lg-mirror)) {
   border-bottom: var(--bw) solid transparent;
 }
 /* The only apple in its panel, whatever else the panel holds (Try it with its picks, a note): the light is the whole

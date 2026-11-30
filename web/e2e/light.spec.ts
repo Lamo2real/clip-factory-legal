@@ -192,6 +192,19 @@ async function climb(page: Page, info: TestInfo, c: LookCase, shot: string, name
 
 /** Over a flat backdrop, inside a pane: its top is brighter than its bottom (the backdrop is the same at both). */
 async function paneTopBrighter(page: Page, info: TestInfo, c: LookCase, shot: string, sel: string): Promise<string> {
+  // A pane on the backdrop is clear glass (CONTRACTS §63 G4): its tint lies only under its words, so over a flat backdrop
+  // what is brighter depends on where its words are, not on its light. Its light from above still lies over the whole
+  // pane, above its tint (glass.css .glass.lg-mirrored > .lg-mirror::before): that is what is checked there.
+  const clear = await page.evaluate((s) => {
+    const el = document.querySelector<HTMLElement>(`${s}.lg-mirrored`);
+    const m = el?.querySelector(":scope > .lg-mirror");
+    if (!el || !m) return null;
+    return { light: getComputedStyle(m, "::before").backgroundImage, own: getComputedStyle(el).getPropertyValue("--glass-light").trim() };
+  }, sel);
+  if (clear) {
+    expect(clear.light, `${sel}: its light lies over the whole clear pane (${c.name})`).toMatch(/gradient/);
+    return `${sel}: clear glass, its light over the whole pane`;
+  }
   const read = async (edge: "top" | "bottom") => {
     const at = await paneEdge(page, sel, edge);
     expect(at, `${sel}'s ${edge} padding in view, with nothing over it`).not.toBeNull();

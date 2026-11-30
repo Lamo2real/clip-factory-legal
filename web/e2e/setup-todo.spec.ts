@@ -140,7 +140,8 @@ async function pillState(page: Page) {
       shown: Number(getComputedStyle(aside).opacity) === 1 && getComputedStyle(aside).pointerEvents !== "none",
       onScreen: p.top >= 0 && p.left >= 0 && p.right <= innerWidth && p.bottom <= innerHeight,
       barScrolled: !!bar?.classList.contains("is-scrolled"),
-      barFrosted: !!barStyle && Number(barStyle.opacity) === 1 && /blur|url\(/.test(barStyle.backdropFilter || barStyle.getPropertyValue("-webkit-backdrop-filter")),
+      // (its glass: a filter of its own, or WebKit's lens, lib/mirrorGlass.ts)
+      barFrosted: !!barStyle && Number(barStyle.opacity) === 1 && (/saturate|url\(/.test(barStyle.backdropFilter || barStyle.getPropertyValue("-webkit-backdrop-filter")) || !!glass?.classList.contains("lg-mirrored")),
       pillOnBar: !!b && p.top >= b.top && p.bottom <= b.bottom && p.left >= b.left && p.right <= b.right,
     };
   });

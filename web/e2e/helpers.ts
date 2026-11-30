@@ -483,6 +483,8 @@ function contrastKit() {
       let pictured = false;
       for (let a: Element | null = el, i = 0; a && i < 4 && !pictured; a = a.parentElement, i++)
         for (const m of Array.from(a.querySelectorAll("img, video, canvas"))) {
+          // (a pane's own lens, lib/mirrorGlass.ts, is its backdrop bent, not a picture: worked out below)
+          if (m.closest(".lg-mirror")) continue;
           const mr = m.getBoundingClientRect();
           if (!m.contains(el) && mr.left < rect.right && mr.right > rect.left && mr.top < rect.bottom && mr.bottom > rect.top) pictured = true;
         }
@@ -509,7 +511,9 @@ function contrastKit() {
         if (o < 1) states = states.map((st) => ({ bg: st.bg, groups: [...st.groups, { behind: st.bg, o }] }));
         // A glass's backdrop-filter, in its own order: saturate() and brightness() (the switch's see-through glass
         // takes back a little light from behind, glide.css), each in sRGB as Chromium and WebKit apply the shorthands.
-        for (const f of (cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter")).matchAll(/(saturate|brightness)\(([\d.]+)\)/g)) {
+        // (a pane on the backdrop bends a copy of it, its own tail applied in the lens under its words: §63 G4)
+        const tail = a.classList.contains("lg-mirrored") ? cs.getPropertyValue("--lg-mirror-tail") : cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter");
+        for (const f of tail.matchAll(/(saturate|brightness)\(([\d.]+)\)/g)) {
           const k = Number(f[2]);
           states = states.map((st) => ({ ...st, bg: f[1] === "saturate" ? saturate(st.bg, k) : brightness(st.bg, k) }));
         }

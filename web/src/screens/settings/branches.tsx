@@ -562,7 +562,7 @@ function colourPreviewStyle(colours: string[]): CSSProperties {
   } as CSSProperties;
 }
 
-/** A desktop behind frosted glass: a wallpaper of soft hills with a window on it. You can guess shapes, not read them. */
+/** A desktop under the Frosted look's green frost: a wallpaper of soft hills with a window on it. */
 function SeeThroughArt() {
   return (
     <>

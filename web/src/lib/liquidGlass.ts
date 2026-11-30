@@ -5,15 +5,17 @@
 // A glass surface bends what is behind it like a lens: a displacement map drawn at the surface's own size and corner
 // radius (a stretched map would make the corners uneven) pushes the backdrop inwards in a band at the rim, strongest at
 // the very edge, as the thick rounded edge of real glass does, and magnifies the middle a little. A soft specular
-// light lies along the rim (bright top left, where the key light is, faint bottom right), and the middle stays clear
-// (a light frost only, `frost`). Never animated: the map is a still picture, rebuilt only when the size changes.
+// light lies along the rim (bright top left, where the key light is, faint bottom right), the colours split a little
+// at the rim (the prism fringe, `fringe`), and the middle stays sharp: no blur anywhere (§63). Never animated: the map
+// is a still picture, rebuilt only when the size changes.
 //
 // Where it works: Chromium (Chrome, Edge, the Windows app's WebView2) runs an SVG filter inside backdrop-filter.
-// WebKit (Safari, the iPhone, the Mac app's WKWebView) ignores url() there; it keeps the surface's CSS glass: the
-// lit bevel, the specular rim and the light frost (glass.css). Nothing here runs in WebKit.
+// WebKit (Safari, the iPhone, the Mac app's WKWebView) ignores url() there: it runs the same lens on the GPU over a
+// copy of the backdrop (lib/mirrorGlass.ts, ADR-122). Nothing here runs in WebKit.
 //
 // Cost (WebView2 had a hover lag with one turbulence filter per card, ADR-87): one filter per distinct size (rows of
-// the same size share one), a still map at half resolution, one displacement pass and one small blur, no turbulence;
+// the same size share one), a still map at half resolution, three displacement passes (the fringe), no blur and no
+// turbulence;
 // at most `budget` surfaces and `maxArea` window areas of glass bend on a screen, in document order (never by scroll:
 // a surface's filter does not change while the owner scrolls). The rest keep the CSS glass.
 
@@ -28,6 +30,11 @@ export interface LensShape {
   depth: number;
   /** how far the middle magnifies at the edge of the surface, px (a gentle lens across the whole pane) */
   mag: number;
+  /** the magnifier (owner, 2026-11-30: "almost like a increasing glass ... the kind of thing that detectives have"):
+   * the backdrop zoomed this much at the middle (1: none) ... */
+  zoom?: number;
+  /** ... and easing off towards the rim, so its lines bow outwards there (barrel; 0: an even zoom) */
+  barrel?: number;
 }
 
 /** The deepest bend for a band: past half of it, the bent picture would fold over itself at the edge. */
@@ -43,8 +50,10 @@ const LIGHT = { x: -0.62, y: -0.78 };
  * read), most at the very edge, easing to nothing at the band's inner side; the whole surface magnifies a little.
  * Rounded corners bend along their own curve.
  */
-export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag }: LensShape): [number, number, number] {
-  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag, zoom = 1, barrel = 0 }: LensShape): [number, number, number] {
+  // (the rim bends along a corner at least as round as the band is wide: a sharper one would turn the light's way in by
+  // 90 degrees at the corner's diagonal, a wedge in the bent picture)
+  const r = Math.max(0, Math.min(Math.max(radius, band), w / 2, h / 2));
   // The signed distance to the rounded rectangle's edge (`inside`, positive inside) and the way out from it (n).
   const px = x - w / 2;
   const py = y - h / 2;
@@ -68,16 +77,23 @@ export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag
     inside = r - qy;
   }
   const b = Math.max(1, band);
-  const t = inside >= b || inside < -1 ? 0 : 1 - Math.max(0, inside) / b;
+  // (outside the surface's own rounded corner, clipped away by its border radius, nothing is laid)
+  const r0 = Math.max(0, Math.min(radius, w / 2, h / 2));
+  const ox = Math.abs(px) - (w / 2 - r0);
+  const oy = Math.abs(py) - (h / 2 - r0);
+  const outside = ox > 0 && oy > 0 && Math.hypot(ox, oy) > r0 + 1;
+  const t = outside || inside >= b ? 0 : 1 - Math.min(b, Math.max(0, inside)) / b;
   // The rim: a quarter-round edge bends most where it is steepest, at the very edge (t² keeps it smooth inwards).
   const bend = t * t * Math.min(depth, b * LENS_FOLD);
   // The middle: a gentle magnifier, reading from a little nearer the centre the further out a point is.
   const mx = w > 0 ? (px / (w / 2)) * mag : 0;
   const my = h > 0 ? (py / (h / 2)) * mag : 0;
+  // The magnifier: read from nearer the middle by 1 / zoom, easing towards the rim (barrel): a thick convex lens.
+  const [zx, zy] = zoomShift(px, py, w, h, zoom, barrel);
   // Read from inside: at the left rim (n points left) look to the right, so red goes over 128.
-  const dx = -nx * bend - mx;
-  const dy = -ny * bend - my;
-  const full = Math.max(1, Math.min(depth, b * LENS_FOLD) + mag);
+  const dx = -nx * bend - mx + zx;
+  const dy = -ny * bend - my + zy;
+  const full = lensReach({ w, h, band, depth, mag, zoom, barrel });
   // The specular light: where the rim faces the key light, strongest at the very edge; a faint second light where
   // the light leaves the glass (bottom right).
   // (the light lies towards LIGHT: a rim whose outward normal points that way faces it)
@@ -86,10 +102,28 @@ export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag
   return [Math.round(128 + (dx / full) * 127), Math.round(128 + (dy / full) * 127), Math.round(Math.min(1, spec) * 255)];
 }
 
+/** The magnifier's shift at (px, py) from the middle of a w × h surface: where it reads from, minus where it is. */
+export function zoomShift(px: number, py: number, w: number, h: number, zoom: number, barrel: number): [number, number] {
+  if (zoom === 1 && barrel === 0) return [0, 0];
+  const ux = w > 0 ? px / (w / 2) : 0;
+  const uy = h > 0 ? py / (h / 2) : 0;
+  // (rho² 1 at a corner, 0.5 at the middle of a side)
+  const k = (1 + barrel * ((ux * ux + uy * uy) / 2)) / zoom - 1;
+  return [px * k, py * k];
+}
+
+/** The farthest the lens moves the backdrop anywhere on a surface (its map's full swing). */
+export function lensReach(shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & { w?: number; h?: number }): number {
+  const zoom = shape.zoom ?? 1;
+  const barrel = shape.barrel ?? 0;
+  const half = Math.max(shape.w ?? 0, shape.h ?? 0) / 2;
+  const z = zoom === 1 && barrel === 0 ? 0 : half * Math.max(Math.abs(1 / zoom - 1), Math.abs((1 + barrel) / zoom - 1));
+  return Math.max(1, Math.min(shape.depth, Math.max(1, shape.band) * LENS_FOLD) + shape.mag + z);
+}
+
 /** How far a full 0..255 swing of the map moves the backdrop, for feDisplacementMap's `scale`. */
-export function lensScale(shape: Pick<LensShape, "band" | "depth" | "mag">): number {
-  const full = Math.max(1, Math.min(shape.depth, Math.max(1, shape.band) * LENS_FOLD) + shape.mag);
-  return Number((full / 0.498).toFixed(1));
+export function lensScale(shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & { w?: number; h?: number }): number {
+  return Number((lensReach(shape) / 0.498).toFixed(1));
 }
 
 /** The map as RGBA pixels (row by row) at `sx` × `sy` of the surface's size (MAP_SCALE). */
@@ -118,7 +152,7 @@ const MAP_CACHE = 48;
 /** The map as a PNG data URL (a canvas), or null where there is no canvas (tests, old browsers). */
 export function lensMapUrl(shape: LensShape): string | null {
   if (typeof document === "undefined") return null;
-  const key = `${shape.w}x${shape.h}|${shape.radius}|${shape.band}|${shape.depth}|${shape.mag}`;
+  const key = `${shape.w}x${shape.h}|${shape.radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.zoom ?? 1}|${shape.barrel ?? 0}`;
   const had = maps.get(key);
   if (had) return had;
   const url = drawMap(shape);
@@ -151,25 +185,45 @@ export interface FilterPart {
 }
 
 export interface LensLook {
-  /** the light frost of the middle, px of Gaussian deviation (0: perfectly clear) */
-  frost: number;
+  /** how far the colours split at the rim (the prism fringe of thick glass): red bends this much more, blue this much
+   * less, as a share of the bend (0: no fringe). The middle bends nothing, so it never splits: it stays sharp. */
+  fringe: number;
   /** how bright the specular rim is at its brightest, 0..1 (the top layer brightest) */
   spec: number;
 }
 
+export interface FilterBox {
+  /** how many displacement passes the fringe may take: 3 (red, green, blue apart), 2 (red apart) or 1 (no fringe) */
+  passes?: 1 | 2 | 3;
+}
+
 /**
- * The filter's inside: the backdrop, lightly frosted, bent by the map (rim and middle), then the specular light from
- * the map's blue laid over it in white. One displacement pass, no turbulence, no prism split.
+ * The filter's inside: the backdrop bent by the map (rim and middle), each colour by a slightly different amount at the
+ * rim (the prism fringe of thick glass; the middle bends nothing, so it stays sharp), then the specular light from the
+ * map's blue laid over it in white. No blur anywhere, no turbulence.
  */
-export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook): FilterPart[] {
+export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel">, look: LensLook, at: FilterBox = {}): FilterPart[] {
   const k = Math.max(0, Math.min(1, look.spec)).toFixed(3);
-  const parts: FilterPart[] = [
-    { tag: "feImage", attrs: { href: mapUrl, x: "0", y: "0", width: String(size.w), height: String(size.h), preserveAspectRatio: "none", result: "map" } },
-  ];
-  const src = look.frost > 0 ? "soft" : "SourceGraphic";
-  if (look.frost > 0) parts.push({ tag: "feGaussianBlur", attrs: { in: "SourceGraphic", stdDeviation: String(look.frost), edgeMode: "duplicate", result: "soft" } });
+  const scale = lensScale({ ...shape, w: size.w, h: size.h });
+  const image: Record<string, string> = { href: mapUrl, x: "0", y: "0", width: String(size.w), height: String(size.h), preserveAspectRatio: "none", result: "map" };
+  const parts: FilterPart[] = [{ tag: "feImage", attrs: image }];
+  const fringe = Math.max(0, Math.min(0.4, look.fringe));
+  const passes = fringe > 0 ? (at.passes ?? 3) : 1;
+  const disp = (sc: number, result: string): FilterPart => ({ tag: "feDisplacementMap", attrs: { in: "SourceGraphic", in2: "map", scale: sc.toFixed(2), xChannelSelector: "R", yChannelSelector: "G", result } });
+  const keep = (from: string, m: string, result: string): FilterPart => ({ tag: "feColorMatrix", attrs: { in: from, type: "matrix", values: m, result } });
+  const add = (a: string, b: string, result: string): FilterPart => ({ tag: "feComposite", attrs: { in: a, in2: b, operator: "arithmetic", k1: "0", k2: "1", k3: "1", k4: "0", result } });
+  const R = "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0";
+  const G = "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0";
+  const B = "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0";
+  const GB = "0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0";
+  if (passes === 3) {
+    parts.push(disp(scale * (1 + fringe), "dr"), keep("dr", R, "r"), disp(scale, "dg"), keep("dg", G, "g"), disp(scale * (1 - fringe), "db"), keep("db", B, "b"), add("r", "g", "rg"), add("rg", "b", "bent"));
+  } else if (passes === 2) {
+    parts.push(disp(scale * (1 + 2 * fringe), "dr"), keep("dr", R, "r"), disp(scale, "dm"), keep("dm", GB, "gb"), add("r", "gb", "bent"));
+  } else {
+    parts.push(disp(scale, "bent"));
+  }
   parts.push(
-    { tag: "feDisplacementMap", attrs: { in: src, in2: "map", scale: String(lensScale(shape)), xChannelSelector: "R", yChannelSelector: "G", result: "bent" } },
     // white, as opaque as the map's blue times the rim's brightness
     { tag: "feColorMatrix", attrs: { in: "map", type: "matrix", values: `0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 ${k} 0 0`, result: "spec" } },
     { tag: "feComposite", attrs: { in: "spec", in2: "bent", operator: "over" } },
@@ -178,14 +232,14 @@ export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, 
 }
 
 /** The same as text (to read it in a test or a bug report; the page builds it as elements, never from text). */
-export function lensFilterMarkup(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag">, look: LensLook): string {
+export function lensFilterMarkup(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel">, look: LensLook, at: FilterBox = {}): string {
   const one = (p: FilterPart): string => {
     const attrs = Object.entries(p.attrs)
       .map(([k, v]) => ` ${k}="${v}"`)
       .join("");
     return p.children ? `<${p.tag}${attrs}>${p.children.map(one).join("")}</${p.tag}>` : `<${p.tag}${attrs}/>`;
   };
-  return lensFilterParts(mapUrl, size, shape, look).map(one).join("");
+  return lensFilterParts(mapUrl, size, shape, look, at).map(one).join("");
 }
 
 /** The default budget: surfaces that bend on one screen, and how many window areas of glass they may cover together
@@ -225,33 +279,43 @@ export interface WatchOptions {
   first?: string;
   /** leave a surface out (glass inside glass, a hidden one) */
   skip?: (el: HTMLElement) => boolean;
-  /** the rim, the depth, the magnifier, the frost and the light for one surface (read from its CSS tokens) */
-  shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null;
+  /** the rim, the depth, the magnifier, the fringe and the light for one surface (read from its CSS tokens) */
+  shapeOf?: (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => (Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & LensLook) | null;
   budget?: number;
   maxArea?: number;
   makeMap?: (shape: LensShape) => string | null;
   /** waits for the map picture to be decoded before the filter is used (no frame with an empty map) */
   ready?: (url: string) => Promise<void>;
+  /** displacement passes: 3 splits the colours at the rim (the fringe); 1 where no GPU draws the page (each pass is a
+   * pass over every bending pixel, on the CPU there) */
+  passes?: 1 | 2 | 3;
+  /** the magnifier (CONTRACTS §63 G10): off where no GPU draws the page (the CPU's lens only bends at the rim) */
+  zoom?: boolean;
 }
 
 const NS = "http://www.w3.org/2000/svg";
 let lensIds = 0;
 
-/** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-frost, --lg-spec (px, px, px, px, 0..1). */
-export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number): (Pick<LensShape, "band" | "depth" | "mag"> & LensLook) | null {
+/** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-fringe, --lg-spec (px, px, px, share, 0..1). */
+export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number, clear = false): (Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & LensLook) | null {
   const num = (name: string, fallback: number) => {
     const v = parseFloat(cs.getPropertyValue(name));
     return Number.isFinite(v) ? v : fallback;
   };
   const small = Math.min(w, h);
-  // Never more than a quarter of the short side: a short banner keeps a clear middle, as a tall pane does.
-  const band = Math.min(num("--lg-band", 22), Math.floor(small / 4));
+  // At most half the short side: the whole pane curves like a thick lens, as in the owner's pictures (§63 G2).
+  // (clear glass, a copy of the backdrop with its tint only under its words, reads its own --lg-*-clear: §63 G2)
+  const pick = (name: string, fallback: number) => (clear ? num(`${name}-clear`, num(name, fallback)) : num(name, fallback));
+  const band = Math.min(pick("--lg-band", 22), Math.floor(small / (clear ? 2 : 4)));
   if (band < 4) return null;
   return {
     band,
-    depth: Math.min(num("--lg-depth", 14), band * LENS_FOLD),
-    mag: Math.min(num("--lg-mag", 4), small / 8),
-    frost: num("--lg-frost", 1.5),
+    depth: Math.min(pick("--lg-depth", 14), band * LENS_FOLD),
+    mag: Math.min(pick("--lg-mag", 4), small / 8),
+    // (the magnifier: 1 and 0 where a surface sets none)
+    zoom: Math.max(1, Math.min(2, pick("--lg-zoom", 1))),
+    barrel: Math.max(0, Math.min(1, pick("--lg-barrel", 0))),
+    fringe: num("--lg-fringe", 0.14),
     spec: num("--lg-spec", 0.5),
   };
 }
@@ -288,6 +352,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     maxArea = LIQUID_MAX_AREA,
     makeMap = lensMapUrl,
     ready = decoded,
+    passes = 3,
+    zoom = true,
   } = options;
   const defs = document.createElementNS(NS, "svg");
   defs.setAttribute("class", "lg-defs");
@@ -326,17 +392,19 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     keyOf.delete(el);
     unhold(el);
     // Only when there (a class write is a mutation, and the watcher listens for those).
-    if (el.classList.contains(onClass)) el.classList.remove(onClass);
+    // (never off a surface the copy of the backdrop bends now, lib/mirrorGlass.ts: it shares the class)
+    if (el.classList.contains(onClass) && !el.classList.contains("lg-mirrored")) el.classList.remove(onClass);
     if (el.style.getPropertyValue(urlProp)) el.style.removeProperty(urlProp);
   };
   /** new filters drawn in this frame (NEW_PER_FRAME) */
   let fresh = 0;
   const build = (el: HTMLElement, w: number, h: number) => {
     const cs = getComputedStyle(el);
-    const shape = shapeOf(el, cs, w, h);
+    const found = shapeOf(el, cs, w, h);
+    const shape = found && !zoom ? { ...found, zoom: 1, barrel: 0 } : found;
     if (!shape) return drop(el);
     const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
-    const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.frost}|${shape.spec}`;
+    const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.zoom ?? 1}|${shape.barrel ?? 0}|${shape.fringe}|${shape.spec}`;
     if (keyOf.get(el) === key) {
       // Unchanged, but a re-render may have rewritten its class (React writes the whole attribute): put the lens back.
       // (on() writes only what is missing, so this never feeds the watcher's own mutation observer.)
@@ -361,7 +429,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       filter.setAttribute("filterUnits", "userSpaceOnUse");
       filter.setAttribute("primitiveUnits", "userSpaceOnUse");
       for (const [k, v] of [["x", "0"], ["y", "0"], ["width", String(w)], ["height", String(h)]] as const) filter.setAttribute(k, v);
-      filter.replaceChildren(...lensFilterParts(url, { w, h }, shape, shape).map(toElement));
+      filter.replaceChildren(...lensFilterParts(url, { w, h }, shape, shape, { passes }).map(toElement));
       defs.append(filter);
       const made: Shared = { filter, users: 0, ready: false };
       s = made;

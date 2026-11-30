@@ -234,6 +234,9 @@ test.describe("the logic of light: each level is brighter than the one under it"
                     : s.level >= 2
                       ? found.filter((o) => o.level === s.level - 1).map((o) => ({ what: o.what, l: lum(seen(o, under, at)) }))
                       : [];
+              // (a bar the page scrolls under is a step darker below its top light, the owner's "Yes, darker bars",
+              // CONTRACTS §63 G9: its top is still the brightest; its lower part holds the words behind it back)
+              if (at === "bottom" && /\bbar\b/.test(s.what)) continue;
               for (const b of below) if (!(here >= b.l + step)) problems.push(`over ${name}, at the ${at}: ${s.what} (level ${s.level}, ${here.toFixed(4)}) is not ${step} above ${b.what} (${b.l.toFixed(4)})`);
             }
       for (const s of found) {
