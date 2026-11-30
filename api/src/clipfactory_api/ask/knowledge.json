@@ -1,5 +1,5 @@
 {
- "version": "97e5f0fd8df1",
+ "version": "f25317363eb7",
  "parts": [
   {
    "id": "app-map",
@@ -1136,8 +1136,8 @@
   {
    "id": "adr-124",
    "title": "DECISIONS: ADR-124 One grey glass",
-   "line": "Context. The owner, 2026-11-30, after G13's adaptive ink: \"I don't like when it changes color\". They pointed at",
-   "chars": 1049
+   "line": "§63 G14: one grey glass, light words.",
+   "chars": 1078
   },
   {
    "id": "architecture-overview",

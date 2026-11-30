@@ -3170,7 +3170,7 @@ likes, comments and shares; views are their own two choices.
 
 ## ADR-124 One grey glass
 
-§63 G14.
+§63 G14: one grey glass, light words.
 
 - **Context.** The owner, 2026-11-30, after G13's adaptive ink: "I don't like when it changes color". They pointed at
   the Money pane as the look to keep everywhere, both apps: one even grey, white words, rows a little lighter.
