@@ -103,7 +103,7 @@
 }
 
 .st-eng-row.is-on {
-  box-shadow: 0 0 18px rgb(var(--st-amber-rgb) / 0.4);
+  box-shadow: var(--st-rim-4), 0 0 18px rgb(255 255 255 / 0.18);
 }
 
 .st-eng-row__text {
@@ -156,7 +156,7 @@
 
 .st-eng-drop.is-over {
   background-color: var(--st-fill-control-hover);
-  box-shadow: var(--st-sheen-control), 0 0 26px rgb(var(--st-amber-rgb) / 0.55);
+  box-shadow: var(--st-sheen-control), var(--st-rim-5), 0 0 26px rgb(255 255 255 / 0.22);
 }
 
 .st-eng-drop__words {
@@ -224,11 +224,11 @@
 
 .st-eng-slot.is-over {
   background-color: var(--st-fill-control-hover);
-  box-shadow: 0 0 26px rgb(var(--st-amber-rgb) / 0.55);
+  box-shadow: var(--st-rim-5), 0 0 26px rgb(255 255 255 / 0.22);
 }
 
 .st-eng-slot.is-replaced {
-  box-shadow: 0 0 14px rgb(var(--st-amber-rgb) / 0.25);
+  box-shadow: 0 0 14px rgb(255 255 255 / 0.12);
 }
 
 .st-eng-row__yours {

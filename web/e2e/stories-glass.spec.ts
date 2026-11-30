@@ -228,12 +228,12 @@ test("real liquid glass bends at most twenty-four surfaces, the rail first, each
         // (a surface on the stage bends a copy of it on the GPU, §63: its canvas is its lens, at its size)
         if (el.classList.contains("lg-mirrored")) {
           const c = el.querySelector<HTMLCanvasElement>(":scope > .lg-mirror > canvas")!.getBoundingClientRect();
-          return { gpu: true, bf: "", w: el.clientWidth, h: el.clientHeight, fw: Math.round(c.width), fh: Math.round(c.height), maps: 1, moves: 0 };
+          return { gpu: true, bf: "", w: el.clientWidth, h: el.clientHeight, fw: Math.round(c.width), fh: Math.round(c.height), maps: 1, rims: 0, splits: 0, moves: 0 };
         }
         const url = el.style.getPropertyValue("--st-lens-url");
         const f = document.querySelector(url.slice(4, -1));
         const r = el.getBoundingClientRect();
-        return { gpu: false, bf: getComputedStyle(el).backdropFilter, w: Math.round(r.width), h: Math.round(r.height), fw: Number(f?.getAttribute("width")), fh: Number(f?.getAttribute("height")), maps: f?.querySelectorAll("feImage").length, moves: f?.querySelectorAll("animate, animateTransform").length };
+        return { gpu: false, bf: getComputedStyle(el).backdropFilter, w: Math.round(r.width), h: Math.round(r.height), fw: Number(f?.getAttribute("width")), fh: Number(f?.getAttribute("height")), maps: f?.querySelectorAll('feImage[result="map"]').length, rims: f?.querySelectorAll('feImage[result="rim"]').length, splits: f?.querySelectorAll('feDisplacementMap[in2="rim"]').length, images: f?.querySelectorAll("feImage").length, moves: f?.querySelectorAll("animate, animateTransform").length };
       }),
     );
   // A page card can still change size a moment after its rim was drawn (a font arrives); the rim is redrawn to the new
@@ -245,7 +245,12 @@ test("real liquid glass bends at most twenty-four surfaces, the rail first, each
     // in every look) and saturation, never animated, no CSS blur of its own.
     if (!l.gpu) expect(l.bf).toMatch(/^url\("?#lg-\d+"?\) brightness\((?:1|0?\.\d+)\) saturate\(1\.5\)$/);
     expect([l.fw, l.fh]).toEqual([l.w, l.h]);
+    // One still lens map; beside it at most one still rim map (the fringe's, lib/liquidGlass.ts lensRimUrl: the colours
+    // split by a fixed 1 to 2 px at the very rim only), read by the red and blue passes alone; nothing else.
     expect(l.maps).toBe(1);
+    expect(l.rims).toBeLessThanOrEqual(1);
+    expect(l.splits).toBe(l.rims ? 2 : 0);
+    if (!l.gpu) expect((l as { images?: number }).images).toBe((l.maps ?? 0) + (l.rims ?? 0));
     expect(l.moves).toBe(0);
   }
   // Leaving Stories takes the filters off the page.

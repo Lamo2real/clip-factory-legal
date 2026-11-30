@@ -136,8 +136,7 @@
     box-shadow: none;
   }
   .toast__close:hover::before {
-    background: var(--fill);
-    box-shadow: var(--light-rim-sm);
+    box-shadow: var(--light-rim-2-hover);
   }
 }
 /* The time left to undo, shrinking along the bottom edge. It starts once the toast has landed (Toasts.tsx sets its
@@ -148,7 +147,7 @@
   right: 0;
   bottom: 0;
   height: 3px;
-  background: var(--green-leaf);
+  background: rgb(var(--bone-rgb) / 0.85);
   transform-origin: left center;
   animation-name: undo-timer;
   animation-timing-function: linear;
@@ -175,7 +174,7 @@
   box-shadow: none;
 }
 .sidebar__getapp .sidebar__icon {
-  color: var(--green-ink);
+  color: var(--ink);
 }
 
 .page--narrow {
@@ -275,7 +274,7 @@ h1.getapp__title {
 .getapp__hint.is-now {
   color: var(--ink);
   font-weight: 600;
-  background: var(--tint-leaf);
+  background: var(--fill);
   /* It arrives after a tap (Download), not with the page: it lifts into place, no overshoot. */
   animation:
     lift-move var(--dur-lift) var(--ease-move) backwards,
@@ -396,7 +395,7 @@ h1.getapp__title {
   flex: 1;
   height: 12px;
   border-radius: var(--r9);
-  background: rgb(var(--green-rgb) / 0.16);
+  background: rgb(var(--smoke-rgb) / 0.16);
 }
 .art__hit {
   position: relative;
@@ -453,7 +452,7 @@ h1.getapp__title {
 }
 .art__row--dim {
   min-height: 12px;
-  background: rgb(var(--green-rgb) / 0.12);
+  background: rgb(var(--smoke-rgb) / 0.12);
 }
 .art__row.art__hit {
   color: var(--on-bone);
@@ -503,7 +502,7 @@ h1.getapp__title {
   width: var(--t1);
   height: var(--t1);
   border-radius: calc(var(--r5) - var(--b) - var(--s2));
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .getapp-banner__text {
   flex: 1 1 180px;
@@ -539,7 +538,7 @@ h1.getapp__title {
   /* The one floating layer that darkens more (UPDATE_EXTRA_VEIL): over a white thumbnail the AA cap leaves no room for
      Reload to read 0.08 over Later with bone words otherwise. The pay is added to the floating veil, not to a heavier
      panel's (Frosted stays 0.95, never opaque). */
-  --glass-tint: linear-gradient(rgb(var(--green-rgb) / min(1, max(var(--float-veil) + var(--light-update-pay), var(--panel-veil)))), rgb(var(--green-rgb) / min(1, max(var(--float-veil) + var(--light-update-pay), var(--panel-veil)))));
+  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / min(1, max(var(--float-veil) + var(--light-update-pay), var(--panel-veil)))), rgb(var(--smoke-rgb) / min(1, max(var(--float-veil) + var(--light-update-pay), var(--panel-veil)))));
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
   box-shadow: var(--glass-shadow-float);
@@ -633,7 +632,7 @@ h1.getapp__title {
   font-size: 0.8rem;
   font-weight: 650;
   color: var(--ink);
-  background: var(--tint-leaf);
+  background: var(--fill);
   box-shadow: none;
   overflow-wrap: anywhere;
 }

@@ -18,7 +18,7 @@
 .help-launcher.is-drop {
   transform: scale(1.08);
   box-shadow:
-    0 0 28px 8px rgb(var(--green-leaf-rgb) / 0.45),
+    0 0 28px 8px rgb(var(--bone-rgb) / 0.32),
     var(--light-rim-3),
     var(--light-shade-1),
     var(--light-shadow-3);
@@ -61,7 +61,7 @@
 }
 /* Notes sit over the chips and the tray: fully opaque so nothing shows through. */
 .help-note {
-  background: rgb(var(--green-deep-rgb));
+  background: rgb(var(--smoke-deep-rgb));
 }
 .help-pic.is-file {
   width: 168px;
@@ -111,7 +111,7 @@
   display: grid;
   place-items: center;
   border-radius: inherit;
-  background: rgb(var(--green-deep-rgb) / 0.55);
+  background: rgb(var(--smoke-deep-rgb) / 0.55);
   pointer-events: none;
 }
 
@@ -218,7 +218,7 @@
   position: relative;
 }
 .ask-carry__drop:hover::before {
-  background: var(--fill-hover);
+  box-shadow: var(--light-rim-2-hover);
 }
 
 /* Stop (while an answer streams): a green glass square where the plane was. */
@@ -231,8 +231,8 @@
   height: var(--t1);
   padding: 0;
   border-radius: 50%;
-  color: var(--green-ink);
-  background: var(--tint-leaf);
+  color: var(--ink);
+  background: var(--fill);
 }
 
 /* ---------- Sent files ---------- */
@@ -250,7 +250,7 @@
   height: var(--z4);
   border-radius: var(--r10);
   color: var(--ink);
-  background: rgb(var(--green-rgb) / 0.94);
+  background: rgb(var(--smoke-rgb) / 0.94);
 }
 .ask-sent .help-sent__tile {
   position: relative;
@@ -305,7 +305,7 @@
   min-width: 0;
   border-radius: var(--r3);
   overflow: hidden;
-  background: rgb(var(--green-deep-rgb) / 0.86);
+  background: rgb(var(--smoke-deep-rgb) / 0.86);
 }
 .ask-code__bar {
   display: flex;
@@ -462,7 +462,7 @@
   gap: var(--s4);
   padding: var(--s3) var(--s2);
   border-radius: var(--r3);
-  background: var(--tint-leaf);
+  background: var(--fill);
   font-size: var(--fs-small);
 }
 .ask-tip .btn {
@@ -589,7 +589,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   min-height: 0;
   border-radius: var(--r3);
   overflow: hidden;
-  background: rgb(var(--green-deep-rgb) / 0.7);
+  background: rgb(var(--smoke-deep-rgb) / 0.7);
 }
 .mk__canvas {
   display: block;
@@ -666,14 +666,15 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   border-radius: var(--r4);
   font: inherit;
   font-weight: 600;
-  color: var(--green-ink);
-  background: var(--tint-leaf);
+  color: var(--ink);
+  background: var(--fill);
 }
 .mk-btn[aria-disabled="true"] {
   opacity: 0.5;
 }
 .mk-btn:hover:not([aria-disabled="true"]) {
-  background: linear-gradient(rgb(var(--green-leaf-rgb) / 0.32), rgb(var(--green-leaf-rgb) / 0.32)), rgb(var(--green-rgb) / 0.35);
+  background: var(--fill-hover);
+  transform: translateY(-1px);
   box-shadow: var(--light-rim-2-hover), var(--light-shade-2), var(--light-shadow-2-hover);
 }
 .mk__save {
@@ -691,7 +692,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   border-radius: var(--r3);
   transform: translateX(-50%);
   /* Over the picture, which can be white: nearly solid, lit from above like a menu. */
-  background: var(--glass-light-menu), rgb(var(--green-rgb) / 0.96);
+  background: var(--glass-light-menu), rgb(var(--smoke-rgb) / 0.96);
   box-shadow: var(--glass-shadow-float);
 }
 .mk__dialog {
@@ -778,8 +779,8 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   min-height: var(--h3);
   margin-left: 0;
   border-radius: var(--r4);
-  color: var(--green-ink);
-  background: var(--tint-leaf);
+  color: var(--ink);
+  background: var(--fill);
 }
 @media (max-width: 359px) {
   .mk.is-phone .mk-tool,

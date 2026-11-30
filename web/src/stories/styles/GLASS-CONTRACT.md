@@ -311,8 +311,8 @@ Chromium's lens over the page (a surface keeps its whole tint) reads `--lg-band`
 glass (a copy of the stage, its tint only under its words, CONTRACTS §63) reads `--lg-band-clear` 160px,
 `--lg-depth-clear` 64px (at most half the short side), and the magnifier `--lg-zoom-clear` 1.32 with
 `--lg-barrel-clear` 0.45 (a detective's glass, CONTRACTS §63 G10; Chromium's own lens `--lg-zoom` 1.18, `--lg-barrel`
-0.3; bars, sheets, lists, the drop layer and controls zoom nothing), the rest the same. No tint across the pane: only
-under its words.
+0.3; bars, sheets, lists, the drop layer and controls zoom nothing), the rest the same. One even neutral smoke across
+the pane (G11 below), no scrim. The `--lg-fringe` column is now a share of 10 px at the rim (`--lg-fringe-px`).
 
 | Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-fringe` | `--lg-spec` |
 |---|---|---|---|---|---|
@@ -324,16 +324,19 @@ under its words.
 
 - **No blur, ever (owner, 2026-11-29, again with three pictures: "you will not miss a single spot"; CONTRACTS §63).**
   The middle is sharp: no frost in the lens, no `--st-blur`, no `blur()` in any filter. The rim splits the colours a
-  little (`--lg-fringe`: red bends more, blue less), as thick glass does.
+  little at the very rim (`--lg-fringe-px`, 1 to 2 px in the outer 10 px only, CONTRACTS §63 G11), as thick glass does.
 - **Every surface on the stage bends a copy of it** (wherever WebGL runs: the Mac app, Safari, the iPhone and Chromium;
   `data-glass="liquid"`): it holds a canvas with the stage in it (`.stories-app::before`, read as computed), bent on
-  the GPU by the same lens (lib/mirrorGlass.ts, lib/lensGL.ts). It is clear glass: its tint and bevel lie above the
-  canvas (`inherit`) only under its words, icons and controls, as tight plates with a 3 px edge, never a wash
-  (lib/glassScrim.ts, CONTRACTS §63 G4); a plain row inside it (Needs you, being made, the numbers) has no fill of its
-  own there, only its sheen, so
-  every floor holds there and the rest shows the stage bent and bright; its dim and saturation are the same
-  (`--lg-mirror-tail`, glass.css), under the scrim only. Controls, bars, sheets and lists over the page keep their
+  the GPU by the same lens (lib/mirrorGlass.ts, lib/lensGL.ts). It is smoked clear glass (CONTRACTS §63 G11): one
+  even neutral smoke across the whole card (`--st-veil-rgb`), its strength worked out from the stage under it
+  (lib/glassSmoke.ts), never a plate, mask or box round its words; the words carry a dark halo (`--st-words-halo`).
+  A plain row inside it (Needs you, being made, the numbers) has no fill of its own there, only its sheen. Its dim and
+  saturation are the same (`--lg-mirror-tail`, glass.css). Controls, bars, sheets and lists over the page keep their
   glass without a canvas (in Chromium the backdrop-filter lens). Budget 24 surfaces (16 on a phone).
+- **No green, no shapes (owner, 2026-11-30, CONTRACTS §63 G11).** Glass and its tinted tiles are neutral (the settings
+  card's icon tile too; the mint stays on the icon and on state chips: badges). Hover on glass is light only (a cream
+  text glow on `.st-brand` and `.st-btn--quiet`), never a fill and never a move. `.st-plate` is unchanged (open
+  question for the coordinator).
 - **Where it does not run** (Glass "simple"; a surface over the budget; in WebKit the bars, sheets, menus and floating
   layers that lie over the page): the tint and the lit bevel (5), no blur. A low-power device bends the first 12. Reduced transparency, more contrast or Glass "solid": no lens and no backdrop filter, solid
   veils. The window look: nothing can bend the desktop, so no web filter at all; the bevel carries a faint prism

@@ -9,11 +9,12 @@
 //   .lg-mirror           inside the surface (its last child, so no :first-child or :nth-child rule of the page moves;
 //                        a page rule for a surface's children never moves it either: .lg-mirrored > .lg-mirror), under
 //                        its words (z-index -1 in the surface's own stacking context, which .lg-mirrored gives it),
-//                        clipped to its rounded box. It takes the surface's own background and
-//                        inner light (inherit) and lays them above the canvas (::after the tint, ::before the inner
-//                        light), the tint only where something is read or tapped (the scrim, lib/glassScrim.ts, as
-//                        --lg-scrim): under every word the veil holds exactly as over the backdrop, and everywhere else
-//                        the surface is clear glass, its backdrop bent and bright.
+//                        clipped to its rounded box. Above the canvas it lays one even, neutral smoke over the whole
+//                        pane (::after, rgb(--smoke-rgb) at --lg-smoke: no plates, no masks, no shapes round the
+//                        words; owner, 2026-11-30) and the pane's inner light (::before, from each app's CSS). The
+//                        smoke's strength is worked out per pane from the backdrop the lens shows there
+//                        (lib/glassSmoke.ts): just enough that the palest word keeps AA, light over a dark photo,
+//                        darker over a white picture. The pane's dimming is folded into it (the lens draws bright=1).
 //   .lg-mirror__canvas   the bent backdrop, at up to 2 canvas px per CSS px (lower on a device that falls behind).
 //
 // Following the page: a surface is drawn again only when it moved, changed size or the backdrop changed. A scroll
@@ -26,7 +27,8 @@
 
 import { readPageBackdrop, layersKey, type MirrorLayer } from "./glassMirror.ts";
 import { rasterBackdrop } from "./backdropRaster.ts";
-import { drawScrim, insideMarks, readMarks, scrimSvg, type Mark } from "./glassScrim.ts";
+import { luminance, TEXT_COLOURS } from "./background.ts";
+import { layersOf, lumGrid, paneProbe, probeSmoke, rgbOf, SMOKE_EVERY, SMOKE_HYST, SMOKE_LIFT, SMOKE_LIGHTER_MS, SMOKE_RGB, type LumGrid, type SmokeLook, type SmokeProbe, type WordRect } from "./glassSmoke.ts";
 import { LensGL, tailOf } from "./lensGL.ts";
 import { LIQUID_BUDGET, LIQUID_MAX_AREA, pickLiquid, tokenShape, type LensLook, type LensShape } from "./liquidGlass.ts";
 
@@ -45,7 +47,12 @@ export interface MirrorWatchOptions {
   layers?: () => MirrorLayer[] | null | undefined;
   /** the GPU renderer (tests pass their own) */
   renderer?: () => LensGL | null;
+  /** the luminance of the palest word colour on this app's glass (the smoke keeps it at AA); default Clip Factory's bone */
+  inkL?: number;
 }
+
+/** The palest word colour on Clip Factory's glass (bone, 0.806): what its panes' smoke keeps at AA. */
+export const CLIP_INK_L = Math.min(...TEXT_COLOURS.map(luminance));
 
 let gpu: boolean | null = null;
 /** WebGL runs here (probed once, the probe's context given back at once): the lens can bend a copy of the backdrop. */
@@ -149,10 +156,12 @@ export function whenGpuKnown(known: (gpu: boolean) => void): () => void {
 /** The mirror's own rules (one copy on the page, shared by both apps). */
 export const MIRROR_CSS = `
 .lg-mirrored{isolation:isolate;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.lg-mirror{position:absolute;inset:0;z-index:-2147483647;display:block;border-radius:inherit;overflow:hidden;pointer-events:none;background:inherit;box-shadow:inherit;clip-path:border-box}
+.lg-mirror{position:absolute;inset:0;z-index:-2147483647;display:block;border-radius:inherit;overflow:hidden;pointer-events:none;background:none;box-shadow:inherit;clip-path:border-box}
 .lg-mirrored>.lg-mirror{position:absolute!important;inset:0!important;z-index:-2147483647!important;display:block!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;opacity:1!important;transform:none!important;animation:none!important;transition:none!important;grid-area:auto!important;flex:none!important}
 .lg-mirror::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inherit}
-.lg-mirror::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:inherit;-webkit-mask:var(--lg-scrim,linear-gradient(#000,#000)) 0 0/100% 100% no-repeat;mask:var(--lg-scrim,linear-gradient(#000,#000)) 0 0/100% 100% no-repeat}
+.lg-mirror::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+.lg-mirrored>.lg-mirror::after{background:rgb(var(--smoke-rgb,12 12 12)/var(--lg-smoke,.5))!important;-webkit-mask:none!important;mask:none!important;transition:background-color var(--lg-smoke-ms,0ms) cubic-bezier(.45,0,.55,1)}
+@media (prefers-reduced-motion:reduce){.lg-mirrored>.lg-mirror::after{transition:none}}
 .lg-mirror__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
 `;
 
@@ -161,13 +170,6 @@ export const MIRROR_MIN = 40;
 /** A device that takes longer than this (ms) to draw its lenses in a frame, or whose frames come late while they
  * follow a scroll, draws them at a lower resolution. */
 export const SLOW_FRAME_MS = 7;
-/** A pane's scrim is drawn at most this often (ms): words that tick or stream in never redraw it every frame. */
-export const SCRIM_EVERY = 150;
-/** Words that change in place and grow past their plate (a count going from 9 to 10) are laid sooner, at most this
- * often (ms): a count that ticks every frame never redraws the scrim every frame. */
-export const SCRIM_TEXT_EVERY = 100;
-/** Longest a pane keeps its whole tint for rows that move inside it (ms), should a move's end never be heard. */
-export const SCRIM_HOLD_MAX = 3000;
 /** How often the living backdrop's drift is caught up while nothing moves (ms). */
 export const DRIFT_EVERY = 6000;
 
@@ -180,21 +182,39 @@ interface Item {
   at: string;
   dirty: boolean;
   staticPos: boolean;
-  /** where the surface keeps its tint (lib/glassScrim.ts), and whether its content changed since it was drawn */
-  scrim: HTMLCanvasElement | null;
-  scrimDirty: boolean;
-  scrimUrl: string;
-  /** when the scrim was last drawn (it is drawn at most every SCRIM_EVERY ms: words that tick, a reply streaming in) */
-  scrimAt: number;
-  /** something in it sticks while the page scrolls (position: sticky): its scrim follows the scroll */
-  sticky: boolean;
-  /** the marks its scrim was last drawn for (null: its whole tint) */
-  marks: Mark[] | null;
-  /** words that changed in place since then */
-  texts: Set<Node>;
-  /** what moves inside it now (a row lifting in): while anything does, it keeps its whole tint */
-  moving: Map<Element, Set<string>>;
-  movingAt: number;
+  /** the pane's even smoke (lib/glassSmoke.ts; null: not worked out yet), when and for what it was last worked out */
+  smoke: number | null;
+  smokeAt: number;
+  smokeKey: string;
+  smokeLook: SmokeLook;
+  /** where the pane was last drawn (window px), for a smoke worked out after a move stops */
+  box: { x: number; y: number; w: number; h: number } | null;
+  /** where its words and icons lie (its own px), and the lens map of the smoke's samples under them */
+  words: WordRect[];
+  probe: SmokeProbe | null;
+}
+
+/**
+ * Where a pane's words and icons lie, in its own px (its border box's top left at 0, 0): every line box of its text
+ * and every icon, but none of the lens's own parts. The smoke is solved there, not over the whole pane, so a tall rail
+ * whose words sit over a dark part of a photo stays light, and a bright corner under its first words is never missed.
+ */
+export function wordRects(el: HTMLElement): WordRect[] {
+  const at = el.getBoundingClientRect();
+  const out: WordRect[] = [];
+  const push = (r: DOMRect) => {
+    if (r.width >= 1 && r.height >= 1) out.push({ x: r.left - at.left, y: r.top - at.top, w: r.width, h: r.height });
+  };
+  const doc = el.ownerDocument;
+  const walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = doc.createRange();
+  for (let n = walk.nextNode(); n && out.length < 400; n = walk.nextNode()) {
+    if (!n.nodeValue?.trim() || (n.parentElement && n.parentElement.closest(".lg-mirror"))) continue;
+    range.selectNodeContents(n);
+    for (const r of Array.from(range.getClientRects())) push(r);
+  }
+  for (const svg of Array.from(el.querySelectorAll("svg, img"))) if (!svg.closest(".lg-mirror") && !svg.parentElement?.closest("svg")) push(svg.getBoundingClientRect());
+  return out;
 }
 
 function injectStyle() {
@@ -217,7 +237,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   let gl: LensGL = made;
   /** when the GPU context was last made again (a lost one is made again at most every 10 s) */
   let remadeAt = -Infinity;
-  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => tokenShape(el, cs, w, h, true), budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop } = o;
+  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => tokenShape(el, cs, w, h, true), budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop, inkL = CLIP_INK_L } = o;
   injectStyle();
   const items = new Map<HTMLElement, Item>();
   const sizes = new Map<HTMLElement, { w: number; h: number }>();
@@ -239,7 +259,10 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const gaps: number[] = [];
   /** the backdrop has glows that drift (Clip Factory's living colours): caught up every DRIFT_EVERY ms */
   let drifts = false;
-  let scrimTimer = 0;
+  /** the backdrop's brightness per cell (lib/glassSmoke.ts), read once per picture; null: not readable (solved as white) */
+  let grid: LumGrid | null = null;
+  let gridGen = 0;
+  let smokeTimer = 0;
 
   const view = () => ({ w: window.innerWidth, h: window.innerHeight });
 
@@ -249,6 +272,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       items.delete(el);
       it.root.remove();
       if (it.staticPos) el.style.removeProperty("position");
+      delete el.dataset.smoke;
     }
     if (el.classList.contains("lg-mirrored")) el.classList.remove("lg-mirrored");
     if (el.classList.contains(onClass)) el.classList.remove(onClass);
@@ -284,6 +308,9 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     void rasterBackdrop(now, v, photo ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1).then((picture) => {
       if (stopped || mine !== generation || !picture) return;
       gl.setBackdrop(picture, v);
+      // (what each pane's smoke is worked out over: once per picture, never per frame)
+      grid = lumGrid(picture, v);
+      gridGen++;
       ready = true;
       for (const it of items.values()) it.dirty = true;
       schedule();
@@ -297,9 +324,10 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (!shape) return drop(el);
     const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
     const tail = tailOf(cs.getPropertyValue("--lg-mirror-tail"));
-    const draw = { radius, band: shape.band, depth: shape.depth, mag: shape.mag, zoom: shape.zoom ?? 1, barrel: shape.barrel ?? 0, fringe: shape.fringe, spec: shape.spec, sat: tail.sat, bright: tail.bright };
-    const look = JSON.stringify(draw);
+    // (bright 1: the pane's dimming is folded into its smoke, black at a being brightness(1 - a); lib/glassSmoke.ts)
+    const draw = { radius, band: shape.band, depth: shape.depth, mag: shape.mag, zoom: shape.zoom ?? 1, barrel: shape.barrel ?? 0, fringe: shape.fringe, spec: shape.spec, sat: tail.sat, bright: 1 };
     let it = items.get(el);
+    const fresh = !it;
     if (!it) {
       const box = document.createElement("span");
       box.className = "lg-mirror";
@@ -311,13 +339,39 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (!sink) return drop(el);
       const staticPos = cs.position === "static";
       if (staticPos) el.style.position = "relative";
-      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos, scrim: null, scrimDirty: true, scrimUrl: "", scrimAt: -Infinity, sticky: false, marks: null, texts: new Set(), moving: new Map(), movingAt: 0 };
+      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos, smoke: null, smokeAt: -Infinity, smokeKey: "", smokeLook: { sat: 1, inkL, layers: [], lift: SMOKE_LIFT, pad: { l: 0, t: 0, r: 0, b: 0 } }, box: null, words: [], probe: null };
       items.set(el, it);
     }
     // (React may rewrite the surface's words, textContent, or add a child after it: put the mirror back, last)
     if (el.lastElementChild !== it.root) el.append(it.root);
+    // (the classes first: each app's light for the mirror (::before) hangs on .lg-mirrored, and the smoke is worked out
+    // for it; all in this one task, so no frame shows the pane without its smoke)
     if (!el.classList.contains("lg-mirrored")) el.classList.add("lg-mirrored");
     if (!el.classList.contains(onClass)) el.classList.add(onClass);
+    // What lies over the smoke (the pane's light, ::before) and where its words are: what its smoke is worked out for.
+    const lift = parseFloat(cs.getPropertyValue("--lg-smoke-lift"));
+    const smokeLook: SmokeLook = {
+      rgb: rgbOf(cs.getPropertyValue("--smoke-rgb")) ?? SMOKE_RGB,
+      sat: tail.sat,
+      inkL,
+      layers: layersOf(getComputedStyle(it.root, "::before").backgroundImage),
+      lift: Number.isFinite(lift) ? lift : SMOKE_LIFT,
+      pad: { l: parseFloat(cs.paddingLeft) || 0, t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0 },
+    };
+    // (where its words lie: looked at again whenever the page changes, never per frame)
+    it.words = wordRects(el);
+    const look = JSON.stringify([draw, smokeLook, it.words.map((r) => `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)}`).join(";")]);
+    if (it.look !== look) {
+      it.look = look;
+      it.draw = draw;
+      it.smokeLook = smokeLook;
+      it.dirty = true;
+    }
+    // (a new pane has its smoke before it is first drawn or painted: the fallback is never seen)
+    if (fresh && el.clientWidth && el.clientHeight) {
+      const r = el.getBoundingClientRect();
+      resmoke(it, el, { x: r.left + el.clientLeft, y: r.top + el.clientTop, w: el.clientWidth, h: el.clientHeight }, true);
+    }
     const cw = Math.max(1, Math.round(el.clientWidth * scale));
     const ch = Math.max(1, Math.round(el.clientHeight * scale));
     // (a hidden surface, the other app's at rest, keeps its last picture: back on screen it is there at once)
@@ -325,49 +379,46 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       it.canvas.width = cw;
       it.canvas.height = ch;
       it.dirty = true;
-      it.scrimDirty = true;
-    }
-    if (it.scrimDirty && el.clientWidth && el.clientHeight) {
-      const now = performance.now();
-      let wait = it.scrimAt + SCRIM_EVERY - now;
-      // (words that changed in place and no longer fit their plates are laid sooner, never more often than
-      // SCRIM_TEXT_EVERY; words that still fit wait for the usual turn)
-      if (wait > 0 && it.texts.size && !insideMarks(el, it.marks, it.texts)) wait = Math.min(wait, it.scrimAt + SCRIM_TEXT_EVERY - now);
-      if (wait > 0) {
-        if (!scrimTimer) scrimTimer = window.setTimeout(() => ((scrimTimer = 0), schedule()), wait);
-      } else rescrim(el, it);
-    }
-    if (it.look !== look) {
-      it.look = look;
-      it.draw = draw;
-      it.dirty = true;
     }
   };
 
-  /** Where the surface keeps its tint: under what is read or tapped (lib/glassScrim.ts). */
-  const rescrim = (el: HTMLElement, it: Item) => {
-    it.scrimDirty = false;
-    it.scrimAt = performance.now();
-    it.texts.clear();
-    it.sticky = Array.from(el.querySelectorAll<HTMLElement>("*")).some((c) => getComputedStyle(c).position === "sticky");
-    for (const m of Array.from(it.moving.keys())) if (!m.isConnected || !el.contains(m)) it.moving.delete(m);
-    if (it.moving.size && it.scrimAt - it.movingAt > SCRIM_HOLD_MAX) it.moving.clear();
-    // (a pane with something sticky in it keeps its whole tint: what sticks moves under it with every scroll, and its
-    // words must never land, even for a frame, on the clear glass and its rim light; so does a pane while rows move
-    // inside it, a row lifting in)
-    const marks = it.sticky || it.moving.size ? null : readMarks(el);
-    it.marks = marks;
-    const scrim = drawScrim(document, el.clientWidth, el.clientHeight, marks, it.scrim ?? undefined);
-    if (!scrim) return;
-    it.scrim = scrim;
-    // (the tint's mask is the same scrim as an SVG picture: no PNG encoded on the page's thread for every new scrim)
-    const url = scrimSvg(el.clientWidth, el.clientHeight, marks);
-    if (url !== it.scrimUrl) {
-      it.scrimUrl = url;
-      it.root.style.setProperty("--lg-scrim", url);
+  /**
+   * The pane's one even smoke (lib/glassSmoke.ts), worked out again when it moved, changed size or look, or the
+   * backdrop changed. The lens map of its samples is kept per size and look, so a moving pane costs a few grid reads
+   * per frame. Darker is laid at once, in that very frame and with no easing (its words never drop below AA while it
+   * scrolls onto a brighter part); lighter at most every SMOKE_EVERY ms (once more when it stops), eased over
+   * SMOKE_LIGHTER_MS; and only when it changes by SMOKE_HYST or more.
+   */
+  function resmoke(it: Item, el: HTMLElement, box: { x: number; y: number; w: number; h: number }, force = false) {
+    it.box = box;
+    const key = `${box.x.toFixed(1)},${box.y.toFixed(1)},${box.w},${box.h}|${it.look}|${gridGen}`;
+    if (key === it.smokeKey) return;
+    const now = performance.now();
+    if (!it.probe || it.probe.key !== `${box.w}x${box.h}|${it.look}`) it.probe = { ...paneProbe(box.w, box.h, it.draw, it.smokeLook, it.words), key: `${box.w}x${box.h}|${it.look}` };
+    const a = probeSmoke(grid, it.probe, box.x, box.y, it.smokeLook, view());
+    if (it.smoke !== null && Math.abs(a - it.smoke) < SMOKE_HYST) {
+      it.smokeKey = key;
+      return;
     }
-    it.dirty = true;
-  };
+    const lighter = it.smoke !== null && a < it.smoke;
+    if (lighter && !force && now - it.smokeAt < SMOKE_EVERY) {
+      if (!smokeTimer) smokeTimer = window.setTimeout(catchUp, SMOKE_EVERY);
+      return;
+    }
+    it.smokeAt = now;
+    it.smokeKey = key;
+    it.root.style.setProperty("--lg-smoke-ms", lighter ? `${SMOKE_LIGHTER_MS}ms` : "0ms");
+    it.root.style.setProperty("--lg-smoke", a.toFixed(3));
+    // (said on the pane, for its tests)
+    el.dataset.smoke = a.toFixed(3);
+    it.smoke = a;
+  }
+  /** The last smoke of the panes that moved within SMOKE_EVERY ms, once they have stopped. */
+  function catchUp() {
+    smokeTimer = 0;
+    if (stopped) return;
+    for (const [el, it] of items) if (it.box) resmoke(it, el, it.box);
+  }
 
   /** Draws every surface that moved, changed or is new: every box read first, then the drawing. */
   function place() {
@@ -376,7 +427,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     const v = view();
     const boxes: [Item, HTMLElement, DOMRect][] = [];
     for (const [el, it] of items) boxes.push([it, el, el.getBoundingClientRect()]);
-    const t0 = performance.now();
+    // (only the drawing counts towards a slow frame: the smoke is a few grid reads, and is not the lens)
+    let drawMs = 0;
     let drew = 0;
     for (const [it, el, r] of boxes) {
       if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.top > v.h || r.left > v.w) continue;
@@ -386,7 +438,13 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (!it.dirty && at === it.at) continue;
       it.at = at;
       it.dirty = false;
-      gl.draw(it.canvas, { x, y, w: el.clientWidth, h: el.clientHeight, ...it.draw }, it.sink, it.scrim);
+      const box = { x, y, w: el.clientWidth, h: el.clientHeight };
+      // (its smoke first, should it be new: never a frame of the lens without it)
+      resmoke(it, el, box, it.smoke === null);
+      // (the lens lights its rim everywhere and dims nowhere: the pane's dimming is its even smoke)
+      const t0 = performance.now();
+      gl.draw(it.canvas, { ...box, ...it.draw }, it.sink);
+      drawMs += performance.now() - t0;
       drew++;
     }
     if (!drew) return;
@@ -404,7 +462,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       gaps.push(gap);
       if (gaps.length > 30) gaps.shift();
       const frameGap = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)]!;
-      const late = (gaps.length >= 8 && gap > frameGap * 1.6) || now - t0 > SLOW_FRAME_MS;
+      const late = (gaps.length >= 8 && gap > frameGap * 1.6) || drawMs > SLOW_FRAME_MS;
       slow = late ? slow + 1 : Math.max(0, slow - 1);
     }
     if (slow >= 12 && scale > 0.75) {
@@ -424,64 +482,16 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const follow = () => {
     if (!followFrame && items.size) followFrame = requestAnimationFrame(step);
   };
-  const onScroll = (e: Event) => {
-    // Something scrolls inside a pane. Rows that scroll (overflow auto or scroll) lie on one plate, their box at full
-    // tint (lib/glassScrim.ts): nothing to lay again. Anything else a script scrolls (a box that cuts off its overflow)
-    // moved its words: its scrim is laid again at once, or a word would slide onto the clear glass.
-    const t = e.target as Element | null;
-    const host = t && t.nodeType === 1 ? (t.closest(".lg-mirrored") as HTMLElement | null) : null;
-    const it = host && host !== t ? items.get(host) : undefined;
-    if (it && !/(auto|scroll)/.test(`${getComputedStyle(t!).overflowX} ${getComputedStyle(t!).overflowY}`)) {
-      it.scrimDirty = true;
-      it.scrimAt = -Infinity;
-      schedule();
-    }
-    place();
-  };
-  /** A row that moves into place inside a pane (a finite animation of its transform): the pane keeps its whole tint
-   * until it lands, then lays its plates at once. A spinner (an endless one) or a fade never holds it. */
-  const moves = (t: Element, name: string): boolean => {
-    const anims = typeof t.getAnimations === "function" ? t.getAnimations() : [];
-    return anims.some((a) => {
-      if ((a as CSSAnimation).animationName !== name || !a.effect) return false;
-      if (a.effect.getComputedTiming().iterations === Infinity) return false;
-      const frames = (a.effect as KeyframeEffect).getKeyframes?.() ?? [];
-      return frames.some((k) => "transform" in k || "translate" in k || "scale" in k || "rotate" in k);
-    });
-  };
+  // (something scrolls: the panes are drawn where they are in that very frame; the smoke is even, nothing to lay again)
+  const onScroll = () => place();
   const onMotion = (e: Event) => {
-    movingUntil = performance.now() + 900;
     const t = e.target as Element | null;
-    const host = t?.closest?.(".lg-mirrored") as HTMLElement | null;
-    const it = host && host !== t ? items.get(host) : undefined;
-    // A row starts moving inside a pane: its whole tint at once, until the row lands.
-    if (e.type === "animationstart" && it && t && moves(t, (e as AnimationEvent).animationName)) {
-      if (!it.moving.size) {
-        it.movingAt = performance.now();
-        it.scrimDirty = true;
-        it.scrimAt = -Infinity;
-      }
-      const names = it.moving.get(t) ?? new Set<string>();
-      names.add((e as AnimationEvent).animationName);
-      it.moving.set(t, names);
-      schedule();
-    }
-    // When something has finished moving (a lift, a font, the dock unfolding), the panes around it lay their scrim again.
-    if (e.type === "transitionend" || e.type === "animationend" || e.type === "animationcancel") {
-      const names = it && t ? it.moving.get(t) : undefined;
-      if (it && t && names?.delete((e as AnimationEvent).animationName)) {
-        if (!names.size) it.moving.delete(t);
-        if (!it.moving.size) it.scrimAt = -Infinity;
-      }
-      if (host && items.has(host)) items.get(host)!.scrimDirty = true;
-      else if (t?.closest?.(".ws-dock, .ws-switch-host, .sidebar")) for (const i of items.values()) i.scrimDirty = true;
-      schedule();
-    }
+    // (the smoke's own easing is no movement of the page)
+    if (t?.classList?.contains("lg-mirror")) return;
+    movingUntil = performance.now() + 900;
+    // When something has finished moving (a lift, a font, the dock unfolding), the panes are looked at again.
+    if (e.type === "transitionend" || e.type === "animationend" || e.type === "animationcancel") schedule();
     follow();
-  };
-  const onFonts = () => {
-    for (const it of items.values()) it.scrimDirty = true;
-    schedule();
   };
 
   const sizer = new ResizeObserver((entries) => {
@@ -528,21 +538,13 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   }
 
   const changes = new MutationObserver((records) => {
-    // A surface whose content changed lays its scrim again (never for the lens's own parts).
+    // New or removed surfaces, a class that changes one (never for the lens's own parts).
     for (const r of records) {
       const own = r.type === "childList" && [...r.addedNodes, ...r.removedNodes].every((n) => (n as Element).classList?.contains("lg-mirror"));
-      if (own) continue;
-      const t = r.target.nodeType === 1 ? (r.target as Element) : r.target.parentElement;
-      const host = t?.closest(".lg-mirrored") as HTMLElement | null;
-      const it = host ? items.get(host) : undefined;
-      if (!it) continue;
-      it.scrimDirty = true;
-      // (words that change in place, a counter or a status: laid sooner only when they outgrow their plates)
-      if (r.type === "characterData") it.texts.add(r.target);
+      if (!own) return schedule();
     }
-    schedule();
   });
-  changes.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   // The backdrop's look lives on <html>, on Clip Factory's backdrop and on Clips Funded's page (a new look, picture or
   // colours draws the copy again).
   const looks = new MutationObserver(schedule);
@@ -552,7 +554,6 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
   const MOTION = ["transitionrun", "animationstart", "transitionend", "animationend", "animationcancel"] as const;
   for (const t of MOTION) document.addEventListener(t, onMotion, { capture: true, passive: true });
-  document.fonts?.addEventListener?.("loadingdone", onFonts);
   const drift = setInterval(() => {
     if (drifts && ready && performance.now() - lastMove > 1500 && document.visibilityState === "visible") refreshSource(true);
   }, DRIFT_EVERY);
@@ -595,8 +596,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     removeEventListener("resize", schedule);
     document.removeEventListener("scroll", onScroll, { capture: true });
     for (const t of MOTION) document.removeEventListener(t, onMotion, { capture: true });
-    document.fonts?.removeEventListener?.("loadingdone", onFonts);
-    if (scrimTimer) clearTimeout(scrimTimer);
+    if (smokeTimer) clearTimeout(smokeTimer);
     for (const el of Array.from(items.keys())) drop(el);
     gl.dispose();
   }

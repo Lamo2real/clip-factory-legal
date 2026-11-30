@@ -6,6 +6,12 @@
   --green-rgb: 15 55 43;
   --green-deep: #0a2820;
   --green-deep-rgb: 10 40 32;
+  /* Smoked neutral glass (owner, 2026-11-30: "remove the green part ... I just said glassy"): every glass tint, fill,
+     well and hover is built from these, never from the brand green (kept for the logo mark and the backdrop only).
+     Grey 44 is luminance-matched to bottle green over white (sRGB compositing is per channel), a touch darker, so every
+     veil lib/background.ts works out keeps AA with no other change; 32 matches --green-deep the same way. */
+  --smoke-rgb: 44 44 44;
+  --smoke-deep-rgb: 32 32 32;
   --green-2: #1b4a3b; /* raised green: avatar and cover placeholders (bone on it 8.19:1) */
   --green-3: #2a5c4a; /* mesh highlight green: backdrop blobs (bone on it 6.27:1) */
   --green-leaf: #5fa585; /* success fill: done ticks, ring progress, the success tint */
@@ -23,18 +29,18 @@
   --cta-hover-top: rgb(216 54 40 / 0.97);
   --cta-pressed: rgb(170 34 25);
   --cta: linear-gradient(180deg, var(--cta-top), var(--cta-bottom));
-  --shadow-rgb: 4 20 15; /* every drop shadow */
+  --shadow-rgb: 0 0 0; /* every drop shadow: neutral black, never a green cast */
   --line-rgb: 239 231 218; /* bone, for the few marks that are not box edges: scrollbars, link underlines, ring tracks */
 
   /* Words. All text is light: the hierarchy comes from size, weight and tracking, not from dimmer colour. */
   --ink: #efe7da;
   --ink-2: #efe7da;
   --ink-3: #efe7da;
-  --placeholder: #8ea99d; /* hint text in empty fields: a muted grey-green, clearly not typed words (3.3:1 on the lightest glass field, 5.7:1 on the usual one) */
+  --placeholder: #adadad; /* hint text in empty fields: a muted neutral grey, clearly fainter than typed words (1.8:1 under bone), and AA (4.5:1) on the lightest glass field over a white picture (with --fill-field at 0.6) */
   --vermilion-ink: #ffe2dc; /* error and warning words, always with a vermilion icon or dot */
   --green-ink: #e4f2da; /* success words and icons */
   --green-text: #e4f2da; /* words on the success tint */
-  --on-bone: #0f372b; /* words on a bone fill (10.68:1 on solid bone) */
+  --on-bone: #1c1c1c; /* words on a bone fill (near black, about 14:1 on solid bone) */
 
   /* Fills under words (ADR-87, the logic of light). A raised thing is one step BRIGHTER than what it sits on: a lift
      of bone paid for with a step of green under it (lib/background.ts works out every number; test/background.test.ts
@@ -49,24 +55,28 @@
   --light-ghost-veil: calc(var(--plate-veil) + 0.22);
   --light-ghost-lift: 0.06;
   --light-press-lift: 0.03;
-  --fill: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-veil)));
-  --fill-hover: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-hover-lift)), rgb(var(--bone-rgb) / var(--light-raise-hover-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-hover-veil)));
-  --fill-press: linear-gradient(rgb(var(--bone-rgb) / var(--light-press-lift)), rgb(var(--bone-rgb) / var(--light-press-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-veil)));
-  --fill-ghost: linear-gradient(rgb(var(--bone-rgb) / var(--light-ghost-lift)), rgb(var(--bone-rgb) / var(--light-ghost-lift))), rgb(var(--green-rgb) / min(1, var(--light-ghost-veil)));
+  --fill: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)));
+  --fill-hover: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-hover-lift)), rgb(var(--bone-rgb) / var(--light-raise-hover-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-hover-veil)));
+  --fill-press: linear-gradient(rgb(var(--bone-rgb) / var(--light-press-lift)), rgb(var(--bone-rgb) / var(--light-press-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)));
+  --fill-ghost: linear-gradient(rgb(var(--bone-rgb) / var(--light-ghost-lift)), rgb(var(--bone-rgb) / var(--light-ghost-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-ghost-veil)));
   --fill-control: var(--fill);
-  --fill-sunk: rgb(var(--green-deep-rgb) / 0.3); /* the few true wells: progress tracks, drop targets */
+  --fill-sunk: rgb(var(--smoke-deep-rgb) / 0.3); /* the few true wells: progress tracks, drop targets */
   /* Tinted chips lay bottle green (CHIP_UNDER, CHIP_DEEPEN 0.35) under their colour, and a lift of bone between the
      two (CHIP_TINTS), so a chip is a step of light over the row it sits on in every look. */
-  --tint-leaf: linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--green-rgb) / 0.35);
-  --tint-vermilion: linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--green-rgb) / 0.35);
-  --tint-amber: linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--green-rgb) / 0.35);
+  --tint-leaf: linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--smoke-rgb) / 0.35);
+  --tint-vermilion: linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--smoke-rgb) / 0.35);
+  --tint-amber: linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--smoke-rgb) / 0.35);
   --selected: rgb(var(--bone-rgb) / 0.92); /* unchanged: the brightest layer, --on-bone words */
   /* No edges (ADR-45): text fields are a well with a soft inner shade, a chosen or found thing a soft glow, never a ring. */
-  --fill-field: rgb(var(--green-deep-rgb) / 0.45); /* unchanged: a well is one step below its parent */
+  --fill-field: rgb(var(--smoke-deep-rgb) / 0.6); /* a well is one step below its parent: deep enough that a field hint keeps AA over a white picture */
   --shade-field: inset 0 3px 10px rgb(var(--shadow-rgb) / 0.35);
   --glow-bone: 0 0 18px 2px rgb(var(--bone-rgb) / 0.4);
   --glow-vermilion: 0 0 18px 2px rgb(var(--vermilion-rgb) / 0.6);
   --glow-leaf: 0 0 18px 2px rgb(var(--green-leaf-rgb) / 0.6);
+  /* Words on glass stay readable by type, never by a box (owner, 2026-11-30: "so boxy around the text"): a crisp 1 px
+     dark shadow under each letter and a soft, wide, faint dark glow around the line. No shapes, no colour. Comfort only:
+     the pane's own even smoke carries AA. */
+  --text-glow: 0 1px 0 rgb(0 0 0 / 0.55), 0 0 14px rgb(0 0 0 / 0.35);
 
   /* The see-through glass (lib/background.ts works out every number; lib/look.ts sets --panel-veil, --plate-veil,
      --glass-brightness and --backdrop-veil for each look). Here the app's own backdrop (its grain included): every
@@ -107,14 +117,14 @@
   --light-spec: 0.06; /* SPECULAR: the catch light at the top centre, inside the top padding only (8 px deep) */
 
   /* Per-level tints (bottle green, flat, two stops) and lights (bone, 180deg, top brighter). */
-  --glass-tint-panel: linear-gradient(rgb(var(--green-rgb) / min(1, var(--panel-veil) + var(--light-pay))), rgb(var(--green-rgb) / min(1, var(--panel-veil) + var(--light-pay))));
+  --glass-tint-panel: linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))), rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))));
   /* A title or line plate: E1 with no filter of its own, so its words take the plate veil (nothing dims under them),
      and the pay as an undimmed surface carries it (at most MAX_LIGHT_PAY, platePay). */
-  --glass-tint-plate: linear-gradient(rgb(var(--green-rgb) / min(1, var(--plate-veil) + min(var(--light-pay), 0.05))), rgb(var(--green-rgb) / min(1, var(--plate-veil) + min(var(--light-pay), 0.05))));
-  --glass-tint-lead: linear-gradient(rgb(var(--green-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))), rgb(var(--green-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))));
-  --glass-tint-float: linear-gradient(rgb(var(--green-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))), rgb(var(--green-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))));
-  --glass-tint-overlay: linear-gradient(rgb(var(--green-rgb) / max(0.86, var(--panel-veil))), rgb(var(--green-rgb) / max(0.86, var(--panel-veil))));
-  --glass-tint-tabbar: linear-gradient(rgb(var(--green-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))), rgb(var(--green-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))));
+  --glass-tint-plate: linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--plate-veil) + min(var(--light-pay), 0.05))), rgb(var(--smoke-rgb) / min(1, var(--plate-veil) + min(var(--light-pay), 0.05))));
+  --glass-tint-lead: linear-gradient(rgb(var(--smoke-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))), rgb(var(--smoke-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))));
+  --glass-tint-float: linear-gradient(rgb(var(--smoke-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))), rgb(var(--smoke-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))));
+  --glass-tint-overlay: linear-gradient(rgb(var(--smoke-rgb) / max(0.86, var(--panel-veil))), rgb(var(--smoke-rgb) / max(0.86, var(--panel-veil))));
+  --glass-tint-tabbar: linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))), rgb(var(--smoke-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))));
   /* 8 px deep: the smallest top padding above words (the line plates, compact rows), so it is never under them. */
   --glass-spec: radial-gradient(60% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent);
   --glass-spec-sm: radial-gradient(50% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent);
@@ -122,7 +132,7 @@
   --glass-light-lead: var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-lead)) 0, rgb(var(--bone-rgb) / calc(var(--light-lead) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-lead) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px);
   /* A pane-card on hover (tree and branch cards, job rows, teasers): the lead panel's light at its top, and where its
      words are bone 0.03 over green 0.07, the raise's ratio, so it reads a step brighter and keeps AA at the cap. */
-  --glass-light-hover-face: var(--glass-light-lead), linear-gradient(rgb(var(--bone-rgb) / 0.03), rgb(var(--bone-rgb) / 0.03)), linear-gradient(rgb(var(--green-rgb) / 0.07), rgb(var(--green-rgb) / 0.07));
+  --glass-light-hover-face: var(--glass-light-lead), linear-gradient(rgb(var(--bone-rgb) / 0.03), rgb(var(--bone-rgb) / 0.03)), linear-gradient(rgb(var(--smoke-rgb) / 0.07), rgb(var(--smoke-rgb) / 0.07));
   --glass-light-float: var(--glass-spec-sm), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-float)) 0, rgb(var(--bone-rgb) / calc(var(--light-float) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-float) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px);
   --glass-light-float-hover: var(--glass-spec-sm), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-float-hover)) 0, rgb(var(--bone-rgb) / calc(var(--light-float-hover) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-float-hover) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01));
   --glass-light-overlay: var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-overlay)) 0%, rgb(var(--bone-rgb) / calc(var(--light-overlay) * 0.6)) 30%, rgb(var(--bone-rgb) / calc(var(--light-overlay) * 0.33)) 65%);

@@ -6,11 +6,11 @@
     box-shadow var(--dur-2) var(--ease-out),
     background-color var(--dur-2) var(--ease-out);
 }
-/* No edge lines (the owner's no-visible-edges rule): the card glows leaf green instead, soft all round. */
+/* No edge lines (the owner's no-visible-edges rule): the card glows with a soft bone light instead, all round. */
 .ref-box.is-over {
   box-shadow:
-    0 0 18px 4px rgb(var(--green-leaf-rgb) / 0.75),
-    0 0 48px rgb(var(--green-leaf-rgb) / 0.4),
+    var(--glow-bone),
+    0 0 48px rgb(var(--bone-rgb) / 0.2),
     var(--glass-shadow-panel);
 }
 .ref-count {
@@ -30,7 +30,7 @@
   padding: var(--s9);
   border-radius: var(--r5);
   background: var(--fill-ghost);
-  box-shadow: inset 0 0 24px rgb(var(--green-leaf-rgb) / 0.18);
+  box-shadow: inset 0 0 24px rgb(var(--bone-rgb) / 0.1);
   text-align: center;
 }
 .ref-add__icon {
@@ -124,7 +124,8 @@
   color: var(--ink-2);
 }
 .ref-row__remove:hover {
-  background: var(--fill-hover);
+  color: var(--ink);
+  box-shadow: var(--light-rim-2-hover);
 }
 .ref-row__remove:active {
   background: var(--fill-press);
@@ -148,8 +149,9 @@
   border-radius: var(--r3);
   transition: background-color var(--dur-1) var(--ease-out);
 }
+/* Hover is light, never a shape: the question brightens. */
 .ref-fold__q:hover {
-  background: var(--fill-hover);
+  color: var(--ink);
 }
 .ref-fold__q::-webkit-details-marker {
   display: none;

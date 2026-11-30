@@ -123,6 +123,7 @@ import {
   TEXT_COLOURS_WINDOW,
   TEXT_TOKENS,
   TINTED_FLOOR,
+  SMOKE,
   TRACK_EXTRA_VEIL,
   TRACK_LIFT,
   underGlass,
@@ -169,7 +170,8 @@ describe("contrast maths", () => {
     expect(contrast(hexToRgb("#777777"), [255, 255, 255])).toBeCloseTo(4.48, 2);
     // Bone on solid bottle green, the reference's pair.
     expect(contrast(BONE, VEIL)).toBeCloseTo(10.68, 2);
-    expect(contrast(ON_BONE, BONE)).toBeCloseTo(10.68, 2);
+    // Words on bone (--on-bone, neutral #1c1c1c now, darker than the old green: more contrast, never less).
+    expect(contrast(ON_BONE, BONE)).toBeCloseTo(13.89, 2);
   });
 
   it("mixes like a browser composites", () => {
@@ -222,13 +224,16 @@ describe("what each window glass can be", () => {
   });
 
   it("Windows blur's floor is the desktop app's own bottle-green tint over black, worked out rather than rounded", () => {
-    // desktop/src-tauri/src/main.rs: GLASS_TINT = Color(15, 55, 43, 140).
+    // desktop/src-tauri/src/main.rs: GLASS_TINT = Color(44, 44, 44, 140).
     expect(GLASS_TINT_ALPHA).toBeCloseTo(140 / 255, 10);
-    expect(TINTED_FLOOR).toEqual(mix(VEIL, [0, 0, 0], GLASS_TINT_ALPHA));
+    expect(TINTED_FLOOR).toEqual(mix(SMOKE, [0, 0, 0], GLASS_TINT_ALPHA));
     expect(glassFloor("blur", "light")).toEqual(TINTED_FLOOR);
     const rust = readFileSync(join(import.meta.dirname, "..", "..", "desktop", "src-tauri", "src", "main.rs"), "utf8");
     const tint = /const GLASS_TINT: Color = Color\((\d+), (\d+), (\d+), (\d+)\);/.exec(rust)!.slice(1).map(Number);
-    expect(tint).toEqual([...VEIL, Math.round(GLASS_TINT_ALPHA * 255)]);
+    // (neutral smoke, no hue: the desktop window's glass is never green)
+    expect(tint).toEqual([...SMOKE, Math.round(GLASS_TINT_ALPHA * 255)]);
+    expect(SMOKE[0]).toBe(SMOKE[1]);
+    expect(SMOKE[1]).toBe(SMOKE[2]);
   });
 
   it("the glasses nobody has measured and a dark setting have a black floor", () => {
@@ -351,7 +356,7 @@ describe("see-through veil", () => {
     // glass.css lays the raise's two numbers, in every look: straight on the page they are the track's (tokens.css
     // :root), inside a lit surface the relative raise (checked under the logic of light).
     const track = /\n:is\(\.segmented, \.tabs, \.bg-modes, \.model-picks\) \{([^}]*)\}/.exec(rules("glass.css"))![1]!;
-    expect(track).toContain("background-color: rgb(var(--green-rgb) / min(1, var(--light-raise-veil)));");
+    expect(track).toContain("background-color: rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)));");
     expect(track).toContain("background-image: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift)));");
     expect(track).toContain("box-shadow: var(--light-rim-2), var(--light-shade-2);");
     // Straight on the page a track draws no filter, so nothing dims the backdrop under it: the plate veil carries it.
@@ -389,9 +394,9 @@ describe("see-through veil", () => {
     expect(CHIP_UNDER).toEqual(VEIL);
     expect(GREEN_DEEP).toEqual(hexToRgb("#0a2820"));
     const lift = (name: string) => `linear-gradient(rgb(var(--bone-rgb) / ${tint(name).lift}), rgb(var(--bone-rgb) / ${tint(name).lift}))`;
-    expect(tokens).toContain(`--tint-leaf: linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), ${lift("leaf")}, rgb(var(--green-rgb) / ${CHIP_DEEPEN});`);
-    expect(tokens).toContain(`--tint-vermilion: linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), ${lift("vermilion")}, rgb(var(--green-rgb) / ${CHIP_DEEPEN});`);
-    expect(tokens).toContain(`--tint-amber: linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), ${lift("amber")}, rgb(var(--green-rgb) / ${CHIP_DEEPEN});`);
+    expect(tokens).toContain(`--tint-leaf: linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), ${lift("leaf")}, rgb(var(--smoke-rgb) / ${CHIP_DEEPEN});`);
+    expect(tokens).toContain(`--tint-vermilion: linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), ${lift("vermilion")}, rgb(var(--smoke-rgb) / ${CHIP_DEEPEN});`);
+    expect(tokens).toContain(`--tint-amber: linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), ${lift("amber")}, rgb(var(--smoke-rgb) / ${CHIP_DEEPEN});`);
   }, 60_000);
 
   it("the picture look: no veil over the photo; panes dim a white photo to half and carry what is left, plates what it needs as it is", () => {
@@ -463,6 +468,7 @@ describe("the stylesheets and the text colour list stay in step", () => {
     "var(--vermilion-light)": "the error toast's icon, a mark rather than words",
     "rgb(255 255 255 / 0.7)": "a CTA that is off: on its own thin vermilion over deep green (checked below)",
     "var(--ws-mark-letter, #2a160b)": "the Clips Funded mark's espresso C, on the cream tile of its own (checked below)",
+    "var(--green)": "Clip Factory's logo C (.brand__mark, .ws-clipmark): the brand green stays on the logo only, on its own bone tile (checked below)",
     "var(--ws-wordmark, #fff6ea)": "the Clips Funded wordmark, only in Clips Funded's own rail and top bar, on its own dark stage (checked below)",
   };
 
@@ -474,8 +480,14 @@ describe("the stylesheets and the text colour list stay in step", () => {
       expect(contrast(mix(WHITE, fill, 0.7), fill)).toBeGreaterThanOrEqual(3);
     }
     for (const sheet of ["components.css", "setup.css"]) {
-      expect(rules(sheet)).toContain("linear-gradient(rgb(var(--vermilion-rgb) / 0.35), rgb(var(--vermilion-rgb) / 0.35)),\n    rgb(var(--green-deep-rgb) / 0.6)");
+      expect(rules(sheet)).toContain("linear-gradient(rgb(var(--vermilion-rgb) / 0.35), rgb(var(--vermilion-rgb) / 0.35)),\n    rgb(var(--smoke-deep-rgb) / 0.6)");
     }
+  });
+
+  it("Clip Factory's logo C keeps the brand green, on its own bone tile, at AA (the one green word left: a brand mark, never glass)", () => {
+    for (const sheet of ["layout.css", "ws-mark.css"]) expect(rules(sheet)).toContain("color: var(--green);");
+    // (the tile is --selected: bone at SELECTED_ALPHA over whatever is behind; its worst is over white or black)
+    for (const behind of [WHITE, [0, 0, 0] as Rgb]) expect(contrast(hexToRgb("#0f372b"), mix(BONE, behind, SELECTED_ALPHA))).toBeGreaterThanOrEqual(AA);
   });
 
   it("the Clips Funded mark's C and wordmark pass AA on their own tile, stage and rail", () => {
@@ -554,12 +566,12 @@ describe("the stylesheets and the text colour list stay in step", () => {
   const tintAlphas = (tint: string) => [...resolveTint(tint).matchAll(/\/\s*([\d.]+)\)/g)].map((a) => Number(a[1]));
 
   it("a tint that uses the per-level tokens is read the way the browser works it out", () => {
-    expect(resolveTint("var(--glass-tint-float)")).toBe(`linear-gradient(rgb(var(--green-rgb) / ${Math.min(1, Math.max(FLOAT_VEIL, most) + FLOAT_EXTRA_VEIL)}), rgb(var(--green-rgb) / ${Math.min(1, Math.max(FLOAT_VEIL, most) + FLOAT_EXTRA_VEIL)}))`);
+    expect(resolveTint("var(--glass-tint-float)")).toBe(`linear-gradient(rgb(var(--smoke-rgb) / ${Math.min(1, Math.max(FLOAT_VEIL, most) + FLOAT_EXTRA_VEIL)}), rgb(var(--smoke-rgb) / ${Math.min(1, Math.max(FLOAT_VEIL, most) + FLOAT_EXTRA_VEIL)}))`);
     expect(tintAlphas("var(--glass-tint-panel)")).toEqual([most + LIGHT_PAY_WHITE, most + LIGHT_PAY_WHITE]);
     expect(tintAlphas("var(--glass-tint-plate)")).toEqual([most + LIGHT_PAY_WHITE, most + LIGHT_PAY_WHITE]);
     expect(tintAlphas("var(--glass-tint-tabbar)").map((a) => a.toFixed(4))).toEqual([TABBAR_VEIL + TABBAR_EXTRA_VEIL, TABBAR_VEIL + TABBAR_EXTRA_VEIL].map((a) => a.toFixed(4)));
     expect(tintAlphas("var(--glass-tint-overlay)")).toEqual([SHEET_VEIL, SHEET_VEIL]);
-    expect(tintAlphas("linear-gradient(140deg, rgb(var(--green-rgb) / calc(var(--float-veil) + 0.02)), rgb(var(--green-rgb) / var(--float-veil)))").map((a) => a.toFixed(4))).toEqual(["0.7500", "0.7300"]);
+    expect(tintAlphas("linear-gradient(140deg, rgb(var(--smoke-rgb) / calc(var(--float-veil) + 0.02)), rgb(var(--smoke-rgb) / var(--float-veil)))").map((a) => a.toFixed(4))).toEqual(["0.7500", "0.7300"]);
   });
 
   it("the panel tint of the window look gives way to a surface's own denser tint, and never to a weaker one", () => {
@@ -579,7 +591,7 @@ describe("the stylesheets and the text colour list stay in step", () => {
         if (m[2]!.trim() === "var(--cta)") continue;
         const alphas = tintAlphas(m[2]!);
         expect(alphas.length, `${file} ${selector}`).toBeGreaterThanOrEqual(2);
-        expect(resolveTint(m[2]!), `${file} ${selector}: a surface tint is bottle green`).toMatch(/var\(--green-rgb\)/);
+        expect(resolveTint(m[2]!), `${file} ${selector}: a surface tint is neutral smoke`).toMatch(/var\(--smoke-rgb\)/);
         if (Math.min(...alphas) >= most - 1e-9) continue;
         lifted.push(selector);
         expect(glass, `${file} ${selector}: weaker than a panel can need (${most}), so it needs a rule in the window look`).toContain(`html.see-through ${selector} {`);
@@ -785,7 +797,7 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
   });
 
   it("has no green page veil and no frost for Clear: the colours show at full strength between the panels", () => {
-    expect(glass).not.toMatch(/\.backdrop:not\(\.backdrop--window, \.backdrop--colours, \.has-image\)::after \{[^}]*background: rgb\(var\(--green-rgb\)/);
+    expect(glass).not.toMatch(/\.backdrop:not\(\.backdrop--window, \.backdrop--colours, \.has-image\)::after \{[^}]*background: rgb\(var\(--smoke-rgb\)/);
     expect(block(glass, ".backdrop__frost")).toMatch(/background: none;/);
     expect(declared(block(rules("tokens.css"), ":root")).get("--backdrop-veil")).toBe("0");
   });
@@ -926,7 +938,7 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
   it("nested glass is raised on its panel: the relative raise, lit flat, and no blur of its own", () => {
     const nested = block(glass, ":where(.glass) .glass");
     const d = declared(nested);
-    expect(d.get("--glass-tint")).toBe("linear-gradient(rgb(var(--green-rgb) / var(--light-raise-veil)), rgb(var(--green-rgb) / var(--light-raise-veil)))");
+    expect(d.get("--glass-tint")).toBe("linear-gradient(rgb(var(--smoke-rgb) / var(--light-raise-veil)), rgb(var(--smoke-rgb) / var(--light-raise-veil)))");
     expect(d.get("--glass-light")).toBe("linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift)))");
     expect(nested).toMatch(/(^|\s)backdrop-filter: none;/);
     expect(nested).toMatch(/-webkit-backdrop-filter: none;/);
@@ -959,7 +971,7 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     expect(glass).not.toMatch(/\.btn--(glass|ghost|danger|lens)/);
     const root = declared(block(rules("tokens.css"), ":root"));
     expect(root.get("--fill-control")).toBe("var(--fill)");
-    expect(root.get("--fill")).toBe("linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-veil)))");
+    expect(root.get("--fill")).toBe("linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)))");
   });
 });
 
@@ -1141,7 +1153,7 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     const lead = declared(block(glass, ".glass--green"));
     expect([lead.get("--glass-tint"), lead.get("--glass-light")]).toEqual(["var(--glass-tint-lead)", "var(--glass-light-lead)"]);
     // Two flat stops of bottle green (the tests read their alphas), and the pay on the veil.
-    const flat = (alpha: string) => `linear-gradient(rgb(var(--green-rgb) / ${alpha}), rgb(var(--green-rgb) / ${alpha}))`;
+    const flat = (alpha: string) => `linear-gradient(rgb(var(--smoke-rgb) / ${alpha}), rgb(var(--smoke-rgb) / ${alpha}))`;
     expect(root.get("--glass-tint-panel")).toBe(flat("min(1, var(--panel-veil) + var(--light-pay))"));
     // A plate draws no filter: it carries the pay as an undimmed surface does, at most MAX_LIGHT_PAY (platePay).
     expect(root.get("--glass-tint-plate")).toBe(flat(`min(1, var(--plate-veil) + min(var(--light-pay), ${MAX_LIGHT_PAY}))`));

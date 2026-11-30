@@ -59,6 +59,7 @@
   text-decoration: none;
   transition:
     background-color var(--dur-1),
+    box-shadow var(--dur-1),
     color var(--dur-1);
 }
 .folders__home .icon,
@@ -69,8 +70,8 @@
 .folders__home:hover,
 .folders__toggle:hover,
 .folders__branch:hover {
-  background: var(--fill);
   color: var(--ink);
+  box-shadow: var(--light-rim-2-hover);
 }
 .folders__home.is-current,
 .folders__toggle.is-current,
@@ -309,7 +310,7 @@
   min-height: 56px; /* not a square: stays literal (TOKENS-SPEC, Z3 is a square) */
   padding: 0 var(--s6) 0 var(--s9);
   border-radius: var(--r4);
-  background: rgb(var(--green-deep-rgb) / 0.37);
+  background: rgb(var(--smoke-deep-rgb) / 0.37);
   box-shadow: inset 0 2px 4px rgb(var(--shadow-rgb) / 0.08);
   color: var(--ink-3);
   transition: box-shadow var(--dur-1);
@@ -354,7 +355,7 @@
   color: var(--ink-2);
 }
 .find__clear:hover {
-  background: var(--fill-hover);
+  box-shadow: var(--light-rim-2-hover);
 }
 .find__status {
   font-size: var(--fs-small);
@@ -448,7 +449,7 @@
   width: var(--z8);
   height: var(--z8);
   border-radius: var(--r8);
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .find-hit__text {
   display: grid;
@@ -642,7 +643,7 @@
 .apple__tag {
   padding: var(--s7) var(--s3);
   border-radius: var(--r4);
-  background: var(--tint-leaf);
+  background: var(--fill);
   color: var(--green-text);
   font-size: var(--fs-xs);
   font-weight: 700;
@@ -1108,7 +1109,7 @@
   width: var(--z8);
   height: var(--z8);
   border-radius: var(--r8);
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .skill-row__text {
   display: grid;
@@ -1182,7 +1183,7 @@
   width: var(--z8);
   height: var(--z8);
   border-radius: 50%;
-  background: var(--tint-leaf);
+  background: var(--fill);
   color: var(--green-text);
 }
 .skill-offer.is-small .skill-offer__icon {
@@ -1240,7 +1241,7 @@
   min-width: 0;
   padding: var(--s2);
   border-radius: var(--r3);
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .skill-offer__tag {
   justify-self: start;
@@ -1388,7 +1389,8 @@ ol.md__list {
   gap: var(--s4);
   padding: var(--s4) var(--s5);
   border-radius: var(--r8);
-  background: var(--tint-leaf);
+  background: var(--fill-ghost);
+  box-shadow: var(--light-rim-2);
   color: var(--ink-2);
 }
 .md__code {
@@ -1403,7 +1405,7 @@ ol.md__list {
   overflow: auto;
   padding: var(--s5) var(--s9);
   border-radius: var(--r3);
-  background: rgb(var(--green-deep-rgb) / 0.86);
+  background: rgb(var(--smoke-deep-rgb) / 0.86);
   color: var(--ink);
   font: 0.82rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   white-space: pre-wrap;
@@ -1526,7 +1528,7 @@ ol.md__list {
   display: grid;
   place-items: end center;
   padding: calc(var(--top-safe) + var(--s9)) var(--s9) calc(var(--s9) + env(safe-area-inset-bottom));
-  background: rgb(var(--green-deep-rgb) / 0.55);
+  background: rgb(var(--smoke-deep-rgb) / 0.55);
   /* Its arrival (the scrim leads, then the sheet, its title, its words and buttons) is sheet-seq.css. */
 }
 @media (min-width: 600px) {
@@ -1986,7 +1988,7 @@ ol.md__list {
   place-items: center;
   flex: none;
   border-radius: 50%;
-  background: linear-gradient(180deg, var(--green-3), var(--green-2));
+  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
   box-shadow: none;
 }
 .avatar img {
@@ -2232,7 +2234,7 @@ ol.md__list {
   text-shadow: none;
 }
 .follow-yes.is-on .follow-yes__box {
-  background: var(--green);
+  background: var(--on-bone);
   color: var(--ink);
   box-shadow: none;
   animation: pop var(--dur-2) var(--ease-move) both;
@@ -2253,7 +2255,7 @@ ol.md__list {
   margin: var(--s2) 0 0;
   padding: var(--s2) var(--s5);
   border-radius: var(--r3);
-  background: var(--tint-leaf);
+  background: var(--fill);
   box-shadow: none;
   font-size: 1rem;
   overflow-wrap: anywhere;

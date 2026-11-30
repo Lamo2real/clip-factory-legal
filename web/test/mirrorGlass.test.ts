@@ -1,7 +1,7 @@
 // WebKit's liquid glass (CONTRACTS §63, ADR-122): the page's backdrop read as layers (lib/glassMirror.ts), painted into
 // one picture (lib/backdropRaster.ts) and bent on the GPU by the same lens as Chromium's (lib/lensGL.ts), inside each
 // surface (lib/mirrorGlass.ts).
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { layersKey, readPageBackdrop } from "../src/lib/glassMirror.ts";
@@ -9,6 +9,8 @@ import { len, placeImage, pos, splitTop, stops } from "../src/lib/backdropRaster
 import { tailOf, type LensGL } from "../src/lib/lensGL.ts";
 import { LENS_FOLD } from "../src/lib/liquidGlass.ts";
 import { MIRROR_CSS, watchMirrorGlass } from "../src/lib/mirrorGlass.ts";
+import { luminance } from "../src/lib/background.ts";
+import { layersOf, paneSmoke, poolGrid, rgbOf, smokedLuminance, solveSmoke, SMOKE_CAP, SMOKE_CELL, SMOKE_EVERY, SMOKE_FLOOR, SMOKE_HYST, SMOKE_LIFT, SMOKE_MARGIN, SMOKE_PEAK, SMOKE_RGB, type LumGrid } from "../src/lib/glassSmoke.ts";
 
 const SRC = join(__dirname, "..", "src");
 
@@ -48,21 +50,22 @@ describe("the surface's own tail", () => {
 });
 
 describe("the GPU lens is Chromium's lens", () => {
-  it("folds at the same depth, bends red more and blue less, and has no blur", () => {
+  it("folds at the same depth, splits red and blue a fixed px at the rim only, holds the shift, and has no blur", () => {
     const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
     expect(gl).toContain(`min(depth,b*${LENS_FOLD})`);
-    expect(gl).toContain("d*(1.+fringe)");
-    expect(gl).toContain("d*(1.-fringe)");
+    // (owner, 2026-11-30: no rainbow smears. The split was the whole shift times 1 ± fringe; it is now a fixed px
+    // along the rim's normal, weighted to 0 past the outer 10 px: the test measures the new lens.)
+    expect(gl).toContain("o+d-fo");
+    expect(gl).toContain("o+d+fo");
+    expect(gl).toContain("vec2 fo=n*(fringe*.5)*rw;");
+    expect(gl).toContain("float fb=min(b,10.);");
+    expect(gl).not.toMatch(/d\*\(1\.[+-]fringe\)/);
+    // the soft hold on the whole shift (S·tanh(|d|/S)), the same as lensPixel's
+    expect(gl).toContain("d*=S*((e2-1.)/(e2+1.))/L");
+    expect(gl).toMatch(/uniform float [^;]*maxShift/);
     // the same key light as lensPixel (top left)
     expect(gl).toContain("vec2(-.62,-.78)");
     for (const f of ["lensGL.ts", "mirrorGlass.ts", "backdropRaster.ts"]) expect(readFileSync(join(SRC, "lib", f), "utf8"), f).not.toMatch(/filter\s*[:=]\s*["'`]?blur|\.filter = .*blur/);
-  });
-  it("keeps the words' tint over the copy, only where something is read or tapped (the scrim)", () => {
-    expect(MIRROR_CSS).toMatch(/\.lg-mirror::after\{[^}]*background:inherit/);
-    expect(MIRROR_CSS).toMatch(/\.lg-mirror::before\{[^}]*box-shadow:inherit/);
-    expect(MIRROR_CSS).toMatch(/\.lg-mirror::after\{[^}]*mask:var\(--lg-scrim/);
-    expect(MIRROR_CSS).toMatch(/\.lg-mirrored\{[^}]*backdrop-filter:none!important/);
-    expect(MIRROR_CSS).not.toMatch(/blur/);
   });
 });
 
@@ -126,125 +129,113 @@ describe("Clips Funded's glass tier", () => {
   });
 });
 
-describe("the scrim: clear glass, the tint only under what is read or tapped (§63 G4)", () => {
-  // (jsdom's Range lays out nothing and has no getClientRects: each test gives it its own)
-  const ranges = Range.prototype as unknown as { getClientRects?: unknown };
-  const rangeRects = (f: (r: Range) => object[]) => (ranges.getClientRects = function (this: Range) {
-    return f(this);
+describe("smoked glass: one even, neutral smoke per pane, just enough for AA (owner, 2026-11-30, §63)", () => {
+  const BONE_L = luminance([0xef, 0xe7, 0xda]);
+  const lens = { radius: 16, band: 4, depth: 0, mag: 0, zoom: 1, barrel: 0, spec: 0 };
+  const look = { sat: 1, inkL: BONE_L, layers: [], lift: 0, pad: { l: 0, t: 0, r: 0, b: 0 } };
+  const view = { w: 800, h: 400 };
+  /** A grid of the whole view, every cell `rgb`, or `at(x, y)` per CSS px of its cell's corner. */
+  const gridOf = (at: (x: number, y: number) => readonly [number, number, number]): LumGrid => {
+    const cols = view.w / SMOKE_CELL;
+    const rows = view.h / SMOKE_CELL;
+    const rgb = new Uint8Array(cols * rows * 3);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) rgb.set(at(c * SMOKE_CELL, r * SMOKE_CELL), (r * cols + c) * 3);
+    return { cols, rows, cell: SMOKE_CELL, rgb };
+  };
+  const box = { x: 200, y: 100, w: 400, h: 200 };
+  const shown = (a: number, p: readonly [number, number, number], l: Partial<typeof look> = {}) => smokedLuminance(a, p, { ...look, ...l });
+  const ratio = (L: number) => (BONE_L + 0.05) / (L + 0.05);
+
+  it("is one flat neutral colour over the whole pane: no mask, no plates, no inherited (green) tint, no blur", () => {
+    expect(MIRROR_CSS).toMatch(/\.lg-mirrored>\.lg-mirror::after\{[^}]*background:rgb\(var\(--smoke-rgb,12 12 12\)\/var\(--lg-smoke,[.\d]+\)\)!important/);
+    expect(MIRROR_CSS).toMatch(/\.lg-mirrored>\.lg-mirror::after\{[^}]*mask:none!important/);
+    expect(MIRROR_CSS).not.toMatch(/--lg-scrim|background:inherit/);
+    expect(MIRROR_CSS).toMatch(/\.lg-mirror::before\{[^}]*box-shadow:inherit/);
+    expect(MIRROR_CSS).toMatch(/\.lg-mirrored\{[^}]*backdrop-filter:none!important/);
+    expect(MIRROR_CSS).toMatch(/prefers-reduced-motion:reduce\)\{\.lg-mirrored>\.lg-mirror::after\{transition:none/);
+    expect(MIRROR_CSS).not.toMatch(/blur/);
+    expect(SMOKE_RGB[0]).toBe(SMOKE_RGB[1]);
+    expect(SMOKE_RGB[1]).toBe(SMOKE_RGB[2]);
+    // (the scrim is gone: no plates, no masks, nothing round the words)
+    const src = readFileSync(join(SRC, "lib", "mirrorGlass.ts"), "utf8");
+    expect(src).not.toMatch(/glassScrim|readMarks|--lg-scrim/);
+    expect(existsSync(join(SRC, "lib", "glassScrim.ts"))).toBe(false);
   });
-  afterEach(() => {
-    delete ranges.getClientRects;
-    vi.restoreAllMocks();
-    document.body.replaceChildren();
+  it("over a white picture: bone keeps AA plus 5%, at the least smoke that does", () => {
+    const g = gridOf(() => [255, 255, 255]);
+    const a = paneSmoke(g, box, lens, look, view);
+    expect(a).toBeGreaterThan(SMOKE_FLOOR);
+    expect(a).toBeLessThan(SMOKE_CAP);
+    expect(ratio(shown(a, [255, 255, 255]))).toBeGreaterThanOrEqual(4.5 * SMOKE_MARGIN);
+    expect(ratio(shown(a - 0.01, [255, 255, 255]))).toBeLessThan(4.5 * SMOKE_MARGIN);
+    // (a picture the page cannot read back is solved as white: the safe side)
+    expect(paneSmoke(null, box, lens, look, view)).toBe(a);
   });
-  it("dims and keeps the rim light off under the words, so every contrast holds", () => {
-    const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
-    expect(gl).toContain("mix(1.,bright,m)");
-    expect(gl).toContain("spec*(1.-m)");
+  it("over a dark photo: light and see-through (its floor)", () => {
+    expect(paneSmoke(gridOf(() => [10, 12, 14]), box, lens, look, view)).toBe(SMOKE_FLOOR);
   });
-  it("holds a tight plate to every line at full tint, with a short hard-ish edge, never a wide wash (owner, 2026-11-30)", async () => {
-    const { SCRIM_BASE, SCRIM_PAD, SCRIM_PAD_ICON, SCRIM_PAD_BOX, SCRIM_FEATHER, SCRIM_STEP, scrimAlpha } = await import("../src/lib/glassScrim.ts");
-    expect(SCRIM_BASE).toBeLessThanOrEqual(0.2); // (0 since §63 G10)
-    // full tint at least 3 px past every line box, after the mask's own resampling (one scrim px)
-    expect(SCRIM_PAD).toBeGreaterThanOrEqual(SCRIM_STEP + 2);
-    expect(SCRIM_PAD_ICON).toBeGreaterThanOrEqual(SCRIM_STEP + 1);
-    expect(SCRIM_PAD_BOX).toBeGreaterThanOrEqual(SCRIM_STEP);
-    expect(SCRIM_STEP).toBeLessThanOrEqual(1);
-    // the plate's edge: short, and never back up as it goes out
-    expect(SCRIM_FEATHER).toBeLessThanOrEqual(4);
-    expect(scrimAlpha(0)).toBe(1);
-    expect(scrimAlpha(-3)).toBe(1);
-    expect(scrimAlpha(SCRIM_FEATHER + 0.01)).toBe(SCRIM_BASE);
-    let last = 1;
-    for (let d = 0; d <= SCRIM_FEATHER + 1; d += 0.25) {
-      expect(scrimAlpha(d)).toBeLessThanOrEqual(last);
-      last = scrimAlpha(d);
-    }
+  it("one bright spot does not black out the pane: only its 3:1 guard binds", () => {
+    const g = gridOf((x, y) => (x === 400 && y === 200 ? [255, 255, 255] : [0, 0, 0]));
+    const a = paneSmoke(g, box, lens, look, view);
+    const white = paneSmoke(gridOf(() => [255, 255, 255]), box, lens, look, view);
+    expect(a).toBeLessThan(white);
+    expect(ratio(shown(a, [255, 255, 255]))).toBeGreaterThanOrEqual(SMOKE_PEAK);
+    expect(ratio(shown(a - 0.01, [255, 255, 255]))).toBeLessThan(SMOKE_PEAK);
   });
-  it("draws full tint over each mark and its room, steps down at the edge, and clear beyond it", async () => {
-    const { drawScrim, SCRIM_PAD, SCRIM_FEATHER, scrimAlpha } = await import("../src/lib/glassScrim.ts");
-    // a canvas stub that keeps what each fill lays (its alpha, its shapes), composited source-over per point
-    const fills: { alpha: number; rects: number[][] }[] = [];
-    let alpha = 1;
-    let path: number[][] = [];
-    const ctx = {
-      setTransform: () => undefined,
-      clearRect: () => undefined,
-      scale: () => undefined,
-      fillRect: (x: number, y: number, w: number, h: number) => fills.push({ alpha, rects: [[x, y, w, h]] }),
-      beginPath: () => (path = []),
-      roundRect: (x: number, y: number, w: number, h: number) => path.push([x, y, w, h]),
-      fill: () => fills.push({ alpha, rects: path }),
-      set globalAlpha(a: number) {
-        alpha = a;
-      },
-      get globalAlpha() {
-        return alpha;
-      },
-      fillStyle: "",
-    };
-    const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
-    drawScrim(document, 200, 100, [{ x: 50, y: 40, w: 60, h: 16 }], canvas);
-    expect(canvas.width).toBe(200);
-    const at = (px: number, py: number) => fills.reduce((a, f) => (f.rects.some(([x, y, w, h]) => px >= x! && px <= x! + w! && py >= y! && py <= y! + h!) ? a + (1 - a) * f.alpha : a), 0);
-    // inside the mark and its room: all of it
-    expect(at(80, 48)).toBeCloseTo(1, 6);
-    expect(at(50 - SCRIM_PAD + 0.1, 48)).toBeCloseTo(1, 6);
-    // the edge: exactly the steps scrimAlpha says, a px apart
-    for (let d = 0.5; d < SCRIM_FEATHER; d += 1) expect(at(50 - SCRIM_PAD - d, 48)).toBeCloseTo(scrimAlpha(d), 6);
-    // past it: the clear glass
-    expect(at(50 - SCRIM_PAD - SCRIM_FEATHER - 0.5, 48)).toBe(0);
-    expect(at(10, 10)).toBe(0);
+  it("under its words: AA at the very brightest spot under any word (a city light, the rim-lit corner)", () => {
+    // one small highlight right under the words: the whole-pane percentile would skip it, the words' rule does not
+    const g = gridOf((x, y) => (x === 216 && y === 112 ? [255, 255, 255] : [0, 0, 0]));
+    const words = [{ x: 8, y: 8, w: 160, h: 18 }];
+    const a = paneSmoke(g, box, lens, look, view, words);
+    expect(ratio(shown(a, [255, 255, 255]))).toBeGreaterThanOrEqual(4.5);
+    expect(a).toBeGreaterThan(paneSmoke(g, box, lens, look, view));
+    // a magnified highlight between two samples still counts (each sample stands for its footprint)
+    const sparse = paneSmoke(gridOf((x, y) => (x === 240 && y === 104 ? [255, 255, 255] : [0, 0, 0])), box, lens, look, view, [{ x: 0, y: 0, w: 400, h: 200 }]);
+    expect(ratio(shown(sparse, [255, 255, 255]))).toBeGreaterThanOrEqual(4.5);
   });
-  it("hands the tint's mask the same plates as SVG (no PNG encoded on the page's thread), each ring once", async () => {
-    const { scrimSvg, SCRIM_FEATHER, SCRIM_PAD } = await import("../src/lib/glassScrim.ts");
-    const svg = decodeURIComponent(scrimSvg(200, 100, [{ x: 50, y: 40, w: 60, h: 16 }, { x: 52, y: 44, w: 10, h: 10 }]).replace(/^url\("data:image\/svg\+xml,|"\)$/g, ""));
-    expect(svg).toMatch(/^<svg [^>]*width="200" height="100"[^>]*preserveAspectRatio="none"/);
-    // (the full-tint plate: the mark and its room, not in a group; the edge rings each one group at its own opacity)
-    expect(svg).toContain(`<rect x="${50 - SCRIM_PAD}" y="${40 - SCRIM_PAD}" width="${60 + 2 * SCRIM_PAD}" height="${16 + 2 * SCRIM_PAD}"`);
-    expect(svg.match(/<g opacity=/g)?.length).toBe(SCRIM_FEATHER);
-    expect(svg).not.toMatch(/blur|filter/);
-    // (no marks: the whole pane at full tint)
-    expect(decodeURIComponent(scrimSvg(10, 10, null))).toContain('<rect width="10" height="10"/>');
+  it("is set where the words are: a bright part of the pane with no words over it leaves it clear", () => {
+    // the pane's top half white, its words in the dark bottom half
+    const g = gridOf((_x, y) => (y < 200 ? [255, 255, 255] : [0, 0, 0]));
+    expect(paneSmoke(g, box, lens, look, view, [{ x: 16, y: 150, w: 200, h: 20 }])).toBe(SMOKE_FLOOR);
+    expect(paneSmoke(g, box, lens, look, view)).toBeGreaterThan(SMOKE_FLOOR);
   });
-  it("lays a box whose rows scroll as one plate, and no plate for what a box cuts off", async () => {
-    const { readMarks } = await import("../src/lib/glassScrim.ts");
-    document.body.innerHTML = '<div id="pane"><p id="head">Head</p><div id="list" style="overflow-y:auto"><p>Row one</p><p>Row two</p></div><div id="cut" style="overflow:hidden"><span id="long">Long words</span></div></div>';
-    const rect = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, x, y, toJSON: () => ({}) }) as DOMRect;
-    const boxes: Record<string, DOMRect> = { pane: rect(0, 0, 300, 400), head: rect(10, 10, 100, 20), list: rect(10, 40, 280, 100), cut: rect(10, 200, 100, 20), long: rect(10, 200, 160, 20) };
-    for (const [id, r] of Object.entries(boxes)) document.getElementById(id)!.getBoundingClientRect = () => r;
-    const list = document.getElementById("list")!;
-    Object.defineProperties(list, { scrollHeight: { value: 300 }, clientHeight: { value: 100 }, clientWidth: { value: 280 }, scrollWidth: { value: 280 } });
-    const cut = document.getElementById("cut")!;
-    Object.defineProperties(cut, { clientWidth: { value: 100 }, clientHeight: { value: 20 } });
-    // (jsdom lays out no text: each text's line box is its parent's box)
-    rangeRects((r) => [boxes[r.startContainer.parentElement!.id] ?? rect(10, 60, 80, 20)]);
-    const marks = readMarks(document.getElementById("pane")!)!;
-    // the scroller: one mark, its own box; its rows lay none of their own
-    expect(marks.filter((m) => m.x === 10 && m.y === 40 && m.w === 280 && m.h === 100)).toHaveLength(1);
-    expect(marks.some((m) => m.y === 60)).toBe(false);
-    // the long words: cut to the box that clips them
-    expect(marks.find((m) => m.y === 200)?.w).toBe(100);
-    expect(marks.some((m) => m.x === 10 && m.y === 10)).toBe(true);
+  it("samples what the magnifier shows there, not what lies under the pane", () => {
+    // bright only in the pane's outer 36 px: the zoom reads its words' part from nearer the middle (dark)
+    const g = gridOf((x, y) => (x >= box.x + 36 && x < box.x + box.w - 36 && y >= box.y + 36 && y < box.y + box.h - 36) || x < box.x || x >= box.x + box.w || y < box.y || y >= box.y + box.h ? [0, 0, 0] : [255, 255, 255]);
+    const flat = paneSmoke(g, box, lens, { ...look, pad: { l: 16, t: 16, r: 16, b: 16 } }, view);
+    const zoomed = paneSmoke(g, box, { ...lens, zoom: 1.5 }, { ...look, pad: { l: 16, t: 16, r: 16, b: 16 } }, view);
+    expect(flat).toBeGreaterThan(SMOKE_FLOOR);
+    expect(zoomed).toBe(SMOKE_FLOOR);
   });
-  it("lays words that change in place again sooner only when they outgrow their plates", async () => {
-    const { insideMarks } = await import("../src/lib/glassScrim.ts");
-    document.body.innerHTML = '<div id="pane"><b id="n">9</b></div>';
-    const pane = document.getElementById("pane")!;
-    pane.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
-    let w = 10;
-    rangeRects(() => [{ left: 20, top: 20, width: w, height: 16, right: 20 + w, bottom: 36 }]);
-    const marks = [{ x: 20, y: 20, w: 10, h: 16, pad: 4 }];
-    const text = document.getElementById("n")!.firstChild!;
-    expect(insideMarks(pane, marks, [text])).toBe(true);
-    w = 20;
-    expect(insideMarks(pane, marks, [text])).toBe(false);
-    expect(insideMarks(pane, null, [text])).toBe(true);
+  it("pays for the light laid over it and for a raised row's or a hover's lift", () => {
+    const g = gridOf(() => [200, 200, 200]);
+    const bare = paneSmoke(g, box, lens, look, view);
+    expect(paneSmoke(g, box, lens, { ...look, lift: SMOKE_LIFT }, view)).toBeGreaterThan(bare);
+    expect(paneSmoke(g, box, lens, { ...look, layers: layersOf("linear-gradient(rgba(255, 243, 228, 0.08), rgba(255, 243, 228, 0) 40%)") }, view)).toBeGreaterThan(bare);
+    // (and the pane's saturate())
+    expect(paneSmoke(gridOf(() => [120, 200, 60]), box, lens, { ...look, sat: 1.6 }, view)).toBeGreaterThanOrEqual(paneSmoke(gridOf(() => [120, 200, 60]), box, lens, look, view));
   });
-  it("bends the backdrop the same under the words as around them (no streaks at a plate's edge)", () => {
-    const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
-    expect(gl).toContain("vec2 d=-n*bend-u*mag+z;");
-    expect(gl).not.toMatch(/\*\(1\.-\.8\*m\)/);
+  it("never passes its cap, and lays a new smoke only past its hysteresis", () => {
+    expect(solveSmoke([255, 255, 255], [255, 255, 255], { inkL: 0.2, layers: [], lift: 0 })).toBe(SMOKE_CAP);
+    expect(SMOKE_HYST).toBeGreaterThan(0);
+    expect(SMOKE_HYST).toBeLessThanOrEqual(0.02);
+    expect(SMOKE_EVERY).toBeLessThanOrEqual(150);
+  });
+  it("reads the light's layers bottom first, each at its strongest stop", () => {
+    expect(layersOf("none")).toEqual([]);
+    expect(layersOf("linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02)), linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3))")).toEqual([
+      { rgb: [1, 2, 3], a: 1 },
+      { rgb: [255, 255, 255], a: 0.1 },
+    ]);
+    expect(rgbOf(" 44 44 44")).toEqual([44, 44, 44]);
+    expect(rgbOf("var(--x)")).toBeNull();
+  });
+  it("keeps each cell's brightest pixel (a thin bright edge is never averaged away)", () => {
+    const d = new Uint8Array(8 * 4 * 4);
+    d.set([250, 250, 250, 255], (1 * 8 + 6) * 4);
+    const g = poolGrid(d, 8, 4, 4);
+    expect([g.cols, g.rows]).toEqual([2, 1]);
+    expect(Array.from(g.rgb)).toEqual([0, 0, 0, 250, 250, 250]);
   });
 });
 
@@ -268,21 +259,30 @@ describe("the stage as Chromium computes it", () => {
 describe("a magnifying glass (owner, 2026-11-30: \"the kind of thing that detectives have\"; §63 G10)", () => {
   it("reads from nearer the middle by 1/zoom, easing towards the rim (barrel), in both lenses", async () => {
     const { zoomShift, lensReach } = await import("../src/lib/liquidGlass.ts");
+    const { SHIFT_MAX, softClamp } = await import("../src/lib/liquidGlass.ts");
     // the middle stays where it is; half way out it reads from nearer the middle: zoomed
-    expect(zoomShift(0, 0, 400, 200, 1.32, 0.45).map((v) => v + 0)).toEqual([0, 0]);
-    const [hx] = zoomShift(100, 0, 400, 200, 1.32, 0.45);
+    expect(zoomShift(0, 0, 400, 200, 1.32, 0.32).map((v) => v + 0)).toEqual([0, 0]);
+    const [hx] = zoomShift(100, 0, 400, 200, 1.32, 0.32);
     expect(hx).toBeLessThan(0);
     // at a corner the barrel eases it back towards where it is (the lines bow outwards there)
-    const [cx] = zoomShift(200, 100, 400, 200, 1.32, 0.45);
+    const [cx] = zoomShift(200, 100, 400, 200, 1.32, 0.32);
     expect(Math.abs(cx / 200)).toBeLessThan(Math.abs(hx / 100));
-    // no zoom, no shift; and the map's swing covers the largest shift
+    // (owner, 2026-11-30: no shear and no outward read. The test measures the new lens: k <= 0 everywhere, even for a
+    // barrel past zoom − 1, and the same shift at the same distance on the x and y axes)
+    for (const [px, py] of [[200, 100], [200, 0], [0, 100], [-150, 80]] as const) {
+      const [zx, zy] = zoomShift(px, py, 400, 200, 1.32, 0.45);
+      expect(zx * px + zy * py).toBeLessThanOrEqual(1e-9);
+    }
+    expect(Math.abs(zoomShift(80, 0, 400, 200, 1.32, 0.32)[0])).toBeCloseTo(Math.abs(zoomShift(0, 80, 400, 200, 1.32, 0.32)[1]), 9);
+    // no zoom, no shift; and the map's swing covers the largest shift, held under SHIFT_MAX
     expect(zoomShift(120, 40, 400, 200, 1, 0)).toEqual([0, 0]);
-    expect(lensReach({ band: 20, depth: 8, mag: 0, zoom: 1.32, barrel: 0.45, w: 400, h: 200 })).toBeGreaterThanOrEqual(200 * (1 - 1 / 1.32));
+    const reach = lensReach({ band: 20, depth: 8, mag: 0, zoom: 1.32, barrel: 0.32, w: 400, h: 200 });
+    expect(reach).toBeLessThanOrEqual(SHIFT_MAX);
+    expect(reach).toBeGreaterThanOrEqual(Math.hypot(...softClamp(...zoomShift(200, 0, 400, 200, 1.32, 0.32))));
+    expect(reach).toBeGreaterThanOrEqual(SHIFT_MAX * Math.tanh((Math.hypot(200, 100) * (1 - 1 / 1.32)) / SHIFT_MAX) - 1e-9);
     const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
-    expect(gl).toContain("(1.+barrel*dot(u,u)*.5)/zoom-1.");
-  });
-  it("clear glass keeps no tint across the pane, only under its words", async () => {
-    const { SCRIM_BASE } = await import("../src/lib/glassScrim.ts");
-    expect(SCRIM_BASE).toBe(0);
+    expect(gl).toContain("float R=max(length(size*.5),1.);");
+    expect(gl).toContain("c*((1.+bz*rho2)/zoom-1.)");
+    expect(gl).toContain("float bz=clamp(barrel,0.,max(zoom-1.,0.));");
   });
 });

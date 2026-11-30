@@ -23,12 +23,12 @@
   padding: var(--s1);
 }
 
-/* An empty board or cast: a warm light high in the card, never behind the words. */
+/* An empty board or cast: a soft light high in the card, never behind the words. */
 .st-s-make .st-s-make-empty.st-glass {
   gap: var(--s2);
   padding: var(--s13) var(--s1);
   background:
-    radial-gradient(42% 34% at 50% 18%, rgb(var(--st-amber-rgb) / 0.2), transparent 72%),
+    radial-gradient(42% 34% at 50% 18%, rgb(255 255 255 / 0.08), transparent 72%),
     var(--st-tint-card);
 }
 
@@ -149,9 +149,7 @@
   padding: var(--s2) var(--s9);
   border-radius: var(--r3);
   color: var(--st-mint-ink);
-  background:
-    linear-gradient(rgb(var(--st-mint-rgb) / var(--st-tint-cut)), rgb(var(--st-mint-rgb) / var(--st-tint-cut))),
-    var(--st-fill-control);
+  background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
   font-size: var(--st-fs-small);
   line-height: 1.45;
@@ -315,7 +313,7 @@
 
 .st-s-draft.is-saved {
   background:
-    linear-gradient(rgb(var(--st-mint-rgb) / var(--st-tint-cut)), rgb(var(--st-mint-rgb) / var(--st-tint-cut))),
+    linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06)),
     var(--st-fill-control);
 }
 

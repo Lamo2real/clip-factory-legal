@@ -291,7 +291,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: var(--r2);
-  background: rgb(var(--green-deep-rgb) / 0.85);
+  background: rgb(var(--smoke-deep-rgb) / 0.85);
 }
 .perf__novideo {
   display: grid;
@@ -816,7 +816,8 @@
   height: 52px;
   border-radius: 50%;
 }
-.week__arrow[aria-disabled="true"] {
+/* No next week: the button keeps its glass (and its smoke), only its arrow dims, so it reads as resting, not broken. */
+.week__arrow[aria-disabled="true"] > :not(.lg-mirror) {
   opacity: 0.45;
 }
 .week__title {
@@ -912,7 +913,7 @@
   aspect-ratio: 9 / 14;
   overflow: hidden;
   border-radius: var(--r8);
-  background: linear-gradient(180deg, var(--green-3), var(--green-2));
+  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
 }
 .week-card__cover img {
   width: 100%;

@@ -41,17 +41,17 @@ every lit surface, so one name is right on the page and inside a pane):
 
 | Token | Value | Use |
 |---|---|---|
-| `--fill` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-veil)))` | A raised thing under words (rows, inner cards, glass buttons, chips, step numbers): one step brighter than what it sits on, a bone lift over a step more green. On the page the track recipe; inside a lit surface the relative raise |
-| `--fill-hover` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-hover-lift)), rgb(var(--bone-rgb) / var(--light-raise-hover-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-hover-veil)))` | Its hover: more bone paid for with more green, never darker |
-| `--fill-press` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-press-lift)), rgb(var(--bone-rgb) / var(--light-press-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-veil)))` | Its press: the same green, less bone |
-| `--fill-ghost` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-ghost-lift)), rgb(var(--bone-rgb) / var(--light-ghost-lift))), rgb(var(--green-rgb) / min(1, var(--light-ghost-veil)))` | A quiet fill (a skipped row, every other table row, the toast's Undo): a touch less than `--fill`, still a step of light over its parent |
+| `--fill` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)))` | A raised thing under words (rows, inner cards, glass buttons, chips, step numbers): one step brighter than what it sits on, a bone lift over a step more smoke. On the page the track recipe; inside a lit surface the relative raise |
+| `--fill-hover` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-hover-lift)), rgb(var(--bone-rgb) / var(--light-raise-hover-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-hover-veil)))` | Its hover: more bone paid for with more smoke, never darker |
+| `--fill-press` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-press-lift)), rgb(var(--bone-rgb) / var(--light-press-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)))` | Its press: the same smoke, less bone |
+| `--fill-ghost` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-ghost-lift)), rgb(var(--bone-rgb) / var(--light-ghost-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-ghost-veil)))` | A quiet fill (a skipped row, every other table row, the toast's Undo): a touch less than `--fill`, still a step of light over its parent |
 | `--fill-control` | `var(--fill)` | The old name of `--fill`, for drop zones and check chips |
-| `--fill-sunk` | `rgb(var(--green-deep-rgb) / 0.3)` | The few true wells that are not fields: progress tracks, drop targets |
-| `--tint-leaf` | `linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--green-rgb) / 0.35)` | The success tint: leaf over bottle green 0.35 (`CHIP_UNDER`) |
-| `--tint-vermilion` | `linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--green-rgb) / 0.35)` | The vermilion tint (pills, callouts, the error sound) over bottle green 0.35 |
-| `--tint-amber` | `linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--green-rgb) / 0.35)` | The amber (warn) tint over bottle green 0.35 |
+| `--fill-sunk` | `rgb(var(--smoke-deep-rgb) / 0.3)` | The few true wells that are not fields: progress tracks, drop targets |
+| `--tint-leaf` | `linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--smoke-rgb) / 0.35)` | The success tint: leaf over smoke 0.35 (`CHIP_UNDER`) |
+| `--tint-vermilion` | `linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--smoke-rgb) / 0.35)` | The vermilion tint (pills, callouts, the error sound) over smoke 0.35 |
+| `--tint-amber` | `linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--smoke-rgb) / 0.35)` | The amber (warn) tint over smoke 0.35 |
 | `--selected` | `rgb(var(--bone-rgb) / 0.92)` | The selected pill and the glide: the brightest layer, `--on-bone` words |
-| `--fill-field` | `rgb(var(--green-deep-rgb) / 0.45)` | Text fields and the link box: a well, one step below its parent |
+| `--fill-field` | `rgb(var(--smoke-deep-rgb) / 0.45)` | Text fields and the link box: a well, one step below its parent |
 | `--shade-field` | `inset 0 3px 10px rgb(var(--shadow-rgb) / 0.35)` | The field's soft inner shade (blurred, never a line) |
 | `--shadow-1` | `var(--light-shadow-1)` | A panel's drop (the older name of `--light-shadow-1`) |
 | `--shadow-2` | `var(--light-shadow-3)` | A floating layer's drop (the older name of `--light-shadow-3`) |
@@ -104,11 +104,11 @@ the `--glass-shadow-*`):
 
 | Token | Value | Use |
 |---|---|---|
-| `--glass-tint-panel` | `linear-gradient(rgb(var(--green-rgb) / min(1, var(--panel-veil) + var(--light-pay))), rgb(var(--green-rgb) / min(1, var(--panel-veil) + var(--light-pay))))` | E1: a panel's green, the veil plus the pay |
-| `--glass-tint-lead` | `linear-gradient(rgb(var(--green-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))), rgb(var(--green-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))))` | The lead panel's green |
-| `--glass-tint-float` | `linear-gradient(rgb(var(--green-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))), rgb(var(--green-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))))` | A floating layer's green: it plans for white |
-| `--glass-tint-overlay` | `linear-gradient(rgb(var(--green-rgb) / max(0.86, var(--panel-veil))), rgb(var(--green-rgb) / max(0.86, var(--panel-veil))))` | A sheet's green over its scrim |
-| `--glass-tint-tabbar` | `linear-gradient(rgb(var(--green-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))), rgb(var(--green-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))))` | The tab bar's green (icons only, 3:1) |
+| `--glass-tint-panel` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))), rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))))` | E1: a panel's smoke, the veil plus the pay |
+| `--glass-tint-lead` | `linear-gradient(rgb(var(--smoke-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))), rgb(var(--smoke-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))))` | The lead panel's smoke |
+| `--glass-tint-float` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))), rgb(var(--smoke-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))))` | A floating layer's smoke: it plans for white |
+| `--glass-tint-overlay` | `linear-gradient(rgb(var(--smoke-rgb) / max(0.86, var(--panel-veil))), rgb(var(--smoke-rgb) / max(0.86, var(--panel-veil))))` | A sheet's smoke over its scrim |
+| `--glass-tint-tabbar` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))), rgb(var(--smoke-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))))` | The tab bar's smoke (icons only, 3:1) |
 | `--glass-spec` | `radial-gradient(60% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent)` | The catch light, 8 px deep (panels, overlays): inside the smallest top padding above words, never under them |
 | `--glass-spec-sm` | `radial-gradient(50% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent)` | The small catch light, 8 px deep (floats, the tab bar) |
 | `--glass-light-panel` | `var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-panel)) 0, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px)` | E1's light: brightest at the top edge, gone 14 px down |

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { watchLiquidGlass } from "../lib/liquidGlass.ts";
 import { readPageBackdrop } from "../lib/glassMirror.ts";
-import { gpuGlass, knownGpu, watchMirrorGlass, whenGpuKnown } from "../lib/mirrorGlass.ts";
+import { CLIP_INK_L, gpuGlass, knownGpu, watchMirrorGlass, whenGpuKnown } from "../lib/mirrorGlass.ts";
 
 /**
  * Every Clip Factory surface that draws its own backdrop-filter (the panes, the bars, the sheets and toasts, the Ask
@@ -90,9 +90,10 @@ export const MIRROR_SKIP = [
   ".drop-layer--clips",
 ].join(", ");
 
-/** The page's title plates (glass.css: they draw no filter of their own and keep out of the bending budget over the
- * page) are clear glass too where the copy runs: their green only under their words (owner, 2026-11-30, §63 G10). */
-export const MIRROR_PLATES = ".page-head__text, .dash-head__text";
+/** The page's title panes and the panes of words between panels (glass.css: one per group of words, column wide, no
+ * filter of their own, out of the bending budget over the page) are clear magnifying glass too where the copy runs:
+ * one even neutral smoke set for their words, no colour, never a box per line (owner, 2026-11-30, §63 G10). */
+export const MIRROR_PLATES = ".page-head__text, .dash-head__text, .home-row__intro, .week__head, .week__learn, .week__money, .review-count, .setup-part__title, .earn__title, .perf__head, .skill-meta";
 
 /** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-122). */
 export function mirrorBudget(): { budget: number; maxArea: number } {
@@ -101,7 +102,7 @@ export function mirrorBudget(): { budget: number; maxArea: number } {
 }
 
 /** Where WebGL runs, every pane on the backdrop bends a copy of it on the GPU, in every browser (lib/mirrorGlass.ts):
- * clear glass with a scrim only under its words (§63 G4). */
+ * clear glass under one even neutral smoke per pane, just strong enough for its words (lib/glassSmoke.ts, §63 G4). */
 export const canMirror = gpuGlass;
 
 const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
@@ -125,8 +126,9 @@ export function useLiquidGlass(): void {
       const want = (refract || gpu) && !html.classList.contains("see-through") && !media?.matches;
       if (want && !stop) {
         const stops: (() => void)[] = [];
-        // The panes on the backdrop: clear glass, the backdrop bent on the GPU, a scrim under the words (every browser).
-        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() }));
+        // The panes on the backdrop: clear glass, the backdrop bent on the GPU, one even neutral smoke over each, just
+        // enough for bone (CLIP_INK_L) to keep AA there (every browser).
+        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), inkL: CLIP_INK_L, ...mirrorBudget() }));
         // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
         // (without a GPU, one pass and no fringe: each pass is drawn on the CPU there)
         if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1, zoom: gpu }));

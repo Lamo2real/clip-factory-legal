@@ -46,7 +46,7 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: rgb(var(--green-deep-rgb) / 0.5);
+  background: rgb(var(--smoke-deep-rgb) / 0.5);
   pointer-events: none;
   animation: draw-fade var(--dur-scrim) var(--ease-fade) both;
 }
@@ -84,7 +84,7 @@
   stroke-width: 1.5;
 }
 .clip-film__video {
-  fill: rgb(var(--green-deep-rgb) / 0.72);
+  fill: rgb(var(--smoke-deep-rgb) / 0.72);
   stroke: var(--ink-2);
   stroke-width: 1.5;
 }

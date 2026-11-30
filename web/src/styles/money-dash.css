@@ -128,7 +128,7 @@
     scale var(--dur-1) var(--ease-move);
 }
 .dash-app:hover:not(.is-on) {
-  background: var(--fill-hover);
+  box-shadow: var(--light-rim-sm);
 }
 .dash-app:active {
   scale: 0.92;
@@ -637,7 +637,7 @@ a.dash-shared:hover {
   padding: var(--s6) var(--s3);
   border-radius: var(--r8);
   /* Over the bars: nearly solid, lit from above like a menu. */
-  background: var(--glass-light-menu), rgb(var(--green-rgb) / 0.94);
+  background: var(--glass-light-menu), rgb(var(--smoke-rgb) / 0.94);
   box-shadow: var(--light-rim-sm), var(--light-shadow-3);
   color: var(--ink);
   font-size: var(--fs-xs);
@@ -730,14 +730,19 @@ a.dash-shared:hover {
   border-radius: var(--r3);
   color: var(--ink);
   text-decoration: none;
-  transition: background-color var(--dur-2) var(--ease-out);
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-lift) var(--ease-move),
+    transform var(--dur-lift) var(--ease-move);
 }
 /* Every other row a faint step up, each one paid for with green, so its words keep AA in every look (ADR-87). */
 .mclip-item:nth-child(odd) .mclip {
   background: var(--fill-ghost);
 }
+/* Hover lifts the row into the light, never paints a new shape on the dock (owner, 2026-11-30). */
 .mclip:hover {
-  background: var(--fill-hover);
+  box-shadow: var(--glass-shadow-raise-hover);
+  transform: translateY(-1px);
 }
 .mclip:active {
   background: var(--fill-press);
@@ -751,7 +756,7 @@ a.dash-shared:hover {
   width: var(--z2);
   height: 85px;
   border-radius: var(--r8);
-  background: var(--green-2);
+  background: #2f2f2f;
   overflow: hidden;
 }
 .mclip__thumb img {

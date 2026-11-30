@@ -24,6 +24,7 @@
 // tint and the lit bevel, no blur: glass-tokens.css).
 
 import { readPageBackdrop } from "../../lib/glassMirror.ts";
+import { INK_MIN_L } from "../look.ts";
 import { useEffect, useState } from "react";
 import {
   knownGpu,
@@ -161,8 +162,8 @@ export function watchLenses(
 ): () => void {
   const stops: (() => void)[] = [];
   if (mirror) {
-    // Where WebGL runs: the surfaces on the stage bend a copy of it on the GPU, clear with a scrim under their words
-    // (lib/mirrorGlass.ts, §63); a phone keeps a few fewer surfaces.
+    // Where WebGL runs: the surfaces on the stage bend a copy of it on the GPU, each under one even neutral smoke just
+    // strong enough for its palest words (lib/mirrorGlass.ts, lib/glassSmoke.ts, §63); a phone keeps a few fewer.
     const coarse =
       typeof matchMedia === "function" &&
       matchMedia("(pointer: coarse)").matches;
@@ -176,6 +177,7 @@ export function watchLenses(
         onClass: LIQUID,
         budget: budget ?? (coarse ? 16 : LENS_BUDGET),
         maxArea: maxArea ?? (coarse ? 4 : 8),
+        inkL: INK_MIN_L,
       }),
     );
   }

@@ -101,8 +101,9 @@ html[data-titlebar="overlay"] .titlebar-drag {
   font-size: 1.6rem;
   line-height: 1;
   padding-right: var(--s7);
-  /* The app icon in small: a bone tile, a green "C", the vermilion dot. */
-  color: var(--on-bone);
+  /* The app icon in small: a bone tile, a green "C", the vermilion dot (the logo keeps the brand green: it is a
+     brand mark, never glass; words on bone elsewhere are neutral --on-bone). */
+  color: var(--green);
   text-shadow: none;
   background: var(--selected);
   box-shadow: 0 4px 12px -6px rgb(var(--shadow-rgb) / 0.75);
@@ -309,11 +310,15 @@ html[data-titlebar="overlay"] .titlebar-drag {
     color var(--dur-2),
     transform var(--dur-2) var(--ease-move);
 }
-/* Hover adds light (ADR-87): one raised step over the sidebar with light catching its top. */
+/* Hover adds light, never a shape (ADR-87; owner, 2026-11-30): the words brighten, a top light catches the row and it
+   leans in a touch. The chosen item's bone pill is the only shape in the list. */
 .sidebar__item:hover {
   color: var(--ink);
-  background: var(--fill);
-  box-shadow: var(--light-rim-sm);
+  box-shadow: var(--light-rim-2-hover);
+}
+/* (only a row that is not chosen leans: the chosen one's words stay centred in the still, sliding pill) */
+.sidebar__item:not(.is-active):hover {
+  transform: translateX(2px);
 }
 .sidebar__item:active {
   transform: scale(0.97);
@@ -369,6 +374,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .sidebar__getapp:not(.is-active):hover {
   background: var(--fill-hover);
   box-shadow: var(--glass-shadow-raise-hover);
+  transform: translateY(-1px);
 }
 .sidebar.is-collapsed .sidebar__item {
   justify-content: center;
@@ -395,7 +401,8 @@ html[data-titlebar="overlay"] .titlebar-drag {
   white-space: nowrap;
 }
 .sidebar__status:hover {
-  background: var(--fill-hover);
+  color: var(--ink);
+  box-shadow: var(--light-rim-2-hover);
 }
 .sidebar.is-collapsed .sidebar__status {
   justify-content: center;

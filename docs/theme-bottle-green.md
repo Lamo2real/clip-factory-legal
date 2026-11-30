@@ -12,6 +12,12 @@ The reference is the dance-theatre page. It has a deep bottle-green field, big b
 
 **The rule in one line:** green is the surface, bone is the words and the lines, and vermilion is the action.
 
+> **Update, CONTRACTS §63 G11 (smoked glass, 2026-11-30).** The owner, looking at the Mac app: "Why is it green
+> behind those texts? ... remove the green part." Glass is now neutral smoke (`--smoke-rgb`), never green: pane
+> tints, fills, chips, hovers and selected states on glass. Bottle green stays on the logo and as the AA maths'
+> reference (the smoke is a touch lighter, so every veil still holds); bone words and vermilion actions stay. This
+> overrides "green is the surface" below: reported as a conflict, the owner's latest words win.
+
 > **Update, ADR-45 (see-through glass, 2026-11-18).** The owner asked for the whole app to be liquid, see-through
 > glass while keeping these colours, and for every edge to go. What changed from the record below:
 >

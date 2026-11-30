@@ -578,7 +578,6 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
    and tabs keep theirs in components.css: one relative step above their lit track, with a small top light. */
 .tabbar__item:not(.is-active):hover {
   color: var(--ink);
-  background: var(--fill-hover);
 }
 
 /* The Ask mark's vermilion dot breathes slowly. */

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { contrast, luminance, type Rgb } from "../src/lib/background.ts";
 import { settle } from "./helpers.ts";
+import { decode } from "./pixels.ts";
 
 // Real liquid glass in WebKit (CONTRACTS §63, ADR-122): Safari, the iPhone and the Mac app bend a copy of the page's own
 // backdrop on the GPU, inside each glass surface (lib/mirrorGlass.ts), and nothing in either app's UI blurs. Run in
@@ -47,87 +49,33 @@ for (const path of ["/", "/review", "/stories"])
     expect(wrong).toEqual([]);
   });
 
-// §63 G4 (owner, 2026-11-30): a pane's tint lies as tight plates under its words, never a wash, and the setup list's
-// column beside the page is clear glass too. contrast.spec's scan cannot see the scrim (it assumes full tint under every
-// word), so here each pane's scrim is read back and every line of words that shows (what a box cuts off is not read)
-// must lie on full tint.
-declare global {
-  interface Window {
-    __scrimCheck(only?: string): Promise<{ bad: string[]; panes: number; clear: number }>;
-  }
-}
-const scrimCheck = () => {
-  window.__scrimCheck = async (only?: string) => {
-    const bad: string[] = [];
-    let panes = 0;
-    let clear = 0;
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>(".lg-mirrored"))) {
-      if (only && !el.matches(only)) continue;
-      const v = el.querySelector<HTMLElement>(":scope > .lg-mirror")?.style.getPropertyValue("--lg-scrim") ?? "";
-      if (!v) continue;
-      panes++;
-      const img = new Image();
-      img.src = v.slice(5, -2);
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = img.width;
-      c.height = img.height;
-      const x = c.getContext("2d")!;
-      x.drawImage(img, 0, 0);
-      const data = x.getImageData(0, 0, c.width, c.height).data;
-      let sum = 0;
-      for (let i = 3; i < data.length; i += 4) sum += data[i]! / 255;
-      if (sum / (data.length / 4) < 0.85) clear++;
-      const sx = img.width / el.clientWidth;
-      const sy = img.height / el.clientHeight;
-      const box = el.getBoundingClientRect();
-      const ox = box.left + el.clientLeft;
-      const oy = box.top + el.clientTop;
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      const range = document.createRange();
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        const p = n.parentElement;
-        if (!n.nodeValue?.trim() || !p || p.closest(".lg-mirror") || p.closest(".lg-mirrored") !== el) continue;
-        // (the part of the words that shows: cut to the pane and to every box between them that cuts off its overflow)
-        let cl = box.left;
-        let ct = box.top;
-        let cr = box.right;
-        let cb = box.bottom;
-        for (let a: Element | null = p; a && a !== el; a = a.parentElement) {
-          const cs = getComputedStyle(a);
-          if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
-          const r = a.getBoundingClientRect();
-          cl = Math.max(cl, r.left + a.clientLeft);
-          ct = Math.max(ct, r.top + a.clientTop);
-          cr = Math.min(cr, r.left + a.clientLeft + a.clientWidth);
-          cb = Math.min(cb, r.top + a.clientTop + a.clientHeight);
-        }
-        range.selectNodeContents(n);
-        for (const q of Array.from(range.getClientRects())) {
-          const x0 = Math.max(q.left, cl) - ox;
-          const x1 = Math.min(q.right, cr) - ox;
-          const y0 = Math.max(q.top, ct) - oy;
-          const y1 = Math.min(q.bottom, cb) - oy;
-          if (x1 <= x0 || y1 <= y0) continue;
-          for (let yy = y0; yy <= y1; yy += 2)
-            for (let xx = x0; xx <= x1; xx += 2) {
-              const a = data[(Math.min(img.height - 1, Math.floor(yy * sy)) * img.width + Math.min(img.width - 1, Math.floor(xx * sx))) * 4 + 3]!;
-              if (a < 250) {
-                bad.push(`${el.className.split(" ")[0]}: "${n.nodeValue.trim().slice(0, 24)}" at ${Math.round(xx)},${Math.round(yy)} alpha ${a}`);
-                xx = x1 + 1;
-                yy = y1 + 1;
-              }
-            }
-        }
-      }
-    }
-    return { bad, panes, clear };
-  };
-};
+// §63 (owner, 2026-11-30: "remove the green part ... so boxy around the text"): a pane on the backdrop is smoked clear
+// glass, one even neutral smoke over the whole pane (lib/glassSmoke.ts), never a mask, a plate or a shape round its
+// words, and never a hue. Its strength is worked out from the backdrop under the pane: over a white picture it is just
+// strong enough that bone keeps AA under every word. (This replaces the scrim's checks, "every word lies on full tint":
+// the same promise, measured for the new design: the words' worst pixel with the words made clear.)
+const BONE: Rgb = [0xef, 0xe7, 0xda];
 
-test("/library: the setup column is clear glass, and every word lies on full tint", async ({ page }) => {
+/** Every mirrored pane's smoke as the browser computes it, and what is wrong with it. */
+const smokes = () =>
+  Array.from(document.querySelectorAll<HTMLElement>(".lg-mirrored")).map((el) => {
+    const m = el.querySelector<HTMLElement>(":scope > .lg-mirror")!;
+    const after = getComputedStyle(m, "::after");
+    const mask = after.maskImage || after.getPropertyValue("-webkit-mask-image");
+    const c = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(after.backgroundColor);
+    const a = c ? Number(c[4] ?? 1) : 0;
+    const bad: string[] = [];
+    const name = el.className.split(" ")[0];
+    if (mask && mask !== "none") bad.push(`${name}: a mask (${mask.slice(0, 40)})`);
+    if (after.backgroundImage !== "none") bad.push(`${name}: a picture in the smoke (${after.backgroundImage.slice(0, 40)})`);
+    if (!c || c[1] !== c[2] || c[2] !== c[3]) bad.push(`${name}: not neutral (${after.backgroundColor})`);
+    if (a < 0.12 - 1e-6) bad.push(`${name}: smoke ${a} under its floor`);
+    if (!el.dataset.smoke) bad.push(`${name}: no smoke worked out`);
+    return { name, color: after.backgroundColor, smoke: m.style.getPropertyValue("--lg-smoke"), bad };
+  });
+
+test("/library: every pane is one even neutral smoke, and over a white picture bone keeps AA under every word", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
-  await page.addInitScript(scrimCheck);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/library");
   await settle(page);
@@ -136,21 +84,93 @@ test("/library: the setup column is clear glass, and every word lies on full tin
   const gl = (await page.evaluate(() => document.documentElement.dataset.lens)) === "gpu";
   test.skip(!gl, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel");
   await expect(page.locator(".setup-todo--rail")).toHaveClass(/lg-mirrored/, { timeout: 5000 });
-  // (the scrims are laid at most every 150 ms: let the last one land)
-  await page.waitForTimeout(600);
-  const result = await page.evaluate(() => window.__scrimCheck());
-  expect(result.bad, "every word on full tint").toEqual([]);
-  expect(result.panes).toBeGreaterThan(4);
-  // (tight plates: most panes are mostly clear glass)
-  expect(result.clear).toBeGreaterThan(result.panes / 2);
+  await page.mouse.move(0, 0);
+  const over = await page.evaluate(smokes);
+  expect(over.length, "panes bend the copy").toBeGreaterThan(4);
+  expect(over.flatMap((s) => s.bad), "one even neutral smoke").toEqual([]);
+  // A white picture: the backdrop made white (its glows, picture and veil gone); the copy is drawn again and every
+  // pane's smoke worked out again over it.
+  await page.addStyleTag({ content: ".backdrop { background: #fff !important; } .backdrop > *, .backdrop::before, .backdrop::after { display: none !important; content: none !important; background: none !important; }" });
+  await page.evaluate(() => document.querySelector(".backdrop")?.setAttribute("data-e2e-white", ""));
+  await expect.poll(async () => (await page.evaluate(smokes)).map((s) => s.smoke).join(" "), { timeout: 5000, intervals: [300] }).not.toBe(over.map((s) => s.smoke).join(" "));
+  // (a darker smoke is laid at once; a lighter one eases in)
+  await page.waitForTimeout(800);
+  const white = await page.evaluate(smokes);
+  expect(white.flatMap((s) => s.bad), "one even neutral smoke over white").toEqual([]);
+  // The words made clear, no shadow: what is left under them is the smoke itself over the white picture.
+  await page.addStyleTag({ content: ".lg-mirrored, .lg-mirrored * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; transition: none !important; }" });
+  // (and everything in a pane that paints a fill of its own, a picture or a graphic is hidden: a row, a button, a
+  // sliding highlight, a meaning dot; what is left is the pane's smoke alone)
+  await page.evaluate(() => {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(".lg-mirrored *")))
+      if (!el.closest(".lg-mirror") && !el.classList.contains("lg-mirrored")) {
+        const cs = getComputedStyle(el);
+        if (el.matches("svg, img, video, canvas, picture") || cs.backgroundImage !== "none" || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) el.style.setProperty("visibility", "hidden", "important");
+      }
+  });
+  await page.waitForTimeout(200);
+  // The lines of words that lie straight on a pane's smoke (no fill of their own between them and the pane), in the
+  // part that shows.
+  const lines = await page.evaluate(() => {
+    const out: { pane: string; text: string; x: number; y: number; w: number; h: number }[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(".lg-mirrored"))) {
+      const box = el.getBoundingClientRect();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const p = n.parentElement;
+        if (!n.nodeValue?.trim() || !p || p.closest(".lg-mirror") || p.closest(".lg-mirrored") !== el) continue;
+        let cl = box.left;
+        let ct = box.top;
+        let cr = box.right;
+        let cb = box.bottom;
+        let own = false;
+        for (let a: Element | null = p; a && a !== el; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.visibility === "hidden" || Number(cs.opacity) < 1) own = true;
+          if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+          const r = a.getBoundingClientRect();
+          cl = Math.max(cl, r.left + a.clientLeft);
+          ct = Math.max(ct, r.top + a.clientTop);
+          cr = Math.min(cr, r.left + a.clientLeft + a.clientWidth);
+          cb = Math.min(cb, r.top + a.clientTop + a.clientHeight);
+        }
+        if (own) continue;
+        range.selectNodeContents(n);
+        for (const q of Array.from(range.getClientRects())) {
+          const x0 = Math.max(q.left, cl, 0);
+          const x1 = Math.min(q.right, cr, innerWidth);
+          const y0 = Math.max(q.top, ct, 0);
+          const y1 = Math.min(q.bottom, cb, innerHeight);
+          if (x1 - x0 >= 2 && y1 - y0 >= 2) out.push({ pane: el.className.split(" ")[0]!, text: n.nodeValue.trim().slice(0, 24), x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+        }
+      }
+    }
+    return out;
+  });
+  expect(lines.length, "words on the panes").toBeGreaterThan(10);
+  const shot = await decode(page, await page.screenshot());
+  const k = shot.width / 1440;
+  const bad: string[] = [];
+  for (const l of lines) {
+    let lightest: Rgb = [0, 0, 0];
+    for (let y = Math.round((l.y + 1) * k); y < Math.min(shot.height, Math.round((l.y + l.h - 1) * k)); y++)
+      for (let x = Math.round((l.x + 1) * k); x < Math.min(shot.width, Math.round((l.x + l.w - 1) * k)); x++) {
+        const i = (y * shot.width + x) * 4;
+        const px: Rgb = [shot.data[i]!, shot.data[i + 1]!, shot.data[i + 2]!];
+        if (luminance(px) > luminance(lightest)) lightest = px;
+      }
+    const c = contrast(BONE, lightest);
+    if (c < 4.5) bad.push(`${l.pane}: "${l.text}" over ${lightest.map(Math.round).join(" ")} = ${c.toFixed(2)}`);
+  }
+  expect(bad, "bone keeps AA over the smoke over white").toEqual([]);
 });
 
 // The setup column's rows scroll on their own on a short screen. WebKit scrolls them on its compositor, ahead of any
-// script, so the scrim that is there already must hold every row that shows, in the very frame it scrolls: read back
-// with no frame in between.
-test("/library at 620 px: the setup rows scroll and every word stays on full tint in the same frame", async ({ page }) => {
+// script: the smoke is one even colour over the whole pane, so a row that scrolls in lies on the same smoke in the very
+// frame it scrolls (read back with no frame in between). (Was: "every word stays on full tint", the scrim's plates.)
+test("/library at 620 px: the setup rows scroll and the pane's smoke stays the same in the same frame", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
-  await page.addInitScript(scrimCheck);
   await page.setViewportSize({ width: 1440, height: 620 });
   await page.goto("/library");
   await settle(page);
@@ -164,17 +184,22 @@ test("/library at 620 px: the setup rows scroll and every word stays on full tin
     return !!s && s.scrollHeight > s.clientHeight + 1;
   });
   expect(scrolls, "the rows scroll at 620 px").toBe(true);
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(() => {
     const s = document.querySelector<HTMLElement>(".setup-todo--rail .setup-todo__scroll")!;
+    const m = document.querySelector<HTMLElement>(".setup-todo--rail > .lg-mirror")!;
+    const read = () => {
+      const after = getComputedStyle(m, "::after");
+      return `${after.backgroundColor} ${after.maskImage || after.getPropertyValue("-webkit-mask-image")} ${m.style.getPropertyValue("--lg-smoke")}`;
+    };
+    const before = read();
     const out: string[] = [];
     for (const to of [37, 90, s.scrollHeight]) {
       s.scrollTop = to;
-      // (no frame in between: the scrim as it was before the scroll)
-      const r = await window.__scrimCheck(".setup-todo--rail");
-      if (!r.panes) out.push(`no scrim at ${to}`);
-      out.push(...r.bad.map((b) => `scrollTop ${s.scrollTop}: ${b}`));
+      const now = read();
+      if (now !== before) out.push(`scrollTop ${s.scrollTop}: ${now} (was ${before})`);
     }
-    return out;
+    return { before, out };
   });
-  expect(result, "every word on full tint while the rows scroll").toEqual([]);
+  expect(result.before).toMatch(/none/);
+  expect(result.out, "the same even smoke while the rows scroll").toEqual([]);
 });

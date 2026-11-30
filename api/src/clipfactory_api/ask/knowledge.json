@@ -1,5 +1,5 @@
 {
- "version": "e98c581c139a",
+ "version": "d0643a72d257",
  "parts": [
   {
    "id": "app-map",
@@ -405,7 +405,7 @@
    "id": "contracts-63",
    "title": "CONTRACTS: 63. Clear glass, no blur (owner request, 2026-11-29)",
    "line": "ADR-122. Clear glass, no blur.",
-   "chars": 12581
+   "chars": 17501
   },
   {
    "id": "adr-01",
@@ -1125,7 +1125,7 @@
    "id": "adr-122",
    "title": "DECISIONS: ADR-122 Glass on the GPU",
    "line": "§63. Clear glass, no blur.",
-   "chars": 2803
+   "chars": 3554
   },
   {
    "id": "architecture-overview",
@@ -1371,19 +1371,19 @@
    "id": "ux-colour-tokens",
    "title": "UX_DESIGN_SYSTEM: Colour tokens",
    "line": "Green surfaces, bone words, vermilion actions.",
-   "chars": 8066
+   "chars": 8955
   },
   {
    "id": "ux-the-liquid-glass-recipe",
    "title": "UX_DESIGN_SYSTEM: The liquid glass recipe",
-   "line": "glass-tint: var(--glass-tint-panel); / flat green: --panel-veil + --light-pay /",
-   "chars": 8137
+   "line": "glass-tint: var(--glass-tint-panel); / flat neutral smoke: --panel-veil + --light-pay /",
+   "chars": 8102
   },
   {
    "id": "ux-the-logic-of-light",
    "title": "UX_DESIGN_SYSTEM: The logic of light",
    "line": "The owner (2026-11-23): \"the top layer is always brighter than the bottom, and it grows gradually in between ... make",
-   "chars": 16611
+   "chars": 16590
   },
   {
    "id": "ux-typography",

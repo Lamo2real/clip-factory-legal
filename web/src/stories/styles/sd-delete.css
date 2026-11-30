@@ -19,10 +19,11 @@
   }
 }
 
-/* A picked card glows warm (no edge lines in Clips Funded: shadows and fills only). */
+/* A picked card is brighter (more light, never a colour on glass; no edge lines in Clips Funded: shadows and fills
+   only). */
 .st-s-run.is-picked {
-  background-image: linear-gradient(rgb(var(--st-amber-rgb) / 0.16), rgb(var(--st-amber-rgb) / 0.16));
-  box-shadow: var(--st-glow-2), var(--st-depth-1);
+  background-image: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1));
+  box-shadow: var(--st-rim-4), var(--st-depth-2);
 }
 
 .st-vdel-pick {

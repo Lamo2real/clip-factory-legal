@@ -61,6 +61,7 @@
 }
 .st-pick__opt.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background-color: var(--st-selected);
 }
 .has-glide > .st-pick__opt.is-on {
@@ -74,6 +75,7 @@
 }
 .st-pick__opt.is-on .st-pick__line {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 .stories-app .glide--st {
   border-radius: var(--r7);
@@ -109,6 +111,7 @@
 }
 .st-tabs__tab.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background-color: var(--st-cream);
   box-shadow: var(--st-depth-1);
 }
@@ -158,6 +161,7 @@
 /* On the cream card: espresso words (the glass words would vanish on cream). */
 .st-cream .st-toggle-row__desc {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 /* Not now (aria-disabled, never disabled): the track and knob go quiet, a tap still plays the deny sound. */
 .st-switch[aria-disabled="true"] .st-toggle__track {

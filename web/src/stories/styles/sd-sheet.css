@@ -183,6 +183,7 @@ button.st-s-place:focus-visible {
 
 .st-s-place.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-tint-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1), var(--st-glow-behind);
 }
@@ -234,6 +235,7 @@ button.st-s-place.is-on:hover {
 
 .st-s-place.is-on .st-s-place__handle {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 
 .st-s-place__tick {
@@ -249,6 +251,7 @@ button.st-s-place.is-on:hover {
 
 .st-s-place.is-on .st-s-place__tick {
   color: var(--st-on-accent);
+  text-shadow: none;
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
 }
@@ -286,6 +289,7 @@ button.st-s-place.is-on:hover {
 .stories-app .dropdown__button.is-picked,
 .st-s-sheet .dropdown__button.is-picked {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
 }
 
@@ -321,6 +325,7 @@ button.st-s-place.is-on:hover {
 .stories-app .dropdown__opt.is-on,
 .st-s-sheet .dropdown__opt.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
 }
 
@@ -344,6 +349,7 @@ button.st-s-place.is-on:hover {
   padding: var(--s8) var(--s4);
   border-radius: var(--r4);
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
   font: var(--st-weight-ui) var(--st-fs-min) / 1.2 var(--st-font);
   font-optical-sizing: auto;
@@ -351,11 +357,11 @@ button.st-s-place.is-on:hover {
 }
 
 .st-s-ai-btn.is-set {
-  background: linear-gradient(rgb(var(--st-amber-rgb) / 0.18), rgb(var(--st-amber-rgb) / 0.18)), var(--st-fill-control);
+  background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)), var(--st-fill-control);
 }
 
 .st-s-ai-btn.is-set:hover {
-  background: linear-gradient(rgb(var(--st-amber-rgb) / 0.26), rgb(var(--st-amber-rgb) / 0.26)), var(--st-fill-control-hover);
+  background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)), var(--st-fill-control-hover);
 }
 
 .st-s-ai-btn.is-compact:not(.is-set) {
@@ -508,6 +514,7 @@ button.st-s-place.is-on:hover {
 
 .st-s-reftile.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-tint-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
 }
@@ -534,6 +541,7 @@ button.st-s-place.is-on:hover {
 
 .st-s-reftile.is-on .st-s-reftile__tick {
   color: var(--st-on-accent);
+  text-shadow: none;
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
 }
@@ -555,6 +563,7 @@ button.st-s-place.is-on:hover {
 
 .st-s-reftile.is-on .st-s-reftile__meta {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 
 .st-s-refpick .st-s-small {
@@ -635,7 +644,7 @@ button.st-s-place.is-on:hover {
 
 .st-s-design__own:hover {
   transform: translateY(-2px);
-  box-shadow: var(--st-depth-1), 0 0 18px rgb(var(--st-amber-rgb) / 0.5);
+  box-shadow: var(--st-rim-4), var(--st-depth-2);
 }
 
 .st-s-design__own:focus-visible {
@@ -663,7 +672,7 @@ button.st-s-place.is-on:hover {
   margin-left: clamp(8px, 4vw, 56px);
   padding: var(--s3) var(--s5);
   border-radius: var(--r3);
-  background: linear-gradient(rgb(var(--st-sky-rgb) / var(--st-tint-cut)), rgb(var(--st-sky-rgb) / var(--st-tint-cut))), rgb(var(--st-well-rgb) / 0.3);
+  background: rgb(var(--st-well-rgb) / 0.3);
 }
 
 .st-s-dest > p {

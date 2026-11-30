@@ -71,6 +71,7 @@
 .st-library__kinds > .st-tabs__tab.is-on {
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 .st-library__kinds > .st-tabs__tab.is-on:hover {
@@ -284,6 +285,7 @@ a.st-file__title:hover {
 .st-project__link:hover .st-project__go {
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 /* On the narrowest phones the words need the room more than the arrow does (the whole row is still the link). */
 @media (max-width: 399.98px) {
@@ -301,11 +303,12 @@ a.st-file__title:hover {
   min-width: 0;
   color: var(--st-text);
   text-decoration: none;
-  transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
+  transition: box-shadow var(--st-dur-hover) var(--st-ease-progress);
 }
+/* Hovered: the light only (a brighter rim and a deeper shadow), never a tinted shape growing around it on the glass
+   (the owner, 2026-11-30: no expanding shape on hover). */
 .st-project__link:hover {
-  background: var(--st-tint-hero);
-  box-shadow: var(--st-sheen-hero), var(--st-depth-2), var(--st-glow-behind);
+  box-shadow: var(--st-rim-4), var(--st-depth-2);
 }
 .st-project__link.st-glass--hero:hover {
   box-shadow: var(--st-sheen-hero), var(--st-depth-3), var(--st-glow-behind);
@@ -454,13 +457,13 @@ a.st-file__title:hover {
   padding: clamp(28px, 5vw, 56px) var(--s1);
   text-align: center;
 }
-/* The warm light behind the character only: no words sit on it. */
+/* The soft light behind the character only: no words sit on it. */
 .st-shelf__glow {
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
   height: clamp(120px, 14vw, 160px);
-  background: radial-gradient(34% 90% at 50% 0%, rgb(var(--st-amber-rgb) / 0.34), transparent 72%);
+  background: radial-gradient(34% 90% at 50% 0%, rgb(255 255 255 / 0.14), transparent 72%);
   pointer-events: none;
 }
 .st-shelf__title {

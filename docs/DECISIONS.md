@@ -3131,4 +3131,11 @@ likes, comments and shares; views are their own two choices.
   edge, at the pane's own resolution (the soft 22 px feather read as frost, owner, 2026-11-30), and the bend no longer
   eases off under it (a bend that changed at a tight edge streaked the backdrop around the words). Nothing stored
   changes.
+- **Smoked glass, no boxes (2026-11-30, §63 G11).** The owner rejected the scrim on sight ("so boxy around the
+  text. Why is it green behind those texts?"): over a car photo its plates read as dark-green blobs round every line,
+  and the fringe smeared rainbows across short wide rows. So the scrim and plates are gone. Each pane takes one even
+  neutral smoke, solved per pane from the backdrop under its words so they just reach AA; the words carry a dark
+  shadow and glow; the fringe is a fixed 1 to 2 px at the rim; the bend is capped by the pane's short side; no green
+  lies on glass. The cost: over a near-white picture a pane is darker (about 0.7 to 0.9) than clear glass would be,
+  since one even tint must hold AA for its brightest word.
 

@@ -47,7 +47,7 @@
   text-align: start;
 }
 .bank-fold .gstep__num {
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .bank-fold__words {
   flex: 1 1 auto;

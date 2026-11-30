@@ -129,7 +129,6 @@
     box-shadow var(--st-dur-hover) var(--st-ease-out);
 }
 .st-social-row:hover {
-  background-color: var(--st-fill-control-hover);
   box-shadow: var(--st-sheen-control);
 }
 .st-social-row:active {
@@ -183,6 +182,7 @@
 }
 .st-social-row__done {
   color: var(--st-on-accent);
+  text-shadow: none;
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
 }
@@ -201,6 +201,7 @@
 .st-social-row:hover .st-social-row__go {
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 /* Skip or Un-skip, under a hairline of light. */
 .st-social-row__skip {
