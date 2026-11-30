@@ -181,6 +181,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
     ink with an underline. Tinted words stay only on chips and badges with a tinted fill; words on a solid meaning
     colour (Clips Funded's status tags, the action button) are dark. Meaning colours stay on primary buttons, status
     badges and errors; nothing else on glass is green, brown or amber.
+  - *Scrollbars* (the owner, 2026-11-30: "it should be gray ... blend in"): every scrollbar in both apps is a thin
+    rounded neutral grey thumb (`--scrollbar-thumb`, white 0.24; 0.38 on hover) on a clear track, in Chromium and
+    Firefox (`scrollbar-color`) and WebKit (`::-webkit-scrollbar`). With a mouse the page's gutter shows the window's
+    neutral ground (#141414), never the bottle green; phones keep the backdrop's top edge for a bounce (§11.1).
   - *Kept.* The magnifier (G10), the fixed background and scroll lock (G12), the darker bars (G9), the switch's place
     and size (§45.38), Glide. The mirror gives its budget to panes on screen first, and copies tall panes (up to
     4.5 Mpx) too.

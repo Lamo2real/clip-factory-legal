@@ -20,7 +20,7 @@
   /* No weight here: the shell's switch in the phone top bar inherits it and must look the same in both apps. */
   line-height: var(--st-lh-body);
   caret-color: var(--st-accent);
-  scrollbar-color: rgb(var(--st-cream-rgb) / 0.32) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 /* The stage behind the glass is .stories-app::before in glass.css (the background the Look setting picks). */

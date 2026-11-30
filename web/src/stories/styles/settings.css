@@ -127,7 +127,7 @@
 @media (max-width: 767px) and (hover: hover) and (pointer: fine) {
   .st-stg-tabs {
     scrollbar-width: thin;
-    scrollbar-color: rgb(var(--st-cream-rgb) / 0.32) transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 }
 .st-stg-tabs > .glide {

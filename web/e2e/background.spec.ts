@@ -277,7 +277,8 @@ test.describe("see-through in the desktop app (simulated)", () => {
     // Colours and Picture still work inside the app: the page is drawn again, with the usual text colours.
     await page.getByRole("radio", { name: "Colours" }).check();
     await expect(page.locator("html")).not.toHaveClass(/see-through/);
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+    // the page is drawn again: its ground is the body's, or on a computer html's (neutral, base.css)
+    expect(await page.evaluate(() => [document.body, document.documentElement].some((e) => getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)"))).toBe(true);
     expect(await textTokens(page)).toEqual(TEXT_TOKENS);
   });
 
@@ -451,7 +452,8 @@ test.describe("see-through in the desktop app (simulated)", () => {
     await open(page);
     await expect(page.locator("html")).not.toHaveClass(/see-through/);
     expect(await backdrop(page)).toBe("frosted");
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+    // the page is drawn again: its ground is the body's, or on a computer html's (neutral, base.css)
+    expect(await page.evaluate(() => [document.body, document.documentElement].some((e) => getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)"))).toBe(true);
     expect(await textTokens(page)).toEqual(TEXT_TOKENS);
   });
 });

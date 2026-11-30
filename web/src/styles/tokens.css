@@ -49,6 +49,10 @@
   --cta-pressed: rgb(170 34 25);
   --cta: linear-gradient(180deg, var(--cta-top), var(--cta-bottom));
   --shadow-rgb: 0 0 0; /* every drop shadow: neutral black, never a green cast */
+  /* Scrollbars (owner, 2026-11-30: "it should be gray ... blend in"): a thin neutral grey thumb on no track, the one
+     grey glass's family (§63 G14), never green or bone. */
+  --scrollbar-thumb: rgb(255 255 255 / 0.24);
+  --scrollbar-thumb-hover: rgb(255 255 255 / 0.38);
   --line-rgb: 239 231 218; /* bone, for the few marks that are not box edges: scrollbars, link underlines, ring tracks */
 
   /* Words. All text is light: the hierarchy comes from size, weight and tracking, not from dimmer colour. */
