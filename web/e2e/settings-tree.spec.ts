@@ -253,8 +253,12 @@ test.describe("on a desktop", () => {
     await expect(row).toHaveAttribute("aria-current", "page");
     await expect(row).toHaveClass(/is-current/);
     const look = await row.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, dot: getComputedStyle(el, "::after").content }));
-    // The bone pill, as in the main menu.
-    expect(look.bg).toContain("239, 231, 218");
+    // The chosen pill, exactly as in the main menu (the lighter grey glass pill since §63 G14; it was bone before).
+    // A visible, neutral grey (no colour of its own), never the old bone or any green.
+    const [r, g, b, a = 1] = look.bg.match(/[\d.]+/g)!.map(Number) as [number, number, number, number?];
+    expect(a, look.bg).toBeGreaterThan(0.2);
+    expect(Math.max(r, g, b) - Math.min(r, g, b), look.bg).toBeLessThanOrEqual(12);
+    expect(look.bg).not.toContain("239, 231, 218");
     expect(look.dot).not.toBe("none");
     expect(Math.round((await panel.boundingBox())!.width)).toBe(260);
     // On a branch page the branch is current, not its tree.
