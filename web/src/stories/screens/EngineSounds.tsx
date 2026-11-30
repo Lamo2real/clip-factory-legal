@@ -180,11 +180,12 @@ export function EngineSoundsScreen({ ws }: { ws: string }) {
   const replace = useReplace(ws, lib);
   return (
     <section className="st-page st-studio st-s-make st-eng-page">
-      <A href={storiesHref({ name: "cars" })} className="st-s-back st-s-back--orb">
-        <span className="st-s-back__orb">‹</span> Vehicles
-      </A>
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
+          {/* on the head's plate, as on Characters and Production: never loose words on the picture */}
+          <A href={storiesHref({ name: "cars" })} className="st-s-back st-s-back--orb">
+            <span className="st-s-back__orb">‹</span> Vehicles
+          </A>
           <h1 className="st-s-head__title">{W.library}</h1>
           <p className="st-s-head__lede">Pick how your vehicles sound.</p>
         </div>

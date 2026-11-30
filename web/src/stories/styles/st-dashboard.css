@@ -157,7 +157,6 @@
 .st-dash-stat--link:hover .st-dash-stat__go {
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
 }
 
 /* ---------- The next video: the one cream card (CreamCard, an orange toggle) ---------- */
@@ -177,7 +176,6 @@
   gap: 0 0.08em;
   margin: 0;
   color: var(--st-on-cream);
-  text-shadow: none;
   font-family: var(--st-font-display);
   font-size: var(--st-fs-num);
   font-weight: 400;
@@ -188,7 +186,6 @@
 }
 .st-dash-next__unit {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
   font-family: var(--st-font);
   font-size: var(--st-fs-unit);
   font-weight: var(--st-weight-body);
@@ -209,17 +206,14 @@
   align-items: center;
   gap: var(--s4);
   color: var(--st-on-cream);
-  text-shadow: none;
   font-size: var(--st-fs-small);
   font-weight: var(--st-weight-ui);
 }
 .st-dash-next__label .st-icon {
   color: var(--st-on-cream-orange);
-  text-shadow: none;
 }
 .st-dash-next__label:hover {
   color: var(--st-on-cream-orange);
-  text-shadow: none;
 }
 
 /* A brand-new studio: Connected accounts and the next video, side by side once there is room. */
@@ -311,7 +305,6 @@
 .st-making__row:hover .st-making__go {
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
 }
 
 /* ---------- Connected accounts ---------- */
@@ -408,7 +401,6 @@
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
   color: var(--st-on-cream);
-  text-shadow: none;
 }
 .st-dash-pills .has-glide > .st-pick__opt.is-on {
   background: transparent;
@@ -452,7 +444,7 @@
   place-items: center;
   flex: none;
   border-radius: var(--r4);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   box-shadow: var(--st-sheen-cream);
 }
@@ -517,7 +509,7 @@
   transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
 }
 .st-dash .st-continue:hover {
-  /* a faint neutral light shows it is pressable (light, never a colour, CONTRACTS §63 G11) */
+  /* a faint neutral light shows it is pressable (light, never a colour, CONTRACTS §63 G14) */
   background-color: rgb(255 255 255 / 0.07);
   box-shadow: var(--st-sheen-hero), var(--st-rim-5), var(--st-rim-light), var(--st-depth-2);
   transform: none;

@@ -55,7 +55,7 @@
   min-width: 0;
 }
 .gp-summary {
-  justify-self: start;
+  justify-self: stretch; /* the column width, never a box hugging its words (§63 G14) */
   margin: 0;
   padding-inline: var(--loose-x);
   font-size: 1.05rem;
@@ -65,7 +65,7 @@
    no filter of its own, so the plate veil (--glass-tint-plate), what the backdrop needs undimmed. */
 html:is(.see-through, [data-backdrop]) .gp-summary {
   border-radius: var(--r3);
-  background: var(--glass-light-panel), var(--glass-tint-plate);
+  background: var(--glass-light-plate), var(--glass-tint-plate);
   box-shadow: var(--glass-shadow-panel);
   padding-block: var(--s4);
 }

@@ -243,7 +243,8 @@ test("real liquid glass bends at most twenty-four surfaces, the rail first, each
   for (const l of lenses) {
     // The lens's own map (the shared lens, lib/liquidGlass.ts), then the glass's own dim (brightness(), look.ts DIM: 1
     // in every look) and saturation, never animated, no CSS blur of its own.
-    if (!l.gpu) expect(l.bf).toMatch(/^url\("?#lg-\d+"?\) brightness\((?:1|0?\.\d+)\) saturate\(1\.5\)$/);
+    // (saturate 1: one grey glass never changes the colour behind it, CONTRACTS §63 G14; it was 1.5)
+    if (!l.gpu) expect(l.bf).toMatch(/^url\("?#lg-\d+"?\) brightness\((?:1|0?\.\d+)\) saturate\(1\)$/);
     expect([l.fw, l.fh]).toEqual([l.w, l.h]);
     // One still lens map; beside it at most one still rim map (the fringe's, lib/liquidGlass.ts lensRimUrl: the colours
     // split by a fixed 1 to 2 px at the very rim only), read by the red and blue passes alone; nothing else.

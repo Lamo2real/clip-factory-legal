@@ -71,7 +71,6 @@
 .st-library__kinds > .st-tabs__tab.is-on {
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 .st-library__kinds > .st-tabs__tab.is-on:hover {
@@ -172,10 +171,7 @@
   place-items: center;
   overflow: hidden;
   color: var(--st-text-strong);
-  background:
-    radial-gradient(90% 80% at 22% 14%, rgb(var(--st-amber-rgb) / 0.55), transparent 66%),
-    radial-gradient(80% 80% at 92% 100%, rgb(var(--st-copper-rgb) / 0.5), transparent 70%),
-    var(--st-base-2);
+  background: var(--st-tint-row); /* no picture yet: the lighter grey glass with a light icon (§63 G14) */
 }
 .st-file__thumb,
 .st-project__cover {
@@ -285,7 +281,6 @@ a.st-file__title:hover {
 .st-project__link:hover .st-project__go {
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
 }
 /* On the narrowest phones the words need the room more than the arrow does (the whole row is still the link). */
 @media (max-width: 399.98px) {
@@ -694,7 +689,7 @@ a.st-file__title:hover {
   min-width: 0;
 }
 .st-facts dt {
-  color: var(--st-text-muted);
+  color: var(--st-text-soft);
   font-family: var(--st-font-caps);
   font-size: var(--st-fs-caps);
   font-weight: 500;
@@ -731,7 +726,7 @@ a.st-file__title:hover {
   padding: var(--s9);
   /* R5 − B − S6 = 14: each run hugs "How it was made" at the surface gap */
   border-radius: var(--r6);
-  background: var(--st-fill-well);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
 }
 .st-run__head {
   margin: 0;
@@ -778,7 +773,7 @@ a.st-file__title:hover {
   background: var(--st-track);
 }
 .st-run__time {
-  color: var(--st-text-muted);
+  color: var(--st-text-soft);
   font-size: var(--st-fs-chip);
   font-variant-numeric: lining-nums tabular-nums;
 }

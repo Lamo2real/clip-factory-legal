@@ -76,8 +76,7 @@
 .folders__home.is-current,
 .folders__toggle.is-current,
 .folders__branch.is-current {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
@@ -273,7 +272,7 @@
 .crumbs__link {
   color: var(--ink-2);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); /* bone today; follows the words' ink (§63 G13) */
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); /* the words' bone ink (always light, §63 G14) */
   text-underline-offset: 3px;
 }
 .crumbs__link:hover {
@@ -314,11 +313,7 @@
   box-shadow: inset 0 2px 4px rgb(var(--shadow-rgb) / 0.08);
   color: var(--ink-3);
   transition:
-    box-shadow var(--dur-1),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    box-shadow var(--dur-1);
 }
 .find__box:focus-within {
   box-shadow: var(--focus-field);
@@ -507,11 +502,7 @@
   text-decoration: none;
   transition:
     transform var(--dur-1) var(--ease-move),
-    box-shadow var(--dur-2) var(--ease-out),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    box-shadow var(--dur-2) var(--ease-out);
 }
 .tree-card {
   padding: var(--s1);
@@ -547,8 +538,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
@@ -850,7 +840,7 @@
   --kind-text: var(--vermilion-ink);
 }
 /* (the tint's words take --kind-text where they are drawn: a custom property resolves var() where it is declared, so
-   declared only on the group it would keep the group's cream under a block that went dark, §63 G13) */
+   it is declared where the words are drawn) */
 .sound-group.is-tap :is(.apple__tag, .sound-card__num) {
   --kind-text: var(--green-text);
 }
@@ -1475,8 +1465,7 @@ ol.md__list {
   width: var(--z6);
   height: var(--z6);
   border-radius: 50%;
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   font-size: 0.85rem;
   font-weight: 800;
@@ -1640,8 +1629,8 @@ ol.md__list {
 .money-tag {
   padding: var(--s8) var(--s3);
   border-radius: var(--r4);
-  background: var(--tint-leaf);
-  color: var(--green-text);
+  background: var(--fill); /* a source label, not a success: the lighter grey row (§63 G14) */
+  color: var(--ink);
   font-size: var(--fs-xs);
   font-weight: 700;
   white-space: nowrap;
@@ -2247,11 +2236,10 @@ ol.md__list {
 }
 .follow-yes.is-on {
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 .follow-yes.is-on .follow-yes__box {
-  background: var(--on-bone);
+  background: rgb(var(--smoke-deep-rgb) / 0.6);
   color: var(--ink);
   box-shadow: none;
   animation: pop var(--dur-2) var(--ease-move) both;

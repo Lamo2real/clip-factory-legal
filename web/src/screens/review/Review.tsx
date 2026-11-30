@@ -1343,11 +1343,11 @@ function ReviewCard({
       ) : null}
       <div className="review-card__head">
         <div className="review-card__tags">
-          <Pill tone="vermilion">{MOMENT_LABEL[clip.momentType]}</Pill>
+          <Pill tone="neutral">{MOMENT_LABEL[clip.momentType]}</Pill>
           <Pill tone="neutral" icon="clock">
             {timecode(clip.durationSec)}
           </Pill>
-          <Pill tone="success">Score {clip.score}/10</Pill>
+          <Pill tone="neutral">Score {clip.score}/10</Pill>
           <Pill tone="neutral">{clip.layout === "facecam_top" ? "Facecam on top" : "Blurred fill"}</Pill>
         </div>
         <h2 className={`review-card__hook user-text${lead ? " lift-in" : ""}`} style={lead ? partStyle(CARD_ENTRY.name) : undefined} id={`hook-${clip.clipId}`} tabIndex={-1}>

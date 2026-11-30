@@ -135,9 +135,7 @@
 }
 .dash-app.is-on {
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
-  --mark-cut: var(--bone);
+  color: var(--ink);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
 .dash-app:focus-visible {
@@ -588,8 +586,7 @@ a.dash-shared:hover {
   transform-origin: left center;
   animation: dash-base var(--dur-lift) var(--ease-move) backwards;
 }
-/* YouTube's bars are the words' ink (bone, or its dark twin under adaptive ink, §63 G13), declared on the bar itself
-   so it follows the block's ink. */
+/* YouTube's bars are the words' ink (bone, always light: §63 G14, one grey glass), declared on the bar itself. */
 .money-dash .dash-bar {
   --dash-yt: color-mix(in srgb, var(--ink) 90%, transparent);
 }

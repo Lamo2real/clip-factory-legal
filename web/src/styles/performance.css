@@ -6,8 +6,7 @@
 .perf {
   --line-best: var(--vermilion);
 }
-/* The lines and dots are drawn in the words' ink (bone; its dark twin where adaptive ink darkened the block over a
-   bright backdrop, §63 G13), declared where they are drawn so they follow it. */
+/* The lines and dots are drawn in the words' ink (bone, always light: §63 G14, one grey glass). */
 .perf :is(.perf-line, .perf-dot) {
   --line: color-mix(in srgb, var(--ink) 85%, transparent);
 }
@@ -194,10 +193,8 @@
   border-radius: 50%;
   /* A label, not a button: bone with a green mark (solid vermilion means "press me"). */
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   box-shadow: none;
-  --mark-cut: var(--bone);
 }
 .perf__chips {
   grid-area: chips;
@@ -241,11 +238,9 @@
 }
 /* The best app: the bone (selected) pill with green words and a vermilion edge; a label, so never the CTA fill. */
 .perf-chip.is-best {
-  background: var(--selected);
+  background: var(--selected-page);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
-  color: var(--on-bone);
-  text-shadow: none;
-  --mark-cut: var(--bone);
+  color: var(--ink);
 }
 .perf__actions {
   grid-area: actions;
@@ -309,18 +304,17 @@
   font-weight: 600;
 }
 
-/* Waiting for the next allowed check: the button tells the owner when, so it stays fully readable (green on solid
-   bone, about 10.7:1) instead of fading like a button with nothing to say. */
+/* Waiting for the next allowed check: the button tells the owner when, so it stays fully readable (light words on
+   the grey glass pill, §63 G14) instead of fading like a button with nothing to say. */
 .btn.perf__refresh.is-waiting[aria-disabled="true"]:not(.is-loading) {
   opacity: 1;
-  background: var(--bone);
-  color: var(--on-bone);
-  text-shadow: none;
-  box-shadow: var(--light-shadow-2);
+  /* a solid neutral grey (the one grey made opaque, §63 G14), so the waiting label reads fully over any backdrop */
+  background: rgb(52 52 52);
+  color: var(--ink);
+  box-shadow: var(--light-rim-2), var(--light-shadow-2);
 }
 .btn.perf__refresh.is-waiting .icon {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 
 /* The "Best this week" star: green glass; once on, it wears the vermilion CTA fill (an active state). */
@@ -340,7 +334,7 @@
     background-color var(--dur-2) var(--ease-out);
 }
 .star-btn .icon {
-  color: var(--green-ink);
+  color: var(--ink);
   transition: transform var(--dur-3) var(--ease-move);
 }
 .star-btn.is-on {
@@ -403,9 +397,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
-  --mark-cut: #efe7da;
+  color: var(--ink);
 }
 /* One line always (ellipsis only if it must), so the pill and the big number start at the same height in every
    column and the numbers being compared line up. */
@@ -432,8 +424,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   box-shadow: 0 6px 14px -6px rgb(var(--vermilion-rgb) / 0.8);
 }
 .pstack__chip .pill {
@@ -473,7 +464,7 @@
 }
 .pstack__row .icon {
   margin-top: 1px;
-  color: var(--green-ink);
+  color: var(--ink);
 }
 .pstack__label {
   min-width: 0;
@@ -503,7 +494,7 @@
   display: flex;
   align-items: center;
   gap: var(--s6);
-  color: var(--green-ink);
+  color: var(--ink);
   font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -753,9 +744,8 @@
   box-shadow: var(--glass-shadow-press);
 }
 .lib-tab.is-on {
-  background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  background: var(--selected-page);
+  color: var(--ink);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
 .lib-card__link {
@@ -856,7 +846,7 @@
   text-align: center;
 }
 .week__learn .icon {
-  color: var(--green-ink);
+  color: var(--ink);
 }
 .week__learn.is-failed,
 .week__learn.is-failed .icon {
@@ -1000,9 +990,7 @@
 .week-card__mark.is-best {
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
-  color: var(--on-bone);
-  text-shadow: none;
-  --mark-cut: var(--bone);
+  color: var(--ink);
 }
 .star-btn--card {
   flex-direction: column;
@@ -1054,7 +1042,7 @@
   font-weight: 700;
 }
 .kept-now__title .icon {
-  color: var(--green-ink);
+  color: var(--ink);
 }
 .kept-now__list {
   display: grid;

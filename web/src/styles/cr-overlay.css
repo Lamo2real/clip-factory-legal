@@ -407,7 +407,8 @@ button.cr-logo__pick:hover {
   color: var(--ink);
   box-shadow: var(--light-rim-sm);
 }
-/* The chosen chip is bone. Until the glide has measured it paints its own bone; after, the glide carries it. */
+/* The chosen chip is the lighter grey glass pill (§63 G14). Until the glide has measured it paints its own; after,
+   the glide carries it. */
 .cr-chip.is-on {
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
@@ -431,8 +432,7 @@ button.cr-logo__pick:hover {
   transition: color var(--dur-2) var(--ease-out);
 }
 .cr-chip.is-on .cr-chip__pick {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 .cr-chip__pick img {
   display: block;
@@ -461,8 +461,7 @@ button.cr-logo__pick:hover {
     color var(--dur-1) var(--ease-out);
 }
 .cr-chip.is-on .cr-chip__x {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 .cr-chip__x:hover {
   color: var(--ink);

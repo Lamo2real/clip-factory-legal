@@ -9,12 +9,11 @@
 //   .lg-mirror           inside the surface (its last child, so no :first-child or :nth-child rule of the page moves;
 //                        a page rule for a surface's children never moves it either: .lg-mirrored > .lg-mirror), under
 //                        its words (z-index -1 in the surface's own stacking context, which .lg-mirrored gives it),
-//                        clipped to its rounded box. Above the canvas it lays one even, neutral smoke over the whole
-//                        pane (::after, rgb(--smoke-rgb) at --lg-smoke: no plates, no masks, no shapes round the
-//                        words; owner, 2026-11-30) and the pane's inner light (::before, from each app's CSS). The
-//                        smoke's strength is worked out per pane from the backdrop the lens shows there
-//                        (lib/glassSmoke.ts): just enough that the palest word keeps AA, light over a dark photo,
-//                        darker over a white picture. The pane's dimming is folded into it (the lens draws bright=1).
+//                        clipped to its rounded box. Above the canvas it lays the one grey smoke of every glass
+//                        (::after, rgb(--smoke-rgb) at --glass-smoke: the same on every pane whatever is under it, no
+//                        ramp, no plates, no masks; owner, 2026-11-30, "please keep this and implement it for any other
+//                        place, every single other place", §63 G14) and the pane's inner light (::before, from each
+//                        app's CSS). The words are always the light cream ink: nothing here ever changes their colour.
 //   .lg-mirror__canvas   the bent backdrop, at up to 2 canvas px per CSS px (lower on a device that falls behind). It is
 //                        fixed to the window, the pane only its clip, and reaches OVERSCAN px past the pane (§63 G12).
 //
@@ -30,8 +29,6 @@
 
 import { readPageBackdrop, layersKey, type MirrorLayer } from "./glassMirror.ts";
 import { rasterBackdrop } from "./backdropRaster.ts";
-import { hexToRgb, luminance, TEXT_COLOURS, type Rgb } from "./background.ts";
-import { chooseRamp, darkLayers, INK_DWELL, INK_MS, LAYER_SLACK, layersOf, lumGrid, newInkMemo, paneProbe, probeInk, probeSmoke, rgbOf, SMOKE_CAP, SMOKE_EVERY, SMOKE_FLOOR, SMOKE_HYST, SMOKE_LIFT, SMOKE_LIGHTER_MS, SMOKE_RGB, rampHolds, RAMP_STOPS, type Ink, type InkMemo, type InkNeed, type InkSpan, type LumGrid, type SmokeLook, type SmokeProbe, type WordRect } from "./glassSmoke.ts";
 import { LensGL, tailOf } from "./lensGL.ts";
 import { LIQUID_BUDGET, LIQUID_MAX_AREA, pickLiquid, tokenShape, type LensLook, type LensShape } from "./liquidGlass.ts";
 
@@ -50,289 +47,9 @@ export interface MirrorWatchOptions {
   layers?: () => MirrorLayer[] | null | undefined;
   /** the GPU renderer (tests pass their own) */
   renderer?: () => LensGL | null;
-  /** the luminance of the palest word colour on this app's glass (the smoke keeps it at AA); default Clip Factory's bone */
-  inkL?: number;
-  /** adaptive ink (§63 G13): the app's text colours and their dark twins; without it every word stays cream */
-  ink?: InkPalette;
-  /**
-   * Words of another glass that lie over a pane (the shell's switch and Live chip over the sidebar): they take an ink
-   * too, as one more block of the pane (`ink("dark")` over a bright part, `ink(null)` for their own white), so they
-   * never need a plate of their own (§45.38: the switch has no colour of its own).
-   */
-  overlay?: { pane: string; words: string; ink: (ink: Ink | null) => void };
   /** at the end of each pass, whether every copy it wants is drawn (true) or not yet (false); false at once when the page
    * itself changes (lib/lensReady.ts) */
   onSettled?: (settled: boolean) => void;
-}
-
-/** One text colour token and its dark twin (glass.css [data-ink="dark"] sets the twin on a block). */
-export interface InkPair {
-  token: string;
-  light: Rgb;
-  dark: Rgb;
-}
-/** An app's adaptive ink: its text tokens' pairs, and what carries a fill of its own (its words are never re-inked). */
-export interface InkPalette {
-  pairs: InkPair[];
-  /** words inside these keep their own colour on their own fill: a CTA, a selected pill, a badge */
-  solid?: string;
-}
-/** Pairs from two token maps of the same keys (light, dark). */
-export function inkPairs(light: Record<string, string>, dark: Record<string, string>): InkPair[] {
-  return Object.keys(light).filter((t) => dark[t]).map((token) => ({ token, light: hexToRgb(light[token]!), dark: hexToRgb(dark[token]!) }));
-}
-
-/** A block of words in a pane: the element that takes the ink (data-ink), and where its words and icons lie. */
-export interface InkBlock {
-  el: HTMLElement;
-  rects: WordRect[];
-  /** the lightest of its words' dark twins (dark ink keeps AA for it) */
-  darkL: number;
-  /** it must stay cream: a word colour with no dark twin, or words on a well of their own */
-  fixed: boolean;
-  /** the darkening fills between its words and the pane (bottom first), at their strongest: dark ink is solved over
-   * them */
-  layers: { rgb: Rgb; a: number }[];
-  /** the same at their weakest, for the word with the least under it: cream is solved over them */
-  under: { rgb: Rgb; a: number }[];
-  /** the block's own colour (--ink-tone): its token (`var(--vermilion-ink)`, so its words take that token's twin), or
-   * the colour itself where it has no twin (it then stays cream) */
-  tone: string;
-  /** the wells round it that hold other blocks too (a raised panel, a form): each goes light only while every block in
-   * it is dark, so dark ink is solved without their fills, and again with them (`groupLayers`) while one stays cream */
-  groups: HTMLElement[];
-  groupLayers: { rgb: Rgb; a: number }[];
-}
-
-/** A fill this solid carries its words by itself (they are left out). */
-export const INK_SOLID_A = 0.9;
-/**
- * A box round words with a dark see-through fill at least this strong is a well (a pill, a segmented track, a link
- * field, a Skip button, a row): its words are a block of their own, and when they go dark the well's fill goes light
- * with them (glass.css [data-well][data-ink="dark"]), so a well never keeps its words cream over a bright sky. Its own
- * dark fill counts for cream only; dark ink is solved without it (its light fill only helps dark words).
- */
-export const INK_WELL_A = 0.12;
-/** The luminance of a field's hint words under dark ink (glass.css [data-ink="dark"] --placeholder #555555). */
-export const INK_HINT_L = luminance([85, 85, 85]);
-/** A well's own dark fill, as it is when its words are cream (under dark ink the page shows its light fill). */
-const wellFills = new WeakMap<Element, { a: number; dark: { rgb: Rgb; a: number }[]; cream: { rgb: Rgb; a: number }[] }>();
-
-const rgbIn = (v: string): Rgb | null => {
-  const m = v.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/);
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-};
-const alphaIn = (v: string): number => {
-  const m = v.match(/rgba?\(\s*[\d.]+[\s,]+[\d.]+[\s,]+[\d.]+(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)/);
-  if (!m) return v === "transparent" || v === "" ? 0 : 1;
-  return m[1] === undefined ? 1 : Number(m[1]) / (m[2] ? 100 : 1);
-};
-
-/** The pair whose light, dark or any colour between (an ink crossfading) is `c`; null: none of them. */
-export function pairOf(c: Rgb, pairs: readonly InkPair[]): InkPair | null {
-  let best: InkPair | null = null;
-  let bestD = 6;
-  for (const p of pairs) {
-    const d: Rgb = [p.dark[0] - p.light[0], p.dark[1] - p.light[1], p.dark[2] - p.light[2]];
-    const len2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1;
-    const t = Math.max(0, Math.min(1, ((c[0] - p.light[0]) * d[0] + (c[1] - p.light[1]) * d[1] + (c[2] - p.light[2]) * d[2]) / len2));
-    const dist = Math.hypot(c[0] - (p.light[0] + t * d[0]), c[1] - (p.light[1] + t * d[1]), c[2] - (p.light[2] + t * d[2]));
-    if (dist < bestD) {
-      bestD = dist;
-      best = p;
-    }
-  }
-  return best;
-}
-
-/**
- * The blocks of words in a pane (§63 G13): each line of text and each icon goes to the nearest box round it that is
- * not inline (a heading, a paragraph, a row, a pill), the pane itself at most. Words on a solid fill of their own (a
- * fill of INK_SOLID_A or more, or words already dark: on a bone pill, a CTA) are left out: their fill carries them.
- * Words of a colour with no dark twin, on a well, or inside `palette.solid` (a button, a badge) keep their block
- * cream, and count for the smoke as before. Read when the page changes, never per frame.
- */
-export function inkBlocks(pane: HTMLElement, palette: InkPalette): InkBlock[] {
-  const at = pane.getBoundingClientRect();
-  const doc = pane.ownerDocument;
-  const blocks = new Map<HTMLElement, InkBlock & { seen: boolean }>();
-  const styles = new Map<Element, CSSStyleDeclaration>();
-  const cs = (el: Element) => {
-    let c = styles.get(el);
-    if (!c) styles.set(el, (c = getComputedStyle(el)));
-    return c;
-  };
-  /** a light layer under cream words; `from`..`till` (viewport px), where known, is the band a light from above lays
-   * over: its strength fades to nothing at `till` (resolved per word, `reach`) */
-  type Under = { rgb: Rgb; a: number; from?: number; till?: number };
-  type Fill = { a: number; dark: { rgb: Rgb; a: number }[]; cream: Under[] };
-  const fills = new Map<Element, Fill>();
-  const fillOf = (el: Element): Fill => {
-    let f = fills.get(el);
-    if (!f) {
-      const c = cs(el);
-      const bg = rgbIn(c.backgroundColor);
-      const bgA = alphaIn(c.backgroundColor);
-      const base = bg && bgA > 0 ? [{ rgb: bg, a: bgA }] : [];
-      const strong = layersOf(c.backgroundImage);
-      const weak = layersOf(c.backgroundImage, true);
-      // (cream is solved over each dark layer at its weakest, and each light one, a sheen brightest at its top above the
-      // words, half way between its weakest and its strongest)
-      // A light from above whose CSS says how far down it reaches (a raised card's top sheen) is paid per word at its
-      // strength there instead (reach): a word below it has none of it under.
-      const top = strong.some((l) => l.y1 !== undefined) ? el.getBoundingClientRect().top + ((el as HTMLElement).clientTop || 0) : 0;
-      // (a fade to clear has no weakest stop: the two lists line up only when every layer has one)
-      const paired = weak.length === strong.length;
-      const cream: Under[] = strong.map((l, i) => (l.y1 !== undefined && luminance(l.rgb) >= 0.2 ? { rgb: l.rgb, a: l.a, from: top, till: top + l.y1 } : !paired ? { rgb: l.rgb, a: l.a } : luminance(l.rgb) < 0.2 ? weak[i]! : { rgb: l.rgb, a: (l.a + weak[i]!.a) / 2 }));
-      const layers = [...base, ...strong];
-      f = { a: Math.max(0, ...layers.map((l) => l.a)), dark: darkLayers(layers), cream: [...base, ...cream] };
-      fills.set(el, f);
-    }
-    return f;
-  };
-  // (a well: its fill as it is with cream words, remembered while its words are dark and the page shows its light fill)
-  const wellOf = (el: Element, f: Fill): Fill | null => {
-    if (el instanceof HTMLElement && el.dataset.well !== undefined && el.dataset.ink === "dark") return wellFills.get(el) ?? null;
-    if (Math.max(0, ...f.dark.map((l) => l.a)) < INK_WELL_A) {
-      if (el instanceof HTMLElement && el.dataset.well !== undefined) delete el.dataset.well;
-      return null;
-    }
-    wellFills.set(el, f);
-    return f;
-  };
-  const blockOf = (p: Element): HTMLElement => {
-    for (let a: Element | null = p; a && a !== pane; a = a.parentElement) {
-      const d = cs(a).display;
-      if (!d.startsWith("inline") && d !== "contents" && a instanceof HTMLElement) return a;
-    }
-    return pane;
-  };
-  const sum = (ls: readonly { a: number }[]) => ls.reduce((t, l) => t + l.a, 0);
-  // (what a clipping box round the words lets show: a scrolled-away row, a screen-reader-only line show nothing)
-  const clips = new Map<Element, { l: number; t: number; r: number; b: number }>();
-  const clipOf = (a: Element) => {
-    let c = clips.get(a);
-    if (!c) {
-      const r = a.getBoundingClientRect();
-      const he = a as HTMLElement;
-      c = { l: r.left + (he.clientLeft || 0), t: r.top + (he.clientTop || 0), r: r.left + (he.clientLeft || 0) + (he.clientWidth || r.width), b: r.top + (he.clientTop || 0) + (he.clientHeight || r.height) };
-      clips.set(a, c);
-    }
-    return c;
-  };
-  const add = (p: Element, rects: DOMRect[] | DOMRectList, hintL = 0) => {
-    if (p.closest(".lg-mirror")) return;
-    // (words nobody can see, faded out or hidden: a drag hint at opacity 0, set no ink and no smoke; shown again, the
-    // class or style change that shows them reads the page again)
-    if (p.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return;
-    // (another pane's words inside this one are that pane's)
-    const own = p.closest(".lg-mirrored");
-    if (own && own !== pane && pane.contains(own)) return;
-    // A region with a fill of its own (palette.solid: a CTA, a selected pill, a badge): its words are one block that
-    // stays cream (data-ink="light" there puts the cream back under a dark block), solved over its own fill.
-    let region: HTMLElement | null = null;
-    if (palette.solid) {
-      const s = p.closest(palette.solid);
-      if (s && s !== pane && pane.contains(s) && s instanceof HTMLElement) region = s;
-    }
-    const dark: { rgb: Rgb; a: number }[] = [];
-    const weak: Under[] = [];
-    let well: HTMLElement | null = null;
-    const groups: HTMLElement[] = [];
-    const groupDark: { rgb: Rgb; a: number }[] = [];
-    // (a box that is not inline between the words and a well: the well holds more than these words, a group)
-    let between = false;
-    let box = { l: at.left, t: at.top, r: at.right, b: at.bottom };
-    for (let a: Element | null = p; a && a !== pane; a = a.parentElement) {
-      const ac = cs(a);
-      if (ac.overflowX !== "visible" || ac.overflowY !== "visible") {
-        const c = clipOf(a);
-        box = { l: Math.max(box.l, c.l), t: Math.max(box.t, c.t), r: Math.min(box.r, c.r), b: Math.min(box.b, c.b) };
-      }
-      const f = fillOf(a);
-      // (a solid fill carries its words by itself)
-      if (f.a >= INK_SOLID_A) return;
-      // (the nearest well round the words: its words are its block, and its own fill counts for cream only; a well
-      // further out, or one with a box between, is a group: dark ink is solved without it while it goes light)
-      const wf = !region && a instanceof HTMLElement ? wellOf(a, f) : null;
-      if (wf) {
-        if (!well && !between) well = a as HTMLElement;
-        else {
-          groups.push(a as HTMLElement);
-          groupDark.unshift(...wf.dark);
-        }
-        weak.unshift(...wf.cream);
-        continue;
-      }
-      if (!well && !cs(a).display.startsWith("inline") && cs(a).display !== "contents") between = true;
-      dark.unshift(...f.dark);
-      weak.unshift(...f.cream);
-    }
-    // (a light from above at its strength at these words' top, gone below its reach: LAYER_SLACK px to spare)
-    let wordTop = Infinity;
-    for (const r of Array.from(rects)) wordTop = Math.min(wordTop, r.top);
-    const under: { rgb: Rgb; a: number }[] = [];
-    for (const l of weak) {
-      if (l.till === undefined || l.from === undefined) {
-        under.push({ rgb: l.rgb, a: l.a });
-        continue;
-      }
-      const d = Math.max(0, wordTop - l.from - LAYER_SLACK);
-      const a = l.a * (1 - d / Math.max(1, l.till - l.from));
-      if (a > 0) under.push({ rgb: l.rgb, a });
-    }
-    for (const w of well ? [well, ...groups] : groups) if (w.dataset.well === undefined) w.dataset.well = "";
-    const c = rgbIn(cs(p).color);
-    // (dark words that are no dark ink of ours: words on a light fill of their own, the selected pill's)
-    if (c && luminance(c) < 0.25 && (region || !p.closest('[data-ink="dark"]'))) return;
-    const pair = c ? pairOf(c, palette.pairs) : null;
-    // (an icon in a meaning colour, a tick's green or a warning's red, is a mark, not words: it keeps its colour and
-    // says nothing about the block's ink)
-    if (!pair && p instanceof SVGElement && !region) return;
-    const el = region ?? well ?? blockOf(p);
-    let b = blocks.get(el);
-    if (!b) {
-      const bc = cs(el).color;
-      const bp = rgbIn(bc);
-      const tp = bp ? pairOf(bp, palette.pairs) : null;
-      b = { el, rects: [], darkL: 0, fixed: !!region, layers: [], under: [], tone: tp ? `var(${tp.token})` : bc, groups: [], groupLayers: [], seen: false };
-      blocks.set(el, b);
-    }
-    const had = b.rects.length;
-    for (const r of Array.from(rects)) {
-      const l = Math.max(r.left, box.l);
-      const t = Math.max(r.top, box.t);
-      const w = Math.min(r.right, box.r) - l;
-      const h = Math.min(r.bottom, box.b) - t;
-      if (w >= 2 && h >= 2) b.rects.push({ x: l - at.left, y: t - at.top, w, h });
-    }
-    // (words that show nothing here say nothing about the block's ink)
-    if (b.rects.length === had) return;
-    if (pair) b.darkL = Math.max(b.darkL, luminance(pair.dark), hintL);
-    // (a colour with no dark twin, or a block whose own colour has none: cream)
-    if (!pair || !b.tone.startsWith("var(")) b.fixed = true;
-    if (sum(dark) > sum(b.layers)) b.layers = dark;
-    for (const g of groups) if (!b.groups.includes(g)) b.groups.push(g);
-    if (sum(groupDark) > sum(b.groupLayers)) b.groupLayers = groupDark;
-    if (!b.seen || sum(under) < sum(b.under)) b.under = under;
-    b.seen = true;
-  };
-  const walk = doc.createTreeWalker(pane, NodeFilter.SHOW_TEXT);
-  const range = doc.createRange();
-  let n = 0;
-  for (let t = walk.nextNode(); t && n < 400; t = walk.nextNode()) {
-    if (!t.nodeValue?.trim() || !t.parentElement) continue;
-    range.selectNodeContents(t);
-    const rs = range.getClientRects();
-    n += rs.length;
-    add(t.parentElement, rs);
-  }
-  for (const svg of Array.from(pane.querySelectorAll("svg"))) if (!svg.parentElement?.closest("svg")) add(svg, [svg.getBoundingClientRect()]);
-  // (a field's typed words and its hint: the hint's dark twin, the palest of them, is what dark ink must hold for)
-  for (const f of Array.from(pane.querySelectorAll<HTMLElement>("input:not([type=hidden], [type=checkbox], [type=radio], [type=range], [type=file], [type=color]), textarea")))
-    if (f.offsetWidth && f.offsetHeight) add(f, [f.getBoundingClientRect()], INK_HINT_L);
-  // (a block with nothing that shows takes no ink and sets no smoke)
-  return [...blocks.values()].filter((b) => b.rects.length).map(({ seen: _, ...b }) => b);
 }
 
 /**
@@ -357,32 +74,6 @@ export function whenBack(back: () => void): () => void {
 export function rebuildsLayers(records: readonly Pick<MutationRecord, "type" | "attributeName">[]): boolean {
   return records.some((r) => r.type === "attributes" && r.attributeName === "hidden");
 }
-
-/**
- * The shell's switch and Live chip take dark words (html[data-ws-ink="dark"], glide.css) while a pane under them
- * chooses dark ink for them (MirrorWatchOptions.overlay): one owner per watcher, so two apps' watchers never undo each
- * other.
- */
-const darkOwners = new Set<string>();
-export function sharedOverlayInk(owner: string, attr = "data-ws-ink"): (ink: Ink | null) => void {
-  return (ink) => {
-    if (ink === "dark") darkOwners.add(owner);
-    else darkOwners.delete(owner);
-    const want = darkOwners.size > 0 ? "dark" : null;
-    const root = document.documentElement;
-    if (root.getAttribute(attr) !== want) {
-      if (want) root.setAttribute(attr, want);
-      else root.removeAttribute(attr);
-    }
-  };
-}
-/** The switch's and the Live chip's dark words (glide.css html[data-ws-ink="dark"], --on-bone) and their glass's own
- * dimming (brightness(0.9), a black 0.1 for dark words: the safe side). */
-export const OVERLAY_DARK_L = luminance([28, 28, 28]);
-const OVERLAY_DIM = [{ rgb: [0, 0, 0] as Rgb, a: 0.1 }];
-
-/** The palest word colour on Clip Factory's glass (bone, 0.806): what its panes' smoke keeps at AA. */
-export const CLIP_INK_L = Math.min(...TEXT_COLOURS.map(luminance));
 
 let gpu: boolean | null = null;
 /** WebGL runs here (probed once, the probe's context given back at once): the lens can bend a copy of the backdrop. */
@@ -483,10 +174,10 @@ export function whenGpuKnown(known: (gpu: boolean) => void): () => void {
   };
 }
 
-/** The smoke's ramp (§63 G13): what each stop adds over the even part. Plain custom properties (no @property: a
- * registered inherited property is worked out for every element on the page at every restyle, and the slide between
- * the apps restyles them all); the even part still eases, the ramp's small steps are laid at once. */
-const RAMP_CSS = Array.from({ length: RAMP_STOPS }, (_, j) => `rgb(var(--smoke-rgb,12 12 12)/var(--lg-r${j},0)) ${((j * 100) / (RAMP_STOPS - 1)).toFixed(0)}%`).join(",");
+/** The one grey smoke of every glass (§63 G14): its alpha, the CSS token `--glass-smoke` (tokens.css), and this
+ * fallback where the token is missing. The live Money pane measured 0.72; 0.80 keeps the smallest words on the
+ * lightest things on a pane at AA over a white picture (lib/background.ts GLASS_SMOKE, kept in step by test). */
+export const GLASS_SMOKE_FALLBACK = 0.8;
 /** The mirror's own rules (one copy on the page, shared by both apps). */
 export const MIRROR_CSS = `
 .lg-mirrored{isolation:isolate;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -494,25 +185,21 @@ export const MIRROR_CSS = `
 .lg-mirrored>.lg-mirror{position:absolute!important;inset:0!important;z-index:-2147483647!important;display:block!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;opacity:1!important;transform:none!important;animation:none!important;transition:none!important;grid-area:auto!important;flex:none!important}
 .lg-mirror::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inherit}
 .lg-mirror::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
-.lg-mirrored>.lg-mirror::after{background:linear-gradient(180deg,${RAMP_CSS}),rgb(var(--smoke-rgb,12 12 12)/var(--lg-smoke,.5))!important;-webkit-mask:none!important;mask:none!important;transition:background-color var(--lg-smoke-ms,0ms) cubic-bezier(.45,0,.55,1)}
-@media (prefers-reduced-motion:reduce){.lg-mirrored>.lg-mirror::after{transition:none}}
+.lg-mirrored>.lg-mirror::after{background:rgb(var(--smoke-rgb,44 44 44)/var(--glass-smoke,${GLASS_SMOKE_FALLBACK}))!important;-webkit-mask:none!important;mask:none!important}
 .lg-mirror__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
 .lg-mirror>.lg-mirror__canvas--fixed{position:fixed;inset:auto;left:0;top:0;border-radius:0;transform-origin:0 0;will-change:transform}
 `;
 
 /** Small controls keep the CSS glass in the mirror: React writes their words in place, and a lens that small shows nothing. */
 export const MIRROR_MIN = 40;
+/** The largest single pane the mirror copies (CSS px²): a tall column (an engine list, an editor panel) keeps the lens. */
+export const MIRROR_MAX_ONE = 4_500_000;
 /** A device that takes longer than this (ms) to draw its lenses in a frame, or whose frames come late while they
  * follow a scroll, draws them at a lower resolution. */
 export const SLOW_FRAME_MS = 7;
 /** How far (CSS px) a pane's window-fixed canvas reaches past its sides and its top and bottom: what a frame the
  * compositor scrolls ahead of the page shows under the pane's edge (a scroll moves up to this much in one frame). */
 export const OVERSCAN = { x: 16, y: 96 };
-/** Adaptive ink's samples per pane (shared out over its blocks by area, at least INK_MIN_SAMPLES each), and how far (CSS
- * px) a pane moves before its inks are worked out again while it moves (half a cell of the backdrop's grid). */
-export const INK_SAMPLES = 1536;
-export const INK_MIN_SAMPLES = 24;
-export const INK_STEP = 4;
 /** How often the living backdrop's drift is caught up while nothing moves (ms). */
 export const DRIFT_EVERY = 6000;
 
@@ -530,55 +217,8 @@ interface Item {
   at: string;
   dirty: boolean;
   staticPos: boolean;
-  /** the pane's even smoke (lib/glassSmoke.ts; null: not worked out yet), when and for what it was last worked out */
-  smoke: number | null;
-  /** its smoke's ramp from top to foot (RAMP_STOPS stops; adaptive ink only), as laid now */
-  stops: number[] | null;
-  smokeAt: number;
-  smokeKey: string;
-  smokeLook: SmokeLook;
-  /** where the pane was last drawn (window px), for a smoke worked out after a move stops */
-  box: { x: number; y: number; w: number; h: number } | null;
-  /** where its words and icons lie (its own px), and the lens map of the smoke's samples under them */
-  words: WordRect[];
-  probe: SmokeProbe | null;
-  /** adaptive ink: its blocks of words, each block's lens map and ink now (§63 G13) */
-  blocks: (InkBlock & { probe: SmokeProbe | null; ink: Ink | null; memo: InkMemo; gmemo: InkMemo; leftAt: number })[];
-  /** the group wells round its blocks (InkBlock.groups), inked by the reink: light fill only while all inside are dark */
-  groups: HTMLElement[];
-  blocksKey: string;
-  /** where its inks were last worked out (window px), for what look and backdrop */
-  inkAt: { k: string; x: number; y: number } | null;
-  /** another glass's words over it (MirrorWatchOptions.overlay), its lens map, and the ink they have now */
-  over: WordRect[];
-  overProbe: SmokeProbe | null;
-  overInk: Ink | null;
-  overMemo: InkMemo;
   /** whether it is on screen (a canvas WebKit dropped while it was away is drawn again when it comes back) */
   seen: boolean;
-}
-
-/**
- * Where a pane's words and icons lie, in its own px (its border box's top left at 0, 0): every line box of its text
- * and every icon, but none of the lens's own parts. The smoke is solved there, not over the whole pane, so a tall rail
- * whose words sit over a dark part of a photo stays light, and a bright corner under its first words is never missed.
- */
-export function wordRects(el: HTMLElement): WordRect[] {
-  const at = el.getBoundingClientRect();
-  const out: WordRect[] = [];
-  const push = (r: DOMRect) => {
-    if (r.width >= 1 && r.height >= 1) out.push({ x: r.left - at.left, y: r.top - at.top, w: r.width, h: r.height });
-  };
-  const doc = el.ownerDocument;
-  const walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const range = doc.createRange();
-  for (let n = walk.nextNode(); n && out.length < 400; n = walk.nextNode()) {
-    if (!n.nodeValue?.trim() || (n.parentElement && n.parentElement.closest(".lg-mirror"))) continue;
-    range.selectNodeContents(n);
-    for (const r of Array.from(range.getClientRects())) push(r);
-  }
-  for (const svg of Array.from(el.querySelectorAll("svg, img"))) if (!svg.closest(".lg-mirror") && !svg.parentElement?.closest("svg")) push(svg.getBoundingClientRect());
-  return out;
 }
 
 /**
@@ -622,7 +262,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   let gl: LensGL = made;
   /** when the GPU context was last made again (a lost one is made again at most every 10 s) */
   let remadeAt = -Infinity;
-  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => tokenShape(el, cs, w, h, true), budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop, inkL = CLIP_INK_L, ink } = o;
+  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => tokenShape(el, cs, w, h, true), budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop } = o;
   injectStyle();
   const items = new Map<HTMLElement, Item>();
   const sizes = new Map<HTMLElement, { w: number; h: number }>();
@@ -646,19 +286,10 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const gaps: number[] = [];
   /** the backdrop has glows that drift (Clip Factory's living colours): caught up every DRIFT_EVERY ms */
   let drifts = false;
-  /** the backdrop's brightness per cell (lib/glassSmoke.ts), read once per picture; null: not readable (solved as white) */
-  let grid: LumGrid | null = null;
-  let gridGen = 0;
-  let smokeTimer = 0;
   /** the apps slid past each other since the panes were last drawn */
   let slid = false;
 
   const view = () => ({ w: window.innerWidth, h: window.innerHeight });
-  /** a block's ink and tone taken away (the pane is cream again, as without a copy) */
-  const unink = (b: { el: HTMLElement }) => {
-    delete b.el.dataset.ink;
-    b.el.style.removeProperty("--ink-tone");
-  };
   /** WebKit drops a canvas's picture when its layer is rebuilt (the pane hidden with its app, the tab away): a pane
    * that comes back on screen is drawn again (the observer only speaks when that changes: no per-frame cost). */
   const seen = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((entries) => {
@@ -690,10 +321,6 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       items.delete(el);
       it.root.remove();
       if (it.staticPos) el.style.removeProperty("position");
-      delete el.dataset.smoke;
-      for (const b of it.blocks) unink(b);
-      for (const g of it.groups) unink({ el: g });
-      if (it.overInk) o.overlay?.ink(null);
       seen?.unobserve(el);
     }
     if (el.classList.contains("lg-mirrored")) el.classList.remove("lg-mirrored");
@@ -739,9 +366,6 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     void drawn.then((picture) => {
       if (stopped || mine !== generation || !picture) return;
       gl.setBackdrop(picture, v);
-      // (what each pane's smoke is worked out over: once per picture, never per frame)
-      grid = lumGrid(picture, v);
-      gridGen++;
       ready = true;
       for (const it of items.values()) it.dirty = true;
       schedule();
@@ -757,10 +381,9 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     // (the copy is a clear magnifier, never a tint: no saturate(), so a sky stays the sky's own colour, ADR-122;
     // the surface's CSS tail still applies where the lens draws no copy)
     const tail = { ...tailOf(cs.getPropertyValue("--lg-mirror-tail")), sat: 1 };
-    // (bright 1: the pane's dimming is folded into its smoke, black at a being brightness(1 - a); lib/glassSmoke.ts)
+    // (bright 1: the pane's dimming is the one grey smoke over the copy, ::after, never a second dimming here)
     const draw = { radius, band: shape.band, depth: shape.depth, mag: shape.mag, zoom: shape.zoom ?? 1, barrel: shape.barrel ?? 0, fringe: shape.fringe, spec: shape.spec, sat: tail.sat, bright: 1 };
     let it = items.get(el);
-    const fresh = !it;
     if (!it) {
       const box = document.createElement("span");
       box.className = "lg-mirror";
@@ -772,69 +395,21 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (!sink) return drop(el);
       const staticPos = cs.position === "static";
       if (staticPos) el.style.position = "relative";
-      it = { root: box, canvas, sink, look: "", fixed: false, tx: 0, ty: 0, size: "", draw, at: "", dirty: true, staticPos, smoke: null, smokeAt: -Infinity, smokeKey: "", smokeLook: { sat: 1, inkL, layers: [], lift: SMOKE_LIFT, pad: { l: 0, t: 0, r: 0, b: 0 } }, box: null, words: [], probe: null, stops: null, groups: [], blocks: [], blocksKey: "", inkAt: null, over: [], overProbe: null, overInk: null, overMemo: newInkMemo(), seen: false };
+      it = { root: box, canvas, sink, look: "", fixed: false, tx: 0, ty: 0, size: "", draw, at: "", dirty: true, staticPos, seen: false };
       items.set(el, it);
       seen?.observe(el);
     }
     // (React may rewrite the surface's words, textContent, or add a child after it: put the mirror back, last)
     if (el.lastElementChild !== it.root) el.append(it.root);
-    // (the classes first: each app's light for the mirror (::before) hangs on .lg-mirrored, and the smoke is worked out
-    // for it; all in this one task, so no frame shows the pane without its smoke)
+    // (the classes first: each app's light for the mirror (::before) and the one grey smoke (::after) hang on
+    // .lg-mirrored; all in this one task, so no frame shows the pane without its smoke)
     if (!el.classList.contains("lg-mirrored")) el.classList.add("lg-mirrored");
     if (!el.classList.contains(onClass)) el.classList.add(onClass);
-    // What lies over the smoke (the pane's light, ::before) and where its words are: what its smoke is worked out for.
-    const lift = parseFloat(cs.getPropertyValue("--lg-smoke-lift"));
-    const smokeLook: SmokeLook = {
-      rgb: rgbOf(cs.getPropertyValue("--smoke-rgb")) ?? SMOKE_RGB,
-      sat: tail.sat,
-      inkL,
-      layers: layersOf(getComputedStyle(it.root, "::before").backgroundImage),
-      lift: Number.isFinite(lift) ? lift : SMOKE_LIFT,
-      pad: { l: parseFloat(cs.paddingLeft) || 0, t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0 },
-    };
-    // (where its words lie: looked at again whenever the page changes, never per frame)
-    if (ink) {
-      // Adaptive ink (§63 G13): its blocks of words, each keeping the ink it has (a block gone loses its ink).
-      const was = new Map(it.blocks.map((b) => [b.el, b] as const));
-      const now = inkBlocks(el, ink);
-      const keep = new Set(now.map((b) => b.el));
-      // (a block gone loses its ink; while the pane's app is away, hidden or sliding, nothing shows and it keeps it)
-      if (el.checkVisibility?.() !== false) for (const b of it.blocks) if (!keep.has(b.el)) unink(b);
-      it.blocks = now.map((b) => {
-        const w = was.get(b.el);
-        const cur = b.el.dataset.ink === "dark" || b.el.dataset.ink === "light" ? b.el.dataset.ink : null;
-        return { ...b, probe: null, memo: newInkMemo(), gmemo: newInkMemo(), leftAt: w?.leftAt ?? -Infinity, ink: cur ?? w?.ink ?? null };
-      });
-      const groups = [...new Set(it.blocks.flatMap((b) => b.groups))].filter((g) => !it!.blocks.some((b) => b.el === g));
-      if (el.checkVisibility?.() !== false) for (const g of it.groups) if (!groups.includes(g)) unink({ el: g });
-      it.groups = groups;
-      // (each block keeps its own colour through the flip: a tone's twin, an error's words; cream where it has none)
-      for (const b of it.blocks) if (b.el.style.getPropertyValue("--ink-tone") !== b.tone) b.el.style.setProperty("--ink-tone", b.tone);
-      it.words = it.blocks.flatMap((b) => b.rects);
-      // (the overlay's words over this pane, in its own px)
-      if (o.overlay && el.matches(o.overlay.pane)) {
-        const at = el.getBoundingClientRect();
-        const range = document.createRange();
-        it.over = [];
-        for (const w of Array.from(document.querySelectorAll<HTMLElement>(o.overlay.words))) {
-          if (!w.checkVisibility?.() && w.offsetParent === null) continue;
-          range.selectNodeContents(w);
-          for (const r of Array.from(range.getClientRects())) if (r.width >= 1 && r.height >= 1 && r.right > at.left && r.left < at.right && r.bottom > at.top && r.top < at.bottom) it.over.push({ x: r.left - at.left, y: r.top - at.top, w: r.width, h: r.height });
-        }
-      }
-    } else it.words = wordRects(el);
-    const rectsKey = (rs: readonly WordRect[]) => rs.map((r) => `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)}`).join(";");
-    const look = JSON.stringify([draw, smokeLook, ink ? [rectsKey(it.over), ...it.blocks.map((b) => `${b.fixed ? "f" : ""}${b.darkL.toFixed(3)}|${[...b.layers, { rgb: [0, 0, 0], a: -1 }, ...b.under].map((l) => `${l.rgb.join(",")}/${l.a}`).join(",")}|${b.tone}|${rectsKey(b.rects)}`)] : rectsKey(it.words)]);
+    const look = JSON.stringify(draw);
     if (it.look !== look) {
       it.look = look;
       it.draw = draw;
-      it.smokeLook = smokeLook;
       it.dirty = true;
-    }
-    // (a new pane has its smoke before it is first drawn or painted: the fallback is never seen)
-    if (fresh && el.clientWidth && el.clientHeight) {
-      const r = el.getBoundingClientRect();
-      resmoke(it, el, { x: r.left + el.clientLeft, y: r.top + el.clientTop, w: el.clientWidth, h: el.clientHeight }, true);
     }
     // The canvas is fixed to the window, the pane its clip (§63 G12): when the browser scrolls the page on its own
     // thread, ahead of this script, the pane slides over a still picture, as a lens over a photo, instead of carrying
@@ -893,156 +468,6 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     return area;
   }
 
-  /**
-   * The pane's one even smoke (lib/glassSmoke.ts), worked out again when it moved, changed size or look, or the
-   * backdrop changed. The lens map of its samples is kept per size and look, so a moving pane costs a few grid reads
-   * per frame. Darker is laid at once, in that very frame and with no easing (its words never drop below AA while it
-   * scrolls onto a brighter part); lighter at most every SMOKE_EVERY ms (once more when it stops), eased over
-   * SMOKE_LIGHTER_MS; and only when it changes by SMOKE_HYST or more.
-   */
-  function resmoke(it: Item, el: HTMLElement, box: { x: number; y: number; w: number; h: number }, force = false) {
-    it.box = box;
-    const key = `${box.x.toFixed(1)},${box.y.toFixed(1)},${box.w},${box.h}|${it.look}|${gridGen}`;
-    if (ink && it.blocks.length) return reink(it, el, box, key, force);
-    if (key === it.smokeKey) return;
-    const now = performance.now();
-    if (!it.probe || it.probe.key !== `${box.w}x${box.h}|${it.look}`) it.probe = { ...paneProbe(box.w, box.h, it.draw, it.smokeLook, it.words), key: `${box.w}x${box.h}|${it.look}` };
-    const a = probeSmoke(grid, it.probe, box.x, box.y, it.smokeLook, view());
-    if (it.smoke !== null && Math.abs(a - it.smoke) < SMOKE_HYST) {
-      it.smokeKey = key;
-      return;
-    }
-    const lighter = it.smoke !== null && a < it.smoke;
-    if (lighter && !force && now - it.smokeAt < SMOKE_EVERY) {
-      if (!smokeTimer) smokeTimer = window.setTimeout(catchUp, SMOKE_EVERY);
-      return;
-    }
-    it.smokeAt = now;
-    it.smokeKey = key;
-    it.root.style.setProperty("--lg-smoke-ms", lighter ? `${SMOKE_LIGHTER_MS}ms` : "0ms");
-    it.root.style.setProperty("--lg-smoke", a.toFixed(3));
-    // (said on the pane, for its tests)
-    el.dataset.smoke = a.toFixed(3);
-    it.smoke = a;
-  }
-  /**
-   * Adaptive ink (§63 G13): each block's need over the backdrop under it (cream: the least smoke; dark: the most), then
-   * the least smoke at which every block holds AA with one of its inks, each block keeping its ink while it holds.
-   * Nothing is written while what is there still holds and the change is small (SMOKE_HYST) or lighter and recent
-   * (SMOKE_EVERY: caught up when the pane stops). A change of ink crossfades with the smoke over INK_MS (none with
-   * calm motion, glass.css). Only writes here: every box was read before (place).
-   */
-  function reink(it: Item, el: HTMLElement, box: { x: number; y: number; w: number; h: number }, key: string, force: boolean) {
-    const now = performance.now();
-    const v = view();
-    const pk = `${box.w}x${box.h}|${it.look}`;
-    // (a pane that slid less than half a cell of the backdrop's grid since it was last worked out shows the same
-    // backdrop under its words: nothing to work out)
-    const lk = `${pk}|${gridGen}`;
-    // (a block that lost its ink, a pane back from the other app, is worked out at once)
-    const bare = it.blocks.some((b) => b.ink === null || b.el.dataset.ink !== (b.fixed ? "light" : b.ink));
-    if (!force && !bare && it.inkAt && it.inkAt.k === lk && Math.abs(it.inkAt.x - box.x) < INK_STEP && Math.abs(it.inkAt.y - box.y) < INK_STEP) {
-      it.smokeKey = key;
-      return;
-    }
-    it.inkAt = { k: lk, x: box.x, y: box.y };
-    if (it.blocksKey !== pk || it.blocks.some((b) => !b.probe)) {
-      it.blocksKey = pk;
-      // (the samples shared out over the blocks by their area, a few for the smallest)
-      const area = (b: InkBlock) => b.rects.reduce((t, r) => t + r.w * r.h, 0);
-      const total = it.blocks.reduce((t, b) => t + area(b), 0) || 1;
-      for (const b of it.blocks) b.probe = paneProbe(box.w, box.h, it.draw, it.smokeLook, b.rects, Math.max(INK_MIN_SAMPLES, Math.round((INK_SAMPLES * area(b)) / total)));
-      it.overProbe = it.over.length ? paneProbe(box.w, box.h, it.draw, it.smokeLook, it.over, 256) : null;
-    }
-    // (a block whose words lie outside the pane's box shows nothing: either ink holds for it)
-    const needs: InkNeed[] = it.blocks.map((b) => ({ ...(b.probe!.words ? probeInk(grid, b.probe!, box.x, box.y, it.smokeLook, v, b.darkL, b.under, b.layers, b.fixed, b.memo) : { light: SMOKE_FLOOR, dark: b.fixed ? -1 : SMOKE_CAP }), cur: b.ink, fixed: b.fixed, wait: now - b.leftAt < INK_DWELL }));
-    // (the overlay's words, one more block: white, or dark over a bright part; never a plate)
-    const overNeed: InkNeed | null = o.overlay && it.overProbe ? { ...probeInk(grid, it.overProbe, box.x, box.y, it.smokeLook, v, OVERLAY_DARK_L, [], OVERLAY_DIM, false, it.overMemo), cur: it.overInk, fixed: false } : null;
-    // (where each block lies down the pane: the smoke is a smooth ramp from top to foot, §63 G13)
-    const spanOf = (rs: readonly WordRect[]): InkSpan | null => (rs.length && box.h > 0 ? { y0: Math.min(...rs.map((r) => r.y)) / box.h, y1: Math.max(...rs.map((r) => r.y + r.h)) / box.h } : null);
-    const spans = it.blocks.map((b) => spanOf(b.rects));
-    const allNeeds = overNeed ? [...needs, overNeed] : [...needs];
-    const allSpans = overNeed ? [...spans, spanOf(it.over)] : spans;
-    let res = chooseRamp(allNeeds, allSpans);
-    // (a group well goes light only while every block in it is dark; one that stays dark has its blocks' dark ink solved
-    // over its fill too, and a block that is such a well itself goes cream)
-    const darkGroups = new Set<HTMLElement>();
-    const groupEls = [...new Set(it.blocks.flatMap((b) => b.groups))];
-    for (let round = 0; round < 3 && groupEls.length; round++) {
-      let changed = false;
-      for (const g of groupEls)
-        if (!darkGroups.has(g) && it.blocks.some((b, i) => (b.groups.includes(g) || b.el === g) && res.inks[i] !== "dark")) {
-          darkGroups.add(g);
-          changed = true;
-        }
-      if (!changed) break;
-      it.blocks.forEach((b, i) => {
-        if (b.fixed || !b.probe!.words) return;
-        if (darkGroups.has(b.el)) allNeeds[i] = { ...allNeeds[i]!, dark: -1, enter: -1 };
-        else if (b.groups.some((g) => darkGroups.has(g))) {
-          const n = probeInk(grid, b.probe!, box.x, box.y, it.smokeLook, v, b.darkL, b.under, [...b.layers, ...b.groupLayers], false, b.gmemo);
-          allNeeds[i] = { ...allNeeds[i]!, dark: n.dark, enter: n.enter };
-        }
-      });
-      res = chooseRamp(allNeeds, allSpans);
-    }
-    const { stops, inks: all } = res;
-    needs.splice(0, needs.length, ...allNeeds.slice(0, needs.length));
-    const inks = all.slice(0, needs.length);
-    const holds = it.stops !== null && it.blocks.every((b) => b.ink !== null) && rampHolds(needs, spans, it.stops, it.blocks.map((b) => b.ink));
-    const flips = it.blocks.some((b, i) => b.ink !== (b.fixed ? "light" : inks[i])) || (!!overNeed && all[needs.length] !== it.overInk);
-    const moved = it.stops === null ? 1 : Math.max(...stops.map((a, j) => Math.abs(a - it.stops![j]!)));
-    if (holds && !flips && moved < SMOKE_HYST) {
-      it.smokeKey = key;
-      return;
-    }
-    const lighter = it.stops !== null && stops.every((a, j) => a <= it.stops![j]! + 1e-9);
-    if (holds && lighter && !force && now - it.smokeAt < SMOKE_EVERY) {
-      if (!smokeTimer) smokeTimer = window.setTimeout(catchUp, SMOKE_EVERY);
-      return;
-    }
-    it.smokeAt = now;
-    it.smokeKey = key;
-    const inkChanges = it.blocks.some((b, i) => b.ink !== null && b.ink !== (b.fixed ? "light" : inks[i]));
-    it.root.style.setProperty("--lg-smoke-ms", inkChanges ? `${INK_MS}ms` : lighter ? `${SMOKE_LIGHTER_MS}ms` : "0ms");
-    // (the even part, the least of the ramp, and above it what each stop adds: the two layers make each stop's smoke)
-    const base = Math.min(...stops);
-    if (it.smoke === null || Math.abs(base - it.smoke) >= 1e-4) it.root.style.setProperty("--lg-smoke", base.toFixed(3));
-    stops.forEach((a, j) => {
-      const add = (base >= 1 ? 0 : (a - base) / (1 - base)).toFixed(3);
-      if (it.root.style.getPropertyValue(`--lg-r${j}`) !== add) it.root.style.setProperty(`--lg-r${j}`, add);
-    });
-    el.dataset.smoke = Math.max(...stops).toFixed(3);
-    const ramp = stops.map((a) => a.toFixed(3)).join(" ");
-    if (el.dataset.smokeRamp !== ramp) el.dataset.smokeRamp = ramp;
-    it.smoke = base;
-    it.stops = stops;
-    it.blocks.forEach((b, i) => {
-      // (a fixed block says light too: cream back under a dark block round it)
-      const k = b.fixed ? "light" : inks[i]!;
-      // (a block that had to leave dark ink waits INK_DWELL before it takes it again)
-      if (b.ink === "dark" && k === "light") b.leftAt = now;
-      if (b.el.dataset.ink !== k) b.el.dataset.ink = k;
-      b.ink = k;
-    });
-    for (const g of it.groups) {
-      const k = darkGroups.has(g) ? "light" : "dark";
-      if (g.dataset.ink !== k) g.dataset.ink = k;
-    }
-    // (the overlay's words: white, or dark over a bright part; never a plate)
-    if (overNeed && o.overlay) {
-      const want = all[needs.length]!;
-      if (want !== it.overInk) o.overlay.ink(want === "dark" ? "dark" : null);
-      it.overInk = want;
-    }
-  }
-  /** The last smoke of the panes that moved within SMOKE_EVERY ms, once they have stopped. */
-  function catchUp() {
-    smokeTimer = 0;
-    if (stopped) return;
-    for (const [el, it] of items) if (it.box) resmoke(it, el, it.box);
-  }
-
   /** Draws every surface that moved, changed or is new: every box read first, then the drawing. */
   function place() {
     if (!ready || stopped) return;
@@ -1060,7 +485,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     // (every box read first, the panes' and their fixed canvases', so the page is laid out once a frame)
     const boxes: [Item, HTMLElement, DOMRect, DOMRect | null][] = [];
     for (const [el, it] of items) boxes.push([it, el, el.getBoundingClientRect(), it.fixed ? it.canvas.getBoundingClientRect() : null]);
-    // (only the drawing counts towards a slow frame: the smoke is a few grid reads, and is not the lens)
+    // (only the drawing counts towards a slow frame)
     let drawMs = 0;
     let drew = 0;
     for (const [it, el, r, cr] of boxes) {
@@ -1076,11 +501,9 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       it.at = at;
       it.dirty = false;
       const box = { x, y, w: el.clientWidth, h: el.clientHeight };
-      // (its smoke first, should it be new: never a frame of the lens without it)
-      resmoke(it, el, box, it.smoke === null);
       let area = box;
       if (it.fixed && cr) area = putFixed(it, box, cr);
-      // (the lens lights its rim everywhere and dims nowhere: the pane's dimming is its even smoke)
+      // (the lens lights its rim everywhere and dims nowhere: the pane's dimming is the one grey smoke)
       const t0 = performance.now();
       gl.draw(it.canvas, { ...box, area, ...it.draw }, it.sink);
       drawMs += performance.now() - t0;
@@ -1121,15 +544,15 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const follow = () => {
     if (!followFrame && items.size) followFrame = requestAnimationFrame(step);
   };
-  // (something scrolls: the panes are drawn where they are in that very frame; the smoke is even, nothing to lay again)
+  // (something scrolls: the panes are drawn where they are in that very frame; the smoke is one fixed grey, nothing to lay)
   const onScroll = () => place();
   const PAINT_ONLY = new Set(["color", "background-color", "border-color", "box-shadow", "text-shadow", "outline-color", "fill", "stroke", "text-decoration-color", "caret-color"]);
   const onMotion = (e: Event) => {
     const t = e.target as Element | null;
-    // (the smoke's own easing and the ink's crossfade are no movement of the page: nothing to read again)
+    // (the mirror's own parts never move the page: nothing to read again)
     if (t?.classList?.contains("lg-mirror")) return;
     const prop = (e as TransitionEvent).propertyName;
-    // (a colour easing, a word's ink, a well's fill, a hover's light, moves nothing: nothing to read again)
+    // (a colour easing, a hover's light, moves nothing: nothing to read again)
     if (prop && (prop.startsWith("--") || PAINT_ONLY.has(prop))) return;
     movingUntil = performance.now() + 900;
     // When something has finished moving (a lift, a font, the dock unfolding), the panes are looked at again.
@@ -1160,9 +583,11 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       return onSettled(false);
     }
     // (a surface that scrolls its own content keeps its glass without a canvas: the canvas would scroll away with it)
+    // (only when it really scrolls: a column with overflow:auto whose content fits, Settings' folders, keeps the lens)
     const scrolls = (el: HTMLElement) => {
       const cs = getComputedStyle(el);
-      return /(auto|scroll)/.test(`${cs.overflowX} ${cs.overflowY}`);
+      if (!/(auto|scroll)/.test(`${cs.overflowX} ${cs.overflowY}`)) return false;
+      return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
     };
     // (and a <details>: closed, it hides every child but its summary, the canvas too)
     const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el) && !mirrorSkip(el) && el.tagName !== "DETAILS" && !scrolls(el));
@@ -1177,7 +602,20 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     // (no backdrop to copy, and none being drawn: nothing to wait for)
     if (!ready) return onSettled(!inflight && !frame && !sliding() && surfaces.every((el) => sizes.has(el)));
     const listed = surfaces.filter((el) => sizes.has(el)).map((el) => ({ el, ...sizes.get(el)! }));
-    const chosen = new Set(pickLiquid(listed.filter((i) => i.w >= MIRROR_MIN && i.h >= MIRROR_MIN), view(), budget, maxArea));
+    // The budget goes to what is on screen first (then within a screen of it), after the `first` group, in page order
+    // within each: a long list below the fold never takes the lens from a pane in view (§63 G14, one grey everywhere).
+    const vh = innerHeight;
+    const rank = (el: HTMLElement) => {
+      if (first && el.matches(first)) return 0;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < vh) return 1;
+      return r.bottom > -vh && r.top < 2 * vh ? 2 : 3;
+    };
+    const ranks = new Map(listed.map((i) => [i.el, rank(i.el)]));
+    const ordered = listed.map((i, n) => ({ i, n })).sort((a, b) => ranks.get(a.i.el)! - ranks.get(b.i.el)! || a.n - b.n).map((x) => x.i);
+    // (a canvas copy costs far less than a CPU filter, so a tall pane is not left out by the filter's own size cap; the
+    // budget and the area cap still hold)
+    const chosen = new Set(pickLiquid(ordered.filter((i) => i.w >= MIRROR_MIN && i.h >= MIRROR_MIN), view(), budget, maxArea, MIRROR_MAX_ONE));
     for (const { el, w, h } of listed) {
       if (chosen.has(el)) ensure(el, w, h);
       else drop(el);
@@ -1201,13 +639,12 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (records.some((r) => (r.type === "childList" ? !own(r) : r.attributeName === "class" && items.has(r.target as HTMLElement) && !(r.target as HTMLElement).classList.contains("lg-mirrored")))) onSettled(false);
     if (records.some((r) => !own(r))) schedule();
   });
-  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-pressed", "aria-checked", "aria-selected", "hidden"] });
+  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
   // The backdrop's look lives on <html>, on Clip Factory's backdrop and on Clips Funded's page (a new look, picture or
   // colours draws the copy again).
-  // (the switch's own ink, set by this very watcher, is no new look)
   const looks = new MutationObserver((records) => {
-    // (nor the page's own lens-ready mark, lib/lensReady.ts)
-    if (records.some((r) => r.attributeName !== "data-ws-ink" && r.attributeName !== "data-lens-ready")) schedule();
+    // (the page's own lens-ready mark, lib/lensReady.ts, is no new look)
+    if (records.some((r) => r.attributeName !== "data-lens-ready")) schedule();
   });
   looks.observe(document.documentElement, { attributes: true });
   for (const el of Array.from(document.querySelectorAll(".backdrop, [data-own-glass]"))) looks.observe(el, { attributes: true, childList: true });
@@ -1270,7 +707,6 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     seen?.disconnect();
     document.removeEventListener("scroll", onScroll, { capture: true });
     for (const t of MOTION) document.removeEventListener(t, onMotion, { capture: true });
-    if (smokeTimer) clearTimeout(smokeTimer);
     for (const el of Array.from(items.keys())) drop(el);
     gl.dispose();
   }

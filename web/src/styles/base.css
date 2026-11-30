@@ -155,9 +155,10 @@ main[tabindex="-1"]:focus-visible {
   z-index: 100;
   padding: var(--s2) var(--s10);
   border-radius: var(--r4);
-  background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  /* the grey glass pill on the one grey (§63 G14): it sits straight on the page, with nothing under it */
+  background: var(--selected-page);
+  color: var(--ink);
+  text-shadow: var(--text-glow);
   font-weight: 600;
   transition: top var(--dur-2) var(--ease-out);
 }
@@ -228,7 +229,7 @@ main[tabindex="-1"]:focus-visible {
   align-items: center;
   gap: var(--s6);
   font-weight: 600;
-  color: var(--vermilion-ink);
+  color: var(--ink); /* §63 G14: words on glass are always the light ink; the underline marks the link */
   text-decoration: underline;
   text-decoration-color: rgb(var(--vermilion-rgb) / 0.4);
   /* 44 x 44 is the floor at every width (UX_DESIGN_SYSTEM.md §Touch targets); phones raise it to 48 (system.css). */

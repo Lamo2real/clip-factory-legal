@@ -15,7 +15,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   --todo-top: 60px;
   --todo-clear: 60px;
   --todo-bar-h: 66px;
-  --todo-feather: 22px;
+  --todo-feather: 30px;
   scroll-padding-top: calc(var(--top-safe) + var(--todo-bar-h) + var(--todo-feather) + 8px);
 }
 .app:has(> .setup-todo[data-mode="pill"]) .shell {
@@ -269,7 +269,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   right: max(var(--v1), env(safe-area-inset-right));
   /* Stops above the tab bar, so it is never covered and never covers it. */
   max-height: calc(100dvh - var(--top-line) - var(--tabbar-h) - env(safe-area-inset-bottom) - 24px);
-  --glass-tint: var(--glass-tint-float);
+  --glass-tint: var(--glass-tint-overlay); /* over the page: the overlays' one level (§63 G14) */
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
   box-shadow: var(--glass-shadow-float);
@@ -395,7 +395,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   box-shadow: var(--glass-shadow-raise-hover);
 }
 .todo-row.is-ready {
-  background: var(--tint-leaf);
+  background: var(--fill); /* a row stays the one lighter grey (§63 G14); its tick says ready */
 }
 .todo-row.is-skipped {
   background: var(--fill-ghost);
@@ -414,7 +414,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
-  --mark-cut: var(--mark-cut-ink, #262626);
+  --mark-cut: #262626;
 }
 /* The green tick of a ready row sits in the mark's corner, inside its box (nothing pokes out of the row). */
 .todo-row__tick {

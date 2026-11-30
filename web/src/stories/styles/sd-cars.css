@@ -210,7 +210,7 @@
   top: 0;
   right: 0;
   z-index: 1;
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background: var(--st-coral);
   box-shadow: var(--st-depth-1);

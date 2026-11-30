@@ -40,10 +40,15 @@ a.st-pill:hover {
   background: var(--st-fill-figure-hover, var(--st-fill-control-hover));
   background-image: var(--st-light-4);
 }
+/* On the hovered (lighter) grey an amber icon would drop under 4.5:1 over a white picture: it turns the strong light
+   ink under the mouse (§63 G14: amber and coral never on the lighter grey). */
+button.st-pill:hover .st-pill__icon,
+a.st-pill:hover .st-pill__icon {
+  color: var(--st-text-strong);
+}
 .st-pill.is-on {
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 button.st-pill.is-on:hover,
@@ -83,7 +88,6 @@ a.st-pill.is-on:hover {
 .st-round-btn.is-on {
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
 }
 .st-round-btn--cream:hover,
 .st-round-btn.is-on:hover {
@@ -233,7 +237,6 @@ a.st-pill.is-on:hover {
   border-radius: var(--r3);
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
   font-size: var(--st-fs-h3);
   font-weight: var(--st-weight-ui);
@@ -312,7 +315,7 @@ a.st-pill.is-on:hover {
   transform: translateX(calc(var(--st-toggle-w) - var(--st-knob-size) - 6px));
 }
 .st-cream .st-toggle__track {
-  background: rgb(var(--st-copper-rgb) / 0.28);
+  background: var(--st-fill-well);
 }
 
 /* ---------- CreamCard: the one solid cream card among the glass (an orange toggle slot) ---------- */
@@ -329,12 +332,10 @@ a.st-pill.is-on:hover {
 }
 .st-cream-card__eyebrow {
   color: var(--st-on-cream-orange);
-  text-shadow: none;
 }
 .st-cream-card__title {
   margin: 0;
   color: var(--st-on-cream);
-  text-shadow: none;
   font-family: var(--st-font-display);
   font-size: var(--st-fs-h3);
   font-weight: 400;
@@ -342,7 +343,6 @@ a.st-pill.is-on:hover {
 }
 .st-cream-card__body {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
   font-size: var(--st-fs-small);
 }
 .st-cream-card__toggle {
@@ -458,7 +458,7 @@ a.st-pill.is-on:hover {
   /* its inset in the tab: (H10 − T2) / 2 = 3 */
   --st-orb-in: calc((var(--h10) - var(--t2)) / 2);
   border-radius: calc(var(--r2) - var(--st-orb-in));
-  background: rgb(var(--st-cream-rgb) / 0.16);
+  background: var(--st-selected);
   box-shadow: var(--st-sheen-control), var(--st-glow-behind);
 }
 /* On the bar's sliding <Glide> (className "… st-tab-orb"): Glide sizes its box to the tab, so the box itself stays
@@ -478,7 +478,7 @@ a.st-pill.is-on:hover {
   /* its inset in the tab: (H10 − T2) / 2 = 3 */
   --st-orb-in: calc((var(--h10) - var(--t2)) / 2);
   border-radius: calc(var(--r2) - var(--st-orb-in));
-  background: rgb(var(--st-cream-rgb) / 0.16);
+  background: var(--st-selected);
   box-shadow: var(--st-sheen-control), var(--st-glow-behind);
 }
 

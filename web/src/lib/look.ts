@@ -98,7 +98,9 @@ export function applyLook(look: Look, root: HTMLElement = document.documentEleme
   const glass = glassOf(look);
   root.style.setProperty("--panel-veil", String(glass.panelVeil));
   root.style.setProperty("--plate-veil", String(glass.plateVeil));
-  root.style.setProperty("--glass-brightness", String(glass.brightness));
+  // One grey glass (§63 G14): the one smoke is the only dimming, in every look, so no pane's backdrop-filter dims what
+  // it sees (the look's worked-out brightness is kept in lib/background.ts for the AA maths only).
+  root.style.setProperty("--glass-brightness", "1");
   root.style.setProperty("--light-pay", String(lightPay({ ...look, ...glass })));
   // The phone's status bar runs over the backdrop: its shade under the clock, only as strong as the white clock needs
   // over the look's top edge (a picture's own pixels there once they are read), and none over the dark looks.

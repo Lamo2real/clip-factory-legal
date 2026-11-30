@@ -1,5 +1,5 @@
-// The one small solid cream card among the glass cards (for example "Next video"), with a slot for an orange toggle.
-// Espresso words on cream; orange words only in --st-on-cream-orange.
+// The one highlighted card among the glass cards (for example "Next video"), with a slot for an orange toggle: the
+// lighter grey glass with light words (CONTRACTS §63 G14, one grey glass; the name stays).
 import { useId, type ReactNode } from "react";
 import { cx } from "./cx.ts";
 

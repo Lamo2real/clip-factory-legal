@@ -1,5 +1,5 @@
 {
- "version": "12c4bc8e2c1d",
+ "version": "f25317363eb7",
  "parts": [
   {
    "id": "app-map",
@@ -405,7 +405,7 @@
    "id": "contracts-63",
    "title": "CONTRACTS: 63. Clear glass, no blur (owner request, 2026-11-29)",
    "line": "ADR-122. Clear glass, no blur.",
-   "chars": 20962
+   "chars": 19871
   },
   {
    "id": "adr-01",
@@ -1130,8 +1130,14 @@
   {
    "id": "adr-123",
    "title": "DECISIONS: ADR-123 Ink that follows the backdrop",
-   "line": "Context. With bone words only (G11), AA over a bright sky cost a smoke of 0.7 to 0.9: the panes read as",
-   "chars": 2236
+   "line": "§63 G13. (Superseded by ADR-124 the same day.)",
+   "chars": 2274
+  },
+  {
+   "id": "adr-124",
+   "title": "DECISIONS: ADR-124 One grey glass",
+   "line": "§63 G14: one grey glass, light words.",
+   "chars": 1078
   },
   {
    "id": "architecture-overview",
@@ -1377,7 +1383,7 @@
    "id": "ux-colour-tokens",
    "title": "UX_DESIGN_SYSTEM: Colour tokens",
    "line": "Green surfaces, bone words, vermilion actions.",
-   "chars": 9946
+   "chars": 9494
   },
   {
    "id": "ux-the-liquid-glass-recipe",
@@ -1389,7 +1395,7 @@
    "id": "ux-the-logic-of-light",
    "title": "UX_DESIGN_SYSTEM: The logic of light",
    "line": "The owner (2026-11-23): \"the top layer is always brighter than the bottom, and it grows gradually in between ... make",
-   "chars": 16589
+   "chars": 15842
   },
   {
    "id": "ux-typography",

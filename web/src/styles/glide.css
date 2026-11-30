@@ -29,9 +29,9 @@
   /* Its own layer before the first tap, so a slide never waits for one to be made. */
   will-change: transform;
   opacity: 0;
-  /* The selected pill is bone, with --on-bone words (the reference's bone button). */
+  /* The selected pill is the lighter grey glass (§63 G14: one grey, light words always), lit from above. */
   background: var(--selected);
-  box-shadow: var(--light-shade-2), var(--light-shadow-2);
+  box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
   transition: opacity var(--dur-2) var(--ease-out);
 }
 .glide.is-still {
@@ -79,7 +79,7 @@
 /* Tab rows and segmented bars: the glide matches the chosen pill. */
 .tabs > .glide {
   background: var(--selected);
-  box-shadow: var(--light-shade-2), var(--light-shadow-2);
+  box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
 }
 
 /* Background choices: a glass tile the size of the chosen choice. */
@@ -87,17 +87,17 @@
   border-radius: var(--r3);
 }
 
-/* Library views: the same bone pill (it was the one dark pill when the glass was light). */
+/* Library views: the same grey glass pill. */
 .glide--dark {
-  background: var(--selected);
+  background: var(--selected-page);
   box-shadow: none;
 }
 
-/* The menu: the bone pill, with the vermilion bar riding along on its left edge. */
+/* The menu: the grey glass pill, with the vermilion bar riding along on its left edge. */
 .glide--menu {
   border-radius: var(--r3);
   background: var(--selected);
-  box-shadow: var(--light-shade-2), var(--light-shadow-2);
+  box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
 }
 .glide--menu::before {
   content: "";
@@ -115,12 +115,12 @@
   left: 1px;
 }
 
-/* Phone tab bar: the bone tile, with the vermilion dot riding along under the icon. */
+/* Phone tab bar: the grey glass tile, with the vermilion dot riding along under the icon. */
 .glide--tabbar {
   /* Concentric with the tab bar (R5 glass, inset S6): R6 = R5 − B − S6 = 19, as .tabbar__item (TOKENS-SPEC corner fix 3). */
   border-radius: var(--r6);
   background: var(--selected);
-  box-shadow: var(--light-shade-2), var(--light-shadow-2);
+  box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
 }
 .glide--tabbar::after {
   content: "";
@@ -345,14 +345,6 @@ html[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch {
     linear-gradient(180deg, rgb(255 255 255 / 0.16) 0, rgb(255 255 255 / 0.08) 7px, rgb(255 255 255 / 0.03) 14px, rgb(255 255 255 / 0.03) 100%),
     rgb(0 0 0 / max(0.66, var(--panel-veil)));
 }
-/* Over a light sidebar or rail (adaptive ink, §63 G13: its smoke is light where its words went dark over a bright sky),
-   the names and the Live chip's word go dark with them (lib/mirrorGlass.ts marks html[data-ws-ink="dark"]): the same
-   see-through glass, no plate and no colour of its own (S5), near-black words with no halo. */
-html[data-ws-ink="dark"] .ws-dock .ws-switch__opt,
-html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot {
-  color: var(--on-bone);
-  text-shadow: none;
-}
 /* The names: white on both sides, with a soft neutral halo. The panel under the dock holds bone at AA, and white is
    more light than bone; the menu's plate holds them by itself. */
 .ws-switch__opt {
@@ -374,7 +366,7 @@ html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot {
     0 0 1px rgb(0 0 0 / 0.3),
     0 1px 6px rgb(0 0 0 / 0.25);
   transition:
-    color var(--ink-dur) var(--ink-ease),
+    color 300ms var(--ease-out),
     background-color var(--dur-2) var(--ease-out),
     box-shadow var(--dur-2) var(--ease-out),
     transform var(--dur-2) var(--ease-move);
@@ -438,12 +430,14 @@ html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot {
   border-radius: 50%;
   padding: 0;
   color: var(--ink);
+  /* §63 G14: the one grey glass, the same as every pane (its place and size stay §45.38's), written in the switch's own
+     white-and-black terms (S5): white 0.138 over black 0.768 is exactly grey 44 at --glass-smoke 0.80
+     (test/switchGlass.test.ts checks it against the token), under a float's thin top light. */
   background:
-    radial-gradient(62% 10px at 50% 0, rgb(255 255 255 / 0.42), transparent),
-    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0, rgb(255 255 255 / 0.08) 50%, rgb(255 255 255 / 0.06) 100%),
-    rgb(0 0 0 / 0.2);
-  -webkit-backdrop-filter: brightness(0.9);
-  backdrop-filter: brightness(0.9);
+    radial-gradient(62% 10px at 50% 0, rgb(255 255 255 / 0.06), transparent),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08) 0, rgb(255 255 255 / 0.04) 6px, rgb(255 255 255 / 0.012) 11px, rgb(255 255 255 / 0) 14px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.138), rgb(255 255 255 / 0.138)),
+    rgb(0 0 0 / 0.768);
   box-shadow:
     inset 0 6px 7px -5px rgb(255 255 255 / 0.5),
     inset 0 0 4px rgb(255 255 255 / 0.34),
@@ -458,10 +452,13 @@ html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot {
     opacity 200ms ease;
 }
 .ws-round:hover {
+  /* a little more light (white 0.04), never a white disc (§63 G14) */
   background:
-    radial-gradient(62% 10px at 50% 0, rgb(255 255 255 / 0.52), transparent),
-    linear-gradient(180deg, rgb(255 255 255 / 0.26) 0, rgb(255 255 255 / 0.16) 50%, rgb(255 255 255 / 0.13) 100%),
-    rgb(0 0 0 / 0.12);
+    radial-gradient(62% 10px at 50% 0, rgb(255 255 255 / 0.06), transparent),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08) 0, rgb(255 255 255 / 0.04) 6px, rgb(255 255 255 / 0.012) 11px, rgb(255 255 255 / 0) 14px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.04)),
+    linear-gradient(180deg, rgb(255 255 255 / 0.138), rgb(255 255 255 / 0.138)),
+    rgb(0 0 0 / 0.768);
   box-shadow:
     inset 0 6px 7px -5px rgb(255 255 255 / 0.62),
     inset 0 0 4px rgb(255 255 255 / 0.46),
@@ -513,21 +510,20 @@ html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot {
   text-shadow:
     0 0 1px rgb(0 0 0 / 0.3),
     0 1px 6px rgb(0 0 0 / 0.25);
-  /* The dock's dim fades it (opacity only, never a filter); its word's ink crossfades (§63 G13). */
+  /* The dock's dim fades it (opacity only, never a filter); its word's colour eases. */
   transition:
     opacity 200ms ease,
-    color var(--ink-dur) var(--ink-ease);
+    color 300ms var(--ease-out);
 }
 /* Over no panel (a phone's top bar has no plate; Clips Funded's first-time Setup shows no rail under a computer's
-   dock): the tint its word needs, as the round toggle beside it carries one. Neutral black under the same frost, 0.6
-   or the look's own panel tint where that is more (a word on the window never sits on less, §22.3: the window look's
-   0.73 and 0.88, Reduce transparency's 0.92), so white words keep AA over a white photo or desktop (5.6:1 at 0.6),
-   and what is under it still shows, blurred. */
+   dock): the one grey glass, as the round toggle beside it and every pane (§63 G14), under the same frost: white
+   0.138 over black 0.768 is grey 44 at --glass-smoke 0.80, so white words keep AA over a white photo or desktop. */
 .ws-switch-host--topbar > .live-dot,
 html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.16) 0, rgb(255 255 255 / 0.03) 6px, rgb(255 255 255 / 0.03) 100%),
-    rgb(0 0 0 / max(0.6, var(--panel-veil)));
+    linear-gradient(180deg, rgb(255 255 255 / 0.138), rgb(255 255 255 / 0.138)),
+    rgb(0 0 0 / 0.768);
 }
 /* The list a round toggle opens when there are more than two workspaces (a phone's top bar, a short window's dock):
    it is not over a panel, so it stays a readable plate under the see-through switch: neutral, nearly solid (black
@@ -543,11 +539,12 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
   width: 220px;
   padding: var(--s6);
   border-radius: var(--r-ws);
+  /* the overlays' one grey glass (§63 G14), in white-and-black terms: white 0.152 over black 0.859 is grey 44 at
+     --glass-smoke-over 0.88 */
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.1) 0, rgb(255 255 255 / 0.05) 40%, rgb(255 255 255 / 0.03) 70%),
-    rgb(0 0 0 / max(0.78, var(--panel-veil)));
-  -webkit-backdrop-filter: brightness(0.9);
-  backdrop-filter: brightness(0.9);
+    linear-gradient(180deg, rgb(255 255 255 / 0.06) 0, rgb(255 255 255 / 0.03) 40%, rgb(255 255 255 / 0.02) 70%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.152), rgb(255 255 255 / 0.152)),
+    rgb(0 0 0 / 0.859);
   box-shadow:
     inset 0 6px 8px -6px rgb(255 255 255 / 0.3),
     inset 0 0 4px rgb(255 255 255 / 0.14),
@@ -569,7 +566,7 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
    under one row, dark page under another), so the lens on the plate is a little brighter (0.2 white, the lens's top):
    it stays plainly the chosen row over every row, and white words keep far more than AA on the dark plate. */
 .ws-menu .ws-switch {
-  --wsg-lens-face: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.2));
+  --wsg-lens-face: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.14)); /* (on the one grey, §63 G14: the track's own lens, so white words keep AA over white) */
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -645,17 +642,10 @@ html.see-through .ws-menu .ws-switch {
 html.see-through[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch {
   background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.66, var(--panel-veil))));
 }
+/* (the round toggle, the list and the Live chip over no panel are the one grey glass, §63 G14: no filter to stand in
+   for, so their own fill stands in the window too; the chip's is said again here, over the dock chip's 0.1 above) */
 html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot) {
-  background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.6, var(--panel-veil))));
-}
-html.see-through .ws-round {
-  background-color: rgb(0 0 0 / 0.28); /* 0.1 + 0.9 × 0.2 */
-}
-html.see-through .ws-round:hover {
-  background-color: rgb(0 0 0 / 0.208); /* 0.1 + 0.9 × 0.12 */
-}
-html.see-through .ws-menu {
-  background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.78, var(--panel-veil))));
+  background-color: rgb(0 0 0 / 0.768);
 }
 html.see-through [data-app-pane="stories"] :is([data-look="window"], [data-look="picture"]) .ws-menu {
   background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.95, var(--panel-veil))));

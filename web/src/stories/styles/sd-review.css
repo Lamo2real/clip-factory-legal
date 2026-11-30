@@ -97,7 +97,7 @@
   gap: var(--s2);
   padding: var(--s5);
   border-radius: var(--r3);
-  background: rgb(var(--st-well-rgb) / 0.24);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
 }
 
 /* "Based on": a glass card of the tinted veil, one even neutral smoke (no colour on glass, 2026-11-30). */
@@ -107,7 +107,7 @@
   padding: var(--s5) var(--s9);
   border-radius: var(--r5);
   line-height: var(--st-lh-body);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen-raised), var(--st-depth-1);
@@ -295,7 +295,7 @@
   gap: var(--s3) var(--s5);
   padding: var(--s3);
   border-radius: var(--r7);
-  background: rgb(var(--st-well-rgb) / 0.28);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
 }
 
 .st-s-sfx__pick {
@@ -386,7 +386,6 @@
   white-space: nowrap;
   border-radius: var(--r9);
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
   font-size: var(--st-fs-min);

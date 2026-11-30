@@ -4,7 +4,7 @@ import { findOverflow } from "./helpers.ts";
 
 // Clip Factory Stories › Social accounts and the setup on the liquid glass (web/src/stories/styles/GLASS-CONTRACT.md)
 // in the mock app: the setup's ring is the ArcDial (an orange arc with its white knob and a big light numeral) in a
-// hero glass head, the steps sit on glass 6 px inside its edge with a solid cream current step, what is left is glass
+// hero glass head, the steps sit on glass 6 px inside its edge with a lighter grey current step, what is left is glass
 // pills under the steps; Social accounts is a hero glass header, a glass progress card and five glass rows (two a line
 // on a computer, one on a phone); each account card is glass on its platform's own page (hero glass when it needs the
 // owner), flat inside a setup step. Every word on these screens' glass is measured in pixels (the words made
@@ -167,7 +167,7 @@ async function lowContrast(page: Page, scope: string): Promise<string[]> {
   );
 }
 
-test("the setup: the ArcDial in a hero glass head, the steps on glass with a cream current step, and why a step is left on glass", async ({ page }) => {
+test("the setup: the ArcDial in a hero glass head, the steps on glass with a lighter grey current step, and why a step is left on glass", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, "/stories/setup", "ember");
   const dial = page.locator(".st-setup__head.st-glass--hero .st-dial.st-ring");
@@ -179,10 +179,10 @@ test("the setup: the ArcDial in a hero glass head, the steps on glass with a cre
   await expect(dial.locator(".st-setup__dial-num")).toHaveText(done!);
   const list = page.locator(".st-steps__list.st-glass");
   await expect(list).toBeVisible();
-  // The current step's highlight is solid cream with espresso words.
+  // The current step's highlight is the lighter grey glass with light words (one grey glass, CONTRACTS §63 G14).
   const glide = page.locator(".glide--st-steps");
-  await expect(glide).toHaveCSS("background-color", /rgba?\(255, 243, 228/);
-  await expect(page.locator(".st-steps__item.is-on")).toHaveCSS("color", "rgb(42, 22, 11)");
+  await expect(glide).toHaveCSS("background-color", "rgba(111, 108, 103, 0.44)");
+  await expect(page.locator(".st-steps__item.is-on")).toHaveCSS("color", "rgb(255, 250, 242)");
   // Concentric: the rows and the cream highlight sit 6 px inside the list's glass (20 − 6 = their 14 px corners).
   await expect(list).toHaveCSS("padding-top", "6px");
   await expect(list).toHaveCSS("border-top-left-radius", "20px");

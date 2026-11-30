@@ -139,6 +139,19 @@ const hoverLift = () => {
   return Number(m![1]);
 };
 
+/**
+ * One grey glass (§63 G14) in the switch's white-and-black terms: a background's last two layers, white w over black b,
+ * as what they make over `behind`. Grey 44 at a is white 44a/255 over black 1 - (1 - a)/(1 - w).
+ */
+const greyOf = (bg: string) => {
+  const ls = layers(bg);
+  const b = Number(/^rgb\(0 0 0 \/ ([\d.]+)\)$/.exec(ls.at(-1)!)![1]);
+  const w = Number(/^linear-gradient\(180deg, rgb\(255 255 255 \/ ([\d.]+)\), rgb\(255 255 255 \/ \1\)\)$/.exec(ls.at(-2)!)![1]);
+  return { b, w, over: (behind: Rgb): Rgb => mix([255, 255, 255], mix([0, 0, 0], behind, b), w) };
+};
+/** Grey 44 at `a` over `behind`, as the panes lay it. */
+const greyAt = (a: number, behind: Rgb): Rgb => mix([44, 44, 44], behind, a);
+
 /** The Live chip under the switch, in the dock and at a phone's top bar: the shell's own (glide.css). */
 const LIVE = ".ws-dock > .ws-dock__live > .live-dot, .ws-switch-host--topbar > .live-dot";
 /** The chip where it is over no panel (a phone's top bar, Clips Funded's first Setup on a computer): its tint. */
@@ -204,8 +217,8 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     expect(decls(body(".ws-switch__opt")).get("color")).toBe("#fff");
     // The chosen name and a hovered one keep the same white: the lens and the hover add light under them, not ink.
     for (const selector of [".ws-switch__opt.is-on", ".ws-switch__opt:not(.is-on):hover"]) expect(decls(body(selector)).has("color"), selector).toBe(false);
-    // (only over a sidebar or rail whose own words went dark over a bright sky do they go dark with it, §63 G13)
-    expect(glide.replace(/html\[data-ws-ink="dark"\][^{]*\{[^}]*\}/g, "")).not.toMatch(/--on-bone|#141414/);
+    // (never dark: no adaptive ink any more, the words are white over the one grey glass, §63 G14)
+    expect(glide).not.toMatch(/--on-bone|#141414|data-ws-ink/);
     // The soft dark halo is for comfort only (never counted toward AA) and neutral, like every shade here.
     const halo = decls(body(".ws-switch__opt")).get("text-shadow")!;
     expect(tinted(halo)).toEqual([]);
@@ -232,16 +245,20 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     const lens = flatWhite(resolve(own.get("--wsg-lens-face")!));
     expect(lens).toBeGreaterThanOrEqual(0.14);
     expect(lens).toBeLessThanOrEqual(0.2);
-    // The round toggle is not over a panel (a phone's top bar, beside the sidebar): a slightly stronger neutral tint,
-    // still see-through, so its edge shows over a white desktop; its mark holds its own colours on its own tile.
-    const round = layers(decls(body(".ws-round")).get("background")!).at(-1)!;
-    const roundTint = /^rgb\(0 0 0 \/ ([\d.]+)\)$/.exec(round);
-    expect(roundTint, round).not.toBeNull();
-    expect(Number(roundTint![1])).toBeLessThanOrEqual(0.25);
-    // ...and no less: that tint is what keeps its edge over a white desktop or photo.
-    expect(Number(roundTint![1])).toBeGreaterThanOrEqual(0.15);
-    // The menu a round toggle opens holds its words by itself: a readable plate, never under the panel tint.
-    expect(layers(decls(body(".ws-menu")).get("background")!).at(-1)).toBe("rgb(0 0 0 / max(0.78, var(--panel-veil)))");
+    // (Rewritten for §63 G14, one grey glass: the round toggle was a light white-frosted disc; it is now exactly the
+    // panes' one grey, written in white and black.) The round toggle (a phone's top bar, beside the sidebar) is grey 44
+    // at --glass-smoke over anything; its mark holds its own colours on its own tile.
+    const smoke = Number(/--glass-smoke: ([\d.]+);/.exec(readFileSync(join(STYLES, "tokens.css"), "utf8"))![1]);
+    const over = Number(/--glass-smoke-over: ([\d.]+);/.exec(readFileSync(join(STYLES, "tokens.css"), "utf8"))![1]);
+    const round = greyOf(decls(body(".ws-round")).get("background")!);
+    const menuGrey = greyOf(decls(body(".ws-menu")).get("background")!);
+    for (const behind of [[255, 255, 255], [0, 0, 0], [226, 98, 31]] as Rgb[]) {
+      for (let i = 0; i < 3; i++) {
+        expect(Math.abs(round.over(behind)[i]! - greyAt(smoke, behind)[i]!), `the round toggle over ${behind}`).toBeLessThan(0.6);
+        // The menu a round toggle opens is the overlays' one denser grey (--glass-smoke-over).
+        expect(Math.abs(menuGrey.over(behind)[i]! - greyAt(over, behind)[i]!), `the menu over ${behind}`).toBeLessThan(0.6);
+      }
+    }
   });
 
   it("the lens's light lies above its words: a catch light 9 px deep and a top light gone by 12 px", () => {
@@ -309,8 +326,9 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     expect(handedBack).toEqual([]);
   });
 
-  it("the track, the round toggle and the menu take back a little light of what is behind them, its colours kept, no blur (§63)", () => {
-    for (const selector of [".ws-switch", ".ws-round", ".ws-menu"]) {
+  it("the track takes back a little light of what is behind it, its colours kept, no blur (§63); the round toggle and the menu dim by their one grey alone (§63 G14)", () => {
+    for (const selector of [".ws-round", ".ws-menu"]) expect(decls(body(selector)).has("backdrop-filter"), selector).toBe(false);
+    for (const selector of [".ws-switch"]) {
       const d = decls(body(selector));
       const f = /^brightness\(([\d.]+)\)$/.exec(d.get("backdrop-filter") ?? "");
       expect(f, `${selector}: ${d.get("backdrop-filter")}`).not.toBeNull();
@@ -403,20 +421,22 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     // Over no panel (a phone's top bar, Clips Funded's first Setup on a computer) the chip's tint holds its word by
     // itself over a white, a black, a cream or a copper photo, page or desktop, at its floor (the look's panel tint
     // only ever adds to it). Read as a desktop: its brightness() takes no light from it (it dims only the page).
-    const liveTint = Number(/^rgb\(0 0 0 \/ max\(([\d.]+), var\(--panel-veil\)\)\)$/.exec(layers(decls(body(LIVE_BARE)).get("background")!).at(-1)!)![1]);
+    // (§63 G14: the one grey glass, white over black, and no filter of its own)
+    const liveGrey = greyOf(decls(body(LIVE_BARE)).get("background")!);
     const bareFrost = frostAt(layers(decls(body(LIVE_BARE)).get("background")!)[0]!, LIVE_WORDS_TOP);
     for (const behind of [W, [0, 0, 0] as Rgb, [0xe2, 0x62, 0x1f] as Rgb, [0xf7, 0xf5, 0xef] as Rgb]) {
-      const tinted = mix(B, behind, liveTint);
+      const tinted = liveGrey.over(behind);
       expect(contrast(W, mix(W, tinted, bareFrost)), `the Live chip over no panel, ${behind.join(" ")}`).toBeGreaterThanOrEqual(AA);
     }
     // The menu's plate holds the stacked switch's words by itself, over a white or a black page or desktop (read as
     // a desktop, which its brightness() never dims), on the lens it carries there (the stacked switch inside it has no
     // glass of its own, so nothing takes light back under its words).
-    const plate = Number(/max\(([\d.]+), var\(--panel-veil\)\)/.exec(decls(body(".ws-menu")).get("background")!)![1]);
-    const plateLight = Math.max(...[...decls(body(".ws-menu")).get("background")!.matchAll(/rgb\(255 255 255 \/ ([\d.]+)\)/g)].map((m) => Number(m[1])));
+    const menuPlate = greyOf(decls(body(".ws-menu")).get("background")!);
+    // its top frost's brightest, read as even (the worst case for white words)
+    const plateLight = Math.max(...[...layers(decls(body(".ws-menu")).get("background")!)[0]!.matchAll(/rgb\(255 255 255 \/ ([\d.]+)\)/g)].map((m) => Number(m[1])));
     const menuLens = flatWhite(decls(body(".ws-menu .ws-switch")).get("--wsg-lens-face")!);
     for (const behind of [W, B]) {
-      const onPlate = mix(W, mix(B, behind, plate), plateLight);
+      const onPlate = mix(W, menuPlate.over(behind), plateLight);
       const rest = mix(W, onPlate, track);
       expect(contrast(W, mix(W, rest, menuLens)), `the menu over ${behind.join(" ")}`).toBeGreaterThanOrEqual(AA);
     }
@@ -608,11 +628,9 @@ describe("the Live chip under the switch is the same see-through glass (§45.38 
       }
     // The base chip (components.css .live-dot) sets its words' bone for the sidebar's own chip; the shell's rule wins.
     // In the see-through window its dim is drawn into its own black fill instead of a filter (§60 L10; the next test).
-    // Over a light sidebar (adaptive ink, §63 G13) its word goes dark with the sidebar's (html[data-ws-ink="dark"]).
+    // (no adaptive ink any more, §63 G14: its word never goes dark, so no html[data-ws-ink] rule repaints it)
     expect(found).toEqual([
       "styles/components.css .live-dot { color }",
-      'styles/glide.css html[data-ws-ink="dark"] .ws-dock .ws-switch__opt, html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot { color }',
-      'styles/glide.css html[data-ws-ink="dark"] .ws-dock .ws-switch__opt, html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot { text-shadow }',
       "styles/glide.css html.see-through :is(.ws-switch, .ws-dock > .ws-dock__live > .live-dot) { background-color }",
       "styles/glide.css html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot) { background-color }",
     ]);
@@ -628,36 +646,30 @@ describe("the Live chip under the switch is the same see-through glass (§45.38 
     const blackOf = (bg: string) => Number(/rgb\(0 0 0 \/ ([\d.]+)\)\s*$/.exec(bg)?.[1] ?? 0);
     expect(fill("html.see-through :is(.ws-switch, .ws-dock > .ws-dock__live > .live-dot)")).toBe(`rgb(0 0 0 / ${dim})`);
     expect(fill("html.see-through .ws-menu .ws-switch")).toBe("transparent");
-    for (const [sel, base] of [
-      ["html.see-through .ws-round", ".ws-round"],
-      ["html.see-through .ws-round:hover", ".ws-round:hover"],
-    ] as const) {
-      const a = blackOf(decls(body(base)).get("background")!);
-      expect(Number(/rgb\(0 0 0 \/ ([\d.]+)\)/.exec(fill(sel))![1]), sel).toBeCloseTo(dim + k * a, 6);
-    }
+    // (§63 G14: the round toggle, the list and the Live chip over no panel draw no filter, so the window takes their own
+    // one grey fill as it is: no rule stands in for a dim there)
+    for (const sel of ["html.see-through .ws-round", "html.see-through .ws-round:hover", "html.see-through .ws-menu"]) expect(glide.includes(`\n${sel} {`), sel).toBe(false);
+    expect(blackOf(decls(body(".ws-round")).get("background")!)).toBeGreaterThan(0.7);
+    // The chip over no panel keeps its own black there (over the dock chip's 0.1 dim, which it is not under).
+    expect(fill("html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot)")).toBe(layers(decls(body(LIVE_BARE)).get("background")!).at(-1));
     for (const [sel, base] of [
       ["html.see-through[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch", "html[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch"],
-      ["html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot)", LIVE_BARE],
-      ["html.see-through .ws-menu", ".ws-menu"],
     ] as const) {
       const floor = /max\(([\d.]+), var\(--panel-veil\)\)/.exec([...decls(body(base)).values()].join(" "))![1];
       expect(fill(sel), sel).toBe(`rgb(0 0 0 / calc(${dim} + ${k} * max(${floor}, var(--panel-veil))))`);
     }
   });
 
-  it("over no panel it carries the tint its word needs, still see-through, under the same frost", () => {
+  // (Rewritten for §63 G14: the chip over no panel was black at max(0.6, --panel-veil); it is the one grey glass now.)
+  it("over no panel it is the one grey glass, under the same frost, keeping the chip's own lens (its filter stays the chip's)", () => {
     const bg = layers(decls(body(LIVE_BARE)).get("background")!);
-    expect(bg).toHaveLength(2);
+    expect(bg).toHaveLength(3);
     expect(bg[0], "the same frost").toBe(chip.get("background"));
-    // Its word sits straight on the window there, so its tint is never under the look's own panel tint (§22.3: the
-    // window look's 0.73 or 0.88; e2e/helpers.ts looseText holds every word on the window to it), and never under a
-    // floor of its own where that tint is lighter.
-    const m = /^rgb\(0 0 0 \/ max\(([\d.]+), var\(--panel-veil\)\)\)$/.exec(bg[1]!);
-    expect(m, `${bg[1]}: never under the panel tint`).not.toBeNull();
-    const tint = Number(m![1]);
-    expect(tint, "enough for white words over a white photo or desktop (worked out above)").toBeGreaterThanOrEqual(0.5);
-    expect(tint, "never a solid plate of its own").toBeLessThanOrEqual(0.66);
-    expect([...decls(body(LIVE_BARE)).keys()], "only its tint changes").toEqual(["background"]);
+    const smoke = Number(/--glass-smoke: ([\d.]+);/.exec(readFileSync(join(STYLES, "tokens.css"), "utf8"))![1]);
+    const grey = greyOf(decls(body(LIVE_BARE)).get("background")!);
+    for (const behind of [[255, 255, 255], [0, 0, 0]] as Rgb[]) for (let i = 0; i < 3; i++) expect(Math.abs(grey.over(behind)[i]! - greyAt(smoke, behind)[i]!)).toBeLessThan(0.6);
+    // only its fill: the chip's own lens and light (§45.38, e2e/stories-clips-unchanged.spec.ts) stay as the chip draws them
+    expect([...decls(body(LIVE_BARE)).keys()].sort(), "only its fill").toEqual(["background"]);
   });
 
   it("never transitions a filter, no cursor, nothing important", () => {

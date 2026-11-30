@@ -16,7 +16,7 @@
 .ring__track {
   stroke: color-mix(in srgb, var(--ink) 22%, transparent);
 }
-/* The casing under the arc (the words' ink: bone, or its dark twin under adaptive ink) keeps it at 3:1 on any panel
+/* The casing under the arc (the words' ink: bone, always light, §63 G14) keeps it at 3:1 on any panel
    (leaf alone is 1.94:1 over a light window). */
 /* The arc draws in when the ring appears and eases to each new value: slow in, slow out (ProgressRing.tsx). */
 .ring__case {
@@ -145,7 +145,7 @@
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
-  --mark-cut: var(--mark-cut-ink, #262626);
+  --mark-cut: #262626;
 }
 /* The card's mark sits in its corner, 16 in from the glass's edge: its corner follows the card's (R5 - B - S9). */
 .setup-card__mark {
@@ -360,8 +360,7 @@
 }
 .gstep.is-current .gstep__num {
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   box-shadow: none;
 }
 .gstep.is-done .gstep__num {
@@ -628,8 +627,7 @@
 /* Copied: the bone confirmation chip. */
 .copy-chip.is-copied .copy-chip__btn {
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 /* Quiet: the ghost button look, for a card whose one vermilion button is another action. */
 .copy-chip.is-quiet:not(.is-copied) .copy-chip__btn {

@@ -1,15 +1,17 @@
 // Clip Factory Stories' shell on the liquid-glass contract (web/src/stories/styles/GLASS-CONTRACT.md), the shell's own
 // choices that the foundation's checks do not cover:
-// - inside a glass surface or a plate over a picture or the desktop, the shell's controls keep a light cream glass
-//   (the surface already carries the measured veil; a second veil made them dark holes). Every cream fill the shell
-//   lays there keeps its words at 4.5:1 over a white picture on the thinnest veil, at rest, on hover and not ready yet;
+// - inside a glass surface or a plate over a picture or the desktop, the shell's controls are the lighter grey glass of
+//   a row (one grey glass, CONTRACTS §63 G14; the surface already carries the one smoke, a second made them dark holes).
+//   Every such fill keeps its words at 4.5:1 over a white picture under the one grey pane, at rest, on hover and not
+//   ready yet, and loose on the page too (there the lighter grey carries the pane's smoke itself);
 // - StToggle draws the contract's orange toggle figure (.st-toggle), never disabled: aria-disabled and no change.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { contrast, FROSTED, hexToRgb, MEASURED, mix, VEIL, WHITE, type Rgb, type Veils } from "../src/stories/look.ts";
+import { GLASS_SMOKE, SMOKE } from "../src/lib/background.ts";
+import { contrast, hexToRgb, mix, WHITE, type Rgb } from "../src/stories/look.ts";
 import { StToggle } from "../src/stories/ui.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -24,38 +26,43 @@ const token = (name: string): string => {
   if (!m) throw new Error(`${name} is not in glass-tokens.css`);
   return m[1]!.replace(/\/\*.*$/, "").trim();
 };
-const channels = (name: string): Rgb => token(name).split(/\s+/).map(Number) as unknown as Rgb;
 const hex = (name: string): Rgb => hexToRgb(token(name));
 
-/** Every rule of the shell's files that only applies over a picture or the desktop, with the cream alphas it lays. */
-function creamFillsOverPictures(): { selector: string; alpha: number }[] {
-  const out: { selector: string; alpha: number }[] = [];
+/** Every rule of the shell's files that only applies over a picture or the desktop, with the grey fill it lays there. */
+function greyFillsOverPictures(): { selector: string; token: string }[] {
+  const out: { selector: string; token: string }[] = [];
   const plain = SHELL.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const m of plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selector = m[1]!.trim();
     if (!selector.includes('[data-look="picture"]')) continue;
-    for (const d of m[2]!.matchAll(/background(?:-color)?:\s*rgb\(var\(--st-cream-rgb\)\s*\/\s*([\d.]+)\)/g)) out.push({ selector, alpha: Number(d[1]) });
+    for (const d of m[2]!.matchAll(/background(?:-color)?:\s*var\((--st-(?:cream|cream-hover|selected))\)/g)) out.push({ selector, token: d[1]! });
   }
   return out;
 }
 
-/** Each glass surface the shell's controls sit in, over a white picture or desktop, for these veils. */
-function surfacesOverWhite(v: Veils): { name: string; rgb: Rgb }[] {
-  const under = mix(VEIL, WHITE, v.page);
-  const out: { name: string; rgb: Rgb }[] = [];
-  for (const k of ["card", "hero", "rail", "bar", "float", "plate"] as const) out.push({ name: k, rgb: mix(VEIL, under, v[k]) });
-  // A colour-tinted bar (the Needs you bar is coral): the veil, then the tone cut to --st-tint-cut over it.
-  const cut = Number(token("--st-tint-cut"));
-  for (const tone of ["--st-coral-rgb", "--st-mint-rgb", "--st-sky-rgb", "--st-amber-rgb", "--st-action-rgb"]) out.push({ name: `tinted ${tone}`, rgb: mix(channels(tone), mix(VEIL, under, v.tinted), cut) });
-  return out;
-}
+/** A token's value in a glass-tokens.css rule. */
+const inRule = (selector: string, name: string): string => {
+  const at = TOKENS.indexOf(`${selector} {`);
+  if (at < 0) throw new Error(`no rule ${selector}`);
+  const body = TOKENS.slice(at, TOKENS.indexOf("}", at));
+  const m = new RegExp(`${name}:\\s*([^;]+);`).exec(body);
+  if (!m) throw new Error(`${name} is not in ${selector}`);
+  return m[1]!.trim();
+};
+const rgba = (v: string): { rgb: Rgb; a: number } => {
+  const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(v);
+  if (!m) throw new Error(`not rgba: ${v}`);
+  return { rgb: [Number(m[1]), Number(m[2]), Number(m[3])], a: Number(m[4]) };
+};
+const LOOSE = '.stories-app[data-look="window"],\n.stories-app[data-look="picture"]';
+const INSIDE = '.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass:not(.st-glass--control), .st-plate)';
 
 describe("the shell's controls inside glass over a picture or the desktop", () => {
-  const fills = creamFillsOverPictures();
-  const cream = channels("--st-cream-rgb");
+  const fills = greyFillsOverPictures();
   const words = { text: hex("--st-text"), strong: hex("--st-text-strong"), soft: hex("--st-text-soft") };
+  const pane = mix(SMOKE, WHITE, GLASS_SMOKE);
 
-  it("are a light cream glass there, never the card's veil a second time", () => {
+  it("are the lighter grey glass of a row there, never the smoke a second time", () => {
     const sel = fills.map((f) => f.selector).join("\n");
     for (const part of [".st-btn", ".st-needs__hide", ".st-tabs__tab", ".st-pick__opt", ".st-rail__item", ".st-tabbar__item", ".st-more__item"]) expect(sel, part).toContain(part);
     // The rail's name and the quiet buttons light up on hover and grow no shape on the glass (owner, 2026-11-30, §63):
@@ -63,22 +70,22 @@ describe("the shell's controls inside glass over a picture or the desktop", () =
     const plain = SHELL.replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of plain.matchAll(/([^{}]*\.(?:st-brand|st-btn--quiet):hover[^{}]*)\{([^}]*)\}/g)) if (!/data-look/.test(m[1]!)) expect(m[2], m[1]!.trim()).not.toMatch(/background/);
     expect(plain).not.toMatch(/\.st-brand:hover[^{}]*\{[^}]*background/);
-    // Never so much cream that a hover could lift the words under 4.5:1 (checked one by one below).
-    for (const f of fills) expect(f.alpha, f.selector).toBeLessThanOrEqual(0.16);
+    // No raw cream lift over a picture any more: every fill is the grey glass's token.
+    expect(plain).not.toMatch(/\[data-look="picture"\][^{}]*\{[^}]*background(?:-color)?:\s*rgb\(var\(--st-cream-rgb\)/);
   });
 
-  for (const [look, veils] of [["Picture and See-through Clear", MEASURED], ["See-through Frosted", FROSTED]] as const)
-    it(`keep every word at 4.5:1 over a white picture or desktop (${look})`, () => {
-      for (const s of surfacesOverWhite(veils))
-        for (const f of fills) {
-          const bg = mix(cream, s.rgb, f.alpha);
-          // Not ready yet (aria-disabled): the soft words; everything else the glass words.
-          const inks = /disabled/.test(f.selector) ? [words.soft] : [words.text, words.strong];
-          for (const ink of inks) expect(contrast(ink, bg), `${f.selector} at ${f.alpha} on ${s.name}`).toBeGreaterThanOrEqual(4.5);
-        }
-    });
+  it("keep every word at 4.5:1 over a white picture or desktop, inside a pane and loose on the page", () => {
+    for (const f of fills)
+      for (const [where, rule, under] of [["inside a pane", INSIDE, pane], ["loose on the page", LOOSE, WHITE]] as const) {
+        const fill = rgba(inRule(rule, f.token));
+        const bg = mix(fill.rgb, under, fill.a);
+        // Not ready yet (aria-disabled): the soft words; everything else the glass words.
+        const inks = /disabled/.test(f.selector) ? [words.soft] : [words.text, words.strong];
+        for (const ink of inks) expect(contrast(ink, bg), `${f.selector} (${f.token}) ${where}`).toBeGreaterThanOrEqual(4.5);
+      }
+  });
 
-  it("leave the bright orange for the screen's one main action: Needs you's Fix it and Show me are cream", () => {
+  it("leave the bright orange for the screen's one main action: Needs you's Fix it and Show me are the lighter grey", () => {
     const ui = readFileSync(join(import.meta.dirname, "..", "src", "stories", "ui.tsx"), "utf8");
     const needs = ui.slice(ui.indexOf("export function NeedsYouBar"), ui.indexOf("// ---------- The onboarding"));
     expect(needs).toContain('className="st-needs__go st-btn--cream"');

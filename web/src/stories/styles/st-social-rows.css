@@ -203,7 +203,6 @@
 .st-social-row:hover .st-social-row__go {
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
 }
 /* Skip or Un-skip, under a hairline of light. */
 .st-social-row__skip {

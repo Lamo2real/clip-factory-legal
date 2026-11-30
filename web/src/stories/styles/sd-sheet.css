@@ -11,7 +11,7 @@
   padding: var(--s2);
   /* Below the phone's status bar (the stage runs under it): a tall sheet's head never lies under the clock. */
   padding-top: calc(var(--top-safe, 0px) + var(--s2));
-  background: rgb(var(--st-shadow-rgb) / 0.62);
+  background: rgb(32 32 32 / 0.55); /* neutral, as Clip Factory's sheet scrim (§63 G14: no brown) */
   /* A sheet's order (draw.css, MOTION-SPEC): the scrim leads, then the sheet lifts into place, then its header, then
      its body and its buttons. One thing leads at a time; only opacity and transform move (its blur never animates). */
   animation: st-s-fade var(--dur-scrim) var(--ease-fade) backwards;
@@ -130,7 +130,7 @@
   justify-content: flex-end;
   gap: var(--s3);
   padding: var(--s2) var(--s10) var(--s10);
-  background: rgb(var(--st-well-rgb) / 0.32);
+  background: transparent; /* the sheet's own grey, no darker footer (§63 G14) */
 }
 
 /* Why the main button can't go yet, said by it once it was tapped (a whole line above the buttons). */
@@ -183,7 +183,6 @@ button.st-s-place:focus-visible {
 
 .st-s-place.is-on {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-tint-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1), var(--st-glow-behind);
 }
@@ -235,7 +234,6 @@ button.st-s-place.is-on:hover {
 
 .st-s-place.is-on .st-s-place__handle {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
 }
 
 .st-s-place__tick {
@@ -289,7 +287,6 @@ button.st-s-place.is-on:hover {
 .stories-app .dropdown__button.is-picked,
 .st-s-sheet .dropdown__button.is-picked {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
 }
 
@@ -325,7 +322,6 @@ button.st-s-place.is-on:hover {
 .stories-app .dropdown__opt.is-on,
 .st-s-sheet .dropdown__opt.is-on {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
 }
 
@@ -349,7 +345,6 @@ button.st-s-place.is-on:hover {
   padding: var(--s8) var(--s4);
   border-radius: var(--r4);
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
   font: var(--st-weight-ui) var(--st-fs-min) / 1.2 var(--st-font);
   font-optical-sizing: auto;
@@ -514,7 +509,6 @@ button.st-s-place.is-on:hover {
 
 .st-s-reftile.is-on {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-tint-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
 }
@@ -563,7 +557,6 @@ button.st-s-place.is-on:hover {
 
 .st-s-reftile.is-on .st-s-reftile__meta {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
 }
 
 .st-s-refpick .st-s-small {
@@ -672,7 +665,7 @@ button.st-s-place.is-on:hover {
   margin-left: clamp(8px, 4vw, 56px);
   padding: var(--s3) var(--s5);
   border-radius: var(--r3);
-  background: rgb(var(--st-well-rgb) / 0.3);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
 }
 
 .st-s-dest > p {

@@ -14,6 +14,10 @@ import { asMacWindow } from "./desktopWindow.ts";
 // See-through Clear and Frosted in the desktop app, and solid glass (reduced transparency). test/storiesLight.test.ts
 // proves the same from the style
 // sheets alone, without a browser.
+// One grey glass (the owner, 2026-11-30; CONTRACTS §63 G14) replaced the ladder between the panes: the rail, a card, a
+// hero, the tab bar and a tinted tile are one level (2) and the same grey; a card inside a card is the lighter grey of a
+// row (3); a control on a card is a step up from its card (4); a sheet is the brightest (5); a plate over a picture or
+// the desktop is a page panel (1).
 
 type Rgb = [number, number, number];
 type Layer = { top: [number, number, number, number]; bottom: [number, number, number, number] };
@@ -111,12 +115,12 @@ async function surfaces(page: Page): Promise<Surface[]> {
       out.push({ level, what, layers: layersOf(el), parent: parent ? layersOf(parent) : null, rim: rimOf(el), dim: dimOf(el), parentDim: parent ? dimOf(parent) : 1 });
     };
     const PLAIN = ":not(.st-glass--hero):not(.st-glass--bar):not(.st-glass--float):not(.st-glass--control):not(.st-glass--tinted):not(.st-rail):not(.st-empty)";
-    add(1, "the rail", ".st-rail");
+    add(2, "the rail", ".st-rail");
     if (document.querySelector('.stories-app:is([data-look="window"], [data-look="picture"])')) add(1, "a plate", ".st-plate");
     add(2, "a card", `.st-glass${PLAIN}`);
-    add(3, "a hero", ".st-glass--hero:not(.st-glass--float)");
-    add(3, "the tab bar", ".st-tabbar");
-    add(3, "a tinted tile", ".st-glass--tinted");
+    add(2, "a hero", ".st-glass--hero:not(.st-glass--float)");
+    add(2, "the tab bar", ".st-tabbar");
+    add(2, "a tinted tile", ".st-glass--tinted");
     add(
       4,
       "a control on a card",
@@ -159,7 +163,7 @@ const parentSeen = (s: Surface, under: Rgb, at: "top" | "bottom") => over(s.pare
  *  card it sits on (the card's filter has dimmed the backdrop under both). */
 const seen = (s: Surface, under: Rgb, at: "top" | "bottom") => (s.parent ? over(s.layers, dimmed(parentSeen(s, under, at), s.dim), at) : over(s.layers, dimmed(under, s.dim), at));
 
-test.describe("the logic of light: each level is brighter than the one under it", () => {
+test.describe("the logic of light under one grey glass: the panes one grey, a row and a control a step up, a sheet one denser grey", () => {
   for (const look of LOOKS)
     test(look.name, async ({ page }) => {
       if (look.desktop) await asMacWindow(page);
@@ -199,46 +203,67 @@ test.describe("the logic of light: each level is brighter than the one under it"
           found.push(...(await surfaces(page)).filter((s) => s.level === 5).map((s) => ({ ...s, what: `${s.what} (the More sheet at ${width})` })));
         }
       }
-      // Every level is there: 1 to 5 (0 is the backdrop itself).
+      // Every level is there: the panes (2), a row (3), a control (4), a sheet (5), and a plate (1) over a picture or the
+      // desktop.
       const levels = [...new Set(found.map((s) => s.level))].sort();
-      expect(levels, found.map((s) => s.what).join(", ")).toEqual([1, 2, 3, 4, 5]);
+      expect(levels, found.map((s) => s.what).join(", ")).toEqual(look.picture || look.desktop ? [1, 2, 3, 4, 5] : [2, 3, 4, 5]);
 
       const problems: string[] = [];
+      const panes = found.filter((s) => s.level === 2);
+      const card = found.find((s) => s.level === 2 && s.what.startsWith("a card"))!;
       for (const under of [ESPRESSO, BLACK])
         for (const at of ["top", "bottom"] as const) {
+          const cardL = lum(seen(card, under, at));
+          // every pane is the card's one grey (a bar is a step denser from its top: G9, §63 G14)
+          for (const p of panes) {
+            if (/\bbar\b/.test(p.what)) continue;
+            const l = lum(seen(p, under, at));
+            if (Math.abs(l - cardL) > 0.004) problems.push(`over ${under.join(" ")}, at the ${at}: ${p.what} (${l.toFixed(4)}) is not the card's one grey (${cardL.toFixed(4)})`);
+          }
           for (const s of found) {
-            // (a tinted tile's tone is colour as well as light: a control is a step above the tile it sits on, and the
-            // control measured here sits on a plain card)
-            const below = s.level === 1 ? [{ what: "the backdrop", l: lum(under) }] : found.filter((o) => o.level === s.level - 1 && !(s.level === 4 && o.what.startsWith("a tinted"))).map((o) => ({ what: o.what, l: lum(seen(o, under, at)) }));
             const here = lum(seen(s, under, at));
+            // a plate is a page panel: brighter than the backdrop; a row and a control a step up from the card they sit
+            // on. (Rewritten for §63 G14: a sheet was the brightest level; it is the overlays' one denser grey now,
+            // checked below.)
+            const below =
+              s.level === 1
+                ? [{ what: "the backdrop", l: lum(under) }]
+                : s.level === 3 || s.level === 4
+                  ? [{ what: "the card it sits on", l: lum(parentSeen(s, under, at)) }]
+                  : [];
             for (const b of below) if (!(here > b.l)) problems.push(`over ${under.join(" ")}, at the ${at}: ${s.what} (level ${s.level}, ${here.toFixed(4)}) is not brighter than ${b.what} (${b.l.toFixed(4)})`);
           }
         }
-      // Over a light backdrop (a picture or the desktop can be white or mid grey: the owner's rule, Clip Factory's own)
-      // the page-to-panel step may go darker where AA needs the veil, but from the panel upward every level is at least
-      // 0.015 brighter in relative luminance than the one under it over white (brighter over mid grey), and a control
-      // a step up from the card it sits on.
+      // Over a light backdrop (a picture or the desktop can be white or mid grey) the panes stay one grey (within the
+      // light's small share of the smoke), and over mid grey a row and a control are a step up from their card.
       if (look.picture || look.desktop)
-        for (const [name, under, step] of [
-          ["white", WHITE, 0.015],
-          ["mid grey", GREY, 1e-4],
+        for (const [name, under] of [
+          ["white", WHITE],
+          ["mid grey", GREY],
         ] as const)
-          for (const at of ["top", "bottom"] as const)
-            for (const s of found) {
-              const here = lum(seen(s, under, at));
-              const below =
-                s.level === 4
-                  ? [{ what: "the card it sits on", l: lum(parentSeen(s, under, at)) }]
-                  : s.level === 5
-                    ? found.filter((o) => o.level === 3 && !o.what.startsWith("a tinted")).map((o) => ({ what: o.what, l: lum(seen(o, under, at)) }))
-                    : s.level >= 2
-                      ? found.filter((o) => o.level === s.level - 1).map((o) => ({ what: o.what, l: lum(seen(o, under, at)) }))
-                      : [];
-              // (a bar the page scrolls under is a step darker below its top light, the owner's "Yes, darker bars",
-              // CONTRACTS §63 G9: its top is still the brightest; its lower part holds the words behind it back)
-              if (at === "bottom" && /\bbar\b/.test(s.what)) continue;
-              for (const b of below) if (!(here >= b.l + step)) problems.push(`over ${name}, at the ${at}: ${s.what} (level ${s.level}, ${here.toFixed(4)}) is not ${step} above ${b.what} (${b.l.toFixed(4)})`);
+          for (const at of ["top", "bottom"] as const) {
+            const cardL = lum(seen(card, under, at));
+            for (const p of panes) {
+              if (/\bbar\b/.test(p.what)) continue;
+              const l = lum(seen(p, under, at));
+              if (Math.abs(l - cardL) > 0.03) problems.push(`over ${name}, at the ${at}: ${p.what} (${l.toFixed(4)}) is not the card's one grey (${cardL.toFixed(4)})`);
             }
+            if (name === "mid grey")
+              for (const s of found.filter((o) => o.level === 3 || o.level === 4)) {
+                const here = lum(seen(s, under, at));
+                const down = lum(parentSeen(s, under, at));
+                if (!(here >= down + 1e-4)) problems.push(`over ${name}, at the ${at}: ${s.what} (${here.toFixed(4)}) is not above the card it sits on (${down.toFixed(4)})`);
+              }
+          }
+      // A sheet is the same grey, denser than a card (the page's words never read through a question, §63 G14): nearer
+      // grey 44 than the card over every backdrop.
+      const grey = lum([44, 44, 44]);
+      for (const under of [ESPRESSO, BLACK, WHITE])
+        for (const s of found.filter((o) => o.level === 5)) {
+          const here = lum(seen(s, under, "bottom"));
+          const cardL = lum(seen(card, under, "bottom"));
+          if (!(Math.abs(here - grey) <= Math.abs(cardL - grey) + 1e-4)) problems.push(`over ${under.join(" ")}: ${s.what} (${here.toFixed(4)}) is not as dense as a card (${cardL.toFixed(4)})`);
+        }
       for (const s of found) {
         // lighter at the top than at the bottom (its own light), over the espresso
         const top = lum(seen(s, ESPRESSO, "top"));
@@ -246,10 +271,10 @@ test.describe("the logic of light: each level is brighter than the one under it"
         if (!(top > bottom)) problems.push(`${s.what}: not lighter at the top (${top.toFixed(4)} ≤ ${bottom.toFixed(4)})`);
         if (s.rim === null) problems.push(`${s.what}: no bright top rim`);
       }
-      // the rim is brighter on higher levels
+      // the rim never dims on a higher level, and a control's and a sheet's are brighter than every pane's
       for (const s of found)
         for (const o of found)
-          if (o.level === s.level - 1 && s.rim !== null && o.rim !== null && !(s.rim > o.rim)) problems.push(`${s.what}'s rim (${s.rim}) is not brighter than ${o.what}'s (${o.rim})`);
+          if (o.level < s.level && s.rim !== null && o.rim !== null && (s.level >= 4 ? !(s.rim > o.rim) : !(s.rim >= o.rim))) problems.push(`${s.what}'s rim (${s.rim}) is not brighter than ${o.what}'s (${o.rim})`);
       expect(problems, problems.join("\n")).toEqual([]);
     });
 });

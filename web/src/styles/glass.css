@@ -325,8 +325,9 @@ html[data-strength="frosted"] .backdrop__frost {
    darker than their measured veil (the owner, 2026-11-29: "Yes, darker bars"): with no blur, words behind them never
    read through. They keep the lens, its fringe and its rim; every other pane stays clear (CONTRACTS §63 G9). */
 :root {
-  /* (below its top light: the top of every bar stays the brightest layer on the page, the logic of light) */
-  --bar-shade: linear-gradient(rgb(var(--smoke-rgb) / 0) 0, rgb(var(--smoke-rgb) / 0) 10px, rgb(var(--smoke-rgb) / 0.88) 20px, rgb(var(--smoke-rgb) / 0.88));
+  /* (from its very top, under its top light: words scrolled under its top edge never read through, and the top of every
+     bar stays the brightest layer on the page, the logic of light) */
+  --bar-shade: linear-gradient(rgb(var(--smoke-rgb) / var(--glass-smoke-over)), rgb(var(--smoke-rgb) / var(--glass-smoke-over)));
 }
 .glass:is(.tabbar, .update-bar, .select-bar) {
   background: var(--glass-light), var(--bar-shade), var(--glass-tint);
@@ -423,7 +424,7 @@ html :is(.topbar .live-dot, .setup-todo--done[data-mode="pill"]) {
 /* Nothing that holds words is weaker than the panel tint: what can sit straight on the window carries at least
    that much, with the tab bar's own step on top. */
 html.see-through .tabbar {
-  --glass-tint: linear-gradient(180deg, rgb(var(--smoke-rgb) / min(1, max(var(--tabbar-veil), var(--panel-veil)) + var(--light-tabbar-pay))), rgb(var(--smoke-rgb) / min(1, max(var(--tabbar-veil), var(--panel-veil)) + var(--light-tabbar-pay))));
+  --glass-tint: var(--glass-one);
 }
 /* Text that sits straight on the window, the picture or the frosted colours (page titles and their line, the
    headings and lines between panels) sits in a pane like any other (E1: its light from above and its soft shadow),
@@ -458,7 +459,7 @@ html:is(.see-through, [data-backdrop])
     :is(.money-dash, .dash-body) > .dash-grey
   ) {
   border-radius: var(--r3);
-  background: var(--glass-light-panel), var(--glass-tint-plate);
+  background: var(--glass-light-plate), var(--glass-tint-plate);
   box-shadow: var(--glass-shadow-panel);
   padding-block: var(--s4);
 }
@@ -526,10 +527,9 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
 }
 
 /* The setup bar's strip (the glass the page scrolls under, behind the setup pill) holds no words of its own: the pill
-   on it is a floating pane with its own tint and its own ladder. So the strip carries the plain panel veil without the
-   ladder's pay, and still melts into the page across its feather (e2e/edges.spec.ts). */
+   on it is a floating pane of its own. The strip is the one grey (§63 G14), and still melts into the page across its feather (e2e/edges.spec.ts). */
 .setup-todo-bar__glass.glass {
-  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / var(--panel-veil)), rgb(var(--smoke-rgb) / var(--panel-veil)));
+  --glass-tint: var(--glass-one);
 }
 
 /* Nested glass is raised on its panel: one relative step brighter (the outer panel gives the words most of their
@@ -543,8 +543,8 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
   box-shadow: var(--glass-shadow-raise);
 }
 /* Comfort only, never counted toward AA: words on glass and on the page carry --text-glow (a crisp 1 px dark shadow
-   and a soft, wide, faint dark glow; no shape around them, no colour). Bone and vermilion fills (the CTA, the selected
-   pill, badges) draw their words without it. */
+   and a soft, wide, faint dark glow; no shape around them, no colour). The vermilion fills (the CTA, badges) draw their
+   words without it; the grey selected pill keeps it, as its words are the light ink (§63 G14). */
 :where(
     .glass,
     .page-head,
@@ -559,115 +559,8 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
   ) {
   text-shadow: var(--text-glow);
 }
-:where(.btn--primary, .btn--action, .btn--bone, .is-selected, .is-on, [aria-pressed="true"], [aria-checked="true"], .badge) {
+:where(.btn--primary, .btn--action, .badge) {
   text-shadow: none;
-}
-
-/* ---------- Adaptive ink (owner, 2026-11-30: "still make the text visible, but also remove the green part"; §63 G13)
-   Where the lens bends a copy of the backdrop (lib/mirrorGlass.ts), each block of words on a pane picks its ink from
-   what lies under it, like Apple's glass: near-black with a soft light glow over a bright part (data-ink="dark"), bone
-   with the dark glow over a dark part (data-ink="light"). The pane's smoke stays light (AA for the inks chosen, the
-   worst block decides; lib/glassSmoke.ts). Only the text tokens flip, to their dark twins (lib/background.ts
-   DARK_TEXT_TOKENS): words on a fill of their own (CTA, selected pill, badges, --on-bone, #fff) never do. A block
-   whose own colour is a tone (an error's words) carries --ink-tone. The flip crossfades (the tokens are registered
-   colours, so every word under the block eases with it); calm motion flips at once. With no copy (no GPU, the
-   see-through window) no block has data-ink: bone on the fixed tint, as before. */
-@property --ink-a {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #efe7da;
-}
-@property --ink-v {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #ffe2dc;
-}
-@property --ink-g {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #e4f2da;
-}
-@property --ink-w {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #ffeec4;
-}
-/* (the tokens themselves stay plain custom properties, as on :root; on a block they follow these registered colours,
-   which ease) */
-[data-ink="dark"] {
-  --ink-a: #141414;
-  --ink-v: #5c0f08;
-  --ink-g: #0e3019;
-  --ink-w: #4a3100;
-  /* a tight light rim, never a soft haze (a wide white glow mixes with a warm sky into a muddy smudge) */
-  --text-glow: 0 0 1px rgb(255 255 255 / 0.35), 0 0 6px rgb(255 255 255 / 0.18);
-  /* hint words in a field: a mid grey, fainter than typed words, AA on the field's light fill (below) */
-  --placeholder: #555555;
-  /* a brand mark's cut-out (the play triangle, the "f") follows the ink: light in a dark mark */
-  --mark-cut-ink: #efe7da;
-}
-[data-ink="light"] {
-  --ink-a: #efe7da;
-  --ink-v: #ffe2dc;
-  --ink-g: #e4f2da;
-  --ink-w: #ffeec4;
-  --text-glow: 0 1px 0 rgb(0 0 0 / 0.55), 0 0 14px rgb(0 0 0 / 0.35);
-  --placeholder: #adadad;
-  --mark-cut-ink: #262626;
-}
-/* A well (a pill, a segmented track, a link field, a Skip button, a row: a box with a dark see-through fill of its own,
-   lib/mirrorGlass.ts marks it data-well) whose words went dark: its fill goes light with them, a clear white wash (its own
-   lit edge stays, no new line), so
-   dark words sit on light glass, never on a dark pill over a bright sky. Hover still adds light. Back to cream, it is
-   its own dark fill again. */
-html [data-well][data-ink="dark"] {
-  background-color: rgb(255 255 255 / 0.2) !important;
-  background-image: none !important;
-}
-html [data-well][data-ink="dark"]:hover {
-  background-color: rgb(255 255 255 / 0.28) !important;
-}
-[data-ink] {
-  --ink: var(--ink-a);
-  --ink-2: var(--ink-a);
-  --ink-3: var(--ink-a);
-  --vermilion-ink: var(--ink-v);
-  --green-ink: var(--ink-g);
-  --green-text: var(--ink-g);
-  --warn-ink: var(--ink-w);
-}
-/* The crossfade, 180 ms slow in and slow out. A block whose own rule sets a transition (a button, a fold's question)
-   adds the four --ink-* layers (with --ink-dur and --ink-ease) to its list, or its own list would replace this one and
-   its ink would flip at once. The layers are written out, never hidden in a var(): calm motion's test reads every layer
-   (test/calmMotion.test.ts). `html :where([data-ink])` is (0,0,1): above base.css's none, below every part's own rule. */
-:root {
-  --ink-dur: 180ms;
-  --ink-ease: cubic-bezier(0.45, 0, 0.55, 1);
-}
-html :where([data-ink]) {
-  color: var(--ink-tone, var(--ink));
-  text-shadow: var(--text-glow);
-  transition:
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
-}
-/* Calm motion: the ink is there at once (base.css cuts every transition to 1 ms too; the zero fade keeps the parts'
-   lists that carry the ink layers instant). */
-@media (prefers-reduced-motion: reduce) {
-  html :where([data-ink]) {
-    transition: none;
-  }
-  :root {
-    --ink-dur: 0s;
-  }
-}
-html:where(.reduce-motion) :where([data-ink]) {
-  transition: none;
-}
-:root.reduce-motion {
-  --ink-dur: 0s;
 }
 
 /* ---------- Real liquid glass (owner, 2026-11-29; CONTRACTS §60, ADR-117) ----------
@@ -736,21 +629,14 @@ html:where(.reduce-motion) :where([data-ink]) {
 html[data-lens="gpu"][data-backdrop] .folders.glass:not(.lg-mirrored) {
   --glass-tint: var(--glass-tint-plate);
 }
-/* A pane on the backdrop is smoked clear glass (lib/mirrorGlass.ts, §63): one even, neutral tint across the whole pane
-   (.lg-mirror::after, drawn by the mirror's own style: rgb(--smoke-rgb) at --lg-smoke), never a mask or a box around
-   words. Its strength (--lg-smoke, a number) is set per pane from the backdrop sampled under it (lib/glassSmoke.ts).
-   Its light from above lies over the whole pane, as before (.lg-mirror::before), so the top of every pane is still
-   its brightest. */
+/* A pane on the backdrop is smoked clear glass (lib/mirrorGlass.ts, §63 G14 "One grey glass"): the lens's copy of the
+   backdrop under ONE fixed, even, neutral smoke (.lg-mirror::after, drawn by the mirror's own style: rgb(--smoke-rgb)
+   at --glass-smoke), the same on every pane, bar, sidebar and card whatever is under it, never a ramp, a mask or a box
+   around words. The words on it are always the light ink. Its light from above lies over the whole pane
+   (.lg-mirror::before), so the top of every pane is still its brightest. Rows inside keep their own fill (--fill: the
+   row smoke and lift), one step of lighter grey glass over the pane. */
 .glass.lg-mirrored > .lg-mirror::before {
   background: var(--glass-light);
-}
-/* Inside clear glass, a plain row (a setup row, a post, a similar clip, a rewards line, a hint) is clear too: no green
-   of its own across it (owner, 2026-11-30: "every pane ... no tint"). Its lit bevel still makes it one step up from its
-   pane, and its words stay readable on the pane's one even smoke and their own dark glow (--text-glow). A row
-   whose colour says something (ready, sent, failed, try again) keeps it. */
-.glass.lg-mirrored :is(.todo-row:not(.is-ready), .post, .similar__item, .cr-line:not(.is-ok, .is-bad), .gstep__hint),
-.glass.lg-mirrored :is(.todo-row:not(.is-ready), .post, .similar__item, .cr-line:not(.is-ok, .is-bad), .gstep__hint):hover {
-  background: none;
 }
 /* WebKit's lens (lib/glassMirror.ts): the same tail on the surface's copy of the backdrop as on the backdrop itself. */
 .lg-on {

@@ -82,7 +82,7 @@
   color: var(--st-text-soft);
   pointer-events: none;
   /* The cut-outs of the YouTube and Facebook marks show the well's light glass, never Clip Factory's green. */
-  --mark-cut: rgb(var(--st-cream-rgb) / 0.92);
+  --mark-cut: rgb(255 243 228 / 0.92);
 }
 
 .st-ref-link__site {

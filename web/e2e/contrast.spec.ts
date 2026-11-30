@@ -620,7 +620,10 @@ test("the Library tabs stay readable over a white picture, at 390 and 1440 px", 
           const cs = getComputedStyle(a);
           if (nums(cs.backgroundColor).some((c) => c[3] > 0) || cs.backgroundImage !== "none") painted = true;
         }
-        return { text: el.textContent!.trim(), color: s.color, base: nums(s.backgroundColor)[0] ?? [0, 0, 0, 0], layers: nums(s.backgroundImage), painted };
+        // A flat gradient (the same colour at both ends: a lift of bone) is one layer, painted once; any other gradient
+        // counts every stop, the worst case.
+        const flat = s.backgroundImage.replace(/linear-gradient\((rgba?\([^)]*\)), \1\)/g, "$1");
+        return { text: el.textContent!.trim(), color: s.color, base: nums(s.backgroundColor)[0] ?? [0, 0, 0, 0], layers: nums(flat), painted };
       }),
     );
     expect(tabs.length, `unselected tabs @${width}`).toBeGreaterThan(0);

@@ -180,8 +180,8 @@
   margin-top: var(--s2);
 }
 
-/* Links in words: warm amber, underlined (the bright orange is never a text colour). */
-.st-studio a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):not(.st-pill),
+/* Links in words: the light ink, underlined (§63 G14: words are always the light ink). */
+.st-studio a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):not(.st-pill):not(.st-series-card):not(.st-series-ep),
 .st-s-sheet a:not(.st-btn):not(.st-pill) {
   color: var(--st-text-amber);
   font-weight: var(--st-weight-ui);
@@ -191,7 +191,7 @@
   transition: color var(--st-dur-hover) var(--st-ease-out);
 }
 
-.st-studio a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):not(.st-pill):hover,
+.st-studio a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):not(.st-pill):not(.st-series-card):not(.st-series-ep):hover,
 .st-s-sheet a:not(.st-btn):not(.st-pill):hover {
   color: var(--st-text-strong);
 }
@@ -251,16 +251,16 @@
 }
 
 .st-s-danger {
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background: var(--st-coral);
   box-shadow: var(--st-depth-1);
 }
 
 .st-s-danger:hover {
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
-  background: color-mix(in srgb, var(--st-coral) 78%, var(--st-cream));
+  background: color-mix(in srgb, var(--st-coral) 78%, var(--st-paint-cream));
 }
 
 /* Switched off: still readable (AA), just quieter; the tap plays the deny sound. */
@@ -275,21 +275,20 @@
 
 .st-studio .st-btn--main[aria-disabled="true"],
 .st-s-sheet .st-btn--main[aria-disabled="true"] {
-  color: var(--st-text-strong);
-  background: linear-gradient(rgb(var(--st-action-rgb) / 0.3), rgb(var(--st-action-rgb) / 0.3)), var(--st-fill-well);
+  /* not yet: the lighter grey glass with soft light words, never a brown plate; the orange comes back once it works */
+  color: var(--st-text-soft);
+  background: var(--st-fill-control);
 }
 
 /* A button that is on (a picked face): the solid cream with espresso words. */
 .st-btn[aria-pressed="true"] {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
 }
 
 .st-btn[aria-pressed="true"]:hover {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream-hover);
 }
 
@@ -381,7 +380,6 @@
   height: var(--z7);
   border-radius: var(--r4);
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
   font-family: var(--st-font);
@@ -406,7 +404,7 @@
   border-radius: var(--r3);
   color: var(--st-text);
   line-height: var(--st-lh-body);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen-control);
@@ -464,7 +462,6 @@
   font-variation-settings: "SOFT" 0, "WONK" 0;
   line-height: 1.2;
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
 }
 
@@ -475,18 +472,22 @@
 }
 
 .st-s-tag--sun {
+  color: var(--st-on-accent); /* words on a solid meaning colour stay dark (§63 G14) */
   background: var(--st-action);
 }
 
 .st-s-tag--coral {
+  color: var(--st-on-accent); /* words on a solid meaning colour stay dark (§63 G14) */
   background: var(--st-coral);
 }
 
 .st-s-tag--mint {
+  color: var(--st-on-accent); /* words on a solid meaning colour stay dark (§63 G14) */
   background: var(--st-mint);
 }
 
 .st-s-tag--sky {
+  color: var(--st-on-accent); /* words on a solid meaning colour stay dark (§63 G14) */
   background: var(--st-sky);
 }
 
@@ -618,7 +619,7 @@
   padding: var(--s9);
   border: 0;
   border-radius: var(--r3);
-  background: rgb(var(--st-well-rgb) / 0.24);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
 }
 
 .st-s-group__title {
@@ -654,7 +655,8 @@
 
 .st-s-pick > .glide {
   border-radius: var(--r4);
-  background: var(--st-cream);
+  /* the chosen pill: the lighter grey with one more step of light, so it is clearly lighter than the others (§63 G14) */
+  background: linear-gradient(rgb(var(--st-cream-rgb) / 0.08), rgb(var(--st-cream-rgb) / 0.08)), var(--st-cream);
   box-shadow: var(--st-depth-1), var(--st-glow-behind);
 }
 
@@ -686,14 +688,12 @@
 
 .st-s-pick__opt.is-on {
   color: var(--st-on-cream);
-  text-shadow: none;
-  background: var(--st-cream);
+  background: linear-gradient(rgb(var(--st-cream-rgb) / 0.08), rgb(var(--st-cream-rgb) / 0.08)), var(--st-cream);
   box-shadow: var(--st-depth-1);
 }
 
 .st-s-pick__opt.is-on:hover {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream-hover);
 }
 
@@ -723,7 +723,6 @@
 
 .st-s-pick__opt.is-on .st-s-pick__line {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
 }
 
 /* Big picks: option cards (radius control) in a grid; the chosen one solid cream. */
@@ -1035,14 +1034,12 @@
 
 .st-s-chipbtn.is-on {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
 }
 
 .st-s-chipbtn.is-on:hover {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream-hover);
 }
 
@@ -1160,7 +1157,7 @@
 }
 
 .st-s-track__step.is-done .st-s-track__dot {
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background: var(--st-mint);
 }
@@ -1180,7 +1177,7 @@
 }
 
 .st-s-track__step.is-failed .st-s-track__dot {
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background: var(--st-coral);
 }
@@ -1277,7 +1274,7 @@
   position: absolute;
   inset: 0 6px 22px;
   border-radius: var(--r4);
-  background: radial-gradient(circle at 40% 35%, var(--st-cream), var(--st-action) 70%);
+  background: radial-gradient(circle at 40% 35%, var(--st-paint-cream), var(--st-action) 70%);
   box-shadow: 0 0 40px rgb(var(--st-amber-rgb) / 0.6);
 }
 
@@ -1289,7 +1286,7 @@
   bottom: 4px;
   height: 18px;
   border-radius: var(--r9);
-  background: var(--st-cream-2);
+  background: var(--st-paint-cream-2);
 }
 
 .st-s-empty__film {

@@ -4,7 +4,6 @@
    stylesheet's (web/src/styles/fonts.css), on the page from the first paint, and the prefetched chunk never adds a face. */
 @import "./dimensions.css"; /* the foundation: Clips Funded's own values of the shared size codes */
 @import "./glass-tokens.css"; /* the foundation: every --st-* token (the ONLY place they are defined) and the fonts */
-@import "./st-ink.css"; /* adaptive ink: words on a mirrored pane flip to their dark twins over a bright part (§63 G13); early, so a part's own text-shadow or transition wins */
 @import "./glass.css"; /* the foundation: the background behind the glass and the glass recipe as classes */
 @import "./glass-figures.css"; /* the foundation: the shared figures (stories/glass/*.tsx) */
 @import "./st-frame.css"; /* the frame: base, stage, rail, top bar, More sheet */

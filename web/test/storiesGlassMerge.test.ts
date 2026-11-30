@@ -1,7 +1,7 @@
-// Clip Factory Stories' liquid glass, the points the merge of the screens settled (styles/GLASS-CONTRACT.md):
-// a glass control or pill loose on the colours keeps its words at 4.5:1 when hovered too, over the lightest pixel each
-// preset's stage can show (inside a glass card it keeps the cream lift); a tinted tile and a tinted liquid hero are
-// one even neutral smoke with a neutral lift (no tone on the pane, its tone colours its marks only); the shell's
+// Clip Factory Stories' liquid glass, the points the merge of the screens settled (styles/GLASS-CONTRACT.md), now one
+// grey glass (CONTRACTS §63 G14, 2026-11-30): a glass control is the lighter grey of a row, its words at 4.5:1 at rest
+// and hovered on a pane over a pure white pixel; a tinted tile and a tinted liquid hero are the card's one grey (no
+// tone on the pane, its tone colours its marks only); the shell's
 // chips keep their words at 4.5:1 over a white desktop or photo on every glass they sit on; and the
 // Dashboard's Continue and setup cards are styled in st-dashboard.css only, their fill and rest shadow left to the
 // glass classes; and the font faces (both apps', CONTRACTS §59) are in the main stylesheet only, never in Stories'
@@ -10,7 +10,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CONTROL_LIFT, CONTROL_TARGET, DIM, ELEVATION, FROSTED, MEASURED, PRESETS, WHITE, contrast, controlSpots, filtered, hexToRgb, lit, luminance, mix, stageSpots, type Rgb } from "../src/stories/look.ts";
+import { BONE, GLASS_ROW_LIFT, GLASS_ROW_SMOKE, GLASS_SELECTED_LIFT_MAX, SMOKE, glassOver, rowOver } from "../src/lib/background.ts";
+import { PRESETS, WHITE, contrast, hexToRgb, luminance, mix, stageSpots, type Rgb } from "../src/stories/look.ts";
 
 const DIR = join(import.meta.dirname, "..", "src", "stories", "styles");
 const read = (f: string) => readFileSync(join(DIR, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -24,100 +25,94 @@ function token(name: string): string {
   return m[1]!.trim();
 }
 const channels = (name: string): Rgb => token(name).split(/\s+/).map(Number) as unknown as Rgb;
-/** `rgb(var(--x-rgb) / a)` or `rgb(r g b / a)` from the tokens, as a colour and its alpha. */
+/** `rgb(var(--x-rgb) / a)`, `rgb(r g b / a)`, `rgba(r, g, b, a)` or `var(--st-x)` from the tokens, as a colour and its alpha. */
 function fill(value: string): { rgb: Rgb; a: number } {
+  const ref = /^var\((--st-[a-z0-9-]+)\)$/.exec(value);
+  if (ref) return fill(token(ref[1]!));
   const v = /^rgb\(var\((--st-[a-z0-9-]+)\)\s*\/\s*([\d.]+)\)$/.exec(value);
   if (v) return { rgb: channels(v[1]!), a: Number(v[2]) };
   const n = /^rgb\((\d+)\s+(\d+)\s+(\d+)\s*\/\s*([\d.]+)\)$/.exec(value);
   if (n) return { rgb: [Number(n[1]), Number(n[2]), Number(n[3])], a: Number(n[4]) };
+  const c = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(value);
+  if (c) return { rgb: [Number(c[1]), Number(c[2]), Number(c[3])], a: Number(c[4]) };
   throw new Error(`not a plain fill: ${value}`);
 }
 const lightest = (spots: readonly Rgb[]): Rgb => spots.reduce((a, b) => (luminance(b) > luminance(a) ? b : a));
+/** One grey glass (CONTRACTS §63 G14): the pane over `under`, Clip Factory's numbers (lib/background.ts). */
+const pane = (under: Rgb): Rgb => glassOver(under);
+/** A row inside a pane over `under` (the pane, smoke 0.34 of 44, then bone at `lift`), exactly as Clip Factory's row. */
+const row = (under: Rgb, lift = GLASS_ROW_LIFT): Rgb => rowOver(under, lift);
+/** A row's own two layers over whatever is right under it. */
+const rowLayers = (under: Rgb, lift = GLASS_ROW_LIFT): Rgb => mix(BONE, mix(SMOKE, under, GLASS_ROW_SMOKE), lift);
 
-describe("a glass control loose on the colours", () => {
+describe("a glass control: the lighter grey glass of a row (one grey glass, §63 G14)", () => {
   const text = hexToRgb(token("--st-text"));
   const rest = fill(token("--st-fill-control"));
   const hover = fill(token("--st-fill-control-hover"));
   const lift = fill(token("--st-fill-control-lift"));
 
-  for (const preset of PRESETS)
-    it(`keeps its words at 4.5:1 at rest and hovered over ${preset.name}'s lightest pixel`, () => {
-      const under = lightest(stageSpots(preset.colours));
-      expect(contrast(text, mix(rest.rgb, under, rest.a)), "at rest").toBeGreaterThanOrEqual(4.5);
-      expect(contrast(text, mix(hover.rgb, under, hover.a)), "hovered").toBeGreaterThanOrEqual(4.5);
-    });
+  it("is the one colour that lays a row's two layers (smoke 0.34 of rgb 44, bone 0.13), hover and lift a row at 0.15", () => {
+    for (const under of [WHITE, [0, 0, 0] as Rgb, hexToRgb(token("--st-base")), [120, 140, 200] as Rgb]) {
+      const drawn = mix(rest.rgb, under, rest.a);
+      const want = rowLayers(under);
+      for (let i = 0; i < 3; i++) expect(Math.abs(drawn[i]! - want[i]!), `rest over ${under}`).toBeLessThanOrEqual(1);
+      const up = mix(hover.rgb, under, hover.a);
+      const wantUp = rowLayers(under, GLASS_SELECTED_LIFT_MAX);
+      for (let i = 0; i < 3; i++) expect(Math.abs(up[i]! - wantUp[i]!), `hover over ${under}`).toBeLessThanOrEqual(1);
+    }
+    expect(lift).toEqual(hover);
+  });
 
   for (const preset of PRESETS)
-    it(`with its level-4 light (--st-light-4) at its top, keeps its words at CONTROL_TARGET at rest and hovered over ${preset.name}, wherever a control sits`, () => {
-      // --st-light-4: cream at --st-elev-grad-4 at the very top, over the fill (glass.css .st-glass--control, .st-btn)
-      const light = Number(token("--st-elev-grad-4"));
-      expect(token("--st-light-4")).toContain("rgb(var(--st-cream-rgb) / var(--st-elev-grad-4))");
-      const cream = channels("--st-cream-rgb");
-      for (const under of controlSpots(preset.colours)) {
-        expect(contrast(text, mix(cream, mix(rest.rgb, under, rest.a), light)), `at rest over ${under}`).toBeGreaterThanOrEqual(CONTROL_TARGET);
-        expect(contrast(text, mix(cream, mix(hover.rgb, under, hover.a), light)), `hovered over ${under}`).toBeGreaterThanOrEqual(CONTROL_TARGET);
+    it(`keeps its words at 4.5:1 at rest and hovered on a pane over ${preset.name}'s lightest pixel and over pure white`, () => {
+      for (const under of [lightest(stageSpots(preset.colours)), WHITE]) {
+        expect(contrast(text, mix(rest.rgb, pane(under), rest.a)), "at rest").toBeGreaterThanOrEqual(4.5);
+        expect(contrast(text, mix(hover.rgb, pane(under), hover.a)), "hovered").toBeGreaterThanOrEqual(4.5);
       }
     });
 
-  it("still shows the hover on a glass card, where the card's veil and its filter's dim are under it: the cream lift", () => {
+  it("on a glass card its hover is the row's lift (a step lighter than at rest)", () => {
     expect(TOKENS).toMatch(/\.stories-app:not\(\[data-look="window"\]\):not\(\[data-look="picture"\]\) \.st-glass:not\(\.st-glass--control\) \{\s*--st-fill-control-hover: var\(--st-fill-control-lift\);/);
-    // (look.ts works the glass over the colours out with this lift: its words keep 4.5:1 on it, test/storiesLight.test.ts)
-    expect(lift.a).toBe(CONTROL_LIFT);
-    // the card as drawn (glass.css .st-glass): its filter dims the stage, then its thin veil and its own light
-    for (const under of [lightest(stageSpots(PRESETS[0]!.colours)), hexToRgb(token("--st-base"))]) {
-      const card = lit(filtered(under, DIM.colours.glass), Number(token("--st-veil-card")), ELEVATION[2]!);
-      expect(luminance(mix(lift.rgb, card, lift.a)), `over ${under}`).toBeGreaterThan(luminance(mix(rest.rgb, card, rest.a)) * 1.15);
-      // Loose on the page the hover changes the fill too (it deepens over a bright light, lifts over a dark one).
-      expect(mix(hover.rgb, card, hover.a)).not.toEqual(mix(rest.rgb, card, rest.a));
-    }
+    for (const under of [WHITE, hexToRgb(token("--st-base"))])
+      expect(luminance(mix(lift.rgb, pane(under), lift.a)), `over ${under}`).toBeGreaterThan(luminance(mix(rest.rgb, pane(under), rest.a)));
   });
 });
 
-describe("a tinted surface is one even neutral smoke (owner, 2026-11-30: glass with no colour)", () => {
+describe("a tinted surface is the one grey glass (owner, 2026-11-30: glass with no colour; §63 G14)", () => {
   const rule = (css: string, selector: string) => {
     const at = css.indexOf(`${selector} {`);
     expect(at, selector).toBeGreaterThanOrEqual(0);
     return css.slice(at, css.indexOf("}", at));
   };
-  // (the neutral lift: no hue of its own, r = g = b)
-  const NEUTRAL_LIFT = "linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)))";
 
-  it("the lift token has no hue", () => {
-    const [r, g, b] = channels("--st-tint-lift-rgb");
-    expect(r).toBe(g);
-    expect(g).toBe(b);
+  it("every pane kind lays the same smoke: --glass-smoke, Clip Factory's", () => {
+    expect(token("--st-veil-one")).toBe("var(--glass-smoke, 0.8)");
+    for (const kind of ["card", "tinted", "hero", "rail", "bar", "float"]) expect(token(`--st-veil-${kind}`), kind).toBe("var(--st-veil-one)");
+    expect(channels("--st-veil-rgb")).toEqual([44, 44, 44]);
+    expect(token("--st-tint-tinted")).toBe("var(--st-tint-card)");
+    expect(token("--st-tint-hero")).toBe("var(--st-tint-card)");
+    expect(token("--st-tint-rail")).toBe("var(--st-tint-card)");
   });
 
-  it(".st-glass--tinted: the neutral lift over its veil; the tone colours its marks only, never the pane", () => {
+  it(".st-glass--tinted: the card's grey; the tone colours its marks only, never the pane", () => {
     const body = rule(GLASS, ".st-glass--tinted");
-    expect(body).toContain("var(--st-tint-lift-rgb)");
-    expect(body).toContain("var(--st-tint-cut)");
-    expect(body).toContain("var(--st-veil-tinted)");
+    expect(body).toContain("var(--st-tint-tinted)");
     expect(body).not.toContain("--st-tone-rgb");
-    expect(body).not.toContain("var(--st-tint-tinted)");
+    expect(body).not.toContain("--st-tint-lift-rgb");
   });
 
-  it(".st-lens--tinted: a hero that says something is neutral glass too (its warning lives in its chip, icon and words)", () => {
-    // (the lens only bends and lights: no rule changes a liquid surface's background)
+  it(".st-lens--tinted: a hero that says something is the one grey too (its warning lives in its chip, icon and words)", () => {
     const CONN = read("st-connections.css");
     for (const sel of [".st-conn--choose_account", ".st-conn--needs_reconnect,\n.st-conn--same_as_clips"]) {
       const body = rule(CONN, sel);
-      expect(body).toContain(NEUTRAL_LIFT);
-      expect(body).toContain("var(--st-veil-tinted)");
-      expect(body).not.toMatch(/--st-(amber|coral|mint|sky|action)-rgb/);
+      expect(body).toContain("var(--st-tint-card)");
+      expect(body).not.toMatch(/--st-(amber|coral|mint|sky|action)-rgb|--st-tint-lift-rgb/);
     }
     expect(GLASS).not.toMatch(/\.is-liquid[^{]*\{[^}]*background/);
   });
 
-  it("the words on it keep 4.5:1 over a white picture or desktop", () => {
-    const veil = channels("--st-veil-rgb");
-    const lift = channels("--st-tint-lift-rgb");
-    const cut = Number(token("--st-tint-cut"));
-    const inks = ["--st-text", "--st-text-soft"].map((n) => hexToRgb(token(n)));
-    for (const v of [0.76, 0.8]) {
-      const bg = mix(lift, mix(veil, [255, 255, 255], v), cut);
-      for (const ink of inks) expect(contrast(ink, bg), `lift over veil ${v}`).toBeGreaterThanOrEqual(4.5);
-    }
+  it("the words on it keep 4.5:1 over a pure white pixel", () => {
+    for (const n of ["--st-text", "--st-text-soft", "--st-text-amber", "--st-coral-ink"]) expect(contrast(hexToRgb(token(n)), pane(WHITE)), n).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -130,23 +125,18 @@ describe("a chip over a picture or the desktop (st-parts.css), on the glass it s
     return PARTS.slice(at, PARTS.indexOf("}", at));
   };
   const well = channels("--st-well-rgb");
-  const veil = channels("--st-veil-rgb");
-  const cream = channels("--st-cream-rgb");
-  // The well under every chip there, and the tone's cut over it, as the rules write them.
   const wellAlpha = Number(/rgb\(var\(--st-well-rgb\) \/ ([\d.]+)\)/.exec(body(LOOSE))![1]);
   const TONES = { sun: "--st-amber-rgb", coral: "--st-coral-rgb", mint: "--st-mint-rgb", sky: "--st-sky-rgb" } as const;
   const inkOf = (tone: keyof typeof TONES | null) => {
     const m = /color:\s*var\((--st-[a-z-]+)\)/.exec(body(tone ? `.st-chip--${tone}` : ".st-chip"));
     return hexToRgb(token(m![1]!));
   };
-  // The glass under it over a white desktop or photo (look.ts's measured veils, Clear and Frosted), bare or one of the
-  // shell's cream lifts inside glass (0.12 at rest, 0.16 hovered: a row, a control).
-  const surfaces: [string, Rgb][] = [];
-  for (const [name, veils] of [["Clear", MEASURED], ["Frosted", FROSTED]] as const)
-    for (const kind of ["card", "tinted", "hero", "plate", "float"] as const) {
-      const under = mix(veil, veils.page ? mix(veil, WHITE, veils.page) : WHITE, veils[kind]);
-      for (const lift of [0, 0.12, 0.16]) surfaces.push([`${name} ${kind} + cream ${lift}`, lift ? mix(cream, under, lift) : under]);
-    }
+  // The one grey pane over pure white, bare, a row on it or the selected pill (§63 G14).
+  const surfaces: [string, Rgb][] = [
+    ["pane", pane(WHITE)],
+    ["row", row(WHITE)],
+    ["selected", row(WHITE, GLASS_SELECTED_LIFT_MAX)],
+  ];
 
   it("keeps the plain chip's words at 4.5:1", () => {
     expect(wellAlpha).toBeGreaterThan(0);
@@ -170,8 +160,10 @@ describe("a glass pill or round button inside glass over a picture or the deskto
   const FIGURES = read("glass-figures.css");
   const rule = /\.stories-app:is\(\[data-look="window"\], \[data-look="picture"\]\) :is\(\.st-glass:not\(\.st-glass--control\), \.st-plate\) \{([^}]*)\}/.exec(TOKENS);
 
-  it("is the light cream glass there, never a second veil (and the cream card decides its own)", () => {
+  it("is the lighter grey glass of a row there, never a second smoke (and the highlighted card decides its own)", () => {
     expect(rule, "the rule on glass surfaces and plates").not.toBeNull();
+    expect(rule![1]).toMatch(/--st-fill-figure: var\(--st-cream\);/);
+    expect(rule![1]).toMatch(/--st-fill-figure-hover: var\(--st-cream-hover\);/);
     expect(TOKENS).toMatch(/\.stories-app \.st-cream \{\s*--st-fill-figure: initial;\s*--st-fill-figure-hover: initial;/);
     for (const figure of [".st-pill {", ".st-round-btn {"]) {
       const at = FIGURES.indexOf(figure);
@@ -185,20 +177,13 @@ describe("a glass pill or round button inside glass over a picture or the deskto
     }
   });
 
-  it("keeps its words at 4.5:1 at rest and hovered over a white desktop or photo, on every glass it sits on", () => {
-    const body = rule![1]!;
-    const at = (name: string) => fill(new RegExp(`${name}:\\s*([^;]+);`).exec(body)![1]!.trim());
-    const rest = at("--st-fill-figure");
-    const hover = at("--st-fill-figure-hover");
-    expect(luminance(mix(hover.rgb, mix(channels("--st-veil-rgb"), WHITE, MEASURED.card), hover.a))).toBeGreaterThan(luminance(mix(rest.rgb, mix(channels("--st-veil-rgb"), WHITE, MEASURED.card), rest.a)));
-    const text = hexToRgb(token("--st-text"));
-    const veil = channels("--st-veil-rgb");
-    for (const [name, veils] of [["Clear", MEASURED], ["Frosted", FROSTED]] as const)
-      for (const kind of ["card", "tinted", "hero", "plate", "float"] as const) {
-        const under = mix(veil, veils.page ? mix(veil, WHITE, veils.page) : WHITE, veils[kind]);
-        for (const [state, f] of [["at rest", rest], ["hovered", hover]] as const)
-          expect(contrast(text, mix(f.rgb, under, f.a)), `${name} ${kind} ${state}`).toBeGreaterThanOrEqual(4.5);
-      }
+  it("keeps its words at 4.5:1 at rest and hovered over a pure white pixel under the pane", () => {
+    const rest = fill(token("--st-cream"));
+    const hover = fill(token("--st-cream-hover"));
+    expect(luminance(mix(hover.rgb, pane(WHITE), hover.a))).toBeGreaterThan(luminance(mix(rest.rgb, pane(WHITE), rest.a)));
+    for (const n of ["--st-text", "--st-text-strong", "--st-text-soft"])
+      for (const [state, f] of [["at rest", rest], ["hovered", hover]] as const)
+        expect(contrast(hexToRgb(token(n)), mix(f.rgb, pane(WHITE), f.a)), `${n} ${state}`).toBeGreaterThanOrEqual(4.5);
   });
 });
 
