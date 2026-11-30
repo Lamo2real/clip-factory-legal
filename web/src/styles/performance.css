@@ -308,7 +308,8 @@
    the grey glass pill, §63 G14) instead of fading like a button with nothing to say. */
 .btn.perf__refresh.is-waiting[aria-disabled="true"]:not(.is-loading) {
   opacity: 1;
-  background: var(--selected);
+  /* a solid neutral grey (the one grey made opaque, §63 G14), so the waiting label reads fully over any backdrop */
+  background: rgb(52 52 52);
   color: var(--ink);
   box-shadow: var(--light-rim-2), var(--light-shadow-2);
 }
