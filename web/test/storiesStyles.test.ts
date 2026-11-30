@@ -262,8 +262,9 @@ describe("contrast", () => {
     [`stage${i ? "-2" : ""}`, s] as [string, Rgb],
     [`panel on stage${i ? "-2" : ""}`, over(panel, s)] as [string, Rgb],
   ]);
-  /** Fills that are never words: the stage, the panels, the shadows, and the status tones used for icons and marks. */
-  const FILLS = /^--st-(stage|base|panel|shadow|on-)|^--st-(coral|mint|sky)$/;
+  /** Fills that are never words: the stage, the panels, the shadows, the lights, the lighter grey glass (the old cream
+   *  solids, CONTRACTS §63 G14: the selected pill, the controls' fills) and the status tones used for icons and marks. */
+  const FILLS = /^--st-(stage|base|panel|shadow|on-|glow-|cream|selected|fill-|s-fill)|^--st-(coral|mint|sky)$/;
   const colourTokens = [...t].filter(([, v]) => colour(v) !== null);
 
   it("finds the tokens", () => {
@@ -290,9 +291,13 @@ describe("contrast", () => {
     for (const fill of ["--st-coral", "--st-mint", "--st-sky"]) expect(contrast(solid("--st-on-sun"), solid(fill)), fill).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("words on cream (the active pill, the cream card, the steppers) reach 4.5:1, the orange words too", () => {
-    for (const fill of ["--st-cream", "--st-cream-2", "--st-cream-hover"])
-      for (const word of ["--st-on-cream", "--st-on-cream-soft", "--st-on-cream-orange"]) expect(contrast(solid(word), solid(fill)), `${word} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+  it("words on the lighter grey glass (the active pill, the highlighted card, the steppers: CONTRACTS §63 G14) reach 4.5:1 over a pure white pixel under the one grey pane", () => {
+    // The pane: the one grey smoke (--st-panel, rgb 44 at --glass-smoke 0.75) over pure white; the lighter grey on it.
+    const pane = over(panel, [255, 255, 255]);
+    for (const fill of ["--st-cream", "--st-cream-2", "--st-cream-hover", "--st-selected"]) {
+      const bg = over(colour(t.get(fill)!)!, pane);
+      for (const word of ["--st-on-cream", "--st-on-cream-soft", "--st-on-cream-orange"]) expect(contrast(solid(word), bg), `${word} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+    }
     // The bright accent is for shapes: glyphs on it are espresso.
     for (const fill of ["--st-accent", "--st-accent-hover", "--st-action", "--st-action-hover"]) expect(contrast(solid("--st-on-accent"), solid(fill)), fill).toBeGreaterThanOrEqual(4.5);
   });

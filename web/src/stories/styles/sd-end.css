@@ -206,7 +206,7 @@
   gap: var(--s3);
   padding: var(--s5);
   border-radius: var(--r3);
-  background: rgb(var(--st-well-rgb) / 0.24);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
 }
 
 .st-s-draftcaps__title {
@@ -301,13 +301,13 @@
    never a colour on glass). */
 .st-s-timeline__mark.is-place {
   background: var(--st-mint);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   box-shadow: 0 0 14px -2px rgb(var(--st-mint-rgb) / 0.7), var(--st-depth-1);
 }
 
 .st-s-sfx__row.is-place {
-  background: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05)), rgb(var(--st-well-rgb) / 0.28);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
   border-radius: var(--r7);
 }
 
@@ -323,7 +323,7 @@
 
 .st-s-redesign.st-glass,
 .st-s-redesign:not(.st-glass) {
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
 }
 
 .st-s-redesign:not(.st-glass) {
@@ -454,7 +454,7 @@
   margin-top: var(--s2);
   padding: 0 var(--s2) var(--s6);
   border-radius: var(--r3);
-  background: rgb(var(--st-well-rgb) / 0.24);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
 }
 
 .st-s-tech__sum {
@@ -574,7 +574,7 @@
 .st-s-ai-btn__status {
   padding: var(--s8) var(--s4);
   border-radius: var(--r4);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background: var(--st-coral);
   font: var(--st-weight-ui) var(--st-fs-min) / 1.2 var(--st-font);

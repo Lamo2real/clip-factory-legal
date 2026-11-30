@@ -92,14 +92,10 @@ carry `--text-glow` (a 1 px dark shadow and a wide soft glow). Hovers light and 
 conflicts with [theme-bottle-green.md](theme-bottle-green.md)'s bottle-green glass: reported, the owner's latest
 words win.
 
-**Ink that follows the backdrop (CONTRACTS §63 G13).** Where the lens bends a copy of the backdrop, each block of
-words takes dark ink over a bright part and bone over a dark part, and the smoke stays light. Dark words on light
-glass are expected (kid-proof: they read like print on a window). Tokens (glass.css): `--ink-a`, `--ink-v`, `--ink-g`,
-`--ink-w` are registered colours (`@property`) the text tokens follow on a `[data-ink]` block, easing over `--ink-dur`
-(180 ms) on `--ink-ease` (slow in, slow out; 0 s with calm motion). Dark twins (`DARK_TEXT_TOKENS`): `--ink*`
-`#141414`, `--vermilion-ink` `#5c0f08`, `--green-ink`/`--green-text` `#0e3019`, `--warn-ink` `#4a3100` (bone side
-`#ffeec4`), `--placeholder` `#555555`, `--mark-cut-ink` `#efe7da`. `--text-glow` under dark ink is a tight light rim
-(`0 0 1px` white 0.35, `0 0 6px` white 0.18). A block's own colour token (the mirror's ink tone) is kept through a flip. A well
-(`[data-well]`) under dark words fills with white 0.2.
+**One grey glass (CONTRACTS §63 G14).** Every pane, bar, sidebar, card, row, pill and secondary button is the
+Money pane's look: neutral grey 44 at one fixed smoke (`--glass-smoke` 0.80), the same everywhere and in both apps;
+overlays (sheets, Ask, toasts, menus, lists) and bars at one denser fixed level (`--glass-smoke-over` 0.88). Rows and
+the selected pill are one step of lighter grey glass. Words are always the light ink, never switching; links are the
+light ink, underlined. The magnifier, fixed background and scroll lock stay.
 `web/e2e/contrast.spec.ts` checks the rendered contrast and text size of every screen, in every look (see
 [TESTING.md](TESTING.md)).

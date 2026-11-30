@@ -3144,7 +3144,7 @@ likes, comments and shares; views are their own two choices.
 
 ## ADR-123 Ink that follows the backdrop
 
-§63 G13.
+§63 G13. (Superseded by ADR-124 the same day.)
 
 - **Context.** With bone words only (G11), AA over a bright sky cost a smoke of 0.7 to 0.9: the panes read as
   dark-grey cards, the owner's complaint ("I just said glassy ... still make the text visible"). Apple's glass keeps
@@ -3167,3 +3167,18 @@ likes, comments and shares; views are their own two choices.
   0.45 cap was rejected: AA must come from smoke and ink in pixels, and over the sunset sky it gave 1.9 to 2.2:1. The
   rim's slope is capped (0.4) and the magnifier is 1.5 with a gentler barrel (0.3): the stronger barrel and rim drew
   vertical streaks in a small pane's road.
+
+## ADR-124 One grey glass
+
+§63 G14.
+
+- **Context.** The owner, 2026-11-30, after G13's adaptive ink: "I don't like when it changes color". They pointed at
+  the Money pane as the look to keep everywhere, both apps: one even grey, white words, rows a little lighter.
+- **Decision.** One fixed smoke token for every glass (`--glass-smoke` 0.80 of grey 44), one denser fixed level for
+  everything over the page (`--glass-smoke-over` 0.88, as the darker bars), rows and the selected pill one lighter
+  step. No backdrop-filter dims or saturates (brightness and saturate 1). Words are always the light ink. Adaptive ink,
+  the smoke solver and the ramp are removed.
+- **Alternatives.** Keep 0.75 and lower the switch's face and the step dots (rejected: the brief asked for one token).
+  Overlays at 0.75 (rejected: the page's words read through sheets, toasts and the Ask panel).
+- **Consequences.** Over a dark photo the panes are a little darker than G13 made them; over a bright sky they are the
+  same grey with light words. Nothing stored changes.

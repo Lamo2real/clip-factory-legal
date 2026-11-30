@@ -45,7 +45,7 @@ void main(){
   float bend=t*t*min(depth,b*0.36);
   // The magnifier (a detective's glass): the whole pane reads from nearer its middle by 1/zoom, easing towards the rim
   // (barrel), so the backdrop is zoomed in the middle and its lines bow outwards at the edges and corners. The bend is
-  // the same under the words as around them (the pane's one even smoke keeps the words readable, lib/glassSmoke.ts).
+  // the same under the words as around them (the one grey smoke over every pane keeps the words readable, §63 G14).
   // (rho from the half-diagonal: the same in every direction; the ease at most zoom-1, so it never reads outwards)
   float R=max(length(size*.5),1.);
   float rho2=min(dot(c,c)/(R*R),1.);

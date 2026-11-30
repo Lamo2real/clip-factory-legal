@@ -25,11 +25,7 @@
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-2) var(--ease-out),
     background-color var(--dur-2) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    opacity var(--dur-2) var(--ease-out);
 }
 .btn__label {
   overflow-wrap: anywhere;
@@ -152,11 +148,7 @@
     --btn-lift var(--dur-1) var(--ease-out),
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-1) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    opacity var(--dur-2) var(--ease-out);
 }
 .btn.btn--lens:hover:not([aria-disabled="true"]) {
   --btn-lift: 0.205;
@@ -212,11 +204,7 @@
     --btn-veil var(--dur-1) var(--ease-out),
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-1) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    opacity var(--dur-2) var(--ease-out);
 }
 :where(.glass, .tt-sheet, .help-panel, .money-dock, .page-head__text, .dash-head__text, .dropdown__list, .ws-menu) .btn--ghost {
   --btn-veil: 0.33; /* GHOST_VEIL: the quiet fill's green, so its bone lift keeps AA up to the cap */
@@ -235,15 +223,15 @@
   --btn-lift: var(--light-press-lift);
   box-shadow: var(--light-press);
 }
-/* Bone: only for a non-action selection or a confirmation, never next to a CTA as a rival. */
+/* Was bone: now the lighter grey glass pill (§63 G14), for a non-action selection or a confirmation, never next to a
+   CTA as a rival. */
 .btn--bone {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
 .btn--bone:active:not([aria-disabled="true"]) {
-  background: var(--bone-deep);
+  background: var(--fill-press);
 }
 /* Danger: a vermilion tint over the raise's own fill (its green and its bone lift), so it reads as "careful" without a
    red ring and, like every raised thing, a step of light over the surface it sits on (ADR-87). Hover lays it over the
@@ -384,11 +372,7 @@
   transition:
     background-color var(--dur-1) var(--ease-out),
     box-shadow var(--dur-1) var(--ease-out),
-    transform var(--dur-2) var(--ease-move),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    transform var(--dur-2) var(--ease-move);
 }
 /* Transparent at rest; hover is light, never a shape (owner, 2026-11-30): a top light catches it and it grows a touch. */
 .icon-btn:hover {
@@ -608,11 +592,7 @@
   box-shadow: var(--shade-field), inset 0 -4px 6px -4px rgb(var(--bone-rgb) / 0.1);
   transition:
     border-color var(--dur-2),
-    box-shadow var(--dur-2),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    box-shadow var(--dur-2);
 }
 .linkbox:focus-within {
   border-color: var(--vermilion);
@@ -646,7 +626,7 @@
   animation: pop var(--dur-lift) var(--ease-move);
 }
 .linkbox__mark.is-youtube {
-  --mark-cut: var(--mark-cut-ink, #262626);
+  --mark-cut: #262626;
 }
 /* A badge, a node or a mark arriving: it fades in and grows from 0.9, slow in and slow out, never past its size. */
 @keyframes pop {
@@ -854,8 +834,7 @@
   box-shadow: var(--light-rim-sm);
 }
 .segmented__opt.is-on {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
@@ -998,11 +977,10 @@
   color: var(--vermilion-ink);
   box-shadow: none;
 }
-/* Inverted: a bone chip with green words. */
+/* Once a bone chip: now the lighter grey glass pill with light words (§63 G14). */
 .pill--bone {
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 .pill--warn {
   background: var(--tint-amber);
@@ -1068,7 +1046,7 @@
     linear-gradient(180deg, rgb(var(--bone-rgb) / 0.08), rgb(var(--bone-rgb) / 0.04)),
     /* Never lighter than a panel: on the see-through window a bare 6% bone showed the light glass through it, a
        white flash on every first visit to a page (docs/CONTRACTS.md §20.16). */
-    var(--skel-floor, rgb(var(--smoke-rgb) / var(--panel-veil)));
+    var(--skel-floor, rgb(var(--smoke-rgb) / var(--glass-smoke)));
 }
 /* The shimmer: a soft band half the box wide, carried across with transform (compositor only, no repaint). */
 .skeleton::after {
@@ -1205,7 +1183,7 @@
   padding: var(--s2) var(--s4) var(--s2) var(--s9);
   border-radius: var(--r3);
   /* A float (ADR-87): planned for a white thumbnail under it, lit from above, the largest shadow below. */
-  --glass-tint: var(--glass-tint-float);
+  --glass-tint: var(--glass-tint-overlay); /* over the page: the overlays' one level (§63 G14) */
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
   box-shadow: var(--glass-shadow-float);
@@ -1282,8 +1260,7 @@
   box-shadow: var(--light-rim-sm);
 }
 .tab.is-on {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
@@ -1539,10 +1516,10 @@
   z-index: 70;
   padding: var(--s6) var(--s2);
   border-radius: var(--r8);
-  background: rgb(var(--bone-rgb) / 0.96);
-  box-shadow: var(--light-shadow-3);
-  color: var(--on-bone);
-  text-shadow: none;
+  background: var(--glass-light-float), var(--glass-one);
+  box-shadow: var(--light-rim-sm), var(--light-shadow-3);
+  color: var(--ink);
+  text-shadow: var(--text-glow);
   font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1669,7 +1646,7 @@
   font-weight: 650;
 }
 .similar__title .icon {
-  color: var(--green-ink);
+  color: var(--ink);
 }
 .similar__list {
   display: flex;

@@ -3,14 +3,13 @@
 
 /* The green answer button ("I did this", "I sent it", "It says Submit clip"). */
 .btn.btn--leaf {
-  color: var(--green-text);
-  background: var(--tint-leaf);
+  /* §63 G14: a secondary glass button is the one grey, never green; its words say what it does */
+  color: var(--ink);
+  background: var(--fill);
 }
 .btn.btn--leaf:hover:not([aria-disabled="true"]) {
   /* More leaf over bottle green (never deep green): brighter, not darker (ADR-87). */
-  background:
-    linear-gradient(rgb(var(--green-leaf-rgb) / 0.32), rgb(var(--green-leaf-rgb) / 0.32)),
-    rgb(var(--smoke-rgb) / 0.4);
+  background: var(--fill-hover);
 }
 .cr-more {
   margin-inline-start: var(--s6);
@@ -22,7 +21,7 @@
 }
 
 .cr-mark {
-  color: var(--green-ink);
+  color: var(--ink);
 }
 .cr-brand {
   flex: none;
@@ -75,11 +74,7 @@
   list-style: none;
   border-radius: var(--r3);
   transition:
-    background-color var(--dur-1) var(--ease-out),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    background-color var(--dur-1) var(--ease-out);
 }
 /* Hover is light, never a shape: the question brightens. */
 .cr-fold__q:hover {
@@ -1305,7 +1300,7 @@
   height: 36px;
   border-radius: 50%;
   background: var(--fill);
-  color: var(--green-ink);
+  color: var(--ink);
 }
 .cr-all__words {
   display: grid;

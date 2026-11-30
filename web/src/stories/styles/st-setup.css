@@ -175,13 +175,11 @@
 /* The current step: solid cream with espresso words (before the glide has measured, and where there is none). */
 .st-steps__item.is-on {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-selected);
   box-shadow: var(--st-depth-1);
 }
 .st-steps__item.is-on:hover {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream-hover);
 }
 .has-glide > li > .st-steps__item.is-on {
@@ -216,7 +214,7 @@
 }
 .st-steps__item.is-done .st-steps__mark {
   background: var(--st-mint);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
 }
 .st-steps__item.is-on .st-steps__mark {
@@ -227,7 +225,7 @@
 }
 .st-steps__item.is-on.is-done .st-steps__mark {
   background: var(--st-mint);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   box-shadow: none;
 }
@@ -246,9 +244,8 @@
   font-weight: var(--st-weight-ui);
 }
 .st-steps__item.is-on .st-steps__skipped {
-  background: rgb(var(--st-copper-rgb) / 0.14);
+  background: var(--st-fill-control);
   color: var(--st-on-cream-orange);
-  text-shadow: none;
 }
 
 /* The step: a glass panel. */

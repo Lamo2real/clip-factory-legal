@@ -383,11 +383,7 @@
   box-shadow: var(--glass-shadow-float);
   transform: translateY(var(--s7));
   transition:
-    transform var(--dur-2) var(--ease-move),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    transform var(--dur-2) var(--ease-move);
 }
 .notes-field.is-over .notes-field__drop {
   opacity: 1;
@@ -429,11 +425,7 @@
   box-shadow: var(--glass-shadow-raise);
   transition:
     background-color var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-1) var(--ease-out),
-    --ink-a var(--ink-dur) var(--ink-ease),
-    --ink-v var(--ink-dur) var(--ink-ease),
-    --ink-g var(--ink-dur) var(--ink-ease),
-    --ink-w var(--ink-dur) var(--ink-ease);
+    box-shadow var(--dur-1) var(--ease-out);
 }
 .notes-attach__add:hover {
   background: var(--fill-hover);
@@ -594,7 +586,7 @@
 .working__pct {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--vermilion-ink);
+  color: var(--ink);
 }
 .working__idle {
   color: var(--ink-2);
@@ -739,8 +731,8 @@
   max-width: calc(100% - 16px);
   padding: var(--s7) var(--s3);
   border-radius: var(--r4);
-  background: var(--vermilion-deep);
-  color: #fff;
+  background: rgb(var(--smoke-rgb) / var(--glass-smoke)); /* a category, not a state: the one grey (§63 G14) */
+  color: var(--ink);
   box-shadow: none;
   font-size: var(--fs-xs);
   font-weight: 700;
@@ -774,7 +766,7 @@
 }
 .teaser__score {
   font-weight: 700;
-  color: var(--vermilion-ink);
+  color: var(--ink);
 }
 .teaser--empty {
   display: flex;
@@ -1024,8 +1016,7 @@
   width: var(--z6);
   height: var(--z6);
   border-radius: 50%;
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--fill-control);
   transition: background-color var(--dur-2), transform var(--dur-2) var(--ease-move);
 }
@@ -1157,10 +1148,8 @@
   height: 26px;
   /* Concentric with the thumb's corner (R3 less its 6 px inset). */
   border-radius: var(--r10);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
-  --mark-cut: #efe7da;
 }
 
 /* ---------- Job detail ---------- */
@@ -1272,8 +1261,7 @@
   left: 8px;
   padding: var(--s8) var(--s3);
   border-radius: var(--r4);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   font-weight: 700;
   font-size: var(--fs-xs);
@@ -1781,7 +1769,7 @@
   text-underline-offset: 4px;
 }
 html:where(.see-through, [data-backdrop]) .btn.post__again {
-  background: rgb(var(--smoke-rgb) / var(--panel-veil));
+  background: rgb(var(--smoke-rgb) / var(--glass-smoke));
 }
 .btn.post__again:hover:not([aria-disabled="true"]) {
   color: var(--ink);
@@ -1965,7 +1953,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   border-radius: var(--r8);
   background: var(--fill);
   box-shadow: none;
-  --mark-cut: var(--mark-cut-ink, #262626);
+  --mark-cut: #262626;
 }
 .account__text {
   display: grid;
@@ -1997,7 +1985,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-weight: 600;
   font-size: 0.9rem;
   transition: background-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-move);
-  --mark-cut: var(--mark-cut-ink, #262626);
+  --mark-cut: #262626;
 }
 .check-chip input {
   position: absolute;
@@ -2006,11 +1994,9 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   margin: 0;
 }
 .check-chip.is-on {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
-  --mark-cut: #efe7da;
 }
 /* Hover adds light (one step up), press takes it away (one step down); never darker on hover (ADR-87). As light as
    the focus rules below (:where), so a focused chip keeps its ring under the pointer. */
@@ -2073,8 +2059,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   opacity: 0;
 }
 .bg-mode.is-on {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: 0 2px 8px -2px rgb(var(--shadow-rgb) / 0.5);
 }
@@ -2150,8 +2135,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   opacity: 0;
 }
 .model-pick.is-on {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: 0 2px 8px -2px rgb(var(--shadow-rgb) / 0.5);
 }
@@ -2616,7 +2600,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   background: rgb(var(--bone-rgb) / 0.14);
 }
 .upload-chip__check.is-on {
-  background: var(--on-bone);
+  background: rgb(var(--smoke-deep-rgb) / 0.6);
   color: var(--ink-2);
 }
 .upload-to__hint {
@@ -2652,8 +2636,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 /* Done: bone, like a picked chip (a confirmation, not an action). Wins over the see-through glass fill. */
 .review-card .my-settings__btn.is-on,
 .review-card .my-settings__btn.is-on:hover:not([aria-disabled="true"]) {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -2800,8 +2783,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .dropdown__button.is-picked {
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 .dropdown__button:focus-visible {
   outline: none;
@@ -2833,9 +2815,9 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   padding: var(--s6);
   list-style: none;
   border-radius: var(--r3);
-  /* Solid: a glass list inside the glass sheet cannot blur what is under it, so the switches would show through. Lit
-     from above like every menu (MENU_LIGHT), with the menu's top glow and the deepest drop: it floats over the rows. */
-  background: var(--glass-light-menu), rgb(var(--smoke-rgb));
+  /* Over the rows: the overlays' one grey glass (§63 G14, --glass-one-over), lit from above like every menu
+     (MENU_LIGHT), with the deepest drop: it floats over the rows. */
+  background: var(--glass-light-menu), var(--glass-one-over);
   box-shadow: var(--light-rim-3), var(--light-shadow-4);
   isolation: isolate;
 }
@@ -2858,8 +2840,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .dropdown__opt.is-on {
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 .dropdown__opt.is-disabled {
   opacity: 0.5;

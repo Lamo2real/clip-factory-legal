@@ -287,20 +287,20 @@
   color: var(--st-text-amber);
 }
 .st-stg-card__mark--sun {
-  background: rgb(var(--st-action-rgb) / 0.18);
+  background: var(--st-fill-control); /* one grey glass: a card's kind is its icon, never a tinted disc (§63 G14) */
 }
 .st-stg-card__mark--coral {
   color: var(--st-coral-ink);
-  background: rgb(var(--st-coral-rgb) / 0.2);
+  background: var(--st-fill-control);
 }
 /* (a card's kind, not a state: the tile is the neutral well, the mint is on the icon alone) */
 .st-stg-card__mark--mint {
   color: var(--st-mint-ink);
-  background: rgb(var(--st-well-rgb) / 0.42);
+  background: var(--st-fill-control);
 }
 .st-stg-card__mark--sky {
   color: var(--st-sky-ink);
-  background: rgb(var(--st-sky-rgb) / 0.18);
+  background: var(--st-fill-control);
 }
 .st-stg-card__titles {
   display: grid;
@@ -377,19 +377,19 @@
   white-space: nowrap;
 }
 .st-stg-chip--sun {
-  color: var(--st-text-amber);
+  color: var(--st-chip-amber);
   background: linear-gradient(rgb(var(--st-action-rgb) / 0.14), rgb(var(--st-action-rgb) / 0.14)), rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-chip--coral {
-  color: var(--st-coral-ink);
+  color: var(--st-chip-coral);
   background: linear-gradient(rgb(var(--st-coral-rgb) / 0.16), rgb(var(--st-coral-rgb) / 0.16)), rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-chip--mint {
-  color: var(--st-mint-ink);
+  color: var(--st-chip-mint);
   background: linear-gradient(rgb(var(--st-mint-rgb) / 0.16), rgb(var(--st-mint-rgb) / 0.16)), rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-chip--sky {
-  color: var(--st-sky-ink);
+  color: var(--st-chip-sky);
   background: linear-gradient(rgb(var(--st-sky-rgb) / 0.16), rgb(var(--st-sky-rgb) / 0.16)), rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-note {
@@ -407,19 +407,19 @@
 }
 .st-stg-note--coral {
   color: var(--st-coral-ink);
-  background: rgb(var(--st-well-rgb) / 0.42);
+  background: var(--st-cream); /* the lighter grey glass, never a dark well (§63 G14) */
 }
 .st-stg-note--sun {
   color: var(--st-text-amber);
-  background: rgb(var(--st-well-rgb) / 0.42);
+  background: var(--st-cream); /* the lighter grey glass, never a dark well (§63 G14) */
 }
 .st-stg-note--sky {
   color: var(--st-sky-ink);
-  background: rgb(var(--st-well-rgb) / 0.42);
+  background: var(--st-cream); /* the lighter grey glass, never a dark well (§63 G14) */
 }
 .st-stg-note--mint {
   color: var(--st-mint-ink);
-  background: rgb(var(--st-well-rgb) / 0.42);
+  background: var(--st-cream); /* the lighter grey glass, never a dark well (§63 G14) */
 }
 .st-stg-icon {
   display: block;
@@ -500,10 +500,10 @@
 }
 .st-stg-btn--main[aria-disabled="true"] {
   color: var(--st-text);
-  background: rgb(var(--st-action-rgb) / 0.22);
+  background: rgb(var(--st-action-rgb) / 0.2);
 }
 .st-stg-btn--main[aria-disabled="true"]:hover {
-  background: rgb(var(--st-action-rgb) / 0.28);
+  background: rgb(var(--st-action-rgb) / 0.26);
 }
 .st-stg-btn--quiet[aria-disabled="true"],
 .st-stg-btn--quiet[aria-disabled="true"]:hover {
@@ -544,7 +544,7 @@
   min-width: 0;
   padding: var(--s7);
   border-radius: var(--r3);
-  background: var(--st-fill-well);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
   box-shadow: inset 0 2px 8px -4px rgb(var(--st-shadow-rgb) / 0.55);
 }
 @media (max-width: 767px) {
@@ -592,7 +592,6 @@
 }
 .st-stg-pick__opt.is-on {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-selected);
 }
 .has-glide > .st-stg-pick__opt.is-on {
@@ -636,12 +635,10 @@
 }
 .st-stg-pick__opt.is-on .st-stg-pick__line {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
 }
 .st-stg-pick__opt.is-on .st-stg-chip {
   color: var(--st-on-cream);
-  text-shadow: none;
-  background: rgb(var(--st-copper-rgb) / 0.16);
+  background: var(--st-fill-control);
 }
 .st-stg-agentpick .st-stg-pick__opt {
   flex: 1 1 180px;
@@ -753,14 +750,13 @@
   appearance: none;
   -webkit-appearance: none;
   padding-right: 40px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23FFD9A8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23FFFAF2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   text-overflow: ellipsis;
 }
 .st-stg-select option {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
 }
 .st-stg-select:hover,
@@ -785,7 +781,6 @@
 .st-stg-input::selection,
 .st-stg-textarea::selection {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
 }
 .st-stg-form {
@@ -1086,7 +1081,7 @@
   background: var(--st-coral);
 }
 .st-stg-sw--cream {
-  background: var(--st-cream);
+  background: var(--st-paint-cream);
 }
 .st-stg-sw--lilac {
   background: var(--st-stg-lilac);
@@ -1293,7 +1288,6 @@
   height: var(--z7);
   border-radius: var(--r4);
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
   font-weight: var(--st-weight-ui);
@@ -1768,13 +1762,13 @@
   stroke: var(--st-sky);
 }
 .st-stg-buddy__eye {
-  fill: var(--st-on-cream);
+  fill: var(--st-on-accent);
 }
 .st-stg-buddy__line {
-  stroke: var(--st-on-cream);
+  stroke: var(--st-on-accent);
 }
 .st-stg-buddy__shine {
-  fill: var(--st-cream);
+  fill: var(--st-paint-cream);
 }
 .st-stg-buddy__cheek {
   fill: var(--st-coral);

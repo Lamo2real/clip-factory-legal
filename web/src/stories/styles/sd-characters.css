@@ -382,7 +382,7 @@
   top: var(--s7);
   right: var(--s7);
   border-radius: var(--r4);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background: var(--st-coral);
   box-shadow: var(--st-depth-1);

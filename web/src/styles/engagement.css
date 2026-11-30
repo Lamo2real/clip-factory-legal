@@ -178,8 +178,7 @@
   white-space: nowrap;
   font-size: 0.8rem;
   font-weight: 650;
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }

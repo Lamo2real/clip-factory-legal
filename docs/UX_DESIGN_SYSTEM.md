@@ -107,15 +107,11 @@ carry `--text-glow` (a 1 px dark shadow and a wide soft glow). Hovers light and 
 conflicts with [theme-bottle-green.md](theme-bottle-green.md)'s bottle-green glass: reported, the owner's latest
 words win.
 
-**Ink that follows the backdrop (CONTRACTS §63 G13).** Where the lens bends a copy of the backdrop, each block of
-words takes dark ink over a bright part and bone over a dark part, and the smoke stays light. Dark words on light
-glass are expected (kid-proof: they read like print on a window). Tokens (glass.css): `--ink-a`, `--ink-v`, `--ink-g`,
-`--ink-w` are registered colours (`@property`) the text tokens follow on a `[data-ink]` block, easing over `--ink-dur`
-(180 ms) on `--ink-ease` (slow in, slow out; 0 s with calm motion). Dark twins (`DARK_TEXT_TOKENS`): `--ink*`
-`#141414`, `--vermilion-ink` `#5c0f08`, `--green-ink`/`--green-text` `#0e3019`, `--warn-ink` `#4a3100` (bone side
-`#ffeec4`), `--placeholder` `#555555`, `--mark-cut-ink` `#efe7da`. `--text-glow` under dark ink is a tight light rim
-(`0 0 1px` white 0.35, `0 0 6px` white 0.18). A block's own colour token (the mirror's ink tone) is kept through a flip. A well
-(`[data-well]`) under dark words fills with white 0.2.
+**One grey glass (CONTRACTS §63 G14).** Every pane, bar, sidebar, card, row, pill and secondary button is the
+Money pane's look: neutral grey 44 at one fixed smoke (`--glass-smoke` 0.80), the same everywhere and in both apps;
+overlays (sheets, Ask, toasts, menus, lists) and bars at one denser fixed level (`--glass-smoke-over` 0.88). Rows and
+the selected pill are one step of lighter grey glass. Words are always the light ink, never switching; links are the
+light ink, underlined. The magnifier, fixed background and scroll lock stay.
 `web/e2e/contrast.spec.ts` checks the rendered contrast and text size of every screen, in every look (see
 [TESTING.md](TESTING.md)).
 
@@ -269,7 +265,7 @@ every lit surface, so one name is right on the page and inside a pane):
 | `--tint-leaf` | `linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--smoke-rgb) / 0.35)` | The success tint: leaf over smoke 0.35 (`CHIP_UNDER`) |
 | `--tint-vermilion` | `linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--smoke-rgb) / 0.35)` | The vermilion tint (pills, callouts, the error sound) over smoke 0.35 |
 | `--tint-amber` | `linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--smoke-rgb) / 0.35)` | The amber (warn) tint over smoke 0.35 |
-| `--selected` | `rgb(var(--bone-rgb) / 0.92)` | The selected pill and the glide: the brightest layer, `--on-bone` words |
+| `--selected` | `rgb(110.63 107.9 103.45 / 0.439)` | The selected pill and the glide: the lighter grey glass (row smoke 0.34 under bone 0.15), light words (§63 G14) |
 | `--fill-field` | `rgb(var(--smoke-deep-rgb) / 0.6)` | Text fields and the link box: a well, one step below its parent |
 | `--shade-field` | `inset 0 3px 10px rgb(var(--shadow-rgb) / 0.35)` | The field's soft inner shade (blurred, never a line) |
 | `--shadow-1` | `var(--light-shadow-1)` | A panel's drop (the older name of `--light-shadow-1`) |
@@ -280,12 +276,12 @@ every lit surface, so one name is right on the page and inside a pane):
 
 | Token | Value | Use |
 |---|---|---|
-| `--light-raise-veil` | `calc(var(--plate-veil) + 0.22)` | Green a raised thing lays over what it sits on. Page: plate veil + 0.22 (`TRACK_EXTRA_VEIL`; nothing dims under it); inside a lit surface, and on a pick-one track's options, 0.34 (`RAISE_VEIL`) |
-| `--light-raise-lift` | `0.08` | Bone on top of it. Page 0.08 (`TRACK_LIFT`); inside 0.13 (`RAISE_LIFT`) |
-| `--light-raise-hover-veil` | `calc(var(--plate-veil) + 0.22)` | Hover green. Page: plate veil + 0.22; inside 0.37 (`RAISE_HOVER_VEIL`) |
-| `--light-raise-hover-lift` | `0.09` | Hover bone. Page 0.09 (`PAGE_HOVER_LIFT`); inside 0.145 (`RAISE_HOVER_LIFT`) |
-| `--light-ghost-veil` | `calc(var(--plate-veil) + 0.22)` | A quiet fill's green. Page: the track's; inside 0.33 (`GHOST_VEIL`) |
-| `--light-ghost-lift` | `0.06` | A quiet fill's bone. Page 0.06 (`PAGE_GHOST_LIFT`); inside 0.125 (`GHOST_LIFT`) |
+| `--light-raise-veil` | `calc(1 - (1 - var(--glass-smoke)) * (1 - var(--glass-row-smoke)))` | Smoke a raised thing lays: the pane and the row in one layer (§63 G14) |
+| `--light-raise-lift` | `var(--glass-row-lift)` | Bone on top of it: the row lift (`--glass-row-lift` 0.13) |
+| `--light-raise-hover-veil` | `calc(1 - (1 - var(--glass-smoke)) * (1 - var(--glass-row-smoke)))` | Hover smoke: the same as the row |
+| `--light-raise-hover-lift` | `0.145` | Hover bone (`RAISE_HOVER_LIFT`) |
+| `--light-ghost-veil` | `calc(1 - (1 - var(--glass-smoke)) * (1 - var(--glass-row-smoke)))` | A quiet fill's smoke: the same as the row |
+| `--light-ghost-lift` | `0.125` | A quiet fill's bone (`GHOST_LIFT`) |
 | `--light-press-lift` | `0.03` | Bone when pressed (`RAISE_PRESS_LIFT`) |
 | `--light-pay` | `0` | Extra green on a pane (`lightPay`): lib/look.ts sets each look's own on `<html>`. See-through first: 0 over the app's own backdrop, Clear and Frosted (`LIGHT_PAY_OWN`), 0 where white can be behind (`LIGHT_PAY_WHITE`), at most 0.05 in a light Colours look (`MAX_LIGHT_PAY`, never 0.82 or more in all), 0.04 under reduced transparency. The ladder is earned with each level's own light |
 | `--light-panel` | `0.04` | A panel's light at its top edge, gone 14 px down (`PANEL_LIGHT`) |
@@ -323,11 +319,11 @@ the `--glass-shadow-*`):
 
 | Token | Value | Use |
 |---|---|---|
-| `--glass-tint-panel` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))), rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))))` | E1: a panel's smoke, the veil plus the pay |
-| `--glass-tint-lead` | `linear-gradient(rgb(var(--smoke-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))), rgb(var(--smoke-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))))` | The lead panel's smoke |
-| `--glass-tint-float` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))), rgb(var(--smoke-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))))` | A floating layer's smoke: it plans for white |
-| `--glass-tint-overlay` | `linear-gradient(rgb(var(--smoke-rgb) / max(0.86, var(--panel-veil))), rgb(var(--smoke-rgb) / max(0.86, var(--panel-veil))))` | A sheet's smoke over its scrim |
-| `--glass-tint-tabbar` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))), rgb(var(--smoke-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))))` | The tab bar's smoke (icons only, 3:1) |
+| `--glass-tint-panel` | `var(--glass-one)` | E1: a panel. The one grey (§63 G14) |
+| `--glass-tint-lead` | `var(--glass-one)` | The lead panel: the one grey; its step is its light |
+| `--glass-tint-float` | `var(--glass-one)` | Floating layers on the page (the setup rail, the Ask launcher, the money dock): the one grey |
+| `--glass-tint-overlay` | `var(--glass-one-over)` | Over the page (sheets, the Ask panel, toasts, the setup panel): the one denser level, 0.88 (§63 G14) |
+| `--glass-tint-tabbar` | `var(--glass-one)` | The tab bar: the one grey, under the bars' darker shade (G9) |
 | `--glass-spec` | `radial-gradient(60% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent)` | The catch light, 8 px deep (panels, overlays): inside the smallest top padding above words, never under them |
 | `--glass-spec-sm` | `radial-gradient(50% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent)` | The small catch light, 8 px deep (floats, the tab bar) |
 | `--glass-light-panel` | `var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-panel)) 0, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px)` | E1's light: brightest at the top edge, gone 14 px down |

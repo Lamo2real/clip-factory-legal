@@ -32,7 +32,11 @@ import {
   floatTop,
   GHOST_LIFT,
   GHOST_VEIL,
+  GLASS_ROW_SMOKE,
   GLASS_SATURATE,
+  GLASS_SELECTED_LIFT_MAX,
+  GLASS_SMOKE,
+  rowOver,
   GLASS_SATURATE_MAX,
   GLASS_TINT_ALPHA,
   glassCeiling,
@@ -73,7 +77,6 @@ import {
   ON_BONE,
   onPage,
   OVERLAY_LIGHT,
-  PAGE_GHOST_LIFT,
   PAGE_HOVER_LIFT,
   PANEL_LIGHT,
   PANEL_VEIL_FLOOR,
@@ -106,8 +109,6 @@ import {
   SELECTED_ALPHA,
   seeThroughChipBackground,
   seeThroughNote,
-  seeThroughSelectedBackground,
-  seeThroughTrackBackground,
   seeThroughVeils,
   seeThroughWorstBackground,
   SHEET_VEIL,
@@ -345,24 +346,51 @@ describe("see-through veil", () => {
     for (const { glass, scheme, strength, check, at } of EVERY_LOOK) expect(worstInWindow(seeThroughWorstBackground(glass, scheme, strength, check.behind)), at).toBeGreaterThanOrEqual(AA);
   });
 
-  it("the selected (bone) pill's green words reach AA wherever the pill sits", () => {
-    expect(SELECTED_ALPHA).toBe(0.92);
-    for (const { glass, scheme, strength, check, at } of EVERY_LOOK) expect(contrast(ON_BONE, seeThroughSelectedBackground(glass, scheme, strength, check.behind)), at).toBeGreaterThanOrEqual(AA);
-    expect(rules("tokens.css")).toContain(`--selected: rgb(var(--bone-rgb) / ${SELECTED_ALPHA});`);
+  // (Rewritten for §63 G14, one grey glass: the selected pill was bone with dark words; it is now the lighter grey glass
+  // pill, the row smoke under a bone lift of at most GLASS_SELECTED_LIFT_MAX, with the light words.)
+  it("the selected pill is the lighter grey glass, and its light words reach AA over white", () => {
+    const root = declared(block(rules("tokens.css"), ":root"));
+    // One flat colour: the row smoke under the selected lift, composited into one layer.
+    const lift = Number(root.get("--glass-selected-lift"));
+    expect(lift).toBeLessThanOrEqual(GLASS_SELECTED_LIFT_MAX);
+    expect(Number(root.get("--glass-row-smoke"))).toBe(GLASS_ROW_SMOKE);
+    const m = /^rgb\(([\d.]+) ([\d.]+) ([\d.]+) \/ ([\d.]+)\)$/.exec(root.get("--selected") ?? "");
+    expect(m, "--selected is one flat rgb()").not.toBeNull();
+    const [r, g, b, a] = m!.slice(1).map(Number) as [number, number, number, number];
+    for (const behind of [WHITE, [0, 0, 0] as Rgb, [120, 60, 200] as Rgb]) {
+      const flat = mix([r, g, b], behind, a);
+      const stacked = mix(BONE, mix(SMOKE, behind, GLASS_ROW_SMOKE), lift);
+      for (let i = 0; i < 3; i++) expect(Math.abs(flat[i]! - stacked[i]!), `${behind}`).toBeLessThan(0.05);
+    }
+    // Straight on the page (--selected-page): the one grey under the same pill, as one colour.
+    const p = /^rgb\(([\d.]+) ([\d.]+) ([\d.]+) \/ ([\d.]+)\)$/.exec(root.get("--selected-page") ?? "");
+    expect(p, "--selected-page is one flat rgb()").not.toBeNull();
+    const [pr, pg, pb, pa] = p!.slice(1).map(Number) as [number, number, number, number];
+    for (const behind of [WHITE, [0, 0, 0] as Rgb, [120, 60, 200] as Rgb]) {
+      const flat = mix([pr, pg, pb], behind, pa);
+      const stacked = rowOver(behind, lift);
+      for (let i = 0; i < 3; i++) expect(Math.abs(flat[i]! - stacked[i]!), `on the page over ${behind}`).toBeLessThan(0.05);
+    }
+    for (const t of TEXT_COLOURS) expect(contrast(t, rowOver(WHITE, lift))).toBeGreaterThanOrEqual(AA);
+    // No style sheet puts dark words on it any more.
+    for (const file of readdirSync(STYLES).filter((n) => n.endsWith(".css")))
+      for (const m of rules(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/background: var\(--selected\)/.test(m[2]!)) expect(m[2], `${file} ${m[1]!.trim()}`).not.toMatch(/color: var\(--on-bone\)/);
   });
 
   it("a pick-one track's labels reach AA on its bone lift, even when the track sits straight on the window", () => {
-    for (const { glass, scheme, strength, check, at } of EVERY_LOOK) expect(worstInWindow(seeThroughTrackBackground(glass, scheme, strength, check.behind)), at).toBeGreaterThanOrEqual(AA);
+    // (§63 G14: straight on the page the track is what a row inside a pane is, the pane's one smoke and the row's in
+    // one layer; its worst is over white.)
+    expect(worst(rowOver(WHITE))).toBeGreaterThanOrEqual(AA);
     // glass.css lays the raise's two numbers, in every look: straight on the page they are the track's (tokens.css
     // :root), inside a lit surface the relative raise (checked under the logic of light).
     const track = /\n:is\(\.segmented, \.tabs, \.bg-modes, \.model-picks\) \{([^}]*)\}/.exec(rules("glass.css"))![1]!;
     expect(track).toContain("background-color: rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)));");
     expect(track).toContain("background-image: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift)));");
     expect(track).toContain("box-shadow: var(--light-rim-2), var(--light-shade-2);");
-    // Straight on the page a track draws no filter, so nothing dims the backdrop under it: the plate veil carries it.
+    // Straight on the page a track draws no filter: the pane's smoke and the row's smoke in one layer carry it.
     const root = declared(block(rules("tokens.css"), ":root"));
-    expect(root.get("--light-raise-veil")).toBe(`calc(var(--plate-veil) + ${TRACK_EXTRA_VEIL})`);
-    expect(root.get("--light-raise-lift")).toBe(String(TRACK_LIFT));
+    expect(root.get("--light-raise-veil")).toBe("calc(1 - (1 - var(--glass-smoke)) * (1 - var(--glass-row-smoke)))");
+    expect(root.get("--light-raise-lift")).toBe("var(--glass-row-lift)");
   });
 
   it("words on a tinted chip reach AA: a vermilion or leaf chip lays bottle green under its tint", () => {
@@ -455,10 +483,10 @@ describe("the stylesheets and the text colour list stay in step", () => {
    */
   const NOT_ON_A_PANEL_TINT: Record<string, string> = {
     "#fff": "white words on a vermilion CTA, badge or count fill of their own, and the workspace switch's names on its see-through glass, over the panel its dock is drawn over or the menu's own plate (lighter than bone; AA on its track, hover and lens worked out in test/switchGlass.test.ts)",
-    "var(--on-bone)": "green words on a bone fill of their own (the selected pill, inverted chips, the tooltip)",
+    "var(--on-bone)": "dark words on a real bone fill of their own (a done node, a light swatch, the Get the app drawings); never on glass or the selected pill (§63 G14)",
     "var(--green-deep)": "deep green words on a solid leaf fill of their own",
     "#0a64d8": "Safari's blue in the Get the app drawings, on their own bone card",
-    "var(--warn-ink)": "the warn pill's words (#ffeec4, tokens.css), on the fill and amber ring of their own; its dark twin under adaptive ink (glass.css [data-ink])",
+    "var(--warn-ink)": "the warn pill's words (#ffeec4, tokens.css), on the fill and amber ring of their own",
     "var(--placeholder)": "hint text in an empty field, faded on purpose: 3:1 on the lightest field (checked in styleFloors)",
     inherit: "takes the colour around it",
     "var(--kind-text)": "a sound group's tint colour: --green-text or --vermilion-ink (checked below)",
@@ -470,7 +498,6 @@ describe("the stylesheets and the text colour list stay in step", () => {
     "var(--ws-mark-letter, #2a160b)": "the Clips Funded mark's espresso C, on the cream tile of its own (checked below)",
     "var(--green)": "Clip Factory's logo C (.brand__mark, .ws-clipmark): the brand green stays on the logo only, on its own bone tile (checked below)",
     "var(--ws-wordmark, #fff6ea)": "the Clips Funded wordmark, only in Clips Funded's own rail and top bar, on its own dark stage (checked below)",
-    "var(--ink-tone, var(--ink))": "adaptive ink (glass.css [data-ink], §63 G13): a block's own text token (bone, or its dark twin over a bright backdrop), chosen by lib/mirrorGlass.ts",
   };
 
   it("a CTA that is off keeps its label above 3:1 on any panel, and is not brown", () => {
@@ -487,7 +514,9 @@ describe("the stylesheets and the text colour list stay in step", () => {
 
   it("Clip Factory's logo C keeps the brand green, on its own bone tile, at AA (the one green word left: a brand mark, never glass)", () => {
     for (const sheet of ["layout.css", "ws-mark.css"]) expect(rules(sheet)).toContain("color: var(--green);");
-    // (the tile is --selected: bone at SELECTED_ALPHA over whatever is behind; its worst is over white or black)
+    // (the tile is --logo-tile: bone at SELECTED_ALPHA over whatever is behind; its worst is over white or black)
+    expect(rules("tokens.css")).toContain(`--logo-tile: rgb(var(--bone-rgb) / ${SELECTED_ALPHA});`);
+    for (const sheet of ["layout.css", "ws-mark.css"]) expect(rules(sheet)).toContain("background: var(--logo-tile);");
     for (const behind of [WHITE, [0, 0, 0] as Rgb]) expect(contrast(hexToRgb("#0f372b"), mix(BONE, behind, SELECTED_ALPHA))).toBeGreaterThanOrEqual(AA);
   });
 
@@ -549,7 +578,7 @@ describe("the stylesheets and the text colour list stay in step", () => {
    */
   const resolveTint = (tint: string) => {
     let t = tint;
-    for (let i = 0; i < 4; i++) t = t.replace(/var\((--glass-tint-[a-z]+)\)/g, (_, n: string) => ROOT.get(n) ?? `var(${n})`);
+    for (let i = 0; i < 4; i++) t = t.replace(/var\((--glass-(?:tint-[a-z]+|one(?:-over)?))\)/g, (_, n: string) => ROOT.get(n) ?? `var(${n})`);
     t = t.replace(/var\((--[a-z0-9-]+)\)/g, (whole, n: string) => {
       if (n === "--panel-veil" || n === "--plate-veil") return String(most);
       if (n === "--light-pay") return String(LIGHT_PAY_WHITE);
@@ -567,11 +596,13 @@ describe("the stylesheets and the text colour list stay in step", () => {
   const tintAlphas = (tint: string) => [...resolveTint(tint).matchAll(/\/\s*([\d.]+)\)/g)].map((a) => Number(a[1]));
 
   it("a tint that uses the per-level tokens is read the way the browser works it out", () => {
-    expect(resolveTint("var(--glass-tint-float)")).toBe(`linear-gradient(rgb(var(--smoke-rgb) / ${Math.min(1, Math.max(FLOAT_VEIL, most) + FLOAT_EXTRA_VEIL)}), rgb(var(--smoke-rgb) / ${Math.min(1, Math.max(FLOAT_VEIL, most) + FLOAT_EXTRA_VEIL)}))`);
-    expect(tintAlphas("var(--glass-tint-panel)")).toEqual([most + LIGHT_PAY_WHITE, most + LIGHT_PAY_WHITE]);
-    expect(tintAlphas("var(--glass-tint-plate)")).toEqual([most + LIGHT_PAY_WHITE, most + LIGHT_PAY_WHITE]);
-    expect(tintAlphas("var(--glass-tint-tabbar)").map((a) => a.toFixed(4))).toEqual([TABBAR_VEIL + TABBAR_EXTRA_VEIL, TABBAR_VEIL + TABBAR_EXTRA_VEIL].map((a) => a.toFixed(4)));
-    expect(tintAlphas("var(--glass-tint-overlay)")).toEqual([SHEET_VEIL, SHEET_VEIL]);
+    // One grey glass (§63 G14): every level's tint is the one smoke, GLASS_SMOKE, whatever the look.
+    expect(resolveTint("var(--glass-tint-float)")).toBe(`linear-gradient(rgb(var(--smoke-rgb) / ${GLASS_SMOKE}), rgb(var(--smoke-rgb) / ${GLASS_SMOKE}))`);
+    for (const level of ["panel", "plate", "lead", "float", "tabbar"]) expect(tintAlphas(`var(--glass-tint-${level})`), level).toEqual([GLASS_SMOKE, GLASS_SMOKE]);
+    // Over the page (sheets, the Ask panel, toasts, menus): the same grey at the one denser overlay level, the bars' 0.88.
+    expect(tintAlphas("var(--glass-tint-overlay)")).toEqual([0.88, 0.88]);
+    // ... and it is at least what any look can need under a panel (the window look over white).
+    expect(GLASS_SMOKE).toBeGreaterThanOrEqual(most);
     expect(tintAlphas("linear-gradient(140deg, rgb(var(--smoke-rgb) / calc(var(--float-veil) + 0.02)), rgb(var(--smoke-rgb) / var(--float-veil)))").map((a) => a.toFixed(4))).toEqual(["0.7500", "0.7300"]);
   });
 
@@ -598,7 +629,8 @@ describe("the stylesheets and the text colour list stay in step", () => {
         expect(glass, `${file} ${selector}: weaker than a panel can need (${most}), so it needs a rule in the window look`).toContain(`html.see-through ${selector} {`);
       }
     }
-    expect(lifted).toEqual([".tabbar"]);
+    // (One grey, §63 G14: every surface's tint is the one smoke, which no look needs more than, so none is lifted.)
+    expect(lifted).toEqual([]);
   });
 
   it("layers that content scrolls under plan for white: the floating tint, the tab bar's 3:1 and the question sheet", () => {
@@ -610,8 +642,8 @@ describe("the stylesheets and the text colour list stay in step", () => {
     expect(worst(mix(VEIL, WHITE, FLOAT_VEIL))).toBeGreaterThanOrEqual(AA);
     expect(worst(mix(VEIL, WHITE, FLOAT_VEIL - 0.01))).toBeLessThan(AA);
     expect(Math.min(...TEXT_COLOURS.map((t) => contrast(t, mix(VEIL, WHITE, TABBAR_VEIL))))).toBeGreaterThanOrEqual(3);
-    // The tab bar's chosen icon sits on the bone glide.
-    expect(contrast(ON_BONE, mix(BONE, mix(VEIL, WHITE, TABBAR_VEIL), SELECTED_ALPHA))).toBeGreaterThanOrEqual(AA);
+    // The tab bar's chosen icon sits on the grey glass glide (§63 G14), over the bar's one grey.
+    expect(worst(rowOver(WHITE, GLASS_SELECTED_LIFT_MAX))).toBeGreaterThanOrEqual(AA);
     // A tab's hover (layout.css) is bone alone over the bar: it adds light over a white thumbnail and over black, and
     // the icons keep 3:1 at the bar's lit top over white.
     const layoutCss = readFileSync(join(STYLES, "layout.css"), "utf8");
@@ -647,8 +679,12 @@ describe("the stylesheets and the text colour list stay in step", () => {
     }
     expect(declared(block(rules("settings.css"), ".sheet.glass")).get("--glass-brightness")).toBe("1");
     expect(declared(block(rules("layout.css"), ".tabbar")).get("--glass-brightness")).toBe("1");
+    // (§63 G14: the sheets are the one grey at the overlays' one denser level, 0.88, so the page's words never read
+    // through a question; the one smoke alone keeps every word at AA over white.)
     const sheet = declared(block(rules("settings.css"), ".sheet.glass")).get("--glass-tint")!;
-    expect(Math.min(...tintAlphas(sheet))).toBeGreaterThanOrEqual(SHEET_VEIL);
+    expect(Math.min(...tintAlphas(sheet))).toBe(Number(ROOT.get("--glass-smoke-over")));
+    expect(Number(ROOT.get("--glass-smoke-over"))).toBe(0.88);
+    expect(worst(mix(SMOKE, WHITE, GLASS_SMOKE))).toBeGreaterThanOrEqual(AA);
     const tabbar = declared(block(rules("layout.css"), ".tabbar")).get("--glass-tint")!;
     expect(Math.min(...tintAlphas(tabbar))).toBeGreaterThanOrEqual(TABBAR_VEIL);
   });
@@ -898,7 +934,8 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     expect(Math.max(...sats)).toBeLessThanOrEqual(GLASS_SATURATE_MAX);
     // Every strength used is one the worst cases are worked out for.
     expect([...new Set(sats)].filter((x) => !SATURATIONS.includes(x))).toEqual([]);
-    expect(declared(block(rules("tokens.css"), ":root")).get("--glass-saturate")).toBe(String(GLASS_SATURATE));
+    // §63 G14: the one grey stays neutral, so the pane saturates nothing (GLASS_SATURATE stays the maths' worst case).
+    expect(declared(block(rules("tokens.css"), ":root")).get("--glass-saturate")).toBe("1");
     expect(block(glass, ".glass")).toContain("-webkit-backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));");
     expect(block(glass, ".glass")).toMatch(/(^|\s)backdrop-filter: saturate\(var\(--glass-saturate\)\) brightness\(var\(--glass-brightness\)\);/);
   });
@@ -921,7 +958,8 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     }
     expect(dims.filter((d) => !d.startsWith("glide.css: ") && d !== "glide.css: brightness(0.9)").length, "the panes' own").toBeGreaterThanOrEqual(3);
     const root = declared(block(rules("tokens.css"), ":root"));
-    expect(Number(root.get("--glass-brightness"))).toBe(BRAND_BRIGHTNESS);
+    // §63 G14: the one smoke is the only dimming, so the CSS starts at 1 (and lib/look.ts writes 1 for every look).
+    expect(Number(root.get("--glass-brightness"))).toBe(1);
     expect(Number(root.get("--panel-veil"))).toBe(BRAND_PANEL_VEIL);
     expect(Number(root.get("--plate-veil"))).toBe(BRAND_PLATE_VEIL);
     // Real liquid glass (§63): no blur anywhere, in no look; the lens bends what is behind.
@@ -960,7 +998,8 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     expect(glass).not.toContain('[data-backdrop="frosted"]');
     const plates = /\nhtml:is\(\.see-through, \[data-backdrop\]\)\s*:is\(\s*\.page-head__text,[^{]*\{([^}]*)\}/.exec(glass)![1]!;
     // A plate draws no filter, so its words take the plate veil (nothing dims the backdrop under them).
-    expect(plates).toContain("background: var(--glass-light-panel), var(--glass-tint-plate);");
+    // (§63 G14: its light lies inside its 8 px top padding, --glass-light-plate, so the one grey holds its first line.)
+    expect(plates).toContain("background: var(--glass-light-plate), var(--glass-tint-plate);");
     expect(plates).not.toMatch(/backdrop-filter/);
     expect(plates).toContain("box-shadow: var(--glass-shadow-panel);");
     // 8 px (S4): the smallest top padding above words, so the 8 px catch light never sits under them.
@@ -1089,15 +1128,17 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
       "--light-tabbar": TABBAR_LIGHT,
       "--light-tabbar-pay": TABBAR_EXTRA_VEIL,
       "--light-spec": SPECULAR,
-      // Straight on the page a raised thing is the pick-one track.
-      "--light-raise-lift": TRACK_LIFT,
-      "--light-raise-hover-lift": PAGE_HOVER_LIFT,
-      "--light-ghost-lift": PAGE_GHOST_LIFT,
+      // Straight on the page a raised thing is a row inside a pane (§63 G14): the same lifts as inside.
+      "--light-raise-hover-lift": RAISE_HOVER_LIFT,
+      "--light-ghost-lift": GHOST_LIFT,
       "--light-press-lift": RAISE_PRESS_LIFT,
+      "--glass-row-lift": RAISE_LIFT,
+      "--glass-row-smoke": RAISE_VEIL,
     };
     for (const [token, value] of Object.entries(want)) expect(Number(root.get(token)), token).toBe(value);
-    // Straight on the page nothing dims the backdrop under a control: the plate veil carries it.
-    for (const token of ["--light-raise-veil", "--light-raise-hover-veil", "--light-ghost-veil"]) expect(root.get(token), token).toBe(`calc(var(--plate-veil) + ${TRACK_EXTRA_VEIL})`);
+    expect(root.get("--light-raise-lift")).toBe("var(--glass-row-lift)");
+    // Straight on the page nothing dims the backdrop under a control: the pane's one smoke and the row's carry it.
+    for (const token of ["--light-raise-veil", "--light-raise-hover-veil", "--light-ghost-veil"]) expect(root.get(token), token).toBe("calc(1 - (1 - var(--glass-smoke)) * (1 - var(--glass-row-smoke)))");
     // The pay is worked out for each look (lib/look.ts puts it on <html>); the CSS holds the app's own backdrop's
     // until then, a photo's where white can be behind, and reduced transparency's.
     expect(Number(declared(block(glass, 'html:is(.see-through, [data-backdrop="picture"])')).get("--light-pay"))).toBe(LIGHT_PAY_WHITE);
@@ -1153,14 +1194,14 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     expect([px("var(--bw)"), px("var(--bw)", "cs"), dim("--b")]).toEqual([1, 1, 1]);
     const lead = declared(block(glass, ".glass--green"));
     expect([lead.get("--glass-tint"), lead.get("--glass-light")]).toEqual(["var(--glass-tint-lead)", "var(--glass-light-lead)"]);
-    // Two flat stops of bottle green (the tests read their alphas), and the pay on the veil.
+    // Two flat stops of the one grey (§63 G14; the tests read their alphas): every level the same smoke.
     const flat = (alpha: string) => `linear-gradient(rgb(var(--smoke-rgb) / ${alpha}), rgb(var(--smoke-rgb) / ${alpha}))`;
-    expect(root.get("--glass-tint-panel")).toBe(flat("min(1, var(--panel-veil) + var(--light-pay))"));
-    // A plate draws no filter: it carries the pay as an undimmed surface does, at most MAX_LIGHT_PAY (platePay).
-    expect(root.get("--glass-tint-plate")).toBe(flat(`min(1, var(--plate-veil) + min(var(--light-pay), ${MAX_LIGHT_PAY}))`));
-    expect(root.get("--glass-tint-lead")).toBe(flat("min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))"));
-    expect(root.get("--glass-tint-float")).toBe(flat("min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))"));
-    expect(root.get("--glass-tint-tabbar")).toBe(flat("min(1, var(--tabbar-veil) + var(--light-tabbar-pay))"));
+    expect(root.get("--glass-one")).toBe(flat("var(--glass-smoke)"));
+    expect(Number(root.get("--glass-smoke"))).toBe(GLASS_SMOKE);
+    for (const level of ["panel", "plate", "lead", "float", "tabbar"]) expect(root.get(`--glass-tint-${level}`), level).toBe("var(--glass-one)");
+    // (over the page: the one denser level, §63 G14)
+    expect(root.get("--glass-tint-overlay")).toBe("var(--glass-one-over)");
+    expect(root.get("--glass-one-over")).toBe(flat("var(--glass-smoke-over)"));
     // The light: the catch light at the top centre, then bone from the top down, gone by 65 % on panels.
     expect(root.get("--glass-light-panel")).toBe(
       "var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-panel)) 0, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px)",
@@ -1194,19 +1235,21 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     expect(Math.min(...lowest.values())).toBeLessThan(4.9);
   }, 60_000);
 
-  it("the selected pill's green words reach AA wherever it sits, and the tab bar's icons reach 3:1", () => {
-    const fails: string[] = [];
-    for (const p of LIGHT_PLACES) {
-      const e1 = panelWords(p.look, p.behind, false, p.pay);
-      for (const under of [e1, raised(e1), raised(e1, 2), onPage(p.look, p.behind), plateWords(p.look, p.behind, p.pay)]) if (contrast(ON_BONE, mix(BONE, under, SELECTED_ALPHA)) < AA && fails.length < 20) fails.push(p.at);
-    }
-    expect(fails).toEqual([]);
+  it("the selected pill's light words reach AA wherever it sits, and the tab bar's icons reach 3:1", () => {
+    // (§63 G14: the pill is the lighter grey glass, the row smoke under the selected lift, with the light words; it
+    // sits on the one grey pane or, on the page, on what a pane and a row make. Its worst is over white.)
+    for (const behind of [WHITE, [0, 0, 0] as Rgb]) for (const t of TEXT_COLOURS) expect(contrast(t, rowOver(behind, GLASS_SELECTED_LIFT_MAX))).toBeGreaterThanOrEqual(AA);
     // The tab bar holds icons only and plans for white under it (TABBAR_VEIL + its pay, under its light); in the
     // window look it carries at least the panel tint.
-    for (const veil of [TABBAR_VEIL, REDUCED_VEIL, ...EVERY_LOOK.map((l) => Math.max(TABBAR_VEIL, seeThroughVeils(l.glass, l.scheme, l.strength).panel))]) {
-      const bar = lit(WHITE, veil + TABBAR_EXTRA_VEIL, TABBAR_LIGHT);
+    // (§63 G14: the bar is the one grey, GLASS_SMOKE, in every look; reduced transparency's near-solid veil too.)
+    for (const veil of [GLASS_SMOKE, REDUCED_VEIL]) {
+      const bar = lit(WHITE, veil, TABBAR_LIGHT);
       expect(worst(bar), `tab bar at ${veil}`).toBeGreaterThanOrEqual(3);
-      expect(contrast(ON_BONE, mix(BONE, bar, SELECTED_ALPHA)), `the chosen tab at ${veil}`).toBeGreaterThanOrEqual(AA);
+      // The chosen tab: the grey pill (row smoke, selected lift) over the bar, light icons: 3:1 even at the bar's lit
+      // top, and AA where the icon sits, under the bars' darker shade (glass.css --bar-shade 0.88 from 20 px, §63 G9).
+      const pill = (under: Rgb) => mix(BONE, mix(SMOKE, under, GLASS_ROW_SMOKE), GLASS_SELECTED_LIFT_MAX);
+      expect(worst(pill(bar)), `the chosen tab's top at ${veil}`).toBeGreaterThanOrEqual(3);
+      expect(worst(pill(mix(SMOKE, bar, 0.88))), `the chosen tab at ${veil}`).toBeGreaterThanOrEqual(AA);
     }
     expect(worst(lit(WHITE, TABBAR_VEIL + TABBAR_EXTRA_VEIL, TABBAR_LIGHT))).toBeCloseTo(3.22, 2);
   });
@@ -1745,7 +1788,7 @@ describe("the page follows the look", () => {
     expect(root.style.getPropertyValue("--backdrop-veil")).toBe("");
     expect(root.style.getPropertyValue("--panel-veil")).toBe("0.2");
     expect(root.style.getPropertyValue("--plate-veil")).toBe("0.33");
-    expect(root.style.getPropertyValue("--glass-brightness")).toBe(String(BRAND_BRIGHTNESS));
+    expect(root.style.getPropertyValue("--glass-brightness")).toBe("1"); // §63 G14: no look dims the backdrop
     expect(root.style.getPropertyValue("--light-pay")).toBe(String(LIGHT_PAY_OWN));
 
     // White: the glass dims it to half, so the page keeps no veil (it was 0.33 over panels at 0.60).
@@ -1753,7 +1796,7 @@ describe("the page follows the look", () => {
     expect(root.style.getPropertyValue("--backdrop-veil")).toBe("0");
     expect(root.style.getPropertyValue("--panel-veil")).toBe("0.29");
     expect(root.style.getPropertyValue("--plate-veil")).toBe("0.73");
-    expect(root.style.getPropertyValue("--glass-brightness")).toBe("0.5");
+    expect(root.style.getPropertyValue("--glass-brightness")).toBe("1"); // §63 G14: no look dims the backdrop
     expect(root.style.getPropertyValue("--light-pay")).toBe(String(lightPay({ kind: "colours", colours: ["#ffffff"], ...coloursVeils(["#ffffff"]) })));
 
     // The picture look: no veil over the photo, and its own panel tint, plate tint and dimming.
@@ -1761,6 +1804,6 @@ describe("the page follows the look", () => {
     expect(root.style.getPropertyValue("--backdrop-veil")).toBe("0");
     expect(root.style.getPropertyValue("--panel-veil")).toBe("0.29");
     expect(root.style.getPropertyValue("--plate-veil")).toBe("0.73");
-    expect(root.style.getPropertyValue("--glass-brightness")).toBe("0.5");
+    expect(root.style.getPropertyValue("--glass-brightness")).toBe("1"); // §63 G14: no look dims the backdrop
   });
 });

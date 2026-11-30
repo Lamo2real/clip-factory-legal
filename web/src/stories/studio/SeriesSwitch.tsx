@@ -189,14 +189,12 @@ export function SeriesField({ ws, value, onChange }: { ws: string; value: string
   };
   return (
     <div className="st-series-field">
-      <span className="st-series-field__label" id={`st-series-field-${ws}`}>
-        Series:
-      </span>
-      <button type="button" className={`st-pill st-series-switch${chosen ? " is-set" : ""}`} aria-haspopup="dialog" aria-describedby={`st-series-field-${ws}`} onClick={() => setOpen(true)}>
+      {/* "Series:" sits inside the pill's grey glass, never loose on the picture (§63 G14) */}
+      <button type="button" className={`st-pill st-series-switch${chosen ? " is-set" : ""}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <span className="st-pill__icon" aria-hidden="true">
           <StIcon name="folder" size={18} />
         </span>
-        <span className="st-s-sr">Series: </span>
+        <span className="st-series-field__label">Series: </span>
         <span className="st-series-switch__name">{chosen?.name ?? "No series"}</span>
         <Caret />
       </button>

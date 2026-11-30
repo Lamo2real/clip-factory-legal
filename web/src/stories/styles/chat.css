@@ -90,7 +90,7 @@
 }
 
 .st-chat-btn--main {
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background: linear-gradient(180deg, var(--st-action-top), var(--st-action-bottom));
   box-shadow: var(--st-sheen-control), var(--st-glow-action);
@@ -261,7 +261,6 @@
   --st-chat-dot: var(--st-accent);
   background: var(--st-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 
@@ -284,7 +283,6 @@
 :is(.st-cream, .st-chat-pick__opt.is-on) :is(.st-chat-chip, .st-chat-ai__status) {
   background: rgb(var(--st-shadow-rgb) / 0.08);
   color: var(--st-on-cream);
-  text-shadow: none;
   box-shadow: none;
 }
 
@@ -454,7 +452,6 @@
 .st-chat-pick__opt.is-on,
 .st-chat-pick--bar .st-chat-pick__opt.is-on {
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-selected);
 }
 
@@ -487,7 +484,6 @@
 
 .st-chat-pick__opt.is-on .st-chat-pick__line {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
 }
 
 /* ---------- The sheet: float glass; its head and Done stay, the middle scrolls ---------- */
@@ -792,7 +788,6 @@
 .st-chat-row.is-on .st-chat-row__main {
   background: var(--st-selected);
   color: var(--st-on-cream);
-  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 
@@ -817,7 +812,6 @@
 
 .st-chat-row.is-on .st-chat-row__line {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
 }
 
 /* ---------- One conversation ---------- */
@@ -1043,7 +1037,6 @@
 
 .stories-app .st-cream .st-chat-text__list > li::marker {
   color: var(--st-on-cream-orange);
-  text-shadow: none;
 }
 
 .st-chat-bubble strong {
@@ -1070,12 +1063,10 @@
 
 .st-chat-msg--user .st-chat-msg__meta {
   color: var(--st-on-cream-soft);
-  text-shadow: none;
 }
 
 .st-chat-msg--user .st-chat-msg__meta--bad {
   color: var(--st-on-cream-orange);
-  text-shadow: none;
 }
 
 .st-chat-bubble__pics {
@@ -1099,7 +1090,6 @@
   place-items: center;
   background: rgb(var(--st-shadow-rgb) / 0.08);
   color: var(--st-on-cream-soft);
-  text-shadow: none;
 }
 
 /* A sent picture with its own Remove (a small round glass trash at its corner), and a picture the owner removed:
@@ -1120,7 +1110,6 @@
   padding: var(--s4);
   background: rgb(var(--st-shadow-rgb) / 0.06);
   color: var(--st-on-cream-soft);
-  text-shadow: none;
   font-size: var(--st-fs-chip);
   text-align: center;
 }
@@ -1194,7 +1183,7 @@
   min-width: 0;
   padding: var(--s2);
   border-radius: var(--r3);
-  background: var(--st-fill-well);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
   box-shadow: inset 0 12px 18px -16px rgb(var(--st-cream-rgb) / 0.22);
 }
 
@@ -1340,7 +1329,6 @@
 
 .st-chat-ai__part.is-on b {
   color: var(--st-on-cream);
-  text-shadow: none;
 }
 
 /* The pills part the two choices themselves; the dot between them is for the words only. */
@@ -1455,7 +1443,6 @@
   border-radius: var(--r4);
   background: var(--st-tint-cream);
   color: var(--st-on-cream);
-  text-shadow: none;
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
 }
 
@@ -1565,8 +1552,8 @@
 .st-ref-card__tile {
   width: 100%;
   height: 100%;
-  background: linear-gradient(160deg, var(--st-glow-amber), var(--st-glow-copper));
-  color: var(--st-on-cream);
+  background: var(--st-tint-row); /* the lighter grey glass (§63 G14) */
+  color: var(--st-text-strong);
   text-shadow: none;
 }
 
@@ -1824,13 +1811,13 @@
 
 .st-ref-track__step.is-done .st-ref-track__mark {
   background: var(--st-mint);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
 }
 
 .st-ref-track__step.is-failed .st-ref-track__mark {
   background: var(--st-coral);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
 }
 
@@ -2022,7 +2009,7 @@
   width: var(--z6);
   height: var(--z6);
   border-radius: var(--r4);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   font-size: var(--st-fs-chip);
   font-weight: var(--st-weight-ui);

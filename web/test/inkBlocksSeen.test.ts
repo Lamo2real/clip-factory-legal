@@ -1,70 +1,26 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { inkBlocks } from "../src/lib/mirrorGlass.ts";
+import { afterEach, describe, expect, it } from "vitest";
+import * as mirror from "../src/lib/mirrorGlass.ts";
+import type { LensGL } from "../src/lib/lensGL.ts";
 
-// inkBlocks (§63 G13) in a page with no layout: each element's box comes from its data-box (x y w h, viewport px) and
-// each line of words is its parent's box.
+// This file held inkBlocks' tests (§63 G13, adaptive ink: which block of words takes bone or its dark twin). Adaptive
+// ink is gone (owner, 2026-11-30, the Money pane: "the font color is still white"; §63 G14): the words never change
+// colour, so nothing reads blocks of words any more. These hold that in place.
 
-const boxOf = (el: Element | null) => {
-  const v = (el as HTMLElement | null)?.dataset?.box?.split(" ").map(Number) ?? [0, 0, 0, 0];
-  return new DOMRect(v[0], v[1], v[2], v[3]);
-};
-
-const shows = (el: Element | null): boolean => {
-  if (!el) return true;
-  const cs = getComputedStyle(el);
-  return cs.opacity !== "0" && cs.visibility !== "hidden" && shows(el.parentElement);
-};
-
-describe("inkBlocks: only words that show, and a light from above only where it reaches", () => {
+describe("no adaptive ink: the mirror never reads or re-inks words (§63 G14)", () => {
   afterEach(() => {
-    vi.restoreAllMocks();
-    document.body.innerHTML = "";
+    document.body.replaceChildren();
+    document.documentElement.removeAttribute("data-ws-ink");
   });
-  const page = (html: string) => {
-    document.body.innerHTML = `<section class="pane" style="color: rgb(239, 231, 218)" data-box="0 0 600 600">${html}</section>`;
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      return boxOf(this);
-    });
-    (Range.prototype as unknown as { getClientRects: () => DOMRect[] }).getClientRects = function (this: Range) {
-      const p = this.startContainer.parentElement ?? (this.startContainer as Element);
-      return [boxOf(p)];
-    };
-    // (jsdom has no checkVisibility: as a browser answers it, opacity 0 or visibility hidden up the tree)
-    (Element.prototype as unknown as { checkVisibility: (o?: object) => boolean }).checkVisibility = function (this: Element) {
-      return shows(this);
-    };
-    return document.querySelector<HTMLElement>(".pane")!;
-  };
-  afterEach(() => {
-    delete (Element.prototype as unknown as { checkVisibility?: unknown }).checkVisibility;
-    delete (Range.prototype as unknown as { getClientRects?: unknown }).getClientRects;
+  it("has no ink or word-reading exports left", () => {
+    for (const name of ["inkBlocks", "inkPairs", "pairOf", "sharedOverlayInk", "wordRects", "CLIP_INK_L", "INK_SOLID_A", "INK_WELL_A", "INK_HINT_L", "OVERLAY_DARK_L", "INK_SAMPLES", "INK_MIN_SAMPLES", "INK_STEP"]) expect(name in mirror, name).toBe(false);
   });
-
-  it("leaves out words nobody can see (a drag hint at opacity 0, a hidden line)", () => {
-    const pane = page(`<p data-box="10 10 200 20">Paste a link</p><div style="opacity: 0" data-box="10 300 200 20"><span data-box="10 300 200 20">Drop to add</span></div><p style="visibility: hidden" data-box="10 400 200 20">Gone</p>`);
-    const blocks = inkBlocks(pane, { pairs: [] });
-    expect(blocks.map((b) => b.el.textContent)).toEqual(["Paste a link"]);
-  });
-
-  it("pays a raised card's top sheen under the words it reaches, at its strength there, and none below it", () => {
-    const card = `background-color: rgba(44, 44, 44, 0.34); background-image: linear-gradient(rgba(239, 231, 218, 0.13), rgba(239, 231, 218, 0) 48px)`;
-    const sheen = (y: number) => {
-      const pane = page(`<div style="${card}" data-box="0 100 600 400"><p data-box="10 ${y} 200 20">Words</p></div>`);
-      const b = inkBlocks(pane, { pairs: [] })[0]!;
-      // (the card's own dark veil always counts)
-      expect(b.under.some((l) => l.rgb[0] === 44 && l.a === 0.34)).toBe(true);
-      return b.under.find((l) => l.rgb[0] === 239)?.a ?? 0;
-    };
-    expect(sheen(100)).toBeCloseTo(0.13, 5);
-    // (half way down its fade, less; with 2 px to spare)
-    expect(sheen(126)).toBeCloseTo(0.13 * (1 - 24 / 48), 5);
-    expect(sheen(300)).toBe(0);
-  });
-
-  it("still pays a flat light over the whole card under every word (the safe side)", () => {
-    const card = `background-color: rgba(44, 44, 44, 0.34); background-image: linear-gradient(rgba(239, 231, 218, 0.13), rgba(239, 231, 218, 0.13))`;
-    const pane = page(`<div style="${card}" data-box="0 100 600 400"><p data-box="10 300 200 20">Low</p></div>`);
-    const b = inkBlocks(pane, { pairs: [] })[0]!;
-    expect(b.under.find((l) => l.rgb[0] === 239)?.a).toBeCloseTo(0.13, 5);
+  it("a watcher over a page of words writes no data-ink, data-well or data-smoke anywhere, nor html[data-ws-ink]", () => {
+    document.body.innerHTML = `<aside class="glass sidebar" style="width:240px;height:600px"><a aria-current="page">Home</a><p>Money</p></aside><section class="glass" style="width:600px;height:300px"><h2>Earned</h2><div class="row"><span>12 clips</span></div></section>`;
+    // (a renderer that draws nothing: the watcher's own logic only)
+    const fake = { transfers: false, setBackdrop: () => undefined, draw: () => undefined, lost: () => false, dispose: () => undefined } as unknown as LensGL;
+    const stop = mirror.watchMirrorGlass(document.body, { selector: ".glass", renderer: () => fake, layers: () => null });
+    stop();
+    expect(document.querySelector("[data-ink], [data-well], [data-smoke], [data-smoke-ramp]")).toBeNull();
+    expect(document.documentElement.hasAttribute("data-ws-ink")).toBe(false);
   });
 });

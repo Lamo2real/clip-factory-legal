@@ -206,8 +206,7 @@
   width: var(--z3);
   height: var(--z3);
   border-radius: calc(var(--r1) - var(--b) - var(--getapp-in));
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
@@ -309,8 +308,7 @@ h1.getapp__title {
   padding-left: var(--s2);
 }
 .getapp__chip.is-on {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: var(--light-shade-2), var(--light-shadow-2);
 }
@@ -535,10 +533,8 @@ h1.getapp__title {
   bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 18px);
   padding: var(--s3) var(--s3) var(--s3) var(--s5);
   border-radius: var(--r5);
-  /* The one floating layer that darkens more (UPDATE_EXTRA_VEIL): over a white thumbnail the AA cap leaves no room for
-     Reload to read 0.08 over Later with bone words otherwise. The pay is added to the floating veil, not to a heavier
-     panel's (Frosted stays 0.95, never opaque). */
-  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / min(1, max(var(--float-veil) + var(--light-update-pay), var(--panel-veil)))), rgb(var(--smoke-rgb) / min(1, max(var(--float-veil) + var(--light-update-pay), var(--panel-veil)))));
+  /* The one grey (§63 G14), with the bars' darker shade under its words (glass.css --bar-shade, §63 G9). */
+  --glass-tint: var(--glass-one);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
   box-shadow: var(--glass-shadow-float);

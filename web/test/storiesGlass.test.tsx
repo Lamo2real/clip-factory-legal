@@ -220,9 +220,8 @@ describe("the background is Stories' own", () => {
       expect(el.dataset.look).toBe("window");
       expect(el.dataset.strength).toBe("frosted");
       expect(el.style.getPropertyValue("--st-veil-page")).toBe("0.3");
-      // the panels in the light's order over the frost (look.ts WINDOW_FROSTED: a card 0.82, under its 0.3 frost)
-      expect(el.style.getPropertyValue("--st-veil-card")).toBe("0.82");
-      expect(el.style.getPropertyValue("--st-veil-rail")).toBe("0.9");
+      // (the panels are the one grey glass of glass-tokens.css, --glass-smoke, §63 G14: no veil per look is written)
+      for (const k of ["card", "tinted", "hero", "rail", "bar", "float", "plate"]) expect(el.style.getPropertyValue(`--st-veil-${k}`), k).toBe("");
       expect(document.documentElement.classList.contains("see-through")).toBe(true);
       render(shell("clips"));
       expect(document.documentElement.classList.contains("see-through")).toBe(false);

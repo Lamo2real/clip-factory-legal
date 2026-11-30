@@ -13,7 +13,7 @@
   gap: var(--s4);
   padding: var(--s9);
   border-radius: var(--r3);
-  background: var(--st-fill-well);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
   box-shadow: var(--st-sheen-control);
 }
 

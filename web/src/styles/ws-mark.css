@@ -64,7 +64,7 @@
 .ws-clipmark.ws-mark--sized {
   color: var(--green);
   text-shadow: none;
-  background: var(--selected);
+  background: var(--logo-tile);
 }
 .ws-clipmark.ws-mark--sized > .ws-mark__dot {
   background: var(--vermilion);

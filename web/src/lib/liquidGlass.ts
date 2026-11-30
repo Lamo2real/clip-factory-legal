@@ -358,13 +358,13 @@ export const LIQUID_MAX_AREA = 12;
 export const LIQUID_MAX_ONE = 1_400_000;
 
 /** Which of these surfaces may bend: in document order, up to `budget` of them and `maxArea` windows of glass. */
-export function pickLiquid<T>(items: readonly { el: T; w: number; h: number }[], view: { w: number; h: number }, budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA): T[] {
+export function pickLiquid<T>(items: readonly { el: T; w: number; h: number }[], view: { w: number; h: number }, budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, maxOne = LIQUID_MAX_ONE): T[] {
   const room = view.w * view.h * maxArea;
   let used = 0;
   const out: T[] = [];
   for (const { el, w, h } of items) {
     if (out.length >= budget) break;
-    if (w < 24 || h < 24 || w * h > LIQUID_MAX_ONE) continue;
+    if (w < 24 || h < 24 || w * h > maxOne) continue;
     if (used + w * h > room) continue;
     used += w * h;
     out.push(el);

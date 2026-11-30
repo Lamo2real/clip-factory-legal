@@ -101,8 +101,7 @@
 }
 /* Before marking: a soft bone pen that says "tap to mark"; after Save it turns red. */
 .ask-marked.is-hint {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
 }
 .ask-upload {
@@ -133,8 +132,7 @@
   width: 36px;
   height: 36px;
   border-radius: var(--r8);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
 }
 .ask-file__text {
@@ -297,8 +295,7 @@
   font-weight: 700;
   line-height: 1;
   text-decoration: none;
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
 }
 .ask-code {
@@ -388,8 +385,7 @@
   width: var(--z6);
   height: var(--z6);
   border-radius: 50%;
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   /* The Ask mark's own breath (glide.css owns @keyframes ask-breathe; a second copy here never won, it loads later). */
   animation: ask-breathe 1.6s var(--ease-move) infinite;
@@ -427,8 +423,7 @@
   border-radius: 50%;
   font-size: var(--fs-xs);
   font-weight: 700;
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
 }
 .ask-source__text {
@@ -629,8 +624,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   background: none;
 }
 .mk-tool.is-on {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
 }
 .mk-tools:not(.has-glide) .mk-tool.is-on {
   background: var(--selected);

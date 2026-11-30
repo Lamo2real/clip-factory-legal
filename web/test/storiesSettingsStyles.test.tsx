@@ -6,13 +6,14 @@
 // only ever fills and marks (never the colour of words), every control with a hover state, phone targets of 48 px, no
 // veil of their own (the glass classes carry the veils), and every word at 4.5:1 over all three backgrounds: the
 // colours (each preset, at the brightest spot its lights make), a white desktop or photo (See-through in the app,
-// Picture: the measured veils) and Frosted, on a card, on the lighter step of a row inside a card, on the hero, and
-// loose on the page.
+// Picture) and Frosted, all under the one grey glass (CONTRACTS §63 G14: every pane the same smoke, Clip Factory's
+// --glass-smoke), on a card, on the lighter step of a row inside a card, on the hero, and loose on the page.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DIMENSIONS_CSS, dim, px } from "./fixtures/dimensions.ts";
-import { DIM, ELEVATION, ELEVATION_TOP, FROSTED, MEASURED, PRESETS, SATURATIONS, VEIL, WHITE, contrast, filtered, hexToRgb, lit, luminance, meshSpots, mix, stageSpots, veilsFor, type Rgb, type Veils } from "../src/stories/look.ts";
+import { GLASS_SMOKE, SMOKE } from "../src/lib/background.ts";
+import { CREAM, ELEVATION, ELEVATION_TOP, PRESETS, WHITE, contrast, hexToRgb, luminance, meshSpots, mix, stageSpots, veilsFor, type Rgb, type Veils } from "../src/stories/look.ts";
 
 const STYLES = join(import.meta.dirname, "..", "src", "stories", "styles");
 const SCREEN = readFileSync(join(import.meta.dirname, "..", "src", "stories", "screens", "Settings.tsx"), "utf8");
@@ -123,12 +124,19 @@ function laid(background: string, under: Rgb, t: Tokens = TOKENS): Rgb | null {
 // ---------- Every look's worst case ----------
 
 const lightest = (spots: readonly Rgb[]): Rgb => spots.reduce((a, b) => (luminance(b) > luminance(a) ? b : a));
-const frost = mix(VEIL, WHITE, FROSTED.page);
+/** One grey glass (§63 G14): every glass at Clip Factory's --glass-smoke; only the page's own veil is per look. */
+const one = (page: number, plate: number): Veils => ({ page, card: GLASS_SMOKE, tinted: GLASS_SMOKE, hero: GLASS_SMOKE, rail: GLASS_SMOKE, bar: GLASS_SMOKE, float: GLASS_SMOKE, plate });
+/** A pane as glass-tokens.css draws it on the CPU path: the smoke under its level's light, the light taking its share
+ *  from what is behind (glass-tokens.css 5a). Every pane is on level 2 now. */
+const lit = (under: Rgb, light: number): Rgb => mix(CREAM, mix(SMOKE, under, Math.min(1, GLASS_SMOKE / (1 - light))), light);
+const TOP = ELEVATION[2]! + ELEVATION_TOP[2]!;
+const frosted = veilsFor({ mode: "see-through", strength: "frosted", colours: [], picture: null }, "window").page;
+const frost = mix(SMOKE, WHITE, frosted);
 interface Place {
   where: string;
   /** what a glass card's words sit on */
   card: Rgb;
-  /** what the hero's words sit on (the page head and the section pills): the lighter end of its veil */
+  /** what the hero's words sit on (the page head and the section pills) */
   hero: Rgb;
   /** what words loose on the page sit on (the stage with its page veil, or the plate over a desktop or picture) */
   loose: Rgb;
@@ -139,15 +147,12 @@ interface Place {
 const PLACES: Place[] = [
   ...PRESETS.map((p): Place => {
     const v = veilsFor({ mode: "colours", strength: "clear", colours: [...p.colours], picture: null }, "none");
-    const stage = mix(VEIL, lightest(meshSpots(p.colours)), v.page);
-    // what a glass card's and the hero's own filter shows of the stage: dimmed (look.ts DIM), then saturated
-    const under = lightest(stageSpots(p.colours).flatMap((s) => SATURATIONS.map((k) => filtered(mix(VEIL, s, v.page), DIM.colours.glass, k))));
-    // (with each one's own light at its top, its brightest part: glass-tokens.css 5a, look.ts lit)
-    const top = (n: number) => ELEVATION[n]! + ELEVATION_TOP[n]!;
-    return { where: `the ${p.name} colours`, card: lit(under, v.card, top(2)), hero: lit(under, v.hero, top(3)), loose: stage, bare: stage, tokens: lookTokens("colours", v) };
+    const stage = mix(SMOKE, lightest(meshSpots(p.colours)), v.page);
+    const under = lightest(stageSpots(p.colours).map((s) => mix(SMOKE, s, v.page)));
+    return { where: `the ${p.name} colours`, card: lit(under, TOP), hero: lit(under, TOP), loose: stage, bare: stage, tokens: lookTokens("colours", one(v.page, 0)) };
   }),
-  { where: "a white desktop or photo", card: mix(VEIL, WHITE, MEASURED.card), hero: mix(VEIL, WHITE, MEASURED.hero), loose: mix(VEIL, WHITE, MEASURED.plate), bare: WHITE, tokens: lookTokens("desktop", MEASURED) },
-  { where: "a white desktop, Frosted", card: mix(VEIL, frost, FROSTED.card), hero: mix(VEIL, frost, FROSTED.hero), loose: mix(VEIL, frost, FROSTED.plate), bare: frost, tokens: lookTokens("desktop", FROSTED) },
+  { where: "a white desktop or photo", card: lit(WHITE, TOP), hero: lit(WHITE, TOP), loose: lit(WHITE, 0), bare: WHITE, tokens: lookTokens("desktop", one(0, GLASS_SMOKE)) },
+  { where: "a white desktop, Frosted", card: lit(frost, TOP), hero: lit(frost, TOP), loose: lit(frost, 0), bare: frost, tokens: lookTokens("desktop", one(frosted, GLASS_SMOKE)) },
 ];
 
 /** What is read inside a card sits one glass step up: these rows' fills, laid on the card. */
@@ -186,8 +191,8 @@ function base({ card, tokens }: Place): Rgb {
 }
 
 /** Light words (on glass and loose on the page) and the dark words that only ever sit on cream or the action. */
-const LIGHT_WORDS = /^var\(--st-(text-strong|text|text-soft|text-amber|coral-ink|mint-ink|sky-ink)\)$/;
-const DARK_WORDS = /^var\(--st-(on-cream|on-cream-soft|on-cream-orange|on-accent)\)$/;
+const LIGHT_WORDS = /^var\(--st-(text-strong|text|text-soft|text-amber|coral-ink|mint-ink|sky-ink|on-cream|on-cream-soft|on-cream-orange)\)$/;
+const DARK_WORDS = /^var\(--st-on-accent\)$/;
 /** Words loose on the page or on the hero: the page head, the section head, the bar in it (its note is .st-stg-small)
  *  and its Saved mark. */
 const LOOSE_SELECTOR = /\.st-stg-(head(?!__setup-go)|section__|bar|saved|small)/;
@@ -320,8 +325,9 @@ describe("every word in Settings reaches 4.5:1 over all three backgrounds", () =
   it("finds the looks and the tokens", () => {
     expect(PLACES.length).toBeGreaterThanOrEqual(5);
     for (const name of ["--st-text", "--st-text-soft", "--st-text-muted", "--st-veil-rgb", "--st-well-rgb", "--st-fill-well", "--st-fill-control", "--st-cream", "--st-selected"]) expect(TOKENS.has(name), name).toBe(true);
-    // The desktop looks really do carry a card's veil on glass controls (the rule this test reads).
-    expect(PLACES.at(-2)!.tokens.get("--st-fill-control")).toBe("rgb(var(--st-veil-rgb) / var(--st-veil-card))");
+    // A glass control loose on a desktop or picture is the one grey; inside glass it is the lighter grey of a row.
+    expect(tokensOf('.stories-app[data-look="window"],\n.stories-app[data-look="picture"]')).toContainEqual(["--st-fill-control", "rgb(var(--st-veil-rgb) / var(--st-veil-card))"]);
+    expect(PLACES.at(-2)!.tokens.get("--st-fill-control")).toBe("var(--st-cream)");
   });
 
   it("every light word colour on a glass card and on a row in it, over the rule's own fill (wells, tints) where it has one", () => {
@@ -411,7 +417,8 @@ describe("every word in Settings reaches 4.5:1 over all three backgrounds", () =
         const bg = laid(fill, hero, tokens);
         if (!bg) throw new Error(`.st-pill ${state}: its fill is not flat`);
         // Its words, and on the glass ones the amber and strong cream icons (held to the words' 4.5:1 here).
-        const inks = state.startsWith("chosen") ? [words] : [words, "var(--st-text-amber)", "var(--st-text-strong)"];
+        // (hovered, the icon turns the strong light ink: glass-figures.css, amber never on the lighter grey, §63 G14)
+        const inks = state.startsWith("chosen") ? [words] : state === "hovered" ? [words, "var(--st-text-strong)"] : [words, "var(--st-text-amber)", "var(--st-text-strong)"];
         for (const w of inks) {
           const ratio = contrast(paint(w, tokens)!.rgb, bg);
           if (ratio < 4.5) low.push(`.st-pill ${state} ${w} on the hero over ${where}: ${ratio.toFixed(2)}`);
@@ -441,20 +448,23 @@ describe("every word in Settings reaches 4.5:1 over all three backgrounds", () =
     expect(low).toEqual([]);
   });
 
-  it("dark words only on cream, the cream highlight and the action, at 4.5:1 there", () => {
-    const fills = ["--st-cream", "--st-cream-2", "--st-cream-hover", "--st-action-top", "--st-action-bottom", "--st-action-hover", "--st-accent", "--st-accent-hover"].map((n) => [n, paint(`var(${n})`)!.rgb] as const);
-    // The sliding highlight is cream at 0.96 over whatever is under it: at its darkest, black.
-    const selected = paint("var(--st-selected)")!;
-    const all = [...fills, ["--st-selected", mix(selected.rgb, [0, 0, 0], selected.a)] as const];
+  it("dark words only on the action, the accent and the status fills, at 4.5:1 there (every other word is light: §63 G14)", () => {
+    const fills = ["--st-action-top", "--st-action-bottom", "--st-action-hover", "--st-accent", "--st-accent-hover", "--st-coral", "--st-mint", "--st-sky"].map((n) => [n, paint(`var(${n})`)!.rgb] as const);
     let seen = 0;
     for (const r of allRules())
       for (const [k, v] of decls(r.body)) {
-        if (k !== "color" || !DARK_WORDS.test(v)) continue;
+        if (!/^(color|fill|stroke)$/.test(k) || !DARK_WORDS.test(v)) continue;
         seen++;
         const word = paint(v)!.rgb;
-        const where = v.includes("on-accent") ? all.filter(([n]) => /action|accent/.test(n)) : all.filter(([n]) => /cream|selected/.test(n));
-        for (const [n, bg] of where) expect(contrast(word, bg), `${r.selector} (${v}) on ${n}`).toBeGreaterThanOrEqual(4.5);
+        const own = Object.fromEntries(decls(r.body));
+        const bg = own.background ?? own["background-color"];
+        // On its own fill when the rule names one, otherwise the darkest it may sit on is still at 4.5:1 on every fill.
+        const where = bg && /var\(--st-(coral|mint|sky|accent|action)/.test(bg) ? fills.filter(([n]) => bg.includes(n)) : fills;
+        for (const [n, f] of where) expect(contrast(word, f), `${r.selector} (${v}) on ${n}`).toBeGreaterThanOrEqual(4.5);
       }
-    expect(seen).toBeGreaterThan(5);
+    expect(seen).toBeGreaterThanOrEqual(1);
+    // No espresso words on grey glass: the old cream inks are light.
+    for (const n of ["--st-on-cream", "--st-on-cream-soft", "--st-on-cream-orange"]) expect(luminance(paint(`var(${n})`)!.rgb), n).toBeGreaterThan(0.6);
   });
+
 });

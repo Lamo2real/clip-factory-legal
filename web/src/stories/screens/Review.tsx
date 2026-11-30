@@ -910,7 +910,9 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
               <p className="st-s-field__hint">The video ends with “Check your local road rules.”</p>
             </section>
           ) : null}
-          <details className="st-s-details st-s-made st-glass">
+          {/* the glass is the wrapper, so the lens reaches it (the mirror never copies into a <details>) */}
+          <div className="st-s-details st-glass">
+          <details className="st-s-made">
             <summary className="st-s-details__sum">How it was made</summary>
             <dl className="st-s-facts">
               <dt>Model and effort for this video</dt>
@@ -924,6 +926,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
             <ModelsUsed info={info} job={job} jobs={runs.data} title={live ? "Models working on it" : "Made with"} />
             {!used.length ? <p className="st-s-field__hint">No model notes for this version.</p> : null}
           </details>
+          </div>
         </div>
       </div>
 

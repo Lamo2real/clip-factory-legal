@@ -5,6 +5,12 @@
    glass, cream solids, an orange accent) on direction B's technical base (one radius scale, a liquid rim on a few
    hero surfaces, the three backgrounds). Its colours, feel and kinds of shapes only: every screen stays Stories' own.
 
+   ONE GREY GLASS (the owner, 2026-11-30; CONTRACTS §63 G14): every pane, bar, the rail, card, row, pill and secondary
+   button in both apps is the same neutral grey smoked glass as Clip Factory's Money pane (--glass-smoke 0.75 of rgb
+   44, the magnifier lens, the fixed background and the scroll lock kept); rows, pills and the selected item are the
+   lighter grey of a row; the words are always the light ink, never switched. The cream solids are gone (the names stay:
+   --st-cream is the lighter grey). The orange main action and the meaning colours on badges and marks stay.
+
      Clip Factory   Bottle Green #0F372B glass · Bone #EFE7DA words  · Vermilion #E8392B action · Times + Inter
      Stories        Espresso #1C130E glass     · Cream #FFF6EA words · Ember #FF9A45 action    · Fugaz One + Fraunces
 
@@ -53,29 +59,41 @@
   --st-stage-copper: #e2621f;
   --st-stage-amber: #ff9a45;
 
-  /* ========== 2. Words: light on glass, dark only on cream, the action and the status fills ========== */
+  /* ========== 2. Words: always light on glass (CONTRACTS §63 G14, one grey glass: the words never change colour); dark
+     only on the action and the status fills (--st-on-accent) ========== */
   --st-text-strong: #fffaf2; /* headings and the big numerals */
   --st-text: #fff6ea; /* body text: cream */
   --st-text-soft: #f2e5d4; /* second lines */
-  --st-text-muted: #dccab4; /* hints: only on a card veil or deeper (wells, fields), never loose on the page */
-  --st-text-amber: #ffd9a8; /* warm words on glass: chips, notes, "new" */
-  --st-on-cream: #2a160b; /* espresso words on cream, the action and every status fill (15.8:1 on cream, 8.2:1 on the action) */
-  --st-on-cream-soft: #5b3a24; /* second lines on cream (8.6:1) */
-  --st-on-cream-orange: #9a3e0e; /* orange WORDS on cream (6.3:1): the bright accent is for shapes only */
-  --st-on-accent: #2a160b; /* glyphs on the orange accent (a check in a toggle) */
-  --st-coral-ink: #ffd6cc; /* "needs you" words, always with an icon */
-  --st-mint-ink: #c9f2dc; /* done words */
-  --st-sky-ink: #d3ecf5; /* tips and notes */
+  --st-text-muted: #eaddcb; /* hints (#dccab4 until 2026-11-30: lifted so a hint keeps 4.6:1 on the one grey over a white pixel, 4.5:1 on a row; never on the selected pill), best in a field or a well */
+  /* The owner, 2026-11-30: "The font color is still white": words on glass are the light ink, whatever they say. The
+     old warm, coral, mint and sky inks live only on chips and badges that have a tinted fill (--st-chip-*). */
+  --st-text-amber: #fffaf2;
+  --st-chip-amber: #ffd9a8; /* words on a sun chip (its own tinted fill) */
+  --st-chip-coral: #ffd6cc;
+  --st-chip-mint: #c9f2dc;
+  --st-chip-sky: #d3ecf5;
+  /* Words on the lighter grey glass (the old cream solids: the selected pill, the highlighted card, the steppers). The
+     owner, 2026-11-30: "The font color is still white" everywhere, so these are the light words too. Over a pure white
+     pixel under the pane (0.75 smoke) and the lighter grey (0.13 lift): 5.8:1, second lines 4.9:1; on hover or
+     selected (0.15 lift) 5.5:1 and 4.6:1. Amber and coral words never sit on the lighter grey (4.3:1 there), so the old
+     orange words are the light words now. */
+  --st-on-cream: #fffaf2;
+  --st-on-cream-soft: #f2e5d4;
+  --st-on-cream-orange: #fffaf2;
+  --st-on-accent: #2a160b; /* espresso words and glyphs on the action, the orange accent and every status fill (8.2:1 on the action) */
+  --st-coral-ink: #fffaf2; /* "needs you" words: the light ink; the icon and the coral mark carry the meaning */
+  --st-mint-ink: #fffaf2; /* done words: the light ink; the tick carries the meaning */
+  --st-sky-ink: #fffaf2; /* tips and notes: the light ink */
   /* Old names */
   --st-ink: #fff6ea;
   --st-ink-soft: #f2e5d4;
-  --st-ink-hint: #dccab4;
-  --st-sun-ink: #ffd9a8;
+  --st-ink-hint: #eaddcb;
+  --st-sun-ink: #fffaf2;
   --st-on-sun: #2a160b;
-  --st-on-cream-ember: #9a3e0e;
+  --st-on-cream-ember: #fffaf2;
   --st-s-ink-2: rgb(242 229 212);
 
-  /* ========== 3. The accent, the action and the cream solid ========== */
+  /* ========== 3. The accent, the action and the lighter grey glass ========== */
   --st-accent: #ff8a3d; /* orange SHAPES only: toggles on, knobs' rings, the active dot, progress fills, the dial's arc */
   --st-accent-hover: #ffa25c;
   --st-accent-pressed: #ef7a2c;
@@ -84,11 +102,19 @@
   --st-action-bottom: #ff8a3d;
   --st-action-hover: #ffc27a;
   --st-action-pressed: #ef7a2c;
-  --st-cream: #fff3e4; /* solid cream: the active pill, the one highlighted card, the steppers */
-  --st-cream-2: #f6e6d2; /* the cream card's lower stop */
-  --st-cream-hover: #fffaf3;
+  /* The lighter grey glass (CONTRACTS §63 G14; the names stay, the cream solid is gone): the active pill, the one
+     highlighted card, the steppers, a picked option. Exactly Clip Factory's row (the Money pane's rows): the smoke
+     --glass-row-smoke 0.34 of rgb 44, then --glass-row-lift 0.13 of bone (239 231 218) on top, folded into one colour
+     so it works as a background-color: rgb(104 101 97 / 0.426) lays exactly those two layers. A grey row laid on a grey
+     row keeps its brightness. Hover and selected: the lift at 0.15 (the most that keeps light words at AA over white). */
+  --st-cream: rgba(104, 101, 97, 0.426);
+  --st-cream-2: rgba(104, 101, 97, 0.426);
+  --st-cream-hover: rgba(111, 108, 103, 0.439);
+  /* Cream as paint, never a surface: illustrations, a swatch, the disabled knob, a light mixed into a status fill. */
+  --st-paint-cream: #fff3e4;
+  --st-paint-cream-2: #f6e6d2;
   --st-knob: #fffaf3; /* the white knob on a dial and a toggle */
-  --st-selected: rgb(255 243 228 / 0.96); /* the sliding highlight: cream with espresso words */
+  --st-selected: rgba(111, 108, 103, 0.439); /* the sliding highlight: the lighter grey glass (lift 0.15) with light words */
   --st-hover-light: rgb(255 255 255 / 0.07); /* a row's or a link's hover: a faint neutral light, never a hue or an edge (2026-11-30) */
   --st-coral: #ff7f6a; /* status fills and marks, never words */
   --st-mint: #6fd9a4;
@@ -102,10 +128,10 @@
   --st-ember: #ff8a3d;
 
   /* Channels, for rgb(var(--x-rgb) / alpha) */
-  --st-veil-rgb: 20 20 20; /* #141414: the neutral smoke of every glass, the same in every look (the owner, 2026-11-30: glass, not a colour; a touch darker than the old espresso #1C130E, so every measured veil keeps its AA; look.ts VEIL measures one step lighter, 21 21 21, the safe side) */
+  --st-veil-rgb: 44 44 44; /* the one neutral grey of every glass in both apps: Clip Factory's --smoke-rgb (CONTRACTS §63 G14) */
   --st-well-rgb: 11 11 11; /* #0B0B0B: deeper fills under words (fields, tracks), neutral (the old #100A07's luminance) */
   --st-ink-rgb: 255 246 234;
-  --st-cream-rgb: 255 243 228;
+  --st-cream-rgb: 239 231 218; /* the light on glass: bone, Clip Factory's (§63 G14: the same grey glass in both apps) */
   --st-shadow-rgb: 10 6 3;
   --st-accent-rgb: 255 138 61;
   --st-action-rgb: 255 154 69;
@@ -119,7 +145,7 @@
   --st-sun-rgb: 255 154 69; /* old name of --st-action-rgb */
   --st-ember-rgb: 255 138 61; /* old name of --st-accent-rgb */
 
-  /* ========== 4. Veils: the least smoky tint that keeps every word at 4.5:1 over the lightest pixel behind ==========
+  /* ========== 4. Veils: one grey smoke for every glass (§63 G14; the history below is the per-look veils it replaced) ==========
      These are Ember's (worked out from the stage as drawn: over the colours no glass dims, 5). stories/look.ts sets
      every look's own numbers inline on .stories-app. 23 Nov (the owner: "more see through in a liquid glassy style"):
      over the colours the tint is as thin as the words allow, so 0.59 of the stage shows through the rail and 0.54
@@ -130,13 +156,19 @@
      each glass's filter dims it (--st-dim), so the drawn veils there are thinner and never lighter, dimmed, than those
      floors. A sheet's veil is lower than the rail's because its level-5 light covers the rest (5a: the light takes its
      share). */
+  /* ONE GREY GLASS (the owner, 2026-11-30: "please keep this and implement it for any other place, every single other
+     place"; CONTRACTS §63 G14): every pane, card, hero, tinted tile, the rail, every bar and sheet lays the same smoke,
+     Clip Factory's --glass-smoke (0.75 of rgb 44, the Money pane's measured 0.72 raised a little so amber and coral
+     words keep 4.5:1 on a row over a pure white pixel). No look and no pane has its own number any more (look.ts writes
+     only the page veil and the solid tier). The numbers above this note are history. */
+  --st-veil-one: var(--glass-smoke, 0.8);
   --st-veil-page: 0; /* over the whole backdrop, between the panels */
-  --st-veil-card: 0.46; /* .st-glass */
-  --st-veil-tinted: 0.63; /* .st-glass--tinted, under its 0.12 colour */
-  --st-veil-hero: 0.53; /* .st-glass--hero */
-  --st-veil-rail: 0.41; /* the rail */
-  --st-veil-bar: 0.66; /* .st-glass--bar: the top bar, the phone tab bar */
-  --st-veil-float: 0.7; /* .st-glass--float: sheets, menus, toasts (with its level-5 light it covers 0.9 or more) */
+  --st-veil-card: var(--st-veil-one); /* .st-glass */
+  --st-veil-tinted: var(--st-veil-one); /* .st-glass--tinted */
+  --st-veil-hero: var(--st-veil-one); /* .st-glass--hero */
+  --st-veil-rail: var(--st-veil-one); /* the rail */
+  --st-veil-bar: var(--st-veil-one); /* .st-glass--bar: the top bar, the phone tab bar */
+  --st-veil-float: var(--st-veil-one); /* .st-glass--float: sheets, menus, toasts */
   --st-veil-plate: 0; /* .st-plate: behind loose words (0 over Ember, measured over a desktop or picture) */
   --st-veil-solid: 0.96; /* reduced transparency */
   --st-tint-cut: 0.12;
@@ -178,7 +210,7 @@
   --st-elev-grad-4: 0.015; /* a control is small and sits on lit glass: a touch only (its sheen does the rest) */
   --st-elev-grad-5: 0.06; /* a sheet is the top layer: its top is brighter than any control under it (on a hero too), and its controls keep their second lines at 4.5:1 */
   --st-elev-settle: 58%;
-  --st-elev-4-loose: 0.05; /* a control loose on a picture or the desktop: the light over its card's veil */
+  --st-elev-4-loose: 0.02; /* a control loose on a picture or the desktop: the light over its one grey smoke (0.05 until 2026-11-30: over white its second lines fell to 4.4:1 under the one grey) */
   --st-elev-raised-lift: 0.06; /* a card inside a card over a picture or the desktop: the light it lays over its card */
   /* the bright top rim (a thin soft inner highlight along the top edge, just inside the light edge: softened 3 px, so it
      is light, never a drawn line; the "no visible edges" scan, e2e/edges.ts, agrees) */
@@ -232,39 +264,51 @@
      Fills (each level's light over its veil, lighter at the top: 5a), a light frost where something busy can sit under,
      light never a border: a thin light edge (a 1.25 px masked ring, .st-glass::after), a bright top rim and a soft
      inner top highlight (the sheen), a gentle neutral outer glow where light sits behind, and a soft dark depth. */
-  --st-tint-card: var(--st-light-2), var(--st-shade-card);
+  /* ONE GREY GLASS (§63 G14, 2026-11-30): every surface is Clip Factory's pane exactly, a flat smoke at the one level
+     under the same thin light at its top (tokens.css --glass-light-panel: the catch light and a 14 px bone ramp), never
+     a ramp down the pane and never a per-level veil. The elevation numbers above are kept for the rims and glows only. */
+  --st-sheen-top: radial-gradient(60% 8px at 50% 0, rgb(239 231 218 / 0.06), transparent), linear-gradient(180deg, rgb(239 231 218 / 0.04) 0, rgb(239 231 218 / 0.02) 6px, rgb(239 231 218 / 0.006) 11px, rgb(239 231 218 / 0) 14px);
+  --st-sheen-plate: radial-gradient(60% 8px at 50% 0, rgb(239 231 218 / 0.06), transparent), linear-gradient(180deg, rgb(239 231 218 / 0.04) 0, rgb(239 231 218 / 0.02) 3px, rgb(239 231 218 / 0.006) 6px, rgb(239 231 218 / 0) 8px);
+  --st-tint-card: var(--st-sheen-top), linear-gradient(rgb(var(--st-veil-rgb) / var(--st-veil-card)), rgb(var(--st-veil-rgb) / var(--st-veil-card)));
   /* A tinted tile (level 3: it asks for the owner): its level's light, a neutral lift and its heavier veil, one even
      neutral smoke (the owner, 2026-11-30: no colour on glass; the tone lives only in the tile's icon, chip and words) */
-  --st-tint-tinted: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), var(--st-shade-tinted);
-  --st-tint-hero: var(--st-light-3), var(--st-shade-hero);
-  --st-tint-raised: var(--st-light-3), var(--st-shade-raised); /* a card inside a card: one level up */
-  --st-tint-rail: var(--st-light-1), var(--st-shade-rail);
+  /* One grey glass (§63 G14): a tinted tile, a hero and the rail are the card's grey, its light and its smoke (the tone
+     lives only in the tile's icon, chip and words). A card inside a card is the lighter grey of a row. */
+  --st-tint-tinted: var(--st-tint-card);
+  --st-tint-hero: var(--st-tint-card);
+  --st-tint-row: linear-gradient(rgb(var(--st-cream-rgb) / var(--glass-row-lift, 0.13)), rgb(var(--st-cream-rgb) / var(--glass-row-lift, 0.13))), linear-gradient(rgb(var(--st-veil-rgb) / var(--glass-row-smoke, 0.34)), rgb(var(--st-veil-rgb) / var(--glass-row-smoke, 0.34)));
+  /* a card inside a card: the lighter grey of a row, a control's top light (written out: --st-light-4 resolves here,
+     on .stories-app, where a look may make it a loose control's) */
+  --st-tint-raised: linear-gradient(180deg, rgb(var(--st-cream-rgb) / var(--st-elev-grad-4)), rgb(var(--st-cream-rgb) / 0) var(--st-elev-settle)), var(--st-tint-row);
+  --st-tint-rail: var(--st-tint-card);
   /* Bars the page scrolls under (the phone's tab bar, the chat's compose bar, a pinned action bar) are a step darker
      than their measured veil (the owner, 2026-11-29: "Yes, darker bars"): with no blur, words behind never read
      through. They keep the lens, its fringe and its rim; every other surface stays clear (CONTRACTS §63 G9). */
   /* (below its top light: the top of every bar stays the brightest layer on the page, the logic of light) */
-  --st-bar-shade: linear-gradient(rgb(var(--st-veil-rgb) / 0) 0, rgb(var(--st-veil-rgb) / 0) 10px, rgb(var(--st-veil-rgb) / 0.88) 20px, rgb(var(--st-veil-rgb) / 0.88));
-  --st-tint-bar: var(--st-light-3), var(--st-bar-shade), var(--st-shade-bar);
-  --st-tint-float: var(--st-light-5), var(--st-shade-float);
-  --st-tint-plate: var(--st-light-1), var(--st-shade-plate);
-  --st-tint-cream: linear-gradient(170deg, var(--st-cream), var(--st-cream-2));
+  /* (from its very top: words scrolled under its top edge never read through; its top light lies over it) */
+  --st-bar-shade: linear-gradient(rgb(var(--st-veil-rgb) / 0.88), rgb(var(--st-veil-rgb) / 0.88));
+  --st-tint-bar: var(--st-sheen-top), var(--st-bar-shade), linear-gradient(rgb(var(--st-veil-rgb) / var(--st-veil-bar)), rgb(var(--st-veil-rgb) / var(--st-veil-bar)));
+  /* sheets, menus, pickers and toasts: over the page, Clip Factory's overlays' one level (--glass-smoke-over 0.88) */
+  --st-tint-float: var(--st-sheen-top), linear-gradient(rgb(var(--st-veil-rgb) / max(var(--st-veil-float), var(--glass-smoke-over, 0.88))), rgb(var(--st-veil-rgb) / max(var(--st-veil-float), var(--glass-smoke-over, 0.88))));
+  --st-tint-plate: var(--st-sheen-plate), linear-gradient(rgb(var(--st-veil-rgb) / var(--st-veil-plate)), rgb(var(--st-veil-rgb) / var(--st-veil-plate)));
+  --st-tint-cream: linear-gradient(var(--st-cream), var(--st-cream-2)); /* the lighter grey glass (§63 G14) */
   /* Glass controls and inactive pills: on a card a light lift, loose on the page a card's veil (look.ts) */
-  --st-fill-control: rgb(var(--st-cream-rgb) / 0.12);
+  --st-fill-control: var(--st-cream); /* the lighter grey glass of a row (§63 G14) */
   /* Hovered loose on the colours: cream light over a thin veil, folded into one layer (veil 0.2, then cream 0.16), so
      its words keep 5:1 over Ember's, Rose's and Lagoon's brightest spot (cream 0.2 alone gave 3.85:1). On a glass
      card it is the cream lift (--st-fill-control-lift, set on .st-glass below). */
-  --st-fill-control-hover: rgb(130 130 130 / 0.33); /* neutral grey, the old warm grey's luminance */
-  --st-fill-control-lift: rgb(var(--st-cream-rgb) / 0.16); /* look.ts CONTROL_LIFT: over the thin glass of the colours its words keep 4.5:1 */
+  --st-fill-control-hover: var(--st-cream-hover); /* the row's lift at 0.15 */
+  --st-fill-control-lift: var(--st-cream-hover);
   --st-fill-well: rgb(var(--st-well-rgb) / 0.52); /* fields, tracks, the dial's groove */
   --st-fill-well-hover: rgb(var(--st-well-rgb) / 0.64);
   --st-track: rgb(var(--st-cream-rgb) / 0.2); /* a progress bar's empty part */
   /* Old names: a glass card, a glass control or pill, the same hovered (it deepens, so words only gain contrast) */
-  --st-panel: rgba(20, 20, 20, 0.58);
-  --st-panel-strong: rgba(255, 243, 228, 0.12);
-  --st-panel-hover: rgba(255, 243, 228, 0.2);
-  --st-s-fill: rgb(255 243 228 / 0.08);
-  --st-s-fill-2: rgb(255 243 228 / 0.13);
-  --st-s-fill-3: rgb(255 243 228 / 0.2);
+  --st-panel: rgba(44, 44, 44, 0.8); /* the one grey smoke written out: --st-veil-rgb at --glass-smoke */
+  --st-panel-strong: var(--st-cream);
+  --st-panel-hover: var(--st-cream-hover);
+  --st-s-fill: var(--st-cream);
+  --st-s-fill-2: var(--st-cream);
+  --st-s-fill-3: var(--st-cream-hover);
 
   /* Each glass's own backdrop-filter (no blur anywhere, owner 2026-11-29, CONTRACTS §63; the lens bends what is behind,
      and past the budget the lit bevel below carries the glass): brightness() where dimming
@@ -275,7 +319,7 @@
      glass still bends them, section 6); a picture and the desktop turn it on (below). Over the desktop (data-look="window") no web filter reaches it: 1, and the measured
      veils hold. The top level of glass only: glass inside glass is painted over its parent with no filter of its own
      (glass.css). Never animated, never changed on hover (the WebView2 budget). */
-  --st-saturate: 1.5;
+  --st-saturate: 1; /* (1.5 until 2026-11-30: one grey glass never changes the colour behind it, §63 G14; the mirror lens draws sat 1) */
   --st-dim: 1; /* look.ts DIM.colours.glass */
   --st-dim-over: 1; /* look.ts DIM.colours.over */
   --st-filter-glass: none; /* cards and plates over the colours (nothing to blur, and WebView2 pays per filter) */
@@ -285,7 +329,7 @@
   --st-edge-width: 1.5px;
   --st-edge: linear-gradient(160deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.22) 20%, rgb(255 255 255 / 0.04) 40%, rgb(255 255 255 / 0.04) 62%, rgb(255 255 255 / 0.3));
   --st-edge-hero: linear-gradient(160deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.26) 20%, rgb(255 255 255 / 0.03) 44%, rgb(255 255 255 / 0.06) 66%, rgb(255 255 255 / 0.45));
-  --st-edge-cream: linear-gradient(160deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 40%, rgb(255 255 255 / 0.4));
+  --st-edge-cream: var(--st-edge);
   /* The bevel: the curved, thick edge of real glass. Light gathers along the rim (bright at the top left, warm and
      faint at the bottom right), a soft refraction edge hugs the rim just inside it (the thick edge bending the light,
      --st-refract-edge: soft, never a drawn line) and a soft glow lies inside that, so a surface reads as a slab of
@@ -300,13 +344,15 @@
   --st-sheen-soft: inset 0 14px 22px -18px rgb(255 255 255 / 0.36), inset 0 -18px 26px -22px rgb(255 255 255 / 0.06);
   --st-sheen-panel: var(--st-rim-1), var(--st-bevel-card), var(--st-sheen-soft); /* level 1: the rail, a plate */
   --st-sheen: var(--st-rim-2), var(--st-bevel-card), var(--st-sheen-soft); /* level 2: a card */
-  --st-sheen-hero: var(--st-rim-3), var(--st-bevel-hero), inset 0 18px 28px -20px rgb(255 255 255 / 0.5), inset 0 -26px 34px -26px rgb(255 255 255 / 0.12); /* level 3 */
+  /* (one grey glass, §63 G14: a hero is the card's grey, so its sheen is a card's, not the old bright band at its top,
+     whose glare took a hero's top words under 4.5:1 over a white picture on a phone) */
+  --st-sheen-hero: var(--st-rim-3), var(--st-bevel-card), var(--st-sheen-soft);
   --st-sheen-raised: var(--st-rim-3), var(--st-bevel-card), var(--st-sheen-soft); /* level 3: a bar, a card inside a card */
   --st-sheen-control: var(--st-rim-4), var(--st-bevel-control), inset 0 10px 14px -12px rgb(255 255 255 / 0.32); /* level 4 */
   --st-sheen-float: var(--st-rim-5), var(--st-bevel-card), inset 0 16px 24px -18px rgb(255 255 255 / 0.42), inset 0 -18px 26px -22px rgb(255 255 255 / 0.06); /* level 5 */
   --st-rim-light: inset 0 0 26px -12px rgb(255 255 255 / 0.3); /* a hero's thick edge catching light, painted (all a
                                                                   WebKit hero has; under a liquid rim it softens it) */
-  --st-sheen-cream: inset 0 -10px 18px -14px rgb(var(--st-copper-rgb) / 0.35);
+  --st-sheen-cream: var(--st-sheen-control); /* the lighter grey glass's light (§63 G14: no copper) */
   --st-glow-behind: var(--st-glow-2); /* a card's (5a: --st-glow-1 .. -5 by level) */
   --st-glow-action: 0 14px 30px -14px rgb(var(--st-action-rgb) / 0.6);
   --st-glow-action-hover: 0 18px 38px -14px rgb(var(--st-action-rgb) / 0.8);
@@ -340,7 +386,7 @@
      The top layer is the brightest: a card, a hero, a bar, a sheet. */
   --st-lens-url: none;
   --st-lens-band: 26px; /* a hero's padding (the strongest bend lies clear of its words) */
-  --st-saturate-lens: 1.5;
+  --st-saturate-lens: 1;
   --lg-band: 34px;
   --lg-depth: 16px;
   --lg-mag: 12px;
@@ -498,26 +544,30 @@
 }
 .stories-app[data-look="window"],
 .stories-app[data-look="picture"] {
-  /* A busy or white picture or desktop under anything: a glass control or pill on the page carries a veil itself (a
-     card's over the desktop; over a picture the measured card floor, in the picture's own rule below). */
+  /* A plate behind loose words (a page head) over a picture or the desktop is a pane: the one grey smoke (§63 G14). Over
+     the colours it is the page (0). */
+  --st-veil-plate: var(--st-veil-one);
+  /* The lighter grey loose on a picture or the desktop (a chosen pill, the highlighted card, a stepper with no pane
+     under it) is the pane's one grey smoke (0.80 of rgb 44) with a lift of bone on it (0.10; hover 0.12; the chosen pill
+     0.16), folded into one colour: always lighter than a loose unchosen pill (the smoke alone) over any picture, and
+     light words keep AA over white. Inside glass it is the row's (below). */
+  --st-cream: rgba(68, 67, 65, 0.82);
+  --st-cream-2: rgba(68, 67, 65, 0.82);
+  --st-cream-hover: rgba(72, 71, 69, 0.824);
+  --st-selected: rgba(82, 80, 78, 0.832);
+  --st-tint-cream: linear-gradient(var(--st-cream), var(--st-cream-2));
+  /* A glass control or pill loose on a busy or white picture or desktop is a pane of its own: the one grey smoke
+     (§63 G14), deepening on hover so its words only gain contrast. Inside glass it is the lighter grey of a row. */
   --st-panel-strong: rgb(var(--st-veil-rgb) / var(--st-veil-card));
-  --st-panel-hover: rgb(var(--st-well-rgb) / calc(var(--st-veil-card) + 0.12));
+  --st-panel-hover: rgb(var(--st-well-rgb) / calc(var(--st-veil-card) + 0.08));
   --st-fill-control: rgb(var(--st-veil-rgb) / var(--st-veil-card));
-  --st-fill-control-hover: rgb(var(--st-well-rgb) / calc(var(--st-veil-card) + 0.12));
-  /* ... and a control's light over that veil (level 4, glass-tokens 5a): a step up from the page, its words still at
-     4.9:1 over a white desktop (test/storiesLight.test.ts). Inside glass (below) a control is the cream lift instead. */
+  --st-fill-control-hover: rgb(var(--st-well-rgb) / calc(var(--st-veil-card) + 0.08));
+  /* ... and a control's light over that veil (level 4, glass-tokens 5a): a step up from the page. */
   --st-light-4: linear-gradient(180deg, rgb(var(--st-cream-rgb) / calc(var(--st-elev-4-loose) + var(--st-elev-grad-4))), rgb(var(--st-cream-rgb) / var(--st-elev-4-loose)) var(--st-elev-settle));
   --st-s-fill: rgb(var(--st-veil-rgb) / var(--st-veil-card));
-  --st-s-fill-2: rgb(var(--st-veil-rgb) / calc(var(--st-veil-card) + 0.06));
-  --st-s-fill-3: rgb(var(--st-well-rgb) / calc(var(--st-veil-card) + 0.12));
+  --st-s-fill-2: rgb(var(--st-veil-rgb) / var(--st-veil-card));
+  --st-s-fill-3: rgb(var(--st-well-rgb) / calc(var(--st-veil-card) + 0.08));
   --st-filter-glass: brightness(var(--st-dim)) saturate(var(--st-saturate));
-  /* A card inside a card (glass.css .st-glass .st-glass) is painted over its card, which already lays the measured veil
-     and its own light, lighter at the top: it lays only a lift of light (--st-elev-raised-lift), the same top to bottom,
-     and no veil of its own. A second smoky veil over the card made it darker than the card under it over a white
-     picture (0.033 against 0.041 at the top). Over white it is now a raised surface's step up from its card, never
-     lighter than a raised surface's own veil (0.79) over white, and a sheet stays a step above it
-     (test/storiesLight.test.ts, e2e/stories-light.spec.ts). */
-  --st-tint-raised: linear-gradient(rgb(var(--st-cream-rgb) / var(--st-elev-raised-lift)), rgb(var(--st-cream-rgb) / var(--st-elev-raised-lift)));
 }
 /* See-through in the app: the desktop is behind the window's own glass, never part of the page, so no web filter can dim
    it (look.ts DIM.window): the drawn veils alone keep the words (look.ts WINDOW_CLEAR, WINDOW_FROSTED). */
@@ -525,37 +575,24 @@
   --st-dim: 1;
   --st-dim-over: 1;
 }
-/* A picture: main's veils (look.ts PICTURE, DIM.picture 1: a dim showed less of the photo, not more) and the same light
-   frost as every look, so the photo's shapes read through the glass. A glass control or pill loose on the page has no filter of its
-   own and keeps the measured card floor (look.ts MEASURED.card, 0.74): its words hold at 5.0:1 over a white photo. */
-.stories-app[data-look="picture"] {
-  --st-panel-strong: rgb(var(--st-veil-rgb) / 0.74);
-  --st-panel-hover: rgb(var(--st-well-rgb) / 0.86);
-  --st-fill-control: rgb(var(--st-veil-rgb) / 0.74);
-  --st-fill-control-hover: rgb(var(--st-well-rgb) / 0.86);
-  --st-s-fill: rgb(var(--st-veil-rgb) / 0.74);
-  --st-s-fill-2: rgb(var(--st-veil-rgb) / 0.8);
-  --st-s-fill-3: rgb(var(--st-well-rgb) / 0.86);
-}
-
-/* Inside a glass surface or a plate over a picture or the desktop the surface already carries the measured veil, so a
-   glass pill or round button there (glass-figures.css) is the light cream glass, as the shell's .st-btn is: a second
-   veil would make it a dark hole. A touch lighter than the button's, so a pill's amber icon keeps 4.5:1 too. Over a
-   white picture on the thinnest veil (a card's 0.74): --st-text 6.0:1 at rest, 5.4:1 on hover; on the hero the amber
-   4.6:1 hovered (test/storiesGlassMerge.test.ts, test/storiesSettingsStyles.test.tsx). The cream card decides its own. */
+/* Inside a glass surface or a plate over a picture or the desktop the surface already carries the one grey smoke, so a
+   glass pill, round button or control there is the lighter grey of a row (§63 G14), as everywhere: a second smoke
+   would make it a dark hole. */
 .stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass:not(.st-glass--control), .st-plate) {
-  --st-fill-figure: rgb(var(--st-cream-rgb) / 0.085);
-  --st-fill-figure-hover: rgb(var(--st-cream-rgb) / 0.12);
+  --st-cream: rgba(104, 101, 97, 0.426);
+  --st-cream-2: rgba(104, 101, 97, 0.426);
+  --st-cream-hover: rgba(111, 108, 103, 0.439);
+  --st-selected: rgba(111, 108, 103, 0.439);
+  --st-tint-cream: linear-gradient(var(--st-cream), var(--st-cream-2));
+  --st-fill-control: var(--st-cream);
+  --st-fill-control-hover: var(--st-cream-hover);
+  --st-fill-figure: var(--st-cream);
+  --st-fill-figure-hover: var(--st-cream-hover);
   --st-light-4: linear-gradient(180deg, rgb(var(--st-cream-rgb) / var(--st-elev-grad-4)), rgb(var(--st-cream-rgb) / 0) var(--st-elev-settle));
 }
 .stories-app .st-cream {
   --st-fill-figure: initial;
   --st-fill-figure-hover: initial;
-}
-
-/* On the cream card the focus ring's cream part would vanish: the orange for words inside (6.3:1), the bright one out. */
-.stories-app .st-cream {
-  --st-focus-ring: 0 0 0 3px var(--st-on-cream-orange), 0 0 0 6px rgb(var(--st-accent-rgb) / 0.55);
 }
 
 /* On the colours a control inside a glass card hovers with the cream lift: the card's veil is under it. */

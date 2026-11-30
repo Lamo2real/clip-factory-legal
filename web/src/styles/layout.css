@@ -105,7 +105,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
      brand mark, never glass; words on bone elsewhere are neutral --on-bone). */
   color: var(--green);
   text-shadow: none;
-  background: var(--selected);
+  background: var(--logo-tile);
   box-shadow: 0 4px 12px -6px rgb(var(--shadow-rgb) / 0.75);
 }
 .brand__dot {
@@ -208,8 +208,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   box-shadow: var(--light-rim-sm);
 }
 .tabbar__item.is-active {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: 0 6px 14px -8px rgb(var(--shadow-rgb) / 0.83);
 }
@@ -324,8 +323,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   transform: scale(0.97);
 }
 .sidebar__item.is-active {
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
   box-shadow: 0 8px 18px -12px rgb(var(--shadow-rgb) / 0.85);
 }

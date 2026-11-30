@@ -96,7 +96,7 @@
 .st-btn--main {
   min-height: var(--h6);
   padding: 0 var(--s11);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background-color: var(--st-action);
   /* A soft light across its top (over the fill, so the hover colour shows through). */
@@ -131,19 +131,18 @@
   background-color: var(--st-fill-control-hover);
 }
 .st-btn--coral {
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   background-color: var(--st-coral);
   box-shadow: var(--st-sheen-control), 0 14px 30px -14px rgb(var(--st-coral-rgb) / 0.6);
 }
 .st-btn--coral:hover {
-  background-color: color-mix(in srgb, var(--st-coral) 82%, var(--st-cream));
+  background-color: color-mix(in srgb, var(--st-coral) 82%, var(--st-paint-cream));
 }
 /* A solid cream button with espresso words: an action that stands out without being the screen's one orange main
    action (the Needs you bar's Fix it and Show me, on every page). */
 .st-btn--cream {
   color: var(--st-on-cream);
-  text-shadow: none;
   background-color: var(--st-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
 }
@@ -158,20 +157,20 @@
    on the thinnest veil (a card's 0.74): its words 5.4:1 at rest and 4.9:1 on hover; not ready yet 5.4:1 and 4.7:1
    (test/storiesShellGlass.test.tsx). A control loose on the page keeps a card's veil itself (above). */
 .stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn:not(.st-btn--main, .st-btn--coral, .st-btn--cream, .st-cream .st-btn) {
-  background-color: rgb(var(--st-cream-rgb) / 0.12);
+  background-color: var(--st-cream);
 }
 .stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn:not(.st-btn--main, .st-btn--coral, .st-btn--cream, .st-cream .st-btn):hover {
-  background-color: rgb(var(--st-cream-rgb) / 0.16);
+  background-color: var(--st-cream-hover);
 }
-/* On the cream card: espresso words on a light copper wash (glass words would vanish on cream). */
+/* On the highlighted card (one grey glass, CONTRACTS §63 G14): the same grey glass button, light words. A grey row
+   laid on a grey row keeps its brightness, so its words keep their 4.5:1. */
 .st-cream .st-btn:not(.st-btn--main, .st-btn--coral) {
   color: var(--st-on-cream);
-  text-shadow: none;
-  background-color: rgb(var(--st-copper-rgb) / 0.14);
+  background-color: var(--st-fill-control);
   box-shadow: none;
 }
 .st-cream .st-btn:not(.st-btn--main, .st-btn--coral):hover {
-  background-color: rgb(var(--st-copper-rgb) / 0.24);
+  background-color: var(--st-fill-control-hover);
 }
 /* Not ready yet (aria-disabled, never disabled: a tap plays the deny sound): quiet, still easy to read. */
 .st-btn:disabled,
@@ -187,10 +186,10 @@
   background-color: var(--st-fill-control-hover);
 }
 .stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn) {
-  background-color: rgb(var(--st-cream-rgb) / 0.06);
+  background-color: rgb(var(--st-veil-rgb) / var(--glass-row-smoke, 0.34)); /* quiet: the row's smoke with no lift (§63 G14) */
 }
 .stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn):hover {
-  background-color: rgb(var(--st-cream-rgb) / 0.12);
+  background-color: var(--st-cream-hover);
 }
 .st-btn:focus-visible {
   outline: none;
@@ -224,19 +223,19 @@
 /* The tone is cut back over a deep well in every look (Ember, the owner's own colours, a picture, the desktop), so its
    words keep 4.5:1 on the brightest hero too: coral and sun measured 3.98-4.44:1 straight on Ember's lit hero. */
 .st-chip--sun {
-  color: var(--st-text-amber);
+  color: var(--st-chip-amber);
   background: linear-gradient(rgb(var(--st-amber-rgb) / 0.12), rgb(var(--st-amber-rgb) / 0.12)), rgb(var(--st-well-rgb) / 0.42);
 }
 .st-chip--coral {
-  color: var(--st-coral-ink);
+  color: var(--st-chip-coral);
   background: linear-gradient(rgb(var(--st-coral-rgb) / 0.12), rgb(var(--st-coral-rgb) / 0.12)), rgb(var(--st-well-rgb) / 0.42);
 }
 .st-chip--mint {
-  color: var(--st-mint-ink);
+  color: var(--st-chip-mint);
   background: linear-gradient(rgb(var(--st-mint-rgb) / 0.12), rgb(var(--st-mint-rgb) / 0.12)), rgb(var(--st-well-rgb) / 0.42);
 }
 .st-chip--sky {
-  color: var(--st-sky-ink);
+  color: var(--st-chip-sky);
   background: linear-gradient(rgb(var(--st-sky-rgb) / 0.12), rgb(var(--st-sky-rgb) / 0.12)), rgb(var(--st-well-rgb) / 0.42);
 }
 /* Over a picture or the desktop the plain chip sits on the same deep well (and the tones keep theirs over it). */
@@ -256,29 +255,7 @@
   background: linear-gradient(rgb(var(--st-sky-rgb) / 0.12), rgb(var(--st-sky-rgb) / 0.12)), rgb(var(--st-well-rgb) / 0.42);
 }
 
-/* On the cream card (in every look): espresso words on a light wash of the tone (glass words would vanish on cream). */
-.st-cream .st-chip,
-.stories-app:is([data-look="window"], [data-look="picture"]) .st-cream .st-chip {
-  color: var(--st-on-cream);
-  text-shadow: none;
-  background: rgb(var(--st-copper-rgb) / 0.14);
-}
-.st-cream .st-chip--sun,
-.stories-app:is([data-look="window"], [data-look="picture"]) .st-cream .st-chip--sun {
-  background: rgb(var(--st-amber-rgb) / 0.3);
-}
-.st-cream .st-chip--coral,
-.stories-app:is([data-look="window"], [data-look="picture"]) .st-cream .st-chip--coral {
-  background: rgb(var(--st-coral-rgb) / 0.26);
-}
-.st-cream .st-chip--mint,
-.stories-app:is([data-look="window"], [data-look="picture"]) .st-cream .st-chip--mint {
-  background: rgb(var(--st-mint-rgb) / 0.3);
-}
-.st-cream .st-chip--sky,
-.stories-app:is([data-look="window"], [data-look="picture"]) .st-cream .st-chip--sky {
-  background: rgb(var(--st-sky-rgb) / 0.3);
-}
+/* On the highlighted card a chip is the same chip as anywhere else (one grey glass, §63 G14): no own wash. */
 
 .st-icon {
   display: block;
@@ -308,13 +285,12 @@
   background-color: var(--st-hover-light);
   text-underline-offset: 5px;
 }
-/* On the cream card: the dark orange for words on cream (6.3:1), a copper wash on hover. */
+/* On the highlighted card: light words (no amber on the lighter grey, §63 G14), the grey glass's hover. */
 .st-cream .st-textlink {
   color: var(--st-on-cream-orange);
-  text-shadow: none;
 }
 .st-cream .st-textlink:hover {
-  background-color: rgb(var(--st-copper-rgb) / 0.14);
+  background-color: var(--st-fill-control-hover);
 }
 /* Back: a glass pill with a round glass puck for its arrow (the reference's round back button). */
 .st-back {
@@ -541,7 +517,7 @@
   margin: var(--s7) 0 var(--s7) var(--s7);
   border-radius: var(--r4);
   background: var(--st-coral);
-  color: var(--st-on-cream);
+  color: var(--st-on-accent);
   text-shadow: none;
   box-shadow: var(--st-sheen-control), 0 8px 18px -10px rgb(var(--st-coral-rgb) / 0.8);
 }
@@ -571,8 +547,8 @@
 /* Over a picture or the desktop the bar already carries its measured veil: the round close stays light glass there
    too (the card's veil again would make it a dark hole). */
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-needs .st-needs__hide {
-  background: rgb(var(--st-cream-rgb) / 0.12);
+  background: var(--st-cream);
 }
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-needs .st-needs__hide:hover {
-  background: rgb(var(--st-cream-rgb) / 0.16);
+  background: var(--st-cream-hover);
 }

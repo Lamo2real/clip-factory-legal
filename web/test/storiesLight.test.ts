@@ -18,7 +18,13 @@
 //   and a control's words on it, hovered too over the colours;
 // - over a white picture every glass, dimmed, is never lighter than its measured floor over a white desktop;
 // - the glass classes and the screens' own surfaces lay their level's light.
+// One grey glass (the owner, 2026-11-30; CONTRACTS §63 G14) replaced the per-look veils and the light's steps between
+// the panes: every pane (the rail, a card, a hero, a bar, a tinted tile, a sheet) lays the same smoke, Clip Factory's
+// --glass-smoke, and the panes share one level of light (a card's); rows, controls and a card inside a card are the
+// lighter grey of a row; sheets keep the brightest light (the top layer). So below: the panes are one grey, a row and a
+// control are a step up from the pane they sit on, the sheet is the brightest, and every word holds at 4.5:1.
 // e2e/stories-light.spec.ts measures the same on the pages.
+import { GLASS_ROW_LIFT, GLASS_SELECTED_LIFT_MAX, GLASS_SMOKE, SMOKE, glassOver, rowOver } from "../src/lib/background.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -28,12 +34,9 @@ import {
   ELEVATION,
   ELEVATION_TOP,
   EMBER,
-  FROSTED,
   INKS,
   KIND_DIM,
   KIND_LEVEL,
-  LIGHT_STEP,
-  MEASURED,
   PRESETS,
   SATURATIONS,
   SOLID_PAGE,
@@ -42,7 +45,6 @@ import {
   contrast,
   filtered,
   hexToRgb,
-  lit,
   luminance,
   mix,
   solidVeils,
@@ -143,6 +145,8 @@ function arith(src: string): number {
   return expr();
 }
 function calcs(s: string): string {
+  // (max() and min() of plain numbers, as the browser works them out: the overlays' one level, §63 G14)
+  s = s.replace(/\b(max|min)\(\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/g, (_, f: string, a: string, b: string) => String(f === "max" ? Math.max(Number(a), Number(b)) : Math.min(Number(a), Number(b))));
   for (let at = s.indexOf("calc("); at >= 0; at = s.indexOf("calc(")) {
     const end = close(s, at + 4);
     s = s.slice(0, at) + String(arith(s.slice(at + 5, end))) + s.slice(end + 1);
@@ -151,14 +155,19 @@ function calcs(s: string): string {
 }
 type Rgba = [number, number, number, number];
 function colour(s: string): Rgba {
-  const m = /^rgb\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.e-]+))?\s*\)/.exec(s.trim());
+  const m = /^rgb\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.e-]+))?\s*\)/.exec(s.trim()) ?? /^rgba\(\s*([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.e-]+)\s*\)/.exec(s.trim());
   if (!m) throw new Error(`not a colour: ${s}`);
   return [Number(m[1]), Number(m[2]), Number(m[3]), Math.max(0, Math.min(1, m[4] === undefined ? 1 : Number(m[4])))];
 }
 type Layer = { top: Rgba; bottom: Rgba };
 /** The layers of a background value (the top one first): a colour, or a linear gradient's first and last stop. */
 function layers(value: string, env: Map<string, string>): Layer[] {
-  return split(calcs(subst(value, env))).map((part) => {
+  // (§63 G14: the thin light at a surface's very top, a catch light and a ramp gone by 14 px, lies inside its top
+  // padding, above every word, so what the words sit on leaves it out: a radial catch light, and a linear ramp whose
+  // last stop is clear at 14 px or less)
+  const topOnly = (part: string) =>
+    part.startsWith("radial-gradient(") || (part.startsWith("linear-gradient(") && /\/\s*0\)\s+(\d+)px\)$/.test(part) && Number(/(\d+)px\)$/.exec(part)![1]) <= 14);
+  return split(calcs(subst(value, env))).filter((part) => !topOnly(part)).map((part) => {
     if (part.startsWith("linear-gradient(")) {
       const stops = split(part.slice(16, close(part, 15))).filter((a) => !/^-?[\d.]+deg$/.test(a) && !a.startsWith("to "));
       return { top: colour(stops[0]!), bottom: colour(stops[stops.length - 1]!) };
@@ -182,16 +191,18 @@ type Look = { name: string; kind: "colours" | "picture" | "window"; veils: Veils
 /** What each kind of filter dims the backdrop to in this look (solid glass has no filter). */
 const dimsOf = (look: Look): Record<DimKind, number> => (look.solid ? { glass: 1, over: 1 } : DIM[look.kind]);
 const veilsOfColours = (colours: readonly string[]) => veilsFor({ mode: "colours", strength: "clear", colours: [...colours], picture: null }, "none");
+/** One grey glass (§63 G14): look.ts writes only the page veil inline (lookProps); every glass is --glass-smoke, the plate
+ *  the page (0) over the colours and a pane over a picture or the desktop (glass-tokens.css). */
+const oneGrey = (veils: Veils, kind: Look["kind"]): Veils => ({ page: veils.page, card: GLASS_SMOKE, tinted: GLASS_SMOKE, hero: GLASS_SMOKE, rail: GLASS_SMOKE, bar: GLASS_SMOKE, float: GLASS_SMOKE, plate: kind === "colours" ? 0 : GLASS_SMOKE });
 const LOOKS: Look[] = [
-  ...PRESETS.map((p) => ({ name: `Colours › ${p.name}`, kind: "colours" as const, veils: veilsOfColours(p.colours), colours: p.colours })),
-  { name: "Colours › the owner's own (white)", kind: "colours", veils: veilsOfColours(["#ffffff"]), colours: ["#ffffff"] },
-  { name: "Colours › the owner's own (bright)", kind: "colours", veils: veilsOfColours(["#fff000", "#00ffff", "#ff00ff"]), colours: ["#fff000", "#00ffff", "#ff00ff"] },
+  ...PRESETS.map((p) => ({ name: `Colours › ${p.name}`, kind: "colours" as const, veils: oneGrey(veilsOfColours(p.colours), "colours"), colours: p.colours })),
+  { name: "Colours › the owner's own (white)", kind: "colours", veils: oneGrey(veilsOfColours(["#ffffff"]), "colours"), colours: ["#ffffff"] },
+  { name: "Colours › the owner's own (bright)", kind: "colours", veils: oneGrey(veilsOfColours(["#fff000", "#00ffff", "#ff00ff"]), "colours"), colours: ["#fff000", "#00ffff", "#ff00ff"] },
   // See-through Frosted in a browser or on a phone: the colours under the 0.30 frost
-  { name: "See-through, Frosted, in a browser (Ember under the frost)", kind: "colours", veils: veilsFor({ mode: "see-through", strength: "frosted", colours: [...EMBER], picture: null }, "none"), colours: EMBER },
-  // (as veilsFor draws them: each glass at or above its measured floor, MEASURED and FROSTED, in the light's order)
-  { name: "a picture", kind: "picture", veils: veilsFor({ mode: "picture", strength: "clear", colours: [...EMBER], picture: "data:image/png;base64," }, "none") },
-  { name: "See-through, Clear", kind: "window", veils: veilsFor({ mode: "see-through", strength: "clear", colours: [...EMBER], picture: null }, "liquid") },
-  { name: "See-through, Frosted", kind: "window", veils: veilsFor({ mode: "see-through", strength: "frosted", colours: [...EMBER], picture: null }, "liquid") },
+  { name: "See-through, Frosted, in a browser (Ember under the frost)", kind: "colours", veils: oneGrey(veilsFor({ mode: "see-through", strength: "frosted", colours: [...EMBER], picture: null }, "none"), "colours"), colours: EMBER },
+  { name: "a picture", kind: "picture", veils: oneGrey(veilsFor({ mode: "picture", strength: "clear", colours: [...EMBER], picture: "data:image/png;base64," }, "none"), "picture") },
+  { name: "See-through, Clear", kind: "window", veils: oneGrey(veilsFor({ mode: "see-through", strength: "clear", colours: [...EMBER], picture: null }, "liquid"), "window") },
+  { name: "See-through, Frosted", kind: "window", veils: oneGrey(veilsFor({ mode: "see-through", strength: "frosted", colours: [...EMBER], picture: null }, "liquid"), "window") },
   { name: "solid glass over the colours", kind: "colours", veils: solidVeils(0), solid: true, colours: EMBER },
   { name: "solid glass over a picture or the desktop", kind: "picture", veils: solidVeils(SOLID_PAGE), solid: true },
 ];
@@ -220,30 +231,33 @@ function surfacesOf(look: Look): Surface[] {
   const env = envOf(look);
   const page = look.veils.page;
   const dims = dimsOf(look);
-  const pageOver = (b: Rgb) => (page ? mix(VEIL, b, page) : b);
+  const pageOver = (b: Rgb) => (page ? mix(SMOKE, b, page) : b);
   const seen = (kind: keyof Veils, b: Rgb, sat = 1) => filtered(pageOver(b), dims[KIND_DIM[kind]!], sat);
   const one = (name: string, level: number, token: string, kind: keyof Veils, inks = GLASS_INKS, e = env, hover = true): Surface => {
     const ls = layers(`var(${token})`, e);
     return { name, level, at: (b, at, sat) => over(ls, seen(kind, b, sat), at), inks, hover };
   };
-  const card = one("a card", 2, "--st-tint-card", "card", [...GLASS_INKS, "--st-text-muted"]);
+  // (the hint words only ever sit in a field's well: checked there, below)
+  const card = one("a card", 2, "--st-tint-card", "card");
   // A card inside a card (glass.css: .st-glass .st-glass) is painted over its card, as the browser draws it: its layers
   // over the card's own colour over the backdrop, never straight over the backdrop, and no filter of its own.
   const raised = layers("var(--st-tint-raised)", env);
-  const nested: Surface = { name: "a card inside a card", level: 3, at: (b, at, sat) => over(raised, card.at(b, at, sat), at), inks: [...GLASS_INKS, "--st-text-muted"], hover: false };
+  // (a row's grey: amber and coral words never sit on it, §63 G14, so its inks are the light ones)
+  const nested: Surface = { name: "a card inside a card", level: 3, at: (b, at, sat) => over(raised, card.at(b, at, sat), at), inks: ["--st-text-strong", "--st-text", "--st-text-soft", "--st-mint-ink", "--st-sky-ink"], hover: false };
+  // One grey glass: the rail, a hero, a bar and a tinted tile are the card's grey and its level (2).
   const out: Surface[] = [
-    one("the rail", 1, "--st-tint-rail", "rail"),
+    one("the rail", 2, "--st-tint-rail", "rail"),
     card,
-    one("a hero", 3, "--st-tint-hero", "hero"),
+    one("a hero", 2, "--st-tint-hero", "hero"),
     nested,
-    one("a bar", 3, "--st-tint-bar", "bar"),
+    one("a bar", 2, "--st-tint-bar", "bar"),
     // (a control on a sheet is held at rest: its hover lift over a sheet's top is brighter than any veil carries)
     one("a sheet", 5, "--st-tint-float", "float", GLASS_INKS, env, false),
   ];
   // A plate is a page panel over a picture or the desktop; over the colours it draws nothing (it is the page).
   if (look.kind !== "colours") out.push(one("a plate", 1, "--st-tint-plate", "plate"));
   // (a tinted tile's tone is light too: a control on it is held at rest)
-  for (const tone of TONES) out.push(one(`a tinted tile (${tone})`, 3, "--st-tint-tinted", "tinted", GLASS_INKS, envOf(look, env.get(tone)!), false));
+  for (const tone of TONES) out.push(one(`a tinted tile (${tone})`, 2, "--st-tint-tinted", "tinted", GLASS_INKS, envOf(look, env.get(tone)!), false));
   return out;
 }
 
@@ -277,8 +291,12 @@ describe("the elevation tokens", () => {
       expect(num(`--st-elev-${n}`), `--st-elev-${n}`).toBe(ELEVATION[n]);
       expect(num(`--st-elev-grad-${n}`), `--st-elev-grad-${n}`).toBe(ELEVATION_TOP[n]);
     }
-    expect(KIND_LEVEL).toEqual({ page: 0, rail: 1, plate: 1, card: 2, tinted: 3, hero: 3, bar: 3, float: 5 });
+    // (look.ts KIND_LEVEL is the old per-look solver's; glass-tokens.css lays every pane on level 2 now, §63 G14)
+    expect(KIND_LEVEL.float).toBe(5);
     expect(colour(`rgb(${BASE.get("--st-cream-rgb")})`).slice(0, 3)).toEqual([...CREAM]);
+    // the light is Clip Factory's bone, the smoke its rgb 44
+    expect([...CREAM]).toEqual([239, 231, 218]);
+    expect(colour(`rgb(${BASE.get("--st-veil-rgb")})`).slice(0, 3)).toEqual([...SMOKE]);
   });
 
   it("grow gradually from the backdrop to the sheets: the light, the rim and the glow, never a jump", () => {
@@ -299,52 +317,46 @@ describe("the elevation tokens", () => {
   });
 });
 
-describe("each level is brighter than the one under it", () => {
+// (Rewritten for §63 G14, one grey glass: this was the ladder of light, each level brighter than the one under it and
+// the sheet the brightest. Now every pane is the one flat grey, the bars and sheets one denser fixed level, and a row
+// or a control a step lighter than what it sits on.)
+describe("one grey glass: the panes are one flat grey, bars and sheets one denser level, a row and a control a step up", () => {
   for (const look of LOOKS)
     it(look.name, () => {
       const surfaces = surfacesOf(look);
-      const env = envOf(look);
       const problems: string[] = [];
-      for (const under of [ESPRESSO, BLACK])
+      for (const under of [ESPRESSO, BLACK, WHITE])
         for (const at of ["top", "bottom"] as const) {
-          const backdrop = look.veils.page ? mix(VEIL, under, look.veils.page) : under;
+          const backdrop = look.veils.page ? mix(SMOKE, under, look.veils.page) : under;
           const L = (s: Surface) => luminance(s.at(under, at));
-          const byLevel = (n: number) => surfaces.filter((s) => s.level === n);
-          // level 1 over the backdrop, then each level over every surface of the one under it
-          for (const s of byLevel(1)) if (!(L(s) > luminance(backdrop))) problems.push(`${at} over ${under}: ${s.name} is not brighter than the backdrop`);
-          for (const n of [2, 3])
-            for (const s of byLevel(n)) for (const b of byLevel(n - 1)) if (!(L(s) > L(b))) problems.push(`${at} over ${under}: ${s.name} (${L(s).toFixed(4)}) ≤ ${b.name} (${L(b).toFixed(4)})`);
-          // level 4: a control on a card is brighter than every level-3 surface; level 5 brighter than it
-          const card = byLevel(2)[0]!;
-          for (const c of controlLayers(look, true)) {
-            const onCard = luminance(over(c.ls, card.at(under, at), at));
-            // (a tinted tile's tone is colour as well as light: a control on one is a step above that tile, below)
-            for (const b of byLevel(3).filter((x) => !x.name.startsWith("a tinted"))) if (!(onCard > L(b))) problems.push(`${at} over ${under}: ${c.name} on a card (${onCard.toFixed(4)}) ≤ ${b.name} (${L(b).toFixed(4)})`);
-            for (const s of byLevel(5)) if (!(L(s) > onCard)) problems.push(`${at} over ${under}: ${s.name} (${L(s).toFixed(4)}) ≤ ${c.name} on a card (${onCard.toFixed(4)})`);
-            // the top layer's top is brighter than the top of any control under it, on a hero too (the More sheet over
-            // the hero's buttons)
-            if (at === "top")
-              for (const h of byLevel(3).filter((x) => !x.name.startsWith("a tinted"))) {
-                const onRaised = luminance(over(c.ls, h.at(under, at), at));
-                for (const s of byLevel(5)) if (!(L(s) > onRaised)) problems.push(`top over ${under}: ${s.name} (${L(s).toFixed(4)}) ≤ ${c.name} on ${h.name} (${onRaised.toFixed(4)})`);
-              }
-            // and on every surface it sits on, a step up from it
+          const card = surfaces.find((s) => s.name === "a card")!;
+          const cardL = L(card);
+          // every pane is the card's grey: the rail, a hero, a tinted tile, a plate over a picture or the desktop
+          for (const s of surfaces.filter((x) => !["a card", "a bar", "a sheet", "a card inside a card"].includes(x.name)))
+            if (Math.abs(L(s) - cardL) > 1e-9) problems.push(`${at} over ${under}: ${s.name} (${L(s).toFixed(4)}) is not the card's one grey (${cardL.toFixed(4)})`);
+          // a bar and a sheet: the same grey, denser (the page's words never read through): nearer grey 44 than a card
+          const grey = luminance(SMOKE);
+          for (const name of ["a bar", "a sheet"]) {
+            const x = surfaces.find((s) => s.name === name)!;
+            if (!(Math.abs(L(x) - grey) <= Math.abs(cardL - grey) + 1e-9)) problems.push(`${at} over ${under}: ${name} (${L(x).toFixed(4)}) is not as dense as a card (${cardL.toFixed(4)})`);
+          }
+          // a card inside a card is a row: a step lighter than its card
+          const nested = surfaces.find((s) => s.name === "a card inside a card")!;
+          if (!(L(nested) > cardL)) problems.push(`${at} over ${under}: a card inside a card is not lighter than its card`);
+          // a control on every surface it sits on is a step up from it
+          for (const c of controlLayers(look, true))
             for (const s of surfaces) {
               const on = luminance(over(c.ls, s.at(under, at), at));
               if (!(on > L(s))) problems.push(`${at} over ${under}: ${c.name} on ${s.name} is not brighter than it`);
             }
-          }
-          // (Over a picture or the desktop a control loose on the page carries a card's veil, so its words hold over a
-          // white desktop: it is a veiled step up from the page there, checked for its words below.)
-          if (look.kind !== "colours")
+          if (look.kind !== "colours" && under === ESPRESSO)
             for (const c of controlLayers(look, false)) {
               const loose = luminance(over(c.ls, backdrop, at));
-              if (!(loose > luminance(backdrop)) && under === ESPRESSO) problems.push(`${at}: ${c.name} is not a step up from the page`);
+              if (!(loose > luminance(backdrop))) problems.push(`${at}: ${c.name} is not a step up from the page`);
             }
         }
-      // lighter at the top (its own light), over the espresso
-      for (const s of surfaces) if (!(luminance(s.at(ESPRESSO, "top")) > luminance(s.at(ESPRESSO, "bottom")))) problems.push(`${s.name} is not lighter at its top`);
-      expect(env.get("--st-elev-settle")).toBe("58%");
+      // flat under the words: no ramp down a pane (its light lies only in its top padding)
+      for (const s of surfaces.filter((x) => x.name !== "a card inside a card")) if (Math.abs(luminance(s.at(ESPRESSO, "top")) - luminance(s.at(ESPRESSO, "bottom"))) > 1e-9) problems.push(`${s.name} is not one flat grey under its words`);
       expect(problems, problems.join("\n")).toEqual([]);
     });
 
@@ -362,71 +374,47 @@ describe("each level is brighter than the one under it", () => {
         }
   });
 
-  it("the light never thins a surface's measured veil over a white desktop or photo (it takes its share from the backdrop)", () => {
-    // Clear (See-through Clear): MEASURED's veils were measured over white, and the drawn ones are at or above them. A
-    // picture is dimmed by each glass's own filter (DIM.picture), so its drawn veils are thinner: dimmed, every glass is
-    // still never lighter over a white photo than its measured floor over a white desktop (and so over any photo: the
-    // dim only ever takes away, per channel). Frosted lays its frost first, so what is behind is never white there (its
-    // words are checked below, at 9:1 and more).
-    for (const look of LOOKS.filter((l) => l.kind !== "colours" && !l.solid && l.veils.page === 0))
-      for (const s of surfacesOf(look).filter((x) => !x.name.startsWith("a tinted"))) {
-        const key = ({ "the rail": "rail", "a card": "card", "a hero": "hero", "a card inside a card": "hero", "a bar": "bar", "a sheet": "float", "a plate": "plate", "a liquid hero (under its words)": "hero" } as const)[s.name as "a card"];
-        const plain = mix(VEIL, look.veils.page ? mix(VEIL, WHITE, look.veils.page) : WHITE, look.kind === "picture" ? MEASURED[key] : look.veils[key]);
-        const lv = KIND_LEVEL[key];
-        for (const at of ["top", "bottom"] as const) {
-          // where veil and light together cover everything (Frosted's sheets) the surface is solid: its words are
-          // checked below, at 4.5:1 or more
-          if (look.veils[key] + ELEVATION[lv]! + (at === "top" ? ELEVATION_TOP[lv]! : 0) > 1) continue;
-          for (const sat of SATURATIONS) expect(luminance(s.at(WHITE, at, sat)), `${look.name}: ${s.name} at the ${at}`).toBeLessThanOrEqual(luminance(plain) + 1e-4);
-        }
+  it("over a white desktop or photo every pane is never lighter than the one grey smoke alone (the light takes its share from the backdrop)", () => {
+    // (where the page veil lies first, what is behind is never white: there the light shows, by design)
+    for (const look of LOOKS.filter((l) => !l.solid && l.veils.page === 0))
+      for (const s of surfacesOf(look)) {
+        // a card inside a card is a row: never lighter than the selected row's grey (its top light included)
+        const bound = s.name === "a card inside a card" ? rowOver(look.veils.page ? mix(SMOKE, WHITE, look.veils.page) : WHITE, GLASS_SELECTED_LIFT_MAX) : glassOver(look.veils.page ? mix(SMOKE, WHITE, look.veils.page) : WHITE);
+        for (const at of ["top", "bottom"] as const) for (const sat of SATURATIONS) expect(luminance(s.at(WHITE, at, sat)), `${look.name}: ${s.name} at the ${at}`).toBeLessThanOrEqual(luminance(bound) + 1e-4);
       }
+    expect(GLASS_ROW_LIFT).toBeLessThan(GLASS_SELECTED_LIFT_MAX);
   });
 });
 
-describe("over a light backdrop the light keeps its order (a picture or the desktop)", () => {
+describe("over a light backdrop (a picture or the desktop) the glass is one grey", () => {
   const GREY: Rgb = [128, 128, 128];
-  it("over the desktop the drawn veils are never thinner than the measured floors (no filter can dim it)", () => {
-    for (const look of LOOKS.filter((l) => l.kind === "window" && !l.solid)) {
-      const floor = look.veils.page ? FROSTED : MEASURED;
-      // Frosted's floor is its whole cover: the frost and the glass together (1 - (1 - page)(1 - veil)).
-      const cover = (v: Veils, k: keyof Veils) => 1 - (1 - v.page) * (1 - v[k]);
-      for (const k of ["card", "tinted", "hero", "rail", "bar", "float", "plate"] as const)
-        expect(cover(look.veils, k) + 1e-9, `${look.name}: ${k}`).toBeGreaterThanOrEqual(look.veils.page ? MEASURED[k] : floor[k]);
-    }
+  it("every glass over a picture or the desktop is the one grey smoke (no look has a number of its own)", () => {
+    for (const look of LOOKS.filter((l) => l.kind !== "colours" && !l.solid))
+      for (const k of ["card", "tinted", "hero", "rail", "bar", "float", "plate"] as const) expect(look.veils[k], `${look.name}: ${k}`).toBe(GLASS_SMOKE);
   });
   for (const look of LOOKS.filter((l) => l.kind !== "colours" && !l.solid))
     it(look.name, () => {
       const surfaces = surfacesOf(look);
       const problems: string[] = [];
-      for (const [name, under, step] of [
-        ["white", WHITE, LIGHT_STEP],
-        ["mid grey", GREY, 1e-4],
+      for (const [name, under] of [
+        ["white", WHITE],
+        ["mid grey", GREY],
       ] as const)
         for (const at of ["top", "bottom"] as const) {
           const L = (s: Surface) => luminance(s.at(under, at));
-          const byLevel = (n: number) => surfaces.filter((s) => s.level === n);
-          // (a tinted tile's tone is colour as well as light: it is a step up from the cards, and the sheets are a
-          // step up from every other raised surface)
-          const plain3 = byLevel(3).filter((x) => !x.name.startsWith("a tinted"));
-          const steps: [Surface[], Surface[]][] = [
-            [byLevel(2), byLevel(1)],
-            [byLevel(3), byLevel(2)],
-            [byLevel(5), plain3],
-          ];
-          for (const [ups, downs] of steps)
-            for (const s of ups)
-              for (const b of downs) {
-                // (a bar the page scrolls under is a step darker below its top light, the owner's "Yes, darker bars",
-                // CONTRACTS §63 G9: its top is still the brightest; its lower part holds the words behind it back)
-                if (at === "bottom" && s.name === "a bar") continue;
-                if (!(L(s) >= L(b) + step)) problems.push(`${at} over ${name}: ${s.name} (${L(s).toFixed(4)}) is not ${step} above ${b.name} (${L(b).toFixed(4)})`);
+          // the panes are one grey: within the light's small share of the smoke alone (over white the bone light is a
+          // touch darker than white, over mid grey a touch lighter)
+          const plain = luminance(glassOver(look.veils.page ? mix(SMOKE, under, look.veils.page) : under));
+          for (const s of surfaces.filter((x) => x.level <= 2 && x.name !== "a bar"))
+            if (Math.abs(L(s) - plain) > 0.03) problems.push(`${at} over ${name}: ${s.name} (${L(s).toFixed(4)}) is not the one grey (${plain.toFixed(4)})`);
+          // over mid grey a control is a step up from every surface it sits on (over white the row's grey holds the
+          // words instead: checked below)
+          if (name === "mid grey")
+            for (const c of controlLayers(look, true))
+              for (const s of surfaces) {
+                const on = luminance(over(c.ls, s.at(under, at), at));
+                if (!(on >= L(s) + 1e-4)) problems.push(`${at} over ${name}: ${c.name} on ${s.name} (${on.toFixed(4)}) is not above it (${L(s).toFixed(4)})`);
               }
-          // a control is a step up from every surface it sits on
-          for (const c of controlLayers(look, true))
-            for (const s of surfaces) {
-              const on = luminance(over(c.ls, s.at(under, at), at));
-              if (!(on >= L(s) + step)) problems.push(`${at} over ${name}: ${c.name} on ${s.name} (${on.toFixed(4)}) is not ${step} above it (${L(s).toFixed(4)})`);
-            }
         }
       expect(problems, problems.join("\n")).toEqual([]);
     });
@@ -489,12 +477,15 @@ describe("every word stays readable at the brightest part of every surface", () 
       expect([...new Set(low)], [...new Set(low)].slice(0, 30).join("\n")).toEqual([]);
     });
 
-  it("lit() in look.ts is what the style sheets draw (so veilsFor works the colours out with the light in)", () => {
+  // (Rewritten for §63 G14: the card was the smoke divided by its level's light under that light; it is the one flat
+  // smoke now, its light only in its top padding.)
+  it("a card is the one grey smoke, flat under its words (§63 G14)", () => {
     const look = LOOKS[0]!;
     const card = surfacesOf(look).find((s) => s.name === "a card")!;
+    const page = (u: Rgb) => (look.veils.page ? mix(SMOKE, u, look.veils.page) : u);
     for (const under of [WHITE, ESPRESSO, hexToRgb("#e2621f")]) {
       const a = card.at(under, "bottom");
-      const b = lit(filtered(under, DIM.colours.glass), look.veils.card, ELEVATION[2]!);
+      const b = mix(SMOKE, page(under), GLASS_SMOKE);
       for (let i = 0; i < 3; i++) expect(Math.abs(a[i]! - b[i]!)).toBeLessThan(0.75);
     }
     expect(INKS.ink).toBe(BASE.get("--st-text"));
@@ -507,7 +498,9 @@ describe("a card inside other glass (glass.css .st-glass .st-glass)", () => {
   // parent, so its words hold whatever the parent is. (A lift of light alone over a sheet would leave the muted words
   // under 4.5:1 over a white picture: 4.19 to 4.40.)
   const ink = (name: string) => hexToRgb(BASE.get(name)!);
-  const INKS_ON = [...GLASS_INKS, "--st-text-muted"];
+  // (hints only ever sit in a field's well; on a row's grey, a card inside a card or a hero, the light words only: amber
+  // and coral never sit on the lighter grey, §63 G14)
+  const ROW_INKS = ["--st-text-strong", "--st-text", "--st-text-soft", "--st-mint-ink", "--st-sky-ink"];
   const busy: Rgb[] = [WHITE, [255, 255, 0], [0, 255, 255], [255, 0, 255], [255, 64, 64], [64, 255, 64], [80, 140, 255], [255, 200, 150], [128, 128, 128], BLACK];
   const behind = (look: Look): Rgb[] => (look.kind === "colours" ? [...stageSpots(look.colours ?? EMBER), ESPRESSO] : busy);
   type Nested = { name: string; parent: Surface; at: (under: Rgb, at: "top" | "bottom", sat?: number) => Rgb; raised: boolean };
@@ -554,7 +547,7 @@ describe("a card inside other glass (glass.css .st-glass .st-glass)", () => {
         for (const under of behind(look))
           for (const sat of SATURATIONS)
             for (const at of ["top", "bottom"] as const)
-              for (const i of INKS_ON) {
+              for (const i of n.raised ? ROW_INKS : GLASS_INKS) {
                 const r = contrast(ink(i), n.at(under, at, sat));
                 if (r < 4.5) low.push(`${n.name} at the ${at} over ${under.map(Math.round)} (saturate ${sat}): ${i} ${r.toFixed(2)}`);
               }
@@ -565,7 +558,8 @@ describe("a card inside other glass (glass.css .st-glass .st-glass)", () => {
         for (const [under, step] of [
           [ESPRESSO, least],
           [BLACK, least],
-          ...(look.kind !== "colours" && !look.solid ? ([[WHITE, LIGHT_STEP]] as const) : []),
+          // (over white the row's grey is a smaller step up: one grey glass, §63 G14; LIGHT_STEP was the old ladder's)
+          ...(look.kind !== "colours" && !look.solid ? ([[WHITE, 1e-4]] as const) : []),
         ] as const)
           for (const at of ["top", "bottom"] as const) {
             const up = luminance(n.at(under, at));
@@ -599,9 +593,10 @@ describe("the glass classes and the screens' surfaces lay their level's light", 
       expect(b, sel).toMatch(new RegExp(`box-shadow: var\\(${sheen}\\),`));
       expect(b, sel).toContain(`var(${glow})`);
     }
+    // one grey glass (§63 G14): a tinted tile is the card's grey
     const tinted = body(GLASS, ".st-glass--tinted");
-    expect(tinted).toMatch(/^\s*background:\s*var\(--st-light-3\),/);
-    expect(tinted).toContain("calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))");
+    expect(tinted).toMatch(/^\s*background:\s*var\(--st-tint-tinted\);/);
+    expect(BASE.get("--st-tint-tinted")).toBe("var(--st-tint-card)");
     expect(body(GLASS, ".st-glass--tinted:where(:not(.st-glass--hero))")).toContain("var(--st-sheen-raised)");
     const control = body(GLASS, ".st-glass--control");
     expect(control).toContain("background-image: var(--st-light-4);");
@@ -645,8 +640,14 @@ describe("the glass classes and the screens' surfaces lay their level's light", 
     expect(bad, bad.join("\n")).toEqual([]);
   });
 
-  it("no surface keeps an old flat tint or the old deeper-at-the-top veil: the tints are each level's light over its veil", () => {
-    for (const [t, n] of [["--st-tint-card", 2], ["--st-tint-hero", 3], ["--st-tint-rail", 1], ["--st-tint-bar", 3], ["--st-tint-float", 5], ["--st-tint-plate", 1], ["--st-tint-raised", 3], ["--st-tint-tinted", 3]] as const)
-      expect(BASE.get(t), t).toMatch(new RegExp(`^var\\(--st-light-${n}\\),`));
+  // (Rewritten for §63 G14: the tints were each level's light over its veil; they are the one flat grey under the thin
+  // top light now, no per-level light under the words.)
+  it("every tint is the one flat grey under the thin top light, no level's light under the words", () => {
+    for (const t of ["--st-tint-card", "--st-tint-bar", "--st-tint-float"]) expect(BASE.get(t), t).toMatch(/^var\(--st-sheen-top\), /);
+    expect(BASE.get("--st-tint-plate")).toMatch(/^var\(--st-sheen-plate\), /);
+    for (const t of ["--st-tint-card", "--st-tint-bar", "--st-tint-float", "--st-tint-plate"]) expect(BASE.get(t), t).not.toMatch(/--st-light-[1235]|--st-shade-/);
+    // one grey glass (§63 G14): the hero, the rail and a tinted tile are the card's; a card inside a card the row's grey
+    for (const t of ["--st-tint-hero", "--st-tint-rail", "--st-tint-tinted"]) expect(BASE.get(t), t).toBe("var(--st-tint-card)");
+    expect(BASE.get("--st-tint-raised")).toContain("var(--st-tint-row)");
   });
 });

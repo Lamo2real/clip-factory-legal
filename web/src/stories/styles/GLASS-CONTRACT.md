@@ -200,7 +200,7 @@ broke AA on a sheet's control or the light's order over white (test/storiesLight
 ### 5. The glass recipe
 | token | meaning |
 |---|---|
-| `--st-tint-card`, `--st-tint-hero`, `--st-tint-rail`, `--st-tint-bar`, `--st-tint-float`, `--st-tint-plate`, `--st-tint-tinted`, `--st-tint-raised`, `--st-tint-cream` | the fills of each kind of surface: each is its level's light (`--st-light-N`) over its veil (`--st-shade-*`), lighter at the top (5a below); a card inside a card over a picture or the desktop is a lift of light over its card |
+| `--st-tint-card`, `--st-tint-hero`, `--st-tint-rail`, `--st-tint-bar`, `--st-tint-float`, `--st-tint-plate`, `--st-tint-tinted`, `--st-tint-raised`, `--st-tint-cream` | the fills of each kind of surface: the one grey smoke laid flat under the thin top light (`--st-sheen-top`), the same at every level (§63 G14; floats and bars at `--glass-smoke-over`); a card inside a card is the lighter grey of a row |
 | `--st-shade-card`, `-tinted`, `-hero`, `-raised`, `-rail`, `-plate`, `-bar`, `-float` | each surface's veil, giving its level's light the share it takes: `v / (1 - light)`, top and bottom |
 | `--st-fill-control`, `--st-fill-control-hover` | a glass control or inactive pill (loose over the desktop a card's veil, loose over a picture the measured card floor 0.74, as it has no filter of its own; on the colours the hover deepens loose on the page and is the cream lift `--st-fill-control-lift` 0.16 inside a `.st-glass`, look.ts `CONTROL_LIFT`: its words keep 4.5:1 on the thin glass there) |
 | `--st-fill-figure`, `--st-fill-figure-hover` | set only inside a `.st-glass` or `.st-plate` over a picture or the desktop: a GlassPill or RoundGlassButton there is the light cream glass (0.08, hover 0.12), never a second veil; unset on the cream card |
@@ -610,18 +610,18 @@ Clip Factory's values are on `:root`, Clips Funded's overrides sit on `.stories-
 * Snap only values the spec lists (2 px or less of visual change); never shrink a touch target (44 minimum, 48 on
   phones where the spec says).
 
-## Adaptive ink (CONTRACTS §63 G13)
+## One grey glass (CONTRACTS §63 G14)
 
-* Where the lens bends a copy of the stage, each block of words takes its dark twin over a bright part and cream over
-  a dark part (`data-ink`, set by lib/mirrorGlass.ts). The twins are `DARK_INK_TOKENS` (stories/look.ts, luminance
-  0.03 at most): `--st-text-strong` `#0d0d0d`, `--st-text` `#141414`, `--st-text-soft` `#1f1f1f`, `--st-text-muted`
-  `#2a2a2a`, `--st-text-amber` `#3a2400`, `--st-coral-ink` `#5c0f08`, `--st-mint-ink` `#0e3019`, `--st-sky-ink`
-  `#0a2a45`. st-ink.css declares them on `--st-dk-*`, colours that glass/lens.ts registers once with
-  `CSS.registerProperty` (an `@property` would be a rule outside `.stories-app`), so a flip eases over 180 ms. Its
-  halo rule is one class's weight and first among the sheets, so a part's own text-shadow or transition wins.
-* Words on a fill of their own never flip (`INK_SOLID`, glass/lens.ts). A dark see-through well (a row, a round
-  button) goes light with its dark words (the shell's glass.css, `[data-well][data-ink="dark"]`).
+* Every surface is Clip Factory's Money pane: `--st-veil-one` is `--glass-smoke` (0.80 of grey 44), laid flat under
+  the same thin top light (`--st-sheen-top`, 14 px; plates `--st-sheen-plate`, 8 px). No elevation ramp under the
+  words, no per-level veil, no `brightness()`, no `saturate()` (`--st-dim` 1, `--st-saturate` 1).
+* Sheets, menus, pickers and toasts (`--st-tint-float`) and the bars' shade are one denser fixed level,
+  `--glass-smoke-over` 0.88.
+* Rows and nested groups are `--st-tint-row` (the lighter grey), never a dark well; wells only for text fields and
+  tracks. The chosen pick-one pill and the current series choice add bone 0.08 over the row, so they are clearly
+  lighter. Loose on a picture, `--st-cream` is the smoke with bone 0.10 (`--st-selected` 0.16).
+* Words are always the light ink: `--st-text-amber`, `--st-coral-ink`, `--st-mint-ink`, `--st-sky-ink` and
+  `--st-sun-ink` are `#fffaf2`. Chips with a tinted fill keep a hue through `--st-chip-amber`, `-coral`, `-mint` and
+  `-sky`. Coloured status tags (`.st-s-tag--sun|coral|mint|sky`) carry dark words (`--st-on-accent`).
 * Rows and text links take only a faint neutral light on hover, `--st-hover-light` (white 0.07), eased.
-* The smoke under the words is a neutral ramp top to foot (the rail clear with dark words over a sky, deeper only
-  where cream words need it). No copy (no GPU, the window look): cream on the fixed tint.
 

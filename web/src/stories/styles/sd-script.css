@@ -243,7 +243,6 @@
   height: var(--z6);
   border-radius: var(--r4);
   color: var(--st-on-cream);
-  text-shadow: none;
   background: var(--st-cream);
   font-family: var(--st-font);
   font-size: var(--st-fs-chip);

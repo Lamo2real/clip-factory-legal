@@ -131,7 +131,7 @@
   border-radius: var(--r5);
   overflow: hidden;
   /* Strong enough to read over any page (and the owner's own background picture): a floating layer, lit from above. */
-  --glass-tint: var(--glass-tint-float);
+  --glass-tint: var(--glass-tint-overlay); /* over the page: the overlays' one level (§63 G14) */
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
   box-shadow: var(--glass-shadow-float);
@@ -140,7 +140,7 @@
     lift-fade 320ms var(--ease-fade) both;
 }
 .help-panel.is-sheet {
-  --glass-tint: var(--glass-tint-float);
+  --glass-tint: var(--glass-tint-overlay);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
   /* The visible part of the screen (HelpPanel sets these from visualViewport), so the phone keyboard never hides
@@ -169,8 +169,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   background: var(--selected);
 }
 .help-panel__title {
@@ -273,8 +272,7 @@
   padding: var(--s4) var(--s5);
   border-radius: var(--r3) var(--r3) var(--r9) var(--r3);
   background: var(--selected);
-  color: var(--on-bone);
-  text-shadow: none;
+  color: var(--ink);
   font-weight: 550;
 }
 .help-msg--bot {
@@ -699,7 +697,7 @@
   margin: 0 0 var(--s6);
   padding: var(--s3) var(--s2);
   border-radius: var(--r3);
-  background: rgb(var(--smoke-deep-rgb) / 0.88);
+  background: var(--glass-light-plate), var(--glass-one-over); /* the overlays' one grey (§63 G14) */
   box-shadow: none;
   font-size: var(--fs-small);
   font-weight: 600;
@@ -791,7 +789,7 @@
 }
 .help-viewer.glass {
   /* An overlay: nearly solid (0.90), lit from above. */
-  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / 0.9), rgb(var(--smoke-rgb) / 0.9));
+  --glass-tint: var(--glass-one);
   --glass-brightness: 1; /* an overlay planned for white as it is: its filter dims nothing */
   --glass-light: var(--glass-light-overlay);
   box-shadow: var(--glass-shadow-overlay);

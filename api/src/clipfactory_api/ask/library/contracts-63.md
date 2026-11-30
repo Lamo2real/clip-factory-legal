@@ -123,21 +123,8 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   making it so corrupt ... so boxy around the text. Why is it green behind those texts? I mean, I just said glassy
   ... remove the green part ... Even when I hover ... an expanding green background around the three thumbnails";
   wins over G2's fringe numbers, G4 and G10's "no tint across the pane").**
-  - *One even smoke per pane, no shapes.* No scrim, no plates, no masks, no box around words. Every pane on the
-    backdrop lays one even, neutral tint (`--smoke-rgb`, grey, never a hue) across its whole copy of the backdrop
-    (`.lg-mirror::after`). Where the GPU copy runs, its strength (`--lg-smoke`, `data-smoke`) is worked out per pane
-    from the backdrop under it (`lib/glassSmoke.ts`): the brightest pixel per 8 px cell of the backdrop picture, read
-    where the lens really shows it (its zoom and bend, `lensPixel`), its saturation, light layers and a raised row's
-    lift paid. A light from above whose CSS says where it ends (the pane's top light, a raised card's top sheen) is
-    paid only under the words it reaches, at its strength there (`layersFor`, `LAYER_SLACK` 2 px); words nobody can
-    see (opacity 0, hidden: a drag hint) set nothing. Only what lies under a line of words or an icon counts (`wordRects`, lib/mirrorGlass.ts): the least
-    smoke at which the palest words keep 4.5:1 plus 5 % over its 99.5th percentile and 4.5:1 over its single
-    brightest spot; a bright corner with no words sets nothing. A pane with no words: its whole box, 98th percentile,
-    3:1 at the brightest. Floor 0.12, cap 0.9. Over a dark photo it is light and see-through; with G13's adaptive ink
-    words over a bright sky go dark and the smoke stays about 0.12 to 0.3 (bone alone would cost 0.7 to 0.9). Darker is laid in the same
-    frame, no fade (no frame below AA); lighter waits up to 120 ms and fades in over 520 ms (none with calm motion).
-    A pane below the fold is solved from the window edge it will come in by. Lens maps are cached per size and look. Without the copy (Chromium's
-    CPU path) a pane keeps a fixed neutral tint with today's luminance budget, no hue.
+  - *One even smoke per pane, no shapes.* (Replaced by G14: one fixed grey for every pane, no per-pane solving.) No
+    scrim, no plates, no masks, no box around words.
   - *Words carry themselves.* Words in glass are bone or cream with a crisp 1 px dark shadow and a soft wide dark glow
     (`--text-glow`, Clips Funded `--st-words-halo`: `0 1px 0 rgb(0 0 0 / .55), 0 0 14px rgb(0 0 0 / .35)`), text-shadow
     only; dark words on bone and meaning fills get none. The AA floors are carried by the smoke itself, measured with
@@ -173,21 +160,29 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   slides the pane over a still picture. Test: `web/e2e/glass-scroll-lock.spec.ts`. WebKit drops a canvas's picture
   when its layer is rebuilt: a pane back on screen (IntersectionObserver), the page shown again and the end of the
   slide between the apps draw it again.
-- **G13. Ink that follows the backdrop (coordinator decision for the owner, 2026-11-30, for "glassy ... still make the
-  text visible"; wins over G11's one even smoke where the GPU copy runs, both apps).** Each block of words (a heading,
-  a line, a row, a pill's label, a field) takes near-black (`data-ink="dark"`, tight light rim) over a bright part and
-  bone or cream over a dark part, solved per block over what the lens shows under it: AA + 5 % over all but its 2 %
-  brightest (bone) or darkest (dark) 8 px cells, bone also 3:1 at the brightest. The smoke is a neutral ramp top to
-  foot (17 stops, `--lg-smoke` plus `--lg-r0..16`), as light as the inks allow (floor 0.12): a rail over a bright sky
-  is clear with dark words and deepens only where bone words need it; never a dip between deeper stretches nor a fade
-  past the last words. A bone block takes dark only with 15 % more than AA and 0.04 of smoke to spare (or when bone
-  costs > 0.1 more); dark keeps dark while it holds; one forced back waits 600 ms. Flips crossfade 180 ms (none with
-  calm motion). Only text tokens flip (`DARK_TEXT_TOKENS`, `--warn-ink`, the hint `#555`, mark cut-outs; Clips
-  Funded `DARK_INK_TOKENS` via `--st-dk-*`); words on their own fill keep it (`CLIP_INK.solid`, `INK_SOLID` lists). A
-  well (a dark see-through pill, track, field, button, row) goes light (white 0.2) with its dark words; a panel
-  holding several blocks only while all are dark. Meaning icons keep their colour. The switch and Live chip go dark
-  over a light sidebar or rail (`html[data-ws-ink]`), no plate. No copy (no GPU, see-through window): bone on the
-  fixed tint, and Settings' scrolling folder panel takes the plate veil. A raised card's flat bone lift is a light no
-  smoke under it takes back: Home's New job card fades its lift out within 48 px (its raise is the shadow and bevel).
-  Cream with a dark rim at a 0.45 cap was tried over the owner's car photo and not taken: 1.9 to 2.2:1 in pixels over
-  the sky. Tests: `web/test/glassInk.test.ts`, `web/test/inkBlocksSeen.test.ts`, `web/e2e/webkit-glass.spec.ts`.
+- **G13. Ink that follows the backdrop.** (Replaced by G14 the same day: the owner does not want words or glass that
+  change colour. No `data-ink`, no smoke ramp.)
+- **G14. One grey glass (the owner, 2026-11-30, of the Money pane: "I don't like when it changes color ... please keep
+  this and implement it for any other place, every single other place"; both apps; wins over G11's smoke and G13).**
+  - *One grey.* Every pane, bar, sidebar, rail, card, row, pill, secondary button, the workspace switch and the Live
+    chip is neutral grey 44 (`--smoke-rgb`) at ONE fixed smoke, `--glass-smoke` **0.80**, whatever is under it, in
+    every look: no ramp, no per-pane or per-look veil, no `brightness()` and no `saturate()` (`--glass-brightness` 1,
+    `--glass-saturate` 1; the smoke is the only dimming). The live Money pane measured 0.72; 0.80 is the least single
+    value, with margin, at which the smallest words on the lightest things on a pane (the switch's chosen face, a step
+    number) keep 4.5:1 over a white picture or striped wallpaper (0.75 gave 4.17:1, 0.80 gives 4.81:1). Clips Funded
+    reads the same token (`--st-veil-one`); its surfaces are the same flat smoke under the same 14 px top light.
+  - *Over the page, one denser level.* Sheets, the Ask panel, toasts, the setup panel, menus and lists, and the bars
+    (G9) lay the same grey at one fixed `--glass-smoke-over` 0.88, so the page's words never read through a
+    question. One level for every overlay, never per pane.
+  - *Lighter grey inside.* Rows, secondary buttons, nested cards and the selected pill are one step of lighter grey
+    glass (row smoke 0.34 under a bone lift 0.13; selected 0.15); Clips Funded's chosen pick-one pill adds 0.08 more.
+    Never a darker well, except real text fields and tracks.
+  - *Words always light.* Text is the light ink (bone or cream) everywhere and never switches. Links are the light
+    ink with an underline. Tinted words stay only on chips and badges with a tinted fill; words on a solid meaning
+    colour (Clips Funded's status tags, the action button) are dark. Meaning colours stay on primary buttons, status
+    badges and errors; nothing else on glass is green, brown or amber.
+  - *Kept.* The magnifier (G10), the fixed background and scroll lock (G12), the darker bars (G9), the switch's place
+    and size (§45.38), Glide. The mirror gives its budget to panes on screen first, and copies tall panes (up to
+    4.5 Mpx) too.
+  - Tests: `web/test/glassInk.test.ts`, `web/test/background.test.ts`, `web/test/storiesLight.test.ts`,
+    `web/e2e/webkit-glass.spec.ts`, `web/e2e/contrast.spec.ts`.

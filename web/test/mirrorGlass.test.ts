@@ -8,9 +8,8 @@ import { layersKey, readPageBackdrop } from "../src/lib/glassMirror.ts";
 import { len, placeImage, pos, splitTop, stops } from "../src/lib/backdropRaster.ts";
 import { tailOf, type LensGL } from "../src/lib/lensGL.ts";
 import { LENS_FOLD } from "../src/lib/liquidGlass.ts";
-import { clippedAbove, MIRROR_CSS, OVERSCAN, watchMirrorGlass } from "../src/lib/mirrorGlass.ts";
-import { luminance } from "../src/lib/background.ts";
-import { layersFor, layersOf, paneProbe, paneSmoke, poolGrid, rgbOf, smokedLuminance, solveSmoke, SMOKE_CAP, SMOKE_CELL, SMOKE_EVERY, SMOKE_FLOOR, SMOKE_HYST, SMOKE_LIFT, SMOKE_MARGIN, SMOKE_PEAK, SMOKE_RGB, type LumGrid } from "../src/lib/glassSmoke.ts";
+import { clippedAbove, GLASS_SMOKE_FALLBACK, MIRROR_CSS, OVERSCAN, watchMirrorGlass } from "../src/lib/mirrorGlass.ts";
+import { AA, BONE, contrast, GLASS_SMOKE, glassOver, SMOKE } from "../src/lib/background.ts";
 
 const SRC = join(__dirname, "..", "src");
 
@@ -166,140 +165,36 @@ describe("Clips Funded's glass tier", () => {
   });
 });
 
-describe("smoked glass: one even, neutral smoke per pane, just enough for AA (owner, 2026-11-30, §63)", () => {
-  const BONE_L = luminance([0xef, 0xe7, 0xda]);
-  const lens = { radius: 16, band: 4, depth: 0, mag: 0, zoom: 1, barrel: 0, spec: 0 };
-  const look = { sat: 1, inkL: BONE_L, layers: [], lift: 0, pad: { l: 0, t: 0, r: 0, b: 0 } };
-  const view = { w: 800, h: 400 };
-  /** A grid of the whole view, every cell `rgb`, or `at(x, y)` per CSS px of its cell's corner. */
-  const gridOf = (at: (x: number, y: number) => readonly [number, number, number]): LumGrid => {
-    const cols = view.w / SMOKE_CELL;
-    const rows = view.h / SMOKE_CELL;
-    const rgb = new Uint8Array(cols * rows * 3);
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) rgb.set(at(c * SMOKE_CELL, r * SMOKE_CELL), (r * cols + c) * 3);
-    return { cols, rows, cell: SMOKE_CELL, rgb };
-  };
-  const box = { x: 200, y: 100, w: 400, h: 200 };
-  const shown = (a: number, p: readonly [number, number, number], l: Partial<typeof look> = {}) => smokedLuminance(a, p, { ...look, ...l });
-  const ratio = (L: number) => (BONE_L + 0.05) / (L + 0.05);
-
-  it("is one flat neutral colour over the whole pane: no mask, no plates, no inherited (green) tint, no blur", () => {
-    // (the even part, and over it a neutral ramp top to foot that adds smoke only where words need it, §63 G13: still no
-    // mask, no plate, no hue)
-    expect(MIRROR_CSS).toMatch(/\.lg-mirrored>\.lg-mirror::after\{[^}]*background:linear-gradient\(180deg,(rgb\(var\(--smoke-rgb,12 12 12\)\/var\(--lg-r\d+,0\)\) \d+%,?)+\),rgb\(var\(--smoke-rgb,12 12 12\)\/var\(--lg-smoke,[.\d]+\)\)!important/);
+// One grey glass (owner, 2026-11-30, the Money pane: "please keep this and implement it for any other place, every
+// single other place"; §63 G14). This suite held the per-pane smoke solver's tests (lib/glassSmoke.ts, an even smoke
+// and a ramp worked out from the backdrop under the words); that solver is gone, and the suite asserts the fixed design.
+describe("smoked glass: one fixed grey smoke on every pane, whatever is under it (§63 G14)", () => {
+  it("is one flat neutral layer over the whole pane: no ramp, no mask, no plates, no inherited tint, no blur", () => {
+    expect(MIRROR_CSS).toMatch(/\.lg-mirrored>\.lg-mirror::after\{background:rgb\(var\(--smoke-rgb,44 44 44\)\/var\(--glass-smoke,0?\.8\)\)!important;/);
     expect(MIRROR_CSS).toMatch(/\.lg-mirrored>\.lg-mirror::after\{[^}]*mask:none!important/);
-    expect(MIRROR_CSS).not.toMatch(/--lg-scrim|background:inherit/);
+    expect(MIRROR_CSS).not.toMatch(/--lg-scrim|background:inherit|linear-gradient|--lg-smoke|--lg-r\d|transition:background/);
     expect(MIRROR_CSS).toMatch(/\.lg-mirror::before\{[^}]*box-shadow:inherit/);
     expect(MIRROR_CSS).toMatch(/\.lg-mirrored\{[^}]*backdrop-filter:none!important/);
-    expect(MIRROR_CSS).toMatch(/prefers-reduced-motion:reduce\)\{\.lg-mirrored>\.lg-mirror::after\{transition:none/);
     expect(MIRROR_CSS).not.toMatch(/blur/);
-    expect(SMOKE_RGB[0]).toBe(SMOKE_RGB[1]);
-    expect(SMOKE_RGB[1]).toBe(SMOKE_RGB[2]);
-    // (the scrim is gone: no plates, no masks, nothing round the words)
+    expect(GLASS_SMOKE_FALLBACK).toBe(GLASS_SMOKE);
+    expect(SMOKE[0]).toBe(SMOKE[1]);
+    expect(SMOKE[1]).toBe(SMOKE[2]);
+    // (no scrim, no solver: nothing works a smoke out per pane, nothing writes one on a pane)
     const src = readFileSync(join(SRC, "lib", "mirrorGlass.ts"), "utf8");
-    expect(src).not.toMatch(/glassScrim|readMarks|--lg-scrim/);
+    expect(src).not.toMatch(/glassScrim|readMarks|--lg-scrim|glassSmoke|setProperty\("--lg-smoke|dataset\.smoke|dataset\.ink/);
     expect(existsSync(join(SRC, "lib", "glassScrim.ts"))).toBe(false);
+    expect(existsSync(join(SRC, "lib", "glassSmoke.ts"))).toBe(false);
   });
-  it("over a white picture: bone keeps AA plus 5%, at the least smoke that does", () => {
-    const g = gridOf(() => [255, 255, 255]);
-    const a = paneSmoke(g, box, lens, look, view);
-    expect(a).toBeGreaterThan(SMOKE_FLOOR);
-    expect(a).toBeLessThan(SMOKE_CAP);
-    expect(ratio(shown(a, [255, 255, 255]))).toBeGreaterThanOrEqual(4.5 * SMOKE_MARGIN);
-    expect(ratio(shown(a - 0.01, [255, 255, 255]))).toBeLessThan(4.5 * SMOKE_MARGIN);
-    // (a picture the page cannot read back is solved as white: the safe side)
-    expect(paneSmoke(null, box, lens, look, view)).toBe(a);
+  it("the lens draws the backdrop unchanged (sat 1, bright 1): the smoke is the pane's only dimming", () => {
+    const src = readFileSync(join(SRC, "lib", "mirrorGlass.ts"), "utf8");
+    expect(src).toMatch(/sat: 1 \}/);
+    expect(src).toMatch(/sat: tail\.sat, bright: 1 \}/);
   });
-  it("over a dark photo: light and see-through (its floor)", () => {
-    expect(paneSmoke(gridOf(() => [10, 12, 14]), box, lens, look, view)).toBe(SMOKE_FLOOR);
-  });
-  it("one bright spot does not black out the pane: only its 3:1 guard binds", () => {
-    const g = gridOf((x, y) => (x === 400 && y === 200 ? [255, 255, 255] : [0, 0, 0]));
-    const a = paneSmoke(g, box, lens, look, view);
-    const white = paneSmoke(gridOf(() => [255, 255, 255]), box, lens, look, view);
-    expect(a).toBeLessThan(white);
-    expect(ratio(shown(a, [255, 255, 255]))).toBeGreaterThanOrEqual(SMOKE_PEAK);
-    expect(ratio(shown(a - 0.01, [255, 255, 255]))).toBeLessThan(SMOKE_PEAK);
-  });
-  it("under its words: AA at the very brightest spot under any word (a city light, the rim-lit corner)", () => {
-    // one small highlight right under the words: the whole-pane percentile would skip it, the words' rule does not
-    const g = gridOf((x, y) => (x === 216 && y === 112 ? [255, 255, 255] : [0, 0, 0]));
-    const words = [{ x: 8, y: 8, w: 160, h: 18 }];
-    const a = paneSmoke(g, box, lens, look, view, words);
-    expect(ratio(shown(a, [255, 255, 255]))).toBeGreaterThanOrEqual(4.5);
-    expect(a).toBeGreaterThan(paneSmoke(g, box, lens, look, view));
-    // a magnified highlight between two samples still counts (each sample stands for its footprint)
-    const sparse = paneSmoke(gridOf((x, y) => (x === 240 && y === 104 ? [255, 255, 255] : [0, 0, 0])), box, lens, look, view, [{ x: 0, y: 0, w: 400, h: 200 }]);
-    expect(ratio(shown(sparse, [255, 255, 255]))).toBeGreaterThanOrEqual(4.5);
-  });
-  it("is set where the words are: a bright part of the pane with no words over it leaves it clear", () => {
-    // the pane's top half white, its words in the dark bottom half
-    const g = gridOf((_x, y) => (y < 200 ? [255, 255, 255] : [0, 0, 0]));
-    expect(paneSmoke(g, box, lens, look, view, [{ x: 16, y: 150, w: 200, h: 20 }])).toBe(SMOKE_FLOOR);
-    expect(paneSmoke(g, box, lens, look, view)).toBeGreaterThan(SMOKE_FLOOR);
-  });
-  it("samples what the magnifier shows there, not what lies under the pane", () => {
-    // bright only in the pane's outer 36 px: the zoom reads its words' part from nearer the middle (dark)
-    const g = gridOf((x, y) => (x >= box.x + 36 && x < box.x + box.w - 36 && y >= box.y + 36 && y < box.y + box.h - 36) || x < box.x || x >= box.x + box.w || y < box.y || y >= box.y + box.h ? [0, 0, 0] : [255, 255, 255]);
-    const flat = paneSmoke(g, box, lens, { ...look, pad: { l: 16, t: 16, r: 16, b: 16 } }, view);
-    const zoomed = paneSmoke(g, box, { ...lens, zoom: 1.5 }, { ...look, pad: { l: 16, t: 16, r: 16, b: 16 } }, view);
-    expect(flat).toBeGreaterThan(SMOKE_FLOOR);
-    expect(zoomed).toBe(SMOKE_FLOOR);
-  });
-  it("pays for the light laid over it and for a raised row's or a hover's lift", () => {
-    const g = gridOf(() => [200, 200, 200]);
-    const bare = paneSmoke(g, box, lens, look, view);
-    expect(paneSmoke(g, box, lens, { ...look, lift: SMOKE_LIFT }, view)).toBeGreaterThan(bare);
-    expect(paneSmoke(g, box, lens, { ...look, layers: layersOf("linear-gradient(rgba(255, 243, 228, 0.08), rgba(255, 243, 228, 0) 40%)") }, view)).toBeGreaterThan(bare);
-    // (and the pane's saturate())
-    expect(paneSmoke(gridOf(() => [120, 200, 60]), box, lens, { ...look, sat: 1.6 }, view)).toBeGreaterThanOrEqual(paneSmoke(gridOf(() => [120, 200, 60]), box, lens, look, view));
-  });
-  it("never passes its cap, and lays a new smoke only past its hysteresis", () => {
-    expect(solveSmoke([255, 255, 255], [255, 255, 255], { inkL: 0.2, layers: [], lift: 0 })).toBe(SMOKE_CAP);
-    expect(SMOKE_HYST).toBeGreaterThan(0);
-    expect(SMOKE_HYST).toBeLessThanOrEqual(0.02);
-    expect(SMOKE_EVERY).toBeLessThanOrEqual(150);
-  });
-  it("reads the light's layers bottom first, each at its strongest stop", () => {
-    expect(layersOf("none")).toEqual([]);
-    expect(layersOf("linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02)), linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3))")).toEqual([
-      { rgb: [1, 2, 3], a: 1 },
-      { rgb: [255, 255, 255], a: 0.1 },
-    ]);
-    expect(rgbOf(" 44 44 44")).toEqual([44, 44, 44]);
-    expect(rgbOf("var(--x)")).toBeNull();
-  });
-  it("knows how far down a light from above reaches, and pays for it only under the words it reaches", () => {
-    // (the pane's own light, .lg-mirror::before, as WebKit computes it: a top catch light and a 14 px fade)
-    const light = "radial-gradient(60% 8px at 50% 0px, rgba(239, 231, 218, 0.06), rgba(0, 0, 0, 0)), linear-gradient(rgba(239, 231, 218, 0.075) 0px, rgba(239, 231, 218, 0.04) 6px, rgba(239, 231, 218, 0.01) 11px, rgba(239, 231, 218, 0) 14px)";
-    expect(layersOf(light)).toEqual([
-      { rgb: [239, 231, 218], a: 0.075, y1: 14 },
-      { rgb: [239, 231, 218], a: 0.06, y1: 8 },
-    ]);
-    // (a % stop, another direction or a colour to the end: the whole pane, the safe side; a fill read at its weakest never)
-    expect(layersOf("linear-gradient(rgba(255, 243, 228, 0.08), rgba(255, 243, 228, 0) 40%)")[0]!.y1).toBeUndefined();
-    expect(layersOf("linear-gradient(90deg, rgba(255, 243, 228, 0.08) 0px, rgba(255, 243, 228, 0) 10px)")[0]!.y1).toBeUndefined();
-    expect(layersOf("linear-gradient(rgba(255, 243, 228, 0.08) 0px, rgba(255, 243, 228, 0.02) 10px)")[0]!.y1).toBeUndefined();
-    expect(layersOf(light, true).every((l) => l.y1 === undefined)).toBe(true);
-    const g = gridOf(() => [150, 150, 150]);
-    const lit = { ...look, layers: layersOf(light) };
-    const low = [{ x: 16, y: 40, w: 200, h: 20 }];
-    const high = [{ x: 16, y: 6, w: 200, h: 20 }];
-    // words below the light: as if it were not there; words it reaches: paid in full
-    expect(paneSmoke(g, box, lens, lit, view, low)).toBe(paneSmoke(g, box, lens, look, view, low));
-    expect(paneSmoke(g, box, lens, lit, view, high)).toBeGreaterThan(paneSmoke(g, box, lens, look, view, high));
-    expect(paneSmoke(g, box, lens, lit, view, high)).toBe(paneSmoke(g, box, lens, { ...look, layers: layersOf(light).map(({ rgb, a }) => ({ rgb, a })) }, view, high));
-    // (a pane with no words listed is solved over its whole box: all its light counts)
-    expect(layersFor(lit, paneProbe(box.w, box.h, lens, lit)).layers).toHaveLength(2);
-    expect(layersFor(lit, paneProbe(box.w, box.h, lens, lit, low)).layers).toHaveLength(0);
-    expect(layersFor(lit, paneProbe(box.w, box.h, lens, lit, [{ x: 16, y: 10, w: 200, h: 20 }])).layers).toEqual([{ rgb: [239, 231, 218], a: 0.075, y1: 14 }]);
-  });
-  it("keeps each cell's brightest pixel (a thin bright edge is never averaged away)", () => {
-    const d = new Uint8Array(8 * 4 * 4);
-    d.set([250, 250, 250, 255], (1 * 8 + 6) * 4);
-    const g = poolGrid(d, 8, 4, 4);
-    expect([g.cols, g.rows]).toEqual([2, 1]);
-    expect(Array.from(g.rgb)).toEqual([0, 0, 0, 250, 250, 250]);
+  it("bone keeps AA over a white picture at the one smoke, and the same smoke over a dark photo (no ramp)", () => {
+    expect(contrast(BONE, glassOver([255, 255, 255]))).toBeGreaterThanOrEqual(AA);
+    // (over a dark photo the pane is the same grey glass: no lighter smoke there, no darker smoke elsewhere)
+    const dark = glassOver([10, 12, 14]);
+    expect(dark[0]).toBeCloseTo(44 * GLASS_SMOKE + 10 * (1 - GLASS_SMOKE), 9);
   });
 });
 
@@ -357,7 +252,6 @@ describe("a magnifying glass (owner, 2026-11-30: \"the kind of thing that detect
 });
 
 describe("a canvas WebKit dropped is drawn again (its layer rebuilt), with no per-frame cost", () => {
-  afterEach(() => document.documentElement.removeAttribute("data-ws-ink"));
   it("whenBack calls back when the page is shown again, and never while it is hidden", async () => {
     const { whenBack } = await import("../src/lib/mirrorGlass.ts");
     const back = vi.fn();
@@ -381,17 +275,5 @@ describe("a canvas WebKit dropped is drawn again (its layer rebuilt), with no pe
     expect(rebuildsLayers([{ type: "childList", attributeName: null }, { type: "attributes", attributeName: "hidden" }])).toBe(true);
     // (and the watcher listens for it)
     expect(readFileSync(join(SRC, "lib", "mirrorGlass.ts"), "utf8")).toMatch(/attributeFilter: \[[^\]]*"hidden"/);
-  });
-  it("the switch's dark words stay while any app's pane under it chooses dark ink for them", async () => {
-    const { sharedOverlayInk } = await import("../src/lib/mirrorGlass.ts");
-    const clip = sharedOverlayInk("clip");
-    const stories = sharedOverlayInk("stories");
-    const ink = () => document.documentElement.getAttribute("data-ws-ink");
-    clip("dark");
-    stories("dark");
-    clip(null);
-    expect(ink()).toBe("dark");
-    stories("light");
-    expect(ink()).toBeNull();
   });
 });

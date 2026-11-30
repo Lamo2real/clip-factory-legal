@@ -170,22 +170,9 @@ export const TEXT_TOKENS = {
   "--green-text": "#e4f2da",
 } as const;
 export type TextToken = keyof typeof TEXT_TOKENS;
-/**
- * Each text token's dark twin (adaptive ink, §63 G13): where the lens bends a copy of the backdrop, a block of words
- * over a bright part of it takes these (glass.css [data-ink="dark"], with a light glow), and cream over a dark part
- * (lib/mirrorGlass.ts picks per block). Near black for the words; the error and success words keep their hue, deep.
- */
-export const DARK_TEXT_TOKENS: Record<TextToken, string> = {
-  "--ink": "#141414",
-  "--ink-2": "#141414",
-  "--ink-3": "#141414",
-  "--vermilion-ink": "#5c0f08",
-  "--green-ink": "#0e3019",
-  "--green-text": "#0e3019",
-};
-/** The warn pill's words (`--warn-ink`, on its amber ring) and their dark twin: a colour of its own, outside the text
- * set above (its own fill and ring carry it), that flips with the ink too. */
-export const WARN_INK = { light: "#ffeec4", dark: "#4a3100" } as const;
+/** The warn pill's words (`--warn-ink`, on its amber ring): a colour of its own, outside the text set above (its own
+ * fill and ring carry it). Words never change colour (§63 G14: no dark twins). */
+export const WARN_INK = { light: "#ffeec4" } as const;
 /** The window look's text colours: the same set since ADR-45 (kept as its own name for the window maths). */
 export const WINDOW_TEXT_TOKENS: Record<TextToken, string> = { ...TEXT_TOKENS };
 
@@ -224,6 +211,32 @@ export const GLASS_TINT_ALPHA = 140 / 255;
 export const TINTED_FLOOR: Rgb = mix(SMOKE, [0, 0, 0], GLASS_TINT_ALPHA);
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
+
+// ---------- One grey glass (§63 G14) ----------
+
+/**
+ * The one grey smoke of every glass in both apps (owner, 2026-11-30, the Money pane: "please keep this and implement it
+ * for any other place, every single other place"): `SMOKE` at this alpha, `--glass-smoke` in tokens.css, the same on
+ * every pane, bar, sidebar, rail, card, sheet and toast whatever is under it. The live Money pane measured 0.72; 0.80
+ * is the least one value, with margin, at which the smallest words on the lightest things on a pane (the switch's
+ * chosen face, a step number) keep AA over a white picture or striped wallpaper (0.75 measured 4.17:1, 0.80 4.81:1).
+ * Words are always the light ink.
+ */
+export const GLASS_SMOKE = 0.8;
+/** An inner row, a secondary button, a card inside a pane: `SMOKE` at this alpha (`--glass-row-smoke`) ... */
+export const GLASS_ROW_SMOKE = 0.34;
+/** ... with bone at this alpha on top (`--glass-row-lift`): slightly lighter grey glass than the pane. */
+export const GLASS_ROW_LIFT = 0.13;
+/** The selected pill and a hover are a row with at most this much bone (more fails AA for cream over white). */
+export const GLASS_SELECTED_LIFT_MAX = 0.15;
+/** What a pane shows over `under` (the lens draws the backdrop unchanged, the one smoke lies over it). */
+export function glassOver(under: Rgb): Rgb {
+  return mix(SMOKE, under, GLASS_SMOKE);
+}
+/** What a row inside a pane shows over `under` (`lift`: its bone, GLASS_ROW_LIFT, up to GLASS_SELECTED_LIFT_MAX). */
+export function rowOver(under: Rgb, lift: number = GLASS_ROW_LIFT): Rgb {
+  return mix(BONE, mix(SMOKE, glassOver(under), GLASS_ROW_SMOKE), lift);
+}
 
 // ---------- What backdrop-filter does to the backdrop ----------
 

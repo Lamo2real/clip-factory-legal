@@ -33,7 +33,9 @@ test("text under the phone tab bar is held back by its darker tint, never blurre
   await page.waitForTimeout(300);
   const clip = { x: box.x + 16, y: box.y + 8, width: box.width - 32, height: box.height - 16 };
   const through = busyness(await decode(page, await page.screenshot({ clip })));
-  await page.addStyleTag({ content: "nav.tabbar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }" });
+  // Bare: the words with nothing of the bar over them (its lens and its tint both off; at the one grey, §63 G14, its tint
+  // alone already holds them back, so a bare read with the tint left on had too little to see).
+  await page.addStyleTag({ content: "nav.tabbar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: none !important; }" });
   await page.waitForTimeout(300);
   const bare = busyness(await decode(page, await page.screenshot({ clip })));
   expect(bare, "the words behind are there to see").toBeGreaterThan(4);

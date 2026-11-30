@@ -48,10 +48,10 @@
 }
 .st-conn--needs_reconnect,
 .st-conn--same_as_clips {
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
 }
 .st-conn--choose_account {
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
 }
 /* On a narrow phone the status chip moves under the name rather than squeezing it: the platform's name in Fugaz One
    is never cut mid-word ("TikT|ok" at 320 px). */
@@ -146,19 +146,19 @@
 }
 .st-note--coral {
   color: var(--st-coral-ink);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
 }
 .st-note--sun {
   color: var(--st-text-amber);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
 }
 .st-note--sky {
   color: var(--st-sky-ink);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
 }
@@ -173,7 +173,7 @@
   min-width: 0;
   padding: 0 var(--s2);
   border-radius: var(--r3);
-  background: var(--st-fill-well);
+  background: var(--st-tint-row); /* a row inside a pane: the lighter grey glass, never a dark well (§63 G14) */
 }
 .st-tech-fold__sum {
   display: flex;
@@ -212,7 +212,7 @@
   display: grid;
   gap: var(--s6);
   padding-bottom: var(--s2);
-  color: var(--st-text-muted);
+  color: var(--st-text-soft);
   font-size: var(--st-fs-small);
   overflow-wrap: anywhere;
 }
@@ -378,8 +378,10 @@
   font-weight: var(--st-weight-ui);
   overflow-wrap: anywhere;
 }
+/* (the strong light ink: a choice is a row, the lighter grey, where amber words drop to 4.5:1 over a white picture and
+   under it on hover; §63 G14) */
 .st-choice__go {
-  color: var(--st-text-amber);
+  color: var(--st-text-strong);
   font-weight: var(--st-weight-ui);
 }
 .st-choice .st-chip {
@@ -396,7 +398,7 @@
   gap: var(--s2);
   padding: var(--s2) var(--s9);
   border-radius: var(--r3);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-tint-card);
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen-control);
