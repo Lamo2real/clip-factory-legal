@@ -311,8 +311,8 @@ Chromium's lens over the page (a surface keeps its whole tint) reads `--lg-band`
 glass (a copy of the stage, its tint only under its words, CONTRACTS §63) reads `--lg-band-clear` 160px,
 `--lg-depth-clear` 64px (at most half the short side), and the magnifier `--lg-zoom-clear` 1.32 with
 `--lg-barrel-clear` 0.45 (a detective's glass, CONTRACTS §63 G10; Chromium's own lens `--lg-zoom` 1.18, `--lg-barrel`
-0.3; bars, sheets, lists, the drop layer and controls zoom nothing), the rest the same. No tint across the pane: only
-under its words.
+0.3; bars, sheets, lists, the drop layer and controls zoom nothing), the rest the same. One even neutral smoke across
+the pane (G11 below), no scrim. The `--lg-fringe` column is now a share of 10 px at the rim (`--lg-fringe-px`).
 
 | Layer | `--lg-band` | `--lg-depth` | `--lg-mag` | `--lg-fringe` | `--lg-spec` |
 |---|---|---|---|---|---|
@@ -324,14 +324,19 @@ under its words.
 
 - **No blur, ever (owner, 2026-11-29, again with three pictures: "you will not miss a single spot"; CONTRACTS §63).**
   The middle is sharp: no frost in the lens, no `--st-blur`, no `blur()` in any filter. The rim splits the colours a
-  little (`--lg-fringe`: red bends more, blue less), as thick glass does.
+  little at the very rim (`--lg-fringe-px`, 1 to 2 px in the outer 10 px only, CONTRACTS §63 G11), as thick glass does.
 - **Every surface on the stage bends a copy of it** (wherever WebGL runs: the Mac app, Safari, the iPhone and Chromium;
   `data-glass="liquid"`): it holds a canvas with the stage in it (`.stories-app::before`, read as computed), bent on
-  the GPU by the same lens (lib/mirrorGlass.ts, lib/lensGL.ts). It is clear glass: its tint and bevel lie above the
-  canvas (`inherit`) only under its words, icons and controls, a soft scrim (lib/glassScrim.ts, CONTRACTS §63 G4), so
-  every floor holds there and the rest shows the stage bent and bright; its dim and saturation are the same
-  (`--lg-mirror-tail`, glass.css), under the scrim only. Controls, bars, sheets and lists over the page keep their
+  the GPU by the same lens (lib/mirrorGlass.ts, lib/lensGL.ts). It is smoked clear glass (CONTRACTS §63 G11): one
+  even neutral smoke across the whole card (`--st-veil-rgb`), its strength worked out from the stage under it
+  (lib/glassSmoke.ts), never a plate, mask or box round its words; the words carry a dark halo (`--st-words-halo`).
+  A plain row inside it (Needs you, being made, the numbers) has no fill of its own there, only its sheen. Its dim and
+  saturation are the same (`--lg-mirror-tail`, glass.css). Controls, bars, sheets and lists over the page keep their
   glass without a canvas (in Chromium the backdrop-filter lens). Budget 24 surfaces (16 on a phone).
+- **No green, no shapes (owner, 2026-11-30, CONTRACTS §63 G11).** Glass and its tinted tiles are neutral (the settings
+  card's icon tile too; the mint stays on the icon and on state chips: badges). Hover on glass is light only (a cream
+  text glow on `.st-brand` and `.st-btn--quiet`), never a fill and never a move. `.st-plate` is unchanged (open
+  question for the coordinator).
 - **Where it does not run** (Glass "simple"; a surface over the budget; in WebKit the bars, sheets, menus and floating
   layers that lie over the page): the tint and the lit bevel (5), no blur. A low-power device bends the first 12. Reduced transparency, more contrast or Glass "solid": no lens and no backdrop filter, solid
   veils. The window look: nothing can bend the desktop, so no web filter at all; the bevel carries a faint prism
@@ -604,3 +609,19 @@ Clip Factory's values are on `:root`, Clips Funded's overrides sit on `.stories-
   stay pixel-identical in both apps (CONTRACTS section 45.38).
 * Snap only values the spec lists (2 px or less of visual change); never shrink a touch target (44 minimum, 48 on
   phones where the spec says).
+
+## Adaptive ink (CONTRACTS §63 G13)
+
+* Where the lens bends a copy of the stage, each block of words takes its dark twin over a bright part and cream over
+  a dark part (`data-ink`, set by lib/mirrorGlass.ts). The twins are `DARK_INK_TOKENS` (stories/look.ts, luminance
+  0.03 at most): `--st-text-strong` `#0d0d0d`, `--st-text` `#141414`, `--st-text-soft` `#1f1f1f`, `--st-text-muted`
+  `#2a2a2a`, `--st-text-amber` `#3a2400`, `--st-coral-ink` `#5c0f08`, `--st-mint-ink` `#0e3019`, `--st-sky-ink`
+  `#0a2a45`. st-ink.css declares them on `--st-dk-*`, colours that glass/lens.ts registers once with
+  `CSS.registerProperty` (an `@property` would be a rule outside `.stories-app`), so a flip eases over 180 ms. Its
+  halo rule is one class's weight and first among the sheets, so a part's own text-shadow or transition wins.
+* Words on a fill of their own never flip (`INK_SOLID`, glass/lens.ts). A dark see-through well (a row, a round
+  button) goes light with its dark words (the shell's glass.css, `[data-well][data-ink="dark"]`).
+* Rows and text links take only a faint neutral light on hover, `--st-hover-light` (white 0.07), eased.
+* The smoke under the words is a neutral ramp top to foot (the rail clear with dark words over a sky, deeper only
+  where cream words need it). No copy (no GPU, the window look): cream on the fixed tint.
+

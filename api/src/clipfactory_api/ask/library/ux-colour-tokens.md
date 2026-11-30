@@ -14,7 +14,7 @@ exception (white on a vermilion fill, `--on-bone` on a bone fill, Safari's blue 
 
 | Token | Value | Use |
 |---|---|---|
-| `--green` | `#0f372b` | Bottle green: every glass tint, veil and scrim; words on bone |
+| `--green` | `#0f372b` | Bottle green: the brand mark (logo) and the AA maths' reference; never on glass since §63 G11 (glass is `--smoke-rgb`) |
 | `--green-deep` | `#0a2820` | Deeper green: code blocks, wells under words, sheet scrims, words on a leaf fill |
 | `--green-2` | `#1b4a3b` | Raised green: cover and avatar placeholders (bone on it 8.19:1) |
 | `--green-3` | `#2a5c4a` | Mesh highlight green: backdrop blobs, placeholders (bone on it 6.27:1) |
@@ -30,9 +30,9 @@ exception (white on a vermilion fill, `--on-bone` on a bone fill, Safari's blue 
 | `--vermilion-ink` | `#ffe2dc` | Error and warning **words**, always with a vermilion icon or dot. Vermilion itself is never used for words (3.15:1 on solid green) |
 | `--green-ink` | `#e4f2da` | Success words and icons (saved, connected, passed) |
 | `--green-text` | `#e4f2da` | Words on the success tint (the apple tag, the sound number tiles) |
-| `--on-bone` | `#0f372b` | Words on a bone fill: the selected pill, inverted chips, the tooltip (10.68:1 on solid bone) |
+| `--on-bone` | `#1c1c1c` | Words on a bone fill: the selected pill, inverted chips, the tooltip (near black, about 14:1 on solid bone) |
 
-`--green-rgb`, `--green-deep-rgb`, `--green-leaf-rgb`, `--bone-rgb` and `--vermilion-rgb` hold the same colours as
+`--smoke-rgb` (44 44 44) and `--smoke-deep-rgb` (32 32 32) are the neutral smoke every glass tint, fill, well and hover is built from (owner, 2026-11-30: no green on glass; luminance-matched to the old bottle green, so every veil keeps AA). `--green-rgb`, `--green-deep-rgb`, `--green-leaf-rgb`, `--bone-rgb` and `--vermilion-rgb` hold the same colours as
 space-separated channels so CSS can add alpha: `rgb(var(--green-rgb) / 0.3)`. `--shadow-rgb` is the base of every
 drop shadow and `--line-rgb` (bone) of the few marks that are not box edges (scrollbars, link underlines, ring
 tracks). Shared fills: `--cta` (the CTA gradient), `--fill`, `--fill-hover`, `--fill-press` and `--fill-ghost` (a
@@ -84,5 +84,22 @@ Contrast: body text is `--ink` (bone) on green glass, 10.68:1 on solid green. Th
 4.5:1 because the fill is vermilion a shade deeper (`--cta`, 4.96–6.03:1). Every vermilion dot on glass carries a
 soft glow of its own or sits beside words that carry its meaning. Never put text directly on the moving backdrop:
 loose words get a scrim at the panel tint.
+
+**Glass is neutral smoke (owner, 2026-11-30, CONTRACTS §63 G11).** Every glass tint, fill, chip, hover and
+selected state is grey smoke, never green; the brand green stays on the logo only; meaning colours stay. A mirrored
+pane (WebKit/GPU) lays one even smoke solved from the backdrop under its words; no scrim, no plates. Words on glass
+carry `--text-glow` (a 1 px dark shadow and a wide soft glow). Hovers light and lift, never paint a shape. This
+conflicts with [theme-bottle-green.md](theme-bottle-green.md)'s bottle-green glass: reported, the owner's latest
+words win.
+
+**Ink that follows the backdrop (CONTRACTS §63 G13).** Where the lens bends a copy of the backdrop, each block of
+words takes dark ink over a bright part and bone over a dark part, and the smoke stays light. Dark words on light
+glass are expected (kid-proof: they read like print on a window). Tokens (glass.css): `--ink-a`, `--ink-v`, `--ink-g`,
+`--ink-w` are registered colours (`@property`) the text tokens follow on a `[data-ink]` block, easing over `--ink-dur`
+(180 ms) on `--ink-ease` (slow in, slow out; 0 s with calm motion). Dark twins (`DARK_TEXT_TOKENS`): `--ink*`
+`#141414`, `--vermilion-ink` `#5c0f08`, `--green-ink`/`--green-text` `#0e3019`, `--warn-ink` `#4a3100` (bone side
+`#ffeec4`), `--placeholder` `#555555`, `--mark-cut-ink` `#efe7da`. `--text-glow` under dark ink is a tight light rim
+(`0 0 1px` white 0.35, `0 0 6px` white 0.18). A block's own colour token (the mirror's ink tone) is kept through a flip. A well
+(`[data-well]`) under dark words fills with white 0.2.
 `web/e2e/contrast.spec.ts` checks the rendered contrast and text size of every screen, in every look (see
 [TESTING.md](TESTING.md)).

@@ -4,8 +4,12 @@
 
 /* ---------- Page ---------- */
 .perf {
-  --line: rgb(var(--bone-rgb) / 0.85);
   --line-best: var(--vermilion);
+}
+/* The lines and dots are drawn in the words' ink (bone; its dark twin where adaptive ink darkened the block over a
+   bright backdrop, §63 G13), declared where they are drawn so they follow it. */
+.perf :is(.perf-line, .perf-dot) {
+  --line: color-mix(in srgb, var(--ink) 85%, transparent);
 }
 .perf__back {
   display: flex;
@@ -60,18 +64,18 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* The best line is vermilion, cased in bone so it reads on any glass. */
+/* The best line is vermilion, cased in the words' ink (bone, or its dark twin) so it reads on any glass. */
 .perf-line.is-best {
   stroke: var(--line-best);
   stroke-width: 3;
-  filter: drop-shadow(0 0 1.5px var(--bone));
+  filter: drop-shadow(0 0 1.5px var(--ink));
 }
 .perf-dot {
   fill: var(--line);
 }
 .perf-dot.is-best {
   fill: var(--line-best);
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 1.5;
 }
 .perf-dot--origin {
@@ -291,7 +295,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: var(--r2);
-  background: rgb(var(--green-deep-rgb) / 0.85);
+  background: rgb(var(--smoke-deep-rgb) / 0.85);
 }
 .perf__novideo {
   display: grid;
@@ -603,7 +607,7 @@
   height: var(--z7);
 }
 .spark__line {
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -816,7 +820,8 @@
   height: 52px;
   border-radius: 50%;
 }
-.week__arrow[aria-disabled="true"] {
+/* No next week: the button keeps its glass (and its smoke), only its arrow dims, so it reads as resting, not broken. */
+.week__arrow[aria-disabled="true"] > :not(.lg-mirror) {
   opacity: 0.45;
 }
 .week__title {
@@ -912,7 +917,7 @@
   aspect-ratio: 9 / 14;
   overflow: hidden;
   border-radius: var(--r8);
-  background: linear-gradient(180deg, var(--green-3), var(--green-2));
+  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
 }
 .week-card__cover img {
   width: 100%;

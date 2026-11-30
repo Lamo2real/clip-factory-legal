@@ -29,7 +29,7 @@ exception (white on a vermilion fill, `--on-bone` on a bone fill, Safari's blue 
 
 | Token | Value | Use |
 |---|---|---|
-| `--green` | `#0f372b` | Bottle green: every glass tint, veil and scrim; words on bone |
+| `--green` | `#0f372b` | Bottle green: the brand mark (logo) and the AA maths' reference; never on glass since §63 G11 (glass is `--smoke-rgb`) |
 | `--green-deep` | `#0a2820` | Deeper green: code blocks, wells under words, sheet scrims, words on a leaf fill |
 | `--green-2` | `#1b4a3b` | Raised green: cover and avatar placeholders (bone on it 8.19:1) |
 | `--green-3` | `#2a5c4a` | Mesh highlight green: backdrop blobs, placeholders (bone on it 6.27:1) |
@@ -45,9 +45,9 @@ exception (white on a vermilion fill, `--on-bone` on a bone fill, Safari's blue 
 | `--vermilion-ink` | `#ffe2dc` | Error and warning **words**, always with a vermilion icon or dot. Vermilion itself is never used for words (3.15:1 on solid green) |
 | `--green-ink` | `#e4f2da` | Success words and icons (saved, connected, passed) |
 | `--green-text` | `#e4f2da` | Words on the success tint (the apple tag, the sound number tiles) |
-| `--on-bone` | `#0f372b` | Words on a bone fill: the selected pill, inverted chips, the tooltip (10.68:1 on solid bone) |
+| `--on-bone` | `#1c1c1c` | Words on a bone fill: the selected pill, inverted chips, the tooltip (near black, about 14:1 on solid bone) |
 
-`--green-rgb`, `--green-deep-rgb`, `--green-leaf-rgb`, `--bone-rgb` and `--vermilion-rgb` hold the same colours as
+`--smoke-rgb` (44 44 44) and `--smoke-deep-rgb` (32 32 32) are the neutral smoke every glass tint, fill, well and hover is built from (owner, 2026-11-30: no green on glass; luminance-matched to the old bottle green, so every veil keeps AA). `--green-rgb`, `--green-deep-rgb`, `--green-leaf-rgb`, `--bone-rgb` and `--vermilion-rgb` hold the same colours as
 space-separated channels so CSS can add alpha: `rgb(var(--green-rgb) / 0.3)`. `--shadow-rgb` is the base of every
 drop shadow and `--line-rgb` (bone) of the few marks that are not box edges (scrollbars, link underlines, ring
 tracks). Shared fills: `--cta` (the CTA gradient), `--fill`, `--fill-hover`, `--fill-press` and `--fill-ghost` (a
@@ -99,6 +99,23 @@ Contrast: body text is `--ink` (bone) on green glass, 10.68:1 on solid green. Th
 4.5:1 because the fill is vermilion a shade deeper (`--cta`, 4.96–6.03:1). Every vermilion dot on glass carries a
 soft glow of its own or sits beside words that carry its meaning. Never put text directly on the moving backdrop:
 loose words get a scrim at the panel tint.
+
+**Glass is neutral smoke (owner, 2026-11-30, CONTRACTS §63 G11).** Every glass tint, fill, chip, hover and
+selected state is grey smoke, never green; the brand green stays on the logo only; meaning colours stay. A mirrored
+pane (WebKit/GPU) lays one even smoke solved from the backdrop under its words; no scrim, no plates. Words on glass
+carry `--text-glow` (a 1 px dark shadow and a wide soft glow). Hovers light and lift, never paint a shape. This
+conflicts with [theme-bottle-green.md](theme-bottle-green.md)'s bottle-green glass: reported, the owner's latest
+words win.
+
+**Ink that follows the backdrop (CONTRACTS §63 G13).** Where the lens bends a copy of the backdrop, each block of
+words takes dark ink over a bright part and bone over a dark part, and the smoke stays light. Dark words on light
+glass are expected (kid-proof: they read like print on a window). Tokens (glass.css): `--ink-a`, `--ink-v`, `--ink-g`,
+`--ink-w` are registered colours (`@property`) the text tokens follow on a `[data-ink]` block, easing over `--ink-dur`
+(180 ms) on `--ink-ease` (slow in, slow out; 0 s with calm motion). Dark twins (`DARK_TEXT_TOKENS`): `--ink*`
+`#141414`, `--vermilion-ink` `#5c0f08`, `--green-ink`/`--green-text` `#0e3019`, `--warn-ink` `#4a3100` (bone side
+`#ffeec4`), `--placeholder` `#555555`, `--mark-cut-ink` `#efe7da`. `--text-glow` under dark ink is a tight light rim
+(`0 0 1px` white 0.35, `0 0 6px` white 0.18). A block's own colour token (the mirror's ink tone) is kept through a flip. A well
+(`[data-well]`) under dark words fills with white 0.2.
 `web/e2e/contrast.spec.ts` checks the rendered contrast and text size of every screen, in every look (see
 [TESTING.md](TESTING.md)).
 
@@ -106,7 +123,7 @@ loose words get a scrim at the panel tint.
 
 ```css
 .glass {
-  --glass-tint: var(--glass-tint-panel); /* flat green: --panel-veil + --light-pay */
+  --glass-tint: var(--glass-tint-panel); /* flat neutral smoke: --panel-veil + --light-pay */
   --glass-light: var(--glass-light-panel); /* bone from above, inside the top padding, and the catch light */
   position: relative;
   isolation: isolate;
@@ -121,7 +138,7 @@ loose words get a scrim at the panel tint.
 }
 :where(.glass) .glass {
   /* nested glass: one relative step brighter than the panel it sits on, and no blur of its own */
-  --glass-tint: linear-gradient(rgb(var(--green-rgb) / var(--light-raise-veil)), rgb(var(--green-rgb) / var(--light-raise-veil)));
+  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / var(--light-raise-veil)), rgb(var(--smoke-rgb) / var(--light-raise-veil)));
   --glass-light: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift)));
   backdrop-filter: none;
   box-shadow: var(--glass-shadow-raise);
@@ -138,11 +155,11 @@ owner's colours. Each look takes the veil and dimming that show the most (`bestG
 
 Variants: `.glass--green` (the lead panel: the hero, the sign-in card, Library's learnings), `.glass--vermilion`,
 `.glass--clear`. Every glass surface bends the backdrop like a thick lens: a sharp middle with no blur, a strong bend
-at the rim and corners, a prism fringe where the colours split at the rim, a bright rim light (`.lg-on`; ADR-117 and
-ADR-122, [CONTRACTS §60 and §63](CONTRACTS.md)), within a budget of 24 surfaces; the title plates stay flat. A pane on
-the backdrop is clear glass (a copy of the backdrop bent on the GPU, every browser) with its tint only under its words
-and controls, a soft scrim, so every contrast holds; glass over the page keeps its tint (Chromium bends the page
-behind it). A pane on the backdrop is a magnifying glass: the backdrop zoomed about 1.3 times at its middle and bowing
+at the rim and corners, a fine 1 to 2 px prism fringe at the very rim, a bright rim light (`.lg-on`; ADR-117 and
+ADR-122, [CONTRACTS §60 and §63](CONTRACTS.md)), within a budget of 24 surfaces. A pane on the backdrop (a copy of the
+backdrop bent on the GPU, every browser; word groups share one column-wide pane) is smoked glass: one even neutral
+smoke solved so its words reach AA, no scrim or plates (§63 G11); glass over the page keeps its tint (Chromium bends
+the page behind it). A pane on the backdrop is a magnifying glass: the backdrop zoomed about 1.3 times at its middle and bowing
 outwards at its edges (§63 G10). No `blur()` anywhere in the UI.
 
 **Buttons.** Every action is the vermilion CTA (`.btn--primary` for the screen's one main action, `.btn--action` for
@@ -243,17 +260,17 @@ every lit surface, so one name is right on the page and inside a pane):
 
 | Token | Value | Use |
 |---|---|---|
-| `--fill` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-veil)))` | A raised thing under words (rows, inner cards, glass buttons, chips, step numbers): one step brighter than what it sits on, a bone lift over a step more green. On the page the track recipe; inside a lit surface the relative raise |
-| `--fill-hover` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-hover-lift)), rgb(var(--bone-rgb) / var(--light-raise-hover-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-hover-veil)))` | Its hover: more bone paid for with more green, never darker |
-| `--fill-press` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-press-lift)), rgb(var(--bone-rgb) / var(--light-press-lift))), rgb(var(--green-rgb) / min(1, var(--light-raise-veil)))` | Its press: the same green, less bone |
-| `--fill-ghost` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-ghost-lift)), rgb(var(--bone-rgb) / var(--light-ghost-lift))), rgb(var(--green-rgb) / min(1, var(--light-ghost-veil)))` | A quiet fill (a skipped row, every other table row, the toast's Undo): a touch less than `--fill`, still a step of light over its parent |
+| `--fill` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)))` | A raised thing under words (rows, inner cards, glass buttons, chips, step numbers): one step brighter than what it sits on, a bone lift over a step more smoke. On the page the track recipe; inside a lit surface the relative raise |
+| `--fill-hover` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-hover-lift)), rgb(var(--bone-rgb) / var(--light-raise-hover-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-hover-veil)))` | Its hover: more bone paid for with more smoke, never darker |
+| `--fill-press` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-press-lift)), rgb(var(--bone-rgb) / var(--light-press-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)))` | Its press: the same smoke, less bone |
+| `--fill-ghost` | `linear-gradient(rgb(var(--bone-rgb) / var(--light-ghost-lift)), rgb(var(--bone-rgb) / var(--light-ghost-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-ghost-veil)))` | A quiet fill (a skipped row, every other table row, the toast's Undo): a touch less than `--fill`, still a step of light over its parent |
 | `--fill-control` | `var(--fill)` | The old name of `--fill`, for drop zones and check chips |
-| `--fill-sunk` | `rgb(var(--green-deep-rgb) / 0.3)` | The few true wells that are not fields: progress tracks, drop targets |
-| `--tint-leaf` | `linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--green-rgb) / 0.35)` | The success tint: leaf over bottle green 0.35 (`CHIP_UNDER`) |
-| `--tint-vermilion` | `linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--green-rgb) / 0.35)` | The vermilion tint (pills, callouts, the error sound) over bottle green 0.35 |
-| `--tint-amber` | `linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--green-rgb) / 0.35)` | The amber (warn) tint over bottle green 0.35 |
+| `--fill-sunk` | `rgb(var(--smoke-deep-rgb) / 0.3)` | The few true wells that are not fields: progress tracks, drop targets |
+| `--tint-leaf` | `linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--smoke-rgb) / 0.35)` | The success tint: leaf over smoke 0.35 (`CHIP_UNDER`) |
+| `--tint-vermilion` | `linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--smoke-rgb) / 0.35)` | The vermilion tint (pills, callouts, the error sound) over smoke 0.35 |
+| `--tint-amber` | `linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--smoke-rgb) / 0.35)` | The amber (warn) tint over smoke 0.35 |
 | `--selected` | `rgb(var(--bone-rgb) / 0.92)` | The selected pill and the glide: the brightest layer, `--on-bone` words |
-| `--fill-field` | `rgb(var(--green-deep-rgb) / 0.45)` | Text fields and the link box: a well, one step below its parent |
+| `--fill-field` | `rgb(var(--smoke-deep-rgb) / 0.6)` | Text fields and the link box: a well, one step below its parent |
 | `--shade-field` | `inset 0 3px 10px rgb(var(--shadow-rgb) / 0.35)` | The field's soft inner shade (blurred, never a line) |
 | `--shadow-1` | `var(--light-shadow-1)` | A panel's drop (the older name of `--light-shadow-1`) |
 | `--shadow-2` | `var(--light-shadow-3)` | A floating layer's drop (the older name of `--light-shadow-3`) |
@@ -306,11 +323,11 @@ the `--glass-shadow-*`):
 
 | Token | Value | Use |
 |---|---|---|
-| `--glass-tint-panel` | `linear-gradient(rgb(var(--green-rgb) / min(1, var(--panel-veil) + var(--light-pay))), rgb(var(--green-rgb) / min(1, var(--panel-veil) + var(--light-pay))))` | E1: a panel's green, the veil plus the pay |
-| `--glass-tint-lead` | `linear-gradient(rgb(var(--green-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))), rgb(var(--green-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))))` | The lead panel's green |
-| `--glass-tint-float` | `linear-gradient(rgb(var(--green-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))), rgb(var(--green-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))))` | A floating layer's green: it plans for white |
-| `--glass-tint-overlay` | `linear-gradient(rgb(var(--green-rgb) / max(0.86, var(--panel-veil))), rgb(var(--green-rgb) / max(0.86, var(--panel-veil))))` | A sheet's green over its scrim |
-| `--glass-tint-tabbar` | `linear-gradient(rgb(var(--green-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))), rgb(var(--green-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))))` | The tab bar's green (icons only, 3:1) |
+| `--glass-tint-panel` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))), rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))))` | E1: a panel's smoke, the veil plus the pay |
+| `--glass-tint-lead` | `linear-gradient(rgb(var(--smoke-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))), rgb(var(--smoke-rgb) / min(0.97, var(--panel-veil) + var(--light-pay) + var(--light-lead-pay))))` | The lead panel's smoke |
+| `--glass-tint-float` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))), rgb(var(--smoke-rgb) / min(1, max(var(--float-veil), var(--panel-veil)) + var(--light-float-pay))))` | A floating layer's smoke: it plans for white |
+| `--glass-tint-overlay` | `linear-gradient(rgb(var(--smoke-rgb) / max(0.86, var(--panel-veil))), rgb(var(--smoke-rgb) / max(0.86, var(--panel-veil))))` | A sheet's smoke over its scrim |
+| `--glass-tint-tabbar` | `linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))), rgb(var(--smoke-rgb) / min(1, var(--tabbar-veil) + var(--light-tabbar-pay))))` | The tab bar's smoke (icons only, 3:1) |
 | `--glass-spec` | `radial-gradient(60% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent)` | The catch light, 8 px deep (panels, overlays): inside the smallest top padding above words, never under them |
 | `--glass-spec-sm` | `radial-gradient(50% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent)` | The small catch light, 8 px deep (floats, the tab bar) |
 | `--glass-light-panel` | `var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-panel)) 0, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px)` | E1's light: brightest at the top edge, gone 14 px down |

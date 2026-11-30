@@ -1,7 +1,7 @@
 // Clip Factory Stories' liquid glass, the points the merge of the screens settled (styles/GLASS-CONTRACT.md):
 // a glass control or pill loose on the colours keeps its words at 4.5:1 when hovered too, over the lightest pixel each
-// preset's stage can show (inside a glass card it keeps the cream lift); a tinted tile and a tinted liquid hero take
-// their own --st-tone-rgb (the token --st-tint-tinted is worked out on .stories-app, where no tone is set); the shell's
+// preset's stage can show (inside a glass card it keeps the cream lift); a tinted tile and a tinted liquid hero are
+// one even neutral smoke with a neutral lift (no tone on the pane, its tone colours its marks only); the shell's
 // chips keep their words at 4.5:1 over a white desktop or photo on every glass they sit on; and the
 // Dashboard's Continue and setup cards are styled in st-dashboard.css only, their fill and rest shadow left to the
 // glass classes; and the font faces (both apps', CONTRACTS §59) are in the main stylesheet only, never in Stories'
@@ -73,40 +73,51 @@ describe("a glass control loose on the colours", () => {
   });
 });
 
-describe("a tinted surface takes its own tone", () => {
+describe("a tinted surface is one even neutral smoke (owner, 2026-11-30: glass with no colour)", () => {
   const rule = (css: string, selector: string) => {
     const at = css.indexOf(`${selector} {`);
     expect(at, selector).toBeGreaterThanOrEqual(0);
     return css.slice(at, css.indexOf("}", at));
   };
+  // (the neutral lift: no hue of its own, r = g = b)
+  const NEUTRAL_LIFT = "linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)))";
 
-  it(".st-glass--tinted: the tile's --st-tone-rgb, never the token worked out on .stories-app", () => {
+  it("the lift token has no hue", () => {
+    const [r, g, b] = channels("--st-tint-lift-rgb");
+    expect(r).toBe(g);
+    expect(g).toBe(b);
+  });
+
+  it(".st-glass--tinted: the neutral lift over its veil; the tone colours its marks only, never the pane", () => {
     const body = rule(GLASS, ".st-glass--tinted");
-    expect(body).toContain("var(--st-tone-rgb, var(--st-action-rgb))");
+    expect(body).toContain("var(--st-tint-lift-rgb)");
     expect(body).toContain("var(--st-tint-cut)");
     expect(body).toContain("var(--st-veil-tinted)");
+    expect(body).not.toContain("--st-tone-rgb");
     expect(body).not.toContain("var(--st-tint-tinted)");
   });
 
-  it(".st-lens--tinted: a hero that says something keeps its own colour under real liquid glass too", () => {
-    // (the lens only bends and lights: no rule changes a liquid surface's background, so its own coloured tint stays)
+  it(".st-lens--tinted: a hero that says something is neutral glass too (its warning lives in its chip, icon and words)", () => {
+    // (the lens only bends and lights: no rule changes a liquid surface's background)
     const CONN = read("st-connections.css");
     for (const sel of [".st-conn--choose_account", ".st-conn--needs_reconnect,\n.st-conn--same_as_clips"]) {
       const body = rule(CONN, sel);
-      expect(body).toMatch(/linear-gradient\(165deg, rgb\(var\(--st-(amber|coral)-rgb\) \/ var\(--st-tint-cut\)\)/);
+      expect(body).toContain(NEUTRAL_LIFT);
+      expect(body).toContain("var(--st-veil-tinted)");
+      expect(body).not.toMatch(/--st-(amber|coral|mint|sky|action)-rgb/);
     }
     expect(GLASS).not.toMatch(/\.is-liquid[^{]*\{[^}]*background/);
   });
 
-  it("the words on it keep 4.5:1 over a white picture or desktop, for every tone", () => {
+  it("the words on it keep 4.5:1 over a white picture or desktop", () => {
     const veil = channels("--st-veil-rgb");
+    const lift = channels("--st-tint-lift-rgb");
     const cut = Number(token("--st-tint-cut"));
     const inks = ["--st-text", "--st-text-soft"].map((n) => hexToRgb(token(n)));
-    for (const tone of ["--st-action-rgb", "--st-amber-rgb", "--st-coral-rgb", "--st-mint-rgb", "--st-sky-rgb"])
-      for (const v of [0.76, 0.8]) {
-        const bg = mix(channels(tone), mix(veil, [255, 255, 255], v), cut);
-        for (const ink of inks) expect(contrast(ink, bg), `${tone} over veil ${v}`).toBeGreaterThanOrEqual(4.5);
-      }
+    for (const v of [0.76, 0.8]) {
+      const bg = mix(lift, mix(veil, [255, 255, 255], v), cut);
+      for (const ink of inks) expect(contrast(ink, bg), `lift over veil ${v}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

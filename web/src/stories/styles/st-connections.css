@@ -3,8 +3,8 @@
    Fugaz One and its status chip. A card that needs the owner is hero glass (brighter edge and sheen, its rim may bend;
    padded past the rim's band). The boxes inside are warm translucent tiles with a soft top highlight
    (--st-fill-control: a light cream lift over the colours, a card's veil over a picture or the desktop), wells deeper
-   (what is copied or typed), the notes tinted with the measured veil (--st-veil-tinted, the colour cut to
-   --st-tint-cut), so every word keeps 4.5:1 over Ember, a picture, and a white or busy desktop. Lengths from the
+   (what is copied or typed), the notes the measured tinted veil (--st-veil-tinted) as one even neutral smoke, their
+   tone only in their icon and words (no colour on glass, 2026-11-30), so every word keeps 4.5:1 over Ember, a picture, and a white or busy desktop. Lengths from the
    dimension codes only (styles/dimensions.css, Clips Funded's own values on .stories-app): R5 the cards (glass.css),
    R3 the boxes inside, R4 the pucks and dots; S1 a card's padding, S2 / S4 / S6 / S9 the gaps; T1 the pucks, TC every
    target (48 on a phone). Light, never a border; no cursor; hover on every control.
@@ -40,17 +40,18 @@
   min-width: 0;
   padding: var(--s1);
 }
-/* A card that needs the owner: hero glass (PlatformCard), padded so a bending rim never reaches words, with a warm
-   tint from the top left over the measured tinted veil. */
+/* A card that needs the owner: hero glass (PlatformCard), padded so a bending rim never reaches words, on the
+   measured tinted veil as one even neutral smoke. Its warning (a wrong account: hard rule 1) is its coral or amber
+   chip, icon and words, never a colour on the pane (2026-11-30). */
 .st-conn.st-lens {
   padding: max(var(--s1), var(--st-lens-band));
 }
 .st-conn--needs_reconnect,
 .st-conn--same_as_clips {
-  background: var(--st-light-3), linear-gradient(165deg, rgb(var(--st-coral-rgb) / var(--st-tint-cut)), rgb(var(--st-coral-rgb) / 0) 60%), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
 }
 .st-conn--choose_account {
-  background: var(--st-light-3), linear-gradient(165deg, rgb(var(--st-amber-rgb) / var(--st-tint-cut)), rgb(var(--st-amber-rgb) / 0) 60%), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
 }
 /* On a narrow phone the status chip moves under the name rather than squeezing it: the platform's name in Fugaz One
    is never cut mid-word ("TikT|ok" at 320 px). */
@@ -145,19 +146,19 @@
 }
 .st-note--coral {
   color: var(--st-coral-ink);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-coral-rgb) / var(--st-tint-cut)), rgb(var(--st-coral-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
 }
 .st-note--sun {
   color: var(--st-text-amber);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-amber-rgb) / var(--st-tint-cut)), rgb(var(--st-amber-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
 }
 .st-note--sky {
   color: var(--st-sky-ink);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-sky-rgb) / var(--st-tint-cut)), rgb(var(--st-sky-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
 }
@@ -389,13 +390,13 @@
 .st-choice:disabled {
   opacity: 0.7;
 }
-/* "Are you sure?": an amber-tinted box with the tinted veil, over what its own filter dims (glass-tokens.css 5). */
+/* "Are you sure?": a box of the tinted veil (neutral smoke; its amber is in its words), over what its own filter dims (glass-tokens.css 5). */
 .st-sure {
   display: grid;
   gap: var(--s2);
   padding: var(--s2) var(--s9);
   border-radius: var(--r3);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-amber-rgb) / var(--st-tint-cut)), rgb(var(--st-amber-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen-control);

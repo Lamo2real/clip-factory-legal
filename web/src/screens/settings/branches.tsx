@@ -562,7 +562,7 @@ function colourPreviewStyle(colours: string[]): CSSProperties {
   } as CSSProperties;
 }
 
-/** A desktop under the Frosted look's green frost: a wallpaper of soft hills with a window on it. */
+/** A desktop under the Frosted look's smoke frost: a wallpaper of soft hills with a window on it. */
 function SeeThroughArt() {
   return (
     <>
@@ -571,8 +571,8 @@ function SeeThroughArt() {
         <circle cx="94" cy="22" r="11" fill="#f6c945" />
         <path d="M0 62c14-16 28-20 42-8 12-18 30-22 46-6 10-8 22-8 32 2v40H0z" fill="#5c7a4a" />
         <path d="M0 74c20-10 44-10 64 0 18-8 38-8 56 0v16H0z" fill="#3f5a34" />
-        <rect x="16" y="18" width="46" height="32" rx="5" fill="#0f372b" fillOpacity="0.73" />
-        <rect x="16" y="18" width="46" height="8" rx="4" fill="#0a2820" />
+        <rect x="16" y="18" width="46" height="32" rx="5" fill="#2c2c2c" fillOpacity="0.73" />
+        <rect x="16" y="18" width="46" height="8" rx="4" fill="#202020" />
         <rect x="21" y="32" width="28" height="3" rx="1.5" fill="#efe7da" />
         <rect x="21" y="39" width="20" height="3" rx="1.5" fill="#efe7da" />
       </svg>

@@ -23,6 +23,7 @@
 
 .st-s-hear.is-playing {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
 }
 

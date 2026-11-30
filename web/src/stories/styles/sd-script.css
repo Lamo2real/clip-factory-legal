@@ -143,7 +143,7 @@
   gap: var(--s4);
   padding: var(--s2);
   border-radius: var(--r7);
-  background: linear-gradient(rgb(var(--st-amber-rgb) / 0.1), rgb(var(--st-amber-rgb) / 0.1)), var(--st-fill-well);
+  background: var(--st-fill-well);
 }
 
 .st-sc-ask__q {
@@ -243,6 +243,7 @@
   height: var(--z6);
   border-radius: var(--r4);
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
   font-family: var(--st-font);
   font-size: var(--st-fs-chip);

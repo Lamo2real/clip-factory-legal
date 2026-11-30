@@ -16,6 +16,7 @@
   background: var(--st-cream);
   background-image: none;
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 
@@ -96,6 +97,7 @@
   background: var(--st-cream);
   background-image: none;
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 
@@ -112,6 +114,7 @@
 
 .st-series-choice.is-on .st-series-choice__line {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 
 .st-series-confirm {
@@ -176,7 +179,7 @@
 }
 
 .st-series-card:hover {
-  background: var(--st-tint-raised, var(--st-tint-card));
+  box-shadow: var(--st-sheen-raised), var(--st-depth-2), var(--st-glow-behind);
 }
 
 .st-series-cover {
@@ -230,7 +233,7 @@
   padding: var(--s13) var(--s1);
   border-radius: var(--r5);
   background:
-    radial-gradient(42% 34% at 50% 18%, rgb(var(--st-amber-rgb) / 0.2), transparent 72%),
+    radial-gradient(42% 34% at 50% 18%, rgb(255 255 255 / 0.08), transparent 72%),
     var(--st-tint-card);
   box-shadow: var(--st-sheen), var(--st-depth-1);
   text-align: center;

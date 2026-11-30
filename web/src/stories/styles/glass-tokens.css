@@ -89,6 +89,7 @@
   --st-cream-hover: #fffaf3;
   --st-knob: #fffaf3; /* the white knob on a dial and a toggle */
   --st-selected: rgb(255 243 228 / 0.96); /* the sliding highlight: cream with espresso words */
+  --st-hover-light: rgb(255 255 255 / 0.07); /* a row's or a link's hover: a faint neutral light, never a hue or an edge (2026-11-30) */
   --st-coral: #ff7f6a; /* status fills and marks, never words */
   --st-mint: #6fd9a4;
   --st-sky: #7cc6e6;
@@ -101,8 +102,8 @@
   --st-ember: #ff8a3d;
 
   /* Channels, for rgb(var(--x-rgb) / alpha) */
-  --st-veil-rgb: 28 19 14; /* #1C130E: the smoky glass tint, the same in every look */
-  --st-well-rgb: 16 10 7; /* #100A07: deeper fills under words (fields, tracks) */
+  --st-veil-rgb: 20 20 20; /* #141414: the neutral smoke of every glass, the same in every look (the owner, 2026-11-30: glass, not a colour; a touch darker than the old espresso #1C130E, so every measured veil keeps its AA; look.ts VEIL measures one step lighter, 21 21 21, the safe side) */
+  --st-well-rgb: 11 11 11; /* #0B0B0B: deeper fills under words (fields, tracks), neutral (the old #100A07's luminance) */
   --st-ink-rgb: 255 246 234;
   --st-cream-rgb: 255 243 228;
   --st-shadow-rgb: 10 6 3;
@@ -113,6 +114,8 @@
   --st-coral-rgb: 255 127 106;
   --st-mint-rgb: 111 217 164;
   --st-sky-rgb: 124 198 230;
+  --st-tint-lift-rgb: 179 179 179; /* the light a tile that asks for the owner adds (cut to --st-tint-cut): the old orange
+                                     tone's luminance with no hue, so its measured AA and its step up the light hold */
   --st-sun-rgb: 255 154 69; /* old name of --st-action-rgb */
   --st-ember-rgb: 255 138 61; /* old name of --st-accent-rgb */
 
@@ -213,26 +216,26 @@
   --st-shade-plate: linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-plate) / (1 - var(--st-elev-1) - var(--st-elev-grad-1)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-plate) / (1 - var(--st-elev-1)))) var(--st-elev-settle));
   --st-shade-bar: linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-bar) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-bar) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   --st-shade-float: linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-float) / (1 - var(--st-elev-5) - var(--st-elev-grad-5)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-float) / (1 - var(--st-elev-5)))) var(--st-elev-settle));
-  /* The bright top rim and the warm glow of each level, as box-shadows */
+  /* The bright top rim and the soft neutral glow of each level, as box-shadows (white light, never a hue) */
   --st-rim-1: inset 0 3px 3px -2px rgb(255 250 240 / var(--st-elev-rim-1));
   --st-rim-2: inset 0 3px 3px -2px rgb(255 250 240 / var(--st-elev-rim-2));
   --st-rim-3: inset 0 3px 3px -2px rgb(255 250 240 / var(--st-elev-rim-3));
   --st-rim-4: inset 0 3px 3px -2px rgb(255 250 240 / var(--st-elev-rim-4));
   --st-rim-5: inset 0 3px 3px -2px rgb(255 250 240 / var(--st-elev-rim-5));
-  --st-glow-1: 0 24px 60px -44px rgb(var(--st-amber-rgb) / var(--st-elev-glow-1));
-  --st-glow-2: 0 30px 70px -44px rgb(var(--st-amber-rgb) / var(--st-elev-glow-2));
-  --st-glow-3: 0 32px 74px -42px rgb(var(--st-amber-rgb) / var(--st-elev-glow-3));
-  --st-glow-4: 0 10px 22px -16px rgb(var(--st-amber-rgb) / var(--st-elev-glow-4));
-  --st-glow-5: 0 36px 84px -44px rgb(var(--st-amber-rgb) / var(--st-elev-glow-5));
+  --st-glow-1: 0 24px 60px -44px rgb(255 255 255 / calc(var(--st-elev-glow-1) * 0.3));
+  --st-glow-2: 0 30px 70px -44px rgb(255 255 255 / calc(var(--st-elev-glow-2) * 0.3));
+  --st-glow-3: 0 32px 74px -42px rgb(255 255 255 / calc(var(--st-elev-glow-3) * 0.3));
+  --st-glow-4: 0 10px 22px -16px rgb(255 255 255 / calc(var(--st-elev-glow-4) * 0.3));
+  --st-glow-5: 0 36px 84px -44px rgb(255 255 255 / calc(var(--st-elev-glow-5) * 0.3));
 
   /* ========== 5. The glass recipe ==========
      Fills (each level's light over its veil, lighter at the top: 5a), a light frost where something busy can sit under,
      light never a border: a thin light edge (a 1.25 px masked ring, .st-glass::after), a bright top rim and a soft
-     inner top highlight (the sheen), a gentle warm outer glow where light sits behind, and a soft dark depth. */
+     inner top highlight (the sheen), a gentle neutral outer glow where light sits behind, and a soft dark depth. */
   --st-tint-card: var(--st-light-2), var(--st-shade-card);
-  /* A tinted tile (level 3: it asks for the owner): its level's light, then the tone cut, then the veil (a screen writes
-     the tone out, since this one is worked out on .stories-app, where no tone is set: the action's orange) */
-  --st-tint-tinted: var(--st-light-3), linear-gradient(rgb(var(--st-tone-rgb, var(--st-action-rgb)) / var(--st-tint-cut)), rgb(var(--st-tone-rgb, var(--st-action-rgb)) / var(--st-tint-cut))), var(--st-shade-tinted);
+  /* A tinted tile (level 3: it asks for the owner): its level's light, a neutral lift and its heavier veil, one even
+     neutral smoke (the owner, 2026-11-30: no colour on glass; the tone lives only in the tile's icon, chip and words) */
+  --st-tint-tinted: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), var(--st-shade-tinted);
   --st-tint-hero: var(--st-light-3), var(--st-shade-hero);
   --st-tint-raised: var(--st-light-3), var(--st-shade-raised); /* a card inside a card: one level up */
   --st-tint-rail: var(--st-light-1), var(--st-shade-rail);
@@ -250,13 +253,13 @@
   /* Hovered loose on the colours: cream light over a thin veil, folded into one layer (veil 0.2, then cream 0.16), so
      its words keep 5:1 over Ember's, Rose's and Lagoon's brightest spot (cream 0.2 alone gave 3.85:1). On a glass
      card it is the cream lift (--st-fill-control-lift, set on .st-glass below). */
-  --st-fill-control-hover: rgb(139 128 118 / 0.33);
+  --st-fill-control-hover: rgb(130 130 130 / 0.33); /* neutral grey, the old warm grey's luminance */
   --st-fill-control-lift: rgb(var(--st-cream-rgb) / 0.16); /* look.ts CONTROL_LIFT: over the thin glass of the colours its words keep 4.5:1 */
   --st-fill-well: rgb(var(--st-well-rgb) / 0.52); /* fields, tracks, the dial's groove */
   --st-fill-well-hover: rgb(var(--st-well-rgb) / 0.64);
   --st-track: rgb(var(--st-cream-rgb) / 0.2); /* a progress bar's empty part */
   /* Old names: a glass card, a glass control or pill, the same hovered (it deepens, so words only gain contrast) */
-  --st-panel: rgba(28, 19, 14, 0.58);
+  --st-panel: rgba(20, 20, 20, 0.58);
   --st-panel-strong: rgba(255, 243, 228, 0.12);
   --st-panel-hover: rgba(255, 243, 228, 0.2);
   --st-s-fill: rgb(255 243 228 / 0.08);
@@ -280,28 +283,28 @@
   --st-filter-float: brightness(var(--st-dim-over)) saturate(var(--st-saturate));
 
   --st-edge-width: 1.5px;
-  --st-edge: linear-gradient(160deg, rgb(255 246 234 / 0.78), rgb(255 246 234 / 0.22) 20%, rgb(255 246 234 / 0.04) 40%, rgb(255 246 234 / 0.04) 62%, rgb(255 196 130 / 0.46));
-  --st-edge-hero: linear-gradient(160deg, rgb(255 250 240 / 0.92), rgb(255 246 234 / 0.26) 20%, rgb(255 246 234 / 0.03) 44%, rgb(255 246 234 / 0.06) 66%, rgb(255 186 110 / 0.75));
-  --st-edge-cream: linear-gradient(160deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 40%, rgb(255 210 160 / 0.5));
+  --st-edge: linear-gradient(160deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.22) 20%, rgb(255 255 255 / 0.04) 40%, rgb(255 255 255 / 0.04) 62%, rgb(255 255 255 / 0.3));
+  --st-edge-hero: linear-gradient(160deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.26) 20%, rgb(255 255 255 / 0.03) 44%, rgb(255 255 255 / 0.06) 66%, rgb(255 255 255 / 0.45));
+  --st-edge-cream: linear-gradient(160deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 40%, rgb(255 255 255 / 0.4));
   /* The bevel: the curved, thick edge of real glass. Light gathers along the rim (bright at the top left, warm and
      faint at the bottom right), a soft refraction edge hugs the rim just inside it (the thick edge bending the light,
      --st-refract-edge: soft, never a drawn line) and a soft glow lies inside that, so a surface reads as a slab of
      glass with thickness, not a flat tint. Where real liquid glass runs the lens's own specular rim lies over it; in
      WebKit this is the lens look. Box-shadows only: no filter, nothing animated, never changed on hover, free on every
      device. */
-  --st-refract-edge: inset 0 0 3px 0 rgb(255 246 234 / 0.14), inset 0 0 12px -6px rgb(var(--st-shadow-rgb) / 0.3);
-  --st-bevel-card: inset 5px 6px 10px -6px rgb(255 248 238 / 0.5), inset -5px -6px 9px -6px rgb(255 190 120 / 0.3), var(--st-refract-edge), inset 0 0 22px -8px rgb(255 238 214 / 0.2);
-  --st-bevel-hero: inset 7px 8px 13px -7px rgb(255 250 240 / 0.62), inset -7px -8px 12px -7px rgb(255 186 110 / 0.42), var(--st-refract-edge), inset 0 0 30px -8px rgb(255 238 214 / 0.26);
-  --st-bevel-control: inset 3px 4px 6px -4px rgb(255 250 240 / 0.56), inset -3px -4px 6px -4px rgb(255 190 120 / 0.34), inset 0 0 2px 0 rgb(255 246 234 / 0.12), inset 0 0 12px -5px rgb(255 238 214 / 0.2);
+  --st-refract-edge: inset 0 0 3px 0 rgb(255 255 255 / 0.14), inset 0 0 12px -6px rgb(var(--st-shadow-rgb) / 0.3);
+  --st-bevel-card: inset 5px 6px 10px -6px rgb(255 255 255 / 0.5), inset -5px -6px 9px -6px rgb(255 255 255 / 0.16), var(--st-refract-edge), inset 0 0 22px -8px rgb(255 255 255 / 0.2);
+  --st-bevel-hero: inset 7px 8px 13px -7px rgb(255 255 255 / 0.62), inset -7px -8px 12px -7px rgb(255 255 255 / 0.22), var(--st-refract-edge), inset 0 0 30px -8px rgb(255 255 255 / 0.26);
+  --st-bevel-control: inset 3px 4px 6px -4px rgb(255 255 255 / 0.56), inset -3px -4px 6px -4px rgb(255 255 255 / 0.18), inset 0 0 2px 0 rgb(255 255 255 / 0.12), inset 0 0 12px -5px rgb(255 255 255 / 0.2);
   /* the soft inner top highlight, with each level's bright top rim in front (5a) */
-  --st-sheen-soft: inset 0 14px 22px -18px rgb(255 240 220 / 0.36), inset 0 -18px 26px -22px rgb(var(--st-amber-rgb) / 0.2);
+  --st-sheen-soft: inset 0 14px 22px -18px rgb(255 255 255 / 0.36), inset 0 -18px 26px -22px rgb(255 255 255 / 0.06);
   --st-sheen-panel: var(--st-rim-1), var(--st-bevel-card), var(--st-sheen-soft); /* level 1: the rail, a plate */
   --st-sheen: var(--st-rim-2), var(--st-bevel-card), var(--st-sheen-soft); /* level 2: a card */
-  --st-sheen-hero: var(--st-rim-3), var(--st-bevel-hero), inset 0 18px 28px -20px rgb(255 240 220 / 0.5), inset 0 -26px 34px -26px rgb(var(--st-amber-rgb) / 0.45); /* level 3 */
+  --st-sheen-hero: var(--st-rim-3), var(--st-bevel-hero), inset 0 18px 28px -20px rgb(255 255 255 / 0.5), inset 0 -26px 34px -26px rgb(255 255 255 / 0.12); /* level 3 */
   --st-sheen-raised: var(--st-rim-3), var(--st-bevel-card), var(--st-sheen-soft); /* level 3: a bar, a card inside a card */
-  --st-sheen-control: var(--st-rim-4), var(--st-bevel-control), inset 0 10px 14px -12px rgb(255 240 220 / 0.32); /* level 4 */
-  --st-sheen-float: var(--st-rim-5), var(--st-bevel-card), inset 0 16px 24px -18px rgb(255 240 220 / 0.42), inset 0 -18px 26px -22px rgb(var(--st-amber-rgb) / 0.2); /* level 5 */
-  --st-rim-light: inset 0 0 26px -12px rgb(255 238 214 / 0.3); /* a hero's thick edge catching light, painted (all a
+  --st-sheen-control: var(--st-rim-4), var(--st-bevel-control), inset 0 10px 14px -12px rgb(255 255 255 / 0.32); /* level 4 */
+  --st-sheen-float: var(--st-rim-5), var(--st-bevel-card), inset 0 16px 24px -18px rgb(255 255 255 / 0.42), inset 0 -18px 26px -22px rgb(255 255 255 / 0.06); /* level 5 */
+  --st-rim-light: inset 0 0 26px -12px rgb(255 255 255 / 0.3); /* a hero's thick edge catching light, painted (all a
                                                                   WebKit hero has; under a liquid rim it softens it) */
   --st-sheen-cream: inset 0 -10px 18px -14px rgb(var(--st-copper-rgb) / 0.35);
   --st-glow-behind: var(--st-glow-2); /* a card's (5a: --st-glow-1 .. -5 by level) */
@@ -311,6 +314,10 @@
   --st-depth-1: 0 2px 4px -1px rgb(var(--st-shadow-rgb) / 0.35), 0 12px 28px -14px rgb(var(--st-shadow-rgb) / 0.7);
   --st-depth-2: 0 3px 6px -2px rgb(var(--st-shadow-rgb) / 0.4), 0 24px 48px -20px rgb(var(--st-shadow-rgb) / 0.75);
   --st-depth-3: 0 8px 14px -4px rgb(var(--st-shadow-rgb) / 0.45), 0 34px 64px -24px rgb(var(--st-shadow-rgb) / 0.8);
+  /* Words on glass (the owner, 2026-11-30: "still make the text visible", no boxes around it): a crisp 1 px dark
+     shadow under every letter and a soft, wide, faint dark glow around it. Type only, never a shape; the even smoke
+     under the pane carries the 4.5:1 on its own (the contrast tests measure with it off). */
+  --st-words-halo: 0 1px 0 rgb(0 0 0 / 0.55), 0 0 14px rgb(0 0 0 / 0.35);
   --st-focus-ring: 0 0 0 3px rgb(var(--st-cream-rgb) / 0.9), 0 0 0 6px rgb(var(--st-accent-rgb) / 0.55);
   /* Old names */
   --st-shadow: 0 3px 6px -2px rgb(var(--st-shadow-rgb) / 0.4), 0 22px 44px -18px rgb(var(--st-shadow-rgb) / 0.7);
@@ -635,5 +642,5 @@
 /* The app's see-through window (§60 L10, §63): nothing can bend the desktop, so no web filter is drawn. The closest
    honest glass: the clear middle, the lit bevel and a faint prism fringe on the rim (soft, never a drawn line). */
 .stories-app[data-look="window"] {
-  --st-refract-edge: inset 0 0 3px 0 rgb(255 246 234 / 0.14), inset 2px 0 3px -2px rgb(255 96 80 / 0.22), inset -2px 0 3px -2px rgb(80 190 255 / 0.22), inset 0 0 12px -6px rgb(var(--st-shadow-rgb) / 0.3);
+  --st-refract-edge: inset 0 0 3px 0 rgb(255 255 255 / 0.14), inset 2px 0 3px -2px rgb(255 96 80 / 0.22), inset -2px 0 3px -2px rgb(80 190 255 / 0.22), inset 0 0 12px -6px rgb(var(--st-shadow-rgb) / 0.3);
 }

@@ -5,17 +5,20 @@
 // A glass surface bends what is behind it like a lens: a displacement map drawn at the surface's own size and corner
 // radius (a stretched map would make the corners uneven) pushes the backdrop inwards in a band at the rim, strongest at
 // the very edge, as the thick rounded edge of real glass does, and magnifies the middle a little. A soft specular
-// light lies along the rim (bright top left, where the key light is, faint bottom right), the colours split a little
-// at the rim (the prism fringe, `fringe`), and the middle stays sharp: no blur anywhere (§63). Never animated: the map
-// is a still picture, rebuilt only when the size changes.
+// light lies along the rim (bright top left, where the key light is, faint bottom right), the colours split by a fixed
+// 1 to 2 px along the rim's normal in its outer 10 px only (the prism fringe, `fringe`: never across the content, so no
+// rainbow smears), and the middle stays sharp: no blur anywhere (§63). The whole shift is softly held under SHIFT_MAX
+// px and the rim's band and depth are capped by the pane's short side, so a high-contrast edge never tears and a short
+// wide row is never all rim (owner, 2026-11-30). Never animated: the map is a still picture, rebuilt only when the
+// size changes.
 //
 // Where it works: Chromium (Chrome, Edge, the Windows app's WebView2) runs an SVG filter inside backdrop-filter.
 // WebKit (Safari, the iPhone, the Mac app's WKWebView) ignores url() there: it runs the same lens on the GPU over a
 // copy of the backdrop (lib/mirrorGlass.ts, ADR-122). Nothing here runs in WebKit.
 //
 // Cost (WebView2 had a hover lag with one turbulence filter per card, ADR-87): one filter per distinct size (rows of
-// the same size share one), a still map at half resolution, three displacement passes (the fringe), no blur and no
-// turbulence;
+// the same size share one), a still map at half resolution (and a small rim map for the fringe), three displacement
+// passes (the bend, then red and blue a hair apart at the rim), no blur and no turbulence;
 // at most `budget` surfaces and `maxArea` window areas of glass bend on a screen, in document order (never by scroll:
 // a surface's filter does not change while the owner scrolls). The rest keep the CSS glass.
 
@@ -37,8 +40,21 @@ export interface LensShape {
   barrel?: number;
 }
 
-/** The deepest bend for a band: past half of it, the bent picture would fold over itself at the edge. */
-export const LENS_FOLD = 0.48;
+/** The deepest bend for a band: the rim's edge slope is 2 × this (0.72), so the rim compresses the picture and never
+ * folds or tears it (the GPU lens, lib/lensGL.ts, uses the very same value). */
+export const LENS_FOLD = 0.36;
+/** The most the lens moves the backdrop anywhere, CSS px: the whole shift is held under this softly
+ * (S·tanh(|d|/S), smooth, so no kink ring), the same in the GPU lens. */
+export const SHIFT_MAX = 48;
+/** The fringe lives only in the outer this many px of the rim (and never wider than the band). */
+export const FRINGE_BAND = 10;
+/** Clear glass's rim is at most this share of the pane's short side (a short wide row keeps a flat middle) ... */
+export const BAND_SHORT_CLEAR = 0.28;
+/** ... other glass's at most this share ... */
+export const BAND_SHORT = 0.25;
+/** ... and the rim's depth at most this share of the short side, and DEPTH_MAX px. */
+export const DEPTH_SHORT = 0.12;
+export const DEPTH_MAX = 24;
 /** The map is drawn at this fraction of the surface's size (smooth everywhere, so nothing is lost; a quarter the work). */
 export const MAP_SCALE = 0.5;
 /** Where the key light is, seen from the surface (the top left, as every light in the app: the logic of light). */
@@ -91,8 +107,7 @@ export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag
   // The magnifier: read from nearer the middle by 1 / zoom, easing towards the rim (barrel): a thick convex lens.
   const [zx, zy] = zoomShift(px, py, w, h, zoom, barrel);
   // Read from inside: at the left rim (n points left) look to the right, so red goes over 128.
-  const dx = -nx * bend - mx + zx;
-  const dy = -ny * bend - my + zy;
+  const [dx, dy] = softClamp(-nx * bend - mx + zx, -ny * bend - my + zy);
   const full = lensReach({ w, h, band, depth, mag, zoom, barrel });
   // The specular light: where the rim faces the key light, strongest at the very edge; a faint second light where
   // the light leaves the glass (bottom right).
@@ -102,23 +117,34 @@ export function lensPixel(x: number, y: number, { w, h, radius, band, depth, mag
   return [Math.round(128 + (dx / full) * 127), Math.round(128 + (dy / full) * 127), Math.round(Math.min(1, spec) * 255)];
 }
 
-/** The magnifier's shift at (px, py) from the middle of a w × h surface: where it reads from, minus where it is. */
+/** The whole shift held softly under SHIFT_MAX: S·tanh(|d|/S) along the same way (the GPU lens does the same). */
+export function softClamp(dx: number, dy: number, max = SHIFT_MAX): [number, number] {
+  const len = Math.hypot(dx, dy);
+  if (len <= 1e-3) return [dx, dy];
+  const s = (max * Math.tanh(len / max)) / len;
+  return [dx * s, dy * s];
+}
+
+/** The magnifier's shift at (px, py) from the middle of a w × h surface: where it reads from, minus where it is.
+ * Measured from the middle by the half-diagonal (the same in every direction, so a short wide row is never sheared),
+ * and its ease (barrel) is at most zoom − 1, so it reads from nearer the middle everywhere (never outwards: no seam). */
 export function zoomShift(px: number, py: number, w: number, h: number, zoom: number, barrel: number): [number, number] {
-  if (zoom === 1 && barrel === 0) return [0, 0];
-  const ux = w > 0 ? px / (w / 2) : 0;
-  const uy = h > 0 ? py / (h / 2) : 0;
-  // (rho² 1 at a corner, 0.5 at the middle of a side)
-  const k = (1 + barrel * ((ux * ux + uy * uy) / 2)) / zoom - 1;
+  if (zoom <= 1) return [0, 0];
+  const R = Math.hypot(w / 2, h / 2) || 1;
+  // (rho² 1 at a corner)
+  const rho2 = (px * px + py * py) / (R * R);
+  const k = (1 + Math.max(0, Math.min(barrel, zoom - 1)) * rho2) / zoom - 1;
   return [px * k, py * k];
 }
 
 /** The farthest the lens moves the backdrop anywhere on a surface (its map's full swing). */
 export function lensReach(shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & { w?: number; h?: number }): number {
   const zoom = shape.zoom ?? 1;
-  const barrel = shape.barrel ?? 0;
-  const half = Math.max(shape.w ?? 0, shape.h ?? 0) / 2;
-  const z = zoom === 1 && barrel === 0 ? 0 : half * Math.max(Math.abs(1 / zoom - 1), Math.abs((1 + barrel) / zoom - 1));
-  return Math.max(1, Math.min(shape.depth, Math.max(1, shape.band) * LENS_FOLD) + shape.mag + z);
+  const R = Math.hypot((shape.w ?? 0) / 2, (shape.h ?? 0) / 2);
+  // (rho·R·|k| is at most R·(1 − 1/zoom): k runs from 1/zoom − 1 at the middle to 0 at most at a corner)
+  const z = zoom <= 1 ? 0 : R * (1 - 1 / zoom);
+  const raw = Math.min(shape.depth, Math.max(1, shape.band) * LENS_FOLD) + shape.mag + z;
+  return Math.max(1, SHIFT_MAX * Math.tanh(raw / SHIFT_MAX));
 }
 
 /** How far a full 0..255 swing of the map moves the backdrop, for feDisplacementMap's `scale`. */
@@ -145,6 +171,62 @@ export function lensPixels(shape: LensShape, scale = MAP_SCALE): { data: Uint8Cl
   return { data, w, h };
 }
 
+/**
+ * The rim's weight at (x, y) for the fringe: the way out of the rim (n) times a weight that is 1 at the very edge and
+ * eases to 0 over the outer min(band, FRINGE_BAND) px (0 everywhere further in, and outside the rounded corner).
+ */
+export function rimPixel(x: number, y: number, { w, h, radius, band }: Pick<LensShape, "w" | "h" | "radius" | "band">): [number, number] {
+  const r = Math.max(0, Math.min(Math.max(radius, band), w / 2, h / 2));
+  const px = x - w / 2;
+  const py = y - h / 2;
+  const qx = Math.abs(px) - (w / 2 - r);
+  const qy = Math.abs(py) - (h / 2 - r);
+  let nx: number;
+  let ny: number;
+  let inside: number;
+  if (qx > 0 && qy > 0) {
+    const len = Math.hypot(qx, qy) || 1;
+    nx = (qx / len) * Math.sign(px);
+    ny = (qy / len) * Math.sign(py);
+    inside = r - Math.hypot(qx, qy);
+  } else if (qx > qy) {
+    nx = Math.sign(px);
+    ny = 0;
+    inside = r - qx;
+  } else {
+    nx = 0;
+    ny = Math.sign(py);
+    inside = r - qy;
+  }
+  const r0 = Math.max(0, Math.min(radius, w / 2, h / 2));
+  const ox = Math.abs(px) - (w / 2 - r0);
+  const oy = Math.abs(py) - (h / 2 - r0);
+  if (ox > 0 && oy > 0 && Math.hypot(ox, oy) > r0 + 1) return [0, 0];
+  const fb = Math.max(1, Math.min(Math.max(1, band), FRINGE_BAND));
+  if (inside >= fb) return [0, 0];
+  const t = 1 - Math.max(0, inside) / fb;
+  return [nx * t * t, ny * t * t];
+}
+
+/** The rim map as RGBA pixels: red and green carry the rim's weighted way out (128 = still), at `scale` of the size. */
+export function lensRimPixels(shape: LensShape, scale = MAP_SCALE): { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number } {
+  const w = Math.max(1, Math.round(shape.w * scale));
+  const h = Math.max(1, Math.round(shape.h * scale));
+  const data = new Uint8ClampedArray(new ArrayBuffer(w * h * 4));
+  const fx = shape.w / w;
+  const fy = shape.h / h;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const [rx, ry] = rimPixel((x + 0.5) * fx, (y + 0.5) * fy, shape);
+      const i = (y * w + x) * 4;
+      data[i] = Math.round(128 + rx * 127);
+      data[i + 1] = Math.round(128 + ry * 127);
+      data[i + 2] = 0;
+      data[i + 3] = 255;
+    }
+  return { data, w, h };
+}
+
 /** Maps already drawn, by shape (a page the owner comes back to draws none again); the oldest go past MAP_CACHE. */
 const maps = new Map<string, string>();
 const MAP_CACHE = 48;
@@ -155,7 +237,7 @@ export function lensMapUrl(shape: LensShape): string | null {
   const key = `${shape.w}x${shape.h}|${shape.radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.zoom ?? 1}|${shape.barrel ?? 0}`;
   const had = maps.get(key);
   if (had) return had;
-  const url = drawMap(shape);
+  const url = drawMap(lensPixels(shape));
   if (url) {
     maps.set(key, url);
     if (maps.size > MAP_CACHE) maps.delete(maps.keys().next().value!);
@@ -163,9 +245,22 @@ export function lensMapUrl(shape: LensShape): string | null {
   return url;
 }
 
-function drawMap(shape: LensShape): string | null {
+/** The rim map (the fringe's) as a PNG data URL, cached by shape as the main map is; null where there is no canvas. */
+export function lensRimUrl(shape: LensShape): string | null {
+  if (typeof document === "undefined") return null;
+  const key = `rim|${shape.w}x${shape.h}|${shape.radius}|${shape.band}`;
+  const had = maps.get(key);
+  if (had) return had;
+  const url = drawMap(lensRimPixels(shape));
+  if (url) {
+    maps.set(key, url);
+    if (maps.size > MAP_CACHE) maps.delete(maps.keys().next().value!);
+  }
+  return url;
+}
+
+function drawMap({ data, w, h }: { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number }): string | null {
   try {
-    const { data, w, h } = lensPixels(shape);
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -185,8 +280,9 @@ export interface FilterPart {
 }
 
 export interface LensLook {
-  /** how far the colours split at the rim (the prism fringe of thick glass): red bends this much more, blue this much
-   * less, as a share of the bend (0: no fringe). The middle bends nothing, so it never splits: it stays sharp. */
+  /** the colours' total split at the very rim, px (0..2; 0: none): red a hair further in, blue a hair less, along the
+   * rim's normal. It fades to 0 within the outer 10 px and never depends on how far the lens moves the picture, so
+   * the content never splits into a rainbow. */
   fringe: number;
   /** how bright the specular rim is at its brightest, 0..1 (the top layer brightest) */
   spec: number;
@@ -195,21 +291,27 @@ export interface LensLook {
 export interface FilterBox {
   /** how many displacement passes the fringe may take: 3 (red, green, blue apart), 2 (red apart) or 1 (no fringe) */
   passes?: 1 | 2 | 3;
+  /** the rim map (lensRimUrl) the fringe reads its way out from; without one there is no fringe (one pass) */
+  rim?: string | null;
 }
 
 /**
- * The filter's inside: the backdrop bent by the map (rim and middle), each colour by a slightly different amount at the
- * rim (the prism fringe of thick glass; the middle bends nothing, so it stays sharp), then the specular light from the
- * map's blue laid over it in white. No blur anywhere, no turbulence.
+ * The filter's inside: the backdrop bent by the map (rim and middle); then, at the rim only, red moved a hair further in
+ * and blue a hair less along the rim's normal (the rim map: a fixed 1 to 2 px split at the very edge, nothing inside,
+ * never scaled with the bend, so no rainbow across the content); then the specular light from the map's blue laid over
+ * it in white. No blur anywhere, no turbulence, no feOffset (that would split every edge alike).
  */
 export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, shape: Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel">, look: LensLook, at: FilterBox = {}): FilterPart[] {
   const k = Math.max(0, Math.min(1, look.spec)).toFixed(3);
   const scale = lensScale({ ...shape, w: size.w, h: size.h });
   const image: Record<string, string> = { href: mapUrl, x: "0", y: "0", width: String(size.w), height: String(size.h), preserveAspectRatio: "none", result: "map" };
   const parts: FilterPart[] = [{ tag: "feImage", attrs: image }];
-  const fringe = Math.max(0, Math.min(0.4, look.fringe));
-  const passes = fringe > 0 ? (at.passes ?? 3) : 1;
+  const fringe = Math.max(0, Math.min(2, look.fringe));
+  const passes = fringe > 0 && at.rim ? (at.passes ?? 3) : 1;
+  if (passes > 1) parts.push({ tag: "feImage", attrs: { ...image, href: at.rim!, result: "rim" } });
   const disp = (sc: number, result: string): FilterPart => ({ tag: "feDisplacementMap", attrs: { in: "SourceGraphic", in2: "map", scale: sc.toFixed(2), xChannelSelector: "R", yChannelSelector: "G", result } });
+  // (the rim map's full swing, ±0.498, moves a colour by `px` along the way out: negative reads further in)
+  const split = (px: number, result: string): FilterPart => ({ tag: "feDisplacementMap", attrs: { in: "base", in2: "rim", scale: (px / 0.498).toFixed(2), xChannelSelector: "R", yChannelSelector: "G", result } });
   const keep = (from: string, m: string, result: string): FilterPart => ({ tag: "feColorMatrix", attrs: { in: from, type: "matrix", values: m, result } });
   const add = (a: string, b: string, result: string): FilterPart => ({ tag: "feComposite", attrs: { in: a, in2: b, operator: "arithmetic", k1: "0", k2: "1", k3: "1", k4: "0", result } });
   const R = "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0";
@@ -217,9 +319,10 @@ export function lensFilterParts(mapUrl: string, size: { w: number; h: number }, 
   const B = "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0";
   const GB = "0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0";
   if (passes === 3) {
-    parts.push(disp(scale * (1 + fringe), "dr"), keep("dr", R, "r"), disp(scale, "dg"), keep("dg", G, "g"), disp(scale * (1 - fringe), "db"), keep("db", B, "b"), add("r", "g", "rg"), add("rg", "b", "bent"));
+    // (red reads fringe/2 further in, blue fringe/2 less: the split is `fringe` px at the very edge, as the GPU lens)
+    parts.push(disp(scale, "base"), split(-fringe / 2, "dr"), keep("dr", R, "r"), keep("base", G, "g"), split(fringe / 2, "db"), keep("db", B, "b"), add("r", "g", "rg"), add("rg", "b", "bent"));
   } else if (passes === 2) {
-    parts.push(disp(scale * (1 + 2 * fringe), "dr"), keep("dr", R, "r"), disp(scale, "dm"), keep("dm", GB, "gb"), add("r", "gb", "bent"));
+    parts.push(disp(scale, "base"), split(-fringe, "dr"), keep("dr", R, "r"), keep("base", GB, "gb"), add("r", "gb", "bent"));
   } else {
     parts.push(disp(scale, "bent"));
   }
@@ -284,6 +387,8 @@ export interface WatchOptions {
   budget?: number;
   maxArea?: number;
   makeMap?: (shape: LensShape) => string | null;
+  /** the fringe's rim map (lensRimUrl by default where the main map is lensMapUrl; none otherwise: one pass) */
+  makeRim?: (shape: LensShape) => string | null;
   /** waits for the map picture to be decoded before the filter is used (no frame with an empty map) */
   ready?: (url: string) => Promise<void>;
   /** displacement passes: 3 splits the colours at the rim (the fringe); 1 where no GPU draws the page (each pass is a
@@ -296,26 +401,33 @@ export interface WatchOptions {
 const NS = "http://www.w3.org/2000/svg";
 let lensIds = 0;
 
-/** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-fringe, --lg-spec (px, px, px, share, 0..1). */
+/** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-fringe-px, --lg-spec (px, px, px, px, 0..1).
+ * The rim's band is at most BAND_SHORT(_CLEAR) of the short side and its depth at most LENS_FOLD of the band,
+ * DEPTH_SHORT of the short side and DEPTH_MAX px; the barrel at most zoom − 1. */
 export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number, clear = false): (Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & LensLook) | null {
   const num = (name: string, fallback: number) => {
     const v = parseFloat(cs.getPropertyValue(name));
     return Number.isFinite(v) ? v : fallback;
   };
   const small = Math.min(w, h);
-  // At most half the short side: the whole pane curves like a thick lens, as in the owner's pictures (§63 G2).
-  // (clear glass, a copy of the backdrop with its tint only under its words, reads its own --lg-*-clear: §63 G2)
+  // A rim tied to the short side: clear glass curves at its edges with a flat middle, and a short wide row (the
+  // Library's clip row) is never all rim (owner, 2026-11-30: no smears; §63 G2).
+  // (clear glass, a copy of the backdrop, reads its own --lg-*-clear: §63 G2)
   const pick = (name: string, fallback: number) => (clear ? num(`${name}-clear`, num(name, fallback)) : num(name, fallback));
-  const band = Math.min(pick("--lg-band", 22), Math.floor(small / (clear ? 2 : 4)));
+  const band = Math.min(pick("--lg-band", 22), Math.floor(small * (clear ? BAND_SHORT_CLEAR : BAND_SHORT)));
   if (band < 4) return null;
+  // (the magnifier: 1 and 0 where a surface sets none)
+  const zoom = Math.max(1, Math.min(2, pick("--lg-zoom", 1)));
+  // (the fringe in px; a surface still on the old share token, --lg-fringe 0.1 to 0.16, reads as 1 to 1.6 px)
+  const px = parseFloat(cs.getPropertyValue("--lg-fringe-px"));
+  const fringe = Number.isFinite(px) ? px : num("--lg-fringe", 0.15) * 10;
   return {
     band,
-    depth: Math.min(pick("--lg-depth", 14), band * LENS_FOLD),
+    depth: Math.min(pick("--lg-depth", 14), band * LENS_FOLD, small * DEPTH_SHORT, DEPTH_MAX),
     mag: Math.min(pick("--lg-mag", 4), small / 8),
-    // (the magnifier: 1 and 0 where a surface sets none)
-    zoom: Math.max(1, Math.min(2, pick("--lg-zoom", 1))),
-    barrel: Math.max(0, Math.min(1, pick("--lg-barrel", 0))),
-    fringe: num("--lg-fringe", 0.14),
+    zoom,
+    barrel: Math.max(0, Math.min(zoom - 1, pick("--lg-barrel", 0))),
+    fringe: Math.max(0, Math.min(2, fringe)),
     spec: num("--lg-spec", 0.5),
   };
 }
@@ -351,6 +463,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     budget = LIQUID_BUDGET,
     maxArea = LIQUID_MAX_AREA,
     makeMap = lensMapUrl,
+    makeRim = options.makeMap ? () => null : lensRimUrl,
     ready = decoded,
     passes = 3,
     zoom = true,
@@ -423,19 +536,20 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       fresh++;
       const url = makeMap({ w, h, radius, ...shape });
       if (!url) return drop(el);
+      const rim = passes > 1 && shape.fringe > 0 ? makeRim({ w, h, radius, ...shape }) : null;
       const filter = document.createElementNS(NS, "filter") as SVGFilterElement;
       filter.id = `lg-${++lensIds}`;
       filter.setAttribute("color-interpolation-filters", "sRGB");
       filter.setAttribute("filterUnits", "userSpaceOnUse");
       filter.setAttribute("primitiveUnits", "userSpaceOnUse");
       for (const [k, v] of [["x", "0"], ["y", "0"], ["width", String(w)], ["height", String(h)]] as const) filter.setAttribute(k, v);
-      filter.replaceChildren(...lensFilterParts(url, { w, h }, shape, shape, { passes }).map(toElement));
+      filter.replaceChildren(...lensFilterParts(url, { w, h }, shape, shape, { passes, rim }).map(toElement));
       defs.append(filter);
       const made: Shared = { filter, users: 0, ready: false };
       s = made;
       shared.set(key, made);
       // Used only once its map is decoded: an empty map would shift the whole backdrop for a frame.
-      void ready(url).then(() => {
+      void Promise.all([ready(url), rim ? ready(rim) : undefined]).then(() => {
         if (stopped || shared.get(key) !== made) return;
         made.ready = true;
         for (const [e, k] of keyOf)

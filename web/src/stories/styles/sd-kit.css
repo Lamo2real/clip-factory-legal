@@ -252,12 +252,14 @@
 
 .st-s-danger {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-coral);
   box-shadow: var(--st-depth-1);
 }
 
 .st-s-danger:hover {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: color-mix(in srgb, var(--st-coral) 78%, var(--st-cream));
 }
 
@@ -280,12 +282,14 @@
 /* A button that is on (a picked face): the solid cream with espresso words. */
 .st-btn[aria-pressed="true"] {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
 }
 
 .st-btn[aria-pressed="true"]:hover {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream-hover);
 }
 
@@ -377,6 +381,7 @@
   height: var(--z7);
   border-radius: var(--r4);
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
   font-family: var(--st-font);
@@ -387,8 +392,8 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* A notice: a colour-tinted glass tile (the colour cut to --st-tint-cut over the tinted veil, over what its own filter
-   dims, as every glass's: glass-tokens.css 5, so its words stay at 4.5:1 over anything, loose on the page or on a
+/* A notice: a glass tile of the tinted veil, one even neutral smoke (its --st-s-tone colours its icon only, never the
+   pane, 2026-11-30), over what its own filter dims, as every glass's: glass-tokens.css 5, so its words stay at 4.5:1 over anything, loose on the page or on a
    panel). */
 .st-s-notice {
   --st-s-tone: var(--st-sky-rgb);
@@ -401,7 +406,7 @@
   border-radius: var(--r3);
   color: var(--st-text);
   line-height: var(--st-lh-body);
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-s-tone) / var(--st-tint-cut)), rgb(var(--st-s-tone) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen-control);
@@ -459,6 +464,7 @@
   font-variation-settings: "SOFT" 0, "WONK" 0;
   line-height: 1.2;
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
 }
 
@@ -591,6 +597,7 @@
 
 .st-s-input::selection {
   color: var(--st-on-accent);
+  text-shadow: none;
   background: var(--st-accent);
 }
 
@@ -679,12 +686,14 @@
 
 .st-s-pick__opt.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
 }
 
 .st-s-pick__opt.is-on:hover {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream-hover);
 }
 
@@ -714,6 +723,7 @@
 
 .st-s-pick__opt.is-on .st-s-pick__line {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 
 /* Big picks: option cards (radius control) in a grid; the chosen one solid cream. */
@@ -1025,12 +1035,14 @@
 
 .st-s-chipbtn.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
 }
 
 .st-s-chipbtn.is-on:hover {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream-hover);
 }
 
@@ -1057,6 +1069,7 @@
 
 .st-s-chipbtn.is-on .st-s-chipbtn__tick {
   color: var(--st-on-accent);
+  text-shadow: none;
   background: var(--st-accent);
 }
 
@@ -1148,12 +1161,13 @@
 
 .st-s-track__step.is-done .st-s-track__dot {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-mint);
 }
 
 /* The step working now: the orange active dot with its glow, on a warmer tile. */
 .st-s-track__step.is-running {
-  background: linear-gradient(rgb(var(--st-accent-rgb) / 0.16), rgb(var(--st-accent-rgb) / 0.16)), var(--st-fill-control);
+  background: linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.08)), var(--st-fill-control);
 }
 
 .st-s-track__step.is-running .st-s-track__dot {
@@ -1167,6 +1181,7 @@
 
 .st-s-track__step.is-failed .st-s-track__dot {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-coral);
 }
 
@@ -1230,7 +1245,7 @@
 }
 
 .st-s-empty:not(.st-glass) {
-  background: radial-gradient(circle at 50% 22%, rgb(var(--st-amber-rgb) / 0.16), transparent 60%), var(--st-tint-card);
+  background: radial-gradient(circle at 50% 22%, rgb(255 255 255 / 0.07), transparent 60%), var(--st-tint-card);
   -webkit-backdrop-filter: var(--st-filter-glass);
   backdrop-filter: var(--st-filter-glass);
   box-shadow: var(--st-sheen), var(--st-depth-1), var(--st-glow-behind);

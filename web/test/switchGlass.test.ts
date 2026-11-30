@@ -204,7 +204,8 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     expect(decls(body(".ws-switch__opt")).get("color")).toBe("#fff");
     // The chosen name and a hovered one keep the same white: the lens and the hover add light under them, not ink.
     for (const selector of [".ws-switch__opt.is-on", ".ws-switch__opt:not(.is-on):hover"]) expect(decls(body(selector)).has("color"), selector).toBe(false);
-    expect(glide).not.toMatch(/--on-bone|#141414/);
+    // (only over a sidebar or rail whose own words went dark over a bright sky do they go dark with it, §63 G13)
+    expect(glide.replace(/html\[data-ws-ink="dark"\][^{]*\{[^}]*\}/g, "")).not.toMatch(/--on-bone|#141414/);
     // The soft dark halo is for comfort only (never counted toward AA) and neutral, like every shade here.
     const halo = decls(body(".ws-switch__opt")).get("text-shadow")!;
     expect(tinted(halo)).toEqual([]);
@@ -424,7 +425,7 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     // The shell finds Clips Funded by its own pane, never by Clips Funded's classes (glide.css is in the main bundle,
     // which carries none of its styles: ci.yml "Clips Funded is not in the main bundle").
     const sharp = body('[data-app-pane="stories"] :is([data-look="window"], [data-look="picture"]) .ws-menu');
-    expect(layers(decls(sharp).get("background")!).at(-1)).toBe("rgb(0 0 0 / max(0.92, var(--panel-veil)))");
+    expect(layers(decls(sharp).get("background")!).at(-1)).toBe("rgb(0 0 0 / max(0.95, var(--panel-veil)))");
     expect(glide, "no Clips Funded marker in the shell's sheet").not.toMatch(/stories-app|--st-|\.st-[a-z]/);
     // Over no panel (Clips Funded's first-time Setup on a computer, no rail under the dock): the track's own plate
     // holds white words at AA on the track and the lens over a white or a black photo or desktop, and over the default
@@ -607,8 +608,11 @@ describe("the Live chip under the switch is the same see-through glass (§45.38 
       }
     // The base chip (components.css .live-dot) sets its words' bone for the sidebar's own chip; the shell's rule wins.
     // In the see-through window its dim is drawn into its own black fill instead of a filter (§60 L10; the next test).
+    // Over a light sidebar (adaptive ink, §63 G13) its word goes dark with the sidebar's (html[data-ws-ink="dark"]).
     expect(found).toEqual([
       "styles/components.css .live-dot { color }",
+      'styles/glide.css html[data-ws-ink="dark"] .ws-dock .ws-switch__opt, html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot { color }',
+      'styles/glide.css html[data-ws-ink="dark"] .ws-dock .ws-switch__opt, html[data-ws-ink="dark"] .ws-dock > .ws-dock__live > .live-dot { text-shadow }',
       "styles/glide.css html.see-through :is(.ws-switch, .ws-dock > .ws-dock__live > .live-dot) { background-color }",
       "styles/glide.css html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot) { background-color }",
     ]);

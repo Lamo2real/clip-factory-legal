@@ -31,6 +31,7 @@
 .stories-app ::selection {
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 
 /* Native controls start clean here: no frames, the stage's words. (`:where` keeps this below every class.) */
@@ -88,6 +89,7 @@
   border-radius: var(--r3);
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
   font-weight: var(--st-weight-ui);
   text-decoration: none;
   box-shadow: var(--st-depth-2);
@@ -123,16 +125,17 @@
   color: var(--ws-wordmark);
   text-decoration: none;
   border-radius: var(--r3);
-  transition: background-color var(--st-dur-hover) var(--st-ease-out);
+  transition: text-shadow var(--st-dur-hover) var(--st-ease-out);
 }
+/* Hover is light only (no shape grows on the glass, no movement): the name and the mark take a soft cream glow. */
 .st-brand:hover {
-  background-color: var(--st-fill-control);
+  text-shadow: 0 0 14px rgb(var(--st-cream-rgb) / 0.45);
 }
 /* The frame's rows and tabs always sit on its own glass (the rail, the top bar's plate, the tab bar, the More sheet),
    which carries the measured veil over a picture or the desktop: their hover is a light glass there too, never a second
    veil (that would be a dark hole). Their words over a white picture: 5.9:1 or more
    (test/storiesShellGlass.test.tsx). */
-.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-brand, .st-tabbar__item:not(.is-active):not(.is-open)):hover {
+.stories-app:is([data-look="window"], [data-look="picture"]) .st-tabbar__item:not(.is-active):not(.is-open):hover {
   background-color: rgb(var(--st-cream-rgb) / 0.12);
 }
 /* (The rail's rows show the same light glass through their own hover layer, below.) */
@@ -298,6 +301,7 @@
   border-radius: var(--r4);
   background: var(--st-coral);
   color: var(--st-on-cream);
+  text-shadow: none;
   font-size: var(--st-fs-min);
   font-weight: var(--st-weight-ui);
   font-variant-numeric: lining-nums tabular-nums;
@@ -351,9 +355,11 @@
 .st-more__item.is-active {
   background-color: var(--st-selected);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 .st-more__item.is-active .st-icon {
   color: var(--st-on-cream-orange);
+  text-shadow: none;
 }
 
 @media (min-width: 768px) {
@@ -495,6 +501,7 @@
 /* The chosen page: the cream highlight with espresso words, its icon in the dark orange, and an orange dot. */
 .st-rail__item.is-active {
   color: var(--st-on-cream);
+  text-shadow: none;
   background-color: var(--st-selected);
 }
 .has-glide .st-rail__item.is-active {
@@ -502,6 +509,7 @@
 }
 .st-rail__item.is-active .st-icon {
   color: var(--st-on-cream-orange);
+  text-shadow: none;
 }
 .st-rail__item::after {
   content: "";

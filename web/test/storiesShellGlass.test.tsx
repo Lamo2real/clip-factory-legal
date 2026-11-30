@@ -57,7 +57,12 @@ describe("the shell's controls inside glass over a picture or the desktop", () =
 
   it("are a light cream glass there, never the card's veil a second time", () => {
     const sel = fills.map((f) => f.selector).join("\n");
-    for (const part of [".st-btn", ".st-needs__hide", ".st-tabs__tab", ".st-pick__opt", ".st-rail__item", ".st-tabbar__item", ".st-more__item", ".st-brand"]) expect(sel, part).toContain(part);
+    for (const part of [".st-btn", ".st-needs__hide", ".st-tabs__tab", ".st-pick__opt", ".st-rail__item", ".st-tabbar__item", ".st-more__item"]) expect(sel, part).toContain(part);
+    // The rail's name and the quiet buttons light up on hover and grow no shape on the glass (owner, 2026-11-30, §63):
+    // their hover paints no fill at all.
+    const plain = SHELL.replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const m of plain.matchAll(/([^{}]*\.(?:st-brand|st-btn--quiet):hover[^{}]*)\{([^}]*)\}/g)) if (!/data-look/.test(m[1]!)) expect(m[2], m[1]!.trim()).not.toMatch(/background/);
+    expect(plain).not.toMatch(/\.st-brand:hover[^{}]*\{[^}]*background/);
     // Never so much cream that a hover could lift the words under 4.5:1 (checked one by one below).
     for (const f of fills) expect(f.alpha, f.selector).toBeLessThanOrEqual(0.16);
   });

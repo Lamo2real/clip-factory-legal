@@ -3127,5 +3127,37 @@ likes, comments and shares; views are their own two choices.
   tint alone in WebKit). The living backdrop's drift is caught up every 6 s. A slow device lowers the lens's
   resolution rather than its frame rate. A pane's tint follows its content (the scrim is drawn again when it changes).
   A pane is also a magnifying glass (§63 G10, the owner's second picture): the zoom and barrel are one smooth term
-  added to the same per-pixel displacement, so they cost nothing more.   Nothing stored changes.
+  added to the same per-pixel displacement, so they cost nothing more. The scrim is tight plates with a 3 px stepped
+  edge, at the pane's own resolution (the soft 22 px feather read as frost, owner, 2026-11-30), and the bend no longer
+  eases off under it (a bend that changed at a tight edge streaked the backdrop around the words). Nothing stored
+  changes.
+- **Smoked glass, no boxes (2026-11-30, §63 G11).** The owner rejected the scrim on sight ("so boxy around the
+  text. Why is it green behind those texts?"): over a car photo its plates read as dark-green blobs round every line,
+  and the fringe smeared rainbows across short wide rows. So the scrim and plates are gone. Each pane takes one even
+  neutral smoke, solved per pane from the backdrop under its words so they just reach AA; the words carry a dark
+  shadow and glow; the fringe is a fixed 1 to 2 px at the rim; the bend is capped by the pane's short side; no green
+  lies on glass. The cost: over a near-white picture a pane is darker (about 0.7 to 0.9) than clear glass would be,
+  since one even tint must hold AA for its brightest word.
+- **Ink that follows the backdrop (2026-11-30, §63 G13, ADR-123).** Bone over a bright sky still made dark-grey cards,
+  so each block of words now picks dark or bone ink from what lies under it, and the smoke is a neutral ramp top to
+  foot, only as deep as the bone blocks need. Over a sky the panes stay clear.
 
+## ADR-123 Ink that follows the backdrop
+
+§63 G13.
+
+- **Context.** With bone words only (G11), AA over a bright sky cost a smoke of 0.7 to 0.9: the panes read as
+  dark-grey cards, the owner's complaint ("I just said glassy ... still make the text visible"). Apple's glass keeps
+  its panes clear by changing the words instead.
+- **Decision.** Per block of words, not per pane: each heading, line, row, pill label and field takes near-black or
+  bone, solved over the backdrop the lens shows under it (AA + 5 % over all but its 2 % extreme 8 px cells, so a
+  speck or a hairline the magnifier enlarges never decides). The pane's smoke is a neutral vertical ramp, as light as
+  the chosen inks allow, never dipping between deeper stretches. Hysteresis (a 15 % margin and 0.04 of smoke to take
+  dark, keep while it holds, a 600 ms wait after a forced flip back) and a 180 ms crossfade keep words still while a
+  pane scrolls. Wells go light with their dark words. With no backdrop copy nothing changes: bone on the fixed tint.
+- **Alternatives.** One ink per pane (a tall rail spans sky and road: it would be wrong at one end). Per-pane smoke
+  only (G11: dark cards). Plates under words (rejected: "boxy"). A ramp of many local shapes (bands round words).
+- **Consequences.** Over a bright sky the panes are clear with dark words; over a mid grey both inks need a deep
+  smoke, as before. Words straddling a sharp light-dark edge stay bone over a deeper smoke. The inks are re-read only
+  when the page changes, never per frame of a scroll; colour transitions no longer wake the mirror. Nothing stored
+  changes.

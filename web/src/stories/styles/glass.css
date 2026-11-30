@@ -17,7 +17,7 @@
      .st-glass--hero         a hero surface: its own veil, a brighter edge and sheen
      .st-glass--bar          a bar something scrolls under (top bar, tab bar): its frost in every look
      .st-glass--float        sheets, menus and toasts: the float veil, the most frost and the brightest rim
-     .st-glass--tinted       a colour-tinted tile: set --st-tone-rgb; the colour is cut to 0.12 over a heavier veil
+     .st-glass--tinted       a tile that asks for the owner: a heavier neutral veil; --st-tone-rgb colours its marks only
      .st-glass--control      a glass control or inactive pill: radius control, the control fill, hover deepens
      .st-cream               the solid cream surface (the one highlighted card, the active pill, steppers): espresso words
      .st-plate               a backing plate for words loose on the page (a page head, the studio title, the studio's
@@ -150,14 +150,14 @@
   background: var(--st-tint-raised);
   box-shadow: var(--st-sheen-raised), var(--st-depth-1), var(--st-glow-3);
 }
-/* Written out rather than var(--st-tint-tinted): that token is worked out on .stories-app, where no tone is set, so it
-   would always be the orange. Here the tile's own --st-tone-rgb (Glass tone, or a screen's rule) is the colour. */
+/* A tinted tile is one even neutral smoke (the owner, 2026-11-30: "remove the green part", glass with no colour): its
+   --st-tone-rgb (Glass tone, or a screen's rule) colours only its icon, chip and words, never the pane. */
 .st-glass--tinted {
-  /* level 3 (it asks for the owner: needs you, done, a note): its light, the tone cut, the veil giving the light its
+  /* level 3 (it asks for the owner: needs you, done, a note): its light, the neutral lift, the veil giving the light its
      share */
   background:
     var(--st-light-3),
-    linear-gradient(rgb(var(--st-tone-rgb, var(--st-action-rgb)) / var(--st-tint-cut)), rgb(var(--st-tone-rgb, var(--st-action-rgb)) / var(--st-tint-cut))),
+    linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))),
     linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
 }
 .st-glass--tinted:where(:not(.st-glass--hero)) {
@@ -182,6 +182,7 @@
   border-radius: var(--r5);
   background: var(--st-tint-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-sheen-cream), var(--st-depth-2), var(--st-glow-behind);
 }
 
@@ -266,6 +267,14 @@
 .stories-app .is-liquid:is(.st-glass--bar, .st-glass--float, .st-plate, .st-drop, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-stg-empty, .st-stg-loading, .st-stg-failed) {
   --lg-mirror-tail: brightness(var(--st-dim-over)) saturate(var(--st-saturate-lens));
 }
+/* Inside clear glass (WebKit's copy, .lg-mirrored, §63 G4) a plain row (a Needs you row, a video being made, a number)
+   is clear too: no fill of its own across it (owner, 2026-11-30: "every pane ... no tint"). Its sheen still lifts it a
+   step from its card, and its words read on the card's one even smoke (lib/glassSmoke.ts) and their own dark halo
+   (--st-words-halo). */
+.stories-app .lg-mirrored :is(.st-needs-list__item, .st-making__row, .st-perf__item),
+.stories-app .lg-mirrored :is(.st-needs-list__item, .st-making__row, .st-perf__item):hover {
+  background: none;
+}
 .refract .stories-app[data-glass="liquid"] .is-liquid.is-liquid {
   -webkit-backdrop-filter: var(--st-lens-url) brightness(var(--st-dim)) saturate(var(--st-saturate-lens));
   backdrop-filter: var(--st-lens-url) brightness(var(--st-dim)) saturate(var(--st-saturate-lens));
@@ -273,6 +282,20 @@
 .refract .stories-app[data-glass="liquid"] .is-liquid.is-liquid:is(.st-glass--bar, .st-glass--float, .st-plate, .st-drop, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-stg-empty, .st-stg-loading, .st-stg-failed) {
   -webkit-backdrop-filter: var(--st-lens-url) brightness(var(--st-dim-over)) saturate(var(--st-saturate-lens));
   backdrop-filter: var(--st-lens-url) brightness(var(--st-dim-over)) saturate(var(--st-saturate-lens));
+}
+
+/* ---------- Words on glass: typography, never a box (the owner, 2026-11-30: "boxy around the text ... still make the
+   text visible") ----------
+   Every glass surface and plate hands its words the halo (--st-words-halo: a crisp 1 px dark shadow and a soft wide
+   dark glow); it inherits down to every cream word inside. Dark words on a solid (cream, the action, a status fill:
+   color var(--st-on-*)) turn it off in their own rule, and the shared workspace switch and Live chip keep their own
+   (glide.css). */
+.stories-app .st-glass,
+.stories-app .st-plate {
+  text-shadow: var(--st-words-halo);
+}
+.stories-app .st-cream {
+  text-shadow: none;
 }
 
 /* ---------- Type helpers ---------- */

@@ -470,12 +470,12 @@ test("the tab bar, the setup pill and the Ask sheet hold their words over a whit
   const read = (selector: string) =>
     page.locator(selector).first().evaluate((layer) => {
       const s = getComputedStyle(layer);
-      // The green of its tint (its bone light from above lies on top of it, ADR-87, and is measured from the pixels).
-      // (each green layer's strongest stop, the layers together: a bar's shade fades in below its top light, §63 G9)
+      // The smoke of its tint (--smoke-rgb 44 44 44, neutral since 2026-11-30; its bone light from above lies on top of
+      // it, ADR-87, and is measured from the pixels). (each smoke layer's strongest stop, the layers together: a bar's shade fades in below its top light, §63 G9)
       const each = s.backgroundImage
         .split(/,\s*(?=linear-gradient|radial-gradient|url|none)/)
         .map((l) =>
-          [...l.matchAll(/rgba?\((15, 55, 43[^)]*)\)/g)].map((m) => {
+          [...l.matchAll(/rgba?\((44, 44, 44[^)]*)\)/g)].map((m) => {
             const parts = m[1]!.split(/[\s,/]+/).filter(Boolean);
             return parts.length >= 4 ? Number(parts[3]) : 1;
           }),
@@ -489,8 +489,8 @@ test("the tab bar, the setup pill and the Ask sheet hold their words over a whit
         const cs = getComputedStyle(el);
         if (el.closest(".sr-only, .glide, .is-active, [aria-current='page'], .badge, .btn--primary, .btn--action, .help-msg--me, .setup-todo__pill-count") || cs.visibility === "hidden" || el.getClientRects().length === 0) continue;
         if (!(Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim()) || el.tagName === "svg")) continue;
-        // Green and white words sit on bone and vermilion fills of their own, read by the scans above.
-        if (["rgb(15, 55, 43)", "rgb(255, 255, 255)"].includes(cs.color)) continue;
+        // Dark (--on-bone, #1c1c1c) and white words sit on bone and vermilion fills of their own, read by the scans above.
+        if (["rgb(28, 28, 28)", "rgb(255, 255, 255)"].includes(cs.color)) continue;
         // Where the words are: the line boxes of its own text (a button's rim glow sits in its padding, not behind its
         // words), or the whole icon.
         let r: { left: number; top: number; right: number; bottom: number } = el.getBoundingClientRect();

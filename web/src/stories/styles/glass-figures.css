@@ -43,6 +43,7 @@ a.st-pill:hover {
 .st-pill.is-on {
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 button.st-pill.is-on:hover,
@@ -82,6 +83,7 @@ a.st-pill.is-on:hover {
 .st-round-btn.is-on {
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 .st-round-btn--cream:hover,
 .st-round-btn.is-on:hover {
@@ -90,6 +92,7 @@ a.st-pill.is-on:hover {
 .st-round-btn--accent {
   background: var(--st-accent);
   color: var(--st-on-accent);
+  text-shadow: none;
   box-shadow: var(--st-glow-accent), var(--st-depth-1);
 }
 .st-round-btn--accent:hover {
@@ -230,6 +233,7 @@ a.st-pill.is-on:hover {
   border-radius: var(--r3);
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
   font-size: var(--st-fs-h3);
   font-weight: var(--st-weight-ui);
@@ -325,10 +329,12 @@ a.st-pill.is-on:hover {
 }
 .st-cream-card__eyebrow {
   color: var(--st-on-cream-orange);
+  text-shadow: none;
 }
 .st-cream-card__title {
   margin: 0;
   color: var(--st-on-cream);
+  text-shadow: none;
   font-family: var(--st-font-display);
   font-size: var(--st-fs-h3);
   font-weight: 400;
@@ -336,6 +342,7 @@ a.st-pill.is-on:hover {
 }
 .st-cream-card__body {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
   font-size: var(--st-fs-small);
 }
 .st-cream-card__toggle {

@@ -25,7 +25,11 @@
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-2) var(--ease-out),
     background-color var(--dur-2) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out);
+    opacity var(--dur-2) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .btn__label {
   overflow-wrap: anywhere;
@@ -139,9 +143,7 @@
     inset 0 -6px 10px -8px rgb(var(--shadow-rgb) / 0.3);
   color: var(--ink);
   /* Comfort only, never counted toward AA. */
-  text-shadow:
-    0 0 1px rgb(var(--green-deep-rgb) / 0.45),
-    0 1px 8px rgb(var(--green-deep-rgb) / 0.3);
+  text-shadow: var(--text-glow);
   background: var(--lens-face);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -150,7 +152,11 @@
     --btn-lift var(--dur-1) var(--ease-out),
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-1) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out);
+    opacity var(--dur-2) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .btn.btn--lens:hover:not([aria-disabled="true"]) {
   --btn-lift: 0.205;
@@ -199,14 +205,18 @@
   color: var(--ink);
   background:
     linear-gradient(rgb(var(--bone-rgb) / var(--btn-lift)), rgb(var(--bone-rgb) / var(--btn-lift))),
-    rgb(var(--green-rgb) / min(1, var(--btn-veil)));
+    rgb(var(--smoke-rgb) / min(1, var(--btn-veil)));
   box-shadow: var(--ghost-top), var(--ghost-rim);
   transition:
     --btn-lift var(--dur-1) var(--ease-out),
     --btn-veil var(--dur-1) var(--ease-out),
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-1) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out);
+    opacity var(--dur-2) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 :where(.glass, .tt-sheet, .help-panel, .money-dock, .page-head__text, .dash-head__text, .dropdown__list, .ws-menu) .btn--ghost {
   --btn-veil: 0.33; /* GHOST_VEIL: the quiet fill's green, so its bone lift keeps AA up to the cap */
@@ -278,7 +288,7 @@
   color: rgb(255 255 255 / 0.7);
   background:
     linear-gradient(rgb(var(--vermilion-rgb) / 0.35), rgb(var(--vermilion-rgb) / 0.35)),
-    rgb(var(--green-deep-rgb) / 0.6);
+    rgb(var(--smoke-deep-rgb) / 0.6);
   box-shadow: none;
 }
 /* Forced colours (Windows High Contrast) drop fills and shadows: a system border keeps every button a button. */
@@ -374,12 +384,16 @@
   transition:
     background-color var(--dur-1) var(--ease-out),
     box-shadow var(--dur-1) var(--ease-out),
-    transform var(--dur-2) var(--ease-move);
+    transform var(--dur-2) var(--ease-move),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
-/* Transparent at rest; hover lifts a raised step with a small top light. */
+/* Transparent at rest; hover is light, never a shape (owner, 2026-11-30): a top light catches it and it grows a touch. */
 .icon-btn:hover {
-  background: var(--fill);
-  box-shadow: var(--light-rim-sm);
+  box-shadow: var(--light-rim-2-hover);
+  transform: scale(1.06);
 }
 .icon-btn:active {
   transform: scale(0.9);
@@ -514,7 +528,7 @@
   font-weight: 600;
 }
 .password__toggle:hover {
-  background: var(--fill);
+  box-shadow: var(--light-rim-2-hover);
 }
 .password__toggle:focus-visible {
   box-shadow: var(--focus);
@@ -524,14 +538,14 @@
   opacity: 1;
 }
 .input:hover {
-  background: rgb(var(--green-deep-rgb) / 0.38);
+  background: rgb(var(--smoke-deep-rgb) / 0.38);
 }
 /* A field in use: a bone ring with a faint vermilion glow (--focus-field), so a focused field never looks like one
    with an error. */
 .input:focus-visible {
   outline: none;
   border-color: var(--bone);
-  background: rgb(var(--green-deep-rgb) / 0.42);
+  background: rgb(var(--smoke-deep-rgb) / 0.42);
   box-shadow: var(--focus-field);
   border-radius: var(--r3);
 }
@@ -594,7 +608,11 @@
   box-shadow: var(--shade-field), inset 0 -4px 6px -4px rgb(var(--bone-rgb) / 0.1);
   transition:
     border-color var(--dur-2),
-    box-shadow var(--dur-2);
+    box-shadow var(--dur-2),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .linkbox:focus-within {
   border-color: var(--vermilion);
@@ -628,7 +646,7 @@
   animation: pop var(--dur-lift) var(--ease-move);
 }
 .linkbox__mark.is-youtube {
-  --mark-cut: #244d40;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 /* A badge, a node or a mark arriving: it fades in and grows from 0.9, slow in and slow out, never past its size. */
 @keyframes pop {
@@ -680,7 +698,7 @@
 .dropzone.has-file {
   border-style: solid;
   border-color: transparent;
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .dropzone.is-bad {
   border-color: transparent;
@@ -833,7 +851,6 @@
    small top light. The chosen one is the brightest layer, bone. */
 .segmented__opt:not(.is-on):hover {
   color: var(--ink);
-  background: var(--fill-hover);
   box-shadow: var(--light-rim-sm);
 }
 .segmented__opt.is-on {
@@ -989,7 +1006,7 @@
 }
 .pill--warn {
   background: var(--tint-amber);
-  color: #ffeec4;
+  color: var(--warn-ink);
   box-shadow: none;
 }
 
@@ -1051,7 +1068,7 @@
     linear-gradient(180deg, rgb(var(--bone-rgb) / 0.08), rgb(var(--bone-rgb) / 0.04)),
     /* Never lighter than a panel: on the see-through window a bare 6% bone showed the light glass through it, a
        white flash on every first visit to a page (docs/CONTRACTS.md §20.16). */
-    var(--skel-floor, rgb(var(--green-rgb) / var(--panel-veil)));
+    var(--skel-floor, rgb(var(--smoke-rgb) / var(--panel-veil)));
 }
 /* The shimmer: a soft band half the box wide, carried across with transform (compositor only, no repaint). */
 .skeleton::after {
@@ -1093,7 +1110,7 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: var(--tint-leaf);
+  background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shadow-2);
 }
 .empty__title {
@@ -1223,8 +1240,7 @@
   border-radius: 50%;
 }
 .toast__close:hover {
-  background: var(--fill);
-  box-shadow: var(--light-rim-sm);
+  box-shadow: var(--light-rim-2-hover);
 }
 
 /* ---------- Tabs ---------- */
@@ -1262,7 +1278,7 @@
 }
 /* Hover adds light, as on a segmented option: one relative step above the track, with a small top light. */
 .tab:not(.is-on):hover {
-  background: var(--fill-hover);
+  color: var(--ink);
   box-shadow: var(--light-rim-sm);
 }
 .tab.is-on {
@@ -1493,7 +1509,7 @@
   overflow: auto;
   padding: var(--s5) var(--s9);
   border-radius: var(--r3);
-  background: rgb(var(--green-deep-rgb) / 0.86);
+  background: rgb(var(--smoke-deep-rgb) / 0.86);
   color: var(--ink);
   font: 0.82rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   white-space: pre-wrap;
@@ -1667,7 +1683,7 @@
   scroll-snap-type: x proximity;
   scroll-padding-inline: var(--s7);
   scrollbar-width: thin;
-  scrollbar-color: rgb(var(--green-leaf-rgb) / 0.7) transparent;
+  scrollbar-color: rgb(255 255 255 / 0.35) transparent;
   border-radius: var(--r3);
 }
 .similar__list:focus-visible {
@@ -1693,7 +1709,7 @@
   /* Concentric with its row: R8 − S4 (the row's padding) = 4. */
   border-radius: calc(var(--r8) - var(--s4));
   /* Lit from above (ADR-87): the lighter green at the top. */
-  background: linear-gradient(180deg, var(--green-3), var(--green-2));
+  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
 }
 .similar__cover img {
   display: block;
@@ -1754,4 +1770,15 @@
 .mac-wait__hint {
   font-weight: 500;
   color: var(--ink-2);
+}
+
+/* Calm motion: the hovers that lift or grow (light, never a shape: owner, 2026-11-30) keep their light and drop the
+   move, with the app's own setting or the system's. */
+html.reduce-motion :is(.icon-btn, .sidebar__item, .sidebar__getapp:not(.is-active), .mclip, .mk-btn):hover {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html :is(.icon-btn, .sidebar__item, .sidebar__getapp:not(.is-active), .mclip, .mk-btn):hover {
+    transform: none;
+  }
 }

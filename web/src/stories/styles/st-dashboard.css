@@ -97,6 +97,7 @@
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent);
   color: var(--st-on-accent);
+  text-shadow: none;
 }
 .st-tile__note {
   margin: 0;
@@ -120,12 +121,11 @@
   min-height: 150px;
   color: var(--st-text);
   text-decoration: none;
-  /* Only the fill fades on hover: a card-sized shadow is never animated (it would repaint the whole card each frame). */
-  transition: background-color var(--st-dur-hover) var(--st-ease-out);
+  /* Hovered it catches more light (its raised sheen), never a fill of its own on the glass (2026-11-30); a card-sized
+     shadow is never animated (it would repaint the whole card each frame). */
 }
 .st-dash-stat--link:hover {
-  background-color: rgb(var(--st-well-rgb) / 0.26);
-  box-shadow: var(--st-sheen), var(--st-depth-2), var(--st-glow-behind);
+  box-shadow: var(--st-sheen-raised), var(--st-depth-2), var(--st-glow-behind);
 }
 /* The round glass marks (decorations inside a link or a row, aria-hidden: the row is the target, so they may be
    smaller than a tap). Only their size is set here; the glyph inside is the Dashboard's own icon, in warm amber. */
@@ -157,6 +157,7 @@
 .st-dash-stat--link:hover .st-dash-stat__go {
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 
 /* ---------- The next video: the one cream card (CreamCard, an orange toggle) ---------- */
@@ -176,6 +177,7 @@
   gap: 0 0.08em;
   margin: 0;
   color: var(--st-on-cream);
+  text-shadow: none;
   font-family: var(--st-font-display);
   font-size: var(--st-fs-num);
   font-weight: 400;
@@ -186,6 +188,7 @@
 }
 .st-dash-next__unit {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
   font-family: var(--st-font);
   font-size: var(--st-fs-unit);
   font-weight: var(--st-weight-body);
@@ -206,14 +209,17 @@
   align-items: center;
   gap: var(--s4);
   color: var(--st-on-cream);
+  text-shadow: none;
   font-size: var(--st-fs-small);
   font-weight: var(--st-weight-ui);
 }
 .st-dash-next__label .st-icon {
   color: var(--st-on-cream-orange);
+  text-shadow: none;
 }
 .st-dash-next__label:hover {
   color: var(--st-on-cream-orange);
+  text-shadow: none;
 }
 
 /* A brand-new studio: Connected accounts and the next video, side by side once there is room. */
@@ -305,6 +311,7 @@
 .st-making__row:hover .st-making__go {
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 
 /* ---------- Connected accounts ---------- */
@@ -401,6 +408,7 @@
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 .st-dash-pills .has-glide > .st-pick__opt.is-on {
   background: transparent;
@@ -428,10 +436,14 @@
   border-radius: var(--r3);
   color: var(--st-text);
   text-decoration: none;
-  transition: background-color var(--st-dur-hover) var(--st-ease-out);
+  transition:
+    background-color var(--st-dur-hover) var(--st-ease-out),
+    box-shadow var(--st-dur-hover) var(--st-ease-progress);
 }
+/* Hovered: it catches the light (a faint neutral white and a soft rim), never a box of its own on the glass (2026-11-30). */
 .st-activity__row:hover {
-  background-color: var(--st-fill-control);
+  background-color: var(--st-hover-light);
+  box-shadow: var(--st-rim-4);
 }
 /* A line's mark: a round glass mark (made, changes asked for), or a status in its colour (done, stopped). */
 .st-activity__icon--mint,
@@ -441,6 +453,7 @@
   flex: none;
   border-radius: var(--r4);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-sheen-cream);
 }
 .st-activity__icon--mint {
@@ -500,11 +513,13 @@
   color: var(--st-text);
   text-decoration: none;
   transform: none;
-  transition: background-color var(--st-dur-hover) var(--st-ease-out);
+  /* (the hover's faint light shows at once, so a slow frame never hides it; its rim light eases) */
+  transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
 }
 .st-dash .st-continue:hover {
-  background-color: rgb(var(--st-well-rgb) / 0.26);
-  box-shadow: var(--st-sheen-hero), var(--st-rim-light), var(--st-depth-2), var(--st-glow-action);
+  /* a faint neutral light shows it is pressable (light, never a colour, CONTRACTS §63 G11) */
+  background-color: rgb(255 255 255 / 0.07);
+  box-shadow: var(--st-sheen-hero), var(--st-rim-5), var(--st-rim-light), var(--st-depth-2);
   transform: none;
 }
 .st-dash .st-dash-continue__icon {
@@ -540,6 +555,7 @@
   background: var(--st-accent);
   box-shadow: var(--st-glow-accent), var(--st-depth-1);
   color: var(--st-on-accent);
+  text-shadow: none;
 }
 
 /* ---------- The setup's card: the arc with its white knob, what is left, the way on ---------- */

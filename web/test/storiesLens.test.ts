@@ -118,7 +118,8 @@ describe("the lens (the shared one: lib/liquidGlass.ts)", () => {
   });
 
   it("bends with a prism fringe (red, green and blue apart) and lights, no blur, nothing animated, no veil of its own", () => {
-    const f = lensFilterMarkup("data:image/png;base64,AA", { w: 320, h: 180 }, shape, { fringe: 0.16, spec: 0.42 });
+    // (the fringe is px at the rim, read from its own rim map: with one, one bend and then red and blue apart)
+    const f = lensFilterMarkup("data:image/png;base64,AA", { w: 320, h: 180 }, shape, { fringe: 1.5, spec: 0.42 }, { rim: "data:image/png;base64,AB" });
     expect(f).toContain('<feImage href="data:image/png;base64,AA" x="0" y="0" width="320" height="180" preserveAspectRatio="none" result="map"/>');
     expect(f.match(/<feDisplacementMap/g)).toHaveLength(3);
     expect(f).not.toMatch(/feGaussianBlur|stdDeviation/);

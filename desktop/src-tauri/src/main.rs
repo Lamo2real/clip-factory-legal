@@ -48,10 +48,10 @@ fn titlebar_height() -> u32 {
 /// - Windows 11 22H2+ acrylic drops the colour (window-vibrancy sets only the system backdrop type there) and the
 ///   vibrancy material of macOS 15 and older takes none.
 ///
-/// The web page's text is bone on bottle-green panels, so it plans for the lightest each glass can be: white
+/// The web page's text is bone on neutral smoke panels, so it plans for the lightest each glass can be: white
 /// (web/src/lib/background.ts `glassCeiling`, §22.3). This tint can only make the glass darker, so readability never
 /// depends on it. `glassFloor` uses this tint over black for `blur` (`GLASS_TINT_ALPHA`). Keep the two in step.
-const GLASS_TINT: Color = Color(15, 55, 43, 140);
+const GLASS_TINT: Color = Color(44, 44, 44, 140);
 
 /// The AppKit version from which macOS draws Liquid Glass (macOS 26.0). It is the number window-vibrancy 0.8
 /// checks before it applies the effect (its `MIN_APPKIT_VERSION_LIQUID_GLASS`); on anything older Tauri falls back

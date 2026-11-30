@@ -14,12 +14,13 @@
   overflow: visible; /* the bone casing is 1.5 px wider than the arc on each side */
 }
 .ring__track {
-  stroke: rgb(var(--line-rgb) / 0.22);
+  stroke: color-mix(in srgb, var(--ink) 22%, transparent);
 }
-/* The bone casing under the arc keeps it at 3:1 on any panel (leaf alone is 1.94:1 over a light window). */
+/* The casing under the arc (the words' ink: bone, or its dark twin under adaptive ink) keeps it at 3:1 on any panel
+   (leaf alone is 1.94:1 over a light window). */
 /* The arc draws in when the ring appears and eases to each new value: slow in, slow out (ProgressRing.tsx). */
 .ring__case {
-  stroke: var(--bone);
+  stroke: var(--ink);
   transition: stroke-dashoffset var(--dur-draw-long) var(--ease-move);
 }
 .ring__fill {
@@ -144,7 +145,7 @@
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
-  --mark-cut: #244d40;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 /* The card's mark sits in its corner, 16 in from the glass's edge: its corner follows the card's (R5 - B - S9). */
 .setup-card__mark {
@@ -375,7 +376,7 @@
   width: var(--z8);
   height: var(--z8);
   border-radius: var(--r8);
-  background: var(--tint-leaf);
+  background: var(--fill);
   color: var(--green-ink);
 }
 .gstep__title {
@@ -646,7 +647,7 @@
   text-shadow: none;
   background:
     linear-gradient(rgb(var(--vermilion-rgb) / 0.35), rgb(var(--vermilion-rgb) / 0.35)),
-    rgb(var(--green-deep-rgb) / 0.6);
+    rgb(var(--smoke-deep-rgb) / 0.6);
   box-shadow: none;
 }
 
@@ -662,8 +663,8 @@
   min-width: 0;
 }
 .key-form.is-dragging {
-  background: var(--tint-leaf);
-  box-shadow: var(--glow-leaf);
+  background: var(--fill-hover);
+  box-shadow: var(--glow-bone);
 }
 .key-field {
   min-width: 0;
@@ -761,7 +762,7 @@
   color: var(--green-ink);
 }
 .upload-box__zone.is-over {
-  background: var(--tint-leaf);
+  background: var(--fill-hover);
 }
 .upload-box__text {
   font-weight: 650;
@@ -829,7 +830,7 @@
   height: var(--z4);
   border-radius: 50%;
   object-fit: cover;
-  background: var(--tint-leaf);
+  background: var(--fill);
   box-shadow: none;
 }
 .result-card__text {
@@ -1003,7 +1004,7 @@
   padding: var(--s2);
   /* A tall sheet scrolled to its top stops below the phone's status bar (the page runs under it). */
   padding-top: calc(var(--top-safe) + var(--s2));
-  background: rgb(var(--green-deep-rgb) / 0.5);
+  background: rgb(var(--smoke-deep-rgb) / 0.5);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1092,7 +1093,7 @@
   aspect-ratio: 9 / 16;
   border-radius: var(--r3);
   object-fit: cover;
-  background: rgb(var(--green-deep-rgb) / 0.36);
+  background: rgb(var(--smoke-deep-rgb) / 0.36);
 }
 .tt-sheet__caption {
   resize: vertical;

@@ -62,7 +62,7 @@
 }
 /* Clip Factory's own colours, exactly .brand__mark's and .brand__dot's (layout.css). */
 .ws-clipmark.ws-mark--sized {
-  color: var(--on-bone);
+  color: var(--green);
   text-shadow: none;
   background: var(--selected);
 }

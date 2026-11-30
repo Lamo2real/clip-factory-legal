@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LENS_FOLD, LIQUID_MAX_ONE, lensFilterMarkup, lensPixel, lensPixels, lensScale, pickLiquid, watchLiquidGlass, type LensShape } from "../src/lib/liquidGlass.ts";
+import { BAND_SHORT_CLEAR, DEPTH_SHORT, LENS_FOLD, LIQUID_MAX_ONE, SHIFT_MAX, lensFilterMarkup, lensPixel, lensPixels, lensReach, lensRimPixels, lensScale, pickLiquid, rimPixel, tokenShape, watchLiquidGlass, zoomShift, type LensShape } from "../src/lib/liquidGlass.ts";
 
 // Real liquid glass (CONTRACTS §60, ADR-117): the map that bends the backdrop like the thick rounded edge of glass.
 
@@ -62,18 +62,103 @@ describe("the lens map", () => {
 });
 
 describe("the filter", () => {
-  it("bends with a prism fringe at the rim and lights it: no blur, no turbulence (§63)", () => {
-    const m = lensFilterMarkup("data:x", { w: 400, h: 240 }, CARD, { fringe: 0.16, spec: 0.42 });
+  it("bends once, then splits red and blue a fixed px at the rim only (the rim map), and lights it: no blur (§63)", () => {
+    // (owner, 2026-11-30: no rainbow smears. The fringe was the whole bend scaled by 1 ± a share, so the zoom split
+    // the colours across the content; it is now a fixed 1.5 px along the rim's normal, read from a rim map.)
+    const m = lensFilterMarkup("data:x", { w: 400, h: 240 }, CARD, { fringe: 1.5, spec: 0.42 }, { rim: "data:rim" });
     expect(m).toMatch(/^<feImage href="data:x" x="0" y="0" width="400" height="240" preserveAspectRatio="none" result="map"\/>/);
-    // red bends a little more and blue a little less than green (the middle bends nothing, so it never splits)
+    expect(m).toContain('<feImage href="data:rim" x="0" y="0" width="400" height="240" preserveAspectRatio="none" result="rim"/>');
     const s = lensScale(CARD);
-    expect(m).toContain(`<feDisplacementMap in="SourceGraphic" in2="map" scale="${(s * 1.16).toFixed(2)}"`);
-    expect(m).toContain(`<feDisplacementMap in="SourceGraphic" in2="map" scale="${s.toFixed(2)}"`);
-    expect(m).toContain(`<feDisplacementMap in="SourceGraphic" in2="map" scale="${(s * 0.84).toFixed(2)}"`);
+    // one bend for every colour
+    expect(m.match(/in2="map"/g)).toHaveLength(1);
+    expect(m).toContain(`<feDisplacementMap in="SourceGraphic" in2="map" scale="${s.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="base"/>`);
+    // red a hair further in, blue a hair less: ∓0.75 px at the very edge (the rim map's full swing is ±0.498)
+    expect(m).toContain(`<feDisplacementMap in="base" in2="rim" scale="${(-0.75 / 0.498).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="dr"/>`);
+    expect(m).toContain(`<feDisplacementMap in="base" in2="rim" scale="${(0.75 / 0.498).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="db"/>`);
+    expect(m.match(/<feDisplacementMap/g)).toHaveLength(3);
     expect(m).toContain('values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0.420 0 0"');
-    expect(m).not.toMatch(/feTurbulence|feGaussianBlur/);
-    // No fringe: one pass.
-    expect(lensFilterMarkup("data:x", { w: 10, h: 10 }, CARD, { fringe: 0, spec: 0.5 }).match(/<feDisplacementMap/g)).toHaveLength(1);
+    expect(m).not.toMatch(/feTurbulence|feGaussianBlur|feOffset/);
+    // No fringe, or no rim map: one pass.
+    expect(lensFilterMarkup("data:x", { w: 10, h: 10 }, CARD, { fringe: 0, spec: 0.5 }, { rim: "data:rim" }).match(/<feDisplacementMap/g)).toHaveLength(1);
+    expect(lensFilterMarkup("data:x", { w: 10, h: 10 }, CARD, { fringe: 1.5, spec: 0.5 }).match(/<feDisplacementMap/g)).toHaveLength(1);
+    // never more than 2 px apart
+    expect(lensFilterMarkup("data:x", { w: 400, h: 240 }, CARD, { fringe: 9, spec: 0.5 }, { rim: "data:rim" })).toContain(`scale="${(-1 / 0.498).toFixed(2)}"`);
+  });
+
+  it("splits nothing away from the rim: the rim map is still past its outer 10 px and at the middle", () => {
+    const shape = { ...CARD, w: 400, h: 240 };
+    expect(rimPixel(200, 120, shape)).toEqual([0, 0]);
+    expect(rimPixel(10.5, 120, shape)).toEqual([0, 0]);
+    expect(rimPixel(30, 120, shape)).toEqual([0, 0]);
+    // the very edge: the whole way out (left rim: n points left)
+    const [ex, ey] = rimPixel(0.01, 120, shape);
+    expect(ex).toBeLessThan(-0.99);
+    expect(ey + 0).toBe(0);
+    // easing in between
+    expect(Math.abs(rimPixel(5, 120, shape)[0])).toBeGreaterThan(0);
+    expect(Math.abs(rimPixel(5, 120, shape)[0])).toBeLessThan(0.5);
+    const { data } = lensRimPixels(shape);
+    const mid = (60 * 200 + 100) * 4;
+    expect([data[mid], data[mid + 1]]).toEqual([128, 128]);
+  });
+});
+
+describe("a tame lens (owner, 2026-11-30: no smears, no tearing)", () => {
+  const cs = (v: Record<string, string>) => ({ getPropertyValue: (n: string) => v[n] ?? "" }) as unknown as CSSStyleDeclaration;
+  const el = {} as HTMLElement;
+  const clearTokens = { "--lg-band-clear": "160px", "--lg-depth-clear": "64px", "--lg-zoom-clear": "1.32", "--lg-barrel-clear": "0.45", "--lg-mag": "4px" };
+
+  it("ties a short wide row's rim to its short side: never all rim, never folded", () => {
+    // the Library's clip row (about 775 × 76)
+    const s = tokenShape(el, cs(clearTokens), 775, 76, true)!;
+    expect(s.band).toBeLessThanOrEqual(BAND_SHORT_CLEAR * 76);
+    expect(s.band * 2).toBeLessThan(76);
+    expect(s.depth).toBeLessThanOrEqual(DEPTH_SHORT * 76);
+    expect(s.depth).toBeLessThanOrEqual(s.band * LENS_FOLD);
+    // the barrel never passes zoom − 1 (so the magnifier never reads outwards)
+    expect(s.barrel!).toBeLessThanOrEqual(s.zoom! - 1 + 1e-9);
+    // a big pane's depth stays under 24 px
+    expect(tokenShape(el, cs(clearTokens), 1200, 800, true)!.depth).toBeLessThanOrEqual(24);
+  });
+
+  it("reads the fringe in px (and an old share token as px), at most 2", () => {
+    expect(tokenShape(el, cs({ "--lg-fringe-px": "1px" }), 400, 240)!.fringe).toBe(1);
+    expect(tokenShape(el, cs({ "--lg-fringe-px": "5px" }), 400, 240)!.fringe).toBe(2);
+    expect(tokenShape(el, cs({ "--lg-fringe": "0.1" }), 400, 240)!.fringe).toBeCloseTo(1);
+    expect(tokenShape(el, cs({}), 400, 240)!.fringe).toBe(1.5);
+  });
+
+  it("moves the picture at most SHIFT_MAX px anywhere, and each row still reads in order", () => {
+    const row: LensShape = { w: 775, h: 76, radius: 22, ...tokenShape(el, cs(clearTokens), 775, 76, true)! };
+    const big: LensShape = { w: 1200, h: 800, radius: 28, ...tokenShape(el, cs(clearTokens), 1200, 800, true)! };
+    for (const shape of [row, big]) {
+      const swing = lensScale(shape) * 0.498;
+      expect(lensReach(shape)).toBeLessThanOrEqual(SHIFT_MAX);
+      for (const y of [0.5, shape.h / 4, shape.h / 2]) {
+        let last = -Infinity;
+        for (let x = 0.5; x < shape.w; x += 1) {
+          const [r, g] = lensPixel(x, y, shape);
+          const dx = ((r - 128) / 127) * swing;
+          const dy = ((g - 128) / 127) * swing;
+          expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(SHIFT_MAX + 0.5);
+          // (never folds: where each pixel reads from only moves on, give or take the map's rounding)
+          expect(x + dx, `${shape.w}x${shape.h} at ${x},${y}`).toBeGreaterThanOrEqual(last - 0.6);
+          last = x + dx;
+        }
+      }
+    }
+  });
+
+  it("magnifies the same in every direction and never reads outwards (no shear on a wide row)", () => {
+    // equal radius on the x and y axes of a wide row: the same shift
+    const [ax] = zoomShift(30, 0, 775, 76, 1.32, 0.32);
+    const [, ay] = zoomShift(0, 30, 775, 76, 1.32, 0.32);
+    expect(Math.abs(ax)).toBeCloseTo(Math.abs(ay), 6);
+    for (const [px, py] of [[0, 38], [387, 0], [387, 38], [-387, -38], [100, 20]] as const) {
+      const [zx, zy] = zoomShift(px, py, 775, 76, 1.32, 0.45);
+      // (reads from nearer the middle, or from where it is: k <= 0)
+      expect(zx * px + zy * py).toBeLessThanOrEqual(1e-9);
+    }
   });
 });
 
@@ -133,7 +218,7 @@ describe("the watcher", () => {
     fake({ w: 320, h: 180 });
     document.body.innerHTML = '<section class="pane" id="p"></section>';
     const seen: number[] = [];
-    const shapeOf = () => ({ band: 20, depth: 8, mag: 0, zoom: 1.32, barrel: 0.45, fringe: 0.16, spec: 0.4 });
+    const shapeOf = () => ({ band: 20, depth: 8, mag: 0, zoom: 1.32, barrel: 0.32, fringe: 1.5, spec: 0.4 });
     stop = watchLiquidGlass(document.body, { ...opts, shapeOf, zoom: false, makeMap: (s) => (seen.push(s.zoom ?? 1), opts.makeMap()) });
     await tick();
     stop();

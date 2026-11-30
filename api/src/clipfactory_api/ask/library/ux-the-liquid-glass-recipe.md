@@ -2,7 +2,7 @@
 
 ```css
 .glass {
-  --glass-tint: var(--glass-tint-panel); /* flat green: --panel-veil + --light-pay */
+  --glass-tint: var(--glass-tint-panel); /* flat neutral smoke: --panel-veil + --light-pay */
   --glass-light: var(--glass-light-panel); /* bone from above, inside the top padding, and the catch light */
   position: relative;
   isolation: isolate;
@@ -17,7 +17,7 @@
 }
 :where(.glass) .glass {
   /* nested glass: one relative step brighter than the panel it sits on, and no blur of its own */
-  --glass-tint: linear-gradient(rgb(var(--green-rgb) / var(--light-raise-veil)), rgb(var(--green-rgb) / var(--light-raise-veil)));
+  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / var(--light-raise-veil)), rgb(var(--smoke-rgb) / var(--light-raise-veil)));
   --glass-light: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift)));
   backdrop-filter: none;
   box-shadow: var(--glass-shadow-raise);
@@ -34,11 +34,11 @@ owner's colours. Each look takes the veil and dimming that show the most (`bestG
 
 Variants: `.glass--green` (the lead panel: the hero, the sign-in card, Library's learnings), `.glass--vermilion`,
 `.glass--clear`. Every glass surface bends the backdrop like a thick lens: a sharp middle with no blur, a strong bend
-at the rim and corners, a prism fringe where the colours split at the rim, a bright rim light (`.lg-on`; ADR-117 and
-ADR-122, [CONTRACTS §60 and §63](CONTRACTS.md)), within a budget of 24 surfaces; the title plates stay flat. A pane on
-the backdrop is clear glass (a copy of the backdrop bent on the GPU, every browser) with its tint only under its words
-and controls, a soft scrim, so every contrast holds; glass over the page keeps its tint (Chromium bends the page
-behind it). A pane on the backdrop is a magnifying glass: the backdrop zoomed about 1.3 times at its middle and bowing
+at the rim and corners, a fine 1 to 2 px prism fringe at the very rim, a bright rim light (`.lg-on`; ADR-117 and
+ADR-122, [CONTRACTS §60 and §63](CONTRACTS.md)), within a budget of 24 surfaces. A pane on the backdrop (a copy of the
+backdrop bent on the GPU, every browser; word groups share one column-wide pane) is smoked glass: one even neutral
+smoke solved so its words reach AA, no scrim or plates (§63 G11); glass over the page keeps its tint (Chromium bends
+the page behind it). A pane on the backdrop is a magnifying glass: the backdrop zoomed about 1.3 times at its middle and bowing
 outwards at its edges (§63 G10). No `blur()` anywhere in the UI.
 
 **Buttons.** Every action is the vermilion CTA (`.btn--primary` for the screen's one main action, `.btn--action` for

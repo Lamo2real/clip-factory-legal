@@ -91,6 +91,7 @@
 
 .st-chat-btn--main {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: linear-gradient(180deg, var(--st-action-top), var(--st-action-bottom));
   box-shadow: var(--st-sheen-control), var(--st-glow-action);
 }
@@ -260,6 +261,7 @@
   --st-chat-dot: var(--st-accent);
   background: var(--st-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 
@@ -282,6 +284,7 @@
 :is(.st-cream, .st-chat-pick__opt.is-on) :is(.st-chat-chip, .st-chat-ai__status) {
   background: rgb(var(--st-shadow-rgb) / 0.08);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: none;
 }
 
@@ -451,6 +454,7 @@
 .st-chat-pick__opt.is-on,
 .st-chat-pick--bar .st-chat-pick__opt.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-selected);
 }
 
@@ -483,6 +487,7 @@
 
 .st-chat-pick__opt.is-on .st-chat-pick__line {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 
 /* ---------- The sheet: float glass; its head and Done stay, the middle scrolls ---------- */
@@ -772,17 +777,22 @@
   text-decoration: none;
   transition:
     background-color var(--st-dur-hover) var(--st-ease-out),
+    box-shadow var(--st-dur-hover) var(--st-ease-progress),
     color var(--st-dur-hover) var(--st-ease-out);
 }
 
+/* Hovered: it catches the light (a soft top rim), never a box of its own on the glass (2026-11-30). */
 .st-chat-row__main:hover {
-  background: var(--st-fill-control);
+  color: var(--st-text-strong);
+  background-color: var(--st-hover-light);
+  box-shadow: var(--st-rim-4);
 }
 
 /* The open chat: a cream row with espresso words, like the chosen pill. */
 .st-chat-row.is-on .st-chat-row__main {
   background: var(--st-selected);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-depth-1);
 }
 
@@ -807,6 +817,7 @@
 
 .st-chat-row.is-on .st-chat-row__line {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 
 /* ---------- One conversation ---------- */
@@ -1032,6 +1043,7 @@
 
 .stories-app .st-cream .st-chat-text__list > li::marker {
   color: var(--st-on-cream-orange);
+  text-shadow: none;
 }
 
 .st-chat-bubble strong {
@@ -1058,10 +1070,12 @@
 
 .st-chat-msg--user .st-chat-msg__meta {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 
 .st-chat-msg--user .st-chat-msg__meta--bad {
   color: var(--st-on-cream-orange);
+  text-shadow: none;
 }
 
 .st-chat-bubble__pics {
@@ -1085,6 +1099,7 @@
   place-items: center;
   background: rgb(var(--st-shadow-rgb) / 0.08);
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 
 /* A sent picture with its own Remove (a small round glass trash at its corner), and a picture the owner removed:
@@ -1105,6 +1120,7 @@
   padding: var(--s4);
   background: rgb(var(--st-shadow-rgb) / 0.06);
   color: var(--st-on-cream-soft);
+  text-shadow: none;
   font-size: var(--st-fs-chip);
   text-align: center;
 }
@@ -1192,7 +1208,7 @@
 .st-chat-action__show canvas {
   flex: none;
   border-radius: var(--r7);
-  background: rgb(var(--st-amber-rgb) / 0.14);
+  background: rgb(255 255 255 / 0.06);
 }
 
 .st-chat-action__words {
@@ -1324,6 +1340,7 @@
 
 .st-chat-ai__part.is-on b {
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 
 /* The pills part the two choices themselves; the dot between them is for the words only. */
@@ -1425,8 +1442,8 @@
 }
 
 .st-ref-drop.is-over {
-  background: linear-gradient(rgb(var(--st-accent-rgb) / 0.16), rgb(var(--st-accent-rgb) / 0.16)), var(--st-tint-hero);
-  box-shadow: var(--st-sheen-hero), var(--st-glow-accent), var(--st-depth-2);
+  background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)), var(--st-tint-hero);
+  box-shadow: var(--st-sheen-hero), var(--st-rim-5), var(--st-depth-2);
 }
 
 .st-ref-drop__icon {
@@ -1438,6 +1455,7 @@
   border-radius: var(--r4);
   background: var(--st-tint-cream);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
 }
 
@@ -1549,6 +1567,7 @@
   height: 100%;
   background: linear-gradient(160deg, var(--st-glow-amber), var(--st-glow-copper));
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 
 /* One reference video */
@@ -1787,6 +1806,7 @@
 .st-ref-track__step.is-running .st-ref-track__mark {
   background: var(--st-accent);
   color: var(--st-on-accent);
+  text-shadow: none;
 }
 
 /* The working step breathes: a soft orange ring that grows and fades (transform and opacity only). At rest (calm
@@ -1805,11 +1825,13 @@
 .st-ref-track__step.is-done .st-ref-track__mark {
   background: var(--st-mint);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 
 .st-ref-track__step.is-failed .st-ref-track__mark {
   background: var(--st-coral);
   color: var(--st-on-cream);
+  text-shadow: none;
 }
 
 .st-ref-track__msg {
@@ -2001,6 +2023,7 @@
   height: var(--z6);
   border-radius: var(--r4);
   color: var(--st-on-cream);
+  text-shadow: none;
   font-size: var(--st-fs-chip);
   font-weight: var(--st-weight-ui);
   font-variant-numeric: lining-nums tabular-nums;

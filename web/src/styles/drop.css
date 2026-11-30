@@ -102,13 +102,13 @@
   animation: none;
 }
 
-/* Clip Factory's look: the page's own green glass over the zone, a soft leaf glow inside its edge, and the pill on
+/* Clip Factory's look: the page's own smoked glass over the zone, a soft bone glow inside its edge, and the pill on
    the sheet's tint (AA for bone words over anything behind it). */
 .drop-layer--clips {
-  background: linear-gradient(rgb(var(--green-rgb) / 0.45), rgb(var(--green-rgb) / 0.45));
+  background: linear-gradient(rgb(var(--smoke-rgb) / 0.45), rgb(var(--smoke-rgb) / 0.45));
   -webkit-backdrop-filter: saturate(var(--glass-saturate));
   backdrop-filter: saturate(var(--glass-saturate));
-  box-shadow: inset 0 0 48px rgb(var(--green-leaf-rgb) / 0.5);
+  box-shadow: inset 0 0 48px rgb(var(--bone-rgb) / 0.28);
 }
 .drop-layer--clips .drop-layer__pill {
   background: var(--glass-tint-overlay);
@@ -132,6 +132,6 @@
   .drop-layer--clips {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: linear-gradient(rgb(var(--green-rgb) / 0.92), rgb(var(--green-rgb) / 0.92));
+    background: linear-gradient(rgb(var(--smoke-rgb) / 0.92), rgb(var(--smoke-rgb) / 0.92));
   }
 }

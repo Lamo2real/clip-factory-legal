@@ -42,7 +42,7 @@
   gap: var(--s5);
 }
 .signin .input {
-  background: rgb(var(--green-deep-rgb) / 0.38);
+  background: rgb(var(--smoke-deep-rgb) / 0.38);
 }
 /* Arriving (once, as the screen opens; MOTION-SPEC "Sign in"). One thing leads: the card lifts into place, then the
    form lifts in under its words, then the swash draws (components.css). The card is glass, so it moves on its
@@ -153,7 +153,7 @@
     overflow: hidden;
     border-radius: var(--r3);
     border: 4px solid transparent;
-    box-shadow: 0 24px 40px -22px rgb(var(--shadow-rgb) / 0.85);
+    box-shadow: 0 18px 34px -20px rgb(var(--shadow-rgb) / 0.55);
     transform: translateX(calc(var(--n) * clamp(64px, 6vw, 92px))) rotate(calc(var(--n) * 7deg)) translateY(calc(var(--n) * var(--n) * 14px));
     /* The fan opens and closes slow in, slow out, with no overshoot (MOTION-SPEC 6.1): one surface moving into
        place, so it takes a lift's length (the owner's smooth fan, home-fan.spec.ts). */
@@ -190,7 +190,31 @@
     z-index: 1;
   }
   .cover-stack:hover .cover-stack__item {
-    transform: translateX(calc(var(--n) * clamp(80px, 7.6vw, 118px))) rotate(calc(var(--n) * 10deg)) translateY(calc(var(--n) * var(--n) * 18px));
+    transform: translateX(calc(var(--n) * clamp(80px, 7.6vw, 118px))) rotate(calc(var(--n) * 10deg)) translateY(calc(var(--n) * var(--n) * 18px)) translateY(-4px) scale(1.03);
+  }
+  /* The cover's light (owner, 2026-11-30: no shape grows round the covers on hover, only light and a lift): a soft top
+     light on its own layer that brightens as the fan opens, slow in, slow out. Opacity only, so the spring stays on
+     the compositor and nothing round the covers repaints. Never a fill, never a drawn line. */
+  .cover-stack__item::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--r3) - 4px);
+    box-shadow: var(--light-rim-1);
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity var(--dur-lift) var(--ease-move);
+  }
+  .cover-stack:hover .cover-stack__item::after {
+    opacity: 1;
+  }
+  .reduce-motion .cover-stack__item::after {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cover-stack__item::after {
+      transition: none;
+    }
   }
   .cover-stack__item img {
     width: 100%;
@@ -234,7 +258,7 @@
   text-align: center;
   color: var(--ink);
   /* Opaque: nothing of the card shows through behind the words. */
-  background: linear-gradient(rgb(var(--green-leaf-rgb) / 0.2), rgb(var(--green-leaf-rgb) / 0.2)), rgb(var(--green-rgb));
+  background: linear-gradient(rgb(var(--bone-rgb) / 0.08), rgb(var(--bone-rgb) / 0.08)), rgb(var(--smoke-rgb));
   pointer-events: none;
   animation: newjob-drop-in var(--dur-scrim) var(--ease-fade) both;
 }
@@ -320,11 +344,10 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(var(--tint-leaf), var(--tint-leaf)), var(--fill-hover);
+  background: var(--fill-hover);
   box-shadow:
     var(--glass-shadow-raise-hover),
-    0 0 24px 6px rgb(var(--green-leaf-rgb) / 0.5),
-    0 0 48px rgb(var(--green-leaf-rgb) / 0.3);
+    var(--glow-bone);
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--dur-2) var(--ease-fade);
@@ -355,7 +378,12 @@
   background: var(--fill);
   box-shadow: var(--glass-shadow-float);
   transform: translateY(var(--s7));
-  transition: transform var(--dur-2) var(--ease-move);
+  transition:
+    transform var(--dur-2) var(--ease-move),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .notes-field.is-over .notes-field__drop {
   opacity: 1;
@@ -397,7 +425,11 @@
   box-shadow: var(--glass-shadow-raise);
   transition:
     background-color var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-1) var(--ease-out);
+    box-shadow var(--dur-1) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .notes-attach__add:hover {
   background: var(--fill-hover);
@@ -541,7 +573,7 @@
   width: 34px;
   height: 34px;
   border-radius: var(--r8);
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .working__text {
   display: grid;
@@ -688,7 +720,7 @@
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--r6);
-  background: linear-gradient(180deg, var(--green-3), var(--green-2));
+  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
 }
 .teaser__media img {
   width: 100%;
@@ -951,10 +983,10 @@
   bottom: 8px;
   color: var(--ink-3);
 }
+/* Hover shows the bin in its warning colour alone: no shape grows round it on the glass. */
 .job-item__delete:hover,
 .job-item__delete:focus-visible {
   color: var(--vermilion-ink);
-  background: var(--tint-vermilion);
 }
 /* With a mouse the bins show on the row under the pointer or with the keyboard on it (Tab to the row, then to its
    bin), so a column of bins never sits under Ask's button and makes it fade (§19.8). Touch screens always show them. */
@@ -1104,7 +1136,7 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--r3);
-  background: linear-gradient(180deg, var(--green-3), var(--green-2));
+  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
 }
 .thumb img {
   width: 100%;
@@ -1220,7 +1252,7 @@
   aspect-ratio: 9 / 13;
   overflow: hidden;
   border-radius: var(--r6);
-  background: linear-gradient(180deg, var(--green-3), var(--green-2));
+  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
   color: var(--ink-2);
 }
 .clip-tile__media img {
@@ -1337,7 +1369,7 @@
   aspect-ratio: 9 / 16;
   overflow: hidden;
   border-radius: var(--r5);
-  background: #071c15;
+  background: #0b0b0b;
   box-shadow: 0 18px 40px -22px rgb(var(--shadow-rgb) / 0.85);
 }
 .player__video {
@@ -1355,7 +1387,7 @@
   max-width: calc(100% - 20px);
   padding: var(--s6) var(--s2);
   border-radius: var(--r4);
-  background: rgb(var(--green-deep-rgb) / 0.88);
+  background: rgb(var(--smoke-deep-rgb) / 0.88);
   font-size: var(--fs-xs);
   font-weight: 650;
 }
@@ -1628,7 +1660,7 @@
   aspect-ratio: 9 / 14;
   overflow: hidden;
   border-radius: var(--r8);
-  background: linear-gradient(180deg, var(--green-3), var(--green-2));
+  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
 }
 .lib-card__cover img {
   width: 100%;
@@ -1745,7 +1777,7 @@
   text-underline-offset: 4px;
 }
 html:where(.see-through, [data-backdrop]) .btn.post__again {
-  background: rgb(var(--green-rgb) / var(--panel-veil));
+  background: rgb(var(--smoke-rgb) / var(--panel-veil));
 }
 .btn.post__again:hover:not([aria-disabled="true"]) {
   color: var(--ink);
@@ -1929,7 +1961,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   border-radius: var(--r8);
   background: var(--fill);
   box-shadow: none;
-  --mark-cut: #244d40;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 .account__text {
   display: grid;
@@ -1961,7 +1993,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-weight: 600;
   font-size: 0.9rem;
   transition: background-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-move);
-  --mark-cut: #244d40;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 .check-chip input {
   position: absolute;
@@ -2044,7 +2076,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .bg-mode:not(.is-on):hover {
   color: var(--ink);
-  background: var(--fill-hover);
+  box-shadow: var(--light-rim-sm);
 }
 .bg-mode:active {
   transform: scale(0.96);
@@ -2121,7 +2153,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .model-pick:not(.is-on):hover {
   color: var(--ink);
-  background: var(--fill-hover);
+  box-shadow: var(--light-rim-sm);
 }
 .model-pick:active {
   transform: scale(0.98);
@@ -2185,7 +2217,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .bg-tile__frost {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(var(--green-rgb) / 0.3), rgb(var(--green-rgb) / 0.4));
+  background: linear-gradient(180deg, rgb(var(--smoke-rgb) / 0.3), rgb(var(--smoke-rgb) / 0.4));
   box-shadow: none;
 }
 .bg-note {
@@ -2234,7 +2266,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgb(var(--green-rgb) / var(--preview-veil, 0));
+  background: rgb(var(--smoke-rgb) / var(--preview-veil, 0));
 }
 .bg-colours__mix {
   position: relative;
@@ -2441,7 +2473,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--green);
+  background: rgb(var(--smoke-rgb));
   color: var(--ink);
   box-shadow: none;
 }
@@ -2799,7 +2831,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   border-radius: var(--r3);
   /* Solid: a glass list inside the glass sheet cannot blur what is under it, so the switches would show through. Lit
      from above like every menu (MENU_LIGHT), with the menu's top glow and the deepest drop: it floats over the rows. */
-  background: var(--glass-light-menu), rgb(var(--green-rgb));
+  background: var(--glass-light-menu), rgb(var(--smoke-rgb));
   box-shadow: var(--light-rim-3), var(--light-shadow-4);
   isolation: isolate;
 }

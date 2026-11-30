@@ -12,6 +12,12 @@ The reference is the dance-theatre page. It has a deep bottle-green field, big b
 
 **The rule in one line:** green is the surface, bone is the words and the lines, and vermilion is the action.
 
+> **Update, CONTRACTS §63 G11 (smoked glass, 2026-11-30).** The owner, looking at the Mac app: "Why is it green
+> behind those texts? ... remove the green part." Glass is now neutral smoke (`--smoke-rgb`), never green: pane
+> tints, fills, chips, hovers and selected states on glass. Bottle green stays on the logo and as the AA maths'
+> reference (the smoke is a touch lighter, so every veil still holds); bone words and vermilion actions stay. This
+> overrides "green is the surface" below: reported as a conflict, the owner's latest words win.
+
 > **Update, ADR-45 (see-through glass, 2026-11-18).** The owner asked for the whole app to be liquid, see-through
 > glass while keeping these colours, and for every edge to go. What changed from the record below:
 >
@@ -94,6 +100,9 @@ All text is light. The hierarchy comes mostly from size, weight and uppercase tr
 | `--green-text` | `#d6ebc8` | `#e4f2da` | Words on the success chip tint (apple tag, sound number tiles) | 0.74 / 0.71 |
 | `--on-bone` | `#0f372b` | — | Text on any bone fill: the selected Glide pill, tooltip, inverted chips, bone buttons. 10.68:1 on solid bone | (not on green) |
 | `--on-cta` | `#ffffff` | — | CTA and badge labels (see 3.3) | — |
+
+Under adaptive ink (CONTRACTS §63 G13), success words over a bright part of the backdrop take their dark twin
+`#0e3019`: the one green left as words on glass.
 
 So the root set needs a green veil of **0.77** over pure white, and the window set needs **0.73**.
 

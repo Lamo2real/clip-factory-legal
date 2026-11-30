@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { watchLiquidGlass } from "../lib/liquidGlass.ts";
 import { readPageBackdrop } from "../lib/glassMirror.ts";
-import { gpuGlass, knownGpu, watchMirrorGlass, whenGpuKnown } from "../lib/mirrorGlass.ts";
+import { CLIP_INK_L, gpuGlass, inkPairs, knownGpu, sharedOverlayInk, watchMirrorGlass, whenGpuKnown, type InkPalette } from "../lib/mirrorGlass.ts";
+import { DARK_TEXT_TOKENS, TEXT_TOKENS, WARN_INK } from "../lib/background.ts";
 
 /**
  * Every Clip Factory surface that draws its own backdrop-filter (the panes, the bars, the sheets and toasts, the Ask
@@ -59,8 +60,10 @@ export function liquidSkip(el: HTMLElement): boolean {
 /**
  * What keeps its glass without a canvas in WebKit (§63 G5): small controls (React writes their words in place, and a
  * lens that small shows nothing), and glass that lies over the page rather than straight on the backdrop: the bars the
- * page scrolls under, the floating layers and dialogs, the setup list (pages scroll under it), the switch on the
- * sidebar and its list. The canvas holds the backdrop only,
+ * page scrolls under, the floating layers and dialogs, the setup list as a pill and its panel (pages scroll under
+ * them), the switch on the sidebar and its list. The setup list as a column (.setup-todo--rail, a wide screen) is a pane
+ * on the backdrop: the page is padded clear of it, never under it, so it is clear glass like every pane (owner,
+ * 2026-11-30). The canvas holds the backdrop only,
  * so over the page it would hide what lies under it; these keep their tint, through which the page shows (no blur).
  */
 export const MIRROR_SKIP = [
@@ -72,7 +75,7 @@ export const MIRROR_SKIP = [
   ".ws-menu",
   ".tabbar",
   ".update-bar",
-  ".setup-todo",
+  ".setup-todo:not(.setup-todo--rail)",
   ".setup-todo__pill",
   ".setup-todo-panel",
   ".select-bar",
@@ -88,9 +91,32 @@ export const MIRROR_SKIP = [
   ".drop-layer--clips",
 ].join(", ");
 
-/** The page's title plates (glass.css: they draw no filter of their own and keep out of the bending budget over the
- * page) are clear glass too where the copy runs: their green only under their words (owner, 2026-11-30, §63 G10). */
-export const MIRROR_PLATES = ".page-head__text, .dash-head__text";
+/** The page's title panes and the panes of words between panels (glass.css: one per group of words, column wide, no
+ * filter of their own, out of the bending budget over the page) are clear magnifying glass too where the copy runs:
+ * one even neutral smoke set for their words, no colour, never a box per line (owner, 2026-11-30, §63 G10). */
+export const MIRROR_PLATES = ".page-head__text, .dash-head__text, .home-row__intro, .week__head, .week__learn, .week__money, .review-count, .setup-part__title, .earn__title, .perf__head, .skill-meta";
+
+/**
+ * Adaptive ink (§63 G13): where the lens bends a copy of the backdrop, each block of words takes bone or its dark twin
+ * (glass.css [data-ink]) by what lies under it. Words with a fill of their own keep their colour: the CTA and action
+ * buttons, bone buttons, the selected pill and sliding highlight, anything on or pressed, the badges and counts.
+ */
+export const CLIP_INK: InkPalette = {
+  pairs: inkPairs({ ...TEXT_TOKENS, "--warn-ink": WARN_INK.light }, { ...DARK_TEXT_TOKENS, "--warn-ink": WARN_INK.dark }),
+  solid: '.btn--primary, .btn--action, .btn--bone, .hold-btn, .is-selected, .is-on, .is-active, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current="page"], .badge, .glide, .sidebar__count',
+};
+
+/**
+ * The shell's switch and Live chip lie over the sidebar with white words and no colour of their own (§45.38): they
+ * take adaptive ink as one more block of the sidebar, dark over a bright sky (html[data-ws-ink="dark"], glide.css),
+ * so they never need a plate of their own.
+ */
+export const SWITCH_WORDS = ".ws-dock .ws-switch__opt, .ws-dock > .ws-dock__live > .live-dot";
+export const SWITCH_OVER_SIDEBAR = {
+  pane: ".sidebar",
+  words: SWITCH_WORDS,
+  ink: sharedOverlayInk("clip"),
+};
 
 /** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-122). */
 export function mirrorBudget(): { budget: number; maxArea: number } {
@@ -99,7 +125,7 @@ export function mirrorBudget(): { budget: number; maxArea: number } {
 }
 
 /** Where WebGL runs, every pane on the backdrop bends a copy of it on the GPU, in every browser (lib/mirrorGlass.ts):
- * clear glass with a scrim only under its words (§63 G4). */
+ * clear glass under one even neutral smoke per pane, just strong enough for its words (lib/glassSmoke.ts, §63 G4). */
 export const canMirror = gpuGlass;
 
 const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
@@ -123,8 +149,9 @@ export function useLiquidGlass(): void {
       const want = (refract || gpu) && !html.classList.contains("see-through") && !media?.matches;
       if (want && !stop) {
         const stops: (() => void)[] = [];
-        // The panes on the backdrop: clear glass, the backdrop bent on the GPU, a scrim under the words (every browser).
-        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() }));
+        // The panes on the backdrop: clear glass, the backdrop bent on the GPU, one even neutral smoke over each, just
+        // enough for each block's ink (bone, or its dark twin over a bright part: CLIP_INK) to keep AA (every browser).
+        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), inkL: CLIP_INK_L, ink: CLIP_INK, overlay: SWITCH_OVER_SIDEBAR, ...mirrorBudget() }));
         // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
         // (without a GPU, one pass and no fringe: each pass is drawn on the CPU there)
         if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1, zoom: gpu }));

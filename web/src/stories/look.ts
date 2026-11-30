@@ -106,8 +106,10 @@ export function saturateRgb([r, g, b]: Rgb, s: number): Rgb {
   ];
 }
 
-/** The smoky glass tint (--st-veil-rgb, #1C130E). */
-export const VEIL: Rgb = [28, 19, 14];
+/** The glass's neutral smoke as every veil is worked out over (owner, 2026-11-30: glass, not a colour): #151515, the old
+ * espresso #1C130E's luminance. The CSS ships it one step darker (--st-veil-rgb 20 20 20, #141414), so every veil
+ * worked out here keeps its AA for the light words over the real smoke too; veilsFor works each one out over this. */
+export const VEIL: Rgb = [21, 21, 21];
 export const WHITE: Rgb = [255, 255, 255];
 /** Every word colour that sits on glass or loose on the page (glass-tokens.css: ink, ink-soft and the tone inks). */
 export const INKS: Readonly<Record<string, string>> = {
@@ -118,7 +120,40 @@ export const INKS: Readonly<Record<string, string>> = {
   "mint-ink": "#c9f2dc",
   "sky-ink": "#d3ecf5",
 };
+/**
+ * Adaptive ink (owner, 2026-11-30: "still make the text visible, but also remove the green part"; CONTRACTS §63 G13):
+ * where the lens bends a copy of the stage (lib/mirrorGlass.ts), each block of words takes these text tokens' cream
+ * over a dark part of it and their dark twins over a bright part (near black; the tone inks keep their hue, deep, at
+ * luminance 0.03 or less so they hold over a mid-bright backdrop too). The style sheets declare the twins under
+ * `.stories-app [data-ink="dark"]` and the cream under `[data-ink="light"]`; glass/lens.ts reads what they declare, so
+ * a token the sheets give no twin keeps its words cream (and the smoke keeps them at AA, as before).
+ */
+export const INK_TOKENS: Readonly<Record<string, string>> = {
+  "--st-text-strong": "#fffaf2",
+  "--st-text": INKS.ink!,
+  "--st-text-soft": INKS["ink-soft"]!,
+  "--st-text-muted": "#dccab4",
+  "--st-text-amber": INKS["sun-ink"]!,
+  "--st-coral-ink": INKS["coral-ink"]!,
+  "--st-mint-ink": INKS["mint-ink"]!,
+  "--st-sky-ink": INKS["sky-ink"]!,
+};
+export const DARK_INK_TOKENS: Readonly<Record<string, string>> = {
+  "--st-text-strong": "#0d0d0d",
+  "--st-text": "#141414",
+  "--st-text-soft": "#1f1f1f",
+  "--st-text-muted": "#2a2a2a",
+  "--st-text-amber": "#3a2400",
+  "--st-coral-ink": "#5c0f08",
+  "--st-mint-ink": "#0e3019",
+  "--st-sky-ink": "#0a2a45",
+};
+/** The palest dark twin (dark ink keeps AA for it): at most 0.03, so it holds over a mid-bright backdrop. */
+export const DARK_INK_MAX_L = Math.max(...Object.values(DARK_INK_TOKENS).map((h) => luminance(hexToRgb(h))));
 const INK_RGB: readonly Rgb[] = Object.values(INKS).map(hexToRgb);
+/** The luminance of the palest word colour on glass (sun ink, 0.737): what a mirrored pane's smoke keeps at AA
+ * (lib/glassSmoke.ts, via stories/glass/lens.ts). */
+export const INK_MIN_L = Math.min(...INK_RGB.map(luminance));
 export const AA = 4.5;
 
 /** The least veil of VEIL over `under` at which every word reaches `target` (in steps of 0.01). */
@@ -438,7 +473,7 @@ export function stageColours(look: Pick<StoriesLook, "mode" | "colours">): reado
 /** A glass control loose on the page over the colours (glass-tokens.css): --st-fill-control, cream at 0.12, with its
  *  level-4 light at its top (--st-light-4, ELEVATION_TOP[4]); hovered, --st-fill-control-hover (CONTROL_HOVER). */
 export const LOOSE_CONTROL_FILL = 0.12;
-export const CONTROL_HOVER: { rgb: Rgb; alpha: number } = { rgb: [139, 128, 118], alpha: 0.33 };
+export const CONTROL_HOVER: { rgb: Rgb; alpha: number } = { rgb: [130, 130, 130], alpha: 0.33 };
 /** The words on a loose control (--st-text) keep a little more than AA over the owner's own colours. */
 export const CONTROL_TARGET = 4.6;
 const CONTROL_INKS: readonly Rgb[] = [hexToRgb(INKS.ink!)];

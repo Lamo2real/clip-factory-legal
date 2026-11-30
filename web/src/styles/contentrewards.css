@@ -10,7 +10,7 @@
   /* More leaf over bottle green (never deep green): brighter, not darker (ADR-87). */
   background:
     linear-gradient(rgb(var(--green-leaf-rgb) / 0.32), rgb(var(--green-leaf-rgb) / 0.32)),
-    rgb(var(--green-rgb) / 0.4);
+    rgb(var(--smoke-rgb) / 0.4);
 }
 .cr-more {
   margin-inline-start: var(--s6);
@@ -30,7 +30,7 @@
   place-items: center;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--green-2);
+  background: #2f2f2f;
 }
 .cr-brand--letter {
   color: var(--ink);
@@ -74,10 +74,16 @@
   font-weight: 650;
   list-style: none;
   border-radius: var(--r3);
-  transition: background-color var(--dur-1) var(--ease-out);
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
+/* Hover is light, never a shape: the question brightens. */
 .cr-fold__q:hover {
-  background: var(--fill-hover);
+  color: var(--ink);
 }
 .cr-fold__q::-webkit-details-marker {
   display: none;
@@ -434,7 +440,7 @@
   box-shadow: var(--glass-shadow-raise);
 }
 .cr-next.is-in {
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .cr-next__text {
   display: flex;
@@ -603,7 +609,7 @@
   text-align: center;
 }
 .cr-logo__drop.is-over {
-  background: var(--tint-leaf);
+  background: var(--fill-hover);
 }
 .cr-video-rows {
   display: grid;
@@ -731,7 +737,7 @@
   gap: var(--s6);
   padding: var(--s3) var(--s5);
   border-radius: var(--r3);
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .cr-strip__for {
   display: flex;
@@ -1030,7 +1036,7 @@
   gap: var(--s7);
   padding: var(--s3) var(--s2) var(--s3) var(--s5);
   border-radius: var(--r3);
-  background: var(--tint-leaf);
+  background: var(--fill);
 }
 .cr-way__head {
   display: flex;
@@ -1086,7 +1092,7 @@
   gap: var(--s4);
   padding: var(--s2) var(--s5);
   border-radius: var(--r3);
-  background: var(--tint-leaf);
+  background: var(--fill);
   min-width: 0;
 }
 .cr-fit.is-doesnt_fit,

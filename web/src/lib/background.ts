@@ -170,6 +170,22 @@ export const TEXT_TOKENS = {
   "--green-text": "#e4f2da",
 } as const;
 export type TextToken = keyof typeof TEXT_TOKENS;
+/**
+ * Each text token's dark twin (adaptive ink, §63 G13): where the lens bends a copy of the backdrop, a block of words
+ * over a bright part of it takes these (glass.css [data-ink="dark"], with a light glow), and cream over a dark part
+ * (lib/mirrorGlass.ts picks per block). Near black for the words; the error and success words keep their hue, deep.
+ */
+export const DARK_TEXT_TOKENS: Record<TextToken, string> = {
+  "--ink": "#141414",
+  "--ink-2": "#141414",
+  "--ink-3": "#141414",
+  "--vermilion-ink": "#5c0f08",
+  "--green-ink": "#0e3019",
+  "--green-text": "#0e3019",
+};
+/** The warn pill's words (`--warn-ink`, on its amber ring) and their dark twin: a colour of its own, outside the text
+ * set above (its own fill and ring carry it), that flips with the ink too. */
+export const WARN_INK = { light: "#ffeec4", dark: "#4a3100" } as const;
 /** The window look's text colours: the same set since ADR-45 (kept as its own name for the window maths). */
 export const WINDOW_TEXT_TOKENS: Record<TextToken, string> = { ...TEXT_TOKENS };
 
@@ -184,22 +200,28 @@ const TEXT_LUMINANCES_WINDOW: readonly number[] = TEXT_COLOURS_WINDOW.map(lumina
 function textLuminances(texts: readonly Rgb[]): readonly number[] {
   return texts === TEXT_COLOURS ? TEXT_LUMINANCES : texts === TEXT_COLOURS_WINDOW ? TEXT_LUMINANCES_WINDOW : texts.map(luminance);
 }
-/** The veil and the glass are Clip Factory bottle green. */
+/**
+ * The veil every alpha is worked out over: the old bottle green, kept as the measuring colour. The glass itself is
+ * neutral smoke (`SMOKE`, `--smoke-rgb` in tokens.css: no hue on glass, owner 2026-11-30), which is a touch darker over
+ * white than this green at every alpha, so every veil worked out here keeps its AA over the smoke too.
+ */
 export const VEIL: Rgb = hexToRgb("#0f372b");
+/** The neutral smoke every glass tint is made of (`--smoke-rgb` in tokens.css). */
+export const SMOKE: Rgb = hexToRgb("#2c2c2c");
 /** Bone: the selected pill, rings and hairlines. */
 export const BONE: Rgb = hexToRgb("#efe7da");
 /** Words on a bone fill (`--on-bone`). */
-export const ON_BONE: Rgb = hexToRgb("#0f372b");
+export const ON_BONE: Rgb = hexToRgb("#1c1c1c");
 /** How solid the selected pill's bone is (`--selected` in tokens.css). */
 export const SELECTED_ALPHA = 0.92;
 
 /**
- * The bottle-green tint the desktop app lays into its window glass, as alpha 0..1: `GLASS_TINT` in
- * desktop/src-tauri/src/main.rs is `Color(15, 55, 43, 140)`, the same green as `VEIL`. Keep the two in step.
+ * The neutral smoke the desktop app lays into its window glass, as alpha 0..1: `GLASS_TINT` in
+ * desktop/src-tauri/src/main.rs is `Color(44, 44, 44, 140)`, the same smoke as `SMOKE`. Keep the two in step.
  */
 export const GLASS_TINT_ALPHA = 140 / 255;
 /** What that tint gives over a black wallpaper. Worked out, never rounded by hand. */
-export const TINTED_FLOOR: Rgb = mix(VEIL, [0, 0, 0], GLASS_TINT_ALPHA);
+export const TINTED_FLOOR: Rgb = mix(SMOKE, [0, 0, 0], GLASS_TINT_ALPHA);
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
 

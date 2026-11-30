@@ -293,9 +293,10 @@
   color: var(--st-coral-ink);
   background: rgb(var(--st-coral-rgb) / 0.2);
 }
+/* (a card's kind, not a state: the tile is the neutral well, the mint is on the icon alone) */
 .st-stg-card__mark--mint {
   color: var(--st-mint-ink);
-  background: rgb(var(--st-mint-rgb) / 0.18);
+  background: rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-card__mark--sky {
   color: var(--st-sky-ink);
@@ -406,19 +407,19 @@
 }
 .st-stg-note--coral {
   color: var(--st-coral-ink);
-  background: linear-gradient(rgb(var(--st-coral-rgb) / 0.14), rgb(var(--st-coral-rgb) / 0.14)), rgb(var(--st-well-rgb) / 0.42);
+  background: rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-note--sun {
   color: var(--st-text-amber);
-  background: linear-gradient(rgb(var(--st-action-rgb) / 0.12), rgb(var(--st-action-rgb) / 0.12)), rgb(var(--st-well-rgb) / 0.42);
+  background: rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-note--sky {
   color: var(--st-sky-ink);
-  background: linear-gradient(rgb(var(--st-sky-rgb) / 0.12), rgb(var(--st-sky-rgb) / 0.12)), rgb(var(--st-well-rgb) / 0.42);
+  background: rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-note--mint {
   color: var(--st-mint-ink);
-  background: linear-gradient(rgb(var(--st-mint-rgb) / 0.12), rgb(var(--st-mint-rgb) / 0.12)), rgb(var(--st-well-rgb) / 0.42);
+  background: rgb(var(--st-well-rgb) / 0.42);
 }
 .st-stg-icon {
   display: block;
@@ -454,6 +455,7 @@
 }
 .st-stg-btn--main {
   color: var(--st-on-accent);
+  text-shadow: none;
   background: linear-gradient(180deg, var(--st-action-top), var(--st-action-bottom));
   box-shadow: var(--st-sheen-control), var(--st-glow-action);
 }
@@ -590,6 +592,7 @@
 }
 .st-stg-pick__opt.is-on {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-selected);
 }
 .has-glide > .st-stg-pick__opt.is-on {
@@ -599,7 +602,8 @@
   color: var(--st-text-soft);
 }
 .st-stg-pick__opt.is-off:hover {
-  background: rgb(var(--st-coral-rgb) / 0.14);
+  color: var(--st-text);
+  box-shadow: inset 0 4px 6px -4px rgb(255 255 255 / 0.2);
 }
 .st-stg-pick__top {
   display: flex;
@@ -632,9 +636,11 @@
 }
 .st-stg-pick__opt.is-on .st-stg-pick__line {
   color: var(--st-on-cream-soft);
+  text-shadow: none;
 }
 .st-stg-pick__opt.is-on .st-stg-chip {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: rgb(var(--st-copper-rgb) / 0.16);
 }
 .st-stg-agentpick .st-stg-pick__opt {
@@ -754,6 +760,7 @@
 }
 .st-stg-select option {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
 }
 .st-stg-select:hover,
@@ -778,6 +785,7 @@
 .st-stg-input::selection,
 .st-stg-textarea::selection {
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
 }
 .st-stg-form {
@@ -1285,6 +1293,7 @@
   height: var(--z7);
   border-radius: var(--r4);
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-cream);
   box-shadow: var(--st-depth-1);
   font-weight: var(--st-weight-ui);

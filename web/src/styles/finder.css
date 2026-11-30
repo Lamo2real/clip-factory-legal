@@ -369,7 +369,7 @@
   margin: 0;
   padding: var(--s2) var(--s5);
   border-radius: var(--r3);
-  background: var(--tint-leaf);
+  background: var(--fill);
   overflow-wrap: anywhere;
 }
 .finder-match__why-label {

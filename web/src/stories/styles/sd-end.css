@@ -206,7 +206,7 @@
   gap: var(--s3);
   padding: var(--s5);
   border-radius: var(--r3);
-  background: linear-gradient(rgb(var(--st-sky-rgb) / var(--st-tint-cut)), rgb(var(--st-sky-rgb) / var(--st-tint-cut))), rgb(var(--st-well-rgb) / 0.24);
+  background: rgb(var(--st-well-rgb) / 0.24);
 }
 
 .st-s-draftcaps__title {
@@ -252,7 +252,7 @@
 }
 
 .st-s-draftcaps__new {
-  background: linear-gradient(rgb(var(--st-mint-rgb) / 0.14), rgb(var(--st-mint-rgb) / 0.14)), var(--st-fill-control);
+  background: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06)), var(--st-fill-control);
 }
 
 .st-s-draftcaps__row.is-same .st-s-draftcaps__new {
@@ -297,21 +297,22 @@
   overflow-wrap: anywhere;
 }
 
-/* A place's own sounds (whole scene): a cooler mint knob and row than the owner's effects. */
+/* A place's own sounds (whole scene): a cooler mint knob than the owner's effects, and a row a touch lighter (light,
+   never a colour on glass). */
 .st-s-timeline__mark.is-place {
   background: var(--st-mint);
   color: var(--st-on-cream);
+  text-shadow: none;
   box-shadow: 0 0 14px -2px rgb(var(--st-mint-rgb) / 0.7), var(--st-depth-1);
 }
 
 .st-s-sfx__row.is-place {
-  background: linear-gradient(rgb(var(--st-mint-rgb) / 0.1), rgb(var(--st-mint-rgb) / 0.1)), rgb(var(--st-well-rgb) / 0.28);
+  background: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05)), rgb(var(--st-well-rgb) / 0.28);
   border-radius: var(--r7);
 }
 
-/* A redesign beside the character as it is: amber-tinted glass (the markup adds .st-glass .st-glass--tinted), the
-   amber cut to --st-tint-cut over the tinted veil. The tint is written out here: --st-tint-tinted is worked out on
-   .stories-app, so a --st-tone-rgb set on the card alone would not reach it. Each figure is a glass control tile. */
+/* A redesign beside the character as it is: tinted glass (the markup adds .st-glass .st-glass--tinted), the tinted
+   veil as one even neutral smoke (no colour on glass, 2026-11-30). Each figure is a glass control tile. */
 .st-s-redesign {
   --st-tone-rgb: var(--st-amber-rgb);
   display: grid;
@@ -322,7 +323,7 @@
 
 .st-s-redesign.st-glass,
 .st-s-redesign:not(.st-glass) {
-  background: var(--st-light-3), linear-gradient(rgb(var(--st-amber-rgb) / var(--st-tint-cut)), rgb(var(--st-amber-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
+  background: var(--st-light-3), linear-gradient(rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut)), rgb(var(--st-tint-lift-rgb) / var(--st-tint-cut))), linear-gradient(180deg, rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3) - var(--st-elev-grad-3)))), rgb(var(--st-veil-rgb) / calc(var(--st-veil-tinted) / (1 - var(--st-elev-3)))) var(--st-elev-settle));
 }
 
 .st-s-redesign:not(.st-glass) {
@@ -574,6 +575,7 @@
   padding: var(--s8) var(--s4);
   border-radius: var(--r4);
   color: var(--st-on-cream);
+  text-shadow: none;
   background: var(--st-coral);
   font: var(--st-weight-ui) var(--st-fs-min) / 1.2 var(--st-font);
   font-optical-sizing: auto;

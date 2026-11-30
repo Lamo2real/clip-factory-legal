@@ -106,7 +106,7 @@
   container-type: inline-size;
   overflow: hidden;
   border-radius: var(--r3);
-  background: rgb(var(--green-deep-rgb) / 0.6);
+  background: rgb(var(--smoke-deep-rgb) / 0.6);
   box-shadow: var(--glass-shadow-raise);
   touch-action: none;
   user-select: none;
@@ -304,9 +304,8 @@ button.cr-logo__pick:hover {
   box-shadow: var(--glass-shadow-raise-hover);
 }
 .cr-logo__pick.is-on {
-  background:
-    linear-gradient(var(--tint-leaf), var(--tint-leaf)), var(--fill-hover);
-  box-shadow: var(--glass-shadow-raise);
+  background: var(--fill-hover);
+  box-shadow: var(--glass-shadow-raise), var(--glow-bone);
 }
 .cr-logo__pick img {
   max-width: 100%;
@@ -405,7 +404,7 @@ button.cr-logo__pick:hover {
     box-shadow var(--dur-2) var(--ease-out);
 }
 .cr-chip:not(.is-on):hover {
-  background: var(--fill-hover);
+  color: var(--ink);
   box-shadow: var(--light-rim-sm);
 }
 /* The chosen chip is bone. Until the glide has measured it paints its own bone; after, the glide carries it. */
@@ -466,7 +465,7 @@ button.cr-logo__pick:hover {
   text-shadow: none;
 }
 .cr-chip__x:hover {
-  background: var(--fill-hover);
+  color: var(--ink);
 }
 .cr-chip__x:active {
   background: var(--fill-press);
