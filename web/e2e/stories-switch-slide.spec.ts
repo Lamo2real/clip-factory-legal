@@ -391,10 +391,8 @@ function frames(r: Recorded, rest: { median: number; worst: number }) {
   };
 }
 
-// WebKit here means the Mac app's engine, so its run counts on macOS (as nav-smooth.spec.ts): Playwright's WebKit on
-// the Linux CI runners is the GTK/WPE port, which never started the glide's Web Animation there.
-test.skip(({ browserName }) => browserName === "webkit" && process.platform !== "darwin", "WebKit's slide is measured on macOS (the Mac app's engine)");
-
+// WebKit runs on CI's Linux runners too (the GTK/WPE port): its frame timing counts only on a Mac (`timing` below).
+// Once each slide was given its own start time (Glide.tsx, 30 Nov) the glide's Web Animation runs there as well.
 /** Which app each choice of the switch opens (its data-ws-type): the tests find them by it, never by a name. */
 const APP = { "Clips Funded": "stories", "Clip Factory": "clips" } as const;
 type To = keyof typeof APP;
