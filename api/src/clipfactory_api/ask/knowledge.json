@@ -1,5 +1,5 @@
 {
- "version": "290daada65aa",
+ "version": "12c4bc8e2c1d",
  "parts": [
   {
    "id": "app-map",
@@ -405,7 +405,7 @@
    "id": "contracts-63",
    "title": "CONTRACTS: 63. Clear glass, no blur (owner request, 2026-11-29)",
    "line": "ADR-122. Clear glass, no blur.",
-   "chars": 19904
+   "chars": 20962
   },
   {
    "id": "adr-01",
@@ -1131,7 +1131,7 @@
    "id": "adr-123",
    "title": "DECISIONS: ADR-123 Ink that follows the backdrop",
    "line": "Context. With bone words only (G11), AA over a bright sky cost a smoke of 0.7 to 0.9: the panes read as",
-   "chars": 1613
+   "chars": 2236
   },
   {
    "id": "architecture-overview",
@@ -1383,7 +1383,7 @@
    "id": "ux-the-liquid-glass-recipe",
    "title": "UX_DESIGN_SYSTEM: The liquid glass recipe",
    "line": "glass-tint: var(--glass-tint-panel); / flat neutral smoke: --panel-veil + --light-pay /",
-   "chars": 8102
+   "chars": 8096
   },
   {
    "id": "ux-the-logic-of-light",

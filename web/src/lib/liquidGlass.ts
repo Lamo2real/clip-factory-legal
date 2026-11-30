@@ -55,6 +55,10 @@ export const BAND_SHORT = 0.25;
 /** ... and the rim's depth at most this share of the short side, and DEPTH_MAX px. */
 export const DEPTH_SHORT = 0.12;
 export const DEPTH_MAX = 24;
+/** ... and the rim's steepest slope (2 × depth / band, at the very edge) at most this: the rim stretches the picture
+ * across itself at most 1 / (1 − RIM_SLOPE) there and far less inwards, so a road's grain never turns into streaks
+ * along a pane's foot (review 2026-11-30: 0.72 drew vertical streaks in a short pane's foot band). */
+export const RIM_SLOPE = 0.4;
 /** The map is drawn at this fraction of the surface's size (smooth everywhere, so nothing is lost; a quarter the work). */
 export const MAP_SCALE = 0.5;
 /** Where the key light is, seen from the surface (the top left, as every light in the app: the logic of light). */
@@ -396,6 +400,9 @@ export interface WatchOptions {
   passes?: 1 | 2 | 3;
   /** the magnifier (CONTRACTS §63 G10): off where no GPU draws the page (the CPU's lens only bends at the rim) */
   zoom?: boolean;
+  /** at the end of each pass, whether every lens it wants is drawn at its surface's size (true), or not yet (false);
+   * false at once, before any frame, when the page itself changes (lib/lensReady.ts) */
+  onSettled?: (settled: boolean) => void;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -403,7 +410,7 @@ let lensIds = 0;
 
 /** A surface's own tokens: --lg-band, --lg-depth, --lg-mag, --lg-fringe-px, --lg-spec (px, px, px, px, 0..1).
  * The rim's band is at most BAND_SHORT(_CLEAR) of the short side and its depth at most LENS_FOLD of the band,
- * DEPTH_SHORT of the short side and DEPTH_MAX px; the barrel at most zoom − 1. */
+ * RIM_SLOPE / 2 of the band, DEPTH_SHORT of the short side and DEPTH_MAX px; the barrel at most zoom − 1. */
 export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number, clear = false): (Pick<LensShape, "band" | "depth" | "mag" | "zoom" | "barrel"> & LensLook) | null {
   const num = (name: string, fallback: number) => {
     const v = parseFloat(cs.getPropertyValue(name));
@@ -423,7 +430,7 @@ export function tokenShape(_el: HTMLElement, cs: CSSStyleDeclaration, w: number,
   const fringe = Number.isFinite(px) ? px : num("--lg-fringe", 0.15) * 10;
   return {
     band,
-    depth: Math.min(pick("--lg-depth", 14), band * LENS_FOLD, small * DEPTH_SHORT, DEPTH_MAX),
+    depth: Math.min(pick("--lg-depth", 14), band * LENS_FOLD, (band * RIM_SLOPE) / 2, small * DEPTH_SHORT, DEPTH_MAX),
     mag: Math.min(pick("--lg-mag", 4), small / 8),
     zoom,
     barrel: Math.max(0, Math.min(zoom - 1, pick("--lg-barrel", 0))),
@@ -452,7 +459,11 @@ interface Shared {
  * takes everything away again (the filters, the classes, the custom properties and the defs it put on the page).
  */
 export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () => void {
-  if (typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined" || typeof document === "undefined") return () => undefined;
+  if (typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined" || typeof document === "undefined") {
+    // (nothing bends here: nothing to wait for)
+    options.onSettled?.(true);
+    return () => undefined;
+  }
   const {
     selector,
     onClass = "lg-on",
@@ -467,6 +478,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     ready = decoded,
     passes = 3,
     zoom = true,
+    onSettled = () => undefined,
   } = options;
   const defs = document.createElementNS(NS, "svg");
   defs.setAttribute("class", "lg-defs");
@@ -557,6 +569,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
             on(e, made.filter.id);
             unhold(e);
           }
+        // (one more pass, which says whether all are drawn now: a lens swapped in for a held one writes no class)
+        schedule();
       });
     }
     const old = keyOf.get(el);
@@ -596,6 +610,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       if (w === 0 && h === 0 && sizes.has(el) && getComputedStyle(el).display !== "none") continue;
       sizes.set(el, { w, h });
     }
+    onSettled(false);
     schedule();
   });
   const settle = () => {
@@ -617,13 +632,35 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
       if (chosen.has(el)) build(el, w, h);
       else drop(el);
     }
+    // Settled: no pass to come (no new filter left for the next frame), every surface measured, every chosen one
+    // showing its own lens (its map decoded: the decode's class write brings one more pass), none holding an old one.
+    let settled = !frame && !stopped && held.size === 0 && surfaces.every((el) => sizes.has(el));
+    if (settled)
+      for (const el of chosen) {
+        const key = keyOf.get(el);
+        // (no key: left out on purpose, no shape or no map)
+        if (key !== undefined && !shared.get(key)?.ready) {
+          settled = false;
+          break;
+        }
+      }
+    onSettled(settled);
   };
   function schedule() {
     if (!frame) frame = requestAnimationFrame(settle);
   }
-  const changes = new MutationObserver(schedule);
+  const changes = new MutationObserver((records) => {
+    // Not settled until a pass has looked again: new or removed parts of the page (never the lens's own filters), or a
+    // re-render that wrote a bending surface's class without its lens (React writes the whole attribute).
+    if (records.some((r) => (r.type === "childList" ? !defs.contains(r.target) : keyOf.has(r.target as HTMLElement) && !(r.target as HTMLElement).classList.contains(onClass)))) onSettled(false);
+    schedule();
+  });
   changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-  addEventListener("resize", schedule);
+  const resized = () => {
+    onSettled(false);
+    schedule();
+  };
+  addEventListener("resize", resized);
   schedule();
 
   return () => {
@@ -631,7 +668,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     if (frame) cancelAnimationFrame(frame);
     changes.disconnect();
     sizer.disconnect();
-    removeEventListener("resize", schedule);
+    removeEventListener("resize", resized);
     for (const el of Array.from(keyOf.keys())) drop(el);
     defs.remove();
   };

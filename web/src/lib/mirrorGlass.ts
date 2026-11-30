@@ -31,7 +31,7 @@
 import { readPageBackdrop, layersKey, type MirrorLayer } from "./glassMirror.ts";
 import { rasterBackdrop } from "./backdropRaster.ts";
 import { hexToRgb, luminance, TEXT_COLOURS, type Rgb } from "./background.ts";
-import { chooseRamp, darkLayers, INK_DWELL, INK_MS, layersOf, lumGrid, newInkMemo, paneProbe, probeInk, probeSmoke, rgbOf, SMOKE_CAP, SMOKE_EVERY, SMOKE_FLOOR, SMOKE_HYST, SMOKE_LIFT, SMOKE_LIGHTER_MS, SMOKE_RGB, rampHolds, RAMP_STOPS, type Ink, type InkMemo, type InkNeed, type InkSpan, type LumGrid, type SmokeLook, type SmokeProbe, type WordRect } from "./glassSmoke.ts";
+import { chooseRamp, darkLayers, INK_DWELL, INK_MS, LAYER_SLACK, layersOf, lumGrid, newInkMemo, paneProbe, probeInk, probeSmoke, rgbOf, SMOKE_CAP, SMOKE_EVERY, SMOKE_FLOOR, SMOKE_HYST, SMOKE_LIFT, SMOKE_LIGHTER_MS, SMOKE_RGB, rampHolds, RAMP_STOPS, type Ink, type InkMemo, type InkNeed, type InkSpan, type LumGrid, type SmokeLook, type SmokeProbe, type WordRect } from "./glassSmoke.ts";
 import { LensGL, tailOf } from "./lensGL.ts";
 import { LIQUID_BUDGET, LIQUID_MAX_AREA, pickLiquid, tokenShape, type LensLook, type LensShape } from "./liquidGlass.ts";
 
@@ -60,6 +60,9 @@ export interface MirrorWatchOptions {
    * never need a plate of their own (§45.38: the switch has no colour of its own).
    */
   overlay?: { pane: string; words: string; ink: (ink: Ink | null) => void };
+  /** at the end of each pass, whether every copy it wants is drawn (true) or not yet (false); false at once when the page
+   * itself changes (lib/lensReady.ts) */
+  onSettled?: (settled: boolean) => void;
 }
 
 /** One text colour token and its dark twin (glass.css [data-ink="dark"] sets the twin on a block). */
@@ -159,7 +162,10 @@ export function inkBlocks(pane: HTMLElement, palette: InkPalette): InkBlock[] {
     if (!c) styles.set(el, (c = getComputedStyle(el)));
     return c;
   };
-  type Fill = { a: number; dark: { rgb: Rgb; a: number }[]; cream: { rgb: Rgb; a: number }[] };
+  /** a light layer under cream words; `from`..`till` (viewport px), where known, is the band a light from above lays
+   * over: its strength fades to nothing at `till` (resolved per word, `reach`) */
+  type Under = { rgb: Rgb; a: number; from?: number; till?: number };
+  type Fill = { a: number; dark: { rgb: Rgb; a: number }[]; cream: Under[] };
   const fills = new Map<Element, Fill>();
   const fillOf = (el: Element): Fill => {
     let f = fills.get(el);
@@ -172,7 +178,12 @@ export function inkBlocks(pane: HTMLElement, palette: InkPalette): InkBlock[] {
       const weak = layersOf(c.backgroundImage, true);
       // (cream is solved over each dark layer at its weakest, and each light one, a sheen brightest at its top above the
       // words, half way between its weakest and its strongest)
-      const cream = weak.length === strong.length ? strong.map((l, i) => (luminance(l.rgb) < 0.2 ? weak[i]! : { rgb: l.rgb, a: (l.a + weak[i]!.a) / 2 })) : strong;
+      // A light from above whose CSS says how far down it reaches (a raised card's top sheen) is paid per word at its
+      // strength there instead (reach): a word below it has none of it under.
+      const top = strong.some((l) => l.y1 !== undefined) ? el.getBoundingClientRect().top + ((el as HTMLElement).clientTop || 0) : 0;
+      // (a fade to clear has no weakest stop: the two lists line up only when every layer has one)
+      const paired = weak.length === strong.length;
+      const cream: Under[] = strong.map((l, i) => (l.y1 !== undefined && luminance(l.rgb) >= 0.2 ? { rgb: l.rgb, a: l.a, from: top, till: top + l.y1 } : !paired ? { rgb: l.rgb, a: l.a } : luminance(l.rgb) < 0.2 ? weak[i]! : { rgb: l.rgb, a: (l.a + weak[i]!.a) / 2 }));
       const layers = [...base, ...strong];
       f = { a: Math.max(0, ...layers.map((l) => l.a)), dark: darkLayers(layers), cream: [...base, ...cream] };
       fills.set(el, f);
@@ -211,6 +222,9 @@ export function inkBlocks(pane: HTMLElement, palette: InkPalette): InkBlock[] {
   };
   const add = (p: Element, rects: DOMRect[] | DOMRectList, hintL = 0) => {
     if (p.closest(".lg-mirror")) return;
+    // (words nobody can see, faded out or hidden: a drag hint at opacity 0, set no ink and no smoke; shown again, the
+    // class or style change that shows them reads the page again)
+    if (p.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return;
     // (another pane's words inside this one are that pane's)
     const own = p.closest(".lg-mirrored");
     if (own && own !== pane && pane.contains(own)) return;
@@ -222,7 +236,7 @@ export function inkBlocks(pane: HTMLElement, palette: InkPalette): InkBlock[] {
       if (s && s !== pane && pane.contains(s) && s instanceof HTMLElement) region = s;
     }
     const dark: { rgb: Rgb; a: number }[] = [];
-    const weak: { rgb: Rgb; a: number }[] = [];
+    const weak: Under[] = [];
     let well: HTMLElement | null = null;
     const groups: HTMLElement[] = [];
     const groupDark: { rgb: Rgb; a: number }[] = [];
@@ -253,6 +267,19 @@ export function inkBlocks(pane: HTMLElement, palette: InkPalette): InkBlock[] {
       if (!well && !cs(a).display.startsWith("inline") && cs(a).display !== "contents") between = true;
       dark.unshift(...f.dark);
       weak.unshift(...f.cream);
+    }
+    // (a light from above at its strength at these words' top, gone below its reach: LAYER_SLACK px to spare)
+    let wordTop = Infinity;
+    for (const r of Array.from(rects)) wordTop = Math.min(wordTop, r.top);
+    const under: { rgb: Rgb; a: number }[] = [];
+    for (const l of weak) {
+      if (l.till === undefined || l.from === undefined) {
+        under.push({ rgb: l.rgb, a: l.a });
+        continue;
+      }
+      const d = Math.max(0, wordTop - l.from - LAYER_SLACK);
+      const a = l.a * (1 - d / Math.max(1, l.till - l.from));
+      if (a > 0) under.push({ rgb: l.rgb, a });
     }
     for (const w of well ? [well, ...groups] : groups) if (w.dataset.well === undefined) w.dataset.well = "";
     const c = rgbIn(cs(p).color);
@@ -287,7 +314,7 @@ export function inkBlocks(pane: HTMLElement, palette: InkPalette): InkBlock[] {
     if (sum(dark) > sum(b.layers)) b.layers = dark;
     for (const g of groups) if (!b.groups.includes(g)) b.groups.push(g);
     if (sum(groupDark) > sum(b.groupLayers)) b.groupLayers = groupDark;
-    if (!b.seen || sum(weak) < sum(b.under)) b.under = weak;
+    if (!b.seen || sum(under) < sum(b.under)) b.under = under;
     b.seen = true;
   };
   const walk = doc.createTreeWalker(pane, NodeFilter.SHOW_TEXT);
@@ -586,10 +613,12 @@ function injectStyle() {
  * stop, which takes everything away again (the canvases, the classes, the GPU context).
  */
 export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () => void {
-  if (typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined" || typeof document === "undefined") return () => undefined;
+  const onSettled = o.onSettled ?? (() => undefined);
+  // (no copy can be drawn here: nothing to wait for)
+  if (typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined" || typeof document === "undefined") return onSettled(true), () => undefined;
   const makeGL = o.renderer ?? LensGL.make;
   const made = makeGL();
-  if (!made) return () => undefined;
+  if (!made) return onSettled(true), () => undefined;
   let gl: LensGL = made;
   /** when the GPU context was last made again (a lost one is made again at most every 10 s) */
   let remadeAt = -Infinity;
@@ -605,6 +634,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   /** While the apps slide past each other, both backdrops move with their panes: every copy and picture waits. */
   const sliding = () => !!document.querySelector("[data-app-slide]");
   let generation = 0;
+  /** the backdrop's picture being drawn (its generation; 0: none) */
+  let inflight = 0;
   let frame = 0;
   let followFrame = 0;
   let movingUntil = 0;
@@ -696,7 +727,16 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     // Smooth colours lose nothing at one px per CSS px; a photo keeps up to two.
     const photo = now.some((l) => /url\(/.test(l.css["background-image"] ?? ""));
     drifts = now.some((l) => !!l.img);
-    void rasterBackdrop(now, v, photo ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1).then((picture) => {
+    inflight = mine;
+    const drawn = rasterBackdrop(now, v, photo ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1);
+    drawn
+      .finally(() => {
+        if (inflight !== mine) return;
+        inflight = 0;
+        schedule();
+      })
+      .catch(() => undefined);
+    void drawn.then((picture) => {
       if (stopped || mine !== generation || !picture) return;
       gl.setBackdrop(picture, v);
       // (what each pane's smoke is worked out over: once per picture, never per frame)
@@ -1106,6 +1146,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (w === 0 && h === 0 && sizes.has(el) && getComputedStyle(el).display !== "none") continue;
       sizes.set(el, { w, h });
     }
+    onSettled(false);
     schedule();
   });
 
@@ -1116,7 +1157,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     // slide's frames carry no reading of the page; refreshSource looks again in 250 ms)
     if (ready && sliding()) {
       slid = true;
-      return;
+      return onSettled(false);
     }
     // (a surface that scrolls its own content keeps its glass without a canvas: the canvas would scroll away with it)
     const scrolls = (el: HTMLElement) => {
@@ -1133,7 +1174,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
         sizes.delete(el);
         drop(el);
       }
-    if (!ready) return;
+    // (no backdrop to copy, and none being drawn: nothing to wait for)
+    if (!ready) return onSettled(!inflight && !frame && !sliding() && surfaces.every((el) => sizes.has(el)));
     const listed = surfaces.filter((el) => sizes.has(el)).map((el) => ({ el, ...sizes.get(el)! }));
     const chosen = new Set(pickLiquid(listed.filter((i) => i.w >= MIRROR_MIN && i.h >= MIRROR_MIN), view(), budget, maxArea));
     for (const { el, w, h } of listed) {
@@ -1141,6 +1183,9 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       else drop(el);
     }
     place();
+    // (each chosen pane made or left out in this very pass, and every one on screen drawn by place: settled unless a
+    // pass is to come, a picture is being drawn, the apps slide or the GPU context is lost)
+    onSettled(!frame && !inflight && !stopped && ready && !sliding() && !gl.lost() && surfaces.every((el) => sizes.has(el)));
   };
   function schedule() {
     if (!frame && !stopped) frame = requestAnimationFrame(settle);
@@ -1150,21 +1195,27 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     // New or removed surfaces, a class that changes one (never for the lens's own parts).
     // (a part shown again, an app pane coming back: WebKit rebuilt its layers and dropped the canvases' pictures)
     if (rebuildsLayers(records)) for (const it of items.values()) it.dirty = true;
-    for (const r of records) {
-      const own = r.type === "childList" && [...r.addedNodes, ...r.removedNodes].every((n) => (n as Element).classList?.contains("lg-mirror"));
-      if (!own) return schedule();
-    }
+    const own = (r: MutationRecord) => r.type === "childList" && [...r.addedNodes, ...r.removedNodes].every((n) => (n as Element).classList?.contains("lg-mirror"));
+    // (a part of the page added or removed, or a re-render that wrote a pane's class without its copy: not settled until
+    // a pass has looked at it)
+    if (records.some((r) => (r.type === "childList" ? !own(r) : r.attributeName === "class" && items.has(r.target as HTMLElement) && !(r.target as HTMLElement).classList.contains("lg-mirrored")))) onSettled(false);
+    if (records.some((r) => !own(r))) schedule();
   });
   changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-pressed", "aria-checked", "aria-selected", "hidden"] });
   // The backdrop's look lives on <html>, on Clip Factory's backdrop and on Clips Funded's page (a new look, picture or
   // colours draws the copy again).
   // (the switch's own ink, set by this very watcher, is no new look)
   const looks = new MutationObserver((records) => {
-    if (records.some((r) => r.attributeName !== "data-ws-ink")) schedule();
+    // (nor the page's own lens-ready mark, lib/lensReady.ts)
+    if (records.some((r) => r.attributeName !== "data-ws-ink" && r.attributeName !== "data-lens-ready")) schedule();
   });
   looks.observe(document.documentElement, { attributes: true });
   for (const el of Array.from(document.querySelectorAll(".backdrop, [data-own-glass]"))) looks.observe(el, { attributes: true, childList: true });
-  addEventListener("resize", schedule);
+  const resized = () => {
+    onSettled(false);
+    schedule();
+  };
+  addEventListener("resize", resized);
   // (back from another tab or app: WebKit may have dropped every canvas's picture while the page was away)
   const offBack = whenBack(() => {
     for (const it of items.values()) it.dirty = true;
@@ -1194,8 +1245,10 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     remadeAt = t;
     ready = false;
     gl.dispose();
+    onSettled(false);
     const again = makeGL();
-    if (!again) return stop();
+    // (no context to be had: the panes keep their CSS glass, nothing to wait for)
+    if (!again) return stop(), onSettled(true);
     gl = again;
     // (a new context: each surface's canvas takes its pictures the way the new one hands them over)
     for (const el of Array.from(items.keys())) drop(el);
@@ -1212,7 +1265,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     changes.disconnect();
     looks.disconnect();
     sizer.disconnect();
-    removeEventListener("resize", schedule);
+    removeEventListener("resize", resized);
     offBack();
     seen?.disconnect();
     document.removeEventListener("scroll", onScroll, { capture: true });

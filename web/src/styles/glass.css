@@ -693,8 +693,8 @@ html:where(.reduce-motion) :where([data-ink]) {
      the backdrop zoomed at the middle and easing towards the rim, so its lines bow outwards (§63 G10) */
   --lg-zoom: 1.18;
   --lg-barrel: 0.3;
-  --lg-zoom-clear: 1.32;
-  --lg-barrel-clear: 0.45;
+  --lg-zoom-clear: 1.5; /* (1.32, then 1.42, until 2026-11-30: too faint over a smooth photo) */
+  --lg-barrel-clear: 0.3; /* (0.45 until 2026-11-30: its outward bow squeezed a small pane's picture sideways into streaks) */
   --lg-fringe: 0.16; /* the prism fringe at the rim (red bends this much more, blue less); the middle never splits */
   --lg-spec: 0.42; /* the specular rim at its brightest */
 }

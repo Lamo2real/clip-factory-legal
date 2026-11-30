@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BAND_SHORT_CLEAR, DEPTH_SHORT, LENS_FOLD, LIQUID_MAX_ONE, SHIFT_MAX, lensFilterMarkup, lensPixel, lensPixels, lensReach, lensRimPixels, lensScale, pickLiquid, rimPixel, tokenShape, watchLiquidGlass, zoomShift, type LensShape } from "../src/lib/liquidGlass.ts";
+import { BAND_SHORT_CLEAR, DEPTH_SHORT, LENS_FOLD, RIM_SLOPE, LIQUID_MAX_ONE, SHIFT_MAX, lensFilterMarkup, lensPixel, lensPixels, lensReach, lensRimPixels, lensScale, pickLiquid, rimPixel, tokenShape, watchLiquidGlass, zoomShift, type LensShape } from "../src/lib/liquidGlass.ts";
 
 // Real liquid glass (CONTRACTS §60, ADR-117): the map that bends the backdrop like the thick rounded edge of glass.
 
@@ -106,7 +108,19 @@ describe("the filter", () => {
 describe("a tame lens (owner, 2026-11-30: no smears, no tearing)", () => {
   const cs = (v: Record<string, string>) => ({ getPropertyValue: (n: string) => v[n] ?? "" }) as unknown as CSSStyleDeclaration;
   const el = {} as HTMLElement;
-  const clearTokens = { "--lg-band-clear": "160px", "--lg-depth-clear": "64px", "--lg-zoom-clear": "1.32", "--lg-barrel-clear": "0.45", "--lg-mag": "4px" };
+  // (the lens tokens as they ship, read from both apps' sheets: the checks follow the real values)
+  const tokensIn = (file: string) => {
+    const css = readFileSync(join(__dirname, "..", "src", ...file.split("/")), "utf8");
+    const out: Record<string, string> = { "--lg-mag": "4px" };
+    for (const n of ["--lg-band-clear", "--lg-depth-clear", "--lg-zoom-clear", "--lg-barrel-clear"]) {
+      const m = new RegExp(`${n}:\\s*([\\d.]+(?:px)?)`).exec(css);
+      expect(m, `${n} in ${file}`).not.toBeNull();
+      out[n] = m![1]!;
+    }
+    return out;
+  };
+  const clearTokens = tokensIn("styles/glass.css");
+  const shipped = [clearTokens, tokensIn("stories/styles/glass-tokens.css")];
 
   it("ties a short wide row's rim to its short side: never all rim, never folded", () => {
     // the Library's clip row (about 775 × 76)
@@ -121,17 +135,40 @@ describe("a tame lens (owner, 2026-11-30: no smears, no tearing)", () => {
     expect(tokenShape(el, cs(clearTokens), 1200, 800, true)!.depth).toBeLessThanOrEqual(24);
   });
 
-  it("reads the fringe in px (and an old share token as px), at most 2", () => {
-    expect(tokenShape(el, cs({ "--lg-fringe-px": "1px" }), 400, 240)!.fringe).toBe(1);
-    expect(tokenShape(el, cs({ "--lg-fringe-px": "5px" }), 400, 240)!.fringe).toBe(2);
-    expect(tokenShape(el, cs({ "--lg-fringe": "0.1" }), 400, 240)!.fringe).toBeCloseTo(1);
-    expect(tokenShape(el, cs({}), 400, 240)!.fringe).toBe(1.5);
+  it("never stretches the picture across the rim more than RIM_SLOPE allows (no streaks in a pane's foot)", () => {
+    for (const tokens of shipped)
+      for (const [w, h] of [[775, 76], [1200, 800], [400, 200], [300, 120], [220, 900], [137, 105], [485, 271]] as const) {
+        const s = tokenShape(el, cs(tokens), w, h, true)!;
+        expect((2 * s.depth) / s.band, `${w}x${h}`).toBeLessThanOrEqual(RIM_SLOPE + 1e-9);
+        // measured down the middle of the foot band: how far apart the rows it reads from are, against the columns
+        // there (4 px apart, past the map's rounding): on average across the band the rows are at least 0.65 as far
+        // apart as the columns (the old lens, slope 0.72: about 0.5, streaks in the road's grain), and nowhere fold.
+        const shape: LensShape = { w, h, radius: 22, ...s };
+        const swing = lensScale(shape) * 0.498;
+        const src = (x: number, y: number) => {
+          const [r, g] = lensPixel(x, y, shape);
+          return [x + ((r - 128) / 127) * swing, y + ((g - 128) / 127) * swing] as const;
+        };
+        const x = w / 2;
+        let sum = 0;
+        let n = 0;
+        for (let y = h - s.band; y + 4 < h; y += 2) {
+          const dy = (src(x, y + 4)[1] - src(x, y)[1]) / 4;
+          const dx = (src(x + 2, y + 2)[0] - src(x - 2, y + 2)[0]) / 4;
+          expect(dy, `${w}x${h} at ${y}`).toBeGreaterThan(0);
+          sum += dy / dx;
+          n++;
+        }
+        expect(sum / n, `${w}x${h}`).toBeGreaterThan(0.65);
+      }
   });
 
   it("moves the picture at most SHIFT_MAX px anywhere, and each row still reads in order", () => {
-    const row: LensShape = { w: 775, h: 76, radius: 22, ...tokenShape(el, cs(clearTokens), 775, 76, true)! };
-    const big: LensShape = { w: 1200, h: 800, radius: 28, ...tokenShape(el, cs(clearTokens), 1200, 800, true)! };
-    for (const shape of [row, big]) {
+    // (at the zoom and barrel both apps ship, on the shapes the review checked)
+    const shapes: LensShape[] = [];
+    for (const tokens of shipped)
+      for (const [w, h, radius] of [[775, 76, 22], [1200, 800, 28], [400, 200, 22], [300, 120, 22], [220, 900, 22]] as const) shapes.push({ w, h, radius, ...tokenShape(el, cs(tokens), w, h, true)! });
+    for (const shape of shapes) {
       const swing = lensScale(shape) * 0.498;
       expect(lensReach(shape)).toBeLessThanOrEqual(SHIFT_MAX);
       for (const y of [0.5, shape.h / 4, shape.h / 2]) {
@@ -154,11 +191,13 @@ describe("a tame lens (owner, 2026-11-30: no smears, no tearing)", () => {
     const [ax] = zoomShift(30, 0, 775, 76, 1.32, 0.32);
     const [, ay] = zoomShift(0, 30, 775, 76, 1.32, 0.32);
     expect(Math.abs(ax)).toBeCloseTo(Math.abs(ay), 6);
-    for (const [px, py] of [[0, 38], [387, 0], [387, 38], [-387, -38], [100, 20]] as const) {
-      const [zx, zy] = zoomShift(px, py, 775, 76, 1.32, 0.45);
-      // (reads from nearer the middle, or from where it is: k <= 0)
-      expect(zx * px + zy * py).toBeLessThanOrEqual(1e-9);
-    }
+    const zb = [[1.32, 0.45], ...shipped.map((t) => [Number(t["--lg-zoom-clear"]), Number(t["--lg-barrel-clear"])])];
+    for (const [zoom, barrel] of zb)
+      for (const [px, py] of [[0, 38], [387, 0], [387, 38], [-387, -38], [100, 20]] as const) {
+        const [zx, zy] = zoomShift(px, py, 775, 76, zoom!, barrel!);
+        // (reads from nearer the middle, or from where it is: k <= 0)
+        expect(zx * px + zy * py).toBeLessThanOrEqual(1e-9);
+      }
   });
 });
 

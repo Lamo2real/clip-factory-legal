@@ -151,6 +151,18 @@ describe("probeInk", () => {
     expect(probeInk(g, p, 41, 20, plain, view, darkL, [], [], false, memo)).toEqual(a);
     expect(memo.lk).toBeGreaterThan(0);
   });
+  it("pays for the pane's light from above only where it reaches the block (a road under a card's body is not taxed for its top 14 px)", () => {
+    // (owner's car-at-sunset: a grey road; the pane's own top light fades out by 14 px, its words start lower)
+    const g = grid(() => [110, 110, 110]);
+    const lit = { ...plain, layers: [{ rgb: [239, 231, 218] as Rgb, a: 0.075, y1: 14 }] };
+    const p = paneProbe(320, 160, lens, lit, words, 512);
+    expect(probeInk(g, p, 40, 20, lit, view, darkL, [], [], false).light).toBe(probeInk(g, p, 40, 20, plain, view, darkL, [], [], false).light);
+    // (a block it does reach pays for it, and a fill under the block always counts)
+    const top = paneProbe(320, 160, lens, lit, [{ x: 40, y: 4, w: 240, h: 30 }], 512);
+    expect(probeInk(g, top, 40, 20, lit, view, darkL, [], [], false).light).toBeGreaterThan(probeInk(g, top, 40, 20, plain, view, darkL, [], [], false).light);
+    const fill = [{ rgb: [239, 231, 218] as Rgb, a: 0.075 }];
+    expect(probeInk(g, p, 40, 20, lit, view, darkL, fill, [], false).light).toBeGreaterThan(probeInk(g, p, 40, 20, plain, view, darkL, [], [], false).light);
+  });
 });
 
 describe("the ink never pulses as a pane scrolls", () => {

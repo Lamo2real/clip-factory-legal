@@ -144,20 +144,66 @@ export function rgbOf(v: string): Rgb | null {
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 }
 
-/** The strongest colour stop of each layer of a CSS background-image list, bottom layer first (urls are left out). */
-export function layersOf(css: string, weakest = false): { rgb: Rgb; a: number }[] {
+/** A layer of light over the smoke at its strongest; `y1`, where it is known, is how far down from the top (CSS px)
+ * it reaches: below that it lays nothing (a pane's light from above fades out within its first few px). */
+export interface LightLayer {
+  rgb: Rgb;
+  a: number;
+  y1?: number;
+}
+
+const STOP = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)(?:\s+(-?[\d.]+)(px|%))?/g;
+
+/**
+ * How far down a top-lit layer reaches (CSS px), when its own CSS says so: a top-down linear-gradient whose stops are
+ * placed in px and are clear from some px on, or a radial-gradient whose ellipse sits at the top edge (`W Hpx at X
+ * Ypx`, clear at its rim). Anything else (a % stop, another direction, a colour to the end) is taken to cover the
+ * whole pane: the safe side.
+ */
+function reachOf(layer: string): number | undefined {
+  const stops = [...layer.matchAll(STOP)].map((m) => ({ a: m[4] === undefined ? 1 : Number(m[4]) / (m[5] ? 100 : 1), at: m[6] === undefined ? null : { v: Number(m[6]), px: m[7] === "px" } }));
+  if (!stops.length || stops[stops.length - 1]!.a > 0) return undefined;
+  const lin = /^linear-gradient\(\s*(?:to bottom\s*,|180deg\s*,)?\s*rgba?\(/.exec(layer);
+  if (lin) {
+    // (the first stop from which it is clear to the end, placed in px)
+    let k = stops.length - 1;
+    while (k > 0 && stops[k - 1]!.a <= 0) k--;
+    const at = stops[k]!.at;
+    return at && at.px ? at.v : undefined;
+  }
+  const rad = /^radial-gradient\(\s*(?:ellipse\s+)?[\d.]+(?:px|%)\s+([\d.]+)px\s+at\s+[\d.]+(?:px|%)\s+([\d.]+)px\s*,/.exec(layer);
+  // (its stops are the colour at the middle to clear at the ellipse's rim: only an unplaced last stop, or 100%, ends there)
+  const end = stops[stops.length - 1]!.at;
+  if (rad && (!end || (!end.px && end.v >= 100))) return Number(rad[2]) + Number(rad[1]);
+  return undefined;
+}
+
+/** The strongest colour stop of each layer of a CSS background-image list, bottom layer first (urls are left out), and
+ * how far down it reaches where its CSS says so (LightLayer.y1). */
+export function layersOf(css: string, weakest = false): LightLayer[] {
   if (!css || css === "none") return [];
-  const out: { rgb: Rgb; a: number }[] = [];
+  const out: LightLayer[] = [];
   for (const layer of splitTop(css).reverse()) {
-    let best: { rgb: Rgb; a: number } | null = null;
+    let best: LightLayer | null = null;
     // (or its weakest stop: a dark fill counted for cream words only as dark as it is everywhere)
-    for (const m of layer.matchAll(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)/g)) {
+    for (const m of layer.matchAll(STOP)) {
       const a = m[4] === undefined ? 1 : Number(m[4]) / (m[5] ? 100 : 1);
       if (!best || (weakest ? a < best.a : a > best.a)) best = { rgb: [Number(m[1]), Number(m[2]), Number(m[3])], a };
     }
-    if (best && best.a > 0) out.push(best);
+    if (best && best.a > 0) {
+      const y1 = weakest ? undefined : reachOf(layer.trim());
+      out.push(y1 === undefined ? best : { ...best, y1 });
+    }
   }
   return out;
+}
+
+/** The pane's layers that reach a probe's samples (LightLayer.y1 past their top, with LAYER_SLACK px to spare). */
+export const LAYER_SLACK = 2;
+export function layersFor<T extends Pick<SmokeLook, "layers">>(look: T, probe: Pick<SmokeProbe, "top">): T {
+  const top = probe.top ?? 0;
+  const keep = look.layers.filter((l) => (l as LightLayer).y1 === undefined || (l as LightLayer).y1! + LAYER_SLACK > top);
+  return keep.length === look.layers.length ? look : { ...look, layers: keep };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -197,6 +243,9 @@ export interface SmokeProbe {
   hw: number;
   /** sampled under the pane's words (WORD_Q, AA at the brightest) or over its whole content box (SMOKE_Q, SMOKE_PEAK) */
   words: boolean;
+  /** the highest point any sample stands for (its footprint's top, CSS px from the pane's top): a light layer that
+   * ends above it lies under none of these words (layersFor) */
+  top?: number;
 }
 
 /** The lens map of a pane's samples (see SmokeProbe): under `words` when it has any, else over its content box. */
@@ -219,7 +268,11 @@ export function paneProbe(w: number, h: number, lens: SmokeLens, look: Pick<Smok
     for (const r of rects)
       for (let sy = r.y + Math.min(step, r.b - r.y) / 2; sy < r.b; sy += step)
         for (let sx = r.x + Math.min(step, r.r - r.x) / 2; sx < r.r; sx += step) add(sx, sy);
-    return { key, pts: Float32Array.from(out), n: out.length / 5, hw: step / 2, words: true };
+    // (the top of the highest sample's footprint, and of the highest word, whichever is higher)
+    let top = Infinity;
+    for (let i = 1; i < out.length; i += 5) top = Math.min(top, out[i]! - step / 2);
+    for (const r of rects) top = Math.min(top, r.y);
+    return { key, pts: Float32Array.from(out), n: out.length / 5, hw: step / 2, words: true, top: Math.max(0, top) };
   }
   const l = Math.min(16, Math.max(0, look.pad.l));
   const t = Math.min(16, Math.max(0, look.pad.t));
@@ -231,7 +284,7 @@ export function paneProbe(w: number, h: number, lens: SmokeLens, look: Pick<Smok
   const step = Math.max(SMOKE_STEP, Math.sqrt((cw * ch) / SMOKE_MAX_SAMPLES));
   for (let sy = t + Math.min(step, ch) / 2; sy < h - b; sy += step)
     for (let sx = l + Math.min(step, cw) / 2; sx < w - r; sx += step) add(sx, sy);
-  return { key, pts: Float32Array.from(out), n: out.length / 5, hw: 0, words: false };
+  return { key, pts: Float32Array.from(out), n: out.length / 5, hw: 0, words: false, top: 0 };
 }
 
 /** The colours the lens shows at a probe's samples with the pane at (`x`, `y`), as the GPU draws them (before the
@@ -298,7 +351,7 @@ export function probeSmoke(g: LumGrid | null, probe: SmokeProbe, x: number, y: n
   const q = probe.words ? WORD_Q : SMOKE_Q;
   const pq = px[order[Math.min(order.length - 1, Math.floor(q * (order.length - 1)))]!]!;
   const pmax = px[order[order.length - 1]!]!;
-  return solveSmoke(pq, pmax, look, probe.words ? AA : SMOKE_PEAK);
+  return solveSmoke(pq, pmax, layersFor(look, probe), probe.words ? AA : SMOKE_PEAK);
 }
 
 /** The least smoke for a pane at `box` (see probeSmoke); its words' rects in the pane's own px when it knows them. */
@@ -472,7 +525,9 @@ function lumsOf(g: LumGrid) {
  * (a picture that cannot be read back): cream as over white, no dark ink.
  */
 export function probeInk(g: LumGrid | null, probe: SmokeProbe, x: number, y: number, look: SmokeLook, view: { w: number; h: number }, darkL: number, under: readonly { rgb: Rgb; a: number }[], over: readonly { rgb: Rgb; a: number }[], fixed: boolean, memo?: InkMemo): { light: number; dark: number; enter: number } {
-  const lightLook = under.length ? { ...look, layers: [...look.layers, ...under] } : look;
+  // (only the pane's light that reaches these words: its light from above ends a few px down, past most words)
+  const own = layersFor(look, probe);
+  const lightLook = under.length ? { ...own, layers: [...own.layers, ...under] } : own;
   if (!probe.n) return { light: SMOKE_FLOOR, dark: fixed ? -1 : SMOKE_CAP, enter: fixed ? -1 : SMOKE_CAP };
   if (!g) {
     const w = saturateRgb(WHITE, look.sat);
@@ -567,7 +622,7 @@ export function probeInk(g: LumGrid | null, probe: SmokeProbe, x: number, y: num
   const pmin = dq;
   const dk = packed(dq);
   if (memo && memo.dk === dk) return { light, dark: memo.dv, enter: memo.ev };
-  const dl = { rgb: look.rgb, layers: darkLayers([...look.layers, ...over]), lift: 0 };
+  const dl = { rgb: look.rgb, layers: darkLayers([...own.layers, ...over]), lift: 0 };
   const dark = solveDarkMax(dq, pmin, dl, darkL, SMOKE_MARGIN, INK_PEAK);
   const enter = dark < 0 ? -1 : solveDarkMax(dq, pmin, dl, darkL, INK_ENTER, INK_PEAK);
   if (memo) {

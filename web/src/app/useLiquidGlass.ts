@@ -3,6 +3,7 @@ import { watchLiquidGlass } from "../lib/liquidGlass.ts";
 import { readPageBackdrop } from "../lib/glassMirror.ts";
 import { CLIP_INK_L, gpuGlass, inkPairs, knownGpu, sharedOverlayInk, watchMirrorGlass, whenGpuKnown, type InkPalette } from "../lib/mirrorGlass.ts";
 import { DARK_TEXT_TOKENS, TEXT_TOKENS, WARN_INK } from "../lib/background.ts";
+import { decideLens, lensPart } from "../lib/lensReady.ts";
 
 /**
  * Every Clip Factory surface that draws its own backdrop-filter (the panes, the bars, the sheets and toasts, the Ask
@@ -143,18 +144,25 @@ export function useLiquidGlass(): void {
     // Whether the lens can run here: known at once on a later visit, else once the page is first idle (until then
     // Chromium bends with its own lens, and WebKit keeps the tint).
     let hasGpu = knownGpu() ?? false;
+    // (the page is never marked lens-ready before this is known: the answer can switch the watchers over, lib/lensReady.ts)
+    let decided = knownGpu() !== null;
     const update = () => {
       const refract = html.classList.contains("refract");
       const gpu = !html.classList.contains("see-through") && !media?.matches && hasGpu;
       const want = (refract || gpu) && !html.classList.contains("see-through") && !media?.matches;
+      decideLens(decided ? want : null);
       if (want && !stop) {
         const stops: (() => void)[] = [];
+        // (each watcher says when its lenses are all drawn; both are counted from the start)
+        const mirrorPart = gpu ? lensPart() : null;
+        const bendPart = refract ? lensPart() : null;
+        stops.push(() => (mirrorPart?.dispose(), bendPart?.dispose()));
         // The panes on the backdrop: clear glass, the backdrop bent on the GPU, one even neutral smoke over each, just
         // enough for each block's ink (bone, or its dark twin over a bright part: CLIP_INK) to keep AA (every browser).
-        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), inkL: CLIP_INK_L, ink: CLIP_INK, overlay: SWITCH_OVER_SIDEBAR, ...mirrorBudget() }));
+        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), inkL: CLIP_INK_L, ink: CLIP_INK, overlay: SWITCH_OVER_SIDEBAR, ...mirrorBudget(), onSettled: (s) => mirrorPart?.set(s) }));
         // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
         // (without a GPU, one pass and no fringe: each pass is drawn on the CPU there)
-        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1, zoom: gpu }));
+        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1, zoom: gpu, onSettled: (s) => bendPart?.set(s) }));
         stop = () => stops.forEach((s) => s());
       }
       else if (!want && stop) {
@@ -164,6 +172,10 @@ export function useLiquidGlass(): void {
     };
     update();
     const unwait = whenGpuKnown((g) => {
+      if (!decided) {
+        decided = true;
+        if (g === hasGpu) return update();
+      }
       if (g === hasGpu) return;
       hasGpu = g;
       stop?.();
@@ -179,6 +191,7 @@ export function useLiquidGlass(): void {
       looks.disconnect();
       unwait();
       stop?.();
+      decideLens(null);
     };
   }, []);
 }

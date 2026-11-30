@@ -10,7 +10,7 @@ import { tailOf, type LensGL } from "../src/lib/lensGL.ts";
 import { LENS_FOLD } from "../src/lib/liquidGlass.ts";
 import { clippedAbove, MIRROR_CSS, OVERSCAN, watchMirrorGlass } from "../src/lib/mirrorGlass.ts";
 import { luminance } from "../src/lib/background.ts";
-import { layersOf, paneSmoke, poolGrid, rgbOf, smokedLuminance, solveSmoke, SMOKE_CAP, SMOKE_CELL, SMOKE_EVERY, SMOKE_FLOOR, SMOKE_HYST, SMOKE_LIFT, SMOKE_MARGIN, SMOKE_PEAK, SMOKE_RGB, type LumGrid } from "../src/lib/glassSmoke.ts";
+import { layersFor, layersOf, paneProbe, paneSmoke, poolGrid, rgbOf, smokedLuminance, solveSmoke, SMOKE_CAP, SMOKE_CELL, SMOKE_EVERY, SMOKE_FLOOR, SMOKE_HYST, SMOKE_LIFT, SMOKE_MARGIN, SMOKE_PEAK, SMOKE_RGB, type LumGrid } from "../src/lib/glassSmoke.ts";
 
 const SRC = join(__dirname, "..", "src");
 
@@ -269,6 +269,31 @@ describe("smoked glass: one even, neutral smoke per pane, just enough for AA (ow
     expect(rgbOf(" 44 44 44")).toEqual([44, 44, 44]);
     expect(rgbOf("var(--x)")).toBeNull();
   });
+  it("knows how far down a light from above reaches, and pays for it only under the words it reaches", () => {
+    // (the pane's own light, .lg-mirror::before, as WebKit computes it: a top catch light and a 14 px fade)
+    const light = "radial-gradient(60% 8px at 50% 0px, rgba(239, 231, 218, 0.06), rgba(0, 0, 0, 0)), linear-gradient(rgba(239, 231, 218, 0.075) 0px, rgba(239, 231, 218, 0.04) 6px, rgba(239, 231, 218, 0.01) 11px, rgba(239, 231, 218, 0) 14px)";
+    expect(layersOf(light)).toEqual([
+      { rgb: [239, 231, 218], a: 0.075, y1: 14 },
+      { rgb: [239, 231, 218], a: 0.06, y1: 8 },
+    ]);
+    // (a % stop, another direction or a colour to the end: the whole pane, the safe side; a fill read at its weakest never)
+    expect(layersOf("linear-gradient(rgba(255, 243, 228, 0.08), rgba(255, 243, 228, 0) 40%)")[0]!.y1).toBeUndefined();
+    expect(layersOf("linear-gradient(90deg, rgba(255, 243, 228, 0.08) 0px, rgba(255, 243, 228, 0) 10px)")[0]!.y1).toBeUndefined();
+    expect(layersOf("linear-gradient(rgba(255, 243, 228, 0.08) 0px, rgba(255, 243, 228, 0.02) 10px)")[0]!.y1).toBeUndefined();
+    expect(layersOf(light, true).every((l) => l.y1 === undefined)).toBe(true);
+    const g = gridOf(() => [150, 150, 150]);
+    const lit = { ...look, layers: layersOf(light) };
+    const low = [{ x: 16, y: 40, w: 200, h: 20 }];
+    const high = [{ x: 16, y: 6, w: 200, h: 20 }];
+    // words below the light: as if it were not there; words it reaches: paid in full
+    expect(paneSmoke(g, box, lens, lit, view, low)).toBe(paneSmoke(g, box, lens, look, view, low));
+    expect(paneSmoke(g, box, lens, lit, view, high)).toBeGreaterThan(paneSmoke(g, box, lens, look, view, high));
+    expect(paneSmoke(g, box, lens, lit, view, high)).toBe(paneSmoke(g, box, lens, { ...look, layers: layersOf(light).map(({ rgb, a }) => ({ rgb, a })) }, view, high));
+    // (a pane with no words listed is solved over its whole box: all its light counts)
+    expect(layersFor(lit, paneProbe(box.w, box.h, lens, lit)).layers).toHaveLength(2);
+    expect(layersFor(lit, paneProbe(box.w, box.h, lens, lit, low)).layers).toHaveLength(0);
+    expect(layersFor(lit, paneProbe(box.w, box.h, lens, lit, [{ x: 16, y: 10, w: 200, h: 20 }])).layers).toEqual([{ rgb: [239, 231, 218], a: 0.075, y1: 14 }]);
+  });
   it("keeps each cell's brightest pixel (a thin bright edge is never averaged away)", () => {
     const d = new Uint8Array(8 * 4 * 4);
     d.set([250, 250, 250, 255], (1 * 8 + 6) * 4);
@@ -308,10 +333,15 @@ describe("a magnifying glass (owner, 2026-11-30: \"the kind of thing that detect
     expect(Math.abs(cx / 200)).toBeLessThan(Math.abs(hx / 100));
     // (owner, 2026-11-30: no shear and no outward read. The test measures the new lens: k <= 0 everywhere, even for a
     // barrel past zoom − 1, and the same shift at the same distance on the x and y axes)
-    for (const [px, py] of [[200, 100], [200, 0], [0, 100], [-150, 80]] as const) {
-      const [zx, zy] = zoomShift(px, py, 400, 200, 1.32, 0.45);
-      expect(zx * px + zy * py).toBeLessThanOrEqual(1e-9);
-    }
+    // (and at the zoom and barrel that ship: glass.css)
+    const css = readFileSync(join(SRC, "styles", "glass.css"), "utf8");
+    const zoom = Number(/--lg-zoom-clear:\s*([\d.]+)/.exec(css)![1]);
+    const barrel = Number(/--lg-barrel-clear:\s*([\d.]+)/.exec(css)![1]);
+    for (const [z, b] of [[1.32, 0.45], [zoom, barrel]] as const)
+      for (const [px, py] of [[200, 100], [200, 0], [0, 100], [-150, 80]] as const) {
+        const [zx, zy] = zoomShift(px, py, 400, 200, z, b);
+        expect(zx * px + zy * py).toBeLessThanOrEqual(1e-9);
+      }
     expect(Math.abs(zoomShift(80, 0, 400, 200, 1.32, 0.32)[0])).toBeCloseTo(Math.abs(zoomShift(0, 80, 400, 200, 1.32, 0.32)[1]), 9);
     // no zoom, no shift; and the map's swing covers the largest shift, held under SHIFT_MAX
     expect(zoomShift(120, 40, 400, 200, 1, 0)).toEqual([0, 0]);

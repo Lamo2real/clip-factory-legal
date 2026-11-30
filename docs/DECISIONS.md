@@ -3161,3 +3161,9 @@ likes, comments and shares; views are their own two choices.
   smoke, as before. Words straddling a sharp light-dark edge stay bone over a deeper smoke. The inks are re-read only
   when the page changes, never per frame of a scroll; colour transitions no longer wake the mirror. Nothing stored
   changes.
+- **Tuned over the owner's car photo (2026-11-30).** A flat light layer is a light no smoke can take back, so it is
+  paid only where it lies: a light from above only under the words it reaches, Home's raised New job card's lift
+  fades out in 48 px, hidden words set nothing (the hero's road went from 0.71 to 0.13). Cream with a dark rim at a
+  0.45 cap was rejected: AA must come from smoke and ink in pixels, and over the sunset sky it gave 1.9 to 2.2:1. The
+  rim's slope is capped (0.4) and the magnifier is 1.5 with a gentler barrel (0.3): the stronger barrel and rim drew
+  vertical streaks in a small pane's road.

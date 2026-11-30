@@ -23251,9 +23251,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   lens never animates on its own anyway; it only follows what moves.
 - **G10. A magnifying glass (the owner, 2026-11-30, with two pictures: "it might be glassy, but it's still blurry. I
   want it to be liquid, see-through, glassy, almost like a increasing glass ... the kind of thing that detectives
-  have").** Every pane on the backdrop is a thick convex lens: the backdrop is zoomed 1.32 times at its middle
-  (`--lg-zoom-clear`), easing towards its rim (`--lg-barrel-clear` 0.45: barrel), so its lines bow outwards at the
-  edges and corners, on top of the rim's bend, fringe and light. (Its "no tint across the pane", the scrim and the
+  have").** Every pane on the backdrop is a thick convex lens: the backdrop is zoomed 1.5 times at its middle
+  (`--lg-zoom-clear`), easing towards its rim (`--lg-barrel-clear` 0.3: barrel), so its lines bow outwards at the
+  edges and corners, on top of the rim's bend, fringe and light. (1.32, then 1.42 and 0.45 until 2026-11-30: too
+  faint over a smooth photo, and the stronger barrel squeezed a small pane's road sideways into streaks.) (Its "no tint across the pane", the scrim and the
   title plates are replaced by G11: one even neutral smoke per pane, no plates.) Chromium's own lens zooms 1.18 (`--lg-zoom`, `--lg-barrel` 0.3) where it
   bends a pane on a GPU; without one its lens bends at the rim only. Glass over the page (bars, sheets, menus,
   toasts, the switch, small controls) magnifies nothing: the page moving under it would swim. The zoom and the bend
@@ -23268,7 +23269,9 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
 - **G8. Tests.** `web/test/mirrorGlass.test.ts` (reading the backdrop, the shader is Chromium's lens, the tint over
   the copy, no blur), `web/test/liquidGlass.test.ts` (the fringe), `web/test/background.test.ts` (no `--glass-blur`
   and no blur in any `backdrop-filter`), `web/test/storiesLens.test.ts`, `web/test/switchGlass.test.ts`,
-  `web/e2e/refract.spec.ts` (words under a bar are bent, never blurred).
+  `web/e2e/refract.spec.ts` (words under a bar are bent, never blurred). The page marks when every lens is drawn
+  (`html[data-lens-ready]` and a `lens-ready` event, `lib/lensReady.ts`; off at once when the page changes), and the
+  lens tests wait for it, never a timer.
 - **G11. Smoked neutral glass, a calm lens (the owner, 2026-11-30, looking at the Mac app over a car photo: "it's just
   making it so corrupt ... so boxy around the text. Why is it green behind those texts? I mean, I just said glassy
   ... remove the green part ... Even when I hover ... an expanding green background around the three thumbnails";
@@ -23278,7 +23281,9 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
     (`.lg-mirror::after`). Where the GPU copy runs, its strength (`--lg-smoke`, `data-smoke`) is worked out per pane
     from the backdrop under it (`lib/glassSmoke.ts`): the brightest pixel per 8 px cell of the backdrop picture, read
     where the lens really shows it (its zoom and bend, `lensPixel`), its saturation, light layers and a raised row's
-    lift paid. Only what lies under a line of words or an icon counts (`wordRects`, lib/mirrorGlass.ts): the least
+    lift paid. A light from above whose CSS says where it ends (the pane's top light, a raised card's top sheen) is
+    paid only under the words it reaches, at its strength there (`layersFor`, `LAYER_SLACK` 2 px); words nobody can
+    see (opacity 0, hidden: a drag hint) set nothing. Only what lies under a line of words or an icon counts (`wordRects`, lib/mirrorGlass.ts): the least
     smoke at which the palest words keep 4.5:1 plus 5 % over its 99.5th percentile and 4.5:1 over its single
     brightest spot; a bright corner with no words sets nothing. A pane with no words: its whole box, 98th percentile,
     3:1 at the brightest. Floor 0.12, cap 0.9. Over a dark photo it is light and see-through; with G13's adaptive ink
@@ -23302,7 +23307,8 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
     (`lib/background.ts`, `stories/look.ts`) still measure over the old bottle green and espresso, each a touch
     lighter than the smoke the CSS ships, so every veil they work out holds over the smoke.
   - *A calm lens.* The magnifier (G10) and the rim's bow stay; the rim's fold factor is 0.36; the band is at most 0.28
-    of the short side (0.25 for other glass), the depth at most 0.12 of it and 24 px, the barrel at most zoom − 1, the
+    of the short side (0.25 for other glass), the depth at most 0.12 of it, 24 px and 0.2 of the band (the rim's
+    steepest slope `RIM_SLOPE` 0.4: no streaks in a pane's foot over a road's grain), the barrel at most zoom − 1, the
     zoom measured by the half-diagonal (never sheared on a wide row), and the whole shift held softly under 48 px.
     The prism fringe is a fixed 1 to 2 px split along the rim's normal in its outer 10 px only (`--lg-fringe-px`; an
     old `--lg-fringe` share reads as share × 10 px), never across the content and never with how far the picture
@@ -23334,5 +23340,7 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   well (a dark see-through pill, track, field, button, row) goes light (white 0.2) with its dark words; a panel
   holding several blocks only while all are dark. Meaning icons keep their colour. The switch and Live chip go dark
   over a light sidebar or rail (`html[data-ws-ink]`), no plate. No copy (no GPU, see-through window): bone on the
-  fixed tint, and Settings' scrolling folder panel takes the plate veil. Tests: `web/test/glassInk.test.ts`,
-  `web/e2e/webkit-glass.spec.ts`.
+  fixed tint, and Settings' scrolling folder panel takes the plate veil. A raised card's flat bone lift is a light no
+  smoke under it takes back: Home's New job card fades its lift out within 48 px (its raise is the shadow and bevel).
+  Cream with a dark rim at a 0.45 cap was tried over the owner's car photo and not taken: 1.9 to 2.2:1 in pixels over
+  the sky. Tests: `web/test/glassInk.test.ts`, `web/test/inkBlocksSeen.test.ts`, `web/e2e/webkit-glass.spec.ts`.
