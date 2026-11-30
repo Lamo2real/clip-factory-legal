@@ -23236,7 +23236,7 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   edges and corners, on top of the rim's bend, fringe and light. Crystal clear: no tint across the pane at all (the
   scrim under the words, G4, keeps every floor; its feather now eases to nothing), and the title plates are clear glass
   too (their green only under their words). Chromium's own lens zooms 1.18 (`--lg-zoom`, `--lg-barrel` 0.3) where it
-  bends a pane. Glass over the page (bars, sheets, menus, toasts, the switch, small controls) magnifies nothing: the
+  bends a pane on a GPU; without one its lens bends at the rim only. Glass over the page (bars, sheets, menus, toasts, the switch, small controls) magnifies nothing: the
   page moving under it would swim. The zoom is smooth and stays under the words (only the rim's own bend lies still
   there); nothing animates.
 - **G9. Darker bars (the owner, 2026-11-29: "Yes, darker bars").** With no blur, page words read through the bars the

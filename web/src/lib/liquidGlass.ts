@@ -289,6 +289,8 @@ export interface WatchOptions {
   /** displacement passes: 3 splits the colours at the rim (the fringe); 1 where no GPU draws the page (each pass is a
    * pass over every bending pixel, on the CPU there) */
   passes?: 1 | 2 | 3;
+  /** the magnifier (CONTRACTS §63 G10): off where no GPU draws the page (the CPU's lens only bends at the rim) */
+  zoom?: boolean;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -351,6 +353,7 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     makeMap = lensMapUrl,
     ready = decoded,
     passes = 3,
+    zoom = true,
   } = options;
   const defs = document.createElementNS(NS, "svg");
   defs.setAttribute("class", "lg-defs");
@@ -397,7 +400,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
   let fresh = 0;
   const build = (el: HTMLElement, w: number, h: number) => {
     const cs = getComputedStyle(el);
-    const shape = shapeOf(el, cs, w, h);
+    const found = shapeOf(el, cs, w, h);
+    const shape = found && !zoom ? { ...found, zoom: 1, barrel: 0 } : found;
     if (!shape) return drop(el);
     const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
     const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.zoom ?? 1}|${shape.barrel ?? 0}|${shape.fringe}|${shape.spec}`;

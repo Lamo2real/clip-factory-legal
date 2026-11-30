@@ -127,7 +127,7 @@ export function useLiquidGlass(): void {
         if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget() }));
         // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
         // (without a GPU, one pass and no fringe: each pass is drawn on the CPU there)
-        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1 }));
+        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1, zoom: gpu }));
         stop = () => stops.forEach((s) => s());
       }
       else if (!want && stop) {

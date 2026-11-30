@@ -193,6 +193,7 @@ export function watchLenses(
         budget: budget ?? LENS_BUDGET,
         maxArea: maxArea ?? LENS_MAX_AREA,
         passes: mirror ? 3 : 1,
+        zoom: mirror,
         makeMap,
         ready,
       }),

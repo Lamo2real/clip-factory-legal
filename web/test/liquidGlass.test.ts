@@ -129,6 +129,20 @@ describe("the watcher", () => {
   const opts = { selector: ".pane", makeMap: () => "data:image/png;base64,AA", ready: () => Promise.resolve() };
   const tick = () => new Promise((r) => setTimeout(r, 30));
 
+  it("magnifies only where a GPU draws the page (§63 G10): the CPU's lens bends at the rim alone", async () => {
+    fake({ w: 320, h: 180 });
+    document.body.innerHTML = '<section class="pane" id="p"></section>';
+    const seen: number[] = [];
+    const shapeOf = () => ({ band: 20, depth: 8, mag: 0, zoom: 1.32, barrel: 0.45, fringe: 0.16, spec: 0.4 });
+    stop = watchLiquidGlass(document.body, { ...opts, shapeOf, zoom: false, makeMap: (s) => (seen.push(s.zoom ?? 1), opts.makeMap()) });
+    await tick();
+    stop();
+    stop = watchLiquidGlass(document.body, { ...opts, shapeOf, makeMap: (s) => (seen.push(s.zoom ?? 1), opts.makeMap()) });
+    await tick();
+    expect(seen[0]).toBe(1);
+    expect(seen.at(-1)).toBe(1.32);
+  });
+
   it("gives a surface its lens back when a re-render rewrites its class", async () => {
     fake({ w: 320, h: 180 });
     document.body.innerHTML = '<section class="pane" id="p"></section>';
