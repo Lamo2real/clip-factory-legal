@@ -242,9 +242,9 @@ export function Glide({
             const t = run.currentTime;
             if (t === null || Number(t) < -1) run.startTime = performance.now();
           };
+          // (on frames, never on a timer: on a busy machine the frame after a tap can come 900 ms later, and a slide
+          // started by the clock meanwhile was over before it was ever drawn)
           requestAnimationFrame(() => requestAnimationFrame(start));
-          // (and should those frames not come, a moment later: it never waits out the hold)
-          setTimeout(start, 250);
         }
         run.onfinish = () => {
           if (slide === run) slide = null;
