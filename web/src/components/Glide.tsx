@@ -226,7 +226,7 @@ export function Glide({
         // The first frame after a tap draws whatever the tap changed (a new page under the menu: in WebKit 60 to
         // 120 ms on a busy Mac), and a slide already running through it came out of it most of the way along its
         // curve: one jump on screen (the phone's tab bar went 197 to 67 px in its first frame, 30 Nov). So it is
-        // started from a time far ahead and holds its first keyframe meanwhile (fill; a start time of its
+        // started from a time far ahead and holds its first keyframe meanwhile (it fills both ways; a start time of its
         // own also keeps the browser from holding it "pending" until the compositor reports back, which on a busy
         // machine took several frames, and after which Chromium reported one frame at the new item before the slide
         // began: a jump ahead and a creep back). Then, two frames on, it is started from that moment. Not from the
@@ -234,14 +234,17 @@ export function Glide({
         // would be used up before it was drawn. The whole app's slide (stories/pane.tsx) starts the switch's lens with
         // its panes on the same frame: a start it was given there is kept. A slide re-aimed mid-way goes on at once.
         if (!travelling && document.timeline?.currentTime != null) {
-          const held = performance.now() + HOLD_MS;
-          run.startTime = held;
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-              // (read back within a ms: browsers round the times they hand out)
-              if (slide === run && Math.abs(Number(run.startTime) - held) < 1) run.startTime = performance.now();
-            }),
-          );
+          run.startTime = performance.now() + HOLD_MS;
+          // Still held: nobody started it yet (the whole app's slide may have, with its panes). A start time read back
+          // as null is held too: Linux's WebKit (WPE, on CI) hands none back while it keeps a slide pending.
+          const start = () => {
+            if (slide !== run || run.playState === "finished" || run.playState === "idle") return;
+            const t = run.currentTime;
+            if (t === null || Number(t) < -1) run.startTime = performance.now();
+          };
+          requestAnimationFrame(() => requestAnimationFrame(start));
+          // (and should those frames not come, a moment later: it never waits out the hold)
+          setTimeout(start, 250);
         }
         run.onfinish = () => {
           if (slide === run) slide = null;
