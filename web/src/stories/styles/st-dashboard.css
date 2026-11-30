@@ -513,7 +513,8 @@
   color: var(--st-text);
   text-decoration: none;
   transform: none;
-  transition: background-color var(--st-dur-hover) var(--st-ease-out);
+  /* (the hover's faint light shows at once, so a slow frame never hides it; its rim light eases) */
+  transition: box-shadow var(--st-dur-hover) var(--st-ease-out);
 }
 .st-dash .st-continue:hover {
   /* a faint neutral light shows it is pressable (light, never a colour, CONTRACTS §63 G11) */
