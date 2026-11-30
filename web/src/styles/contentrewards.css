@@ -74,7 +74,12 @@
   font-weight: 650;
   list-style: none;
   border-radius: var(--r3);
-  transition: background-color var(--dur-1) var(--ease-out);
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 /* Hover is light, never a shape: the question brightens. */
 .cr-fold__q:hover {

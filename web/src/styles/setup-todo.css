@@ -414,7 +414,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 /* The green tick of a ready row sits in the mark's corner, inside its box (nothing pokes out of the row). */
 .todo-row__tick {

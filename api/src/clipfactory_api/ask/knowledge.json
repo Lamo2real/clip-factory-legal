@@ -1,5 +1,5 @@
 {
- "version": "6a9c510071c4",
+ "version": "76f7520afd3e",
  "parts": [
   {
    "id": "app-map",
@@ -405,7 +405,7 @@
    "id": "contracts-63",
    "title": "CONTRACTS: 63. Clear glass, no blur (owner request, 2026-11-29)",
    "line": "ADR-122. Clear glass, no blur.",
-   "chars": 17816
+   "chars": 19904
   },
   {
    "id": "adr-01",
@@ -1125,7 +1125,13 @@
    "id": "adr-122",
    "title": "DECISIONS: ADR-122 Glass on the GPU",
    "line": "§63. Clear glass, no blur.",
-   "chars": 3554
+   "chars": 3868
+  },
+  {
+   "id": "adr-123",
+   "title": "DECISIONS: ADR-123 Ink that follows the backdrop",
+   "line": "Context. With bone words only (G11), AA over a bright sky cost a smoke of 0.7 to 0.9: the panes read as",
+   "chars": 1613
   },
   {
    "id": "architecture-overview",
@@ -1371,7 +1377,7 @@
    "id": "ux-colour-tokens",
    "title": "UX_DESIGN_SYSTEM: Colour tokens",
    "line": "Green surfaces, bone words, vermilion actions.",
-   "chars": 8955
+   "chars": 9946
   },
   {
    "id": "ux-the-liquid-glass-recipe",

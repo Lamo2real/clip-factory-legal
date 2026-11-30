@@ -34,7 +34,7 @@
 }
 .gp-pill--warn {
   background: var(--tint-amber);
-  color: #ffeec4;
+  color: var(--warn-ink);
 }
 .gp-pill--error {
   background: var(--tint-vermilion);

@@ -38,6 +38,7 @@
   --ink-3: #efe7da;
   --placeholder: #adadad; /* hint text in empty fields: a muted neutral grey, clearly fainter than typed words (1.8:1 under bone), and AA (4.5:1) on the lightest glass field over a white picture (with --fill-field at 0.6) */
   --vermilion-ink: #ffe2dc; /* error and warning words, always with a vermilion icon or dot */
+  --warn-ink: #ffeec4; /* the warn pill's words (amber ring); dark twin under adaptive ink, glass.css */
   --green-ink: #e4f2da; /* success words and icons */
   --green-text: #e4f2da; /* words on the success tint */
   --on-bone: #1c1c1c; /* words on a bone fill (near black, about 14:1 on solid bone) */

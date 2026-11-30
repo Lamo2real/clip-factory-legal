@@ -184,7 +184,9 @@ describe("smoked glass: one even, neutral smoke per pane, just enough for AA (ow
   const ratio = (L: number) => (BONE_L + 0.05) / (L + 0.05);
 
   it("is one flat neutral colour over the whole pane: no mask, no plates, no inherited (green) tint, no blur", () => {
-    expect(MIRROR_CSS).toMatch(/\.lg-mirrored>\.lg-mirror::after\{[^}]*background:rgb\(var\(--smoke-rgb,12 12 12\)\/var\(--lg-smoke,[.\d]+\)\)!important/);
+    // (the even part, and over it a neutral ramp top to foot that adds smoke only where words need it, §63 G13: still no
+    // mask, no plate, no hue)
+    expect(MIRROR_CSS).toMatch(/\.lg-mirrored>\.lg-mirror::after\{[^}]*background:linear-gradient\(180deg,(rgb\(var\(--smoke-rgb,12 12 12\)\/var\(--lg-r\d+,0\)\) \d+%,?)+\),rgb\(var\(--smoke-rgb,12 12 12\)\/var\(--lg-smoke,[.\d]+\)\)!important/);
     expect(MIRROR_CSS).toMatch(/\.lg-mirrored>\.lg-mirror::after\{[^}]*mask:none!important/);
     expect(MIRROR_CSS).not.toMatch(/--lg-scrim|background:inherit/);
     expect(MIRROR_CSS).toMatch(/\.lg-mirror::before\{[^}]*box-shadow:inherit/);
@@ -321,5 +323,45 @@ describe("a magnifying glass (owner, 2026-11-30: \"the kind of thing that detect
     expect(gl).toContain("float R=max(length(size*.5),1.);");
     expect(gl).toContain("c*((1.+bz*rho2)/zoom-1.)");
     expect(gl).toContain("float bz=clamp(barrel,0.,max(zoom-1.,0.));");
+  });
+});
+
+describe("a canvas WebKit dropped is drawn again (its layer rebuilt), with no per-frame cost", () => {
+  afterEach(() => document.documentElement.removeAttribute("data-ws-ink"));
+  it("whenBack calls back when the page is shown again, and never while it is hidden", async () => {
+    const { whenBack } = await import("../src/lib/mirrorGlass.ts");
+    const back = vi.fn();
+    const stop = whenBack(back);
+    const state = vi.spyOn(document, "visibilityState", "get");
+    state.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(back).not.toHaveBeenCalled();
+    state.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("pageshow"));
+    expect(back).toHaveBeenCalledTimes(2);
+    stop();
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(back).toHaveBeenCalledTimes(2);
+    state.mockRestore();
+  });
+  it("a part shown or hidden (an app pane coming back) rebuilds the layers; a class change does not", async () => {
+    const { rebuildsLayers } = await import("../src/lib/mirrorGlass.ts");
+    expect(rebuildsLayers([{ type: "attributes", attributeName: "class" }])).toBe(false);
+    expect(rebuildsLayers([{ type: "childList", attributeName: null }, { type: "attributes", attributeName: "hidden" }])).toBe(true);
+    // (and the watcher listens for it)
+    expect(readFileSync(join(SRC, "lib", "mirrorGlass.ts"), "utf8")).toMatch(/attributeFilter: \[[^\]]*"hidden"/);
+  });
+  it("the switch's dark words stay while any app's pane under it chooses dark ink for them", async () => {
+    const { sharedOverlayInk } = await import("../src/lib/mirrorGlass.ts");
+    const clip = sharedOverlayInk("clip");
+    const stories = sharedOverlayInk("stories");
+    const ink = () => document.documentElement.getAttribute("data-ws-ink");
+    clip("dark");
+    stories("dark");
+    clip(null);
+    expect(ink()).toBe("dark");
+    stories("light");
+    expect(ink()).toBeNull();
   });
 });

@@ -114,7 +114,7 @@
   padding: var(--s3) var(--s2);
   border-radius: var(--r3);
   background: var(--tint-amber);
-  color: #ffeec4;
+  color: var(--warn-ink);
   font-weight: 650;
 }
 .bank-key__reminder p {
@@ -554,7 +554,7 @@
 .gp-bank-card .gp-card__need {
   font-size: var(--fs-small);
   font-weight: 650;
-  color: #ffeec4;
+  color: var(--warn-ink);
 }
 .bank-place {
   display: grid;

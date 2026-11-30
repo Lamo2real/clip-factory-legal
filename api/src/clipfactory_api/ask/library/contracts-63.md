@@ -128,8 +128,8 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
     lift paid. Only what lies under a line of words or an icon counts (`wordRects`, lib/mirrorGlass.ts): the least
     smoke at which the palest words keep 4.5:1 plus 5 % over its 99.5th percentile and 4.5:1 over its single
     brightest spot; a bright corner with no words sets nothing. A pane with no words: its whole box, 98th percentile,
-    3:1 at the brightest. Floor 0.12, cap 0.9. Over a dark photo it is light and see-through; over a white picture it
-    is darker (over a near-white sky about 0.7 to 0.9: what AA for bone words costs). Darker is laid in the same
+    3:1 at the brightest. Floor 0.12, cap 0.9. Over a dark photo it is light and see-through; with G13's adaptive ink
+    words over a bright sky go dark and the smoke stays about 0.12 to 0.3 (bone alone would cost 0.7 to 0.9). Darker is laid in the same
     frame, no fade (no frame below AA); lighter waits up to 120 ms and fades in over 520 ms (none with calm motion).
     A pane below the fold is solved from the window edge it will come in by. Lens maps are cached per size and look. Without the copy (Chromium's
     CPU path) a pane keeps a fixed neutral tint with today's luminance budget, no hue.
@@ -156,11 +156,30 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
     moves (Chromium: a still rim map, `lensRimUrl`, read by the red and blue passes). No rainbow smears.
   - *Hover is light and lift, never a shape.* A hover on glass brightens words and rim and may lift (Clip Factory:
     a small `translateY`/`scale`, eased slow in and slow out, none with calm motion); it never paints a new
-    background. Home's fanned covers lift and scale with a light rim, no shape grows round them. Clips Funded's glass
-    keeps its own rule (no glass moves on hover): light only.
+    background (Clips Funded's rows and text links take only a faint neutral white light, `--st-hover-light`, 0.07).
+    Home's fanned covers lift and scale with a light rim, no shape grows round them. Clips Funded's glass keeps its
+    own rule (no glass moves on hover): light only.
   - Tests: `web/test/mirrorGlass.test.ts` (the smoke solver and its CSS), `web/test/liquidGlass.test.ts` (the calm
     lens), `web/test/storiesGlassMerge.test.ts` (neutral tinted tiles), `web/e2e/webkit-glass.spec.ts` (every mirrored
     pane one even neutral smoke; over a white picture bone keeps AA under every word).
 - **G12. Lens fixed to the background on scroll (the owner, 2026-11-30: "It should be fixed on the background").**
   The GPU copy is a window-fixed canvas the pane only clips (`OVERSCAN` past it): a frame scrolled ahead of the page
-  slides the pane over a still picture. Test: `web/e2e/glass-scroll-lock.spec.ts`.
+  slides the pane over a still picture. Test: `web/e2e/glass-scroll-lock.spec.ts`. WebKit drops a canvas's picture
+  when its layer is rebuilt: a pane back on screen (IntersectionObserver), the page shown again and the end of the
+  slide between the apps draw it again.
+- **G13. Ink that follows the backdrop (coordinator decision for the owner, 2026-11-30, for "glassy ... still make the
+  text visible"; wins over G11's one even smoke where the GPU copy runs, both apps).** Each block of words (a heading,
+  a line, a row, a pill's label, a field) takes near-black (`data-ink="dark"`, tight light rim) over a bright part and
+  bone or cream over a dark part, solved per block over what the lens shows under it: AA + 5 % over all but its 2 %
+  brightest (bone) or darkest (dark) 8 px cells, bone also 3:1 at the brightest. The smoke is a neutral ramp top to
+  foot (17 stops, `--lg-smoke` plus `--lg-r0..16`), as light as the inks allow (floor 0.12): a rail over a bright sky
+  is clear with dark words and deepens only where bone words need it; never a dip between deeper stretches nor a fade
+  past the last words. A bone block takes dark only with 15 % more than AA and 0.04 of smoke to spare (or when bone
+  costs > 0.1 more); dark keeps dark while it holds; one forced back waits 600 ms. Flips crossfade 180 ms (none with
+  calm motion). Only text tokens flip (`DARK_TEXT_TOKENS`, `--warn-ink`, the hint `#555`, mark cut-outs; Clips
+  Funded `DARK_INK_TOKENS` via `--st-dk-*`); words on their own fill keep it (`CLIP_INK.solid`, `INK_SOLID` lists). A
+  well (a dark see-through pill, track, field, button, row) goes light (white 0.2) with its dark words; a panel
+  holding several blocks only while all are dark. Meaning icons keep their colour. The switch and Live chip go dark
+  over a light sidebar or rail (`html[data-ws-ink]`), no plate. No copy (no GPU, see-through window): bone on the
+  fixed tint, and Settings' scrolling folder panel takes the plate veil. Tests: `web/test/glassInk.test.ts`,
+  `web/e2e/webkit-glass.spec.ts`.

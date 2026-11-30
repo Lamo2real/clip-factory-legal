@@ -273,7 +273,7 @@
 .crumbs__link {
   color: var(--ink-2);
   text-decoration: underline;
-  text-decoration-color: rgb(var(--line-rgb) / 0.55);
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); /* bone today; follows the words' ink (§63 G13) */
   text-underline-offset: 3px;
 }
 .crumbs__link:hover {
@@ -313,7 +313,12 @@
   background: rgb(var(--smoke-deep-rgb) / 0.37);
   box-shadow: inset 0 2px 4px rgb(var(--shadow-rgb) / 0.08);
   color: var(--ink-3);
-  transition: box-shadow var(--dur-1);
+  transition:
+    box-shadow var(--dur-1),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .find__box:focus-within {
   box-shadow: var(--focus-field);
@@ -502,7 +507,11 @@
   text-decoration: none;
   transition:
     transform var(--dur-1) var(--ease-move),
-    box-shadow var(--dur-2) var(--ease-out);
+    box-shadow var(--dur-2) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .tree-card {
   padding: var(--s1);
@@ -838,6 +847,14 @@
   --kind: var(--vermilion-deep);
   --kind-on: #fff;
   --kind-soft: var(--tint-vermilion);
+  --kind-text: var(--vermilion-ink);
+}
+/* (the tint's words take --kind-text where they are drawn: a custom property resolves var() where it is declared, so
+   declared only on the group it would keep the group's cream under a block that went dark, §63 G13) */
+.sound-group.is-tap :is(.apple__tag, .sound-card__num) {
+  --kind-text: var(--green-text);
+}
+.sound-group.is-deny :is(.apple__tag, .sound-card__num) {
   --kind-text: var(--vermilion-ink);
 }
 .sound-group .apple__tag {

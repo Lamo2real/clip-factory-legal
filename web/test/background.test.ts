@@ -458,7 +458,7 @@ describe("the stylesheets and the text colour list stay in step", () => {
     "var(--on-bone)": "green words on a bone fill of their own (the selected pill, inverted chips, the tooltip)",
     "var(--green-deep)": "deep green words on a solid leaf fill of their own",
     "#0a64d8": "Safari's blue in the Get the app drawings, on their own bone card",
-    "#ffeec4": "the warn pill's words, on the fill and amber ring of their own",
+    "var(--warn-ink)": "the warn pill's words (#ffeec4, tokens.css), on the fill and amber ring of their own; its dark twin under adaptive ink (glass.css [data-ink])",
     "var(--placeholder)": "hint text in an empty field, faded on purpose: 3:1 on the lightest field (checked in styleFloors)",
     inherit: "takes the colour around it",
     "var(--kind-text)": "a sound group's tint colour: --green-text or --vermilion-ink (checked below)",
@@ -470,6 +470,7 @@ describe("the stylesheets and the text colour list stay in step", () => {
     "var(--ws-mark-letter, #2a160b)": "the Clips Funded mark's espresso C, on the cream tile of its own (checked below)",
     "var(--green)": "Clip Factory's logo C (.brand__mark, .ws-clipmark): the brand green stays on the logo only, on its own bone tile (checked below)",
     "var(--ws-wordmark, #fff6ea)": "the Clips Funded wordmark, only in Clips Funded's own rail and top bar, on its own dark stage (checked below)",
+    "var(--ink-tone, var(--ink))": "adaptive ink (glass.css [data-ink], §63 G13): a block's own text token (bone, or its dark twin over a bright backdrop), chosen by lib/mirrorGlass.ts",
   };
 
   it("a CTA that is off keeps its label above 3:1 on any panel, and is not brown", () => {

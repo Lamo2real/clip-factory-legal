@@ -278,7 +278,7 @@ html.has-money-dock.has-update-bar .app:has(> .help-launcher) .shell {
   padding: var(--s2) var(--s9);
   border-radius: var(--r3);
   background: var(--tint-amber);
-  color: #ffeec4;
+  color: var(--warn-ink);
   font-weight: 600;
 }
 .dash-notes {
@@ -583,10 +583,15 @@ a.dash-shared:hover {
    8 ms after the one before, the last never later than 240 ms). Bars are fills, so they grow; nothing here draws.
    Both move with --ease-move (slow start, slow end) and only by transform. */
 .dash-chart__base {
-  fill: rgb(var(--bone-rgb) / 0.14);
+  fill: color-mix(in srgb, var(--ink) 14%, transparent);
   transform-box: fill-box;
   transform-origin: left center;
   animation: dash-base var(--dur-lift) var(--ease-move) backwards;
+}
+/* YouTube's bars are the words' ink (bone, or its dark twin under adaptive ink, §63 G13), declared on the bar itself
+   so it follows the block's ink. */
+.money-dash .dash-bar {
+  --dash-yt: color-mix(in srgb, var(--ink) 90%, transparent);
 }
 .dash-bar {
   transform-box: fill-box;

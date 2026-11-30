@@ -4,8 +4,12 @@
 
 /* ---------- Page ---------- */
 .perf {
-  --line: rgb(var(--bone-rgb) / 0.85);
   --line-best: var(--vermilion);
+}
+/* The lines and dots are drawn in the words' ink (bone; its dark twin where adaptive ink darkened the block over a
+   bright backdrop, §63 G13), declared where they are drawn so they follow it. */
+.perf :is(.perf-line, .perf-dot) {
+  --line: color-mix(in srgb, var(--ink) 85%, transparent);
 }
 .perf__back {
   display: flex;
@@ -60,18 +64,18 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* The best line is vermilion, cased in bone so it reads on any glass. */
+/* The best line is vermilion, cased in the words' ink (bone, or its dark twin) so it reads on any glass. */
 .perf-line.is-best {
   stroke: var(--line-best);
   stroke-width: 3;
-  filter: drop-shadow(0 0 1.5px var(--bone));
+  filter: drop-shadow(0 0 1.5px var(--ink));
 }
 .perf-dot {
   fill: var(--line);
 }
 .perf-dot.is-best {
   fill: var(--line-best);
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 1.5;
 }
 .perf-dot--origin {
@@ -603,7 +607,7 @@
   height: var(--z7);
 }
 .spark__line {
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;

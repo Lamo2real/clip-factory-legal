@@ -101,6 +101,9 @@ All text is light. The hierarchy comes mostly from size, weight and uppercase tr
 | `--on-bone` | `#0f372b` | — | Text on any bone fill: the selected Glide pill, tooltip, inverted chips, bone buttons. 10.68:1 on solid bone | (not on green) |
 | `--on-cta` | `#ffffff` | — | CTA and badge labels (see 3.3) | — |
 
+Under adaptive ink (CONTRACTS §63 G13), success words over a bright part of the backdrop take their dark twin
+`#0e3019`: the one green left as words on glass.
+
 So the root set needs a green veil of **0.77** over pure white, and the window set needs **0.73**.
 
 Renamed tokens:

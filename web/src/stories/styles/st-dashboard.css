@@ -436,10 +436,13 @@
   border-radius: var(--r3);
   color: var(--st-text);
   text-decoration: none;
-  transition: box-shadow var(--st-dur-hover) var(--st-ease-progress);
+  transition:
+    background-color var(--st-dur-hover) var(--st-ease-out),
+    box-shadow var(--st-dur-hover) var(--st-ease-progress);
 }
-/* Hovered: it catches the light, never a box of its own on the glass (2026-11-30). */
+/* Hovered: it catches the light (a faint neutral white and a soft rim), never a box of its own on the glass (2026-11-30). */
 .st-activity__row:hover {
+  background-color: var(--st-hover-light);
   box-shadow: var(--st-rim-4);
 }
 /* A line's mark: a round glass mark (made, changes asked for), or a status in its colour (done, stopped). */

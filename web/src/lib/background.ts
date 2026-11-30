@@ -170,6 +170,22 @@ export const TEXT_TOKENS = {
   "--green-text": "#e4f2da",
 } as const;
 export type TextToken = keyof typeof TEXT_TOKENS;
+/**
+ * Each text token's dark twin (adaptive ink, §63 G13): where the lens bends a copy of the backdrop, a block of words
+ * over a bright part of it takes these (glass.css [data-ink="dark"], with a light glow), and cream over a dark part
+ * (lib/mirrorGlass.ts picks per block). Near black for the words; the error and success words keep their hue, deep.
+ */
+export const DARK_TEXT_TOKENS: Record<TextToken, string> = {
+  "--ink": "#141414",
+  "--ink-2": "#141414",
+  "--ink-3": "#141414",
+  "--vermilion-ink": "#5c0f08",
+  "--green-ink": "#0e3019",
+  "--green-text": "#0e3019",
+};
+/** The warn pill's words (`--warn-ink`, on its amber ring) and their dark twin: a colour of its own, outside the text
+ * set above (its own fill and ring carry it), that flips with the ink too. */
+export const WARN_INK = { light: "#ffeec4", dark: "#4a3100" } as const;
 /** The window look's text colours: the same set since ADR-45 (kept as its own name for the window maths). */
 export const WINDOW_TEXT_TOKENS: Record<TextToken, string> = { ...TEXT_TOKENS };
 

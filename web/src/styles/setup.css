@@ -14,12 +14,13 @@
   overflow: visible; /* the bone casing is 1.5 px wider than the arc on each side */
 }
 .ring__track {
-  stroke: rgb(var(--line-rgb) / 0.22);
+  stroke: color-mix(in srgb, var(--ink) 22%, transparent);
 }
-/* The bone casing under the arc keeps it at 3:1 on any panel (leaf alone is 1.94:1 over a light window). */
+/* The casing under the arc (the words' ink: bone, or its dark twin under adaptive ink) keeps it at 3:1 on any panel
+   (leaf alone is 1.94:1 over a light window). */
 /* The arc draws in when the ring appears and eases to each new value: slow in, slow out (ProgressRing.tsx). */
 .ring__case {
-  stroke: var(--bone);
+  stroke: var(--ink);
   transition: stroke-dashoffset var(--dur-draw-long) var(--ease-move);
 }
 .ring__fill {
@@ -144,7 +145,7 @@
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 /* The card's mark sits in its corner, 16 in from the glass's edge: its corner follows the card's (R5 - B - S9). */
 .setup-card__mark {

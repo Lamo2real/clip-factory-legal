@@ -378,7 +378,12 @@
   background: var(--fill);
   box-shadow: var(--glass-shadow-float);
   transform: translateY(var(--s7));
-  transition: transform var(--dur-2) var(--ease-move);
+  transition:
+    transform var(--dur-2) var(--ease-move),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .notes-field.is-over .notes-field__drop {
   opacity: 1;
@@ -420,7 +425,11 @@
   box-shadow: var(--glass-shadow-raise);
   transition:
     background-color var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-1) var(--ease-out);
+    box-shadow var(--dur-1) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .notes-attach__add:hover {
   background: var(--fill-hover);
@@ -1952,7 +1961,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   border-radius: var(--r8);
   background: var(--fill);
   box-shadow: none;
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 .account__text {
   display: grid;
@@ -1984,7 +1993,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-weight: 600;
   font-size: 0.9rem;
   transition: background-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-move);
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 .check-chip input {
   position: absolute;

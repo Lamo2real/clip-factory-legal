@@ -24,13 +24,18 @@
 // tint and the lit bevel, no blur: glass-tokens.css).
 
 import { readPageBackdrop } from "../../lib/glassMirror.ts";
-import { INK_MIN_L } from "../look.ts";
+import { INK_MIN_L, INK_TOKENS } from "../look.ts";
 import { useEffect, useState } from "react";
 import {
   knownGpu,
+  sharedOverlayInk,
   watchMirrorGlass,
   whenGpuKnown,
+  type InkPair,
+  type InkPalette,
 } from "../../lib/mirrorGlass.ts";
+import { hexToRgb, type Rgb } from "../../lib/background.ts";
+import { SWITCH_WORDS } from "../../app/useLiquidGlass.ts";
 
 /** Whether the lens can run here (lib/mirrorGlass.ts): false until known, then the answer (the page never waits). */
 export function useGpuKnown(): boolean {
@@ -133,6 +138,79 @@ export function lensSkip(el: HTMLElement): boolean {
 export const MIRROR_SKIP =
   ".st-glass--control, .st-ref-actions--more > .st-chat-btn, .st-glass--bar, .st-glass--float, .st-top, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-drop";
 
+/** Words with a fill of their own keep their colour under adaptive ink: the main button, the done mark, the sliding
+ * highlight and anything selected, on or pressed (a fill of 0.9 or more, or dark words, are found by themselves). */
+export const INK_SOLID =
+  '.st-btn--main, .st-social-row__done, .st-rail__item.is-active, .st-more__item.is-active, .st-tabbar__item.is-active, .is-active, .is-on, .is-selected, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current="page"], .glide';
+
+/**
+ * Clips Funded's adaptive ink (§63 G13): each text token (look.ts INK_TOKENS) and the dark twin its style sheets
+ * declare under [data-ink="dark"], read from the page once, when the first pane is inked (the sheets are loaded by
+ * then). A token the sheets give no twin is left out, so its words keep their block cream: the engine never chooses an
+ * ink the page would not show.
+ */
+/** A colour as a custom property holds it (#rgb, #rrggbb or rgb()); null for anything else. */
+export function colourOf(v: string): Rgb | null {
+  const t = v.trim();
+  if (/^#([\da-f]{3}|[\da-f]{6})$/i.test(t)) return hexToRgb(t.length === 4 ? `#${t[1]}${t[1]}${t[2]}${t[2]}${t[3]}${t[3]}` : t);
+  const m = t.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** The registered colours each block's text tokens follow (st-ink.css), so a flip of ink eases; registered once. */
+export const INK_LAYERS: Readonly<Record<string, string>> = {
+  "--st-dk-strong": "#fffaf2",
+  "--st-dk-text": "#fff6ea",
+  "--st-dk-soft": "#f2e5d4",
+  "--st-dk-muted": "#dccab4",
+  "--st-dk-amber": "#ffd9a8",
+  "--st-dk-coral": "#ffd6cc",
+  "--st-dk-mint": "#c9f2dc",
+  "--st-dk-sky": "#d3ecf5",
+};
+let registered = false;
+export function registerInkLayers(): void {
+  if (registered || typeof CSS === "undefined" || !("registerProperty" in CSS)) return;
+  registered = true;
+  for (const [name, initialValue] of Object.entries(INK_LAYERS))
+    try {
+      CSS.registerProperty({ name, syntax: "<color>", inherits: true, initialValue });
+    } catch {
+      // (already registered: a second watcher, or a hot reload)
+    }
+}
+
+export function storiesInk(root: HTMLElement): InkPalette {
+  registerInkLayers();
+  let pairs: InkPair[] | null = null;
+  return {
+    get pairs() {
+      if (pairs) return pairs;
+      const probe = document.createElement("div");
+      probe.className = "lg-mirrored";
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden";
+      const dark = document.createElement("div");
+      dark.dataset.ink = "dark";
+      const light = document.createElement("div");
+      light.dataset.ink = "light";
+      probe.append(dark, light);
+      root.append(probe);
+      const out: InkPair[] = [];
+      const dcs = getComputedStyle(dark);
+      const lcs = getComputedStyle(light);
+      for (const token of Object.keys(INK_TOKENS)) {
+        const l = colourOf(lcs.getPropertyValue(token)) ?? colourOf(getComputedStyle(root).getPropertyValue(token));
+        const d = colourOf(dcs.getPropertyValue(token));
+        if (l && d && Math.abs(l[0] - d[0]) + Math.abs(l[1] - d[1]) + Math.abs(l[2] - d[2]) > 60) out.push({ token, light: l, dark: d });
+      }
+      probe.remove();
+      return (pairs = out);
+    },
+    solid: INK_SOLID,
+  };
+}
+
 export interface LensOptions {
   /** the surfaces on the stage bend a copy of it inside them (lib/mirrorGlass.ts); by default wherever WebGL runs */
   mirror?: boolean;
@@ -178,6 +256,9 @@ export function watchLenses(
         budget: budget ?? (coarse ? 16 : LENS_BUDGET),
         maxArea: maxArea ?? (coarse ? 4 : 8),
         inkL: INK_MIN_L,
+        ink: storiesInk(root),
+        // (the shell's switch and Live chip sit in the rail's foot: they take the rail's ink, dark where it goes light)
+        overlay: { pane: ".st-rail", words: SWITCH_WORDS, ink: sharedOverlayInk("stories") },
       }),
     );
   }

@@ -609,3 +609,19 @@ Clip Factory's values are on `:root`, Clips Funded's overrides sit on `.stories-
   stay pixel-identical in both apps (CONTRACTS section 45.38).
 * Snap only values the spec lists (2 px or less of visual change); never shrink a touch target (44 minimum, 48 on
   phones where the spec says).
+
+## Adaptive ink (CONTRACTS §63 G13)
+
+* Where the lens bends a copy of the stage, each block of words takes its dark twin over a bright part and cream over
+  a dark part (`data-ink`, set by lib/mirrorGlass.ts). The twins are `DARK_INK_TOKENS` (stories/look.ts, luminance
+  0.03 at most): `--st-text-strong` `#0d0d0d`, `--st-text` `#141414`, `--st-text-soft` `#1f1f1f`, `--st-text-muted`
+  `#2a2a2a`, `--st-text-amber` `#3a2400`, `--st-coral-ink` `#5c0f08`, `--st-mint-ink` `#0e3019`, `--st-sky-ink`
+  `#0a2a45`. st-ink.css declares them on `--st-dk-*`, colours that glass/lens.ts registers once with
+  `CSS.registerProperty` (an `@property` would be a rule outside `.stories-app`), so a flip eases over 180 ms. Its
+  halo rule is one class's weight and first among the sheets, so a part's own text-shadow or transition wins.
+* Words on a fill of their own never flip (`INK_SOLID`, glass/lens.ts). A dark see-through well (a row, a round
+  button) goes light with its dark words (the shell's glass.css, `[data-well][data-ink="dark"]`).
+* Rows and text links take only a faint neutral light on hover, `--st-hover-light` (white 0.07), eased.
+* The smoke under the words is a neutral ramp top to foot (the rail clear with dark words over a sky, deeper only
+  where cream words need it). No copy (no GPU, the window look): cream on the fixed tint.
+

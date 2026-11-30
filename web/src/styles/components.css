@@ -25,7 +25,11 @@
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-2) var(--ease-out),
     background-color var(--dur-2) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out);
+    opacity var(--dur-2) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .btn__label {
   overflow-wrap: anywhere;
@@ -148,7 +152,11 @@
     --btn-lift var(--dur-1) var(--ease-out),
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-1) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out);
+    opacity var(--dur-2) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .btn.btn--lens:hover:not([aria-disabled="true"]) {
   --btn-lift: 0.205;
@@ -204,7 +212,11 @@
     --btn-veil var(--dur-1) var(--ease-out),
     transform var(--dur-2) var(--ease-move),
     box-shadow var(--dur-1) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out);
+    opacity var(--dur-2) var(--ease-out),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 :where(.glass, .tt-sheet, .help-panel, .money-dock, .page-head__text, .dash-head__text, .dropdown__list, .ws-menu) .btn--ghost {
   --btn-veil: 0.33; /* GHOST_VEIL: the quiet fill's green, so its bone lift keeps AA up to the cap */
@@ -372,7 +384,11 @@
   transition:
     background-color var(--dur-1) var(--ease-out),
     box-shadow var(--dur-1) var(--ease-out),
-    transform var(--dur-2) var(--ease-move);
+    transform var(--dur-2) var(--ease-move),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 /* Transparent at rest; hover is light, never a shape (owner, 2026-11-30): a top light catches it and it grows a touch. */
 .icon-btn:hover {
@@ -592,7 +608,11 @@
   box-shadow: var(--shade-field), inset 0 -4px 6px -4px rgb(var(--bone-rgb) / 0.1);
   transition:
     border-color var(--dur-2),
-    box-shadow var(--dur-2);
+    box-shadow var(--dur-2),
+    --ink-a var(--ink-dur) var(--ink-ease),
+    --ink-v var(--ink-dur) var(--ink-ease),
+    --ink-g var(--ink-dur) var(--ink-ease),
+    --ink-w var(--ink-dur) var(--ink-ease);
 }
 .linkbox:focus-within {
   border-color: var(--vermilion);
@@ -626,7 +646,7 @@
   animation: pop var(--dur-lift) var(--ease-move);
 }
 .linkbox__mark.is-youtube {
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-ink, #262626);
 }
 /* A badge, a node or a mark arriving: it fades in and grows from 0.9, slow in and slow out, never past its size. */
 @keyframes pop {
@@ -986,7 +1006,7 @@
 }
 .pill--warn {
   background: var(--tint-amber);
-  color: #ffeec4;
+  color: var(--warn-ink);
   box-shadow: none;
 }
 

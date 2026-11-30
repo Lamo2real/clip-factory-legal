@@ -299,11 +299,13 @@
   font-weight: var(--st-weight-ui);
   text-decoration: underline;
   text-underline-offset: 3px;
-  transition: color var(--st-dur-hover) var(--st-ease-out), text-underline-offset var(--st-dur-hover) var(--st-ease-progress);
+  transition: color var(--st-dur-hover) var(--st-ease-out), background-color var(--st-dur-hover) var(--st-ease-out), text-underline-offset var(--st-dur-hover) var(--st-ease-progress);
 }
-/* A text link never grows a box on hover: its words brighten and the line drops a touch. */
+/* A text link never grows a box on hover: its words brighten, the line drops a touch and a faint neutral light eases
+   in under it (light, no hue, no edge). */
 .st-textlink:hover {
   color: var(--st-text-strong);
+  background-color: var(--st-hover-light);
   text-underline-offset: 5px;
 }
 /* On the cream card: the dark orange for words on cream (6.3:1), a copper wash on hover. */

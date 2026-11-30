@@ -784,6 +784,7 @@
 /* Hovered: it catches the light (a soft top rim), never a box of its own on the glass (2026-11-30). */
 .st-chat-row__main:hover {
   color: var(--st-text-strong);
+  background-color: var(--st-hover-light);
   box-shadow: var(--st-rim-4);
 }
 

@@ -128,11 +128,11 @@
   overflow: visible;
 }
 .perf-eng__area {
-  fill: rgb(var(--bone-rgb) / 0.16);
+  fill: color-mix(in srgb, var(--ink) 16%, transparent);
 }
 .perf-eng__line-path {
   fill: none;
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;

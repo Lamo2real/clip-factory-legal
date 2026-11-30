@@ -129,6 +129,8 @@
     box-shadow var(--st-dur-hover) var(--st-ease-out);
 }
 .st-social-row:hover {
+  /* Light, not a shape: a faint neutral white that eases in (never a hue, never a box of its own colour). */
+  background-color: var(--st-hover-light);
   box-shadow: var(--st-sheen-control);
 }
 .st-social-row:active {
