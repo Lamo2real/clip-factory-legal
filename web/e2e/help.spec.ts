@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { blocks, CONTROLS, DODGE_HOLD_MS, DODGE_SETTLE_MS, type Box } from "../src/features/help/dodge.ts";
 import { SPOT_ARRIVE_CAP_MS } from "../src/features/help/spotlight.ts";
+
+// CI draws the glass without a GPU, so a smooth scroll can take several seconds there (as in #254): wait for the same
+// end state for longer than the app's own arrival cap.
+const SPOT_SCROLL_WAIT_MS = Math.max(SPOT_ARRIVE_CAP_MS, 20_000);
 import { animationsDone, findOverflow, launcherSettled, settle } from "./helpers.ts";
 import { watchFor } from "./motionHelpers.ts";
 
@@ -155,7 +159,7 @@ for (const size of SIZES) {
       await expect(page).toHaveURL(/\/review$/);
       await expect(page.locator('[data-help-spotlit][data-help~="upload"]')).toBeVisible();
       // The ring stays lit for its full time once Keep has scrolled in, however long the scroll takes on this machine.
-      await expect.poll(() => spotlitIsReachable(page), { timeout: SPOT_ARRIVE_CAP_MS }).toBe("ok");
+      await expect.poll(() => spotlitIsReachable(page), { timeout: SPOT_SCROLL_WAIT_MS }).toBe("ok");
       // Open it again: the question and its steps are still there (memory only).
       // The panel may still step away by itself while the page scrolls Keep in: close it if it is there, then wait for
       // the one end state (no panel) either way.
@@ -242,7 +246,7 @@ for (const size of SIZES) {
       await expect(page.locator(".help-ring")).toBeVisible();
       if (size.phone) await expect(panel(page)).toBeHidden();
       // On wide screens the panel stays open unless it would cover what lit up.
-      else await expect.poll(() => spotlitIsReachable(page), { timeout: SPOT_ARRIVE_CAP_MS }).toBe("ok");
+      else await expect.poll(() => spotlitIsReachable(page), { timeout: SPOT_SCROLL_WAIT_MS }).toBe("ok");
     });
 
     test("the Ask box spans the panel and sends with a paper plane", async ({ page }) => {
