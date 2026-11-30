@@ -6,7 +6,9 @@ See how much money from each app really reached your bank. About 25 minutes, onc
 It is the "Your bank" card under the place cards in Settings › Posting › Get paid, and its own page
 (`/settings/posting/getpaid/bank`). Clip Factory reads your bank through Enable Banking, a company the banks let read
 accounts in the EU. You use BankID on Enable Banking's page and your bank's own page. Clip Factory never asks for,
-sees or keeps your bank login, your account number or your name. It only looks at money coming in.
+sees or keeps your bank login, your account number or your name. It only looks at money coming in. Enable Banking
+lists 126 Swedish banks, PayPal too. The other bank-reading services need a company or, like GoCardless, take no
+new sign-ups.
 
 It is switched on (since 22 Nov 2026). If it is ever switched off, every screen says "Clip Factory can't see your
 bank. Look in your bank's app to see what arrived." again, and Clip Factory reads no bank until it is back on.
@@ -116,23 +118,3 @@ From the Your bank page (Clip Factory's own in brackets): one bank 64 (18), abou
 the optional email adds 4 (2); the .pem way about 3 fewer. A question card 1 or 2, a reconnect 6 (1), Check now 1.
 BankID comes twice at setup (steps 6 and 7): Enable Banking's own link "won't handle authorization on behalf of the
 app".
-
-### Sources (checked on 22 Nov 2026)
-
-What could not be checked before the first real connect is listed under "Not verified live" in
-[CONTRACTS.md §40.5.14](CONTRACTS.md#40514-not-verified-live-each-is-checked-at-his-first-connect-a-failure-becomes-a-plain-sentence-never-a-number).
-
-- Enable Banking: [Terms of Service](https://enablebanking.com/terms/) (last updated 9 Jan 2026),
-  [API applications](https://enablebanking.com/cp/applications), [sign-in](https://enablebanking.com/sign-in/),
-  [linked accounts](https://enablebanking.com/docs/api/linked-accounts/),
-  [quick start](https://enablebanking.com/docs/api/quick-start/), [API reference](https://enablebanking.com/docs/api/reference/),
-  [API file](https://enablebanking.com/docs/api/reference/enablebanking-api.yaml), the bank list
-  (`enablebanking.com/api/aspsps`, SE), [Privacy Notice](https://tilisy.enablebanking.com/terms) (7 Mar 2025),
-  [EBA register](https://euclid.eba.europa.eu/register/pir/view/PSD_AISP/FI_FIN_FSA!29884997)
-- EU rules: [Regulation (EU) 2018/389](https://eur-lex.europa.eu/eli/reg_del/2018/389/oj) (Article 36(5)(b)),
-  [Regulation (EU) 2022/2360](https://publications.europa.eu/resource/celex/32022R2360)
-- Telling payments apart: Google's [test payment](https://support.google.com/adsense/answer/2975858) and
-  [payment days](https://support.google.com/adsense/answer/7164703),
-  [Stripe's statement name](https://docs.stripe.com/connect/payout-statement-descriptors.md), Whop's
-  [troubleshoot payouts](https://docs.whop.com/manage-your-business/manage-payouts/troubleshoot-payouts.md) and
-  [payout](https://docs.whop.com/api-reference/payouts/payout.md)

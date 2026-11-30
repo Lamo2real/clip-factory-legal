@@ -87,13 +87,84 @@ export function sections(md) {
   return out;
 }
 
-/** The first plain sentence of a section, for the index line (≤ 160 characters). */
-function firstLine(text) {
-  for (const raw of text.split("\n").slice(1)) {
-    const line = raw.replace(/^[*>\-\s#|]+/, "").replace(/[`*_]/g, "").trim();
-    if (line.length > 20 && !line.startsWith("```") && !/^-{3,}$/.test(line)) return line.slice(0, 160);
+/** One markdown line as plain words: links keep only their words, no emphasis marks, the DECISIONS label goes. */
+function plain(raw) {
+  return raw
+    .replace(/\[([^\]]*)\]\([^)\s]*\)/g, "$1")
+    .replace(/^[*>\-\s#|]+/, "")
+    .replace(/[`*_]/g, "")
+    .replace(/^(?:Context|Decision)\.\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+const usable = (line) => line.length > 20 && !line.startsWith("```") && !/^-{3,}$/.test(line);
+
+/**
+ * The index line of a section (≤ 160 characters), so Ask can find it. First choice: a plain sentence of the section's
+ * own intro, read up to its first table, code block or sub-heading (never from deep inside the section). When the
+ * intro is not prose, the first thing that names the subject: a table's first data row (cells joined with " · "),
+ * a sub-heading, or a code line.
+ */
+export function firstLine(text) {
+  const lines = text.split("\n").slice(1);
+  for (const raw of lines) {
+    if (/^\s*(?:#|\||```)/.test(raw)) break;
+    const line = plain(raw);
+    if (usable(line)) return line.slice(0, 160);
+  }
+  let fenced = false;
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    if (/^\s*```/.test(raw)) {
+      fenced = !fenced;
+      continue;
+    }
+    let line;
+    if (!fenced && /^\s*\|/.test(raw)) {
+      // A header row (the next line is |---|) and the separator itself say nothing alone.
+      if (/^\s*\|[\s:|-]+\|?\s*$/.test(raw) || /^\s*\|[\s:|-]+\|?\s*$/.test(lines[i + 1] ?? "")) continue;
+      line = plain(raw.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()).filter(Boolean).join(" · "));
+    } else line = plain(raw);
+    if (usable(line)) return line.slice(0, 160);
   }
   return "";
+}
+
+/**
+ * docs/SETUP_POSTING.md splits for Ask (§28.2): each `### Sources (checked on …)` block (research links only) and the
+ * maintainer sections are library-only. Returns the owner text with a one-line pointer where each source list was,
+ * and the source lists as their own library sections (setup-posting-<section>-sources). A Sources block must be the
+ * last part of its section: owner text under it would leave the pack, so another `### ` heading after it throws.
+ */
+const MAINTAINER_ONLY = /^(?:For maintainers\b|Research sources\b)/;
+export function setupPostingSplit(md) {
+  const owner = [];
+  const sources = [];
+  for (const s of sections(md)) {
+    if (MAINTAINER_ONLY.test(s.heading)) continue;
+    const m = s.text.match(/^### Sources \(checked on ([^)]+)\)[^\n]*\n/m);
+    if (!m || !s.heading) {
+      owner.push(s.text);
+      continue;
+    }
+    const block = s.text.slice(m.index);
+    const after = block.slice(m[0].length).match(/^#{1,3} .*$/m);
+    if (after) throw new Error(`SETUP_POSTING "${s.heading}": "${after[0]}" comes after its Sources list; move the Sources list to the end of the section`);
+    const id = `setup-posting-${slug(s.heading)}-sources`;
+    const before = s.text.slice(0, m.index).replace(/\n+(?:-{3,}\n+)?$/, "\n");
+    // The "Not verified live" list the Sources intro points to (e.g. CONTRACTS §40.8), so Ask can still find it.
+    const live = [...new Set([...block.slice(0, 1200).matchAll(/§(\d+)((?:\.\d+)*)/g)].map((x) => `contracts-${x[1]} §${x[1]}${x[2]}`))];
+    const notLive = live.length ? `; not checked live yet: ${live.join(", ")}` : "";
+    sources.push({ id, heading: `${s.heading} · Sources (checked on ${m[1]})`, text: block });
+    owner.push(`${before}\nSources for ${s.heading} (the companies' own pages and docs, checked on ${m[1]}): read_app_doc ${id}${notLive}\n\n`);
+  }
+  return { owner: owner.join("").trim(), sources };
+}
+
+/** A Sources list's index line: the groups it covers (its bold group names), so Ask knows what is in it. */
+function sourcesLine(text) {
+  const groups = [...text.matchAll(/^\*\*([^*\n]+)\*\*\s*$/gm)].map((x) => x[1].trim());
+  return groups.length ? `Research links and notes on: ${groups.join(", ")}`.slice(0, 160) : firstLine(text);
 }
 
 // ---------- A. the app map ----------
@@ -269,7 +340,11 @@ export function library() {
     const path = join(repo, "docs", file);
     if (!existsSync(path)) continue;
     const seen = new Set();
-    for (const s of sections(read(path))) {
+    const md = read(path);
+    // SETUP_POSTING: each source list is its own section, cut from its parent (the owner manual points to it).
+    const split = prefix === "setup-posting" ? setupPostingSplit(md) : null;
+    const cut = new Map((split?.sources ?? []).map((x) => [x.heading.split(" · ")[0], x]));
+    for (const s of sections(md)) {
       if (!s.heading) continue;
       let id;
       const num = s.heading.match(/^(\d+)\./);
@@ -279,8 +354,14 @@ export function library() {
       else id = `${prefix}-${slug(s.heading)}`;
       while (seen.has(id)) id += "-2";
       seen.add(id);
-      const text = redact(s.text.trim()) + "\n";
-      entries.push({ id, title: `${file.replace(/\.md$/, "")}: ${s.heading}`.slice(0, 160), line: redact(firstLine(s.text)), text });
+      const src = cut.get(s.heading);
+      const own = src ? s.text.slice(0, s.text.indexOf(src.text)) : s.text;
+      const text = redact(own.trim()) + "\n";
+      entries.push({ id, title: `${file.replace(/\.md$/, "")}: ${s.heading}`.slice(0, 160), line: redact(firstLine(own)), text });
+      if (src) {
+        seen.add(src.id);
+        entries.push({ id: src.id, title: `${file.replace(/\.md$/, "")}: ${src.heading}`.slice(0, 160), line: redact(sourcesLine(src.text)), text: redact(src.text.trim()) + "\n" });
+      }
     }
   }
   return entries;
@@ -295,7 +376,7 @@ export async function build() {
   const models = JSON.parse(read(join(repo, "config/models.json")));
   const platforms = JSON.parse(read(join(repo, "config/platforms.json")));
   const manual = [
-    "## Setting up posting, per platform (docs/SETUP_POSTING.md)\n\n" + read(join(repo, "docs/SETUP_POSTING.md")).trim(),
+    "## Setting up posting, per platform (docs/SETUP_POSTING.md)\n\n" + setupPostingSplit(read(join(repo, "docs/SETUP_POSTING.md"))).owner,
     "## What Clip Factory does (docs/BUSINESS_REQUIREMENTS.md)\n\n" + businessParts(read(join(repo, "docs/BUSINESS_REQUIREMENTS.md"))),
     "## Platforms\n\n" + platformsText(platforms),
     "## AI models for clip jobs (Settings › Clip making › Clips › AI model)\n\n" + modelsText(models),

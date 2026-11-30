@@ -955,6 +955,7 @@ Then you paste its link into Clip Factory. Clip Factory reads the campaign's rul
 the length, the hashtags and tags, "#Ad" first in the caption, "Paid partnership" on the video, the logo, which
 videos you may clip, and the places the campaign pays for. After each post, Clip Factory sends the clip to Content
 Rewards for you. Whop is the website where Content Rewards sends your money. From there it goes to your bank.
+Content Rewards became its own app in August 2026; old submissions and payouts are still paid through Whop.
 
 Content Rewards is **not** one of the five places above. In Settings › Posting › Set up posting it has its own
 card under the five, in a part called "Get paid by brands". It never counts in "2 of 5 ready" and is never in the
@@ -1375,6 +1376,9 @@ Then tap "I asked" if you like. The answer takes 2 to 7 days.
 | "This clip failed the campaign's requirements check, so it can't be appealed" | This one can't be asked again. Check the rules for the next clip. |
 | "This agency isn't taking appeals yet" | This brand doesn't take appeals. |
 | "This clip already has an open appeal" | Nothing to do. Wait for the answer. |
+
+Not in the app: a clip rejected for fake views means Content Rewards thinks some views weren't real people. Its
+help page "When a clip is rejected for fake views" says what to do (it is in this guide's Sources list).
 
 #### The brand wants proof of views
 Only when the brief asks for it. When it is due, your phone gets "FaZe Clips wants proof of views now. Tap to see
@@ -1828,6 +1832,9 @@ Good to know:
 - LIVE needs 1,000 followers.
 - TikTok counts in dollars. Each payout costs a small fee.
 - TikTok pays to PayPal, your bank or Payoneer. (Sweden)
+
+Not on the card: Series and Shop aren't open in Sweden either (TikTok's Sweden help leaves out Creator Rewards,
+Series and Shop). Super Fan (fans pay you monthly) exists; look in TikTok Studio to see if it is open to you.
 - TikTok may ask for a US tax form the first time you take money out. Without it, TikTok may keep up to 30% of US
   money.
 - TikTok Shop isn't in Sweden. (Sweden)
@@ -1929,6 +1936,8 @@ Good to know:
 - Paying for no ads, or picking less personal ads, stops a profile from earning with Content Monetization. (EU)
 - Meta pays around the 21st once you have $25, in dollars.
 
+Not on the card: Creator Fast Track isn't open in Sweden.
+
 | # | Step |
 |---|---|
 | 1 | Join a Facebook money tool |
@@ -1971,6 +1980,8 @@ Good to know:
   people in 90 days.
 - Then X reviews you.
 - X pays every two weeks once you have $30, through Stripe.
+
+Not on the card: Stripe can say "paid" and the payout can still fail. Check your bank before you count it.
 
 | # | Step | Ticks itself when |
 |---|---|---|
@@ -2021,6 +2032,8 @@ Good to know:
 - Moving to Whop is free from $1.
 - Whop checks your ID and a selfie once.
 - Whop to your bank takes up to 5 workdays.
+
+Not on the card: Whop's "Completed" means Whop sent it, not that it reached your bank. Give it up to 5 workdays.
 
 Two hints were added to "Add your bank on Whop":
 
@@ -2332,7 +2345,9 @@ See how much money from each app really reached your bank. About 25 minutes, onc
 It is the "Your bank" card under the place cards in Settings › Posting › Get paid, and its own page
 (`/settings/posting/getpaid/bank`). Clip Factory reads your bank through Enable Banking, a company the banks let read
 accounts in the EU. You use BankID on Enable Banking's page and your bank's own page. Clip Factory never asks for,
-sees or keeps your bank login, your account number or your name. It only looks at money coming in.
+sees or keeps your bank login, your account number or your name. It only looks at money coming in. Enable Banking
+lists 126 Swedish banks, PayPal too. The other bank-reading services need a company or, like GoCardless, take no
+new sign-ups.
 
 It is switched on (since 22 Nov 2026). If it is ever switched off, every screen says "Clip Factory can't see your
 bank. Look in your bank's app to see what arrived." again, and Clip Factory reads no bank until it is back on.

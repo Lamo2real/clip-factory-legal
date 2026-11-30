@@ -15,3 +15,9 @@ export interface SetupStepRow {
 export declare function setupSteps(): Promise<{ steps: Record<string, SetupStepRow[]>; names: Record<string, string> }>;
 export declare function redact(text: string): string;
 export declare function setupLink(url: string): string;
+export declare function sections(md: string): { heading: string; text: string }[];
+export declare function firstLine(text: string): string;
+export declare function setupPostingSplit(md: string): {
+  owner: string;
+  sources: { id: string; heading: string; text: string }[];
+};
