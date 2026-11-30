@@ -516,6 +516,8 @@
   transition: background-color var(--st-dur-hover) var(--st-ease-out);
 }
 .st-dash .st-continue:hover {
+  /* a faint neutral light shows it is pressable (light, never a colour, CONTRACTS §63 G11) */
+  background-color: rgb(255 255 255 / 0.07);
   box-shadow: var(--st-sheen-hero), var(--st-rim-5), var(--st-rim-light), var(--st-depth-2);
   transform: none;
 }
