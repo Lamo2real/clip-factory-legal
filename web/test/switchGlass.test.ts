@@ -661,14 +661,15 @@ describe("the Live chip under the switch is the same see-through glass (§45.38 
   });
 
   // (Rewritten for §63 G14: the chip over no panel was black at max(0.6, --panel-veil); it is the one grey glass now.)
-  it("over no panel it is the one grey glass, under the same frost, with no filter of its own", () => {
+  it("over no panel it is the one grey glass, under the same frost, keeping the chip's own lens (its filter stays the chip's)", () => {
     const bg = layers(decls(body(LIVE_BARE)).get("background")!);
     expect(bg).toHaveLength(3);
     expect(bg[0], "the same frost").toBe(chip.get("background"));
     const smoke = Number(/--glass-smoke: ([\d.]+);/.exec(readFileSync(join(STYLES, "tokens.css"), "utf8"))![1]);
     const grey = greyOf(decls(body(LIVE_BARE)).get("background")!);
     for (const behind of [[255, 255, 255], [0, 0, 0]] as Rgb[]) for (let i = 0; i < 3; i++) expect(Math.abs(grey.over(behind)[i]! - greyAt(smoke, behind)[i]!)).toBeLessThan(0.6);
-    expect([...decls(body(LIVE_BARE)).keys()].sort(), "only its fill and no filter").toEqual(["-webkit-backdrop-filter", "backdrop-filter", "background"]);
+    // only its fill: the chip's own lens and light (§45.38, e2e/stories-clips-unchanged.spec.ts) stay as the chip draws them
+    expect([...decls(body(LIVE_BARE)).keys()].sort(), "only its fill").toEqual(["background"]);
   });
 
   it("never transitions a filter, no cursor, nothing important", () => {

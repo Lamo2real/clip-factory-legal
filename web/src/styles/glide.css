@@ -524,9 +524,6 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
     linear-gradient(180deg, rgb(255 255 255 / 0.16) 0, rgb(255 255 255 / 0.03) 6px, rgb(255 255 255 / 0.03) 100%),
     linear-gradient(180deg, rgb(255 255 255 / 0.138), rgb(255 255 255 / 0.138)),
     rgb(0 0 0 / 0.768);
-  /* the one smoke is its only dimming (§63 G14) */
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 /* The list a round toggle opens when there are more than two workspaces (a phone's top bar, a short window's dock):
    it is not over a panel, so it stays a readable plate under the see-through switch: neutral, nearly solid (black
