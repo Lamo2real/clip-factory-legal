@@ -4579,6 +4579,13 @@ to the new one, instead of the old pill vanishing and a new one appearing.
   width, height or position (the only CSS transition is its opacity), there is no separate `scale` animation and no
   forced layout per tap, and `.glide` has `will-change: transform`. So WebKit (the macOS app) and Chromium run the
   slide on the compositor and a busy main thread (a new page being laid out under the glass) cannot stall it.
+* **Start and end (2026-11-30):** a new slide holds its first keyframe until the frame after the first one drawn after
+  the tap, then starts from that moment, as the two apps' panes do (§45.38 S3): the first frame after a tap paints the
+  new page (60 to 120 ms in WebKit on a busy Mac), and a slide already running through it came out most of the way
+  along its curve in one jump (the phone tab bar went 197 to 67 px in its first frame). A slide re-aimed mid-way goes
+  on at once. It fills both ways and is let go as it finishes: filling backwards only, WebKit drew a frame in the last
+  3 ms of a slide with the glide back at its first keyframe (about one slide in ten: the menu's lens flashed up to
+  208 px back for a frame, which `e2e/nav-smooth.spec.ts`'s "never creeps back" caught now and then).
 * **Bars with options of different widths** (more than a tenth apart, `unevenBoxes`: the Library's All / Not posted
   yet / Posted, the Review caption platform tabs) animate `width` and `height` in the same `glide-slide` animation and
   only move by `transform`, so the pill's round ends and its shadow are never squashed. These bars sit inside a page,
