@@ -29,6 +29,9 @@ export const GLIDE_EASE = [0.22, 1, 0.36, 1] as const;
 export const GLIDE_ANIMATION_ID = "glide-slide";
 /** Keyframes per slide: the curve is sampled this often and run linearly in between, which follows it within a pixel. */
 const STEPS = 24;
+/** How far ahead a new slide is started until its real start, two frames on (a window drawing no frames, hidden, still
+ * lands it in the end). */
+const HOLD_MS = 10_000;
 
 export type Box = { x: number; y: number; width: number; height: number };
 
@@ -211,21 +214,39 @@ export function Glide({
         const run = glide.animate(slideFrames(from, r, axis, unevenBoxes(from, r), own ? null : GLIDE_EASE), {
           duration: ms,
           easing: own || "linear",
-          fill: "backwards",
+          // Both ways: before its start it holds its first keyframe (below), and in WebKit a frame drawn in the last
+          // 3 ms of a slide that fills backwards only showed the glide back at its first keyframe, where it came from
+          // (one frame in about ten slides: the menu's lens flashed 208 px back up, 30 Nov). Filling forwards it holds
+          // its last keyframe, its resting place, until it is let go as it finishes (below).
+          fill: "both",
           id: GLIDE_ANIMATION_ID,
         });
         slide = run;
-        // Start it on the first frame the page draws after the tap, from the moment that frame runs. Left to itself
-        // the browser holds a new animation "pending" until the compositor reports back, which on a busy machine took
-        // several frames (CI: past 900 ms), and Chromium then reported one frame at the new item before the slide
-        // began (a jump ahead and a creep back). Not from the tap, and not from the frame's own timestamp: after a
-        // long task (a heavy page being built) both are already far behind, and the whole slide would be used up
-        // before it was ever drawn. Until that moment it holds its first keyframe (fill: backwards).
-        requestAnimationFrame(() => {
-          if (slide === run && run.pending && run.playState === "running" && document.timeline?.currentTime != null) run.startTime = performance.now();
-        });
+        // Start it on the frame after the first one the page draws after the tap, from the moment that frame runs.
+        // The first frame after a tap draws whatever the tap changed (a new page under the menu: in WebKit 60 to
+        // 120 ms on a busy Mac), and a slide already running through it came out of it most of the way along its
+        // curve: one jump on screen (the phone's tab bar went 197 to 67 px in its first frame, 30 Nov). So it is
+        // started from a time far ahead and holds its first keyframe meanwhile (fill; a start time of its
+        // own also keeps the browser from holding it "pending" until the compositor reports back, which on a busy
+        // machine took several frames, and after which Chromium reported one frame at the new item before the slide
+        // began: a jump ahead and a creep back). Then, two frames on, it is started from that moment. Not from the
+        // tap, and not from a frame's own timestamp: after a long task both are already far behind, and the slide
+        // would be used up before it was drawn. The whole app's slide (stories/pane.tsx) starts the switch's lens with
+        // its panes on the same frame: a start it was given there is kept. A slide re-aimed mid-way goes on at once.
+        if (!travelling && document.timeline?.currentTime != null) {
+          const held = performance.now() + HOLD_MS;
+          run.startTime = held;
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              // (read back within a ms: browsers round the times they hand out)
+              if (slide === run && Math.abs(Number(run.startTime) - held) < 1) run.startTime = performance.now();
+            }),
+          );
+        }
         run.onfinish = () => {
           if (slide === run) slide = null;
+          // (it stands where its last keyframe left it: let go, it never holds the glide there after a later move)
+          run.cancel();
         };
       }
       if (!moved) {
