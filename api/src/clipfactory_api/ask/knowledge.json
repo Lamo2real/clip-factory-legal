@@ -1,5 +1,5 @@
 {
- "version": "d0643a72d257",
+ "version": "6a9c510071c4",
  "parts": [
   {
    "id": "app-map",
@@ -405,7 +405,7 @@
    "id": "contracts-63",
    "title": "CONTRACTS: 63. Clear glass, no blur (owner request, 2026-11-29)",
    "line": "ADR-122. Clear glass, no blur.",
-   "chars": 17501
+   "chars": 17816
   },
   {
    "id": "adr-01",
@@ -1383,7 +1383,7 @@
    "id": "ux-the-logic-of-light",
    "title": "UX_DESIGN_SYSTEM: The logic of light",
    "line": "The owner (2026-11-23): \"the top layer is always brighter than the bottom, and it grows gradually in between ... make",
-   "chars": 16590
+   "chars": 16589
   },
   {
    "id": "ux-typography",

@@ -30,6 +30,8 @@ for (const path of ["/", "/review", "/stories"])
     await settle(page);
     expect(await page.evaluate(blurs), "no blur anywhere").toEqual([]);
     // (where WebGL has no GPU behind it, as on the test runners, the lens stays off: lib/lensGL.ts, the page says so)
+    // (known once the page is first idle)
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
     const gl = (await page.evaluate(() => document.documentElement.dataset.lens)) === "gpu";
     test.skip(!gl, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel");
     await expect.poll(() => page.locator(".lg-mirrored > .lg-mirror > canvas").count(), { timeout: 5000 }).toBeGreaterThan(2);
@@ -39,8 +41,14 @@ for (const path of ["/", "/review", "/stories"])
         if (!c) return [`${el.className}: no canvas`];
         const r = c.getBoundingClientRect();
         const out: string[] = [];
-        // the canvas covers the surface's padding box, under its words, and takes no taps
-        if (Math.abs(r.width - el.clientWidth) > 1 || Math.abs(r.height - el.clientHeight) > 1) out.push(`${el.className}: canvas ${r.width}x${r.height} in ${el.clientWidth}x${el.clientHeight}`);
+        // the canvas covers the surface's padding box (a window-fixed one, the pane its clip, reaches past it: §63
+        // G12), under its words, and takes no taps
+        const b = el.getBoundingClientRect();
+        const x = b.left + el.clientLeft;
+        const y = b.top + el.clientTop;
+        if (c.classList.contains("lg-mirror__canvas--fixed")) {
+          if (r.left > x + 1 || r.top > y + 1 || r.right < x + el.clientWidth - 1 || r.bottom < y + el.clientHeight - 1) out.push(`${el.className}: fixed canvas ${r.left},${r.top} ${r.width}x${r.height} misses ${x},${y} ${el.clientWidth}x${el.clientHeight}`);
+        } else if (Math.abs(r.width - el.clientWidth) > 1 || Math.abs(r.height - el.clientHeight) > 1) out.push(`${el.className}: canvas ${r.width}x${r.height} in ${el.clientWidth}x${el.clientHeight}`);
         if (!(Number(getComputedStyle(c.parentElement!).zIndex) < 0) || getComputedStyle(c.parentElement!).pointerEvents !== "none") out.push(`${el.className}: not under its words`);
         if (getComputedStyle(el).isolation !== "isolate") out.push(`${el.className}: not its own stacking context`);
         return out;

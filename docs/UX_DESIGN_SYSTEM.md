@@ -260,7 +260,7 @@ every lit surface, so one name is right on the page and inside a pane):
 | `--tint-vermilion` | `linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--smoke-rgb) / 0.35)` | The vermilion tint (pills, callouts, the error sound) over smoke 0.35 |
 | `--tint-amber` | `linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--smoke-rgb) / 0.35)` | The amber (warn) tint over smoke 0.35 |
 | `--selected` | `rgb(var(--bone-rgb) / 0.92)` | The selected pill and the glide: the brightest layer, `--on-bone` words |
-| `--fill-field` | `rgb(var(--smoke-deep-rgb) / 0.45)` | Text fields and the link box: a well, one step below its parent |
+| `--fill-field` | `rgb(var(--smoke-deep-rgb) / 0.6)` | Text fields and the link box: a well, one step below its parent |
 | `--shade-field` | `inset 0 3px 10px rgb(var(--shadow-rgb) / 0.35)` | The field's soft inner shade (blurred, never a line) |
 | `--shadow-1` | `var(--light-shadow-1)` | A panel's drop (the older name of `--light-shadow-1`) |
 | `--shadow-2` | `var(--light-shadow-3)` | A floating layer's drop (the older name of `--light-shadow-3`) |

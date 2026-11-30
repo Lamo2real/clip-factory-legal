@@ -36,7 +36,7 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
-      testMatch: /(help-pictures|ask-assistant|ask-markup|nav-smooth|page-still|top-line|job-head|drop-video|home-fit|home-fan|getpaid|stories-switch-slide|phone-edge-to-edge|see-through-still|webkit-glass)\.spec\.ts/,
+      testMatch: /(help-pictures|ask-assistant|ask-markup|nav-smooth|page-still|top-line|job-head|drop-video|home-fit|home-fan|getpaid|stories-switch-slide|phone-edge-to-edge|see-through-still|webkit-glass|glass-scroll-lock)\.spec\.ts/,
     },
     {
       name: "webkit-phone",

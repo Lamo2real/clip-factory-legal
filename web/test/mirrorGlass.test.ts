@@ -8,7 +8,7 @@ import { layersKey, readPageBackdrop } from "../src/lib/glassMirror.ts";
 import { len, placeImage, pos, splitTop, stops } from "../src/lib/backdropRaster.ts";
 import { tailOf, type LensGL } from "../src/lib/lensGL.ts";
 import { LENS_FOLD } from "../src/lib/liquidGlass.ts";
-import { MIRROR_CSS, watchMirrorGlass } from "../src/lib/mirrorGlass.ts";
+import { clippedAbove, MIRROR_CSS, OVERSCAN, watchMirrorGlass } from "../src/lib/mirrorGlass.ts";
 import { luminance } from "../src/lib/background.ts";
 import { layersOf, paneSmoke, poolGrid, rgbOf, smokedLuminance, solveSmoke, SMOKE_CAP, SMOKE_CELL, SMOKE_EVERY, SMOKE_FLOOR, SMOKE_HYST, SMOKE_LIFT, SMOKE_MARGIN, SMOKE_PEAK, SMOKE_RGB, type LumGrid } from "../src/lib/glassSmoke.ts";
 
@@ -66,6 +66,43 @@ describe("the GPU lens is Chromium's lens", () => {
     // the same key light as lensPixel (top left)
     expect(gl).toContain("vec2(-.62,-.78)");
     for (const f of ["lensGL.ts", "mirrorGlass.ts", "backdropRaster.ts"]) expect(readFileSync(join(SRC, "lib", f), "utf8"), f).not.toMatch(/filter\s*[:=]\s*["'`]?blur|\.filter = .*blur/);
+  });
+});
+
+// §63 G12 (owner, 2026-11-30: the lens "should be fixed on the background"): the copy is fixed to the window and the
+// pane only clips it, so a frame the browser scrolls ahead of the page slides the pane over a still picture. The
+// browser checks (e2e/glass-scroll-lock.spec.ts) measure it; these hold the parts in place.
+describe("the lens is fixed to the backdrop", () => {
+  const rect = (l: number, t: number, w: number, h: number) => ({ left: l, top: t, right: l + w, bottom: t + h, width: w, height: h, x: l, y: t, toJSON: () => ({}) }) as DOMRect;
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+  it("a window-fixed canvas, clipped by its pane, reaching past it by the overscan", () => {
+    expect(MIRROR_CSS).toMatch(/\.lg-mirror>\.lg-mirror__canvas--fixed\{position:fixed;[^}]*will-change:transform/);
+    // (the pane clips it: clip-path clips a fixed box inside it, an overflow does not)
+    expect(MIRROR_CSS).toMatch(/\.lg-mirror\{[^}]*clip-path:border-box/);
+    expect(OVERSCAN.y).toBeGreaterThanOrEqual(64);
+    const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
+    // (the shader draws the canvas's area round the pane, the lens measured from the pane itself; no rim past it)
+    expect(gl).toContain("vec2 p=area.xy-rect.xy+uv*area.zw;");
+    expect(gl).toContain("float ov=inside<-1.?1.:0.;");
+  });
+  it("keeps the canvas inside a pane that something round it clips or scrolls", () => {
+    const outer = document.createElement("div");
+    const pane = document.createElement("div");
+    outer.append(pane);
+    document.body.append(outer);
+    vi.spyOn(pane, "getBoundingClientRect").mockReturnValue(rect(10, 10, 100, 100));
+    vi.spyOn(outer, "getBoundingClientRect").mockReturnValue(rect(0, 0, 500, 500));
+    expect(clippedAbove(pane), "nothing clips it").toBe(false);
+    outer.style.overflow = "hidden";
+    expect(clippedAbove(pane), "a clip that holds all of it").toBe(false);
+    vi.spyOn(outer, "getBoundingClientRect").mockReturnValue(rect(0, 0, 60, 500));
+    expect(clippedAbove(pane), "a clip that cuts it").toBe(true);
+    vi.spyOn(outer, "getBoundingClientRect").mockReturnValue(rect(0, 0, 500, 500));
+    Object.defineProperty(outer, "scrollHeight", { value: 900 });
+    Object.defineProperty(outer, "clientHeight", { value: 500 });
+    expect(clippedAbove(pane), "a scroller of its own").toBe(true);
   });
 });
 

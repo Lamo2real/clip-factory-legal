@@ -21,10 +21,12 @@ varying vec2 uv;
 uniform sampler2D tex;
 uniform vec2 view;
 uniform vec4 rect;
+// (area: the part of the window this canvas covers, which is the pane plus an overscan margin; rect is the pane)
+uniform vec4 area;
 // (fringe: the colours' total split at the very rim, px; maxShift: the most the lens moves the picture, px)
 uniform float radius,band,depth,mag,zoom,barrel,fringe,maxShift,spec,sat,bright;
 void main(){
-  vec2 size=rect.zw;vec2 p=uv*size;vec2 c=p-size*.5;
+  vec2 size=rect.zw;vec2 p=area.xy-rect.xy+uv*area.zw;vec2 c=p-size*.5;
   float b=max(1.,band);
   // The rim bends along a corner at least as round as the band is wide: a sharper corner would turn the light's way
   // in by 90 degrees at the corner's diagonal, a visible wedge (a seam) in the bent picture.
@@ -35,7 +37,10 @@ void main(){
   if(q.x>0.&&q.y>0.){float l=max(length(q),1e-4);n=q/l*sg;inside=r-length(q);}
   else if(q.x>q.y){n=vec2(sg.x,0.);inside=r-q.x;}
   else{n=vec2(0.,sg.y);inside=r-q.y;}
-  float t=inside>=b?0.:1.-clamp(inside,0.,b)/b;
+  // (outside the pane, in the canvas's overscan margin, which the pane's clip hides, the backdrop is only magnified:
+  // no rim there, so a frame the compositor scrolls ahead of the page shows the picture, never a second rim)
+  float ov=inside<-1.?1.:0.;
+  float t=inside>=b||ov>0.?0.:1.-clamp(inside,0.,b)/b;
   // (edge slope at most 2 x 0.36: the rim compresses the picture, never folds it; LENS_FOLD in lib/liquidGlass.ts)
   float bend=t*t*min(depth,b*0.36);
   // The magnifier (a detective's glass): the whole pane reads from nearer its middle by 1/zoom, easing towards the rim
@@ -43,7 +48,7 @@ void main(){
   // the same under the words as around them (the pane's one even smoke keeps the words readable, lib/glassSmoke.ts).
   // (rho from the half-diagonal: the same in every direction; the ease at most zoom-1, so it never reads outwards)
   float R=max(length(size*.5),1.);
-  float rho2=dot(c,c)/(R*R);
+  float rho2=min(dot(c,c)/(R*R),1.);
   float bz=clamp(barrel,0.,max(zoom-1.,0.));
   vec2 z=zoom>1.?c*((1.+bz*rho2)/zoom-1.):vec2(0.);
   vec2 u=c/(size*.5);
@@ -55,7 +60,7 @@ void main(){
   vec2 o=rect.xy+p;
   // The fringe: only in the outer min(band,10) px, 1 at the edge easing to 0 inwards; a fixed split along the normal.
   float fb=min(b,10.);
-  float rw=inside>=fb?0.:1.-clamp(inside,0.,fb)/fb;
+  float rw=inside>=fb||ov>0.?0.:1.-clamp(inside,0.,fb)/fb;
   rw*=rw;
   vec2 fo=n*(fringe*.5)*rw;
   vec3 col=vec3(texture2D(tex,(o+d-fo)/view).r,texture2D(tex,(o+d)/view).g,texture2D(tex,(o+d+fo)/view).b);
@@ -73,6 +78,8 @@ export interface LensDraw {
   y: number;
   w: number;
   h: number;
+  /** the part of the window its canvas covers (the box and an overscan margin round it); default the box */
+  area?: { x: number; y: number; w: number; h: number };
   radius: number;
   band: number;
   depth: number;
@@ -145,7 +152,7 @@ export class LensGL {
     const loc = gl.getAttribLocation(prog, "a");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ["tex", "view", "rect", "radius", "band", "depth", "mag", "zoom", "barrel", "fringe", "maxShift", "spec", "sat", "bright"]) this.u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ["tex", "view", "rect", "area", "radius", "band", "depth", "mag", "zoom", "barrel", "fringe", "maxShift", "spec", "sat", "bright"]) this.u[n] = gl.getUniformLocation(prog, n);
     this.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     for (const [k, v] of [
@@ -200,6 +207,7 @@ export class LensGL {
     this.off.width = this.off.height = 1024;
     gl.viewport(0, 0, 1024, 1024);
     gl.uniform4f(this.u.rect!, 0, 0, 1024, 1024);
+    gl.uniform4f(this.u.area!, 0, 0, 1024, 1024);
     for (const n of ["radius", "band", "depth", "mag", "fringe", "maxShift", "spec", "sat", "bright"]) gl.uniform1f(this.u[n]!, 20);
     const px = new Uint8Array(4);
     // (one draw first, waited for: the shader is built on its first use, which says nothing about drawing)
@@ -257,6 +265,8 @@ export class LensGL {
     }
     gl.viewport(0, 0, w, h);
     gl.uniform4f(this.u.rect!, s.x, s.y, s.w, s.h);
+    const a = s.area ?? s;
+    gl.uniform4f(this.u.area!, a.x, a.y, a.w, a.h);
     gl.uniform1f(this.u.radius!, s.radius);
     gl.uniform1f(this.u.band!, s.band);
     gl.uniform1f(this.u.depth!, s.depth);

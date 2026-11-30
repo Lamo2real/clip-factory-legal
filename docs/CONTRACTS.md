@@ -23307,3 +23307,6 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   - Tests: `web/test/mirrorGlass.test.ts` (the smoke solver and its CSS), `web/test/liquidGlass.test.ts` (the calm
     lens), `web/test/storiesGlassMerge.test.ts` (neutral tinted tiles), `web/e2e/webkit-glass.spec.ts` (every mirrored
     pane one even neutral smoke; over a white picture bone keeps AA under every word).
+- **G12. Lens fixed to the background on scroll (the owner, 2026-11-30: "It should be fixed on the background").**
+  The GPU copy is a window-fixed canvas the pane only clips (`OVERSCAN` past it): a frame scrolled ahead of the page
+  slides the pane over a still picture. Test: `web/e2e/glass-scroll-lock.spec.ts`.

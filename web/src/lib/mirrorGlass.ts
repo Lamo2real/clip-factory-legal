@@ -15,10 +15,13 @@
 //                        smoke's strength is worked out per pane from the backdrop the lens shows there
 //                        (lib/glassSmoke.ts): just enough that the palest word keeps AA, light over a dark photo,
 //                        darker over a white picture. The pane's dimming is folded into it (the lens draws bright=1).
-//   .lg-mirror__canvas   the bent backdrop, at up to 2 canvas px per CSS px (lower on a device that falls behind).
+//   .lg-mirror__canvas   the bent backdrop, at up to 2 canvas px per CSS px (lower on a device that falls behind). It is
+//                        fixed to the window, the pane only its clip, and reaches OVERSCAN px past the pane (§63 G12).
 //
 // Following the page: a surface is drawn again only when it moved, changed size or the backdrop changed. A scroll
-// event comes just before its frame is drawn, so a card that scrolls is drawn where it is in that very frame; a sheet
+// event comes just before its frame is drawn, so a card that scrolls is drawn where it is in that very frame (and in a
+// frame the browser scrolls ahead of the page, on its own thread, the pane slides over its still canvas: the picture
+// stays with the backdrop, never with the card); a sheet
 // sliding in is followed frame by frame until its transition ends; a fixed bar is never drawn again. The living
 // backdrop's slow drift is caught up every few seconds while nothing moves.
 //
@@ -163,6 +166,7 @@ export const MIRROR_CSS = `
 .lg-mirrored>.lg-mirror::after{background:rgb(var(--smoke-rgb,12 12 12)/var(--lg-smoke,.5))!important;-webkit-mask:none!important;mask:none!important;transition:background-color var(--lg-smoke-ms,0ms) cubic-bezier(.45,0,.55,1)}
 @media (prefers-reduced-motion:reduce){.lg-mirrored>.lg-mirror::after{transition:none}}
 .lg-mirror__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
+.lg-mirror>.lg-mirror__canvas--fixed{position:fixed;inset:auto;left:0;top:0;border-radius:0;transform-origin:0 0;will-change:transform}
 `;
 
 /** Small controls keep the CSS glass in the mirror: React writes their words in place, and a lens that small shows nothing. */
@@ -170,6 +174,9 @@ export const MIRROR_MIN = 40;
 /** A device that takes longer than this (ms) to draw its lenses in a frame, or whose frames come late while they
  * follow a scroll, draws them at a lower resolution. */
 export const SLOW_FRAME_MS = 7;
+/** How far (CSS px) a pane's window-fixed canvas reaches past its sides and its top and bottom: what a frame the
+ * compositor scrolls ahead of the page shows under the pane's edge (a scroll moves up to this much in one frame). */
+export const OVERSCAN = { x: 16, y: 96 };
 /** How often the living backdrop's drift is caught up while nothing moves (ms). */
 export const DRIFT_EVERY = 6000;
 
@@ -178,6 +185,11 @@ interface Item {
   canvas: HTMLCanvasElement;
   sink: ImageBitmapRenderingContext | CanvasRenderingContext2D;
   look: string;
+  /** the canvas is fixed to the window (the pane only clips it), where it was put (translate, px), and its CSS size */
+  fixed: boolean;
+  tx: number;
+  ty: number;
+  size: string;
   draw: { radius: number; band: number; depth: number; mag: number; zoom: number; barrel: number; fringe: number; spec: number; sat: number; bright: number };
   at: string;
   dirty: boolean;
@@ -215,6 +227,25 @@ export function wordRects(el: HTMLElement): WordRect[] {
   }
   for (const svg of Array.from(el.querySelectorAll("svg, img"))) if (!svg.closest(".lg-mirror") && !svg.parentElement?.closest("svg")) push(svg.getBoundingClientRect());
   return out;
+}
+
+/**
+ * Whether something round the pane (not the page itself) clips it or scrolls it: a window-fixed canvas would escape
+ * that clip (a fixed box is clipped only by its own pane's clip-path, never by an overflow round it), so such a pane
+ * keeps its canvas inside it, as before.
+ */
+export function clippedAbove(el: HTMLElement): boolean {
+  const doc = el.ownerDocument;
+  const box = el.getBoundingClientRect();
+  for (let a = el.parentElement; a && a !== doc.body && a !== doc.documentElement; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    const clips = cs.overflowX !== "visible" || cs.overflowY !== "visible" || /paint|strict|content/.test(cs.contain);
+    if (!clips) continue;
+    if (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1) return true;
+    const r = a.getBoundingClientRect();
+    if (box.left < r.left - 0.5 || box.top < r.top - 0.5 || box.right > r.right + 0.5 || box.bottom > r.bottom + 0.5) return true;
+  }
+  return false;
 }
 
 function injectStyle() {
@@ -339,7 +370,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (!sink) return drop(el);
       const staticPos = cs.position === "static";
       if (staticPos) el.style.position = "relative";
-      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos, smoke: null, smokeAt: -Infinity, smokeKey: "", smokeLook: { sat: 1, inkL, layers: [], lift: SMOKE_LIFT, pad: { l: 0, t: 0, r: 0, b: 0 } }, box: null, words: [], probe: null };
+      it = { root: box, canvas, sink, look: "", fixed: false, tx: 0, ty: 0, size: "", draw, at: "", dirty: true, staticPos, smoke: null, smokeAt: -Infinity, smokeKey: "", smokeLook: { sat: 1, inkL, layers: [], lift: SMOKE_LIFT, pad: { l: 0, t: 0, r: 0, b: 0 } }, box: null, words: [], probe: null };
       items.set(el, it);
     }
     // (React may rewrite the surface's words, textContent, or add a child after it: put the mirror back, last)
@@ -372,8 +403,32 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       const r = el.getBoundingClientRect();
       resmoke(it, el, { x: r.left + el.clientLeft, y: r.top + el.clientTop, w: el.clientWidth, h: el.clientHeight }, true);
     }
-    const cw = Math.max(1, Math.round(el.clientWidth * scale));
-    const ch = Math.max(1, Math.round(el.clientHeight * scale));
+    // The canvas is fixed to the window, the pane its clip (§63 G12): when the browser scrolls the page on its own
+    // thread, ahead of this script, the pane slides over a still picture, as a lens over a photo, instead of carrying
+    // its picture along until it is drawn again. A pane inside a clip or scroller of its own keeps its canvas in it.
+    const fixed = !clippedAbove(el);
+    if (fixed !== it.fixed) {
+      it.fixed = fixed;
+      it.canvas.classList.toggle("lg-mirror__canvas--fixed", fixed);
+      if (!fixed) {
+        it.canvas.style.removeProperty("transform");
+        it.canvas.style.removeProperty("width");
+        it.canvas.style.removeProperty("height");
+        it.size = "";
+      }
+      it.tx = it.ty = 0;
+      it.at = "";
+      it.dirty = true;
+    }
+    // (a fixed canvas lies over its pane from the start, even off screen where it is not drawn yet)
+    if (fixed && el.clientWidth && el.clientHeight) {
+      const r = el.getBoundingClientRect();
+      putFixed(it, { x: r.left + el.clientLeft, y: r.top + el.clientTop, w: el.clientWidth, h: el.clientHeight }, it.canvas.getBoundingClientRect());
+    }
+    const mx = fixed ? 2 * OVERSCAN.x : 0;
+    const my = fixed ? 2 * OVERSCAN.y : 0;
+    const cw = Math.max(1, Math.round((el.clientWidth + mx) * scale));
+    const ch = Math.max(1, Math.round((el.clientHeight + my) * scale));
     // (a hidden surface, the other app's at rest, keeps its last picture: back on screen it is there at once)
     if (el.clientWidth && el.clientHeight && (it.canvas.width !== cw || it.canvas.height !== ch)) {
       it.canvas.width = cw;
@@ -381,6 +436,29 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       it.dirty = true;
     }
   };
+
+  /**
+   * Puts a pane's window-fixed canvas over the pane and its overscan (window px), by a transform from wherever its
+   * containing block is (the window, or a transformed box round the pane), measured from `cr`, its box now. Returns
+   * the part of the window it covers.
+   */
+  function putFixed(it: Item, box: { x: number; y: number; w: number; h: number }, cr: DOMRect) {
+    const area = { x: box.x - OVERSCAN.x, y: box.y - OVERSCAN.y, w: box.w + 2 * OVERSCAN.x, h: box.h + 2 * OVERSCAN.y };
+    const size = `${area.w}x${area.h}`;
+    if (size !== it.size) {
+      it.size = size;
+      it.canvas.style.width = `${area.w}px`;
+      it.canvas.style.height = `${area.h}px`;
+    }
+    const tx = area.x - (cr.left - it.tx);
+    const ty = area.y - (cr.top - it.ty);
+    if (tx !== it.tx || ty !== it.ty) {
+      it.tx = tx;
+      it.ty = ty;
+      it.canvas.style.transform = `translate(${tx}px,${ty}px)`;
+    }
+    return area;
+  }
 
   /**
    * The pane's one even smoke (lib/glassSmoke.ts), worked out again when it moved, changed size or look, or the
@@ -425,25 +503,32 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (!ready || stopped || sliding()) return;
     if (gl.lost()) return remake();
     const v = view();
-    const boxes: [Item, HTMLElement, DOMRect][] = [];
-    for (const [el, it] of items) boxes.push([it, el, el.getBoundingClientRect()]);
+    // (every box read first, the panes' and their fixed canvases', so the page is laid out once a frame)
+    const boxes: [Item, HTMLElement, DOMRect, DOMRect | null][] = [];
+    for (const [el, it] of items) boxes.push([it, el, el.getBoundingClientRect(), it.fixed ? it.canvas.getBoundingClientRect() : null]);
     // (only the drawing counts towards a slow frame: the smoke is a few grid reads, and is not the lens)
     let drawMs = 0;
     let drew = 0;
-    for (const [it, el, r] of boxes) {
-      if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.top > v.h || r.left > v.w) continue;
+    for (const [it, el, r, cr] of boxes) {
+      const mx = it.fixed ? OVERSCAN.x : 0;
+      const my = it.fixed ? OVERSCAN.y : 0;
+      if (r.width < 1 || r.height < 1 || r.bottom < -my || r.right < -mx || r.top > v.h + my || r.left > v.w + mx) continue;
       const x = r.left + el.clientLeft;
       const y = r.top + el.clientTop;
       const at = `${x.toFixed(2)},${y.toFixed(2)},${el.clientWidth},${el.clientHeight}`;
-      if (!it.dirty && at === it.at) continue;
+      // (a fixed canvas whose containing block moved on its own, the slide between the apps ending, is put back too)
+      const off = !!cr && (Math.abs(cr.left - (x - mx)) > 0.5 || Math.abs(cr.top - (y - my)) > 0.5);
+      if (!it.dirty && at === it.at && !off) continue;
       it.at = at;
       it.dirty = false;
       const box = { x, y, w: el.clientWidth, h: el.clientHeight };
       // (its smoke first, should it be new: never a frame of the lens without it)
       resmoke(it, el, box, it.smoke === null);
+      let area = box;
+      if (it.fixed && cr) area = putFixed(it, box, cr);
       // (the lens lights its rim everywhere and dims nowhere: the pane's dimming is its even smoke)
       const t0 = performance.now();
-      gl.draw(it.canvas, { ...box, ...it.draw }, it.sink);
+      gl.draw(it.canvas, { ...box, area, ...it.draw }, it.sink);
       drawMs += performance.now() - t0;
       drew++;
     }
