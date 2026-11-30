@@ -23186,7 +23186,8 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   test runners) would cost more than the lens shows: there it stays off, and every pane keeps the lens or tint it had
   (Chromium's in one pass, no fringe: every pass is drawn on the CPU there). The page never waits to find out. WebKit
   asks WebGPU for a real adapter once the page is idle (no WebGL context made where there is none), then times one
-  WebGL draw (WebKit names every renderer "Apple GPU"; a GPU draws it in about a millisecond, the CPU in tens).
+  WebGL draw (WebKit names every renderer "Apple GPU"; a GPU draws it in about a millisecond, the CPU in tens). A
+  WebKit without WebGPU (Safari before 26, a test runner) makes no WebGL to find out and keeps the tint.
   Chromium, which bends with its own lens anyway, asks no GPU at all (waking the GPU process on a machine without one
   makes every frame late) and takes a capable device as having one: more than 4 cores and 4 GB, no Save-Data. The
   answer is kept for the next visit.

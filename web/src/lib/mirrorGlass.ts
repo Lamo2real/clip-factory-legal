@@ -128,10 +128,14 @@ export function whenGpuKnown(known: (gpu: boolean) => void): () => void {
           }
           settle(gpuGlass());
         })
-        .catch(() => settle(gpuGlass()));
+        .catch(() => settle(false));
       return;
     }
-    settle(gpuGlass());
+    // No WebGPU (Safari before 26, a test runner's WebKit): no WebGL is made to find out (on a machine without a GPU
+    // that alone can hold the page for seconds); the glass keeps its tint and bevel.
+    gpu = false;
+    document.documentElement.dataset.lens = "none";
+    settle(false);
   };
   const idle = typeof window.requestIdleCallback === "function";
   const id = idle ? window.requestIdleCallback(run, { timeout: 3000 }) : window.setTimeout(run, 1200);
