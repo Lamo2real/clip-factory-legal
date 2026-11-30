@@ -328,7 +328,9 @@ under its words.
 - **Every surface on the stage bends a copy of it** (wherever WebGL runs: the Mac app, Safari, the iPhone and Chromium;
   `data-glass="liquid"`): it holds a canvas with the stage in it (`.stories-app::before`, read as computed), bent on
   the GPU by the same lens (lib/mirrorGlass.ts, lib/lensGL.ts). It is clear glass: its tint and bevel lie above the
-  canvas (`inherit`) only under its words, icons and controls, a soft scrim (lib/glassScrim.ts, CONTRACTS §63 G4), so
+  canvas (`inherit`) only under its words, icons and controls, as tight plates with a 3 px edge, never a wash
+  (lib/glassScrim.ts, CONTRACTS §63 G4); a plain row inside it (Needs you, being made, the numbers) has no fill of its
+  own there, only its sheen, so
   every floor holds there and the rest shows the stage bent and bright; its dim and saturation are the same
   (`--lg-mirror-tail`, glass.css), under the scrim only. Controls, bars, sheets and lists over the page keep their
   glass without a canvas (in Chromium the backdrop-filter lens). Budget 24 surfaces (16 on a phone).

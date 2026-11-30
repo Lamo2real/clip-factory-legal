@@ -132,11 +132,64 @@ describe("the scrim: clear glass, the tint only under what is read or tapped (§
     expect(gl).toContain("mix(1.,bright,m)");
     expect(gl).toContain("spec*(1.-m)");
   });
-  it("pads every mark at full tint, and leaves the clear glass only a breath of it", async () => {
-    const { SCRIM_BASE, SCRIM_PAD, SCRIM_FEATHER } = await import("../src/lib/glassScrim.ts");
+  it("holds a tight plate to every line at full tint, with a short hard-ish edge, never a wide wash (owner, 2026-11-30)", async () => {
+    const { SCRIM_BASE, SCRIM_PAD, SCRIM_PAD_ICON, SCRIM_PAD_BOX, SCRIM_FEATHER, SCRIM_STEP, scrimAlpha } = await import("../src/lib/glassScrim.ts");
     expect(SCRIM_BASE).toBeLessThanOrEqual(0.2); // (0 since §63 G10)
-    expect(SCRIM_PAD).toBeGreaterThanOrEqual(8);
-    expect(SCRIM_FEATHER).toBeGreaterThan(SCRIM_PAD);
+    // full tint at least 3 px past every line box, after the mask's own resampling (one scrim px)
+    expect(SCRIM_PAD).toBeGreaterThanOrEqual(SCRIM_STEP + 2);
+    expect(SCRIM_PAD_ICON).toBeGreaterThanOrEqual(SCRIM_STEP + 1);
+    expect(SCRIM_PAD_BOX).toBeGreaterThanOrEqual(SCRIM_STEP);
+    expect(SCRIM_STEP).toBeLessThanOrEqual(1);
+    // the plate's edge: short, and never back up as it goes out
+    expect(SCRIM_FEATHER).toBeLessThanOrEqual(4);
+    expect(scrimAlpha(0)).toBe(1);
+    expect(scrimAlpha(-3)).toBe(1);
+    expect(scrimAlpha(SCRIM_FEATHER + 0.01)).toBe(SCRIM_BASE);
+    let last = 1;
+    for (let d = 0; d <= SCRIM_FEATHER + 1; d += 0.25) {
+      expect(scrimAlpha(d)).toBeLessThanOrEqual(last);
+      last = scrimAlpha(d);
+    }
+  });
+  it("draws full tint over each mark and its room, steps down at the edge, and clear beyond it", async () => {
+    const { drawScrim, SCRIM_PAD, SCRIM_FEATHER, scrimAlpha } = await import("../src/lib/glassScrim.ts");
+    // a canvas stub that keeps what each fill lays (its alpha, its shapes), composited source-over per point
+    const fills: { alpha: number; rects: number[][] }[] = [];
+    let alpha = 1;
+    let path: number[][] = [];
+    const ctx = {
+      setTransform: () => undefined,
+      clearRect: () => undefined,
+      scale: () => undefined,
+      fillRect: (x: number, y: number, w: number, h: number) => fills.push({ alpha, rects: [[x, y, w, h]] }),
+      beginPath: () => (path = []),
+      roundRect: (x: number, y: number, w: number, h: number) => path.push([x, y, w, h]),
+      fill: () => fills.push({ alpha, rects: path }),
+      set globalAlpha(a: number) {
+        alpha = a;
+      },
+      get globalAlpha() {
+        return alpha;
+      },
+      fillStyle: "",
+    };
+    const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+    drawScrim(document, 200, 100, [{ x: 50, y: 40, w: 60, h: 16 }], canvas);
+    expect(canvas.width).toBe(200);
+    const at = (px: number, py: number) => fills.reduce((a, f) => (f.rects.some(([x, y, w, h]) => px >= x! && px <= x! + w! && py >= y! && py <= y! + h!) ? a + (1 - a) * f.alpha : a), 0);
+    // inside the mark and its room: all of it
+    expect(at(80, 48)).toBeCloseTo(1, 6);
+    expect(at(50 - SCRIM_PAD + 0.1, 48)).toBeCloseTo(1, 6);
+    // the edge: exactly the steps scrimAlpha says, a px apart
+    for (let d = 0.5; d < SCRIM_FEATHER; d += 1) expect(at(50 - SCRIM_PAD - d, 48)).toBeCloseTo(scrimAlpha(d), 6);
+    // past it: the clear glass
+    expect(at(50 - SCRIM_PAD - SCRIM_FEATHER - 0.5, 48)).toBe(0);
+    expect(at(10, 10)).toBe(0);
+  });
+  it("bends the backdrop the same under the words as around them (no streaks at a plate's edge)", () => {
+    const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
+    expect(gl).toContain("vec2 d=-n*bend-u*mag+z;");
+    expect(gl).not.toMatch(/\*\(1\.-\.8\*m\)/);
   });
 });
 

@@ -229,7 +229,8 @@ html:has(.setup-todo[data-mode="pill"]) {
   width: var(--todo-w);
   /* Never down to the Ask pill (and the update bar under it). */
   max-height: calc(100dvh - var(--top-line) - var(--help-bottom, 24px) - 48px - 14px);
-  /* Pages scroll under the open list too: a floating layer's tint and light. */
+  /* A floating layer's tint and light (its CSS glass). The page is padded clear of the column, never under it, so where
+     the lens runs it is clear glass on the backdrop like every pane, this tint only under its words (§63 G4). */
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);

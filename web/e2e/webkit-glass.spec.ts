@@ -46,3 +46,75 @@ for (const path of ["/", "/review", "/stories"])
     );
     expect(wrong).toEqual([]);
   });
+
+// §63 G4 (owner, 2026-11-30): a pane's tint lies as tight plates under its words, never a wash, and the setup list's
+// column beside the page is clear glass too. contrast.spec's scan cannot see the scrim (it assumes full tint under every
+// word), so here each pane's scrim is read back and every line of words must lie on full tint.
+test("/library: the setup column is clear glass, and every word lies on full tint", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/library");
+  await settle(page);
+  // (whether the lens runs is known once the page is first idle)
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+  const gl = (await page.evaluate(() => document.documentElement.dataset.lens)) === "gpu";
+  test.skip(!gl, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel");
+  await expect(page.locator(".setup-todo--rail")).toHaveClass(/lg-mirrored/, { timeout: 5000 });
+  // (the scrims are laid at most every 150 ms: let the last one land)
+  await page.waitForTimeout(600);
+  const result = await page.evaluate(async () => {
+    const bad: string[] = [];
+    let panes = 0;
+    let clear = 0;
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(".lg-mirrored"))) {
+      const v = el.querySelector<HTMLElement>(":scope > .lg-mirror")?.style.getPropertyValue("--lg-scrim") ?? "";
+      if (!v) continue;
+      panes++;
+      const img = new Image();
+      img.src = v.slice(5, -2);
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const x = c.getContext("2d")!;
+      x.drawImage(img, 0, 0);
+      const data = x.getImageData(0, 0, c.width, c.height).data;
+      let sum = 0;
+      for (let i = 3; i < data.length; i += 4) sum += data[i]! / 255;
+      if (sum / (data.length / 4) < 0.85) clear++;
+      const sx = img.width / el.clientWidth;
+      const sy = img.height / el.clientHeight;
+      const box = el.getBoundingClientRect();
+      const ox = box.left + el.clientLeft;
+      const oy = box.top + el.clientTop;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const p = n.parentElement;
+        if (!n.nodeValue?.trim() || !p || p.closest(".lg-mirror") || p.closest(".lg-mirrored") !== el) continue;
+        range.selectNodeContents(n);
+        for (const q of Array.from(range.getClientRects())) {
+          const x0 = Math.max(q.left, box.left) - ox;
+          const x1 = Math.min(q.right, box.right) - ox;
+          const y0 = Math.max(q.top, box.top) - oy;
+          const y1 = Math.min(q.bottom, box.bottom) - oy;
+          if (x1 <= x0 || y1 <= y0) continue;
+          for (let yy = y0; yy <= y1; yy += 2)
+            for (let xx = x0; xx <= x1; xx += 2) {
+              const a = data[(Math.min(img.height - 1, Math.floor(yy * sy)) * img.width + Math.min(img.width - 1, Math.floor(xx * sx))) * 4 + 3]!;
+              if (a < 250) {
+                bad.push(`${el.className.split(" ")[0]}: "${n.nodeValue.trim().slice(0, 24)}" at ${Math.round(xx)},${Math.round(yy)} alpha ${a}`);
+                xx = x1 + 1;
+                yy = y1 + 1;
+              }
+            }
+        }
+      }
+    }
+    return { bad, panes, clear };
+  });
+  expect(result.bad, "every word on full tint").toEqual([]);
+  expect(result.panes).toBeGreaterThan(4);
+  // (tight plates: most panes are mostly clear glass)
+  expect(result.clear).toBeGreaterThan(result.panes / 2);
+});

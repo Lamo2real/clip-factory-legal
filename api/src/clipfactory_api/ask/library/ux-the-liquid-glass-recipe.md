@@ -37,7 +37,7 @@ Variants: `.glass--green` (the lead panel: the hero, the sign-in card, Library's
 at the rim and corners, a prism fringe where the colours split at the rim, a bright rim light (`.lg-on`; ADR-117 and
 ADR-122, [CONTRACTS §60 and §63](CONTRACTS.md)), within a budget of 24 surfaces; the title plates stay flat. A pane on
 the backdrop is clear glass (a copy of the backdrop bent on the GPU, every browser) with its tint only under its words
-and controls, a soft scrim, so every contrast holds; glass over the page keeps its tint (Chromium bends the page
+and controls, as tight plates (4 px round each line, a 3 px edge, no wash), so every contrast holds; glass over the page keeps its tint (Chromium bends the page
 behind it). A pane on the backdrop is a magnifying glass: the backdrop zoomed about 1.3 times at its middle and bowing
 outwards at its edges (§63 G10). No `blur()` anywhere in the UI.
 

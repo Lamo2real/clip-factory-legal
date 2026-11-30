@@ -622,6 +622,14 @@ html:is(.see-through, [data-backdrop]) .perf__updated > span {
 .glass.lg-mirrored > .lg-mirror::before {
   background: var(--glass-light);
 }
+/* Inside clear glass, a plain row (a setup row, a post, a similar clip, a rewards line, a hint) is clear too: no green
+   of its own across it (owner, 2026-11-30: "every pane ... no tint"). Its lit bevel still makes it one step up from its
+   pane, and its words, icons and buttons each keep their tight plate of the pane's tint (lib/glassScrim.ts). A row
+   whose colour says something (ready, sent, failed, try again) keeps it. */
+.glass.lg-mirrored :is(.todo-row:not(.is-ready), .post, .similar__item, .cr-line:not(.is-ok, .is-bad), .gstep__hint),
+.glass.lg-mirrored :is(.todo-row:not(.is-ready), .post, .similar__item, .cr-line:not(.is-ok, .is-bad), .gstep__hint):hover {
+  background: none;
+}
 /* WebKit's lens (lib/glassMirror.ts): the same tail on the surface's copy of the backdrop as on the backdrop itself. */
 .lg-on {
   --lg-mirror-tail: var(--lg-tail, saturate(var(--glass-saturate)) brightness(var(--glass-brightness)));

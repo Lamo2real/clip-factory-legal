@@ -35,14 +35,15 @@ void main(){
   else{n=vec2(0.,sg.y);inside=r-q.y;}
   float t=inside>=b?0.:1.-clamp(inside,0.,b)/b;
   float bend=t*t*min(depth,b*0.48);
-  // (the scrim: under the words the backdrop lies almost still, so nothing busy moves behind a word)
+  // (the scrim: where the tint lies under the words)
   float m=texture2D(scrim,uv).a;
   // The magnifier (a detective's glass): the whole pane reads from nearer its middle by 1/zoom, easing towards the rim
-  // (barrel), so the backdrop is zoomed in the middle and its lines bow outwards at the edges and corners. It stays even
-  // under the words (it is smooth); only the rim's own bend lies still there.
+  // (barrel), so the backdrop is zoomed in the middle and its lines bow outwards at the edges and corners. The bend is
+  // the same under the words as around them: the scrim's plates are tight, and a bend that changed at their edge would
+  // smear the backdrop into streaks around every word (the tint and the dimming keep the words readable).
   vec2 u=c/(size*.5);
   vec2 z=c*((1.+barrel*dot(u,u)*.5)/zoom-1.);
-  vec2 d=(-n*bend-u*mag)*(1.-.8*m)+z;
+  vec2 d=-n*bend-u*mag+z;
   vec2 o=rect.xy+p;
   vec3 col=vec3(texture2D(tex,(o+d*(1.+fringe))/view).r,texture2D(tex,(o+d)/view).g,texture2D(tex,(o+d*(1.-fringe))/view).b);
   float f=dot(n,vec2(-.62,-.78));

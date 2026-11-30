@@ -406,7 +406,18 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const follow = () => {
     if (!followFrame && items.size) followFrame = requestAnimationFrame(step);
   };
-  const onScroll = () => place();
+  const onScroll = (e: Event) => {
+    // (something scrolls inside a pane, its rows or a sideways list: its words moved, so its scrim is laid again, or a
+    // word would slide onto the clear glass)
+    const t = e.target as Element | null;
+    const host = t && t.nodeType === 1 ? (t.closest(".lg-mirrored") as HTMLElement | null) : null;
+    const it = host && host !== t ? items.get(host) : undefined;
+    if (it) {
+      it.scrimDirty = true;
+      schedule();
+    }
+    place();
+  };
   const onMotion = (e: Event) => {
     movingUntil = performance.now() + 900;
     // When something has finished moving (a lift, a font, the dock unfolding), the panes around it lay their scrim again.
@@ -475,7 +486,10 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       const t = r.target.nodeType === 1 ? (r.target as Element) : r.target.parentElement;
       const host = t?.closest(".lg-mirrored") as HTMLElement | null;
       const it = host ? items.get(host) : undefined;
-      if (it) it.scrimDirty = true;
+      if (!it) continue;
+      it.scrimDirty = true;
+      // (words that change in place, a counter or a status, are laid at once: the plates hold tight to them)
+      if (r.type === "characterData") it.scrimAt = -Infinity;
     }
     schedule();
   });

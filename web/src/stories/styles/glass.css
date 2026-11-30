@@ -266,6 +266,14 @@
 .stories-app .is-liquid:is(.st-glass--bar, .st-glass--float, .st-plate, .st-drop, .st-s-sheet, .st-s-sheet .dropdown__list, .st-s-actionbar--pin, .st-stg-empty, .st-stg-loading, .st-stg-failed) {
   --lg-mirror-tail: brightness(var(--st-dim-over)) saturate(var(--st-saturate-lens));
 }
+/* Inside clear glass (WebKit's copy, .lg-mirrored, §63 G4) a plain row (a Needs you row, a video being made, a number)
+   is clear too: no fill of its own across it (owner, 2026-11-30: "every pane ... no tint"). Its sheen still lifts it a
+   step from its card, and its words, icons and buttons each keep a tight plate of the card's veil (lib/glassScrim.ts),
+   the veil the card's own words are measured on. */
+.stories-app .lg-mirrored :is(.st-needs-list__item, .st-making__row, .st-perf__item),
+.stories-app .lg-mirrored :is(.st-needs-list__item, .st-making__row, .st-perf__item):hover {
+  background: none;
+}
 .refract .stories-app[data-glass="liquid"] .is-liquid.is-liquid {
   -webkit-backdrop-filter: var(--st-lens-url) brightness(var(--st-dim)) saturate(var(--st-saturate-lens));
   backdrop-filter: var(--st-lens-url) brightness(var(--st-dim)) saturate(var(--st-saturate-lens));

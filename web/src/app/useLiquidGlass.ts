@@ -59,8 +59,10 @@ export function liquidSkip(el: HTMLElement): boolean {
 /**
  * What keeps its glass without a canvas in WebKit (§63 G5): small controls (React writes their words in place, and a
  * lens that small shows nothing), and glass that lies over the page rather than straight on the backdrop: the bars the
- * page scrolls under, the floating layers and dialogs, the setup list (pages scroll under it), the switch on the
- * sidebar and its list. The canvas holds the backdrop only,
+ * page scrolls under, the floating layers and dialogs, the setup list as a pill and its panel (pages scroll under
+ * them), the switch on the sidebar and its list. The setup list as a column (.setup-todo--rail, a wide screen) is a pane
+ * on the backdrop: the page is padded clear of it, never under it, so it is clear glass like every pane (owner,
+ * 2026-11-30). The canvas holds the backdrop only,
  * so over the page it would hide what lies under it; these keep their tint, through which the page shows (no blur).
  */
 export const MIRROR_SKIP = [
@@ -72,7 +74,7 @@ export const MIRROR_SKIP = [
   ".ws-menu",
   ".tabbar",
   ".update-bar",
-  ".setup-todo",
+  ".setup-todo:not(.setup-todo--rail)",
   ".setup-todo__pill",
   ".setup-todo-panel",
   ".select-bar",

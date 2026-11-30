@@ -1,5 +1,5 @@
 {
- "version": "66e730e0c241",
+ "version": "795cbf99ccdd",
  "parts": [
   {
    "id": "app-map",
@@ -405,7 +405,7 @@
    "id": "contracts-63",
    "title": "CONTRACTS: 63. Clear glass, no blur (owner request, 2026-11-29)",
    "line": "ADR-122. Clear glass, no blur.",
-   "chars": 11127
+   "chars": 12143
   },
   {
    "id": "adr-01",
@@ -1125,7 +1125,7 @@
    "id": "adr-122",
    "title": "DECISIONS: ADR-122 Glass on the GPU",
    "line": "§63. Clear glass, no blur.",
-   "chars": 2539
+   "chars": 2803
   },
   {
    "id": "architecture-overview",
@@ -1377,7 +1377,7 @@
    "id": "ux-the-liquid-glass-recipe",
    "title": "UX_DESIGN_SYSTEM: The liquid glass recipe",
    "line": "glass-tint: var(--glass-tint-panel); / flat green: --panel-veil + --light-pay /",
-   "chars": 8089
+   "chars": 8137
   },
   {
    "id": "ux-the-logic-of-light",

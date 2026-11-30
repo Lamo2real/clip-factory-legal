@@ -23165,8 +23165,9 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   the short side, so a card bends right across), depth 64 (inside the 0.48 fold), magnifier 32, spec as §60 L5; small
   controls band 14, depth 6.5, mag 3. The rim bends along a corner at least as round as the band (a sharper corner
   would turn the bend 90 degrees at its diagonal: a seam). A prism fringe at the rim (`--lg-fringe`, 0.16, small
-  controls 0.1): red bends that much more, blue that much less. No frost. Under the scrim (G4) the backdrop lies almost
-  still (a fifth of the bend), so nothing busy moves behind a word. These are the clear glass's own numbers
+  controls 0.1): red bends that much more, blue that much less. No frost. The bend is the same under the scrim (G4)
+  as around it: a bend that changed at a plate's edge smeared the backdrop into streaks around the words (owner,
+  2026-11-30); the scrim's tint and dimming keep them readable. These are the clear glass's own numbers
   (`--lg-band-clear`, `--lg-depth-clear`, `--lg-mag-clear`); Chromium's lens over the page, which keeps a pane's whole
   tint, keeps §60 L5's (band 34, at most a quarter of the short side, depth 16, mag 12; floats 36 and 17), so its rim
   light never lies under a word.
@@ -23194,13 +23195,20 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
 - **G4. Clear glass, a scrim only under the words.** (Owner, again: the right side of the pictures, glass you can
   clearly see through.) A pane's tint (its measured veil and light, `inherit`, above the canvas) lies only where
   something is read or tapped: under its words, icons, pictures, fields, controls and any filled box or glass inside
-  it, and under the shell's switch and Live chip where they float over a pane, each padded 10 px at full tint and eased
-  out over 22 px (`lib/glassScrim.ts`, a soft picture at half the pane's size, drawn again when its content or size
-  changes). Everywhere else the pane is clear glass: the bent
-  backdrop, bright (its dimming only under the scrim) with 18 % of its tint, so a pane still reads as a pane. Under every
+  it, and under the shell's switch and Live chip where they float over a pane, as tight plates, never a wash (owner,
+  2026-11-30: the wide soft scrim read as frost): one per line of words, 4 px round it (5 for words of 28 px or more,
+  or italic), an icon 3 px, a progress ring a round plate; a picture its own box; a control, field or filled box its own
+  shape and corners plus 2 px. Each plate's edge steps out in a 3 px ramp (three quarters, a half, a quarter of the
+  tint), no blur (`lib/glassScrim.ts`, a picture at the pane's own size, one px per CSS px, drawn again when its content
+  or size changes, or something inside it scrolls; words that change in place at once). Everywhere else the pane is
+  clear glass: the bent backdrop, bright (its dimming only under the scrim), no tint. Under every
   word the veil and the dimming are exactly what every AA floor is worked out for, and the rim light stays off there,
   so nothing lighter than what was measured ever lies under a word (`e2e/contrast.spec.ts` and
-  `e2e/stories-glass.spec.ts` measure it; their scan counts the lens as the pane's backdrop, never a picture). A scrim
+  `e2e/stories-glass.spec.ts` measure it; their scan counts the lens as the pane's backdrop, never a picture;
+  `e2e/webkit-glass.spec.ts` reads each pane's scrim and checks full tint under every line of words). Inside clear glass a
+  plain row (Clip Factory's setup rows, posts, similar clips, rewards lines and hints; Clips Funded's Needs you rows,
+  videos being made and numbers) has no fill of its own: its bevel lifts it, its words keep their plates; a row whose
+  colour means something (ready, sent, failed, try again) keeps it. A scrim
   is drawn at most every 150 ms, again when a font arrives, a lift or the dock's unfolding ends, and on every scroll in
   a pane with something sticky in it, which keeps its whole tint (what sticks moves under it with every scroll). Past
   400 marks (a long list) a pane keeps its whole tint. The canvas lies under
@@ -23213,9 +23221,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   under 40 px (React writes their words in place, and a lens that small shows nothing); a surface that scrolls its own
   content (the canvas would scroll away with it); and glass that lies over the page rather than straight on the
   backdrop: the bars the page scrolls under, the floating layers and dialogs (sheets, toasts, menus, the Ask panel and
-  launcher, the setup list, pill and panel, the Markup editor, the picture viewer, Money's dock, Jobs' select bar, the
+  launcher, the setup list's pill and panel, the Markup editor, the picture viewer, Money's dock, Jobs' select bar, the
   drop layer), a `<details>` (closed, it hides the canvas) and the switch on the sidebar (the canvas holds the backdrop only, so over the page it
-  would hide what lies under it). Those show the page through their tint, sharp, as Chromium's show it bent. Budget:
+  would hide what lies under it). The setup list as a column beside the page (a wide screen) is a pane on the
+  backdrop (the page is padded clear of it), so it is clear glass. Those show the page through their tint, sharp, as Chromium's show it bent. Budget:
   24 surfaces and 8 window areas on a computer, 16 and 4 on a phone; a low-power device (4 cores or fewer, 4 GB or
   less, Save-Data) bends Clips Funded's first 12, never none. A device whose frames come late while the lenses follow a scroll draws them at a
   lower resolution (2 to 0.75 canvas px per CSS px, one step at a time, never back up in a session); a 30 fps frame
@@ -23234,11 +23243,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   have").** Every pane on the backdrop is a thick convex lens: the backdrop is zoomed 1.32 times at its middle
   (`--lg-zoom-clear`), easing towards its rim (`--lg-barrel-clear` 0.45: barrel), so its lines bow outwards at the
   edges and corners, on top of the rim's bend, fringe and light. Crystal clear: no tint across the pane at all (the
-  scrim under the words, G4, keeps every floor; its feather now eases to nothing), and the title plates are clear glass
+  scrim under the words, G4, keeps every floor: tight plates, a 3 px edge), and the title plates are clear glass
   too (their green only under their words). Chromium's own lens zooms 1.18 (`--lg-zoom`, `--lg-barrel` 0.3) where it
   bends a pane. Glass over the page (bars, sheets, menus, toasts, the switch, small controls) magnifies nothing: the
-  page moving under it would swim. The zoom is smooth and stays under the words (only the rim's own bend lies still
-  there); nothing animates.
+  page moving under it would swim. The zoom and the bend are the same under the words; nothing animates.
 - **G9. Darker bars (the owner, 2026-11-29: "Yes, darker bars").** With no blur, page words read through the bars the
   page scrolls under. Those bars (the phone's tab bar, the update bar, Jobs' select bar;
   Clips Funded's tab bar, compose bar and pinned action bar) lay a darker shade under their tint, below their top
