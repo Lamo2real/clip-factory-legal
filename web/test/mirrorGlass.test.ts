@@ -127,6 +127,16 @@ describe("Clips Funded's glass tier", () => {
 });
 
 describe("the scrim: clear glass, the tint only under what is read or tapped (§63 G4)", () => {
+  // (jsdom's Range lays out nothing and has no getClientRects: each test gives it its own)
+  const ranges = Range.prototype as unknown as { getClientRects?: unknown };
+  const rangeRects = (f: (r: Range) => object[]) => (ranges.getClientRects = function (this: Range) {
+    return f(this);
+  });
+  afterEach(() => {
+    delete ranges.getClientRects;
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+  });
   it("dims and keeps the rim light off under the words, so every contrast holds", () => {
     const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");
     expect(gl).toContain("mix(1.,bright,m)");
@@ -185,6 +195,51 @@ describe("the scrim: clear glass, the tint only under what is read or tapped (§
     // past it: the clear glass
     expect(at(50 - SCRIM_PAD - SCRIM_FEATHER - 0.5, 48)).toBe(0);
     expect(at(10, 10)).toBe(0);
+  });
+  it("hands the tint's mask the same plates as SVG (no PNG encoded on the page's thread), each ring once", async () => {
+    const { scrimSvg, SCRIM_FEATHER, SCRIM_PAD } = await import("../src/lib/glassScrim.ts");
+    const svg = decodeURIComponent(scrimSvg(200, 100, [{ x: 50, y: 40, w: 60, h: 16 }, { x: 52, y: 44, w: 10, h: 10 }]).replace(/^url\("data:image\/svg\+xml,|"\)$/g, ""));
+    expect(svg).toMatch(/^<svg [^>]*width="200" height="100"[^>]*preserveAspectRatio="none"/);
+    // (the full-tint plate: the mark and its room, not in a group; the edge rings each one group at its own opacity)
+    expect(svg).toContain(`<rect x="${50 - SCRIM_PAD}" y="${40 - SCRIM_PAD}" width="${60 + 2 * SCRIM_PAD}" height="${16 + 2 * SCRIM_PAD}"`);
+    expect(svg.match(/<g opacity=/g)?.length).toBe(SCRIM_FEATHER);
+    expect(svg).not.toMatch(/blur|filter/);
+    // (no marks: the whole pane at full tint)
+    expect(decodeURIComponent(scrimSvg(10, 10, null))).toContain('<rect width="10" height="10"/>');
+  });
+  it("lays a box whose rows scroll as one plate, and no plate for what a box cuts off", async () => {
+    const { readMarks } = await import("../src/lib/glassScrim.ts");
+    document.body.innerHTML = '<div id="pane"><p id="head">Head</p><div id="list" style="overflow-y:auto"><p>Row one</p><p>Row two</p></div><div id="cut" style="overflow:hidden"><span id="long">Long words</span></div></div>';
+    const rect = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, x, y, toJSON: () => ({}) }) as DOMRect;
+    const boxes: Record<string, DOMRect> = { pane: rect(0, 0, 300, 400), head: rect(10, 10, 100, 20), list: rect(10, 40, 280, 100), cut: rect(10, 200, 100, 20), long: rect(10, 200, 160, 20) };
+    for (const [id, r] of Object.entries(boxes)) document.getElementById(id)!.getBoundingClientRect = () => r;
+    const list = document.getElementById("list")!;
+    Object.defineProperties(list, { scrollHeight: { value: 300 }, clientHeight: { value: 100 }, clientWidth: { value: 280 }, scrollWidth: { value: 280 } });
+    const cut = document.getElementById("cut")!;
+    Object.defineProperties(cut, { clientWidth: { value: 100 }, clientHeight: { value: 20 } });
+    // (jsdom lays out no text: each text's line box is its parent's box)
+    rangeRects((r) => [boxes[r.startContainer.parentElement!.id] ?? rect(10, 60, 80, 20)]);
+    const marks = readMarks(document.getElementById("pane")!)!;
+    // the scroller: one mark, its own box; its rows lay none of their own
+    expect(marks.filter((m) => m.x === 10 && m.y === 40 && m.w === 280 && m.h === 100)).toHaveLength(1);
+    expect(marks.some((m) => m.y === 60)).toBe(false);
+    // the long words: cut to the box that clips them
+    expect(marks.find((m) => m.y === 200)?.w).toBe(100);
+    expect(marks.some((m) => m.x === 10 && m.y === 10)).toBe(true);
+  });
+  it("lays words that change in place again sooner only when they outgrow their plates", async () => {
+    const { insideMarks } = await import("../src/lib/glassScrim.ts");
+    document.body.innerHTML = '<div id="pane"><b id="n">9</b></div>';
+    const pane = document.getElementById("pane")!;
+    pane.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    let w = 10;
+    rangeRects(() => [{ left: 20, top: 20, width: w, height: 16, right: 20 + w, bottom: 36 }]);
+    const marks = [{ x: 20, y: 20, w: 10, h: 16, pad: 4 }];
+    const text = document.getElementById("n")!.firstChild!;
+    expect(insideMarks(pane, marks, [text])).toBe(true);
+    w = 20;
+    expect(insideMarks(pane, marks, [text])).toBe(false);
+    expect(insideMarks(pane, null, [text])).toBe(true);
   });
   it("bends the backdrop the same under the words as around them (no streaks at a plate's edge)", () => {
     const gl = readFileSync(join(SRC, "lib", "lensGL.ts"), "utf8");

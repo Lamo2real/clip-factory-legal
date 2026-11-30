@@ -26,7 +26,7 @@
 
 import { readPageBackdrop, layersKey, type MirrorLayer } from "./glassMirror.ts";
 import { rasterBackdrop } from "./backdropRaster.ts";
-import { drawScrim, readMarks } from "./glassScrim.ts";
+import { drawScrim, insideMarks, readMarks, scrimSvg, type Mark } from "./glassScrim.ts";
 import { LensGL, tailOf } from "./lensGL.ts";
 import { LIQUID_BUDGET, LIQUID_MAX_AREA, pickLiquid, tokenShape, type LensLook, type LensShape } from "./liquidGlass.ts";
 
@@ -163,6 +163,11 @@ export const MIRROR_MIN = 40;
 export const SLOW_FRAME_MS = 7;
 /** A pane's scrim is drawn at most this often (ms): words that tick or stream in never redraw it every frame. */
 export const SCRIM_EVERY = 150;
+/** Words that change in place and grow past their plate (a count going from 9 to 10) are laid sooner, at most this
+ * often (ms): a count that ticks every frame never redraws the scrim every frame. */
+export const SCRIM_TEXT_EVERY = 100;
+/** Longest a pane keeps its whole tint for rows that move inside it (ms), should a move's end never be heard. */
+export const SCRIM_HOLD_MAX = 3000;
 /** How often the living backdrop's drift is caught up while nothing moves (ms). */
 export const DRIFT_EVERY = 6000;
 
@@ -183,6 +188,13 @@ interface Item {
   scrimAt: number;
   /** something in it sticks while the page scrolls (position: sticky): its scrim follows the scroll */
   sticky: boolean;
+  /** the marks its scrim was last drawn for (null: its whole tint) */
+  marks: Mark[] | null;
+  /** words that changed in place since then */
+  texts: Set<Node>;
+  /** what moves inside it now (a row lifting in): while anything does, it keeps its whole tint */
+  moving: Map<Element, Set<string>>;
+  movingAt: number;
 }
 
 function injectStyle() {
@@ -299,7 +311,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       if (!sink) return drop(el);
       const staticPos = cs.position === "static";
       if (staticPos) el.style.position = "relative";
-      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos, scrim: null, scrimDirty: true, scrimUrl: "", scrimAt: -Infinity, sticky: false };
+      it = { root: box, canvas, sink, look: "", draw, at: "", dirty: true, staticPos, scrim: null, scrimDirty: true, scrimUrl: "", scrimAt: -Infinity, sticky: false, marks: null, texts: new Set(), moving: new Map(), movingAt: 0 };
       items.set(el, it);
     }
     // (React may rewrite the surface's words, textContent, or add a child after it: put the mirror back, last)
@@ -316,7 +328,11 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       it.scrimDirty = true;
     }
     if (it.scrimDirty && el.clientWidth && el.clientHeight) {
-      const wait = it.scrimAt + SCRIM_EVERY - performance.now();
+      const now = performance.now();
+      let wait = it.scrimAt + SCRIM_EVERY - now;
+      // (words that changed in place and no longer fit their plates are laid sooner, never more often than
+      // SCRIM_TEXT_EVERY; words that still fit wait for the usual turn)
+      if (wait > 0 && it.texts.size && !insideMarks(el, it.marks, it.texts)) wait = Math.min(wait, it.scrimAt + SCRIM_TEXT_EVERY - now);
       if (wait > 0) {
         if (!scrimTimer) scrimTimer = window.setTimeout(() => ((scrimTimer = 0), schedule()), wait);
       } else rescrim(el, it);
@@ -332,19 +348,21 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   const rescrim = (el: HTMLElement, it: Item) => {
     it.scrimDirty = false;
     it.scrimAt = performance.now();
+    it.texts.clear();
     it.sticky = Array.from(el.querySelectorAll<HTMLElement>("*")).some((c) => getComputedStyle(c).position === "sticky");
+    for (const m of Array.from(it.moving.keys())) if (!m.isConnected || !el.contains(m)) it.moving.delete(m);
+    if (it.moving.size && it.scrimAt - it.movingAt > SCRIM_HOLD_MAX) it.moving.clear();
     // (a pane with something sticky in it keeps its whole tint: what sticks moves under it with every scroll, and its
-    // words must never land, even for a frame, on the clear glass and its rim light)
-    const scrim = drawScrim(document, el.clientWidth, el.clientHeight, it.sticky ? null : readMarks(el), it.scrim ?? undefined);
+    // words must never land, even for a frame, on the clear glass and its rim light; so does a pane while rows move
+    // inside it, a row lifting in)
+    const marks = it.sticky || it.moving.size ? null : readMarks(el);
+    it.marks = marks;
+    const scrim = drawScrim(document, el.clientWidth, el.clientHeight, marks, it.scrim ?? undefined);
     if (!scrim) return;
     it.scrim = scrim;
-    let url: string;
-    try {
-      url = `url("${scrim.toDataURL("image/png")}")`;
-    } catch {
-      url = "";
-    }
-    if (url && url !== it.scrimUrl) {
+    // (the tint's mask is the same scrim as an SVG picture: no PNG encoded on the page's thread for every new scrim)
+    const url = scrimSvg(el.clientWidth, el.clientHeight, marks);
+    if (url !== it.scrimUrl) {
       it.scrimUrl = url;
       it.root.style.setProperty("--lg-scrim", url);
     }
@@ -407,25 +425,56 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (!followFrame && items.size) followFrame = requestAnimationFrame(step);
   };
   const onScroll = (e: Event) => {
-    // (something scrolls inside a pane, its rows or a sideways list: its words moved, so its scrim is laid again, or a
-    // word would slide onto the clear glass)
+    // Something scrolls inside a pane. Rows that scroll (overflow auto or scroll) lie on one plate, their box at full
+    // tint (lib/glassScrim.ts): nothing to lay again. Anything else a script scrolls (a box that cuts off its overflow)
+    // moved its words: its scrim is laid again at once, or a word would slide onto the clear glass.
     const t = e.target as Element | null;
     const host = t && t.nodeType === 1 ? (t.closest(".lg-mirrored") as HTMLElement | null) : null;
     const it = host && host !== t ? items.get(host) : undefined;
-    if (it) {
+    if (it && !/(auto|scroll)/.test(`${getComputedStyle(t!).overflowX} ${getComputedStyle(t!).overflowY}`)) {
       it.scrimDirty = true;
+      it.scrimAt = -Infinity;
       schedule();
     }
     place();
   };
+  /** A row that moves into place inside a pane (a finite animation of its transform): the pane keeps its whole tint
+   * until it lands, then lays its plates at once. A spinner (an endless one) or a fade never holds it. */
+  const moves = (t: Element, name: string): boolean => {
+    const anims = typeof t.getAnimations === "function" ? t.getAnimations() : [];
+    return anims.some((a) => {
+      if ((a as CSSAnimation).animationName !== name || !a.effect) return false;
+      if (a.effect.getComputedTiming().iterations === Infinity) return false;
+      const frames = (a.effect as KeyframeEffect).getKeyframes?.() ?? [];
+      return frames.some((k) => "transform" in k || "translate" in k || "scale" in k || "rotate" in k);
+    });
+  };
   const onMotion = (e: Event) => {
     movingUntil = performance.now() + 900;
+    const t = e.target as Element | null;
+    const host = t?.closest?.(".lg-mirrored") as HTMLElement | null;
+    const it = host && host !== t ? items.get(host) : undefined;
+    // A row starts moving inside a pane: its whole tint at once, until the row lands.
+    if (e.type === "animationstart" && it && t && moves(t, (e as AnimationEvent).animationName)) {
+      if (!it.moving.size) {
+        it.movingAt = performance.now();
+        it.scrimDirty = true;
+        it.scrimAt = -Infinity;
+      }
+      const names = it.moving.get(t) ?? new Set<string>();
+      names.add((e as AnimationEvent).animationName);
+      it.moving.set(t, names);
+      schedule();
+    }
     // When something has finished moving (a lift, a font, the dock unfolding), the panes around it lay their scrim again.
-    if (e.type === "transitionend" || e.type === "animationend") {
-      const t = e.target as Element | null;
-      const host = t?.closest?.(".lg-mirrored") as HTMLElement | null;
+    if (e.type === "transitionend" || e.type === "animationend" || e.type === "animationcancel") {
+      const names = it && t ? it.moving.get(t) : undefined;
+      if (it && t && names?.delete((e as AnimationEvent).animationName)) {
+        if (!names.size) it.moving.delete(t);
+        if (!it.moving.size) it.scrimAt = -Infinity;
+      }
       if (host && items.has(host)) items.get(host)!.scrimDirty = true;
-      else if (t?.closest?.(".ws-dock, .ws-switch-host, .sidebar")) for (const it of items.values()) it.scrimDirty = true;
+      else if (t?.closest?.(".ws-dock, .ws-switch-host, .sidebar")) for (const i of items.values()) i.scrimDirty = true;
       schedule();
     }
     follow();
@@ -488,8 +537,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       const it = host ? items.get(host) : undefined;
       if (!it) continue;
       it.scrimDirty = true;
-      // (words that change in place, a counter or a status, are laid at once: the plates hold tight to them)
-      if (r.type === "characterData") it.scrimAt = -Infinity;
+      // (words that change in place, a counter or a status: laid sooner only when they outgrow their plates)
+      if (r.type === "characterData") it.texts.add(r.target);
     }
     schedule();
   });
@@ -501,7 +550,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   for (const el of Array.from(document.querySelectorAll(".backdrop, [data-own-glass]"))) looks.observe(el, { attributes: true, childList: true });
   addEventListener("resize", schedule);
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-  const MOTION = ["transitionrun", "animationstart", "transitionend", "animationend"] as const;
+  const MOTION = ["transitionrun", "animationstart", "transitionend", "animationend", "animationcancel"] as const;
   for (const t of MOTION) document.addEventListener(t, onMotion, { capture: true, passive: true });
   document.fonts?.addEventListener?.("loadingdone", onFonts);
   const drift = setInterval(() => {

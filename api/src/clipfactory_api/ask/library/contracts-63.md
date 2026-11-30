@@ -53,8 +53,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   2026-11-30: the wide soft scrim read as frost): one per line of words, 4 px round it (5 for words of 28 px or more,
   or italic), an icon 3 px, a progress ring a round plate; a picture its own box; a control, field or filled box its own
   shape and corners plus 2 px. Each plate's edge steps out in a 3 px ramp (three quarters, a half, a quarter of the
-  tint), no blur (`lib/glassScrim.ts`, a picture at the pane's own size, one px per CSS px, drawn again when its content
-  or size changes, or something inside it scrolls; words that change in place at once). Everywhere else the pane is
+  tint), no blur (`lib/glassScrim.ts`, drawn again when its content or size changes; the lens reads it as a canvas at
+  one px per CSS px, the tint's mask as the same plates in SVG, so no picture is encoded on the page's thread). A box
+  inside a pane whose rows scroll (the setup column's rows on a short screen, a sideways list) is one plate, its own box
+  at full tint, since the browser scrolls it ahead of any script; what a box cuts off lays no plate. Everywhere else the pane is
   clear glass: the bent backdrop, bright (its dimming only under the scrim), no tint. Under every
   word the veil and the dimming are exactly what every AA floor is worked out for, and the rim light stays off there,
   so nothing lighter than what was measured ever lies under a word (`e2e/contrast.spec.ts` and
@@ -63,8 +65,10 @@ numbers and L6 (WebKit's CSS glass and the rejected copy and WebGL). Colours, ve
   plain row (Clip Factory's setup rows, posts, similar clips, rewards lines and hints; Clips Funded's Needs you rows,
   videos being made and numbers) has no fill of its own: its bevel lifts it, its words keep their plates; a row whose
   colour means something (ready, sent, failed, try again) keeps it. A scrim
-  is drawn at most every 150 ms, again when a font arrives, a lift or the dock's unfolding ends, and on every scroll in
-  a pane with something sticky in it, which keeps its whole tint (what sticks moves under it with every scroll). Past
+  is drawn at most every 150 ms (words that change in place and outgrow their plates: at most every 100 ms), again when
+  a font arrives, a lift or the dock's unfolding ends. A pane with something sticky in it keeps its whole tint (what
+  sticks moves under it with every scroll), and so does a pane while a row moves into place inside it (a lift), until
+  it lands. Past
   400 marks (a long list) a pane keeps its whole tint. The canvas lies under
   every layer of the pane, the negative ones (a focus ring, a found setting's light) too. A pane's light
   from above (ADR-87) still lies over the whole pane, above the tint; over a flat backdrop its top no longer always

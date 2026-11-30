@@ -49,24 +49,20 @@ for (const path of ["/", "/review", "/stories"])
 
 // §63 G4 (owner, 2026-11-30): a pane's tint lies as tight plates under its words, never a wash, and the setup list's
 // column beside the page is clear glass too. contrast.spec's scan cannot see the scrim (it assumes full tint under every
-// word), so here each pane's scrim is read back and every line of words must lie on full tint.
-test("/library: the setup column is clear glass, and every word lies on full tint", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/library");
-  await settle(page);
-  // (whether the lens runs is known once the page is first idle)
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
-  const gl = (await page.evaluate(() => document.documentElement.dataset.lens)) === "gpu";
-  test.skip(!gl, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel");
-  await expect(page.locator(".setup-todo--rail")).toHaveClass(/lg-mirrored/, { timeout: 5000 });
-  // (the scrims are laid at most every 150 ms: let the last one land)
-  await page.waitForTimeout(600);
-  const result = await page.evaluate(async () => {
+// word), so here each pane's scrim is read back and every line of words that shows (what a box cuts off is not read)
+// must lie on full tint.
+declare global {
+  interface Window {
+    __scrimCheck(only?: string): Promise<{ bad: string[]; panes: number; clear: number }>;
+  }
+}
+const scrimCheck = () => {
+  window.__scrimCheck = async (only?: string) => {
     const bad: string[] = [];
     let panes = 0;
     let clear = 0;
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(".lg-mirrored"))) {
+      if (only && !el.matches(only)) continue;
       const v = el.querySelector<HTMLElement>(":scope > .lg-mirror")?.style.getPropertyValue("--lg-scrim") ?? "";
       if (!v) continue;
       panes++;
@@ -92,12 +88,26 @@ test("/library: the setup column is clear glass, and every word lies on full tin
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const p = n.parentElement;
         if (!n.nodeValue?.trim() || !p || p.closest(".lg-mirror") || p.closest(".lg-mirrored") !== el) continue;
+        // (the part of the words that shows: cut to the pane and to every box between them that cuts off its overflow)
+        let cl = box.left;
+        let ct = box.top;
+        let cr = box.right;
+        let cb = box.bottom;
+        for (let a: Element | null = p; a && a !== el; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+          const r = a.getBoundingClientRect();
+          cl = Math.max(cl, r.left + a.clientLeft);
+          ct = Math.max(ct, r.top + a.clientTop);
+          cr = Math.min(cr, r.left + a.clientLeft + a.clientWidth);
+          cb = Math.min(cb, r.top + a.clientTop + a.clientHeight);
+        }
         range.selectNodeContents(n);
         for (const q of Array.from(range.getClientRects())) {
-          const x0 = Math.max(q.left, box.left) - ox;
-          const x1 = Math.min(q.right, box.right) - ox;
-          const y0 = Math.max(q.top, box.top) - oy;
-          const y1 = Math.min(q.bottom, box.bottom) - oy;
+          const x0 = Math.max(q.left, cl) - ox;
+          const x1 = Math.min(q.right, cr) - ox;
+          const y0 = Math.max(q.top, ct) - oy;
+          const y1 = Math.min(q.bottom, cb) - oy;
           if (x1 <= x0 || y1 <= y0) continue;
           for (let yy = y0; yy <= y1; yy += 2)
             for (let xx = x0; xx <= x1; xx += 2) {
@@ -112,9 +122,59 @@ test("/library: the setup column is clear glass, and every word lies on full tin
       }
     }
     return { bad, panes, clear };
-  });
+  };
+};
+
+test("/library: the setup column is clear glass, and every word lies on full tint", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
+  await page.addInitScript(scrimCheck);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/library");
+  await settle(page);
+  // (whether the lens runs is known once the page is first idle)
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+  const gl = (await page.evaluate(() => document.documentElement.dataset.lens)) === "gpu";
+  test.skip(!gl, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel");
+  await expect(page.locator(".setup-todo--rail")).toHaveClass(/lg-mirrored/, { timeout: 5000 });
+  // (the scrims are laid at most every 150 ms: let the last one land)
+  await page.waitForTimeout(600);
+  const result = await page.evaluate(() => window.__scrimCheck());
   expect(result.bad, "every word on full tint").toEqual([]);
   expect(result.panes).toBeGreaterThan(4);
   // (tight plates: most panes are mostly clear glass)
   expect(result.clear).toBeGreaterThan(result.panes / 2);
+});
+
+// The setup column's rows scroll on their own on a short screen. WebKit scrolls them on its compositor, ahead of any
+// script, so the scrim that is there already must hold every row that shows, in the very frame it scrolls: read back
+// with no frame in between.
+test("/library at 620 px: the setup rows scroll and every word stays on full tint in the same frame", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
+  await page.addInitScript(scrimCheck);
+  await page.setViewportSize({ width: 1440, height: 620 });
+  await page.goto("/library");
+  await settle(page);
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+  const gl = (await page.evaluate(() => document.documentElement.dataset.lens)) === "gpu";
+  test.skip(!gl, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel");
+  await expect(page.locator(".setup-todo--rail")).toHaveClass(/lg-mirrored/, { timeout: 5000 });
+  await page.waitForTimeout(600);
+  const scrolls = await page.evaluate(() => {
+    const s = document.querySelector<HTMLElement>(".setup-todo--rail .setup-todo__scroll");
+    return !!s && s.scrollHeight > s.clientHeight + 1;
+  });
+  expect(scrolls, "the rows scroll at 620 px").toBe(true);
+  const result = await page.evaluate(async () => {
+    const s = document.querySelector<HTMLElement>(".setup-todo--rail .setup-todo__scroll")!;
+    const out: string[] = [];
+    for (const to of [37, 90, s.scrollHeight]) {
+      s.scrollTop = to;
+      // (no frame in between: the scrim as it was before the scroll)
+      const r = await window.__scrimCheck(".setup-todo--rail");
+      if (!r.panes) out.push(`no scrim at ${to}`);
+      out.push(...r.bad.map((b) => `scrollTop ${s.scrollTop}: ${b}`));
+    }
+    return out;
+  });
+  expect(result, "every word on full tint while the rows scroll").toEqual([]);
 });
