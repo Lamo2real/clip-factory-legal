@@ -9,7 +9,7 @@
 // a vehicle until the owner taps Save (createCharacter, then the page deletes the draft).
 import { isCar, type CarInput, type CharacterInput, type DesignBody, type DesignStage, type StoriesApi, type VehicleDraft, type VehicleType } from "../types.ts";
 import { VEHICLE_OF } from "../../engine/types.ts";
-import { designFromWords, designTask, picture } from "./characters.ts";
+import { designTask, picture } from "./characters.ts";
 import { settleTasks } from "./ideas.ts";
 import { delay, type MockStore, type StoredVehicleDraft } from "./store.ts";
 import { clone, fail, guardWs, iso, mockId } from "./stories.ts";
@@ -119,24 +119,6 @@ function optionsOf(result: Record<string, unknown> | null, kind: "person" | "car
   return kind === "car" ? all.filter(isCar) : all.filter((c) => !isCar(c));
 }
 
-/** The practice person helper makes one person a run: a new person gets one or two more to pick from (the real one sends 2 to 3). */
-function morePeople(d: StoredVehicleDraft, made: CharacterInput[], salt: number): CharacterInput[] {
-  if (kindOf(d) !== "person" || d.characterId || !made.length || made.length >= 2) return made;
-  const words = d.design.description ?? "";
-  const photo = !!d.design.referenceAssetId || (d.design.referenceAssetIds ?? []).length > 0;
-  const extra = 1 + (salt % 2);
-  const taken = new Set(made.map((c) => c.name));
-  const more: CharacterInput[] = [];
-  for (let i = 1; more.length < extra && i < 12; i += 1) {
-    const p = designFromWords(words, photo, salt + i * 5);
-    if (!taken.has(p.name)) {
-      taken.add(p.name);
-      more.push(p);
-    }
-  }
-  return [...made, ...more];
-}
-
 /** Settles one designing draft from its task (idempotent: only a draft still waiting on that task changes). */
 export function settleDraft(store: MockStore, d: StoredVehicleDraft, now = Date.now()): void {
   if (d.status !== "designing" || d.starting) return;
@@ -151,7 +133,7 @@ export function settleDraft(store: MockStore, d: StoredVehicleDraft, now = Date.
   if (task.status === "done") {
     const kind = kindOf(d);
     // The name typed before Design it stamps a new one's options (never a redesign's: it keeps its own name).
-    const made = morePeople(d, optionsOf(task.result, kind), store.tasks.length).map((c) => (d.name && !d.characterId ? { ...c, name: d.name } : c));
+    const made = optionsOf(task.result, kind).map((c) => (d.name && !d.characterId ? { ...c, name: d.name } : c));
     if (!made.length) return end({ status: "failed", message: kind === "car" ? "None came back. Tap Try again." : "The helper made no character. Tap Try again." });
     return end({ status: "ready", options: d.more ? [...d.options, ...made].slice(0, MAX_OPTIONS) : made.slice(0, MAX_OPTIONS), model: task.model, effort: task.effort });
   }
@@ -186,17 +168,18 @@ function checkDesign(store: MockStore, ws: string, raw: unknown): { design: Desi
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail(400, "bad_request", "We could not read that design.");
   const d = raw as DesignBody & Record<string, unknown>;
   if (d.kind !== undefined && d.kind !== "car" && d.kind !== "person") fail(400, "bad_request", "Pick a person or a vehicle.");
+  // Kind left out is a car, a redesign too (as the API's _ask): a person's redesign names its kind.
+  const kind = d.kind === "person" ? "person" : "car";
   let saved: CharacterInput | null = null;
   if (d.characterId !== undefined) {
     if (typeof d.characterId !== "string" || !d.characterId) fail(400, "bad_request", "Something in that request was not right.");
     const c = store.characters.find((x) => x.workspaceId === ws && x.characterId === d.characterId);
     if (!c) fail(404, "not_found", CHARACTER_GONE);
     const savedKind = c.kind === "car" ? "car" : "person";
-    if (d.kind !== undefined && d.kind !== savedKind) fail(400, "bad_request", `Keep the same kind: this character is ${savedKind === "car" ? "a car" : "a person"}.`);
+    if (kind !== savedKind) fail(400, "bad_request", `Keep the same kind: this character is a ${savedKind}.`);
     saved = c;
-    return { design: { ...d, kind: savedKind, count: d.count ?? 1 }, kind: savedKind, saved };
   }
-  const kind = d.kind === "person" ? "person" : "car";
+  // The count is the body's (none: 3 for a car, 1 for a person, as the API's task_input).
   return { design: { ...d, kind }, kind, saved };
 }
 
@@ -276,7 +259,8 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
         const car = kindOf(d) === "car";
         const run: DesignBody = {
           ...d.design,
-          ...(car ? { count: d.characterId ? 1 : count } : {}),
+          // Try again runs the stored design as it was (its count too); Make more asks for the room left (as the API).
+          ...(more ? { count } : {}),
           ...(more && car ? { avoid: d.options.slice(-8).map((o) => (o as CarInput).car) } : {}),
           ...(body?.override ? { override: body.override } : {}),
         };

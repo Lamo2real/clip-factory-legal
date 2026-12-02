@@ -3198,3 +3198,26 @@ likes, comments and shares; views are their own two choices.
   saturated orange at 4.5:1 there. A remembered per-device sort (rejected: the sort already lives in the address,
   so Back and a reload keep it, and a first visit is the default).
 - **Consequences.** Old links without `?sort=`, or with `?sort=relevant`, open Most recent. Nothing stored changes.
+
+## ADR-126 A design with AI is a job on the server, shown on Characters
+
+§65: every Design with AI on Characters is a design job, and its progress shows on the Characters tab.
+
+- **Context.** The owner, 2026-12-02: after Design it they must not have to stay on the page; it should be a job on
+  the Characters tab whose progress they can watch until it is done. Only a new vehicle was a stored draft (§45.51,
+  ADR-101), listed under Vehicles; a new person and every redesign ran as an on-page task and were lost on leaving.
+  Tasks said nothing about how far they had got, and deleting a running draft left its task running.
+- **Decision.** Reuse the vehicle draft for every kind: add `kind` and `characterId`, settle options by kind, and
+  keep all internal names (ADR-85). The agent writes a best-effort `stage` on its task; the API reads it into the
+  draft on every read and never stores it on the draft. A Cancel route and Delete both end the running task. The web
+  shows every job under a Designs heading on Characters, sends the owner there after Design it, and opens a redesign
+  on its character's page (`?draft=`) in the existing compare.
+- **Alternatives.** A new item type for person and redesign jobs (rejected: a second copy of the same safe-start,
+  settle and limit rules). Storing the stage on the draft (rejected: an extra write per stage, and it could go stale
+  against the task). A WebSocket for progress (rejected: Clips Funded has none; the 2 s poll is enough). Moving the
+  Vehicles list's drafts to Characters only (rejected: the owner asked for them under Vehicles in §45.51).
+- **Consequences.** No new AWS resource or Terraform change. Old drafts read as cars. The rule texts name designs,
+  not vehicles. "Checking" is not shown when the model's first answer is not JSON at all. The limits stay soft under
+  true concurrency, but a deleted or cancelled job no longer counts once its task has ended. Amends ADR-101 for which
+  designs are drafts and what Delete does.
+

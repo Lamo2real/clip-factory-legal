@@ -56,7 +56,7 @@ import { CAR_MOVE_LINE, CHAR_LIMITS, DEFAULT_LOOK, inputOf, MOVE_LINE, newCar, n
 import type { Photo } from "../studio/Photos.tsx";
 import { Portrait, References } from "../studio/References.tsx";
 import { FIRST_BODY, VehicleKind } from "../studio/VehicleKind.tsx";
-import { ConfirmDelete, DesignJobCard, POLL_FAST_MS, retryAsMore, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
+import { ConfirmDelete, DesignJobCard, holdStopped, POLL_FAST_MS, retryAsMore, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
 import { count, isConflict, say } from "../studio/words.ts";
 import { StIcon } from "../ui.tsx";
 import { MakeIcon } from "./Ideas.tsx";
@@ -449,6 +449,10 @@ function useRedesignJob(ws: string, characterId: string, asked: string | undefin
   const [fresh, setFresh] = useState(false);
   const live = useRef(true);
   const was = useRef<VehicleDraft["status"] | null>(null);
+  /** The job as shown now (take reads it), and the one the owner just stopped (holdStopped). */
+  const shownJob = useRef<VehicleDraft | null>(null);
+  shownJob.current = job;
+  const stopped = useRef(new Map<string, VehicleDraft>());
   useEffect(() => {
     live.current = true;
     return () => {
@@ -475,7 +479,7 @@ function useRedesignJob(ws: string, characterId: string, asked: string | undefin
   const read = useCallback(async () => {
     if (!job) return;
     try {
-      const d = await storiesApi().getVehicleDraft(ws, job.draftId);
+      const d = holdStopped(stopped.current, await storiesApi().getVehicleDraft(ws, job.draftId));
       if (live.current) setJob((now) => (now && now.draftId === d.draftId ? mine(d) : now));
     } catch (e) {
       if (live.current && e instanceof ApiError && e.status === 404) setJob(null);
@@ -491,19 +495,31 @@ function useRedesignJob(ws: string, characterId: string, asked: string | undefin
     was.current = status;
   }, [job?.status]);
 
-  const take = useCallback((d: VehicleDraft) => {
-    was.current = d.status;
-    setFresh(false);
-    setJob(d);
-  }, []);
+  /** A new job for this page. One it replaces that is not running (a ready proposal left untaken, or a failed one)
+   * is deleted, as Drop does: it would stay on Characters' Designs, fill a slot, and come back here later. */
+  const take = useCallback(
+    (d: VehicleDraft) => {
+      const old = shownJob.current;
+      if (old && old.draftId !== d.draftId && old.status !== "designing") void storiesApi().deleteVehicleDraft(ws, old.draftId).catch(() => {});
+      was.current = d.status;
+      setFresh(false);
+      setJob(d);
+    },
+    [ws],
+  );
 
   const cancel = useCallback(async () => {
     if (!job) return;
-    setJob({ ...job, status: "failed", stage: null, message: "Stopped. Tap Try again." });
+    const off: VehicleDraft = { ...job, status: "failed", stage: null, message: "Stopped. Tap Try again." };
+    stopped.current.set(job.draftId, off);
+    setJob(off);
     try {
       const d = await storiesApi().cancelVehicleDraft(ws, job.draftId);
+      if (d.status === "designing") stopped.current.delete(d.draftId);
+      else stopped.current.set(d.draftId, d);
       if (live.current) setJob(mine(d));
     } catch (e) {
+      stopped.current.delete(job.draftId);
       toast.error(say(e, "That design could not be stopped. Try again."));
       if (live.current) void read().catch(() => {});
     }
@@ -514,6 +530,7 @@ function useRedesignJob(ws: string, characterId: string, asked: string | undefin
       if (!job) return;
       try {
         const d = await storiesApi().redesignVehicleDraft(ws, job.draftId, more || retryAsMore(job) ? { more: true } : {});
+        stopped.current.delete(d.draftId);
         if (live.current) setJob(mine(d));
       } catch (e) {
         toast.error(say(e, "The helper is busy. Try again in a minute."));

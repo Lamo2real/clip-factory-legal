@@ -80,7 +80,7 @@ Lamo Clips' partition `USER#{userId}` gets **no new items**. Two new kinds of pa
 | Story | same | `STORY#{storyId}` | `type="ws_story"`, Story fields (§45.9), internal `scriptKey`, `videoKey`, `coverKey`, `stillKeys` (map sceneId → key), `statusBefore`, `run` (publishing run number), `version`, `seriesId?` (§45.44), `art?` (the drawing style; none means Bright, §45.45), `ownScript?` (the owner's own script with its scene ids; none means the AI wrote it, §45.46), `roles?` (§45.47) |
 | Series | same | `SERIES#{seriesId}` | `type="ws_series"`, `userId`, `workspaceId`, `seriesId`, `name`, `line`, `castIds`, `cover`, `storySoFar`, `storySoFarBy`, `storySoFarAt`, `summaries` (the newest 50 `{storyId, summary, by, at}`), `recapTaskId`, `version`, `createdAt`, `updatedAt` (§45.44; episodes are worked out on each read, never stored) |
 | Video draft | same | `VDRAFT#{draftId}` | `type="ws_video_draft"`, `userId`, `workspaceId`, `draftId`, `name`, `form`, `version`, `createdAt`, `updatedAt` (§45.47; at most 50, 32 KB each; not a stream prefix) |
-| Vehicle draft | same | `VDESIGN#{draftId}` | `type="ws_vehicle_draft"`, `draftId`, `name`, `vehicle`, `design`, `photos`, `status`, `taskId`, `more`, `options`, `version`, timestamps (§45.51) |
+| Vehicle draft | same | `VDESIGN#{draftId}` | `type="ws_vehicle_draft"`, `draftId`, `name`, `vehicle`, `design`, `photos`, `status`, `taskId`, `more`, `options`, `version`, timestamps (§45.51); `kind` (`person`/`car`, missing = car) and `characterId` (a redesign) added by §65 |
 | Production job | same | `PJOB#{jobId}` | `type="ws_pjob"`, ProductionJob fields (§45.10), internal `sessionId`, `heartbeatAt` |
 | Asset | same | `ASSET#{assetId}` | `type="ws_asset"`, Asset fields (§45.12), internal `key` |
 | Social account | same | `SOCIAL#{platform}` | `type="ws_social"`, SocialAccount fields (§45.13), internal `refreshLeaseUntil`, `appClientId`, `sharedExternalAccountId`, `choicesExpireAt`, `lastResult` |
@@ -199,9 +199,10 @@ Clips Funded first." Bodies are validated with `validate.py`; unknown keys are `
 | GET `/v1/workspaces/{ws}/video-drafts` **S** (§45.47) | – | `{ "items": VideoDraft[] }` most recently changed first |
 | POST `/v1/workspaces/{ws}/video-drafts` **S** (§45.47) | `{ "form": VideoDraftForm }` | `201` VideoDraft; `409` at 50 ("You have 50 drafts. Delete one first.") |
 | GET / PUT / DELETE `/v1/workspaces/{ws}/video-drafts/{draftId}` **S** (§45.47) | PUT: `{ "form", "version" }` | VideoDraft (404 when gone) / VideoDraft (`409` stale version, `413` over 32 KB) / `204` |
-| GET / POST `/v1/workspaces/{ws}/vehicle-drafts` **S** (§45.51) | POST: `{ "design", "name"? }` | `{ "items": VehicleDraft[] }` newest first; POST `201` VehicleDraft (designing; `409` at 3 designing or 20 drafts) |
-| GET / DELETE `/v1/workspaces/{ws}/vehicle-drafts/{draftId}` **S** (§45.51) | – | VehicleDraft (settled); DELETE `204` always |
+| GET / POST `/v1/workspaces/{ws}/vehicle-drafts` **S** (§45.51) | POST: `{ "design", "name"? }` | `{ "items": VehicleDraft[] }` newest first; POST `201` VehicleDraft (designing; `409` at 3 designing or 20 drafts; §65: `design.kind` person or car, `design.characterId` a redesign) |
+| GET / DELETE `/v1/workspaces/{ws}/vehicle-drafts/{draftId}` **S** (§45.51) | – | VehicleDraft (settled); DELETE `204` always (§65: a designing draft's task is ended first) |
 | POST `/v1/workspaces/{ws}/vehicle-drafts/{draftId}/design` **S** (§45.51) | `{ "more"?, "override"? }` | `202` VehicleDraft (`409` "It is still designing. Wait for it.") |
+| POST `/v1/workspaces/{ws}/vehicle-drafts/{draftId}/cancel` **S** (§65) | – | VehicleDraft: a designing one becomes failed "Stopped. Tap Try again." and its task ends; any other comes back as it is; `404` when gone |
 | GET `/v1/workspaces/{ws}/library` **S** | query `kind?` (an AssetKind or `all`), `storyId?`, `characterId?`, `limit` ≤ 100, `cursor` | `{ "items": LibraryItem[], "nextCursor" }` |
 | GET `/v1/workspaces/{ws}/providers` **S** | – | `{ "providers": ProviderStatus[] }` (§45.11.6) |
 | POST `/v1/workspaces/{ws}/providers/nova-reel/check` **S** | – | `202 { "job": ProductionJob }` (jobType `provider_check`, one step "Try it"; never behind the not-ready guard; §45.35 D2). Since §45.37 G7: `409` with Nova Reel's ended sentence |
@@ -6372,6 +6373,7 @@ resource, the stories agent and Terraform do not change, and nothing is charged 
   (Clips Funded has no WebSocket). **Mock:** `dev:mock` runs the flow with a 20 to 40 s wait (`vehicleSeconds`;
   `vehicleFail` fails the next run once).
 - **Not done.** Drafts are not in the dashboard's "Needs you" or under Characters.
+  (2026-12-02: they are under Characters now, as design jobs: see [§65](#65-design-jobs-on-characters-owner-request-2026-12-02).)
 - **Tests.** `test_ws_vehicle_drafts.py`, `ws_routes_core.py` `EXPECTED`, `storiesVehicleDrafts.test.tsx`.
 
 ### 45.52 Use it again: a made video's setup as a new draft (owner request, 2026-11-27)

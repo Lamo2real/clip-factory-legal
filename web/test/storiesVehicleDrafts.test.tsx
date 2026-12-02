@@ -23,7 +23,7 @@ HTMLCanvasElement.prototype.getContext = (() => null) as never;
 
 const { CarsScreen } = await import("../src/stories/screens/Cars.tsx");
 const { LISTED_INFO } = await import("../src/stories/studio/ai.tsx");
-const { DesignJobCard, draftKind, draftTitle, easedProgress, jobHref, jobWord, pollEvery, POLL_FAST_MS, POLL_SLOW_MS, secondsSince, STAGE_WORD, stagedProgress, turnedReady, useVehicleDrafts } = await import("../src/stories/studio/VehicleDrafts.tsx");
+const { DesignJobCard, draftKind, draftTitle, easedProgress, holdStopped, jobHref, jobWord, pollEvery, POLL_FAST_MS, POLL_SLOW_MS, secondsSince, STAGE_WORD, stagedProgress, turnedReady, useVehicleDrafts } = await import("../src/stories/studio/VehicleDrafts.tsx");
 
 const WS: Workspace = {
   workspaceId: "stories",
@@ -248,30 +248,37 @@ describe("the practice run", () => {
 });
 
 describe("design jobs (§65)", () => {
-  it("a new person: a person job that is named by the name typed and gives 2 to 3 people to pick from", async () => {
+  it("a new person: a person job that is named by the name typed and gives one person (the API's count for a person)", async () => {
     const made = await t.createVehicleDraft("stories", { design: { kind: "person", description: "a cheerful baker" }, name: "Pip" });
     expect(made).toMatchObject({ kind: "person", characterId: null, status: "designing", name: "Pip" });
     expect(draftTitle({ ...made, name: "" })).toBe("New character");
     await wait(35_000);
     const done = await t.getVehicleDraft("stories", made.draftId);
     expect(done).toMatchObject({ status: "ready", stage: null });
-    expect(done.options.length).toBeGreaterThanOrEqual(2);
-    expect(done.options.length).toBeLessThanOrEqual(3);
+    expect(done.options).toHaveLength(1);
     expect(done.options.every((o) => o.kind !== "car" && o.name === "Pip")).toBe(true);
   });
 
-  it("a redesign: the character's own name and kind, one option, and never a new name", async () => {
+  it("a redesign: the character's own name and kind, the API's count, and never a new name", async () => {
     const car = store.characters.find((c) => c.kind === "car")!;
+    // kind left out is a car (as the API): a car redesign works without it, and a person's redesign is refused without it
     const made = await t.createVehicleDraft("stories", { design: { description: "make it blue", characterId: car.characterId }, name: "Other" });
     expect(made).toMatchObject({ kind: "car", characterId: car.characterId, name: car.name });
     const person = store.characters.find((c) => c.kind !== "car")!;
-    const p = await t.createVehicleDraft("stories", { design: { description: "give them glasses", characterId: person.characterId } });
+    await expect(t.createVehicleDraft("stories", { design: { description: "give them glasses", characterId: person.characterId } })).rejects.toMatchObject({ status: 400 });
+    const p = await t.createVehicleDraft("stories", { design: { kind: "person", description: "give them glasses", characterId: person.characterId } });
     expect(p).toMatchObject({ kind: "person", characterId: person.characterId, name: person.name });
+    const one = await t.createVehicleDraft("stories", { design: { kind: "car", description: "make it red", characterId: car.characterId, count: 1 } });
     await wait(35_000);
     const done = await t.getVehicleDraft("stories", made.draftId);
     expect(done.status).toBe("ready");
-    expect(done.options).toHaveLength(1);
+    expect(done.options).toHaveLength(3); // no count: 3 for a car
     expect((await t.getVehicleDraft("stories", p.draftId)).options).toHaveLength(1);
+    expect((await t.getVehicleDraft("stories", one.draftId)).options).toHaveLength(1);
+    // Try again runs the stored design again, its count too (as the API's redesign_draft)
+    await t.redesignVehicleDraft("stories", made.draftId, {});
+    await wait(35_000);
+    expect((await t.getVehicleDraft("stories", made.draftId)).options).toHaveLength(3);
   });
 
   it("says its stage while it runs (waiting, looking with photos, drawing, checking), then none", async () => {
@@ -353,6 +360,21 @@ describe("design jobs (§65)", () => {
     expect(draftKind({ kind: "person" })).toBe("person");
     expect(draftTitle({ name: "" })).toBe("New vehicle");
     expect(draftTitle({ name: " Zip ", kind: "person" })).toBe("Zip");
+  });
+
+  it("a stopped job stays Stopped when a read that began before the Cancel still says designing; the hold ends once the server moves on", () => {
+    const off = { draftId: "d1", taskId: "t1", status: "failed", stage: null, message: "Stopped. Tap Try again." } as unknown as Parameters<typeof holdStopped>[1];
+    const held = new Map([["d1", off]]);
+    const stale = { ...off, status: "designing", stage: "drawing", message: null } as typeof off;
+    expect(holdStopped(held, stale)).toBe(off);
+    expect(held.has("d1")).toBe(true);
+    // another draft is untouched
+    const other = { ...stale, draftId: "d2" } as typeof off;
+    expect(holdStopped(held, other)).toBe(other);
+    // Try again (a new task) or the server's own failed: shown as the server says, and the hold ends
+    const retried = { ...stale, taskId: "t2" } as typeof off;
+    expect(holdStopped(held, retried)).toBe(retried);
+    expect(held.has("d1")).toBe(false);
   });
 
   it("the card's address: a new one its draft page, a redesign its character's page with ?draft=, and the address reads back", () => {

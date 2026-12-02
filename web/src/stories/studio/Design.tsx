@@ -295,6 +295,8 @@ export function DesignPanel({
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLElement>(null);
   const local = useRef<string[]>([]);
+  /** Whether the picture last sent arrived: a failed one never lets the wait start the job with an older picture. */
+  const arrived = useRef(true);
   const usual = usualFor(info, "character_design");
   const busy = job.starting || running;
   // One picture dropped on the open panel; while one is being sent, the next waits.
@@ -323,6 +325,7 @@ export function DesignPanel({
     setProblem(null);
     const bad = fileProblem(file);
     if (bad) return setProblem(bad);
+    arrived.current = false;
     setSending(0);
     try {
       const target = await storiesApi().designUpload(ws, { filename: file.name, contentType: file.type, size: file.size });
@@ -330,6 +333,7 @@ export function DesignPanel({
       const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : "";
       if (url) local.current.push(url);
       setPicture({ assetId: target.assetId, url, own: false });
+      arrived.current = true;
     } catch (e) {
       setProblem(say(e, "The picture did not arrive. Try again."));
     } finally {
@@ -378,13 +382,15 @@ export function DesignPanel({
 
   const designRef = useRef(design);
   designRef.current = design;
-  // The picture Design it waited for: in, the job starts; it did not arrive, the owner is told what to do.
+  // The picture Design it waited for: in, the job starts; it did not arrive (even with an older picture still
+  // there), the owner is told what to do. Closed meanwhile: nothing starts.
   useEffect(() => {
     if (!waitPhotos || sending !== null) return;
     setWaitPhotos(false);
-    if (picture) designRef.current(true);
+    if (!open) return;
+    if (picture && arrived.current) designRef.current(true);
     else setProblem(PHOTO_FAILED);
-  }, [waitPhotos, sending, picture]);
+  }, [waitPhotos, sending, picture, open]);
 
   if (!open)
     return (
@@ -459,7 +465,15 @@ export function DesignPanel({
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       {waitPhotos ? <p className="st-s-field__hint st-s-design__keep">{KEEP_OPEN}</p> : null}
       <div className="st-s-actionbar">
-        <button type="button" className="st-btn" onClick={() => setOpen(false)}>
+        <button
+          type="button"
+          className="st-btn"
+          onClick={() => {
+            // Close calls off a Design it that waits for photos: nothing starts once they are in.
+            setWaitPhotos(false);
+            setOpen(false);
+          }}
+        >
           Close
         </button>
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
@@ -737,12 +751,14 @@ export function CarDesign({
   const designRef = useRef(design);
   designRef.current = design;
   // The photos Design it waited for: all in, the job starts; one did not arrive, the owner is told what to do.
+  // Closed meanwhile: nothing starts.
   useEffect(() => {
     if (!waitPhotos || sending) return;
     setWaitPhotos(false);
+    if (!open) return;
     if (latest.current.some((p) => p.state === "failed")) setProblem(PHOTO_FAILED);
     else designRef.current(true);
-  }, [waitPhotos, sending]);
+  }, [waitPhotos, sending, open]);
 
   if (!open)
     return (
@@ -814,7 +830,15 @@ export function CarDesign({
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       {waitPhotos ? <p className="st-s-field__hint st-s-design__keep">{KEEP_OPEN}</p> : null}
       <div className="st-s-actionbar">
-        <button type="button" className="st-btn" onClick={() => setOpen(false)}>
+        <button
+          type="button"
+          className="st-btn"
+          onClick={() => {
+            // Close calls off a Design it that waits for photos: nothing starts once they are in.
+            setWaitPhotos(false);
+            setOpen(false);
+          }}
+        >
           Close
         </button>
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />

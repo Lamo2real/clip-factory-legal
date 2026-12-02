@@ -21,6 +21,7 @@ from ...app import App
 from ...errors import bad_request, conflict, not_found
 from ...http import Request, Response, Route, no_content, ok, route
 from ...ids import is_ulid, ulid
+from ...log import log
 from ...workspaces import characters, design, jobs, overrides, shapes, tasks
 from ...workspaces import types as ws
 from ...workspaces import vehicle_drafts as rules
@@ -210,13 +211,37 @@ def redesign_draft(app: App, req: Request) -> Response:
     return ok(_public(ctx, _run(ctx, claimed, ask, assets, current)), 202)
 
 
+# An owner's stop is tried this many times: the fenced write is refused when the agent's heartbeat lands in between.
+GIVE_UP_TRIES = 3
+
+
 def _give_up(ctx: Ctx, draft: Item, message: str) -> None:
-    """Ends a designing draft's task (if it still runs), so it spends nothing more and a late answer is not written."""
+    """Ends a designing draft's task (if it still runs), so it spends nothing more and a late answer is not written.
+    The write is fenced on the heartbeat just read, so a heartbeat landing in between refuses it: the task is read
+    again and the stop tried again while it still runs (Cancel and Delete have already changed the draft, so nothing
+    else would ever retry it)."""
     if draft.get("status") != "designing" or not draft.get("taskId"):
         return
-    task = ctx.owned(ctx.store.get(ctx.pk, tasks.task_sk(str(draft["taskId"]))), ws.TYPE_TASK)
-    if task is not None:
+    sk = tasks.task_sk(str(draft["taskId"]))
+    for _ in range(GIVE_UP_TRIES):
+        task = ctx.owned(ctx.store.get(ctx.pk, sk), ws.TYPE_TASK)
+        if task is None or str(task.get("status")) not in jobs.TASK_ACTIVE:
+            return
         jobs.give_up_task(ctx.store, task, ctx.now, message, stop=ctx.stop())
+    task = ctx.owned(ctx.store.get(ctx.pk, sk), ws.TYPE_TASK)
+    if task is not None and str(task.get("status")) in jobs.TASK_ACTIVE:
+        log("warning", "stories.task_not_given_up", taskId=task.get("taskId"), was=task.get("status"))
+
+
+def end_for_character(ctx: Ctx, character_id: str) -> None:
+    """§65: a saved character that is deleted takes its redesign jobs with it; a running one's task is ended first, so
+    it costs nothing more and never settles to a Ready card that opens a page that is gone."""
+    for draft in ctx.store.query_all(ctx.pk, ws.VEHICLE_DRAFT_SK, consistent=True):
+        found = ctx.owned(draft, ws.TYPE_VEHICLE_DRAFT)
+        if found is None or found.get("characterId") != character_id:
+            continue
+        _give_up(ctx, found, rules.DELETED)
+        ctx.store.delete(ctx.pk, str(found["sk"]))
 
 
 def cancel_draft(app: App, req: Request) -> Response:

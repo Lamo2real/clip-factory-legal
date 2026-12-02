@@ -264,17 +264,12 @@ describe("a new person's Design it", () => {
     expect(store.vehicleDrafts).toHaveLength(1);
   });
 
-  it("its own page shows the people to pick from; tapping another puts that one in the editor", async () => {
-    const made = await startJob({ design: { kind: "person", description: "a brave girl with a red hat" } });
+  it("its own page puts the person it made in the editor (one person, as the API makes for a person)", async () => {
+    const made = await startJob({ design: { kind: "person", description: "a brave girl with a red hat" }, name: "Mia" });
     await until(5);
     await show(<CarsScreen {...page({ name: "car_draft", draftId: made.draftId })} />);
-    expect(document.querySelector("h1")?.textContent).toBe("New character");
-    const people = () => Array.from(document.querySelectorAll<HTMLElement>(".st-s-caropts .st-s-pick__opt"));
-    expect(people().length).toBeGreaterThanOrEqual(2);
-    const names = people().map((c) => c.querySelector(".st-s-pick__label")?.textContent);
-    expect(field("Name").value).toBe(names[0]);
-    await click(people()[1]!.querySelector("input") as HTMLElement, 50);
-    expect(field("Name").value).toBe(names[1]);
+    expect(store.vehicleDrafts[0]!.options).toHaveLength(1);
+    expect(field("Name").value).toBe("Mia");
   });
 });
 
@@ -307,6 +302,54 @@ describe("photos still sending when Design it is tapped", () => {
     // The job is made (the mock answers after its small delay), then the owner lands on Characters.
     await wait(500);
     expect(location.pathname).toBe("/stories/characters");
+  });
+
+  it("Close calls the wait off: nothing starts when the photos are in", async () => {
+    const start = vi.spyOn(api, "createVehicleDraft");
+    await newVehicle();
+    await addFiles([png("front.png")]);
+    await act(async () => goButton().click());
+    await wait(10);
+    expect(goButton().getAttribute("aria-label")).toBe("Sending photos");
+    await click(control("Close"), 10);
+    await wait(6000);
+    expect(start).not.toHaveBeenCalled();
+    expect(location.pathname).not.toBe("/stories/characters");
+    expect(store.vehicleDrafts).toHaveLength(0);
+  });
+
+  it("a person's picture: Close calls the wait off, and a replacement that did not send never starts with the older picture", async () => {
+    const start = vi.spyOn(api, "createVehicleDraft");
+    await show(<CharactersScreen {...page({ name: "character_new" })} />);
+    await click(control("Design with AI"), 50);
+    const pictureInput = () => document.querySelector<HTMLInputElement>("#st-design-file")!;
+    const sendPicture = async (f: File) => {
+      Object.defineProperty(pictureInput(), "files", { value: [f], configurable: true });
+      await act(async () => pictureInput().dispatchEvent(new Event("change", { bubbles: true })));
+    };
+    // Close while it waits: nothing starts.
+    await sendPicture(png("a.png"));
+    await act(async () => goButton().click());
+    await wait(10);
+    expect(goButton().getAttribute("aria-label")).toBe("Sending photos");
+    await click(control("Close"), 10);
+    await wait(6000);
+    expect(start).not.toHaveBeenCalled();
+    expect(location.pathname).toBe("/stories/characters/new");
+    // Picture A is in; B is dropped on the panel and fails while Design it waits for it.
+    await click(control("Design with AI"), 50);
+    expect(document.querySelector(".st-s-design__pic")).not.toBeNull();
+    vi.spyOn(api, "designUpload").mockImplementationOnce(() => new Promise((_, no) => setTimeout(() => no(new Error("no")), 500)));
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: { files: [png("b.png")], items: [], types: ["Files"] } });
+    await act(async () => document.querySelector(".st-s-design")!.dispatchEvent(drop));
+    await act(async () => goButton().click());
+    await wait(10);
+    expect(goButton().getAttribute("aria-label")).toBe("Sending photos");
+    await wait(3000);
+    expect(start).not.toHaveBeenCalled();
+    expect(text()).toContain(PHOTO_FAILED);
+    expect(location.pathname).toBe("/stories/characters/new");
   });
 
   it("stops and says so when a photo did not send", async () => {
@@ -349,6 +392,33 @@ describe("a redesign's job on its character's page", () => {
     expect(control("Designing…").getAttribute("aria-disabled")).toBe("true");
     await until(6);
     expect(text()).toContain("What changes:");
+  });
+
+  it("Design it again over a ready proposal deletes the older job (no leftover Ready card)", async () => {
+    const first = await startJob({ design: { kind: "person", description: "a blue cap", characterId: C.pip } });
+    await until(5);
+    await show(<CharactersScreen {...page({ name: "character", characterId: C.pip, draft: first.draftId })} />);
+    expect(text()).toContain("What changes:");
+    await click(control("Design with AI"), 50);
+    type(field(/What should Pip look like/), "a red scarf");
+    await click(goButton(), 1000);
+    expect(store.vehicleDrafts.map((d) => d.draftId)).not.toContain(first.draftId);
+    expect(store.vehicleDrafts.filter((d) => d.characterId === C.pip)).toHaveLength(1);
+  });
+
+  it("deleting the character takes its jobs with it (a running one's task ends)", async () => {
+    // A person in no story (every seeded one is in one being made, which the delete refuses).
+    const free = { ...structuredClone(store.characters.find((c) => c.characterId === C.pip)!), characterId: "free-person", name: "Free" };
+    store.characters.push(free);
+    const made = await startJob({ design: { kind: "person", description: "a blue cap", characterId: free.characterId } });
+    const other = await startJob({ design: { kind: "person", description: "a brave girl" } });
+    await act(async () => {
+      const gone = api.deleteCharacter("stories", free.characterId);
+      await vi.advanceTimersByTimeAsync(500);
+      await gone;
+    });
+    expect(store.vehicleDrafts.map((d) => d.draftId)).toEqual([other.draftId]);
+    expect(store.tasks.find((t) => t.taskId === made.taskId)?.status).toBe("failed");
   });
 
   it("the job's own page sends a redesign to its character's page", async () => {

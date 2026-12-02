@@ -133,6 +133,18 @@ export function turnedDone(before: ReadonlyMap<string, VehicleDraft["status"]>, 
 }
 
 /**
+ * A job the owner stopped stays Stopped on screen: a read that began before the Cancel (it still says designing, on the
+ * same task) must not bring back the stage word, the bar and Cancel. The hold ends once the server says otherwise.
+ */
+export function holdStopped(stopped: Map<string, VehicleDraft>, d: VehicleDraft): VehicleDraft {
+  const s = stopped.get(d.draftId);
+  if (!s) return d;
+  if (d.status === "designing" && d.taskId === s.taskId) return s;
+  stopped.delete(d.draftId);
+  return d;
+}
+
+/**
  * The vehicle drafts (§65: every design job) of a workspace, newest first, kept fresh: fast while one designs, slow when
  * none does, and again the moment the tab is seen (usePoll).
  */
@@ -144,6 +156,8 @@ export function useVehicleDrafts(ws: string) {
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const seen = useRef(new Map<string, VehicleDraft["status"]>());
   const gone = useRef(new Set<string>());
+  /** Jobs the owner just stopped (holdStopped). */
+  const stopped = useRef(new Map<string, VehicleDraft>());
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -153,7 +167,7 @@ export function useVehicleDrafts(ws: string) {
   }, []);
 
   const take = useCallback((list: VehicleDraft[]) => {
-    const shown = list.filter((d) => !gone.current.has(d.draftId));
+    const shown = list.filter((d) => !gone.current.has(d.draftId)).map((d) => holdStopped(stopped.current, d));
     const ready = turnedReady(seen.current, shown);
     const done = turnedDone(seen.current, shown);
     if (done.length) setAnnounce(done.map(announcement).join(" "));
@@ -205,6 +219,7 @@ export function useVehicleDrafts(ws: string) {
     async (d: VehicleDraft) => {
       try {
         const next = await storiesApi().redesignVehicleDraft(ws, d.draftId, retryAsMore(d) ? { more: true } : {});
+        stopped.current.delete(next.draftId);
         if (live.current) setItems((all) => (all ? all.map((x) => (x.draftId === next.draftId ? next : x)) : all));
         seen.current.set(next.draftId, next.status);
       } catch (e) {
@@ -218,14 +233,18 @@ export function useVehicleDrafts(ws: string) {
   /** Cancel (§65): the card says Stopped at once; a failure says so and reads the list again. */
   const cancel = useCallback(
     async (d: VehicleDraft) => {
-      const stopped: VehicleDraft = { ...d, status: "failed", stage: null, message: "Stopped. Tap Try again." };
+      const off: VehicleDraft = { ...d, status: "failed", stage: null, message: "Stopped. Tap Try again." };
+      stopped.current.set(d.draftId, off);
       seen.current.set(d.draftId, "failed");
-      setItems((all) => (all ? all.map((x) => (x.draftId === d.draftId ? stopped : x)) : all));
+      setItems((all) => (all ? all.map((x) => (x.draftId === d.draftId ? off : x)) : all));
       try {
         const next = await storiesApi().cancelVehicleDraft(ws, d.draftId);
+        if (next.status === "designing") stopped.current.delete(next.draftId);
+        else stopped.current.set(next.draftId, next);
         seen.current.set(next.draftId, next.status);
         if (live.current) setItems((all) => (all ? all.map((x) => (x.draftId === next.draftId ? next : x)) : all));
       } catch (e) {
+        stopped.current.delete(d.draftId);
         toast.error(say(e, "That design could not be stopped. Try again."));
         void reload();
       }

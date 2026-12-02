@@ -537,3 +537,51 @@ def test_cancel_stops_a_designing_draft_and_its_task(call: Call, store: db.Store
     # gone, a bad id, or another owner's: 404
     assert call("POST", f"{URL}/01J0000000000000000000000Q/cancel")[0] == 404
     assert call("POST", f"{URL}/nope/cancel")[0] == 404
+
+
+def test_a_stop_refused_by_a_heartbeat_is_tried_again(
+    call: Call, store: db.Store, agentcore: FakeAgentCore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§65: the stop is fenced on the heartbeat just read; one landing in between refuses it, so it is read and tried
+    again (Cancel and Delete have already changed the draft: nothing else would ever end the task)."""
+    from clipfactory_api.workspaces import jobs
+
+    real = jobs.give_up_task
+    beats: list[str] = []
+
+    def beat_first(store_: db.Store, task: Any, *args: Any, **kwargs: Any) -> None:
+        if not beats:  # the agent's heartbeat lands between the read and the fenced write
+            beats.append("x")
+            store.update(pk(), f"TASK#{task['taskId']}", {"heartbeatAt": "2026-12-02T12:00:09Z"})
+        real(store_, task, *args, **kwargs)
+
+    monkeypatch.setattr(jobs, "give_up_task", beat_first)
+    for route in ("cancel", "delete"):
+        beats.clear()
+        draft = _make(call)
+        session = _task(store, draft)["sessionId"]
+        store.update(pk(), f"TASK#{draft['taskId']}", {"status": "running", "heartbeatAt": "2026-12-02T12:00:00Z"})
+        if route == "cancel":
+            assert call("POST", f"{URL}/{draft['draftId']}/cancel")[0] == 200
+        else:
+            assert call("DELETE", f"{URL}/{draft['draftId']}") == (204, None)
+        assert beats == ["x"]
+        assert _task(store, draft)["status"] == "failed"
+        assert session in agentcore.stopped
+
+
+def test_deleting_a_character_ends_its_redesign_jobs(call: Call, store: db.Store, agentcore: FakeAgentCore) -> None:
+    """§65: a deleted character's redesign jobs go with it (a running one's task is ended first); others stay."""
+    person = _seed_character(store, "person", "Grandpa Joe")
+    running = _make(call, design={"description": "older", "kind": "person", "characterId": person})
+    session = _task(store, running)["sessionId"]
+    store.update(pk(), f"TASK#{running['taskId']}", {"status": "running"})
+    ready = _make(call, design={"description": "younger", "kind": "person", "characterId": person})
+    _finish(store, ready, result={"character": {"kind": "person", "name": "Joe"}})
+    other = _make(call)
+    assert call("DELETE", f"{BASE}/characters/{person}") == (204, None)
+    assert [d["draftId"] for d in call("GET", URL)[1]["items"]] == [other["draftId"]]
+    task = _task(store, running)
+    assert (task["status"], task["error"]) == ("failed", "Deleted.")
+    assert session in agentcore.stopped
+    assert _task(store, ready)["status"] == "done"

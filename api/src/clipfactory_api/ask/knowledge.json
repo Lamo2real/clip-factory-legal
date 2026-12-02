@@ -1,5 +1,5 @@
 {
- "version": "5f456d9bd8a9",
+ "version": "57321a1f47c4",
  "parts": [
   {
    "id": "app-map",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 567369
+   "chars": 567915
   },
   {
    "id": "contracts-46",
@@ -412,6 +412,12 @@
    "title": "CONTRACTS: 64. Library: Most recent first, and the upload date's age colour (owner request, 2026-12-02)",
    "line": "ADR-125. The owner, pointing at the Library's Sort by menu: add Most recent (newest upload first) and make it the",
    "chars": 2156
+  },
+  {
+   "id": "contracts-65",
+   "title": "CONTRACTS: 65. Design jobs on Characters (owner request, 2026-12-02)",
+   "line": "ADR-126. The owner: \"Make sure that after I click design it I don't have to be in that page that should create a job",
+   "chars": 8924
   },
   {
    "id": "adr-01",
@@ -1150,6 +1156,12 @@
    "title": "DECISIONS: ADR-125 Library sorts newest first, and dates fade by age",
    "line": "§64: Most recent is the Library's default, and the upload date's colour says its age.",
    "chars": 1289
+  },
+  {
+   "id": "adr-126",
+   "title": "DECISIONS: ADR-126 A design with AI is a job on the server, shown on Characters",
+   "line": "§65: every Design with AI on Characters is a design job, and its progress shows on the Characters tab.",
+   "chars": 1998
   },
   {
    "id": "architecture-overview",

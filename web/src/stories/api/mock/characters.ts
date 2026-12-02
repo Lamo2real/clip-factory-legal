@@ -715,6 +715,13 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       if (busy) fail(409, "conflict", `${c.name} is in a story that is being made. Wait until it is done.`);
       store.characters = store.characters.filter((x) => x.characterId !== id);
       store.assets = store.assets.filter((a) => !(a.characterId === id && a.storyId === null));
+      // §65: its redesign jobs go with it (a running one's task is ended first, as the API does).
+      for (const d of store.vehicleDrafts) {
+        if (d.workspaceId !== ws || d.characterId !== id || d.status !== "designing") continue;
+        const task = store.tasks.find((t) => t.taskId === d.taskId);
+        if (task && (task.status === "queued" || task.status === "running")) Object.assign(task, { status: "failed", error: "Deleted.", updatedAt: new Date().toISOString() });
+      }
+      store.vehicleDrafts = store.vehicleDrafts.filter((d) => !(d.workspaceId === ws && d.characterId === id));
     },
     async referenceUpload(ws, id, file) {
       guardWs(store, ws);
