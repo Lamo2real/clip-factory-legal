@@ -122,6 +122,9 @@ a.st-pill.is-on:hover {
 .st-stat__value {
   display: inline-flex;
   align-items: baseline;
+  /* The numeral and its unit stay on one line; one too wide for its card is shrunk to fit (lib/fitLine.ts). */
+  max-width: 100%;
+  white-space: nowrap;
   gap: 0.08em;
   color: var(--st-text-strong);
   /* A big numeral: Fugaz One, its one weight, no stretch or variation axis. */
@@ -132,6 +135,10 @@ a.st-pill.is-on:hover {
   font-variant-numeric: lining-nums tabular-nums;
   line-height: 1;
   letter-spacing: 0;
+}
+/* Neither part is squeezed, so the value's width is all it needs and it shrinks as one (lib/fitLine.ts). */
+.st-stat:not(.st-ref-big) > .st-stat__value > * {
+  flex-shrink: 0;
 }
 /* The unit is small text: never under the floor (a screen may set a smaller numeral), in Fraunces at its own optical
    size, not the numeral's display face. */

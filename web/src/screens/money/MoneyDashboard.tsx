@@ -38,6 +38,7 @@ import {
   type DashChoice,
 } from "../../lib/moneyDash.ts";
 import { useAction } from "../../lib/motion.ts";
+import { useFitLine } from "../../lib/fitLine.ts";
 import { withBack } from "../../lib/backLink.ts";
 import { prefersReducedMotion } from "../../lib/prefs.ts";
 import { MoneyChart } from "./MoneyChart.tsx";
@@ -137,8 +138,9 @@ function ChangeChip({ change, days }: { change: MoneyChange; days: number }) {
 
 function Amount({ micros, currency, count = false }: { micros: number; currency: string; count?: boolean }) {
   const shown = useCountUp(micros, count);
+  const fit = useFitLine<HTMLSpanElement>();
   return (
-    <span className="dash-num" data-final={formatMoney(micros, currency)}>
+    <span className="dash-num" ref={fit} data-final={formatMoney(micros, currency)}>
       {/* The counted-up number keeps its own count-up; every other amount rolls when it changes. */}
       {count ? formatMoney(shown, currency) : <Roll n={micros} text={formatMoney(micros, currency)} />}
     </span>

@@ -1,5 +1,5 @@
 {
- "version": "4ec90065aa10",
+ "version": "42b7a95cc4bb",
  "parts": [
   {
    "id": "app-map",
@@ -99,7 +99,7 @@
    "id": "contracts-12",
    "title": "CONTRACTS: 12. Get the app, updates, and kid-proof UX (added by the owner after the first build)",
    "line": "12.1 \"Get the app\" (sidebar item; on phones a card in Settings plus a one-time banner on Home)",
-   "chars": 22830
+   "chars": 23306
   },
   {
    "id": "contracts-13",

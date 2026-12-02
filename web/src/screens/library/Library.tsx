@@ -5,6 +5,7 @@ import { CrPostLines } from "../../components/CrPostLine.tsx";
 import { useCr, useSubmissions } from "../../lib/contentRewards.ts";
 import { Glide } from "../../components/Glide.tsx";
 import { Roll } from "../../components/Roll.tsx";
+import { useFitLine } from "../../lib/fitLine.ts";
 import { friendlyMessage } from "../../api/errors.ts";
 import type { Clip, Learning, Platform, Post, TikTokPostOptions, CrSubmission } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
@@ -283,9 +284,7 @@ function AllClips() {
               ) : (
                 <>
                   <div className="stat glass">
-                    <span className="stat__value">
-                      <Roll n={totals.views} text={count(totals.views)} />
-                    </span>
+                    <ViewsValue views={totals.views} />
                     <span className="stat__dots" aria-hidden="true">
                       {Array.from({ length: 5 }, (_, i) => (
                         <span key={i} />
@@ -746,5 +745,15 @@ export function UploadAgain({
       </p>
       {sheetEl}
     </div>
+  );
+}
+
+/** The big views total: one line, shrunk to fit its card (lib/fitLine.ts). */
+function ViewsValue({ views }: { views: number }) {
+  const fit = useFitLine<HTMLSpanElement>();
+  return (
+    <span className="stat__value" ref={fit}>
+      <Roll n={views} text={count(views)} />
+    </span>
   );
 }

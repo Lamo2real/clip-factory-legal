@@ -4,6 +4,7 @@ import type { Clip, Job, Platform } from "../../api/types.ts";
 import { useSessionIfAny } from "../../app/session.tsx";
 import { DrawIcon } from "../../components/Icon.tsx";
 import { Roll } from "../../components/Roll.tsx";
+import { useFitLine } from "../../lib/fitLine.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A, Button, ErrorPanel, LinkButton, Progress, Skeleton, Swash } from "../../components/ui.tsx";
 import { count, MOMENT_LABEL, plural, timecode } from "../../lib/format.ts";
@@ -279,9 +280,10 @@ function ClipTeaser({ clip, arriving = false, i = 0 }: { clip: Clip; arriving?: 
 }
 
 function Stat({ views, posts, unavailable }: { views: number | null; posts: number; unavailable: boolean }) {
+  const fit = useFitLine<HTMLSpanElement>();
   return (
     <div className="stat glass">
-      <span className="stat__value">
+      <span className="stat__value" ref={fit}>
         <Roll n={views} text={views === null ? "–" : count(views)} />
       </span>
       <span className="stat__dots" aria-hidden="true">

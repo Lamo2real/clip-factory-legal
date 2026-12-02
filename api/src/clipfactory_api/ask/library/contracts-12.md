@@ -139,6 +139,10 @@ not, so the page said "This computer can't show see-through" on macOS 27 with Li
 * **Home never waits forever.** Jobs and review clips must load; if they do not, the Working now card and the
   review row each show what went wrong with **Try again** (no endless skeletons). The views total is extra: a failed
   `GET /v1/insights` only blanks the stat ("Could not get the numbers right now…") and the lists still show.
+* **Big numbers on one line** (the owner, 2026-12-02: "make the 200.8K number be on one line instead of the K being
+  under"). Home's and Library's views totals, Money's amounts, the job's AI cost and Clips Funded's dashboard figures
+  never wrap (`white-space: nowrap`); one still too wide for its card shrinks its font to fit (`web/src/lib/fitLine.ts`),
+  at any length and in both faces. Tests: `web/test/fitLine.test.ts`, `web/e2e/stat-one-line.spec.ts` (1000 px, phone).
 * **Stop job survives leaving the page.** A Stop waiting for its 8 s Undo is kept outside the page
   (`screens/jobs/pendingStops.ts`), so going away and coming back shows "Stopping in a few seconds" again, not a
   second Stop job button. The cancel is sent once, when the Undo runs out. If the job finished, failed or was

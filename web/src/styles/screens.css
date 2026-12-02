@@ -815,7 +815,9 @@
   font-size: clamp(2.4rem, 2rem + 2vw, 4.2rem);
   /* Sized by the stat's own width, so a long number never outgrows a narrow column. */
   font-size: clamp(2.4rem, 30cqi, 4.6rem);
-  overflow-wrap: anywhere;
+  /* One line, never "200.8" over "K": a number still too wide for the card is shrunk to fit (lib/fitLine.ts). */
+  white-space: nowrap;
+  min-width: 0;
   line-height: 0.95;
   letter-spacing: -0.02em;
   font-variant-numeric: lining-nums;
@@ -828,7 +830,8 @@
    lines beside it, a short card instead of a tall one with its right half empty. */
 @container home (max-width: 639.98px) {
   .home-row--review > .stat {
-    grid-template-columns: auto minmax(0, 1fr);
+    /* The number takes what it needs, the two lines keep at least 9rem; a number too wide for that shrinks to fit. */
+    grid-template-columns: minmax(0, max-content) minmax(9rem, 1fr);
     align-items: center;
     column-gap: clamp(14px, 5cqi, 28px);
     row-gap: var(--s7);
@@ -1617,6 +1620,7 @@
   padding: var(--s5) var(--s9);
 }
 .mini-stat__value {
+  white-space: nowrap;
   font-family: var(--font-display);
   font-size: 1.9rem;
   line-height: 1.05;
@@ -3020,6 +3024,9 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   margin-top: var(--s9);
 }
 .ai-cost__total {
+  /* One line ("about $1.23"), shrunk to fit a narrow panel (lib/fitLine.ts). */
+  max-width: 100%;
+  white-space: nowrap;
   margin: 0;
   font-size: clamp(2rem, 8vw, 2.75rem);
   font-weight: 750;

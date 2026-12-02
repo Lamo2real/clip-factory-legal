@@ -4,12 +4,14 @@
 import type { Job } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { Roll } from "../../components/Roll.tsx";
+import { useFitLine } from "../../lib/fitLine.ts";
 import { aiCostOf, dollars, minutes, tokens } from "../../lib/aiCost.ts";
 import { shortDate } from "../../lib/format.ts";
 import { lift, liftAt } from "../../lib/arrival.ts";
 
 /** `arriving` / `at`: the job page lifts its parts in order the first time it shows (lib/arrival.ts). */
 export function AiCostBlock({ job, arriving = false, at = 0 }: { job: Job; arriving?: boolean; at?: number }) {
+  const fit = useFitLine<HTMLParagraphElement>();
   const cost = aiCostOf(job);
   if (!cost) return null;
   const sofar = job.status === "failed" || job.status === "canceled";
@@ -22,7 +24,7 @@ export function AiCostBlock({ job, arriving = false, at = 0 }: { job: Job; arriv
         </h2>
         {sofar ? <span className="panel__pct">so far</span> : null}
       </div>
-      <p className="ai-cost__total">
+      <p className="ai-cost__total" ref={fit}>
         {cost.estimated ? <span className="ai-cost__about">about </span> : null}
         <Roll n={cost.totalDollars} text={dollars(cost.totalDollars)} />
       </p>
