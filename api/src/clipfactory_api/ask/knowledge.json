@@ -1,5 +1,5 @@
 {
- "version": "2e4012e62a0a",
+ "version": "5f456d9bd8a9",
  "parts": [
   {
    "id": "app-map",
@@ -327,7 +327,7 @@
    "id": "contracts-50",
    "title": "CONTRACTS: 50. Library: sort the clips (owner request, 2026-11-25)",
    "line": "Owner: \"filter or sort the videos by something ... most relevant or most popular or from low to high in views or from",
-   "chars": 1450
+   "chars": 1509
   },
   {
    "id": "contracts-51",
@@ -411,7 +411,7 @@
    "id": "contracts-64",
    "title": "CONTRACTS: 64. Library: Most recent first, and the upload date's age colour (owner request, 2026-12-02)",
    "line": "ADR-125. The owner, pointing at the Library's Sort by menu: add Most recent (newest upload first) and make it the",
-   "chars": 1904
+   "chars": 2156
   },
   {
    "id": "adr-01",
@@ -1149,7 +1149,7 @@
    "id": "adr-125",
    "title": "DECISIONS: ADR-125 Library sorts newest first, and dates fade by age",
    "line": "§64: Most recent is the Library's default, and the upload date's colour says its age.",
-   "chars": 1119
+   "chars": 1289
   },
   {
    "id": "architecture-overview",

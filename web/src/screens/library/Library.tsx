@@ -77,22 +77,21 @@ export function filterFrom(search: string): Filter {
 }
 
 /**
- * How the Library's clips are ordered: newest upload first (the default, §64), as the list came, by reactions, or by
- * views, most or fewest first.
+ * How the Library's clips are ordered: newest upload first (the default, §64), by reactions, or by views, most or
+ * fewest first. Most relevant was removed at the owner's request (§64 R4).
  */
-export type Sort = "recent" | "relevant" | "popular" | "most" | "least";
+export type Sort = "recent" | "popular" | "most" | "least";
 export const SORTS: { value: Sort; label: string; line?: string }[] = [
   { value: "recent", label: "Most recent" },
-  { value: "relevant", label: "Most relevant" },
   { value: "popular", label: "Most popular", line: "Likes, comments and shares" },
   { value: "most", label: "Views: high to low" },
   { value: "least", label: "Views: low to high" },
 ];
 
-/** The Library's sort, read from its address (?sort=), next to the filter. */
+/** The Library's sort, read from its address (?sort=), next to the filter. Any other word (an old ?sort=relevant) is Most recent. */
 export function sortFrom(search: string): Sort {
   const sort = new URLSearchParams(search).get("sort");
-  return sort === "relevant" || sort === "popular" || sort === "most" || sort === "least" ? sort : "recent";
+  return sort === "popular" || sort === "most" || sort === "least" ? sort : "recent";
 }
 
 /** The Library's address for a filter (and a sort; "recent" is the plain address). */
@@ -119,11 +118,10 @@ export function cardReactions(posts: Pick<Post, "metrics">[]): number {
 const uploadedAt = (c: Pick<Clip, "decidedAt" | "createdAt">) => Date.parse(c.decidedAt ?? c.createdAt ?? "") || 0;
 
 /**
- * The clips in the order picked. "Most relevant" keeps the list as it came; "Most recent" puts the newest upload
- * first; every order is stable, so ties keep the list's order.
+ * The clips in the order picked: "Most recent" puts the newest upload first, the others order by reactions or views.
+ * Every order is stable, so ties keep the list's order, and nothing is changed in place.
  */
 export function sortClips(clips: Clip[], posts: Pick<Post, "clipId" | "metrics">[], sort: Sort): Clip[] {
-  if (sort === "relevant") return clips;
   if (sort === "recent") return [...clips].sort((a, b) => uploadedAt(b) - uploadedAt(a));
   const byClip = new Map<string, Pick<Post, "clipId" | "metrics">[]>();
   for (const p of posts) byClip.set(p.clipId, [...(byClip.get(p.clipId) ?? []), p]);

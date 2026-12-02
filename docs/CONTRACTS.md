@@ -22430,8 +22430,8 @@ high to low ... on all, on not posted yet, and on posted ... follow the theme ..
 but the middle is fast ... phone and laptop." ADR-102.
 
 - **S1. The sort.** A **Sort by** line at the right of the All / Not posted yet / Posted bar (its own row, at the left,
-  on a phone). Four choices: **Most relevant** (the list as it came, newest first: the default until §64 R1 added
-  **Most recent** first and made it the default), **Most popular**
+  on a phone). Four choices: **Most recent** (newest upload first: the default, §64 R1; it replaced **Most relevant**,
+  the list as it came, which was the default until §64 and was removed at the owner's request, §64 R4), **Most popular**
   (likes, comments and shares, views break ties), **Views: high to low**, **Views: low to high**. It sorts inside the
   filter. It lives in the address (`?sort=popular|most|least`, next to `?show=`), so Back and a reload keep it.
 - **S2. Not a button.** A caption, the pick and a chevron, no fill; a hairline grows under the pick on hover and
@@ -23361,9 +23361,8 @@ on older ones. Wins over §50 S1's default. Keeps every §50 choice, its motion 
 
 - **R1. Most recent.** A fifth choice, first in the list: **Most recent**, newest upload first (`decidedAt`, the date
   the card shows; a clip without one counts from `createdAt`); ties keep the list's order. It is the default: the plain
-  address `/library` (and `?sort=` with an unknown word) is Most recent. Most relevant stays, now with its own address
-  `?sort=relevant`; the others keep theirs (`popular`, `most`, `least`). The sort lives in the address, not on the
-  device, so a first visit always lands on Most recent.
+  address `/library` (and `?sort=` with an unknown word) is Most recent. The others keep theirs (`popular`, `most`,
+  `least`). The sort lives in the address, not on the device, so a first visit always lands on Most recent.
 - **R2. The date's colour.** On a Library card, the date part of "Moment · uploaded …" (the words after "uploaded")
   is coloured by the upload's age, not its place in the list, so it is right whatever sort or filter is picked: orange
   `rgb(255 192 96)` on the day of upload, one step lighter for each whole day, off-white `rgb(242 238 232)` at 21 days
@@ -23371,5 +23370,8 @@ on older ones. Wins over §50 S1's default. Keeps every §50 choice, its motion 
 - **R3. Text only, readable.** It is a text colour only, never a fill or a box: the glass stays the one grey smoke
   (§63 G14, ADR-124) and the rest of the card's words stay the light ink. The orange is the most saturated one that
   keeps 4.5:1 on that smoke even over a pure white backdrop (grey 86); every step of the ramp is checked.
-- Tests: `web/test/librarySort.test.tsx` (the default, the order, the menu's five choices), `web/test/uploadAge.test.ts`
+- **R4. Most relevant removed (owner, the same day: "in fact, remove most relevant").** The menu is Most recent,
+  Most popular, Views: high to low, Views: low to high. An old link or bookmark with `?sort=relevant` opens Most
+  recent, with no error. Only the sort choice is gone: no stored data or API field changes.
+- Tests: `web/test/librarySort.test.tsx` (the default, the order, the menu's four choices), `web/test/uploadAge.test.ts`
   (the ramp, its clamp and its contrast).
