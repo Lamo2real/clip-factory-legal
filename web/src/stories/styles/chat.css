@@ -1928,6 +1928,8 @@
 }
 
 .st-ref-big .st-stat__value {
+  /* A sentence ("cuts every 10 seconds"), not a figure: its words may wrap. */
+  white-space: normal;
   flex-wrap: wrap;
   column-gap: 0.2em;
   row-gap: var(--s7);

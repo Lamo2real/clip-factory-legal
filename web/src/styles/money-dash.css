@@ -405,7 +405,10 @@ a.dash-shared:hover {
   line-height: 1.02;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  /* One line, never split: a total too wide for its card is shrunk to fit (lib/fitLine.ts). */
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
 }
 .dash-kpi--main .dash-num {
   font-size: var(--fs-display);

@@ -1,6 +1,7 @@
 // A big light-weight numeral with a small unit, for the Dashboard's stats (videos made, posts, views).
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
+import { useFitLine } from "../../lib/fitLine.ts";
 
 export interface StatNumeralProps {
   value: number | string;
@@ -19,9 +20,10 @@ export function formatStat(value: number | string): string {
 }
 
 export function StatNumeral({ value, unit, label, hint, className }: StatNumeralProps) {
+  const fit = useFitLine<HTMLSpanElement>();
   return (
     <div className={cx("st-stat", className)}>
-      <span className="st-stat__value">
+      <span className="st-stat__value" ref={fit}>
         <span className="st-stat__num">{formatStat(value)}</span>
         {unit ? <span className="st-stat__unit">{unit}</span> : null}
       </span>
