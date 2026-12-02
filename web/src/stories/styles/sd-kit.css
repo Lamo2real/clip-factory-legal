@@ -181,7 +181,7 @@
 }
 
 /* Links in words: the light ink, underlined (§63 G14: words are always the light ink). */
-.st-studio a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):not(.st-pill):not(.st-series-card):not(.st-series-ep),
+.st-studio a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):not(.st-pill):not(.st-series-card):not(.st-series-ep):not(.st-djc__main):not(.st-vdc__main),
 .st-s-sheet a:not(.st-btn):not(.st-pill) {
   color: var(--st-text-amber);
   font-weight: var(--st-weight-ui);
@@ -191,7 +191,7 @@
   transition: color var(--st-dur-hover) var(--st-ease-out);
 }
 
-.st-studio a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):not(.st-pill):not(.st-series-card):not(.st-series-ep):hover,
+.st-studio a:not(.st-btn):not(.st-s-back):not(.st-s-cast__card):not(.st-s-qcard):not(.st-s-run__title):not(.st-s-run__cover):not(.st-pill):not(.st-series-card):not(.st-series-ep):not(.st-djc__main):not(.st-vdc__main):hover,
 .st-s-sheet a:not(.st-btn):not(.st-pill):hover {
   color: var(--st-text-strong);
 }
