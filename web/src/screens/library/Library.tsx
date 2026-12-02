@@ -32,6 +32,7 @@ import { failedForPublicAccount, postError, tiktokAudited } from "../../lib/tikt
 import { rowNeedsMac, tiktokFacts, tiktokRow, type TikTokRow, type TikTokRowContext } from "../../lib/tiktokMac.ts";
 import { TikTokRowAction, useTikTokRowContext } from "./MacButtons.tsx";
 import { DeleteClipButton } from "./DeleteClip.tsx";
+import { uploadAgeColor } from "../../lib/uploadAge.ts";
 import { useDeletedClips } from "../../lib/clipDeletes.ts";
 
 export interface LibraryData {
@@ -75,9 +76,13 @@ export function filterFrom(search: string): Filter {
   return show === "waiting" || show === "posted" ? show : "all";
 }
 
-/** How the Library's clips are ordered: as before (newest first), by reactions, or by views, most or fewest first. */
-export type Sort = "relevant" | "popular" | "most" | "least";
+/**
+ * How the Library's clips are ordered: newest upload first (the default, §64), as the list came, by reactions, or by
+ * views, most or fewest first.
+ */
+export type Sort = "recent" | "relevant" | "popular" | "most" | "least";
 export const SORTS: { value: Sort; label: string; line?: string }[] = [
+  { value: "recent", label: "Most recent" },
   { value: "relevant", label: "Most relevant" },
   { value: "popular", label: "Most popular", line: "Likes, comments and shares" },
   { value: "most", label: "Views: high to low" },
@@ -87,14 +92,14 @@ export const SORTS: { value: Sort; label: string; line?: string }[] = [
 /** The Library's sort, read from its address (?sort=), next to the filter. */
 export function sortFrom(search: string): Sort {
   const sort = new URLSearchParams(search).get("sort");
-  return sort === "popular" || sort === "most" || sort === "least" ? sort : "relevant";
+  return sort === "relevant" || sort === "popular" || sort === "most" || sort === "least" ? sort : "recent";
 }
 
-/** The Library's address for a filter (and a sort; "relevant" is the plain address). */
-export function filterHref(filter: Filter, sort: Sort = "relevant"): string {
+/** The Library's address for a filter (and a sort; "recent" is the plain address). */
+export function filterHref(filter: Filter, sort: Sort = "recent"): string {
   const q = new URLSearchParams();
   if (filter !== "all") q.set("show", filter);
-  if (sort !== "relevant") q.set("sort", sort);
+  if (sort !== "recent") q.set("sort", sort);
   const text = q.toString();
   return text ? `/library?${text}` : "/library";
 }
@@ -110,9 +115,16 @@ export function cardReactions(posts: Pick<Post, "metrics">[]): number {
   return posts.reduce((n, p) => n + (p.metrics?.likes ?? 0) + (p.metrics?.comments ?? 0) + (p.metrics?.shares ?? 0), 0);
 }
 
-/** The clips in the order picked. "Most relevant" keeps the list as it came; every other order is stable, so ties keep it. */
+/** When a clip was uploaded (decidedAt; a clip without one counts from when it was made). */
+const uploadedAt = (c: Pick<Clip, "decidedAt" | "createdAt">) => Date.parse(c.decidedAt ?? c.createdAt ?? "") || 0;
+
+/**
+ * The clips in the order picked. "Most relevant" keeps the list as it came; "Most recent" puts the newest upload
+ * first; every order is stable, so ties keep the list's order.
+ */
 export function sortClips(clips: Clip[], posts: Pick<Post, "clipId" | "metrics">[], sort: Sort): Clip[] {
   if (sort === "relevant") return clips;
+  if (sort === "recent") return [...clips].sort((a, b) => uploadedAt(b) - uploadedAt(a));
   const byClip = new Map<string, Pick<Post, "clipId" | "metrics">[]>();
   for (const p of posts) byClip.set(p.clipId, [...(byClip.get(p.clipId) ?? []), p]);
   const views = (c: Clip) => cardViews(c, byClip.get(c.clipId) ?? []);
@@ -331,7 +343,7 @@ function AllClips() {
                 label="Sort clips"
                 value={sort}
                 options={SORTS}
-                placeholder="Most relevant"
+                placeholder="Most recent"
                 onChange={(v) => setSort(v as Sort)}
               />
             </div>
@@ -565,7 +577,15 @@ function LibraryCard({
           </h3>
           <span className="muted small">
             {MOMENT_LABEL[clip.momentType]}
-            {clip.decidedAt ? ` · uploaded ${relative(clip.decidedAt)}` : ""}
+            {clip.decidedAt ? (
+              <>
+                {" · uploaded "}
+                {/* The date's colour says how new it is: orange today, fading to off-white over three weeks (§64). */}
+                <span className="lib-card__when" style={{ color: uploadAgeColor(clip.decidedAt) }}>
+                  {relative(clip.decidedAt)}
+                </span>
+              </>
+            ) : null}
           </span>
           {pill ? <Pill tone={pill.tone}>{pill.label}</Pill> : <ClipStatusPill status={clip.status} />}
           {/* A clip made the campaign way wears a small "Campaign" chip (§39.1); a normal clip carries no label. */}
