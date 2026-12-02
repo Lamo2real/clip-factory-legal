@@ -1,18 +1,19 @@
 // "Design with AI" on the Characters page (docs/CONTRACTS.md §45.5, §45.8, §45.26): the owner says what a character is
 // like, adds a picture (sent straight to storage with a presigned PUT, kept as a design picture the Library never
 // lists, or one of the character's own pictures), or both; Lamo Stories' character agent suggests the whole rig, the
-// faces, the moves and the sounds as a draft. Nothing is saved: the draft opens in the editor, the owner changes what he
-// likes and taps Save. The task is read every second with a line that names the model and the effort, and the button
-// has its own "Model and effort for this one" menu. On a saved character's page it redesigns that character
-// (`characterId`, §45.34): the agent keeps its name and changes only what the owner asks, and the page shows which
-// parts changed (RedesignCompare) before "Use this" puts the new version in the editor. A picture dropped on the open
-// panel is the picture to start from, as if picked (docs/CONTRACTS.md §45.40).
+// faces, the moves and the sounds. Nothing is saved until the owner taps Save. On a saved character's page it
+// redesigns that character (`characterId`, §45.34): the agent keeps its name and changes only what the owner asks, and
+// the page shows which parts changed (RedesignCompare) before "Use this" puts the new version in the editor. A picture
+// dropped on the open panel is the picture to start from, as if picked (docs/CONTRACTS.md §45.40).
 //
 // A vehicle (§45.42, §45.47, CarDesign): real photos in two strips (Photos.tsx: "Outside", up to 6, and "Inside", up to
 // 4, 8 in all) and the owner's words go to the model on the chip in one call that makes 3 cartoon vehicles to pick
-// from ("Pick one", CarOptions.tsx), with each photo's side (`referenceSides`) and the kind picked in "What is it?"
-// (`vehicle`); "Make more" asks for 3 more that look different, and the picked one goes in the editor (or, for a saved
-// vehicle, into RedesignCompare).
+// from, with each photo's side (`referenceSides`) and the kind picked in "What is it?" (`vehicle`).
+//
+// §65 (ADR-126, the owner: "after I click design it I don't have to be in that page"): every Design it starts a design
+// job on the server (a vehicle draft, useJobStart). A new person or vehicle moves to Characters, where the job's card
+// shows how it goes until it is ready; a redesign's job is shown on its character's page. Photos still sending when
+// Design it is tapped are waited for ("Keep this open while photos send."), then the job starts by itself.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { putFile } from "../../api/upload.ts";
 import { ReloadBar, ReloadSpark, useReloadWait } from "../../components/UpdateBar.tsx";
@@ -21,11 +22,10 @@ import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { Icon } from "../chat/kit.tsx";
 import { storiesApi } from "../api/client.ts";
-import { isCar, type AiTask, type CarInput, type CharacterInput, type DesignBody, type ModelOverride, type PersonInput, type PhotoSide, type VehicleType } from "../api/types.ts";
+import { isCar, type AiTask, type CarInput, type CharacterInput, type ModelOverride, type PersonInput, type PhotoSide, type VehicleDraft, type VehicleDraftBody, type VehicleType } from "../api/types.ts";
 import type { CarLook, Expression } from "../engine/types.ts";
-import { merged, ModelMenu, sendPick, TaskLine, useAiTask, usualFor, type AiInfo } from "./ai.tsx";
+import { ModelMenu, sendPick, usualFor, type AiInfo } from "./ai.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
-import { CarOptions, MAX_CAR_OPTIONS } from "./CarOptions.tsx";
 import { celebrate, Notice, ProgressBar, Tag, TextField } from "./kit.tsx";
 import { DEFAULT_LOOK, DEFAULT_VOICE, newCar, newCharacter } from "./looks.ts";
 import { Photos, type Photo } from "./Photos.tsx";
@@ -185,9 +185,19 @@ function lookChanges(now: CharacterInput, next: CharacterInput): string[] {
   return looks;
 }
 
-/** A redesign side by side with the character as it is, the parts that change, and "Use this" (§45.34). */
-export function RedesignCompare({ now, next, onUse, onDrop }: { now: CharacterInput; next: CharacterInput; onUse: () => void; onDrop: () => void }) {
+/**
+ * A redesign side by side with the character as it is, the parts that change, and "Use this" (§45.34). `celebrate`: its
+ * job turned ready while the owner watched (§65): a small celebration, once.
+ */
+export function RedesignCompare({ now, next, onUse, onDrop, celebrate: party = false }: { now: CharacterInput; next: CharacterInput; onUse: () => void; onDrop: () => void; celebrate?: boolean }) {
   const { changed, kept } = changedParts(now, next);
+  const box = useRef<HTMLElement>(null);
+  const partied = useRef(false);
+  useEffect(() => {
+    if (!party || partied.current) return;
+    partied.current = true;
+    celebrate(box.current, 90);
+  }, [party]);
   const pair = (title: string, c: CharacterInput, extra?: ReactNode) => (
     <figure className="st-s-redesign__fig">
       <CastPreview c={c} size={120} label={`${title}: ${c.name}`} />
@@ -198,7 +208,7 @@ export function RedesignCompare({ now, next, onUse, onDrop }: { now: CharacterIn
     </figure>
   );
   return (
-    <section className="st-s-redesign st-glass st-glass--tinted lift-in" aria-labelledby="st-redesign-title">
+    <section className="st-s-redesign st-glass st-glass--tinted lift-in" aria-labelledby="st-redesign-title" ref={box}>
       <h2 className="st-s-design__title" id="st-redesign-title">
         The new {now.name}
       </h2>
@@ -234,18 +244,28 @@ export function RedesignCompare({ now, next, onUse, onDrop }: { now: CharacterIn
   );
 }
 
+/**
+ * Design with AI for a person (§45.5; §65: a design job). Design it starts a design job on the server: a new person's
+ * job moves this screen to Characters, where its card shows how it goes (the owner may go anywhere meanwhile); a saved
+ * character's redesign (`characterId`) hands its job to the page (`onJob`), which shows it and, once ready, what
+ * changes. A picture still sending when Design it is tapped is waited for, then the job starts by itself.
+ */
 export function DesignPanel({
   ws,
   info,
-  onDraft,
   startOpen = false,
   pictures = [],
   name,
   characterId,
+  draftName = "",
+  draftWords,
+  onJob,
+  running = false,
 }: {
   ws: string;
   info: AiInfo;
-  onDraft: (c: CharacterInput) => void;
+  /** kept for older callers: a design now comes back as a job (§65), never into this screen's editor */
+  onDraft?: (c: CharacterInput) => void;
   startOpen?: boolean;
   /** the character's own pictures, to design from one of them */
   pictures?: { assetId: string; url: string }[];
@@ -253,6 +273,14 @@ export function DesignPanel({
   name?: string;
   /** a saved character to redesign (the agent starts from it, §45.34) */
   characterId?: string;
+  /** a NEW person's name as the editor has it now, if any (it goes with the job and names what it makes) */
+  draftName?: string;
+  /** what the owner typed in the editor (description, personality, traits): it goes with the job's people */
+  draftWords?: OwnerWords;
+  /** a redesign's job, once it is made (the page shows it) */
+  onJob?: (d: VehicleDraft) => void;
+  /** this character's redesign job is running: Design it waits for it */
+  running?: boolean;
 }) {
   const [open, setOpen] = useState(startOpen);
   const [words, setWords] = useState("");
@@ -260,22 +288,15 @@ export function DesignPanel({
   const [sending, setSending] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pick, setPick] = useState<ModelOverride | null>(null);
-  const [made, setMade] = useState(false);
+  /** Design it was tapped while the picture was still sending: it starts once the picture is in */
+  const [waitPhotos, setWaitPhotos] = useState(false);
+  const job = useJobStart(ws);
+  const wait = useReloadWait(job.starting || waitPhotos, storiesReduceMotion);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLElement>(null);
   const local = useRef<string[]>([]);
   const usual = usualFor(info, "character_design");
-  const run = useAiTask(ws, (task) => {
-    const draft = designOf(task);
-    if (!draft) {
-      setProblem("The character helper did not send a character back. Tap Design it again.");
-      return;
-    }
-    onDraft(name ? { ...draft, name } : draft);
-    setMade(true);
-    celebrate(box.current, 90);
-  }, () => design());
-  const busy = run.phase === "working" || sending !== null;
+  const busy = job.starting || running;
   // One picture dropped on the open panel; while one is being sent, the next waits.
   const drop = useFileDrop({
     scope: "element",
@@ -317,20 +338,52 @@ export function DesignPanel({
   }
 
   function design() {
-    if (busy) return;
+    if (busy || waitPhotos) return;
     const description = words.trim();
-    if (!description && !picture) return setProblem("Say what your character is like, or add a picture.");
     if (description.length > 600) return setProblem("Keep it to 600 letters.");
+    // The picture is still on its way: Design it waits for it (the owner keeps this open), then starts by itself.
+    if (sending !== null) {
+      setProblem(null);
+      setWaitPhotos(true);
+      return;
+    }
+    if (!description && !picture) return setProblem("Say what your character is like, or add a picture.");
     setProblem(null);
-    setMade(false);
-    const body: { description?: string; referenceAssetId?: string; characterId?: string; override?: ModelOverride } = {};
+    const body: VehicleDraftBody["design"] = { kind: "person" };
     if (description) body.description = description;
-    if (picture) body.referenceAssetId = picture.assetId;
+    if (picture) body.referenceAssetIds = [picture.assetId];
     if (characterId) body.characterId = characterId;
     const override = sendPick(info, usual, pick);
     if (override) body.override = override;
-    void run.start(() => storiesApi().designCharacter(ws, body));
+    const given = draftName.replace(/\s+/g, " ").trim();
+    const typed = draftWords;
+    job.start(
+      // A redesign is called by its character's name (the server reads it); a new person by the name typed, if any.
+      { design: body, ...(given && !characterId ? { name: given } : {}) },
+      (d, alive) => {
+        if (characterId) {
+          job.reset();
+          if (alive) onJob?.(d);
+          return;
+        }
+        if (typed) rememberWords(d.draftId, typed);
+        // The job is on the server: the owner lands on Characters and sees its card (the editor's own "Leave without
+        // saving?" must not hold this move: the name and the typed words went with the job).
+        if (alive) storiesGoLater(storiesHref({ name: "characters" }), { replace: true, force: true });
+      },
+      setProblem,
+    );
   }
+
+  const designRef = useRef(design);
+  designRef.current = design;
+  // The picture Design it waited for: in, the job starts; it did not arrive, the owner is told what to do.
+  useEffect(() => {
+    if (!waitPhotos || sending !== null) return;
+    setWaitPhotos(false);
+    if (picture) designRef.current();
+    else setProblem(PHOTO_FAILED);
+  }, [waitPhotos, sending, picture]);
 
   if (!open)
     return (
@@ -403,18 +456,13 @@ export function DesignPanel({
         )}
       </div>
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
-      <TaskLine info={info} kind="character_design" run={run} expected={merged(info, usual, pick)} />
-      {made && run.phase === "done" ? (
-        <Notice tone="good">{characterId ? `Here is the new ${name ?? "look"}. See what changes below, then tap Use this.` : "Here is a first try. Look at it, change anything you like, then tap Save."}</Notice>
-      ) : null}
+      {waitPhotos ? <p className="st-s-field__hint st-s-design__keep">{KEEP_OPEN}</p> : null}
       <div className="st-s-actionbar">
         <button type="button" className="st-btn" onClick={() => setOpen(false)}>
           Close
         </button>
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
-        <button type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={design}>
-          {run.phase === "working" ? "Designing…" : made ? "Design it again" : "Design it"}
-        </button>
+        <GoButton starting={job.starting} waitPhotos={waitPhotos} wait={wait} running={running} onClick={design} />
       </div>
     </section>
   );
@@ -426,8 +474,6 @@ const CARS_PER_DESIGN = 3;
 const MAX_PHOTOS = 8;
 const MAX_OUTSIDE = 6;
 const MAX_INSIDE = 4;
-/** The most looks "Make more" sends to stay away from (the API's limit). */
-const MAX_AVOID = 8;
 /** A new vehicle's Design it waits this long for the draft to start (the API answers within 29 s), then says so. */
 export const START_LIMIT_MS = 35_000;
 /** What Design it says when a new vehicle has no name yet (the owner, 29 Nov: give it a name first). */
@@ -457,16 +503,104 @@ function sorted(list: Photo[]): Photo[] {
   return [...out, ...ins].slice(0, MAX_PHOTOS);
 }
 
+/** What Design it says while it waits for photos still sending (§65), and when one of them did not arrive. */
+export const KEEP_OPEN = "Keep this open while photos send.";
+export const PHOTO_FAILED = "A photo didn't send. Remove it or try again.";
+
 /**
- * "Design with AI" for a car (§45.42): the photo strip, the words, the model chip and Design it, which sends
- * `{kind: "car", referenceAssetIds, count: 3}` and shows the 3 cars to pick from. The first opens in the editor at once
- * (`onDraft`); tapping another puts that one there. On a saved car's page its own pictures start the strip, and the
- * agent keeps its name (the page shows what changes before Use this).
+ * Starting a design job (§65, as #246 made it for a new vehicle): a double tap (or Enter twice) in the same moment
+ * starts one; the start has a time limit (35 s) with a one-line error and a retry; a retry while the first start is
+ * still on its way waits for that one, never a second job; and an answer after the screen is gone never moves the page
+ * the owner is on now (`alive` is false then). `onMade` hears each job once.
+ */
+export function useJobStart(ws: string) {
+  const [starting, setStarting] = useState(false);
+  /** set at once when a job starts: a double tap in the same moment starts one */
+  const startedRef = useRef(false);
+  /** The start still on its way (kept past the time limit, so Design it again waits for it, never makes a second). */
+  const pendingRef = useRef<Promise<VehicleDraft> | null>(null);
+  /** The jobs already handed on (a late answer and a retry's answer are the same job). */
+  const seenRef = useRef(new Set<string>());
+  /** False once this screen is gone. */
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
+  function start(body: VehicleDraftBody, onMade: (d: VehicleDraft, alive: boolean) => void, onFail: (message: string) => void) {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    setStarting(true);
+    const work = pendingRef.current ?? storiesApi().createVehicleDraft(ws, body);
+    if (!pendingRef.current) {
+      pendingRef.current = work;
+      const done = () => {
+        if (pendingRef.current === work) pendingRef.current = null;
+      };
+      work.then(done, done);
+    }
+    let made = false;
+    // An answer that comes after the time limit still hands on its job (no second job on a retry).
+    work.then(
+      (d) => {
+        made = true;
+        if (seenRef.current.has(d.draftId)) return;
+        seenRef.current.add(d.draftId);
+        onMade(d, aliveRef.current);
+      },
+      () => undefined,
+    );
+    inTime(work, START_LIMIT_MS).catch((e: unknown) => {
+      if (made || !aliveRef.current) return;
+      startedRef.current = false;
+      setStarting(false);
+      onFail(say(e, "The helper is busy. Try again in a minute."));
+    });
+  }
+
+  /** Ready for the next job (a redesign stays on its page). */
+  function reset() {
+    startedRef.current = false;
+    setStarting(false);
+  }
+
+  return { starting, start, reset };
+}
+
+/**
+ * Design it: its words at rest; the update bar's Reload animation (its spark and its eased bar), not words, while the
+ * job starts or while it waits for photos still sending.
+ */
+function GoButton({ starting, waitPhotos, wait, running, onClick, label = "Design it" }: { starting: boolean; waitPhotos: boolean; wait: number; running: boolean; onClick: () => void; label?: string }) {
+  if (starting || waitPhotos) {
+    const words = waitPhotos && !starting ? "Sending photos" : "Starting your design";
+    return (
+      <button type="button" className="st-btn st-btn--main st-s-design__go is-starting" aria-disabled aria-busy aria-label={words}>
+        <ReloadSpark size={18} className="st-s-design__spark" />
+        <ReloadBar value={wait} label={words} className="st-s-design__bar" />
+      </button>
+    );
+  }
+  return (
+    <button type="button" className="st-btn st-btn--main st-s-design__go" aria-disabled={running || undefined} onClick={onClick}>
+      {running ? "Designing…" : label}
+    </button>
+  );
+}
+
+/**
+ * "Design with AI" for a vehicle (§45.42; §65: a design job): the photo strips, the words, the model chip and Design
+ * it, which starts a job of `{kind: "car", referenceAssetIds, count: 3}`. A NEW vehicle's job needs its name first and
+ * moves this screen to Characters, where its card shows how it goes; the cartoon vehicles to pick from are on the
+ * job's own page once it is ready. A saved vehicle's redesign (`characterId`) hands its job to the page (`onJob`). On a
+ * saved vehicle's page its own pictures start the strip. Photos still sending when Design it is tapped are waited for.
  */
 export function CarDesign({
   ws,
   info,
-  onDraft,
   startOpen = true,
   pictures = [],
   name,
@@ -477,10 +611,13 @@ export function CarDesign({
   draftName = "",
   draftWords,
   onNeedName,
+  onJob,
+  running = false,
 }: {
   ws: string;
   info: AiInfo;
-  onDraft: (c: CarInput) => void;
+  /** kept for older callers: a design now comes back as a job (§65), never into this screen's editor */
+  onDraft?: (c: CarInput) => void;
   startOpen?: boolean;
   /** the vehicle's own pictures (each with its side): they start the photo strips */
   pictures?: { assetId: string; url: string; side?: PhotoSide }[];
@@ -492,71 +629,38 @@ export function CarDesign({
   onPhotos?: (photos: Photo[]) => void;
   /** the kind picked in "What is it?" (§45.47): the design keeps to its bodies; "car" is left out of the request */
   vehicle?: VehicleType;
-  /**
-   * A NEW vehicle: Design it starts a vehicle draft kept on the server and moves this screen to the draft's own page,
-   * so the owner can go elsewhere in the app while it runs (it shows under Vehicles until it is ready or stopped).
-   * A saved vehicle's redesign keeps the task on this screen.
-   */
+  /** A NEW vehicle (Make a vehicle): Design it needs its name first (the owner, 29 Nov). */
   asDraft?: boolean;
-  /** a NEW vehicle's name as the editor has it now: Design it needs one (it goes with the draft) */
+  /** a NEW vehicle's name as the editor has it now: Design it needs one (it goes with the job) */
   draftName?: string;
-  /** what the owner typed in the editor (description, personality, traits): it goes with the draft's vehicles */
+  /** what the owner typed in the editor (description, personality, traits): it goes with the job's vehicles */
   draftWords?: OwnerWords;
   /** Design it was tapped with no name: the page opens the editor's Name and marks it */
   onNeedName?: () => void;
+  /** a redesign's job, once it is made (the page shows it) */
+  onJob?: (d: VehicleDraft) => void;
+  /** this vehicle's redesign job is running: Design it waits for it */
+  running?: boolean;
 }) {
   const [open, setOpen] = useState(startOpen);
   const [words, setWords] = useState("");
-  const [starting, setStarting] = useState(false);
-  /** The Reload animation's eased bar while the draft starts (the same curve as the update bar's Reload). */
-  const wait = useReloadWait(starting, storiesReduceMotion);
-  /** set at once when a draft starts: a double tap (or Enter twice) in the same moment starts one */
-  const startedRef = useRef(false);
-  /** The draft start still on its way (kept past the time limit, so Design it again waits for it, never makes a second). */
-  const pendingRef = useRef<Promise<{ draftId: string }> | null>(null);
-  /** The draft this screen already moved to (a late answer and a retry's answer are the same draft). */
-  const movedRef = useRef<string | null>(null);
-  /** False once this screen is gone: a late answer then never moves whatever page the owner is on now. */
-  const aliveRef = useRef(true);
+  /** Design it was tapped while photos were still sending: it starts once they are in */
+  const [waitPhotos, setWaitPhotos] = useState(false);
+  const job = useJobStart(ws);
+  /** The Reload animation's eased bar while the job starts (the same curve as the update bar's Reload). */
+  const wait = useReloadWait(job.starting || waitPhotos, storiesReduceMotion);
   const [photos, setPhotos] = useState<Photo[]>(() => sorted(pictures.map(savedPhoto)));
   /** the strip a paste anywhere on the page goes to: the one the owner last used */
   const [pasteTo, setPasteTo] = useState<PhotoSide>("outside");
   const [problem, setProblem] = useState<string | null>(null);
   const [pick, setPick] = useState<ModelOverride | null>(null);
-  const [options, setOptions] = useState<CarInput[]>([]);
-  const [picked, setPicked] = useState(0);
-  /** the photos the shown cars were made from: once they change, the button makes a new set */
-  const [madeFrom, setMadeFrom] = useState<string | null>(null);
-  const more = useRef(false);
   const box = useRef<HTMLElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
   const latest = useRef(photos);
   latest.current = photos;
   const usual = usualFor(info, "character_design");
   const ready = photos.filter((p) => p.state === "ready" && p.assetId);
   const sending = photos.some((p) => p.state === "sending");
-  const photoKey = ready.map((p) => p.assetId).join(",");
-  const run = useAiTask(
-    ws,
-    (task) => {
-      const cars = designsOf(task)
-        .filter(isCar)
-        .map((c) => (name ? { ...c, name } : c));
-      if (!cars.length) {
-        setProblem("None came back. Tap Design it again.");
-        return;
-      }
-      if (more.current) setOptions((now) => [...now, ...cars].slice(0, MAX_CAR_OPTIONS));
-      else {
-        setOptions(cars.slice(0, MAX_CAR_OPTIONS));
-        setPicked(0);
-        onDraft(cars[0]!);
-      }
-      celebrate(box.current, 90);
-    },
-    () => design(more.current),
-  );
-  const busy = run.phase === "working" || starting;
+  const busy = job.starting || running;
 
   useEffect(() => {
     onPhotos?.(photos);
@@ -568,87 +672,73 @@ export function CarDesign({
     if (named) setProblem((p) => (p === NAME_FIRST ? null : p));
   }, [named]);
 
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => {
-      aliveRef.current = false;
+  useEffect(
+    () => () => {
       for (const p of latest.current) if (p.url.startsWith("blob:")) URL.revokeObjectURL(p.url);
-    };
-  }, []);
+    },
+    [],
+  );
 
-  function design(again = false) {
-    if (busy || sending) return;
-    const fresh = asDraft && !characterId;
+  function design() {
+    if (busy || waitPhotos) return;
+    const fresh = !characterId;
     const given = draftName.replace(/\s+/g, " ").trim();
-    if (fresh && !given) {
+    if (asDraft && fresh && !given) {
       setProblem(NAME_FIRST);
       onNeedName?.();
       return;
     }
     const description = words.trim();
-    if (!description && !ready.length) return setProblem("Add a photo of your vehicle, or say what it is like.");
     if (description.length > 600) return setProblem("Keep it to 600 letters.");
+    // Photos still on their way: Design it waits for them (the owner keeps this open), then starts by itself.
+    if (sending) {
+      setProblem(null);
+      setWaitPhotos(true);
+      return;
+    }
+    if (!description && !ready.length) return setProblem("Add a photo of your vehicle, or say what it is like.");
     setProblem(null);
-    const count = again ? Math.min(CARS_PER_DESIGN, MAX_CAR_OPTIONS - options.length) : CARS_PER_DESIGN;
-    if (count <= 0) return;
-    const body: DesignBody = { kind: "car" };
+    const body: VehicleDraftBody["design"] = { kind: "car" };
     if (ready.length) body.referenceAssetIds = ready.map((p) => p.assetId!);
     // Left out when every photo is an outside one, and for a car (the API's defaults), so older bodies stay the same.
     if (ready.some(inside)) body.referenceSides = ready.map((p) => (inside(p) ? "inside" : "outside"));
     if (vehicle !== "car") body.vehicle = vehicle;
-    body.count = count;
+    body.count = CARS_PER_DESIGN;
     if (description) body.description = description;
     if (characterId) body.characterId = characterId;
-    if (again) body.avoid = options.slice(-MAX_AVOID).map((o) => o.car);
     const override = sendPick(info, usual, pick);
     if (override) body.override = override;
-    if (fresh) {
-      if (startedRef.current) return;
-      startedRef.current = true;
-      setStarting(true);
-      const kept = ready;
-      const typed = draftWords;
-      const work = pendingRef.current ?? storiesApi().createVehicleDraft(ws, { design: body, name: given });
-      if (!pendingRef.current) {
-        pendingRef.current = work;
-        const done = () => {
-          if (pendingRef.current === work) pendingRef.current = null;
-        };
-        work.then(done, done);
-      }
-      const go = (d: { draftId: string }) => {
-        if (movedRef.current === d.draftId) return;
-        movedRef.current = d.draftId;
+    const kept = ready;
+    const typed = draftWords;
+    job.start(
+      // A redesign is called by its vehicle's name (the server reads it); a new one by the name typed.
+      { design: body, ...(fresh && given ? { name: given } : {}) },
+      (d, alive) => {
+        if (!fresh) {
+          job.reset();
+          if (alive) onJob?.(d);
+          return;
+        }
         rememberPhotos(d.draftId, kept);
         if (typed) rememberWords(d.draftId, typed);
-        // Gone from New vehicle meanwhile: it waits in Vehicles, and the page the owner is on now stays.
-        if (!aliveRef.current) return;
-        // The name and the typed words went with the draft and the design replaces the looks, so the editor's own
+        // Gone from New vehicle meanwhile: the job is on Characters (and Vehicles), and the page the owner is on stays.
+        // The name and the typed words went with the job and the design replaces the looks, so the editor's own
         // "Leave without saving?" must not hold this move (it held it before: the button said Starting… for ever).
-        storiesGoLater(storiesHref({ name: "car_draft", draftId: d.draftId }), { replace: true, force: true });
-      };
-      // An answer that comes after the time limit still opens its draft (no second draft on a retry).
-      work.then(go, () => undefined);
-      inTime(work, START_LIMIT_MS)
-        .catch((e) => {
-          if (movedRef.current || !aliveRef.current) return;
-          startedRef.current = false;
-          setStarting(false);
-          setProblem(say(e, "The helper is busy. Try again in a minute."));
-        });
-      return;
-    }
-    more.current = again;
-    if (!again) setMadeFrom(photoKey);
-    void run.start(() => storiesApi().designCharacter(ws, body));
+        if (alive) storiesGoLater(storiesHref({ name: "characters" }), { replace: true, force: true });
+      },
+      setProblem,
+    );
   }
 
-  function choose(i: number) {
-    const c = options[i];
-    if (!c) return;
-    setPicked(i);
-    onDraft(c);
-  }
+  const designRef = useRef(design);
+  designRef.current = design;
+  // The photos Design it waited for: all in, the job starts; one did not arrive, the owner is told what to do.
+  useEffect(() => {
+    if (!waitPhotos || sending) return;
+    setWaitPhotos(false);
+    if (latest.current.some((p) => p.state === "failed")) setProblem(PHOTO_FAILED);
+    else designRef.current();
+  }, [waitPhotos, sending]);
 
   if (!open)
     return (
@@ -665,7 +755,6 @@ export function CarDesign({
       </section>
     );
 
-  const changed = madeFrom !== null && madeFrom !== photoKey;
   const outs = photos.filter((p) => !inside(p));
   const ins = photos.filter(inside);
   // Each strip changes only its own photos; the list stays outside first, then inside.
@@ -679,36 +768,34 @@ export function CarDesign({
       <h2 className="st-s-design__title" id="st-design-title">
         Design with AI
       </h2>
-      <div ref={strip}>
-        <div className="st-s-photosides">
-          <p className="st-s-photosides__hint">Drop, paste or pick photos.</p>
-          <div onPointerDown={() => setPasteTo("outside")} onFocus={() => setPasteTo("outside")}>
-            <Photos
-              ws={ws}
-              max={outMax}
-              photos={outs}
-              onChange={setOutside}
-              side="outside"
-              label="Outside"
-              hint="Front, side, back. Up to 6."
-              tooMany={full(outMax, MAX_OUTSIDE, "Up to 6 photos. Remove one first.")}
-              catchPaste={pasteTo === "outside"}
-            />
-          </div>
-          <div onPointerDown={() => setPasteTo("inside")} onFocus={() => setPasteTo("inside")}>
-            <Photos
-              ws={ws}
-              max={inMax}
-              photos={ins}
-              onChange={setInside}
-              side="inside"
-              noun="inside photo"
-              label="Inside"
-              hint="Seats and dashboard. Up to 4."
-              tooMany={full(inMax, MAX_INSIDE, "Up to 4 inside photos. Remove one first.")}
-              catchPaste={pasteTo === "inside"}
-            />
-          </div>
+      <div className="st-s-photosides">
+        <p className="st-s-photosides__hint">Drop, paste or pick photos.</p>
+        <div onPointerDown={() => setPasteTo("outside")} onFocus={() => setPasteTo("outside")}>
+          <Photos
+            ws={ws}
+            max={outMax}
+            photos={outs}
+            onChange={setOutside}
+            side="outside"
+            label="Outside"
+            hint="Front, side, back. Up to 6."
+            tooMany={full(outMax, MAX_OUTSIDE, "Up to 6 photos. Remove one first.")}
+            catchPaste={pasteTo === "outside"}
+          />
+        </div>
+        <div onPointerDown={() => setPasteTo("inside")} onFocus={() => setPasteTo("inside")}>
+          <Photos
+            ws={ws}
+            max={inMax}
+            photos={ins}
+            onChange={setInside}
+            side="inside"
+            noun="inside photo"
+            label="Inside"
+            hint="Seats and dashboard. Up to 4."
+            tooMany={full(inMax, MAX_INSIDE, "Up to 4 inside photos. Remove one first.")}
+            catchPaste={pasteTo === "inside"}
+          />
         </div>
       </div>
       <TextField
@@ -721,34 +808,14 @@ export function CarDesign({
         placeholder="For example: my red hatchback, a bit old"
       />
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
-      <TaskLine info={info} kind="character_design" run={run} expected={merged(info, usual, pick)} />
+      {waitPhotos ? <p className="st-s-field__hint st-s-design__keep">{KEEP_OPEN}</p> : null}
       <div className="st-s-actionbar">
         <button type="button" className="st-btn" onClick={() => setOpen(false)}>
           Close
         </button>
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
-        {starting ? (
-          // The update bar's Reload animation (its spark and its eased bar), not words, while the draft starts.
-          <button type="button" className="st-btn st-btn--main st-s-design__go is-starting" aria-disabled aria-busy aria-label="Starting your design">
-            <ReloadSpark size={18} className="st-s-design__spark" />
-            <ReloadBar value={wait} label="Starting your design" className="st-s-design__bar" />
-          </button>
-        ) : (
-          <button type="button" className="st-btn st-btn--main st-s-design__go" aria-disabled={busy || sending || undefined} onClick={() => design(false)}>
-            {busy ? `Designing ${CARS_PER_DESIGN}…` : options.length && !changed ? "Design it again" : "Design it"}
-          </button>
-        )}
+        <GoButton starting={job.starting} waitPhotos={waitPhotos} wait={wait} running={running} onClick={design} />
       </div>
-      {options.length ? (
-        <CarOptions
-          options={options}
-          picked={picked}
-          onPick={choose}
-          busy={busy}
-          onMore={() => design(true)}
-          onPhotos={() => strip.current?.scrollIntoView?.({ block: "center" })}
-        />
-      ) : null}
     </section>
   );
 }

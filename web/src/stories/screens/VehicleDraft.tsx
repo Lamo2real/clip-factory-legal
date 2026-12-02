@@ -5,6 +5,9 @@
 // and personality) come in, with Make more and Design it again; Save makes the vehicle (createCharacter, its photos
 // kept with it as today), deletes the draft and goes to the new vehicle. When it stopped: one plain sentence, Try
 // again and Delete. Nothing is saved until the owner taps Save.
+// §65: every Design with AI is such a job, so this page serves a new person's too (the people to pick from instead of
+// the cartoon vehicles, then the person editor; back goes to Characters). A redesign's job opens its character's own
+// page instead (with `?draft=`).
 import "../styles/studio.css";
 import "../styles/sd-cars.css";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,18 +16,21 @@ import { useToast } from "../../components/Toasts.tsx";
 import { usePoll } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";
 import { ApiError } from "../../api/errors.ts";
-import { isCar, type CarInput, type CharacterInput, type ModelOverride, type VehicleDraft } from "../api/types.ts";
+import { isCar, type CarInput, type CharacterInput, type ModelOverride, type PersonInput, type VehicleDraft } from "../api/types.ts";
 import { GlassPill } from "../glass/index.ts";
 import { storiesGoLater } from "../pane.tsx";
 import { storiesHref } from "../routes.ts";
 import { merged, ModelMenu, SettingsFix, sendPick, TaskLine, useAiInfo, usualFor } from "../studio/ai.tsx";
 import { CarOptions } from "../studio/CarOptions.tsx";
 import { CharacterEditor } from "../studio/CharacterEditor.tsx";
-import { Busy, celebrate, Notice } from "../studio/kit.tsx";
+import { Busy, celebrate, Notice, Pick } from "../studio/kit.tsx";
+import { CastPreview } from "../preview/CastPreview.tsx";
 import {
   ConfirmDelete,
+  draftKind,
   draftRun,
   draftTitle,
+  jobHref,
   forgetPhotos,
   kindWord,
   photosToKeep,
@@ -44,6 +50,34 @@ export const MAX_DRAFT_OPTIONS = 4;
 
 /** The draft's vehicles, with what the owner typed before Design it (description, personality, traits) on each. */
 const carsOf = (d: VehicleDraft): CarInput[] => d.options.filter(isCar).map((c) => withOwnerWords(d.draftId, c));
+
+/** A person job's people (§65), the same way. */
+const peopleOf = (d: VehicleDraft): PersonInput[] => d.options.filter((c): c is PersonInput => !isCar(c)).map((c) => withOwnerWords(d.draftId, c));
+
+/** "Pick one" for a person job: each person moving, its name under it; the picked one is in the editor. */
+function PeopleOptions({ options, picked, onPick }: { options: PersonInput[]; picked: number; onPick: (i: number) => void }) {
+  return (
+    <section className="st-s-caropts" aria-labelledby="st-people-title">
+      <h3 className="st-s-caropts__title" id="st-people-title">
+        Pick one
+      </h3>
+      <Pick
+        label="The ones to pick from"
+        hideLabel
+        big
+        className="st-s-caropts__grid"
+        value={String(picked)}
+        options={options.map((o, i) => ({
+          value: String(i),
+          label: o.name || `Character ${i + 1}`,
+          line: i === picked ? "Picked" : undefined,
+          art: <CastPreview c={o} size={120} label={`${o.name || `Character ${i + 1}`}, moving`} />,
+        }))}
+        onChange={(v) => onPick(Number(v))}
+      />
+    </section>
+  );
+}
 
 export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string }) {
   const toast = useToast();
@@ -94,6 +128,14 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
   }, [reload]);
 
   const designing = draft?.status === "designing";
+  const person = !!draft && draftKind(draft) === "person";
+  /** Where this job lives: a person's under Characters, a vehicle's under Vehicles. */
+  const home = person ? "characters" : "cars";
+  // A redesign's job belongs on its character's own page (§65): it opens there.
+  const elsewhere = draft?.characterId ? jobHref(draft) : null;
+  useEffect(() => {
+    if (elsewhere) storiesGoLater(elsewhere, { replace: true, force: true });
+  }, [elsewhere]);
   usePoll(reload, !gone && (designing || draft === null), POLL_FAST_MS);
   const now = useNow(designing);
 
@@ -132,7 +174,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
     try {
       await storiesApi().deleteVehicleDraft(ws, draft.draftId);
       forgetPhotos(draft.draftId);
-      storiesGoLater(storiesHref({ name: "cars" }), { replace: true });
+      storiesGoLater(storiesHref({ name: home }), { replace: true });
     } catch (e) {
       setLeaving(false);
       setProblem(say(e, "That draft could not be deleted. Try again."));
@@ -147,10 +189,13 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
       const made = await storiesApi().createCharacter(ws, c);
       celebrate(document.querySelector(".st-s-editor__preview"), 130);
       toast.success(`Say hi to ${made.name}!`);
-      setKeeping(true);
-      const { photos, missed: lost } = await photosToKeep(draft);
-      const missed = (photos.length ? await keepPhotos(ws, made.characterId, photos) : 0) + lost;
-      if (missed) toast.info(missed === 1 ? "1 photo didn't stay. Add it on its page." : `${missed} photos didn't stay. Add them on its page.`);
+      // A vehicle keeps the photos it was made from as its pictures (a person, as on the page before, does not).
+      if (isCar(c)) {
+        setKeeping(true);
+        const { photos, missed: lost } = await photosToKeep(draft);
+        const missed = (photos.length ? await keepPhotos(ws, made.characterId, photos) : 0) + lost;
+        if (missed) toast.info(missed === 1 ? "1 photo didn't stay. Add it on its page." : `${missed} photos didn't stay. Add them on its page.`);
+      }
       // The vehicle is saved: its draft goes (a failure here only leaves the draft on the list).
       await storiesApi().deleteVehicleDraft(ws, draft.draftId).catch(() => {});
       forgetPhotos(draft.draftId);
@@ -163,20 +208,20 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
   }
 
   const back = (
-    <A href={storiesHref({ name: "cars" })} className="st-s-back st-s-back--orb">
-      <span className="st-s-back__orb">‹</span> Vehicles
+    <A href={storiesHref({ name: home })} className="st-s-back st-s-back--orb">
+      <span className="st-s-back__orb">‹</span> {person ? "Characters" : "Vehicles"}
     </A>
   );
 
   if (gone)
     return (
       <section className="st-page st-studio st-s-make">
-        <Notice tone="bad" action={<A href={storiesHref({ name: "cars" })} className="st-btn">Back to Vehicles</A>}>
+        <Notice tone="bad" action={<A href={storiesHref({ name: "characters" })} className="st-btn">Back to Characters</A>}>
           That draft is gone.
         </Notice>
       </section>
     );
-  if (!draft)
+  if (!draft || elsewhere)
     return (
       <section className="st-page st-studio st-s-make">
         {problem ? (
@@ -189,7 +234,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
       </section>
     );
 
-  const cars = carsOf(draft);
+  const cars: CharacterInput[] = person ? peopleOf(draft) : carsOf(draft);
   const seconds = secondsSince(draft.startedAt, now);
   const outside = draft.photos.filter((p) => p.side !== "inside");
   const inside = draft.photos.filter((p) => p.side === "inside");
@@ -204,23 +249,28 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           {back}
-          <h1 className="st-s-head__title">{draft.name.trim() ? draft.name : "New vehicle"}</h1>
-          <p className="st-s-head__lede">{kindWord(draft.vehicle)}. {designing ? "Designing it now." : failed ? "It stopped." : "Pick one, then name it."}</p>
+          <h1 className="st-s-head__title">{draftTitle(draft)}</h1>
+          <p className="st-s-head__lede">
+            {person ? "Person" : kindWord(draft.vehicle)}. {designing ? "Designing it now." : failed ? "It stopped." : "Pick one, then name it."}
+          </p>
         </div>
         <GlassPill icon={<MakeIcon name="delete" size={18} />} onClick={() => (cars.length ? setAsking(true) : void remove())}>
           Delete
         </GlassPill>
       </header>
-      <section className="st-s-design st-s-design--car st-glass st-glass--hero" aria-labelledby="st-vd-title" ref={box}>
+      <section className={person ? "st-s-design st-glass st-glass--hero" : "st-s-design st-s-design--car st-glass st-glass--hero"} aria-labelledby="st-vd-title" ref={box}>
         <h2 className="st-s-design__title" id="st-vd-title">
           Design with AI
         </h2>
         {draft.photos.length ? (
           <div className="st-vdp__sides">
-            {[
-              ["Outside", outside],
-              ["Inside", inside],
-            ].map(([label, list]) =>
+            {(person
+              ? [["Picture", draft.photos]]
+              : [
+                  ["Outside", outside],
+                  ["Inside", inside],
+                ]
+            ).map(([label, list]) =>
               (list as VehicleDraft["photos"]).length ? (
                 <figure key={label as string} className="st-vdp__side">
                   <figcaption>{label as string}</figcaption>
@@ -244,10 +294,10 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
         ) : (
           <TaskLine info={info} kind="character_design" run={draftRun(draft, seconds)} expected={merged(info, usual, pick)} />
         )}
-        {designing ? <p className="st-vdp__calm">You can leave. It keeps going in Vehicles.</p> : null}
+        {designing ? <p className="st-vdp__calm">You can leave. It keeps going in {person ? "Characters" : "Vehicles"}.</p> : null}
         {problem ? <Notice tone="bad">{problem}</Notice> : null}
         <div className="st-s-actionbar">
-          <A href={storiesHref({ name: "cars" })} className="st-btn">
+          <A href={storiesHref({ name: home })} className="st-btn">
             Close
           </A>
           <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
@@ -255,8 +305,10 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
             {mainWord}
           </button>
         </div>
-        {cars.length ? (
-          <CarOptions options={cars} picked={picked} onPick={setPicked} busy={designing} max={MAX_DRAFT_OPTIONS} onMore={() => void redesign(true)} />
+        {cars.length && person ? (
+          <PeopleOptions options={cars as PersonInput[]} picked={picked} onPick={setPicked} />
+        ) : cars.length ? (
+          <CarOptions options={cars as CarInput[]} picked={picked} onPick={setPicked} busy={designing} max={MAX_DRAFT_OPTIONS} onMore={() => void redesign(true)} />
         ) : null}
       </section>
       {cars.length ? (

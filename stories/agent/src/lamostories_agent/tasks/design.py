@@ -20,6 +20,11 @@ own check has the last word on each detail. Photos go at 1568 px up to 4 and 128
 
 A vehicle (§45.47) is still a car: up to 8 photos, each marked ``outside`` or ``inside`` (labelled "Photo i of n
 (inside):"); the inside photos set only ``car.interior``, and a picked ``vehicle`` limits the body to its family.
+
+A design job's stage (§65): both kinds write ``stage`` on the task as they go, ``looking`` before the photos are read
+(only when there are photos), ``drawing`` right before the model call and ``checking`` when the answer is sent back
+for a repair round. Each write is best effort through the task's fence: a refused or failed write never fails the
+task (a refused one means the task was stopped, and the fence ends the run as it always did).
 """
 
 from __future__ import annotations
@@ -33,7 +38,7 @@ from lamostories_agent import config, models
 from lamostories_agent.engine import character_errors
 from lamostories_agent.vehicles import FAMILIES_BEFORE, PHOTO_SIDES, VEHICLE_OF, VEHICLE_TYPES, vehicle_of
 
-from .ask import ask_json, user
+from .ask import Check, ask_json, user
 from .catalog import labelled
 from .characters import (
     car_bodies,
@@ -257,6 +262,30 @@ def _taken(env: TaskEnv, character_id: str) -> list[str]:
     ]
 
 
+def _stage(env: TaskEnv, stage: str) -> None:
+    """Writes the task's ``stage`` (§65) through its fence, best effort: never raises, logs a refusal at info."""
+    try:
+        ok = env.fence.try_write({"stage": stage})
+    except Exception as e:  # throttling or the network: the owner sees an older stage word, the work goes on
+        log("info", "stories.design_stage_failed", stage=stage, error=type(e).__name__)
+        return
+    if not ok:
+        log("info", "stories.design_stage_refused", stage=stage)
+
+
+def _checking(env: TaskEnv, check: Check) -> Check:
+    """``check`` that marks the task ``checking`` when it sends a first answer back for a repair round (the answer
+    was valid JSON but had problems). An answer that was not JSON at all is repaired without this mark."""
+
+    def wrapped(parsed: Any, final: bool) -> tuple[Any, list[str]]:
+        value, problems = check(parsed, final)
+        if not final and (value is None or problems):
+            _stage(env, "checking")
+        return value, problems
+
+    return wrapped
+
+
 def _photo_blocks(
     env: TaskEnv,
     asset_ids: list[str],
@@ -307,18 +336,20 @@ def character_design(env: TaskEnv) -> Outcome:
     paths: list[Path] = []
     try:
         if asset_ids:
+            _stage(env, "looking")
             blocks += _photo_blocks(env, asset_ids, paths, single="The owner's reference picture:")
         data: dict[str, Any] = {"description": description, "taken": taken, "catalog": _catalog_data(cat)}
         if current is not None:
             data["current"] = current
         blocks.append("DATA as JSON:\n" + json.dumps(data, ensure_ascii=False))
+        _stage(env, "drawing")
         character, reply = ask_json(
             env.svc,
             env.ctx,
             task="character_design",
             messages=[user(*blocks)],
             schema=character_schema(cat),
-            check=lambda p, final: check_character(p, cat, taken_names=taken),
+            check=_checking(env, lambda p, final: check_character(p, cat, taken_names=taken)),
             override=env.override,
             failure=FAILED,
         )
@@ -474,6 +505,7 @@ def car_design(env: TaskEnv) -> Outcome:
 
     try:
         if asset_ids:
+            _stage(env, "looking")
             blocks += _photo_blocks(env, asset_ids, paths, single=None, sides=sides, car=True)
         data: dict[str, Any] = {"description": description, "taken": taken, "count": count}
         if avoid:
@@ -484,13 +516,14 @@ def car_design(env: TaskEnv) -> Outcome:
         if detail:
             data["detail"] = detail_data(cat, bodies)
         blocks.append("DATA as JSON:\n" + json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+        _stage(env, "drawing")
         variants, reply = ask_json(
             env.svc,
             env.ctx,
             task="character_design",
             messages=[user(*blocks)],
             schema=design_schema(cat, count, bodies=bodies, interior=interior),
-            check=check,
+            check=_checking(env, check),
             override=env.override,
             failure=CAR_FAILED,
             max_tokens=min(48000, 16000 + 8000 * count),  # thinking counts towards it; the detail and study add to it

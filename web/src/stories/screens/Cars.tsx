@@ -6,6 +6,8 @@
 // from, then a name) and each vehicle's page (/stories/vehicles/{id}: its Looks, Face, Moves, Sounds and Name, its
 // photos, Design with AI again, and Delete). /stories/cars… still opens the same pages. Characters shows the whole cast,
 // each vehicle with its Vehicle tag. The route names (cars, car_new, car) and the kind ("car") never change.
+// §65: every design job shows on Characters; Vehicles keeps showing its own, the new vehicles' jobs (§45.51), not the
+// persons' and not the redesigns' (those show on their vehicle's page).
 import "../styles/studio.css";
 import "../styles/sd-cars.css";
 import { A } from "../../components/ui.tsx";
@@ -23,7 +25,7 @@ import { useArrival } from "../studio/arrive.ts";
 import { Busy, Notice, Tag } from "../studio/kit.tsx";
 import { CAR_MOVE_LINE } from "../studio/looks.ts";
 import { count } from "../studio/words.ts";
-import { ConfirmDelete, VehicleDraftCard, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
+import { ConfirmDelete, VehicleDraftCard, draftKind, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
 import type { VehicleDraft } from "../api/types.ts";
 import { StIcon } from "../ui.tsx";
 import { CastCard, CharacterPage, NewCharacter } from "./Characters.tsx";
@@ -35,7 +37,7 @@ export function CarsScreen({ ws, page }: StoriesScreenProps) {
   if (page.name === "car_new") return <NewCharacter ws={ws} kind="car" place="cars" />;
   if (page.name === "engine_sounds") return <EngineSoundsScreen ws={ws} />;
   if (page.name === "car_draft") return <VehicleDraftPage key={page.draftId} ws={ws} draftId={page.draftId} />;
-  if (page.name === "car") return <CharacterPage key={page.characterId} ws={ws} characterId={page.characterId} place="cars" />;
+  if (page.name === "car") return <CharacterPage key={page.characterId} ws={ws} characterId={page.characterId} place="cars" draftId={page.draft} />;
   return <CarGallery ws={ws} />;
 }
 
@@ -54,7 +56,9 @@ function CarGallery({ ws }: { ws: string }) {
   const list = useLoad(() => storiesApi().listCharacters(ws), ws, "st-characters");
   const cars = list.data?.filter(isCar) ?? null;
   // The vehicle drafts (a design that runs on the server) come first, and keep going when the owner is elsewhere.
-  const drafts = useVehicleDrafts(ws);
+  const all = useVehicleDrafts(ws);
+  // Only the new vehicles' jobs (§65): a person's or a redesign's job is not a vehicle draft here.
+  const drafts = { ...all, items: all.items.filter((d) => draftKind(d) === "car" && !d.characterId) };
   const info = useAiInfo(ws);
   const [asking, setAsking] = useState<VehicleDraft | null>(null);
   const none = !!cars && cars.length === 0 && drafts.loaded && drafts.items.length === 0;

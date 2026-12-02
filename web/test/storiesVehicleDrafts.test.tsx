@@ -23,7 +23,7 @@ HTMLCanvasElement.prototype.getContext = (() => null) as never;
 
 const { CarsScreen } = await import("../src/stories/screens/Cars.tsx");
 const { LISTED_INFO } = await import("../src/stories/studio/ai.tsx");
-const { easedProgress, pollEvery, POLL_FAST_MS, POLL_SLOW_MS, secondsSince, turnedReady } = await import("../src/stories/studio/VehicleDrafts.tsx");
+const { DesignJobCard, draftKind, draftTitle, easedProgress, jobHref, jobWord, pollEvery, POLL_FAST_MS, POLL_SLOW_MS, secondsSince, STAGE_WORD, stagedProgress, turnedReady, useVehicleDrafts } = await import("../src/stories/studio/VehicleDrafts.tsx");
 
 const WS: Workspace = {
   workspaceId: "stories",
@@ -231,15 +231,208 @@ describe("the practice run", () => {
     expect(lost.options).toHaveLength(4);
   });
 
-  it("only a new vehicle: no characterId, no person, and the keys are checked; Delete always works", async () => {
-    await expect(t.createVehicleDraft("stories", { design: { kind: "car", description: "x", characterId: "abc" } as never })).rejects.toMatchObject({ status: 400 });
-    await expect(t.createVehicleDraft("stories", { design: { kind: "person", description: "x" } })).rejects.toMatchObject({ status: 400 });
+  it("§65: a person or a vehicle, a redesign only of a character that is there and of its own kind, and the keys are checked; Delete always works", async () => {
+    await expect(t.createVehicleDraft("stories", { design: { kind: "car", description: "x", characterId: "abc" } })).rejects.toMatchObject({ status: 404, message: vd.CHARACTER_GONE });
+    const person = store.characters.find((c) => c.kind !== "car")!;
+    const car = store.characters.find((c) => c.kind === "car")!;
+    await expect(t.createVehicleDraft("stories", { design: { kind: "car", description: "x", characterId: person.characterId } })).rejects.toMatchObject({ status: 400 });
+    await expect(t.createVehicleDraft("stories", { design: { kind: "person", description: "x", characterId: car.characterId } })).rejects.toMatchObject({ status: 400 });
+    await expect(t.createVehicleDraft("stories", { design: { kind: "robot", description: "x" } } as never)).rejects.toMatchObject({ status: 400 });
     await expect(t.createVehicleDraft("stories", { ...design(), extra: 1 } as never)).rejects.toMatchObject({ status: 400 });
     await expect(t.createVehicleDraft("stories", { design: { kind: "car" } })).rejects.toMatchObject({ status: 400 });
     const made = await t.createVehicleDraft("stories", design());
     await t.deleteVehicleDraft("stories", made.draftId);
     await t.deleteVehicleDraft("stories", made.draftId);
     expect((await t.listVehicleDrafts("stories")).items).toEqual([]);
+  });
+});
+
+describe("design jobs (§65)", () => {
+  it("a new person: a person job that is named by the name typed and gives 2 to 3 people to pick from", async () => {
+    const made = await t.createVehicleDraft("stories", { design: { kind: "person", description: "a cheerful baker" }, name: "Pip" });
+    expect(made).toMatchObject({ kind: "person", characterId: null, status: "designing", name: "Pip" });
+    expect(draftTitle({ ...made, name: "" })).toBe("New character");
+    await wait(35_000);
+    const done = await t.getVehicleDraft("stories", made.draftId);
+    expect(done).toMatchObject({ status: "ready", stage: null });
+    expect(done.options.length).toBeGreaterThanOrEqual(2);
+    expect(done.options.length).toBeLessThanOrEqual(3);
+    expect(done.options.every((o) => o.kind !== "car" && o.name === "Pip")).toBe(true);
+  });
+
+  it("a redesign: the character's own name and kind, one option, and never a new name", async () => {
+    const car = store.characters.find((c) => c.kind === "car")!;
+    const made = await t.createVehicleDraft("stories", { design: { description: "make it blue", characterId: car.characterId }, name: "Other" });
+    expect(made).toMatchObject({ kind: "car", characterId: car.characterId, name: car.name });
+    const person = store.characters.find((c) => c.kind !== "car")!;
+    const p = await t.createVehicleDraft("stories", { design: { description: "give them glasses", characterId: person.characterId } });
+    expect(p).toMatchObject({ kind: "person", characterId: person.characterId, name: person.name });
+    await wait(35_000);
+    const done = await t.getVehicleDraft("stories", made.draftId);
+    expect(done.status).toBe("ready");
+    expect(done.options).toHaveLength(1);
+    expect((await t.getVehicleDraft("stories", p.draftId)).options).toHaveLength(1);
+  });
+
+  it("says its stage while it runs (waiting, looking with photos, drawing, checking), then none", async () => {
+    store.knobs.vehicleSeconds = 20;
+    const up = await t.designUpload("stories", { filename: "front.png", contentType: "image/png", size: 3000 });
+    const made = await t.createVehicleDraft("stories", design({ referenceAssetIds: [up.assetId] }));
+    expect(made.stage).toBe("waiting");
+    const seen: (string | null | undefined)[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      seen.push((await t.getVehicleDraft("stories", made.draftId)).stage);
+      await wait(2000);
+    }
+    expect([...new Set(seen)]).toEqual(["waiting", "looking", "drawing", "checking", null]);
+    // without photos there is nothing to look at
+    const bare = await t.createVehicleDraft("stories", design());
+    const stages: (string | null | undefined)[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      stages.push((await t.getVehicleDraft("stories", bare.draftId)).stage);
+      await wait(2000);
+    }
+    expect(stages).not.toContain("looking");
+  });
+
+  it("Cancel stops a running job (its task too); a job that is not running comes back as it is; a gone one is a 404", async () => {
+    const made = await t.createVehicleDraft("stories", design());
+    const stopped = await t.cancelVehicleDraft("stories", made.draftId);
+    expect(stopped).toMatchObject({ status: "failed", message: vd.CANCELLED, stage: null });
+    expect(store.tasks.find((x) => x.taskId === made.taskId)!.status).toBe("failed");
+    await wait(35_000);
+    expect((await t.getVehicleDraft("stories", made.draftId)).status).toBe("failed");
+    expect((await t.cancelVehicleDraft("stories", made.draftId)).message).toBe(vd.CANCELLED);
+    await expect(t.cancelVehicleDraft("stories", "nothing")).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("Delete while it runs ends its task; words with 'fail please' stop the practice run", async () => {
+    const made = await t.createVehicleDraft("stories", design());
+    await t.deleteVehicleDraft("stories", made.draftId);
+    expect(store.tasks.find((x) => x.taskId === made.taskId)!.status).toBe("failed");
+    const bad = await t.createVehicleDraft("stories", { design: { kind: "person", description: "fail please" } });
+    await wait(35_000);
+    expect(await t.getVehicleDraft("stories", bad.draftId)).toMatchObject({ status: "failed", message: "The helper stopped. Tap Try again." });
+  });
+
+  it("3 running and 20 designs, of every kind, with the new words", async () => {
+    await t.createVehicleDraft("stories", { design: { kind: "person", description: "a" } });
+    await t.createVehicleDraft("stories", design());
+    await t.createVehicleDraft("stories", { design: { kind: "person", description: "b" } });
+    await expect(t.createVehicleDraft("stories", { design: { kind: "person", description: "c" } })).rejects.toMatchObject({ status: 409, message: "3 designs are running. Wait for one to finish." });
+    expect(vd.FULL).toBe("You have 20 designs. Delete one first.");
+  });
+
+  it("the stage bar: each stage's floor, never back as the stages go on, never full; the words and the kind", () => {
+    expect(stagedProgress("waiting", 0)).toBe(0);
+    expect(stagedProgress("waiting", 400)).toBeLessThanOrEqual(0.08);
+    expect(stagedProgress("looking", 0)).toBeCloseTo(0.1);
+    expect(stagedProgress("drawing", 0)).toBeCloseTo(0.3);
+    expect(stagedProgress("checking", 0)).toBeCloseTo(0.85);
+    expect(stagedProgress("checking", 4000)).toBeLessThanOrEqual(0.95);
+    expect(stagedProgress(null, 20)).toBe(easedProgress(20));
+    expect(stagedProgress("something new", 5)).toBe(stagedProgress("drawing", 5));
+    const order = ["waiting", "looking", "drawing", "checking"] as const;
+    for (let at = 0; at < order.length; at += 1) {
+      let last = -1;
+      for (let sec = 0; sec <= 400; sec += 1) {
+        const p = stagedProgress(order[at], sec);
+        expect(p).toBeGreaterThanOrEqual(last);
+        expect(p).toBeLessThan(1);
+        last = p;
+        // a later stage at the same moment is never lower
+        for (let next = at + 1; next < order.length; next += 1) expect(stagedProgress(order[next], sec)).toBeGreaterThanOrEqual(p);
+      }
+    }
+    expect(STAGE_WORD).toEqual({ waiting: "Waiting", looking: "Looking", drawing: "Drawing", checking: "Checking" });
+    expect(jobWord({ status: "designing", stage: "drawing" })).toBe("Drawing");
+    expect(jobWord({ status: "designing", stage: null })).toBe("Designing");
+    expect(jobWord({ status: "ready", stage: null })).toBe("Ready");
+    expect(jobWord({ status: "failed", stage: null })).toBe("Stopped");
+    expect(draftKind({})).toBe("car");
+    expect(draftKind({ kind: "person" })).toBe("person");
+    expect(draftTitle({ name: "" })).toBe("New vehicle");
+    expect(draftTitle({ name: " Zip ", kind: "person" })).toBe("Zip");
+  });
+
+  it("the card's address: a new one its draft page, a redesign its character's page with ?draft=, and the address reads back", () => {
+    expect(jobHref({ draftId: "d1", kind: "person", characterId: null })).toBe("/stories/vehicles/draft/d1");
+    expect(jobHref({ draftId: "d1", kind: "person", characterId: "c1" })).toBe("/stories/characters/c1?draft=d1");
+    expect(jobHref({ draftId: "d1", characterId: "c2" })).toBe("/stories/vehicles/c2?draft=d1");
+    expect(matchStories("/stories/characters/c1", "?draft=d1")).toEqual({ name: "character", characterId: "c1", draft: "d1" });
+    expect(matchStories("/stories/vehicles/c2", "?draft=d1")).toEqual({ name: "car", characterId: "c2", draft: "d1" });
+    expect(matchStories("/stories/characters/c1", "?draft=a%20b")).toEqual({ name: "character", characterId: "c1" });
+    expect(storiesHref({ name: "character", characterId: "c1" })).toBe("/stories/characters/c1");
+  });
+});
+
+describe("the design job card (§65)", () => {
+  function Jobs() {
+    const { items, fresh, again, remove, cancel } = useVehicleDrafts("stories");
+    return (
+      <ul className="st-djc-list">
+        {items.map((d) => (
+          <DesignJobCard key={d.draftId} draft={d} info={LISTED_INFO} celebrateNow={fresh.has(d.draftId)} onTryAgain={() => void again(d)} onDelete={() => void remove(d)} onCancel={() => void cancel(d)} />
+        ))}
+      </ul>
+    );
+  }
+  const card = () => document.querySelector<HTMLElement>(".st-djc")!;
+  const buttons = () => Array.from(card().querySelectorAll("button, a.st-btn")).map((b) => b.textContent);
+
+  it("designing: the stage word, a bar that only goes forward and the seconds, and Cancel; then Ready opens it", async () => {
+    store.knobs.vehicleSeconds = 20;
+    const made = await t.createVehicleDraft("stories", { design: { kind: "person", description: "a cheerful baker" } });
+    await show(<Jobs />);
+    expect(card().dataset.kind).toBe("person");
+    expect(card().textContent).toContain("New character");
+    expect(card().textContent).toContain("Person");
+    expect(card().querySelector(".st-djc__mark svg")).not.toBeNull();
+    expect(buttons()).toEqual(["Cancel"]);
+    const bar = () => Number(card().querySelector('[role="progressbar"]')!.getAttribute("aria-valuenow"));
+    let last = bar();
+    const words = new Set<string>();
+    for (let i = 0; i < 8; i += 1) {
+      await wait(2000);
+      if (card().dataset.status !== "designing") break;
+      words.add(card().dataset.stage!);
+      expect(bar()).toBeGreaterThanOrEqual(last);
+      expect(bar()).toBeLessThan(100);
+      last = bar();
+    }
+    expect(words.has("drawing")).toBe(true);
+    expect(card().textContent).toMatch(/\d+ s/);
+    await wait(10_000);
+    expect(card().dataset.status).toBe("ready");
+    expect(card().textContent).toContain("Ready");
+    expect(card().querySelector('[role="progressbar"]')).toBeNull();
+    expect(buttons()).toEqual(["Open", "Delete"]);
+    expect(card().querySelector("a.st-btn--main")!.getAttribute("href")).toBe(`/stories/vehicles/draft/${made.draftId}`);
+  });
+
+  it("Cancel says Stopped at once and the job stays, with Try again and Delete; Try again runs it again", async () => {
+    await t.createVehicleDraft("stories", design());
+    const cancel = vi.spyOn(api, "cancelVehicleDraft");
+    await show(<Jobs />);
+    await act(async () => Array.from(card().querySelectorAll("button")).find((b) => b.textContent === "Cancel")!.click());
+    expect(card().dataset.status).toBe("failed");
+    expect(card().textContent).toContain("Stopped");
+    await wait(500);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(card().querySelector(".st-djc__line--bad")!.textContent).toBe(vd.CANCELLED);
+    expect(buttons()).toEqual(["Try again", "Delete"]);
+    await act(async () => Array.from(card().querySelectorAll("button")).find((b) => b.textContent === "Try again")!.click());
+    await wait(500);
+    expect(card().dataset.status).toBe("designing");
+  });
+
+  it("a Cancel that fails says so and reads the list again", async () => {
+    await t.createVehicleDraft("stories", design());
+    vi.spyOn(api, "cancelVehicleDraft").mockRejectedValueOnce(new Error("boom"));
+    await show(<Jobs />);
+    await act(async () => Array.from(card().querySelectorAll("button")).find((b) => b.textContent === "Cancel")!.click());
+    await wait(500);
+    expect(card().dataset.status).toBe("designing");
   });
 });
 
