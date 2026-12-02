@@ -1,5 +1,5 @@
-// Library › Sort by: the order lives in the address next to the filter, "Most relevant" keeps the list as it came, the
-// other three order by reactions or views (ties keep the list's order), and the dropdown unfolds, folds away and returns focus.
+// Library › Sort by: the order lives in the address next to the filter, "Most recent" (the default, §64) puts the
+// newest upload first, "Most relevant" keeps the list as it came, the other three order by reactions or views (ties keep the list's order), and the dropdown unfolds, folds away and returns focus.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,19 +15,22 @@ const post = (clipId: string, views: number | null, likes: number | null = null,
   ({ clipId, metrics: { views, likes, comments, shares, checkedAt: "x" } }) as unknown as Post;
 
 describe("the sort in the address", () => {
-  it("reads ?sort= next to ?show= and falls back to Most relevant", () => {
-    expect(sortFrom("")).toBe("relevant");
-    expect(sortFrom("?sort=nonsense")).toBe("relevant");
-    for (const s of ["popular", "most", "least"] as const) expect(sortFrom(`?sort=${s}`)).toBe(s);
+  it("reads ?sort= next to ?show= and falls back to Most recent", () => {
+    expect(sortFrom("")).toBe("recent");
+    expect(sortFrom("?sort=nonsense")).toBe("recent");
+    expect(sortFrom("?sort=recent")).toBe("recent");
+    for (const s of ["relevant", "popular", "most", "least"] as const) expect(sortFrom(`?sort=${s}`)).toBe(s);
     expect(filterFrom("?show=posted&sort=most")).toBe("posted");
   });
   it("writes the plain address for the defaults and both words otherwise", () => {
     expect(filterHref("all")).toBe("/library");
-    expect(filterHref("all", "relevant")).toBe("/library");
+    expect(filterHref("all", "recent")).toBe("/library");
+    expect(filterHref("all", "relevant")).toBe("/library?sort=relevant");
     expect(filterHref("posted")).toBe("/library?show=posted");
     expect(filterHref("all", "most")).toBe("/library?sort=most");
     expect(filterHref("waiting", "least")).toBe("/library?show=waiting&sort=least");
-    expect(SORTS.map((s) => s.value)).toEqual(["relevant", "popular", "most", "least"]);
+    expect(SORTS.map((s) => s.value)).toEqual(["recent", "relevant", "popular", "most", "least"]);
+    expect(SORTS[0]!.label).toBe("Most recent");
   });
 });
 
@@ -37,6 +40,18 @@ describe("sortClips", () => {
   const ids = (list: Clip[]) => list.map((c) => c.clipId);
   it("keeps the list as it came for Most relevant", () => {
     expect(sortClips(clips, posts, "relevant")).toBe(clips);
+  });
+  it("puts the newest upload first for Most recent (no upload date: when it was made), stable on ties, nothing changed in place", () => {
+    const dated = (id: string, decidedAt: string | undefined, createdAt: string) => ({ clipId: id, decidedAt, createdAt }) as unknown as Clip;
+    const list = [
+      dated("old", "2026-11-10T10:00:00Z", "2026-11-09T10:00:00Z"),
+      dated("new", "2026-12-01T10:00:00Z", "2026-11-30T10:00:00Z"),
+      dated("made", undefined, "2026-11-20T10:00:00Z"),
+      dated("tieA", "2026-11-25T10:00:00Z", "2026-11-25T09:00:00Z"),
+      dated("tieB", "2026-11-25T10:00:00Z", "2026-11-25T09:00:00Z"),
+    ];
+    expect(ids(sortClips(list, [], "recent"))).toEqual(["new", "tieA", "tieB", "made", "old"]);
+    expect(ids(list)).toEqual(["old", "new", "made", "tieA", "tieB"]);
   });
   it("orders by views, high to low and low to high (a clip with no numbers uses its total, else 0)", () => {
     expect(ids(sortClips(clips, posts, "most"))).toEqual(["b", "a", "d", "c"]);
@@ -68,9 +83,9 @@ describe("the sort dropdown", () => {
     vi.unstubAllGlobals();
   });
   const picked: string[] = [];
-  const show = (value = "relevant") =>
+  const show = (value = "recent") =>
     act(() =>
-      root.render(<Dropdown variant="sort" caption="Sort by" label="Sort clips" value={value} options={SORTS} placeholder="Most relevant" onChange={(v) => picked.push(v)} />),
+      root.render(<Dropdown variant="sort" caption="Sort by" label="Sort clips" value={value} options={SORTS} placeholder="Most recent" onChange={(v) => picked.push(v)} />),
     );
   const button = () => host.querySelector<HTMLButtonElement>("button.dropdown__button")!;
   const list = () => host.querySelector<HTMLElement>(".dropdown__list");
@@ -80,20 +95,21 @@ describe("the sort dropdown", () => {
     show();
     expect(host.querySelector(".dropdown--sort")).not.toBeNull();
     expect(host.querySelector(".dropdown__cap")?.textContent).toBe("Sort by");
-    expect(button().textContent).toContain("Most relevant");
+    expect(button().textContent).toContain("Most recent");
     expect(list()).toBeNull();
     act(() => button().click());
     expect(list()?.getAttribute("data-state")).toBe("closed");
     tick(50);
     expect(list()?.getAttribute("data-state")).toBe("open");
-    expect(host.querySelectorAll(".dropdown__opt")).toHaveLength(4);
+    expect(host.querySelectorAll(".dropdown__opt")).toHaveLength(5);
+    expect(host.querySelector(".dropdown__opt .dropdown__name")?.textContent).toBe("Most recent");
   });
 
   it("picks one, folds away (still drawn while it does), then leaves, and focus returns to the line", () => {
     show();
     act(() => button().click());
     tick(50);
-    act(() => host.querySelectorAll<HTMLElement>(".dropdown__opt")[2]!.click());
+    act(() => host.querySelectorAll<HTMLElement>(".dropdown__opt")[3]!.click());
     expect(picked).toEqual(["most"]);
     expect(button().getAttribute("aria-expanded")).toBe("false");
     expect(list()?.getAttribute("data-state")).toBe("closed");

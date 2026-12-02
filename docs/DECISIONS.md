@@ -3182,3 +3182,18 @@ likes, comments and shares; views are their own two choices.
   Overlays at 0.75 (rejected: the page's words read through sheets, toasts and the Ask panel).
 - **Consequences.** Over a dark photo the panes are a little darker than G13 made them; over a bright sky they are the
   same grey with light words. Nothing stored changes.
+
+## ADR-125 Library sorts newest first, and dates fade by age
+
+§64: Most recent is the Library's default, and the upload date's colour says its age.
+
+- **Context.** The owner, 2026-12-02: a Most recent sort as the default, and the upload date orange on the newest
+  clip, fading toward off-white on older ones.
+- **Decision.** A new sort word `recent` (newest `decidedAt` first) becomes the plain address; `relevant` moves to
+  `?sort=relevant`. The date's colour is computed from its age in whole days, a straight ramp over 21 days, then
+  clamped; a text colour only, on the one grey glass.
+- **Alternatives.** Colour by place in the list (rejected: it would change meaning with each sort and filter). The
+  first orange, `#FF9F43`, was rejected: 3.6:1 on the smoke over a white backdrop; `rgb(255 192 96)` is the most
+  saturated orange at 4.5:1 there. A remembered per-device sort (rejected: the sort already lives in the address,
+  so Back and a reload keep it, and a first visit is the default).
+- **Consequences.** Old links without `?sort=` now open Most recent instead of Most relevant. Nothing stored changes.

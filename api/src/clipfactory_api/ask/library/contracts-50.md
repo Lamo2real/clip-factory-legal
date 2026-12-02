@@ -5,7 +5,8 @@ high to low ... on all, on not posted yet, and on posted ... follow the theme ..
 but the middle is fast ... phone and laptop." ADR-102.
 
 - **S1. The sort.** A **Sort by** line at the right of the All / Not posted yet / Posted bar (its own row, at the left,
-  on a phone). Four choices: **Most relevant** (the list as it came, newest first: the default), **Most popular**
+  on a phone). Four choices: **Most relevant** (the list as it came, newest first: the default until §64 R1 added
+  **Most recent** first and made it the default), **Most popular**
   (likes, comments and shares, views break ties), **Views: high to low**, **Views: low to high**. It sorts inside the
   filter. It lives in the address (`?sort=popular|most|least`, next to `?show=`), so Back and a reload keep it.
 - **S2. Not a button.** A caption, the pick and a chevron, no fill; a hairline grows under the pick on hover and
