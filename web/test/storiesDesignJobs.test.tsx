@@ -108,12 +108,6 @@ async function show(node: ReactNode) {
   await wait();
 }
 
-async function again(node: ReactNode) {
-  await act(async () => root.unmount());
-  host.remove();
-  await show(node);
-}
-
 const page = (p: StoriesPage) => ({ ws: "stories", page: p });
 const text = () => document.body.textContent ?? "";
 
@@ -161,7 +155,7 @@ const goButton = () => document.querySelector<HTMLElement>(".st-s-design__go")!;
 /** Starts a job the way the screens do (the mock answers after its small delay). */
 async function startJob(design: Parameters<StoriesApi["createVehicleDraft"]>[1]) {
   const made = api.createVehicleDraft("stories", design);
-  await vi.advanceTimersByTimeAsync(50);
+  await vi.advanceTimersByTimeAsync(200);
   return made;
 }
 
@@ -310,20 +304,29 @@ describe("photos still sending when Design it is tapped", () => {
     await wait(6000);
     expect(start).toHaveBeenCalledTimes(1);
     expect(start.mock.calls[0]![1].design.referenceAssetIds).toHaveLength(2);
+    // The job is made (the mock answers after its small delay), then the owner lands on Characters.
+    await wait(500);
     expect(location.pathname).toBe("/stories/characters");
   });
 
   it("stops and says so when a photo did not send", async () => {
     const start = vi.spyOn(api, "createVehicleDraft");
-    vi.spyOn(api, "designUpload").mockRejectedValueOnce(new Error("no"));
+    // The photo fails while Design it waits for it.
+    vi.spyOn(api, "designUpload").mockImplementationOnce(() => new Promise((_, no) => setTimeout(() => no(new Error("no")), 500)));
     await newVehicle();
     await addFiles([png("front.png")]);
     await act(async () => goButton().click());
+    await wait(10);
+    expect(goButton().getAttribute("aria-label")).toBe("Sending photos");
     await wait(6000);
     expect(start).not.toHaveBeenCalled();
     expect(text()).toContain(PHOTO_FAILED);
     expect(text()).not.toContain(KEEP_OPEN);
     expect(goButton().textContent).toBe("Design it");
+    // Tapped again with the failed photo still there: the same line, still no job.
+    await click(goButton(), 500);
+    expect(start).not.toHaveBeenCalled();
+    expect(text()).toContain(PHOTO_FAILED);
   });
 });
 

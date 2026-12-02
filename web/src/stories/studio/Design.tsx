@@ -337,8 +337,9 @@ export function DesignPanel({
     }
   }
 
-  function design() {
-    if (busy || waitPhotos) return;
+  /** `waited`: called by the wait for the picture below (its own render still has waitPhotos set). */
+  function design(waited = false) {
+    if (busy || (waitPhotos && !waited)) return;
     const description = words.trim();
     if (description.length > 600) return setProblem("Keep it to 600 letters.");
     // The picture is still on its way: Design it waits for it (the owner keeps this open), then starts by itself.
@@ -381,7 +382,7 @@ export function DesignPanel({
   useEffect(() => {
     if (!waitPhotos || sending !== null) return;
     setWaitPhotos(false);
-    if (picture) designRef.current();
+    if (picture) designRef.current(true);
     else setProblem(PHOTO_FAILED);
   }, [waitPhotos, sending, picture]);
 
@@ -462,7 +463,7 @@ export function DesignPanel({
           Close
         </button>
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
-        <GoButton starting={job.starting} waitPhotos={waitPhotos} wait={wait} running={running} onClick={design} />
+        <GoButton starting={job.starting} waitPhotos={waitPhotos} wait={wait} running={running} onClick={() => design()} />
       </div>
     </section>
   );
@@ -679,8 +680,9 @@ export function CarDesign({
     [],
   );
 
-  function design() {
-    if (busy || waitPhotos) return;
+  /** `waited`: called by the wait for photos below (its own render still has waitPhotos set). */
+  function design(waited = false) {
+    if (busy || (waitPhotos && !waited)) return;
     const fresh = !characterId;
     const given = draftName.replace(/\s+/g, " ").trim();
     if (asDraft && fresh && !given) {
@@ -696,6 +698,8 @@ export function CarDesign({
       setWaitPhotos(true);
       return;
     }
+    // A photo that did not send is never left out quietly: the owner removes it or sends it again first.
+    if (photos.some((p) => p.state === "failed")) return setProblem(PHOTO_FAILED);
     if (!description && !ready.length) return setProblem("Add a photo of your vehicle, or say what it is like.");
     setProblem(null);
     const body: VehicleDraftBody["design"] = { kind: "car" };
@@ -737,7 +741,7 @@ export function CarDesign({
     if (!waitPhotos || sending) return;
     setWaitPhotos(false);
     if (latest.current.some((p) => p.state === "failed")) setProblem(PHOTO_FAILED);
-    else designRef.current();
+    else designRef.current(true);
   }, [waitPhotos, sending]);
 
   if (!open)
@@ -814,7 +818,7 @@ export function CarDesign({
           Close
         </button>
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
-        <GoButton starting={job.starting} waitPhotos={waitPhotos} wait={wait} running={running} onClick={design} />
+        <GoButton starting={job.starting} waitPhotos={waitPhotos} wait={wait} running={running} onClick={() => design()} />
       </div>
     </section>
   );
