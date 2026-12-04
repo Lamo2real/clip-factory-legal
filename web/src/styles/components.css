@@ -379,7 +379,7 @@
 }
 
 /* ---------- Hover on glass: light, never a move (the owner, 2026-12-04, of the round back button: "i dont like this
-   hover effect ... make it more astetically pleasing in a different manner"; CONTRACTS §64) ----------
+   hover effect ... make it more astetically pleasing in a different manner"; CONTRACTS §65) ----------
    A glass surface never moves, grows or shrinks on hover or press: its lens copy is fixed to the window (§63 G12), so
    a transform on the glass split the copy along a hard edge. Hover is one calm, even change instead: the whole
    surface's grey lightens a step (--glass-smoke 0.80 to 0.75, where every word still reads at AA; on the CPU lens an
@@ -389,7 +389,7 @@
 @media (hover: hover) {
   .icon-btn:hover {
     --glass-smoke: 0.75;
-    box-shadow: var(--light-rim-2-hover), var(--hover-glow), inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
+    box-shadow: var(--light-rim-2-hover), var(--hover-glow), inset 0 0 12px 100vmax rgb(255 255 255 / 0.06);
   }
   .icon-btn[aria-label="Earlier week"]:hover > svg {
     transform: translateX(-2px);
@@ -400,7 +400,7 @@
 }
 .icon-btn:active {
   --glass-smoke: 0.84;
-  box-shadow: var(--light-rim-2), inset 0 0 0 100vmax rgb(0 0 0 / 0.05);
+  box-shadow: var(--light-rim-2), inset 0 0 12px 100vmax rgb(0 0 0 / 0.05);
 }
 html.reduce-motion :is(.icon-btn, .icon-btn > svg, .job-row, .tree-card, .branch-card, .setup-card-wrap) {
   transition: none;

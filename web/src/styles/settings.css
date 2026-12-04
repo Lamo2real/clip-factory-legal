@@ -510,7 +510,7 @@
   padding: var(--s9) var(--s1);
   border-radius: var(--r5);
 }
-/* Hover is light, never a move (§64): a brighter rim light and a deeper shadow lift it; its grey stays, so every word
+/* Hover is light, never a move (§65): a brighter rim light and a deeper shadow lift it; its grey stays, so every word
    keeps its contrast. */
 @media (hover: hover) {
   .tree-card:hover,

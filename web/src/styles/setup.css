@@ -99,7 +99,7 @@
     box-shadow var(--dur-2) var(--ease-out),
     --glass-smoke var(--dur-2) var(--ease-move);
 }
-/* Hover is light, never a move (§64): a brighter rim light and a deeper shadow lift it; its grey stays, so every word
+/* Hover is light, never a move (§65): a brighter rim light and a deeper shadow lift it; its grey stays, so every word
    keeps its contrast. */
 @media (hover: hover) {
   .setup-card-wrap:has(> .setup-card:hover) {
