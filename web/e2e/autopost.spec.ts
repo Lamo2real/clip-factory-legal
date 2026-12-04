@@ -443,10 +443,31 @@ for (const size of SIZES) {
       // page's first look for it), and is still found.
       await go(page, "/settings/posting");
       await page.evaluate(() => ((window as unknown as { __cfMockFaults: { latencyMs?: number } }).__cfMockFaults.latencyMs = 700));
+      // The light (is-found) is on for 2 seconds from the moment the list draws. On a slow CI runner, go()'s settle
+      // and the focus check can take longer than that, so the page writes down when it comes on, and with the focus
+      // already on it, instead of the test hoping to read the class inside those 2 seconds.
+      await page.evaluate(() => {
+        const w = window as unknown as { __cfFoundLit?: { focused: boolean } };
+        delete w.__cfFoundLit;
+        const watch = new MutationObserver((records) => {
+          for (const r of records) {
+            const el = r.target as HTMLElement;
+            if (el.id !== "auto-post-failed" || !el.classList.contains("is-found")) continue;
+            w.__cfFoundLit = { focused: document.activeElement === el };
+            watch.disconnect();
+            return;
+          }
+        });
+        watch.observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+      });
       await go(page, "/settings/posting/auto#auto-post-failed");
       const found = page.locator("#auto-post-failed");
       await expect(found).toBeFocused();
-      await expect(found).toHaveClass(/is-found/);
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { __cfFoundLit?: { focused: boolean } }).__cfFoundLit ?? null), {
+          message: "Didn't work lights up (is-found), with the focus on it, once it draws",
+        })
+        .toEqual({ focused: true });
       await expect(found).toBeInViewport();
       await page.evaluate(() => delete (window as unknown as { __cfMockFaults: { latencyMs?: number } }).__cfMockFaults.latencyMs);
 
