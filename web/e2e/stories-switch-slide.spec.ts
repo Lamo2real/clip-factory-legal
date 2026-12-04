@@ -790,7 +790,11 @@ async function recordPanes(page: Page, { inTap = false } = {}) {
         r.frames.push(sample());
       }
       if (location.pathname !== startPath && r.changedAt === null) r.changedAt = performance.now() - r.tapAt;
-      if (!r.tapAt || performance.now() - r.tapAt < 2200) requestAnimationFrame(tick);
+      // Records 2.2 s from the tap, and on until three frames were drawn after the page changed (or 10 s): on CI's
+      // software-drawn runners the first frame after the landing can take a second under load (the glass drawn in
+      // software; 17 ms a frame with it switched off, run 47341308686), so a fixed 2.2 s left one or two frames to check.
+      const afterLanding = r.changedAt === null ? 0 : r.frames.filter((f) => !f.sliding && f.t > r.changedAt!).length;
+      if (!r.tapAt || performance.now() - r.tapAt < 2200 || (afterLanding < 3 && performance.now() - r.tapAt < 10_000)) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }, [APP_SLIDE, inTap] as const);
@@ -802,8 +806,12 @@ const readPanes = (page: Page) => page.evaluate(() => (window as unknown as { __
 async function landedPanes(page: Page): Promise<PaneRun> {
   await page.waitForFunction(() => {
     const r = (window as unknown as { __panes?: PaneRun }).__panes;
-    return !!r && r.tapAt > 0 && performance.now() - r.tapAt > 2300;
-  });
+    if (!r || r.tapAt <= 0) return false;
+    const since = performance.now() - r.tapAt;
+    const afterLanding = r.changedAt === null ? 0 : r.frames.filter((f) => !f.sliding && f.t > r.changedAt!).length;
+    // As the recorder above: 2.3 s, and three frames drawn after the landing (the checks need them), at most 10.1 s.
+    return since > 2300 && (afterLanding >= 3 || since > 10_100);
+  }, undefined, { timeout: 15_000 });
   return readPanes(page);
 }
 
