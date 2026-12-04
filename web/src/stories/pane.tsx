@@ -34,7 +34,7 @@ import { Component, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useSt
 import { flushSync } from "react-dom";
 import { Button, Empty } from "../components/ui.tsx";
 import { navigate } from "../lib/router.ts";
-import { APP_SLIDE_EASE, APP_SLIDE_ID, APP_SLIDE_MS, appSlidesIn, appSlideEase, noteAppSwitch, PaneContext, setAppOnScreen, setAppSlider, useAppActive, type AppName, type AppPane, type AppSlide } from "../app/shell.ts";
+import { afterAppSlide, APP_SLIDE_EASE, APP_SLIDE_ID, APP_SLIDE_MS, appSlideRested, appSliding, appSlidesIn, appSlideEase, noteAppSwitch, PaneContext, setAppOnScreen, setAppSlider, useAppActive, type AppName, type AppPane, type AppSlide } from "../app/shell.ts";
 import { storiesEnabled } from "./flag.ts";
 import { isStoriesPath } from "./routes.ts";
 import { saveClipsScroll, saveStoriesScroll, takeClipsScroll, takeStoriesScroll } from "./workspace.ts";
@@ -59,6 +59,10 @@ let parked: string | null = null;
  * never moved out of Clip Factory and Clip Factory's history entry stays his.
  */
 export function storiesGoLater(to: string, opts: { replace?: boolean; force?: boolean } = {}): void {
+  // While the window slides away from Clips Funded the address still names it (the owner has just tapped Clip
+  // Factory): it waits for the slide to rest, then goes by where the owner is. On a slide into Clips Funded the
+  // address names Clip Factory, so it is parked below as ever, and StoriesApp takes it as it comes on screen.
+  if (appSliding() && !storiesBehind()) return afterAppSlide(() => storiesGoLater(to, opts));
   if (storiesBehind()) {
     parked = to;
     parkedForce = !!opts.force;
@@ -92,6 +96,7 @@ let parkedAway: { url: string; expiresAt: string | null } | null = null;
  * good for 10 minutes, §45.13.2): one that ran out while it waited is never opened.
  */
 export function storiesAwayLater(url: string, expiresAt: string | null = null, go: (url: string) => void = (u) => location.assign(u)): void {
+  if (appSliding() && !storiesBehind()) return afterAppSlide(() => storiesAwayLater(url, expiresAt, go));
   if (storiesBehind()) parkedAway = { url, expiresAt };
   else go(url);
 }
@@ -337,6 +342,8 @@ export function AppPanes({
           }
           // Sent back from an app that opens fresh: it is let go again.
           if (app !== to && now.current.fresh === to) setShown((s) => ({ ...s, [to]: false }));
+          // Page changes that waited for the window to rest go now (after this task: rest may run inside a commit).
+          queueMicrotask(appSlideRested);
         };
 
         /**

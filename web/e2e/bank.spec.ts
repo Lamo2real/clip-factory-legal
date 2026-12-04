@@ -475,6 +475,8 @@ for (const w of [320, 390, 430] as const)
         await expect(page.locator(".bank-ask[data-suggested='x']").getByRole("button", { name: "Not money from an app" })).toBeVisible();
         await expect(page.locator(".bank-ask[data-suggested='none'] .bank-places__row").first()).toBeVisible();
       } else await expect(page.locator(scope).getByRole("link", { name: "Answer them" })).toBeVisible();
+      // Ask arrives after the page: its client is loaded and its switch read first (HelpLauncher.tsx).
+      await expect(page.locator(".help-launcher")).toBeAttached({ timeout: 15_000 });
       const found = await page.evaluate((scope) => {
         const out: string[] = [];
         const ask = document.querySelector<HTMLElement>(".help-launcher");

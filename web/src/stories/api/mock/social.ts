@@ -344,6 +344,9 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
     async connectSocial(ws, platform) {
       // Knob `connectMs`: a slow answer (a test switches away while it is on its way).
       await delay(typeof store.knobs.connectMs === "number" ? store.knobs.connectMs : 220);
+      // Knob `connectHeld`: the answer waits until the test lets it through (window.__cfStoriesConnectAnswer), so it
+      // can pick the moment it lands whatever the speed of the machine.
+      if (store.knobs.connectHeld) await new Promise<void>((go) => Object.assign(window, { __cfStoriesConnectAnswer: go }));
       const a = account(store, ws, platform);
       // One helper picks the keys (§45.30): no choice asks, own keys must be saved, Clip Factory's must exist.
       if (a.app.choice === null) throw new ApiError(409, "conflict", `Pick which ${PLATFORM_NAME[platform]} app Clips Funded uses first.`);
