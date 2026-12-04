@@ -96,15 +96,18 @@
   min-width: 0;
   border-radius: var(--r5);
   transition:
-    transform var(--dur-1) var(--ease-move),
-    box-shadow var(--dur-2) var(--ease-out);
+    box-shadow var(--dur-2) var(--ease-out),
+    --glass-smoke var(--dur-2) var(--ease-move);
 }
-.setup-card-wrap:has(> .setup-card:hover) {
-  transform: translateY(-2px);
-  box-shadow: var(--light-rim-1), var(--light-shade-1), var(--light-shadow-1-hover);
+/* Hover is light, never a move (§64): a brighter rim light and a deeper shadow lift it; its grey stays, so every word
+   keeps its contrast. */
+@media (hover: hover) {
+  .setup-card-wrap:has(> .setup-card:hover) {
+    box-shadow: var(--light-rim-1-hover), var(--light-shade-1), var(--light-shadow-1-hover), var(--hover-glow);
+  }
 }
 .setup-card-wrap:has(> .setup-card:active) {
-  transform: scale(0.98);
+  --glass-smoke: 0.84;
 }
 .setup-card {
   display: flex;

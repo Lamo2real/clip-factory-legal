@@ -1,6 +1,12 @@
 /* Design tokens. Palette (docs/CONTRACTS.md §11, docs/DECISIONS.md ADR-43, ADR-45, ADR-87): Bottle Green is the
    surface, Bone is the words, Vermilion is every call to action. The glass is see-through bottle-green glass with bone
    text and no drawn edges: a pane shows by its blur, tint, soft light from above and shadow, a control by its fill. */
+/* The one smoke is a registered number, so a hover can ease it (components.css, CONTRACTS §64). */
+@property --glass-smoke {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.8;
+}
 :root {
   --green: #0f372b;
   --green-rgb: 15 55 43;
@@ -186,6 +192,10 @@
   /* Each rim carries the glass's thick edge as well (§60): a soft light along the top-left edge, where the key light
      catches it, and a fainter one bottom right, where it leaves. Soft layers only, never a drawn line. */
   --light-rim-1: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.24), inset 5px 6px 10px -7px rgb(var(--bone-rgb) / 0.24), inset -5px -6px 10px -7px rgb(var(--bone-rgb) / 0.1);
+  /* a hovered glass card's soft outer glow: light around it, never on its words, never a crisp line (§64) */
+  --hover-glow: 0 0 28px -2px rgb(255 255 255 / 0.22);
+  /* a card's hover: the same rim, its light caught brighter (§64) */
+  --light-rim-1-hover: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.5), inset 5px 6px 10px -7px rgb(var(--bone-rgb) / 0.44), inset -5px -6px 10px -7px rgb(var(--bone-rgb) / 0.16);
   --light-rim-2: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.26), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.18), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.08);
   --light-rim-2-hover: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.34), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.22), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.1);
   --light-rim-3: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.3), inset 6px 7px 12px -8px rgb(var(--bone-rgb) / 0.32), inset -6px -7px 12px -8px rgb(var(--bone-rgb) / 0.14);
