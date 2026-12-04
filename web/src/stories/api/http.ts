@@ -203,6 +203,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     createVehicleDraft: (ws, body) => call<VehicleDraft>("POST", w(ws, "/vehicle-drafts"), body),
     redesignVehicleDraft: (ws, draftId, body) => call<VehicleDraft>("POST", w(ws, `/vehicle-drafts/${id(draftId)}/design`), body ?? {}),
     deleteVehicleDraft: (ws, draftId) => call<void>("DELETE", w(ws, `/vehicle-drafts/${id(draftId)}`)),
+    cancelVehicleDraft: (ws, draftId) => call<VehicleDraft>("POST", w(ws, `/vehicle-drafts/${id(draftId)}/cancel`), {}),
     // Engine sounds (§45.54): the owner's own sounds and rev presets, and the built-in ones they hid.
     listEngineSounds: async (ws) => {
       const r = await call<Partial<EngineLibrary>>("GET", w(ws, "/engine-sounds"));

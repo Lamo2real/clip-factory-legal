@@ -398,6 +398,13 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await page.locator(".st-s-editor__parts").getByText("Name and personality", { exact: true }).click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Zippy");
     await page.getByRole("button", { name: "Design it", exact: true }).click();
+    // §66: the design is a job; the owner lands on Characters, where its card shows how it goes, then Open.
+    await expect(page).toHaveURL(/\/stories\/characters$/, { timeout: 20_000 });
+    const job = page.locator(".st-s-jobs .st-djc", { hasText: "Zippy" });
+    await expect(job).toBeVisible();
+    await expect(job).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+    await job.getByRole("link", { name: "Open Zippy", exact: true }).click();
+    await expect(page).toHaveURL(/\/stories\/vehicles\/draft\/[0-9A-Z]{26}$/);
     const cards = page.locator(".st-s-caropts .st-s-pick__opt");
     await expect(cards).toHaveCount(3, { timeout: 20_000 });
     await expect(page.getByRole("heading", { name: "Pick one" })).toBeVisible();
@@ -563,6 +570,13 @@ test.describe("cars", () => {
       await name.fill("Zoomer");
       await expect(name).not.toHaveAttribute("aria-invalid", "true");
       await page.getByRole("button", { name: "Design it", exact: true }).click();
+      // §66: the design is a job; the owner lands on Characters and sees its card until it is ready, then opens it.
+      await expect(page).toHaveURL(/\/stories\/characters$/, { timeout: 20_000 });
+      const job = page.locator(".st-s-jobs .st-djc", { hasText: "Zoomer" });
+      await expect(job).toBeVisible();
+      await expect(job).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+      expect(await audit(page, `A ready design job ${w}`, touch && w < 768)).toEqual([]);
+      await job.getByRole("link", { name: "Open Zoomer", exact: true }).click();
       await expect(page).toHaveURL(/\/stories\/vehicles\/draft\/[0-9A-Z]{26}$/, { timeout: 20_000 });
       const cards = page.locator(".st-s-caropts .st-s-pick__opt");
       await expect(cards).toHaveCount(3, { timeout: 20_000 });

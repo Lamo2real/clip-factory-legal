@@ -12,13 +12,17 @@
 // next to New character. Vehicles also have their own place in the rail, right under Characters (Vehicles,
 // screens/Cars.tsx, which uses NewCharacter and CharacterPage from here): a vehicle's page always opens there
 // (/stories/vehicles/{id}).
+// §66 (ADR-126): every Design with AI is a design job on the server. The gallery shows the jobs under "Designs", above
+// the cast, each with its stage and eased bar until it is ready (persons, vehicles and redesigns alike); a character's
+// own page shows its redesign job while it runs and, once ready (here or later through `?draft=`), what changes.
 import "../styles/studio.css";
 import "../styles/sd-cars.css";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { putFile } from "../../api/upload.ts";
 import { A } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useLoad, usePoll } from "../../lib/hooks.ts";
+import { ApiError } from "../../api/errors.ts";
 import { storiesApi } from "../api/client.ts";
 import {
   isCar,
@@ -30,6 +34,7 @@ import {
   type CharacterKind,
   type CharacterLook,
   type StoriesConfig,
+  type VehicleDraft,
   type VehicleType,
 } from "../api/types.ts";
 import { DEFAULT_CAR } from "../engine/car.ts";
@@ -41,6 +46,7 @@ import { CastPreview } from "../preview/CastPreview.tsx";
 import { CharacterPreview } from "../preview/CharacterPreview.tsx";
 import { storiesHref } from "../routes.ts";
 import { useAiInfo } from "../studio/ai.tsx";
+import { CarOptions } from "../studio/CarOptions.tsx";
 import { arrive, useArrival } from "../studio/arrive.ts";
 import { CharacterEditor } from "../studio/CharacterEditor.tsx";
 import { CarDesign, DesignPanel, RedesignCompare } from "../studio/Design.tsx";
@@ -50,6 +56,7 @@ import { CAR_MOVE_LINE, CHAR_LIMITS, DEFAULT_LOOK, inputOf, MOVE_LINE, newCar, n
 import type { Photo } from "../studio/Photos.tsx";
 import { Portrait, References } from "../studio/References.tsx";
 import { FIRST_BODY, VehicleKind } from "../studio/VehicleKind.tsx";
+import { ConfirmDelete, DesignJobCard, holdStopped, POLL_FAST_MS, retryAsMore, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
 import { count, isConflict, say } from "../studio/words.ts";
 import { StIcon } from "../ui.tsx";
 import { MakeIcon } from "./Ideas.tsx";
@@ -58,7 +65,7 @@ import type { StoriesScreenProps } from "./types.ts";
 export function CharactersScreen({ ws, page }: StoriesScreenProps) {
   // A link to the other kind (?kind=car) starts the page again.
   if (page.name === "character_new") return <NewCharacter key={page.kind ?? "any"} ws={ws} kind={page.kind} />;
-  if (page.name === "character") return <CharacterPage ws={ws} characterId={page.characterId} />;
+  if (page.name === "character") return <CharacterPage ws={ws} characterId={page.characterId} draftId={page.draft} />;
   return <Gallery ws={ws} />;
 }
 
@@ -95,6 +102,11 @@ function Gallery({ ws }: { ws: string }) {
   const people = list.data ? [...list.data.filter((c) => !isCar(c)), ...list.data.filter(isCar)] : null;
   // The cards lift in, in order, when the cast first shows (studio/arrive.ts).
   const arriving = useArrival(!!people);
+  // §66: the design jobs (every Design with AI), kept fresh while one runs; they need no cast reload (nothing is saved yet).
+  const jobs = useVehicleDrafts(ws);
+  const info = useAiInfo(ws);
+  const jobsArriving = useArrival(jobs.loaded);
+  const [asking, setAsking] = useState<VehicleDraft | null>(null);
   return (
     <section className="st-page st-studio st-s-make">
       <header className="st-s-head">
@@ -115,13 +127,49 @@ function Gallery({ ws }: { ws: string }) {
           </A>
         </div>
       </header>
+      <span className="st-s-sr" role="status" aria-live="polite">
+        {jobs.announce}
+      </span>
+      {jobs.items.length ? (
+        <section className="st-s-jobs" aria-labelledby="st-jobs-title">
+          <h2 className="st-plate st-s-jobs__title" id="st-jobs-title">
+            Designs
+          </h2>
+          <ul className="st-djc-list">
+            {jobs.items.map((d, i) => (
+              <DesignJobCard
+                key={d.draftId}
+                i={i}
+                arriving={jobsArriving}
+                draft={d}
+                info={info}
+                celebrateNow={jobs.fresh.has(d.draftId)}
+                onTryAgain={() => void jobs.again(d)}
+                onCancel={() => void jobs.cancel(d)}
+                onDelete={() => (d.status === "ready" && d.options.length ? setAsking(d) : void jobs.remove(d))}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {asking ? (
+        <ConfirmDelete
+          draft={asking}
+          onKeep={() => setAsking(null)}
+          onDelete={() => {
+            const d = asking;
+            setAsking(null);
+            void jobs.remove(d);
+          }}
+        />
+      ) : null}
       {list.error && !list.data ? (
         <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
           {list.error}
         </Notice>
       ) : !people ? (
         <Busy>Getting your cast…</Busy>
-      ) : people.length === 0 ? (
+      ) : people.length === 0 && jobs.items.length ? null : people.length === 0 ? (
         <EmptyCast title="No characters yet" action={<A href={storiesHref({ name: "character_new" })} className="st-btn st-btn--main">Make your first character</A>}>
           Make one once. Use it in every video.
         </EmptyCast>
@@ -350,7 +398,7 @@ export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: st
       {car ? (
         <CarDesign key="car" ws={ws} info={info} onDraft={onDraft} onPhotos={onPhotos} vehicle={vehicle} asDraft draftName={editor?.name ?? ""} draftWords={editor ?? undefined} onNeedName={onNeedName} />
       ) : (
-        <DesignPanel key="person" ws={ws} info={info} startOpen={design} onDraft={onDraft} />
+        <DesignPanel key="person" ws={ws} info={info} startOpen={design} draftName={editor?.name ?? ""} draftWords={editor ?? undefined} />
       )}
       <CharacterEditor
         key={`new:${kind}:${startVehicle}:${draft?.round ?? 0}`}
@@ -387,8 +435,128 @@ export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: st
   );
 }
 
+/** The most options a design job keeps (the server's limit). */
+const MAX_JOB_OPTIONS = 4;
+
+/**
+ * A saved character's redesign job (§66): the one `?draft=` names, else this character's newest job on the server (so
+ * coming back to the page finds it). Read every 2 s while it runs; Cancel, Try again, Make more and Drop (delete).
+ * `fresh` is true when it turned ready while the owner watched (a small celebration, once).
+ */
+function useRedesignJob(ws: string, characterId: string, asked: string | undefined) {
+  const toast = useToast();
+  const [job, setJob] = useState<VehicleDraft | null>(null);
+  const [fresh, setFresh] = useState(false);
+  const live = useRef(true);
+  const was = useRef<VehicleDraft["status"] | null>(null);
+  /** The job as shown now (take reads it), and the one the owner just stopped (holdStopped). */
+  const shownJob = useRef<VehicleDraft | null>(null);
+  shownJob.current = job;
+  const stopped = useRef(new Map<string, VehicleDraft>());
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const mine = useCallback((d: VehicleDraft | null | undefined) => (d && d.characterId === characterId ? d : null), [characterId]);
+
+  useEffect(() => {
+    let off = false;
+    void (async () => {
+      try {
+        const found = asked ? await storiesApi().getVehicleDraft(ws, asked) : (await storiesApi().listVehicleDrafts(ws)).items.find((d) => d.characterId === characterId);
+        if (!off && mine(found)) setJob(found ?? null);
+      } catch {
+        // No job to show (gone, or not read): the page is as it always was.
+      }
+    })();
+    return () => {
+      off = true;
+    };
+  }, [ws, characterId, asked, mine]);
+
+  const read = useCallback(async () => {
+    if (!job) return;
+    try {
+      const d = holdStopped(stopped.current, await storiesApi().getVehicleDraft(ws, job.draftId));
+      if (live.current) setJob((now) => (now && now.draftId === d.draftId ? mine(d) : now));
+    } catch (e) {
+      if (live.current && e instanceof ApiError && e.status === 404) setJob(null);
+      throw e;
+    }
+  }, [ws, job, mine]);
+  usePoll(read, job?.status === "designing", POLL_FAST_MS);
+
+  useEffect(() => {
+    const status = job?.status ?? null;
+    if (status === "ready" && was.current === "designing") setFresh(true);
+    else if (status === "designing") setFresh(false);
+    was.current = status;
+  }, [job?.status]);
+
+  /** A new job for this page. One it replaces that is not running (a ready proposal left untaken, or a failed one)
+   * is deleted, as Drop does: it would stay on Characters' Designs, fill a slot, and come back here later. */
+  const take = useCallback(
+    (d: VehicleDraft) => {
+      const old = shownJob.current;
+      if (old && old.draftId !== d.draftId && old.status !== "designing") void storiesApi().deleteVehicleDraft(ws, old.draftId).catch(() => {});
+      was.current = d.status;
+      setFresh(false);
+      setJob(d);
+    },
+    [ws],
+  );
+
+  const cancel = useCallback(async () => {
+    if (!job) return;
+    const off: VehicleDraft = { ...job, status: "failed", stage: null, message: "Stopped. Tap Try again." };
+    stopped.current.set(job.draftId, off);
+    setJob(off);
+    try {
+      const d = await storiesApi().cancelVehicleDraft(ws, job.draftId);
+      if (d.status === "designing") stopped.current.delete(d.draftId);
+      else stopped.current.set(d.draftId, d);
+      if (live.current) setJob(mine(d));
+    } catch (e) {
+      stopped.current.delete(job.draftId);
+      toast.error(say(e, "That design could not be stopped. Try again."));
+      if (live.current) void read().catch(() => {});
+    }
+  }, [ws, job, mine, toast, read]);
+
+  const again = useCallback(
+    async (more = false) => {
+      if (!job) return;
+      try {
+        const d = await storiesApi().redesignVehicleDraft(ws, job.draftId, more || retryAsMore(job) ? { more: true } : {});
+        stopped.current.delete(d.draftId);
+        if (live.current) setJob(mine(d));
+      } catch (e) {
+        toast.error(say(e, "The helper is busy. Try again in a minute."));
+        if (live.current) void read().catch(() => {});
+      }
+    },
+    [ws, job, mine, toast, read],
+  );
+
+  /** Drop the job (after Use this, Keep as now or Delete): gone from the page at once; a failure only leaves it listed. */
+  const drop = useCallback(async () => {
+    if (!job) return;
+    const id = job.draftId;
+    setJob(null);
+    try {
+      await storiesApi().deleteVehicleDraft(ws, id);
+    } catch {
+      // It stays on Characters' Designs, where it can be deleted again.
+    }
+  }, [ws, job]);
+
+  return { job, fresh, take, cancel, again, drop };
+}
+
 /** A character's own page. A vehicle's lives under Vehicles: opened from /stories/characters/{id}, it moves there. */
-export function CharacterPage({ ws, characterId, place = "characters" }: { ws: string; characterId: string; place?: CastPlace }) {
+export function CharacterPage({ ws, characterId, place = "characters", draftId }: { ws: string; characterId: string; place?: CastPlace; draftId?: string }) {
   const toast = useToast();
   const loaded = useLoad(() => storiesApi().getCharacter(ws, characterId), `${ws}:${characterId}`);
   const workspace = useWorkspace(ws);
@@ -396,8 +564,10 @@ export function CharacterPage({ ws, characterId, place = "characters" }: { ws: s
   const [draft, setDraft] = useState<CharacterInput | null>(null);
   /** The character as the editor has it now (its changes not saved yet too). */
   const [current, setCurrent] = useState<CharacterInput | null>(null);
-  /** A redesign the owner has not taken yet: shown beside the character as it is (§45.34). */
-  const [proposal, setProposal] = useState<CharacterInput | null>(null);
+  /** The redesign job (§66): shown while it runs; once ready, its pick is shown beside the character as it is (§45.34). */
+  const redesign = useRedesignJob(ws, characterId, draftId);
+  const job = redesign.job;
+  const [picked, setPicked] = useState(0);
   // The picked AI picture maker makes the portraits (§45.37: Stability AI or the owner's own; Amazon ended Nova Canvas).
   const [switched, setSwitched] = useState<string | null>(null);
   const pictures = switched ?? ((workspace?.configuration ?? {}) as Partial<StoriesConfig>).providers?.images;
@@ -433,6 +603,16 @@ export function CharacterPage({ ws, characterId, place = "characters" }: { ws: s
   const replace = (next: Character) => loaded.setData(() => next);
   const savedNow = c ? inputOf(c) : null;
   const inEditor = current ?? draft ?? savedNow;
+  // The ready job's options of this character's kind, each keeping its name (a redesign never renames it).
+  const options = job && job.status === "ready" && c ? job.options.filter((o) => isCar(o) === isCar(c)).map((o) => ({ ...o, name: c.name })) : [];
+  const shown = Math.min(picked, Math.max(0, options.length - 1));
+  /** A redesign the owner has not taken yet: shown beside the character as it is (§45.34). */
+  const proposal = options[shown] ?? null;
+  const onJob = (d: VehicleDraft) => {
+    setPicked(0);
+    redesign.take(d);
+  };
+  const running = job?.status === "designing";
 
   async function save(input: CharacterInput) {
     if (!c) return;
@@ -513,7 +693,8 @@ export function CharacterPage({ ws, characterId, place = "characters" }: { ws: s
           characterId={c.characterId}
           pictures={c.references.map((r) => ({ assetId: r.assetId, url: r.url, ...(r.side ? { side: r.side } : {}) }))}
           vehicle={VEHICLE_OF[c.car.body] ?? "car"}
-          onDraft={(input) => setProposal(input)}
+          onJob={onJob}
+          running={running}
         />
       ) : (
         <DesignPanel
@@ -522,17 +703,35 @@ export function CharacterPage({ ws, characterId, place = "characters" }: { ws: s
           name={c.name}
           characterId={c.characterId}
           pictures={c.references.map((r) => ({ assetId: r.assetId, url: r.url }))}
-          onDraft={(input) => setProposal(input)}
+          onJob={onJob}
+          running={running}
         />
       )}
+      {job && job.status !== "ready" ? (
+        <ul className="st-djc-list st-s-jobs__one" aria-label="This redesign">
+          <DesignJobCard
+            draft={job}
+            info={info}
+            celebrateNow={false}
+            onCancel={() => void redesign.cancel()}
+            onTryAgain={() => void redesign.again()}
+            onDelete={() => void redesign.drop()}
+          />
+        </ul>
+      ) : null}
+      {job && isCar(c) && options.length > 1 ? (
+        <CarOptions options={options.filter(isCar)} picked={shown} onPick={setPicked} busy={false} max={MAX_JOB_OPTIONS} onMore={() => void redesign.again(true)} />
+      ) : null}
       {proposal && inEditor && savedNow ? (
         <RedesignCompare
+          key={job?.draftId}
           now={inEditor}
           next={mergeRedesign(inEditor, savedNow, proposal)}
-          onDrop={() => setProposal(null)}
+          celebrate={redesign.fresh}
+          onDrop={() => void redesign.drop()}
           onUse={() => {
             setDraft(mergeRedesign(inEditor, savedNow, proposal));
-            setProposal(null);
+            void redesign.drop();
             setRound((n) => n + 1);
           }}
         />

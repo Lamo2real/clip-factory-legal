@@ -230,7 +230,8 @@ test("reference videos in a new video, and the model notes of a video, fit and f
   }
 });
 
-test("Design with AI: words make a first try in the editor, and it saves", async ({ browser }) => {
+test("Design with AI: words make a job on Characters; once ready, one is picked and it saves", async ({ browser }) => {
+  test.setTimeout(60_000);
   const ctx = await context(browser, 1280, 800, false);
   const page = await ctx.newPage();
   await open(page, "/stories/characters");
@@ -238,13 +239,23 @@ test("Design with AI: words make a first try in the editor, and it saves", async
   await expect(page).toHaveURL(/\/stories\/characters\/new#design$/);
   await page.getByLabel("What is your character like?").fill("A tall, clumsy robot called Zed with glasses who loves to dance");
   await page.getByRole("button", { name: "Design it" }).click();
-  await expect(page.locator(".st-s-design .st-s-busy")).toContainText("Designing your character with");
-  await expect(page.getByText("Here is a first try.")).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Zed");
+  // §66 (the owner, 2 Dec): the design is a job; the owner lands on Characters and sees it go until it is finished.
+  await expect(page).toHaveURL(/\/stories\/characters$/, { timeout: 20_000 });
+  const job = page.locator(".st-s-jobs .st-djc").first();
+  await expect(page.locator(".st-s-jobs h2")).toHaveText("Designs");
+  await expect(job).toHaveAttribute("data-status", "designing");
+  await expect(job.getByRole("progressbar")).toBeVisible();
+  expect(await audit(page, "A design job running", false)).toEqual([]);
+  await expect(job).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  await job.getByRole("link", { name: /^Open / }).click();
+  await expect(page).toHaveURL(/\/stories\/vehicles\/draft\/[0-9A-Z]{26}$/);
+  await expect(page.getByRole("heading", { name: "Pick one" })).toBeVisible();
+  const name = (await page.getByRole("textbox", { name: "Name", exact: true }).inputValue()).trim();
+  expect(name).not.toBe("");
   expect(await audit(page, "Design with AI done", false)).toEqual([]);
   await page.getByRole("button", { name: "Save character" }).click();
-  await expect(page).toHaveURL(/\/stories\/characters\/[0-9A-Z]{26}$/);
-  await expect(page.getByRole("heading", { name: "Zed", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/stories\/characters\/[0-9A-Z]{26}$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await ctx.close();
 });
 
@@ -443,7 +454,7 @@ test("round 3, Review: Next run, Write them again beside the saved words, the pl
 });
 
 test("round 3, Ideas and Characters: Edit an idea card; a redesign shows what changes before Use this", async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   for (const [w, h, touch] of [
     [320, 640, true],
     [1280, 800, false],
@@ -467,8 +478,10 @@ test("round 3, Ideas and Characters: Edit an idea card; a redesign shows what ch
     await page.getByRole("button", { name: "Design with AI" }).click();
     await page.getByLabel("What should Pip look like?").fill("Curly hair and a blue jumper");
     await page.getByRole("button", { name: "Design it" }).click();
+    // §66: a redesign is a job too; its card shows on Pip's page while it runs, then what changes.
+    await expect(page.locator(".st-s-jobs__one .st-djc")).toBeVisible();
     const compare = page.locator(".st-s-redesign");
-    await expect(compare).toBeVisible({ timeout: 20_000 });
+    await expect(compare).toBeVisible({ timeout: 30_000 });
     await expect(compare).toContainText("What changes:");
     await expect(compare).toContainText("Stays the same:");
     await settle(page);

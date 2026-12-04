@@ -104,7 +104,7 @@
 [chromium] › stories-shell.spec.ts › round 4: the two apps stay apart and quiet (§45.35) › E16: at 1280x600 Lamo Stories' own switcher is in view and takes one click, with no scrolling
 [chromium] › stories-shell.spec.ts › switching › a reload of a Lamo Stories page stays in Lamo Stories, and the choice is kept on the device
 [chromium] › stories-shell.spec.ts › switching › a switch held by Leave without saving: Keep editing stays and the device still says Clip Factory; Leave switches
-[chromium] › stories-studio.spec.ts › Design with AI: words make a first try in the editor, and it saves
+[chromium] › stories-studio.spec.ts › Design with AI: words make a job on Characters; once ready, one is picked and it saves
 [chromium] › stories-studio.spec.ts › round 4: Production and the Library say everything in words; the exact parts are behind Technical details
 [chromium] › stories-studio.spec.ts › studio page fits and follows the rules: A character at 1024x768
 [chromium] › stories-studio.spec.ts › studio page fits and follows the rules: A character at 320x640

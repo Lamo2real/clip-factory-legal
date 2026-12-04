@@ -75,6 +75,7 @@ const CASES: Case[] = [
   ["createVehicleDraft", (a) => a.createVehicleDraft("stories", { design: { kind: "car", description: "red" } }), "POST", `${B}/stories/vehicle-drafts`, { design: { kind: "car", description: "red" } }, { draftId: "v2" }, { draftId: "v2" }],
   ["redesignVehicleDraft", (a) => a.redesignVehicleDraft("stories", "v1", { more: true }), "POST", `${B}/stories/vehicle-drafts/v1/design`, { more: true }, { draftId: "v1" }, { draftId: "v1" }],
   ["deleteVehicleDraft", (a) => a.deleteVehicleDraft("stories", "v1"), "DELETE", `${B}/stories/vehicle-drafts/v1`, undefined, null, undefined],
+  ["cancelVehicleDraft", (a) => a.cancelVehicleDraft("stories", "v1"), "POST", `${B}/stories/vehicle-drafts/v1/cancel`, {}, { draftId: "v1" }, { draftId: "v1" }],
   ["listEngineSounds", (a) => a.listEngineSounds("stories"), "GET", `${B}/stories/engine-sounds`, undefined, { hiddenSounds: ["w16"], version: 2 }, { sounds: [], presets: [], hiddenSounds: ["w16"], hiddenPresets: [], version: 2 }],
   ["engineSoundUpload", (a) => a.engineSoundUpload("stories", { filename: "e.mp3", contentType: "audio/mpeg", size: 9, name: "Mine" }), "POST", `${B}/stories/engine-sounds`, { filename: "e.mp3", contentType: "audio/mpeg", size: 9, name: "Mine" }, { sound: 1, uploadUrl: "u", headers: {} }, { sound: 1, uploadUrl: "u", headers: {} }],
   ["engineSoundComplete", (a) => a.engineSoundComplete("stories", "s1"), "POST", `${B}/stories/engine-sounds/s1/complete`, undefined, { soundId: "s1" }, { soundId: "s1" }],

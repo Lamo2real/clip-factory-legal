@@ -1,4 +1,8 @@
-"""Vehicle draft routes: a vehicle being designed with AI keeps running when the owner leaves the screen.
+"""Vehicle draft routes: a design with AI keeps running when the owner leaves the screen.
+
+§66 (ADR-126): every Design with AI on Characters is a draft here (a design job): a new vehicle, a new person, or a
+redesign of a saved character (``design.characterId``). Cancel ends a designing draft and its task; deleting a
+designing draft ends its task too.
 
 A draft owns one ``character_design`` task and mirrors it. Every read settles a ``designing`` draft from its task, so
 the state is right even when no screen is open. Only one design runs per draft: starting is a conditional write that
@@ -17,7 +21,8 @@ from ...app import App
 from ...errors import bad_request, conflict, not_found
 from ...http import Request, Response, Route, no_content, ok, route
 from ...ids import is_ulid, ulid
-from ...workspaces import design, jobs, overrides, shapes, tasks
+from ...log import log
+from ...workspaces import characters, design, jobs, overrides, shapes, tasks
 from ...workspaces import types as ws
 from ...workspaces import vehicle_drafts as rules
 from ...workspaces.expr import Update
@@ -57,7 +62,7 @@ def settle(ctx: Ctx, draft: Item) -> Item | None:
     settled = jobs.settle_task(ctx.store, task, ctx.now, stop=ctx.stop()) if task is not None else None
     sets = rules.settle_sets(draft, settled, ctx.now)
     if sets is None:
-        return draft
+        return {**draft, "stage": rules.stage_of(settled)}  # §66: read from the task, never stored
     if settled is not None and sets.get("status") == "failed":
         # Past the draft's time limit while the task still runs: end the task too, so it costs nothing more.
         jobs.give_up_task(ctx.store, settled, ctx.now, str(sets.get("message") or rules.TOOK_TOO_LONG), stop=ctx.stop())
@@ -90,9 +95,9 @@ def _check_start(ctx: Ctx, drafts: list[Item], override: Any) -> None:
         raise conflict(rules.TOO_MANY_DESIGNING)
 
 
-def _run(ctx: Ctx, draft: Item, ask: design.DesignAsk, assets: list[Item]) -> Item:
+def _run(ctx: Ctx, draft: Item, ask: design.DesignAsk, assets: list[Item], current: Item | None) -> Item:
     """Makes and starts the task the draft already claimed, then settles (a refused start is a failed task)."""
-    task_input = design.task_input(ask, assets, None)
+    task_input = design.task_input(ask, assets, current)
     task = tasks.new_task(
         ctx.user_id,
         ctx.ws_id,
@@ -109,13 +114,26 @@ def _run(ctx: Ctx, draft: Item, ask: design.DesignAsk, assets: list[Item]) -> It
     return settled
 
 
-def _ask(design_body: Any) -> design.DesignAsk:
+def _ask(ctx: Ctx, design_body: Any) -> tuple[design.DesignAsk, Item | None]:
+    """The checked design (the same ``design.parse`` as ``POST …/characters/design``): ``kind`` person or car (missing
+    is a car), and for a redesign the saved character of this workspace (else 404) whose kind matches (else 400)."""
     body = validate.obj(design_body, "design")
-    if body.get("kind") not in (None, "car"):
-        raise bad_request(rules.NOT_CAR, "design.kind")
-    if body.get("characterId") is not None:
-        raise bad_request(rules.NO_CHARACTER, "design.characterId")
-    return dataclasses.replace(design.parse(body), kind="car")
+    ask = design.parse(body)
+    kind = ask.kind or "car"
+    current = None
+    if ask.character_id:
+        current = core._get(ctx, ws.CHAR_SK, ask.character_id, ws.TYPE_CHARACTER, core.NO_CHARACTER)
+        saved = str(current.get("kind") or "person")
+        if saved != kind:
+            raise bad_request(f"Keep the same kind: this character is a {saved}.", "design.kind")
+    return dataclasses.replace(ask, kind=kind), current
+
+
+def _vehicle(current: Item | None) -> str | None:
+    """The vehicle family a car redesign starts from."""
+    if current is None or current.get("kind") != "car":
+        return None
+    return characters.vehicle_of(current.get("car"))
 
 
 def list_drafts(app: App, req: Request) -> Response:
@@ -127,17 +145,21 @@ def create_draft(app: App, req: Request) -> Response:
     ctx = core._ctx(app, req)
     body = req.json()
     validate.only_keys(body, {"design", "name"})
-    ask = _ask(body.get("design"))
+    ask, current = _ask(ctx, body.get("design"))
     name = validate.string(body, "name", required=False, max_len=rules.NAME_MAX) or ""
+    if current is not None:  # a redesign is shown under the saved character's name, and stamps no name
+        name = " ".join(str(current.get("name") or "").split())[: rules.NAME_MAX].rstrip()
     assets = [core._design_picture(ctx, a) for a in ask.asset_ids]
-    design.task_input(ask, assets, None)  # a photo or words are needed; nothing is written yet
+    design.task_input(ask, assets, current)  # a photo or words are needed; nothing is written yet
     drafts = all_drafts(ctx)
     if len(drafts) >= rules.MAX_DRAFTS:
         raise conflict(rules.TOO_MANY)
     _check_start(ctx, drafts, ask.override)
-    item = rules.new_item(ctx, draft_id=ulid(), task_id=ulid(), name=name, ask=ask, assets=assets)
+    item = rules.new_item(
+        ctx, draft_id=ulid(), task_id=ulid(), name=name, ask=ask, assets=assets, vehicle=_vehicle(current)
+    )
     ctx.store.put(item, if_absent=True)
-    return ok(_public(ctx, _run(ctx, item, ask, assets)), 201)
+    return ok(_public(ctx, _run(ctx, item, ask, assets, current)), 201)
 
 
 def get_draft(app: App, req: Request) -> Response:
@@ -164,14 +186,16 @@ def redesign_draft(app: App, req: Request) -> Response:
     stored = dict(draft.get("design") or {})
     if override:
         stored["override"] = override
-    ask = _ask(stored)
+    if "kind" not in stored:  # an older draft: a car
+        stored["kind"] = rules.kind_of(draft)
+    ask, current = _ask(ctx, stored)
     options = [o for o in draft.get("options") or [] if isinstance(o, dict)]
     if more:
         if len(options) >= rules.MAX_OPTIONS:
             raise conflict(rules.FULL)
         ask = dataclasses.replace(ask, count=rules.more_count(options), avoid=rules.avoid_of(options))
     assets = [core._design_picture(ctx, a) for a in ask.asset_ids]
-    design.task_input(ask, assets, None)
+    design.task_input(ask, assets, current)
     _check_start(ctx, all_drafts(ctx), ask.override)
     task_id = ulid()
     sets = rules.claim_sets(task_id=task_id, at=ctx.at(), more=more, design=stored)
@@ -184,14 +208,74 @@ def redesign_draft(app: App, req: Request) -> Response:
         if find(ctx, draft_id) is None:
             raise not_found(rules.NO_DRAFT) from e
         raise conflict(rules.STILL_DESIGNING) from e
-    return ok(_public(ctx, _run(ctx, claimed, ask, assets)), 202)
+    return ok(_public(ctx, _run(ctx, claimed, ask, assets, current)), 202)
+
+
+# An owner's stop is tried this many times: the fenced write is refused when the agent's heartbeat lands in between.
+GIVE_UP_TRIES = 3
+
+
+def _give_up(ctx: Ctx, draft: Item, message: str) -> None:
+    """Ends a designing draft's task (if it still runs), so it spends nothing more and a late answer is not written.
+    The write is fenced on the heartbeat just read, so a heartbeat landing in between refuses it: the task is read
+    again and the stop tried again while it still runs (Cancel and Delete have already changed the draft, so nothing
+    else would ever retry it)."""
+    if draft.get("status") != "designing" or not draft.get("taskId"):
+        return
+    sk = tasks.task_sk(str(draft["taskId"]))
+    for _ in range(GIVE_UP_TRIES):
+        task = ctx.owned(ctx.store.get(ctx.pk, sk), ws.TYPE_TASK)
+        if task is None or str(task.get("status")) not in jobs.TASK_ACTIVE:
+            return
+        jobs.give_up_task(ctx.store, task, ctx.now, message, stop=ctx.stop())
+    task = ctx.owned(ctx.store.get(ctx.pk, sk), ws.TYPE_TASK)
+    if task is not None and str(task.get("status")) in jobs.TASK_ACTIVE:
+        log("warning", "stories.task_not_given_up", taskId=task.get("taskId"), was=task.get("status"))
+
+
+def end_for_character(ctx: Ctx, character_id: str) -> None:
+    """§66: a saved character that is deleted takes its redesign jobs with it; a running one's task is ended first, so
+    it costs nothing more and never settles to a Ready card that opens a page that is gone."""
+    for draft in ctx.store.query_all(ctx.pk, ws.VEHICLE_DRAFT_SK, consistent=True):
+        found = ctx.owned(draft, ws.TYPE_VEHICLE_DRAFT)
+        if found is None or found.get("characterId") != character_id:
+            continue
+        _give_up(ctx, found, rules.DELETED)
+        ctx.store.delete(ctx.pk, str(found["sk"]))
+
+
+def cancel_draft(app: App, req: Request) -> Response:
+    """§66 Cancel: a designing draft becomes ``failed`` ("Stopped. Tap Try again.") and its task ends. A draft that is
+    not designing is returned as it is; a gone one is a 404."""
+    ctx = core._ctx(app, req)
+    draft_id = _draft_id(req)
+    draft = settle(ctx, _get_draft(ctx, draft_id))
+    if draft is None:
+        raise not_found(rules.NO_DRAFT)
+    if draft.get("status") != "designing":
+        return ok(_public(ctx, draft))
+    at = ctx.at()
+    sets = {"status": "failed", "message": rules.CANCELLED, "finishedAt": at, "updatedAt": at}
+    update = Update(ctx.pk, str(draft["sk"]), sets=sets).bump()
+    update.equals("status", "designing").equals("taskId", draft.get("taskId")).equals("userId", ctx.user_id)
+    try:
+        stopped = update.run(ctx.store)
+    except db.ConditionFailed as e:  # it finished, failed or was deleted meanwhile: show it as it is now
+        found = find(ctx, draft_id)
+        now = settle(ctx, found) if found is not None else None
+        if now is None:
+            raise not_found(rules.NO_DRAFT) from e
+        return ok(_public(ctx, now))
+    _give_up(ctx, draft, rules.CANCELLED)
+    return ok(_public(ctx, stopped))
 
 
 def delete_draft(app: App, req: Request) -> Response:
-    """204 whether or not it was still there. Its task is left alone."""
+    """204 whether or not it was still there. A designing draft's task is ended first (§66), so it costs nothing more."""
     ctx = core._ctx(app, req)
     found = find(ctx, _draft_id(req))
     if found is not None:
+        _give_up(ctx, found, rules.DELETED)
         ctx.store.delete(ctx.pk, str(found["sk"]))
     return no_content()
 
@@ -203,5 +287,6 @@ ROUTES: list[Route] = [
     route("POST", W + "/vehicle-drafts", create_draft),
     route("GET", W + "/vehicle-drafts/{draftId}", get_draft),
     route("POST", W + "/vehicle-drafts/{draftId}/design", redesign_draft),
+    route("POST", W + "/vehicle-drafts/{draftId}/cancel", cancel_draft),
     route("DELETE", W + "/vehicle-drafts/{draftId}", delete_draft),
 ]

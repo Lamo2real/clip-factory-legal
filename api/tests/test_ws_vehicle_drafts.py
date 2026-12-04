@@ -83,9 +83,11 @@ def test_a_draft_designs_then_is_ready(
     photo = _photo(call, s3_client)
     draft = _make(call, name="My car")
     assert set(draft) == {
-        "draftId", "workspaceId", "name", "vehicle", "words", "photos", "status", "taskId", "model", "effort",
-        "message", "options", "startedAt", "finishedAt", "version", "createdAt", "updatedAt",
+        "draftId", "workspaceId", "name", "vehicle", "kind", "characterId", "stage", "words", "photos", "status",
+        "taskId", "model", "effort", "message", "options", "startedAt", "finishedAt", "version", "createdAt",
+        "updatedAt",
     }  # fmt: skip
+    assert (draft["kind"], draft["characterId"], draft["stage"]) == ("car", None, "waiting")
     assert (draft["status"], draft["name"], draft["vehicle"], draft["words"]) == (
         "designing",
         "My car",
@@ -117,7 +119,7 @@ def test_a_draft_designs_then_is_ready(
         "high",
     )
     assert got["finishedAt"]
-    assert (got["version"], got["name"]) == (2, "My car")
+    assert (got["version"], got["name"], got["stage"]) == (2, "My car", None)
     assert call("GET", URL) == (200, {"items": [got]})
     # nothing was saved as a character by itself
     assert store.query_all(pk(), "CHAR#") == []
@@ -160,6 +162,11 @@ def test_a_failed_task_fails_the_draft_and_an_empty_answer_too(call: Call, store
     got = call("GET", f"{URL}/{two['draftId']}")[1]
     assert got["status"] == "failed"
     assert got["message"] == "The helper made no vehicle. Tap Try again."
+    # §66: a person's empty answer (only cars came back) says so in its own words
+    three = _make(call, design={"description": "a kind old baker", "kind": "person"})
+    _finish(store, three, result={"characters": [_car()]})
+    got = call("GET", f"{URL}/{three['draftId']}")[1]
+    assert (got["status"], got["message"]) == ("failed", "The helper made no character. Tap Try again.")
 
 
 def test_a_task_with_no_heartbeat_fails_the_draft(call: Call, store: db.Store, clock: Clock) -> None:
@@ -281,22 +288,43 @@ def test_make_more_appends_and_a_failed_more_keeps_the_options(call: Call, store
 def test_at_most_three_designing_and_twenty_drafts(call: Call, store: db.Store) -> None:
     made = [_make(call) for _ in range(3)]
     status, body = call("POST", URL, {"design": {"description": "x"}})
-    assert (status, body["error"]["message"]) == (409, "3 vehicles are being designed. Wait for one to finish.")
+    assert (status, body["error"]["message"]) == (409, "3 designs are running. Wait for one to finish.")
     _finish(store, made[0], result={"characters": [_car()]})
     assert call("POST", URL, {"design": {"description": "x"}})[0] == 201  # one finished, so there is room
     # fill up to 20 with finished drafts
     for n in range(20 - len(store.query_all(pk(), "VDESIGN#"))):
         seed_item(store, f"VDESIGN#01J00000000000000000{n:05d}", ws.TYPE_VEHICLE_DRAFT, draftId=f"01J00000000000000000{n:05d}", status="ready", name="", vehicle="car", design={}, photos=[], options=[], taskId="", version=1, createdAt="2026-11-01T00:00:00.000Z", updatedAt="2026-11-01T00:00:00.000Z")  # fmt: skip
     status, body = call("POST", URL, {"design": {"description": "x"}})
-    assert (status, body["error"]["message"]) == (409, "You have 20 vehicle drafts. Delete one first.")
+    assert (status, body["error"]["message"]) == (409, "You have 20 designs. Delete one first.")
 
 
-def test_delete_leaves_the_task_and_is_harmless_twice(call: Call, store: db.Store) -> None:
+def test_the_caps_count_every_kind(call: Call) -> None:
+    """§66: 3 designing across persons, vehicles and redesigns."""
+    _make(call)
+    _make(call, design={"description": "a baker", "kind": "person"})
+    _make(call, design={"description": "a pilot", "kind": "person"})
+    status, body = call("POST", URL, {"design": {"description": "a nurse", "kind": "person"}})
+    assert (status, body["error"]["message"]) == (409, "3 designs are running. Wait for one to finish.")
+
+
+def test_delete_ends_a_designing_task_and_is_harmless_twice(
+    call: Call, store: db.Store, agentcore: FakeAgentCore
+) -> None:
     draft = _make(call)
+    session = _task(store, draft)["sessionId"]
+    store.update(pk(), f"TASK#{draft['taskId']}", {"status": "running"})
     assert call("DELETE", f"{URL}/{draft['draftId']}") == (204, None)
     assert call("DELETE", f"{URL}/{draft['draftId']}") == (204, None)
     assert call("GET", f"{URL}/{draft['draftId']}")[0] == 404
-    assert store.get(pk(), f"TASK#{draft['taskId']}") is not None
+    task = _task(store, draft)
+    assert (task["status"], task["error"]) == ("failed", "Deleted.")
+    assert session in agentcore.stopped
+    # a finished draft's task is left as it is
+    done = _make(call)
+    _finish(store, done, result={"characters": [_car()]})
+    assert call("GET", f"{URL}/{done['draftId']}")[1]["status"] == "ready"
+    assert call("DELETE", f"{URL}/{done['draftId']}") == (204, None)
+    assert _task(store, done)["status"] == "done"
     assert call("DELETE", f"{URL}/not-an-id") == (404, call("DELETE", f"{URL}/not-an-id")[1])
 
 
@@ -307,6 +335,7 @@ def test_another_owner_sees_nothing_and_cannot_touch_it(app: App, call: Call, st
     assert theirs("GET", URL, sub=OTHER) == (200, {"items": []})
     assert theirs("GET", f"{URL}/{draft['draftId']}", sub=OTHER)[0] == 404
     assert theirs("POST", f"{URL}/{draft['draftId']}/design", {}, sub=OTHER)[0] == 404
+    assert theirs("POST", f"{URL}/{draft['draftId']}/cancel", sub=OTHER)[0] == 404
     assert theirs("DELETE", f"{URL}/{draft['draftId']}", sub=OTHER) == (204, None)
     assert call("GET", f"{URL}/{draft['draftId']}")[0] == 200  # still there
 
@@ -316,8 +345,9 @@ def test_another_owner_sees_nothing_and_cannot_touch_it(app: App, call: Call, st
     [
         {"design": {"description": "x"}, "extra": 1},
         {"design": {"description": "x", "nope": 1}},
-        {"design": {"description": "x", "kind": "person"}},
-        {"design": {"description": "x", "characterId": "01J0000000000000000000000Q"}},
+        {"design": {"description": "x", "kind": "dragon"}},
+        {"design": {"description": "x", "kind": "person", "vehicle": "truck"}},
+        {"design": {"kind": "person"}},
         {"design": {}},
         {"design": {"description": "x"}, "name": "n" * 61},
         {"design": {"description": "x", "count": 9}},
@@ -369,3 +399,189 @@ def test_a_redo_clears_the_old_model_and_effort(call: Call, store: db.Store) -> 
     assert (ready["model"], ready["effort"]) == ("fable-5-2", "high")
     again = call("POST", f"{URL}/{draft['draftId']}/design", {})[1]
     assert (again["status"], again["model"], again["effort"]) == ("designing", None, None)
+
+
+def _seed_character(store: db.Store, kind: str, name: str, **fields: Any) -> str:
+    char_id = "01J00000000000000000000C" + ("P0" if kind == "person" else "C0")
+    seed_item(store, f"CHAR#{char_id}", ws.TYPE_CHARACTER, characterId=char_id, kind=kind, name=name, **fields)
+    return char_id
+
+
+def test_the_stage_follows_the_task(call: Call, store: db.Store) -> None:
+    """§66: waiting while queued or not there yet, else what the agent wrote, "drawing" when it wrote nothing. Never
+    stored on the draft."""
+    draft = _make(call)
+    url = f"{URL}/{draft['draftId']}"
+    assert call("GET", url)[1]["stage"] == "waiting"
+    store.update(pk(), f"TASK#{draft['taskId']}", {"status": "running"})
+    assert call("GET", url)[1]["stage"] == "drawing"
+    store.update(pk(), f"TASK#{draft['taskId']}", {"stage": "looking"})
+    assert call("GET", url)[1]["stage"] == "looking"
+    assert [d["stage"] for d in call("GET", URL)[1]["items"]] == ["looking"]
+    store.update(pk(), f"TASK#{draft['taskId']}", {"stage": "checking"})
+    assert call("GET", url)[1]["stage"] == "checking"
+    store.update(pk(), f"TASK#{draft['taskId']}", {"stage": "nonsense"})
+    assert call("GET", url)[1]["stage"] == "drawing"
+    stored = store.get(pk(), f"VDESIGN#{draft['draftId']}")
+    assert stored is not None
+    assert "stage" not in stored
+    _finish(store, draft, result={"characters": [_car()]})
+    assert call("GET", url)[1]["stage"] is None
+    # the task shows its stage too
+    task = seed_task_of(store, stage="drawing")
+    status, body = call("GET", f"{BASE}/tasks/{task}")
+    assert (status, body["task"]["stage"]) == (200, "drawing")
+
+
+def seed_task_of(store: db.Store, **fields: Any) -> str:
+    from ws_support import seed_task
+
+    return str(seed_task(store, kind="character_design", **fields)["taskId"])
+
+
+def test_a_new_person_design(call: Call, store: db.Store) -> None:
+    """§66: a person is a design job too: kind person, the typed name stamps every option, only non-car options."""
+    draft = _make(call, design={"description": "a kind old baker", "kind": "person"}, name="Nana")
+    assert (draft["kind"], draft["characterId"], draft["status"]) == ("person", None, "designing")
+    task = _task(store, draft)
+    assert (task["input"]["kind"], task["input"]["count"]) == ("person", 1)
+    stored = store.get(pk(), f"VDESIGN#{draft['draftId']}")
+    assert stored is not None
+    assert (stored["kind"], stored["named"], stored["design"]["kind"], "vehicle" in stored) == (
+        "person",
+        True,
+        "person",
+        False,
+    )
+    person = {"kind": "person", "name": "Bea", "look": {"hair": "grey"}}
+    _finish(store, draft, result={"characters": [person, _car("Not a person")]})
+    got = call("GET", f"{URL}/{draft['draftId']}")[1]
+    assert (got["status"], got["name"], [o["name"] for o in got["options"]]) == ("ready", "Nana", ["Nana"])
+    assert got["options"][0]["look"] == {"hair": "grey"}
+    # a nameless person takes the helper's name; Try again designs a person again
+    two = _make(call, design={"description": "a pilot", "kind": "person"})
+    _finish(store, two, result={"character": {"kind": "person", "name": "Ace"}})
+    got = call("GET", f"{URL}/{two['draftId']}")[1]
+    assert (got["name"], got["options"][0]["name"]) == ("Ace", "Ace")
+    status, again = call("POST", f"{URL}/{two['draftId']}/design", {})
+    assert (status, again["kind"]) == (202, "person")
+    assert _task(store, again)["input"]["kind"] == "person"
+
+
+def test_an_older_draft_without_kind_is_a_car(call: Call, store: db.Store) -> None:
+    draft = _make(call)
+    stored = store.get(pk(), f"VDESIGN#{draft['draftId']}")
+    assert stored is not None
+    old = {k: v for k, v in stored.items() if k not in ("kind",)}
+    old["design"] = {k: v for k, v in stored["design"].items() if k != "kind"}
+    store.put(old)
+    got = call("GET", f"{URL}/{draft['draftId']}")[1]
+    assert got["kind"] == "car"
+    _finish(store, draft, result={"characters": [_car("Old")]})
+    assert call("GET", f"{URL}/{draft['draftId']}")[1]["options"][0]["name"] == "Old"
+    status, again = call("POST", f"{URL}/{draft['draftId']}/design", {})
+    assert (status, again["kind"]) == (202, "car")
+    assert _task(store, again)["input"]["kind"] == "car"
+
+
+def test_a_redesign_of_a_saved_character(call: Call, store: db.Store) -> None:
+    """§66: ``characterId`` must be this workspace's character of the same kind; the draft takes its name, and stamps
+    no name on the options, nor takes option 1's."""
+    person = _seed_character(store, "person", "Grandpa Joe")
+    car = _seed_character(store, "car", "Rosso", car={**CAR, "body": "pickup"})
+    draft = _make(call, design={"description": "older", "kind": "person", "characterId": person}, name="Typed")
+    assert (draft["kind"], draft["characterId"], draft["name"]) == ("person", person, "Grandpa Joe")
+    assert _task(store, draft)["input"]["characterId"] == person
+    stored = store.get(pk(), f"VDESIGN#{draft['draftId']}")
+    assert stored is not None
+    assert (stored["named"], stored["design"]["characterId"]) == (False, person)
+    _finish(store, draft, result={"character": {"kind": "person", "name": "Joe Again"}})
+    got = call("GET", f"{URL}/{draft['draftId']}")[1]
+    assert (got["status"], got["name"], got["options"][0]["name"]) == ("ready", "Grandpa Joe", "Joe Again")
+    # Try again keeps the character
+    status, again = call("POST", f"{URL}/{draft['draftId']}/design", {})
+    assert (status, again["characterId"]) == (202, person)
+    assert _task(store, again)["input"]["characterId"] == person
+    # a car redesign keeps its vehicle family
+    cdraft = _make(call, design={"description": "red", "kind": "car", "characterId": car})
+    assert (cdraft["kind"], cdraft["vehicle"], cdraft["name"]) == ("car", "truck", "Rosso")
+    # the wrong kind is a 400, a gone or another's character a 404, and nothing is made
+    before = len(store.query_all(pk(), "TASK#"))
+    status, body = call("POST", URL, {"design": {"description": "x", "kind": "car", "characterId": person}})
+    assert (status, body["error"]["message"]) == (400, "Keep the same kind: this character is a person.")
+    assert call("POST", URL, {"design": {"description": "x", "characterId": person}})[0] == 400  # missing = car
+    status, body = call("POST", URL, {"design": {"description": "x", "characterId": "01J0000000000000000000000Q"}})
+    assert (status, body["error"]["message"]) == (404, "We could not find that character.")
+    assert len(store.query_all(pk(), "TASK#")) == before
+
+
+def test_cancel_stops_a_designing_draft_and_its_task(call: Call, store: db.Store, agentcore: FakeAgentCore) -> None:
+    draft = _make(call)
+    session = _task(store, draft)["sessionId"]
+    store.update(pk(), f"TASK#{draft['taskId']}", {"status": "running", "stage": "drawing"})
+    status, got = call("POST", f"{URL}/{draft['draftId']}/cancel")
+    assert status == 200
+    assert (got["status"], got["message"], got["stage"]) == ("failed", "Stopped. Tap Try again.", None)
+    task = _task(store, draft)
+    assert (task["status"], task["error"]) == ("failed", "Stopped. Tap Try again.")
+    assert session in agentcore.stopped
+    # again: unchanged, and Try again starts it once more
+    status, same = call("POST", f"{URL}/{draft['draftId']}/cancel")
+    assert (status, same) == (200, got)
+    assert call("POST", f"{URL}/{draft['draftId']}/design", {})[1]["status"] == "designing"
+    # a ready draft is returned as it is
+    ready = _make(call)
+    _finish(store, ready, result={"characters": [_car()]})
+    status, body = call("POST", f"{URL}/{ready['draftId']}/cancel")
+    assert (status, body["status"]) == (200, "ready")
+    # gone, a bad id, or another owner's: 404
+    assert call("POST", f"{URL}/01J0000000000000000000000Q/cancel")[0] == 404
+    assert call("POST", f"{URL}/nope/cancel")[0] == 404
+
+
+def test_a_stop_refused_by_a_heartbeat_is_tried_again(
+    call: Call, store: db.Store, agentcore: FakeAgentCore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§66: the stop is fenced on the heartbeat just read; one landing in between refuses it, so it is read and tried
+    again (Cancel and Delete have already changed the draft: nothing else would ever end the task)."""
+    from clipfactory_api.workspaces import jobs
+
+    real = jobs.give_up_task
+    beats: list[str] = []
+
+    def beat_first(store_: db.Store, task: Any, *args: Any, **kwargs: Any) -> None:
+        if not beats:  # the agent's heartbeat lands between the read and the fenced write
+            beats.append("x")
+            store.update(pk(), f"TASK#{task['taskId']}", {"heartbeatAt": "2026-12-02T12:00:09Z"})
+        real(store_, task, *args, **kwargs)
+
+    monkeypatch.setattr(jobs, "give_up_task", beat_first)
+    for route in ("cancel", "delete"):
+        beats.clear()
+        draft = _make(call)
+        session = _task(store, draft)["sessionId"]
+        store.update(pk(), f"TASK#{draft['taskId']}", {"status": "running", "heartbeatAt": "2026-12-02T12:00:00Z"})
+        if route == "cancel":
+            assert call("POST", f"{URL}/{draft['draftId']}/cancel")[0] == 200
+        else:
+            assert call("DELETE", f"{URL}/{draft['draftId']}") == (204, None)
+        assert beats == ["x"]
+        assert _task(store, draft)["status"] == "failed"
+        assert session in agentcore.stopped
+
+
+def test_deleting_a_character_ends_its_redesign_jobs(call: Call, store: db.Store, agentcore: FakeAgentCore) -> None:
+    """§66: a deleted character's redesign jobs go with it (a running one's task is ended first); others stay."""
+    person = _seed_character(store, "person", "Grandpa Joe")
+    running = _make(call, design={"description": "older", "kind": "person", "characterId": person})
+    session = _task(store, running)["sessionId"]
+    store.update(pk(), f"TASK#{running['taskId']}", {"status": "running"})
+    ready = _make(call, design={"description": "younger", "kind": "person", "characterId": person})
+    _finish(store, ready, result={"character": {"kind": "person", "name": "Joe"}})
+    other = _make(call)
+    assert call("DELETE", f"{BASE}/characters/{person}") == (204, None)
+    assert [d["draftId"] for d in call("GET", URL)[1]["items"]] == [other["draftId"]]
+    task = _task(store, running)
+    assert (task["status"], task["error"]) == ("failed", "Deleted.")
+    assert session in agentcore.stopped
+    assert _task(store, ready)["status"] == "done"
