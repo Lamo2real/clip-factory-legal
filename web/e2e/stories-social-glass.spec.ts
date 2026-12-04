@@ -95,6 +95,9 @@ async function open(page: Page, path: string, look: Look) {
   await page.evaluate(() => document.fonts.ready);
   if (glass) await paintGlass(page, glass.paint);
   await page.waitForTimeout(500);
+  // Every arrival over (the glass and rows lift in one after another): on a slow runner the clock runs ahead of the
+  // frames, and a surface still faded out was measured as words with nothing under them.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity), undefined, { timeout: 15_000 });
   await expect(page.locator(".stories-app")).toHaveAttribute("data-look", glass ? "window" : pic ? "picture" : "colours");
 }
 

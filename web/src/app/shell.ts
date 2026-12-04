@@ -313,6 +313,20 @@ export function appSliding(): boolean {
   return slider?.busy() ?? false;
 }
 
+const afterSlide = new Set<() => void>();
+
+/** Runs `fn` once, the moment the slide under way has come to rest (landed, or slid back): ask appSliding() first. */
+export function afterAppSlide(fn: () => void): void {
+  afterSlide.add(fn);
+}
+
+/** The panes came to rest (AppPanes): what waited for that runs, in the order it came. */
+export function appSlideRested(): void {
+  const fns = [...afterSlide];
+  afterSlide.clear();
+  for (const fn of fns) fn();
+}
+
 let switched = false;
 
 /** The owner switched apps at least once this visit (AppPanes says so on every switch). */

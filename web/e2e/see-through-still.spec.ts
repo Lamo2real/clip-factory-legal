@@ -10,6 +10,18 @@ import { decode, type Pixels } from "./pixels.ts";
 // glide.css): nothing about a pane is left for the compositor to decide. This runs in WebKit (the Mac app's engine)
 // as well as Chromium, with the page told it is in the desktop app (its window glass, as desktop/ injects it).
 
+/** The part of a screenshot at `box`, in CSS pixels (`scale` screenshot pixels to one: 2 in WebKit's Desktop Safari). */
+function crop(p: Pixels, box: { x: number; y: number; width: number; height: number }, scale: number): Pixels {
+  const [x, y, width, height] = [box.x, box.y, box.width, box.height].map((v) => Math.round(v * scale)) as [number, number, number, number];
+  const bpp = p.data.length / (p.width * p.height);
+  const data: number[] = [];
+  for (let row = y; row < y + height; row++) for (let i = (row * p.width + x) * bpp; i < (row * p.width + x + width) * bpp; i++) data.push(p.data[i]!);
+  return { width, height, data };
+}
+
+// One after another: side by side, two of these pages painted in software slow each other past their time.
+test.describe.configure({ mode: "default" });
+
 test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 
 test.beforeEach(async ({ page }) => {
@@ -47,6 +59,16 @@ for (const path of ["/review", "/", "/library"])
     const clips = [{ name: "sidebar", x: sidebar.x + 24, y: sidebar.y + 420, width: sidebar.width - 48, height: 120 }];
     const rail = await page.locator(".setup-todo--rail").boundingBox();
     if (rail) clips.push({ name: "setup rail", x: rail.x + 16, y: rail.y + rail.height - 40, width: rail.width - 32, height: 24 });
+    // One screenshot a frame holds every strip: each screenshot repaints the whole window, which on CI's Linux WebKit
+    // takes seconds, so a second one for the rail put Home and Library right at their time.
+    const around = {
+      x: Math.floor(Math.min(...clips.map((c) => c.x))),
+      y: Math.floor(Math.min(...clips.map((c) => c.y))),
+      width: 0,
+      height: 0,
+    };
+    around.width = Math.ceil(Math.max(...clips.map((c) => c.x + c.width))) - around.x;
+    around.height = Math.ceil(Math.max(...clips.map((c) => c.y + c.height))) - around.y;
     const first: (Pixels | null)[] = clips.map(() => null);
     const worst = clips.map(() => ({ mean: 0, pixel: 0 }));
     const mean = (p: Pixels) => p.data.reduce((a, v) => a + v, 0) / p.data.length;
@@ -67,8 +89,9 @@ for (const path of ["/review", "/", "/library"])
       }, top);
       expect(Math.round(at), `${path}: frame ${i + 1} scrolled to ${top} px`).toBe(top);
       await page.waitForTimeout(50);
-      for (const [k, { name: _name, ...clip }] of clips.entries()) {
-        const px = await decode(page, await page.screenshot({ clip, omitBackground: true }));
+      const frame = await decode(page, await page.screenshot({ clip: around, omitBackground: true }));
+      for (const [k, c] of clips.entries()) {
+        const px = crop(frame, { x: c.x - around.x, y: c.y - around.y, width: c.width, height: c.height }, frame.width / around.width);
         const base = first[k] ?? (first[k] = px);
         worst[k]!.mean = Math.max(worst[k]!.mean, Math.abs(mean(px) - mean(base)));
         for (let j = 0; j < px.data.length; j++) worst[k]!.pixel = Math.max(worst[k]!.pixel, Math.abs(px.data[j]! - base.data[j]!));
