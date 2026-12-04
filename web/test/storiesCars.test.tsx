@@ -580,12 +580,15 @@ describe("the car editor", () => {
     expect(location.pathname).toBe(`/stories/vehicles/${characters.SEED_CAR_ID}`);
     const back = control(/Vehicles$/);
     expect(back.getAttribute("href")).toBe("/stories/vehicles");
-    const design = vi.spyOn(api, "designCharacter");
+    const design = vi.spyOn(api, "createVehicleDraft");
     await click(control("Design with AI"), 50);
     type(field(/^What is it like\?/), "make it blue");
     await click(control("Design it"), 250);
-    expect(design.mock.calls[0]![1]).toEqual({ kind: "car", count: 3, description: "make it blue", characterId: characters.SEED_CAR_ID });
-    await untilTask();
+    // §66: a redesign job of this vehicle (the server names it), shown on this page while it runs.
+    expect(design.mock.calls[0]![1]).toEqual({ design: { kind: "car", count: 3, description: "make it blue", characterId: characters.SEED_CAR_ID } });
+    expect(location.pathname).toBe(`/stories/vehicles/${characters.SEED_CAR_ID}`);
+    expect(document.querySelector(".st-s-jobs__one .st-djc")?.getAttribute("data-kind")).toBe("car");
+    await untilTask(6);
     expect(cards()).toHaveLength(3);
     expect(cards().every((c) => c.textContent?.includes("Rosso"))).toBe(true);
     const box = document.querySelector<HTMLElement>(".st-s-redesign")!;

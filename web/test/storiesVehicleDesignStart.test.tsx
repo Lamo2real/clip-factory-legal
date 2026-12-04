@@ -3,7 +3,8 @@
 // button said "Starting…" for ever. Now: a new vehicle needs a name first (the editor's Name is marked red), the name
 // goes with the draft, the page change passes the guard, the wait has a time limit with a one-line error and a retry,
 // the button shows the update bar's Reload animation instead of words, and a strip's "Remove one first." shows only
-// while the strip is really full.
+// while the strip is really full. §66 (the owner, 2 Dec: "that should create a job in the characters tab"): once the
+// job is made, the owner lands on Characters, where its card shows how it goes.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -94,7 +95,7 @@ describe("Design it for a new vehicle", () => {
     expect(text()).not.toContain(NAME_FIRST);
   });
 
-  it("with 8 photos and a name: starts, sends the name, and opens the draft even while the editor holds unsaved changes", async () => {
+  it("with 8 photos and a name: starts, sends the name, and lands on Characters even while the editor holds unsaved changes", async () => {
     // The editor's "Leave without saving?" (it holds every Clips Funded page change while it has changes).
     const held = vi.fn(() => true);
     unguard = setLeaveGuard(held, () => true);
@@ -105,7 +106,7 @@ describe("Design it for a new vehicle", () => {
     expect(sent[0]!.name).toBe("Rosso");
     expect(sent[0]!.design.referenceAssetIds).toHaveLength(8);
     expect(held).not.toHaveBeenCalled();
-    expect(location.pathname).toBe(`/stories/vehicles/draft/${DRAFT_ID}`);
+    expect(location.pathname).toBe("/stories/characters");
   });
 
   it("shows the update bar's Reload animation, not Starting…, while it starts", async () => {
@@ -138,13 +139,13 @@ describe("Design it for a new vehicle", () => {
     await wait(100);
     expect(sent).toHaveLength(1);
     expect(designIt().getAttribute("aria-busy")).toBe("true");
-    // The late answer opens its draft.
+    // The late answer lands on Characters (one job).
     await act(async () => late({ draftId: DRAFT_ID } as VehicleDraft));
     await wait(100);
-    expect(location.pathname).toBe(`/stories/vehicles/draft/${DRAFT_ID}`);
+    expect(location.pathname).toBe("/stories/characters");
   });
 
-  it("an answer that comes after the time limit still opens its draft", async () => {
+  it("an answer that comes after the time limit still lands on Characters", async () => {
     let late: (d: VehicleDraft) => void = () => undefined;
     answer = () => new Promise<VehicleDraft>((ok) => (late = ok));
     await show(car({ draftName: "Rosso" }));
@@ -152,7 +153,7 @@ describe("Design it for a new vehicle", () => {
     await wait(START_LIMIT_MS + 100);
     await act(async () => late({ draftId: DRAFT_ID } as VehicleDraft));
     await wait(100);
-    expect(location.pathname).toBe(`/stories/vehicles/draft/${DRAFT_ID}`);
+    expect(location.pathname).toBe("/stories/characters");
   });
 
   it("a late answer after the owner left New vehicle never moves the page they are on", async () => {
@@ -161,10 +162,10 @@ describe("Design it for a new vehicle", () => {
     await show(car({ draftName: "Rosso" }));
     await act(async () => designIt().click());
     await act(async () => root.unmount());
-    history.replaceState(null, "", "/stories/characters");
+    history.replaceState(null, "", "/stories/ideas");
     await act(async () => late({ draftId: DRAFT_ID } as VehicleDraft));
     await wait(100);
-    expect(location.pathname).toBe("/stories/characters");
+    expect(location.pathname).toBe("/stories/ideas");
   });
 
   it("what the owner typed in the editor goes with the draft's vehicles; what he left empty does not", async () => {
@@ -179,11 +180,11 @@ describe("Design it for a new vehicle", () => {
   });
 
   it("a refused start says the server's line and lets the owner try again", async () => {
-    answer = () => Promise.reject(new Error("3 vehicles are being designed. Wait for one to finish."));
+    answer = () => Promise.reject(new Error("3 designs are running. Wait for one to finish."));
     await show(car({ draftName: "Rosso" }));
     await act(async () => designIt().click());
     await wait(100);
-    expect(text()).toContain("3 vehicles are being designed.");
+    expect(text()).toContain("3 designs are running.");
     expect(designIt().getAttribute("aria-disabled")).toBeNull();
   });
 });

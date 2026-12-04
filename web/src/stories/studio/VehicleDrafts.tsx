@@ -5,13 +5,18 @@
 // anything is designing, else every 20 s, and again the moment the tab is seen), the eased progress, the seconds that
 // keep counting from the server's start time (so a reload does not start them over), the card, and the photos a new
 // vehicle keeps (the files stay in this tab for Save; a draft opened later fetches them again).
+//
+// §66 (ADR-126): every Design with AI on Characters is such a draft, a design job: a new person, a new vehicle or a
+// redesign of a saved character. Its card (DesignJobCard) shows the job's stage while it runs (Waiting, Looking,
+// Drawing, Checking) with an eased bar that only goes forward, Cancel, and when it is done Open, or Try again and Delete.
 import "../styles/sd-vdrafts.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { A } from "../../components/ui.tsx";
+import { StIcon } from "../ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { usePoll } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";
-import type { AiTask, VehicleDraft } from "../api/types.ts";
+import type { AiTask, DesignStage, VehicleDraft } from "../api/types.ts";
 import { storiesHref } from "../routes.ts";
 import { cx } from "../glass/index.ts";
 import { modelLine, type AiInfo, type useAiTask } from "./ai.tsx";
@@ -53,8 +58,48 @@ export const STATUS_WORD: Record<VehicleDraft["status"], string> = { designing: 
 /** The kind in words ("Truck"). */
 export const kindWord = (v: VehicleDraft["vehicle"]): string => VEHICLE_KINDS.find((k) => k.value === v)?.label ?? "Vehicle";
 
-/** A draft's name, or "New vehicle". */
-export const draftTitle = (d: Pick<VehicleDraft, "name">): string => d.name.trim() || "New vehicle";
+/** A draft's kind (§66): a person or a vehicle; an older draft has none and is a vehicle. */
+export const draftKind = (d: Pick<VehicleDraft, "kind">): "person" | "car" => (d.kind === "person" ? "person" : "car");
+
+/** A draft's name, or "New vehicle" ("New character" for a person). */
+export const draftTitle = (d: Pick<VehicleDraft, "name" | "kind">): string => d.name.trim() || (draftKind(d) === "person" ? "New character" : "New vehicle");
+
+/** The one word of a running job's stage (§66). */
+export const STAGE_WORD: Record<DesignStage, string> = { waiting: "Waiting", looking: "Looking", drawing: "Drawing", checking: "Checking" };
+
+const STAGES: readonly DesignStage[] = ["waiting", "looking", "drawing", "checking"];
+
+/** A stage the card knows, or null (an older API sends none; an unknown word reads as drawing). */
+export function stageOf(stage: string | null | undefined): DesignStage | null {
+  if (!stage) return null;
+  return (STAGES as readonly string[]).includes(stage) ? (stage as DesignStage) : "drawing";
+}
+
+/** A job card's one status word: the stage while designing, then Ready or Stopped. */
+export function jobWord(d: Pick<VehicleDraft, "status" | "stage">): string {
+  if (d.status !== "designing") return STATUS_WORD[d.status];
+  const st = stageOf(d.stage);
+  return st ? STAGE_WORD[st] : STATUS_WORD.designing;
+}
+
+/**
+ * Where each stage's bar sits: from its floor up to just below the next stage's floor, so a later stage never shows
+ * less than an earlier one (waiting ≤ 0.08, looking 0.1 to 0.29, drawing 0.3 to 0.84, checking 0.85 to 0.95).
+ */
+const STAGE_BAND: Record<DesignStage, readonly [number, number]> = { waiting: [0, 0.08], looking: [0.1, 0.29], drawing: [0.3, 0.84], checking: [0.85, 0.95] };
+
+/**
+ * The bar of a running job (§66): its stage's floor, eased on by the time it has taken (the larger of the time's own
+ * ease and the ease within the stage's band), and capped below the next stage. It only goes forward while a run goes
+ * on, and is never full before Ready. No stage (an older API): the time's ease alone.
+ */
+export function stagedProgress(stage: DesignStage | string | null | undefined, seconds: number): number {
+  const time = easedProgress(seconds);
+  const st = stageOf(stage);
+  if (!st) return time;
+  const [lo, hi] = STAGE_BAND[st];
+  return Math.min(hi, Math.max(lo + (hi - lo) * time, time));
+}
 
 /** Ticks once a second while `on` (the seconds of a run keep counting). */
 export function useNow(on: boolean): number {
@@ -80,14 +125,29 @@ const MAX_KEPT = 4;
 export const retryAsMore = (d: Pick<VehicleDraft, "options">): boolean => d.options.length > 0 && d.options.length < MAX_KEPT;
 
 /** The sentence a screen reader hears when a draft turns ready or stopped while watched. */
-export const announcement = (d: Pick<VehicleDraft, "name" | "status">): string => `${draftTitle(d)} is ${d.status === "ready" ? "ready" : "stopped"}.`;
+export const announcement = (d: Pick<VehicleDraft, "name" | "status" | "kind">): string => `${draftTitle(d)} is ${d.status === "ready" ? "ready" : "stopped"}.`;
 
 /** The drafts that turned from designing to ready or stopped since `before`. */
 export function turnedDone(before: ReadonlyMap<string, VehicleDraft["status"]>, now: readonly VehicleDraft[]): VehicleDraft[] {
   return now.filter((d) => d.status !== "designing" && before.get(d.draftId) === "designing");
 }
 
-/** The vehicle drafts of a workspace, newest first, kept fresh: fast while one designs, slow when none does. */
+/**
+ * A job the owner stopped stays Stopped on screen: a read that began before the Cancel (it still says designing, on the
+ * same task) must not bring back the stage word, the bar and Cancel. The hold ends once the server says otherwise.
+ */
+export function holdStopped(stopped: Map<string, VehicleDraft>, d: VehicleDraft): VehicleDraft {
+  const s = stopped.get(d.draftId);
+  if (!s) return d;
+  if (d.status === "designing" && d.taskId === s.taskId) return s;
+  stopped.delete(d.draftId);
+  return d;
+}
+
+/**
+ * The vehicle drafts (§66: every design job) of a workspace, newest first, kept fresh: fast while one designs, slow when
+ * none does, and again the moment the tab is seen (usePoll).
+ */
 export function useVehicleDrafts(ws: string) {
   const toast = useToast();
   const [items, setItems] = useState<VehicleDraft[] | null>(null);
@@ -96,6 +156,8 @@ export function useVehicleDrafts(ws: string) {
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const seen = useRef(new Map<string, VehicleDraft["status"]>());
   const gone = useRef(new Set<string>());
+  /** Jobs the owner just stopped (holdStopped). */
+  const stopped = useRef(new Map<string, VehicleDraft>());
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -105,7 +167,7 @@ export function useVehicleDrafts(ws: string) {
   }, []);
 
   const take = useCallback((list: VehicleDraft[]) => {
-    const shown = list.filter((d) => !gone.current.has(d.draftId));
+    const shown = list.filter((d) => !gone.current.has(d.draftId)).map((d) => holdStopped(stopped.current, d));
     const ready = turnedReady(seen.current, shown);
     const done = turnedDone(seen.current, shown);
     if (done.length) setAnnounce(done.map(announcement).join(" "));
@@ -157,6 +219,7 @@ export function useVehicleDrafts(ws: string) {
     async (d: VehicleDraft) => {
       try {
         const next = await storiesApi().redesignVehicleDraft(ws, d.draftId, retryAsMore(d) ? { more: true } : {});
+        stopped.current.delete(next.draftId);
         if (live.current) setItems((all) => (all ? all.map((x) => (x.draftId === next.draftId ? next : x)) : all));
         seen.current.set(next.draftId, next.status);
       } catch (e) {
@@ -167,7 +230,29 @@ export function useVehicleDrafts(ws: string) {
     [ws, toast, reload],
   );
 
-  return { items: items ?? [], loaded: items !== null, error, reload, remove, again, fresh, announce };
+  /** Cancel (§66): the card says Stopped at once; a failure says so and reads the list again. */
+  const cancel = useCallback(
+    async (d: VehicleDraft) => {
+      const off: VehicleDraft = { ...d, status: "failed", stage: null, message: "Stopped. Tap Try again." };
+      stopped.current.set(d.draftId, off);
+      seen.current.set(d.draftId, "failed");
+      setItems((all) => (all ? all.map((x) => (x.draftId === d.draftId ? off : x)) : all));
+      try {
+        const next = await storiesApi().cancelVehicleDraft(ws, d.draftId);
+        if (next.status === "designing") stopped.current.delete(next.draftId);
+        else stopped.current.set(next.draftId, next);
+        seen.current.set(next.draftId, next.status);
+        if (live.current) setItems((all) => (all ? all.map((x) => (x.draftId === next.draftId ? next : x)) : all));
+      } catch (e) {
+        stopped.current.delete(d.draftId);
+        toast.error(say(e, "That design could not be stopped. Try again."));
+        void reload();
+      }
+    },
+    [ws, toast, reload],
+  );
+
+  return { items: items ?? [], loaded: items !== null, error, reload, remove, again, cancel, fresh, announce };
 }
 
 /** The draft as a task, so the one TaskLine wording ("Designing your character with <model> · <effort>… N s") serves it. */
@@ -210,7 +295,7 @@ export function ConfirmDelete({ draft, onKeep, onDelete }: { draft: VehicleDraft
       }
     >
       <p>
-        {draftTitle(draft)} has {draft.options.length} cartoon {draft.options.length === 1 ? "vehicle" : "vehicles"} to pick from. They go.
+        {draftTitle(draft)} has {draft.options.length} {draftKind(draft) === "person" ? (draft.options.length === 1 ? "character" : "characters") : `cartoon ${draft.options.length === 1 ? "vehicle" : "vehicles"}`} to pick from. They go.
       </p>
     </StSheet>
   );
@@ -287,6 +372,130 @@ export function VehicleDraftCard({
         <button type="button" className="st-btn" aria-label={`Delete ${draftTitle(draft)}`} onClick={onDelete}>
           Delete
         </button>
+      </span>
+    </li>
+  );
+}
+
+/**
+ * Where a job's card goes (§66): a new design to its own draft page (persons too); a redesign to its character's own
+ * page with `?draft=` (a vehicle's page for a vehicle).
+ */
+export function jobHref(d: Pick<VehicleDraft, "draftId" | "kind" | "characterId">): string {
+  if (d.characterId) return storiesHref(draftKind(d) === "car" ? { name: "car", characterId: d.characterId, draft: d.draftId } : { name: "character", characterId: d.characterId, draft: d.draftId });
+  return storiesHref({ name: "car_draft", draftId: d.draftId });
+}
+
+/** The last bar each run showed (per draft and run), so a card shown again never starts lower. */
+const shownBar = new Map<string, number>();
+
+/**
+ * One design job (§66) on Characters (and wherever a job is shown): its photos (else a person or vehicle mark), its
+ * name, one kind tag and one status word. Designing: the stage word, the eased bar, the seconds and Cancel. Ready: a
+ * small celebration once (when it turned ready while watched), and the card opens it (Open). Stopped: the plain
+ * sentence, Try again and Delete.
+ */
+export function DesignJobCard({
+  draft,
+  i = 0,
+  arriving = false,
+  info,
+  celebrateNow,
+  onTryAgain,
+  onDelete,
+  onCancel,
+}: {
+  draft: VehicleDraft;
+  /** its place on the list, and whether the list is arriving (it then lifts in at that place: arrive.ts) */
+  i?: number;
+  arriving?: boolean;
+  info: AiInfo;
+  /** it turned ready while the owner was watching: a small celebration, once */
+  celebrateNow: boolean;
+  onTryAgain: () => void;
+  onDelete: () => void;
+  onCancel: () => void;
+}) {
+  const box = useRef<HTMLLIElement>(null);
+  const done = useRef(false);
+  const designing = draft.status === "designing";
+  const now = useNow(designing);
+  const seconds = secondsSince(draft.startedAt, now);
+  useEffect(() => {
+    if (!celebrateNow || done.current) return;
+    done.current = true;
+    celebrate(box.current, 70);
+  }, [celebrateNow]);
+  const kind = draftKind(draft);
+  const title = draftTitle(draft);
+  const word = jobWord(draft);
+  const href = jobHref(draft);
+  const photos = useMemo(() => draft.photos.slice(0, 3), [draft.photos]);
+  const lift = arrive(i, arriving);
+  // The bar never goes back within a run (a stage read a moment late, a clock nudged): it keeps the most it showed.
+  const runKey = `${draft.draftId}:${draft.taskId}`;
+  let bar = 0;
+  if (designing) {
+    bar = Math.max(stagedProgress(draft.stage, seconds), shownBar.get(runKey) ?? 0);
+    shownBar.set(runKey, bar);
+  }
+  const helper = draft.model ? ` with ${cardLine(info, draft)}` : "";
+  return (
+    <li ref={box} className={cx("st-glass st-lens st-djc", `st-djc--${draft.status}`, lift.className)} style={lift.style} data-status={draft.status} data-kind={kind} data-stage={designing ? (stageOf(draft.stage) ?? "") : undefined}>
+      <A href={href} className="st-djc__main" aria-label={`${title}. ${word}.`}>
+        <span className="st-djc__photos" aria-hidden="true">
+          {photos.length ? (
+            photos.map((p) => <img key={p.assetId} src={p.url} alt="" width={56} height={56} />)
+          ) : (
+            <span className="st-djc__mark">
+              <StIcon name={kind === "person" ? "user" : "car"} size={26} />
+            </span>
+          )}
+        </span>
+        <span className="st-djc__body">
+          <span className="st-djc__name">{title}</span>
+          <span className="st-djc__tags">
+            <Tag tone="coral">{kind === "person" ? "Person" : kindWord(draft.vehicle)}</Tag>
+            <Tag tone={draft.status === "ready" ? "mint" : draft.status === "failed" ? "sun" : "sky"}>{word}</Tag>
+          </span>
+          {designing ? (
+            <span className="st-djc__wait">
+              <ProgressBar value={bar} label={`Designing ${title}${helper}`} />
+              <span className="st-djc__line">
+                <span className="st-s-ai-secs" style={{ minWidth: `calc(${String(seconds).length}ch + 0.75em)` }}>
+                  {seconds} s
+                </span>
+              </span>
+            </span>
+          ) : draft.status === "failed" ? (
+            <span className="st-djc__line st-djc__line--bad">{draft.message || "The helper stopped."}</span>
+          ) : null}
+        </span>
+      </A>
+      <span className="st-djc__actions">
+        {designing ? (
+          <button type="button" className="st-btn" aria-label={`Cancel ${title}`} onClick={onCancel}>
+            Cancel
+          </button>
+        ) : draft.status === "ready" ? (
+          <>
+            <A href={href} className="st-btn st-btn--main" aria-label={`Open ${title}`}>
+              Open
+            </A>
+            <button type="button" className="st-btn" aria-label={`Delete ${title}`} onClick={onDelete}>
+              Delete
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="st-btn st-btn--main" onClick={onTryAgain}>
+              Try again
+            </button>
+            <button type="button" className="st-btn" aria-label={`Delete ${title}`} onClick={onDelete}>
+              Delete
+            </button>
+          </>
+        )}
       </span>
     </li>
   );

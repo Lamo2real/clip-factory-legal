@@ -1,5 +1,5 @@
 {
- "version": "dab0d44fdf24",
+ "version": "987ac598c650",
  "parts": [
   {
    "id": "app-map",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 567369
+   "chars": 567915
   },
   {
    "id": "contracts-46",
@@ -418,6 +418,12 @@
    "title": "CONTRACTS: 65. Hover on glass: light, never a move (owner request, 2026-12-04)",
    "line": "The owner, of the round back button on Library's week (a Mac screenshot showing it split by a hard vertical edge on",
    "chars": 1767
+  },
+  {
+   "id": "contracts-66",
+   "title": "CONTRACTS: 66. Design jobs on Characters (owner request, 2026-12-02)",
+   "line": "ADR-126. The owner: \"Make sure that after I click design it I don't have to be in that page that should create a job",
+   "chars": 8924
   },
   {
    "id": "adr-01",
@@ -1156,6 +1162,12 @@
    "title": "DECISIONS: ADR-125 Library sorts newest first, and dates fade by age",
    "line": "§64: Most recent is the Library's default, and the upload date's colour says its age.",
    "chars": 1289
+  },
+  {
+   "id": "adr-126",
+   "title": "DECISIONS: ADR-126 A design with AI is a job on the server, shown on Characters",
+   "line": "§66: every Design with AI on Characters is a design job, and its progress shows on the Characters tab.",
+   "chars": 1998
   },
   {
    "id": "architecture-overview",

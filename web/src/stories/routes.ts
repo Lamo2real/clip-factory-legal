@@ -14,7 +14,8 @@ export type StoriesPage =
   | { name: "characters" }
   /** `?kind=car` starts on the car tile (§45.42) */
   | { name: "character_new"; kind?: CharacterKind }
-  | { name: "character"; characterId: string }
+  /** `?draft=` (§66): a redesign job of this character to show (there only when the address has an id) */
+  | { name: "character"; characterId: string; draft?: string }
   /**
    * Vehicles (§45.42, shown as Vehicles since §45.47): the car characters (the same characters, kind "car"), making
    * one, and one vehicle's page. The names stay `cars`, `car_new` and `car`; the address is `/stories/vehicles…`, and
@@ -22,7 +23,8 @@ export type StoriesPage =
    */
   | { name: "cars" }
   | { name: "car_new" }
-  | { name: "car"; characterId: string }
+  /** `?draft=` (§66): a redesign job of this vehicle to show (there only when the address has an id) */
+  | { name: "car"; characterId: string; draft?: string }
   /** One vehicle draft's page (a "Design with AI" run kept on the server): `/stories/vehicles/draft/{draftId}` */
   | { name: "car_draft"; draftId: string }
   /** The engine sounds library (§45.54): `/stories/vehicles/engine-sounds` (`/stories/cars/engine-sounds` too) */
@@ -90,6 +92,12 @@ function lengthOf(value: string | null): number | null {
   return n >= 15 && n <= 90 ? n : null;
 }
 
+/** `?draft=` (§66): a design job's id, else nothing (the key is left out). */
+function draftOf(q: URLSearchParams): { draft?: string } {
+  const v = q.get("draft");
+  return v && ID.test(v) ? { draft: v } : {};
+}
+
 /** `?series=`: a series id or "none", else nothing (the key is left out). */
 function seriesOf(q: URLSearchParams): { seriesId?: string } {
   const v = q.get("series");
@@ -112,14 +120,14 @@ export function matchStories(pathname: string, search: string): StoriesPage {
   if (a === "characters") {
     if (b === undefined) return { name: "characters" };
     if (b === "new") return q.get("kind") === "car" ? { name: "character_new", kind: "car" } : { name: "character_new" };
-    if (ID.test(b)) return { name: "character", characterId: b };
+    if (ID.test(b)) return { name: "character", characterId: b, ...draftOf(q) };
   }
   // §45.47: `/stories/vehicles…` is the address; `/stories/cars…` (old links) still opens the same pages.
   if (a === "vehicles" || a === "cars") {
     if (b === undefined) return { name: "cars" };
     if (b === "new") return { name: "car_new" };
     if (b === "engine-sounds") return { name: "engine_sounds" };
-    if (ID.test(b)) return { name: "car", characterId: b };
+    if (ID.test(b)) return { name: "car", characterId: b, ...draftOf(q) };
   }
   if (a === "production") {
     if (b === undefined) return { name: "production", ...seriesOf(q) };
@@ -180,7 +188,7 @@ export function storiesHref(page: StoriesPage): string {
     case "dashboard":
       return STORIES_ROOT;
     case "character":
-      return `${STORIES_ROOT}/characters/${encodeURIComponent(page.characterId)}`;
+      return `${STORIES_ROOT}/characters/${encodeURIComponent(page.characterId)}${page.draft ? `?draft=${encodeURIComponent(page.draft)}` : ""}`;
     case "character_new":
       return `${STORIES_ROOT}/characters/new${page.kind === "car" ? "?kind=car" : ""}`;
     case "cars":
@@ -188,7 +196,7 @@ export function storiesHref(page: StoriesPage): string {
     case "car_new":
       return `${STORIES_ROOT}/vehicles/new`;
     case "car":
-      return `${STORIES_ROOT}/vehicles/${encodeURIComponent(page.characterId)}`;
+      return `${STORIES_ROOT}/vehicles/${encodeURIComponent(page.characterId)}${page.draft ? `?draft=${encodeURIComponent(page.draft)}` : ""}`;
     case "car_draft":
       return `${STORIES_ROOT}/vehicles/draft/${encodeURIComponent(page.draftId)}`;
     case "engine_sounds":
