@@ -398,7 +398,7 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await page.locator(".st-s-editor__parts").getByText("Name and personality", { exact: true }).click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Zippy");
     await page.getByRole("button", { name: "Design it", exact: true }).click();
-    // §65: the design is a job; the owner lands on Characters, where its card shows how it goes, then Open.
+    // §66: the design is a job; the owner lands on Characters, where its card shows how it goes, then Open.
     await expect(page).toHaveURL(/\/stories\/characters$/, { timeout: 20_000 });
     const job = page.locator(".st-s-jobs .st-djc", { hasText: "Zippy" });
     await expect(job).toBeVisible();
@@ -570,7 +570,7 @@ test.describe("cars", () => {
       await name.fill("Zoomer");
       await expect(name).not.toHaveAttribute("aria-invalid", "true");
       await page.getByRole("button", { name: "Design it", exact: true }).click();
-      // §65: the design is a job; the owner lands on Characters and sees its card until it is ready, then opens it.
+      // §66: the design is a job; the owner lands on Characters and sees its card until it is ready, then opens it.
       await expect(page).toHaveURL(/\/stories\/characters$/, { timeout: 20_000 });
       const job = page.locator(".st-s-jobs .st-djc", { hasText: "Zoomer" });
       await expect(job).toBeVisible();

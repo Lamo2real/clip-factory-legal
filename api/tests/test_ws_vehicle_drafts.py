@@ -162,7 +162,7 @@ def test_a_failed_task_fails_the_draft_and_an_empty_answer_too(call: Call, store
     got = call("GET", f"{URL}/{two['draftId']}")[1]
     assert got["status"] == "failed"
     assert got["message"] == "The helper made no vehicle. Tap Try again."
-    # §65: a person's empty answer (only cars came back) says so in its own words
+    # §66: a person's empty answer (only cars came back) says so in its own words
     three = _make(call, design={"description": "a kind old baker", "kind": "person"})
     _finish(store, three, result={"characters": [_car()]})
     got = call("GET", f"{URL}/{three['draftId']}")[1]
@@ -299,7 +299,7 @@ def test_at_most_three_designing_and_twenty_drafts(call: Call, store: db.Store) 
 
 
 def test_the_caps_count_every_kind(call: Call) -> None:
-    """§65: 3 designing across persons, vehicles and redesigns."""
+    """§66: 3 designing across persons, vehicles and redesigns."""
     _make(call)
     _make(call, design={"description": "a baker", "kind": "person"})
     _make(call, design={"description": "a pilot", "kind": "person"})
@@ -408,7 +408,7 @@ def _seed_character(store: db.Store, kind: str, name: str, **fields: Any) -> str
 
 
 def test_the_stage_follows_the_task(call: Call, store: db.Store) -> None:
-    """§65: waiting while queued or not there yet, else what the agent wrote, "drawing" when it wrote nothing. Never
+    """§66: waiting while queued or not there yet, else what the agent wrote, "drawing" when it wrote nothing. Never
     stored on the draft."""
     draft = _make(call)
     url = f"{URL}/{draft['draftId']}"
@@ -440,7 +440,7 @@ def seed_task_of(store: db.Store, **fields: Any) -> str:
 
 
 def test_a_new_person_design(call: Call, store: db.Store) -> None:
-    """§65: a person is a design job too: kind person, the typed name stamps every option, only non-car options."""
+    """§66: a person is a design job too: kind person, the typed name stamps every option, only non-car options."""
     draft = _make(call, design={"description": "a kind old baker", "kind": "person"}, name="Nana")
     assert (draft["kind"], draft["characterId"], draft["status"]) == ("person", None, "designing")
     task = _task(store, draft)
@@ -485,7 +485,7 @@ def test_an_older_draft_without_kind_is_a_car(call: Call, store: db.Store) -> No
 
 
 def test_a_redesign_of_a_saved_character(call: Call, store: db.Store) -> None:
-    """§65: ``characterId`` must be this workspace's character of the same kind; the draft takes its name, and stamps
+    """§66: ``characterId`` must be this workspace's character of the same kind; the draft takes its name, and stamps
     no name on the options, nor takes option 1's."""
     person = _seed_character(store, "person", "Grandpa Joe")
     car = _seed_character(store, "car", "Rosso", car={**CAR, "body": "pickup"})
@@ -542,7 +542,7 @@ def test_cancel_stops_a_designing_draft_and_its_task(call: Call, store: db.Store
 def test_a_stop_refused_by_a_heartbeat_is_tried_again(
     call: Call, store: db.Store, agentcore: FakeAgentCore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§65: the stop is fenced on the heartbeat just read; one landing in between refuses it, so it is read and tried
+    """§66: the stop is fenced on the heartbeat just read; one landing in between refuses it, so it is read and tried
     again (Cancel and Delete have already changed the draft: nothing else would ever end the task)."""
     from clipfactory_api.workspaces import jobs
 
@@ -571,7 +571,7 @@ def test_a_stop_refused_by_a_heartbeat_is_tried_again(
 
 
 def test_deleting_a_character_ends_its_redesign_jobs(call: Call, store: db.Store, agentcore: FakeAgentCore) -> None:
-    """§65: a deleted character's redesign jobs go with it (a running one's task is ended first); others stay."""
+    """§66: a deleted character's redesign jobs go with it (a running one's task is ended first); others stay."""
     person = _seed_character(store, "person", "Grandpa Joe")
     running = _make(call, design={"description": "older", "kind": "person", "characterId": person})
     session = _task(store, running)["sessionId"]

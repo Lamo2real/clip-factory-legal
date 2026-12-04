@@ -602,7 +602,7 @@ describe("Edit on an idea card (§45.34)", () => {
 // ---------- Characters ----------
 
 describe("Characters (§45.34)", () => {
-  it("Design with AI on a saved character sends its id (as a job, §65), shows what changes, and Use this puts it in the editor", async () => {
+  it("Design with AI on a saved character sends its id (as a job, §66), shows what changes, and Use this puts it in the editor", async () => {
     store.knobs.vehicleSeconds = 1;
     const design = vi.spyOn(api, "createVehicleDraft");
     await show(<CharactersScreen {...page({ name: "character", characterId: C.pip })} />);

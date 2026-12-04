@@ -78,7 +78,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("POST", f"{W}/vehicle-drafts"),
     ("GET", VEHICLE),
     ("POST", f"{VEHICLE}/design"),
-    ("POST", f"{VEHICLE}/cancel"),  # §65: Cancel a design job
+    ("POST", f"{VEHICLE}/cancel"),  # §66: Cancel a design job
     ("DELETE", VEHICLE),
     # §45.54: engine sounds, rev presets and the hidden built-ins (routes/engine_sounds.py)
     ("GET", f"{W}/engine-sounds"),

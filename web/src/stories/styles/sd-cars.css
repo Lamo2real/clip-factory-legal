@@ -392,7 +392,7 @@
   height: var(--s4);
 }
 
-/* ---------- Design jobs on Characters (§65) ----------
+/* ---------- Design jobs on Characters (§66) ----------
    "Designs" sits above the cast while any job is there: a short title on its plate, then the job cards (sd-vdrafts.css,
    .st-djc). A character's own page shows its one redesign job the same way, under Design with AI. */
 .st-s-jobs {

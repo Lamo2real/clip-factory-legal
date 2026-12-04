@@ -802,7 +802,7 @@ def delete_character(app: App, req: Request) -> Response:
     ctx.store.delete(ctx.pk, item["sk"])
     from . import vehicle_drafts  # here, not at the top: that module imports this one
 
-    vehicle_drafts.end_for_character(ctx, str(character_id))  # §65: its redesign jobs go with it
+    vehicle_drafts.end_for_character(ctx, str(character_id))  # §66: its redesign jobs go with it
     return no_content()
 
 

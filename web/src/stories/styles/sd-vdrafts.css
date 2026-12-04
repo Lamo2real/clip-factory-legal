@@ -143,7 +143,7 @@
   color: var(--st-text-soft);
 }
 
-/* ---------- Design jobs (§65): every Design with AI on Characters, a card per job ---------- */
+/* ---------- Design jobs (§66): every Design with AI on Characters, a card per job ---------- */
 
 /* The jobs sit as glass cards (the one grey smoke of .st-glass, white words), two to a row where there is room. */
 .st-djc-list {

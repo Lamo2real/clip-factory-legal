@@ -517,7 +517,7 @@ export interface AiTask {
   /** the Bedrock model id or inference profile really called, and its Region (§45.35 D5); missing from an older API */
   modelId?: string | null;
   region?: string | null;
-  /** §65: what a running design is doing (`looking` | `drawing` | `checking`, written by the agent); missing from an older API */
+  /** §66: what a running design is doing (`looking` | `drawing` | `checking`, written by the agent); missing from an older API */
   stage?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -935,7 +935,7 @@ export interface VideoDraft {
   updatedAt: string;
 }
 
-/** §65: what a design job is doing while it runs (waiting = queued, not started yet). */
+/** §66: what a design job is doing while it runs (waiting = queued, not started yet). */
 export type DesignStage = "waiting" | "looking" | "drawing" | "checking";
 
 /**
@@ -964,16 +964,16 @@ export interface VehicleDraft {
   version: number;
   createdAt: string;
   updatedAt: string;
-  /** §65: every Design with AI on Characters is a draft (a design job): a person or a vehicle; missing = "car" */
+  /** §66: every Design with AI on Characters is a draft (a design job): a person or a vehicle; missing = "car" */
   kind?: "person" | "car";
-  /** §65: a redesign of this saved character; missing or null = a new one */
+  /** §66: a redesign of this saved character; missing or null = a new one */
   characterId?: string | null;
-  /** §65: what it is doing, only while designing (null otherwise) */
+  /** §66: what it is doing, only while designing (null otherwise) */
   stage?: DesignStage | null;
 }
 
 /**
- * The body of POST …/vehicle-drafts (§65: a design job): a design for a new person or vehicle (kind left out = "car"),
+ * The body of POST …/vehicle-drafts (§66: a design job): a design for a new person or vehicle (kind left out = "car"),
  * or a redesign of a saved character (characterId; its kind must match).
  */
 export interface VehicleDraftBody {
@@ -1695,9 +1695,9 @@ export interface StoriesApi {
   createVehicleDraft(ws: string, body: VehicleDraftBody): Promise<VehicleDraft>;
   /** Try again / Design it again / Make more (`more`: 3 more, up to 4 in all); 409 while it is still designing */
   redesignVehicleDraft(ws: string, draftId: string, body?: { more?: boolean; override?: ModelOverride }): Promise<VehicleDraft>;
-  /** always works (§65: a designing draft's task is ended first) */
+  /** always works (§66: a designing draft's task is ended first) */
   deleteVehicleDraft(ws: string, draftId: string): Promise<void>;
-  /** §65: stops a designing draft (it turns failed, "Stopped. Tap Try again."); any other draft comes back unchanged */
+  /** §66: stops a designing draft (it turns failed, "Stopped. Tap Try again."); any other draft comes back unchanged */
   cancelVehicleDraft(ws: string, draftId: string): Promise<VehicleDraft>;
   /** Engine sounds (§45.54): the owner's own sounds (half-sent ones too, status "uploading"; ready ones with a play link), presets and hidden built-ins */
   listEngineSounds(ws: string): Promise<EngineLibrary>;

@@ -6,7 +6,7 @@ every read settles the draft from its task (``designing`` -> ``ready`` or ``fail
 Nothing is charged or posted here, and a finished design is never saved as a character by itself: the owner checks it
 and saves it (``POST /characters``), and the web then deletes the draft.
 
-§65 (ADR-126): every Design with AI on Characters is such a draft (a design job): a new vehicle, a new person, or a
+§66 (ADR-126): every Design with AI on Characters is such a draft (a design job): a new vehicle, a new person, or a
 redesign of a saved character (``characterId``). ``kind`` and ``characterId`` were added later (a draft without
 ``kind`` is a car). A designing draft's ``stage`` is read from its task on every read and never stored.
 
@@ -43,13 +43,13 @@ STILL_DESIGNING: Final = "It is still designing. Wait for it."
 NO_DRAFT: Final = "That vehicle draft is gone."
 FULL: Final = "You have 4 designs already. Pick one."
 STOPPED: Final = "The helper stopped. Tap Try again."
-CANCELLED: Final = "Stopped. Tap Try again."  # §65: the owner tapped Cancel
-DELETED: Final = "Deleted."  # §65: a designing draft deleted ends its task with this
+CANCELLED: Final = "Stopped. Tap Try again."  # §66: the owner tapped Cancel
+DELETED: Final = "Deleted."  # §66: a designing draft deleted ends its task with this
 TOOK_TOO_LONG: Final = "It took too long. Tap Try again."
 EMPTY: Final = "The helper made no vehicle. Tap Try again."
 EMPTY_PERSON: Final = "The helper made no character. Tap Try again."
 KINDS: Final = ("person", "car")
-STAGES: Final = ("looking", "drawing", "checking")  # what the agent writes on the task (§65)
+STAGES: Final = ("looking", "drawing", "checking")  # what the agent writes on the task (§66)
 
 
 class DraftCtx(Protocol):
@@ -76,7 +76,7 @@ def kind_of(draft: Mapping[str, Any]) -> str:
 
 def stored_design(ask: DesignAsk) -> Item:
     """The checked request, as much as is needed to run it again (never a null: the store drops them). ``kind`` and
-    ``characterId`` (§65) are carried so Try again designs the same kind of thing for the same character."""
+    ``characterId`` (§66) are carried so Try again designs the same kind of thing for the same character."""
     out: Item = {"referenceAssetIds": list(ask.asset_ids), "kind": ask.kind or "car"}
     if ask.character_id:
         out["characterId"] = ask.character_id
@@ -169,7 +169,7 @@ def options_of(result: Any, kind: str) -> list[Item]:
 
 
 def stage_of(task: Mapping[str, Any] | None) -> str:
-    """A designing draft's stage (§65), from its task: ``waiting`` while queued or not there yet, else what the agent
+    """A designing draft's stage (§66), from its task: ``waiting`` while queued or not there yet, else what the agent
     wrote (``looking``, ``drawing``, ``checking``), ``drawing`` when it wrote nothing."""
     if task is None or task.get("status") == "queued":
         return "waiting"
@@ -204,7 +204,7 @@ def settle_sets(draft: Mapping[str, Any], task: Mapping[str, Any] | None, now: d
     if status == "done":
         kind = kind_of(draft)
         cars = options_of(task.get("result"), kind)
-        # §45.53: a name the owner gave before Design it is every vehicle's name (not one copied from option 1); §65:
+        # §45.53: a name the owner gave before Design it is every vehicle's name (not one copied from option 1); §66:
         # the same for a person; a redesign (``characterId``) is never named this way
         given = " ".join(str(draft.get("name") or "").split())[: characters.NAME_MAX].rstrip()
         if given and draft.get("named") is True and not draft.get("characterId"):

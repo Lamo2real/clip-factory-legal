@@ -1,4 +1,4 @@
-// Clips Funded mock: the vehicle drafts part. A vehicle draft (VDESIGN#) is one "Design with AI" run (§65: a design
+// Clips Funded mock: the vehicle drafts part. A vehicle draft (VDESIGN#) is one "Design with AI" run (§66: a design
 // job: a new person, a new vehicle, or a redesign of a saved character), kept on the server so the owner can leave the
 // screen and come back: it owns the design task (the character_design task of the characters part) and mirrors its
 // state, with its stage while it runs (waiting, looking, drawing, checking). The practice run really waits: 8 to 12
@@ -60,7 +60,7 @@ function runsOf(store: MockStore): Map<string, { at: number; ms: number; photos:
 }
 
 /**
- * What a designing draft's run is doing now, as the API says it (§65): "waiting" while its task is queued (or the
+ * What a designing draft's run is doing now, as the API says it (§66): "waiting" while its task is queued (or the
  * first tenth of the practice run), then "looking" at the photos (only with photos), "drawing", and "checking" at the
  * end. A task the store has lost is "waiting" (the next read settles it).
  */
@@ -161,7 +161,7 @@ function photosOf(design: DesignBody): VehicleDraft["photos"] {
 }
 
 /**
- * A job's design (§65): a new person, a new vehicle (kind left out = car), or a redesign of a saved character of this
+ * A job's design (§66): a new person, a new vehicle (kind left out = car), or a redesign of a saved character of this
  * workspace (characterId; its kind must match). The rest is checked by the same rules as the on-page design.
  */
 function checkDesign(store: MockStore, ws: string, raw: unknown): { design: DesignBody; kind: "person" | "car"; saved: CharacterInput | null } {
@@ -276,7 +276,7 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
     async deleteVehicleDraft(ws, draftId) {
       guardWs(store, ws);
       await delay(80);
-      // A designing one's task is ended first (§65), so nothing keeps running for a draft that is gone.
+      // A designing one's task is ended first (§66), so nothing keeps running for a draft that is gone.
       for (const d of store.vehicleDrafts) if (d.draftId === draftId && d.workspaceId === ws && d.status === "designing") endTask(store, d.taskId, "Deleted.");
       store.vehicleDrafts = store.vehicleDrafts.filter((d) => !(d.draftId === draftId && d.workspaceId === ws));
     },

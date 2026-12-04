@@ -3,7 +3,7 @@
 // button said "Starting…" for ever. Now: a new vehicle needs a name first (the editor's Name is marked red), the name
 // goes with the draft, the page change passes the guard, the wait has a time limit with a one-line error and a retry,
 // the button shows the update bar's Reload animation instead of words, and a strip's "Remove one first." shows only
-// while the strip is really full. §65 (the owner, 2 Dec: "that should create a job in the characters tab"): once the
+// while the strip is really full. §66 (the owner, 2 Dec: "that should create a job in the characters tab"): once the
 // job is made, the owner lands on Characters, where its card shows how it goes.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

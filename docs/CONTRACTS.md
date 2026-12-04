@@ -13718,7 +13718,7 @@ Lamo Clips' partition `USER#{userId}` gets **no new items**. Two new kinds of pa
 | Story | same | `STORY#{storyId}` | `type="ws_story"`, Story fields (§45.9), internal `scriptKey`, `videoKey`, `coverKey`, `stillKeys` (map sceneId → key), `statusBefore`, `run` (publishing run number), `version`, `seriesId?` (§45.44), `art?` (the drawing style; none means Bright, §45.45), `ownScript?` (the owner's own script with its scene ids; none means the AI wrote it, §45.46), `roles?` (§45.47) |
 | Series | same | `SERIES#{seriesId}` | `type="ws_series"`, `userId`, `workspaceId`, `seriesId`, `name`, `line`, `castIds`, `cover`, `storySoFar`, `storySoFarBy`, `storySoFarAt`, `summaries` (the newest 50 `{storyId, summary, by, at}`), `recapTaskId`, `version`, `createdAt`, `updatedAt` (§45.44; episodes are worked out on each read, never stored) |
 | Video draft | same | `VDRAFT#{draftId}` | `type="ws_video_draft"`, `userId`, `workspaceId`, `draftId`, `name`, `form`, `version`, `createdAt`, `updatedAt` (§45.47; at most 50, 32 KB each; not a stream prefix) |
-| Vehicle draft | same | `VDESIGN#{draftId}` | `type="ws_vehicle_draft"`, `draftId`, `name`, `vehicle`, `design`, `photos`, `status`, `taskId`, `more`, `options`, `version`, timestamps (§45.51); `kind` (`person`/`car`, missing = car) and `characterId` (a redesign) added by §65 |
+| Vehicle draft | same | `VDESIGN#{draftId}` | `type="ws_vehicle_draft"`, `draftId`, `name`, `vehicle`, `design`, `photos`, `status`, `taskId`, `more`, `options`, `version`, timestamps (§45.51); `kind` (`person`/`car`, missing = car) and `characterId` (a redesign) added by §66 |
 | Production job | same | `PJOB#{jobId}` | `type="ws_pjob"`, ProductionJob fields (§45.10), internal `sessionId`, `heartbeatAt` |
 | Asset | same | `ASSET#{assetId}` | `type="ws_asset"`, Asset fields (§45.12), internal `key` |
 | Social account | same | `SOCIAL#{platform}` | `type="ws_social"`, SocialAccount fields (§45.13), internal `refreshLeaseUntil`, `appClientId`, `sharedExternalAccountId`, `choicesExpireAt`, `lastResult` |
@@ -13837,10 +13837,10 @@ Clips Funded first." Bodies are validated with `validate.py`; unknown keys are `
 | GET `/v1/workspaces/{ws}/video-drafts` **S** (§45.47) | – | `{ "items": VideoDraft[] }` most recently changed first |
 | POST `/v1/workspaces/{ws}/video-drafts` **S** (§45.47) | `{ "form": VideoDraftForm }` | `201` VideoDraft; `409` at 50 ("You have 50 drafts. Delete one first.") |
 | GET / PUT / DELETE `/v1/workspaces/{ws}/video-drafts/{draftId}` **S** (§45.47) | PUT: `{ "form", "version" }` | VideoDraft (404 when gone) / VideoDraft (`409` stale version, `413` over 32 KB) / `204` |
-| GET / POST `/v1/workspaces/{ws}/vehicle-drafts` **S** (§45.51) | POST: `{ "design", "name"? }` | `{ "items": VehicleDraft[] }` newest first; POST `201` VehicleDraft (designing; `409` at 3 designing or 20 drafts; §65: `design.kind` person or car, `design.characterId` a redesign) |
-| GET / DELETE `/v1/workspaces/{ws}/vehicle-drafts/{draftId}` **S** (§45.51) | – | VehicleDraft (settled); DELETE `204` always (§65: a designing draft's task is ended first) |
+| GET / POST `/v1/workspaces/{ws}/vehicle-drafts` **S** (§45.51) | POST: `{ "design", "name"? }` | `{ "items": VehicleDraft[] }` newest first; POST `201` VehicleDraft (designing; `409` at 3 designing or 20 drafts; §66: `design.kind` person or car, `design.characterId` a redesign) |
+| GET / DELETE `/v1/workspaces/{ws}/vehicle-drafts/{draftId}` **S** (§45.51) | – | VehicleDraft (settled); DELETE `204` always (§66: a designing draft's task is ended first) |
 | POST `/v1/workspaces/{ws}/vehicle-drafts/{draftId}/design` **S** (§45.51) | `{ "more"?, "override"? }` | `202` VehicleDraft (`409` "It is still designing. Wait for it.") |
-| POST `/v1/workspaces/{ws}/vehicle-drafts/{draftId}/cancel` **S** (§65) | – | VehicleDraft: a designing one becomes failed "Stopped. Tap Try again." and its task ends; any other comes back as it is; `404` when gone |
+| POST `/v1/workspaces/{ws}/vehicle-drafts/{draftId}/cancel` **S** (§66) | – | VehicleDraft: a designing one becomes failed "Stopped. Tap Try again." and its task ends; any other comes back as it is; `404` when gone |
 | GET `/v1/workspaces/{ws}/library` **S** | query `kind?` (an AssetKind or `all`), `storyId?`, `characterId?`, `limit` ≤ 100, `cursor` | `{ "items": LibraryItem[], "nextCursor" }` |
 | GET `/v1/workspaces/{ws}/providers` **S** | – | `{ "providers": ProviderStatus[] }` (§45.11.6) |
 | POST `/v1/workspaces/{ws}/providers/nova-reel/check` **S** | – | `202 { "job": ProductionJob }` (jobType `provider_check`, one step "Try it"; never behind the not-ready guard; §45.35 D2). Since §45.37 G7: `409` with Nova Reel's ended sentence |
@@ -20011,7 +20011,7 @@ resource, the stories agent and Terraform do not change, and nothing is charged 
   (Clips Funded has no WebSocket). **Mock:** `dev:mock` runs the flow with a 20 to 40 s wait (`vehicleSeconds`;
   `vehicleFail` fails the next run once).
 - **Not done.** Drafts are not in the dashboard's "Needs you" or under Characters.
-  (2026-12-02: they are under Characters now, as design jobs: see [§65](#65-design-jobs-on-characters-owner-request-2026-12-02).)
+  (2026-12-02: they are under Characters now, as design jobs: see [§66](#66-design-jobs-on-characters-owner-request-2026-12-02).)
 - **Tests.** `test_ws_vehicle_drafts.py`, `ws_routes_core.py` `EXPECTED`, `storiesVehicleDrafts.test.tsx`.
 
 ### 45.52 Use it again: a made video's setup as a new draft (owner request, 2026-11-27)
@@ -23378,7 +23378,27 @@ on older ones. Wins over §50 S1's default. Keeps every §50 choice, its motion 
 - Tests: `web/test/librarySort.test.tsx` (the default, the order, the menu's four choices), `web/test/uploadAge.test.ts`
   (the ramp, its clamp and its contrast).
 
-## 65. Design jobs on Characters (owner request, 2026-12-02)
+## 65. Hover on glass: light, never a move (owner request, 2026-12-04)
+
+The owner, of the round back button on Library's week (a Mac screenshot showing it split by a hard vertical edge on
+hover): "i dont like this hover effect that it has can you make it more astetically pleasing in a different manner".
+
+- **H1. The cause was a bug.** The hover grew the button (`scale(1.06)`, and `scale(0.9)` when pressed); the same
+  lifts (`translateY(-2px)`) and presses moved Jobs' rows, Settings' tree and branch cards and the setup cards. A glass
+  surface's lens copy is fixed to the window (§63 G12), so a transform on the glass itself shifted the copy against
+  its frame and split it along a hard edge. Clips Funded's glass never moved on hover.
+- **H2. Glass never moves, grows or shrinks on hover or press.** Round buttons (`.icon-btn`): the whole circle's grey
+  lightens a step (`--glass-smoke` 0.80 to 0.75, a registered number so it eases; on the CPU lens an even soft white
+  light of the same strength), a soft rim light and a soft outer glow (`--hover-glow`) catch it, and a week arrow's
+  chevron nudges 2 px its way. Glass cards: their grey stays (every word keeps AA), a brighter rim light
+  (`--light-rim-1-hover`), the glow and a deeper shadow lift them. Pressing dims the grey a little (0.84).
+- **H3. Calm and safe.** Eased slow in, slow out; only under `@media (hover: hover)`, so touch never keeps a stuck
+  hover; calm motion keeps the light and drops the nudge and the easing. No crisp line, no box, no colour, no cursor
+  CSS; the top layer stays the brightest.
+- Tests: `web/test/background.test.ts` (no hard lines), `web/e2e/contrast.spec.ts`, `web/e2e/settings-tree.spec.ts`,
+  `web/e2e/audit-shell.spec.ts`, `web/e2e/glass-scroll-lock.spec.ts`.
+
+## 66. Design jobs on Characters (owner request, 2026-12-02)
 
 ADR-126. The owner: "Make sure that after I click design it I don't have to be in that page that should create a job
 in the characters tab and I should be able to see the progress until it's finished". Wins over §45.51 for which

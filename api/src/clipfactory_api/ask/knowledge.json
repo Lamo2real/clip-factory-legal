@@ -1,5 +1,5 @@
 {
- "version": "57321a1f47c4",
+ "version": "987ac598c650",
  "parts": [
   {
    "id": "app-map",
@@ -415,7 +415,13 @@
   },
   {
    "id": "contracts-65",
-   "title": "CONTRACTS: 65. Design jobs on Characters (owner request, 2026-12-02)",
+   "title": "CONTRACTS: 65. Hover on glass: light, never a move (owner request, 2026-12-04)",
+   "line": "The owner, of the round back button on Library's week (a Mac screenshot showing it split by a hard vertical edge on",
+   "chars": 1767
+  },
+  {
+   "id": "contracts-66",
+   "title": "CONTRACTS: 66. Design jobs on Characters (owner request, 2026-12-02)",
    "line": "ADR-126. The owner: \"Make sure that after I click design it I don't have to be in that page that should create a job",
    "chars": 8924
   },
@@ -1160,7 +1166,7 @@
   {
    "id": "adr-126",
    "title": "DECISIONS: ADR-126 A design with AI is a job on the server, shown on Characters",
-   "line": "§65: every Design with AI on Characters is a design job, and its progress shows on the Characters tab.",
+   "line": "§66: every Design with AI on Characters is a design job, and its progress shows on the Characters tab.",
    "chars": 1998
   },
   {

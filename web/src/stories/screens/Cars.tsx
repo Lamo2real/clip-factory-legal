@@ -6,7 +6,7 @@
 // from, then a name) and each vehicle's page (/stories/vehicles/{id}: its Looks, Face, Moves, Sounds and Name, its
 // photos, Design with AI again, and Delete). /stories/cars… still opens the same pages. Characters shows the whole cast,
 // each vehicle with its Vehicle tag. The route names (cars, car_new, car) and the kind ("car") never change.
-// §65: every design job shows on Characters; Vehicles keeps showing its own, the new vehicles' jobs (§45.51), not the
+// §66: every design job shows on Characters; Vehicles keeps showing its own, the new vehicles' jobs (§45.51), not the
 // persons' and not the redesigns' (those show on their vehicle's page).
 import "../styles/studio.css";
 import "../styles/sd-cars.css";
@@ -57,7 +57,7 @@ function CarGallery({ ws }: { ws: string }) {
   const cars = list.data?.filter(isCar) ?? null;
   // The vehicle drafts (a design that runs on the server) come first, and keep going when the owner is elsewhere.
   const all = useVehicleDrafts(ws);
-  // Only the new vehicles' jobs (§65): a person's or a redesign's job is not a vehicle draft here.
+  // Only the new vehicles' jobs (§66): a person's or a redesign's job is not a vehicle draft here.
   const drafts = { ...all, items: all.items.filter((d) => draftKind(d) === "car" && !d.characterId) };
   const info = useAiInfo(ws);
   const [asking, setAsking] = useState<VehicleDraft | null>(null);

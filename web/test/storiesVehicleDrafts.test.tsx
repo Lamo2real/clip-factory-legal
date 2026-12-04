@@ -231,7 +231,7 @@ describe("the practice run", () => {
     expect(lost.options).toHaveLength(4);
   });
 
-  it("§65: a person or a vehicle, a redesign only of a character that is there and of its own kind, and the keys are checked; Delete always works", async () => {
+  it("§66: a person or a vehicle, a redesign only of a character that is there and of its own kind, and the keys are checked; Delete always works", async () => {
     await expect(t.createVehicleDraft("stories", { design: { kind: "car", description: "x", characterId: "abc" } })).rejects.toMatchObject({ status: 404, message: vd.CHARACTER_GONE });
     const person = store.characters.find((c) => c.kind !== "car")!;
     const car = store.characters.find((c) => c.kind === "car")!;
@@ -247,7 +247,7 @@ describe("the practice run", () => {
   });
 });
 
-describe("design jobs (§65)", () => {
+describe("design jobs (§66)", () => {
   it("a new person: a person job that is named by the name typed and gives one person (the API's count for a person)", async () => {
     const made = await t.createVehicleDraft("stories", { design: { kind: "person", description: "a cheerful baker" }, name: "Pip" });
     expect(made).toMatchObject({ kind: "person", characterId: null, status: "designing", name: "Pip" });
@@ -388,7 +388,7 @@ describe("design jobs (§65)", () => {
   });
 });
 
-describe("the design job card (§65)", () => {
+describe("the design job card (§66)", () => {
   function Jobs() {
     const { items, fresh, again, remove, cancel } = useVehicleDrafts("stories");
     return (

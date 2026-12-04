@@ -1,6 +1,6 @@
 """Vehicle draft routes: a design with AI keeps running when the owner leaves the screen.
 
-§65 (ADR-126): every Design with AI on Characters is a draft here (a design job): a new vehicle, a new person, or a
+§66 (ADR-126): every Design with AI on Characters is a draft here (a design job): a new vehicle, a new person, or a
 redesign of a saved character (``design.characterId``). Cancel ends a designing draft and its task; deleting a
 designing draft ends its task too.
 
@@ -62,7 +62,7 @@ def settle(ctx: Ctx, draft: Item) -> Item | None:
     settled = jobs.settle_task(ctx.store, task, ctx.now, stop=ctx.stop()) if task is not None else None
     sets = rules.settle_sets(draft, settled, ctx.now)
     if sets is None:
-        return {**draft, "stage": rules.stage_of(settled)}  # §65: read from the task, never stored
+        return {**draft, "stage": rules.stage_of(settled)}  # §66: read from the task, never stored
     if settled is not None and sets.get("status") == "failed":
         # Past the draft's time limit while the task still runs: end the task too, so it costs nothing more.
         jobs.give_up_task(ctx.store, settled, ctx.now, str(sets.get("message") or rules.TOOK_TOO_LONG), stop=ctx.stop())
@@ -234,7 +234,7 @@ def _give_up(ctx: Ctx, draft: Item, message: str) -> None:
 
 
 def end_for_character(ctx: Ctx, character_id: str) -> None:
-    """§65: a saved character that is deleted takes its redesign jobs with it; a running one's task is ended first, so
+    """§66: a saved character that is deleted takes its redesign jobs with it; a running one's task is ended first, so
     it costs nothing more and never settles to a Ready card that opens a page that is gone."""
     for draft in ctx.store.query_all(ctx.pk, ws.VEHICLE_DRAFT_SK, consistent=True):
         found = ctx.owned(draft, ws.TYPE_VEHICLE_DRAFT)
@@ -245,7 +245,7 @@ def end_for_character(ctx: Ctx, character_id: str) -> None:
 
 
 def cancel_draft(app: App, req: Request) -> Response:
-    """§65 Cancel: a designing draft becomes ``failed`` ("Stopped. Tap Try again.") and its task ends. A draft that is
+    """§66 Cancel: a designing draft becomes ``failed`` ("Stopped. Tap Try again.") and its task ends. A draft that is
     not designing is returned as it is; a gone one is a 404."""
     ctx = core._ctx(app, req)
     draft_id = _draft_id(req)
@@ -271,7 +271,7 @@ def cancel_draft(app: App, req: Request) -> Response:
 
 
 def delete_draft(app: App, req: Request) -> Response:
-    """204 whether or not it was still there. A designing draft's task is ended first (§65), so it costs nothing more."""
+    """204 whether or not it was still there. A designing draft's task is ended first (§66), so it costs nothing more."""
     ctx = core._ctx(app, req)
     found = find(ctx, _draft_id(req))
     if found is not None:

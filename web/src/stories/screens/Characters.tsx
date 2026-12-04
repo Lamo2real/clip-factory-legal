@@ -12,7 +12,7 @@
 // next to New character. Vehicles also have their own place in the rail, right under Characters (Vehicles,
 // screens/Cars.tsx, which uses NewCharacter and CharacterPage from here): a vehicle's page always opens there
 // (/stories/vehicles/{id}).
-// §65 (ADR-126): every Design with AI is a design job on the server. The gallery shows the jobs under "Designs", above
+// §66 (ADR-126): every Design with AI is a design job on the server. The gallery shows the jobs under "Designs", above
 // the cast, each with its stage and eased bar until it is ready (persons, vehicles and redesigns alike); a character's
 // own page shows its redesign job while it runs and, once ready (here or later through `?draft=`), what changes.
 import "../styles/studio.css";
@@ -102,7 +102,7 @@ function Gallery({ ws }: { ws: string }) {
   const people = list.data ? [...list.data.filter((c) => !isCar(c)), ...list.data.filter(isCar)] : null;
   // The cards lift in, in order, when the cast first shows (studio/arrive.ts).
   const arriving = useArrival(!!people);
-  // §65: the design jobs (every Design with AI), kept fresh while one runs; they need no cast reload (nothing is saved yet).
+  // §66: the design jobs (every Design with AI), kept fresh while one runs; they need no cast reload (nothing is saved yet).
   const jobs = useVehicleDrafts(ws);
   const info = useAiInfo(ws);
   const jobsArriving = useArrival(jobs.loaded);
@@ -439,7 +439,7 @@ export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: st
 const MAX_JOB_OPTIONS = 4;
 
 /**
- * A saved character's redesign job (§65): the one `?draft=` names, else this character's newest job on the server (so
+ * A saved character's redesign job (§66): the one `?draft=` names, else this character's newest job on the server (so
  * coming back to the page finds it). Read every 2 s while it runs; Cancel, Try again, Make more and Drop (delete).
  * `fresh` is true when it turned ready while the owner watched (a small celebration, once).
  */
@@ -564,7 +564,7 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
   const [draft, setDraft] = useState<CharacterInput | null>(null);
   /** The character as the editor has it now (its changes not saved yet too). */
   const [current, setCurrent] = useState<CharacterInput | null>(null);
-  /** The redesign job (§65): shown while it runs; once ready, its pick is shown beside the character as it is (§45.34). */
+  /** The redesign job (§66): shown while it runs; once ready, its pick is shown beside the character as it is (§45.34). */
   const redesign = useRedesignJob(ws, characterId, draftId);
   const job = redesign.job;
   const [picked, setPicked] = useState(0);

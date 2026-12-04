@@ -14,7 +14,7 @@ export type StoriesPage =
   | { name: "characters" }
   /** `?kind=car` starts on the car tile (§45.42) */
   | { name: "character_new"; kind?: CharacterKind }
-  /** `?draft=` (§65): a redesign job of this character to show (there only when the address has an id) */
+  /** `?draft=` (§66): a redesign job of this character to show (there only when the address has an id) */
   | { name: "character"; characterId: string; draft?: string }
   /**
    * Vehicles (§45.42, shown as Vehicles since §45.47): the car characters (the same characters, kind "car"), making
@@ -23,7 +23,7 @@ export type StoriesPage =
    */
   | { name: "cars" }
   | { name: "car_new" }
-  /** `?draft=` (§65): a redesign job of this vehicle to show (there only when the address has an id) */
+  /** `?draft=` (§66): a redesign job of this vehicle to show (there only when the address has an id) */
   | { name: "car"; characterId: string; draft?: string }
   /** One vehicle draft's page (a "Design with AI" run kept on the server): `/stories/vehicles/draft/{draftId}` */
   | { name: "car_draft"; draftId: string }
@@ -92,7 +92,7 @@ function lengthOf(value: string | null): number | null {
   return n >= 15 && n <= 90 ? n : null;
 }
 
-/** `?draft=` (§65): a design job's id, else nothing (the key is left out). */
+/** `?draft=` (§66): a design job's id, else nothing (the key is left out). */
 function draftOf(q: URLSearchParams): { draft?: string } {
   const v = q.get("draft");
   return v && ID.test(v) ? { draft: v } : {};

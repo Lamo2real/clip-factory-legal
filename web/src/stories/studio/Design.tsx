@@ -10,7 +10,7 @@
 // 4, 8 in all) and the owner's words go to the model on the chip in one call that makes 3 cartoon vehicles to pick
 // from, with each photo's side (`referenceSides`) and the kind picked in "What is it?" (`vehicle`).
 //
-// §65 (ADR-126, the owner: "after I click design it I don't have to be in that page"): every Design it starts a design
+// §66 (ADR-126, the owner: "after I click design it I don't have to be in that page"): every Design it starts a design
 // job on the server (a vehicle draft, useJobStart). A new person or vehicle moves to Characters, where the job's card
 // shows how it goes until it is ready; a redesign's job is shown on its character's page. Photos still sending when
 // Design it is tapped are waited for ("Keep this open while photos send."), then the job starts by itself.
@@ -187,7 +187,7 @@ function lookChanges(now: CharacterInput, next: CharacterInput): string[] {
 
 /**
  * A redesign side by side with the character as it is, the parts that change, and "Use this" (§45.34). `celebrate`: its
- * job turned ready while the owner watched (§65): a small celebration, once.
+ * job turned ready while the owner watched (§66): a small celebration, once.
  */
 export function RedesignCompare({ now, next, onUse, onDrop, celebrate: party = false }: { now: CharacterInput; next: CharacterInput; onUse: () => void; onDrop: () => void; celebrate?: boolean }) {
   const { changed, kept } = changedParts(now, next);
@@ -245,7 +245,7 @@ export function RedesignCompare({ now, next, onUse, onDrop, celebrate: party = f
 }
 
 /**
- * Design with AI for a person (§45.5; §65: a design job). Design it starts a design job on the server: a new person's
+ * Design with AI for a person (§45.5; §66: a design job). Design it starts a design job on the server: a new person's
  * job moves this screen to Characters, where its card shows how it goes (the owner may go anywhere meanwhile); a saved
  * character's redesign (`characterId`) hands its job to the page (`onJob`), which shows it and, once ready, what
  * changes. A picture still sending when Design it is tapped is waited for, then the job starts by itself.
@@ -264,7 +264,7 @@ export function DesignPanel({
 }: {
   ws: string;
   info: AiInfo;
-  /** kept for older callers: a design now comes back as a job (§65), never into this screen's editor */
+  /** kept for older callers: a design now comes back as a job (§66), never into this screen's editor */
   onDraft?: (c: CharacterInput) => void;
   startOpen?: boolean;
   /** the character's own pictures, to design from one of them */
@@ -518,12 +518,12 @@ function sorted(list: Photo[]): Photo[] {
   return [...out, ...ins].slice(0, MAX_PHOTOS);
 }
 
-/** What Design it says while it waits for photos still sending (§65), and when one of them did not arrive. */
+/** What Design it says while it waits for photos still sending (§66), and when one of them did not arrive. */
 export const KEEP_OPEN = "Keep this open while photos send.";
 export const PHOTO_FAILED = "A photo didn't send. Remove it or try again.";
 
 /**
- * Starting a design job (§65, as #246 made it for a new vehicle): a double tap (or Enter twice) in the same moment
+ * Starting a design job (§66, as #246 made it for a new vehicle): a double tap (or Enter twice) in the same moment
  * starts one; the start has a time limit (35 s) with a one-line error and a retry; a retry while the first start is
  * still on its way waits for that one, never a second job; and an answer after the screen is gone never moves the page
  * the owner is on now (`alive` is false then). `onMade` hears each job once.
@@ -607,7 +607,7 @@ function GoButton({ starting, waitPhotos, wait, running, onClick, label = "Desig
 }
 
 /**
- * "Design with AI" for a vehicle (§45.42; §65: a design job): the photo strips, the words, the model chip and Design
+ * "Design with AI" for a vehicle (§45.42; §66: a design job): the photo strips, the words, the model chip and Design
  * it, which starts a job of `{kind: "car", referenceAssetIds, count: 3}`. A NEW vehicle's job needs its name first and
  * moves this screen to Characters, where its card shows how it goes; the cartoon vehicles to pick from are on the
  * job's own page once it is ready. A saved vehicle's redesign (`characterId`) hands its job to the page (`onJob`). On a
@@ -631,7 +631,7 @@ export function CarDesign({
 }: {
   ws: string;
   info: AiInfo;
-  /** kept for older callers: a design now comes back as a job (§65), never into this screen's editor */
+  /** kept for older callers: a design now comes back as a job (§66), never into this screen's editor */
   onDraft?: (c: CarInput) => void;
   startOpen?: boolean;
   /** the vehicle's own pictures (each with its side): they start the photo strips */

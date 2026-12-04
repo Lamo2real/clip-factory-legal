@@ -21,7 +21,7 @@ own check has the last word on each detail. Photos go at 1568 px up to 4 and 128
 A vehicle (§45.47) is still a car: up to 8 photos, each marked ``outside`` or ``inside`` (labelled "Photo i of n
 (inside):"); the inside photos set only ``car.interior``, and a picked ``vehicle`` limits the body to its family.
 
-A design job's stage (§65): both kinds write ``stage`` on the task as they go, ``looking`` before the photos are read
+A design job's stage (§66): both kinds write ``stage`` on the task as they go, ``looking`` before the photos are read
 (only when there are photos), ``drawing`` right before the model call and ``checking`` when the answer is sent back
 for a repair round. Each write is best effort through the task's fence: a refused or failed write never fails the
 task (a refused one means the task was stopped, and the fence ends the run as it always did).
@@ -263,7 +263,7 @@ def _taken(env: TaskEnv, character_id: str) -> list[str]:
 
 
 def _stage(env: TaskEnv, stage: str) -> None:
-    """Writes the task's ``stage`` (§65) through its fence, best effort: never raises, logs a refusal at info."""
+    """Writes the task's ``stage`` (§66) through its fence, best effort: never raises, logs a refusal at info."""
     try:
         ok = env.fence.try_write({"stage": stage})
     except Exception as e:  # throttling or the network: the owner sees an older stage word, the work goes on

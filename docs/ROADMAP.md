@@ -164,7 +164,7 @@ Still open in phase 2:
 - **Vehicle designs as drafts, the rest** ([CONTRACTS.md §45.51](CONTRACTS.md#4551-vehicle-designs-run-on-their-own-and-wait-in-vehicles-as-drafts-owner-request-2026-11-25-wins-over-4542-4547-for-where-design-with-ai-keeps-its-work),
   [ADR-101](DECISIONS.md#adr-101-vehicle-designs-are-drafts)): built. Still to do: show
   designing drafts in the dashboard's "Needs you". Under Characters is built: every Design with AI is a design job
-  there, with its stage and Cancel ([CONTRACTS.md §65](CONTRACTS.md#65-design-jobs-on-characters-owner-request-2026-12-02),
+  there, with its stage and Cancel ([CONTRACTS.md §66](CONTRACTS.md#66-design-jobs-on-characters-owner-request-2026-12-02),
   [ADR-126](DECISIONS.md#adr-126-a-design-with-ai-is-a-job-on-the-server-shown-on-characters)).
 - **Scheduled posting**: choose when each clip goes out (best time per platform from the learnings). Auto-posting
   every X hours, oldest first, is built ([CONTRACTS.md §46](CONTRACTS.md#46-auto-posting-the-oldest-clips-in-review-go-up-by-themselves-every-x-hours-owner-request-2026-11-22));

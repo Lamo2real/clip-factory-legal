@@ -3201,7 +3201,7 @@ likes, comments and shares; views are their own two choices.
 
 ## ADR-126 A design with AI is a job on the server, shown on Characters
 
-§65: every Design with AI on Characters is a design job, and its progress shows on the Characters tab.
+§66: every Design with AI on Characters is a design job, and its progress shows on the Characters tab.
 
 - **Context.** The owner, 2026-12-02: after Design it they must not have to stay on the page; it should be a job on
   the Characters tab whose progress they can watch until it is done. Only a new vehicle was a stored draft (§45.51,

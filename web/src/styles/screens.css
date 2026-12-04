@@ -879,18 +879,21 @@
   padding: var(--s3) var(--s1);
   border-radius: var(--r5);
   text-decoration: none;
-  /* Lifts slow in, slow out, no overshoot; the light changes at once (a shadow is never animated on a card). */
-  transition: transform var(--dur-1) var(--ease-move);
+  /* Its grey eases slow in, slow out; the light changes at once (a shadow is never animated on a card). */
+  transition: --glass-smoke var(--dur-2) var(--ease-move);
 }
-.job-row:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--light-rim-1), var(--light-shade-1), var(--light-shadow-1-hover);
-  /* Hover adds light to the face, like a tree card: the lead panel's stronger light from above and a step of bone
-     where the words are (ADR-87). */
-  --glass-light: var(--glass-light-hover-face);
+/* Hover is light, never a move (§65): a brighter rim light and a deeper shadow lift it; its grey stays, so every word
+   keeps its contrast. */
+@media (hover: hover) {
+  .job-row:hover {
+    box-shadow: var(--light-rim-1-hover), var(--light-shade-1), var(--light-shadow-1-hover), var(--hover-glow);
+    /* Hover adds light to the face, like a tree card: the lead panel's stronger light from above and a step of bone
+       where the words are (ADR-87). */
+    --glass-light: var(--glass-light-hover-face);
+  }
 }
 .job-row:active {
-  transform: scale(0.99);
+  --glass-smoke: 0.84;
 }
 .job-row:focus-visible {
   border-radius: var(--r5);

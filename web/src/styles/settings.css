@@ -500,9 +500,7 @@
   gap: var(--s9);
   height: 100%;
   text-decoration: none;
-  transition:
-    transform var(--dur-1) var(--ease-move),
-    box-shadow var(--dur-2) var(--ease-out);
+  transition: --glass-smoke var(--dur-2) var(--ease-move);
 }
 .tree-card {
   padding: var(--s1);
@@ -512,10 +510,13 @@
   padding: var(--s9) var(--s1);
   border-radius: var(--r5);
 }
-.tree-card:hover,
-.branch-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--light-rim-1), var(--light-shade-1), var(--light-shadow-1-hover);
+/* Hover is light, never a move (§65): a brighter rim light and a deeper shadow lift it; its grey stays, so every word
+   keeps its contrast. */
+@media (hover: hover) {
+  .tree-card:hover,
+  .branch-card:hover {
+    box-shadow: var(--light-rim-1-hover), var(--light-shade-1), var(--light-shadow-1-hover), var(--hover-glow);
+  }
 }
 /* Hover adds light (ADR-87): the cards sit straight on the page, so a hovered one takes the lead panel's stronger
    light from above (the same green, a whole ladder step brighter, its words at AA: lib/background.ts ladderFaults). */
@@ -525,7 +526,7 @@
 }
 .tree-card:active,
 .branch-card:active {
-  transform: scale(0.98);
+  --glass-smoke: 0.84;
 }
 .tree-card:focus-visible {
   border-radius: var(--r1);

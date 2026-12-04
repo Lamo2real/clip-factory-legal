@@ -6,7 +6,7 @@
 // keep counting from the server's start time (so a reload does not start them over), the card, and the photos a new
 // vehicle keeps (the files stay in this tab for Save; a draft opened later fetches them again).
 //
-// §65 (ADR-126): every Design with AI on Characters is such a draft, a design job: a new person, a new vehicle or a
+// §66 (ADR-126): every Design with AI on Characters is such a draft, a design job: a new person, a new vehicle or a
 // redesign of a saved character. Its card (DesignJobCard) shows the job's stage while it runs (Waiting, Looking,
 // Drawing, Checking) with an eased bar that only goes forward, Cancel, and when it is done Open, or Try again and Delete.
 import "../styles/sd-vdrafts.css";
@@ -58,13 +58,13 @@ export const STATUS_WORD: Record<VehicleDraft["status"], string> = { designing: 
 /** The kind in words ("Truck"). */
 export const kindWord = (v: VehicleDraft["vehicle"]): string => VEHICLE_KINDS.find((k) => k.value === v)?.label ?? "Vehicle";
 
-/** A draft's kind (§65): a person or a vehicle; an older draft has none and is a vehicle. */
+/** A draft's kind (§66): a person or a vehicle; an older draft has none and is a vehicle. */
 export const draftKind = (d: Pick<VehicleDraft, "kind">): "person" | "car" => (d.kind === "person" ? "person" : "car");
 
 /** A draft's name, or "New vehicle" ("New character" for a person). */
 export const draftTitle = (d: Pick<VehicleDraft, "name" | "kind">): string => d.name.trim() || (draftKind(d) === "person" ? "New character" : "New vehicle");
 
-/** The one word of a running job's stage (§65). */
+/** The one word of a running job's stage (§66). */
 export const STAGE_WORD: Record<DesignStage, string> = { waiting: "Waiting", looking: "Looking", drawing: "Drawing", checking: "Checking" };
 
 const STAGES: readonly DesignStage[] = ["waiting", "looking", "drawing", "checking"];
@@ -89,7 +89,7 @@ export function jobWord(d: Pick<VehicleDraft, "status" | "stage">): string {
 const STAGE_BAND: Record<DesignStage, readonly [number, number]> = { waiting: [0, 0.08], looking: [0.1, 0.29], drawing: [0.3, 0.84], checking: [0.85, 0.95] };
 
 /**
- * The bar of a running job (§65): its stage's floor, eased on by the time it has taken (the larger of the time's own
+ * The bar of a running job (§66): its stage's floor, eased on by the time it has taken (the larger of the time's own
  * ease and the ease within the stage's band), and capped below the next stage. It only goes forward while a run goes
  * on, and is never full before Ready. No stage (an older API): the time's ease alone.
  */
@@ -145,7 +145,7 @@ export function holdStopped(stopped: Map<string, VehicleDraft>, d: VehicleDraft)
 }
 
 /**
- * The vehicle drafts (§65: every design job) of a workspace, newest first, kept fresh: fast while one designs, slow when
+ * The vehicle drafts (§66: every design job) of a workspace, newest first, kept fresh: fast while one designs, slow when
  * none does, and again the moment the tab is seen (usePoll).
  */
 export function useVehicleDrafts(ws: string) {
@@ -230,7 +230,7 @@ export function useVehicleDrafts(ws: string) {
     [ws, toast, reload],
   );
 
-  /** Cancel (§65): the card says Stopped at once; a failure says so and reads the list again. */
+  /** Cancel (§66): the card says Stopped at once; a failure says so and reads the list again. */
   const cancel = useCallback(
     async (d: VehicleDraft) => {
       const off: VehicleDraft = { ...d, status: "failed", stage: null, message: "Stopped. Tap Try again." };
@@ -378,7 +378,7 @@ export function VehicleDraftCard({
 }
 
 /**
- * Where a job's card goes (§65): a new design to its own draft page (persons too); a redesign to its character's own
+ * Where a job's card goes (§66): a new design to its own draft page (persons too); a redesign to its character's own
  * page with `?draft=` (a vehicle's page for a vehicle).
  */
 export function jobHref(d: Pick<VehicleDraft, "draftId" | "kind" | "characterId">): string {
@@ -390,7 +390,7 @@ export function jobHref(d: Pick<VehicleDraft, "draftId" | "kind" | "characterId"
 const shownBar = new Map<string, number>();
 
 /**
- * One design job (§65) on Characters (and wherever a job is shown): its photos (else a person or vehicle mark), its
+ * One design job (§66) on Characters (and wherever a job is shown): its photos (else a person or vehicle mark), its
  * name, one kind tag and one status word. Designing: the stage word, the eased bar, the seconds and Cancel. Ready: a
  * small celebration once (when it turned ready while watched), and the card opens it (Open). Stopped: the plain
  * sentence, Try again and Delete.

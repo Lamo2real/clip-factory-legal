@@ -363,7 +363,7 @@ def public_vehicle_draft(item: Mapping[str, Any], presign: Presign, user_id: str
         "workspaceId": workspace_id,
         "name": str(item.get("name") or ""),
         "vehicle": str(item.get("vehicle") or "car"),
-        # §65: what it designs (an older draft has no kind: a car), the saved character a redesign is for, and while
+        # §66: what it designs (an older draft has no kind: a car), the saved character a redesign is for, and while
         # designing the stage read from its task (never stored; "waiting" until the task says more)
         "kind": "person" if item.get("kind") == "person" else "car",
         "characterId": str(item["characterId"]) if item.get("characterId") else None,

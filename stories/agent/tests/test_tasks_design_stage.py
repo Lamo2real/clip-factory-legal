@@ -1,4 +1,4 @@
-"""A design job's stage (docs/CONTRACTS.md §65): ``looking`` before the photos (only with photos), ``drawing`` right
+"""A design job's stage (docs/CONTRACTS.md §66): ``looking`` before the photos (only with photos), ``drawing`` right
 before the model call, ``checking`` when an answer goes back for a repair round; each write best effort."""
 
 from __future__ import annotations

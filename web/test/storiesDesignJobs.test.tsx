@@ -1,4 +1,4 @@
-// Clips Funded › design jobs on Characters (docs/CONTRACTS.md §65, ADR-126; the owner, 2 Dec: "after I click design it
+// Clips Funded › design jobs on Characters (docs/CONTRACTS.md §66, ADR-126; the owner, 2 Dec: "after I click design it
 // I don't have to be in that page that should create a job in the characters tab and I should be able to see the
 // progress until it's finished"). Every Design with AI is a job on the server: a new person and a new vehicle land on
 // Characters, where "Designs" shows each job's card (its stage word and eased bar, Cancel; then Open, or Try again and

@@ -584,7 +584,7 @@ describe("the car editor", () => {
     await click(control("Design with AI"), 50);
     type(field(/^What is it like\?/), "make it blue");
     await click(control("Design it"), 250);
-    // §65: a redesign job of this vehicle (the server names it), shown on this page while it runs.
+    // §66: a redesign job of this vehicle (the server names it), shown on this page while it runs.
     expect(design.mock.calls[0]![1]).toEqual({ design: { kind: "car", count: 3, description: "make it blue", characterId: characters.SEED_CAR_ID } });
     expect(location.pathname).toBe(`/stories/vehicles/${characters.SEED_CAR_ID}`);
     expect(document.querySelector(".st-s-jobs__one .st-djc")?.getAttribute("data-kind")).toBe("car");

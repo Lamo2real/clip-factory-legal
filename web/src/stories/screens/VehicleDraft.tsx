@@ -5,7 +5,7 @@
 // and personality) come in, with Make more and Design it again; Save makes the vehicle (createCharacter, its photos
 // kept with it as today), deletes the draft and goes to the new vehicle. When it stopped: one plain sentence, Try
 // again and Delete. Nothing is saved until the owner taps Save.
-// §65: every Design with AI is such a job, so this page serves a new person's too (the people to pick from instead of
+// §66: every Design with AI is such a job, so this page serves a new person's too (the people to pick from instead of
 // the cartoon vehicles, then the person editor; back goes to Characters). A redesign's job opens its character's own
 // page instead (with `?draft=`).
 import "../styles/studio.css";
@@ -51,7 +51,7 @@ export const MAX_DRAFT_OPTIONS = 4;
 /** The draft's vehicles, with what the owner typed before Design it (description, personality, traits) on each. */
 const carsOf = (d: VehicleDraft): CarInput[] => d.options.filter(isCar).map((c) => withOwnerWords(d.draftId, c));
 
-/** A person job's people (§65), the same way. */
+/** A person job's people (§66), the same way. */
 const peopleOf = (d: VehicleDraft): PersonInput[] => d.options.filter((c): c is PersonInput => !isCar(c)).map((c) => withOwnerWords(d.draftId, c));
 
 /** "Pick one" for a person job: each person moving, its name under it; the picked one is in the editor. */
@@ -131,7 +131,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
   const person = !!draft && draftKind(draft) === "person";
   /** Where this job lives: a person's under Characters, a vehicle's under Vehicles. */
   const home = person ? "characters" : "cars";
-  // A redesign's job belongs on its character's own page (§65): it opens there.
+  // A redesign's job belongs on its character's own page (§66): it opens there.
   const elsewhere = draft?.characterId ? jobHref(draft) : null;
   useEffect(() => {
     if (elsewhere) storiesGoLater(elsewhere, { replace: true, force: true });

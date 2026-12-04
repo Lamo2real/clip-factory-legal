@@ -524,7 +524,7 @@ describe("Characters", () => {
     expect(document.querySelectorAll(".st-s-refs__item")).toHaveLength(0);
   });
 
-  it("Design with AI: words and a picture start a job on Characters (§65); once ready it opens, the people to pick from, then Save", async () => {
+  it("Design with AI: words and a picture start a job on Characters (§66); once ready it opens, the people to pick from, then Save", async () => {
     store.knobs = { ...store.knobs, vehicleSeconds: 3 };
     const upload = vi.spyOn(api, "designUpload");
     const start = vi.spyOn(api, "createVehicleDraft");
@@ -577,7 +577,7 @@ describe("Characters", () => {
     expect(location.pathname).toMatch(/^\/stories\/characters\/[0-9A-Z]{26}$/);
   });
 
-  it("Design with AI on a character's page is a redesign job (§65): it keeps its name, shows its card, then what changes", async () => {
+  it("Design with AI on a character's page is a redesign job (§66): it keeps its name, shows its card, then what changes", async () => {
     store.knobs = { ...store.knobs, vehicleSeconds: 3 };
     const start = vi.spyOn(api, "createVehicleDraft");
     const put = vi.spyOn(api, "putCharacter");
