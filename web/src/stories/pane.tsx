@@ -59,9 +59,10 @@ let parked: string | null = null;
  * never moved out of Clip Factory and Clip Factory's history entry stays his.
  */
 export function storiesGoLater(to: string, opts: { replace?: boolean; force?: boolean } = {}): void {
-  // While the window slides between the apps the address still names the app being left (the owner may have just
-  // tapped Clip Factory): it waits for the slide to rest, then goes by where the owner is.
-  if (appSliding()) return afterAppSlide(() => storiesGoLater(to, opts));
+  // While the window slides away from Clips Funded the address still names it (the owner has just tapped Clip
+  // Factory): it waits for the slide to rest, then goes by where the owner is. On a slide into Clips Funded the
+  // address names Clip Factory, so it is parked below as ever, and StoriesApp takes it as it comes on screen.
+  if (appSliding() && !storiesBehind()) return afterAppSlide(() => storiesGoLater(to, opts));
   if (storiesBehind()) {
     parked = to;
     parkedForce = !!opts.force;
@@ -95,7 +96,7 @@ let parkedAway: { url: string; expiresAt: string | null } | null = null;
  * good for 10 minutes, §45.13.2): one that ran out while it waited is never opened.
  */
 export function storiesAwayLater(url: string, expiresAt: string | null = null, go: (url: string) => void = (u) => location.assign(u)): void {
-  if (appSliding()) return afterAppSlide(() => storiesAwayLater(url, expiresAt, go));
+  if (appSliding() && !storiesBehind()) return afterAppSlide(() => storiesAwayLater(url, expiresAt, go));
   if (storiesBehind()) parkedAway = { url, expiresAt };
   else go(url);
 }

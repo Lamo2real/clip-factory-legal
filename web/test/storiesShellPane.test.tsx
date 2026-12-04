@@ -245,6 +245,12 @@ describe("where the owner is, and StoriesApp's chunk", () => {
     sliding = false;
     appSlideRested();
     expect(go).toHaveBeenCalledWith("https://accounts.example/authorize?a=2");
+    // Sliding into Clips Funded (the address still names Clip Factory): parked at once, so StoriesApp finds it the
+    // moment it comes on screen and never puts the old page's scroll onto the new one.
+    history.replaceState(null, "", "/library");
+    sliding = true;
+    storiesGoLater("/stories/review");
+    expect(takeParkedStoriesGo()).toBe("/stories/review");
     unset();
   });
 
