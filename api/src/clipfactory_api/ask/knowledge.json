@@ -1,5 +1,5 @@
 {
- "version": "5f456d9bd8a9",
+ "version": "dab0d44fdf24",
  "parts": [
   {
    "id": "app-map",
@@ -412,6 +412,12 @@
    "title": "CONTRACTS: 64. Library: Most recent first, and the upload date's age colour (owner request, 2026-12-02)",
    "line": "ADR-125. The owner, pointing at the Library's Sort by menu: add Most recent (newest upload first) and make it the",
    "chars": 2156
+  },
+  {
+   "id": "contracts-65",
+   "title": "CONTRACTS: 65. Hover on glass: light, never a move (owner request, 2026-12-04)",
+   "line": "The owner, of the round back button on Library's week (a Mac screenshot showing it split by a hard vertical edge on",
+   "chars": 1767
   },
   {
    "id": "adr-01",
