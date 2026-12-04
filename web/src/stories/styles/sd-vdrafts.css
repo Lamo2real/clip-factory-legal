@@ -257,3 +257,11 @@
 .st-djc__actions .st-btn {
   min-height: var(--t1);
 }
+
+/* Phones and touch screens: every button on a card is 48 px (st-parts.css), not the 44 above. */
+@media (max-width: 767px), (pointer: coarse) {
+  .st-djc__actions .st-btn,
+  .st-vdc__actions .st-btn {
+    min-height: var(--t2);
+  }
+}

@@ -14,6 +14,7 @@ import { setStoriesApi } from "../src/stories/api/client.ts";
 import * as characters from "../src/stories/api/mock/characters.ts";
 import * as ideas from "../src/stories/api/mock/ideas.ts";
 import * as library from "../src/stories/api/mock/library.ts";
+import * as vehicleDrafts from "../src/stories/api/mock/vehicleDrafts.ts";
 import * as publishing from "../src/stories/api/mock/publishing.ts";
 import { createStore, type MockStore } from "../src/stories/api/mock/store.ts";
 import * as stories from "../src/stories/api/mock/stories.ts";
@@ -113,6 +114,7 @@ function makeApi(knobs: Record<string, unknown> = {}): StoriesApi {
     ...stories.api(store),
     ...publishing.api(store),
     ...library.api(store),
+    ...vehicleDrafts.api(store),
     listWorkspaces: async () => store.workspaces,
     getWorkspace: async () => store.workspaces[0]!,
     guidance: async () => ({ topics: [], checkedAt: now }),
@@ -600,14 +602,15 @@ describe("Edit on an idea card (§45.34)", () => {
 // ---------- Characters ----------
 
 describe("Characters (§45.34)", () => {
-  it("Design with AI on a saved character sends its id, shows what changes, and Use this puts it in the editor", async () => {
-    const design = vi.spyOn(api, "designCharacter");
+  it("Design with AI on a saved character sends its id (as a job, §65), shows what changes, and Use this puts it in the editor", async () => {
+    store.knobs.vehicleSeconds = 1;
+    const design = vi.spyOn(api, "createVehicleDraft");
     await show(<CharactersScreen {...page({ name: "character", characterId: C.pip })} />);
     await click(control("Design with AI"), 50);
     type(field("What should Pip look like?"), "Curly hair and a blue jumper");
     await click(control("Design it"), 250);
-    expect(design).toHaveBeenCalledWith("stories", { description: "Curly hair and a blue jumper", characterId: C.pip });
-    await untilTask();
+    expect(design).toHaveBeenCalledWith("stories", { design: { kind: "person", description: "Curly hair and a blue jumper", characterId: C.pip } });
+    await untilTask(4);
     const box = document.querySelector<HTMLElement>(".st-s-redesign")!;
     expect(box.textContent).toContain("What changes:");
     expect(box.textContent).toMatch(/Looks.*hair.*clothes/);
