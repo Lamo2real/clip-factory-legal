@@ -370,17 +370,51 @@
   border-radius: 50%;
   color: var(--ink);
   transition:
-    background-color var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-1) var(--ease-out),
-    transform var(--dur-2) var(--ease-move);
+    background-color var(--dur-2) var(--ease-move),
+    box-shadow var(--dur-2) var(--ease-move),
+    --glass-smoke var(--dur-2) var(--ease-move);
 }
-/* Transparent at rest; hover is light, never a shape (owner, 2026-11-30): a top light catches it and it grows a touch. */
-.icon-btn:hover {
-  box-shadow: var(--light-rim-2-hover);
-  transform: scale(1.06);
+.icon-btn > svg {
+  transition: transform var(--dur-2) var(--ease-move);
+}
+
+/* ---------- Hover on glass: light, never a move (the owner, 2026-12-04, of the round back button: "i dont like this
+   hover effect ... make it more astetically pleasing in a different manner"; CONTRACTS §65) ----------
+   A glass surface never moves, grows or shrinks on hover or press: its lens copy is fixed to the window (§63 G12), so
+   a transform on the glass split the copy along a hard edge. Hover is one calm, even change instead: the whole
+   surface's grey lightens a step (--glass-smoke 0.80 to 0.75, where every word still reads at AA; on the CPU lens an
+   even white light of the same strength), a soft rim light catches it and a deeper shadow lifts it; a round arrow's
+   chevron nudges its way. Pressing dims it a little. Eased slow in, slow out; only where there is a real hover (no
+   stuck hover on touch); calm motion keeps the light and drops the nudge and the easing. */
+@media (hover: hover) {
+  .icon-btn:hover {
+    --glass-smoke: 0.75;
+    box-shadow: var(--light-rim-2-hover), var(--hover-glow), inset 0 0 12px 100vmax rgb(255 255 255 / 0.06);
+  }
+  .icon-btn[aria-label="Earlier week"]:hover > svg {
+    transform: translateX(-2px);
+  }
+  .icon-btn[aria-label="Later week"]:hover > svg {
+    transform: translateX(2px);
+  }
 }
 .icon-btn:active {
-  transform: scale(0.9);
+  --glass-smoke: 0.84;
+  box-shadow: var(--light-rim-2), inset 0 0 12px 100vmax rgb(0 0 0 / 0.05);
+}
+html.reduce-motion :is(.icon-btn, .icon-btn > svg, .job-row, .tree-card, .branch-card, .setup-card-wrap) {
+  transition: none;
+}
+html.reduce-motion .icon-btn:hover > svg {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.icon-btn, .icon-btn > svg, .job-row, .tree-card, .branch-card, .setup-card-wrap) {
+    transition: none;
+  }
+  .icon-btn:hover > svg {
+    transform: none;
+  }
 }
 
 /* ---------- The vermilion underline swash ---------- */
