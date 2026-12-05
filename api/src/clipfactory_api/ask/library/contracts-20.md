@@ -527,7 +527,8 @@ to the new one, instead of the old pill vanishing and a new one appearing.
   eases back to nothing before it lands. It aims at the item's layout box (offsets, not the painted box), so a tapped
   item's press shrink never makes it aim small and snap at the end. Only a change of choice slides: first paint, a
   resize or a layout shift moves it instantly, except while a slide is under way, when it re-aims from where it is
-  painted.
+  painted. A window that changes width ends a slide under way (2026-12-04): re-aimed from its old box, the glide
+  reached past a narrower window and the page scrolled sideways until it landed.
 * **Compositor only (FLIP):** the glide takes its new place (`--glide-x/-y`) and size at once; one Web Animation
   (`id: "glide-slide"`, 24 keyframes of `transform: translate() scale()` with `transform-origin: 0 0`, linear between)
   carries it there from the old box, the stretch folded into the same transform. Nothing transitions its transform,

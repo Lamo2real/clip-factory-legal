@@ -804,7 +804,16 @@ export function WorkspaceDock() {
     if (was === folded) return;
     setUnfolding(!folded);
     if (folded) return;
-    const t = setTimeout(() => setUnfolding(false), 1000);
+    // The animation's own end takes the clip off (onAnimationEnd below); this is only for where none runs (calm
+    // motion). On a machine drawing its first frame late the clock runs ahead of the unfold, so a clip still being
+    // animated is left on and looked at again.
+    let t: ReturnType<typeof setTimeout>;
+    const done = () => {
+      const still = frame.current?.getAnimations?.({ subtree: true }).some((a) => (a as CSSAnimation).animationName === "ws-dock-unfold" && a.playState !== "finished");
+      if (still) t = setTimeout(done, 500);
+      else setUnfolding(false);
+    };
+    t = setTimeout(done, 1000);
     return () => clearTimeout(t);
   }, [folded]);
 

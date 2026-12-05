@@ -267,6 +267,18 @@ export function Glide({
       typeof ResizeObserver === "undefined" ? { observe: () => undefined, disconnect: () => undefined } : new ResizeObserver(place);
     ro.observe(box);
     for (const child of Array.from(box.children)) if (child !== glide) ro.observe(child);
+    // A window that changes width (turned, resized) ends a slide under way: re-aimed from its old box, the glide would
+    // reach past a narrower window and the page would scroll sideways until it landed. A change of height alone (a
+    // phone's address bar folding) keeps the slide.
+    let width = window.innerWidth;
+    const resized = () => {
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        slide?.cancel();
+        slide = null;
+      }
+      place();
+    };
     // Ignore our own writes (the bar's has-glide class, the glide's classes and style), or this would feed itself.
     const mo = new MutationObserver((records) => {
       if (records.every((m) => m.type === "attributes" && (m.target === box || m.target === glide))) {
@@ -280,13 +292,13 @@ export function Glide({
       place();
     });
     mo.observe(box, { subtree: true, attributes: true, attributeFilter: ["class", "aria-checked", "aria-selected", "aria-current"], childList: true });
-    window.addEventListener("resize", place);
+    window.addEventListener("resize", resized);
     return () => {
       ro.disconnect();
       mo.disconnect();
       cancelAnimationFrame(frame);
       slide?.cancel();
-      window.removeEventListener("resize", place);
+      window.removeEventListener("resize", resized);
       box.classList.remove("has-glide");
     };
   }, [active, calm, ms]);
