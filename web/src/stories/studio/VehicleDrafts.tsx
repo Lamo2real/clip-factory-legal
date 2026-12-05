@@ -696,7 +696,8 @@ export function DesignJobCard({
     celebrate(box.current, 70);
   }, [celebrateNow]);
   const kind = draftKind(draft);
-  const title = draftTitle(draft);
+  // §67: a job the server saved as a vehicle carries the vehicle's name, not "New vehicle".
+  const title = draft.savedCharacterId && draft.status === "ready" && draft.options.length === 1 ? draft.options[0]?.name.trim() || draftTitle(draft) : draftTitle(draft);
   const word = jobWord(draft);
   const href = jobHref(draft);
   const photos = useMemo(() => draft.photos.slice(0, 3), [draft.photos]);
