@@ -23650,4 +23650,3 @@ setting up will take, so it shows only while there is something to set up. This 
 
 Nothing takes its place: the rest of the card or header closes up. Tests: `web/test/setupTimeLine.test.tsx`,
 `setupProgress.test.ts`.
-
