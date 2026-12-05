@@ -37,8 +37,14 @@ for (const path of ["/review", "/", "/library"])
   test(`${path}: no glass draws a backdrop-filter, and the sidebar and panes are the same on every scrolled frame`, async ({ page, browserName }) => {
     // WebKit on the Linux CI runner paints without a GPU, and Home and Library take seconds per painted frame there
     // (main failed all three pages at 90 s, PR #243's ci runs). The checks below are about how each frame looks, not
-    // how fast it comes, so WebKit gets three times the time; Chromium keeps 90 s.
-    test.setTimeout(browserName === "webkit" ? 270_000 : 90_000);
+    // how fast it comes, so WebKit gets more time; Chromium keeps 90 s. How much depends on the runner: on 5 Dec the
+    // same code took Home 2.7 min on one runner and ran past 4.5 min on others, where Review also went from 2.3 to
+    // 4.2 min (1.8 times slower; the nightly, #269 and #271 all stopped on Home). Home is the densest of the three:
+    // about 25 glass cards, each with its layered soft shadow, in one window (Review and Library about 10), painted
+    // at Desktop Safari's 2x for the Mac's Retina screen. 2.7 × 1.8 is about 4.9 min, so WebKit gets 7 min.
+    test.setTimeout(browserName === "webkit" ? 420_000 : 90_000);
+    // Each frame's time (scroll, then screenshot) goes in the report, so a slower runner shows where the time went.
+    const took: string[] = [];
     await page.goto(path);
     await settle(page);
     expect(await page.evaluate(() => document.documentElement.classList.contains("see-through")), "the window look").toBe(true);
@@ -82,6 +88,7 @@ for (const path of ["/review", "/", "/library"])
     let top = 0;
     for (let i = 0; i < 16; i++) {
       top += i % 8 < 4 ? 260 : -260;
+      const started = Date.now();
       const at = await page.evaluate(async (y) => {
         window.scrollTo({ top: y, behavior: "instant" });
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -89,7 +96,10 @@ for (const path of ["/review", "/", "/library"])
       }, top);
       expect(Math.round(at), `${path}: frame ${i + 1} scrolled to ${top} px`).toBe(top);
       await page.waitForTimeout(50);
+      const shot = Date.now();
       const frame = await decode(page, await page.screenshot({ clip: around, omitBackground: true }));
+      took.push(`${shot - started}+${Date.now() - shot}`);
+      if (i === 15) test.info().annotations.push({ type: "frame ms (scroll+screenshot)", description: took.join(" ") });
       for (const [k, c] of clips.entries()) {
         const px = crop(frame, { x: c.x - around.x, y: c.y - around.y, width: c.width, height: c.height }, frame.width / around.width);
         const base = first[k] ?? (first[k] = px);
