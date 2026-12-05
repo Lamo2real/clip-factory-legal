@@ -269,6 +269,44 @@ def test_a_photo_that_is_gone_is_left_out_and_s3_trouble_is_tried_again(
     assert [r.get("side") for r in vehicle["references"]] == ["outside"]
 
 
+def test_a_saved_job_only_makes_more(call: Call, store: db.Store, s3_client: FakeS3) -> None:
+    """Design it again on a job that saved itself would make a design that is never saved (it saves once) nor shown:
+    refused, Make more still works."""
+    draft, _ = _photos_only(call, s3_client)
+    _finish(store, draft, _option("Bolt"))
+    saved = call("GET", f"{URL}/{draft['draftId']}")[1]["savedCharacterId"]
+    assert saved
+    status, body = call("POST", f"{URL}/{draft['draftId']}/design", {})
+    assert (status, body["error"]["message"]) == (409, "It is saved already. Tap Make more for others.")
+    assert _stored(store, draft)["status"] == "ready"
+    status, more = call("POST", f"{URL}/{draft['draftId']}/design", {"more": True})
+    assert (status, more["savedCharacterId"]) == (202, saved)
+
+
+def test_saved_jobs_do_not_fill_the_twenty(call: Call, store: db.Store, s3_client: FakeS3) -> None:
+    """A job that saved itself with nothing left to pick does not count toward the 20 designs (its vehicle is in the
+    cast); a job with options still to pick does."""
+    from clipfactory_api.workspaces import vehicle_drafts as rules
+
+    assert not rules.counts_toward_cap({"status": "ready", "savedCharacterId": "C", "options": [{}]})
+    assert rules.counts_toward_cap({"status": "ready", "savedCharacterId": "C", "options": [{}, {}]})
+    assert rules.counts_toward_cap({"status": "designing", "savedCharacterId": "C", "options": [{}]})
+    assert rules.counts_toward_cap({"status": "ready", "options": [{}]})
+    for n in range(rules.MAX_DRAFTS):
+        seed_item(
+            store,
+            f"VDESIGN#01J000000000000000000{n:05d}",
+            ws.TYPE_VEHICLE_DRAFT,
+            draftId=f"01J000000000000000000{n:05d}",
+            kind="car",
+            status="ready",
+            options=[_option(f"Car {n}")],
+            savedCharacterId=f"01J0000000000000000000C{n:03d}",
+            createdAt="2026-12-01T00:00:00Z",
+        )
+    _photos_only(call, s3_client)  # a 21st job is still made (201)
+
+
 def test_deleting_the_saved_vehicle_takes_its_job(call: Call, store: db.Store, s3_client: FakeS3) -> None:
     draft, _ = _photos_only(call, s3_client)
     _finish(store, draft, _option("Bolt"))

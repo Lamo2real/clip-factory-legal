@@ -1,16 +1,17 @@
 // Making and changing a character (docs/CONTRACTS.md §45.8, §45.16.5): a stepper of five parts (Looks, Face, Moves,
 // Sounds, Name and personality) beside a live preview drawn by the same engine as the videos. Every look choice the
-// rig has is here; each face and each move can be tried on the preview. Save stays at the bottom right. A car (§45.42)
-// has the same five parts and stepper with its own Looks, Face and Moves (CarParts.tsx) and a car preview; Sounds is
-// SoundsPart for both, where every sound can be heard first (§45.41). Next and Back open the next part at its top; Try
-// brings the preview into view on a phone; unsaved changes ask "Leave without saving?" before the page changes.
+// rig has is here; each face and each move can be tried on the preview. Save stays at the bottom right. Sounds is
+// SoundsPart, where every sound can be heard first (§45.41). Next and Back open the next part at its top; Try brings
+// the preview into view on a phone; unsaved changes ask "Leave without saving?" before the page changes.
+// A vehicle (§67, the owner: "remove all the coloring and all the other stuff"): the AI designs it from its photos, so
+// its editor has only Sounds (its engine sound and car sounds, §45.54) and Name, beside its big moving preview. Its
+// looks change only by Design with AI again (from its photos).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isCar, type CarInput, type CharacterInput, type PersonInput } from "../api/types.ts";
 import { CATALOG } from "../engine/catalog.ts";
-import type { ActionId, CarDetail, CarLook, CharacterLook, Expression } from "../engine/types.ts";
+import type { ActionId, CharacterLook, Expression } from "../engine/types.ts";
 import { CarPreview } from "../preview/CarPreview.tsx";
 import { CharacterPreview } from "../preview/CharacterPreview.tsx";
-import { CarFacePart, CarLooksPart, CarMovesPart } from "./CarParts.tsx";
 import { storiesReduceMotion } from "../prefs.ts";
 import { useWidth } from "./hooks.ts";
 import { Chip, Notice, Pick, Slider, Swatches, TextField } from "./kit.tsx";
@@ -23,7 +24,6 @@ import {
   characterProblem,
   carMoveLabel,
   seenLine,
-  type CarTry,
   CLOTHES,
   EYE_COLORS,
   EYES,
@@ -49,8 +49,18 @@ export const PARTS: { value: EditorPart; label: string }[] = [
   { value: "name", label: "Name and personality" },
 ];
 
-/** Which part to open to fix a problem. */
-function partFor(problem: string): EditorPart {
+/** A vehicle's parts (§67): its sounds and its name; the AI designs its looks from its photos. */
+export const CAR_PARTS: { value: EditorPart; label: string }[] = [
+  { value: "sounds", label: "Sounds" },
+  { value: "name", label: "Name" },
+];
+
+/** The parts of a character of this kind. */
+export const partsOf = (c: CharacterInput) => (isCar(c) ? CAR_PARTS : PARTS);
+
+/** Which part to open to fix a problem (a vehicle has only Sounds and Name: anything else is shown on Name). */
+function partFor(problem: string, car = false): EditorPart {
+  if (car) return /noise|sound/i.test(problem) ? "sounds" : "name";
   if (/name|description|personality|trait/i.test(problem)) return "name";
   if (/face|neutral/i.test(problem)) return "face";
   if (/noise|sound/i.test(problem)) return "sounds";
@@ -93,7 +103,6 @@ export function CharacterEditor({
   saved,
   onChange,
   hold = true,
-  askName = 0,
 }: {
   initial: CharacterInput;
   /** what is saved now (a new character: nothing yet), so unsaved changes ask before the page changes; else `initial` */
@@ -102,7 +111,7 @@ export function CharacterEditor({
   onChange?: (c: CharacterInput) => void;
   /** false while the page leaves on purpose (the character is being deleted): unsaved changes do not ask then */
   hold?: boolean;
-  /** the part to open first (after Design with AI: the name and personality, to check them) */
+  /** the part to open first (after Design with AI: the name and personality, to check them); a vehicle: Sounds */
   startPart?: EditorPart;
   mode: "new" | "edit";
   saving: boolean;
@@ -115,20 +124,13 @@ export function CharacterEditor({
   otherMaker?: boolean;
   /** told on each change the owner makes */
   onEdit?: () => void;
-  /**
-   * Bumped when Design with AI was tapped before the vehicle has a name (the owner, 29 Nov): Name and personality
-   * opens, its Name is marked red with "Give it a name first." and takes the focus.
-   */
-  askName?: number;
 }) {
   const [c, setC] = useState<CharacterInput>(initial);
-  const [part, setPart] = useState<EditorPart>(startPart ?? "looks");
+  const parts = partsOf(initial);
+  const [part, setPart] = useState<EditorPart>(() => (startPart && parts.some((p) => p.value === startPart) ? startPart : parts[0]!.value));
   // The preview opens on the character's own face (happy if it has it, else its first face that is not neutral).
   const [face, setFace] = useState<Expression>(() => showFace(initial));
   const [move, setMove] = useState<ActionId>("idle");
-  const [carMove, setCarMove] = useState<CarTry | "idle">("idle");
-  /** what "Simple" took off the vehicle, so "Realistic" gives it back while the editor is open (§45.48) */
-  const detailMemory = useRef<CarDetail | undefined>(undefined);
   const [problem, setProblem] = useState<string | null>(null);
   const [trait, setTrait] = useState("");
   const [box, width] = useWidth<HTMLDivElement>(220);
@@ -139,33 +141,12 @@ export function CharacterEditor({
   /** Set by Next and Back: the part they open comes into view at its top, with the focus. */
   const jumped = useRef(false);
   const leave = useLeaveGuard(hold && !saving && !sameCharacter(c, saved ?? initial));
-  /** Set by askName: the Name field is marked until it has a name. */
-  const [needName, setNeedName] = useState(false);
-  const asked = useRef(askName);
-  const toName = useRef(false);
   const changed = useRef(onChange);
   changed.current = onChange;
 
   useEffect(() => {
     changed.current?.(c);
   }, [c]);
-
-  useEffect(() => {
-    // Only a new ask (a bump after the editor opened), never the count it opened with.
-    if (askName === asked.current) return;
-    asked.current = askName;
-    setNeedName(true);
-    toName.current = true;
-    setPart("name");
-  }, [askName]);
-
-  useEffect(() => {
-    if (!toName.current || part !== "name") return;
-    toName.current = false;
-    const field = panel.current?.querySelector<HTMLInputElement>("#st-editor-name");
-    field?.scrollIntoView?.({ block: "center", behavior: storiesReduceMotion() ? "auto" : "smooth" });
-    field?.focus({ preventScroll: true });
-  }, [part, needName, askName]);
 
   useEffect(() => {
     if (!jumped.current) return;
@@ -197,24 +178,16 @@ export function CharacterEditor({
   };
   const set = (patch: Partial<Common>) => update((prev) => ({ ...prev, ...patch }) as CharacterInput);
   const setLook = (patch: Partial<CharacterLook>) => update((prev) => (isCar(prev) ? prev : { ...prev, look: { ...prev.look, ...patch } }));
-  const setCar = (patch: Partial<CarLook>) =>
-    update((prev) => {
-      if (!isCar(prev)) return prev;
-      const next: CarLook = { ...prev.car, ...patch };
-      // "Simple" takes `detail` off; the key goes too, so a plain vehicle never carries one
-      if (next.detail === undefined) delete next.detail;
-      return { ...prev, car: next };
-    });
   const car: CarInput | null = isCar(c) ? c : null;
   const person: PersonInput | null = isCar(c) ? null : c;
-  const at = PARTS.findIndex((p) => p.value === part);
-  const last = at === PARTS.length - 1;
+  const at = parts.findIndex((p) => p.value === part);
+  const last = at === parts.length - 1;
 
   function save() {
     const why = characterProblem(c);
     if (why) {
       setProblem(why);
-      setPart(partFor(why));
+      setPart(partFor(why, !!car));
       return;
     }
     onSave({ ...c, name: c.name.trim(), traits: c.traits.map((t) => t.trim()).filter(Boolean) });
@@ -238,7 +211,7 @@ export function CharacterEditor({
   const name = c.name.trim() || (car ? "Your vehicle" : "Your character");
   const faceLabel = CATALOG.expressions.find((e) => e.id === face)?.label ?? face;
   const seen = car ? seenLine(car.car) : "";
-  const moveLabel = car ? carMoveLabel(carMove) : (CATALOG.actions.find((a) => a.id === move)?.label ?? move);
+  const moveLabel = car ? carMoveLabel("idle") : (CATALOG.actions.find((a) => a.id === move)?.label ?? move);
 
   return (
     <div className="st-s-editor">
@@ -250,8 +223,7 @@ export function CharacterEditor({
               car={car.car}
               movementStyle={car.movementStyle}
               expression={face}
-              move={carMove === "front" || carMove === "rear" ? "idle" : carMove}
-              view={carMove === "front" ? "front" : carMove === "rear" ? "back" : undefined}
+              move="idle"
               fit={car.car.detail !== undefined}
               size={size}
               label={car.car.face.eyes === "none" ? `${name}, ${moveLabel}` : `${name}, ${faceLabel} face, ${moveLabel}`}
@@ -269,33 +241,7 @@ export function CharacterEditor({
       </div>
 
       <div className="st-s-editor__panel" ref={panel}>
-        <Pick label={car ? "Make your vehicle" : "Make your character"} hideLabel value={part} options={PARTS} onChange={setPart} className="st-s-editor__parts" />
-
-        {car && part === "looks" ? <CarLooksPart car={car.car} onChange={setCar} style={car.movementStyle} memory={detailMemory} /> : null}
-        {car && part === "face" ? (
-          <CarFacePart
-            c={car}
-            name={name}
-            face={face}
-            onTry={(f) => {
-              setFace(f);
-              showPreview();
-            }}
-            onChange={(next) => update(() => next)}
-          />
-        ) : null}
-        {car && part === "moves" ? (
-          <CarMovesPart
-            name={name}
-            style={car.movementStyle}
-            move={carMove}
-            onStyle={(movementStyle) => set({ movementStyle })}
-            onMove={(m) => {
-              setCarMove(m);
-              showPreview();
-            }}
-          />
-        ) : null}
+        <Pick label={car ? "Your vehicle" : "Make your character"} hideLabel value={part} options={parts} onChange={setPart} className="st-s-editor__parts" />
 
         {person && part === "looks" ? (
           <div className="st-s-editor__part" aria-label="Looks" tabIndex={-1}>
@@ -394,15 +340,27 @@ export function CharacterEditor({
 
         {part === "sounds" ? <SoundsPart kind={car ? "car" : "person"} name={name} voice={c.voice} onChange={(voice) => set({ voice })} otherMaker={otherMaker} /> : null}
 
-        {part === "name" ? (
+        {car && part === "name" ? (
+          <div className="st-s-editor__part" aria-label="Name" tabIndex={-1}>
+            <TextField
+              id="st-editor-name"
+              label="Name"
+              value={c.name}
+              max={CHAR_LIMITS.name}
+              placeholder="For example: Rosso"
+              onChange={(name) => set({ name })}
+            />
+          </div>
+        ) : null}
+
+        {person && part === "name" ? (
           <div className="st-s-editor__part" aria-label="Name and personality" tabIndex={-1}>
             <TextField
               id="st-editor-name"
               label="Name"
               value={c.name}
               max={CHAR_LIMITS.name}
-              placeholder={car ? "For example: Rosso" : "For example: Pip"}
-              problem={needName && !c.name.trim() ? "Give it a name first." : null}
+              placeholder="For example: Pip"
               onChange={(name) => set({ name })}
             />
             <TextField
@@ -410,7 +368,7 @@ export function CharacterEditor({
               multiline
               value={c.description}
               max={CHAR_LIMITS.description}
-              placeholder={car ? "For example: a small red hatchback" : "For example: a small driver in a yellow jumper"}
+              placeholder="For example: a small driver in a yellow jumper"
               onChange={(description) => set({ description })}
             />
             <TextField
@@ -464,13 +422,13 @@ export function CharacterEditor({
 
         <div className="st-s-actionbar">
           {at > 0 ? (
-            <button type="button" className="st-btn" onClick={() => goTo(PARTS[at - 1]!.value)}>
+            <button type="button" className="st-btn" onClick={() => goTo(parts[at - 1]!.value)}>
               Back
             </button>
           ) : null}
           {!last ? (
-            <button type="button" className={`st-btn${mode === "new" ? " st-btn--main" : ""}`} onClick={() => goTo(PARTS[at + 1]!.value)}>
-              Next: {PARTS[at + 1]!.label}
+            <button type="button" className={`st-btn${mode === "new" ? " st-btn--main" : ""}`} onClick={() => goTo(parts[at + 1]!.value)}>
+              Next: {parts[at + 1]!.label}
             </button>
           ) : null}
           {mode === "edit" || last ? (

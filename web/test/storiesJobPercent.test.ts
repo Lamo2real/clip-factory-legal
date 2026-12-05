@@ -1,5 +1,5 @@
 // Clips Funded §67: a design job's real percent. The agent writes milestones (`progress`: start 2, photos read 5..25,
-// the model asked 30, the answer 85, checking 88/92, each option checked up to 97); the card and the job page ease
+// the model asked 30, the answer 85 (stage checking), a repair round 88/92, each option checked up to 97); the card and the job page ease
 // only within the current band, never up to the next real milestone, show 100 only when ready, and never go back
 // within a run (kept per draftId:taskId in memory and localStorage, so a reload keeps it; Try again starts over).
 // An older API with no `progress` falls back to the stage bar, capped at 80 until the answer.
@@ -12,6 +12,7 @@ import {
   drawingSeconds,
   forgetPercents,
   jobHref,
+  jobKindWord,
   jobPercent,
   jobStep,
   keptPercent,
@@ -20,6 +21,7 @@ import {
   PERCENT_KEY,
   seenReady,
   SEEN_READY_KEY,
+  uniqueName,
 } from "../src/stories/studio/VehicleDrafts.tsx";
 
 const T0 = Date.parse("2026-12-04T10:00:00.000Z");
@@ -111,13 +113,38 @@ describe("jobPercent: the real milestone, eased only within its band", () => {
     }
   });
 
-  it("checking: the answer (85) and each check ease a little, never past 96 before ready", () => {
-    for (const p of [85, 88, 92, 95, 97]) {
+  it("checking: the answer (85) and each check hold their real number (the next one may be a single step up)", () => {
+    for (const p of [85, 86, 87, 92, 95, 97]) {
       const d = job({ stage: "checking", progress: p });
       expect(jobPercent(d, T0)).toBe(p);
-      expect(jobPercent(d, T0 + 3_600_000)).toBeLessThanOrEqual(Math.max(96, p));
-      expect(jobPercent(d, T0 + 3_600_000)).toBeLessThan(100);
+      expect(jobPercent(d, T0 + 3_600_000)).toBe(p);
+      expect(jobPercent(d, T0 + 3_600_000, T0)).toBe(p);
     }
+  });
+
+  it("a repair round (88: the model is asked again) eases towards, never to, its answer (92)", () => {
+    const d = job({ stage: "checking", progress: 88 });
+    expect(jobPercent(d, T0, T0)).toBe(88);
+    expect(jobPercent(d, T0 + 3_600_000, T0)).toBe(91);
+  });
+
+  it("eases from when the milestone was first seen, not from the stage's start (no jump to the top of the ease)", () => {
+    // the looking stage began a minute ago; photo 1 of 4 is read just now (10): it starts at 10, not at 14
+    const d = job({ stage: "looking", progress: 10, stageAt: at(0) });
+    const now = T0 + 60_000;
+    expect(jobPercent(d, now)).toBe(14);
+    expect(jobPercent(d, now, now)).toBe(10);
+    expect(jobPercent(d, now + 1000, now)).toBeLessThan(14);
+    expect(jobPercent(d, now + 600_000, now)).toBe(14);
+  });
+
+  it("keptPercent eases each new milestone from when it was first seen", () => {
+    const d = (p: number) => job({ stage: "looking", progress: p, stageAt: at(0) });
+    expect(keptPercent(d(5), T0 + 60_000)).toBe(5);
+    expect(keptPercent(d(5), T0 + 60_000 + 600_000)).toBe(9);
+    // the next photo is read: it starts at its own number (10), not at the top of its ease (14)
+    expect(keptPercent(d(10), T0 + 700_000)).toBe(10);
+    expect(keptPercent(d(10), T0 + 700_000 + 600_000)).toBe(14);
   });
 
   it("the start (2) eases up to 4, before the photos are read", () => {
@@ -187,6 +214,26 @@ describe("the step line and the photo being looked at", () => {
     expect(lookingAt(job({ stage: "drawing", progress: 30 }))).toBeNull();
     expect(lookingAt(job({ stage: "looking", progress: null }))).toBeNull();
   });
+
+  it("follows the agent's own rule (5 + 20*i//n after photo i) for any number of photos", () => {
+    const photos = (n: number) => Array.from({ length: n }, (_, i) => ({ assetId: `a${i}`, url: `https://x/${i}.png`, side: "outside" as const }));
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const mark = (i: number) => 5 + Math.floor((20 * i) / n);
+      for (let i = 0; i < n; i += 1) {
+        // after photo i is read (i of n), the agent is looking at photo i + 1
+        const d = job({ stage: "looking", progress: mark(i), stageAt: at(0), photos: photos(n) });
+        expect(lookingAt(d)).toBe(i);
+        expect(jobStep(d)).toBe(`Looking at your photos (${i + 1} of ${n})`);
+        // and it eases towards the next photo's mark, never to it
+        expect(jobPercent(d, T0 + 600_000, T0)).toBe(Math.max(mark(i), mark(i + 1) - 1));
+      }
+    }
+    // 3 photos: photo 1 read is 11 (photo 2 now), photo 2 read is 18 (photo 3 now)
+    expect(lookingAt(job({ stage: "looking", progress: 11, photos: photos(3) }))).toBe(1);
+    expect(lookingAt(job({ stage: "looking", progress: 18, photos: photos(3) }))).toBe(2);
+    // 8 photos: photo 1 read is 7
+    expect(lookingAt(job({ stage: "looking", progress: 7, photos: photos(8) }))).toBe(1);
+  });
 });
 
 describe("a finished job", () => {
@@ -199,9 +246,34 @@ describe("a finished job", () => {
     expect(JSON.parse(localStorage.getItem(SEEN_READY_KEY)!)).toEqual(["d1"]);
   });
 
-  it("a job saved as a vehicle by itself opens that vehicle", () => {
-    expect(jobHref({ draftId: "d1", kind: "car", characterId: null, savedCharacterId: "c9" })).toBe("/stories/vehicles/c9");
-    expect(jobHref({ draftId: "d1", kind: "car", characterId: null, savedCharacterId: null })).toBe("/stories/vehicles/draft/d1");
+  it("a job saved as a vehicle by itself opens that vehicle once ready with nothing else to pick", () => {
+    const one = job().options.concat([{ kind: "car" } as never]);
+    expect(jobHref({ draftId: "d1", kind: "car", characterId: null, savedCharacterId: "c9", status: "ready", options: one })).toBe("/stories/vehicles/c9");
+    expect(jobHref({ draftId: "d1", kind: "car", characterId: null, savedCharacterId: null, status: "ready", options: one })).toBe("/stories/vehicles/draft/d1");
+  });
+
+  it("after Make more on a saved job, its card opens the job's own page (running, or with others to pick from)", () => {
+    const opts = (n: number) => Array.from({ length: n }, () => ({ kind: "car" }) as never);
+    expect(jobHref({ draftId: "d1", kind: "car", characterId: null, savedCharacterId: "c9", status: "designing", options: opts(1) })).toBe("/stories/vehicles/draft/d1");
+    expect(jobHref({ draftId: "d1", kind: "car", characterId: null, savedCharacterId: "c9", status: "ready", options: opts(4) })).toBe("/stories/vehicles/draft/d1");
+    expect(jobHref({ draftId: "d1", kind: "car", characterId: null, savedCharacterId: "c9", status: "failed", options: opts(1) })).toBe("/stories/vehicles/draft/d1");
+  });
+
+  it("the kind tag of a vehicle from photos is its design's own family, \"Vehicle\" before there is one", () => {
+    const bike = { kind: "car", name: "Zoom", car: { body: "motorbike" } } as never;
+    expect(jobKindWord(job({ autoSave: true, vehicle: "car", options: [] }))).toBe("Vehicle");
+    expect(jobKindWord(job({ autoSave: true, vehicle: "car", status: "ready", options: [bike] }))).toBe("Motorbike");
+    expect(jobKindWord(job({ vehicle: "truck", options: [] }))).toBe("Truck");
+    expect(jobKindWord(job({ kind: "person", options: [] }))).toBe("Person");
+  });
+
+  it("Keep it's name is made unique against the cast, as the API does", () => {
+    expect(uniqueName("Bolt", ["Comet"])).toBe("Bolt");
+    expect(uniqueName("Bolt", ["bolt"])).toBe("Bolt 2");
+    expect(uniqueName(" Bolt  ", ["BOLT", "bolt 2"])).toBe("Bolt 3");
+    expect(uniqueName("", [])).toBe("Vehicle");
+    const long = "A".repeat(40);
+    expect(uniqueName(long, ["a".repeat(30)])).toBe(`${"A".repeat(28)} 2`);
   });
 });
 

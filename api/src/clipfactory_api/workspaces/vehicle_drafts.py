@@ -56,6 +56,7 @@ EMPTY_PERSON: Final = "The helper made no character. Tap Try again."
 KINDS: Final = ("person", "car")
 STAGES: Final = ("looking", "drawing", "checking")  # what the agent writes on the task (§66)
 NAMELESS: Final = "Vehicle"  # the name a vehicle that saves itself takes when its option has none
+SAVED_ALREADY: Final = "It is saved already. Tap Make more for others."
 
 
 class DraftCtx(Protocol):
@@ -170,6 +171,13 @@ def wants_save(draft: Mapping[str, Any]) -> bool:
         and not draft.get("saveProblem")
         and any(isinstance(o, Mapping) for o in draft.get("options") or [])
     )
+
+
+def counts_toward_cap(draft: Mapping[str, Any]) -> bool:
+    """Whether a draft counts toward ``MAX_DRAFTS``: a job that saved itself as a vehicle and has nothing left to pick
+    does not (its vehicle is in the cast; otherwise 20 vehicles from photos would refuse the 21st)."""
+    options = [o for o in draft.get("options") or [] if isinstance(o, Mapping)]
+    return not (draft.get("savedCharacterId") and draft.get("status") == "ready" and len(options) <= 1)
 
 
 def unique_name(name: Any, taken: list[Any]) -> str:

@@ -1,10 +1,10 @@
 // Clips Funded › Vehicles › New vehicle › Design it (the owner, 29 Nov: "why does it say started and not actually
 // happen"). The draft started on the server, but the editor's "Leave without saving?" held the page change, so the
-// button said "Starting…" for ever. Now: a new vehicle needs a name first (the editor's Name is marked red), the name
-// goes with the draft, the page change passes the guard, the wait has a time limit with a one-line error and a retry,
-// the button shows the update bar's Reload animation instead of words, and a strip's "Remove one first." shows only
-// while the strip is really full. §66 (the owner, 2 Dec: "that should create a job in the characters tab"): once the
-// job is made, the owner lands on Characters, where its card shows how it goes.
+// button said "Starting…" for ever. Now the page change passes the guard, the wait has a time limit with a one-line
+// error and a retry, the button shows the update bar's Reload animation instead of words, and a strip's "Remove one
+// first." shows only while the strip is really full.
+// §67 (the owner: "just paste or attach images, and that's it"): photos only. No name, no words, no kind: Design it
+// needs a photo, sends `{kind: "car", referenceAssetIds, referenceSides?, count: 1}`, and lands on the job's own page.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,12 +16,13 @@ import type { StoriesApi, VehicleDraft, VehicleDraftBody } from "../src/stories/
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 HTMLCanvasElement.prototype.getContext = (() => null) as never;
 
-const { CarDesign, NAME_FIRST, START_LIMIT_MS, START_TOO_LONG } = await import("../src/stories/studio/Design.tsx");
+const { CarDesign, PHOTO_FIRST, START_LIMIT_MS, START_TOO_LONG } = await import("../src/stories/studio/Design.tsx");
 const { Photos } = await import("../src/stories/studio/Photos.tsx");
 const { LISTED_INFO } = await import("../src/stories/studio/ai.tsx");
 
 const DRAFT_ID = "01JDRAFT0000000000000000AA";
 const START = "/stories/vehicles/new";
+const JOB_PAGE = `/stories/vehicles/draft/${DRAFT_ID}`;
 
 let root: Root;
 let host: HTMLElement;
@@ -69,49 +70,76 @@ async function show(node: React.ReactNode) {
 
 const PHOTOS = Array.from({ length: 8 }, (_, i) => ({ assetId: `01JPHOTO00000000000000000${i}`, url: "", side: i < 5 ? ("outside" as const) : ("inside" as const) }));
 
-function car(props: { draftName?: string; draftWords?: { description: string; personality: string; traits: string[] }; onNeedName?: () => void } = {}) {
-  return <CarDesign ws="stories" info={LISTED_INFO} onDraft={() => undefined} pictures={PHOTOS} asDraft {...props} />;
+function car(pictures = PHOTOS) {
+  return <CarDesign ws="stories" info={LISTED_INFO} pictures={pictures} />;
 }
 
 const designIt = () => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.classList.contains("st-s-design__go"))!;
 const text = () => host.textContent ?? "";
 
 describe("Design it for a new vehicle", () => {
-  it("with no name: nothing starts, it says to give it a name and asks the editor to mark the Name", async () => {
-    const onNeedName = vi.fn();
-    await show(car({ draftName: "  ", onNeedName }));
+  it("has no words box, no kind to pick and no name: only the photo strips, the model chip and Design it", async () => {
+    await show(car());
+    expect(host.querySelector("textarea")).toBeNull();
+    expect(text()).not.toMatch(/What is it/);
+    expect(host.querySelector("#st-editor-name")).toBeNull();
+    expect([...host.querySelectorAll(".st-s-photos__zone")]).toHaveLength(2);
+    expect(designIt().textContent).toBe("Design it");
+    // A new vehicle's panel never folds away (Close is for a saved vehicle's redesign).
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Close")).toBe(false);
+  });
+
+  it("with no photo: nothing starts and it says to add one", async () => {
+    await show(car([]));
     await act(async () => designIt().click());
     await wait(50);
     expect(sent).toHaveLength(0);
-    expect(text()).toContain(NAME_FIRST);
-    expect(onNeedName).toHaveBeenCalledTimes(1);
+    expect(text()).toContain(PHOTO_FIRST);
   });
 
-  it("the name line goes once the vehicle has a name", async () => {
-    await show(car({ draftName: "" }));
-    await act(async () => designIt().click());
-    expect(text()).toContain(NAME_FIRST);
-    await act(async () => root.render(car({ draftName: "Rosso" })));
-    expect(text()).not.toContain(NAME_FIRST);
-  });
-
-  it("with 8 photos and a name: starts, sends the name, and lands on Characters even while the editor holds unsaved changes", async () => {
-    // The editor's "Leave without saving?" (it holds every Clips Funded page change while it has changes).
+  it("with 8 photos: starts one design from the photos only, and lands on the job's page even while a page holds unsaved changes", async () => {
+    // A "Leave without saving?" (it holds every Clips Funded page change while it has changes).
     const held = vi.fn(() => true);
     unguard = setLeaveGuard(held, () => true);
-    await show(car({ draftName: "  Rosso  " }));
+    await show(car());
     await act(async () => designIt().click());
     await wait(100);
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.name).toBe("Rosso");
-    expect(sent[0]!.design.referenceAssetIds).toHaveLength(8);
+    expect(sent[0]!.name).toBeUndefined();
+    const design = sent[0]!.design;
+    expect(design.kind).toBe("car");
+    expect(design.count).toBe(1);
+    expect(design.referenceAssetIds).toHaveLength(8);
+    expect(design.referenceSides).toEqual(PHOTOS.map((p) => p.side));
+    expect(design.description).toBeUndefined();
+    expect(design.vehicle).toBeUndefined();
+    expect(design.characterId).toBeUndefined();
     expect(held).not.toHaveBeenCalled();
-    expect(location.pathname).toBe("/stories/characters");
+    expect(location.pathname).toBe(JOB_PAGE);
+  });
+
+  it("only outside photos: no sides are sent (the API's default)", async () => {
+    await show(car(PHOTOS.slice(0, 3).map((p) => ({ ...p, side: "outside" as const }))));
+    await act(async () => designIt().click());
+    await wait(100);
+    expect(sent[0]!.design.referenceSides).toBeUndefined();
+    expect(sent[0]!.design.referenceAssetIds).toHaveLength(3);
+  });
+
+  it("a saved vehicle's redesign still makes 3 from its photos, with no words, and stays on its page", async () => {
+    const onJob = vi.fn();
+    await show(<CarDesign ws="stories" info={LISTED_INFO} pictures={PHOTOS} characterId="01JCAR00000000000000000000" name="Rosso" onJob={onJob} />);
+    await act(async () => designIt().click());
+    await wait(100);
+    expect(sent[0]!.design).toMatchObject({ kind: "car", count: 3, characterId: "01JCAR00000000000000000000" });
+    expect(sent[0]!.design.description).toBeUndefined();
+    expect(onJob).toHaveBeenCalledTimes(1);
+    expect(location.pathname).toBe(START);
   });
 
   it("shows the update bar's Reload animation, not Starting…, while it starts", async () => {
     answer = () => new Promise<VehicleDraft>(() => undefined);
-    await show(car({ draftName: "Rosso" }));
+    await show(car());
     await act(async () => designIt().click());
     await wait(500);
     const button = designIt();
@@ -129,7 +157,7 @@ describe("Design it for a new vehicle", () => {
   it("never waits for ever: past the time limit it says so in one line, and Design it works again without a second draft", async () => {
     let late: (d: VehicleDraft) => void = () => undefined;
     answer = () => new Promise<VehicleDraft>((ok) => (late = ok));
-    await show(car({ draftName: "Rosso" }));
+    await show(car());
     await act(async () => designIt().click());
     await wait(START_LIMIT_MS + 100);
     expect(text()).toContain(START_TOO_LONG);
@@ -139,27 +167,27 @@ describe("Design it for a new vehicle", () => {
     await wait(100);
     expect(sent).toHaveLength(1);
     expect(designIt().getAttribute("aria-busy")).toBe("true");
-    // The late answer lands on Characters (one job).
+    // The late answer lands on the job's page (one job).
     await act(async () => late({ draftId: DRAFT_ID } as VehicleDraft));
     await wait(100);
-    expect(location.pathname).toBe("/stories/characters");
+    expect(location.pathname).toBe(JOB_PAGE);
   });
 
-  it("an answer that comes after the time limit still lands on Characters", async () => {
+  it("an answer that comes after the time limit still lands on the job's page", async () => {
     let late: (d: VehicleDraft) => void = () => undefined;
     answer = () => new Promise<VehicleDraft>((ok) => (late = ok));
-    await show(car({ draftName: "Rosso" }));
+    await show(car());
     await act(async () => designIt().click());
     await wait(START_LIMIT_MS + 100);
     await act(async () => late({ draftId: DRAFT_ID } as VehicleDraft));
     await wait(100);
-    expect(location.pathname).toBe("/stories/characters");
+    expect(location.pathname).toBe(JOB_PAGE);
   });
 
   it("a late answer after the owner left New vehicle never moves the page they are on", async () => {
     let late: (d: VehicleDraft) => void = () => undefined;
     answer = () => new Promise<VehicleDraft>((ok) => (late = ok));
-    await show(car({ draftName: "Rosso" }));
+    await show(car());
     await act(async () => designIt().click());
     await act(async () => root.unmount());
     history.replaceState(null, "", "/stories/ideas");
@@ -168,20 +196,9 @@ describe("Design it for a new vehicle", () => {
     expect(location.pathname).toBe("/stories/ideas");
   });
 
-  it("what the owner typed in the editor goes with the draft's vehicles; what he left empty does not", async () => {
-    const { withOwnerWords, forgetPhotos } = await import("../src/stories/studio/VehicleDrafts.tsx");
-    await show(car({ draftName: "Rosso", draftWords: { description: "", personality: "Brave and calm", traits: [" fast ", ""] } }));
-    await act(async () => designIt().click());
-    await wait(100);
-    const ai = { description: "A small red hatchback", personality: "Cheeky", traits: ["loud"] };
-    expect(withOwnerWords(DRAFT_ID, ai)).toEqual({ description: "A small red hatchback", personality: "Brave and calm", traits: ["fast"] });
-    forgetPhotos(DRAFT_ID);
-    expect(withOwnerWords(DRAFT_ID, ai)).toEqual(ai);
-  });
-
   it("a refused start says the server's line and lets the owner try again", async () => {
     answer = () => Promise.reject(new Error("3 designs are running. Wait for one to finish."));
-    await show(car({ draftName: "Rosso" }));
+    await show(car());
     await act(async () => designIt().click());
     await wait(100);
     expect(text()).toContain("3 designs are running.");
@@ -211,27 +228,31 @@ describe("a photo strip that is full", () => {
   });
 });
 
-describe("the editor when Design it needs a name", () => {
-  it("opens Name and personality, marks the Name red and focuses it; the mark goes once it has a name", async () => {
+describe("a vehicle's editor (§67)", () => {
+  it("has only Sounds and Name (no Looks, Face or Moves); a person's keeps all five parts", async () => {
+    const { CharacterEditor } = await import("../src/stories/studio/CharacterEditor.tsx");
+    const { newCar, newCharacter } = await import("../src/stories/studio/looks.ts");
+    const parts = () => [...host.querySelectorAll(".st-s-editor__parts .st-s-pick__label")].map((l) => l.textContent);
+    const car = newCar();
+    await show(<CharacterEditor initial={car} saved={car} mode="edit" saving={false} onSave={() => undefined} />);
+    expect(parts()).toEqual(["Sounds", "Name"]);
+    // It opens on Sounds (the engine sound first, §45.54).
+    expect(host.querySelector('.st-s-editor__part[aria-label="Sounds"]')).not.toBeNull();
+    expect(host.querySelector(".st-eng-card")).not.toBeNull();
+    expect(text()).not.toMatch(/Realistic|Paint|Wheels|Try a move/);
+    await act(async () => root.unmount());
+    const person = newCharacter();
+    host.remove();
+    await show(<CharacterEditor initial={person} saved={person} mode="new" saving={false} onSave={() => undefined} />);
+    expect(parts()).toEqual(["Looks", "Face", "Moves", "Sounds", "Name and personality"]);
+  });
+
+  it("its Name part is the name alone (no words, personality or traits)", async () => {
     const { CharacterEditor } = await import("../src/stories/studio/CharacterEditor.tsx");
     const { newCar } = await import("../src/stories/studio/looks.ts");
-    const blank = newCar();
-    const editor = (askName: number) => <CharacterEditor initial={blank} saved={blank} mode="new" saving={false} onSave={() => undefined} askName={askName} />;
-    await show(editor(0));
-    expect(host.querySelector("#st-editor-name")).toBeNull();
-    await act(async () => root.render(editor(1)));
-    await wait(50);
-    const name = host.querySelector<HTMLInputElement>("#st-editor-name")!;
-    expect(name).not.toBeNull();
-    expect(name.getAttribute("aria-invalid")).toBe("true");
-    expect(document.activeElement).toBe(name);
-    expect(text()).toContain("Give it a name first.");
-    await act(async () => {
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-      set.call(name, "Rosso");
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    expect(host.querySelector("#st-editor-name")!.getAttribute("aria-invalid")).toBeNull();
-    expect(text()).not.toContain("Give it a name first.");
+    const car = newCar();
+    await show(<CharacterEditor initial={car} saved={car} mode="edit" saving={false} onSave={() => undefined} startPart="name" />);
+    expect(host.querySelector("#st-editor-name")).not.toBeNull();
+    expect(text()).not.toMatch(/Personality|What they look like|Traits/);
   });
 });

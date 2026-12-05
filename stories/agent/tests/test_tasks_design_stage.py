@@ -1,5 +1,5 @@
-"""A design job's stage (docs/CONTRACTS.md §66): ``looking`` before the photos (only with photos), ``drawing`` right
-before the model call, ``checking`` when an answer goes back for a repair round; each write best effort."""
+"""A design job's stage (docs/CONTRACTS.md §66, §67): ``looking`` before the photos (only with photos), ``drawing``
+right before the model call, ``checking`` once an answer is in (and through a repair round); each write best effort."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def test_a_person_from_words_only_draws(tmp_path: Path) -> None:
     stages = watch(db)
     db.seed(task_item("T1", "character_design", input={"description": "a nervous driver"}))
     assert run(svc) == "done"
-    assert stages == ["drawing"]  # no photos: never "looking"
+    assert stages == ["drawing", "checking"]  # no photos: never "looking"
 
 
 def test_a_person_from_a_photo_looks_then_draws(tmp_path: Path) -> None:
@@ -59,7 +59,7 @@ def test_a_person_from_a_photo_looks_then_draws(tmp_path: Path) -> None:
     stages = watch(db)
     db.seed(task_item("T1", "character_design", input={"referenceAssetId": seed_photo(db, s3)}))
     assert run(svc) == "done"
-    assert stages == ["looking", "drawing"]
+    assert stages == ["looking", "drawing", "checking"]
     assert seen_at_call == ["drawing"]  # written before the model is asked
 
 
@@ -85,12 +85,23 @@ def test_a_car_from_photos_looks_draws_and_checks(tmp_path: Path) -> None:
     assert stages == ["looking", "drawing", "checking"]
 
 
-def test_a_car_answered_first_time_never_checks(tmp_path: Path) -> None:
-    svc, db, _ = services(tmp_path, FakeModel(answer(a_car("Rosso"), a_car("Ruby"), a_car("Rocket"))))
+def test_a_car_answered_first_time_is_checking_once_the_answer_is_in(tmp_path: Path) -> None:
+    """§67: the drawing is done when the answer arrives, so a clean answer says ``checking`` too (with 85), never
+    "Drawing" up to 97; the stage is written with the answer, not before it."""
+    seen_at_call: list[str | None] = []
+
+    def answer_and_note(call: dict[str, Any]) -> Any:
+        seen_at_call.append((db.get(PK, "TASK#T1") or {}).get("stage"))
+        return answer(a_car("Rosso"), a_car("Ruby"), a_car("Rocket"))
+
+    svc, db, _ = services(tmp_path, FakeModel(answer_and_note))
     stages = watch(db)
     db.seed(task_item("T1", "character_design", input={"kind": "car", "count": 3, "description": "a red car"}))
     assert run(svc) == "done"
-    assert stages == ["drawing"]
+    assert stages == ["drawing", "checking"]
+    assert seen_at_call == ["drawing"]
+    task = db.get(PK, "TASK#T1")
+    assert task is not None and task["progress"] == 97 and task["stage"] == "checking"
 
 
 def test_a_stage_write_that_fails_never_fails_the_task(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

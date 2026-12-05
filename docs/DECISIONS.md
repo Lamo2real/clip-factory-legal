@@ -3221,3 +3221,33 @@ likes, comments and shares; views are their own two choices.
   true concurrency, but a deleted or cancelled job no longer counts once its task has ended. Amends ADR-101 for which
   designs are drafts and what Delete does.
 
+
+## ADR-127 A vehicle is made from photos only; the server saves it
+
+§67: a new vehicle is made only from the owner's photos, and the API saves it as a vehicle by itself when it is ready.
+
+- **Context.** The owner, 2026-12-04: remove making a vehicle by hand and all the colouring; keep only pasting or
+  attaching photos, let the picked model design it, be free to leave right after Design it, and see on a page how
+  many percent it has got to. Before this, a new vehicle needed "What is it?", a name first (§45.53) and the owner's
+  pick and Keep it, and the editor offered every look control (§45.48). The progress bar (§66) eased on time alone,
+  with only the stage word as a real signal.
+- **Decision.** New vehicle is photos, the model chip and Design it, nothing else. Its job is one design (`count` 1)
+  marked `autoSave`. The first read that finds it ready saves option 1 as the vehicle on the server, its photos copied
+  inside the bucket as the vehicle's references, in one conditional transaction with the draft's `savedCharacterId`,
+  so it is saved once whatever races. A save that is refused is kept as `saveProblem`, and the old Keep it is the
+  fallback. The agent writes a real `progress` (milestones that only go up) and `stageAt` beside its stage; the API
+  reads both from the task like `stage`; the web eases only inside the current band and never past the next real
+  milestone. A vehicle's editor keeps only Sounds and Name; its looks change only through Design with AI from its
+  photos, whose Use this now saves at once. People are untouched.
+- **Alternatives.** Saving from the web when the job page sees Ready (rejected: the owner leaves, so it would wait for
+  a screen, and two open screens could save twice). A task-finished hook to save at once (rejected for now: the API
+  has none; reading before the character list is enough). Keeping the look editor folded away (rejected: the owner
+  asked for it gone). Percent from time alone (rejected: it could sit at 99 %; a real milestone from the agent is
+  honest). Calling the result realistic (rejected: the rig is a cartoon; a realistic picture needs image-to-image on
+  the paid Picture maker, left open in §67 for the owner to choose).
+- **Consequences.** No new AWS resource or Terraform change; the copy uses the workspace API role's existing access.
+  Stored shapes only gain fields (`autoSave`, `savedCharacterId`, `saveProblem`). Drafts made before this keep the
+  old pick and Keep it. With the app closed the save happens on the next read. Deleting the job keeps the vehicle;
+  deleting the vehicle deletes the job that saved it. `CarParts.tsx` and the hand-made vehicle UI are gone; the
+  stored look, `car.detail` and the drawing code stay. Amends ADR-98 (the editor), ADR-97 ("What is it?") and
+  ADR-126 (where a new vehicle's Design it goes).

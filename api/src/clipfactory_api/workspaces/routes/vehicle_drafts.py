@@ -276,7 +276,7 @@ def create_draft(app: App, req: Request) -> Response:
     assets = [core._design_picture(ctx, a) for a in ask.asset_ids]
     design.task_input(ask, assets, current)  # a photo or words are needed; nothing is written yet
     drafts = all_drafts(ctx)
-    if len(drafts) >= rules.MAX_DRAFTS:
+    if sum(1 for d in drafts if rules.counts_toward_cap(d)) >= rules.MAX_DRAFTS:
         raise conflict(rules.TOO_MANY)
     _check_start(ctx, drafts, ask.override)
     item = rules.new_item(
@@ -307,6 +307,9 @@ def redesign_draft(app: App, req: Request) -> Response:
         raise not_found(rules.NO_DRAFT)
     if draft.get("status") == "designing":
         raise conflict(rules.STILL_DESIGNING)
+    if not more and draft.get("savedCharacterId"):
+        # a fresh design of a job that saved itself would never be saved (it is saved once) nor shown: Make more only
+        raise conflict(rules.SAVED_ALREADY)
     stored = dict(draft.get("design") or {})
     if override:
         stored["override"] = override

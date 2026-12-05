@@ -7,8 +7,9 @@
 // dropped on the open panel is the picture to start from, as if picked (docs/CONTRACTS.md §45.40).
 //
 // A vehicle (§45.42, §45.47, CarDesign): real photos in two strips (Photos.tsx: "Outside", up to 6, and "Inside", up to
-// 4, 8 in all) and the owner's words go to the model on the chip in one call that makes 3 cartoon vehicles to pick
-// from, with each photo's side (`referenceSides`) and the kind picked in "What is it?" (`vehicle`).
+// 4, 8 in all) go to the model on the chip, with each photo's side (`referenceSides`). §67 (the owner: "just paste or
+// attach images, and that's it"): photos only, no words, no kind and no name: the AI reads the kind from the photos and
+// names it. A new vehicle is one design (count 1) that the server saves by itself; a saved vehicle's redesign makes 3.
 //
 // §66 (ADR-126, the owner: "after I click design it I don't have to be in that page"): every Design it starts a design
 // job on the server (a vehicle draft, useJobStart). A new person or vehicle moves to Characters, where the job's card
@@ -22,7 +23,7 @@ import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { Icon } from "../chat/kit.tsx";
 import { storiesApi } from "../api/client.ts";
-import { isCar, type AiTask, type CarInput, type CharacterInput, type ModelOverride, type PersonInput, type PhotoSide, type VehicleDraft, type VehicleDraftBody, type VehicleType } from "../api/types.ts";
+import { isCar, type AiTask, type CarInput, type CharacterInput, type ModelOverride, type PersonInput, type PhotoSide, type VehicleDraft, type VehicleDraftBody } from "../api/types.ts";
 import type { CarLook, Expression } from "../engine/types.ts";
 import { ModelMenu, sendPick, usualFor, type AiInfo } from "./ai.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
@@ -483,16 +484,18 @@ export function DesignPanel({
   );
 }
 
-/** How many cars one design makes (§45.42: one model call, the photos sent once). */
+/** How many vehicles a saved vehicle's redesign makes (§45.42: one model call, the photos sent once). */
 const CARS_PER_DESIGN = 3;
+/** A new vehicle is one design (§67): nothing to pick, the server saves it by itself. */
+const NEW_CAR_DESIGNS = 1;
 /** The most photos one design sends (§45.47: 6 outside and 4 inside, 8 in all). */
 const MAX_PHOTOS = 8;
 const MAX_OUTSIDE = 6;
 const MAX_INSIDE = 4;
 /** A new vehicle's Design it waits this long for the draft to start (the API answers within 29 s), then says so. */
 export const START_LIMIT_MS = 35_000;
-/** What Design it says when a new vehicle has no name yet (the owner, 29 Nov: give it a name first). */
-export const NAME_FIRST = "Give it a name first.";
+/** What Design it says with no photo (§67: photos only). */
+export const PHOTO_FIRST = "Add a photo of your vehicle.";
 export const START_TOO_LONG = "That took too long. Tap Design it to try again.";
 
 /** The promise, or a refusal once `ms` have gone by: nothing on this screen waits for ever. */
@@ -607,11 +610,12 @@ function GoButton({ starting, waitPhotos, wait, running, onClick, label = "Desig
 }
 
 /**
- * "Design with AI" for a vehicle (§45.42; §66: a design job): the photo strips, the words, the model chip and Design
- * it, which starts a job of `{kind: "car", referenceAssetIds, count: 3}`. A NEW vehicle's job needs its name first and
- * moves this screen to Characters, where its card shows how it goes; the cartoon vehicles to pick from are on the
- * job's own page once it is ready. A saved vehicle's redesign (`characterId`) hands its job to the page (`onJob`). On a
- * saved vehicle's page its own pictures start the strip. Photos still sending when Design it is tapped are waited for.
+ * "Design with AI" for a vehicle (§45.42; §66: a design job; §67: photos only): the photo strips, the model chip and
+ * Design it, which needs at least one photo. A NEW vehicle starts a job of `{kind: "car", referenceAssetIds,
+ * referenceSides?, count: 1}` (no words, no kind, no name) and moves this screen to the job's own page, where its
+ * percent shows; the server saves the vehicle by itself when it is ready. A saved vehicle's redesign (`characterId`,
+ * count 3) hands its job to the page (`onJob`). On a saved vehicle's page its own pictures start the strip. Photos
+ * still sending when Design it is tapped are waited for.
  */
 export function CarDesign({
   ws,
@@ -621,18 +625,11 @@ export function CarDesign({
   name,
   characterId,
   onPhotos,
-  vehicle = "car",
-  asDraft = false,
-  draftName = "",
-  draftWords,
-  onNeedName,
   onJob,
   running = false,
 }: {
   ws: string;
   info: AiInfo;
-  /** kept for older callers: a design now comes back as a job (§66), never into this screen's editor */
-  onDraft?: (c: CarInput) => void;
   startOpen?: boolean;
   /** the vehicle's own pictures (each with its side): they start the photo strips */
   pictures?: { assetId: string; url: string; side?: PhotoSide }[];
@@ -640,25 +637,14 @@ export function CarDesign({
   name?: string;
   /** a saved car to redesign (the agent starts from it, §45.34) */
   characterId?: string;
-  /** told whenever the photos change (New character keeps them with the car once it is saved) */
+  /** told whenever the photos change */
   onPhotos?: (photos: Photo[]) => void;
-  /** the kind picked in "What is it?" (§45.47): the design keeps to its bodies; "car" is left out of the request */
-  vehicle?: VehicleType;
-  /** A NEW vehicle (Make a vehicle): Design it needs its name first (the owner, 29 Nov). */
-  asDraft?: boolean;
-  /** a NEW vehicle's name as the editor has it now: Design it needs one (it goes with the job) */
-  draftName?: string;
-  /** what the owner typed in the editor (description, personality, traits): it goes with the job's vehicles */
-  draftWords?: OwnerWords;
-  /** Design it was tapped with no name: the page opens the editor's Name and marks it */
-  onNeedName?: () => void;
   /** a redesign's job, once it is made (the page shows it) */
   onJob?: (d: VehicleDraft) => void;
   /** this vehicle's redesign job is running: Design it waits for it */
   running?: boolean;
 }) {
   const [open, setOpen] = useState(startOpen);
-  const [words, setWords] = useState("");
   /** Design it was tapped while photos were still sending: it starts once they are in */
   const [waitPhotos, setWaitPhotos] = useState(false);
   const job = useJobStart(ws);
@@ -681,11 +667,11 @@ export function CarDesign({
     onPhotos?.(photos);
   }, [photos, onPhotos]);
 
-  // "Give it a name first." goes the moment the vehicle has one.
-  const named = !!draftName.trim();
+  // "Add a photo of your vehicle." goes the moment one is in.
+  const hasPhoto = photos.length > 0;
   useEffect(() => {
-    if (named) setProblem((p) => (p === NAME_FIRST ? null : p));
-  }, [named]);
+    if (hasPhoto) setProblem((p) => (p === PHOTO_FIRST ? null : p));
+  }, [hasPhoto]);
 
   useEffect(
     () => () => {
@@ -698,14 +684,8 @@ export function CarDesign({
   function design(waited = false) {
     if (busy || (waitPhotos && !waited)) return;
     const fresh = !characterId;
-    const given = draftName.replace(/\s+/g, " ").trim();
-    if (asDraft && fresh && !given) {
-      setProblem(NAME_FIRST);
-      onNeedName?.();
-      return;
-    }
-    const description = words.trim();
-    if (description.length > 600) return setProblem("Keep it to 600 letters.");
+    // §67: photos only; at least one.
+    if (!photos.length) return setProblem(PHOTO_FIRST);
     // Photos still on their way: Design it waits for them (the owner keeps this open), then starts by itself.
     if (sending) {
       setProblem(null);
@@ -714,35 +694,31 @@ export function CarDesign({
     }
     // A photo that did not send is never left out quietly: the owner removes it or sends it again first.
     if (photos.some((p) => p.state === "failed")) return setProblem(PHOTO_FAILED);
-    if (!description && !ready.length) return setProblem("Add a photo of your vehicle, or say what it is like.");
+    if (!ready.length) return setProblem(PHOTO_FIRST);
     setProblem(null);
     const body: VehicleDraftBody["design"] = { kind: "car" };
     if (ready.length) body.referenceAssetIds = ready.map((p) => p.assetId!);
     // Left out when every photo is an outside one, and for a car (the API's defaults), so older bodies stay the same.
     if (ready.some(inside)) body.referenceSides = ready.map((p) => (inside(p) ? "inside" : "outside"));
-    if (vehicle !== "car") body.vehicle = vehicle;
-    body.count = CARS_PER_DESIGN;
-    if (description) body.description = description;
+    body.count = fresh ? NEW_CAR_DESIGNS : CARS_PER_DESIGN;
     if (characterId) body.characterId = characterId;
     const override = sendPick(info, usual, pick);
     if (override) body.override = override;
     const kept = ready;
-    const typed = draftWords;
     job.start(
-      // A redesign is called by its vehicle's name (the server reads it); a new one by the name typed.
-      { design: body, ...(fresh && given ? { name: given } : {}) },
+      // A redesign is called by its vehicle's name (the server reads it); a new one is named by the AI.
+      { design: body },
       (d, alive) => {
         if (!fresh) {
           job.reset();
           if (alive) onJob?.(d);
           return;
         }
+        // The files stay in this tab for Keep it (when the server could not save it by itself).
         rememberPhotos(d.draftId, kept);
-        if (typed) rememberWords(d.draftId, typed);
-        // Gone from New vehicle meanwhile: the job is on Characters (and Vehicles), and the page the owner is on stays.
-        // The name and the typed words went with the job and the design replaces the looks, so the editor's own
-        // "Leave without saving?" must not hold this move (it held it before: the button said Starting… for ever).
-        if (alive) storiesGoLater(storiesHref({ name: "characters" }), { replace: true, force: true });
+        // §67: on to the job's own page (its percent; "You can leave. It keeps going."). Gone from New vehicle
+        // meanwhile: the job is on Characters and Vehicles, and the page the owner is on stays.
+        if (alive) storiesGoLater(storiesHref({ name: "car_draft", draftId: d.draftId }), { replace: true, force: true });
       },
       setProblem,
     );
@@ -767,7 +743,7 @@ export function CarDesign({
           <h2 className="st-s-design__title" id="st-design-title">
             Design with AI
           </h2>
-          <p className="st-s-design__lede">{name ? `Add photos of ${name}, or say what to change. You check it before saving.` : "Add photos of your vehicle. You get cartoon ones to pick from."}</p>
+          <p className="st-s-design__lede">{name ? `Add photos of ${name}. You check it before saving.` : "Add photos of your vehicle."}</p>
         </div>
         <button type="button" className="st-btn" onClick={() => setOpen(true)}>
           Design with AI
@@ -818,29 +794,22 @@ export function CarDesign({
           />
         </div>
       </div>
-      <TextField
-        label="What is it like? (you can skip this)"
-        multiline
-        rows={2}
-        value={words}
-        max={600}
-        onChange={setWords}
-        placeholder="For example: my red hatchback, a bit old"
-      />
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       {waitPhotos ? <p className="st-s-field__hint st-s-design__keep">{KEEP_OPEN}</p> : null}
       <div className="st-s-actionbar">
-        <button
-          type="button"
-          className="st-btn"
-          onClick={() => {
-            // Close calls off a Design it that waits for photos: nothing starts once they are in.
-            setWaitPhotos(false);
-            setOpen(false);
-          }}
-        >
-          Close
-        </button>
+        {characterId ? (
+          <button
+            type="button"
+            className="st-btn"
+            onClick={() => {
+              // Close calls off a Design it that waits for photos: nothing starts once they are in.
+              setWaitPhotos(false);
+              setOpen(false);
+            }}
+          >
+            Close
+          </button>
+        ) : null}
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
         <GoButton starting={job.starting} waitPhotos={waitPhotos} wait={wait} running={running} onClick={() => design()} />
       </div>

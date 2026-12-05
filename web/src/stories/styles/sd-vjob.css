@@ -1,0 +1,58 @@
+/* ---------- A new vehicle's job page (screens/VehicleDraft.tsx, §67) ----------
+   While it designs: the big percent beside the step, the eased bar and the seconds; then the owner's photos. When it is
+   done: the vehicle big and moving, one main button, and More folded under it. The big number's own box (4ch,
+   end-aligned) and the photo light are in sd-vdrafts.css. */
+
+.st-vjob__card {
+  display: grid;
+  gap: var(--s5);
+}
+
+/* The percent on the left, the step, bar and seconds beside it; one under the other on a narrow phone. */
+.st-vjob__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s5);
+}
+
+.st-vjob__run {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.st-vjob__secs {
+  color: var(--st-text-soft);
+  font-size: var(--st-fs-small);
+}
+
+/* The finished vehicle: centred on its own lit stage (the top layer is the brightest). */
+.st-vjob__stage {
+  display: grid;
+  place-items: center;
+  padding: var(--s4);
+  border-radius: var(--st-r-inner);
+  background: var(--st-tint-card);
+  box-shadow: var(--st-sheen);
+}
+
+.st-vjob__more .st-s-actionbar {
+  justify-content: flex-start;
+}
+
+/* A vehicle's page (§67): its photos and AI picture under its Sounds and Name, side by side where there is room. */
+.st-s-carpage__more {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--st-gap);
+}
+
+/* Phones: nothing behind the tab bar (a card brought into view stops clear of it, as the design panel's does). */
+@media (max-width: 767.98px) {
+  .st-vjob__card,
+  .st-s-carpage__more {
+    scroll-margin-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + var(--s6));
+  }
+}

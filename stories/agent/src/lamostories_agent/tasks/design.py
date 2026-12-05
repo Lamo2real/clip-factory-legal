@@ -323,9 +323,10 @@ class _Progress:
         self.mark(P_LOOK_FROM + P_LOOK_SPAN * i // max(1, n))
 
     def answered(self) -> None:
-        """An answer arrived: 85 for the first, 92 for one that came back from a repair round."""
+        """An answer arrived: 85 for the first, 92 for one that came back from a repair round, and the task is
+        ``checking`` from here (§67: the drawing is done; the page says "Checking the details", not "Drawing")."""
         self.answers += 1
-        self.mark(P_REPAIRED if self.repairs else P_ANSWERED)
+        self.mark(P_REPAIRED if self.repairs else P_ANSWERED, "checking")
 
     def option(self, i: int, n: int, *, final: bool) -> None:
         """Option ``i`` of ``n`` is checked: up to 97 on a last answer, below the repair mark on one that may go
@@ -336,7 +337,7 @@ class _Progress:
 
 
 def _checking(progress: _Progress, check: Check) -> Check:
-    """``check`` that writes the answer's arrival (85, or 92 after a repair round), marks the task ``checking`` (88)
+    """``check`` that writes the answer's arrival (85, or 92 after a repair round) with the stage ``checking``, 88
     when it sends a first answer back for a repair round (the answer was valid JSON but had problems), and 97 when
     the answer is taken. An answer that was not JSON at all is repaired without these marks."""
 

@@ -10,7 +10,7 @@
 // made from photos only (count 1, no words: `autoSave`), which is saved by itself once, as the API does at settle:
 // one character from option 1, its name made unique, the job's photos as its references (`savedCharacterId`; a save
 // that fails leaves `saveProblem`, and knob `vehicleSaveFail` makes it fail). §67's percent: the run says `progress`
-// with the agent's own milestones (start 2, each photo read 5..25, the model asked 30, the answer 85, checking 88,
+// with the agent's own milestones (start 2, each photo read 5..25, the model asked 30, the answer 85 and checking,
 // each option checked up to 97), taken from the run's own timing, and `stageAt`. A photo sent with "fail please" (or
 // "fail-please") in its file name makes the run fail too.
 import { isCar, type CarInput, type CharacterInput, type DesignBody, type DesignStage, type StoriesApi, type VehicleDraft, type VehicleType } from "../types.ts";
@@ -30,6 +30,7 @@ export const GIVE_UP_MS = 15 * 60_000;
 
 export const STILL = "It is still designing. Wait for it.";
 export const TOO_MANY_RUNNING = "3 designs are running. Wait for one to finish.";
+export const SAVED_ALREADY = "It is saved already. Tap Make more for others.";
 export const FULL = "You have 20 designs. Delete one first.";
 export const GONE = "That draft is gone.";
 export const PLENTY = "That's plenty. Pick one.";
@@ -93,8 +94,9 @@ export interface RunState {
  * A designing draft's run now, from its own timing, with the agent's milestones (stories/agent tasks/design.py):
  * "waiting" while its task is queued (or the first tenth of the run: progress 2 once it runs), then "looking" at the
  * photos (only with photos: 5, then 5 + 20·i/n as photo i of n is read), "drawing" (30: the model is asked), and
- * "checking" at the end (85: the answer came, 88: checking, then each option checked up to 97). A task the store has
- * lost is "waiting" with no progress (the next read settles it). The numbers only ever go up within a run.
+ * "checking" once the answer came (85, then each option checked up to 97, as a first answer that passes: the mock never
+ * plays a repair round, whose 88 and 92 only the agent writes). A task the store has lost is "waiting" with no progress
+ * (the next read settles it). The numbers only ever go up within a run.
  */
 export function runState(store: MockStore, d: StoredVehicleDraft, now = Date.now()): RunState {
   const task = store.tasks.find((t) => t.taskId === d.taskId);
@@ -108,10 +110,11 @@ export function runState(store: MockStore, d: StoredVehicleDraft, now = Date.now
     return { stage: "looking", progress: Math.floor(5 + (20 * read) / run.photos), stageAt: at(LOOK_AT) };
   }
   if (f < CHECK_AT) return { stage: "drawing", progress: 30, stageAt: at(run.photos > 0 ? DRAW_AT : LOOK_AT) };
-  // The answer (85), then checking (88), then each option checked (up to 97), in equal steps of what is left.
-  const steps = run.options + 2;
+  // The answer (85), each option checked below the repair mark (85 + 2·i/n: a first answer may still go back), then
+  // 97 once the answer is taken (the agent's _Progress.option and _checking).
+  const steps = run.options + 1;
   const step = Math.min(steps - 1, Math.floor(((f - CHECK_AT) / (1 - CHECK_AT)) * steps));
-  const progress = step === 0 ? 85 : step === 1 ? 88 : Math.floor(88 + (9 * (step - 1)) / run.options);
+  const progress = step === 0 ? 85 : step === run.options ? 97 : 85 + Math.floor((2 * step) / run.options);
   return { stage: "checking", progress, stageAt: at(CHECK_AT) };
 }
 
@@ -297,7 +300,8 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       const { design, kind, saved } = checkDesign(store, ws, body?.design);
       settleAll(store, ws);
       const mine = store.vehicleDrafts.filter((d) => d.workspaceId === ws);
-      if (mine.length >= MAX_VEHICLE_DRAFTS) fail(409, "conflict", FULL);
+      // §67: a job that saved itself and has nothing left to pick does not count (as the API)
+      if (mine.filter((d) => !(d.savedCharacterId && d.status === "ready" && d.options.length <= 1)).length >= MAX_VEHICLE_DRAFTS) fail(409, "conflict", FULL);
       if (mine.filter((d) => d.status === "designing").length >= MAX_DESIGNING) fail(409, "conflict", TOO_MANY_RUNNING);
       const task = await startRun(store, ws, design);
       const now = iso();
@@ -339,6 +343,8 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       settleAll(store, ws);
       if (store.vehicleDrafts.filter((x) => x.workspaceId === ws && x.status === "designing").length >= MAX_DESIGNING) fail(409, "conflict", TOO_MANY_RUNNING);
       const more = !!body?.more;
+      // §67: a job that saved itself only makes more (a fresh design would never be saved or shown), as the API
+      if (!more && d.savedCharacterId) fail(409, "conflict", SAVED_ALREADY);
       const count = more ? Math.min(3, MAX_OPTIONS - d.options.length) : 3;
       if (count <= 0) fail(409, "conflict", PLENTY);
       const before = { status: d.status, taskId: d.taskId, version: d.version };

@@ -21,7 +21,7 @@ import { StIcon } from "../ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { usePoll } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";
-import type { AiTask, DesignStage, VehicleDraft } from "../api/types.ts";
+import { isCar, VEHICLE_OF, type AiTask, type DesignStage, type VehicleDraft } from "../api/types.ts";
 import { storiesHref } from "../routes.ts";
 import { cx } from "../glass/index.ts";
 import { modelLine, type AiInfo, type useAiTask } from "./ai.tsx";
@@ -62,6 +62,18 @@ export const STATUS_WORD: Record<VehicleDraft["status"], string> = { designing: 
 
 /** The kind in words ("Truck"). */
 export const kindWord = (v: VehicleDraft["vehicle"]): string => VEHICLE_KINDS.find((k) => k.value === v)?.label ?? "Vehicle";
+
+/**
+ * A job card's kind tag: "Person", else the vehicle's kind. §67: a vehicle from photos only sends no kind (the helper
+ * reads it from the photos), so the stored "car" is only a default: once there is a design its own family names it
+ * ("Motorbike"), and before that it says "Vehicle".
+ */
+export function jobKindWord(d: Pick<VehicleDraft, "kind" | "vehicle" | "options" | "autoSave">): string {
+  if (draftKind(d) === "person") return "Person";
+  const first = d.options.find(isCar);
+  if (first) return kindWord(VEHICLE_OF[first.car.body] ?? d.vehicle);
+  return d.autoSave ? "Vehicle" : kindWord(d.vehicle);
+}
 
 /** A draft's kind (§66): a person or a vehicle; an older draft has none and is a vehicle. */
 export const draftKind = (d: Pick<VehicleDraft, "kind">): "person" | "car" => (d.kind === "person" ? "person" : "car");
@@ -138,20 +150,45 @@ export function drawingSeconds(d: Pick<VehicleDraft, "model" | "effort">): numbe
 /** The number of a real progress (a whole 0..100), or null when the API sent none. */
 const realProgress = (p: unknown): number | null => (typeof p === "number" && Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : null);
 
+/** The agent's milestone once photo `i` of `n` is read (design.py `_Progress.photo`: 5 + 20*i//n). */
+const photoMark = (i: number, n: number): number => 5 + Math.floor((20 * i) / Math.max(1, n));
+
+/** How many of `n` photos are read at milestone `p`: the agent's own rule worked forward, so any n is exact. */
+function photosRead(p: number, n: number): number {
+  let read = 0;
+  while (read < n && photoMark(read + 1, n) <= p) read += 1;
+  return read;
+}
+
+/** A repair round's band (88 up to the repaired answer, 92): the model is asked again, so it eases like drawing. */
+const REPAIR_FROM = 88;
+const REPAIRED = 92;
+
 /**
  * A design job's percent (§67), a whole number. Ready: 100. Stopped: 0 (keptPercent keeps where it stopped).
  * Designing with the agent's `progress` (its real milestone): eased on only within the current band, never up to the
  * next real one: waiting ≤ 2; the start (2) up to 4; looking from photo i of n towards (not to) the next photo; drawing
- * 30 → 80 over drawingSeconds, slow in and slow out (the answer is 85: never reached by time alone); checking a step
- * at a time up to 96. An older API without `progress`: the stage bar (stagedProgress), capped at 80 until the answer
+ * 30 → 80 over drawingSeconds, slow in and slow out (the answer is 85: never reached by time alone); a repair round
+ * (88) eases towards, never to, its answer (92); the other checking steps hold their real number (the next one may be
+ * a single step up). An older API without `progress`: the stage bar (stagedProgress), capped at 80 until the answer
  * (checking). It never sits at 99 waiting: without a real answer the most is 80.
+ *
+ * `seenAt` is when this milestone was first seen (keptPercent): within the looking and checking bands the agent writes
+ * no new stage, so the stage's start (`stageAt`) would make each new milestone jump to the top of its ease at once.
+ * Left out, the stage's start is used.
  */
-export function jobPercent(d: Pick<VehicleDraft, "status" | "stage" | "progress" | "stageAt" | "startedAt" | "photos" | "model" | "effort">, now = Date.now()): number {
+export function jobPercent(
+  d: Pick<VehicleDraft, "status" | "stage" | "progress" | "stageAt" | "startedAt" | "photos" | "model" | "effort">,
+  now = Date.now(),
+  seenAt?: number | null,
+): number {
   if (d.status === "ready") return 100;
   if (d.status !== "designing") return 0;
   const st = stageOf(d.stage);
   const p = realProgress(d.progress);
   const since = secsFrom(d.stageAt ?? d.startedAt, now);
+  /** how long this milestone has shown: from when it was first seen, else from the stage's start */
+  const held = typeof seenAt === "number" && Number.isFinite(seenAt) ? Math.max(0, (now - seenAt) / 1000) : since;
   let v: number;
   if (p === null) {
     const bar = stagedProgress(d.stage, secondsSince(d.startedAt, now)) * 100;
@@ -159,17 +196,17 @@ export function jobPercent(d: Pick<VehicleDraft, "status" | "stage" | "progress"
   } else if (st === "waiting") {
     v = Math.max(p, 2 * smooth(secsFrom(d.startedAt, now) / 10));
   } else if (p < 5) {
-    v = p + (4 - p) * smooth(since / 6);
+    v = p + (4 - p) * smooth(held / 6);
   } else if (p < 25) {
     const n = Math.max(1, d.photos.length);
-    const next = Math.min(25, 5 + (20 * (Math.floor(((p - 5) * n) / 20 + 1e-9) + 1)) / n);
-    v = p + Math.max(0, next - 1 - p) * smooth(since / 4);
+    const next = Math.min(25, photoMark(photosRead(p, n) + 1, n));
+    v = p + Math.max(0, next - 1 - p) * smooth(held / 4);
   } else if (p < 30) {
-    v = p + (29 - p) * smooth(since / 4);
+    v = p + (29 - p) * smooth(held / 4);
   } else if (p < 85) {
     v = Math.min(84, Math.max(p, 30 + (DRAWING_TOP - 30) * smooth(since / drawingSeconds(d))));
-  } else if (p < 97) {
-    v = p + (Math.min(96, p + 2) - p) * smooth(since / 8);
+  } else if (p >= REPAIR_FROM && p < REPAIRED) {
+    v = p + (REPAIRED - 1 - p) * smooth(held / drawingSeconds(d));
   } else {
     v = p;
   }
@@ -182,6 +219,8 @@ export const PERCENT_KEY = "cf.stories.jobPercent";
 /** The most runs kept there (the oldest go first). */
 const PERCENT_KEEP = 40;
 const heldPercent = new Map<string, number>();
+/** When each run's current milestone was first seen on this screen (jobPercent's `seenAt`). */
+const firstSeen = new Map<string, { p: number | null; at: number }>();
 
 function storedPercents(): Record<string, number> {
   try {
@@ -216,12 +255,16 @@ export const runKey = (d: Pick<VehicleDraft, "draftId" | "taskId">): string => `
 export function keptPercent(d: Pick<VehicleDraft, "draftId" | "taskId" | "status" | "stage" | "progress" | "stageAt" | "startedAt" | "photos" | "model" | "effort">, now = Date.now()): number {
   const key = runKey(d);
   if (d.status === "ready") {
+    firstSeen.delete(key);
     if (heldPercent.delete(key)) storePercent(key, null);
     return 100;
   }
   const held = heldPercent.get(key) ?? (Number(storedPercents()[key]) || 0);
   if (d.status !== "designing") return Math.min(99, held);
-  const pct = Math.max(held, jobPercent(d, now));
+  const real = realProgress(d.progress);
+  const seen = firstSeen.get(key);
+  if (!seen || seen.p !== real) firstSeen.set(key, { p: real, at: now });
+  const pct = Math.max(held, jobPercent(d, now, firstSeen.get(key)!.at));
   if (pct !== heldPercent.get(key)) {
     heldPercent.set(key, pct);
     storePercent(key, pct);
@@ -232,6 +275,7 @@ export function keptPercent(d: Pick<VehicleDraft, "draftId" | "taskId" | "status
 /** Test hook: forget the percents held in memory (as a reload does; localStorage stays). */
 export function forgetPercents(): void {
   heldPercent.clear();
+  firstSeen.clear();
 }
 
 /** A job's kept percent, ticking once a second while it designs. */
@@ -245,7 +289,7 @@ export function lookingAt(d: Pick<VehicleDraft, "status" | "stage" | "progress" 
   const p = realProgress(d.progress);
   if (d.status !== "designing" || stageOf(d.stage) !== "looking" || p === null || !d.photos.length) return null;
   const n = d.photos.length;
-  return Math.max(0, Math.min(n - 1, Math.floor(((p - 5) * n) / 20 + 1e-9)));
+  return Math.min(n - 1, photosRead(p, n));
 }
 
 /**
@@ -441,7 +485,42 @@ export function useVehicleDrafts(ws: string) {
     [ws, toast, reload],
   );
 
-  return { items: items ?? [], loaded: items !== null, error, reload, remove, again, cancel, fresh, announce };
+  /** §67: the vehicles the jobs saved by themselves (null until the first read), so a cast list can reload on a new one */
+  const saved = useMemo(() => (items === null ? null : [...new Set(items.map((d) => d.savedCharacterId).filter(Boolean))].sort().join(" ")), [items]);
+
+  return { items: items ?? [], loaded: items !== null, error, reload, remove, again, cancel, fresh, announce, saved };
+}
+
+/**
+ * §67: reloads a cast list when a job has newly saved itself as a vehicle (the server makes the vehicle when the job
+ * settles), so its card shows while the owner watches. The first read of the jobs only sets the start.
+ */
+export function useCastReload(saved: string | null, reload: () => Promise<unknown>): void {
+  const last = useRef<string | null>(null);
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  useEffect(() => {
+    if (saved === null) return;
+    const was = last.current;
+    last.current = saved;
+    if (was === null) return;
+    const before = new Set(was.split(" "));
+    if (saved.split(" ").some((id) => id && !before.has(id))) void reloadRef.current();
+  }, [saved]);
+}
+
+/** A vehicle's name made unique against the cast's names, as the API does (case and spaces ignored: "Bolt", "Bolt 2"),
+ * within the name limit; an empty name is "Vehicle". Keep it uses it, so an old named job or a later clash still saves. */
+export const CHARACTER_NAME_MAX = 30;
+export function uniqueName(name: string, taken: readonly string[]): string {
+  const base = (name.split(/\s+/).filter(Boolean).join(" ").slice(0, CHARACTER_NAME_MAX).trimEnd()) || "Vehicle";
+  const used = new Set(taken.map((t) => t.toLowerCase().split(/\s+/).filter(Boolean).join(" ")));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n += 1) {
+    const tail = ` ${n}`;
+    const candidate = base.slice(0, CHARACTER_NAME_MAX - tail.length).trimEnd() + tail;
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
 }
 
 /** The draft as a task, so the one TaskLine wording ("Designing your character with <model> · <effort>… N s") serves it. */
@@ -532,7 +611,7 @@ export function VehicleDraftCard({
         <span className="st-vdc__body">
           <span className="st-vdc__name">{draftTitle(draft)}</span>
           <span className="st-vdc__tags">
-            <Tag tone="coral">{kindWord(draft.vehicle)}</Tag>
+            <Tag tone="coral">{jobKindWord(draft)}</Tag>
             <Tag tone={draft.status === "ready" ? "mint" : draft.status === "failed" ? "sun" : "sky"}>{STATUS_WORD[draft.status]}</Tag>
           </span>
           {designing ? (
@@ -568,11 +647,13 @@ export function VehicleDraftCard({
 
 /**
  * Where a job's card goes (§66): a new design to its own draft page (persons too); a redesign to its character's own
- * page with `?draft=` (a vehicle's page for a vehicle); a job saved as a vehicle by itself (§67) to that vehicle.
+ * page with `?draft=` (a vehicle's page for a vehicle); a job saved as a vehicle by itself (§67) to that vehicle, but
+ * only once it is ready with nothing else to pick (while Make more runs, or with its extra options, the job's own page:
+ * that is the only place to pick one of them).
  */
-export function jobHref(d: Pick<VehicleDraft, "draftId" | "kind" | "characterId" | "savedCharacterId">): string {
+export function jobHref(d: Pick<VehicleDraft, "draftId"> & Partial<Pick<VehicleDraft, "kind" | "characterId" | "savedCharacterId" | "status" | "options">>): string {
   // §67: a job the server saved as a vehicle opens that vehicle
-  if (d.savedCharacterId) return storiesHref({ name: "car", characterId: d.savedCharacterId });
+  if (d.savedCharacterId && d.status === "ready" && (d.options?.length ?? 0) <= 1) return storiesHref({ name: "car", characterId: d.savedCharacterId });
   if (d.characterId) return storiesHref(draftKind(d) === "car" ? { name: "car", characterId: d.characterId, draft: d.draftId } : { name: "character", characterId: d.characterId, draft: d.draftId });
   return storiesHref({ name: "car_draft", draftId: d.draftId });
 }
@@ -638,7 +719,7 @@ export function DesignJobCard({
         <span className="st-djc__body">
           <span className="st-djc__name">{title}</span>
           <span className="st-djc__tags">
-            <Tag tone="coral">{kind === "person" ? "Person" : kindWord(draft.vehicle)}</Tag>
+            <Tag tone="coral">{jobKindWord(draft)}</Tag>
             <Tag tone={draft.status === "ready" ? "mint" : draft.status === "failed" ? "sun" : "sky"}>{word}</Tag>
             {designing ? <span className="st-djc__pct">{pct}%</span> : null}
           </span>

@@ -6188,6 +6188,9 @@ the fixer's own cases; `web/test/storiesOwnScript.test.tsx` › round 2). The ru
 
 ### 45.47 Drafts, main and villain, Vehicles (owner request, 2026-11-24; wins over anything above)
 
+> **§67 (2026-12-04) wins here for vehicles:** no "What is it?", no words and no hand-made vehicle; a vehicle is made
+> from photos only ([§67](#67-vehicles-from-photos-only-owner-request-2026-12-04)).
+
 Owner: "allow me to save drafts before making video and allow me to select cars or whatever vehicle (it could even be
 a plane) … images for the interior and exterior in the cars tab that we should change to vehicle instead of cars, for
 the main character and the villain character for each video", then "or rather vehicles (in plural)". ADR-97. All
@@ -6225,6 +6228,10 @@ additive; internal names stay (`kind:"car"`, `script.cars`, `CHAR#`, `STORY#`, t
 - **Later:** cockpit, handlebar and helm shots; photo-real vehicles (photos still give a cartoon vehicle).
 
 ### 45.48 Realistic vehicles: the photo's own shape (owner request, 2026-11-25; wins over anything above for how a vehicle is drawn, designed and edited)
+
+> **§67 (2026-12-04) wins here for the editor:** the Simple | Realistic switch and every Looks, Face and Moves control
+> are gone for vehicles; the stored look and its drawing stay
+> ([§67](#67-vehicles-from-photos-only-owner-request-2026-12-04)).
 
 Owner: "I should know it is [the real model] when I see it … go overboard with the realistic part, it should still be
 cartoon and animated." (The model's make is left out here and everywhere in the code, the labels, the prompts and the
@@ -6394,6 +6401,9 @@ as a new video. The original stays unchanged." ADR-113. Web only: no route, item
 - **Tests.** `storiesReuse.test.ts`, `e2e/stories-reuse.spec.ts`.
 
 ### 45.53 Design it really starts: name first, no endless wait (owner request, 2026-11-29; wins over §45.51 for how a new vehicle's Design it starts)
+
+> **§67 (2026-12-04) wins here for vehicles:** no name first; Design it needs a photo, and the helper names the vehicle
+> ([§67](#67-vehicles-from-photos-only-owner-request-2026-12-04)).
 
 Owner: "why does it say started and not actually happen ... replace the "starting..." to a loading effct and
 animation just like ... when you click reload", then "when you click design without having a name ... it should be

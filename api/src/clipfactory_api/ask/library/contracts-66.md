@@ -29,6 +29,8 @@ limit; the words kept with the draft) and §45.51's Vehicles list. Additive: no 
   write never fails the task, a refused one means the task was cancelled or taken over): `looking` before reading the
   photos (only when there are photos), `drawing` right before asking the model, `checking` when its answer goes back
   for a repair round (a first answer that is not JSON at all is repaired without this mark, so it stays `drawing`).
+  §67 V7 adds: `checking` is also written with the answer itself (85), so a first answer that passes says
+  `checking` too, never `drawing` after the drawing is done.
   Every read of a designing draft works out its `stage` from the task: `waiting` while the task is queued or not
   there yet, else the task's stage, else `drawing`.
 - **J6. Shapes.** The public VehicleDraft adds `kind` (`person`/`car`), `characterId` (string or null) and `stage`
