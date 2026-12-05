@@ -1,4 +1,4 @@
-// A vehicle's picture is its own photo (docs/CONTRACTS.md §68, ADR-128): a plain <img> cropped by data (a box of 0..1
+// A vehicle's picture is its own photo (docs/CONTRACTS.md §68, ADR-128): cropped by data (an SVG whose viewBox is the box) (a box of 0..1
 // and the aspect the design model saw), on the cast cards (Characters, Vehicles), at the top of a vehicle's page (with
 // Change picture when it has 2 or more outside photos) and on its finished design job, always beside the moving
 // drawing, never instead of it there. A photo whose shape is not the stored aspect shows whole, never cut. People do
@@ -122,12 +122,39 @@ async function click(el: HTMLElement, ms = 1500) {
 
 const cardOf = (name: string) => Array.from(document.querySelectorAll<HTMLElement>(".st-s-cast__card")).find((c) => c.querySelector(".st-s-cast__name")?.textContent === name)!;
 
-/** Tells an <img> it loaded at this natural size. */
-async function loaded(img: HTMLImageElement, w: number, h: number) {
+/** The off-screen Image a boxed photo is measured with (jsdom never loads one): the latest made, by its src. */
+class ProbeImage {
+  static made: ProbeImage[] = [];
+  onload: (() => void) | null = null;
+  naturalWidth = 0;
+  naturalHeight = 0;
+  src = "";
+  constructor() {
+    ProbeImage.made.push(this);
+  }
+}
+vi.stubGlobal("Image", ProbeImage);
+
+/** Tells the photo it loaded at this natural size: the off-screen probe when it is boxed, else its own <img>. */
+async function loaded(w: number, h: number) {
+  const probe = ProbeImage.made.at(-1);
+  if (probe?.onload) {
+    probe.naturalWidth = w;
+    probe.naturalHeight = h;
+    await act(async () => probe.onload?.());
+    return;
+  }
+  const img = document.querySelector<HTMLImageElement>("img.st-vphoto__img")!;
   Object.defineProperty(img, "naturalWidth", { value: w, configurable: true });
   Object.defineProperty(img, "naturalHeight", { value: h, configurable: true });
   await act(async () => img.dispatchEvent(new Event("load")));
 }
+
+/** The photo as shown: the cropped SVG or the whole <img>, by its accessible name. */
+const shown = () => document.querySelector<HTMLElement>(".st-vphoto__img")!;
+const nameOf = (el: Element | null | undefined) => el?.getAttribute("aria-label") ?? el?.getAttribute("alt");
+/** The photo file shown: the <img>'s src, or the cropped SVG's <image> href. */
+const srcOf = (el: Element | null | undefined) => el?.getAttribute("src") ?? el?.querySelector("image")?.getAttribute("href");
 
 /** A mock read, its pretend wait played out on the fake clock. */
 async function read<T>(p: Promise<T>): Promise<T> {
@@ -138,17 +165,23 @@ async function read<T>(p: Promise<T>): Promise<T> {
 const PIC: PhotoPicture = { assetId: "a1", url: "data:image/png;base64,AA", box: { x: 0.1, y: 0.2, w: 0.5, h: 0.4 }, aspect: 1.5, picked: true };
 
 describe("VehiclePhoto: a plain image, cropped by data, never cut wrong", () => {
-  it("crops to the box: the frame has the box's shape and the photo is scaled and moved so the box fills it", async () => {
+  it("crops to the box: the frame has the box's shape and the photo's viewBox is the box, nothing overflowing", async () => {
     await show(<VehiclePhoto picture={PIC} name="Verde" size={132} />);
-    const img = document.querySelector<HTMLImageElement>("img.st-vphoto__img")!;
-    expect(img.getAttribute("alt")).toBe("Verde, photo");
+    expect(nameOf(shown())).toBe("Verde, photo");
+    expect(shown().getAttribute("role")).toBe("img");
     expect(document.querySelector("canvas")).toBeNull();
-    await loaded(img, 1500, 1000);
+    await loaded(1500, 1000);
     const frame = document.querySelector<HTMLElement>(".st-vphoto__frame")!;
     expect(frame.dataset.crop).toBe("on");
-    expect(img.style.width).toBe("200%");
-    expect(parseFloat(img.style.left)).toBeCloseTo(-20, 5);
-    expect(parseFloat(img.style.top)).toBeCloseTo(-50, 5);
+    // The photo is drawn 1.5 wide and 1 high; the viewBox is the box on it: x 0.1 × 1.5, y 0.2, w 0.5 × 1.5, h 0.4.
+    const svg = document.querySelector<SVGSVGElement>("svg.st-vphoto__img--crop")!;
+    const viewBox = svg.getAttribute("viewBox")!.split(" ").map(Number);
+    expect(viewBox.map((n) => Math.round(n * 1e6) / 1e6)).toEqual([0.15, 0.2, 0.75, 0.4]);
+    const image = svg.querySelector("image")!;
+    expect(image.getAttribute("href")).toBe(PIC.url);
+    expect(Number(image.getAttribute("width"))).toBeCloseTo(1.5, 5);
+    expect(image.getAttribute("height")).toBe("1");
+    expect(document.querySelector("img.st-vphoto__img")).toBeNull(); // no oversized, moved <img> left to overflow
     // The frame has the box's shape, (0.5 × 1500) / (0.4 × 1000) = 1.875, inside the 132 px square: as wide as it.
     const at = photoLayout(PIC, { w: 1500, h: 1000 }, 132, 280);
     expect(at.frame).toBeCloseTo(1.875, 5);
@@ -161,22 +194,22 @@ describe("VehiclePhoto: a plain image, cropped by data, never cut wrong", () => 
 
   it("shows the whole photo, fitted inside, when the loaded photo's shape is not the stored aspect (a turned phone photo)", async () => {
     await show(<VehiclePhoto picture={PIC} name="Verde" size={132} />);
-    const img = document.querySelector<HTMLImageElement>("img.st-vphoto__img")!;
-    await loaded(img, 1000, 1500); // portrait, where the model saw a landscape photo
+    await loaded(1000, 1500); // portrait, where the model saw a landscape photo
     const frame = document.querySelector<HTMLElement>(".st-vphoto__frame")!;
     expect(frame.dataset.crop).toBe("off");
-    expect(img.classList.contains("st-vphoto__img--crop")).toBe(false);
+    expect(document.querySelector("svg.st-vphoto__img--crop")).toBeNull();
+    const img = document.querySelector<HTMLImageElement>("img.st-vphoto__img")!;
+    expect(img.getAttribute("alt")).toBe("Verde, photo");
     expect(img.style.width).toBe("");
-    expect(img.style.left).toBe("");
     const at = photoLayout(PIC, { w: 1000, h: 1500 }, 132, 280);
-    expect(at).toMatchObject({ crop: false, img: null });
+    expect(at).toMatchObject({ crop: false, view: null });
     expect(at.frame).toBeCloseTo(1000 / 1500, 5);
     expect(at.width).toBe(88);
   });
 
   it("keeps the measurement when the same photo comes back with a fresh signed url (no flicker into a wrong crop)", async () => {
     await show(<VehiclePhoto picture={PIC} name="Verde" size={132} />);
-    await loaded(document.querySelector<HTMLImageElement>("img.st-vphoto__img")!, 1000, 1500);
+    await loaded(1000, 1500);
     const frame = () => document.querySelector<HTMLElement>(".st-vphoto__frame")!;
     expect(frame().dataset.crop).toBe("off");
     await act(async () => root.render(<ToastProvider><VehiclePhoto picture={{ ...PIC, url: "data:image/png;base64,AB" }} name="Verde" size={132} /></ToastProvider>));
@@ -200,7 +233,7 @@ describe("the cast cards (§68)", () => {
   it("Vehicles: a vehicle with a photo picture shows its photo; one without keeps its moving drawing", async () => {
     await show(<CarsScreen {...page({ name: "cars" })} />);
     const verde = cardOf("Verde");
-    expect(verde.querySelector("img.st-vphoto__img")?.getAttribute("alt")).toBe("Verde, photo");
+    expect(nameOf(verde.querySelector(".st-vphoto__img"))).toBe("Verde, photo");
     expect(verde.querySelector("canvas")).toBeNull();
     const rosso = cardOf("Rosso");
     expect(rosso.querySelector("canvas[role=img]")).not.toBeNull();
@@ -209,7 +242,7 @@ describe("the cast cards (§68)", () => {
 
   it("Characters: the same for the vehicles, and every person keeps its moving drawing", async () => {
     await show(<CharactersScreen {...page({ name: "characters" })} />);
-    expect(cardOf("Verde").querySelector("img.st-vphoto__img")).not.toBeNull();
+    expect(cardOf("Verde").querySelector(".st-vphoto__img")).not.toBeNull();
     expect(cardOf("Rosso").querySelector("canvas[role=img]")).not.toBeNull();
     for (const name of ["Pip", "Bolt", "Dash", "Nana Rose"]) {
       expect(cardOf(name).querySelector("canvas[role=img]"), name).not.toBeNull();
@@ -223,7 +256,7 @@ describe("a vehicle's page leads with its photo (§68)", () => {
     await show(<CarsScreen {...page({ name: "car", characterId: VERDE })} />);
     const card = document.querySelector<HTMLElement>("section.st-vphoto-card.st-glass")!;
     expect(card).not.toBeNull();
-    expect(card.querySelector("img.st-vphoto__img")?.getAttribute("alt")).toBe("Verde, photo");
+    expect(nameOf(card.querySelector(".st-vphoto__img"))).toBe("Verde, photo");
     expect(document.querySelector(".st-s-editor__preview canvas[role=img]")).not.toBeNull();
     // The photo card comes before the editor.
     expect(card.compareDocumentPosition(document.querySelector(".st-s-editor")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -254,7 +287,7 @@ describe("a vehicle's page leads with its photo (§68)", () => {
     expect(set).toHaveBeenCalledTimes(1);
     expect(set).toHaveBeenCalledWith("stories", VERDE, first!.assetId);
     expect(document.querySelector(".st-vphoto-pick__list")).toBeNull();
-    expect(document.querySelector<HTMLImageElement>(".st-vphoto-card img.st-vphoto__img")!.getAttribute("src")).toBe(first!.url);
+    expect(srcOf(document.querySelector(".st-vphoto-card .st-vphoto__img"))).toBe(first!.url);
     const now = await read(api.getCharacter("stories", VERDE));
     expect(now.photoPicture).toMatchObject({ assetId: first!.assetId, picked: true });
     // Its version stays: an open editor stays valid.
@@ -277,7 +310,7 @@ describe("a vehicle's page leads with its photo (§68)", () => {
     const del = vi.spyOn(api, "deleteReference");
     await show(<CarsScreen {...page({ name: "car", characterId: VERDE })} />);
     const [first, second] = store.characters.find((c) => c.characterId === VERDE)!.references;
-    const shownSrc = () => document.querySelector<HTMLImageElement>(".st-vphoto-card img.st-vphoto__img")?.getAttribute("src");
+    const shownSrc = () => srcOf(document.querySelector(".st-vphoto-card .st-vphoto__img"));
     expect(shownSrc()).toBe(second!.url);
     await click(control("Remove outside photo 2"), 50);
     expect(shownSrc()).toBe(first!.url);
@@ -298,7 +331,7 @@ describe("a vehicle's page leads with its photo (§68)", () => {
     const verde = store.characters.find((c) => c.characterId === VERDE)!;
     verde.references[0]!.side = "inside";
     await show(<CarsScreen {...page({ name: "car", characterId: VERDE })} />);
-    expect(document.querySelector(".st-vphoto-card img.st-vphoto__img")).not.toBeNull();
+    expect(document.querySelector(".st-vphoto-card .st-vphoto__img")).not.toBeNull();
     expect(() => control("Change picture")).toThrow();
   });
 
@@ -328,11 +361,11 @@ describe("the finished design job (§68)", () => {
     expect(d.savedCharacterId).toBeTruthy();
     const stage = document.querySelector<HTMLElement>(".st-vjob__stage")!;
     expect(stage.querySelectorAll("canvas")).toHaveLength(1);
-    const img = stage.querySelector<HTMLImageElement>("img.st-vphoto__img")!;
+    const img = stage.querySelector<HTMLElement>(".st-vphoto__img")!;
     expect(img).not.toBeNull();
     const saved = await read(api.getCharacter("stories", d.savedCharacterId!));
     expect(saved.photoPicture).toBeTruthy();
-    expect(img.getAttribute("src")).toBe(saved.photoPicture!.url);
+    expect(srcOf(img)).toBe(saved.photoPicture!.url);
     // The photo comes first, the moving drawing under it.
     expect(img.compareDocumentPosition(stage.querySelector("canvas")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The owner then deletes the vehicle's photos: opened again, the job shows no photo (never the job's own copy of a
@@ -347,6 +380,6 @@ describe("the finished design job (§68)", () => {
     await wait(2500);
     const again = document.querySelector<HTMLElement>(".st-vjob__stage")!;
     expect(again.querySelectorAll("canvas")).toHaveLength(1);
-    expect(again.querySelector("img.st-vphoto__img")).toBeNull();
+    expect(again.querySelector(".st-vphoto__img")).toBeNull();
   });
 });

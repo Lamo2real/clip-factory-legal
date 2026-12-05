@@ -394,9 +394,10 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     const name = (await openIt.textContent())!.trim().replace(/^Open /, "");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
     await expect(page.locator(".st-vjob__stage canvas.st-car-preview")).toHaveCount(1);
-    // §68: its own photo above the moving drawing, a plain image on the same stage (still one canvas).
-    await expect(page.locator(".st-vjob__stage img.st-vphoto__img")).toHaveCount(1);
-    await expect(page.locator(".st-vjob__stage img.st-vphoto__img")).toHaveAttribute("alt", `${name}, photo`);
+    // §68: its own photo above the moving drawing, a plain image on the same stage (still one canvas): cropped, an SVG
+    // whose viewBox is the box; whole, an <img>. Either way one image named "{name}, photo".
+    await expect(page.locator(".st-vjob__stage .st-vphoto__img")).toHaveCount(1);
+    await expect(page.locator(".st-vjob__stage").getByRole("img", { name: `${name}, photo`, exact: true })).toHaveCount(1);
     await openIt.click();
     await expect(page).toHaveURL(/\/stories\/vehicles\/[0-9A-Z]{26}$/, { timeout: 20_000 });
     await settle(page);
@@ -404,7 +405,7 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(page.locator(".st-s-refs__item")).toHaveCount(3, { timeout: 15_000 });
     // §68: the page leads with its photo in a glass card (Change picture: 3 outside photos); the moving drawing stays.
-    await expect(page.locator(".st-vphoto-card img.st-vphoto__img")).toBeVisible();
+    await expect(page.locator(".st-vphoto-card .st-vphoto__img")).toBeVisible();
     await expect(page.locator(".st-vphoto-card").getByRole("button", { name: "Change picture", exact: true })).toBeVisible();
     await expect(page.locator(".st-s-editor__preview canvas")).toHaveCount(1);
     const saved = (await store(page))!.characters.find((c) => c.characterId === car.id);
@@ -413,7 +414,7 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     const card = page.locator(".st-s-cast__card", { hasText: name });
     await expect(card.locator(".st-s-tag").first()).toHaveText("Vehicle");
     // Its card shows its photo; Rosso (no photos) keeps its moving drawing.
-    await expect(card.locator("img.st-vphoto__img")).toHaveCount(1);
+    await expect(card.locator(".st-vphoto__img")).toHaveCount(1);
     await expect(card.locator("canvas")).toHaveCount(0);
     await expect(page.locator(".st-s-cast__card", { hasText: "Rosso" }).locator("canvas")).toHaveCount(1);
   });

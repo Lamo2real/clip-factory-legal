@@ -6,8 +6,11 @@
 // It crops only when the box and the aspect are there and the photo, once loaded, has that aspect (within 4%): a phone
 // photo whose rotation tag the model's copy and the browser read differently would otherwise be cut wrong, so then
 // (and with no box) the whole photo shows, fitted inside, never cut. No object-view-box (WebKit has none).
+// The crop is an SVG whose viewBox is the box (the photo drawn as an <image> in it): it cuts natively, so nothing
+// overflows its frame (a moved, oversized <img> would leave scrollable overflow behind, even with overflow hidden).
+// The photo's size is measured off-screen (an Image object, cached photos included); the whole photo is a plain <img>.
 import "../styles/sd-vphoto.css";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { PhotoPicture } from "../api/types.ts";
 
 /** How far the loaded photo's shape may be from the stored aspect before the crop is dropped (4%). */
@@ -31,7 +34,7 @@ export function cropsTo(picture: Pick<PhotoPicture, "box" | "aspect">, natural: 
   return Math.abs(aspect - natural.w / natural.h) / aspect <= ASPECT_SLACK;
 }
 
-/** Where the frame and the photo go: the frame's shape and width, and (cropped) the photo's size and place in it. */
+/** Where the frame and the photo go: the frame's shape and width, and (cropped) the photo's shape and the viewBox on it. */
 export function photoLayout(picture: Pick<PhotoPicture, "box" | "aspect">, natural: { w: number; h: number } | null, size: number | undefined, tall: number) {
   const crop = cropsTo(picture, natural);
   const box = picture.box;
@@ -41,8 +44,9 @@ export function photoLayout(picture: Pick<PhotoPicture, "box" | "aspect">, natur
   const frame = cut ? (cut.w * ratio) / cut.h : ratio;
   // At most `size` wide and `size` (or `tall`) high: a wide frame fills the width, a tall one the height.
   const width = Math.round(Math.min(size ?? Number.POSITIVE_INFINITY, (size ?? tall) * frame) * 100) / 100;
-  const img = cut ? { width: 100 / cut.w, left: (-cut.x / cut.w) * 100, top: (-cut.y / cut.h) * 100 } : null;
-  return { crop: !!cut, frame, width, img };
+  // Cropped: the photo is drawn `ratio` wide and 1 high, and the viewBox is the box on it.
+  const view = cut ? { ratio, x: cut.x * ratio, y: cut.y, w: cut.w * ratio, h: cut.h } : null;
+  return { crop: !!cut, frame, width, view };
 }
 
 /**
@@ -54,21 +58,42 @@ export function VehiclePhoto({ picture, name, size, tall = 280 }: { picture: Pho
   // measured again, a fresh signature of the same photo is not.
   const [seen, setSeen] = useState<{ assetId: string; w: number; h: number } | null>(null);
   const natural = seen && seen.assetId === picture.assetId ? seen : null;
-  const { crop, frame, width, img } = photoLayout(picture, natural, size, tall);
+  const { assetId, url } = picture;
+  const boxed = goodBox(picture.box);
+  // A boxed photo is measured off-screen before (and while) it is drawn cropped; a whole one by its own <img>.
+  useEffect(() => {
+    if (!boxed) return;
+    let live = true;
+    const probe = new Image();
+    probe.onload = () => {
+      if (live) setSeen({ assetId, w: probe.naturalWidth, h: probe.naturalHeight });
+    };
+    probe.src = url;
+    return () => {
+      live = false;
+      probe.onload = null;
+    };
+  }, [assetId, url, boxed]);
+  const { crop, frame, width, view } = photoLayout(picture, natural, size, tall);
   const frameStyle: CSSProperties = { aspectRatio: String(frame), width: `min(100%, ${width}px)` };
-  const imgStyle: CSSProperties | undefined = img ? { width: `${img.width}%`, left: `${img.left}%`, top: `${img.top}%` } : undefined;
+  const label = `${name}, photo`;
   return (
     <span className={size ? "st-vphoto st-vphoto--fit" : "st-vphoto"} style={size ? { width: size, height: size } : undefined}>
       <span className="st-vphoto__frame" data-crop={crop ? "on" : "off"} style={frameStyle}>
-        <img
-          className={crop ? "st-vphoto__img st-vphoto__img--crop" : "st-vphoto__img"}
-          src={picture.url}
-          alt={`${name}, photo`}
-          decoding="async"
-          draggable={false}
-          style={imgStyle}
-          onLoad={(e) => setSeen({ assetId: picture.assetId, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-        />
+        {view ? (
+          <svg className="st-vphoto__img st-vphoto__img--crop" role="img" aria-label={label} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
+            <image href={url} x={0} y={0} width={view.ratio} height={1} preserveAspectRatio="none" />
+          </svg>
+        ) : (
+          <img
+            className="st-vphoto__img"
+            src={url}
+            alt={label}
+            decoding="async"
+            draggable={false}
+            onLoad={(e) => setSeen({ assetId, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+          />
+        )}
       </span>
     </span>
   );

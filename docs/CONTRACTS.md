@@ -23722,7 +23722,8 @@ and no Terraform change. Nothing is drawn or stored as a new file: the crop is d
     shadow ring, never a border; 48 px touch on phones). A tap saves it (P7), with a click sound on the tap and no
     celebration, then folds back; an error shows its message and keeps the row open. The moving drawing stays below;
   - the finished job page (§67 V11): the photo above the moving drawing in the same card, with exactly one drawing.
-- **P11. The crop on screen.** A plain image, never a canvas, alt "{name}, photo". It crops only when the box and
+- **P11. The crop on screen.** A plain image, never a canvas, named "{name}, photo": cropped, an SVG whose `viewBox`
+  is the box (it cuts natively, so nothing overflows its frame); whole, an `<img>`. It crops only when the box and
   `aspect` are both there and `aspect` is within 4 % of the photo's real shape (measured when it loads). Otherwise the
   whole photo shows, fitted inside, never cut. This also guards against a sideways phone photo whose stored shape
   disagrees. The shape is measured per photo (its asset id), not per signed url. While a photo waits for its Undo

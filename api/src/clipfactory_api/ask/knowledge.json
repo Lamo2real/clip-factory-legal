@@ -1,5 +1,5 @@
 {
- "version": "0e5f1b391973",
+ "version": "0f3cddb84a57",
  "parts": [
   {
    "id": "app-map",
@@ -435,7 +435,7 @@
    "id": "contracts-68",
    "title": "CONTRACTS: 68. A vehicle's picture is its own photo (owner decision, 2026-12-05)",
    "line": "ADR-128. The owner picked the free photo version of §67's open \"realistic look\" item: the owner's own photo,",
-   "chars": 9035
+   "chars": 9153
   },
   {
    "id": "adr-01",
@@ -1191,7 +1191,7 @@
    "id": "adr-128",
    "title": "DECISIONS: ADR-128 A vehicle's picture is a crop stored as data on its own photo",
    "line": "§68: a vehicle's picture is the owner's own outside photo, cropped to the vehicle by a box the design call returns.",
-   "chars": 2787
+   "chars": 2842
   },
   {
    "id": "architecture-overview",
