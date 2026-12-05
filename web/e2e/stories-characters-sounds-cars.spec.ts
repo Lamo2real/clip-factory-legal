@@ -3,10 +3,11 @@
 // * Sounds (§45.41): every voice, noise and effect has a play button that plays the synth's own sample (Web Audio is
 //   watched: each source started names its file), one at a time, a second tap stops it, a play button never picks its
 //   chip and never makes the click sound, a car hears its car sounds, and the part keeps 44 px targets (48 on phones).
-// * Cars (§45.42, shown as Vehicles since §45.47): the rail's Vehicles, right under Characters, › Make a vehicle opens
-//   the flow ("What is it?" first); New character › A vehicle takes photos by drag and drop (3 dropped photos, 3
-//   thumbnails); Design it makes 3 cartoon cars to pick from; the picked one saves as a vehicle in Vehicles, and
-//   Characters shows it too with its Vehicle tag; the vehicle pages keep the studio's rules.
+// * Cars (§45.42, shown as Vehicles since §45.47; photos only since §67): the rail's Vehicles, right under Characters,
+//   › Make a vehicle opens New vehicle (the photo strips, the model chip and Design it, nothing else); it takes photos
+//   by drag and drop (3 dropped photos, 3 thumbnails); Design it opens the job's own page with its percent, and the
+//   vehicle the server saved by itself opens from there (Open); it is in Vehicles, and Characters shows it too with its
+//   Vehicle tag; the vehicle pages keep the studio's rules.
 // * A person and a car (§45.43): Production's cast picker takes the main character plus a car, and the practice
 //   writer's car scenes draw.
 // * Series (§45.44): "My first car" made with the main character and the car, an idea filed in it, the "All ▾" switch,
@@ -200,18 +201,6 @@ async function dropFiles(page: Page, target: Locator, names: string[]) {
   await drag.dispose();
 }
 
-/** Whether each option's picture sits wholly inside its own card and is at least this wide. */
-const artInside = (opts: Locator, min: number) =>
-  opts.evaluateAll(
-    (els, least) =>
-      els.map((o) => {
-        const a = o.querySelector(".st-s-pick__art")!.getBoundingClientRect();
-        const r = o.getBoundingClientRect();
-        return a.width >= least - 0.5 && a.top >= r.top - 0.5 && a.bottom <= r.bottom + 0.5 && a.left >= r.left - 0.5 && a.right <= r.right + 0.5;
-      }),
-    min,
-  );
-
 // ---------- A. Sound samples (§45.41) ----------
 
 test.describe("sounds", () => {
@@ -362,19 +351,23 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await expect(page.getByRole("heading", { name: "New vehicle", exact: true })).toBeVisible();
     await expect(page.locator(".st-s-photos__zone")).toHaveCount(2);
     await expect(page.locator(".st-s-kindbox")).toHaveCount(0);
-    // What is it? (§45.47): six kinds, Car to start.
-    await expect(page.locator(".st-s-vkindbox .st-s-pick__label")).toHaveText(["Car", "Truck", "Bus", "Motorbike", "Plane", "Boat"]);
+    // §67: photos only: no What is it?, no words box, no name and no editor.
+    await expect(page.getByText("What is it?")).toHaveCount(0);
+    await expect(page.locator(".st-s-design--car textarea")).toHaveCount(0);
+    await expect(page.locator(".st-s-editor")).toHaveCount(0);
   });
 
-  await test.step("New character › A vehicle shows the photo drop, and 3 dropped photos show 3 thumbnails", async () => {
+  await test.step("New character is for people; Make a vehicle takes the photo drop, and 3 dropped photos show 3 thumbnails", async () => {
     await rail(page, "Characters");
     await page.getByRole("link", { name: /New character/ }).first().click();
     await expect(page).toHaveURL(/\/stories\/characters\/new/);
     await settle(page);
     await expect(page.locator(".st-s-photos")).toHaveCount(0);
-    // The two big tiles each show their picture inside the tile.
-    expect(await artInside(page.locator(".st-s-kindbox .st-s-pick__opt"), 72)).toEqual([true, true]);
-    await page.locator(".st-s-kindbox .st-s-pick__opt", { hasText: "A vehicle" }).click();
+    await expect(page.locator(".st-s-kindbox")).toHaveCount(0);
+    await rail(page, "Characters");
+    await page.getByRole("link", { name: "Make a vehicle", exact: true }).click();
+    await expect(page).toHaveURL(/\/stories\/vehicles\/new$/);
+    await settle(page);
     // The Outside strip (the Inside one is under it).
     const zone = page.locator(".st-s-photos__zone").first();
     await expect(zone).toBeVisible();
@@ -390,42 +383,27 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await expect(page.getByRole("button", { name: "Remove photo 3" })).toBeVisible();
   });
 
-  await test.step("Design it makes 3 cartoon cars; picking the second and saving makes a vehicle in Vehicles", async () => {
-    await page.getByLabel("What is it like? (you can skip this)").fill("my red hatchback, a bit old");
+  await test.step("Design it from the photos alone: the job's page, then the vehicle saved by itself, in Vehicles", async () => {
     // The model chip: the owner's pick for character_design (Fable 5.2 · High unless changed).
     await expect(page.locator(".st-s-design--car .st-s-ai-btn")).toBeVisible();
-    // A new vehicle is named before Design it (the owner, 29 Nov): the editor's Name and personality.
-    await page.locator(".st-s-editor__parts").getByText("Name and personality", { exact: true }).click();
-    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Zippy");
     await page.getByRole("button", { name: "Design it", exact: true }).click();
-    // §66: the design is a job; the owner lands on Characters, where its card shows how it goes, then Open.
-    await expect(page).toHaveURL(/\/stories\/characters$/, { timeout: 20_000 });
-    const job = page.locator(".st-s-jobs .st-djc", { hasText: "Zippy" });
-    await expect(job).toBeVisible();
-    await expect(job).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
-    await job.getByRole("link", { name: "Open Zippy", exact: true }).click();
-    await expect(page).toHaveURL(/\/stories\/vehicles\/draft\/[0-9A-Z]{26}$/);
-    const cards = page.locator(".st-s-caropts .st-s-pick__opt");
-    await expect(cards).toHaveCount(3, { timeout: 20_000 });
-    await expect(page.getByRole("heading", { name: "Pick one" })).toBeVisible();
-    await expect(cards.first()).toContainText("Picked");
-    expect(await cards.locator("canvas.st-car-preview").count()).toBe(3);
-    // Each cartoon car is drawn big inside its own card, above its name (never squeezed into a small box).
-    expect(await artInside(cards, 96)).toEqual([true, true, true]);
-    const second = (await cards.nth(1).locator(".st-s-pick__label").textContent())!.trim();
-    await cards.nth(1).click();
-    await expect(cards.nth(1)).toContainText("Picked");
-    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(second);
-    await page.getByRole("button", { name: "Save vehicle" }).click();
+    // §67: the job's own page (its percent while it runs), then the vehicle the server saved, with Open.
+    await expect(page).toHaveURL(/\/stories\/vehicles\/draft\/[0-9A-Z]{26}$/, { timeout: 20_000 });
+    const openIt = page.locator(".st-vjob .st-s-actionbar a.st-btn--main");
+    await expect(openIt).toHaveText(/^Open /, { timeout: 30_000 });
+    const name = (await openIt.textContent())!.trim().replace(/^Open /, "");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    await expect(page.locator(".st-vjob__stage canvas.st-car-preview")).toHaveCount(1);
+    await openIt.click();
     await expect(page).toHaveURL(/\/stories\/vehicles\/[0-9A-Z]{26}$/, { timeout: 20_000 });
     await settle(page);
-    car = { id: page.url().split("/").pop()!, name: second };
-    await expect(page.getByRole("heading", { name: second, exact: true })).toBeVisible();
+    car = { id: page.url().split("/").pop()!, name };
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(page.locator(".st-s-refs__item")).toHaveCount(3, { timeout: 15_000 });
     const saved = (await store(page))!.characters.find((c) => c.characterId === car.id);
-    expect(saved).toMatchObject({ name: second, kind: "car" });
+    expect(saved).toMatchObject({ name, kind: "car" });
     await rail(page, "Vehicles");
-    await expect(page.locator(".st-s-cast__card", { hasText: second }).locator(".st-s-tag").first()).toHaveText("Vehicle");
+    await expect(page.locator(".st-s-cast__card", { hasText: name }).locator(".st-s-tag").first()).toHaveText("Vehicle");
   });
 
   await test.step("Production's cast picker takes the main character plus up to 2 vehicles", async () => {
@@ -545,9 +523,9 @@ test.describe("cars", () => {
     [390, 844, true],
     [1280, 800, false],
   ] as const)
-    test(`a vehicle from 3 photos: pick the second option, save, and it is in Vehicles as a Vehicle (${w})`, async ({ browser }) => {
+    test(`a vehicle from 3 photos: the job's percent, then the vehicle saved by itself, in Vehicles as a Vehicle (${w})`, async ({ browser }) => {
       test.setTimeout(90_000);
-      const ctx = await context(browser, w, h, touch, { taskSeconds: 1 });
+      const ctx = await context(browser, w, h, touch, { taskSeconds: 1, vehicleSeconds: 8 });
       const page = await ctx.newPage();
       // An old link to Cars still opens the page; its links go to the Vehicles address.
       await open(page, "/stories/cars");
@@ -555,61 +533,49 @@ test.describe("cars", () => {
       await expect(page).toHaveURL(/\/stories\/vehicles\/new$/);
       await expect(page.getByRole("heading", { name: "New vehicle", exact: true })).toBeVisible();
       await expect(page.getByText("Front, side, back. Up to 6.")).toBeVisible();
+      // No photo: Design it says so.
+      await page.getByRole("button", { name: "Design it", exact: true }).click();
+      await expect(page.locator(".st-s-design--car").getByText("Add a photo of your vehicle.")).toBeVisible();
       await page.locator('.st-s-photos input[type="file"]').first().setInputFiles(
         ["front.png", "side.png", "back.png"].map((name) => ({ name, mimeType: "image/png", buffer: Buffer.from(PNG, "base64") })),
       );
       await expect(page.locator(".st-s-photos__item")).toHaveCount(3);
       await expect(page.locator(".st-s-photos__item.is-ready")).toHaveCount(3, { timeout: 15_000 });
-      await page.getByLabel("What is it like? (you can skip this)").fill("my red hatchback, a bit old");
-      // No name yet: Design it says so in red and opens the editor's Name, marked and ready to type in.
+      expect(await audit(page, `New vehicle ${w}`, touch && w < 768)).toEqual([]);
       await page.getByRole("button", { name: "Design it", exact: true }).click();
-      await expect(page.locator(".st-s-design--car").getByText("Give it a name first.")).toBeVisible();
-      const name = page.getByRole("textbox", { name: "Name", exact: true });
-      await expect(name).toBeFocused();
-      await expect(name).toHaveAttribute("aria-invalid", "true");
-      await name.fill("Zoomer");
-      await expect(name).not.toHaveAttribute("aria-invalid", "true");
-      await page.getByRole("button", { name: "Design it", exact: true }).click();
-      // §66: the design is a job; the owner lands on Characters and sees its card until it is ready, then opens it.
-      await expect(page).toHaveURL(/\/stories\/characters$/, { timeout: 20_000 });
-      const job = page.locator(".st-s-jobs .st-djc", { hasText: "Zoomer" });
-      await expect(job).toBeVisible();
-      await expect(job).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
-      expect(await audit(page, `A ready design job ${w}`, touch && w < 768)).toEqual([]);
-      await job.getByRole("link", { name: "Open Zoomer", exact: true }).click();
+      // §67: the job's own page: the big percent, the step, the photos, Cancel, and that the owner can leave.
       await expect(page).toHaveURL(/\/stories\/vehicles\/draft\/[0-9A-Z]{26}$/, { timeout: 20_000 });
-      const cards = page.locator(".st-s-caropts .st-s-pick__opt");
-      await expect(cards).toHaveCount(3, { timeout: 20_000 });
-      await expect(page.getByRole("heading", { name: "Pick one" })).toBeVisible();
-      await expect(cards.first()).toContainText("Picked");
-      expect(await audit(page, `Pick one ${w}`, touch && w < 768)).toEqual([]);
-      const second = (await cards.nth(1).locator(".st-s-pick__label").textContent())!.trim();
-      await cards.nth(1).click();
-      await expect(cards.nth(1)).toContainText("Picked");
-      await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(second);
-      await page.getByRole("button", { name: "Save vehicle" }).click();
+      await expect(page.locator(".st-vdp__pct")).toHaveText(/^\d{1,2}%$/);
+      await expect(page.locator(".st-vdp__step")).toBeVisible();
+      await expect(page.getByText("You can leave. It keeps going.")).toBeVisible();
+      await expect(page.locator(".st-vdp__photos img")).toHaveCount(3);
+      expect(await audit(page, `A running design job ${w}`, touch && w < 768)).toEqual([]);
+      const openIt = page.locator(".st-vjob .st-s-actionbar a.st-btn--main");
+      await expect(openIt).toHaveText(/^Open /, { timeout: 30_000 });
+      const name = (await openIt.textContent())!.trim().replace(/^Open /, "");
+      expect(await audit(page, `A finished design job ${w}`, touch && w < 768)).toEqual([]);
+      await openIt.click();
       await expect(page).toHaveURL(/\/stories\/vehicles\/[0-9A-Z]{26}$/, { timeout: 20_000 });
-      await expect(page.getByRole("heading", { name: second, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
       // The photos it was made from stay with it.
       await expect(page.locator(".st-s-refs__item")).toHaveCount(3, { timeout: 15_000 });
-      // Back to Vehicles: the new vehicle and Rosso, each a Vehicle.
+      // Back to Vehicles: the new vehicle and Rosso, each a Vehicle; the job says Ready and opens the vehicle.
       await page.locator(".st-s-head").getByRole("link", { name: /Vehicles$/ }).click();
       await expect(page).toHaveURL(/\/stories\/vehicles$/);
-      const card = page.locator(".st-s-cast__card", { hasText: second });
+      const card = page.locator(".st-s-cast__card", { hasText: name });
       await expect(card).toBeVisible();
       await expect(card.locator(".st-s-tag").first()).toHaveText("Vehicle");
       await expect(page.locator(".st-s-cast__card", { hasText: "Rosso" }).locator(".st-s-tag").first()).toHaveText("Vehicle");
+      await expect(page.locator('.st-djc[data-status="ready"]')).toHaveCount(1);
       // Characters shows the whole cast: the people and the new vehicle, with its Vehicle tag.
       await go(page, "/stories/characters");
-      await expect(page.locator(".st-s-cast__card", { hasText: second }).locator(".st-s-tag").first()).toHaveText("Vehicle");
+      await expect(page.locator(".st-s-cast__card", { hasText: name }).locator(".st-s-tag").first()).toHaveText("Vehicle");
       await expect(page.locator(".st-s-cast__card", { hasText: "Pip" })).toBeVisible();
       await ctx.close();
     });
 
-  test("Make a vehicle (/stories/vehicles/new) and the car editor's parts keep the studio's rules", async ({ browser }) => {
+  test("New vehicle (/stories/vehicles/new) and a vehicle's page (only Sounds and Name) keep the studio's rules", async ({ browser }) => {
     test.setTimeout(180_000);
-    // 320 to 1920 wide (§45.48): the Looks part also with the Realistic drawing, its Roof, Cartoon and Brakes picks and the
-    // "More details" fold open; Moves also with Front and Rear (the nose and the tail head on) tried.
     for (const [w, h, touch] of [
       [320, 640, true],
       [768, 1024, false],
@@ -619,31 +585,12 @@ test.describe("cars", () => {
       const ctx = await context(browser, w, h, touch);
       const page = await ctx.newPage();
       await open(page, "/stories/vehicles/new");
-      for (const part of ["Looks", "Face", "Moves", "Sounds"]) {
-        await page.locator(".st-s-editor__parts .st-s-pick__opt", { hasText: part }).click();
-        if (part === "Face") await page.locator(".st-s-pick__opt", { hasText: "Headlight eyes" }).click();
-        expect(await audit(page, `The car's ${part} ${w}`, touch && w < 768)).toEqual([]);
-        if (part === "Looks") {
-          await page.locator(".st-s-pick__opt", { hasText: /^Realistic$/ }).click();
-          for (const [group, option] of [
-            ["Roof", "Open top"],
-            ["Cartoon", "A lot"],
-            ["Brakes", "Coloured"],
-          ] as const) {
-            await page.getByRole("radiogroup", { name: group, exact: true }).locator(".st-s-pick__opt", { hasText: option }).click();
-          }
-          await expect(page.getByRole("radiogroup", { name: "Brake colour", exact: true })).toBeVisible();
-          await expect(page.locator(".st-s-editor__seen")).toContainText("Open top");
-          await page.locator("details.st-s-tech summary", { hasText: "More details" }).click();
-          expect(await audit(page, `The car's Looks, realistic, more details ${w}`, touch && w < 768)).toEqual([]);
-        }
-        if (part === "Moves") {
-          for (const view of ["Front", "Rear"]) {
-            await page.locator(".st-s-moves .st-s-pick__opt", { hasText: new RegExp(`^${view}$`) }).click();
-            await expect(page.locator(".st-s-editor__now")).toContainText(view);
-            expect(await audit(page, `The car's Moves, ${view} ${w}`, touch && w < 768)).toEqual([]);
-          }
-        }
+      expect(await audit(page, `New vehicle ${w}`, touch && w < 768)).toEqual([]);
+      await go(page, `/stories/vehicles/${C.rosso}`);
+      await expect(page.locator(".st-s-editor__parts .st-s-pick__label")).toHaveText(["Sounds", "Name"]);
+      for (const part of ["Sounds", "Name"]) {
+        await page.locator(".st-s-editor__parts .st-s-pick__opt", { hasText: new RegExp(`^${part}$`) }).click();
+        expect(await audit(page, `A vehicle's ${part} ${w}`, touch && w < 768)).toEqual([]);
       }
       await ctx.close();
     }

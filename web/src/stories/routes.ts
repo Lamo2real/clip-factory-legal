@@ -12,7 +12,7 @@ export type StoriesPage =
   /** `?ask=1` opens Ask for ideas at once (a series' "Ask for ideas") */
   | { name: "ideas"; seriesId?: string; ask?: true }
   | { name: "characters" }
-  /** `?kind=car` starts on the car tile (§45.42) */
+  /** `?kind=car` makes a vehicle (§45.42; since §67 the photos-only New vehicle page, as `car_new`) */
   | { name: "character_new"; kind?: CharacterKind }
   /** `?draft=` (§66): a redesign job of this character to show (there only when the address has an id) */
   | { name: "character"; characterId: string; draft?: string }
@@ -22,10 +22,14 @@ export type StoriesPage =
    * `/stories/cars…` still opens the same pages.
    */
   | { name: "cars" }
+  /** §67: New vehicle, from photos only (photos, the model, Design it) */
   | { name: "car_new" }
   /** `?draft=` (§66): a redesign job of this vehicle to show (there only when the address has an id) */
   | { name: "car"; characterId: string; draft?: string }
-  /** One vehicle draft's page (a "Design with AI" run kept on the server): `/stories/vehicles/draft/{draftId}` */
+  /**
+   * One vehicle draft's page (a "Design with AI" run kept on the server): `/stories/vehicles/draft/{draftId}`; since
+   * §67 also the job's progress page (its percent, step and photos; the saved vehicle when done)
+   */
   | { name: "car_draft"; draftId: string }
   /** The engine sounds library (§45.54): `/stories/vehicles/engine-sounds` (`/stories/cars/engine-sounds` too) */
   | { name: "engine_sounds" }

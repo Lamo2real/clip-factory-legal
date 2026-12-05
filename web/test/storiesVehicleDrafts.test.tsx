@@ -2,6 +2,8 @@
 // go elsewhere in the app and find it under Vehicles, designing, ready or stopped. The pieces: the eased bar (monotonic,
 // never 100% before ready), the polling pace, the route, the mock job (queued, running, done; a failing run; one design
 // per draft at a time; 3 designing at once; 4 options), and the cards on the Vehicles list (rendered with fake timers).
+// §67: Vehicles shows the same job card as Characters (DesignJobCard: its stage, its percent, Cancel), and a new
+// vehicle's job page shows the big percent, the step, the photos, then the vehicle (no editor).
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -388,6 +390,112 @@ describe("design jobs (§66)", () => {
   });
 });
 
+describe("§67: a real percent and a vehicle that saves itself (the practice API)", () => {
+  const photo = async (filename = "front.png") => (await t.designUpload("stories", { filename, contentType: "image/png", size: 3000 })).assetId;
+  const photosOnly = (ids: string[], sides?: ("outside" | "inside")[]) => ({ design: { kind: "car" as const, referenceAssetIds: ids, ...(sides ? { referenceSides: sides } : {}), count: 1 } });
+
+  it("says the agent's milestones from its own timing (start 2, each photo 5..25, drawing 30, the answer 85 and checking, up to 97), only ever up, then 100", async () => {
+    store.knobs.vehicleSeconds = 40;
+    const ids = [await photo(), await photo("side.png")];
+    const made = await t.createVehicleDraft("stories", photosOnly(ids));
+    expect(made).toMatchObject({ progress: null, stage: "waiting", stageAt: null, autoSave: true, savedCharacterId: null, saveProblem: null });
+    const seen: number[] = [];
+    let last = -1;
+    for (let i = 0; i < 42; i += 1) {
+      const d = await t.getVehicleDraft("stories", made.draftId);
+      if (d.status !== "designing") break;
+      if (d.progress !== null && d.progress !== undefined) {
+        expect(d.progress).toBeGreaterThanOrEqual(last);
+        expect(d.progress).toBeLessThan(100);
+        last = d.progress;
+        seen.push(d.progress);
+      }
+      if (d.stage === "drawing" || d.stage === "checking" || d.stage === "looking") expect(d.stageAt).toBeTruthy();
+      await wait(1000);
+    }
+    // one option, a first answer that passes (no repair round, so no 88): the answer 85, then 97 once taken
+    expect(new Set(seen)).toEqual(new Set([2, 5, 15, 30, 85, 97]));
+    const done = await t.getVehicleDraft("stories", made.draftId);
+    expect(done).toMatchObject({ status: "ready", progress: 100, stage: null, stageAt: null });
+  });
+
+  it("a stopped run has no percent; a photo sent as 'fail please' stops the practice run", async () => {
+    const made = await t.createVehicleDraft("stories", photosOnly([await photo("fail please.png")]));
+    await wait(35_000);
+    expect(await t.getVehicleDraft("stories", made.draftId)).toMatchObject({ status: "failed", progress: null, message: "The helper stopped. Tap Try again.", savedCharacterId: null });
+    expect(store.characters.filter((c) => c.kind === "car")).toHaveLength(1);
+  });
+
+  it("a new vehicle from photos only is saved by itself once: one vehicle, option 1, the job's photos with their sides", async () => {
+    const ids = [await photo(), await photo("seats.png")];
+    const before = store.characters.length;
+    const made = await t.createVehicleDraft("stories", photosOnly(ids, ["outside", "inside"]));
+    await wait(35_000);
+    // two reads at once (the list and the page): still one vehicle
+    const both = Promise.all([api.listVehicleDrafts("stories"), api.getVehicleDraft("stories", made.draftId)]);
+    await wait(1000);
+    const [list, one] = await both;
+    const again = await t.getVehicleDraft("stories", made.draftId);
+    expect(store.characters.length).toBe(before + 1);
+    const saved = store.characters.find((c) => c.characterId === one.savedCharacterId)!;
+    expect(saved).toBeTruthy();
+    expect(list.items[0]!.savedCharacterId).toBe(saved.characterId);
+    expect(again.savedCharacterId).toBe(saved.characterId);
+    expect(one).toMatchObject({ status: "ready", autoSave: true, saveProblem: null });
+    expect(saved.kind).toBe("car");
+    expect(saved.name).toBe(one.options[0]!.name);
+    expect(saved.references.map((r) => [r.assetId, r.side ?? "outside"])).toEqual([
+      [ids[0], "outside"],
+      [ids[1], "inside"],
+    ]);
+    expect((await t.listCharacters("stories")).some((c) => c.characterId === saved.characterId)).toBe(true);
+    // Make more adds options to pick by hand; it never saves a second vehicle
+    await t.redesignVehicleDraft("stories", made.draftId, { more: true });
+    await wait(35_000);
+    expect((await t.getVehicleDraft("stories", made.draftId)).options.length).toBeGreaterThan(1);
+    expect(store.characters.length).toBe(before + 1);
+    // deleting the job keeps the vehicle
+    await t.deleteVehicleDraft("stories", made.draftId);
+    expect(store.characters.some((c) => c.characterId === saved.characterId)).toBe(true);
+  });
+
+  it("the name is made unique (' 2', ' 3'), as POST /characters would need", () => {
+    expect(characters.uniqueName(store, "stories", "Pip")).toBe("Pip 2");
+    expect(characters.uniqueName(store, "stories", " pip ")).toBe("pip 2");
+    expect(characters.uniqueName(store, "stories", "Zippy")).toBe("Zippy");
+    store.characters.push({ ...store.characters[0]!, characterId: "x2", name: "Pip 2" });
+    expect(characters.uniqueName(store, "stories", "Pip")).toBe("Pip 3");
+    expect(characters.uniqueName(store, "stories", "")).toBe("New vehicle");
+    const long = "A".repeat(30);
+    store.characters.push({ ...store.characters[0]!, characterId: "x3", name: long });
+    expect(characters.uniqueName(store, "stories", long)).toBe(`${"A".repeat(28)} 2`);
+  });
+
+  it("a save that fails leaves the job ready with saveProblem (the page offers Keep it)", async () => {
+    store.knobs.vehicleSaveFail = true;
+    const before = store.characters.length;
+    const made = await t.createVehicleDraft("stories", photosOnly([await photo()]));
+    await wait(35_000);
+    expect(await t.getVehicleDraft("stories", made.draftId)).toMatchObject({ status: "ready", savedCharacterId: null, saveProblem: vd.SAVE_PROBLEM });
+    expect(store.characters.length).toBe(before);
+  });
+
+  it("only a new vehicle from photos only saves itself: words, 3 options, a person or a redesign do not", async () => {
+    const before = store.characters.length;
+    const car = store.characters.find((c) => c.kind === "car")!;
+    const words = await t.createVehicleDraft("stories", { design: { kind: "car", referenceAssetIds: [await photo()], count: 1, description: "red" } });
+    const three = await t.createVehicleDraft("stories", { design: { kind: "car", referenceAssetIds: [await photo()], count: 3 } });
+    const person = await t.createVehicleDraft("stories", { design: { kind: "person", description: "a baker", count: 1 } });
+    for (const d of [words, three, person]) expect(d.autoSave).toBe(false);
+    await wait(35_000);
+    const redesign = await t.createVehicleDraft("stories", { design: { kind: "car", referenceAssetIds: [await photo()], count: 1, characterId: car.characterId } });
+    expect(redesign.autoSave).toBe(false);
+    await wait(35_000);
+    for (const d of [words, three, person, redesign]) expect((await t.getVehicleDraft("stories", d.draftId)).savedCharacterId).toBeNull();
+    expect(store.characters.length).toBe(before);
+  });
+});
+
 describe("the design job card (§66)", () => {
   function Jobs() {
     const { items, fresh, again, remove, cancel } = useVehicleDrafts("stories");
@@ -459,17 +567,19 @@ describe("the design job card (§66)", () => {
 });
 
 describe("the drafts on the Vehicles list", () => {
-  it("a draft is not an empty list; it shows designing with a bar, the seconds and the model, then Ready", async () => {
+  it("a draft is not an empty list; it shows designing with its stage, its percent, a bar and the seconds, then Ready", async () => {
     store.characters = store.characters.filter((c) => c.kind !== "car");
     const up = await t.designUpload("stories", { filename: "front.png", contentType: "image/png", size: 3000 });
     const made = await t.createVehicleDraft("stories", design({ referenceAssetIds: [up.assetId] }));
     await show(<CarsScreen ws="stories" page={{ name: "cars" }} />);
     expect(text()).not.toContain("No vehicles yet");
-    const card = () => document.querySelector<HTMLElement>(".st-vdc")!;
+    const card = () => document.querySelector<HTMLElement>(".st-djc")!;
+    expect(document.querySelector(".st-vdc")).toBeNull();
     expect(card().dataset.status).toBe("designing");
     expect(card().textContent).toContain("New vehicle");
     expect(card().textContent).toContain("Car");
-    expect(card().textContent).toContain("Designing");
+    expect(card().querySelector(".st-djc__tags")?.textContent).toMatch(/Waiting|Looking|Drawing|Checking/);
+    expect(card().querySelector(".st-djc__pct")?.textContent).toMatch(/^\d{1,2}%$/);
     expect(card().querySelector("img")).not.toBeNull();
     const bar = () => Number(card().querySelector('[role="progressbar"]')!.getAttribute("aria-valuenow"));
     const first = bar();
@@ -506,26 +616,26 @@ describe("the drafts on the Vehicles list", () => {
     await wait(35_000);
     const again = vi.spyOn(api, "redesignVehicleDraft");
     await show(<CarsScreen ws="stories" page={{ name: "cars" }} />);
-    const card = document.querySelector<HTMLElement>(".st-vdc")!;
+    const card = document.querySelector<HTMLElement>(".st-djc")!;
     expect(card.dataset.status).toBe("failed");
     expect(card.textContent).toContain("Stopped");
-    expect(card.querySelector(".st-vdc__line--bad")!.textContent).toBe("The helper stopped. Tap Try again.");
+    expect(card.querySelector(".st-djc__line--bad")!.textContent).toBe("The helper stopped. Tap Try again.");
     const buttons = Array.from(card.querySelectorAll("button")).map((b) => b.textContent);
     expect(buttons).toEqual(["Try again", "Delete"]);
     await act(async () => card.querySelector<HTMLElement>("button")!.click());
     await wait(500);
     expect(again).toHaveBeenCalledTimes(1);
-    expect(document.querySelector<HTMLElement>(".st-vdc")!.dataset.status).toBe("designing");
+    expect(document.querySelector<HTMLElement>(".st-djc")!.dataset.status).toBe("designing");
   });
 
   it("a first read that fails shows no stall and keeps retrying every 20 s", async () => {
     await t.createVehicleDraft("stories", design());
     vi.spyOn(api, "listVehicleDrafts").mockRejectedValueOnce(new Error("boom"));
     await show(<CarsScreen ws="stories" page={{ name: "cars" }} />);
-    expect(document.querySelector(".st-vdc")).toBeNull();
+    expect(document.querySelector(".st-djc")).toBeNull();
     expect(text()).not.toContain("Getting your vehicles");
     await wait(21_000);
-    expect(document.querySelector(".st-vdc")).not.toBeNull();
+    expect(document.querySelector(".st-djc")).not.toBeNull();
   });
 
   it("says out loud (a polite status) when a draft turns ready", async () => {
@@ -545,7 +655,7 @@ describe("the drafts on the Vehicles list", () => {
     await wait(35_000);
     const again = vi.spyOn(api, "redesignVehicleDraft");
     await show(<CarsScreen ws="stories" page={{ name: "cars" }} />);
-    const card = document.querySelector<HTMLElement>(".st-vdc")!;
+    const card = document.querySelector<HTMLElement>(".st-djc")!;
     expect(card.dataset.status).toBe("failed");
     await act(async () => card.querySelector<HTMLElement>("button")!.click());
     await wait(500);
@@ -559,11 +669,11 @@ describe("the drafts on the Vehicles list", () => {
     await t.createVehicleDraft("stories", design({ description: "stopped one" }));
     await wait(35_000);
     await show(<CarsScreen ws="stories" page={{ name: "cars" }} />);
-    expect(document.querySelectorAll(".st-vdc")).toHaveLength(2);
-    const del = (status: string) => Array.from(document.querySelectorAll<HTMLElement>(`.st-vdc[data-status="${status}"] button`)).find((b) => b.textContent === "Delete")!;
+    expect(document.querySelectorAll(".st-djc")).toHaveLength(2);
+    const del = (status: string) => Array.from(document.querySelectorAll<HTMLElement>(`.st-djc[data-status="${status}"] button`)).find((b) => b.textContent === "Delete")!;
     await act(async () => del("failed").click());
     await wait(500);
-    expect(document.querySelectorAll(".st-vdc")).toHaveLength(1);
+    expect(document.querySelectorAll(".st-djc")).toHaveLength(1);
     await act(async () => del("ready").click());
     await wait(300);
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
@@ -572,40 +682,89 @@ describe("the drafts on the Vehicles list", () => {
     await act(async () => Array.from(sheet.querySelectorAll("button")).find((b) => b.textContent === "Delete")!.click());
     await wait(500);
     expect(store.vehicleDrafts).toHaveLength(0);
-    expect(document.querySelectorAll(".st-vdc")).toHaveLength(0);
+    expect(document.querySelectorAll(".st-djc")).toHaveLength(0);
+  });
+
+  it("a job that saves itself while the owner watches Vehicles adds the vehicle's card at once (the cast is read again)", async () => {
+    const up = await t.designUpload("stories", { filename: "front.png", contentType: "image/png", size: 3000 });
+    await t.createVehicleDraft("stories", { design: { kind: "car", count: 1, referenceAssetIds: [up.assetId] } });
+    await show(<CarsScreen ws="stories" page={{ name: "cars" }} />);
+    const vehicles = () => document.querySelectorAll(".st-s-cast > li").length;
+    const before = vehicles();
+    expect(document.querySelector<HTMLElement>(".st-djc")!.dataset.status).toBe("designing");
+    await wait(35_000);
+    expect(document.querySelector<HTMLElement>(".st-djc")!.dataset.status).toBe("ready");
+    await wait(2500);
+    expect(vehicles()).toBe(before + 1);
+  });
+
+  it("a job the server saved as a vehicle (§67) says Ready, opens the vehicle, and Delete asks nothing and keeps the vehicle", async () => {
+    const up = await t.designUpload("stories", { filename: "front.png", contentType: "image/png", size: 3000 });
+    const made = await t.createVehicleDraft("stories", { design: { kind: "car", count: 1, referenceAssetIds: [up.assetId] } });
+    await wait(35_000);
+    await show(<CarsScreen ws="stories" page={{ name: "cars" }} />);
+    const d = store.vehicleDrafts.find((x) => x.draftId === made.draftId)!;
+    expect(d.savedCharacterId).toBeTruthy();
+    const card = () => document.querySelector<HTMLElement>(".st-djc")!;
+    expect(card().dataset.status).toBe("ready");
+    expect(card().querySelector("a")!.getAttribute("href")).toBe(`/stories/vehicles/${d.savedCharacterId}`);
+    await act(async () => Array.from(card().querySelectorAll("button")).find((b) => b.textContent === "Delete")!.click());
+    await wait(500);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(store.vehicleDrafts).toHaveLength(0);
+    expect(store.characters.some((c) => c.characterId === d.savedCharacterId)).toBe(true);
   });
 });
 
 describe("one draft's page", () => {
   const open = (draftId: string) => show(<CarsScreen ws="stories" page={{ name: "car_draft", draftId }} />);
 
-  it("while it designs: the photos and words read only, the one task line with seconds, a calm note, and no second design", async () => {
-    const up = await t.designUpload("stories", { filename: "front.png", contentType: "image/png", size: 3000 });
-    const made = await t.createVehicleDraft("stories", design({ referenceAssetIds: [up.assetId] }));
-    await wait(7000);
-    const redesign = vi.spyOn(api, "redesignVehicleDraft");
+  it("while it designs: the big percent, the step, the bar, the photos (the one looked at lit), the seconds, Cancel and a calm note; no editor", async () => {
+    const ups = [await t.designUpload("stories", { filename: "front.png", contentType: "image/png", size: 3000 }), await t.designUpload("stories", { filename: "side.png", contentType: "image/png", size: 3000 })];
+    const made = await t.createVehicleDraft("stories", { design: { kind: "car", count: 1, referenceAssetIds: ups.map((u) => u.assetId) } });
+    await wait(3500);
     await open(made.draftId);
     expect(document.querySelector("h1")!.textContent).toBe("New vehicle");
-    expect(text()).toContain("a red one");
-    expect(document.querySelector(".st-vdp__photos img")).not.toBeNull();
+    const pct = () => Number(document.querySelector(".st-vdp__pct")!.textContent!.replace("%", ""));
+    expect(document.querySelector(".st-vdp__pct")!.textContent).toMatch(/^\d{1,2}%$/);
+    expect(document.querySelectorAll(".st-vdp__photos img")).toHaveLength(2);
     expect(document.querySelector(".st-s-photos")).toBeNull();
-    expect(text()).toMatch(/Designing your character with Claude Opus 5\.5 · High effort… \d+ s/);
-    expect(text()).toContain("You can leave. It keeps going in Vehicles.");
+    expect(document.querySelector('.st-vjob [role="progressbar"]')).not.toBeNull();
+    expect(text()).toContain("You can leave. It keeps going.");
     expect(document.querySelector('a[href="/stories/vehicles"]')).not.toBeNull();
     // the seconds come from the server's start, so they are not 0 on a fresh page
-    expect(Number(/… (\d+) s/.exec(text())![1])).toBeGreaterThanOrEqual(7);
-    const main = Array.from(document.querySelectorAll<HTMLElement>("button")).find((b) => b.textContent === "Designing…")!;
-    expect(main.getAttribute("aria-disabled")).toBe("true");
-    await act(async () => main.click());
-    await wait(300);
-    expect(redesign).not.toHaveBeenCalled();
-    // then ready: the cartoon vehicles to pick from and the editor
-    await wait(30_000);
-    expect(document.querySelectorAll(".st-s-caropts .st-s-pick__opt")).toHaveLength(3);
-    expect(Array.from(document.querySelectorAll("button")).some((b) => b.textContent === "Design it again")).toBe(true);
-    expect(text()).toContain("Make more");
-    expect(text()).toContain("Name and personality");
-    expect(text()).not.toContain("Change photos");
+    expect(Number(/(\d+) s/.exec(document.querySelector(".st-vjob__secs")!.textContent!)![1])).toBeGreaterThanOrEqual(3);
+    // While it looks at the photos, the one it is reading is lit (real, from its progress); otherwise none is.
+    const seen: string[] = [];
+    let last = pct();
+    for (let i = 0; i < 40; i += 1) {
+      const step = document.querySelector(".st-vdp__step")?.textContent ?? "";
+      seen.push(step);
+      const lit = document.querySelectorAll(".st-vdp__photos--looking img[data-looking]").length;
+      expect(lit).toBe(step.startsWith("Looking at your photos (") ? 1 : 0);
+      if (!document.querySelector(".st-vdp__pct")) break;
+      expect(pct()).toBeGreaterThanOrEqual(last);
+      expect(pct()).toBeLessThan(100);
+      last = pct();
+      await wait(1000);
+    }
+    expect(seen.some((x) => x === "Drawing your car")).toBe(true);
+    expect(document.querySelector(".st-s-editor")).toBeNull();
+    expect(text()).not.toContain("Name and personality");
+  });
+
+  it("a reload never shows a lower percent than before (kept per run)", async () => {
+    const { forgetPercents } = await import("../src/stories/studio/VehicleDrafts.tsx");
+    const up = await t.designUpload("stories", { filename: "front.png", contentType: "image/png", size: 3000 });
+    const made = await t.createVehicleDraft("stories", { design: { kind: "car", count: 1, referenceAssetIds: [up.assetId] } });
+    await wait(15_000);
+    await open(made.draftId);
+    const before = Number(document.querySelector(".st-vdp__pct")!.textContent!.replace("%", ""));
+    await act(async () => root.unmount());
+    host.remove();
+    forgetPercents();
+    await open(made.draftId);
+    expect(Number(document.querySelector(".st-vdp__pct")!.textContent!.replace("%", ""))).toBeGreaterThanOrEqual(before);
   });
 
   it("when it stopped: the plain sentence, Try again and Delete (Delete goes back to Vehicles)", async () => {
@@ -626,7 +785,10 @@ describe("one draft's page", () => {
     const made = await t.createVehicleDraft("stories", design());
     await wait(35_000);
     await open(made.draftId);
-    expect(text()).toContain("Name and personality");
+    // Made before §67 (3 to pick from): Pick one, then Keep it; no editor.
+    expect(document.querySelectorAll(".st-s-caropts .st-s-pick__opt")).toHaveLength(3);
+    expect(Array.from(document.querySelectorAll("button")).some((b) => b.textContent === "Keep it")).toBe(true);
+    expect(text()).not.toContain("Name and personality");
     await act(async () => navigate("/stories/ideas"));
     await wait(300);
     expect(document.querySelector('[role="dialog"]')?.textContent ?? "").not.toContain("Leave without saving");

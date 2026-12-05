@@ -225,6 +225,9 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
     for (const [f, selector, width] of [
       ["glass-figures.css", ".st-media__time", "4ch"],
       ["settings.css", ".st-stg-length__value strong", "2ch"],
+      // §67: a design job's percent, big on its page and small on its card
+      ["sd-vdrafts.css", ".st-vdp__pct", "4ch"],
+      ["sd-vdrafts.css", ".st-djc__pct", "4ch"],
     ] as const) {
       expect(body(f, selector).get("min-width"), selector).toBe(width);
       expect(body(f, selector).get("text-align"), selector).toBe("end");

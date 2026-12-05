@@ -2,12 +2,13 @@
 // their own place in the rail, right under Characters (the owner: "where are cars? i need cars as well", then "change
 // to vehicle instead of cars", "or rather vehicles (in plural)"). The same characters as Characters (kind "car"), so a
 // vehicle made anywhere is here: the vehicles as cards (each moving its own drawing), a big "Make a vehicle"
-// (/stories/vehicles/new: "What is it?", its outside and inside photos, the model on the chip, the cartoon ones to pick
-// from, then a name) and each vehicle's page (/stories/vehicles/{id}: its Looks, Face, Moves, Sounds and Name, its
-// photos, Design with AI again, and Delete). /stories/cars… still opens the same pages. Characters shows the whole cast,
-// each vehicle with its Vehicle tag. The route names (cars, car_new, car) and the kind ("car") never change.
+// (/stories/vehicles/new, §67: its outside and inside photos, the model on the chip and Design it, nothing else) and
+// each vehicle's page (/stories/vehicles/{id}: its big moving drawing, Sounds and Name, its photos, Design with AI again
+// from its photos, and Delete). /stories/cars… still opens the same pages. Characters shows the whole cast, each vehicle
+// with its Vehicle tag. The route names (cars, car_new, car) and the kind ("car") never change.
 // §66: every design job shows on Characters; Vehicles keeps showing its own, the new vehicles' jobs (§45.51), not the
-// persons' and not the redesigns' (those show on their vehicle's page).
+// persons' and not the redesigns' (those show on their vehicle's page). §67: both show the same job card (its stage,
+// its percent, Cancel); a job the server saved as a vehicle says Ready and opens that vehicle.
 import "../styles/studio.css";
 import "../styles/sd-cars.css";
 import { A } from "../../components/ui.tsx";
@@ -25,16 +26,17 @@ import { useArrival } from "../studio/arrive.ts";
 import { Busy, Notice, Tag } from "../studio/kit.tsx";
 import { CAR_MOVE_LINE } from "../studio/looks.ts";
 import { count } from "../studio/words.ts";
-import { ConfirmDelete, VehicleDraftCard, draftKind, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
+import { ConfirmDelete, DesignJobCard, draftKind, useCastReload, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
 import type { VehicleDraft } from "../api/types.ts";
 import { StIcon } from "../ui.tsx";
-import { CastCard, CharacterPage, NewCharacter } from "./Characters.tsx";
+import { CastCard, CharacterPage, deleteAsks } from "./Characters.tsx";
 import { EngineSoundsScreen } from "./EngineSounds.tsx";
+import { NewVehicle } from "./NewVehicle.tsx";
 import { VehicleDraftPage } from "./VehicleDraft.tsx";
 import type { StoriesScreenProps } from "./types.ts";
 
 export function CarsScreen({ ws, page }: StoriesScreenProps) {
-  if (page.name === "car_new") return <NewCharacter ws={ws} kind="car" place="cars" />;
+  if (page.name === "car_new") return <NewVehicle ws={ws} />;
   if (page.name === "engine_sounds") return <EngineSoundsScreen ws={ws} />;
   if (page.name === "car_draft") return <VehicleDraftPage key={page.draftId} ws={ws} draftId={page.draftId} />;
   if (page.name === "car") return <CharacterPage key={page.characterId} ws={ws} characterId={page.characterId} place="cars" draftId={page.draft} />;
@@ -57,6 +59,8 @@ function CarGallery({ ws }: { ws: string }) {
   const cars = list.data?.filter(isCar) ?? null;
   // The vehicle drafts (a design that runs on the server) come first, and keep going when the owner is elsewhere.
   const all = useVehicleDrafts(ws);
+  // §67: a job that saved itself as a vehicle adds a vehicle: the list is read again so its card shows at once.
+  useCastReload(all.saved, list.reload);
   // Only the new vehicles' jobs (§66): a person's or a redesign's job is not a vehicle draft here.
   const drafts = { ...all, items: all.items.filter((d) => draftKind(d) === "car" && !d.characterId) };
   const info = useAiInfo(ws);
@@ -102,9 +106,9 @@ function CarGallery({ ws }: { ws: string }) {
         {drafts.announce}
       </span>
       {drafts.items.length ? (
-        <ul className="st-vdc-list" aria-label="Vehicle drafts">
+        <ul className="st-djc-list st-s-cars__jobs" aria-label="Vehicle designs">
           {drafts.items.map((d, i) => (
-            <VehicleDraftCard
+            <DesignJobCard
               key={d.draftId}
               i={i}
               arriving={arriving}
@@ -112,7 +116,8 @@ function CarGallery({ ws }: { ws: string }) {
               info={info}
               celebrateNow={drafts.fresh.has(d.draftId)}
               onTryAgain={() => void drafts.again(d)}
-              onDelete={() => (d.status === "ready" && d.options.length ? setAsking(d) : void drafts.remove(d))}
+              onCancel={() => void drafts.cancel(d)}
+              onDelete={() => (deleteAsks(d) ? setAsking(d) : void drafts.remove(d))}
             />
           ))}
         </ul>

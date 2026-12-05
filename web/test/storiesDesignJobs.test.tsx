@@ -3,8 +3,9 @@
 // progress until it's finished"). Every Design with AI is a job on the server: a new person and a new vehicle land on
 // Characters, where "Designs" shows each job's card (its stage word and eased bar, Cancel; then Open, or Try again and
 // Delete); a redesign's job shows on its character's page and, once ready (there or later through `?draft=`), what
-// changes. Photos still sending when Design it is tapped are waited for, then the job starts by itself. Rendered with
-// the mock's own parts (fake timers).
+// changes. Photos still sending when Design it is tapped are waited for, then the job starts by itself. §67: a new
+// vehicle (photos only) lands on its job's own page instead, and Vehicles shows the same job card. Rendered with the
+// mock's own parts (fake timers).
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -200,8 +201,11 @@ describe("Designs on Characters", () => {
     await startJob({ design: { kind: "car", description: "a red hatchback", count: 3 }, name: "Rosso Two" });
     await startJob({ design: { kind: "car", description: "make it blue", characterId: characters.SEED_CAR_ID } });
     await show(<CarsScreen {...page({ name: "cars" })} />);
-    const names = Array.from(document.querySelectorAll(".st-vdc .st-vdc__name")).map((n) => n.textContent);
-    expect(names).toEqual(["Rosso Two"]);
+    // §67: the same card as on Characters (its stage word, its percent, Cancel).
+    const cards = Array.from(document.querySelectorAll<HTMLElement>(".st-djc"));
+    expect(cards.map((c) => c.querySelector(".st-djc__name")?.textContent)).toEqual(["Rosso Two"]);
+    expect(cards[0]!.querySelector(".st-djc__pct")?.textContent).toMatch(/^\d{1,2}%$/);
+    expect(control("Cancel Rosso Two")).toBeTruthy();
   });
 
   it("Cancel stops a running job at once (Stopped, its line), Try again runs it again", async () => {
@@ -276,8 +280,6 @@ describe("a new person's Design it", () => {
 describe("photos still sending when Design it is tapped", () => {
   async function newVehicle() {
     await show(<CarsScreen {...page({ name: "car_new" })} />);
-    await pick("Make your vehicle", "Name and personality");
-    type(field("Name"), "Zippy");
   }
 
   async function addFiles(files: File[]) {
@@ -299,14 +301,16 @@ describe("photos still sending when Design it is tapped", () => {
     await wait(6000);
     expect(start).toHaveBeenCalledTimes(1);
     expect(start.mock.calls[0]![1].design.referenceAssetIds).toHaveLength(2);
-    // The job is made (the mock answers after its small delay), then the owner lands on Characters.
+    // The job is made (the mock answers after its small delay), then the owner lands on its own page (§67).
     await wait(500);
-    expect(location.pathname).toBe("/stories/characters");
+    expect(location.pathname).toBe(`/stories/vehicles/draft/${store.vehicleDrafts[0]!.draftId}`);
   });
 
-  it("Close calls the wait off: nothing starts when the photos are in", async () => {
+  it("Close (a saved vehicle's redesign) calls the wait off: nothing starts when the photos are in", async () => {
     const start = vi.spyOn(api, "createVehicleDraft");
-    await newVehicle();
+    history.replaceState(null, "", `/stories/vehicles/${characters.SEED_CAR_ID}`);
+    await show(<CarsScreen {...page({ name: "car", characterId: characters.SEED_CAR_ID })} />);
+    await click(control("Design with AI"), 50);
     await addFiles([png("front.png")]);
     await act(async () => goButton().click());
     await wait(10);
@@ -314,7 +318,7 @@ describe("photos still sending when Design it is tapped", () => {
     await click(control("Close"), 10);
     await wait(6000);
     expect(start).not.toHaveBeenCalled();
-    expect(location.pathname).not.toBe("/stories/characters");
+    expect(location.pathname).toBe(`/stories/vehicles/${characters.SEED_CAR_ID}`);
     expect(store.vehicleDrafts).toHaveLength(0);
   });
 

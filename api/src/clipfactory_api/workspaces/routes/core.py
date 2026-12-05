@@ -705,6 +705,9 @@ def _public_character(ctx: Ctx, item: Item, counts: Mapping[str, int] | None = N
 
 def list_characters(app: App, req: Request) -> Response:
     ctx = _ctx(app, req)
+    from . import vehicle_drafts  # here, not at the top: that module imports this one
+
+    vehicle_drafts.save_waiting(ctx)  # a new vehicle that saves itself is on the list as soon as it is ready
     counts = _story_counts(ctx)
     items = sorted(_all(ctx, ws.CHAR_SK, ws.TYPE_CHARACTER), key=lambda c: str(c.get("name") or "").casefold())
     return ok({"characters": [_public_character(ctx, c, counts) for c in items]})
@@ -717,13 +720,10 @@ def _name_used(ctx: Ctx, name: str, *, except_id: str | None = None) -> bool:
     )
 
 
-def create_character(app: App, req: Request) -> Response:
-    ctx = _ctx(app, req)
-    fields = characters.character_input(req.json())
-    if _name_used(ctx, fields["name"]):
-        raise conflict(f"You already have a character called {fields['name']}. Pick another name.", "name")
-    character_id = ulid()
-    item: Item = {
+def new_character(ctx: Ctx, character_id: str, fields: Mapping[str, Any], references: list[Item] | None = None) -> Item:
+    """A new ``CHAR#`` item from checked ``fields`` (``characters.character_input``); ``references`` are already
+    stored files (a vehicle saved by itself from its design photos)."""
+    return {
         "pk": ctx.pk,
         "sk": f"{ws.CHAR_SK}{character_id}",
         "type": ws.TYPE_CHARACTER,
@@ -731,13 +731,21 @@ def create_character(app: App, req: Request) -> Response:
         "workspaceId": ctx.ws_id,
         "characterId": character_id,
         **fields,
-        "references": [],
+        "references": list(references or []),
         "pendingRefs": {},
         "refsVersion": 0,
         "version": 1,
         "createdAt": ctx.at(),
         "updatedAt": ctx.at(),
     }
+
+
+def create_character(app: App, req: Request) -> Response:
+    ctx = _ctx(app, req)
+    fields = characters.character_input(req.json())
+    if _name_used(ctx, fields["name"]):
+        raise conflict(f"You already have a character called {fields['name']}. Pick another name.", "name")
+    item = new_character(ctx, ulid(), fields)
     ctx.store.put(item, if_absent=True)
     return ok({"character": _public_character(ctx, item, {})}, 201)
 
@@ -887,6 +895,25 @@ def _forget_pending(ctx: Ctx, item: Mapping[str, Any], pending: dict[str, Item],
         update.run(ctx.store)
 
 
+def reference_asset(ctx: Ctx, character_id: str, asset_id: str, *, key: str, content_type: str, size: int) -> Item:
+    """The ``ASSET#`` of kind ``character_ref`` for one stored reference file."""
+    return {
+        "pk": ctx.pk,
+        "sk": f"{ws.ASSET_SK}{asset_id}",
+        "type": ws.TYPE_ASSET,
+        "userId": ctx.user_id,
+        "workspaceId": ctx.ws_id,
+        "assetId": asset_id,
+        "kind": "character_ref",
+        "characterId": character_id,
+        "key": key,
+        "contentType": content_type,
+        "bytes": size,
+        "meta": {"current": 1},
+        "createdAt": ctx.at(),
+    }
+
+
 def reference_complete(app: App, req: Request) -> Response:
     ctx = _ctx(app, req)
     item = _character(ctx)
@@ -918,21 +945,7 @@ def reference_complete(app: App, req: Request) -> Response:
     pending.pop(asset_id)
     update = _refs_update(ctx, item)
     update.sets.update({"references": [*(item.get("references") or []), ref], "pendingRefs": pending})
-    asset = {
-        "pk": ctx.pk,
-        "sk": f"{ws.ASSET_SK}{asset_id}",
-        "type": ws.TYPE_ASSET,
-        "userId": ctx.user_id,
-        "workspaceId": ctx.ws_id,
-        "assetId": asset_id,
-        "kind": "character_ref",
-        "characterId": item["characterId"],
-        "key": key,
-        "contentType": stored_type,
-        "bytes": size,
-        "meta": {"current": 1},
-        "createdAt": ctx.at(),
-    }
+    asset = reference_asset(ctx, str(item["characterId"]), asset_id, key=key, content_type=stored_type, size=size)
     try:
         ctx.store.transact(puts=[asset], updates=[update.request()])
     except db.ConditionFailed as e:

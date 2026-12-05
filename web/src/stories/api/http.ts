@@ -83,6 +83,16 @@ export function errorAccount(body: unknown): ErrorAccount | null {
 /** A draft route's answer: the draft itself (§45.6), or the same wrapped as `{ draft }`. */
 const oneDraft = (r: VideoDraft | { draft: VideoDraft }): VideoDraft => ("draft" in r && r.draft && typeof r.draft === "object" ? r.draft : (r as VideoDraft));
 
+/**
+ * A design job as the screens read it (§67): `progress` a whole 0..100 or null (anything else an API sends reads as
+ * not known), so a stray value never shows as a percent. Every other field is the API's own.
+ */
+export function vehicleDraft(d: VehicleDraft): VehicleDraft {
+  if (!d || typeof d !== "object" || !("progress" in d)) return d;
+  const p = d.progress;
+  return { ...d, progress: typeof p === "number" && Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : null };
+}
+
 export interface StoriesHttpDeps {
   /** The API's base, without /v1 (config().apiUrl by default, read at the first call). */
   baseUrl?: string;
@@ -198,12 +208,13 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     saveVideoDraft: async (ws, draftId, body) => oneDraft(await call<VideoDraft | { draft: VideoDraft }>("PUT", w(ws, `/video-drafts/${id(draftId)}`), body)),
     deleteVideoDraft: (ws, draftId) => call<void>("DELETE", w(ws, `/video-drafts/${id(draftId)}`)),
     // Vehicle drafts (VDESIGN#): one "Design with AI" run kept on the server (the draft itself comes back).
-    listVehicleDrafts: async (ws) => ({ items: (await call<{ items?: VehicleDraft[] }>("GET", w(ws, "/vehicle-drafts"))).items ?? [] }),
-    getVehicleDraft: (ws, draftId) => call<VehicleDraft>("GET", w(ws, `/vehicle-drafts/${id(draftId)}`)),
-    createVehicleDraft: (ws, body) => call<VehicleDraft>("POST", w(ws, "/vehicle-drafts"), body),
-    redesignVehicleDraft: (ws, draftId, body) => call<VehicleDraft>("POST", w(ws, `/vehicle-drafts/${id(draftId)}/design`), body ?? {}),
+    // §67: each one read through vehicleDraft (its percent a whole 0..100, or null).
+    listVehicleDrafts: async (ws) => ({ items: ((await call<{ items?: VehicleDraft[] }>("GET", w(ws, "/vehicle-drafts"))).items ?? []).map(vehicleDraft) }),
+    getVehicleDraft: async (ws, draftId) => vehicleDraft(await call<VehicleDraft>("GET", w(ws, `/vehicle-drafts/${id(draftId)}`))),
+    createVehicleDraft: async (ws, body) => vehicleDraft(await call<VehicleDraft>("POST", w(ws, "/vehicle-drafts"), body)),
+    redesignVehicleDraft: async (ws, draftId, body) => vehicleDraft(await call<VehicleDraft>("POST", w(ws, `/vehicle-drafts/${id(draftId)}/design`), body ?? {})),
     deleteVehicleDraft: (ws, draftId) => call<void>("DELETE", w(ws, `/vehicle-drafts/${id(draftId)}`)),
-    cancelVehicleDraft: (ws, draftId) => call<VehicleDraft>("POST", w(ws, `/vehicle-drafts/${id(draftId)}/cancel`), {}),
+    cancelVehicleDraft: async (ws, draftId) => vehicleDraft(await call<VehicleDraft>("POST", w(ws, `/vehicle-drafts/${id(draftId)}/cancel`), {})),
     // Engine sounds (§45.54): the owner's own sounds and rev presets, and the built-in ones they hid.
     listEngineSounds: async (ws) => {
       const r = await call<Partial<EngineLibrary>>("GET", w(ws, "/engine-sounds"));

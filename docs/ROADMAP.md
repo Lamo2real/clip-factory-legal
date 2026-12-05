@@ -166,6 +166,11 @@ Still open in phase 2:
   designing drafts in the dashboard's "Needs you". Under Characters is built: every Design with AI is a design job
   there, with its stage and Cancel ([CONTRACTS.md §66](CONTRACTS.md#66-design-jobs-on-characters-owner-request-2026-12-02),
   [ADR-126](DECISIONS.md#adr-126-a-design-with-ai-is-a-job-on-the-server-shown-on-characters)).
+- **Vehicles from photos only, the rest** ([CONTRACTS.md §67](CONTRACTS.md#67-vehicles-from-photos-only-owner-request-2026-12-04),
+  [ADR-127](DECISIONS.md#adr-127-a-vehicle-is-made-from-photos-only-the-server-saves-it)): built (photos and Design
+  it, a real percent, the server saves the vehicle). Still open, waiting for the owner's pick and a price check: a
+  realistic look (rig only, a realistic picture by image-to-image on the paid Picture maker, or both), and option 1
+  at `toon` 0 for a single design. Saving the moment a task ends (today: on the next read).
 - **Scheduled posting**: choose when each clip goes out (best time per platform from the learnings). Auto-posting
   every X hours, oldest first, is built ([CONTRACTS.md §46](CONTRACTS.md#46-auto-posting-the-oldest-clips-in-review-go-up-by-themselves-every-x-hours-owner-request-2026-11-22));
   picking the best time per platform is not.

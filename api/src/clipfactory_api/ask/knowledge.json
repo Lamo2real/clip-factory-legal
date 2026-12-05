@@ -1,5 +1,5 @@
 {
- "version": "c93994b738b2",
+ "version": "be927699eda0",
  "parts": [
   {
    "id": "app-map",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 567915
+   "chars": 568555
   },
   {
    "id": "contracts-46",
@@ -423,7 +423,13 @@
    "id": "contracts-66",
    "title": "CONTRACTS: 66. Design jobs on Characters (owner request, 2026-12-02)",
    "line": "ADR-126. The owner: \"Make sure that after I click design it I don't have to be in that page that should create a job",
-   "chars": 8924
+   "chars": 9091
+  },
+  {
+   "id": "contracts-67",
+   "title": "CONTRACTS: 67. Vehicles from photos only (owner request, 2026-12-04)",
+   "line": "ADR-127. The owner: \"remove the entire thing for writing my own or creating my own car. Instead, I only want to keep",
+   "chars": 13308
   },
   {
    "id": "adr-01",
@@ -1168,6 +1174,12 @@
    "title": "DECISIONS: ADR-126 A design with AI is a job on the server, shown on Characters",
    "line": "§66: every Design with AI on Characters is a design job, and its progress shows on the Characters tab.",
    "chars": 1998
+  },
+  {
+   "id": "adr-127",
+   "title": "DECISIONS: ADR-127 A vehicle is made from photos only; the server saves it",
+   "line": "§67: a new vehicle is made only from the owner's photos, and the API saves it as a vehicle by itself when it is ready.",
+   "chars": 2839
   },
   {
    "id": "architecture-overview",

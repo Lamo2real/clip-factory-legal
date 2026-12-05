@@ -5,12 +5,12 @@
 // redesign of this character, §45.34: which parts change is shown before "Use this" puts only those parts into the
 // editor, on top of the changes not saved yet), the reference pictures, the AI picture when it is on (else the way to
 // Settings › Video › Picture maker), and Delete.
-// New character first asks "What are you making?" (§45.42): a person (as above) or a vehicle (still kind "car",
-// §45.47): "What is it?" (Car, Truck, Bus, Motorbike, Plane, Boat), then its photos, outside and inside, made into
-// cartoon vehicles to pick from; a saved vehicle keeps those photos (each with its side) as its pictures. A vehicle is
-// a character: the gallery here shows the people and the vehicles (each with its Vehicle tag) and a "Make a vehicle"
-// next to New character. Vehicles also have their own place in the rail, right under Characters (Vehicles,
-// screens/Cars.tsx, which uses NewCharacter and CharacterPage from here): a vehicle's page always opens there
+// A vehicle is a character too (kind "car", §45.42, §45.47): the gallery here shows the people and the vehicles (each
+// with its Vehicle tag) and a "Make a vehicle" next to New character. §67: New character is for people; a vehicle is
+// made from photos only (screens/NewVehicle.tsx: `?kind=car` opens it too), and its page has its big moving drawing,
+// its Sounds and Name, its photos and AI picture, and Design with AI again from its photos ("Use this" saves it at
+// once: there is no look editor for a vehicle). Vehicles have their own place in the rail, right under Characters
+// (Vehicles, screens/Cars.tsx, which uses CharacterPage from here): a vehicle's page always opens there
 // (/stories/vehicles/{id}).
 // §66 (ADR-126): every Design with AI is a design job on the server. The gallery shows the jobs under "Designs", above
 // the cast, each with its stage and eased bar until it is ready (persons, vehicles and redesigns alike); a character's
@@ -24,24 +24,10 @@ import { useToast } from "../../components/Toasts.tsx";
 import { useLoad, usePoll } from "../../lib/hooks.ts";
 import { ApiError } from "../../api/errors.ts";
 import { storiesApi } from "../api/client.ts";
-import {
-  isCar,
-  VEHICLE_OF,
-  type CarInput,
-  type CarLook,
-  type Character,
-  type CharacterInput,
-  type CharacterKind,
-  type CharacterLook,
-  type StoriesConfig,
-  type VehicleDraft,
-  type VehicleType,
-} from "../api/types.ts";
-import { DEFAULT_CAR } from "../engine/car.ts";
+import { isCar, type CarLook, type Character, type CharacterInput, type CharacterKind, type CharacterLook, type StoriesConfig, type VehicleDraft } from "../api/types.ts";
 import { CATALOG } from "../engine/catalog.ts";
 import { cx, Glass, GlassPill } from "../glass/index.ts";
 import { storiesGoLater } from "../pane.tsx";
-import { CarPreview } from "../preview/CarPreview.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
 import { CharacterPreview } from "../preview/CharacterPreview.tsx";
 import { storiesHref } from "../routes.ts";
@@ -51,20 +37,20 @@ import { arrive, useArrival } from "../studio/arrive.ts";
 import { CharacterEditor } from "../studio/CharacterEditor.tsx";
 import { CarDesign, DesignPanel, RedesignCompare } from "../studio/Design.tsx";
 import { useWorkspace } from "../studio/hooks.ts";
-import { Busy, celebrate, Notice, Pick, StSheet, Tag, type PickOption } from "../studio/kit.tsx";
-import { CAR_MOVE_LINE, CHAR_LIMITS, DEFAULT_LOOK, inputOf, MOVE_LINE, newCar, newCharacter } from "../studio/looks.ts";
+import { Busy, celebrate, Notice, StSheet, Tag } from "../studio/kit.tsx";
+import { CAR_MOVE_LINE, CHAR_LIMITS, DEFAULT_LOOK, inputOf, MOVE_LINE, newCharacter } from "../studio/looks.ts";
 import type { Photo } from "../studio/Photos.tsx";
 import { Portrait, References } from "../studio/References.tsx";
-import { FIRST_BODY, VehicleKind } from "../studio/VehicleKind.tsx";
-import { ConfirmDelete, DesignJobCard, holdStopped, POLL_FAST_MS, retryAsMore, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
+import { ConfirmDelete, DesignJobCard, holdStopped, POLL_FAST_MS, retryAsMore, useCastReload, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
 import { count, isConflict, say } from "../studio/words.ts";
 import { StIcon } from "../ui.tsx";
 import { MakeIcon } from "./Ideas.tsx";
+import { NewVehicle } from "./NewVehicle.tsx";
 import type { StoriesScreenProps } from "./types.ts";
 
 export function CharactersScreen({ ws, page }: StoriesScreenProps) {
-  // A link to the other kind (?kind=car) starts the page again.
-  if (page.name === "character_new") return <NewCharacter key={page.kind ?? "any"} ws={ws} kind={page.kind} />;
+  // §67: a new vehicle (?kind=car) is the photos-only New vehicle page.
+  if (page.name === "character_new") return page.kind === "car" ? <NewVehicle ws={ws} /> : <NewCharacter ws={ws} />;
   if (page.name === "character") return <CharacterPage ws={ws} characterId={page.characterId} draftId={page.draft} />;
   return <Gallery ws={ws} />;
 }
@@ -102,8 +88,10 @@ function Gallery({ ws }: { ws: string }) {
   const people = list.data ? [...list.data.filter((c) => !isCar(c)), ...list.data.filter(isCar)] : null;
   // The cards lift in, in order, when the cast first shows (studio/arrive.ts).
   const arriving = useArrival(!!people);
-  // §66: the design jobs (every Design with AI), kept fresh while one runs; they need no cast reload (nothing is saved yet).
+  // §66: the design jobs (every Design with AI), kept fresh while one runs. §67: a new vehicle from photos is saved by
+  // the server when its job settles, so the cast is read again when a job newly saved one (its card then shows).
   const jobs = useVehicleDrafts(ws);
+  useCastReload(jobs.saved, list.reload);
   const info = useAiInfo(ws);
   const jobsArriving = useArrival(jobs.loaded);
   const [asking, setAsking] = useState<VehicleDraft | null>(null);
@@ -146,7 +134,7 @@ function Gallery({ ws }: { ws: string }) {
                 celebrateNow={jobs.fresh.has(d.draftId)}
                 onTryAgain={() => void jobs.again(d)}
                 onCancel={() => void jobs.cancel(d)}
-                onDelete={() => (d.status === "ready" && d.options.length ? setAsking(d) : void jobs.remove(d))}
+                onDelete={() => (deleteAsks(d) ? setAsking(d) : void jobs.remove(d))}
               />
             ))}
           </ul>
@@ -196,6 +184,12 @@ function Gallery({ ws }: { ws: string }) {
   );
 }
 
+/**
+ * Whether Delete on a job's card asks first: a finished job with designs to pick from that would go with it. A job the
+ * server saved as a vehicle (§67) loses nothing (the vehicle stays), unless Make more added others.
+ */
+export const deleteAsks = (d: Pick<VehicleDraft, "status" | "options" | "savedCharacterId">): boolean => d.status === "ready" && d.options.length > (d.savedCharacterId ? 1 : 0);
+
 /** One glass card of the cast (Characters and Vehicles): while the list arrives it lifts in at its place `i`. */
 export function CastCard({ href, i, arriving, children }: { href: string; i: number; arriving: boolean; children: ReactNode }) {
   const lift = arrive(i, arriving);
@@ -203,24 +197,6 @@ export function CastCard({ href, i, arriving, children }: { href: string; i: num
     <A href={href} className={cx("st-glass st-lens st-s-cast__card", lift.className)} style={lift.style}>
       {children}
     </A>
-  );
-}
-
-/** What a new character can be (§45.42): two big tiles at first, a small pick-one bar once one is picked. */
-const KINDS: PickOption<CharacterKind>[] = [
-  { value: "person", label: "A person" },
-  { value: "car", label: "A vehicle" },
-];
-
-function kindArt(kind: CharacterKind) {
-  return (
-    <span className="st-s-kind__art" aria-hidden="true">
-      {kind === "car" ? (
-        <CarPreview car={DEFAULT_CAR} movementStyle="calm" size={72} playing={false} label="A vehicle" />
-      ) : (
-        <CharacterPreview look={DEFAULT_LOOK} movementStyle="bouncy" expression="happy" size={72} playing={false} label="A person" />
-      )}
-    </span>
   );
 }
 
@@ -284,71 +260,18 @@ export function mergeRedesign(now: CharacterInput, before: CharacterInput, next:
   return out;
 }
 
-/**
- * New character, or (place "cars", Make a vehicle in Vehicles or Characters) a new vehicle: then the kind is a vehicle
- * from the start, so there are no person-or-vehicle tiles, and the page says "New vehicle". A vehicle first asks "What
- * is it?" (§45.47): the pick goes to the design, and an untouched editor starts as that kind's first body.
- */
-export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: string; kind?: CharacterKind; place?: CastPlace }) {
+/** New character (§45.8): a person (§67: a new vehicle is the photos-only New vehicle page, NewVehicle). */
+export function NewCharacter({ ws }: { ws: string }) {
   const toast = useToast();
   const info = useAiInfo(ws);
-  const [kind, setKind] = useState<CharacterKind>(asked ?? "person");
-  /** A tile was picked (or the link picked one): the tiles shrink into a pick-one bar at the top. */
-  const [chosen, setChosen] = useState(!!asked);
-  const [asking, setAsking] = useState<CharacterKind | null>(null);
-  const [edited, setEdited] = useState(false);
-  /** Nothing is saved yet: anything in the editor is unsaved (it asks before the page changes). One blank per kind. */
-  const [blanks] = useState(() => ({ person: newCharacter(), car: newCar() }));
-  /** "What is it?" (§45.47); `startVehicle` is the kind the editor started as (it follows the pick until the owner changes something). */
-  const [vehicle, setVehicle] = useState<VehicleType>("car");
-  const [startVehicle, setStartVehicle] = useState<VehicleType>("car");
-  const carBlank: CarInput = startVehicle === "car" ? blanks.car : { ...blanks.car, car: { ...blanks.car.car, body: FIRST_BODY[startVehicle] } };
-  const blank: CharacterInput = kind === "car" ? carBlank : blanks.person;
+  /** Nothing is saved yet: anything in the editor is unsaved (it asks before the page changes). */
+  const [blank] = useState<CharacterInput>(() => newCharacter());
   const [saving, setSaving] = useState(false);
-  const [keeping, setKeeping] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  /** The editor starts again from the AI's first try (each try is a new round). */
-  const [draft, setDraft] = useState<{ round: number; input: CharacterInput } | null>(null);
   const [design] = useState(() => typeof location !== "undefined" && location.hash === "#design");
-  const photos = useRef<Photo[]>([]);
-  const [photoCount, setPhotoCount] = useState(0);
-  const onPhotos = useCallback((list: Photo[]) => {
-    photos.current = list;
-    setPhotoCount(list.length);
-  }, []);
-  const onDraft = useCallback((input: CharacterInput) => setDraft((d) => ({ round: (d?.round ?? 0) + 1, input })), []);
-  const car = kind === "car";
-  /** The editor now: a new vehicle's Design it needs its name and takes its words along with the draft (§45.53). */
+  /** The editor now: Design with AI takes its name and words along with the job. */
   const [editor, setEditor] = useState<CharacterInput | null>(null);
   const onEditorChange = useCallback((c: CharacterInput) => setEditor(c), []);
-  /** Bumped when Design it was tapped with no name: the editor opens Name and marks it. */
-  const [askName, setAskName] = useState(0);
-  const onNeedName = useCallback(() => setAskName((n) => n + 1), []);
-
-  function pickVehicle(next: VehicleType) {
-    setVehicle(next);
-    // Nothing changed yet: the editor starts again as this kind. Otherwise the owner's changes stay as they are.
-    if (!edited && !draft) setStartVehicle(next);
-  }
-
-  function startAs(next: CharacterKind) {
-    setKind(next);
-    setChosen(true);
-    setAsking(null);
-    setEdited(false);
-    setDraft(null);
-    setProblem(null);
-    setVehicle("car");
-    setStartVehicle("car");
-    photos.current = [];
-    setPhotoCount(0);
-  }
-
-  function choose(next: CharacterKind) {
-    if (next === kind) return setChosen(true);
-    if (edited || draft || photoCount) return setAsking(next);
-    startAs(next);
-  }
 
   async function save(c: CharacterInput) {
     setSaving(true);
@@ -357,11 +280,6 @@ export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: st
       const made = await storiesApi().createCharacter(ws, c);
       celebrate(document.querySelector(".st-s-editor__preview"), 130);
       toast.success(`Say hi to ${made.name}!`);
-      if (isCar(c) && photos.current.some((p) => p.state === "ready")) {
-        setKeeping(true);
-        const missed = await keepPhotos(ws, made.characterId, photos.current);
-        if (missed) toast.info(missed === 1 ? "1 photo didn't stay. Add it on its page." : `${missed} photos didn't stay. Add them on its page.`);
-      }
       // After the wait: never while Clip Factory is on screen (it happens once Clips Funded is back, §45.35 D17).
       storiesGoLater(characterHref(made), { replace: true });
     } catch (e) {
@@ -374,63 +292,22 @@ export function NewCharacter({ ws, kind: asked, place = "characters" }: { ws: st
     <section className="st-page st-studio st-s-make">
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
-          <BackToCast place={place} />
-          <h1 className="st-s-head__title">{place === "cars" ? "New vehicle" : "New character"}</h1>
-          <p className="st-s-head__lede">
-            {car ? "Pick what it is. Add photos, pick a cartoon one, then name it." : "Pick their looks, face, moves and sounds. Then name them."}
-          </p>
+          <BackToCast />
+          <h1 className="st-s-head__title">New character</h1>
+          <p className="st-s-head__lede">Pick their looks, face, moves and sounds. Then name them.</p>
         </div>
       </header>
-      {/* Loose on the page, so on a backing plate (glass in Picture and See-through). Under Vehicles it is a vehicle. */}
-      {place === "cars" ? null : (
-        <div className="st-plate st-s-kindbox">
-          <Pick
-            label="What are you making?"
-            big={!chosen}
-            value={kind}
-            options={chosen ? KINDS : KINDS.map((k) => ({ ...k, art: kindArt(k.value) }))}
-            onChange={choose}
-            className={`st-s-kind${chosen ? "" : " st-s-kind--tiles"}`}
-          />
-        </div>
-      )}
-      {car ? <VehicleKind value={vehicle} onChange={pickVehicle} /> : null}
-      {car ? (
-        <CarDesign key="car" ws={ws} info={info} onDraft={onDraft} onPhotos={onPhotos} vehicle={vehicle} asDraft draftName={editor?.name ?? ""} draftWords={editor ?? undefined} onNeedName={onNeedName} />
-      ) : (
-        <DesignPanel key="person" ws={ws} info={info} startOpen={design} draftName={editor?.name ?? ""} draftWords={editor ?? undefined} />
-      )}
+      <DesignPanel key="person" ws={ws} info={info} startOpen={design} draftName={editor?.name ?? ""} draftWords={editor ?? undefined} />
       <CharacterEditor
-        key={`new:${kind}:${startVehicle}:${draft?.round ?? 0}`}
-        initial={draft?.input ?? blank}
+        key="new:person"
+        initial={blank}
         saved={blank}
-        startPart={draft ? "name" : undefined}
         mode="new"
         saving={saving}
         onSave={(c) => void save(c)}
-        onEdit={() => setEdited(true)}
         onChange={onEditorChange}
-        askName={askName}
-        serverProblem={keeping ? <Busy>Saving photos…</Busy> : problem ? <Notice tone="bad">{problem}</Notice> : null}
+        serverProblem={problem ? <Notice tone="bad">{problem}</Notice> : null}
       />
-      {asking ? (
-        <StSheet
-          title={`Start again as ${asking === "car" ? "a vehicle" : "a person"}?`}
-          onClose={() => setAsking(null)}
-          actions={
-            <>
-              <button type="button" className="st-btn" onClick={() => setAsking(null)}>
-                Keep it
-              </button>
-              <button type="button" className="st-btn st-btn--main" onClick={() => startAs(asking)}>
-                Start again
-              </button>
-            </>
-          }
-        >
-          <p>Your changes go.</p>
-        </StSheet>
-      ) : null}
     </section>
   );
 }
@@ -633,6 +510,32 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
     }
   }
 
+  /**
+   * "Use this" on a vehicle's redesign (§67): there is no look editor for a vehicle, so the new version is saved at
+   * once (only the parts the redesign changed, on top of the editor's changes not saved yet; its engine stays). A 409
+   * (changed elsewhere) shows Reload, as Save changes does.
+   */
+  async function saveCarRedesign(next: CharacterInput) {
+    if (!c || saving) return;
+    setSaving(true);
+    setProblem(null);
+    setStale(false);
+    try {
+      const saved = await storiesApi().putCharacter(ws, characterId, { ...next, version: c.version });
+      replace(saved);
+      setDraft(null);
+      setRound((n) => n + 1);
+      void redesign.drop();
+      celebrate(document.querySelector(".st-s-editor__preview"), 90);
+      toast.success(`${saved.name} is saved.`);
+    } catch (e) {
+      if (isConflict(e) && !/already have/i.test(say(e))) setStale(true);
+      else setProblem(say(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function reload() {
     await loaded.reload();
     setStale(false);
@@ -654,6 +557,13 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
       setDeleting(false);
     }
   }
+
+  const carPictures = c ? (
+    <>
+      <References ws={ws} character={c} onChange={replace} />
+      <Portrait ws={ws} character={c} aiOn={aiOn} ended={pictureEnded} onReplace={useStability} onChange={replace} />
+    </>
+  ) : null;
 
   if (loaded.error && !c)
     return (
@@ -692,7 +602,6 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
           name={c.name}
           characterId={c.characterId}
           pictures={c.references.map((r) => ({ assetId: r.assetId, url: r.url, ...(r.side ? { side: r.side } : {}) }))}
-          vehicle={VEHICLE_OF[c.car.body] ?? "car"}
           onJob={onJob}
           running={running}
         />
@@ -730,13 +639,15 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
           celebrate={redesign.fresh}
           onDrop={() => void redesign.drop()}
           onUse={() => {
-            setDraft(mergeRedesign(inEditor, savedNow, proposal));
+            const next = mergeRedesign(inEditor, savedNow, proposal);
+            if (isCar(c)) return void saveCarRedesign(next);
+            setDraft(next);
             void redesign.drop();
             setRound((n) => n + 1);
           }}
         />
       ) : null}
-      {draft ? <Notice tone="info">The new version of {c.name} is in the editor. Nothing changes until you tap Save changes.</Notice> : null}
+      {draft && !isCar(c) ? <Notice tone="info">The new version of {c.name} is in the editor. Nothing changes until you tap Save changes.</Notice> : null}
       <CharacterEditor
         key={`${c.characterId}:${round}`}
         initial={draft ?? inputOf(c)}
@@ -763,13 +674,10 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
             <Notice tone="bad">{problem}</Notice>
           ) : null
         }
-        aside={
-          <>
-            <References ws={ws} character={c} onChange={replace} />
-            <Portrait ws={ws} character={c} aiOn={aiOn} ended={pictureEnded} onReplace={useStability} onChange={replace} />
-          </>
-        }
+        aside={isCar(c) ? undefined : carPictures}
       />
+      {/* §67: a vehicle's photos and AI picture sit on its page (its editor is only Sounds and Name). */}
+      {isCar(c) ? <div className="st-s-carpage__more">{carPictures}</div> : null}
       {asking ? (
         <StSheet
           title={`Delete ${c.name}?`}

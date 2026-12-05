@@ -265,3 +265,61 @@
     min-height: var(--t2);
   }
 }
+
+/* ---------- §67: the real percent of a design job ---------- */
+
+/* The card's percent next to its stage word: a box as wide as "100%", end-aligned, so the number never jumps. */
+.st-djc__pct {
+  display: inline-block;
+  min-width: 4ch;
+  color: var(--st-text-strong);
+  font-size: var(--st-fs-chip);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--st-lh-head);
+  text-align: end;
+  align-self: center;
+}
+
+/* The job page's big percent: the same fixed box (4ch, end-aligned), in the display face. */
+.st-vdp__pct {
+  display: block;
+  min-width: 4ch;
+  margin: 0;
+  color: var(--st-text-strong);
+  font-family: var(--st-font-display);
+  font-size: var(--st-fs-h1);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--st-lh-head);
+  text-align: end;
+}
+
+/* The one plain line of the step ("Drawing your car"). */
+.st-vdp__step {
+  margin: 0;
+  color: var(--st-text);
+}
+
+/* The photo the helper is really looking at now (stage looking): lit, the others a little quieter. */
+.st-vdp__photos img {
+  transition: opacity var(--dur-fade) var(--ease-fade);
+}
+
+.st-vdp__photos--looking img {
+  opacity: 0.6;
+}
+
+.st-vdp__photos--looking img[data-looking] {
+  opacity: 1;
+  box-shadow: var(--st-focus-ring);
+}
+
+/* Calm motion (§61 M11): the light moves from photo to photo at once. */
+@media (prefers-reduced-motion: reduce) {
+  .st-vdp__photos img {
+    transition: none;
+  }
+}
+
+.reduce-motion .st-vdp__photos img {
+  transition: none;
+}

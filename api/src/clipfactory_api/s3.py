@@ -201,6 +201,13 @@ class Media:
     def delete(self, key: str) -> None:
         self._s3.delete_object(Bucket=self.bucket, Key=key)
 
+    def copy(self, source: str, key: str) -> None:
+        """A server-side copy inside the bucket (a vehicle saved by itself keeps its design photos, §66): the bytes
+        never pass through the Lambda."""
+        self._s3.copy_object(
+            Bucket=self.bucket, Key=key, CopySource={"Bucket": self.bucket, "Key": source}, MetadataDirective="COPY"
+        )
+
     def delete_prefix(self, prefix: str) -> int:
         """Deletes every object under ``prefix``; returns how many."""
         if not prefix.endswith("/") or not is_safe_key(prefix.rstrip("/")):

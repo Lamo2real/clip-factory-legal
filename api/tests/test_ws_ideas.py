@@ -125,6 +125,8 @@ def test_ai_ideas_are_a_task_of_lamo_stories_own_agent(call: Call, store: db.Sto
         "effortApplied",
         "result",
         "stage",
+        "progress",
+        "stageAt",
         "createdAt",
         "updatedAt",
     }

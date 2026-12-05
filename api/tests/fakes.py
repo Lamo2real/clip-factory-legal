@@ -409,6 +409,7 @@ class FakeS3:
         self.read_errors: dict[str, list[Exception]] = {}  # key -> errors raised by the next get_object calls
         self.puts: list[dict[str, Any]] = []
         self.multipart: dict[str, dict[str, Any]] = {}
+        self.copies: list[tuple[str, str]] = []
 
     def generate_presigned_url(self, op: str, Params: dict[str, Any], ExpiresIn: int) -> str:
         self.presigned.append((op, Params, ExpiresIn))
@@ -438,6 +439,14 @@ class FakeS3:
     def delete_object(self, Bucket: str, Key: str) -> dict[str, Any]:
         self.objects.pop(Key, None)
         self.deleted.append(Key)
+        return {}
+
+    def copy_object(self, **kw: Any) -> dict[str, Any]:
+        source = str(kw["CopySource"]["Key"])
+        if source not in self.objects:
+            raise client_error("NoSuchKey", 404)
+        self.copies.append((source, str(kw["Key"])))
+        self.objects[str(kw["Key"])] = self.objects[source]
         return {}
 
     # Multipart (docs/CONTRACTS.md §35.3): parts are "sent" by the test through ``send_part``.

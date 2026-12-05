@@ -7,8 +7,12 @@ designing draft ends its task too.
 A draft owns one ``character_design`` task and mirrors it. Every read settles a ``designing`` draft from its task, so
 the state is right even when no screen is open. Only one design runs per draft: starting is a conditional write that
 claims the task id before the task is made, so a second tap or a lost race is a 409 and never a second task. Nothing is
-charged or posted, and a finished vehicle is saved only by the owner (``POST /characters``), after which the web
-deletes the draft. Same guards as every route: ``core._ctx`` (another owner's workspace is a 404) and ``ctx.owned``.
+charged or posted. A finished vehicle is saved by the owner (``POST /characters``), after which the web deletes the
+draft, except a new vehicle from photos only (``autoSave``): the first read that finds it ready saves option 1 as a
+vehicle with the draft's photos (copied inside the bucket) as its references, in one transaction that also stores
+``savedCharacterId`` on the draft only while it has none, so it is saved once however many readers race. Deleting the
+draft never deletes that vehicle. Same guards as every route: ``core._ctx`` (another owner's workspace is a 404) and
+``ctx.owned``.
 """
 
 from __future__ import annotations
@@ -18,7 +22,7 @@ from typing import Any
 
 from ... import db, validate
 from ...app import App
-from ...errors import bad_request, conflict, not_found
+from ...errors import ApiError, bad_request, conflict, not_found
 from ...http import Request, Response, Route, no_content, ok, route
 from ...ids import is_ulid, ulid
 from ...log import log
@@ -51,9 +55,17 @@ def _get_draft(ctx: Ctx, draft_id: str) -> Item:
 
 
 def settle(ctx: Ctx, draft: Item) -> Item | None:
-    """The draft as it really is: a ``designing`` one follows its task. Idempotent: the write is conditional on the
-    draft still designing that same task, so concurrent readers agree and the loser just reads the winner's result.
+    """The draft as it really is: a ``designing`` one follows its task, and a ready one that saves itself is saved.
     None when the draft was deleted meanwhile."""
+    settled = _follow(ctx, draft)
+    if settled is not None and rules.wants_save(settled):
+        return _auto_save(ctx, settled)
+    return settled
+
+
+def _follow(ctx: Ctx, draft: Item) -> Item | None:
+    """A ``designing`` draft follows its task. Idempotent: the write is conditional on the draft still designing that
+    same task, so concurrent readers agree and the loser just reads the winner's result."""
     if draft.get("status") != "designing":
         return draft
     task = None
@@ -61,8 +73,13 @@ def settle(ctx: Ctx, draft: Item) -> Item | None:
         task = ctx.owned(ctx.store.get(ctx.pk, tasks.task_sk(str(draft["taskId"]))), ws.TYPE_TASK)
     settled = jobs.settle_task(ctx.store, task, ctx.now, stop=ctx.stop()) if task is not None else None
     sets = rules.settle_sets(draft, settled, ctx.now)
-    if sets is None:
-        return {**draft, "stage": rules.stage_of(settled)}  # §66: read from the task, never stored
+    if sets is None:  # §66: read from the task, never stored
+        return {
+            **draft,
+            "stage": rules.stage_of(settled),
+            "progress": rules.progress_of(settled),
+            "stageAt": rules.stage_at_of(settled),
+        }
     if settled is not None and sets.get("status") == "failed":
         # Past the draft's time limit while the task still runs: end the task too, so it costs nothing more.
         jobs.give_up_task(ctx.store, settled, ctx.now, str(sets.get("message") or rules.TOOK_TOO_LONG), stop=ctx.stop())
@@ -72,6 +89,113 @@ def settle(ctx: Ctx, draft: Item) -> Item | None:
         return update.run(ctx.store)
     except db.ConditionFailed:
         return find(ctx, str(draft["draftId"]))
+
+
+def _auto_save(ctx: Ctx, draft: Item) -> Item | None:
+    """Saves option 1 of a ready self-saving draft as a vehicle (the same checks and name rule as ``POST
+    /characters``; a clash takes " 2", " 3"), its photos copied inside the bucket as the vehicle's references. Once
+    only: the character, its reference assets and the draft's ``savedCharacterId`` are one transaction, conditional on
+    the draft being ready with no saved vehicle, so a lost race writes nothing and reads the winner. An option that
+    cannot be saved leaves the draft ready with ``saveProblem``; a file that could not be copied is tried again on the
+    next read."""
+    option = next(o for o in draft.get("options") or [] if isinstance(o, dict))
+    taken = [c.get("name") for c in core._all(ctx, ws.CHAR_SK, ws.TYPE_CHARACTER)]
+    body = {k: option[k] for k in characters.CHARACTER_KEYS if k in option}
+    body["name"] = rules.unique_name(option.get("name") or draft.get("name") or rules.NAMELESS, taken)
+    try:
+        fields = characters.character_input(body)
+        if fields["kind"] != "car":
+            raise bad_request("The helper made no vehicle.")
+    except ApiError as e:
+        return _save_problem(ctx, draft, e.message)
+    character_id = ulid()
+    refs, assets, copied = _copy_photos(ctx, draft, character_id)
+    if refs is None:
+        return draft
+    character = core.new_character(ctx, character_id, fields, refs)
+    at = ctx.at()
+    update = Update(ctx.pk, str(draft["sk"]), sets={"savedCharacterId": character_id, "updatedAt": at}).bump()
+    update.equals("status", "ready").absent_or_null("savedCharacterId").equals("userId", ctx.user_id)
+    try:
+        ctx.store.transact(puts=[character, *assets], updates=[update.request()])
+    except db.ConditionFailed:
+        _forget_files(ctx, copied)
+        return find(ctx, str(draft["draftId"]))
+    log("info", "stories.vehicle_saved_itself", draftId=draft.get("draftId"), characterId=character_id)
+    return {**draft, "savedCharacterId": character_id, "updatedAt": at, "version": int(draft.get("version") or 1) + 1}
+
+
+def _copy_photos(ctx: Ctx, draft: Item, character_id: str) -> tuple[list[Item] | None, list[Item], list[str]]:
+    """The draft's photos copied under the new vehicle (``…/characters/{id}/refs/{assetId}.{ext}``), each with its
+    side, as ``reference_complete`` stores them: (references, their assets, the copied keys). A photo whose file is
+    gone is left out; a copy that fails gives None references (nothing is kept; the next read tries again)."""
+    prefix = shapes.character_prefix(ctx.user_id, ctx.ws_id, character_id)
+    types = {ext: content_type for content_type, ext in characters.REFERENCE_TYPES.items()}
+    refs: list[Item] = []
+    assets: list[Item] = []
+    copied: list[str] = []
+    sides = {"outside": 0, "inside": 0}
+    try:
+        for photo in draft.get("photos") or []:
+            source = str((photo or {}).get("key") or "")
+            content_type = types.get(source.rsplit(".", 1)[-1].lower())
+            side = "inside" if photo.get("side") == "inside" else "outside"
+            if (
+                content_type is None
+                or not source.startswith(ws.s3_prefix(ctx.user_id, ctx.ws_id))
+                or len(refs) >= characters.MAX_REFERENCES
+                or sides[side] >= core.SIDE_LIMITS[side]
+            ):
+                continue
+            head = ctx.app.media.head(source)
+            size = int((head or {}).get("ContentLength") or 0)
+            if head is None or not 0 < size <= characters.MAX_REFERENCE_BYTES:
+                continue
+            asset_id = ulid()
+            key = characters.reference_key(prefix, asset_id, content_type)
+            ctx.app.media.copy(source, key)
+            copied.append(key)
+            refs.append(
+                {"assetId": asset_id, "key": key, "contentType": content_type, "createdAt": ctx.at(), "side": side}
+            )
+            assets.append(
+                core.reference_asset(ctx, character_id, asset_id, key=key, content_type=content_type, size=size)
+            )
+            sides[side] += 1
+    except Exception as e:  # S3 had a moment: keep nothing, the next read saves it
+        log("warning", "stories.vehicle_photos_not_copied", draftId=draft.get("draftId"), error=type(e).__name__)
+        _forget_files(ctx, copied)
+        return None, [], []
+    return refs, assets, copied
+
+
+def _forget_files(ctx: Ctx, keys: list[str]) -> None:
+    for key in keys:
+        try:
+            ctx.app.media.delete(key)
+        except Exception as e:  # best effort: an unused copy under a vehicle that was never saved
+            log("warning", "stories.vehicle_copy_not_deleted", error=type(e).__name__)
+
+
+def _save_problem(ctx: Ctx, draft: Item, message: str) -> Item | None:
+    """The draft stays ready with why it could not be saved (the owner's Keep it is then the way)."""
+    update = Update(ctx.pk, str(draft["sk"]), sets={"saveProblem": message, "updatedAt": ctx.at()}).bump()
+    update.equals("status", "ready").absent_or_null("savedCharacterId").equals("userId", ctx.user_id)
+    try:
+        return update.run(ctx.store)
+    except db.ConditionFailed:
+        return find(ctx, str(draft["draftId"]))
+
+
+def save_waiting(ctx: Ctx) -> None:
+    """Settles the drafts that save themselves and are not saved yet, so the character list shows a new vehicle as
+    soon as it is ready (the rest are left alone)."""
+    for found in ctx.store.query_all(ctx.pk, ws.VEHICLE_DRAFT_SK, consistent=True):
+        draft = ctx.owned(found, ws.TYPE_VEHICLE_DRAFT)
+        if draft is None or draft.get("autoSave") is not True or draft.get("savedCharacterId"):
+            continue
+        if draft.get("status") == "designing" or rules.wants_save(draft):
+            settle(ctx, draft)
 
 
 def all_drafts(ctx: Ctx) -> list[Item]:
@@ -152,7 +276,7 @@ def create_draft(app: App, req: Request) -> Response:
     assets = [core._design_picture(ctx, a) for a in ask.asset_ids]
     design.task_input(ask, assets, current)  # a photo or words are needed; nothing is written yet
     drafts = all_drafts(ctx)
-    if len(drafts) >= rules.MAX_DRAFTS:
+    if sum(1 for d in drafts if rules.counts_toward_cap(d)) >= rules.MAX_DRAFTS:
         raise conflict(rules.TOO_MANY)
     _check_start(ctx, drafts, ask.override)
     item = rules.new_item(
@@ -183,6 +307,9 @@ def redesign_draft(app: App, req: Request) -> Response:
         raise not_found(rules.NO_DRAFT)
     if draft.get("status") == "designing":
         raise conflict(rules.STILL_DESIGNING)
+    if not more and draft.get("savedCharacterId"):
+        # a fresh design of a job that saved itself would never be saved (it is saved once) nor shown: Make more only
+        raise conflict(rules.SAVED_ALREADY)
     stored = dict(draft.get("design") or {})
     if override:
         stored["override"] = override
@@ -199,7 +326,10 @@ def redesign_draft(app: App, req: Request) -> Response:
     _check_start(ctx, all_drafts(ctx), ask.override)
     task_id = ulid()
     sets = rules.claim_sets(task_id=task_id, at=ctx.at(), more=more, design=stored)
-    update = Update(ctx.pk, str(draft["sk"]), sets=sets, removes=["message", "finishedAt", "model", "effort"]).bump()
+    # Try again or Design it again on a draft that could not save itself tries the save again; Make more keeps the
+    # problem (the owner picks one of the options then)
+    removes = ["message", "finishedAt", "model", "effort", *([] if more else ["saveProblem"])]
+    update = Update(ctx.pk, str(draft["sk"]), sets=sets, removes=removes).bump()
     update.one_of("status", ["ready", "failed"]).equals("version", int(draft.get("version") or 1))
     update.equals("userId", ctx.user_id)
     try:
@@ -238,7 +368,8 @@ def end_for_character(ctx: Ctx, character_id: str) -> None:
     it costs nothing more and never settles to a Ready card that opens a page that is gone."""
     for draft in ctx.store.query_all(ctx.pk, ws.VEHICLE_DRAFT_SK, consistent=True):
         found = ctx.owned(draft, ws.TYPE_VEHICLE_DRAFT)
-        if found is None or found.get("characterId") != character_id:
+        # the job that saved this vehicle by itself goes too (it would open a page that is gone)
+        if found is None or character_id not in (found.get("characterId"), found.get("savedCharacterId")):
             continue
         _give_up(ctx, found, rules.DELETED)
         ctx.store.delete(ctx.pk, str(found["sk"]))

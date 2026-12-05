@@ -1,102 +1,13 @@
-/* ---------- Vehicle characters (docs/CONTRACTS.md §45.42, §45.47): the kind tiles, What is it?, the photo strip, "Pick one" and the car
-   editor's moves. Liquid glass from the tokens (styles/GLASS-CONTRACT.md): no borders, sizes from styles/dimensions.css, words of
+/* ---------- Vehicle characters (docs/CONTRACTS.md §45.42, §45.47, §67): the photo strip and "Pick one". Liquid glass from the tokens (styles/GLASS-CONTRACT.md): no borders, sizes from styles/dimensions.css, words of
    0.78rem and up, AA contrast; headings in Fugaz One (--st-font-display), words in Fraunces (the body font). ---------- */
 
-/* What are you making? Two big glass tiles to start, a small pick-one bar once one is picked. */
-.st-s-kind {
-  margin: 0;
-}
-
-.st-s-kind--tiles .st-s-pick--big {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: var(--w1);
-}
-
-.st-s-kind--tiles .st-s-pick__opt {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s4);
-  min-height: 132px;
-  text-align: center;
-}
-
-.st-s-kind--tiles .st-s-pick__label {
-  font-family: var(--st-font-display);
-  font-size: var(--st-fs-h3);
-  font-weight: 400;
-  line-height: 1.15;
-}
-
-.st-s-kind__art,
-.st-s-caropts .st-s-pick__art,
-.st-s-kind--tiles .st-s-pick__art {
-  display: grid;
-  place-items: center;
-}
-
 /* A car card's picture is as big as its car, above the name (the kit's 34 px shape-picker box would squeeze it). */
-.st-s-caropts .st-s-pick__art,
-.st-s-kind--tiles .st-s-pick__art {
-  width: auto;
-  height: auto;
-  margin: 0;
-}
-
-.st-s-kind__art canvas {
-  display: block;
-}
-
-/* What is it? (studio/VehicleKind.tsx, §45.47): six icon-and-word glass tiles, 3 across on phones, 6 on wide pages. */
-.st-s-vkind {
-  margin: 0;
-  container-type: inline-size;
-}
-
-.st-s-vkind .st-s-pick--big {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s3);
-}
-
-@container (min-width: 330px) {
-  .st-s-vkind .st-s-pick--big {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 620px) {
-  .st-s-vkind .st-s-pick--big {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-
-.st-s-vkind .st-s-pick__opt {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s7);
-  min-height: 84px;
-  padding: var(--s3) var(--s6);
-  text-align: center;
-}
-
-.st-s-vkind .st-s-pick__art {
+.st-s-caropts .st-s-pick__art {
   display: grid;
   place-items: center;
   width: auto;
   height: auto;
   margin: 0;
-  /* The icon follows its tile's word: light on the dark tiles, dark on the cream one that is picked. */
-  color: inherit;
-}
-
-.st-s-vkind .st-s-pick__label {
-  font-weight: var(--st-weight-ui);
-  overflow-wrap: anywhere;
-}
-
-.st-s-vkind__icon {
-  display: block;
 }
 
 /* Outside and Inside (§45.47): two photo strips, one under the other, with the one hint above them. */
@@ -294,11 +205,6 @@
   justify-content: flex-start;
 }
 
-/* The car's moves to try sit in their own wrapper (Honk plays its own sound). */
-.st-s-carmoves {
-  display: contents;
-}
-
 /* ---------- Vehicles (screens/Cars.tsx): the one big "Make a vehicle", and Characters' Make a vehicle ---------- */
 .st-s-makecar--big {
   min-height: 56px;
@@ -317,60 +223,14 @@
   box-shadow: var(--st-focus-ring);
 }
 
-/* ---------- Arriving tiles: What are you making? and What is it? (MOTION-SPEC §7, kind tiles: a list) ----------
-   When the tiles first show they lift into place in reading order, 50 ms apart (draw.css's lift-move and lift-fade:
-   the move eases in and out, the fade eases out, nothing overshoots). The picked highlight (the Glide, the first child)
-   only fades in with the first tile: its place is its own transform, which nothing else may touch. Each glyph then
-   draws itself once (VehicleKind.tsx, lib/drawIn.tsx). Plays once per showing; a pick never replays it. */
-:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > .st-s-pick__opt {
-  /* backwards, not both: once landed the tile is back to its own styles (its press and hover still work). */
-  animation:
-    lift-move var(--dur-lift) var(--ease-move) backwards,
-    lift-fade var(--dur-lift) var(--ease-fade) backwards;
-  animation-delay: min(calc(var(--st-tile-i, 0) * var(--stagger)), var(--stagger-max));
-}
-
-:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > .glide {
-  animation: lift-fade var(--dur-lift) var(--ease-fade) backwards;
-}
-
-/* The tiles' order (the Glide is child 1, so the first tile is child 2). */
-:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(3) {
-  --st-tile-i: 1;
-}
-
-:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(4) {
-  --st-tile-i: 2;
-}
-
-:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(5) {
-  --st-tile-i: 3;
-}
-
-:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(6) {
-  --st-tile-i: 4;
-}
-
-:is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :nth-child(7) {
-  --st-tile-i: 5;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .st-s-photos__zone {
     transition: none;
-  }
-
-  :is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :is(.glide, .st-s-pick__opt) {
-    animation: none;
   }
 }
 
 .reduce-motion .st-s-photos__zone {
   transition: none;
-}
-
-.reduce-motion :is(.st-s-kind--tiles, .st-s-vkind) .st-s-pick > :is(.glide, .st-s-pick__opt) {
-  animation: none;
 }
 
 /* Design it while a new vehicle's draft starts: the update bar's Reload animation (its spinning spark and its eased

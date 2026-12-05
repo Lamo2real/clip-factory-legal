@@ -3,12 +3,16 @@
 "Design with AI" already runs as a server-side task. What was missing was something stored that remembers it, so
 leaving the screen kept nothing. A vehicle draft is that memory: it claims a task id, the task is made and started, and
 every read settles the draft from its task (``designing`` -> ``ready`` or ``failed``) even when no screen is open.
-Nothing is charged or posted here, and a finished design is never saved as a character by itself: the owner checks it
-and saves it (``POST /characters``), and the web then deletes the draft.
+Nothing is charged or posted here. An older draft is never saved as a character by itself: the owner checks it and
+saves it (``POST /characters``), and the web then deletes the draft. A new vehicle made from photos only (``autoSave``,
+set at create: one option, no words, no saved character) is saved by the API itself once it is ready: option 1 becomes
+a vehicle with the draft's photos as its references, ``savedCharacterId`` is stored once (``saveProblem`` when it could
+not be saved; the owner's Keep it is then the way).
 
 §66 (ADR-126): every Design with AI on Characters is such a draft (a design job): a new vehicle, a new person, or a
 redesign of a saved character (``characterId``). ``kind`` and ``characterId`` were added later (a draft without
-``kind`` is a car). A designing draft's ``stage`` is read from its task on every read and never stored.
+``kind`` is a car). A designing draft's ``stage``, ``progress`` and ``stageAt`` are read from its task on every read
+and never stored.
 
 Pure: the routes are in ``routes/vehicle_drafts.py``.
 """
@@ -16,6 +20,7 @@ Pure: the routes are in ``routes/vehicle_drafts.py``.
 from __future__ import annotations
 
 import contextlib
+import math
 from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any, Final, Protocol
@@ -50,6 +55,8 @@ EMPTY: Final = "The helper made no vehicle. Tap Try again."
 EMPTY_PERSON: Final = "The helper made no character. Tap Try again."
 KINDS: Final = ("person", "car")
 STAGES: Final = ("looking", "drawing", "checking")  # what the agent writes on the task (§66)
+NAMELESS: Final = "Vehicle"  # the name a vehicle that saves itself takes when its option has none
+SAVED_ALREADY: Final = "It is saved already. Tap Make more for others."
 
 
 class DraftCtx(Protocol):
@@ -143,7 +150,72 @@ def new_item(
         item["vehicle"] = ask.vehicle or vehicle or "car"
     if ask.character_id:
         item["characterId"] = ask.character_id
+    if auto_saves(ask):
+        item["autoSave"] = True
     return item
+
+
+def auto_saves(ask: DesignAsk) -> bool:
+    """A new vehicle from photos only (one option, no words, no saved character) is saved by the API once it is ready."""
+    return (ask.kind or "car") == "car" and not ask.character_id and ask.count == 1 and not ask.description
+
+
+def wants_save(draft: Mapping[str, Any]) -> bool:
+    """A ready draft the API saves now: made to save itself, not saved yet, and no problem written."""
+    return (
+        draft.get("status") == "ready"
+        and draft.get("autoSave") is True
+        and kind_of(draft) == "car"
+        and not draft.get("characterId")
+        and not draft.get("savedCharacterId")
+        and not draft.get("saveProblem")
+        and any(isinstance(o, Mapping) for o in draft.get("options") or [])
+    )
+
+
+def counts_toward_cap(draft: Mapping[str, Any]) -> bool:
+    """Whether a draft counts toward ``MAX_DRAFTS``: a job that saved itself as a vehicle and has nothing left to pick
+    does not (its vehicle is in the cast; otherwise 20 vehicles from photos would refuse the 21st)."""
+    options = [o for o in draft.get("options") or [] if isinstance(o, Mapping)]
+    return not (draft.get("savedCharacterId") and draft.get("status") == "ready" and len(options) <= 1)
+
+
+def unique_name(name: Any, taken: list[Any]) -> str:
+    """``name`` made unique against the workspace's names (the same match ``POST /characters`` refuses): "Bolt",
+    then "Bolt 2", "Bolt 3"; always within the character name limit. Empty stays empty (the save then refuses)."""
+    base = " ".join(str(name or "").split())[: characters.NAME_MAX].rstrip()
+    if not base:
+        return ""
+    used = {" ".join(str(t or "").lower().split()) for t in taken}
+    if base.lower() not in used:
+        return base
+    n = 2
+    while True:
+        tail = f" {n}"
+        candidate = base[: characters.NAME_MAX - len(tail)].rstrip() + tail
+        if candidate.lower() not in used:
+            return candidate
+        n += 1
+
+
+def progress_of(task: Mapping[str, Any] | None) -> int | None:
+    """How far a designing draft's task got (0 to 99), as the agent wrote it; None when it wrote nothing."""
+    value = (task or {}).get("progress")
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        return None
+    return max(0, min(99, int(value)))
+
+
+def stage_at_of(task: Mapping[str, Any] | None) -> str | None:
+    """When the task's current stage began: its ``stageAt``, else the ``updatedAt`` of a task that wrote a stage;
+    None while it wrote no stage."""
+    if task is None or task.get("status") == "queued" or not task.get("stage"):
+        return None
+    for key in ("stageAt", "updatedAt"):
+        value = task.get(key)
+        if isinstance(value, str) and parse(value) is not None:
+            return value
+    return None
 
 
 def claim_sets(*, task_id: str, at: str, more: bool, design: Mapping[str, Any]) -> Item:

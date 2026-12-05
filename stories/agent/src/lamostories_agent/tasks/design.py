@@ -25,6 +25,12 @@ A design job's stage (§66): both kinds write ``stage`` on the task as they go, 
 (only when there are photos), ``drawing`` right before the model call and ``checking`` when the answer is sent back
 for a repair round. Each write is best effort through the task's fence: a refused or failed write never fails the
 task (a refused one means the task was stopped, and the fence ends the run as it always did).
+
+A design job's percent (2026-12-04, vehicle from photos): with the stage, the task carries ``progress`` (a whole
+number 0..100 that only ever goes up, each value a real milestone) and ``stageAt`` (when the current stage began):
+2 at the start; while looking, 5 + 20 * i / n after photo i of n is read; 30 when the model is asked; 85 when its
+answer arrives; 88 when it goes back for a repair round and 92 when the repaired answer arrives; then each option
+checked up to 97 (a first answer that may still go back stays below 88). 100 is the task's own ``done``.
 """
 
 from __future__ import annotations
@@ -52,7 +58,7 @@ from .characters import (
     share_profile,
     study_schema,
 )
-from .common import TaskFailed, as_dict, as_list, clip, in_workspace, log, owned, ulid
+from .common import TaskFailed, as_dict, as_list, clip, in_workspace, log, now_iso, owned, ulid
 from .services import picture
 from .work import Outcome, TaskEnv
 
@@ -74,6 +80,14 @@ MAX_AVOID = 8
 PROBLEM_MAX = 160
 CAR_FULL_EDGE_PHOTOS = 4  # a vehicle's photos go at 1568 px up to this many, then at CAR_MANY_EDGE (§45.48)
 CAR_MANY_EDGE = 1280
+# The percent's milestones (see the module's docstring); every one is something that really happened.
+P_START = 2
+P_LOOK_FROM, P_LOOK_SPAN = 5, 20
+P_ASKED = 30
+P_ANSWERED = 85
+P_REPAIR = 88
+P_REPAIRED = 92
+P_CHECKED = 97
 
 BRIEF = """Design one recurring cartoon character for Clips Funded as a rig: pick every look choice from the allowed lists in CATALOG, plus a name, a short description, a personality, up to 8 traits, a movement style, the faces it uses (at least 3, always neutral), its voice style and pitch, the non-verbal noises it makes and its favourite sound effects.
 Clips Funded videos have no spoken words, so the character must be easy to read from its shape, colours, face and moves alone, recognisable at a glance and clearly different from the characters in TAKEN. Use strong, friendly colours with a dark outline. Made for a general audience of teens and adults, never for children.
@@ -127,6 +141,13 @@ Still a cartoon: bold, friendly, clean."""
 DETAIL_PARTS_BRIEF = """For a vehicle, likeness is the job: someone who knows this exact vehicle must recognise the drawing at a glance. You may recognise the exact vehicle and use everything you know about its real shape, but never write its make, model or badge anywhere, and never draw a logo, badge, emblem or lettering. Fill `car.detail` for every option, and write `study` first (what each photo shows, which one is most side-on, at most three short notes).
 Name what makes THIS vehicle itself, each from its list in `DATA.detail.rules` by what the choice DRAWS, not by its name: the wheel's spokes and the brake caliper's colour where it has them, the lamp shapes, stripes (where they run, how wide, their colour), finish, extras and rows of seats. Colours come from flat, lit panels, never from reflections or shadow. Also set the classic choices to the nearest classic one. Leave a `detail` key null when the photos show nothing for it and you do not know.
 Still a cartoon: bold, friendly, clean."""
+
+# Likeness to the owner's photos (2026-12-04): sent after the photos, only when there are photos. Honest: the animator
+# draws a cartoon from its own parts, so the lines ask for the closest match it can make and never call it realistic.
+LIKENESS_BRIEF = """The photos above are the owner's own vehicle: the drawing must look like THIS vehicle, as closely as the animator's parts allow. Match its body proportions (length against height, where the wheels sit, the overhangs, the roof line and the glass), the paint colour sampled from the photos' flat, lit panels, the wheel style, spoke count and size, and the shapes of its lamps. It is still a drawing made from the animator's parts, not a photo: never call it realistic, photographic or lifelike in the name, the description or the traits."""
+NAME_IT = (
+    """The owner gave no words, only photos: give it a short, friendly name of your own (never a make or a model)."""
+)
 
 # The four worked examples in DATA.detail.examples: the numbers on a wedge open two-seater, a boxy off-roader, a small
 # hatchback and a one-box camper (a made-up name for each, nothing is a make or a model).
@@ -262,25 +283,72 @@ def _taken(env: TaskEnv, character_id: str) -> list[str]:
     ]
 
 
-def _stage(env: TaskEnv, stage: str) -> None:
-    """Writes the task's ``stage`` (§66) through its fence, best effort: never raises, logs a refusal at info."""
-    try:
-        ok = env.fence.try_write({"stage": stage})
-    except Exception as e:  # throttling or the network: the owner sees an older stage word, the work goes on
-        log("info", "stories.design_stage_failed", stage=stage, error=type(e).__name__)
-        return
-    if not ok:
-        log("info", "stories.design_stage_refused", stage=stage)
+class _Progress:
+    """A design job's stage (§66) and percent on its task, written through its fence, best effort: a write never
+    raises (a failure is logged at info) and the percent never goes down (a lower value is not written)."""
+
+    def __init__(self, env: TaskEnv) -> None:
+        self.env = env
+        self.shown = 0  # the highest percent written
+        self.stage: str | None = None
+        self.answers = 0  # answers checked so far
+        self.repairs = 0  # repair rounds asked for so far
+
+    def mark(self, value: int, stage: str | None = None) -> None:
+        """Writes ``progress`` (when higher than before) and ``stage`` with its ``stageAt`` (when it changes)."""
+        value = max(0, min(99, int(value)))
+        fields: dict[str, Any] = {}
+        if stage is not None and stage != self.stage:
+            fields["stage"] = stage
+            fields["stageAt"] = now_iso()
+        if value > self.shown:
+            fields["progress"] = value
+        if not fields:
+            return
+        try:
+            ok = self.env.fence.try_write(fields)
+        except Exception as e:  # throttling or the network: the owner sees an older stage, the work goes on
+            log("info", "stories.design_stage_failed", stage=stage, progress=value, error=type(e).__name__)
+            return
+        if not ok:
+            log("info", "stories.design_stage_refused", stage=stage, progress=value)
+            return
+        if "stage" in fields:
+            self.stage = stage
+        if "progress" in fields:
+            self.shown = value
+
+    def photo(self, i: int, n: int) -> None:
+        """Photo ``i`` of ``n`` is read."""
+        self.mark(P_LOOK_FROM + P_LOOK_SPAN * i // max(1, n))
+
+    def answered(self) -> None:
+        """An answer arrived: 85 for the first, 92 for one that came back from a repair round, and the task is
+        ``checking`` from here (§67: the drawing is done; the page says "Checking the details", not "Drawing")."""
+        self.answers += 1
+        self.mark(P_REPAIRED if self.repairs else P_ANSWERED, "checking")
+
+    def option(self, i: int, n: int, *, final: bool) -> None:
+        """Option ``i`` of ``n`` is checked: up to 97 on a last answer, below the repair mark on one that may go
+        back (so a repair round never has to move the percent down)."""
+        base = P_REPAIRED if self.repairs else P_ANSWERED
+        top = P_CHECKED if final else P_REPAIR - 1
+        self.mark(base + (top - base) * i // max(1, n))
 
 
-def _checking(env: TaskEnv, check: Check) -> Check:
-    """``check`` that marks the task ``checking`` when it sends a first answer back for a repair round (the answer
-    was valid JSON but had problems). An answer that was not JSON at all is repaired without this mark."""
+def _checking(progress: _Progress, check: Check) -> Check:
+    """``check`` that writes the answer's arrival (85, or 92 after a repair round) with the stage ``checking``, 88
+    when it sends a first answer back for a repair round (the answer was valid JSON but had problems), and 97 when
+    the answer is taken. An answer that was not JSON at all is repaired without these marks."""
 
     def wrapped(parsed: Any, final: bool) -> tuple[Any, list[str]]:
+        progress.answered()
         value, problems = check(parsed, final)
         if not final and (value is None or problems):
-            _stage(env, "checking")
+            progress.repairs += 1
+            progress.mark(P_REPAIR, "checking")
+        elif value is not None:
+            progress.mark(P_CHECKED)
         return value, problems
 
     return wrapped
@@ -294,6 +362,7 @@ def _photo_blocks(
     single: str | None,
     sides: list[str] | None = None,
     car: bool = False,
+    progress: _Progress | None = None,
 ) -> list[Any]:
     """The photos as labelled image blocks (each downloaded into ``paths``; the caller removes them). A person's
     four or more are sent with a 1024 px long edge, so six photos stay as light as about three. A vehicle's go at
@@ -318,6 +387,8 @@ def _photo_blocks(
             if n == 1:
                 raise
             raise TaskFailed(PHOTO_UNREADABLE.format(n=i)) from e
+        if progress is not None:
+            progress.photo(i, n)
     return blocks
 
 
@@ -334,22 +405,24 @@ def character_design(env: TaskEnv) -> Outcome:
     taken = _taken(env, character_id)
     blocks: list[str | dict[str, Any]] = [BRIEF, REDESIGN] if current is not None else [BRIEF]
     paths: list[Path] = []
+    progress = _Progress(env)
+    progress.mark(P_START)
     try:
         if asset_ids:
-            _stage(env, "looking")
-            blocks += _photo_blocks(env, asset_ids, paths, single="The owner's reference picture:")
+            progress.mark(P_LOOK_FROM, "looking")
+            blocks += _photo_blocks(env, asset_ids, paths, single="The owner's reference picture:", progress=progress)
         data: dict[str, Any] = {"description": description, "taken": taken, "catalog": _catalog_data(cat)}
         if current is not None:
             data["current"] = current
         blocks.append("DATA as JSON:\n" + json.dumps(data, ensure_ascii=False))
-        _stage(env, "drawing")
+        progress.mark(P_ASKED, "drawing")
         character, reply = ask_json(
             env.svc,
             env.ctx,
             task="character_design",
             messages=[user(*blocks)],
             schema=character_schema(cat),
-            check=_checking(env, lambda p, final: check_character(p, cat, taken_names=taken)),
+            check=_checking(progress, lambda p, final: check_character(p, cat, taken_names=taken)),
             override=env.override,
             failure=FAILED,
         )
@@ -468,6 +541,8 @@ def car_design(env: TaskEnv) -> Outcome:
     if detail:  # §45.48: likeness is the job; a bike, plane or boat is told only about its parts
         blocks.append(DETAIL_BRIEF if any(has_profile(b) for b in bodies) else DETAIL_PARTS_BRIEF)
     paths: list[Path] = []
+    progress = _Progress(env)
+    progress.mark(P_START)
 
     def check(parsed: Any, final: bool) -> tuple[list[dict[str, Any]] | None, list[str]]:
         if not isinstance(parsed, dict):
@@ -478,7 +553,8 @@ def car_design(env: TaskEnv) -> Outcome:
         names = list(taken)
         good: list[dict[str, Any]] = []
         problems: list[str] = []
-        for i, item in enumerate(raw[:count], 1):
+        listed = raw[:count]
+        for i, item in enumerate(listed, 1):
             value, found = check_car(item, cat, taken_names=names, bodies=bodies, interior=interior)
             problems += [f"option {i}: {p}" for p in found]
             if value is None:
@@ -490,6 +566,7 @@ def car_design(env: TaskEnv) -> Outcome:
                 value = check_car(plain, cat, taken_names=names, bodies=bodies, interior=interior)[0] or value
                 value["car"].pop("detail", None)
             good.append(value)
+            progress.option(i, len(listed), final=final)
             if current is None:  # a redesign's options all keep the saved name
                 names.append(value["name"])
         if detail:
@@ -505,8 +582,11 @@ def car_design(env: TaskEnv) -> Outcome:
 
     try:
         if asset_ids:
-            _stage(env, "looking")
-            blocks += _photo_blocks(env, asset_ids, paths, single=None, sides=sides, car=True)
+            progress.mark(P_LOOK_FROM, "looking")
+            blocks += _photo_blocks(env, asset_ids, paths, single=None, sides=sides, car=True, progress=progress)
+            blocks.append(LIKENESS_BRIEF)  # after the photos, so every block above keeps its place
+            if not description and current is None:
+                blocks.append(NAME_IT)
         data: dict[str, Any] = {"description": description, "taken": taken, "count": count}
         if avoid:
             data["avoid"] = avoid
@@ -516,14 +596,14 @@ def car_design(env: TaskEnv) -> Outcome:
         if detail:
             data["detail"] = detail_data(cat, bodies)
         blocks.append("DATA as JSON:\n" + json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-        _stage(env, "drawing")
+        progress.mark(P_ASKED, "drawing")
         variants, reply = ask_json(
             env.svc,
             env.ctx,
             task="character_design",
             messages=[user(*blocks)],
             schema=design_schema(cat, count, bodies=bodies, interior=interior),
-            check=_checking(env, check),
+            check=_checking(progress, check),
             override=env.override,
             failure=CAR_FAILED,
             max_tokens=min(48000, 16000 + 8000 * count),  # thinking counts towards it; the detail and study add to it

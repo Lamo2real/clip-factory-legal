@@ -1,12 +1,14 @@
-// Clips Funded vehicle characters on the web (docs/CONTRACTS.md §45.42, §45.47): New character asks "What are you
-// making?" (two tiles, ?kind=car picks the vehicle), then "What is it?" (Car, Truck, Bus, Motorbike, Plane, Boat), the
-// vehicle's photos in two strips (Outside up to 6, Inside up to 4, 8 in all; drag and drop, paste, Remove, one design
-// upload and one PUT each, each photo keeping its side), Design it sends the photos as one 3-vehicle design with their
-// sides and the kind, and "Pick one" shows them (tapping another puts it in the editor, Make more sends the looks to
-// stay away from), the car's own Looks, Face (none to start) and Moves, its Sounds part, and Save vehicle. Vehicles have
-// their own place (Vehicles, /stories/vehicles; /stories/cars still opens it): the vehicles only, a big "Make a
-// vehicle" that opens the flow there, and each vehicle's page under it; Characters lists the whole cast, each vehicle
-// with its Vehicle tag. Rendered with the mock's own parts (fake timers).
+// Clips Funded vehicle characters on the web (docs/CONTRACTS.md §45.42, §45.47, §67). New character is for people;
+// a new vehicle (Make a vehicle, /stories/vehicles/new, or ?kind=car) is made from photos only (§67, the owner: "just
+// paste or attach images, and that's it"): two strips (Outside up to 6, Inside up to 4, 8 in all; drag and drop, paste,
+// Remove, one design upload and one PUT each, each photo keeping its side), the model chip and Design it, which sends
+// one design of the photos alone and opens the job's own page (its percent). The server saves the vehicle by itself
+// when it is ready (Open), or the page offers Keep it (when it could not, and for a job made before §67 with several to
+// pick from). A vehicle's page has its big moving drawing, only Sounds (the engine first) and Name, its photos, and
+// Design with AI again from its photos, whose Use this saves at once. Vehicles have their own place (Vehicles,
+// /stories/vehicles; /stories/cars still opens it): the vehicles only, their design jobs, a big "Make a vehicle" and
+// each vehicle's page under it; Characters lists the whole cast, each vehicle with its Vehicle tag. Rendered with the
+// mock's own parts (fake timers).
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,7 +33,7 @@ import * as ideas from "../src/stories/api/mock/ideas.ts";
 import { createStore, type MockStore } from "../src/stories/api/mock/store.ts";
 import * as stories from "../src/stories/api/mock/stories.ts";
 import * as vehicleDrafts from "../src/stories/api/mock/vehicleDrafts.ts";
-import type { AiTask, CarInput, CharacterInput, ModelInfo, StoriesApi, StoriesConfig, Workspace } from "../src/stories/api/types.ts";
+import type { AiTask, CarInput, Character, CharacterInput, ModelInfo, StoriesApi, StoriesConfig, Workspace } from "../src/stories/api/types.ts";
 import type { CarDetail, CarLook } from "../src/stories/engine/types.ts";
 import { matchStories, storiesHref, type StoriesPage } from "../src/stories/routes.ts";
 
@@ -42,7 +44,7 @@ const { CharactersScreen } = await import("../src/stories/screens/Characters.tsx
 const { CarsScreen } = await import("../src/stories/screens/Cars.tsx");
 const { LISTED_INFO } = await import("../src/stories/studio/ai.tsx");
 const { designOf, designsOf } = await import("../src/stories/studio/Design.tsx");
-const { characterProblem, newCar, showFace, seenLine, setDetail, setDetails, toonStep, classicTap, photoShape, CAR_BODY, CAR_WHEELS, CAR_FRONT_LIGHTS, CAR_PATTERN, CAR_EXTRA, PLAIN_CALIPER } = await import("../src/stories/studio/looks.ts");
+const { characterProblem, newCar, showFace, seenLine, setDetail, setDetails, toonStep, classicTap, photoShape, CAR_BODY, PLAIN_CALIPER } = await import("../src/stories/studio/looks.ts");
 const { changedParts } = await import("../src/stories/studio/Design.tsx");
 const { mergeRedesign } = await import("../src/stories/screens/Characters.tsx");
 const { resolveDetail, checkCarDetail } = await import("../src/stories/engine/carDetail.ts");
@@ -185,57 +187,48 @@ async function addFiles(files: File[]) {
   await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
 }
 
-/** A new vehicle's Design it needs a name first (the owner, 29 Nov): it is typed in the editor's Name. */
-async function nameIt(name = "Zippy") {
-  await pick("Make your vehicle", "Name and personality");
-  type(field("Name"), name);
-}
-
-/** Design it on a new vehicle starts a draft and moves on: this opens that draft's own page once its run is over. */
+/** Design it on a new vehicle starts a job and moves on: this opens that job's own page once its run is over. */
 async function toDraft(seconds = 5) {
   const d = store.vehicleDrafts.at(-1)!;
   await untilTask(seconds);
   await act(async () => root.unmount());
   host.remove();
   await show(<CarsScreen {...page({ name: "car_draft", draftId: d.draftId })} />);
-  return d;
+  await wait(2500);
+  return store.vehicleDrafts.find((x) => x.draftId === d.draftId) ?? d;
 }
+
+/** The vehicle the server saved by itself from the newest job (§67). */
+const savedFrom = (d: { savedCharacterId?: string | null }): Character => store.characters.find((c) => c.characterId === d.savedCharacterId)!;
+
+/** The editor's parts, in order. */
+const parts = () => Array.from(document.querySelectorAll(".st-s-editor__parts .st-s-pick__label")).map((l) => l.textContent);
 
 const thumbs = () => document.querySelectorAll(".st-s-photos__item");
 const cards = () => Array.from(document.querySelectorAll<HTMLElement>(".st-s-caropts .st-s-pick__opt"));
 
-describe("New character: a person or a car", () => {
-  it("starts on two big tiles with the person picked; a tap on A car shrinks them and opens the car's photos", async () => {
+describe("New character is for people; a new vehicle is the photos-only New vehicle (§67)", () => {
+  it("New character has no person-or-vehicle tiles and no photo strips: the person editor, as before", async () => {
     await show(<CharactersScreen {...page({ name: "character_new" })} />);
-    expect(document.querySelector(".st-s-kind--tiles")).not.toBeNull();
-    expect(chosen("What are you making?")).toBe("A person");
+    expect(document.querySelector("h1")?.textContent).toBe("New character");
+    expect(document.querySelector(".st-s-kind, .st-s-kindbox")).toBeNull();
+    expect(text()).not.toContain("What are you making?");
     expect(document.querySelector(".st-s-photos")).toBeNull();
-    await pick("What are you making?", "A vehicle");
-    expect(document.querySelector(".st-s-kind--tiles")).toBeNull();
-    expect(chosen("What are you making?")).toBe("A vehicle");
-    expect(text()).toContain("Front, side, back. Up to 6.");
-    expect(field(/^What is it like\?/)).toBeTruthy();
-    // A change, then the other kind: it asks before anything goes.
-    await pick("Shape", "Van");
-    await pick("What are you making?", "A person");
-    const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
-    expect(sheet.textContent).toContain("Start again as a person?");
-    expect(sheet.textContent).toContain("Your changes go.");
-    await click(control("Keep it", sheet), 50);
-    expect(chosen("What are you making?")).toBe("A vehicle");
-    expect(chosen("Shape")).toBe("Van");
-    await pick("What are you making?", "A person");
-    await click(control("Start again"), 50);
-    expect(chosen("What are you making?")).toBe("A person");
+    expect(parts()).toEqual(["Looks", "Face", "Moves", "Sounds", "Name and personality"]);
     expect(chosen("Shape")).toBe("Bean");
   });
 
-  it("?kind=car picks the car at the start", async () => {
+  it("?kind=car opens New vehicle: photos, the model chip and Design it, with no kind, no words, no name and no editor", async () => {
     await show(<CharactersScreen {...page({ name: "character_new", kind: "car" })} />);
-    expect(document.querySelector(".st-s-kind--tiles")).toBeNull();
-    expect(chosen("What are you making?")).toBe("A vehicle");
-    expect(control("Next: Face")).toBeTruthy();
-    expect(chosen("Shape")).toBe("Hatchback");
+    expect(document.querySelector("h1")?.textContent).toBe("New vehicle");
+    expect(text()).toContain("Front, side, back. Up to 6.");
+    expect(text()).toContain("Seats and dashboard. Up to 4.");
+    expect(text()).not.toMatch(/What is it\?|What is it like/);
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(document.querySelector(".st-s-editor")).toBeNull();
+    expect(document.querySelector("#st-editor-name")).toBeNull();
+    expect(document.querySelector(".st-s-ai-chip, .st-s-modelmenu, [aria-haspopup]")).not.toBeNull();
+    expect(control("Design it").classList.contains("st-btn--main")).toBe(true);
   });
 });
 
@@ -277,8 +270,9 @@ describe("the car's photos", () => {
     expect(puts.count).toBe(2);
   });
 
-  it("a photo still sending when the panel closes keeps sending, and shows ready when it opens again", async () => {
-    await show(<CharactersScreen {...page({ name: "character_new", kind: "car" })} />);
+  it("a photo still sending when a vehicle's Design with AI closes keeps sending, and shows ready when it opens again", async () => {
+    await show(<CarsScreen {...page({ name: "car", characterId: characters.SEED_CAR_ID })} />);
+    await click(control("Design with AI"), 50);
     await addFiles([png("front.png")]);
     expect(document.querySelectorAll(".st-s-photos__item.is-sending")).toHaveLength(1);
     await click(control("Close"), 50);
@@ -309,7 +303,7 @@ describe("the car's photos", () => {
   });
 });
 
-describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)", () => {
+describe("Vehicles: outside and inside photos, and paste (§45.47)", () => {
   const strip = (label: string) =>
     Array.from(document.querySelectorAll<HTMLElement>(".st-s-photos")).find((p) => p.querySelector(".st-s-field__label")?.textContent?.trim() === label)!;
   const stripThumbs = (label: string) => strip(label).querySelectorAll(".st-s-photos__item");
@@ -327,46 +321,19 @@ describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)"
     return e;
   }
 
-  it("asks What is it? with six kinds, Car picked; the pick goes to the design as vehicle, and a car leaves it out", async () => {
+  it("asks no What is it? (§67): the photos alone go, as one design, and the job's page opens", async () => {
     const design = vi.spyOn(api, "createVehicleDraft");
     await show(<CarsScreen {...page({ name: "car_new" })} />);
-    expect(Array.from(group("What is it?").querySelectorAll(".st-s-pick__label")).map((l) => l.textContent)).toEqual(["Car", "Truck", "Bus", "Motorbike", "Plane", "Boat"]);
-    expect(group("What is it?").querySelectorAll("svg")).toHaveLength(6);
-    expect(chosen("What is it?")).toBe("Car");
+    expect(document.querySelector(".st-s-vkindbox, .st-s-vkind")).toBeNull();
+    expect(text()).not.toContain("What is it?");
     expect(text()).toContain("Drop, paste or pick photos.");
-    type(field(/^What is it like\?/), "a red one");
-    await nameIt();
+    await addFiles([png("front.png")]);
+    await wait(3000);
     await click(control("Design it"), 250);
-    expect(design.mock.calls[0]![1]).toEqual({ design: { kind: "car", count: 3, description: "a red one" }, name: "Zippy" });
-    await toDraft();
-    expect(cards()).toHaveLength(3);
-    // another new vehicle, this time a plane
-    await act(async () => root.unmount());
-    host.remove();
-    await show(<CarsScreen {...page({ name: "car_new" })} />);
-    await pick("What is it?", "Plane");
-    expect(chosen("What is it?")).toBe("Plane");
-    type(field(/^What is it like\?/), "a red one");
-    await nameIt();
-    await click(control("Design it"), 250);
-    expect(design.mock.calls[1]![1]).toEqual({ design: { kind: "car", count: 3, description: "a red one", vehicle: "plane" }, name: "Zippy" });
-  });
-
-  it("an untouched editor starts as the picked kind's first body; a changed one stays as the owner left it", async () => {
-    await show(<CarsScreen {...page({ name: "car_new" })} />);
-    const create = vi.spyOn(api, "createCharacter");
-    await pick("What is it?", "Truck");
-    expect(chosen("Shape")).toBe("Pickup");
-    await pick("Shape", "Van");
-    await pick("What is it?", "Car");
-    expect(chosen("Shape")).toBe("Van");
-    await click(control("Next: Face"), 50);
-    await click(control("Next: Moves"), 50);
-    await click(control("Next: Sounds"), 50);
-    await click(control("Next: Name and personality"), 50);
-    type(field("Name"), "Trucky");
-    await click(control("Save vehicle"));
-    expect(create.mock.calls[0]![1]).toMatchObject({ kind: "car", car: { body: "van" } });
+    expect(design.mock.calls[0]![1]).toEqual({ design: { kind: "car", count: 1, referenceAssetIds: [expect.any(String)] } });
+    const d = store.vehicleDrafts.at(-1)!;
+    expect(location.pathname).toBe(`/stories/vehicles/draft/${d.draftId}`);
+    expect(d.autoSave).toBe(true);
   });
 
   it("has an Outside strip (up to 6) and an Inside strip (up to 4), 8 in all, and sends each photo's side", async () => {
@@ -385,14 +352,12 @@ describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)"
     await click(control("Remove inside photo 1"), 50);
     await click(control("Remove inside photo 1"), 50);
     expect(stripThumbs("Inside")).toHaveLength(2);
-    await nameIt();
     await click(control("Design it"), 250);
     const body = design.mock.calls[0]![1].design;
     expect(body.referenceAssetIds).toHaveLength(6);
     // Outside first, then inside, in the same order as the ids.
     expect(body.referenceSides).toEqual(["outside", "outside", "outside", "outside", "inside", "inside"]);
-    await toDraft();
-    expect(cards()).toHaveLength(3);
+    expect(body.count).toBe(1);
   });
 
   it("a paste adds photos: on the page to the strip last used (Outside to start), and on a strip to that strip", async () => {
@@ -414,26 +379,17 @@ describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)"
     expect(puts.count).toBe(2);
   });
 
-  it("a saved vehicle keeps each photo's side, and its page starts each strip with its own photos", async () => {
-    const upload = vi.spyOn(api, "referenceUpload");
+  it("the vehicle saved by itself keeps each photo's side, and its page starts each strip with its own photos", async () => {
     await show(<CarsScreen {...page({ name: "car_new" })} />);
     await addTo("Outside", [png("front.png")]);
     await addTo("Inside", [png("seats.png")]);
     await wait(4000);
-    await nameIt();
     await click(control("Design it"), 250);
-    await toDraft();
-    await click(control("Save vehicle"), 3000);
-    await wait(4000);
-    expect(upload.mock.calls.map((c) => c[2])).toEqual([
-      { filename: "front.png", contentType: "image/png", size: 3000 },
-      { filename: "seats.png", contentType: "image/png", size: 3000, side: "inside" },
-    ]);
-    const id = location.pathname.split("/").pop()!;
-    const saved = store.characters.find((c) => c.characterId === id)!;
+    const d = await toDraft();
+    const saved = savedFrom(d);
     expect(saved.references.map((r) => r.side ?? "outside")).toEqual(["outside", "inside"]);
-    expect(saved.kind === "car" && saved.car.interior).toMatchObject({ seat: expect.stringMatching(/^#/), dash: expect.stringMatching(/^#/) });
-    await act(async () => root.render(<ToastProvider><CarsScreen {...page({ name: "car", characterId: id })} /></ToastProvider>));
+    expect(saved.references.map((r) => r.assetId)).toEqual(d.photos.map((p) => p.assetId));
+    await act(async () => root.render(<ToastProvider><CarsScreen {...page({ name: "car", characterId: saved.characterId })} /></ToastProvider>));
     await wait();
     await click(control("Design with AI"), 50);
     expect(stripThumbs("Outside")).toHaveLength(1);
@@ -441,118 +397,262 @@ describe("Vehicles: What is it?, outside and inside photos, and paste (§45.47)"
   });
 });
 
-describe("Design it: 3 cars to pick from", () => {
-  it("sends the photos as one 3-car design, shows the cars, puts the picked one in the editor, and Make more sends avoid", async () => {
+describe("Design it: one vehicle from the photos, saved by itself (§67)", () => {
+  it("needs a photo, sends one design, shows the job's percent while it runs, then the saved vehicle with Open", async () => {
     const design = vi.spyOn(api, "createVehicleDraft");
-    const more = vi.spyOn(api, "redesignVehicleDraft");
+    const create = vi.spyOn(api, "createCharacter");
     await show(<CharactersScreen {...page({ name: "character_new", kind: "car" })} />);
     await click(control("Design it"), 50);
-    // No name yet: it says so, and the editor's Name opens, marked.
-    expect(text()).toContain("Give it a name first.");
-    expect(field("Name").getAttribute("aria-invalid")).toBe("true");
-    expect(design).not.toHaveBeenCalled();
-    type(field("Name"), "Zippy");
-    expect(text()).not.toContain("Give it a name first.");
-    await click(control("Design it"), 50);
-    expect(text()).toContain("Add a photo of your vehicle, or say what it is like.");
+    expect(text()).toContain("Add a photo of your vehicle.");
     expect(design).not.toHaveBeenCalled();
     await addFiles([png("front.png"), png("side.png"), png("back.png")]);
+    expect(text()).not.toContain("Add a photo of your vehicle.");
     await wait(5000);
-    const ids = Array.from(document.querySelectorAll(".st-s-photos__item")).map((_, i) => i);
-    expect(ids).toHaveLength(3);
-    await nameIt();
     await click(control("Design it"), 250);
     expect(design).toHaveBeenCalledTimes(1);
-    const body = design.mock.calls[0]![1].design;
-    expect(Object.keys(body).sort()).toEqual(["count", "kind", "referenceAssetIds"]);
-    expect(body).toEqual({ kind: "car", referenceAssetIds: expect.arrayContaining([expect.any(String)]), count: 3 });
-    expect(body.referenceAssetIds).toHaveLength(3);
+    const body = design.mock.calls[0]![1];
+    expect(Object.keys(body)).toEqual(["design"]);
+    expect(Object.keys(body.design).sort()).toEqual(["count", "kind", "referenceAssetIds"]);
+    expect(body.design).toEqual({ kind: "car", referenceAssetIds: expect.arrayContaining([expect.any(String)]), count: 1 });
+    expect(body.design.referenceAssetIds).toHaveLength(3);
     // a second tap in the same moment never starts a second one
     await click(control(/^(Starting your design|Design it)$/), 50);
     expect(design).toHaveBeenCalledTimes(1);
-    await toDraft();
-    expect(cards()).toHaveLength(3);
-    expect(text()).toContain("Pick one");
-    expect(cards()[0]!.textContent).toContain("Picked");
-    const names = cards().map((c) => c.querySelector(".st-s-pick__label")?.textContent);
-    // The first is in the editor at once, open on its name to check.
-    expect(field("Name").value).toBe(names[0]);
-    await click(cards()[1]!.querySelector("input") as HTMLElement, 50);
-    expect(field("Name").value).toBe(names[1]);
-    expect(cards()[1]!.textContent).toContain("Picked");
-    await click(control("Make more"), 250);
-    expect(more.mock.calls[0]![2]).toEqual({ more: true });
-    // the draft keeps up to 4: the 3 and 1 more
-    await untilTask();
-    expect(cards()).toHaveLength(4);
-    // The picked one stays in the editor.
-    expect(field("Name").value).toBe(names[1]);
+    // The job's own page while it runs: the big percent, the step, the bar, the photos, Cancel, and that it keeps going.
+    const d0 = store.vehicleDrafts.at(-1)!;
+    await act(async () => root.unmount());
+    host.remove();
+    await show(<CarsScreen {...page({ name: "car_draft", draftId: d0.draftId })} />);
+    expect(document.querySelector(".st-vdp__pct")?.textContent).toMatch(/^\d{1,2}%$/);
+    expect(document.querySelector(".st-vdp__step")?.textContent).toMatch(/^(Waiting for the helper|Looking at your photos.*|Drawing your car|Checking the details)$/);
+    expect(document.querySelector('.st-vjob [role="progressbar"]')).not.toBeNull();
+    expect(document.querySelectorAll(".st-vdp__photos img")).toHaveLength(3);
+    expect(text()).toContain("You can leave. It keeps going.");
+    expect(control("Cancel")).toBeTruthy();
+    // Nothing to name, no editor.
+    expect(document.querySelector(".st-s-editor")).toBeNull();
+    const first = Number(document.querySelector(".st-vdp__pct")!.textContent!.replace("%", ""));
+    await wait(2000);
+    expect(Number(document.querySelector(".st-vdp__pct")?.textContent?.replace("%", "") ?? "100")).toBeGreaterThanOrEqual(first);
+    await untilTask(6);
+    await wait(2500);
+    // Done: the server saved it (one vehicle, its photos), the page shows it with one main button, Open.
+    const d = store.vehicleDrafts.find((x) => x.draftId === d0.draftId)!;
+    expect(d.savedCharacterId).toBeTruthy();
+    const saved = savedFrom(d);
+    expect(saved).toMatchObject({ kind: "car" });
+    expect(saved.references).toHaveLength(3);
+    expect(create).not.toHaveBeenCalled();
+    expect(document.querySelector(".st-vdp__pct")).toBeNull();
+    expect(document.querySelector("h1")?.textContent).toBe(saved.name);
+    expect(document.querySelector(".st-vjob__stage canvas[role=img]")).not.toBeNull();
+    const open = control(`Open ${saved.name}`);
+    expect(open.getAttribute("href")).toBe(`/stories/vehicles/${saved.characterId}`);
+    expect(open.classList.contains("st-btn--main")).toBe(true);
+    expect(document.querySelectorAll(".st-vjob .st-btn--main")).toHaveLength(1);
+    // Make more and Delete job are folded under More. No Design it again on a saved job: its new design would never
+    // be saved (a job saves once) nor shown (the page shows the saved vehicle).
+    const more = document.querySelector<HTMLDetailsElement>("details.st-vjob__more")!;
+    expect(more.open).toBe(false);
+    for (const w of ["Make more", "Delete job"]) expect(control(w, more)).toBeTruthy();
+    expect(() => control("Design it again")).toThrow();
+    // It celebrated once on this device: seen ready.
+    const { seenReady } = await import("../src/stories/studio/VehicleDrafts.tsx");
+    expect(seenReady(d.draftId)).toBe(true);
   });
 
-  it("the owner's words go too, and Save car makes a car that keeps its photos", async () => {
-    const design = vi.spyOn(api, "createVehicleDraft");
+  it("Make more adds others to pick from; picking another and Keep it saves that one too (its photos kept), and the first stays", async () => {
+    const more = vi.spyOn(api, "redesignVehicleDraft");
     const create = vi.spyOn(api, "createCharacter");
     const keep = vi.spyOn(api, "referenceComplete");
-    await show(<CharactersScreen {...page({ name: "character_new", kind: "car" })} />);
+    await show(<CarsScreen {...page({ name: "car_new" })} />);
     await addFiles([png("front.png")]);
     await wait(3000);
-    type(field(/^What is it like\?/), "my red hatchback, a bit old");
-    await nameIt();
     await click(control("Design it"), 250);
-    expect(design.mock.calls[0]![1].design).toEqual({ kind: "car", referenceAssetIds: [expect.any(String)], count: 3, description: "my red hatchback, a bit old" });
-    await toDraft();
-    await click(control("Save vehicle"), 3000);
-    // its draft goes with the save
-    expect(store.vehicleDrafts).toHaveLength(0);
-    expect(create).toHaveBeenCalledTimes(1);
-    const sent = create.mock.calls[0]![1] as CarInput;
-    expect(sent.kind).toBe("car");
-    expect(sent.car.paint).toBe("#d8352a");
-    expect(sent.expressions).toEqual(["neutral"]);
-    expect(sent.voice).toMatchObject({ style: "none", noises: [] });
+    const d = await toDraft();
+    const first = savedFrom(d);
+    await click(control("Make more", document.querySelector<HTMLElement>("details.st-vjob__more")!), 250);
+    expect(more.mock.calls[0]![2]).toEqual({ more: true });
+    await untilTask(6);
+    await wait(2500);
+    expect(cards()).toHaveLength(4);
+    // Option 1 is the saved one (Open); another one is kept by hand.
+    expect(control(`Open ${first.name}`)).toBeTruthy();
+    await click(cards()[2]!.querySelector("input") as HTMLElement, 50);
+    await click(control("Keep it"), 3000);
     await wait(4000);
+    expect(create).toHaveBeenCalledTimes(1);
     expect(keep).toHaveBeenCalledTimes(1);
-    const saved = store.characters.find((c) => c.name === sent.name)!;
-    expect(saved.kind).toBe("car");
-    expect(saved.references).toHaveLength(1);
+    const made = store.characters.find((c) => c.name === (create.mock.calls[0]![1] as CarInput).name)!;
+    expect(made.references).toHaveLength(1);
+    expect(location.pathname).toBe(`/stories/vehicles/${made.characterId}`);
+    // the job goes with the save; the first vehicle stays
+    expect(store.vehicleDrafts.find((x) => x.draftId === d.draftId)).toBeUndefined();
+    expect(store.characters.some((c) => c.characterId === first.characterId)).toBe(true);
+  });
+
+  it("Delete job keeps the saved vehicle, and asks nothing", async () => {
+    await show(<CarsScreen {...page({ name: "car_new" })} />);
+    await addFiles([png("front.png")]);
+    await wait(3000);
+    await click(control("Design it"), 250);
+    const d = await toDraft();
+    const saved = savedFrom(d);
+    await click(control("Delete job"), 1500);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(store.vehicleDrafts.find((x) => x.draftId === d.draftId)).toBeUndefined();
+    expect(store.characters.some((c) => c.characterId === saved.characterId)).toBe(true);
+    expect(location.pathname).toBe("/stories/vehicles");
+  });
+
+  it("when the server could not save it, the page says so and Keep it saves it with its photos", async () => {
+    store.knobs.vehicleSaveFail = true;
+    const create = vi.spyOn(api, "createCharacter");
+    const keep = vi.spyOn(api, "referenceComplete");
+    await show(<CarsScreen {...page({ name: "car_new" })} />);
+    await addFiles([png("front.png")]);
+    await wait(3000);
+    await click(control("Design it"), 250);
+    const d = await toDraft();
+    expect(d.savedCharacterId ?? null).toBeNull();
+    expect(text()).toContain(vehicleDrafts.SAVE_PROBLEM);
+    const main = control("Keep it");
+    expect(main.classList.contains("st-btn--main")).toBe(true);
+    await click(main, 3000);
+    await wait(4000);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(keep).toHaveBeenCalledTimes(1);
+    expect(location.pathname).toMatch(/^\/stories\/vehicles\/[0-9A-Z]{26}$/);
+  });
+
+  it("a job made before §67 (3 to pick from, named) still opens: Pick one, then Keep it saves the picked one", async () => {
+    const create = vi.spyOn(api, "createCharacter");
+    const old = await (async () => {
+      const p = api.createVehicleDraft("stories", { design: { kind: "car", count: 3, description: "a red one" }, name: "Zippy" });
+      await wait(1000);
+      return p;
+    })();
+    expect(old.autoSave).toBe(false);
+    await untilTask(6);
+    await show(<CarsScreen {...page({ name: "car_draft", draftId: old.draftId })} />);
+    await wait(2500);
+    expect(cards()).toHaveLength(3);
+    expect(text()).toContain("Pick one");
+    expect(document.querySelector(".st-s-editor")).toBeNull();
+    await click(cards()[1]!.querySelector("input") as HTMLElement, 50);
+    await click(control("Keep it"), 3000);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]![1]).toMatchObject({ kind: "car", name: "Zippy" });
+  });
+
+  it("Keep it on a job whose name is taken since still saves (no Name field here): the name is made unique", async () => {
+    const create = vi.spyOn(api, "createCharacter");
+    const old = await (async () => {
+      const p = api.createVehicleDraft("stories", { design: { kind: "car", count: 3, description: "a red one" }, name: "Zippy" });
+      await wait(1000);
+      return p;
+    })();
+    await untilTask(6);
+    // a character called "zippy" was made since (the page reads only the names)
+    vi.spyOn(api, "listCharacters").mockResolvedValue([{ name: "zippy" } as Character]);
+    await show(<CarsScreen {...page({ name: "car_draft", draftId: old.draftId })} />);
+    await wait(2500);
+    await click(control("Keep it"), 3000);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]![1]).toMatchObject({ kind: "car", name: "Zippy 2" });
+  });
+
+  it("a saved vehicle that cannot be read just now still shows Open, never Keep it (only a 404 means it is gone)", async () => {
+    const read = vi.spyOn(api, "getCharacter").mockRejectedValueOnce(new Error("network"));
+    const create = vi.spyOn(api, "createCharacter");
+    await show(<CarsScreen {...page({ name: "car_new" })} />);
+    await addFiles([png("front.png")]);
+    await wait(3000);
+    await click(control("Design it"), 250);
+    const d = await toDraft();
+    expect(d.savedCharacterId).toBeTruthy();
+    expect(control(/^Open /).getAttribute("href")).toBe(`/stories/vehicles/${d.savedCharacterId}`);
+    expect(() => control("Keep it")).toThrow();
+    // it is read again a moment later
+    await wait(5500);
+    expect(read.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(control(`Open ${savedFrom(d).name}`)).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("ready but not saved yet (the server tries again on the next read): Saving…, never Keep it, and it keeps reading", async () => {
+    const create = vi.spyOn(api, "createCharacter");
+    await show(<CarsScreen {...page({ name: "car_new" })} />);
+    await addFiles([png("front.png")]);
+    await wait(3000);
+    await click(control("Design it"), 250);
+    const job = store.vehicleDrafts.at(-1)!;
+    const real = api.getVehicleDraft.bind(api);
+    let held = true;
+    vi.spyOn(api, "getVehicleDraft").mockImplementation(async (w, id) => {
+      const got = await real(w, id);
+      return held && got.status === "ready" ? { ...got, savedCharacterId: null, saveProblem: null } : got;
+    });
+    await toDraft();
+    expect(job.autoSave).toBe(true);
+    expect(control("Saving…").getAttribute("aria-disabled")).toBe("true");
+    expect(() => control("Keep it")).toThrow();
+    held = false;
+    await wait(2500);
+    expect(control(/^Open /)).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("a run that stops says why, with Try again and Delete (no Are you sure?)", async () => {
+    await show(<CarsScreen {...page({ name: "car_new" })} />);
+    await addFiles([png("fail please.png")]);
+    await wait(3000);
+    await click(control("Design it"), 250);
+    const d = await toDraft();
+    expect(d.status).toBe("failed");
+    expect(control("Try again").classList.contains("st-btn--main")).toBe(true);
+    await click(control("Delete"), 1500);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(store.vehicleDrafts.find((x) => x.draftId === d.draftId)).toBeUndefined();
+  });
+
+  it("Cancel stops a running job: it says Stopped, with Try again", async () => {
+    store.knobs = { vehicleSeconds: 30 };
+    await show(<CarsScreen {...page({ name: "car_new" })} />);
+    await addFiles([png("front.png")]);
+    await wait(3000);
+    await click(control("Design it"), 250);
+    const d0 = store.vehicleDrafts.at(-1)!;
+    await act(async () => root.unmount());
+    host.remove();
+    await show(<CarsScreen {...page({ name: "car_draft", draftId: d0.draftId })} />);
+    await click(control("Cancel"), 1500);
+    expect(store.vehicleDrafts.find((x) => x.draftId === d0.draftId)!.status).toBe("failed");
+    expect(control("Try again")).toBeTruthy();
+    expect(document.querySelector(".st-vdp__pct")).toBeNull();
   });
 });
 
-describe("the car editor", () => {
-  it("Looks change the car, Face starts with no face and eyes on gives 3 faces, Try a move honks, and Sounds has no voice", async () => {
-    const create = vi.spyOn(api, "createCharacter");
-    await show(<CharactersScreen {...page({ name: "character_new", kind: "car" })} />);
-    await pick("Shape", "Van");
-    await pick("Wheels", "Off-road");
-    await pick("On top", "Roof rack");
-    await click(control("Next: Face"), 50);
-    expect(text()).toContain("Real vehicles have no face. Add one for fun.");
-    expect(chosen("Face")).toBe("No face");
-    expect(document.querySelectorAll(".st-s-face")).toHaveLength(0);
-    await pick("Face", "Eyes on the windscreen");
-    expect(document.querySelectorAll(".st-s-face")).toHaveLength(14);
-    expect(text()).toContain("3 faces picked.");
-    await click(control("Next: Moves"), 50);
-    expect(group("How Your vehicle drives").textContent).toContain("Quick off the mark");
-    const log = (window.__cfSampleLog ??= []);
-    const before = log.length;
-    await pick("Try a move", "Honk");
-    expect(document.querySelector(".st-s-editor__now")?.textContent).toContain("Honk");
-    expect(log.slice(before).some((e) => e.url.endsWith("/sfx/honk.mp3") && (e.action === "play" || e.action === "off"))).toBe(true);
-    await click(control("Next: Sounds"), 50);
+describe("a vehicle's page (§67)", () => {
+  it("has its big moving drawing, only Sounds (the engine first) and Name; Save changes renames it and keeps its looks", async () => {
+    const put = vi.spyOn(api, "putCharacter");
+    const before = structuredClone(store.characters.find((c) => c.characterId === characters.SEED_CAR_ID)!) as Character & CarInput;
+    await show(<CarsScreen {...page({ name: "car", characterId: characters.SEED_CAR_ID })} />);
+    expect(document.querySelector(".st-s-editor__preview canvas[role=img]")).not.toBeNull();
+    expect(parts()).toEqual(["Sounds", "Name"]);
+    expect(document.querySelector(".st-eng-card")).not.toBeNull();
     expect(text()).toContain("has no voice");
-    expect(document.querySelector('input[type="range"]')).toBeNull();
-    await click(control("Next: Name and personality"), 50);
-    expect(field("Name").getAttribute("placeholder")).toBe("For example: Rosso");
-    await click(control("Save vehicle"), 50);
-    expect(text()).toContain("Give your vehicle a name.");
-    type(field("Name"), "Vanessa");
-    await click(control("Save vehicle"));
-    const sent = create.mock.calls[0]![1] as CarInput;
-    expect(sent).toMatchObject({ kind: "car", name: "Vanessa", car: { body: "van", extra: "roof_rack", wheels: { style: "offroad" }, face: { eyes: "windscreen" } } });
-    expect(sent.expressions).toEqual(["neutral", "happy", "surprised"]);
-    // A car's page is under Cars.
-    expect(location.pathname).toMatch(/^\/stories\/vehicles\/[0-9A-Z]{26}$/);
+    expect(text()).not.toMatch(/Try a move|Drawing|Paint|Wheels|Eyes on the windscreen/);
+    await pick("Your vehicle", "Name");
+    expect(text()).not.toMatch(/Personality|What they look like|Traits/);
+    type(field("Name"), "Rossa");
+    await click(control("Save changes"));
+    const sent = put.mock.calls[0]![2] as CarInput;
+    expect(sent.name).toBe("Rossa");
+    expect(sent.car).toEqual(before.car);
+    // Its photos and AI picture are on the page, not inside the editor.
+    expect(document.querySelector(".st-s-carpage__more section.st-s-refs--vehicle")).not.toBeNull();
+    expect(document.querySelector(".st-s-editor .st-s-refs")).toBeNull();
   });
 
   it("a saved vehicle's page keeps pictures in Outside and Inside strips, and an inside one added there keeps its side", async () => {
@@ -575,17 +675,22 @@ describe("the car editor", () => {
     expect(inside.querySelectorAll(".st-s-refs__item")).toHaveLength(1);
   });
 
-  it("a car's page redesigns it from its own pictures, and an older link under Characters moves to Cars", async () => {
+  it("redesigns it from its own photos (no words), and an older link under Characters moves to Vehicles; Use this saves at once", async () => {
+    const put = vi.spyOn(api, "putCharacter");
     await show(<CharactersScreen {...page({ name: "character", characterId: characters.SEED_CAR_ID })} />);
     expect(location.pathname).toBe(`/stories/vehicles/${characters.SEED_CAR_ID}`);
     const back = control(/Vehicles$/);
     expect(back.getAttribute("href")).toBe("/stories/vehicles");
     const design = vi.spyOn(api, "createVehicleDraft");
     await click(control("Design with AI"), 50);
-    type(field(/^What is it like\?/), "make it blue");
+    expect(document.querySelector(".st-s-design textarea")).toBeNull();
+    await click(control("Design it"), 50);
+    expect(text()).toContain("Add a photo of your vehicle.");
+    await addFiles([png("front.png")]);
+    await wait(3000);
     await click(control("Design it"), 250);
     // §66: a redesign job of this vehicle (the server names it), shown on this page while it runs.
-    expect(design.mock.calls[0]![1]).toEqual({ design: { kind: "car", count: 3, description: "make it blue", characterId: characters.SEED_CAR_ID } });
+    expect(design.mock.calls[0]![1]).toEqual({ design: { kind: "car", count: 3, referenceAssetIds: [expect.any(String)], characterId: characters.SEED_CAR_ID } });
     expect(location.pathname).toBe(`/stories/vehicles/${characters.SEED_CAR_ID}`);
     expect(document.querySelector(".st-s-jobs__one .st-djc")?.getAttribute("data-kind")).toBe("car");
     await untilTask(6);
@@ -593,7 +698,32 @@ describe("the car editor", () => {
     expect(cards().every((c) => c.textContent?.includes("Rosso"))).toBe(true);
     const box = document.querySelector<HTMLElement>(".st-s-redesign")!;
     expect(box.textContent).toContain("What changes:");
-    expect(box.textContent).toMatch(/Looks.*paint/);
+    expect(box.textContent).toMatch(/Looks/);
+    const was = store.characters.find((c) => c.characterId === characters.SEED_CAR_ID)!;
+    const version = was.version;
+    await click(control("Use this", box), 1500);
+    // Saved at once (no look editor for a vehicle): the new looks, its version checked.
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls[0]![2]).toMatchObject({ kind: "car", version });
+    const now = store.characters.find((c) => c.characterId === characters.SEED_CAR_ID)!;
+    expect(now.version).toBe(version + 1);
+    expect(document.querySelector(".st-s-redesign")).toBeNull();
+    expect(text()).not.toContain("is in the editor");
+  });
+
+  it("Use this when the vehicle changed somewhere else says so with Reload", async () => {
+    await show(<CarsScreen {...page({ name: "car", characterId: characters.SEED_CAR_ID })} />);
+    await click(control("Design with AI"), 50);
+    await addFiles([png("front.png")]);
+    await wait(3000);
+    await click(control("Design it"), 250);
+    await untilTask(6);
+    // changed elsewhere meanwhile
+    store.characters.find((c) => c.characterId === characters.SEED_CAR_ID)!.version += 1;
+    await click(control("Use this", document.querySelector<HTMLElement>(".st-s-redesign")!), 1500);
+    expect(text()).toContain("was changed somewhere else. Tap Reload");
+    await click(control("Reload"), 1500);
+    expect(text()).not.toContain("was changed somewhere else");
   });
 });
 
@@ -653,30 +783,41 @@ describe("Vehicles: the vehicles' own place, and the vehicles in Characters", ()
     expect(make.map((a) => a.getAttribute("href"))).toEqual(["/stories/vehicles/new"]);
   });
 
-  it("Make a vehicle is the flow under Vehicles: no person tiles, New vehicle, back to Vehicles, and Save vehicle opens it there", async () => {
-    const create = vi.spyOn(api, "createCharacter");
+  it("Make a vehicle is New vehicle under Vehicles: back to Vehicles, the job on the list with its percent, then Ready opening the vehicle", async () => {
     await show(<CarsScreen {...page({ name: "car_new" })} />);
     expect(document.querySelector(".st-s-kind")).toBeNull();
     expect(document.querySelector("h1")?.textContent).toBe("New vehicle");
     expect(control(/Vehicles$/).getAttribute("href")).toBe("/stories/vehicles");
     expect(text()).toContain("Front, side, back. Up to 6.");
-    expect(chosen("Shape")).toBe("Hatchback");
     await addFiles([png("front.png")]);
     await wait(3000);
-    await nameIt();
     await click(control("Design it"), 250);
-    await toDraft();
-    expect(cards()).toHaveLength(3);
-    await click(control("Save vehicle"), 3000);
-    expect(create.mock.calls[0]![1]).toMatchObject({ kind: "car" });
-    await wait(4000);
-    expect(location.pathname).toMatch(/^\/stories\/vehicles\/[0-9A-Z]{26}$/);
-    const id = location.pathname.split("/").pop()!;
-    expect(store.characters.find((c) => c.characterId === id)).toMatchObject({ kind: "car", references: [expect.anything()] });
-    // Its page under Cars, back to Cars, and Delete goes back there too.
-    await act(async () => root.render(<ToastProvider><CarsScreen {...page({ name: "car", characterId: id })} /></ToastProvider>));
+    const d0 = store.vehicleDrafts.at(-1)!;
+    // The owner leaves: the job is on Vehicles, with the same card as Characters (its stage, its percent, Cancel).
+    await act(async () => root.unmount());
+    host.remove();
+    await show(<CarsScreen {...page({ name: "cars" })} />);
+    const card = () => document.querySelector<HTMLElement>(`.st-djc[data-kind="car"]`)!;
+    expect(card()).not.toBeNull();
+    expect(card().querySelector(".st-djc__pct")?.textContent).toMatch(/^\d{1,2}%$/);
+    expect(control(/^Cancel /, card())).toBeTruthy();
+    expect(document.querySelector(".st-vdc")).toBeNull();
+    await untilTask(6);
+    await wait(2500);
+    const d = store.vehicleDrafts.find((x) => x.draftId === d0.draftId)!;
+    const saved = savedFrom(d);
+    expect(card().getAttribute("data-status")).toBe("ready");
+    expect(card().textContent).toContain("Ready");
+    expect(control(/^Open /, card()).getAttribute("href")).toBe(`/stories/vehicles/${saved.characterId}`);
+    // The vehicle is a real character now: it is on the list too.
+    await act(async () => root.unmount());
+    host.remove();
+    forgetLoaded();
+    await show(<CarsScreen {...page({ name: "cars" })} />);
+    expect(castNames()).toContain(saved.name);
+    // Its page under Vehicles, back to Vehicles, and Delete goes back there too.
+    await act(async () => root.render(<ToastProvider><CarsScreen {...page({ name: "car", characterId: saved.characterId })} /></ToastProvider>));
     await wait();
-    expect(location.pathname).toBe(`/stories/vehicles/${id}`);
     expect(control(/Vehicles$/).getAttribute("href")).toBe("/stories/vehicles");
     await click(control("Delete"), 50);
     await click(control("Delete", document.querySelector<HTMLElement>('[role="dialog"]')!), 2000);
@@ -754,9 +895,9 @@ describe("the car's words and checks", () => {
   });
 });
 
-// ---------- Realistic vehicles (CONTRACTS §45.48): the editor's Drawing tiles, Roof, Cartoon, Brakes, More details ----------
+// ---------- Realistic vehicles (CONTRACTS §45.48): the detail stays; §67 takes its switch out of the editor ----------
 
-describe("Realistic vehicles in the editor (§45.48)", () => {
+describe("Realistic vehicles (§45.48) after §67", () => {
   const OPEN_TWO_SEATER = characters.OPEN_TWO_SEATER;
   const label = (list: { value: string; label: string }[], id: string) => list.find((o) => o.value === id)!.label;
   /** The seeded vehicle, made the owner's measured one (a saved vehicle with `detail`), or a plain one. */
@@ -765,202 +906,31 @@ describe("Realistic vehicles in the editor (§45.48)", () => {
     if (car) c.car = structuredClone(car);
     return c.characterId;
   }
-  /** Opens the vehicle's page and returns what "Save changes" sends. */
-  async function open(characterId = characters.SEED_CAR_ID) {
-    const put = vi.spyOn(api, "putCharacter");
-    await show(<CharactersScreen {...page({ name: "character", characterId })} />);
-    const saved = async () => {
-      await click(control("Save changes"), 1500);
-      return put.mock.calls.at(-1)![2] as CarInput;
-    };
-    return { put, saved };
-  }
   const groups = () => Array.from(document.querySelectorAll<HTMLElement>('[role="radiogroup"]')).map((r) => document.getElementById(r.getAttribute("aria-labelledby") ?? "")?.textContent?.trim());
-  const fold = () => Array.from(document.querySelectorAll<HTMLDetailsElement>("details.st-s-tech")).find((d) => d.querySelector("summary")?.textContent === "More details");
 
-  it("an old vehicle shows only the Drawing tiles and today's controls, and opening then saving adds no key", async () => {
+  it("a vehicle's page has no Drawing, Roof, Cartoon, Brakes or More details; saving its name keeps its detail whole", async () => {
+    rosso(OPEN_TWO_SEATER);
+    const put = vi.spyOn(api, "putCharacter");
+    await show(<CharactersScreen {...page({ name: "character", characterId: characters.SEED_CAR_ID })} />);
+    for (const g of ["Drawing", "Roof", "Cartoon", "Brakes", "Brake colour", "Shape", "Wheels", "Try a move"]) expect(groups()).not.toContain(g);
+    expect(Array.from(document.querySelectorAll("details.st-s-tech summary")).map((x) => x.textContent)).not.toContain("More details");
+    await pick("Your vehicle", "Name");
+    type(field("Name"), "Rossa");
+    await click(control("Save changes"));
+    expect((put.mock.calls[0]![2] as CarInput).car.detail).toEqual(OPEN_TWO_SEATER.detail);
+  });
+
+  it("an old vehicle with no detail stays without one when saved", async () => {
     rosso();
-    const { saved } = await open();
-    expect(chosen("Drawing")).toBe("Simple");
-    expect(Array.from(group("Drawing").querySelectorAll(".st-s-pick__label")).map((l) => l.textContent)).toEqual(["Simple", "Realistic"]);
-    for (const g of ["Roof", "Cartoon", "Brakes", "Brake colour"]) expect(groups()).not.toContain(g);
-    expect(fold()).toBeUndefined();
-    expect(document.querySelector(".st-s-editor__seen")).toBeNull();
-    for (const g of ["Shape", "Pattern", "Windows", "Wheels", "Rims", "Front lights", "Back lights", "On top", "Outline"]) expect(groups()).toContain(g);
-    const sent = await saved();
-    expect("detail" in sent.car).toBe(false);
-  });
-
-  it("Realistic writes {v:1} and shows Roof, Cartoon, Brakes and one closed More details; Roof writes one key", async () => {
-    rosso();
-    const { saved } = await open();
-    await pick("Drawing", "Realistic");
-    expect(chosen("Drawing")).toBe("Realistic");
-    expect(chosen("Roof")).toBe("Closed");
-    expect(Array.from(group("Roof").querySelectorAll(".st-s-pick__label")).map((l) => l.textContent)).toEqual(["Closed", "Open top", "Targa", "Soft top"]);
-    expect(Array.from(group("Cartoon").querySelectorAll(".st-s-pick__label")).map((l) => l.textContent)).toEqual(["A little", "Medium", "A lot"]);
-    expect(chosen("Cartoon")).toBe("Medium");
-    expect(chosen("Brakes")).toBe("Plain");
-    expect(groups()).not.toContain("Brake colour");
-    expect(fold()).toBeDefined();
-    expect(fold()!.open).toBe(false);
-    expect(document.querySelectorAll("details.st-s-tech summary")).toHaveLength(1);
-    // nothing written by showing it: the switch alone
-    expect((await saved()).car.detail).toEqual({ v: 1 });
-    await pick("Roof", "Open top");
-    expect(chosen("Roof")).toBe("Open top");
-    expect((await saved()).car.detail).toEqual({ v: 1, roof: { type: "open" } });
-    await pick("Cartoon", "A lot");
-    expect((await saved()).car.detail).toEqual({ v: 1, roof: { type: "open" }, toon: 70 });
-  });
-
-  it("the Roof pick is for the bodies that can open up: not a van or a bus, and a boat only has Open top", async () => {
-    rosso({ ...newCar().car, body: "van", detail: { v: 1 } });
-    await open();
-    expect(groups()).not.toContain("Roof");
-    expect(groups()).toContain("Cartoon");
-    await act(async () => root.unmount());
-    host.remove();
-    rosso({ ...newCar().car, body: "bus", detail: { v: 1 } });
-    await open();
-    expect(groups()).not.toContain("Roof");
-    await act(async () => root.unmount());
-    host.remove();
-    rosso({ ...newCar().car, body: "boat", detail: { v: 1 } });
-    await open();
-    expect(Array.from(group("Roof").querySelectorAll(".st-s-pick__label")).map((l) => l.textContent)).toEqual(["Closed", "Open top"]);
-    expect(groups()).not.toContain("Cartoon");
-    expect(groups()).not.toContain("Brakes");
-  });
-
-  it("a classic tap clears the detail key that would hide it, and only that one", async () => {
-    rosso(OPEN_TWO_SEATER);
-    const { saved } = await open();
-    const was = structuredClone(OPEN_TWO_SEATER.detail!);
-    await pick("Wheels", label(CAR_WHEELS, "steel"));
-    let d = (await saved()).car.detail!;
-    expect(d.wheels).toEqual({ tyre: 22, lip: 10 });
-    await pick("Front lights", label(CAR_FRONT_LIGHTS, "round"));
-    d = (await saved()).car.detail!;
-    expect(d.lights).toEqual({ front: { drl: "line" }, rear: { shape: "round" } });
-    await pick("Pattern", label(CAR_PATTERN, "plain"));
-    d = (await saved()).car.detail!;
-    expect(d.stripe).toEqual({ color: "#111111", width: 60 });
-    await pick("On top", label(CAR_EXTRA, "spoiler"));
-    d = (await saved()).car.detail!;
-    expect(d.rear).toEqual({ diffuser: "fins", exhaust: "high" });
-    // nothing else moved
-    expect(d.profile).toEqual(was.profile);
-    expect(d.roof).toEqual(was.roof);
-    expect(d.brakes).toEqual(was.brakes);
-    // Length, Height and Wheel size multiply and clear nothing
-    const range = document.querySelector<HTMLInputElement>('input[type="range"]')!;
-    expect(range).not.toBeNull();
-    expect((await saved()).car.detail).toEqual(d);
-  });
-
-  it("Shape keeps the photo's outline in detail, says so under the pick, and tapping the photo shape brings it back", async () => {
-    rosso(OPEN_TWO_SEATER);
-    const { saved } = await open();
-    expect(text()).not.toContain("Photo shape:");
-    await pick("Shape", label(CAR_BODY, "van"));
-    expect(text()).toContain(`Photo shape: ${label(CAR_BODY, "sports")}. Tap it to get it back.`);
-    const d = (await saved()).car;
-    expect(d.body).toBe("van");
-    expect(d.detail).toEqual(OPEN_TWO_SEATER.detail);
-    await pick("Shape", label(CAR_BODY, "sports"));
-    expect(text()).not.toContain("Photo shape:");
-    expect((await saved()).car.body).toBe("sports");
-    expect(photoShape({ ...OPEN_TWO_SEATER, body: "suv" })).toBe(label(CAR_BODY, "sports"));
-    expect(photoShape(OPEN_TWO_SEATER)).toBeNull();
-    expect(photoShape(newCar().car)).toBeNull();
-  });
-
-  it("Simple takes the detail off and Realistic gives it back, while the editor is open", async () => {
-    rosso(OPEN_TWO_SEATER);
-    const { saved } = await open();
-    await pick("Drawing", "Simple");
-    expect(groups()).not.toContain("Roof");
-    expect(document.querySelector(".st-s-editor__seen")).toBeNull();
-    const plain = (await saved()).car;
-    expect("detail" in plain).toBe(false);
-    await pick("Drawing", "Realistic");
-    expect(chosen("Roof")).toBe("Open top");
-    expect((await saved()).car.detail).toEqual(OPEN_TWO_SEATER.detail);
-  });
-
-  it("Brakes: Plain or Coloured, with a Brake colour that starts on the vehicle's own", async () => {
-    rosso(OPEN_TWO_SEATER);
-    const { saved } = await open();
-    expect(chosen("Brakes")).toBe("Coloured");
-    expect(group("Brake colour").querySelector<HTMLInputElement>("input:checked")?.value).toBe("#ffd21f");
-    expect(Array.from(group("Brake colour").querySelectorAll(".st-s-sr")).map((x) => x.textContent).filter(Boolean)).toEqual(["Red", "Yellow", "Blue", "Silver", "Black"]);
-    await click(group("Brake colour").querySelector<HTMLInputElement>('input[value="#2f6fb5"]')!, 50);
-    expect((await saved()).car.detail!.brakes).toEqual({ disc: "ceramic", caliper: "#2f6fb5" });
-    await pick("Brakes", "Plain");
-    expect(groups()).not.toContain("Brake colour");
-    expect((await saved()).car.detail!.brakes).toEqual({ disc: "ceramic", caliper: PLAIN_CALIPER });
-    await pick("Brakes", "Coloured");
-    expect(group("Brake colour").querySelector<HTMLInputElement>("input:checked")?.value).toBe("#c8102e");
-    expect((await saved()).car.detail!.brakes).toEqual({ disc: "ceramic", caliper: "#c8102e" });
-  });
-
-  it("a plain hatchback starts on Plain brakes; Plain on it writes nothing it does not need", async () => {
-    rosso({ ...newCar().car, detail: { v: 1 } });
-    const { saved } = await open();
-    expect(chosen("Brakes")).toBe("Plain");
-    await pick("Brakes", "Coloured");
-    expect((await saved()).car.detail!.brakes).toEqual({ caliper: "#c8102e" });
-    await pick("Brakes", "Plain");
-    expect((await saved()).car.detail).toEqual({ v: 1 });
-  });
-
-  it("More details has the nine picks with the words of the rules table, and each writes its own key", async () => {
-    rosso(OPEN_TWO_SEATER);
-    const { saved } = await open();
-    const inside = Array.from(fold()!.querySelectorAll<HTMLElement>('[role="radiogroup"]')).map((r) => document.getElementById(r.getAttribute("aria-labelledby") ?? "")?.textContent?.trim());
-    expect(inside).toEqual(["Wheel design", "Front lamp", "Rear lamp", "Nose", "Sides", "Tail", "Stripes", "Finish"]);
-    expect(fold()!.textContent).toContain("Extras");
-    expect(chosen("Finish")).toBe("Satin");
-    await pick("Finish", "Matte");
-    await pick("Wheel design", "Mesh");
-    await pick("Tail", "Four");
-    await pick("Stripes", "Twin");
-    await pick("Sides", "Gills");
-    await pick("Nose", "Mesh");
-    await pick("Front lamp", "Stacked");
-    await pick("Rear lamp", "Wide");
-    const d = (await saved()).car.detail!;
-    expect(d.finish).toBe("matte");
-    expect(d.wheels).toMatchObject({ shape: "mesh", spokes: 5 });
-    expect(d.rear).toMatchObject({ exhaust: "quad" });
-    expect(d.stripe).toMatchObject({ layout: "twin" });
-    expect(d.side).toMatchObject({ intake: "gill" });
-    expect(d.front).toMatchObject({ grille: "mesh" });
-    expect(d.lights).toMatchObject({ front: { shape: "stacked" }, rear: { shape: "rect" } });
-    const problems: string[] = [];
-    checkCarDetail(d, "car", (m) => problems.push(m));
-    expect(problems).toEqual([]);
-  });
-
-  it("Extras are chips, up to 6; a seventh waits until one is turned off", async () => {
-    const six = ["bull_bar", "spare_wheel", "roof_rails", "antenna", "snorkel", "light_bar"] as const;
-    rosso({ ...newCar().car, body: "suv", detail: { v: 1, extras: [...six] } });
-    const { saved } = await open();
-    const chips = () => Array.from(fold()!.querySelectorAll<HTMLButtonElement>(".st-s-chips button"));
-    expect(chips().filter((b) => b.getAttribute("aria-pressed") === "true")).toHaveLength(6);
-    const seventh = chips().find((b) => b.textContent === "Mudflaps")!;
-    expect(seventh.getAttribute("aria-disabled")).toBe("true");
-    await click(seventh, 50);
-    expect(seventh.getAttribute("aria-pressed")).toBe("false");
-    await click(chips().find((b) => b.textContent === "Antenna")!, 50);
-    await click(chips().find((b) => b.textContent === "Mudflaps")!, 50);
-    expect((await saved()).car.detail!.extras).toEqual(["bull_bar", "spare_wheel", "roof_rails", "snorkel", "light_bar", "mudflaps"]);
+    const put = vi.spyOn(api, "putCharacter");
+    await show(<CharactersScreen {...page({ name: "character", characterId: characters.SEED_CAR_ID })} />);
+    await click(control("Save changes"));
+    expect("detail" in (put.mock.calls[0]![2] as CarInput).car).toBe(false);
   });
 
   it("says what it saw in one soft line under the name: labels only, four items at most", async () => {
     rosso(OPEN_TWO_SEATER);
-    await open();
+    await show(<CharactersScreen {...page({ name: "character", characterId: characters.SEED_CAR_ID })} />);
     expect(document.querySelector(".st-s-editor__seen")?.textContent).toBe("Open top · Centre stripe · Yellow brakes · 5 double spokes");
     expect(seenLine(OPEN_TWO_SEATER)).toBe("Open top · Centre stripe · Yellow brakes · 5 double spokes");
     expect(seenLine(newCar().car)).toBe("");
@@ -971,21 +941,10 @@ describe("Realistic vehicles in the editor (§45.48)", () => {
     expect(seenLine(OPEN_TWO_SEATER).split(" · ").every((item) => /^(\d+ )?[A-Za-z ]+$/.test(item))).toBe(true);
   });
 
-  it("Try a move has Front and Rear after the moves, and each shows on the stage", async () => {
-    rosso();
-    await open();
-    await click(control("Next: Face"), 50);
-    await click(control("Next: Moves"), 50);
-    const labels = Array.from(group("Try a move").querySelectorAll(".st-s-pick__label")).map((l) => l.textContent);
-    expect(labels.slice(-3)).toEqual(["Stall", "Front", "Rear"]);
-    expect(labels).not.toContain("Back");
-    await pick("Try a move", "Front");
-    expect(document.querySelector(".st-s-editor__now")?.textContent).toContain("Front");
-    expect(document.querySelector("canvas.st-car-preview[role='img']")?.getAttribute("aria-label")).toBe("Rosso, Front");
-    await pick("Try a move", "Rear");
-    expect(document.querySelector("canvas.st-car-preview[role='img']")?.getAttribute("aria-label")).toBe("Rosso, Rear");
-    await pick("Try a move", "Drive");
-    expect(document.querySelector("canvas.st-car-preview[role='img']")?.getAttribute("aria-label")).toBe("Rosso, Drive");
+  it("photoShape names the photo's outline only when the body left it", () => {
+    expect(photoShape({ ...OPEN_TWO_SEATER, body: "suv" })).toBe(label(CAR_BODY, "sports"));
+    expect(photoShape(OPEN_TWO_SEATER)).toBeNull();
+    expect(photoShape(newCar().car)).toBeNull();
   });
 
   it("a redesign says Looks details and Looks inside, and Use this takes the new detail whole", () => {
@@ -1087,22 +1046,16 @@ describe("Realistic vehicles in the editor (§45.48)", () => {
     expect(await message({ ...base, detail: { v: 1, stripe: { color: "#FFAA00" } } })).toMatch(/^car\.detail\.stripe\.color is /);
   });
 
-  it("a new vehicle starts Simple, and Design it's detailed first option opens Realistic with its seen line", async () => {
-    await show(<CharactersScreen {...page({ name: "character_new", kind: "car" })} />);
-    expect(chosen("Drawing")).toBe("Simple");
+  it("a new vehicle from photos is saved with the design's detailed drawing and its seen line", async () => {
+    await show(<CarsScreen {...page({ name: "car_new" })} />);
     await addFiles([png("front.png"), png("side.png")]);
     await wait(4000);
-    await nameIt();
     await click(control("Design it"), 250);
-    await toDraft();
-    // the editor opens on the name to check; Looks has the new drawing
-    await pick("Make your vehicle", "Looks");
-    expect(chosen("Drawing")).toBe("Realistic");
-    expect(chosen("Roof")).toBe("Open top");
+    const d = await toDraft();
+    const saved = savedFrom(d) as Character & CarInput;
+    expect(saved.car).toEqual(OPEN_TWO_SEATER);
+    await act(async () => root.render(<ToastProvider><CarsScreen {...page({ name: "car", characterId: saved.characterId })} /></ToastProvider>));
+    await wait();
     expect(document.querySelector(".st-s-editor__seen")?.textContent).toBe("Open top · Centre stripe · Yellow brakes · 5 double spokes");
-    // the second option is a plain one: tapping it takes the detail away
-    await click(cards()[1]!.querySelector("input") as HTMLElement, 50);
-    await pick("Make your vehicle", "Looks");
-    expect(chosen("Drawing")).toBe("Simple");
   });
 });
