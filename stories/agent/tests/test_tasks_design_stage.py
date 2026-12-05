@@ -9,6 +9,8 @@ from typing import Any
 
 import pytest
 
+from lamostories_agent.tasks import design
+from lamostories_agent.tasks.characters import strip_brands
 from lamostories_agent.tasks.fence import Fence
 from lamostories_agent.tasks.work import run_task
 from test_tasks_design_cars import a_car, answer, car_task, seed_photos
@@ -122,3 +124,124 @@ def test_a_stopped_task_is_not_written_again(tmp_path: Path) -> None:
     task = db.get(PK, "TASK#T1")
     assert task is not None and task["status"] == "failed" and task["error"] == "Stopped. Tap Try again."
     assert task.get("stage") == "drawing" and task["result"] is None
+
+
+# --- the percent (2026-12-04): real milestones that only go up -------------------------------------------------
+
+
+def watch_progress(db: FakeDynamo) -> list[int]:
+    """Every percent the task carried, in the order it was written."""
+    seen: list[int] = []
+
+    def on_write(op: str, pk: str, sk: str) -> None:
+        value = (db.items.get((pk, sk)) or {}).get("progress")
+        if sk == "TASK#T1" and value is not None and (not seen or seen[-1] != value):
+            seen.append(int(value))
+
+    db.on_write = on_write
+    return seen
+
+
+def test_a_car_from_two_photos_answered_first_time_counts_up_by_its_milestones(tmp_path: Path) -> None:
+    seen_at_call: list[Any] = []
+
+    def answer_and_note(call: dict[str, Any]) -> Any:
+        task = db.get(PK, "TASK#T1") or {}
+        seen_at_call.append((task.get("stage"), task.get("progress")))
+        return answer(a_car("Rosso"), a_car("Ruby"), a_car("Rocket"))
+
+    svc, db, s3 = services(tmp_path, FakeModel(answer_and_note))
+    progress = watch_progress(db)
+    db.seed(car_task(seed_photos(db, s3, 2)))
+    assert run(svc) == "done"
+    # start, looking, photo 1 and 2 of 2, asked, the answer, options 1..3 of 3 (below the repair mark: a first
+    # answer may still go back), taken
+    assert progress == [2, 5, 15, 25, 30, 85, 86, 87, 97]
+    assert seen_at_call == [("drawing", 30)]  # written before the model is asked
+    task = db.get(PK, "TASK#T1")
+    assert task is not None and task["status"] == "done" and isinstance(task["stageAt"], str)
+
+
+def test_a_repair_round_never_moves_the_percent_down(tmp_path: Path) -> None:
+    model = FakeModel(
+        answer(a_car("Rosso"), a_car("Ruby"), a_car("Ruby")),  # the second Ruby repeats the first: asked again
+        answer(a_car("Rosso"), a_car("Ruby"), a_car("Rocket")),
+    )
+    svc, db, s3 = services(tmp_path, model)
+    progress = watch_progress(db)
+    stages = watch_stages_too(db)
+    db.seed(car_task(seed_photos(db, s3, 1)))
+    assert run(svc) == "done"
+    assert progress == sorted(set(progress))  # strictly up
+    assert progress[:4] == [2, 5, 25, 30] and 85 in progress and 88 in progress and 92 in progress
+    assert progress[-1] == 97 and all(p < 88 for p in progress[: progress.index(88)])
+    assert stages == ["looking", "drawing", "checking"]
+
+
+def watch_stages_too(db: FakeDynamo) -> list[str]:
+    """Chains a stage watcher after the percent watcher already on ``db``."""
+    before = db.on_write
+    assert before is not None
+    seen: list[str] = []
+
+    def on_write(op: str, pk: str, sk: str) -> None:
+        before(op, pk, sk)
+        stage = (db.items.get((pk, sk)) or {}).get("stage")
+        if sk == "TASK#T1" and stage and (not seen or seen[-1] != stage):
+            seen.append(stage)
+
+    db.on_write = on_write
+    return seen
+
+
+def test_a_person_from_words_counts_up_too(tmp_path: Path) -> None:
+    svc, db, _ = services(tmp_path, FakeModel(reply(data=good_character())))
+    progress = watch_progress(db)
+    db.seed(task_item("T1", "character_design", input={"description": "a nervous driver"}))
+    assert run(svc) == "done"
+    assert progress == [2, 30, 85, 97]
+    assert db.get(PK, "TASK#T1")["result"]["character"]["name"] == "Pip"  # type: ignore[index]
+
+
+def test_a_percent_write_that_fails_never_fails_the_task(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = Fence.try_write
+
+    def flaky(self: Fence, fields: dict[str, Any], remove: Any = ()) -> bool:
+        if "progress" in fields:
+            raise RuntimeError("throttled")
+        return real(self, fields, remove)
+
+    monkeypatch.setattr(Fence, "try_write", flaky)
+    svc, db, s3 = services(tmp_path, FakeModel(answer(a_car("Rosso"), a_car("Ruby"), a_car("Rocket"))))
+    db.seed(car_task(seed_photos(db, s3, 2)))
+    assert run(svc) == "done"
+    task = db.get(PK, "TASK#T1")
+    assert task is not None and "progress" not in task and len(task["result"]["characters"]) == 3
+
+
+def test_photos_only_ask_for_likeness_and_a_name_after_the_photos(tmp_path: Path) -> None:
+    model = FakeModel(answer(a_car("Rosso")))
+    svc, db, s3 = services(tmp_path, model)
+    db.seed(car_task(seed_photos(db, s3, 2), count=1))
+    assert run(svc) == "done"
+    said = [b["text"] for b in model.calls[0]["messages"][0]["content"] if "text" in b]
+    last_photo = max(i for i, t in enumerate(said) if t.startswith("Photo "))
+    assert said[last_photo + 1] == design.LIKENESS_BRIEF and said[last_photo + 2] == design.NAME_IT
+    assert said[last_photo + 3].startswith("DATA as JSON:")
+    assert "never call it realistic" in design.LIKENESS_BRIEF  # honest: the rig is a drawing, not a photo
+    assert strip_brands(design.LIKENESS_BRIEF + design.NAME_IT)[1] == []
+
+
+def test_words_or_no_photos_send_no_name_line(tmp_path: Path) -> None:
+    model = FakeModel(answer(a_car("Rosso")))
+    svc, db, s3 = services(tmp_path, model)
+    db.seed(car_task(seed_photos(db, s3, 1), count=1, description="a red hatchback"))
+    assert run(svc) == "done"
+    said = [b["text"] for b in model.calls[0]["messages"][0]["content"] if "text" in b]
+    assert design.LIKENESS_BRIEF in said and design.NAME_IT not in said
+    model2 = FakeModel(answer(a_car("Rosso")))
+    svc2, db2, _ = services(tmp_path, model2)
+    db2.seed(task_item("T1", "character_design", input={"kind": "car", "count": 1, "description": "a red car"}))
+    assert run(svc2) == "done"
+    said2 = [b["text"] for b in model2.calls[0]["messages"][0]["content"] if "text" in b]
+    assert design.LIKENESS_BRIEF not in said2 and design.NAME_IT not in said2

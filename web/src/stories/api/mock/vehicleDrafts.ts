@@ -6,10 +6,16 @@
 // sentence), or words with "fail please" in them, make the run fail. Cancel stops a run; Delete ends its task too. Rules, as the API's: one design per draft at a time (a second press is a 409 and never a second task),
 // at most 3 designing at once, at most 20 drafts, at most 4 options, a designing draft is settled whenever it is read
 // (a task that has gone missing, or has run for over 15 minutes, is failed with a plain sentence). Nothing is saved as
-// a vehicle until the owner taps Save (createCharacter, then the page deletes the draft).
+// a vehicle until the owner taps Save (createCharacter, then the page deletes the draft), except (§67) a new vehicle
+// made from photos only (count 1, no words: `autoSave`), which is saved by itself once, as the API does at settle:
+// one character from option 1, its name made unique, the job's photos as its references (`savedCharacterId`; a save
+// that fails leaves `saveProblem`, and knob `vehicleSaveFail` makes it fail). §67's percent: the run says `progress`
+// with the agent's own milestones (start 2, each photo read 5..25, the model asked 30, the answer 85, checking 88,
+// each option checked up to 97), taken from the run's own timing, and `stageAt`. A photo sent with "fail please" (or
+// "fail-please") in its file name makes the run fail too.
 import { isCar, type CarInput, type CharacterInput, type DesignBody, type DesignStage, type StoriesApi, type VehicleDraft, type VehicleType } from "../types.ts";
 import { VEHICLE_OF } from "../../engine/types.ts";
-import { designTask, picture } from "./characters.ts";
+import { designPhotoName, designTask, picture, saveDesigned } from "./characters.ts";
 import { settleTasks } from "./ideas.ts";
 import { delay, type MockStore, type StoredVehicleDraft } from "./store.ts";
 import { clone, fail, guardWs, iso, mockId } from "./stories.ts";
@@ -30,8 +36,10 @@ export const PLENTY = "That's plenty. Pick one.";
 export const CANCELLED = "Stopped. Tap Try again.";
 export const CHARACTER_GONE = "That character is gone.";
 const STOPPED = "The helper stopped. Tap Try again.";
-/** Words with this in them make the practice run fail (for screenshots of a stopped job). */
-const FAIL_WORDS = /fail please/i;
+/** Words (or a photo's file name) with this in them make the practice run fail (for screenshots of a stopped job). */
+const FAIL_WORDS = /fail[\s_-]please/i;
+/** §67: what a vehicle that could not be saved by itself says (the page then offers Keep it). */
+export const SAVE_PROBLEM = "It could not be saved by itself. Tap Keep it.";
 const NAME_MAX = 60;
 
 const CREATE_KEYS = new Set(["design", "name"]);
@@ -47,10 +55,18 @@ export function runSeconds(store: MockStore): number {
   return 8 + ((store.vehicleDrafts.length * 7 + store.tasks.length * 3) % 5);
 }
 
-/** When each practice task started and how long it runs (the stage is worked out from them), per store. */
-const runs = new WeakMap<MockStore, Map<string, { at: number; ms: number; photos: boolean }>>();
+/** A practice run: when it started, how long it runs, how many photos it reads and how many options it checks. */
+interface Run {
+  at: number;
+  ms: number;
+  photos: number;
+  options: number;
+}
 
-function runsOf(store: MockStore): Map<string, { at: number; ms: number; photos: boolean }> {
+/** When each practice task started and how long it runs (the stage and percent are worked out from them), per store. */
+const runs = new WeakMap<MockStore, Map<string, Run>>();
+
+function runsOf(store: MockStore): Map<string, Run> {
   let r = runs.get(store);
   if (!r) {
     r = new Map();
@@ -59,20 +75,49 @@ function runsOf(store: MockStore): Map<string, { at: number; ms: number; photos:
   return r;
 }
 
+/** Where each stage begins in a practice run (a share of its time); looking only with photos. */
+const LOOK_AT = 0.1;
+const DRAW_AT = 0.3;
+const CHECK_AT = 0.85;
+
+/** What a designing draft's run is doing now (§66) and how far it really is (§67), as the API says it. */
+export interface RunState {
+  stage: DesignStage;
+  /** the agent's last milestone, 0..97 (null while its task is queued or lost) */
+  progress: number | null;
+  /** when the current stage began (ISO), null when not known */
+  stageAt: string | null;
+}
+
 /**
- * What a designing draft's run is doing now, as the API says it (§66): "waiting" while its task is queued (or the
- * first tenth of the practice run), then "looking" at the photos (only with photos), "drawing", and "checking" at the
- * end. A task the store has lost is "waiting" (the next read settles it).
+ * A designing draft's run now, from its own timing, with the agent's milestones (stories/agent tasks/design.py):
+ * "waiting" while its task is queued (or the first tenth of the run: progress 2 once it runs), then "looking" at the
+ * photos (only with photos: 5, then 5 + 20·i/n as photo i of n is read), "drawing" (30: the model is asked), and
+ * "checking" at the end (85: the answer came, 88: checking, then each option checked up to 97). A task the store has
+ * lost is "waiting" with no progress (the next read settles it). The numbers only ever go up within a run.
  */
-export function stageOf(store: MockStore, d: StoredVehicleDraft, now = Date.now()): DesignStage {
+export function runState(store: MockStore, d: StoredVehicleDraft, now = Date.now()): RunState {
   const task = store.tasks.find((t) => t.taskId === d.taskId);
   const run = runsOf(store).get(d.taskId);
-  if (!task || task.status === "queued" || !run) return "waiting";
-  const f = (now - run.at) / run.ms;
-  if (f < 0.1) return "waiting";
-  if (run.photos && f < 0.3) return "looking";
-  if (f < 0.85) return "drawing";
-  return "checking";
+  if (!task || task.status === "queued" || !run) return { stage: "waiting", progress: null, stageAt: null };
+  const f = Math.max(0, (now - run.at) / run.ms);
+  const at = (share: number) => iso(run.at + share * run.ms);
+  if (f < LOOK_AT) return { stage: "waiting", progress: 2, stageAt: null };
+  if (run.photos > 0 && f < DRAW_AT) {
+    const read = Math.min(run.photos - 1, Math.floor(((f - LOOK_AT) / (DRAW_AT - LOOK_AT)) * run.photos));
+    return { stage: "looking", progress: Math.floor(5 + (20 * read) / run.photos), stageAt: at(LOOK_AT) };
+  }
+  if (f < CHECK_AT) return { stage: "drawing", progress: 30, stageAt: at(run.photos > 0 ? DRAW_AT : LOOK_AT) };
+  // The answer (85), then checking (88), then each option checked (up to 97), in equal steps of what is left.
+  const steps = run.options + 2;
+  const step = Math.min(steps - 1, Math.floor(((f - CHECK_AT) / (1 - CHECK_AT)) * steps));
+  const progress = step === 0 ? 85 : step === 1 ? 88 : Math.floor(88 + (9 * (step - 1)) / run.options);
+  return { stage: "checking", progress, stageAt: at(CHECK_AT) };
+}
+
+/** What a designing draft's run is doing now (runState's stage). */
+export function stageOf(store: MockStore, d: StoredVehicleDraft, now = Date.now()): DesignStage {
+  return runState(store, d, now).stage;
 }
 
 /** Ends a designing draft's practice task (Cancel, Delete): it is failed and never finishes. */
@@ -88,10 +133,12 @@ function endTask(store: MockStore, taskId: string, why: string, now = Date.now()
 async function startRun(store: MockStore, ws: string, design: DesignBody) {
   const seconds = runSeconds(store);
   const knob = nextFailure(store);
-  const fails = knob ?? (FAIL_WORDS.test(design.description ?? "") ? STOPPED : undefined);
+  const refs = [...new Set([...(design.referenceAssetId ? [design.referenceAssetId] : []), ...(design.referenceAssetIds ?? [])])];
+  const failWords = FAIL_WORDS.test(design.description ?? "") || refs.some((a) => FAIL_WORDS.test(designPhotoName(store, a) ?? ""));
+  const fails = knob ?? (failWords ? STOPPED : undefined);
   const task = await designTask(store, ws, design, { seconds, fail: fails });
-  const photos = !!design.referenceAssetId || (design.referenceAssetIds ?? []).length > 0;
-  runsOf(store).set(task.taskId, { at: Date.now(), ms: seconds * 1000, photos });
+  const options = Math.max(1, Math.min(MAX_OPTIONS, design.count ?? (design.kind === "person" ? 1 : 3)));
+  runsOf(store).set(task.taskId, { at: Date.now(), ms: seconds * 1000, photos: refs.length, options });
   return task;
 }
 
@@ -135,10 +182,39 @@ export function settleDraft(store: MockStore, d: StoredVehicleDraft, now = Date.
     // The name typed before Design it stamps a new one's options (never a redesign's: it keeps its own name).
     const made = optionsOf(task.result, kind).map((c) => (d.name && !d.characterId ? { ...c, name: d.name } : c));
     if (!made.length) return end({ status: "failed", message: kind === "car" ? "None came back. Tap Try again." : "The helper made no character. Tap Try again." });
-    return end({ status: "ready", options: d.more ? [...d.options, ...made].slice(0, MAX_OPTIONS) : made.slice(0, MAX_OPTIONS), model: task.model, effort: task.effort });
+    const more = d.more;
+    end({ status: "ready", options: more ? [...d.options, ...made].slice(0, MAX_OPTIONS) : made.slice(0, MAX_OPTIONS), model: task.model, effort: task.effort });
+    // §67: a photos-only new vehicle is saved by itself, once (Make more's options are kept by hand).
+    if (!more && d.taskId === taskId) autoSave(store, d);
+    return;
   }
   if (task.status === "failed") return end({ status: "failed", message: task.error || STOPPED, model: task.model, effort: task.effort });
   if (now - Date.parse(d.startedAt) > GIVE_UP_MS) end({ status: "failed", message: "That took too long. Tap Try again." });
+}
+
+/** Whether a new draft is saved by itself when ready (§67): a new vehicle, one option, no words. */
+export const savesItself = (design: DesignBody, kind: "person" | "car", characterId?: string | null): boolean =>
+  kind === "car" && !characterId && design.count === 1 && !(design.description ?? "").trim();
+
+/**
+ * Saves a ready photos-only vehicle by itself (§67), as the API does at settle: once (a draft that has one, or was
+ * not made under the rule, is left alone); option 1 becomes the vehicle with the job's photos. A save that fails (the
+ * knob `vehicleSaveFail`, or an option POST /characters would not take) leaves the draft ready with `saveProblem`.
+ */
+function autoSave(store: MockStore, d: StoredVehicleDraft): void {
+  if (!d.autoSave || d.savedCharacterId || d.characterId || kindOf(d) !== "car" || d.status !== "ready" || !d.options[0]) return;
+  const knob = store.knobs.vehicleSaveFail;
+  if (knob) {
+    store.knobs.vehicleSaveFail = null;
+    Object.assign(d, { saveProblem: typeof knob === "string" ? knob : SAVE_PROBLEM, version: d.version + 1 });
+    return;
+  }
+  try {
+    const saved = saveDesigned(store, d.workspaceId, d.options[0], d.photos);
+    Object.assign(d, { savedCharacterId: saved.characterId, saveProblem: null, version: d.version + 1 });
+  } catch (e) {
+    Object.assign(d, { saveProblem: e instanceof Error && e.message ? e.message : SAVE_PROBLEM, version: d.version + 1 });
+  }
 }
 
 function settleAll(store: MockStore, ws: string): void {
@@ -150,8 +226,20 @@ function shown(store: MockStore, d: StoredVehicleDraft): VehicleDraft {
   void _more;
   void _starting;
   void _stage;
-  const stage = d.status === "designing" ? (d.starting ? "waiting" : stageOf(store, d)) : null;
-  return clone({ ...rest, kind: kindOf(d), characterId: d.characterId ?? null, stage, words: design.description?.trim() || null });
+  const run: RunState | null = d.status !== "designing" ? null : d.starting ? { stage: "waiting", progress: null, stageAt: null } : runState(store, d);
+  return clone({
+    ...rest,
+    kind: kindOf(d),
+    characterId: d.characterId ?? null,
+    stage: run?.stage ?? null,
+    // §67: the real percent only while designing, 100 when ready, else none
+    progress: run ? run.progress : d.status === "ready" ? 100 : null,
+    stageAt: run?.stageAt ?? null,
+    autoSave: !!d.autoSave,
+    savedCharacterId: d.savedCharacterId ?? null,
+    saveProblem: d.saveProblem ?? null,
+    words: design.description?.trim() || null,
+  });
 }
 
 function photosOf(design: DesignBody): VehicleDraft["photos"] {
@@ -230,6 +318,8 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
         effort: task.effort,
         message: null,
         options: [],
+        // §67: a photos-only new vehicle saves itself when ready
+        ...(savesItself(design, kind, saved ? body.design.characterId : null) ? { autoSave: true } : {}),
         startedAt: now,
         finishedAt: null,
         version: 1,
@@ -266,6 +356,8 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
         };
         const task = await startRun(store, ws, run);
         const now = iso();
+        // A fresh design tries saving by itself again (as the API: saveProblem goes); Make more keeps it.
+        if (!more) d.saveProblem = null;
         Object.assign(d, { starting: false, taskId: task.taskId, more, message: null, model: task.model, effort: task.effort, startedAt: now, finishedAt: null, updatedAt: now });
       } catch (e) {
         Object.assign(d, before, { starting: false });

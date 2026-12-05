@@ -519,6 +519,10 @@ export interface AiTask {
   region?: string | null;
   /** §66: what a running design is doing (`looking` | `drawing` | `checking`, written by the agent); missing from an older API */
   stage?: string | null;
+  /** §67: how far a running design really is, 0..100 (only ever up); missing from an older API */
+  progress?: number | null;
+  /** §67: when the current stage began (ISO); missing from an older API */
+  stageAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -941,7 +945,8 @@ export type DesignStage = "waiting" | "looking" | "drawing" | "checking";
 /**
  * A vehicle draft (VDESIGN#): one "Design with AI" run for a new vehicle, kept on the server so the owner can leave the
  * screen and come back. It owns the design task and mirrors its state; nothing is saved as a vehicle until the owner
- * taps Save. Its options are the cartoon vehicles the run made (a failed "make more" keeps the earlier ones).
+ * taps Save, except a new vehicle made from photos only (§67, autoSave), which the server saves by itself. Its
+ * options are the cartoon vehicles the run made (a failed "make more" keeps the earlier ones).
  */
 export interface VehicleDraft {
   draftId: string;
@@ -970,6 +975,20 @@ export interface VehicleDraft {
   characterId?: string | null;
   /** §66: what it is doing, only while designing (null otherwise) */
   stage?: DesignStage | null;
+  /**
+   * §67: how far the run really is, 0..100, from the agent's own milestones (start 2, photos read 5..25, the model asked
+   * 30, the answer 85, checking 88/92, each option checked up to 97); only while designing, 100 when ready, else null.
+   * Missing from an older API (the card then eases by the stage alone).
+   */
+  progress?: number | null;
+  /** §67: when the current stage began (ISO), null when not known */
+  stageAt?: string | null;
+  /** §67: a new vehicle made from photos only (one option, no words): the server saves it as a vehicle by itself when ready */
+  autoSave?: boolean;
+  /** §67: the vehicle the server saved from this draft (autoSave), else null */
+  savedCharacterId?: string | null;
+  /** §67: why the server could not save it by itself (the page then offers Keep it), else null */
+  saveProblem?: string | null;
 }
 
 /**

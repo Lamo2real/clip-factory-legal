@@ -368,6 +368,14 @@ def public_vehicle_draft(item: Mapping[str, Any], presign: Presign, user_id: str
         "kind": "person" if item.get("kind") == "person" else "car",
         "characterId": str(item["characterId"]) if item.get("characterId") else None,
         "stage": (str(item.get("stage") or "waiting")) if status == "designing" else None,
+        # the vehicle-from-photos rule: a real percent while designing (read from the task like the stage, never
+        # stored; 100 once ready) and when the current stage began
+        "progress": _draft_progress(item, status),
+        "stageAt": str(item["stageAt"]) if status == "designing" and item.get("stageAt") else None,
+        # a new vehicle from photos only is saved by the API itself: the saved vehicle, or why it could not be
+        "autoSave": item.get("autoSave") is True,
+        "savedCharacterId": str(item["savedCharacterId"]) if item.get("savedCharacterId") else None,
+        "saveProblem": str(item["saveProblem"]) if item.get("saveProblem") else None,
         "words": str(design.get("description")) if design.get("description") else None,
         "photos": photos,
         "status": status if status in ("designing", "ready", "failed") else "failed",
@@ -382,6 +390,15 @@ def public_vehicle_draft(item: Mapping[str, Any], presign: Presign, user_id: str
         "createdAt": str(item.get("createdAt") or ""),
         "updatedAt": str(item.get("updatedAt") or ""),
     }
+
+
+def _draft_progress(item: Mapping[str, Any], status: Any) -> int | None:
+    if status == "ready":
+        return 100
+    value = item.get("progress")
+    if status != "designing" or isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return max(0, min(99, value))
 
 
 def ai_setting(value: Any) -> dict[str, Any]:

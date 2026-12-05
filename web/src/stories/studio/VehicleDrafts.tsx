@@ -9,6 +9,11 @@
 // §66 (ADR-126): every Design with AI on Characters is such a draft, a design job: a new person, a new vehicle or a
 // redesign of a saved character. Its card (DesignJobCard) shows the job's stage while it runs (Waiting, Looking,
 // Drawing, Checking) with an eased bar that only goes forward, Cancel, and when it is done Open, or Try again and Delete.
+//
+// §67: a job says a real percent (jobPercent): the agent's own milestones (`progress`), eased only within the current
+// band (never up to the next real one), 100 only when ready, kept from going back per run in memory and localStorage
+// (keptPercent, useJobPercent). A new vehicle from photos only is saved by the server itself (`savedCharacterId`): its
+// card opens the vehicle. A finished job celebrates once per draft, even when seen later (seenReady, markSeenReady).
 import "../styles/sd-vdrafts.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { A } from "../../components/ui.tsx";
@@ -99,6 +104,190 @@ export function stagedProgress(stage: DesignStage | string | null | undefined, s
   if (!st) return time;
   const [lo, hi] = STAGE_BAND[st];
   return Math.min(hi, Math.max(lo + (hi - lo) * time, time));
+}
+
+// ---- §67: the real percent ----------------------------------------------------------------------------------------
+
+/** 0..1, flat at both ends (smootherstep): slow in, slow out. */
+const smooth = (x: number): number => {
+  const t = Math.min(1, Math.max(0, Number.isFinite(x) ? x : 0));
+  return t * t * t * (t * (t * 6 - 15) + 10);
+};
+
+/** Seconds (with their fraction) since an ISO time, never negative; 0 when it is not a time. */
+const secsFrom = (at: string | null | undefined, now: number): number => {
+  const t = at ? Date.parse(at) : NaN;
+  return Number.isNaN(t) ? 0 : Math.max(0, (now - t) / 1000);
+};
+
+/** The highest a job shows while the model is drawing and no answer has come (the answer is 85). */
+export const DRAWING_TOP = 80;
+
+/**
+ * How long the model usually draws (the pace of 30 → 80): longer for Opus and for higher effort, so the bar does not
+ * sit at the top for minutes.
+ */
+export function drawingSeconds(d: Pick<VehicleDraft, "model" | "effort">): number {
+  const model = (d.model ?? "").toLowerCase();
+  const effort = (d.effort ?? "").toLowerCase();
+  const m = model.includes("opus") ? 1.6 : model.includes("haiku") ? 0.6 : 1;
+  const e = effort === "max" ? 1.6 : effort === "high" ? 1.3 : effort === "low" ? 0.8 : 1;
+  return Math.round(45 * m * e);
+}
+
+/** The number of a real progress (a whole 0..100), or null when the API sent none. */
+const realProgress = (p: unknown): number | null => (typeof p === "number" && Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : null);
+
+/**
+ * A design job's percent (§67), a whole number. Ready: 100. Stopped: 0 (keptPercent keeps where it stopped).
+ * Designing with the agent's `progress` (its real milestone): eased on only within the current band, never up to the
+ * next real one: waiting ≤ 2; the start (2) up to 4; looking from photo i of n towards (not to) the next photo; drawing
+ * 30 → 80 over drawingSeconds, slow in and slow out (the answer is 85: never reached by time alone); checking a step
+ * at a time up to 96. An older API without `progress`: the stage bar (stagedProgress), capped at 80 until the answer
+ * (checking). It never sits at 99 waiting: without a real answer the most is 80.
+ */
+export function jobPercent(d: Pick<VehicleDraft, "status" | "stage" | "progress" | "stageAt" | "startedAt" | "photos" | "model" | "effort">, now = Date.now()): number {
+  if (d.status === "ready") return 100;
+  if (d.status !== "designing") return 0;
+  const st = stageOf(d.stage);
+  const p = realProgress(d.progress);
+  const since = secsFrom(d.stageAt ?? d.startedAt, now);
+  let v: number;
+  if (p === null) {
+    const bar = stagedProgress(d.stage, secondsSince(d.startedAt, now)) * 100;
+    v = st === "checking" ? bar : Math.min(DRAWING_TOP, bar);
+  } else if (st === "waiting") {
+    v = Math.max(p, 2 * smooth(secsFrom(d.startedAt, now) / 10));
+  } else if (p < 5) {
+    v = p + (4 - p) * smooth(since / 6);
+  } else if (p < 25) {
+    const n = Math.max(1, d.photos.length);
+    const next = Math.min(25, 5 + (20 * (Math.floor(((p - 5) * n) / 20 + 1e-9) + 1)) / n);
+    v = p + Math.max(0, next - 1 - p) * smooth(since / 4);
+  } else if (p < 30) {
+    v = p + (29 - p) * smooth(since / 4);
+  } else if (p < 85) {
+    v = Math.min(84, Math.max(p, 30 + (DRAWING_TOP - 30) * smooth(since / drawingSeconds(d))));
+  } else if (p < 97) {
+    v = p + (Math.min(96, p + 2) - p) * smooth(since / 8);
+  } else {
+    v = p;
+  }
+  if (st === "waiting") v = Math.min(2, v);
+  return Math.max(0, Math.min(99, Math.floor(v)));
+}
+
+/** Where each run's highest percent is kept on this device (so a reload never shows less). */
+export const PERCENT_KEY = "cf.stories.jobPercent";
+/** The most runs kept there (the oldest go first). */
+const PERCENT_KEEP = 40;
+const heldPercent = new Map<string, number>();
+
+function storedPercents(): Record<string, number> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(PERCENT_KEY) ?? "null");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function storePercent(key: string, pct: number | null): void {
+  try {
+    const all = storedPercents();
+    delete all[key];
+    if (pct !== null) all[key] = pct;
+    const keys = Object.keys(all);
+    for (const k of keys.slice(0, Math.max(0, keys.length - PERCENT_KEEP))) delete all[k];
+    localStorage.setItem(PERCENT_KEY, JSON.stringify(all));
+  } catch {
+    // no storage (private mode): memory alone keeps it for this tab
+  }
+}
+
+/** A run's key: the draft and its task (Try again makes a new task, so it starts over). */
+export const runKey = (d: Pick<VehicleDraft, "draftId" | "taskId">): string => `${d.draftId}:${d.taskId}`;
+
+/**
+ * The percent to show (§67): jobPercent, but never less than this run already showed (kept per draftId:taskId in
+ * memory and localStorage, so a reload, a late stage read or a second device's clock never take it back). Ready: 100
+ * (the run is forgotten). Stopped: where it stopped.
+ */
+export function keptPercent(d: Pick<VehicleDraft, "draftId" | "taskId" | "status" | "stage" | "progress" | "stageAt" | "startedAt" | "photos" | "model" | "effort">, now = Date.now()): number {
+  const key = runKey(d);
+  if (d.status === "ready") {
+    if (heldPercent.delete(key)) storePercent(key, null);
+    return 100;
+  }
+  const held = heldPercent.get(key) ?? (Number(storedPercents()[key]) || 0);
+  if (d.status !== "designing") return Math.min(99, held);
+  const pct = Math.max(held, jobPercent(d, now));
+  if (pct !== heldPercent.get(key)) {
+    heldPercent.set(key, pct);
+    storePercent(key, pct);
+  }
+  return pct;
+}
+
+/** Test hook: forget the percents held in memory (as a reload does; localStorage stays). */
+export function forgetPercents(): void {
+  heldPercent.clear();
+}
+
+/** A job's kept percent, ticking once a second while it designs. */
+export function useJobPercent(d: VehicleDraft): number {
+  const now = useNow(d.status === "designing");
+  return keptPercent(d, now);
+}
+
+/** Which photo the agent is looking at now (its place in `photos`), only while it really is (stage looking); else null. */
+export function lookingAt(d: Pick<VehicleDraft, "status" | "stage" | "progress" | "photos">): number | null {
+  const p = realProgress(d.progress);
+  if (d.status !== "designing" || stageOf(d.stage) !== "looking" || p === null || !d.photos.length) return null;
+  const n = d.photos.length;
+  return Math.max(0, Math.min(n - 1, Math.floor(((p - 5) * n) / 20 + 1e-9)));
+}
+
+/**
+ * The one plain line of a running job's step (§67): "Waiting for the helper", "Looking at your photos (2 of 4)",
+ * "Drawing your car" ("your character" for a person), "Checking the details". Not designing: null.
+ */
+export function jobStep(d: Pick<VehicleDraft, "status" | "stage" | "progress" | "photos" | "kind">): string | null {
+  if (d.status !== "designing") return null;
+  const st = stageOf(d.stage);
+  if (st === "waiting") return "Waiting for the helper";
+  if (st === "looking") {
+    const at = lookingAt(d);
+    return at === null ? "Looking at your photos" : `Looking at your photos (${at + 1} of ${d.photos.length})`;
+  }
+  if (st === "checking") return "Checking the details";
+  return draftKind(d) === "person" ? "Drawing your character" : "Drawing your car";
+}
+
+/** Where the drafts already celebrated as ready are kept on this device (§67: a celebration once, even seen later). */
+export const SEEN_READY_KEY = "cf.stories.seenReady";
+const SEEN_KEEP = 60;
+
+function seenList(): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(SEEN_READY_KEY) ?? "null");
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Whether this draft's Ready was already celebrated on this device. */
+export const seenReady = (draftId: string): boolean => seenList().includes(draftId);
+
+/** Marks this draft's Ready as celebrated (the next look does not celebrate again). */
+export function markSeenReady(draftId: string): void {
+  try {
+    const list = [...seenList().filter((x) => x !== draftId), draftId].slice(-SEEN_KEEP);
+    localStorage.setItem(SEEN_READY_KEY, JSON.stringify(list));
+  } catch {
+    // no storage: it may celebrate once more after a reload
+  }
 }
 
 /** Ticks once a second while `on` (the seconds of a run keep counting). */
@@ -379,21 +568,20 @@ export function VehicleDraftCard({
 
 /**
  * Where a job's card goes (§66): a new design to its own draft page (persons too); a redesign to its character's own
- * page with `?draft=` (a vehicle's page for a vehicle).
+ * page with `?draft=` (a vehicle's page for a vehicle); a job saved as a vehicle by itself (§67) to that vehicle.
  */
-export function jobHref(d: Pick<VehicleDraft, "draftId" | "kind" | "characterId">): string {
+export function jobHref(d: Pick<VehicleDraft, "draftId" | "kind" | "characterId" | "savedCharacterId">): string {
+  // §67: a job the server saved as a vehicle opens that vehicle
+  if (d.savedCharacterId) return storiesHref({ name: "car", characterId: d.savedCharacterId });
   if (d.characterId) return storiesHref(draftKind(d) === "car" ? { name: "car", characterId: d.characterId, draft: d.draftId } : { name: "character", characterId: d.characterId, draft: d.draftId });
   return storiesHref({ name: "car_draft", draftId: d.draftId });
 }
 
-/** The last bar each run showed (per draft and run), so a card shown again never starts lower. */
-const shownBar = new Map<string, number>();
-
 /**
  * One design job (§66) on Characters (and wherever a job is shown): its photos (else a person or vehicle mark), its
- * name, one kind tag and one status word. Designing: the stage word, the eased bar, the seconds and Cancel. Ready: a
- * small celebration once (when it turned ready while watched), and the card opens it (Open). Stopped: the plain
- * sentence, Try again and Delete.
+ * name, one kind tag and one status word. Designing: the stage word with its percent (§67), the eased bar, the seconds
+ * and Cancel. Ready: a small celebration once (when it turned ready while watched), and the card opens it (Open; a
+ * vehicle the server saved by itself opens that vehicle). Stopped: the plain sentence, Try again and Delete.
  */
 export function DesignJobCard({
   draft,
@@ -432,13 +620,8 @@ export function DesignJobCard({
   const href = jobHref(draft);
   const photos = useMemo(() => draft.photos.slice(0, 3), [draft.photos]);
   const lift = arrive(i, arriving);
-  // The bar never goes back within a run (a stage read a moment late, a clock nudged): it keeps the most it showed.
-  const runKey = `${draft.draftId}:${draft.taskId}`;
-  let bar = 0;
-  if (designing) {
-    bar = Math.max(stagedProgress(draft.stage, seconds), shownBar.get(runKey) ?? 0);
-    shownBar.set(runKey, bar);
-  }
+  // §67: the percent never goes back within a run (kept per run, a reload too); the bar is the same number.
+  const pct = keptPercent(draft, now);
   const helper = draft.model ? ` with ${cardLine(info, draft)}` : "";
   return (
     <li ref={box} className={cx("st-glass st-lens st-djc", `st-djc--${draft.status}`, lift.className)} style={lift.style} data-status={draft.status} data-kind={kind} data-stage={designing ? (stageOf(draft.stage) ?? "") : undefined}>
@@ -457,10 +640,11 @@ export function DesignJobCard({
           <span className="st-djc__tags">
             <Tag tone="coral">{kind === "person" ? "Person" : kindWord(draft.vehicle)}</Tag>
             <Tag tone={draft.status === "ready" ? "mint" : draft.status === "failed" ? "sun" : "sky"}>{word}</Tag>
+            {designing ? <span className="st-djc__pct">{pct}%</span> : null}
           </span>
           {designing ? (
             <span className="st-djc__wait">
-              <ProgressBar value={bar} label={`Designing ${title}${helper}`} />
+              <ProgressBar value={pct / 100} label={`Designing ${title}${helper}`} />
               <span className="st-djc__line">
                 <span className="st-s-ai-secs" style={{ minWidth: `calc(${String(seconds).length}ch + 0.75em)` }}>
                   {seconds} s

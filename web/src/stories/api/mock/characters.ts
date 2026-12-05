@@ -877,3 +877,43 @@ export async function designTask(store: MockStore, ws: string, body: DesignBody,
   }
 }
 
+
+/** The file name a "Design with AI" photo was sent with (the vehicle drafts' practice failure reads it), or null. */
+export function designPhotoName(store: MockStore, assetId: string): string | null {
+  return designsOf(store).get(assetId)?.filename ?? null;
+}
+
+/**
+ * A name of this workspace no character has yet (§67, the rule POST /characters checks, case ignored): the name
+ * itself, else " 2", " 3"… on the end (the name cut so it stays within 30 letters).
+ */
+export function uniqueName(store: MockStore, ws: string, name: string): string {
+  const base = name.replace(/\s+/g, " ").trim() || "New vehicle";
+  const used = new Set(store.characters.filter((c) => c.workspaceId === ws).map((c) => c.name.trim().toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base.slice(0, 30).trim();
+  for (let n = 2; ; n += 1) {
+    const end = ` ${n}`;
+    const next = `${base.slice(0, 30 - end.length).trim()}${end}`;
+    if (!used.has(next.toLowerCase())) return next;
+  }
+}
+
+/**
+ * Saves a design job's vehicle by itself (§67, the API's auto-save at settle): one character from the option, its
+ * name made unique, and the job's own photos as its references (the same pictures, each with its side; nothing is
+ * sent again). Throws the API's 400 when the option is not one POST /characters would take.
+ */
+export function saveDesigned(store: MockStore, ws: string, option: CharacterInput, photos: readonly { assetId: string; side?: PhotoSide }[]): Character {
+  const named = { ...option, name: uniqueName(store, ws, option.name) } as CharacterInput;
+  check(named);
+  const at = iso();
+  const made: Character = { ...input(named), characterId: mockId(), workspaceId: ws, references: [], portrait: null, storyCount: 0, version: 1, createdAt: at, updatedAt: at };
+  for (const p of photos.slice(0, 8)) {
+    const contentType = designsOf(store).get(p.assetId)?.contentType ?? "image/jpeg";
+    const url = pictureOf(made, "#26205a");
+    made.references.push({ assetId: p.assetId, url, contentType, createdAt: at, ...(p.side === "inside" ? { side: "inside" as const } : {}) });
+    addAsset(store, made, p.assetId, "character_ref", url, contentType, 52_000);
+  }
+  store.characters.push(made);
+  return made;
+}

@@ -85,9 +85,15 @@ def test_a_draft_designs_then_is_ready(
     assert set(draft) == {
         "draftId", "workspaceId", "name", "vehicle", "kind", "characterId", "stage", "words", "photos", "status",
         "taskId", "model", "effort", "message", "options", "startedAt", "finishedAt", "version", "createdAt",
-        "updatedAt",
+        "updatedAt", "progress", "stageAt", "autoSave", "savedCharacterId", "saveProblem",
     }  # fmt: skip
     assert (draft["kind"], draft["characterId"], draft["stage"]) == ("car", None, "waiting")
+    assert (draft["progress"], draft["stageAt"], draft["autoSave"], draft["savedCharacterId"]) == (
+        None,
+        None,
+        False,
+        None,
+    )
     assert (draft["status"], draft["name"], draft["vehicle"], draft["words"]) == (
         "designing",
         "My car",
@@ -119,7 +125,13 @@ def test_a_draft_designs_then_is_ready(
         "high",
     )
     assert got["finishedAt"]
-    assert (got["version"], got["name"], got["stage"]) == (2, "My car", None)
+    assert (got["version"], got["name"], got["stage"], got["progress"], got["stageAt"]) == (
+        2,
+        "My car",
+        None,
+        100,
+        None,
+    )
     assert call("GET", URL) == (200, {"items": [got]})
     # nothing was saved as a character by itself
     assert store.query_all(pk(), "CHAR#") == []

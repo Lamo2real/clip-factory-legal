@@ -40,7 +40,7 @@ from ..clock import iso
 from ..errors import ApiError
 from ..ids import ulid
 from ..log import log
-from . import config, jobs, shapes
+from . import config, jobs, shapes, vehicle_drafts
 from . import types as ws
 from .agent import new_session_id, time_for_call
 
@@ -131,12 +131,21 @@ def public_task(item: Mapping[str, Any]) -> dict[str, Any]:
         "result": dict(result) if isinstance(result, Mapping) else None,
         # §66: how far the agent got (looking, drawing, checking), written by the agent while it runs
         "stage": stage if isinstance(stage, str) and stage else None,
+        # how far it got (0 to 100, only while it runs; 100 once done) and when the current stage began
+        "progress": _progress(item, status),
+        "stageAt": vehicle_drafts.stage_at_of(item) if status in ("running", "queued") else None,
         "createdAt": str(item.get("createdAt") or ""),
         "updatedAt": str(item.get("updatedAt") or ""),
     }
     if item.get("error"):
         out["error"] = str(item["error"])
     return out
+
+
+def _progress(item: Mapping[str, Any], status: Any) -> int | None:
+    if status == "done":
+        return 100
+    return vehicle_drafts.progress_of(item) if status in ("running", "queued") else None
 
 
 def switched_off(store: db.Store, user_id: str, workspace_id: str, kind: str) -> str | None:
