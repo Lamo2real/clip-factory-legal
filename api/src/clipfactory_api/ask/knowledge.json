@@ -1,5 +1,5 @@
 {
- "version": "be927699eda0",
+ "version": "c02381ec2464",
  "parts": [
   {
    "id": "app-map",
@@ -430,6 +430,12 @@
    "title": "CONTRACTS: 67. Vehicles from photos only (owner request, 2026-12-04)",
    "line": "ADR-127. The owner: \"remove the entire thing for writing my own or creating my own car. Instead, I only want to keep",
    "chars": 13308
+  },
+  {
+   "id": "contracts-69",
+   "title": "CONTRACTS: 69. The setup time goes once it is Ready (owner request, 2026-12-06)",
+   "line": "The owner saw \"About 20 minutes · Free\" under accounts that already said \"Ready\", asked what it meant, and answered",
+   "chars": 1549
   },
   {
    "id": "adr-01",

@@ -16,7 +16,7 @@ import { Icon } from "../../components/Icon.tsx";
 import { ProgressRing } from "../../components/ProgressRing.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button, Empty, ErrorPanel, LinkButton, Segmented, Skeleton } from "../../components/ui.tsx";
-import { CR_GETPAID, drawnSteps, factGroups, factsFor, GETPAID_CHECKED, GETPAID_GUIDES, GETPAID_PATH, getPaidPath, getPaidTime, placeName, rulesLabel, stepNumber } from "../../getpaid/index.ts";
+import { CR_GETPAID, drawnSteps, factGroups, factsFor, GETPAID_CHECKED, getPaidDone, GETPAID_GUIDES, GETPAID_PATH, getPaidPath, getPaidTime, placeName, rulesLabel, stepNumber } from "../../getpaid/index.ts";
 import type { GetPaidStep as Step } from "../../getpaid/types.ts";
 import { backLabel, backLink, parseBack, type BackLink } from "../../lib/backLink.ts";
 import { burst } from "../../lib/confetti.ts";
@@ -347,7 +347,7 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
       <PlaceMark place={place} size={34} />
       <div className="setup-head__text">
         <h1 className="setup-head__title">Get paid by {name}</h1>
-        <p className="setup-head__meta">{getPaidTime(place)}</p>
+        {getPaidDone(card?.status) ? null : <p className="setup-head__meta">{getPaidTime(place)}</p>}
         <p className="setup-head__checked">
           <Icon name="checkCircle" size={16} />
           <span>

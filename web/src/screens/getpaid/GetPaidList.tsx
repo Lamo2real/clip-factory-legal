@@ -10,7 +10,7 @@ import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { ProgressRing } from "../../components/ProgressRing.tsx";
 import { A, ErrorPanel, Skeleton } from "../../components/ui.tsx";
-import { getPaidPath, getPaidTime } from "../../getpaid/index.ts";
+import { getPaidDone, getPaidPath, getPaidTime } from "../../getpaid/index.ts";
 import { BANK_PATH } from "../../getpaid/bank.ts";
 import { bankView, useBank } from "../../lib/bank.ts";
 import { staggerStyle } from "../../lib/drawIn.tsx";
@@ -54,7 +54,7 @@ function PlaceCard({ card }: { card: GetPaidCard }) {
               <span>{card.warning}</span>
             </span>
           ) : null}
-          <span className="setup-card__time">{getPaidTime(card.place)}</span>
+          {getPaidDone(card.status) ? null : <span className="setup-card__time">{getPaidTime(card.place)}</span>}
         </span>
         <ProgressRing value={fraction} size={48} stroke={6} label={ringLabel(card)}>
           {card.ring.total && card.ring.done === card.ring.total ? <Icon name="check" size={18} /> : null}

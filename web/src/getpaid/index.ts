@@ -1,7 +1,7 @@
 // Get paid's guides (docs/CONTRACTS.md §40.1): one per platform in STATS_ORDER, then Content Rewards, whose page shows
 // §38.7's money steps (CR_GUIDE's parts `move` and `bank`, words and ticks unchanged) instead of a guide of its own.
 // Plain data and small pure helpers: the screens draw them, the tests check them.
-import type { GetPaidPlace, Platform } from "../api/types.ts";
+import type { GetPaidPlace, GetPaidStatus, Platform } from "../api/types.ts";
 import { facebook } from "./facebook.ts";
 import { instagram } from "./instagram.ts";
 import { tiktok } from "./tiktok.ts";
@@ -88,6 +88,11 @@ export function getPaidTime(place: GetPaidPlace): string {
   const minutes = g?.minutes ?? CR_GETPAID.minutes;
   const cost = g?.cost ?? CR_GETPAID.cost;
   return `About ${minutes} minutes${g?.timeNote ? ` ${g.timeNote}` : ""} · ${cost}`;
+}
+
+/** A place that can get paid has nothing left to set up, so its time line is not shown (§69). */
+export function getPaidDone(status: GetPaidStatus | undefined): boolean {
+  return status === "can_get_paid" || status === "you_said_done";
 }
 
 /** "21 Nov 2026" */

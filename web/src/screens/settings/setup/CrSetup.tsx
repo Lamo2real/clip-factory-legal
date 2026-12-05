@@ -19,6 +19,7 @@ import {
   CR_MONEY_PATH,
   crLoginEmail,
   crSetupCount,
+  crSetupDone,
   crStepsDone,
   looksLikeEmail,
   pilotOpen,
@@ -325,7 +326,7 @@ export function CrSetup() {
       <div className="setup-head__text">
         <h1 className="setup-head__title">Content Rewards</h1>
         <p className="setup-head__meta">Get paid by brands for your clips.</p>
-        <p className="setup-head__meta">About 10 minutes · Free</p>
+        {crSetupDone(conn) ? null : <p className="setup-head__meta">About 10 minutes · Free</p>}
         <p className="setup-head__checked">
           <Icon name="checkCircle" size={16} />
           <span>

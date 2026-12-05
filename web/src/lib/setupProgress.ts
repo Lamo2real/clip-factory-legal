@@ -72,6 +72,14 @@ export function postsPrivate(setup: PlatformSetup | null | undefined): boolean {
   );
 }
 
+/**
+ * Nothing left to set up: the card says plain "Ready", so how long setting up takes and what it costs is not shown
+ * (§69). "Works now, posts stay private" still waits for the platform's review, so it is not this.
+ */
+export function fullyReady(setup: PlatformSetup | null | undefined): boolean {
+  return !!setup?.ready && setup.account.status !== "needs_reconnect" && setup.account.status !== "choose_account" && !postsPrivate(setup);
+}
+
 /** The one line on a platform card: "Ready" / "Step 7 of 23" / "Needs you: connect again" / "Not started" / … */
 export function stateLine(guide: SetupGuide, setup: PlatformSetup | null | undefined): string {
   if (!setup) return "Checking…";
