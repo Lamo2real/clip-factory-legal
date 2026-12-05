@@ -740,12 +740,30 @@ export type CharacterInput = PersonInput | CarInput;
 export function isCar<T extends { kind?: CharacterKind }>(c: T): c is Extract<T, { kind: "car" }> {
   return c.kind === "car";
 }
+/**
+ * A vehicle's picture is its own photo (§68): one of its outside photos, cropped as data (nothing new is stored as a
+ * file). `box` is 0..1 of the image the design model saw (left/top origin, already padded), `aspect` that image's
+ * width/height: the web crops only when the photo's real shape matches `aspect` (else it shows the whole photo).
+ * `picked`: the owner chose it (Change picture). Shown only in the app, never in videos, posts or covers.
+ */
+export interface PhotoPicture {
+  assetId: string;
+  url: string;
+  box: { x: number; y: number; w: number; h: number } | null;
+  aspect: number | null;
+  picked: boolean;
+}
 export interface CharacterSaved {
   characterId: string;
   workspaceId: string;
   /** side (§45.47): left out = "outside" */
   references: { assetId: string; url: string; contentType: string; createdAt: string; side?: PhotoSide }[];
   portrait: { assetId: string; url: string } | null;
+  /**
+   * §68: a vehicle's picture, its own outside photo (the pick, else the first with a box, else the first: box null);
+   * null for a person or a vehicle with no outside photo. Missing from an older API. Never a portrait or a cover.
+   */
+  photoPicture?: PhotoPicture | null;
   storyCount: number;
   version: number;
   createdAt: string;
@@ -989,6 +1007,11 @@ export interface VehicleDraft {
   savedCharacterId?: string | null;
   /** §67: why the server could not save it by itself (the page then offers Keep it), else null */
   saveProblem?: string | null;
+  /**
+   * §68: a vehicle job's picture from its photos (the design's best outside photo, else the first with a box; picked
+   * false); null for a person, an older draft or no box. A Make more never changes it.
+   */
+  photoPicture?: PhotoPicture | null;
 }
 
 /**
@@ -1681,6 +1704,11 @@ export interface StoriesApi {
   referenceUpload(ws: string, characterId: string, file: { filename: string; contentType: string; size: number; side?: PhotoSide }): Promise<Upload>;
   referenceComplete(ws: string, characterId: string, assetId: string): Promise<Character>;
   deleteReference(ws: string, characterId: string, assetId: string): Promise<Character>;
+  /**
+   * §68: PUT …/characters/{characterId}/picture {assetId}: this outside photo becomes the vehicle's picture (fenced on
+   * its photos, so an open editor's version stays valid). 400 for a person or an inside/unknown photo.
+   */
+  setVehiclePicture(ws: string, characterId: string, assetId: string): Promise<Character>;
   makePortrait(ws: string, characterId: string): Promise<ProductionJob>;
   /** removes the character's AI picture (every portrait file), so it has none (§62) */
   deletePortrait(ws: string, characterId: string): Promise<void>;

@@ -3523,6 +3523,10 @@ Cars use the existing effects only, so no new SfxId and no synth change:
 
 #### 45.42.6 Design it: the request, the agent and the options
 
+> **§68 (2026-12-05):** the design call also returns a box per outside photo. No badge or plate is ever drawn; the
+> photo is shown only inside the app, never in videos, posts or covers
+> ([§68](#68-a-vehicles-picture-is-its-own-photo-owner-decision-2026-12-05)).
+
 **`api/src/clipfactory_api/workspaces/design.py`** (car-agent, new, no I/O):
 ```python
 MAX_PHOTOS = 6
@@ -6190,6 +6194,9 @@ the fixer's own cases; `web/test/storiesOwnScript.test.tsx` › round 2). The ru
 
 > **§67 (2026-12-04) wins here for vehicles:** no "What is it?", no words and no hand-made vehicle; a vehicle is made
 > from photos only ([§67](#67-vehicles-from-photos-only-owner-request-2026-12-04)).
+>
+> **§68 (2026-12-05):** the vehicle page now leads with the vehicle's own photo, cropped
+> ([§68](#68-a-vehicles-picture-is-its-own-photo-owner-decision-2026-12-05)).
 
 Owner: "allow me to save drafts before making video and allow me to select cars or whatever vehicle (it could even be
 a plane) … images for the interior and exterior in the cars tab that we should change to vehicle instead of cars, for

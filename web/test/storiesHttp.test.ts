@@ -54,6 +54,7 @@ const CASES: Case[] = [
   ["referenceUpload", (a) => a.referenceUpload("stories", "c1", { filename: "a.png", contentType: "image/png", size: 10 }), "POST", `${B}/stories/characters/c1/references`, { filename: "a.png", contentType: "image/png", size: 10 }, { assetId: "a", uploadUrl: "u", headers: {} }, { assetId: "a", uploadUrl: "u", headers: {} }],
   ["referenceComplete", (a) => a.referenceComplete("stories", "c1", "a1"), "POST", `${B}/stories/characters/c1/references/a1/complete`, undefined, { character: 16 }, 16],
   ["deleteReference", (a) => a.deleteReference("stories", "c1", "a1"), "DELETE", `${B}/stories/characters/c1/references/a1`, undefined, { character: 17 }, 17],
+  ["setVehiclePicture", (a) => a.setVehiclePicture("stories", "c1", "a1"), "PUT", `${B}/stories/characters/c1/picture`, { assetId: "a1" }, { character: 171 }, 171],
   ["makePortrait", (a) => a.makePortrait("stories", "c1"), "POST", `${B}/stories/characters/c1/portrait`, undefined, { job: 18 }, 18],
   ["deletePortrait", (a) => a.deletePortrait("stories", "c1"), "DELETE", `${B}/stories/characters/c1/portrait`, undefined, null, undefined],
   ["designUpload", (a) => a.designUpload("stories", { filename: "d.jpg", contentType: "image/jpeg", size: 9 }), "POST", `${B}/stories/characters/design/uploads`, { filename: "d.jpg", contentType: "image/jpeg", size: 9 }, { assetId: "d", uploadUrl: "u", headers: {} }, { assetId: "d", uploadUrl: "u", headers: {} }],

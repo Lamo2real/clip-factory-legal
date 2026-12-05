@@ -10,6 +10,11 @@
 // Vehicles (§45.47): still kind "car", with the new bodies (bus, motorbike, plane, boat) and an optional `interior`;
 // a design takes up to 8 photos (6 outside, 4 inside, `referenceSides`) and keeps to the `vehicle` family's bodies,
 // and inside photos give the interior; each reference picture keeps its `side`. The rule texts are §45.47's.
+// A vehicle's picture is its own photo (§68): the design answers a box around the vehicle on each outside photo and
+// the best one (result.picture); a saved vehicle keeps `photoPick` and each reference's `box`/`aspect` as stored data
+// (never on the public shape), and every read works out `photoPicture` with the API's rules. Verde, a car with two
+// outside photos and a pick, has one (SEED_PHOTO_CAR_ID: knob `photoCar`, or seedPhotoCar in a test); Rosso has no
+// photos and stays as it is.
 import {
   isCar,
   VEHICLE_OF,
@@ -19,6 +24,7 @@ import {
   type DesignBody,
   type LibraryItem,
   type PersonInput,
+  type PhotoPicture,
   type PhotoSide,
   type ProductionJob,
   type StoriesApi,
@@ -34,7 +40,7 @@ import { delay, type MockStore } from "./store.ts";
 import { checkEngine } from "../../engine/engineSounds.ts";
 import { clone, fail, guardWs, iso, mockId, SEED_IDS } from "./stories.ts";
 
-export const KEYS = ["listCharacters", "createCharacter", "getCharacter", "putCharacter", "deleteCharacter", "referenceUpload", "referenceComplete", "deleteReference", "makePortrait", "deletePortrait", "designCharacter", "designUpload"] as const;
+export const KEYS = ["listCharacters", "createCharacter", "getCharacter", "putCharacter", "deleteCharacter", "referenceUpload", "referenceComplete", "deleteReference", "makePortrait", "deletePortrait", "designCharacter", "designUpload", "setVehiclePicture"] as const;
 
 const EXPRESSIONS = ["neutral", "happy", "laughing", "surprised", "shocked", "scared", "worried", "angry", "determined", "thinking", "sad", "proud", "dizzy", "relieved"];
 const MOVES = ["bouncy", "calm", "clumsy", "zippy", "heavy"];
@@ -180,9 +186,65 @@ function find(store: MockStore, ws: string, id: string): Character {
   return c;
 }
 
+/** A crop box, 0..1 of the image the design model saw (§68). */
+export interface PhotoBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+/** The design's picture answer (result.picture, and a draft's stored `picture`): the best photo and a box per photo. */
+export interface DesignPicture {
+  best: string | null;
+  boxes: Record<string, PhotoBox & { aspect: number }>;
+}
+/** A stored reference: the public one plus its box and the shape of the image the model saw (§68, data only). */
+type StoredRef = Character["references"][number] & { box?: PhotoBox; aspect?: number };
+/** A stored character: the public one plus the owner's pick (§68, data only). */
+type Stored = Character & { photoPick?: string };
+/** A character's references with their stored boxes. */
+const refsOf = (c: Character): StoredRef[] => c.references as StoredRef[];
+
+/** The practice agent's box around the vehicle in a mock photo (the SVG cars are square, so aspect 1). */
+export const FAKE_BOX: PhotoBox & { aspect: number } = { x: 0.06, y: 0.22, w: 0.9, h: 0.64, aspect: 1 };
+
+const isOutside = (side: PhotoSide | undefined) => (side ?? "outside") === "outside";
+
+/**
+ * A saved vehicle's picture (§68, the API's public_character): the pick while it is still an outside photo (picked),
+ * else the first outside photo with a box, else the first outside photo (box null: how an older vehicle gets one).
+ * Null for a person or a vehicle with no outside photo.
+ */
+export function photoPictureOf(c: Character): PhotoPicture | null {
+  if (!isCar(c)) return null;
+  const s = c as Stored;
+  const outside = refsOf(s).filter((r) => isOutside(r.side));
+  const picked = s.photoPick ? outside.find((r) => r.assetId === s.photoPick) : undefined;
+  const ref = picked ?? outside.find((r) => r.box) ?? outside[0];
+  if (!ref) return null;
+  return { assetId: ref.assetId, url: ref.url, box: ref.box ? { ...ref.box } : null, aspect: ref.box && typeof ref.aspect === "number" ? ref.aspect : null, picked: !!picked };
+}
+
+/**
+ * A vehicle draft's picture (§68, the API's public_vehicle_draft): only for a vehicle with a stored `picture`; its
+ * best outside photo, else the first outside photo with a box, else null. Never picked.
+ */
+export function draftPhotoPicture(kind: "person" | "car", picture: DesignPicture | null | undefined, photos: readonly { assetId: string; url: string; side?: PhotoSide }[]): PhotoPicture | null {
+  if (kind !== "car" || !picture) return null;
+  const outside = photos.filter((p) => isOutside(p.side));
+  const photo = outside.find((p) => p.assetId === picture.best) ?? outside.find((p) => picture.boxes[p.assetId]);
+  if (!photo) return null;
+  const b = picture.boxes[photo.assetId];
+  return { assetId: photo.assetId, url: photo.url, box: b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null, aspect: b ? b.aspect : null, picked: false };
+}
+
 function out(store: MockStore, c: Character): Character {
-  const copy = clone(c);
+  const copy = clone(c) as Stored;
   copy.storyCount = store.stories.filter((s) => s.workspaceId === c.workspaceId && s.characterIds.includes(c.characterId)).length;
+  // §68: the pick and the boxes are stored data; the public shape has photoPicture instead (as the API)
+  copy.photoPicture = photoPictureOf(c);
+  delete copy.photoPick;
+  copy.references = refsOf(copy).map(({ box: _box, aspect: _aspect, ...r }) => r);
   return copy;
 }
 
@@ -598,9 +660,53 @@ export function seedCar(store: MockStore): void {
   store.characters.push(rosso);
 }
 
-/** Rosso joins the cast once every part has seeded, so parts that count the people they seed still count four. */
+/** Verde, the seeded car with two outside photos and a picked picture (§68). */
+export const SEED_PHOTO_CAR_ID = "01JSTCH0000000000000000006";
+
+/**
+ * Verde (§68): a green estate car with two outside photos, each with its box, and the second one picked as its
+ * picture, so the cards and the vehicle page show a photo picture. Added once, after Rosso.
+ */
+export function seedPhotoCar(store: MockStore): void {
+  if (store.characters.some((c) => c.characterId === SEED_PHOTO_CAR_ID)) return;
+  const at = iso(Date.now() - 9 * 86_400_000);
+  const paint = "#3c9a5f";
+  const refs: StoredRef[] = [
+    { assetId: "01JSTRF0000000000000000006", url: carPicture("#cfe3f2", paint), contentType: "image/jpeg", createdAt: at, side: "outside", box: { x: 0.06, y: 0.22, w: 0.9, h: 0.64 }, aspect: 1 },
+    { assetId: "01JSTRF0000000000000000007", url: carPicture("#f2e6cf", paint), contentType: "image/jpeg", createdAt: at, side: "outside", box: { x: 0.08, y: 0.24, w: 0.86, h: 0.6 }, aspect: 1 },
+  ];
+  const verde: Stored = {
+    kind: "car",
+    characterId: SEED_PHOTO_CAR_ID,
+    workspaceId: "stories",
+    name: "Verde",
+    description: "A green estate car with silver wheels.",
+    personality: "Calm and steady. Likes long trips with the whole family.",
+    traits: ["calm", "roomy", "reliable"],
+    movementStyle: "calm",
+    expressions: ["neutral"],
+    car: { ...DEFAULT_CAR, paint, wheels: { ...DEFAULT_CAR.wheels }, lights: { ...DEFAULT_CAR.lights }, face: { ...DEFAULT_CAR.face } },
+    voice: { style: "none", pitch: 1, noises: [], sfx: ["engine", "honk"] },
+    references: refs,
+    photoPick: refs[1]!.assetId,
+    portrait: null,
+    storyCount: 0,
+    version: 1,
+    createdAt: at,
+    updatedAt: at,
+  };
+  store.characters.push(verde);
+  for (const r of refs) addAsset(store, verde, r.assetId, "character_ref", r.url, r.contentType, 64_000);
+}
+
+/**
+ * Rosso joins the cast once every part has seeded, so parts that count the people they seed still count four. Verde
+ * (§68) joins only with the knob `photoCar` (page.addInitScript: window.__cfStoriesMock = { knobs: { photoCar: true } }),
+ * or seedPhotoCar in a test: the tests and specs that count the seeded cast stay as they are.
+ */
 export function afterSeed(store: MockStore): void {
   seedCar(store);
+  if (store.knobs.photoCar) seedPhotoCar(store);
 }
 
 export function seed(store: MockStore): void {
@@ -764,7 +870,20 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       await delay(120);
       if (!c.references.some((r) => r.assetId === assetId)) fail(404, "not_found", "That picture is already gone.");
       c.references = c.references.filter((r) => r.assetId !== assetId);
+      // §68: the photo's box goes with it, and so does the pick when it was this photo (one write, as the API)
+      if ((c as Stored).photoPick === assetId) delete (c as Stored).photoPick;
       store.assets = store.assets.filter((a) => a.assetId !== assetId);
+      return out(store, c);
+    },
+    // §68: an outside photo of its own becomes the vehicle's picture (its version stays: an open editor stays valid)
+    async setVehiclePicture(ws, id, assetId) {
+      guardWs(store, ws);
+      const c = find(store, ws, id) as Stored;
+      await delay(120);
+      if (!isCar(c)) fail(400, "bad_request", "Only vehicles have a photo picture.");
+      if (typeof assetId !== "string" || !c.references.some((r) => r.assetId === assetId && isOutside(r.side))) fail(400, "bad_request", "Pick an outside photo.");
+      c.photoPick = assetId;
+      c.updatedAt = iso();
       return out(store, c);
     },
     async makePortrait(ws, id) {
@@ -867,7 +986,12 @@ export async function designTask(store: MockStore, ws: string, body: DesignBody,
           const taken = store.characters.filter((c) => c.workspaceId === ws).map((c) => c.name);
           const insides = (sides ?? []).filter((x) => x === "inside").length;
           const cars = designCars(words, refs.length, salt, body.count ?? 3, body.avoid ?? [], taken, current && isCar(current) ? (input(current) as CarInput) : null, body.vehicle, insides);
-          return { character: cars[0], characters: cars };
+          // §68: a loose box around the vehicle on each outside photo, and the best one (only with outside photos)
+          const sideOf = new Map((body.referenceAssetIds ?? []).map((a, i) => [a, sides?.[i]] as const));
+          const outside = refs.filter((a) => isOutside(sideOf.get(a)));
+          if (!outside.length) return { character: cars[0], characters: cars };
+          const picture: DesignPicture = { best: outside[0]!, boxes: Object.fromEntries(outside.map((a) => [a, { ...FAKE_BOX }])) };
+          return { character: cars[0], characters: cars, picture };
         }
         const fresh = designFromWords(words, refs.length > 0, salt);
         const character = current ? redesign(input(current), fresh, words) : fresh;
@@ -903,16 +1027,32 @@ export function uniqueName(store: MockStore, ws: string, name: string): string {
  * name made unique, and the job's own photos as its references (the same pictures, each with its side; nothing is
  * sent again). Throws the API's 400 when the option is not one POST /characters would take.
  */
-export function saveDesigned(store: MockStore, ws: string, option: CharacterInput, photos: readonly { assetId: string; side?: PhotoSide }[]): Character {
+export function saveDesigned(
+  store: MockStore,
+  ws: string,
+  option: CharacterInput,
+  photos: readonly { assetId: string; side?: PhotoSide }[],
+  picture?: DesignPicture | null,
+): Character {
   const named = { ...option, name: uniqueName(store, ws, option.name) } as CharacterInput;
   check(named);
   const at = iso();
-  const made: Character = { ...input(named), characterId: mockId(), workspaceId: ws, references: [], portrait: null, storyCount: 0, version: 1, createdAt: at, updatedAt: at };
+  const made: Stored = { ...input(named), characterId: mockId(), workspaceId: ws, references: [], portrait: null, storyCount: 0, version: 1, createdAt: at, updatedAt: at };
   for (const p of photos.slice(0, 8)) {
     const contentType = designsOf(store).get(p.assetId)?.contentType ?? "image/jpeg";
     const url = pictureOf(made, "#26205a");
-    made.references.push({ assetId: p.assetId, url, contentType, createdAt: at, ...(p.side === "inside" ? { side: "inside" as const } : {}) });
+    // §68: each outside photo keeps the design's box and the shape the model saw; an old draft with no picture gives
+    // none (as the API's _with_picture), so its vehicle shows its first outside photo whole
+    const b = isOutside(p.side) && picture ? picture.boxes[p.assetId] : undefined;
+    const box = b ? { box: { x: b.x, y: b.y, w: b.w, h: b.h }, aspect: b.aspect } : {};
+    made.references.push({ assetId: p.assetId, url, contentType, createdAt: at, ...(p.side === "inside" ? { side: "inside" as const } : {}), ...box });
     addAsset(store, made, p.assetId, "character_ref", url, contentType, 52_000);
+  }
+  // §68: the pick is the design's best photo if it was kept, else the first outside photo with a box, else none
+  if (isCar(made)) {
+    const kept = refsOf(made).filter((r) => isOutside(r.side));
+    const pick = kept.find((r) => r.assetId === picture?.best) ?? kept.find((r) => r.box);
+    if (pick) made.photoPick = pick.assetId;
   }
   store.characters.push(made);
   return made;

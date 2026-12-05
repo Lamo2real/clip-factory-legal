@@ -3251,3 +3251,32 @@ likes, comments and shares; views are their own two choices.
   deleting the vehicle deletes the job that saved it. `CarParts.tsx` and the hand-made vehicle UI are gone; the
   stored look, `car.detail` and the drawing code stay. Amends ADR-98 (the editor), ADR-97 ("What is it?") and
   ADR-126 (where a new vehicle's Design it goes).
+
+## ADR-128 A vehicle's picture is a crop stored as data on its own photo
+
+§68: a vehicle's picture is the owner's own outside photo, cropped to the vehicle by a box the design call returns.
+
+- **Context.** §67 left a realistic look open: the vehicle is a vector cartoon, and a realistic picture needed
+  image-to-image on the paid Picture maker. On 2026-12-05 the owner chose the free photo version: the own photo,
+  neatly cropped, is the picture, and the rig keeps moving in videos. The design call already sees every photo and
+  already names its most side-on one, but that answer was thrown away. Photo ids change when the server saves a
+  vehicle (§67 V3), and some phone photos carry a rotation tag.
+- **Decision.** The existing `car_design` call also returns a box per outside photo and the best photo, as one
+  top-level `picture` key; the code clamps, pads and checks it, and a bad answer never causes a repair. The draft
+  keeps it; the server's save maps it to the copied photos as `box` and `aspect` on each reference and a top-level
+  `photoPick`. The API works out `photoPicture` on every read (the pick, else a boxed photo, else the first outside
+  photo), so older vehicles get a picture with no write. A small fenced route changes the pick. The web crops with a
+  plain image and plain CSS, and shows the whole photo when the stored shape and the real one disagree. It shows only
+  on the Characters and Vehicles cards, the vehicle page and the finished job page.
+- **Alternatives.** Image-to-image on the paid Picture maker (rejected by the owner for now: about $0.14 per car,
+  $0.21 with the plate and badges erased; it can be added later). A cropped copy of the photo as a new file
+  (rejected: more files to keep and delete, and a crop is cheap on screen). A second model call for the boxes
+  (rejected: the design call already sees the photos; about 150 more output tokens, roughly $0.003). Reusing the
+  `portrait` field or putting the box inside `car` (rejected: series covers read the portrait, and `car` goes into
+  scripts, so the photo could leak into covers or videos). A backfill call for old vehicles (rejected: the first
+  outside photo, uncropped, is a fair picture with no write).
+- **Consequences.** No new AWS resource, Terraform change or setting. Stored shapes only gain fields (`picture` on
+  drafts, `photoPick`, and `box` and `aspect` on references); original photos are untouched. People do not change.
+  The photo never appears in videos, posts, episode or series covers, the cast pickers or chat cards, so the
+  no-badge and no-plate rules for published media stand. A vehicle kept by hand (Keep it) never gets boxes (a
+  redesign does not add them); it shows its first outside photo whole. Amends ADR-127 (what a saved vehicle shows first).

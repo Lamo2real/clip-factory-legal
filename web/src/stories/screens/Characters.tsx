@@ -15,6 +15,9 @@
 // §66 (ADR-126): every Design with AI is a design job on the server. The gallery shows the jobs under "Designs", above
 // the cast, each with its stage and eased bar until it is ready (persons, vehicles and redesigns alike); a character's
 // own page shows its redesign job while it runs and, once ready (here or later through `?draft=`), what changes.
+// §68: a vehicle's card shows its own photo (its photo picture, cropped by data) when it has one, else its moving
+// drawing; its page leads with that photo in a glass card (Change picture with 2 or more outside photos), the moving
+// drawing still below.
 import "../styles/studio.css";
 import "../styles/sd-cars.css";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -24,12 +27,13 @@ import { useToast } from "../../components/Toasts.tsx";
 import { useLoad, usePoll } from "../../lib/hooks.ts";
 import { ApiError } from "../../api/errors.ts";
 import { storiesApi } from "../api/client.ts";
-import { isCar, type CarLook, type Character, type CharacterInput, type CharacterKind, type CharacterLook, type StoriesConfig, type VehicleDraft } from "../api/types.ts";
+import { isCar, type CarLook, type Character, type CharacterInput, type CharacterKind, type CharacterLook, type PhotoPicture, type StoriesConfig, type VehicleDraft } from "../api/types.ts";
 import { CATALOG } from "../engine/catalog.ts";
 import { cx, Glass, GlassPill } from "../glass/index.ts";
 import { storiesGoLater } from "../pane.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
 import { CharacterPreview } from "../preview/CharacterPreview.tsx";
+import { VehiclePhoto } from "../preview/VehiclePhoto.tsx";
 import { storiesHref } from "../routes.ts";
 import { useAiInfo } from "../studio/ai.tsx";
 import { CarOptions } from "../studio/CarOptions.tsx";
@@ -167,7 +171,7 @@ function Gallery({ ws }: { ws: string }) {
             <li key={c.characterId}>
               <CastCard href={characterHref(c)} i={i} arriving={arriving}>
                 <span className="st-s-cast__stage">
-                  <CastPreview c={c} size={132} label={`${c.name}, moving`} />
+                  {isCar(c) && c.photoPicture ? <VehiclePhoto picture={c.photoPicture} name={c.name} size={132} /> : <CastPreview c={c} size={132} label={`${c.name}, moving`} />}
                 </span>
                 <span className="st-s-cast__name">{c.name}</span>
                 <span className="st-s-cast__line">{c.personality || (isCar(c) ? c.description || CAR_MOVE_LINE[c.movementStyle] : MOVE_LINE[c.movementStyle])}</span>
@@ -462,6 +466,8 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
     toast.success("Portraits now use Stability AI pictures.");
   };
   const [saving, setSaving] = useState(false);
+  /** §68: photos taken out on this page, waiting for Undo's time: the picture card leaves them out at once too. */
+  const [refsHidden, setRefsHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [stale, setStale] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -560,7 +566,7 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
 
   const carPictures = c ? (
     <>
-      <References ws={ws} character={c} onChange={replace} />
+      <References ws={ws} character={c} onChange={replace} onHidden={setRefsHidden} />
       <Portrait ws={ws} character={c} aiOn={aiOn} ended={pictureEnded} onReplace={useStability} onChange={replace} />
     </>
   ) : null;
@@ -594,6 +600,8 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
           Delete
         </GlassPill>
       </header>
+      {/* §68: a vehicle's page leads with its own photo; the moving drawing stays below. */}
+      {isCar(c) && c.photoPicture ? <VehiclePictureCard ws={ws} character={c} onChange={replace} hidden={refsHidden} /> : null}
       {isCar(c) ? (
         <CarDesign
           ws={ws}
@@ -697,5 +705,105 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
         </StSheet>
       ) : null}
     </section>
+  );
+}
+
+/** The outside photos of a vehicle, in its order (left out, a photo is an outside one). */
+const outsidePhotos = (c: Character) => c.references.filter((r) => (r.side ?? "outside") === "outside");
+
+const NONE_HIDDEN: ReadonlySet<string> = new Set();
+
+/**
+ * The picture while some photos wait for Undo's time (§68): the server's, unless its photo is being taken out; then,
+ * as the server will fall back, the first outside photo left, shown whole (boxes never reach the page), and none when
+ * no outside photo is left. The server's own answer replaces it once the delete is done.
+ */
+export function shownPicture(picture: PhotoPicture | null | undefined, outside: readonly { assetId: string; url: string }[], hidden: ReadonlySet<string>): PhotoPicture | null {
+  if (!picture) return null;
+  if (!hidden.has(picture.assetId)) return picture;
+  const next = outside.find((r) => !hidden.has(r.assetId));
+  return next ? { assetId: next.assetId, url: next.url, box: null, aspect: null, picked: false } : null;
+}
+
+/**
+ * The top of a vehicle's page (§68): its picture, its own outside photo, in one glass card. With 2 or more outside
+ * photos, one quiet Change picture unfolds them (and folds them again); a tap uses that one (setVehiclePicture) and
+ * folds back. An error says so and keeps the row open.
+ */
+export function VehiclePictureCard({
+  ws,
+  character: c,
+  onChange,
+  hidden = NONE_HIDDEN,
+}: {
+  ws: string;
+  character: Character;
+  onChange: (next: Character) => void;
+  /** Photos taken out on the page and waiting for Undo's time: left out here at once, back on Undo. */
+  hidden?: ReadonlySet<string>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState("");
+  const outside = outsidePhotos(c).filter((r) => !hidden.has(r.assetId));
+  const picture = shownPicture(c.photoPicture, outside, hidden);
+  if (!isCar(c) || !picture) return null;
+  function toggle() {
+    setProblem(null);
+    setOpen((o) => !o);
+  }
+  async function pick(assetId: string) {
+    if (busy) return;
+    if (assetId === picture?.assetId && picture.picked) {
+      setOpen(false);
+      return;
+    }
+    setBusy(assetId);
+    setProblem(null);
+    try {
+      const next = await storiesApi().setVehiclePicture(ws, c.characterId, assetId);
+      onChange(next);
+      setDone(`${next.name}'s picture is changed.`);
+      setOpen(false);
+    } catch (e) {
+      setProblem(say(e, "That photo could not be used. Try again."));
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <Glass as="section" lens className="st-vphoto-card" aria-label={`${c.name}'s picture`}>
+      <VehiclePhoto picture={picture} name={c.name} />
+      <span className="st-s-sr" role="status" aria-live="polite">
+        {done}
+      </span>
+      {outside.length >= 2 ? (
+        <div className="st-vphoto-pick">
+          <button type="button" className="st-btn" aria-expanded={open} onClick={() => toggle()}>
+            Change picture
+          </button>
+          {open ? (
+            <ul className="st-vphoto-pick__list" aria-label="Pick the picture">
+              {outside.map((r, i) => (
+                <li key={r.assetId}>
+                  <button
+                    type="button"
+                    className="st-vphoto-pick__item"
+                    aria-pressed={r.assetId === picture.assetId}
+                    aria-disabled={busy !== null || undefined}
+                    aria-label={`Photo ${i + 1}`}
+                    onClick={() => void pick(r.assetId)}
+                  >
+                    <img src={r.url} alt="" width={64} height={64} draggable={false} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {open && problem ? <Notice tone="bad">{problem}</Notice> : null}
+        </div>
+      ) : null}
+    </Glass>
   );
 }
