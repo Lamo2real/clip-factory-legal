@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/stories/StoriesApp.tsx", () => ({ StoriesApp: () => null, marker: "the StoriesApp chunk" }));
 
-const { AppPanes, prefetchStoriesApp, resetStoriesChunk, storiesBehind, storiesGoLater, storiesModule, storiesOnScreen, takeParkedStoriesGo, useAppActive, useAppPane } = await import("../src/stories/pane.tsx");
+const { AppPanes, prefetchStoriesApp, resetStoriesChunk, storiesBehind, storiesGoLater, storiesModule, storiesOnScreen, takeParkedStoriesGo, storiesAwayLater, takeParkedStoriesAway, useAppActive, useAppPane } = await import("../src/stories/pane.tsx");
+const { appSlideRested, setAppSlider } = await import("../src/app/shell.ts");
 
 /** A page with its own state (a counter) that says whether its app is on screen. */
 function Page({ name }: { name: string }) {
@@ -215,6 +216,42 @@ describe("where the owner is, and StoriesApp's chunk", () => {
     expect(history.length).toBe(before);
     expect(takeParkedStoriesGo()).toBe("/stories/production/S1");
     expect(takeParkedStoriesGo()).toBeNull();
+  });
+
+  it("a page change or a sign-in page that answers while the window slides waits for it to rest, then goes by where the owner is", () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    localStorage.setItem("cf.storiesPreview", "1");
+    // The owner just tapped Clip Factory: the panes slide, and the address still names Clips Funded.
+    history.replaceState(null, "", "/stories/connections/facebook");
+    let sliding = true;
+    const unset = setAppSlider({ busy: () => sliding, prepare: () => undefined, start: () => null });
+    const go = vi.fn();
+    storiesAwayLater("https://accounts.example/authorize?a=1", null, go);
+    storiesGoLater("/stories/production");
+    expect(go).not.toHaveBeenCalled();
+    expect(location.pathname).toBe("/stories/connections/facebook");
+    // Landed on Clip Factory: both wait for Clips Funded to be back.
+    history.replaceState(null, "", "/library");
+    sliding = false;
+    appSlideRested();
+    expect(go).not.toHaveBeenCalled();
+    expect(location.pathname).toBe("/library");
+    expect(takeParkedStoriesGo()).toBe("/stories/production");
+    expect(takeParkedStoriesAway()?.url).toBe("https://accounts.example/authorize?a=1");
+    // Slid back to Clips Funded instead: it goes at once.
+    history.replaceState(null, "", "/stories/connections/facebook");
+    sliding = true;
+    storiesAwayLater("https://accounts.example/authorize?a=2", null, go);
+    sliding = false;
+    appSlideRested();
+    expect(go).toHaveBeenCalledWith("https://accounts.example/authorize?a=2");
+    // Sliding into Clips Funded (the address still names Clip Factory): parked at once, so StoriesApp finds it the
+    // moment it comes on screen and never puts the old page's scroll onto the new one.
+    history.replaceState(null, "", "/library");
+    sliding = true;
+    storiesGoLater("/stories/review");
+    expect(takeParkedStoriesGo()).toBe("/stories/review");
+    unset();
   });
 
   it("fetches the chunk once while idle, and never while Lamo Stories is switched off", async () => {

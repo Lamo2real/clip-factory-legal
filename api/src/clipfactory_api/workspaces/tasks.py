@@ -119,6 +119,7 @@ def public_task(item: Mapping[str, Any]) -> dict[str, Any]:
     effort = item.get("effort")
     applied = item.get("effortApplied")
     result = item.get("result")
+    stage = item.get("stage")
     out: dict[str, Any] = {
         "taskId": str(item["taskId"]),
         "kind": str(item.get("kind") or ""),
@@ -128,6 +129,8 @@ def public_task(item: Mapping[str, Any]) -> dict[str, Any]:
         "effortApplied": applied if isinstance(applied, bool) else None,
         **shapes.call_record(item),  # what the call really used (§45.35 D5)
         "result": dict(result) if isinstance(result, Mapping) else None,
+        # §66: how far the agent got (looking, drawing, checking), written by the agent while it runs
+        "stage": stage if isinstance(stage, str) and stage else None,
         "createdAt": str(item.get("createdAt") or ""),
         "updatedAt": str(item.get("updatedAt") or ""),
     }

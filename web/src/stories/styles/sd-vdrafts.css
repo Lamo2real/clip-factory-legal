@@ -142,3 +142,126 @@
   margin: 0;
   color: var(--st-text-soft);
 }
+
+/* ---------- Design jobs (§66): every Design with AI on Characters, a card per job ---------- */
+
+/* The jobs sit as glass cards (the one grey smoke of .st-glass, white words), two to a row where there is room. */
+.st-djc-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--st-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-djc {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s9);
+  color: var(--st-text);
+}
+
+.st-djc__main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: start;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--r7);
+}
+
+@media (hover: hover) {
+  .st-djc__main:hover .st-djc__name {
+    color: var(--st-text-strong);
+    text-decoration: underline;
+  }
+}
+
+.st-djc__main:focus-visible {
+  outline: none;
+  box-shadow: var(--st-focus-ring);
+}
+
+.st-djc__photos {
+  display: flex;
+  gap: var(--s7);
+  max-width: 120px;
+}
+
+.st-djc__photos img,
+.st-djc__mark {
+  width: var(--z3);
+  height: var(--z3);
+  border-radius: var(--r3);
+  object-fit: cover;
+  background: var(--st-fill-control);
+  box-shadow: var(--st-sheen-control);
+}
+
+.st-djc__photos img + img {
+  margin-left: calc(var(--z3) / -2); /* each photo after the first tucks half under the one before */
+}
+
+/* No photos: the person or vehicle mark, centred on its own small tile. */
+.st-djc__mark {
+  display: grid;
+  place-items: center;
+  color: var(--st-text-strong);
+}
+
+.st-djc__body {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.st-djc__name {
+  color: var(--st-text-strong);
+  font-family: var(--st-font-display);
+  font-size: var(--st-fs-h3);
+  font-weight: 400;
+  line-height: var(--st-lh-head);
+  overflow-wrap: anywhere;
+}
+
+.st-djc__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+
+.st-djc__wait {
+  display: grid;
+  gap: var(--s4);
+}
+
+.st-djc__line {
+  color: var(--st-text-soft);
+  font-size: var(--st-fs-small);
+  overflow-wrap: anywhere;
+}
+
+.st-djc__line--bad {
+  color: var(--st-coral-ink);
+}
+
+.st-djc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  justify-content: flex-end;
+}
+
+.st-djc__actions .st-btn {
+  min-height: var(--t1);
+}
+
+/* Phones and touch screens: every button on a card is 48 px (st-parts.css), not the 44 above. */
+@media (max-width: 767px), (pointer: coarse) {
+  .st-djc__actions .st-btn,
+  .st-vdc__actions .st-btn {
+    min-height: var(--t2);
+  }
+}

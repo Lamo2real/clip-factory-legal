@@ -800,6 +800,9 @@ def delete_character(app: App, req: Request) -> Response:
     for asset in assets:
         ctx.store.delete(ctx.pk, asset["sk"])
     ctx.store.delete(ctx.pk, item["sk"])
+    from . import vehicle_drafts  # here, not at the top: that module imports this one
+
+    vehicle_drafts.end_for_character(ctx, str(character_id))  # §66: its redesign jobs go with it
     return no_content()
 
 

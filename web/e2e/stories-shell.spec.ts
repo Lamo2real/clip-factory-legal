@@ -1330,8 +1330,10 @@ test.describe("round 4: the two apps stay apart and quiet (§45.35)", () => {
   });
 
   test("D17: a Connect that answers while Clip Factory is on screen waits, and goes on once Lamo Stories is back", async ({ page }) => {
+    // The mock holds Connect's answer until the test lets it through: when it lands is the test's to say, never a race
+    // between a timer and the taps (on a slow runner a 1.5 s answer came before the switch had even left).
     await on(page, () => {
-      (window as unknown as { __cfStoriesMock?: unknown }).__cfStoriesMock = { knobs: { connectMs: 1500, connectResult: "connected" } };
+      (window as unknown as { __cfStoriesMock?: unknown }).__cfStoriesMock = { knobs: { connectHeld: true, connectResult: "connected" } };
     });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/library");
@@ -1345,8 +1347,11 @@ test.describe("round 4: the two apps stay apart and quiet (§45.35)", () => {
     await storiesReady(page);
     const fb = page.locator('.st-conn[data-platform="facebook"]');
     await fb.getByRole("button", { name: "Connect Facebook" }).click();
+    await page.waitForFunction(() => "__cfStoriesConnectAnswer" in window);
     await toClips(page);
+    await expect(page).toHaveURL(/\/library$/);
     await settle(page);
+    await page.evaluate(() => (window as unknown as { __cfStoriesConnectAnswer: () => void }).__cfStoriesConnectAnswer());
     await page.waitForTimeout(2500);
     // The answer came behind Clip Factory: nothing moved.
     await expect(page).toHaveURL(/\/library$/);

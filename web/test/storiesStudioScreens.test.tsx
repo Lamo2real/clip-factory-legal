@@ -13,6 +13,7 @@ import * as characters from "../src/stories/api/mock/characters.ts";
 import * as ideas from "../src/stories/api/mock/ideas.ts";
 import { createStore, type MockStore } from "../src/stories/api/mock/store.ts";
 import * as stories from "../src/stories/api/mock/stories.ts";
+import * as vehicleDrafts from "../src/stories/api/mock/vehicleDrafts.ts";
 import type { GuidanceTopic, ModelInfo, PublishingJob, ReferenceVideo, SocialAccount, StoriesApi, StoriesConfig, TikTokCreator, Workspace } from "../src/stories/api/types.ts";
 import type { StoriesPage } from "../src/stories/routes.ts";
 
@@ -22,6 +23,7 @@ HTMLCanvasElement.prototype.getContext = (() => null) as never;
 
 const { IdeasScreen, adviceLine } = await import("../src/stories/screens/Ideas.tsx");
 const { CharactersScreen } = await import("../src/stories/screens/Characters.tsx");
+const { CarsScreen } = await import("../src/stories/screens/Cars.tsx");
 const { ProductionScreen } = await import("../src/stories/screens/Production.tsx");
 const { ReviewScreen, approveBlock } = await import("../src/stories/screens/Review.tsx");
 const { optionsFor, PublishSheet } = await import("../src/stories/studio/PublishSheet.tsx");
@@ -114,6 +116,7 @@ function makeApi(): StoriesApi {
     ...ideas.api(store),
     ...characters.api(store),
     ...stories.api(store),
+    ...vehicleDrafts.api(store),
     listWorkspaces: async () => store.workspaces,
     getWorkspace: async () => store.workspaces[0]!,
     patchWorkspace: async () => store.workspaces[0]!,
@@ -521,15 +524,17 @@ describe("Characters", () => {
     expect(document.querySelectorAll(".st-s-refs__item")).toHaveLength(0);
   });
 
-  it("Design with AI: words and a picture make a first try in the editor; nothing is saved until Save", async () => {
+  it("Design with AI: words and a picture start a job on Characters (§66); once ready it opens, the people to pick from, then Save", async () => {
+    store.knobs = { ...store.knobs, vehicleSeconds: 3 };
     const upload = vi.spyOn(api, "designUpload");
-    const design = vi.spyOn(api, "designCharacter");
+    const start = vi.spyOn(api, "createVehicleDraft");
     const create = vi.spyOn(api, "createCharacter");
+    history.replaceState(null, "", "/stories/characters/new");
     await show(<CharactersScreen {...page({ name: "character_new" })} />);
     await click(control("Design with AI"), 50);
     await click(control("Design it"), 50);
     expect(text()).toContain("Say what your character is like, or add a picture.");
-    expect(design).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
     type(field("What is your character like?"), "A tall, clumsy robot called Zed with a blue cap who loves to dance");
     const input = document.querySelector<HTMLInputElement>('.st-s-design input[type="file"]')!;
     const file = new File([new Uint8Array(3000)], "zed.png", { type: "image/png" });
@@ -539,35 +544,62 @@ describe("Characters", () => {
     expect(upload).toHaveBeenCalledWith("stories", { filename: "zed.png", contentType: "image/png", size: 3000 });
     const assetId = (await upload.mock.results[0]!.value).assetId;
     await click(control("Design it"), 250);
-    expect(design).toHaveBeenCalledWith("stories", { description: "A tall, clumsy robot called Zed with a blue cap who loves to dance", referenceAssetId: assetId });
-    await untilTask(1.25);
-    expect(document.querySelector(".st-s-design .st-s-busy")?.textContent).toContain("Designing your character with Claude Opus 5.5 · High effort");
-    await untilTask();
-    expect(text()).toContain("Here is a first try.");
-    // The draft is in the editor, open on its name and personality to check.
-    expect(field("Name").value).toBe("Zed");
+    // A person needs no name first (the helper names it): no name goes, and the owner lands on Characters.
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(start.mock.calls[0]![1]).toEqual({ design: { kind: "person", description: "A tall, clumsy robot called Zed with a blue cap who loves to dance", referenceAssetIds: [assetId] } });
+    expect(location.pathname).toBe("/stories/characters");
     expect(create).not.toHaveBeenCalled();
-    await click(control("Save character"));
+    // Characters shows the job above the cast, its stage word while it runs, then Ready with Open.
+    await act(async () => root.unmount());
+    host.remove();
+    await show(<CharactersScreen {...page({ name: "characters" })} />);
+    const job = () => document.querySelector<HTMLElement>(".st-s-jobs .st-djc")!;
+    expect(document.querySelector(".st-s-jobs h2")?.textContent).toBe("Designs");
+    expect(job().dataset.kind).toBe("person");
+    expect(job().textContent).toMatch(/Person.*(Waiting|Looking|Drawing|Checking)/);
+    await untilTask(4);
+    expect(job().dataset.status).toBe("ready");
+    const draftId = store.vehicleDrafts[0]!.draftId;
+    expect(control(/^Open /, job()).getAttribute("href")).toBe(`/stories/vehicles/draft/${draftId}`);
+    // Its own page: the people to pick from, the first in the person editor, then Save makes the character.
+    await act(async () => root.unmount());
+    host.remove();
+    await show(<CarsScreen {...page({ name: "car_draft", draftId })} />);
+    expect(control(/Characters$/).getAttribute("href")).toBe("/stories/characters");
+    const people = Array.from(document.querySelectorAll(".st-s-caropts .st-s-pick__opt"));
+    expect(people.length).toBeGreaterThanOrEqual(1);
+    expect(field("Name").value).toBe("Zed");
+    await click(control("Save character"), 3000);
     expect(create).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0]![1]).toMatchObject({ name: "Zed", movementStyle: "clumsy", look: { body: "tall", hair: { style: "cap" } } });
+    // The job goes with the save, and the new character's page opens.
+    expect(store.vehicleDrafts).toHaveLength(0);
+    expect(location.pathname).toMatch(/^\/stories\/characters\/[0-9A-Z]{26}$/);
   });
 
-  it("Design with AI on a character's page keeps its name and can start from one of its own pictures", async () => {
-    const design = vi.spyOn(api, "designCharacter");
+  it("Design with AI on a character's page is a redesign job (§66): it keeps its name, shows its card, then what changes", async () => {
+    store.knobs = { ...store.knobs, vehicleSeconds: 3 };
+    const start = vi.spyOn(api, "createVehicleDraft");
     const put = vi.spyOn(api, "putCharacter");
     await show(<CharactersScreen {...page({ name: "character", characterId: C.pip })} />);
     await click(control("Design with AI"), 50);
     const pipRef = store.characters.find((c) => c.characterId === C.pip)!.references[0]!.assetId;
     await click(control("Use picture 1"), 50);
     await click(control("Design it"), 250);
-    // A redesign of this very character (§45.34): the agent starts from it.
-    expect(design).toHaveBeenCalledWith("stories", { referenceAssetId: pipRef, characterId: C.pip });
-    await untilTask();
+    // A redesign of this very character (§45.34): the agent starts from it; the server names it.
+    expect(start.mock.calls[0]![1]).toEqual({ design: { kind: "person", referenceAssetIds: [pipRef], characterId: C.pip } });
+    expect(location.pathname).toBe("/stories");
+    expect(document.querySelector(".st-s-jobs__one .st-djc")?.textContent).toContain("Pip");
+    expect(control("Designing…").getAttribute("aria-disabled")).toBe("true");
+    await untilTask(6);
     // Which parts change is shown before Use this; nothing is in the editor yet.
+    expect(document.querySelector(".st-s-jobs__one")).toBeNull();
     expect(text()).toContain("What changes:");
     expect(put).not.toHaveBeenCalled();
     await click(control("Use this"));
     expect(text()).toContain("The new version of Pip is in the editor. Nothing changes until you tap Save changes.");
+    // The job is done with: it goes.
+    expect(store.vehicleDrafts).toHaveLength(0);
     expect(put).not.toHaveBeenCalled();
     await click(control("Save changes"));
     expect(put.mock.calls[0]![2]).toMatchObject({ name: "Pip" });

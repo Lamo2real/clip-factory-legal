@@ -391,3 +391,35 @@
   min-width: var(--s15);
   height: var(--s4);
 }
+
+/* ---------- Design jobs on Characters (§66) ----------
+   "Designs" sits above the cast while any job is there: a short title on its plate, then the job cards (sd-vdrafts.css,
+   .st-djc). A character's own page shows its one redesign job the same way, under Design with AI. */
+.st-s-jobs {
+  display: grid;
+  gap: var(--s4);
+}
+
+.st-s-jobs__title {
+  justify-self: start;
+  margin: 0;
+  color: var(--st-text-strong);
+  font-family: var(--st-font-display);
+  font-size: var(--st-fs-h3);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* The one line while Design it waits for photos still sending. */
+.st-s-design__keep {
+  margin: 0;
+  text-align: end;
+}
+
+/* Phones: nothing behind the tab bar. A panel brought into view (Design with AI opened, a job's card) stops clear of
+   the tab bar and the home line, the same room the frame leaves at the bottom of the page. */
+@media (max-width: 767.98px) {
+  .st-s-make :is(.st-s-design, .st-s-jobs, .st-s-jobs__one, .st-s-redesign) {
+    scroll-margin-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + var(--s6));
+  }
+}

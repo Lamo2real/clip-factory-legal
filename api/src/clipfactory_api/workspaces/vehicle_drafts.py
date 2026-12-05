@@ -1,10 +1,14 @@
-"""Vehicles being designed with AI (``VDESIGN#{draftId}``): the stored draft that owns a ``character_design`` task.
+"""Designs with AI (``VDESIGN#{draftId}``): the stored draft that owns a ``character_design`` task.
 
 "Design with AI" already runs as a server-side task. What was missing was something stored that remembers it, so
 leaving the screen kept nothing. A vehicle draft is that memory: it claims a task id, the task is made and started, and
 every read settles the draft from its task (``designing`` -> ``ready`` or ``failed``) even when no screen is open.
 Nothing is charged or posted here, and a finished design is never saved as a character by itself: the owner checks it
 and saves it (``POST /characters``), and the web then deletes the draft.
+
+§66 (ADR-126): every Design with AI on Characters is such a draft (a design job): a new vehicle, a new person, or a
+redesign of a saved character (``characterId``). ``kind`` and ``characterId`` were added later (a draft without
+``kind`` is a car). A designing draft's ``stage`` is read from its task on every read and never stored.
 
 Pure: the routes are in ``routes/vehicle_drafts.py``.
 """
@@ -33,16 +37,19 @@ MORE_COUNT: Final = 3
 TOO_LONG: Final = timedelta(minutes=15)
 START_GRACE: Final = timedelta(seconds=60)  # a draft claims its task id a moment before the task is written
 
-TOO_MANY: Final = "You have 20 vehicle drafts. Delete one first."
-TOO_MANY_DESIGNING: Final = "3 vehicles are being designed. Wait for one to finish."
+TOO_MANY: Final = "You have 20 designs. Delete one first."
+TOO_MANY_DESIGNING: Final = "3 designs are running. Wait for one to finish."
 STILL_DESIGNING: Final = "It is still designing. Wait for it."
 NO_DRAFT: Final = "That vehicle draft is gone."
 FULL: Final = "You have 4 designs already. Pick one."
-NOT_CAR: Final = "A vehicle draft is for a vehicle only."
-NO_CHARACTER: Final = "A vehicle draft makes a new vehicle, not a redesign."
 STOPPED: Final = "The helper stopped. Tap Try again."
+CANCELLED: Final = "Stopped. Tap Try again."  # §66: the owner tapped Cancel
+DELETED: Final = "Deleted."  # §66: a designing draft deleted ends its task with this
 TOOK_TOO_LONG: Final = "It took too long. Tap Try again."
 EMPTY: Final = "The helper made no vehicle. Tap Try again."
+EMPTY_PERSON: Final = "The helper made no character. Tap Try again."
+KINDS: Final = ("person", "car")
+STAGES: Final = ("looking", "drawing", "checking")  # what the agent writes on the task (§66)
 
 
 class DraftCtx(Protocol):
@@ -62,9 +69,17 @@ def draft_sk(draft_id: str) -> str:
     return f"{VEHICLE_DRAFT_SK}{draft_id}"
 
 
+def kind_of(draft: Mapping[str, Any]) -> str:
+    """``person`` or ``car``: an older draft has no ``kind`` and is a car."""
+    return "person" if draft.get("kind") == "person" else "car"
+
+
 def stored_design(ask: DesignAsk) -> Item:
-    """The checked request, as much as is needed to run it again (no characterId; never a null: the store drops them)."""
-    out: Item = {"referenceAssetIds": list(ask.asset_ids)}
+    """The checked request, as much as is needed to run it again (never a null: the store drops them). ``kind`` and
+    ``characterId`` (§66) are carried so Try again designs the same kind of thing for the same character."""
+    out: Item = {"referenceAssetIds": list(ask.asset_ids), "kind": ask.kind or "car"}
+    if ask.character_id:
+        out["characterId"] = ask.character_id
     if ask.description:
         out["description"] = ask.description
     if ask.sides is not None:
@@ -95,10 +110,14 @@ def new_item(
     name: str,
     ask: DesignAsk,
     assets: list[Item],
+    vehicle: str | None = None,
     model: str | None = None,
 ) -> Item:
+    """A new draft. ``name`` is what the owner typed (a redesign passes the saved character's name and is never
+    ``named``: its name stamps nothing). ``vehicle`` is the family a car redesign starts from."""
     at = ctx.at()
-    return {
+    kind = ask.kind or "car"
+    item: Item = {
         "pk": ctx.pk,
         "sk": draft_sk(draft_id),
         "type": ws.TYPE_VEHICLE_DRAFT,
@@ -107,8 +126,8 @@ def new_item(
         "draftId": draft_id,
         "name": name,
         # §45.53: the owner named it before Design it (its vehicles all take that name); an older draft has no key
-        "named": bool(name.strip()),
-        "vehicle": ask.vehicle or "car",
+        "named": bool(name.strip()) and not ask.character_id,
+        "kind": kind,
         "design": stored_design(ask),
         "photos": photos_of(ask, assets),
         "status": "designing",
@@ -120,6 +139,11 @@ def new_item(
         "createdAt": at,
         "updatedAt": at,
     }
+    if kind == "car":
+        item["vehicle"] = ask.vehicle or vehicle or "car"
+    if ask.character_id:
+        item["characterId"] = ask.character_id
+    return item
 
 
 def claim_sets(*, task_id: str, at: str, more: bool, design: Mapping[str, Any]) -> Item:
@@ -134,14 +158,23 @@ def claim_sets(*, task_id: str, at: str, more: bool, design: Mapping[str, Any]) 
     }
 
 
-def cars_of(result: Any) -> list[Item]:
-    """The cars of a finished design task: ``result.characters``, else ``result.character``, only kind car (the same
-    pick the web's ``designsOf`` makes)."""
+def options_of(result: Any, kind: str) -> list[Item]:
+    """The options of a finished design task: ``result.characters``, else ``result.character`` (the same pick the
+    web's ``designsOf`` makes), only kind car for a car and only the others for a person."""
     if not isinstance(result, Mapping):
         return []
     many = result.get("characters")
     raw = many if isinstance(many, list) and many else [result.get("character")]
-    return [dict(c) for c in raw if isinstance(c, Mapping) and c.get("kind") == "car"]
+    return [dict(c) for c in raw if isinstance(c, Mapping) and ((c.get("kind") == "car") == (kind == "car"))]
+
+
+def stage_of(task: Mapping[str, Any] | None) -> str:
+    """A designing draft's stage (§66), from its task: ``waiting`` while queued or not there yet, else what the agent
+    wrote (``looking``, ``drawing``, ``checking``), ``drawing`` when it wrote nothing."""
+    if task is None or task.get("status") == "queued":
+        return "waiting"
+    stage = task.get("stage")
+    return stage if isinstance(stage, str) and stage in STAGES else "drawing"
 
 
 def avoid_of(options: list[Any]) -> list[Item]:
@@ -169,13 +202,15 @@ def settle_sets(draft: Mapping[str, Any], task: Mapping[str, Any] | None, now: d
     if status == "failed":
         return _failed(at, str(task.get("error") or STOPPED), task)
     if status == "done":
-        cars = cars_of(task.get("result"))
-        # §45.53: a name the owner gave before Design it is every vehicle's name (not one copied from option 1)
+        kind = kind_of(draft)
+        cars = options_of(task.get("result"), kind)
+        # §45.53: a name the owner gave before Design it is every vehicle's name (not one copied from option 1); §66:
+        # the same for a person; a redesign (``characterId``) is never named this way
         given = " ".join(str(draft.get("name") or "").split())[: characters.NAME_MAX].rstrip()
-        if given and draft.get("named") is True:
+        if given and draft.get("named") is True and not draft.get("characterId"):
             cars = [{**c, "name": given} for c in cars]
         if not cars:
-            return _failed(at, EMPTY, task)
+            return _failed(at, EMPTY if kind == "car" else EMPTY_PERSON, task)
         previous = [o for o in draft.get("options") or [] if isinstance(o, Mapping)]
         options = ([dict(o) for o in previous] + cars)[:MAX_OPTIONS] if draft.get("more") else cars[:MAX_OPTIONS]
         sets: Item = {
@@ -185,7 +220,7 @@ def settle_sets(draft: Mapping[str, Any], task: Mapping[str, Any] | None, now: d
             "updatedAt": at,
             **_used(task),
         }
-        if not str(draft.get("name") or "").strip():
+        if not str(draft.get("name") or "").strip() and not draft.get("characterId"):
             first = " ".join(str(options[0].get("name") or "").split())[:NAME_MAX].rstrip()
             if first:
                 sets["name"] = first
