@@ -31,17 +31,26 @@ number 0..100 that only ever goes up, each value a real milestone) and ``stageAt
 2 at the start; while looking, 5 + 20 * i / n after photo i of n is read; 30 when the model is asked; 85 when its
 answer arrives; 88 when it goes back for a repair round and 92 when the repaired answer arrives; then each option
 checked up to 97 (a first answer that may still go back stays below 88). 100 is the task's own ``done``.
+
+A vehicle's photo picture (§68, 2026-12-05, the free photo version): when a vehicle has at least one outside photo,
+the same call also returns ``picture``: a loose box round the whole vehicle on each outside photo and the photo that
+shows it best. Code checks it (clamped to 0..1, boxes on an inside photo, out of range or under 0.12 of the width or
+height dropped, then padded 7% of the box on each side and clamped) and writes ``result.picture = {best: assetId |
+null, boxes: {assetId: {x, y, w, h, aspect}}}`` next to ``character`` and ``characters``. ``aspect`` is the width over
+the height of the picture the model saw. A bad or missing picture never adds a problem or a repair round: it is extra.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import shutil
 from pathlib import Path
 from typing import Any
 
 from lamostories_agent import config, models
 from lamostories_agent.engine import character_errors
+from lamostories_agent.images import jpeg_orientation, jpeg_size
 from lamostories_agent.vehicles import FAMILIES_BEFORE, PHOTO_SIDES, VEHICLE_OF, VEHICLE_TYPES, vehicle_of
 
 from .ask import Check, ask_json, user
@@ -88,6 +97,11 @@ P_ANSWERED = 85
 P_REPAIR = 88
 P_REPAIRED = 92
 P_CHECKED = 97
+# The photo picture's box (§68): one under this share of the photo's width or height is dropped, and every kept box
+# grows by PICTURE_PAD of its own size on each side (the model is asked for a loose box; code makes sure).
+PICTURE_MIN = 0.12
+PICTURE_PAD = 0.07
+PICTURE_SHOWS = ("side", "front_34", "rear_34")  # the views a missing best falls back to, in the photos' order
 
 BRIEF = """Design one recurring cartoon character for Clips Funded as a rig: pick every look choice from the allowed lists in CATALOG, plus a name, a short description, a personality, up to 8 traits, a movement style, the faces it uses (at least 3, always neutral), its voice style and pitch, the non-verbal noises it makes and its favourite sound effects.
 Clips Funded videos have no spoken words, so the character must be easy to read from its shape, colours, face and moves alone, recognisable at a glance and clearly different from the characters in TAKEN. Use strong, friendly colours with a dark outline. Made for a general audience of teens and adults, never for children.
@@ -148,6 +162,8 @@ LIKENESS_BRIEF = """The photos above are the owner's own vehicle: the drawing mu
 NAME_IT = (
     """The owner gave no words, only photos: give it a short, friendly name of your own (never a make or a model)."""
 )
+# The photo picture (§68): after the photos and the lines above, only when there is an outside photo.
+PICTURE_BRIEF = """PICTURE (give `picture`). For every outside photo, give a loose box round the WHOLE vehicle (`boxes`: the photo's number n, and x, y, w, h as parts of 0 to 1 of the photo as shown, x and y from its left and top edge). Never cut any part of the vehicle off; a little room around it is fine. Set `best` to the number of the outside photo that shows the whole vehicle best, a side or three-quarter view first (your `study.best_side` may help). No box for an inside photo."""
 
 # The four worked examples in DATA.detail.examples: the numbers on a wedge open two-seater, a boxy off-roader, a small
 # hatchback and a one-box camper (a made-up name for each, nothing is a make or a model).
@@ -363,11 +379,15 @@ def _photo_blocks(
     sides: list[str] | None = None,
     car: bool = False,
     progress: _Progress | None = None,
+    aspects: list[float | None] | None = None,
+    turned: list[bool] | None = None,
 ) -> list[Any]:
     """The photos as labelled image blocks (each downloaded into ``paths``; the caller removes them). A person's
     four or more are sent with a 1024 px long edge, so six photos stay as light as about three. A vehicle's go at
     1568 px up to four photos and 1280 px from five, so its small parts stay readable (§45.48). With ``sides`` each
-    label says the photo's side: "Photo 2 of 5 (inside):" (§45.47)."""
+    label says the photo's side: "Photo 2 of 5 (inside):" (§45.47). With ``aspects`` each sent picture's width over
+    height is added to it, in order, and with ``turned`` whether the original carries an EXIF rotation or mirror
+    (§68)."""
     refused = _vision_ok(env)
     if refused:
         raise TaskFailed(refused)
@@ -382,11 +402,16 @@ def _photo_blocks(
         else:
             blocks.append(single if single and n == 1 else f"Photo {i} of {n}:")
         try:
-            blocks.append(picture(env.svc, path, long_edge=edge))
+            block = picture(env.svc, path, long_edge=edge)
         except TaskFailed as e:  # one of several: name it, so the owner knows which thumbnail to remove
             if n == 1:
                 raise
             raise TaskFailed(PHOTO_UNREADABLE.format(n=i)) from e
+        blocks.append(block)
+        if aspects is not None:
+            aspects.append(_sent_aspect(block))
+        if turned is not None:
+            turned.append(_turned(path))
         if progress is not None:
             progress.photo(i, n)
     return blocks
@@ -480,12 +505,51 @@ def detail_data(cat: dict[str, Any], bodies: list[str]) -> dict[str, Any] | None
     return data
 
 
+def picture_schema() -> dict[str, Any]:
+    """``{best: integer | null, boxes: [{n, x, y, w, h}]}``: the photo picture (§68). Deliberately loose (nothing
+    required, no ``additionalProperties``, wide types): the model client checks every answer against the schema and
+    asks again when it does not fit, and a bad picture must never cost a second call or fail the design. The
+    descriptions guide the model; ``read_picture`` checks every value and drops anything bad."""
+    loose = ["number", "string", "null"]
+    return {
+        "type": ["object", "array", "string", "number", "boolean", "null"],
+        "properties": {
+            "best": {
+                "type": ["integer", "number", "string", "null"],
+                "description": "the number of the outside photo that shows the whole vehicle best, or null",
+            },
+            "boxes": {
+                "type": ["array", "object", "string", "null"],
+                "items": {
+                    "type": ["object", "array", "string", "number", "boolean", "null"],
+                    "properties": {
+                        "n": {"type": loose, "description": "the photo's number (an integer)"},
+                        "x": {"type": loose, "description": "the box's left edge, 0 to 1 from the photo's left"},
+                        "y": {"type": loose, "description": "the box's top edge, 0 to 1 from the photo's top"},
+                        "w": {"type": loose, "description": "the box's width, 0 to 1 of the photo's width"},
+                        "h": {"type": loose, "description": "the box's height, 0 to 1 of the photo's height"},
+                    },
+                },
+                "description": "one loose box {n, x, y, w, h} round the whole vehicle on each outside photo",
+            },
+        },
+        "description": "give it: the photo that shows the whole vehicle best and a box round it on each outside photo",
+    }
+
+
 def design_schema(
-    cat: dict[str, Any], count: int, *, bodies: list[str] | None = None, interior: bool = False
+    cat: dict[str, Any],
+    count: int,
+    *,
+    bodies: list[str] | None = None,
+    interior: bool = False,
+    picture: bool = False,
 ) -> dict[str, Any]:
-    """``{study, variants: [car] (1..count), problem: string | null}``; ``study`` (first, so it is written first) only
-    when the engine knows a vehicle's detail (§45.48)."""
+    """``{study, variants: [car] (1..count), problem: string | null, picture}``; ``study`` (first, so it is written
+    first) only when the engine knows a vehicle's detail (§45.48); ``picture`` (last, optional and loose) only when
+    there is an outside photo (§68)."""
     study = {"study": study_schema()} if detail_rules(cat) else {}
+    photo = {"picture": picture_schema()} if picture else {}
     return {
         "type": "object",
         "properties": {
@@ -500,9 +564,109 @@ def design_schema(
                 "description": f"only when no photo shows a car and the words describe none: why, at most "
                 f"{PROBLEM_MAX} characters; else null",
             },
+            **photo,
         },
-        "required": [*study, "variants", "problem"],
+        "required": [*study, "variants", "problem"],  # picture is asked for in the brief, never required (§68)
         "additionalProperties": False,
+    }
+
+
+def _sent_aspect(block: Any) -> float | None:
+    """The width over the height of the picture as it was sent (the JPEG ``picture`` made), or None when it does not
+    say. The box's 0..1 is of this picture. A phone photo with a rotation tag reaches the model unturned (the
+    encoder drops the tag) while a browser shows it turned, so after a quarter turn the two shapes disagree and the
+    web shows the whole photo instead of the crop; a half turn or a mirror keeps the shape, so ``_turned`` leaves
+    those boxes out (§68). What is sent to the model is never changed for this."""
+    try:
+        size = jpeg_size(bytes(block["image"]["source"]["bytes"]))
+    except (KeyError, TypeError, ValueError):
+        return None
+    return round(size[0] / size[1], 4) if size else None
+
+
+def _turned(path: Path) -> bool:
+    """Whether the original photo carries an EXIF Orientation other than 1. The encoder drops the tag without turning
+    the pixels, so the model saw it turned or mirrored from how a browser shows it; a 180 degree turn or a mirror keeps
+    the shape, so the web's shape check cannot catch it. Its box is then left out and the web shows the whole photo
+    (§68). What is sent to the model is never changed for this."""
+    try:
+        with path.open("rb") as f:
+            head = f.read(256 * 1024)
+    except OSError:
+        return False
+    orientation = jpeg_orientation(head)
+    return orientation is not None and orientation != 1
+
+
+def _unit(value: Any) -> float | None:
+    """A finite number clamped to 0..1, or None (a bool, text, NaN or infinity is no number here)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    number = float(value)
+    if not math.isfinite(number):
+        return None
+    return min(1.0, max(0.0, number))
+
+
+def _finite(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(float(value)):
+        return None
+    return float(value)
+
+
+def _picture_box(raw: dict[str, Any]) -> dict[str, float] | None:
+    """One box, clamped to the photo, dropped when under PICTURE_MIN of either side, then padded and clamped again."""
+    x, y, w, h = _unit(raw.get("x")), _unit(raw.get("y")), _finite(raw.get("w")), _finite(raw.get("h"))
+    if x is None or y is None or w is None or h is None:
+        return None
+    right, bottom = min(1.0, max(0.0, x + w)), min(1.0, max(0.0, y + h))
+    width, height = right - x, bottom - y
+    if width < PICTURE_MIN or height < PICTURE_MIN:
+        return None
+    pad_x, pad_y = width * PICTURE_PAD, height * PICTURE_PAD
+    left, top = max(0.0, x - pad_x), max(0.0, y - pad_y)
+    right, bottom = min(1.0, right + pad_x), min(1.0, bottom + pad_y)
+    return {"x": round(left, 4), "y": round(top, 4), "w": round(right - left, 4), "h": round(bottom - top, 4)}
+
+
+def read_picture(
+    value: Any,
+    asset_ids: list[str],
+    sides: list[str] | None,
+    aspects: list[float | None],
+    study: dict[str, Any],
+    turned: list[bool] | None = None,
+) -> dict[str, Any] | None:
+    """The checked photo picture (§68): ``{best: assetId | null, boxes: {assetId: {x, y, w, h, aspect}}}``, or None
+    when it holds nothing. Never raises on a bad answer and never asks for a repair: anything bad is left out."""
+    outside = [n for n in range(1, len(asset_ids) + 1) if sides is None or sides[n - 1] != "inside"]
+    if not outside:
+        return None
+    raw = value if isinstance(value, dict) else {}
+    boxes: dict[int, dict[str, Any]] = {}
+    listed = raw.get("boxes")
+    for item in listed if isinstance(listed, list) else []:
+        if not isinstance(item, dict):
+            continue
+        n = item.get("n")
+        if isinstance(n, bool) or not isinstance(n, int) or n not in outside or n in boxes:
+            continue
+        if turned is not None and n - 1 < len(turned) and turned[n - 1]:
+            continue  # measured on the unturned pixels: the web shows this photo whole
+        box = _picture_box(item)
+        if box is not None:
+            boxes[n] = {**box, "aspect": aspects[n - 1] if n - 1 < len(aspects) else None}
+    best = raw.get("best")
+    if isinstance(best, bool) or not isinstance(best, int) or best not in outside:
+        shows = {p.get("n"): p.get("shows") for p in as_list(study.get("photos")) if isinstance(p, dict)}
+        best = next((n for n in outside if shows.get(n) in PICTURE_SHOWS), None)
+        if best is None:
+            best = next((n for n in outside if n in boxes), None)
+    if best is None and not boxes:
+        return None
+    return {
+        "best": asset_ids[best - 1] if best is not None else None,
+        "boxes": {asset_ids[n - 1]: box for n, box in boxes.items()},
     }
 
 
@@ -541,6 +705,10 @@ def car_design(env: TaskEnv) -> Outcome:
     if detail:  # §45.48: likeness is the job; a bike, plane or boat is told only about its parts
         blocks.append(DETAIL_BRIEF if any(has_profile(b) for b in bodies) else DETAIL_PARTS_BRIEF)
     paths: list[Path] = []
+    aspects: list[float | None] = []
+    turned: list[bool] = []
+    outside = bool(asset_ids) and (sides is None or "outside" in sides)
+    taken_picture: list[dict[str, Any] | None] = [None]  # the last checked answer's picture (the answer taken)
     progress = _Progress(env)
     progress.mark(P_START)
 
@@ -569,11 +737,17 @@ def car_design(env: TaskEnv) -> Outcome:
             progress.option(i, len(listed), final=final)
             if current is None:  # a redesign's options all keep the saved name
                 names.append(value["name"])
+        study = read_study(as_dict(parsed).get("study"))  # also when it was not asked for: the picture's hint
         if detail:
             share_profile([v["car"] for v in good])  # every option is the same vehicle (§45.48)
-            study = read_study(as_dict(parsed).get("study"))
             log("info", "stories.car_study", photos=len(study["photos"]), best_side=study["best_side"],
                 notes=len(study["notes"]))  # fmt: skip
+        if outside:  # §68: extra, so never a problem and never a repair round
+            try:
+                taken_picture[0] = read_picture(parsed.get("picture"), asset_ids, sides, aspects, study, turned)
+            except Exception as e:
+                log("info", "stories.car_picture_skipped", error=type(e).__name__)
+                taken_picture[0] = None
         if len(raw) > count:
             problems.append(f"give at most {count} options")
         if len(good) < count:
@@ -583,10 +757,22 @@ def car_design(env: TaskEnv) -> Outcome:
     try:
         if asset_ids:
             progress.mark(P_LOOK_FROM, "looking")
-            blocks += _photo_blocks(env, asset_ids, paths, single=None, sides=sides, car=True, progress=progress)
+            blocks += _photo_blocks(
+                env,
+                asset_ids,
+                paths,
+                single=None,
+                sides=sides,
+                car=True,
+                progress=progress,
+                aspects=aspects,
+                turned=turned,
+            )
             blocks.append(LIKENESS_BRIEF)  # after the photos, so every block above keeps its place
             if not description and current is None:
                 blocks.append(NAME_IT)
+            if outside:
+                blocks.append(PICTURE_BRIEF)  # §68: last of the lines, right before DATA
         data: dict[str, Any] = {"description": description, "taken": taken, "count": count}
         if avoid:
             data["avoid"] = avoid
@@ -602,7 +788,7 @@ def car_design(env: TaskEnv) -> Outcome:
             env.ctx,
             task="character_design",
             messages=[user(*blocks)],
-            schema=design_schema(cat, count, bodies=bodies, interior=interior),
+            schema=design_schema(cat, count, bodies=bodies, interior=interior, picture=outside),
             check=_checking(progress, check),
             override=env.override,
             failure=CAR_FAILED,
@@ -611,4 +797,7 @@ def car_design(env: TaskEnv) -> Outcome:
     finally:
         for path in paths:
             shutil.rmtree(path.parent, ignore_errors=True)
-    return Outcome({"character": variants[0], "characters": variants}, reply)
+    result: dict[str, Any] = {"character": variants[0], "characters": variants}
+    if taken_picture[0] is not None:
+        result["picture"] = taken_picture[0]  # §68: one picture for every option (they are the same vehicle)
+    return Outcome(result, reply)

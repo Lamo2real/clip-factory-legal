@@ -168,9 +168,12 @@ Still open in phase 2:
   [ADR-126](DECISIONS.md#adr-126-a-design-with-ai-is-a-job-on-the-server-shown-on-characters)).
 - **Vehicles from photos only, the rest** ([CONTRACTS.md §67](CONTRACTS.md#67-vehicles-from-photos-only-owner-request-2026-12-04),
   [ADR-127](DECISIONS.md#adr-127-a-vehicle-is-made-from-photos-only-the-server-saves-it)): built (photos and Design
-  it, a real percent, the server saves the vehicle). Still open, waiting for the owner's pick and a price check: a
-  realistic look (rig only, a realistic picture by image-to-image on the paid Picture maker, or both), and option 1
-  at `toon` 0 for a single design. Saving the moment a task ends (today: on the next read).
+  it, a real percent, the server saves the vehicle). The realistic look is settled by
+  [CONTRACTS.md §68](CONTRACTS.md#68-a-vehicles-picture-is-its-own-photo-owner-decision-2026-12-05)
+  ([ADR-128](DECISIONS.md#adr-128-a-vehicles-picture-is-a-crop-stored-as-data-on-its-own-photo)): the vehicle's own
+  photo, cropped, is its picture (free), and the rig moves in videos. Still open: option 1 at `toon` 0 for a single
+  design, saving the moment a task ends (today: on the next read), and, only if the owner asks, paid polish of the
+  photo (about $0.14 per car, $0.21 with the plate and badges erased).
 - **Scheduled posting**: choose when each clip goes out (best time per platform from the learnings). Auto-posting
   every X hours, oldest first, is built ([CONTRACTS.md §46](CONTRACTS.md#46-auto-posting-the-oldest-clips-in-review-go-up-by-themselves-every-x-hours-owner-request-2026-11-22));
   picking the best time per platform is not.

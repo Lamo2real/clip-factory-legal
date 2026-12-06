@@ -109,10 +109,13 @@ def _auto_save(ctx: Ctx, draft: Item) -> Item | None:
     except ApiError as e:
         return _save_problem(ctx, draft, e.message)
     character_id = ulid()
-    refs, assets, copied = _copy_photos(ctx, draft, character_id)
+    refs, assets, copied, ids = _copy_photos(ctx, draft, character_id)
     if refs is None:
         return draft
+    refs, pick = _with_picture(refs, ids, draft.get("picture"))
     character = core.new_character(ctx, character_id, fields, refs)
+    if pick is not None:
+        character["photoPick"] = pick  # §68: the outside photo used as the vehicle's picture (same transaction)
     at = ctx.at()
     update = Update(ctx.pk, str(draft["sk"]), sets={"savedCharacterId": character_id, "updatedAt": at}).bump()
     update.equals("status", "ready").absent_or_null("savedCharacterId").equals("userId", ctx.user_id)
@@ -125,15 +128,48 @@ def _auto_save(ctx: Ctx, draft: Item) -> Item | None:
     return {**draft, "savedCharacterId": character_id, "updatedAt": at, "version": int(draft.get("version") or 1) + 1}
 
 
-def _copy_photos(ctx: Ctx, draft: Item, character_id: str) -> tuple[list[Item] | None, list[Item], list[str]]:
+def _with_picture(refs: list[Item], ids: dict[str, str], picture: Any) -> tuple[list[Item], str | None]:
+    """§68: each copied outside photo the design boxed gets its ``box`` and ``aspect``; the pick is the copied
+    ``best``, else the first copied outside photo with a box, else none (the read then shows the first outside
+    photo whole)."""
+    if not isinstance(picture, dict):
+        return refs, None
+    raw = picture.get("boxes")
+    boxes: dict[str, Any] = raw if isinstance(raw, dict) else {}
+    by_new = {new: old for old, new in ids.items()}
+    out: list[Item] = []
+    boxed: list[str] = []
+    for ref in refs:
+        stored = boxes.get(by_new.get(str(ref["assetId"]), ""))
+        box = shapes.photo_box(stored)
+        if box is None or ref.get("side") == "inside" or not isinstance(stored, dict):
+            out.append(ref)
+            continue
+        extra: Item = {"box": box}
+        aspect = shapes.photo_aspect(stored.get("aspect"))
+        if aspect is not None:
+            extra["aspect"] = aspect
+        out.append({**ref, **extra})
+        boxed.append(str(ref["assetId"]))
+    outside = {str(r["assetId"]) for r in refs if r.get("side") != "inside"}
+    best = ids.get(str(picture.get("best") or ""))
+    pick = best if best in outside else next(iter(boxed), None)
+    return out, pick
+
+
+def _copy_photos(
+    ctx: Ctx, draft: Item, character_id: str
+) -> tuple[list[Item] | None, list[Item], list[str], dict[str, str]]:
     """The draft's photos copied under the new vehicle (``…/characters/{id}/refs/{assetId}.{ext}``), each with its
-    side, as ``reference_complete`` stores them: (references, their assets, the copied keys). A photo whose file is
-    gone is left out; a copy that fails gives None references (nothing is kept; the next read tries again)."""
+    side, as ``reference_complete`` stores them: (references, their assets, the copied keys, draft assetId -> new
+    assetId). A photo whose file is gone is left out; a copy that fails gives None references (nothing is kept; the
+    next read tries again)."""
     prefix = shapes.character_prefix(ctx.user_id, ctx.ws_id, character_id)
     types = {ext: content_type for content_type, ext in characters.REFERENCE_TYPES.items()}
     refs: list[Item] = []
     assets: list[Item] = []
     copied: list[str] = []
+    ids: dict[str, str] = {}
     sides = {"outside": 0, "inside": 0}
     try:
         for photo in draft.get("photos") or []:
@@ -155,6 +191,8 @@ def _copy_photos(ctx: Ctx, draft: Item, character_id: str) -> tuple[list[Item] |
             key = characters.reference_key(prefix, asset_id, content_type)
             ctx.app.media.copy(source, key)
             copied.append(key)
+            if photo.get("assetId"):
+                ids[str(photo["assetId"])] = asset_id
             refs.append(
                 {"assetId": asset_id, "key": key, "contentType": content_type, "createdAt": ctx.at(), "side": side}
             )
@@ -165,8 +203,8 @@ def _copy_photos(ctx: Ctx, draft: Item, character_id: str) -> tuple[list[Item] |
     except Exception as e:  # S3 had a moment: keep nothing, the next read saves it
         log("warning", "stories.vehicle_photos_not_copied", draftId=draft.get("draftId"), error=type(e).__name__)
         _forget_files(ctx, copied)
-        return None, [], []
-    return refs, assets, copied
+        return None, [], [], {}
+    return refs, assets, copied, ids
 
 
 def _forget_files(ctx: Ctx, keys: list[str]) -> None:

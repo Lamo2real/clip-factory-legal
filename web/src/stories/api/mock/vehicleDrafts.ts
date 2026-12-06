@@ -12,10 +12,11 @@
 // that fails leaves `saveProblem`, and knob `vehicleSaveFail` makes it fail). §67's percent: the run says `progress`
 // with the agent's own milestones (start 2, each photo read 5..25, the model asked 30, the answer 85 and checking,
 // each option checked up to 97), taken from the run's own timing, and `stageAt`. A photo sent with "fail please" (or
-// "fail-please") in its file name makes the run fail too.
+// "fail-please") in its file name makes the run fail too. §68: a vehicle run's picture answer (result.picture) is kept
+// as the draft's `picture` once (a Make more never replaces it) and shown as `photoPicture`; the auto-save hands it on.
 import { isCar, type CarInput, type CharacterInput, type DesignBody, type DesignStage, type StoriesApi, type VehicleDraft, type VehicleType } from "../types.ts";
 import { VEHICLE_OF } from "../../engine/types.ts";
-import { designPhotoName, designTask, picture, saveDesigned } from "./characters.ts";
+import { designPhotoName, designTask, draftPhotoPicture, picture, saveDesigned, type DesignPicture } from "./characters.ts";
 import { settleTasks } from "./ideas.ts";
 import { delay, type MockStore, type StoredVehicleDraft } from "./store.ts";
 import { clone, fail, guardWs, iso, mockId } from "./stories.ts";
@@ -186,13 +187,22 @@ export function settleDraft(store: MockStore, d: StoredVehicleDraft, now = Date.
     const made = optionsOf(task.result, kind).map((c) => (d.name && !d.characterId ? { ...c, name: d.name } : c));
     if (!made.length) return end({ status: "failed", message: kind === "car" ? "None came back. Tap Try again." : "The helper made no character. Tap Try again." });
     const more = d.more;
-    end({ status: "ready", options: more ? [...d.options, ...made].slice(0, MAX_OPTIONS) : made.slice(0, MAX_OPTIONS), model: task.model, effort: task.effort });
+    // §68: the design's picture, only when the draft has none yet (a Make more never replaces it)
+    const pic = kind === "car" && !d.picture ? pictureOf(task.result) : null;
+    end({ status: "ready", options: more ? [...d.options, ...made].slice(0, MAX_OPTIONS) : made.slice(0, MAX_OPTIONS), model: task.model, effort: task.effort, ...(pic ? { picture: pic } : {}) });
     // §67: a photos-only new vehicle is saved by itself, once (Make more's options are kept by hand).
     if (!more && d.taskId === taskId) autoSave(store, d);
     return;
   }
   if (task.status === "failed") return end({ status: "failed", message: task.error || STOPPED, model: task.model, effort: task.effort });
   if (now - Date.parse(d.startedAt) > GIVE_UP_MS) end({ status: "failed", message: "That took too long. Tap Try again." });
+}
+
+/** A finished design's picture answer (result.picture: {best, boxes}), or null when it has none or it is malformed. */
+function pictureOf(result: Record<string, unknown> | null): DesignPicture | null {
+  const p = result?.picture as Partial<DesignPicture> | undefined;
+  if (!p || typeof p !== "object" || !p.boxes || typeof p.boxes !== "object") return null;
+  return { best: typeof p.best === "string" ? p.best : null, boxes: clone(p.boxes) };
 }
 
 /** Whether a new draft is saved by itself when ready (§67): a new vehicle, one option, no words. */
@@ -213,7 +223,7 @@ function autoSave(store: MockStore, d: StoredVehicleDraft): void {
     return;
   }
   try {
-    const saved = saveDesigned(store, d.workspaceId, d.options[0], d.photos);
+    const saved = saveDesigned(store, d.workspaceId, d.options[0], d.photos, d.picture ?? null);
     Object.assign(d, { savedCharacterId: saved.characterId, saveProblem: null, version: d.version + 1 });
   } catch (e) {
     Object.assign(d, { saveProblem: e instanceof Error && e.message ? e.message : SAVE_PROBLEM, version: d.version + 1 });
@@ -225,10 +235,11 @@ function settleAll(store: MockStore, ws: string): void {
 }
 
 function shown(store: MockStore, d: StoredVehicleDraft): VehicleDraft {
-  const { design, more: _more, starting: _starting, stage: _stage, ...rest } = d;
+  const { design, more: _more, starting: _starting, stage: _stage, picture: _picture, ...rest } = d;
   void _more;
   void _starting;
   void _stage;
+  void _picture;
   const run: RunState | null = d.status !== "designing" ? null : d.starting ? { stage: "waiting", progress: null, stageAt: null } : runState(store, d);
   return clone({
     ...rest,
@@ -241,6 +252,8 @@ function shown(store: MockStore, d: StoredVehicleDraft): VehicleDraft {
     autoSave: !!d.autoSave,
     savedCharacterId: d.savedCharacterId ?? null,
     saveProblem: d.saveProblem ?? null,
+    // §68: the job's picture from its own photos (a vehicle with a stored picture only)
+    photoPicture: draftPhotoPicture(kindOf(d), d.picture, d.photos),
     words: design.description?.trim() || null,
   });
 }

@@ -39,7 +39,18 @@ const SIDES: readonly { side: PhotoSide; title: string; hint: string; max: numbe
 
 const sideOf = (r: { side?: PhotoSide }): PhotoSide => r.side ?? "outside";
 
-export function References({ ws, character, onChange }: { ws: string; character: Character; onChange: (c: Character) => void }) {
+export function References({
+  ws,
+  character,
+  onChange,
+  onHidden,
+}: {
+  ws: string;
+  character: Character;
+  onChange: (c: Character) => void;
+  /** The pictures taken out and waiting for Undo's time (§68: the vehicle's picture card leaves them out too). */
+  onHidden?: (hidden: ReadonlySet<string>) => void;
+}) {
   const [progress, setProgress] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   /** Pictures sent from this device, shown from the file itself until the server's own link loads. */
@@ -49,6 +60,7 @@ export function References({ ws, character, onChange }: { ws: string; character:
   const toast = useToast();
   const vehicle = (character.kind ?? "person") === "car";
   const shown = character.references.filter((r) => !hidden.has(r.assetId));
+  useEffect(() => onHidden?.(hidden), [hidden, onHidden]);
   const allFull = shown.length >= CHAR_LIMITS.refs;
   const fullLine = `You have ${CHAR_LIMITS.refs} pictures. Delete one first.`;
 

@@ -27,7 +27,7 @@ from typing import Any, Final, Protocol
 
 from ..clock import iso, parse
 from ..errors import ApiError
-from . import characters
+from . import characters, shapes
 from . import types as ws
 from .design import MAX_AVOID, MAX_COUNT, DesignAsk
 from .types import VEHICLE_DRAFT_SK
@@ -240,6 +240,33 @@ def options_of(result: Any, kind: str) -> list[Item]:
     return [dict(c) for c in raw if isinstance(c, Mapping) and ((c.get("kind") == "car") == (kind == "car"))]
 
 
+def picture_of(result: Any, draft: Mapping[str, Any]) -> Item | None:
+    """The checked ``result.picture`` of a car design (§68): ``{best, boxes: {assetId: {x, y, w, h, aspect}}}``, only
+    for this draft's outside photos. None when there is nothing usable (the picture is optional extra)."""
+    raw = result.get("picture") if isinstance(result, Mapping) else None
+    if not isinstance(raw, Mapping):
+        return None
+    outside = {
+        str(p.get("assetId"))
+        for p in draft.get("photos") or []
+        if isinstance(p, Mapping) and p.get("assetId") and p.get("side") != "inside"
+    }
+    boxes: Item = {}
+    raw_boxes = raw.get("boxes")
+    given: Mapping[str, Any] = raw_boxes if isinstance(raw_boxes, Mapping) else {}
+    for asset_id, value in given.items():
+        box = shapes.photo_box(value)
+        if str(asset_id) not in outside or box is None:
+            continue
+        aspect = shapes.photo_aspect(value.get("aspect"))
+        boxes[str(asset_id)] = {**box, **({"aspect": aspect} if aspect is not None else {})}
+    best = raw.get("best")
+    best = str(best) if isinstance(best, str) and best in outside else None
+    if best is None and not boxes:
+        return None
+    return {"best": best, "boxes": boxes}
+
+
 def stage_of(task: Mapping[str, Any] | None) -> str:
     """A designing draft's stage (§66), from its task: ``waiting`` while queued or not there yet, else what the agent
     wrote (``looking``, ``drawing``, ``checking``), ``drawing`` when it wrote nothing."""
@@ -296,6 +323,11 @@ def settle_sets(draft: Mapping[str, Any], task: Mapping[str, Any] | None, now: d
             first = " ".join(str(options[0].get("name") or "").split())[:NAME_MAX].rstrip()
             if first:
                 sets["name"] = first
+        # §68: the photo picture (a crop of an outside photo) is kept from the first design; a Make more never
+        # replaces it, but a job that had none takes the new one
+        picture = picture_of(task.get("result"), draft) if kind == "car" and not draft.get("picture") else None
+        if picture is not None:
+            sets["picture"] = picture
         return sets
     if started is not None and now - started > TOO_LONG:
         return _failed(at, TOOK_TOO_LONG)

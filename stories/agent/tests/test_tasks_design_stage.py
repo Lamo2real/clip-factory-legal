@@ -238,7 +238,8 @@ def test_photos_only_ask_for_likeness_and_a_name_after_the_photos(tmp_path: Path
     said = [b["text"] for b in model.calls[0]["messages"][0]["content"] if "text" in b]
     last_photo = max(i for i, t in enumerate(said) if t.startswith("Photo "))
     assert said[last_photo + 1] == design.LIKENESS_BRIEF and said[last_photo + 2] == design.NAME_IT
-    assert said[last_photo + 3].startswith("DATA as JSON:")
+    assert said[last_photo + 3] == design.PICTURE_BRIEF  # §68: the photo picture's line comes last, before DATA
+    assert said[last_photo + 4].startswith("DATA as JSON:")
     assert "never call it realistic" in design.LIKENESS_BRIEF  # honest: the rig is a drawing, not a photo
     assert strip_brands(design.LIKENESS_BRIEF + design.NAME_IT)[1] == []
 

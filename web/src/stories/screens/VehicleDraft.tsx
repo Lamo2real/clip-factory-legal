@@ -11,7 +11,7 @@
 // "Saving…" while the page keeps reading, never Keep it (that would make a second one). When the server could not save
 // it (`saveProblem`), or for a job made before §67 (several to pick from), Keep it saves the picked one as before
 // (createCharacter, its name made unique, its photos kept with it). When it stopped: the plain sentence, Try again and
-// Delete.
+// Delete. §68: the finished vehicle's own photo (its photo picture) sits above its moving drawing.
 // §66: every Design with AI is such a job, so this page serves a new person's too (the people to pick from, then the
 // person editor; back goes to Characters; unchanged by §67). A redesign's job opens its character's own page instead
 // (with `?draft=`).
@@ -23,7 +23,7 @@ import { useToast } from "../../components/Toasts.tsx";
 import { usePoll } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";
 import { ApiError } from "../../api/errors.ts";
-import { isCar, type CarInput, type Character, type CharacterInput, type ModelOverride, type PersonInput, type VehicleDraft } from "../api/types.ts";
+import { isCar, type CarInput, type Character, type CharacterInput, type ModelOverride, type PersonInput, type PhotoPicture, type VehicleDraft } from "../api/types.ts";
 import { GlassPill } from "../glass/index.ts";
 import { storiesGoLater } from "../pane.tsx";
 import { storiesHref } from "../routes.ts";
@@ -34,6 +34,7 @@ import { useWidth } from "../studio/hooks.ts";
 import { Busy, celebrate, Notice, Pick, ProgressBar, TechDetails } from "../studio/kit.tsx";
 import { CarPreview } from "../preview/CarPreview.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
+import { VehiclePhoto } from "../preview/VehiclePhoto.tsx";
 import {
   ConfirmDelete,
   draftKind,
@@ -126,13 +127,17 @@ function JobPhotos({ draft, person, looking }: { draft: VehicleDraft; person: bo
   );
 }
 
-/** A finished vehicle, big and moving (the stage follows the page's width). */
-function BigCar({ c, label }: { c: CarInput | Character; label: string }) {
+/**
+ * A finished vehicle, big and moving (the stage follows the page's width). §68: with its photo picture (the saved
+ * vehicle's, else the job's), the photo sits above the moving drawing on the same stage; the drawing stays the one canvas.
+ */
+function BigCar({ c, label, photo }: { c: CarInput | Character; label: string; photo?: PhotoPicture | null }) {
   const [box, width] = useWidth<HTMLDivElement>(320);
   const size = Math.max(160, Math.min(360, width - 24));
   if (!isCar(c)) return null;
   return (
     <div className="st-vjob__stage st-lens" ref={box}>
+      {photo ? <VehiclePhoto picture={photo} name={c.name || "The vehicle"} tall={260} /> : null}
       <CarPreview car={c.car} movementStyle={c.movementStyle} move="bounce" fit={c.car.detail !== undefined} size={size} label={label} />
     </div>
   );
@@ -387,6 +392,11 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
     /** The saved vehicle is the one shown: the server's (option 1), unless the owner picked another after Make more. */
     const showSaved = !!savedId && at === 0 && saved?.c !== "gone";
     const shown: CarInput | Character | null = showSaved ? (savedCar ?? options[0] ?? null) : (options[at] ?? null);
+    /** §68: once the saved vehicle is known its picture wins, even none (its outside photos were deleted); while it
+     *  loads nothing (never a photo it may no longer use); the job's own photo only when it is not the saved view or
+     *  the saved vehicle could not be read. */
+    const savedFailed = !!saved && saved.id === savedId && saved.c === "error";
+    const jobPhoto = showSaved ? (savedCar ? (savedCar.photoPicture ?? null) : savedFailed ? (draft.photoPicture ?? null) : null) : (draft.photoPicture ?? null);
     const title = showSaved && savedCar ? savedCar.name : draft.status === "ready" && shown ? shown.name || draftTitle(draft) : draftTitle(draft);
     const roomForMore = options.length > 0 && options.length < MAX_DRAFT_OPTIONS && options.length <= 1;
     return (
@@ -448,7 +458,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
             </>
           ) : (
             <>
-              {shown ? <BigCar key={`${round}:${at}:${savedCar ? "saved" : "option"}`} c={shown} label={`${title}, moving`} /> : null}
+              {shown ? <BigCar key={`${round}:${at}:${savedCar ? "saved" : "option"}`} c={shown} label={`${title}, moving`} photo={jobPhoto} /> : null}
               {options.length > 1 ? <CarOptions options={options} picked={at} onPick={setPicked} busy={false} max={MAX_DRAFT_OPTIONS} onMore={() => void redesign(true)} /> : null}
               {!savedId && draft.saveProblem ? <Notice tone="bad">{draft.saveProblem}</Notice> : null}
               {keeping ? <Busy>Saving photos…</Busy> : saveProblem ? <Notice tone="bad">{saveProblem}</Notice> : null}

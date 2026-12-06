@@ -714,3 +714,9 @@ them as original. (§55, ADR-111)
 
 ### BR-40 Engine sounds
 - AC1: Engine, RPMs, pitch per vehicle; all deletable (§45.54).
+
+### BR-41 A vehicle's picture is its own photo
+- AC1: A vehicle's card and page show its own outside photo, cropped to the vehicle; the drawing still moves in
+  videos (§68, ADR-128).
+- AC2: With 2 or more outside photos, Change picture picks another one.
+- AC3: Free: no paid picture model. The photo is never in videos, posts or covers. People do not change.

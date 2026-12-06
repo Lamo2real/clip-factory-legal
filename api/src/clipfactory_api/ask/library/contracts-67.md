@@ -1,5 +1,8 @@
 ## 67. Vehicles from photos only (owner request, 2026-12-04)
 
+> **§68 (2026-12-05)** closes the open "realistic look" item below: the vehicle's own photo, cropped, is its
+> picture ([§68](#68-a-vehicles-picture-is-its-own-photo-owner-decision-2026-12-05)).
+
 ADR-127. The owner: "remove the entire thing for writing my own or creating my own car. Instead, I only want to keep
 the process of pasting or attaching images, and then whatever model I choose will design it ... as soon as I hit
 design it, then I should be able to go out to other tabs while it's being developed ... there should be a page where I
@@ -117,14 +120,17 @@ API role's existing read and write on `ws/*`).
   flat lit panels, wheel style, spoke count and size, lamp shapes), and it is still a drawing: never called realistic,
   photographic or lifelike. With photos, no words and no redesign, one more line asks the helper to name it (never a
   make or a model). No make, badge or logo, ever (§45.42.6). Option 1 stays `toon` 30 (§45.48).
-- **Open, not built: a realistic look.** The vehicle is a vector cartoon drawn by code (the rig); nothing in the repo
-  sends the owner's photos to a picture model (portraits are text-to-image with no references, and their negative
-  prompt says "photo, realistic"). A truly realistic look needs image-to-image on a paid picture model (Stability AI
-  on Bedrock, us-west-2, the owner's Picture maker setting, off by default, price not confirmed). The owner's options:
+- **A realistic look: closed on 2026-12-05 by [§68](#68-a-vehicles-picture-is-its-own-photo-owner-decision-2026-12-05).**
+  The owner chose the free photo version: the owner's own photo, cropped to the vehicle, is its picture, and the rig
+  moves in videos. No paid picture model. What follows is kept as the record of the choice. The vehicle is a vector
+  cartoon drawn by code (the rig); nothing in the repo sends the owner's photos to a picture model (portraits are
+  text-to-image with no references, and their negative prompt says "photo, realistic"). A truly realistic look needs
+  image-to-image on a paid picture model (Stability AI on Bedrock, us-west-2, the owner's Picture maker setting, off
+  by default, price not confirmed). The owner's options:
   (a) **rig only**: keep the likeness brief above, maybe with option 1 at `toon` 0 (the most real proportions) for a
   single design; (b) **a realistic picture**: image-to-image from the photos on the paid Picture maker, as a still
   picture of the vehicle (it does not move in videos); (c) **both**: the rig moves in videos, and the realistic
-  picture is its portrait and card. Waits for the owner's pick and a price check.
+  picture is its portrait and card. The owner picked a free version of (c) (§68).
 - **Tests.** `api/tests/test_ws_vehicle_drafts_save.py` (new), `test_ws_vehicle_drafts.py`, `test_ws_ideas.py`,
   `stories/agent/tests/test_tasks_design_stage.py`, `web/test/storiesJobPercent.test.ts` (new),
   `storiesVehicleDrafts.test.tsx`, `storiesVehicleDesignStart.test.tsx`, `storiesCars.test.tsx`,
