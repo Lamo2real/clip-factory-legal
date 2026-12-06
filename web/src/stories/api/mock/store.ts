@@ -60,6 +60,8 @@ export interface StoredVehicleDraft extends Omit<VehicleDraft, "words"> {
   more: boolean;
   /** a design is being started (claimed, its task not made yet): reads leave it alone */
   starting?: boolean;
+  /** §68: the design's picture answer (best photo, a box per photo), set once from the first run that had one */
+  picture?: import("./characters.ts").DesignPicture;
 }
 
 export interface MockStore {

@@ -8,7 +8,8 @@
 // with its Vehicle tag. The route names (cars, car_new, car) and the kind ("car") never change.
 // §66: every design job shows on Characters; Vehicles keeps showing its own, the new vehicles' jobs (§45.51), not the
 // persons' and not the redesigns' (those show on their vehicle's page). §67: both show the same job card (its stage,
-// its percent, Cancel); a job the server saved as a vehicle says Ready and opens that vehicle.
+// its percent, Cancel); a job the server saved as a vehicle says Ready and opens that vehicle. §68: a vehicle's card
+// shows its own photo (its photo picture) when it has one, else its moving drawing.
 import "../styles/studio.css";
 import "../styles/sd-cars.css";
 import { A } from "../../components/ui.tsx";
@@ -20,6 +21,7 @@ import { DEFAULT_CAR } from "../engine/car.ts";
 import { Glass } from "../glass/index.ts";
 import { CarPreview } from "../preview/CarPreview.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
+import { VehiclePhoto } from "../preview/VehiclePhoto.tsx";
 import { storiesHref } from "../routes.ts";
 import { useAiInfo } from "../studio/ai.tsx";
 import { useArrival } from "../studio/arrive.ts";
@@ -139,7 +141,7 @@ function CarGallery({ ws }: { ws: string }) {
             <li key={c.characterId}>
               <CastCard href={storiesHref({ name: "car", characterId: c.characterId })} i={draftCount + i} arriving={arriving}>
                 <span className="st-s-cast__stage">
-                  <CastPreview c={c} size={132} label={`${c.name}, moving`} />
+                  {isCar(c) && c.photoPicture ? <VehiclePhoto picture={c.photoPicture} name={c.name} size={132} /> : <CastPreview c={c} size={132} label={`${c.name}, moving`} />}
                 </span>
                 <span className="st-s-cast__name">{c.name}</span>
                 <span className="st-s-cast__line">{c.personality || c.description || CAR_MOVE_LINE[c.movementStyle]}</span>

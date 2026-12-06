@@ -7,6 +7,7 @@ own ``ws/{userId}/{workspaceId}/`` prefix (``safe_url``); anything else is left 
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Final
 
@@ -216,6 +217,8 @@ def public_character(
         {
             "references": references,
             "portrait": portrait,
+            # §68: a vehicle's picture is one of its own outside photos (a crop stored as data, never a new file)
+            "photoPicture": _character_photo(item, references) if out["kind"] == "car" else None,
             "storyCount": story_count,
             "version": int(item.get("version") or 1),
             "createdAt": str(item.get("createdAt") or ""),
@@ -223,6 +226,89 @@ def public_character(
         }
     )
     return out
+
+
+# --- the photo picture (§68) ----------------------------------------------------------------------------------
+
+
+def photo_box(raw: Any) -> dict[str, float] | None:
+    """A checked crop box ``{x, y, w, h}`` (0..1 of the photo, left/top origin), or None when it is not one."""
+    if not isinstance(raw, Mapping):
+        return None
+    out: dict[str, float] = {}
+    for key in ("x", "y", "w", "h"):
+        value = raw.get(key)
+        if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+            return None
+        if not 0 <= value <= 1:
+            return None
+        out[key] = float(value)
+    if out["w"] <= 0 or out["h"] <= 0 or out["x"] + out["w"] > 1.001 or out["y"] + out["h"] > 1.001:
+        return None
+    return out
+
+
+def photo_aspect(raw: Any) -> float | None:
+    """The width/height of the image the model saw, or None when it is not a sane number."""
+    if isinstance(raw, bool) or not isinstance(raw, int | float) or not math.isfinite(raw):
+        return None
+    return float(raw) if 0.05 <= raw <= 20 else None
+
+
+def _outside(side: Any) -> bool:
+    return bool(side != "inside")  # §45.47: left out means outside
+
+
+def _picture(asset_id: str, url: str, box: Any, aspect: Any, *, picked: bool) -> dict[str, Any]:
+    checked = photo_box(box)
+    return {
+        "assetId": asset_id,
+        "url": url,
+        "box": checked,
+        "aspect": photo_aspect(aspect) if checked is not None else None,
+        "picked": picked,
+    }
+
+
+def _character_photo(item: Mapping[str, Any], shown: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """A vehicle's ``photoPicture``: the owner's pick while it is still an outside photo, else the first outside photo
+    with a box, else the first outside photo shown whole (how an older vehicle gets a picture with no write). Only
+    photos that have a url count. Never used for covers, videos or posts."""
+    urls = {r["assetId"]: r["url"] for r in shown}
+    outside = [
+        r
+        for r in item.get("references") or []
+        if isinstance(r, Mapping) and _outside(r.get("side")) and str(r.get("assetId") or "") in urls
+    ]
+    if not outside:
+        return None
+    pick = item.get("photoPick")
+    chosen = next((r for r in outside if pick and r.get("assetId") == pick), None)
+    picked = chosen is not None
+    if chosen is None:
+        chosen = next((r for r in outside if photo_box(r.get("box")) is not None), outside[0])
+    asset_id = str(chosen["assetId"])
+    return _picture(asset_id, urls[asset_id], chosen.get("box"), chosen.get("aspect"), picked=picked)
+
+
+def _draft_photo(item: Mapping[str, Any], photos: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """A design job's ``photoPicture`` from its stored ``picture`` (a car only; an older job has none): ``best``, else
+    the first outside photo with a box, else None."""
+    stored = item.get("picture")
+    if item.get("kind") == "person" or not isinstance(stored, Mapping):
+        return None
+    raw_boxes = stored.get("boxes")
+    boxes: Mapping[str, Any] = raw_boxes if isinstance(raw_boxes, Mapping) else {}
+    outside = [p for p in photos if _outside(p.get("side"))]
+    best = stored.get("best")
+    chosen = next((p for p in outside if best and p["assetId"] == best), None)
+    if chosen is None:
+        chosen = next((p for p in outside if photo_box(boxes.get(p["assetId"])) is not None), None)
+    if chosen is None:
+        return None
+    raw = boxes.get(chosen["assetId"])
+    box = raw if isinstance(raw, Mapping) else {}
+    return _picture(chosen["assetId"], chosen["url"], box, box.get("aspect"), picked=False)
 
 
 # --- stories --------------------------------------------------------------------------------------------------
@@ -384,6 +470,7 @@ def public_vehicle_draft(item: Mapping[str, Any], presign: Presign, user_id: str
         "effort": item.get("effort") if isinstance(item.get("effort"), str) else None,
         "message": str(item["message"]) if item.get("message") else None,
         "options": options,
+        "photoPicture": _draft_photo(item, photos),  # §68
         "startedAt": str(item.get("startedAt") or ""),
         "finishedAt": str(item["finishedAt"]) if item.get("finishedAt") else None,
         "version": int(item.get("version") or 1),

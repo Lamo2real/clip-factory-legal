@@ -755,7 +755,8 @@ def test_a_detail_survives_the_task_and_nothing_of_the_study_is_stored(tmp_path:
     db.seed(car_task(seed_photos(db, s3, 1), count=1))
     assert run(svc) == "done"
     result = db.get(PK, "TASK#T1")["result"]
-    assert set(result) == {"character", "characters"} and "study" not in json.dumps(result)
+    assert set(result) == {"character", "characters", "picture"} and "study" not in json.dumps(result)
+    assert result["picture"] == {"best": "P0", "boxes": {}}  # §68: no boxes given, the study's side photo is best
     assert result["character"]["car"]["detail"] == spider_detail()
     assert model.calls[0]["schema"]["properties"]["study"]
     assert "detail" in model.calls[0]["schema"]["properties"]["variants"]["items"]["properties"]["car"]["properties"]

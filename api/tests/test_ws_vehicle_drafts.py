@@ -85,7 +85,7 @@ def test_a_draft_designs_then_is_ready(
     assert set(draft) == {
         "draftId", "workspaceId", "name", "vehicle", "kind", "characterId", "stage", "words", "photos", "status",
         "taskId", "model", "effort", "message", "options", "startedAt", "finishedAt", "version", "createdAt",
-        "updatedAt", "progress", "stageAt", "autoSave", "savedCharacterId", "saveProblem",
+        "updatedAt", "progress", "stageAt", "autoSave", "savedCharacterId", "saveProblem", "photoPicture",
     }  # fmt: skip
     assert (draft["kind"], draft["characterId"], draft["stage"]) == ("car", None, "waiting")
     assert (draft["progress"], draft["stageAt"], draft["autoSave"], draft["savedCharacterId"]) == (

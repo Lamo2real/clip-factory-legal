@@ -178,6 +178,9 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     // A character's reference picture; a reference video is deleteReferenceVideo (the rename of CONTRACTS §45.34).
     deleteReference: async (ws, characterId, assetId) =>
       (await call<{ character: Character }>("DELETE", w(ws, `/characters/${id(characterId)}/references/${id(assetId)}`))).character,
+    // §68: the vehicle's picture is this outside photo of its own
+    setVehiclePicture: async (ws, characterId, assetId) =>
+      (await call<{ character: Character }>("PUT", w(ws, `/characters/${id(characterId)}/picture`), { assetId })).character,
     makePortrait: async (ws, characterId) => (await call<{ job: ProductionJob }>("POST", w(ws, `/characters/${id(characterId)}/portrait`))).job,
     deletePortrait: (ws, characterId) => call<void>("DELETE", w(ws, `/characters/${id(characterId)}/portrait`)),
     designUpload: (ws, file) => call<Upload>("POST", w(ws, "/characters/design/uploads"), file),

@@ -38,6 +38,7 @@ EXPECTED: set[tuple[str, str]] = {
     ("POST", f"{CHAR}/references"),
     ("POST", f"{CHAR}/references/01J0000000000000000000000D/complete"),
     ("DELETE", f"{CHAR}/references/01J0000000000000000000000D"),
+    ("PUT", f"{CHAR}/picture"),  # §68: the vehicle's photo picture
     ("POST", f"{CHAR}/portrait"),
     ("DELETE", f"{CHAR}/portrait"),
     ("GET", f"{W}/stories"),

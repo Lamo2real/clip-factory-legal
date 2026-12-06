@@ -962,7 +962,9 @@ def reference_delete(app: App, req: Request) -> Response:
     if ref is None:
         raise not_found(NO_PICTURE)
     update = _refs_update(ctx, item)
-    update.sets["references"] = [r for r in refs if r.get("assetId") != asset_id]
+    update.sets["references"] = [r for r in refs if r.get("assetId") != asset_id]  # its §68 box goes with it
+    if item.get("photoPick") == asset_id:  # §68: the picture falls back to another outside photo on read
+        update.removes.append("photoPick")
     try:
         update.run(ctx.store)
     except db.ConditionFailed as e:
@@ -971,6 +973,40 @@ def reference_delete(app: App, req: Request) -> Response:
     key = ref.get("key")
     if isinstance(key, str) and key.startswith(shapes.character_prefix(ctx.user_id, ctx.ws_id, item["characterId"])):
         app.media.delete(key)
+    return ok({"character": _public_character(ctx, _character(ctx))})
+
+
+NOT_A_VEHICLE_PICTURE = "Only vehicles have a photo picture."
+PICK_OUTSIDE = "Pick an outside photo."
+
+
+def vehicle_picture(app: App, req: Request) -> Response:
+    """``PUT …/characters/{characterId}/picture`` ``{assetId}`` → ``{character}`` (§68): which outside photo is the
+    vehicle's picture. Fenced on ``refsVersion`` like the reference routes, so an open editor's ``version`` stays
+    valid. Only data changes; no file is made."""
+    ctx = _ctx(app, req)
+    item = _character(ctx)
+    body = validate.obj(req.json())
+    validate.only_keys(body, ("assetId",))
+    if (item.get("kind") or "person") != "car":
+        raise bad_request(NOT_A_VEHICLE_PICTURE)
+    asset_id = body.get("assetId")
+    ref = next(
+        (
+            r
+            for r in item.get("references") or []
+            if isinstance(asset_id, str) and r.get("assetId") == asset_id and r.get("side") != "inside"
+        ),
+        None,
+    )
+    if ref is None:
+        raise bad_request(PICK_OUTSIDE, "assetId")
+    update = _refs_update(ctx, item)
+    update.sets["photoPick"] = asset_id
+    try:
+        update.run(ctx.store)
+    except db.ConditionFailed as e:
+        raise conflict(CHARACTER_CHANGED) from e
     return ok({"character": _public_character(ctx, _character(ctx))})
 
 
@@ -2232,6 +2268,7 @@ ROUTES: list[Route] = [
     route("POST", W + "/characters/{characterId}/references", reference_upload),
     route("POST", W + "/characters/{characterId}/references/{assetId}/complete", reference_complete),
     route("DELETE", W + "/characters/{characterId}/references/{assetId}", reference_delete),
+    route("PUT", W + "/characters/{characterId}/picture", vehicle_picture),  # §68
     route("POST", W + "/characters/{characterId}/portrait", make_portrait),
     route("DELETE", W + "/characters/{characterId}/portrait", delete_portrait),
     route("GET", W + "/stories", list_stories),
