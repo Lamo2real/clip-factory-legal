@@ -59,3 +59,44 @@ export function CarPreview({ car, movementStyle, expression = "neutral", move = 
   }, [car, movementStyle, expression, move, size, playing, active, style, fit, view]);
   return <canvas ref={ref} className="st-character-preview st-car-preview" style={{ width: size, height: size }} role="img" aria-label={label} />;
 }
+
+/** One loop of a vehicle's moves, in seconds (the engine's CAR_LOOP). */
+const LOOP_SECONDS = 2.4;
+
+/**
+ * The rows of the square drawing a vehicle really uses over one whole loop of `move` (car, shadow and bounce), as
+ * parts of the square (0..1), with `margin` more on each side; null where it cannot be measured (no canvas). Drawn
+ * once off-screen, small, at the preview's 30 frames a second (§68: the finished job page shows only this band under
+ * the photo).
+ */
+export function drawnBand(car: CarLook, movementStyle: MovementStyle, move: CarMove, art: ArtStyle, fit: boolean | undefined, margin = 0.04): { top: number; height: number } | null {
+  if (typeof document === "undefined") return null;
+  const S = 120;
+  const canvas = document.createElement("canvas");
+  canvas.width = S;
+  canvas.height = S;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  let lo = S;
+  let hi = -1;
+  try {
+    for (let f = 0; f < LOOP_SECONDS * 30; f += 1) {
+      ctx.clearRect(0, 0, S, S);
+      drawPrims(ctx, previewCar(car, movementStyle, "neutral", move, f / 30, S, art, fit ? { fit } : undefined), 1);
+      const d = ctx.getImageData(0, 0, S, S).data;
+      for (let y = 0; y < lo; y += 1) if (rowUsed(d, y, S)) { lo = y; break; }
+      for (let y = S - 1; y > hi; y -= 1) if (rowUsed(d, y, S)) { hi = y; break; }
+    }
+  } catch {
+    return null;
+  }
+  if (hi < lo) return null;
+  const top = Math.max(0, lo / S - margin);
+  const bottom = Math.min(1, (hi + 1) / S + margin);
+  return { top, height: bottom - top };
+}
+
+function rowUsed(d: Uint8ClampedArray, y: number, S: number): boolean {
+  for (let x = 0; x < S; x += 1) if (d[(y * S + x) * 4 + 3]! > 8) return true;
+  return false;
+}

@@ -32,10 +32,21 @@
 .st-vjob__stage {
   display: grid;
   place-items: center;
+  gap: var(--s3);
   padding: var(--s4);
   border-radius: var(--st-r-inner);
   background: var(--st-tint-card);
   box-shadow: var(--st-sheen);
+}
+
+/* Under the photo (§68): only the band of the square drawing the vehicle moves in, so no empty sky sits between them. */
+.st-vjob__band {
+  display: block;
+  overflow: hidden;
+}
+
+.st-vjob__band-in {
+  display: block;
 }
 
 .st-vjob__more .st-s-actionbar {

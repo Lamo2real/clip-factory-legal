@@ -17,7 +17,7 @@
 // (with `?draft=`).
 import "../styles/studio.css";
 import "../styles/sd-cars.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { A } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { usePoll } from "../../lib/hooks.ts";
@@ -32,7 +32,8 @@ import { CarOptions } from "../studio/CarOptions.tsx";
 import { CharacterEditor } from "../studio/CharacterEditor.tsx";
 import { useWidth } from "../studio/hooks.ts";
 import { Busy, celebrate, Notice, Pick, ProgressBar, TechDetails } from "../studio/kit.tsx";
-import { CarPreview } from "../preview/CarPreview.tsx";
+import { CarPreview, drawnBand } from "../preview/CarPreview.tsx";
+import { useArt } from "../preview/art.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
 import { VehiclePhoto } from "../preview/VehiclePhoto.tsx";
 import {
@@ -131,14 +132,39 @@ function JobPhotos({ draft, person, looking }: { draft: VehicleDraft; person: bo
  * A finished vehicle, big and moving (the stage follows the page's width). §68: with its photo picture (the saved
  * vehicle's, else the job's), the photo sits above the moving drawing on the same stage; the drawing stays the one canvas.
  */
+/**
+ * Under the photo (§68) only the band of the square drawing the moving vehicle really uses shows, so the photo and the
+ * drawing sit together with no empty sky between them. The band is measured for this vehicle over its whole bounce
+ * (drawnBand), with room to spare. Where it cannot be measured, this one fits every vehicle: measured on 6 Dec over the
+ * whole bounce, every 1/30 s, all 12 bodies at lengths and heights 0.7..1.4, fitted or not, and fitted realistic
+ * profiles from the tallest (length/height 150, roof 100) to the longest, reach 0.17 (a tall van mid-bounce) to 0.73
+ * (the shadow) of the square.
+ */
+export const DRAWING_BAND = { top: 0.13, height: 0.64 } as const;
+
 function BigCar({ c, label, photo }: { c: CarInput | Character; label: string; photo?: PhotoPicture | null }) {
   const [box, width] = useWidth<HTMLDivElement>(320);
+  const art = useArt();
+  const car = isCar(c) ? c.car : null;
+  const fit = car ? car.detail !== undefined : false;
+  const style = c.movementStyle;
+  const band = useMemo(() => (photo && car ? (drawnBand(car, style, "bounce", art, fit) ?? DRAWING_BAND) : DRAWING_BAND), [photo, car, style, art, fit]);
   const size = Math.max(160, Math.min(360, width - 24));
   if (!isCar(c)) return null;
+  const drawing = <CarPreview car={c.car} movementStyle={c.movementStyle} move="bounce" fit={fit} size={size} label={label} />;
   return (
     <div className="st-vjob__stage st-lens" ref={box}>
       {photo ? <VehiclePhoto picture={photo} name={c.name || "The vehicle"} tall={260} /> : null}
-      <CarPreview car={c.car} movementStyle={c.movementStyle} move="bounce" fit={c.car.detail !== undefined} size={size} label={label} />
+      {photo ? (
+        // §68: under the photo, only the band of the square the vehicle moves in (the rest is empty sky and ground).
+        <span className="st-vjob__band" style={{ width: size, height: Math.ceil(size * band.height) }}>
+          <span className="st-vjob__band-in" style={{ marginTop: -Math.floor(size * band.top) }}>
+            {drawing}
+          </span>
+        </span>
+      ) : (
+        drawing
+      )}
     </div>
   );
 }
