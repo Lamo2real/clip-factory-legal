@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { errors, expect, type Locator, type Page } from "@playwright/test";
 import { settingsPath, TREES } from "../src/lib/settingsTree.ts";
 import { allSteps, GUIDES } from "../src/setup/index.ts";
 
@@ -28,9 +28,37 @@ export const ROUTES: string[] = [
 ];
 export const WIDTHS = [320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1440, 1920] as const;
 
+/** What still counts as loading, for settle's error: it tells a slow load from "could not start". */
+async function stillLoading(page: Page) {
+  const left = page
+    .evaluate(() =>
+      Array.from(document.querySelectorAll(".skeleton, .boot"), (el) =>
+        [el.getAttribute("class"), `in ${el.parentElement?.getAttribute("class") ?? el.parentElement?.tagName}`, el.getAttribute("aria-label"), el.textContent?.trim().slice(0, 80)]
+          .filter(Boolean)
+          .join(" "),
+      ),
+    )
+    .then((found) => found.join("; ") || "nothing left now")
+    .catch(() => "the page could not be read");
+  let timer: NodeJS.Timeout | undefined;
+  const gaveUp = new Promise<string>((resolve) => (timer = setTimeout(resolve, 3_000, "the page did not answer")));
+  try {
+    return await Promise.race([left, gaveUp]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Waits until the screen has its data (no skeletons) and entrance animations have settled. */
 export async function settle(page: Page) {
-  await page.waitForFunction(() => !document.querySelector(".skeleton, .boot"), undefined, { timeout: 15_000 });
+  // Looked at on a timer, not on animation frames (waitForFunction's default): when frames are very slow to come
+  // (Linux WebKit paints without a GPU) the check would not look again at a page that has already loaded.
+  try {
+    await page.waitForFunction(() => !document.querySelector(".skeleton, .boot"), undefined, { timeout: 15_000, polling: 100 });
+  } catch (e) {
+    if (!(e instanceof errors.TimeoutError)) throw e;
+    throw new Error(`settle: still loading after 15 s on ${page.url()}: ${await stillLoading(page)}`, { cause: e });
+  }
   await page.evaluate(() => document.fonts.ready);
   // Pages have no entrance of their own (a page change is an instant swap, docs/CONTRACTS.md §20.16); this leaves
   // room for the small things inside them that still arrive (a badge popping in, a list rising).

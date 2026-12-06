@@ -98,30 +98,39 @@ test.describe("on a phone", () => {
     const hit = page.getByRole("listbox", { name: "Settings found" }).getByRole("option").first();
     await expect(hit).toContainText("Error sound");
     await expect(hit).toContainText("Look & feel › Sounds");
+    // The light lasts 2 seconds, which a busy test machine can spend before it gets to look: the page itself records
+    // the light from the moment it comes on, so the watcher goes in before the tap.
+    await page.evaluate(() => {
+      type Lit = { focused: boolean; at1900?: boolean; at2100?: boolean };
+      const w = window as unknown as { __cfFoundLit?: Lit };
+      const watch = new MutationObserver((records) => {
+        for (const r of records) {
+          const el = r.target as HTMLElement;
+          if (el.id !== "error-sound" || !el.classList.contains("is-found")) continue;
+          watch.disconnect();
+          const lit: Lit = (w.__cfFoundLit = { focused: document.activeElement === el });
+          setTimeout(() => (lit.at1900 = el.classList.contains("is-found")), 1900);
+          setTimeout(() => (lit.at2100 = el.classList.contains("is-found")), 2100);
+          return;
+        }
+      });
+      watch.observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+    });
     await hit.click();
     await expect(page).toHaveURL(/\/settings\/look-and-feel\/sounds#error-sound$/);
     const apple = page.locator("#error-sound");
-    await expect(apple).toHaveClass(/is-found/);
     await expect(apple).toBeFocused();
     await expect(apple).toBeInViewport();
     // A tall apple (30 cards) lands at the top, so its heading and leaf are on screen, not scrolled away above.
     await expect(page.getByRole("heading", { name: "When it can't" })).toBeInViewport();
     await expect(apple.locator(".apple__leaf")).toBeInViewport();
-    // The light fades after 2 seconds (measured in the page, so a busy test machine cannot make it flaky).
-    const lit = await apple.evaluate(
-      (el) =>
-        new Promise<number>((resolve) => {
-          const start = performance.now();
-          const watch = new MutationObserver(() => {
-            if (!el.classList.contains("is-found")) {
-              watch.disconnect();
-              resolve(performance.now() - start);
-            }
-          });
-          watch.observe(el, { attributes: true, attributeFilter: ["class"] });
-        }),
-    );
-    expect(lit).toBeLessThan(2100);
+    // The light fades after 2 seconds.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __cfFoundLit?: object }).__cfFoundLit ?? null), {
+        message: "the apple lights up with the focus on it, is still lit at 1.9 s and has faded by 2.1 s",
+      })
+      .toEqual({ focused: true, at1900: true, at2100: false });
+    await expect(apple).not.toHaveClass(/is-found/);
   });
 
   test("searching “write a skill” finds Add a skill, which leads to Write a skill (§18.7)", async ({ page }) => {

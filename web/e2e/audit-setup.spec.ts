@@ -206,6 +206,27 @@ test.describe("back from the platform on a 320 px phone", () => {
   });
 });
 
+/** Waits until the page has not moved for 300 ms and at least 5 frames. */
+const scrollAtRest = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = scrollY;
+        let since = performance.now();
+        let calm = 0;
+        const tick = () => {
+          if (scrollY !== last) {
+            last = scrollY;
+            since = performance.now();
+            calm = 0;
+          } else calm++;
+          if (calm >= 5 && performance.now() - since >= 300) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+
 // Resume where you left, at the narrowest and widest screens (the full journeys run at 375 and 1440).
 for (const size of [
   { width: 320, height: 640, touch: true },
@@ -216,22 +237,40 @@ for (const size of [
   test(`a reload at ${size.width} px reopens the first step not done`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, hasTouch: size.touch, isMobile: size.touch });
     const page = await ctx.newPage();
+    // Notes each time the page follows to a step by itself (the test's own scrolls name no behaviour).
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cfFollowed: string[] };
+      w.__cfFollowed = [];
+      const real = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (this: Element, arg?: boolean | ScrollIntoViewOptions) {
+        if (typeof arg === "object" && arg.behavior === "smooth" && this.id.startsWith("step-")) w.__cfFollowed.push(this.id.slice("step-".length));
+        real.call(this, arg);
+      };
+    });
     await page.goto("/settings/posting/setup/instagram");
     await settle(page);
     // Optional steps ("Business portfolio, if Meta asks") stay folded and never hold the resume point.
     const ids = GUIDES.instagram.parts[0]!.steps.filter((s) => !s.optional).map((s) => s.id);
-    for (const id of ids) {
+    const next = GUIDES.instagram.parts[1]!.steps[0]!.id;
+    for (const [i, id] of ids.entries()) {
       const did = step(page, id).getByRole("button", { name: "I did this" });
       await did.evaluate((e) => e.scrollIntoView({ block: "center" }));
       if (size.touch) await did.tap();
       else await did.click();
       await expect(step(page, id)).toHaveAttribute("data-done", "true");
+      // The page now moves to the next step by itself (160 ms later, smoothly). A tap aimed while it moves can be
+      // lost, so wait for that move to start and to end.
+      const after = ids[i + 1] ?? next;
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { __cfFollowed: string[] }).__cfFollowed), { message: `the page follows to ${after}` })
+        .toContain(after);
+      await scrollAtRest(page);
+      await expect(step(page, after)).toBeInViewport();
     }
     await page.waitForFunction((n) => (JSON.parse(sessionStorage.getItem("cf-mock-setup") ?? "{}").instagram?.stepsDone ?? []).length === n, ids.length);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.reload();
     await settle(page);
-    const next = GUIDES.instagram.parts[1]!.steps[0]!.id;
     await expect(step(page, next)).toHaveClass(/is-current/);
     await expect(step(page, next).locator(".gstep__head")).toBeInViewport();
     expect(await problems(page, "resumed", size.touch)).toEqual([]);
