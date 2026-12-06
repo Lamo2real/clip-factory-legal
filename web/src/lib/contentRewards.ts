@@ -369,6 +369,11 @@ export function crSetupCount(c: CrConnection | null | undefined): number {
   return Object.values(crStepsDone(c)).filter(Boolean).length;
 }
 
+/** All 3 steps done and nobody is waited for: the "About 10 minutes · Free" line is not shown any more (§69). */
+export function crSetupDone(c: CrConnection | null | undefined): boolean {
+  return crSetupCount(c) === 3 && !(c?.pilotSentAt && !c.canSubmit);
+}
+
 /** The setup card's line when GET /v1/contentrewards failed and nothing is kept yet (never "Not started"). */
 export const CR_LOAD_FAILED = "Couldn't load.";
 /** The setup card's line after Content Rewards said no, until the email to them went. */

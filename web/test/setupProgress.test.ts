@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlatformSetup } from "../src/api/types.ts";
-import { computeReady, doneLine, notStarted, progressOf, stateLine, stepDone, stillConnectedLine } from "../src/lib/setupProgress.ts";
+import { computeReady, doneLine, fullyReady, notStarted, progressOf, stateLine, stepDone, stillConnectedLine } from "../src/lib/setupProgress.ts";
 import { allSteps, GUIDES } from "../src/setup/index.ts";
 
 const blank = (patch: Partial<PlatformSetup> = {}): PlatformSetup => ({
@@ -97,5 +97,24 @@ describe("setup progress (§17.1)", () => {
     expect(doneLine("X", { ...x, ready: false })).toBe("Connected.");
     expect(doneLine("X", { ...x, ready: false, account: { platform: "x", status: "needs_reconnect" } })).toBe("X logged Clip Factory out. Press Connect again.");
     expect(stillConnectedLine("@lamo")).toBe("Still connected as @lamo. Nothing changed.");
+  });
+});
+
+describe("fullyReady: when the time and cost line goes (§69)", () => {
+  const ready = (patch: Partial<PlatformSetup> = {}) => blank({ ready: true, account: { platform: "youtube", status: "connected" }, gates: [], ...patch });
+
+  it("only for a card that says plain Ready", () => {
+    expect(fullyReady(ready())).toBe(true);
+    expect(stateLine(GUIDES.youtube, ready())).toBe("Ready");
+  });
+
+  it("stays while not read yet, not set up, part way, needing the owner or waiting for review", () => {
+    expect(fullyReady(undefined)).toBe(false);
+    expect(fullyReady(blank())).toBe(false);
+    expect(fullyReady(blank({ stepsDone: ["ready-channel"] }))).toBe(false);
+    expect(fullyReady(blank({ account: { platform: "youtube", status: "connected" }, gates: [{ key: "published_app", state: "action" }] }))).toBe(false);
+    expect(fullyReady(ready({ account: { platform: "youtube", status: "needs_reconnect" } }))).toBe(false);
+    expect(fullyReady(ready({ account: { platform: "youtube", status: "choose_account" } }))).toBe(false);
+    expect(fullyReady(ready({ platform: "tiktok", gates: [{ key: "posting_audit", state: "limited" }] }))).toBe(false);
   });
 });

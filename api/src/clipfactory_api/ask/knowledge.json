@@ -1,5 +1,5 @@
 {
- "version": "0f3cddb84a57",
+ "version": "d59fc38a75c7",
  "parts": [
   {
    "id": "app-map",
@@ -436,6 +436,12 @@
    "title": "CONTRACTS: 68. A vehicle's picture is its own photo (owner decision, 2026-12-05)",
    "line": "ADR-128. The owner picked the free photo version of §67's open \"realistic look\" item: the owner's own photo,",
    "chars": 9153
+  },
+  {
+   "id": "contracts-69",
+   "title": "CONTRACTS: 69. The setup time goes once it is Ready (owner request, 2026-12-06)",
+   "line": "The owner saw \"About 20 minutes · Free\" under accounts that already said \"Ready\", asked what it meant, and answered",
+   "chars": 1549
   },
   {
    "id": "adr-01",

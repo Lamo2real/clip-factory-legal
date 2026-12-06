@@ -19,7 +19,7 @@ import { X_MONTHLY_USD } from "../../../lib/metrics.ts";
 import { prefersReducedMotion } from "../../../lib/prefs.ts";
 import { useHash } from "../../../lib/router.ts";
 import { scrollIntoViewSettled } from "../../../lib/settledScroll.ts";
-import { doneLine, postsPrivate, progressOf, stepDone, stillConnectedLine } from "../../../lib/setupProgress.ts";
+import { doneLine, fullyReady, postsPrivate, progressOf, stepDone, stillConnectedLine } from "../../../lib/setupProgress.ts";
 import { settingsPath } from "../../../lib/settingsTree.ts";
 import { MAC_OPEN_BUTTON, macOn } from "../../../lib/tiktokMac.ts";
 import { cheerOnNextTap } from "../../../lib/sound.ts";
@@ -441,7 +441,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
         </span>
         <div className="setup-head__text">
           <h1 className="setup-head__title">Set up {guide.name}</h1>
-          <p className="setup-head__meta">{timeLine(guide)}</p>
+          {fullyReady(setup) ? null : <p className="setup-head__meta">{timeLine(guide)}</p>}
           <p className="setup-head__checked">
             <Icon name="checkCircle" size={16} />
             {/* The date never splits across two lines ("16 / Nov 2026"). */}

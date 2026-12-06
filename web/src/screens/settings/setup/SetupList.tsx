@@ -11,11 +11,11 @@ import { ProgressRing } from "../../../components/ProgressRing.tsx";
 import { SkipConfirm } from "../../../components/SkipConfirm.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { A, Button, ErrorPanel, Skeleton } from "../../../components/ui.tsx";
-import { progressOf, stateLine } from "../../../lib/setupProgress.ts";
+import { fullyReady, progressOf, stateLine } from "../../../lib/setupProgress.ts";
 import { isFinished, listCount, skippedNote, todoRows, todoVisible } from "../../../lib/setupTodo.ts";
 import { GUIDES, SETUP_ORDER, timeLine } from "../../../setup/index.ts";
 import { Apple, Panel } from "../parts.tsx";
-import { CR_LOAD_FAILED, CR_SETUP_PATH, crCardLine, crSetupCount, crSnapshot, useCr } from "../../../lib/contentRewards.ts";
+import { CR_LOAD_FAILED, CR_SETUP_PATH, crCardLine, crSetupCount, crSetupDone, crSnapshot, useCr } from "../../../lib/contentRewards.ts";
 import { crBridge } from "../../../lib/crConnect.ts";
 import { staggerStyle } from "../../../lib/drawIn.tsx";
 import { useSetup } from "./useSetup.ts";
@@ -93,7 +93,8 @@ export function SetupList() {
                       <span className="setup-card__name">{guide.name}</span>
                       {/* Skipped says so here too, the same word as the floating list. */}
                       <span className="setup-card__state">{isSkipped && row ? row.line : stateLine(guide, setup)}</span>
-                      <span className="setup-card__time">{timeLine(guide)}</span>
+                      {/* How long it takes matters only while there is something to set up (§69). */}
+                      {fullyReady(setup) ? null : <span className="setup-card__time">{timeLine(guide)}</span>}
                     </span>
                     <ProgressRing value={progress.fraction} size={48} stroke={6} label={`${guide.name} progress`}>
                       {setup?.ready ? <Icon name="check" size={18} /> : null}
@@ -216,7 +217,7 @@ export function CrCardPart() {
               <span className="setup-card__text">
                 <span className="setup-card__name">Content Rewards</span>
                 <span className="setup-card__state">{crCardLine(conn, !!crBridge())}</span>
-                <span className="setup-card__time">About 10 minutes · Free</span>
+                {crSetupDone(conn) ? null : <span className="setup-card__time">About 10 minutes · Free</span>}
               </span>
               <ProgressRing value={n / 3} size={48} stroke={6} label="Content Rewards progress">
                 {n === 3 ? <Icon name="check" size={18} /> : null}
