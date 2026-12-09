@@ -66,6 +66,7 @@ try again in a minute, §17.4), `internal`.
 | POST `/v1/accounts/{platform}/connect` | – | `{ "authorizeUrl", "expiresAt" }` (§17.4; superseded the phase-1 `501`) |
 | GET `/v1/posts` | query `clipId?` | `{ "posts": Post[] }` |
 | GET `/v1/insights` | – | `{ "learnings": Learning[], "posts": Post[] }` (posts with metrics) |
+| GET `/v1/insights/recent` | – | `RecentViews` `{ "hours": 48, "since", "views", "posts" }`: Home's views in the last 48 hours (§70) |
 | GET `/v1/lessons` | – | `{ "lessons": Lesson[], "creators": LessonCreator[], "checkedAt"? }` (§16.12) |
 | PATCH `/v1/lessons/{lessonId}` | `{ "status": "off" \| "on" }` | `{ "lesson": Lesson }` (§16.12; 404 unknown or deleted) |
 | DELETE `/v1/lessons/{lessonId}` | – | `204` (§16.12: a tombstone stays; 404 unknown) |

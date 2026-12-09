@@ -565,6 +565,16 @@ class Store:
             start = page.last_key
         return items if cap is None else items[:cap]
 
+    def query_between(self, pk: str, lo: str, hi: str, *, newest_first: bool = False, limit: int = 1) -> list[Item]:
+        """One page of ``pk``'s items with ``lo <= sk <= hi`` (e.g. a post's STAT# snapshots up to a moment)."""
+        out = self._table.query(
+            KeyConditionExpression="pk = :pk AND sk BETWEEN :lo AND :hi",
+            ExpressionAttributeValues={":pk": pk, ":lo": lo, ":hi": hi},
+            ScanIndexForward=not newest_first,
+            Limit=limit,
+        )
+        return [from_dynamo(i) for i in out.get("Items", [])]
+
     def query_stats_due(self, max_sk: str, *, cap: int = 2000) -> list[Item]:
         """Posts due for a stats poll: sparse gsi2 ``gsi2pk = "STATS" AND gsi2sk <= max_sk``, oldest due first."""
         items: list[Item] = []

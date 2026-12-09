@@ -116,6 +116,7 @@ ROUTES: list[Route] = [
     route("POST", "/v1/setup/{platform}/check", setup.check),
     route("GET", "/v1/posts", system.list_posts),
     route("GET", "/v1/insights", system.insights),
+    route("GET", "/v1/insights/recent", system.recent),
     route("GET", "/v1/lessons", lessons.list_lessons),
     route("PATCH", "/v1/lessons/{lessonId}", lessons.patch_lesson),
     route("DELETE", "/v1/lessons/{lessonId}", lessons.delete_lesson),

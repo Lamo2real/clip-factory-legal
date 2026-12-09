@@ -1,5 +1,5 @@
 {
- "version": "d59fc38a75c7",
+ "version": "34e16b9c90bb",
  "parts": [
   {
    "id": "app-map",
@@ -57,7 +57,7 @@
    "id": "contracts-5",
    "title": "CONTRACTS: 5. HTTP API (API Gateway HTTP API v2 → Lambda `cf-prod-api`)",
    "line": "Base: ${apiUrl}/v1. JSON in and out, camelCase. Every route requires the JWT except GET /v1/health.",
-   "chars": 18467
+   "chars": 18603
   },
   {
    "id": "contracts-6",
@@ -442,6 +442,12 @@
    "title": "CONTRACTS: 69. The setup time goes once it is Ready (owner request, 2026-12-06)",
    "line": "The owner saw \"About 20 minutes · Free\" under accounts that already said \"Ready\", asked what it meant, and answered",
    "chars": 1549
+  },
+  {
+   "id": "contracts-70",
+   "title": "CONTRACTS: 70. Home's views: the last 48 hours (owner request, 2026-12-09)",
+   "line": "The owner, of Home's views card (\"282.2K · views after 48 hours\"): \"Are you sure that this … actually is after 48",
+   "chars": 2193
   },
   {
    "id": "adr-01",
@@ -1198,6 +1204,12 @@
    "title": "DECISIONS: ADR-128 A vehicle's picture is a crop stored as data on its own photo",
    "line": "§68: a vehicle's picture is the owner's own outside photo, cropped to the vehicle by a box the design call returns.",
    "chars": 2842
+  },
+  {
+   "id": "adr-129",
+   "title": "DECISIONS: ADR-129 Home's views in the last 48 hours come from the STAT# snapshots, read on request",
+   "line": "Home's card said \"views after 48 hours\" but summed every post's latest views, all time (§70). The",
+   "chars": 1540
   },
   {
    "id": "architecture-overview",
