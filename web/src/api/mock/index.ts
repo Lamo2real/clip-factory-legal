@@ -6,7 +6,7 @@ import { clipOptionsProblem, presetOf, presetProblem } from "../../lib/preset.ts
 import { TIKTOK_PICK_AGAIN } from "../../lib/upload.ts";
 import { videoFileName } from "../../lib/tiktokYourself.ts";
 import { PLATFORM_LABEL, PLATFORM_ORDER } from "../../lib/format.ts";
-import { recentViews } from "../../lib/recentViews.ts";
+import { recentViews } from "../../lib/viewsLately.ts";
 import { MOMENTS, PLATFORMS, STEP_KEYS, coverArt, seed, stepsAt, thumbArt, ulid, type Store } from "./fixtures.ts";
 import { installMockLiveControls, mockLive } from "./live.ts";
 import { lineFor, sampleLine, SCRIPT } from "./jobLive.ts";

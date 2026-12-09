@@ -23790,7 +23790,7 @@ hours. This wins over §12.5 and any earlier text about this card.
   that gained views in the window; with none, "No new views yet". The odometer roll, the one-line fit (§12.5) and
   "Could not get the numbers right now. Check back later." stay. Library's total and `GET /v1/insights` are unchanged
   (all time).
-- **Mock.** `web/src/lib/recentViews.ts` does the same sum over the mock's snapshots.
+- **Mock.** `web/src/lib/viewsLately.ts` does the same sum over the mock's snapshots.
 - Stored shapes are unchanged; no new AWS resource (the route is served by `ANY /v1/{proxy+}`). [ADR-129](DECISIONS.md#adr-129-homes-views-in-the-last-48-hours-come-from-the-stat-snapshots-read-on-request).
-- Tests: `api/tests/test_recent_views.py`, `web/test/recentViews.test.ts`, `web/test/shellAudit.test.tsx`,
+- Tests: `api/tests/test_recent_views.py`, `web/test/viewsLately.test.ts`, `web/test/shellAudit.test.tsx`,
   `web/test/homeError.test.tsx`.

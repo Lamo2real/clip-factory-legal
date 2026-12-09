@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Post } from "../src/api/types.ts";
-import { recentViews } from "../src/lib/recentViews.ts";
+import { recentViews } from "../src/lib/viewsLately.ts";
 
 // The mock's copy of the server's sum (api/tests/test_recent_views.py has the same cases). The owner (2026-12-09):
 // "make sure that it is in the last 48 hours".
