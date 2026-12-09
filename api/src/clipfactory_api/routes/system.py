@@ -6,7 +6,7 @@ import re
 from datetime import timedelta
 from typing import Any
 
-from .. import attachments, db, learn, posts, s3, settings, validate
+from .. import attachments, db, learn, posts, recent_views, s3, settings, validate
 from ..app import App
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, conflict
@@ -163,3 +163,8 @@ def insights(app: App, req: Request) -> Response:
     learnings = [learn.public_learning(i) for i in page.items]
     measured = [posts.public_post(p) for p in posts.all_posts(app.store, req.user_id) if p.get("metrics")]
     return ok({"learnings": learnings, "posts": measured})
+
+
+def recent(app: App, req: Request) -> Response:
+    """``GET /v1/insights/recent``: Home's views in the last 48 hours (§70)."""
+    return ok(recent_views.recent_views(app.store, req.user_id, posts.all_posts(app.store, req.user_id), app.clock()))

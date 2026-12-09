@@ -1070,6 +1070,17 @@ export interface PlatformPerformance {
   via?: "mac";
 }
 
+/** GET /v1/insights/recent: Home's views in the last `hours` (48) hours, summed over posts (§70). */
+export interface RecentViews {
+  hours: number;
+  /** The window's start (ISO). */
+  since: string;
+  /** Views gained since then. */
+  views: number;
+  /** Posts that gained views since then. */
+  posts: number;
+}
+
 export interface SeriesPoint {
   at: string;
   views: number;
@@ -2513,6 +2524,8 @@ export interface Api {
   deleteVerificationFile(filename: string): Promise<void>;
   listPosts(clipId?: string): Promise<Post[]>;
   insights(): Promise<{ learnings: Learning[]; posts: Post[] }>;
+  /** GET /v1/insights/recent: views in the last 48 hours, for Home's views card (§70). */
+  recentViews(): Promise<RecentViews>;
   /** GET /v1/lessons: Settings › Clip making › What it learned (§16.12). */
   listLessons(): Promise<LessonsView>;
   /** PATCH /v1/lessons/{lessonId} `{ status: "off" | "on" }`. */

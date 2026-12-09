@@ -103,10 +103,10 @@ describe("Stop job waits for Undo outside the page (F009)", () => {
 });
 
 describe("Home still shows its lists when the numbers fail (F010)", () => {
-  it("a failed insights call blanks only the views", async () => {
+  it("a failed numbers call blanks only the views", async () => {
     fake.listJobs = vi.fn(async () => ({ jobs: [], nextCursor: null }));
     fake.listClips = vi.fn(async () => []);
-    fake.insights = vi.fn(async () => {
+    fake.recentViews = vi.fn(async () => {
       throw new Error("boom");
     });
     const data = await loadHome();
@@ -118,7 +118,7 @@ describe("Home still shows its lists when the numbers fail (F010)", () => {
       throw new Error("down");
     });
     fake.listClips = vi.fn(async () => []);
-    fake.insights = vi.fn(async () => ({ posts: [] }) as unknown as Awaited<ReturnType<Api["insights"]>>);
+    fake.recentViews = vi.fn(async () => ({ hours: 48, since: "2026-12-07T12:00:00.000Z", views: 0, posts: 0 }));
     await expect(loadHome()).rejects.toThrow("down");
   });
 });
@@ -206,5 +206,14 @@ describe("mock knobs for Show older jobs and a failing Make clips (F078, F079)",
     const body = { source: { type: "link" as const, url: "https://youtu.be/dQw4w9WgXcQ" }, clipTarget: { min: 5, max: 10 } };
     await expect(m.createJob(body)).rejects.toMatchObject({ status: 503 });
     await expect(m.createJob(body)).resolves.toMatchObject({ status: "queued" });
+  });
+});
+
+describe("Home's views card counts the last 48 hours (§70)", () => {
+  it("shows the views gained in the window and the posts that gained them", async () => {
+    fake.listJobs = vi.fn(async () => ({ jobs: [], nextCursor: null }));
+    fake.listClips = vi.fn(async () => []);
+    fake.recentViews = vi.fn(async () => ({ hours: 48, since: "2026-12-07T12:00:00.000Z", views: 1234, posts: 7 }));
+    expect(await loadHome()).toEqual({ jobs: [], review: [], views: 1234, postsChecked: 7 });
   });
 });

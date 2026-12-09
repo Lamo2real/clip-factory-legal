@@ -3280,3 +3280,22 @@ likes, comments and shares; views are their own two choices.
   The photo never appears in videos, posts, episode or series covers, the cast pickers or chat cards, so the
   no-badge and no-plate rules for published media stand. A vehicle kept by hand (Keep it) never gets boxes (a
   redesign does not add them); it shows its first outside photo whole. Amends ADR-127 (what a saved vehicle shows first).
+
+## ADR-129 Home's views in the last 48 hours come from the STAT# snapshots, read on request
+
+- **Context.** Home's card said "views after 48 hours" but summed every post's latest views, all time (§70). The
+  owner wants the views from the last 48 hours. The stats poller already keeps an hourly `STAT#` snapshot per post
+  (90-day TTL), so the views at any moment in the last 90 days are known.
+- **Decision.** A new read-only route, `GET /v1/insights/recent`, works the number out on each request: for each
+  post read inside the window, one Query for its newest snapshot at or before `now − 48 h` (`sk BETWEEN
+  STAT#{postId}# AND STAT#{postId}#{since}`, newest first, Limit 5; when none carries views, the window side, oldest
+  first), 8 posts side by side; latest views minus that. The start can be a few hours before the window for an older
+  post read every few hours (accepted: older posts gain few views; interpolating would guess). Posts not read inside the window cost nothing and add 0. Home calls this instead of `GET /v1/insights`.
+- **Alternatives.** A rolling field written by the poller on each post (rejected: a new stored field per post that
+  must be kept right as the window slides; the snapshots already hold it). A query parameter on `GET
+  /v1/insights` (rejected: Library reads that route and would pay for queries it does not use). Counting all views of
+  a post first read inside the window (rejected: it would count views from before the window).
+- **Consequences.** No new AWS resource, setting or stored field. Home's load reads one Query per post read in the
+  last 48 hours (at most the posts in the 30-day poll window). Posts past `pollWindowDays` add 0, said plainly in
+  §70. Library's all-time total is unchanged.
+

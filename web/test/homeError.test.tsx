@@ -32,7 +32,7 @@ beforeEach(() => {
   const s = seed();
   fake.listJobs = vi.fn(async () => ({ jobs: s.jobs.slice(0, 6), nextCursor: null }));
   fake.listClips = vi.fn(async () => s.clips.filter((c) => c.status === "review"));
-  fake.insights = vi.fn(async () => ({ posts: [] }) as unknown as Awaited<ReturnType<Api["insights"]>>);
+  fake.recentViews = vi.fn(async () => ({ hours: 48, since: "2026-12-07T12:00:00.000Z", views: 0, posts: 0 }));
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -66,7 +66,7 @@ describe("Home error state (F010)", () => {
   });
 
   it("a failed numbers call still shows the jobs and clips; only the views stat says it could not load", async () => {
-    fake.insights = vi.fn(async () => {
+    fake.recentViews = vi.fn(async () => {
       throw down();
     });
     act(() => root.render(<Home />));

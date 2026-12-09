@@ -201,6 +201,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     deleteVerificationFile: (filename) => call("DELETE", `/setup/tiktok/verification-file/${id(filename)}`),
     listPosts: async (clipId) => (await call<{ posts: Post[] }>("GET", `/posts${q({ clipId })}`)).posts,
     insights: () => call("GET", "/insights"),
+    recentViews: () => call("GET", "/insights/recent"),
     listLessons: () => call("GET", "/lessons"),
     setLessonStatus: async (lessonId, to) => (await call<{ lesson: Lesson }>("PATCH", `/lessons/${id(lessonId)}`, { status: to })).lesson,
     deleteLesson: (lessonId) => call("DELETE", `/lessons/${id(lessonId)}`),

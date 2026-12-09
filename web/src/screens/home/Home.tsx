@@ -30,8 +30,10 @@ export const TEASERS_MAX = 6;
 export interface HomeData {
   jobs: Job[];
   review: Clip[];
-  /** Total views, or null when the numbers could not be loaded (the jobs and clips still show). */
+  /** Views gained in the last 48 hours (§70), or null when the numbers could not be loaded (the jobs and clips
+   *  still show). */
   views: number | null;
+  /** Posts that gained views in those 48 hours. */
   postsChecked: number;
 }
 
@@ -40,20 +42,14 @@ export interface HomeData {
  * stat instead of hiding the lists that did load.
  */
 export async function loadHome(): Promise<HomeData> {
-  const [jobs, review, insights] = await Promise.all([
+  const [jobs, review, recent] = await Promise.all([
     api().listJobs({ limit: 6 }),
     api().listClips({ status: "review" }),
     api()
-      .insights()
+      .recentViews()
       .catch(() => null),
   ]);
-  const checked = insights?.posts.filter((p) => p.metrics) ?? [];
-  return {
-    jobs: jobs.jobs,
-    review,
-    views: insights ? checked.reduce((n, p) => n + (p.metrics?.views ?? 0), 0) : null,
-    postsChecked: checked.length,
-  };
+  return { jobs: jobs.jobs, review, views: recent ? recent.views : null, postsChecked: recent ? recent.posts : 0 };
 }
 
 export function Home() {
@@ -291,13 +287,13 @@ function Stat({ views, posts, unavailable }: { views: number | null; posts: numb
           <span key={i} />
         ))}
       </span>
-      <span className="stat__label">views after 48 hours</span>
+      <span className="stat__label">views in the last 48 hours</span>
       <span className="stat__sub">
         {unavailable
           ? "Could not get the numbers right now. Check back later."
           : posts
             ? `across ${plural(posts, "post")}`
-            : "Shown once clips are posted"}
+            : "No new views yet"}
       </span>
     </div>
   );
