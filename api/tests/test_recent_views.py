@@ -84,3 +84,24 @@ def test_the_route(call: Call, store: db.Store) -> None:
     status, body = call("GET", "/v1/insights/recent")
     assert status == 200
     assert body == {"hours": 48, "since": ago(48), "views": 42, "posts": 1}
+
+
+def test_views_that_come_late_start_at_the_first_reading_with_views(store: db.Store) -> None:
+    # An Instagram reel posted 60 h ago: hourly snapshots without views (slow insights), then views from 10 h ago.
+    post(store, "reel", posted=60, read=1, views=3_000)
+    for h in range(59, 9, -1):
+        snap(store, "reel", h, None)
+    snap(store, "reel", 10, 1_000)
+    snap(store, "reel", 5, 2_000)
+    assert total(store) == {"hours": 48, "since": ago(48), "views": 2_000, "posts": 1}
+
+
+def test_its_on_tiktok_is_not_taken_as_new(store: db.Store) -> None:
+    # Posted by hand days ago, marked "It's on TikTok" 10 h ago: its postedAt is the tap, its first reading 40,000.
+    post(store, "own", posted=10, read=1, views=40_500)
+    store.update(PK, db.post_sk("own"), {"by": "you"})
+    snap(store, "own", 9, 40_000)
+    # The Mac's own post: posted when it says, so it starts at 0.
+    post(store, "mac", posted=10, read=1, views=300)
+    store.update(PK, db.post_sk("mac"), {"by": "you", "via": "mac"})
+    assert total(store) == {"hours": 48, "since": ago(48), "views": 500 + 300, "posts": 2}

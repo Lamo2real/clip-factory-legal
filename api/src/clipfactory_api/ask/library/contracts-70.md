@@ -8,13 +8,19 @@ hours. This wins over §12.5 and any earlier text about this card.
 - **The number** (`GET /v1/insights/recent`, `api/src/clipfactory_api/recent_views.py`): summed over posts, each
   post's latest `metrics.views` minus its views at the window's start (`now − 48 h`), never below 0.
   - The start is the newest `STAT#` snapshot (§16.3, hourly, kept 90 days) at or before then that carries views.
-  - A post posted inside the window starts at 0.
-  - A post posted before the window with no snapshot before it (first read late) starts at its first snapshot inside
-    the window, so a view that may be older than the window is never counted.
+  - A post posted inside the window by Clip Factory or the Mac starts at 0. A post the owner marked "It's on TikTok"
+    (`by` "you" without `via` "mac") never does: its `postedAt` is the tap, so its start is read like an older post's.
+  - A post with no snapshot carrying views before the window (first read late, or views that came only with
+    Instagram's or Facebook's slow insights) starts at its first snapshot inside the window that carries views, so a
+    view that may be older than the window is never counted.
+  - The start is the last reading before the window, which for an older post read every few hours (§16.3 tiers) can
+    be up to about 6 hours before it: such a post may count a little more than 48 hours. Older posts gain few views.
   - A post whose numbers were not read inside the window (`metricsUpdatedAt` older) adds 0. Posts older than
     `pollWindowDays` (30) are no longer read (§16.3), so they add 0 even if people still watch them: the card shows
     what the app saw.
-  - Only posts read inside the window cost a Query (newest first, at most 5 items), 8 side by side.
+  - Only posts read inside the window cost a read: one Query (newest first, 5 items). Only when none of those
+    carries views, a filtered look further back (up to 200 items), then the window side, oldest first. 8 posts side
+    by side.
 - **The card.** The label is "views in the last 48 hours". The line under it says "across N posts", N being the posts
   that gained views in the window; with none, "No new views yet". The odometer roll, the one-line fit (§12.5) and
   "Could not get the numbers right now. Check back later." stay. Library's total and `GET /v1/insights` are unchanged
