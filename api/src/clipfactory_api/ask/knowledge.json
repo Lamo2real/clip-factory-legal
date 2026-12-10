@@ -1,5 +1,5 @@
 {
- "version": "b7f41391be32",
+ "version": "6d183d624f33",
  "parts": [
   {
    "id": "app-map",
@@ -453,7 +453,7 @@
    "id": "contracts-71",
    "title": "CONTRACTS: 71. Covers: blurred while loading, never a \"?\" (owner request, 2026-12-10)",
    "line": "The owner, with a screenshot of the Mac app's Home: \"fix the images loading screen to 3 blurry images instead of the",
-   "chars": 2089
+   "chars": 2248
   },
   {
    "id": "adr-01",

@@ -9,9 +9,11 @@ Home and the other cover thumbnails did not.
 - **One cover piece** (`web/src/components/Cover.tsx`), used by Home's fanned covers and Ready for review row,
   Library's cards, This week, a job's clips, Money's clip list and Similar clips:
   - Under the picture there is always a soft blurred stand-in (warm and cool light on the dark ground, a little
-    different per clip). While loading it breathes gently; reduced motion keeps it still.
-  - The picture is hidden until it has loaded (so the browser's broken-image icon is never seen), then fades in from
-    soft to sharp, slow in, slow out (`--dur-3`, `--ease-in-out`).
+    different per clip), drawn with feathered gradients only: no `filter` (the glass rule: zero blur, nothing
+    animates a filter) and nothing past the cover's box. While loading it breathes gently; reduced motion keeps it
+    still.
+  - The picture is hidden until it has loaded (so the browser's broken-image icon is never seen), then fades in over
+    the stand-in, slow in, slow out (`--dur-3`, `--ease-in-out`; opacity only).
   - A picture that fails asks for the clip once (`GET /v1/clips/{clipId}`) and uses its fresh cover link; if that
     fails too, the blurred stand-in stays.
   - A new link from a reload keeps a picture already shown on screen (no fade out and back in); a new link that arrives
