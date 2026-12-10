@@ -14,8 +14,10 @@ Home and the other cover thumbnails did not.
     soft to sharp, slow in, slow out (`--dur-3`, `--ease-in-out`).
   - A picture that fails asks for the clip once (`GET /v1/clips/{clipId}`) and uses its fresh cover link; if that
     fails too, the blurred stand-in stays.
+  - A new link from a reload keeps a picture already shown on screen (no fade out and back in); a new link that arrives
+    while a fresh one is being asked for wins.
 - **Home while it loads** deals three blurred cards in the fan; the real covers fade in over them in place (the cards
-  are not dealt again). Once Home knows there are no covers, the fan goes, as before.
+  are not dealt again). Once Home knows there are no covers, or it could not load, the fan goes, as before.
 - **Coming back after a long while**: Home loads again when it is shown and its links are older than 50 minutes
   (`MEDIA_FRESH_MS`, now in `web/src/lib/media.ts`, shared with Review).
 - Unchanged: Review's player keeps its own link renewal; the clip page's big picture is not a thumbnail.

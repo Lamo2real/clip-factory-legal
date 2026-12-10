@@ -53,9 +53,27 @@ describe("Cover", () => {
     expect(host.querySelector(".cover__blur")).not.toBeNull();
   });
 
-  it("with no link at all (a stand-in while Home loads) draws only the blurred picture", () => {
+  it("with no link at all (a stand-in while Home loads) draws only the blurred picture, breathing", () => {
     act(() => root.render(<Cover />));
     expect(img()).toBeNull();
+    expect(cover().dataset.state).toBe("loading");
     expect(host.querySelector(".cover__blur")).not.toBeNull();
+  });
+
+  it("a new link from the screen keeps a shown picture shown, and wins over a renewal still on its way", async () => {
+    act(() => root.render(<Cover clipId="C" src="https://x/a.jpg" />));
+    act(() => img()!.dispatchEvent(new Event("load")));
+    act(() => root.render(<Cover clipId="C" src="https://x/b.jpg" />));
+    expect(cover().dataset.state).toBe("ready");
+    expect(img()!.getAttribute("src")).toBe("https://x/b.jpg");
+
+    let answer: (c: Clip) => void = () => undefined;
+    fake.getClip = vi.fn(() => new Promise<Clip>((r) => (answer = r)));
+    act(() => img()!.dispatchEvent(new Event("error")));
+    expect(cover().dataset.state).toBe("loading");
+    act(() => root.render(<Cover clipId="C" src="https://x/c.jpg" />));
+    await act(async () => answer({ clipId: "C" } as Clip));
+    expect(img()!.getAttribute("src")).toBe("https://x/c.jpg");
+    expect(cover().dataset.state).toBe("loading");
   });
 });

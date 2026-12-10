@@ -124,7 +124,7 @@ export function Home() {
         </div>
         <div className="hero__side">
           <WorkingCard jobs={view?.jobs ?? null} failed={failed !== null} onRetry={() => void reload()} />
-          <CoverStack clips={view ? view.review : null} />
+          <CoverStack clips={failed ? [] : view ? view.review : null} />
         </div>
       </section>
 

@@ -3,7 +3,7 @@
 // always a soft blurred stand-in; the picture stays hidden until it has loaded, then fades in sharp (slow in, slow
 // out). Cover links are presigned for an hour: when one fails (most often an expired link kept from an earlier load)
 // the clip is asked for once more and the fresh link is used; if that fails too, the blurred stand-in stays.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { api } from "../api/index.ts";
 
 type State = "loading" | "ready" | "failed";
@@ -16,17 +16,25 @@ function seedOf(id: string): number {
 }
 
 export function Cover({ clipId, src, lazy = true, seed }: { clipId?: string; src?: string | null; lazy?: boolean; seed?: number }) {
-  const [url, setUrl] = useState(src ?? undefined);
-  const [state, setState] = useState<State>(src ? "loading" : "failed");
+  const given = src ?? undefined;
+  const [seen, setSeen] = useState(given);
+  const [url, setUrl] = useState(given);
+  // No link yet (Home still loading): the stand-in breathes as if loading.
+  const [state, setState] = useState<State>("loading");
   const asked = useRef(false);
+  const current = useRef(given);
+  current.current = given;
   const img = useRef<HTMLImageElement>(null);
 
-  // A new link from the screen (a list reload) wins and may be tried again.
-  useEffect(() => {
-    setUrl(src ?? undefined);
-    setState(src ? "loading" : "failed");
+  // A new link from the screen (a list reload) wins and may be renewed again. Set during render, so nothing set by an
+  // early load is overwritten afterwards. A picture already showing stays shown while the new link loads (the browser
+  // keeps the old picture until the new one is in), so a reload never fades the covers out and back in.
+  if (given !== seen) {
+    setSeen(given);
+    setUrl(given);
     asked.current = false;
-  }, [src]);
+    if (state !== "ready") setState("loading");
+  }
 
   // A picture already in the browser's cache can finish before React listens for its load.
   useLayoutEffect(() => {
@@ -35,19 +43,19 @@ export function Cover({ clipId, src, lazy = true, seed }: { clipId?: string; src
   }, [url]);
 
   async function failed() {
+    setState("loading"); // hidden at once: never the broken-image icon
+    const asOf = current.current;
     if (asked.current || !clipId) return setState("failed");
     asked.current = true;
+    let fresh: string | undefined;
     try {
-      const fresh = (await api().getClip(clipId)).coverUrl;
-      if (fresh && fresh !== url) {
-        setUrl(fresh);
-        setState("loading");
-        return;
-      }
+      fresh = (await api().getClip(clipId)).coverUrl;
     } catch {
-      // The blurred stand-in stays.
+      fresh = undefined;
     }
-    setState("failed");
+    if (current.current !== asOf) return; // the screen brought a new link meanwhile: that one wins
+    if (fresh && fresh !== url) setUrl(fresh);
+    else setState("failed");
   }
 
   const hue = seed ?? (clipId ? seedOf(clipId) : 0);
