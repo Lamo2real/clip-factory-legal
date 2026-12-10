@@ -644,6 +644,10 @@ export async function whiteContrastOnGradient(el: Locator): Promise<number> {
  */
 export async function scanText(page: Page, skip = ""): Promise<TextScan> {
   await installContrastKit(page);
+  // Ask fades out of a control's way once the page is still (§19.8). The words are listed first and their colours read
+  // only after the backdrop photo, so wait until it has decided: if it fades in between, its word reads 1:1. Settled
+  // and shown, it is read like any other text; settled and faded out, there is nothing on screen to read.
+  await launcherSettled(page);
   await page.evaluate((sk) => (window as unknown as { __cfContrast: ContrastKit }).__cfContrast.collect(sk), skip);
   let png: string | null = null;
   if (await page.locator(".backdrop").count()) {
