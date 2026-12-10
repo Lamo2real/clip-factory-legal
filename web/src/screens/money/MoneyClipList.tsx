@@ -3,6 +3,7 @@
 // "Not shared", never a guess. Views are each post's views so far.
 import { useEffect, useRef, useState } from "react";
 import { api, friendlyMessage } from "../../api/index.ts";
+import { Cover } from "../../components/Cover.tsx";
 import type { MoneyClip, MoneyClipLine, MoneyClips, MoneyClipSort } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
@@ -75,7 +76,7 @@ function Row({ clip }: { clip: MoneyClip }) {
     <li className="mclip-item">
       <A href={`/clips/${encodeURIComponent(clip.clipId)}`} className="mclip" data-clip={clip.clipId}>
         <span className="mclip__thumb">
-          {clip.coverUrl ? <img src={clip.coverUrl} alt="" loading="lazy" decoding="async" /> : <Icon name="film" size={22} />}
+          {clip.coverUrl ? <Cover clipId={clip.clipId} src={clip.coverUrl} /> : <Icon name="film" size={22} />}
         </span>
         <span className="mclip__mid">
           <span className="mclip__title">{clip.title}</span>

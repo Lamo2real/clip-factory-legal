@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../api/index.ts";
+import { Cover } from "./Cover.tsx";
 import type { SimilarClip } from "../api/types.ts";
 import { count, MOMENT_LABEL } from "../lib/format.ts";
 import { Icon } from "./Icon.tsx";
@@ -63,7 +64,7 @@ export function SimilarClips({ clipId }: { clipId: string }) {
           // tiles fade in in reading order when they arrive (a fade only: a lift would scroll the strip's own box).
           <li key={c.clipId} className="fade-in" style={{ flex: "none", ["--fade-delay" as string]: `${Math.min(i * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"])}ms` }}>
             <A href={`/clips/${c.clipId}`} className="similar__item" style={{ textDecoration: "none" }}>
-              <span className="similar__cover">{c.coverUrl ? <img src={c.coverUrl} alt="" loading="lazy" /> : null}</span>
+              <span className="similar__cover"><Cover clipId={c.clipId} src={c.coverUrl} /></span>
               <span className="similar__text">
                 <span className="similar__hook clamp-2 user-text">{c.hook}</span>
                 <span className="similar__meta">
