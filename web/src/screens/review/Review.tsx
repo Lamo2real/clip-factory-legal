@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { MEDIA_FRESH_MS } from "../../lib/media.ts";
 import { api } from "../../api/index.ts";
 import { ApiError, friendlyMessage } from "../../api/errors.ts";
 import type { Campaign, Captions, Clip, Platform, Post, TikTokCreator, TikTokPostOptions, YoutubePrivacy } from "../../api/types.ts";
@@ -87,8 +88,7 @@ function savedCaptions(clips: Clip[], clipId: string, patch: Partial<Captions>):
   return clips.map((c) => (c.clipId === clipId ? { ...c, captions: { ...c.captions, ...patch } } : c));
 }
 
-/** Video and cover links are presigned for an hour (docs/CONTRACTS.md §5); fetch new ones a little before that. */
-export const MEDIA_FRESH_MS = 50 * 60 * 1000;
+export { MEDIA_FRESH_MS };
 
 /** Why Upload waits while TikTok's API needs his own tap (§17.8). */
 export const USE_MINE_FIRST = "Tap Use my settings first. TikTok needs your tap.";

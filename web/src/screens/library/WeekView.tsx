@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useArrival } from "./arrival.ts";
 import { api, friendlyMessage } from "../../api/index.ts";
+import { Cover } from "../../components/Cover.tsx";
 import type { Platform, WeekClip, WeekView as Week } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
@@ -376,7 +377,7 @@ function WeekCard({
         {rank}
       </span>
       <A href={`/clips/${clip.clipId}`} className="week-card__cover" tabIndex={-1} aria-hidden="true">
-        {clip.coverUrl ? <img src={clip.coverUrl} alt="" loading="lazy" /> : null}
+        <Cover clipId={clip.clipId} src={clip.coverUrl} />
       </A>
       <div className="week-card__body">
         <h3 className="week-card__hook clamp-2 user-text" id={id}>

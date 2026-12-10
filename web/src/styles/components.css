@@ -1793,3 +1793,68 @@ html.reduce-motion :is(.icon-btn, .sidebar__item, .sidebar__getapp:not(.is-activ
     transform: none;
   }
 }
+
+/* ---------- Cover: a clip's picture over a soft blurred stand-in (§71) ----------
+   The owner, 2026-12-10: "3 blurry images instead of the question mark". Under every cover a blurred picture-like
+   stand-in (soft warm and cool light on the dark ground, placed a little differently per clip); the real picture stays
+   hidden until it has loaded (so the browser's broken-image "?" is never seen), then fades in over it, slow in, slow
+   out. While loading, the stand-in breathes gently; reduced motion keeps it still. */
+.cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  align-self: stretch;
+  justify-self: stretch;
+  overflow: hidden;
+  border-radius: inherit;
+}
+/* The stand-in's softness is in the gradients themselves (wide, feathered light), not a filter: it stays inside the
+   cover's box, and nothing animates a filter (the light is soft and static, background.test.ts). */
+.cover__blur {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(42% 30% at calc(30% + sin(var(--cover-seed, 0deg)) * 14%) 28%, rgb(214 168 122 / 0.62), transparent 72%),
+    radial-gradient(46% 34% at calc(68% + cos(var(--cover-seed, 0deg)) * 12%) 62%, rgb(112 132 160 / 0.55), transparent 74%),
+    radial-gradient(60% 40% at 50% 92%, rgb(70 62 58 / 0.8), transparent 78%),
+    linear-gradient(180deg, #4a4542, #2c2a29);
+}
+.cover[data-state="loading"] .cover__blur {
+  animation: cover-breathe 2.4s var(--ease-in-out) infinite alternate;
+}
+@keyframes cover-breathe {
+  from {
+    opacity: 0.78;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.cover__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Hidden until loaded: a picture that fails never shows its broken-image icon. It fades in over the soft stand-in,
+     so the blur seems to sharpen into the picture (opacity only: nothing grows past the cover's box). */
+  opacity: 0;
+  transition: opacity var(--dur-3) var(--ease-in-out);
+}
+.cover[data-state="ready"] .cover__img {
+  opacity: 1;
+}
+.reduce-motion .cover__img,
+.reduce-motion .cover[data-state="loading"] .cover__blur {
+  transition: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover__img,
+  .cover[data-state="loading"] .cover__blur {
+    transition: none;
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useArrival } from "./arrival.ts";
 import { api } from "../../api/index.ts";
+import { Cover } from "../../components/Cover.tsx";
 import { CrPostLines } from "../../components/CrPostLine.tsx";
 import { useCr, useSubmissions } from "../../lib/contentRewards.ts";
 import { Glide } from "../../components/Glide.tsx";
@@ -565,7 +566,7 @@ function LibraryCard({
     <article className="lib-card glass" aria-labelledby={`lib-${clip.clipId}`}>
       <div className="lib-card__top">
         <A href={`/clips/${clip.clipId}`} className="lib-card__cover" tabIndex={-1} aria-hidden="true">
-          {clip.coverUrl ? <img src={clip.coverUrl} alt="" loading="lazy" /> : null}
+          <Cover clipId={clip.clipId} src={clip.coverUrl} />
         </A>
         <div className="lib-card__head">
           <h3 className="lib-card__hook clamp-3 user-text" id={`lib-${clip.clipId}`}>

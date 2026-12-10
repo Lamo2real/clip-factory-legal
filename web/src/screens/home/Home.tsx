@@ -1,5 +1,7 @@
-import type { AnimationEvent } from "react";
+import { useEffect, useRef, type AnimationEvent } from "react";
 import { api } from "../../api/index.ts";
+import { Cover } from "../../components/Cover.tsx";
+import { MEDIA_FRESH_MS } from "../../lib/media.ts";
 import type { Clip, Job, Platform } from "../../api/types.ts";
 import { useSessionIfAny } from "../../app/session.tsx";
 import { DrawIcon } from "../../components/Icon.tsx";
@@ -53,7 +55,24 @@ export async function loadHome(): Promise<HomeData> {
 }
 
 export function Home() {
-  const { data, error, setData, reload } = useLoad(loadHome, "", "home");
+  const loadedAt = useRef(0);
+  const { data, error, setData, reload } = useLoad(
+    () =>
+      loadHome().then((d) => {
+        loadedAt.current = Date.now();
+        return d;
+      }),
+    "",
+    "home",
+  );
+  // Back to the app after a long while: the cover links (an hour) have expired, so load Home again (§71).
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && loadedAt.current && Date.now() - loadedAt.current > MEDIA_FRESH_MS) void reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reload]);
   // The skipped places (Settings.setupSkipped): the money and followers tiles never remind him of them (rule S).
   const skipped = useSessionIfAny()?.me?.settings.setupSkipped ?? NO_SKIPS;
   // Nothing loaded and the last try failed: say so and offer Try again, instead of skeletons forever (§12.4).
@@ -105,7 +124,7 @@ export function Home() {
         </div>
         <div className="hero__side">
           <WorkingCard jobs={view?.jobs ?? null} failed={failed !== null} onRetry={() => void reload()} />
-          <CoverStack clips={view?.review ?? []} />
+          <CoverStack clips={failed ? [] : view ? view.review : null} />
         </div>
       </section>
 
@@ -236,19 +255,21 @@ function dealt(e: AnimationEvent<HTMLSpanElement>) {
 }
 
 /** The newest covers, fanned like prints on a table: proof of what the agent makes. Decorative. */
-function CoverStack({ clips }: { clips: Clip[] }) {
-  const covers = clips.filter((c) => c.coverUrl).slice(0, 3);
+function CoverStack({ clips }: { clips: Clip[] | null }) {
+  // While Home loads (null), three blurred stand-ins are dealt; each real cover fades in sharp over its own (§71).
+  // Keyed by place, not clip: when the real covers arrive the dealt cards stay and only their pictures fade in.
+  const covers: { clipId?: string; src?: string }[] = clips
+    ? clips
+        .filter((c) => c.coverUrl)
+        .slice(0, 3)
+        .map((c) => ({ clipId: c.clipId, src: c.coverUrl }))
+    : [{}, {}, {}];
   if (covers.length === 0) return null;
   return (
     <div className="cover-stack" aria-hidden="true">
       {covers.map((c, i) => (
-        <span
-          key={c.clipId}
-          className="cover-stack__item"
-          style={{ ["--n" as string]: i - (covers.length - 1) / 2 }}
-          onAnimationEnd={dealt}
-        >
-          <img src={c.coverUrl} alt="" />
+        <span key={i} className="cover-stack__item" style={{ ["--n" as string]: i - (covers.length - 1) / 2 }} onAnimationEnd={dealt}>
+          <Cover clipId={c.clipId} src={c.src} lazy={false} seed={i * 120} />
         </span>
       ))}
     </div>
@@ -259,7 +280,7 @@ function ClipTeaser({ clip, arriving = false, i = 0 }: { clip: Clip; arriving?: 
   return (
     <A href={`/review#clip-${clip.clipId}`} className={`teaser glass${lift(arriving, i)}`} style={liftAt(i)}>
       <span className="teaser__media">
-        {clip.coverUrl ? <img src={clip.coverUrl} alt="" loading="lazy" /> : null}
+        <Cover clipId={clip.clipId} src={clip.coverUrl} />
         <span className="teaser__tag">{MOMENT_LABEL[clip.momentType]}</span>
       </span>
       <span className="teaser__body">

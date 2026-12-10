@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/index.ts";
+import { Cover } from "../../components/Cover.tsx";
 import type { Campaign } from "../../api/types.ts";
 import { CrPostLines } from "../../components/CrPostLine.tsx";
 import { campaignPath, useCr, useSubmissions } from "../../lib/contentRewards.ts";
@@ -387,7 +388,7 @@ function ClipTile({ clip, arriving = false }: { clip: Clip; arriving?: boolean }
   const body = (
     <>
       <span className="clip-tile__media">
-        {clip.coverUrl ? <img src={clip.coverUrl} alt="" loading="lazy" /> : <Icon name="review" size={28} />}
+        {clip.coverUrl ? <Cover clipId={clip.clipId} src={clip.coverUrl} /> : <Icon name="review" size={28} />}
         <span className="clip-tile__rank">#{clip.rank}</span>
       </span>
       <span className="clip-tile__body">

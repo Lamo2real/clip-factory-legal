@@ -1,8 +1,9 @@
 {
-  "version": "35c688879b41",
+  "version": "bd6d3d95f45f",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
+    "src/components/Cover.tsx",
     "src/components/CrPostLine.tsx",
     "src/components/DropOverlay.tsx",
     "src/components/Dropdown.tsx",

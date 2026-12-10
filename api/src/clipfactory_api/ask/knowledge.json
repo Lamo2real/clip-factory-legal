@@ -1,5 +1,5 @@
 {
- "version": "0de46cc4fd16",
+ "version": "6d183d624f33",
  "parts": [
   {
    "id": "app-map",
@@ -448,6 +448,12 @@
    "title": "CONTRACTS: 70. Home's views: the last 48 hours (owner request, 2026-12-09)",
    "line": "The owner, of Home's views card (\"282.2K · views after 48 hours\"): \"Are you sure that this … actually is after 48",
    "chars": 2843
+  },
+  {
+   "id": "contracts-71",
+   "title": "CONTRACTS: 71. Covers: blurred while loading, never a \"?\" (owner request, 2026-12-10)",
+   "line": "The owner, with a screenshot of the Mac app's Home: \"fix the images loading screen to 3 blurry images instead of the",
+   "chars": 2248
   },
   {
    "id": "adr-01",

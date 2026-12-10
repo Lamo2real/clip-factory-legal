@@ -53,6 +53,8 @@ describe("Home error state (F010)", () => {
     expect(host.querySelector(".home-row__cards [role=alert]")?.textContent).toContain("Try again in a moment.");
     expect(host.querySelector(".working__failed")?.textContent).toContain("Try again");
     expect(host.textContent).not.toContain("Checking for new clips");
+    // No blurred stand-ins for covers that will never come (§71): the fan goes.
+    expect(host.querySelector(".cover-stack")).toBeNull();
 
     // Try again loads Home once the server answers.
     const s = seed();
