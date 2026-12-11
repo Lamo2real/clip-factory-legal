@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetLoaded, prefetch, shared, useLoad } from "../src/lib/hooks.ts";
+import { forgetLoaded, prefetch, shared, startEarly, takeEarly, useLoad } from "../src/lib/hooks.ts";
 import { chunkOf, screens } from "../src/app/screens.tsx";
 import { match } from "../src/lib/router.ts";
 
@@ -112,6 +112,91 @@ describe("a screen's later loads", () => {
     await act(async () => again);
     await early;
     expect(seen.at(-1)).toBe("after the change");
+    act(() => root.unmount());
+  });
+});
+
+describe("calls started early for a screen's own state", () => {
+  it("are handed to the screen's first load once, and never after a sign-out", async () => {
+    const call = vi.fn(() => Promise.resolve("early"));
+    const p = startEarly("summary", call);
+    expect(startEarly("summary", call)).toBe(p);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(takeEarly("summary")).toBe(p);
+    expect(takeEarly("summary")).toBeUndefined();
+    void startEarly("summary", call);
+    forgetLoaded();
+    expect(takeEarly("summary")).toBeUndefined();
+  });
+
+  it("an early call older than a few seconds is not handed over: it may predate a change", () => {
+    vi.useFakeTimers();
+    try {
+      void startEarly("old", () => Promise.resolve(1));
+      vi.advanceTimersByTime(20_000);
+      expect(takeEarly("old")).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a failed early call is no unhandled rejection", async () => {
+    const p = startEarly("fails", () => Promise.reject(new Error("offline")));
+    await expect(p).rejects.toThrow("offline");
+  });
+});
+
+describe("a reload while the first load is on its way", () => {
+  it("the first answer shows at once when the screen has nothing; the reload's replaces it; an older one never comes back", async () => {
+    const answers: ReturnType<typeof later<string>>[] = [];
+    const load = () => {
+      const a = later<string>();
+      answers.push(a);
+      return a.promise;
+    };
+    let loaded: ReturnType<typeof useLoad<string>> | null = null;
+    const seen: (string | null)[] = [];
+    function S() {
+      loaded = useLoad(load, "", "first-then");
+      seen.push(loaded.data);
+      return null;
+    }
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(<S />));
+    act(() => void loaded!.reload());
+    expect(answers).toHaveLength(2);
+    await act(async () => answers[0]!.done("first"));
+    expect(seen.at(-1)).toBe("first");
+    await act(async () => answers[1]!.done("newer"));
+    expect(seen.at(-1)).toBe("newer");
+    // Two more reloads; the later one lands first: the earlier one's answer never replaces it.
+    act(() => void loaded!.reload());
+    act(() => void loaded!.reload());
+    await act(async () => answers[3]!.done("newest"));
+    await act(async () => answers[2]!.done("stale"));
+    expect(seen.at(-1)).toBe("newest");
+    act(() => root.unmount());
+  });
+
+  it("an earlier load's answer never replaces the owner's edit", async () => {
+    const answers: ReturnType<typeof later<string>>[] = [];
+    const load = () => {
+      const a = later<string>();
+      answers.push(a);
+      return a.promise;
+    };
+    let loaded: ReturnType<typeof useLoad<string>> | null = null;
+    function S() {
+      loaded = useLoad(load, "", "first-edit");
+      return null;
+    }
+    const root = createRoot(document.createElement("div"));
+    await act(async () => root.render(<S />));
+    act(() => void loaded!.reload());
+    act(() => loaded!.setData(() => "edited"));
+    await act(async () => answers[0]!.done("first"));
+    expect(loaded!.data).toBe("edited");
     act(() => root.unmount());
   });
 });

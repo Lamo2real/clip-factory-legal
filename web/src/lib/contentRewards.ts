@@ -123,6 +123,8 @@ let snapshot: CrState = raw;
 let started = false;
 let inFlight: Promise<void> | null = null;
 let again = false;
+/** Goes up on every reset (sign-out): an answer that lands after it belongs to the session before, and is dropped. */
+let era = 0;
 const listeners = new Set<() => void>();
 let unlisten: (() => void) | null = null;
 const removing = new Set<string>();
@@ -175,24 +177,36 @@ export function reloadCr(): Promise<void> {
     again = true;
     return inFlight;
   }
-  inFlight = (async () => {
+  const mine = era;
+  const run = async () => {
     try {
       const data = await api().crOverview();
-      set({ state: "ok", data });
+      if (mine === era) set({ state: "ok", data });
     } catch (e) {
+      if (mine !== era) return;
       const kind = crAvailability(e);
       if (kind === "missing") set({ state: "missing", data: null });
       else if (kind === "soon") set({ state: "soon", data: null });
       else set({ state: "error", data: raw.data, error: friendlyMessage(e) });
-    } finally {
-      inFlight = null;
-      if (again) {
-        again = false;
-        void reloadCr();
-      }
     }
-  })();
-  return inFlight;
+  };
+  const call = run().finally(() => {
+    // After a reset the store belongs to the next session: this call neither frees its slot nor runs again.
+    if (mine !== era) return;
+    inFlight = null;
+    if (again) {
+      again = false;
+      void reloadCr();
+    }
+  });
+  inFlight = call;
+  return call;
+}
+
+/** Starts reading the overview now, before a screen that shows it is here (§73); the screens share the store. */
+export function startCr(): Promise<void> {
+  ensureStarted();
+  return inFlight ?? Promise.resolve();
 }
 
 function ensureStarted() {
@@ -216,6 +230,7 @@ export function crSnapshot(): CrState {
 
 /** Forgets everything (sign-out, tests). */
 export function resetCr(): void {
+  era++;
   unlisten?.();
   unlisten = null;
   started = false;

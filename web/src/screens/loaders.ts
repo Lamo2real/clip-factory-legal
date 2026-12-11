@@ -3,7 +3,8 @@
 // The screens use these very functions with the same cache names, so a call started here is the one they show.
 import { api } from "../api/index.ts";
 import { friendlyMessage } from "../api/errors.ts";
-import { shared } from "../lib/hooks.ts";
+import { dropEarly, shared, startEarly } from "../lib/hooks.ts";
+import { clipPeriod, readChoice, readStored, type DashChoice } from "../lib/moneyDash.ts";
 import type { Api, Clip, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview } from "../api/types.ts";
 
 export interface HomeData {
@@ -61,6 +62,47 @@ export function loadJobs(): ReturnType<Api["listJobs"]> {
 /** The money view (§25.7): Home's money tile, the Money page's earn cards and goals. */
 export function loadMoney(): Promise<MoneyView> {
   return shared("money", () => api().getMoney());
+}
+
+/** The names the Money page's own first loads take their early calls by (`takeEarly`). */
+export const moneyEarly = {
+  summary: (c: Pick<DashChoice, "apps" | "period">) => `money-summary:${c.apps.join(",")}|${c.period}`,
+  clips: (c: Pick<DashChoice, "apps" | "period" | "sort">) => `money-clips:${c.apps.join(",")}|${clipPeriod(c.period)}|${c.sort}`,
+  everywhere: "money-everywhere",
+};
+
+/** PAGE in MoneyClipList: the clip list's first page. */
+export const MONEY_CLIPS_PAGE = 20;
+
+/**
+ * The Money page's own first calls (its summary for the filter it opens with, All your money, the clip list), started
+ * before the page's code is here (§73). `search`: the address's query, which the page reads its filter from.
+ */
+export function startMoneyPage(search: string): Promise<unknown> {
+  const c = readChoice(search, readStored());
+  const period = clipPeriod(c.period);
+  return Promise.allSettled([
+    startEarly(moneyEarly.summary(c), () => api().getMoneySummary(c.apps, c.period)),
+    startEarly(moneyEarly.everywhere, () => api().getMoneyEverywhere()),
+    startEarly(moneyEarly.clips(c), () => api().getMoneyClips({ platforms: c.apps, period, sort: c.sort, limit: MONEY_CLIPS_PAGE })),
+  ]);
+}
+
+/** The name a Review card's first campaign read takes its early call by. */
+export const campaignEarly = (campaignId: string) => `cr-campaign:${campaignId}`;
+
+/**
+ * Each campaign clip's card on Review waits for its campaign before it offers Upload to (§38.5): those reads start as
+ * soon as the clip list is here (§73), once per campaign, and each card's first read takes its campaign's.
+ */
+export function startCampaignCards(clips: Clip[]): void {
+  for (const id of new Set(clips.flatMap((c) => (c.campaignId ? [c.campaignId] : []))).values()) {
+    const name = campaignEarly(id);
+    // The cards that draw with the list take it while it is on its way; once it has landed it is gone, so a card that
+    // mounts later (Undo, a new clip, coming back) reads the campaign anew.
+    const gone = () => void setTimeout(() => dropEarly(name), 0);
+    startEarly(name, () => api().crCampaign(id)).then(gone, gone);
+  }
 }
 
 /** The setup overview (Settings, the setup list and Review's platform choices). */

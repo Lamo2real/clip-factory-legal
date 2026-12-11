@@ -23914,6 +23914,25 @@ changes.
     a Money not yet open. Something loaded ahead never replaces what the page itself loaded (a longer list after
     Show more).
   - Sign-out forgets everything loaded ahead, and an answer that lands after it is not kept.
+- **What each screen waits for last starts with the app too** (measured on the first open of each screen):
+  - Review's cards wait for the places that are set up (`GET /v1/setup`) for their Upload to row; that call now
+    starts with Review's clips (and with Library's), not once the page has drawn.
+  - Your campaigns starts the Content Rewards overview (the store every Content Rewards screen shares) and setup as
+    the app starts at its address; the Find page starts setup.
+  - Opening the app at Money starts the page's own first calls (its summary for the filter it opens with, All your
+    money, the clip list) as the app starts; the page's first load takes each of them instead of asking again
+    (`startEarly`/`takeEarly` in `lib/hooks.ts`). Only its very first load does, and only a call started in the last
+    15 seconds: a Try again, a filter change or live news always asks anew.
+  - Review's campaign clips: each card's campaign read starts as soon as the clip list is here (opening at Review),
+    once per campaign, and the cards take it.
+  - A first answer is never thrown away: when the live connection opens it asks every screen to load again (resync,
+    for what changed before it was open). A screen still waiting for its first answer now shows that answer at once,
+    and the newer one replaces it when it lands (it used to drop the first and wait for the second). An earlier
+    answer never replaces anything already shown (a newer answer, or the owner's own edit).
+  - A campaign read started with Review's clip list is gone once it has landed: a card that appears later reads its
+    campaign anew.
+  - Sign-out drops every call started early. The Content Rewards store also drops an overview that lands after a
+    sign-out (it used to be able to bring the last session's campaigns back).
 - **The money view is kept too** (cache name `money`): Home's money tile and the Money page open with the last
   numbers. A celebration (§25.7) plays only from the server's own answer, never from a kept copy (not while loading,
   not when the load failed), so one already played on another device never plays again.
@@ -23942,6 +23961,7 @@ changes.
 - No new AWS resource and no infrastructure change. [ADR-134](DECISIONS.md#adr-134-each-screens-code-comes-in-its-own-chunk-and-the-first-screens-with-the-app),
   [ADR-135](DECISIONS.md#adr-135-the-main-tabs-first-calls-are-made-ahead-while-the-browser-is-idle),
   [ADR-136](DECISIONS.md#adr-136-money-followers-and-content-rewards-read-side-by-side-the-review-list-filters-in-the-query),
-  [ADR-137](DECISIONS.md#adr-137-each-post-keeps-its-recent-view-readings-for-the-48-hour-card).
-- Tests: `web/test/warm.test.tsx`, `web/test/keep.test.tsx`, `api/tests/test_speed.py`,
+  [ADR-137](DECISIONS.md#adr-137-each-post-keeps-its-recent-view-readings-for-the-48-hour-card),
+  [ADR-138](DECISIONS.md#adr-138-each-screens-slowest-first-call-starts-with-the-app-per-screen-css-and-a-status-index-are-left-out).
+- Tests: `web/test/warm.test.tsx`, `web/test/crReset.test.ts`, `web/test/keep.test.tsx`, `api/tests/test_speed.py`,
   `api/tests/test_recent_views.py`, `web/e2e/page-still.spec.ts` (a page change never passes through a skeleton).

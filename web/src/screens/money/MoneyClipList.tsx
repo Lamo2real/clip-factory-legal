@@ -10,9 +10,11 @@ import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A, Button, ErrorPanel, Segmented, Skeleton } from "../../components/ui.tsx";
 import { count, PLATFORM_LABEL } from "../../lib/format.ts";
 import { formatMoney } from "../../lib/money.ts";
+import { MONEY_CLIPS_PAGE, moneyEarly } from "../loaders.ts";
+import { startEarly, takeEarly } from "../../lib/hooks.ts";
 import { clipPeriod, plainShort, SORT_LABEL, type DashChoice } from "../../lib/moneyDash.ts";
 
-const PAGE = 20;
+const PAGE = MONEY_CLIPS_PAGE;
 const cache = new Map<string, MoneyClips>();
 
 /** Tests only. */
@@ -28,9 +30,7 @@ export function prefetchMoneyClips(choice: DashChoice): Promise<void> {
   const key = `${choice.apps.join(",")}|${period}|${choice.sort}`;
   if (cache.has(key)) return Promise.resolve();
   const mine = clipEra;
-  return api()
-    .getMoneyClips({ platforms: choice.apps, period, sort: choice.sort, limit: PAGE })
-    .then(
+  return startEarly(moneyEarly.clips(choice), () => api().getMoneyClips({ platforms: choice.apps, period, sort: choice.sort, limit: PAGE })).then(
       // Never over the page's own list (it may hold more after Show more), never after a sign-out.
       (d) => void (mine === clipEra && !cache.has(key) && cache.set(key, d)),
       () => undefined,
@@ -149,6 +149,8 @@ export function MoneyClipList({ choice, onSort }: { choice: DashChoice; onSort: 
   const [busy, setBusy] = useState(false);
   const [nonce, setNonce] = useState(0);
   const seq = useRef(0);
+  // The list's very first load takes the call started before the page's code was here (§73).
+  const first = useRef(true);
 
   useEffect(() => {
     const mine = ++seq.current;
@@ -156,8 +158,9 @@ export function MoneyClipList({ choice, onSort }: { choice: DashChoice; onSort: 
     if (hit) setLoaded({ key, data: hit });
     setFailed(null);
     setMoreError(null);
-    api()
-      .getMoneyClips({ platforms: choice.apps, period, sort: choice.sort, limit: PAGE })
+    const took = first.current ? takeEarly<MoneyClips>(moneyEarly.clips(choice)) : undefined;
+    first.current = false;
+    (took ?? api().getMoneyClips({ platforms: choice.apps, period, sort: choice.sort, limit: PAGE }))
       .then((d) => {
         cache.set(key, d);
         if (mine === seq.current) setLoaded({ key, data: d });

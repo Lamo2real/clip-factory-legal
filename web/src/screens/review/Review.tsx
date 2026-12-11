@@ -11,7 +11,7 @@ import { burst, centerOf } from "../../lib/confetti.ts";
 import { MOMENT_LABEL, PLATFORM_ORDER, plural, timecode } from "../../lib/format.ts";
 import { withoutSkipped } from "../../lib/setupTodo.ts";
 import { ACT_REWIND_MS, useAction } from "../../lib/motion.ts";
-import { patchLoaded, useLoad } from "../../lib/hooks.ts";
+import { patchLoaded, takeEarly, useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
 import { applyClipEvent, applyPostEvent, withMedia } from "../../lib/liveCache.ts";
 import { SimilarClips } from "../../components/SimilarClips.tsx";
@@ -114,7 +114,7 @@ function macCreatorInfo(): Promise<TikTokCreator> {
 }
 
 export { reviewClips } from "../loaders.ts";
-import { reviewClips } from "../loaders.ts";
+import { campaignEarly, reviewClips } from "../loaders.ts";
 
 
 /** Each campaign copy right after the clip it was made from (the rest keep their order). */
@@ -688,11 +688,14 @@ function ReviewCard({
   const linkedKey = JSON.stringify(cr.data?.connection.crLinked ?? {});
   const summary = campaignId ? cr.data?.campaigns.find((c) => c.campaignId === campaignId) : undefined;
   const summaryKey = summary ? `${summary.checkedAt}|${summary.uploadPlaces.join(",")}|${summary.membership}|${summary.state}` : "";
+  // The card's very first read takes the one started with the clip list (§73); every later one asks anew.
+  const firstCampaignRead = useRef(true);
   useEffect(() => {
     if (!campaignId) return;
     let alive = true;
-    api()
-      .crCampaign(campaignId)
+    const took = firstCampaignRead.current ? takeEarly<Campaign>(campaignEarly(campaignId), { shared: true }) : undefined;
+    firstCampaignRead.current = false;
+    (took ?? api().crCampaign(campaignId))
       .then((c) => {
         if (!alive) return;
         setCampaign(c);

@@ -3423,3 +3423,28 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** New fields on post items only (stored shapes grow by adding fields). Each polled post item grows by
   about 2 to 8 KB. Posts written before the change, or after two refreshes raced, take the old path until their list
   covers a window. With 30 posts and 20 ms per read: 21 reads and about 116 ms, down to 1 read and about 25 ms.
+
+## ADR-138 Each screen's slowest first call starts with the app; per-screen CSS and a status index are left out
+
+- **Context.** After ADR-134 and ADR-135 the first open of Review, Money and the campaign pages still waited for a
+  call that started only once the page had drawn: Review's cards for `GET /v1/setup`, Money for its own summary,
+  All your money and clip list, Your campaigns for the Content Rewards overview, the Find page for setup.
+- **Decision.** Those calls start as the app starts at the screen's address (`app/warm.ts`). Money's page keeps its
+  own state, so its first load takes the early call (`startEarly`/`takeEarly`, only within 15 seconds and only for
+  that first load). The Content Rewards store gets an era, so an answer that lands after a sign-out is dropped.
+- **Alternatives.** Per-screen CSS (left out: the startup code itself, Home's new-job form, campaign bits and the
+  settings parts, uses classes of nearly every stylesheet, so splitting it means splitting that code first; it would
+  save tens of milliseconds on a brand-new device's sign-in page only, since an installed app reads its CSS from the
+  device, and it changes the order rules apply in, which the glass and layout checks guard). Preloading Fugaz One
+  and Fraunces only in Clips Funded (rejected: they are Clip Factory's own fonts too, §59, ADR-116). A DynamoDB index
+  by clip status for the review list or by time for the snapshots (rejected: insights now needs one read, the review
+  list is one round trip either way, and an index changes the table that must never be replaced, plus a backfill
+  of every clip). Starting calls from `open.js` before the app's code runs (left for later: it needs a sign-in token
+  that is still valid, which is not the case on most opens).
+- **Found on the way.** The live connection's first resync reloaded every screen right as the first screens drew,
+  and `useLoad` dropped any answer but its latest load's, so a screen still waiting for its first answer waited a
+  whole call more (Review's Upload to rows: about 250 ms on a first open). `useLoad` now shows an earlier load's
+  answer only while the screen has nothing (same key); the latest load's answer still always wins. A version that
+  ranked every answer by start time and told other screens of the same slot was tried and dropped in review: it
+  could undo the owner's edits and leave a screen on an older answer.
+- **Consequences.** No API or infrastructure change.

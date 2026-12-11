@@ -22,6 +22,8 @@ import { OpenButton } from "../campaigns/bits.tsx";
 import { Rich } from "../settings/setup/bits.tsx";
 import { ReachedBlock } from "../getpaid/bank/BankMoney.tsx";
 import { showCrMoney } from "./CrMoneyPart.tsx";
+import { moneyEarly } from "../loaders.ts";
+import { startEarly, takeEarly } from "../../lib/hooks.ts";
 
 export const ALL_MONEY_TITLE = "All your money";
 export const NOTHING_TO_ADD = "Nothing to add up yet.";
@@ -50,9 +52,7 @@ let aheadEra = 0;
 export function prefetchEverywhere(): Promise<void> {
   if (ahead) return Promise.resolve();
   const mine = aheadEra;
-  return api()
-    .getMoneyEverywhere()
-    .then(
+  return startEarly(moneyEarly.everywhere, () => api().getMoneyEverywhere()).then(
       (data) => {
         if (mine === aheadEra && !ahead) ahead = data;
       },
@@ -69,11 +69,14 @@ export function forgetEverywhereAhead(): void {
 export function useMoneyEverywhere(): EverywhereLoad & { reload: () => void } {
   const [load, setLoad] = useState<EverywhereLoad>(() => (ahead ? { state: "ok", data: ahead } : { state: "loading", data: null }));
   const seq = useRef(0);
+  // The page's very first load takes the call started before its code was here (§73); live news always asks anew.
+  const first = useRef(true);
   const reload = useCallback(() => {
     const mine = ++seq.current;
     const era = aheadEra;
-    api()
-      .getMoneyEverywhere()
+    const took = first.current ? takeEarly<MoneyEverywhere>(moneyEarly.everywhere) : undefined;
+    first.current = false;
+    (took ?? api().getMoneyEverywhere())
       .then((data) => {
         if (era === aheadEra) ahead = data;
         if (mine === seq.current) setLoad({ state: "ok", data });

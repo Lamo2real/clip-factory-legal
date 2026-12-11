@@ -9,7 +9,8 @@
 import { CrMoneyPart } from "./CrMoneyPart.tsx";
 import { AllMoney, APPS_ONLY, crRowOf, forgetEverywhereAhead, prefetchEverywhere, useMoneyEverywhere } from "./AllMoney.tsx";
 import { onForget } from "../../lib/keep.ts";
-import { loadMoney } from "../loaders.ts";
+import { loadMoney, moneyEarly } from "../loaders.ts";
+import { startEarly, takeEarly } from "../../lib/hooks.ts";
 import { GetPaidCard } from "./GetPaidCard.tsx";
 import { EarnCards } from "./EarnCards.tsx";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -76,9 +77,7 @@ export function prefetchMoney(): Promise<void> {
   const mine = dashEra;
   const summary = cache.has(key)
     ? Promise.resolve()
-    : api()
-        .getMoneySummary(choice.apps, choice.period)
-        .then(
+    : startEarly(moneyEarly.summary(choice), () => api().getMoneySummary(choice.apps, choice.period)).then(
           // Never over the page's own answer, never after a sign-out.
           (data) => void (mine === dashEra && !cache.has(key) && cache.set(key, data)),
           () => undefined,
@@ -95,12 +94,15 @@ export function useSummary(apps: Platform[], period: DashChoice["period"]) {
     return { key, data: hit ?? null, errorKey: null, error: null };
   });
   const [nonce, setNonce] = useState(0);
+  // The page's very first load takes the call started before its code was here (§73); every later one asks anew.
+  const first = useRef(true);
   useEffect(() => {
     let alive = true;
     const hit = cache.get(key);
     setState((s) => (hit ? { key, data: hit, errorKey: null, error: null } : { ...s, errorKey: null, error: null }));
-    api()
-      .getMoneySummary(apps, period)
+    const took = first.current ? takeEarly<MoneySummary>(moneyEarly.summary({ apps, period })) : undefined;
+    first.current = false;
+    (took ?? api().getMoneySummary(apps, period))
       .then((data) => {
         cache.set(key, data);
         if (alive) setState({ key, data, errorKey: null, error: null });
