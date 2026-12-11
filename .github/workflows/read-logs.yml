@@ -4,7 +4,7 @@
 # with tokens, cookies and URL queries blanked. It also prints the posts made in the window (platform, status, the
 # error the owner saw), each platform connection's state (status, reason, scopes, gates) and the Content Rewards
 # connection's state (status, last result, steps done, whether the pilot email was sent), never a token, an email, a
-# name or an id. It changes nothing in AWS: only logs:Describe*/StartQuery/GetQueryResults/FilterLogEvents and
+# name or an id, and speed numbers (the HTTP API's time per route, the API Lambdas' run times and cold starts). It changes nothing in AWS: only logs:Describe*/StartQuery/GetQueryResults/FilterLogEvents and
 # dynamodb:Scan.
 # Run it from the Actions tab (main only: the deploy role trusts refs/heads/main and nothing else).
 name: read-logs
@@ -115,6 +115,46 @@ jobs:
               | filter @message like /(?i)error|exception|traceback|warn|heartbeat|timeout|timed out|killed|memory|oom|signal|sigterm|shutdown|lifespan|exit|job\\.|render\\.|cut\\.|callback\\.|pot\\.|started server|startup/
               $job_filter
               | sort @timestamp asc | limit 10000"
+            echo "::endgroup::"
+          done
+
+          # Speed: numbers only, no log lines. The HTTP API's time per route (its access log: route,
+          # status, latency in ms) and each API Lambda's run time and cold starts (its JSON platform.report records).
+          stats() { # $1 log group, $2 Logs Insights query; prints each result row as one JSON line
+            local id status
+            id=$(aws logs start-query --log-group-name "$1" --start-time "$start" --end-time "$end" \
+              --query-string "$2" --limit 1000 --query queryId --output text)
+            for _ in $(seq 1 60); do
+              status=$(aws logs get-query-results --query-id "$id" --query status --output text)
+              [ "$status" = "Complete" ] && break
+              [ "$status" = "Failed" ] || [ "$status" = "Cancelled" ] && { echo "query $status"; return 0; }
+              sleep 2
+            done
+            aws logs get-query-results --query-id "$id" --output json | jq -c '.results[] | map({(.field): .value}) | add'
+          }
+          http=/aws/apigateway/cf-prod-http
+          echo "::group::Speed: $http, time per route in ms (n, average, p50, p90, max)"
+          if [ -z "$(aws logs describe-log-groups --log-group-name-prefix "$http" \
+                --query "logGroups[?logGroupName=='$http'].logGroupName" --output text)" ]; then
+            echo "no log group $http"
+          else
+            stats "$http" "filter ispresent(latency) and ispresent(route)
+              | stats count(*) as n, avg(latency) as avg, pct(latency, 50) as p50, pct(latency, 90) as p90, max(latency) as max by route
+              | sort n desc | limit 80"
+          fi
+          echo "::endgroup::"
+          for fn in cf-prod-api cf-prod-stories-api; do
+            echo "::group::Speed: /aws/lambda/$fn run time in ms and cold starts (n, cold, average, p50, p90, max, init)"
+            if [ -z "$(aws logs describe-log-groups --log-group-name-prefix "/aws/lambda/$fn" \
+                  --query "logGroups[?logGroupName=='/aws/lambda/$fn'].logGroupName" --output text)" ]; then
+              echo "no log group /aws/lambda/$fn"; echo "::endgroup::"; continue
+            fi
+            stats "/aws/lambda/$fn" "filter type = 'platform.report'
+              | stats count(*) as n, sum(ispresent(record.metrics.initDurationMs)) as cold,
+                  avg(record.metrics.durationMs) as avg, pct(record.metrics.durationMs, 50) as p50,
+                  pct(record.metrics.durationMs, 90) as p90, max(record.metrics.durationMs) as max,
+                  avg(record.metrics.initDurationMs) as initAvg, max(record.metrics.initDurationMs) as initMax,
+                  max(record.metrics.maxMemoryUsedMB) as memMaxMB, max(record.metrics.memorySizeMB) as memSizeMB"
             echo "::endgroup::"
           done
 
