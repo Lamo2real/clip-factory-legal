@@ -3441,4 +3441,9 @@ likes, comments and shares; views are their own two choices.
   list is one round trip either way, and an index changes the table that must never be replaced, plus a backfill
   of every clip). Starting calls from `open.js` before the app's code runs (left for later: it needs a sign-in token
   that is still valid, which is not the case on most opens).
+- **Found on the way.** The live connection's first resync reloaded every screen right as the first screens drew,
+  and `useLoad` dropped any answer but its latest load's, so a screen still waiting for its first answer waited a
+  whole call more (Review's Upload to rows: about 250 ms on a first open). `useLoad` now shows each answer that is
+  newer than the one on screen (by when its call started), tells the other parts showing the same slot, and never
+  shows an answer for another key; `shared` hands a first load the oldest call on its way.
 - **Consequences.** No API or infrastructure change.

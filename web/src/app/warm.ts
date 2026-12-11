@@ -8,6 +8,7 @@ import { startCr } from "../lib/contentRewards.ts";
 import { screens } from "./screens.tsx";
 import { afterFirstScreen } from "../lib/firstScreen.ts";
 import {
+  startCampaignCards,
   startMoneyPage,
   loadMoney,
   loadFollowers,
@@ -45,9 +46,22 @@ function callsOf(route: Route, ahead: boolean): Ahead[] {
       ];
     case "review":
       // Each card's "Upload to" waits for the places that are set up (§73: it was the last call on Review's first open).
-      return route.jobId
-        ? [() => prefetch("setup", "", loadSetup)]
-        : [() => prefetch("review", "", () => reviewClips(null)), () => prefetch("setup", "", loadSetup)];
+      // Opening at Review: its campaign clips' cards also read the overview and their campaigns (started as soon as
+      // the clip list is here).
+      if (route.jobId) return [() => prefetch("setup", "", loadSetup)];
+      return ahead
+        ? [() => prefetch("review", "", () => reviewClips(null)), () => prefetch("setup", "", loadSetup)]
+        : [
+            () =>
+              prefetch("review", "", () =>
+                reviewClips(null).then((clips) => {
+                  startCampaignCards(clips);
+                  return clips;
+                }),
+              ),
+            () => prefetch("setup", "", loadSetup),
+            () => quiet(startCr()),
+          ];
     case "jobs":
       return [() => prefetch("jobs", "", loadJobs)];
     case "library":

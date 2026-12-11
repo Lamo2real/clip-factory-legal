@@ -88,6 +88,17 @@ export function startMoneyPage(search: string): Promise<unknown> {
   ]);
 }
 
+/** The name a Review card's first campaign read takes its early call by. */
+export const campaignEarly = (campaignId: string) => `cr-campaign:${campaignId}`;
+
+/**
+ * Each campaign clip's card on Review waits for its campaign before it offers Upload to (§38.5): those reads start as
+ * soon as the clip list is here (§73), once per campaign, and each card's first read takes its campaign's.
+ */
+export function startCampaignCards(clips: Clip[]): void {
+  for (const id of new Set(clips.flatMap((c) => (c.campaignId ? [c.campaignId] : []))).values()) void startEarly(campaignEarly(id), () => api().crCampaign(id));
+}
+
 /** The setup overview (Settings, the setup list and Review's platform choices). */
 export function loadSetup(): Promise<SetupOverview> {
   return shared("setup", () => api().getSetup());

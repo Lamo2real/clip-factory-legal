@@ -22,8 +22,15 @@ export interface Loaded<T> {
 const lastLoaded = new Map<string, unknown>();
 /** Slots loaded from the server during this visit (not only read back from the device). */
 const freshNow = new Set<string>();
-/** Calls on their way, by name (`shared`). */
-const flying = new Map<string, Promise<unknown>>();
+/** Calls on their way, by name (`shared`), oldest first. */
+const flying = new Map<string, Promise<unknown>[]>();
+/** When each shared call started, in the order calls start (`ticks`): which of two answers is the newer. */
+const startedAt = new WeakMap<Promise<unknown>, number>();
+let ticks = 0;
+/** While a first load starts: the start of each call it joined (`shared`), so it knows how old its answer is. */
+let joining: number[] | null = null;
+/** Every mounted `useLoad` of a slot, told when another one's load lands with a newer answer. */
+const watchers = new Map<string, Set<(value: unknown, at: number) => void>>();
 /** True while a load that must not join a call already on its way is starting (`useLoad`'s reloads). */
 let ownCall = false;
 /** Calls started for a screen's first load before the screen is here (`startEarly`), with when each started. */
@@ -66,13 +73,23 @@ function remember(at: string, value: unknown): void {
  * the change they load for. Theirs becomes the call others join.
  */
 export function shared<T>(name: string, call: () => Promise<T>): Promise<T> {
-  const on = flying.get(name) as Promise<T> | undefined;
-  if (on && !ownCall) return on;
+  const list = flying.get(name);
+  // The oldest call on its way answers soonest; a newer one (a live event's reload) reaches every screen of the slot
+  // when it lands (`useLoad` tells the others), so joining the oldest never leaves a screen on the older answer.
+  const on = list?.[0] as Promise<T> | undefined;
+  if (on && !ownCall) {
+    joining?.push(startedAt.get(on) ?? 0);
+    return on;
+  }
   const mine = era;
-  const p = call().finally(() => {
-    if (era === mine && flying.get(name) === p) flying.delete(name);
+  const p: Promise<T> = call().finally(() => {
+    if (era !== mine) return;
+    const left = (flying.get(name) ?? []).filter((c) => c !== p);
+    if (left.length) flying.set(name, left);
+    else flying.delete(name);
   });
-  flying.set(name, p);
+  startedAt.set(p, ++ticks);
+  flying.set(name, [...(list ?? []), p]);
   return p;
 }
 
@@ -89,11 +106,25 @@ export function startEarly<T>(name: string, call: () => Promise<T>): Promise<T> 
   return p;
 }
 
-/** The call started early under `name`, once (then it is gone), if it started in the last few seconds. */
-export function takeEarly<T>(name: string): Promise<T> | undefined {
+/**
+ * The call started early under `name`, once (then it is gone), if it started in the last few seconds. `shared`: for
+ * several parts that each read it on their first load (two Review cards of one campaign); it stays until it is old.
+ */
+export function takeEarly<T>(name: string, { shared = false } = {}): Promise<T> | undefined {
   const on = early.get(name);
-  early.delete(name);
+  if (!shared) early.delete(name);
   return on && Date.now() - on.at < EARLY_MS ? (on.call as Promise<T>) : undefined;
+}
+
+/** Runs `load` as a first load: each `shared` call it joins says when that call started. */
+function joinLoad<T>(joined: number[], load: () => Promise<T>): Promise<T> {
+  const was = joining;
+  joining = joined;
+  try {
+    return load();
+  } finally {
+    joining = was;
+  }
 }
 
 /** Runs `load` so that its `shared` calls start their own request (the flag holds only while `load` starts). */
@@ -141,6 +172,8 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   const slot = cache === undefined ? null : `${cache}\u0000${key}`;
   const slotRef = useRef(slot);
   slotRef.current = slot;
+  const keyRef = useRef(key);
+  keyRef.current = key;
   const [data, setRaw] = useState<T | null>(() => remembered<T>(slot));
   const setState = useCallback((next: T | null | ((prev: T | null) => T | null)) => {
     setRaw((prev) => {
@@ -163,6 +196,8 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   const seq = useRef(0);
   /** The first load for this mount and key may take a call already on its way (§73); every later one asks anew. */
   const mayJoin = useRef(true);
+  /** How new the answer on screen is (`ticks` when its call started): an older answer never replaces a newer one. */
+  const held = useRef(0);
 
   const reload = useCallback(async () => {
     const mine = ++seq.current;
@@ -170,9 +205,20 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
     try {
       const join = mayJoin.current;
       mayJoin.current = false;
-      const value = await (join ? loadRef.current() : ownLoad(loadRef.current));
-      if (mine === seq.current) {
+      const now = ++ticks;
+      const joined: number[] = [];
+      const forKey = keyRef.current;
+      const value = await (join ? joinLoad(joined, loadRef.current) : ownLoad(loadRef.current));
+      const at = joined.length ? Math.min(...joined) : now;
+      // Shown when it is newer than what is on screen, even if a later load has started since (a live event's
+      // reload must not throw away the first answer while the screen still has nothing): never for another key.
+      if (forKey === keyRef.current && at >= held.current) {
+        held.current = at;
         setState(value);
+        const slot = slotRef.current;
+        if (slot !== null) for (const tell of watchers.get(slot) ?? []) tell(value, at);
+      }
+      if (mine === seq.current) {
         setError(null);
         setMissing(false);
       }
@@ -190,6 +236,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   const shownSlot = useRef(slot);
   if (shownSlot.current !== slot) {
     shownSlot.current = slot;
+    held.current = 0;
     if (slot !== null) setRaw(remembered<T>(slot));
   }
 
@@ -197,6 +244,23 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
     mayJoin.current = true;
     void reload();
   }, [reload, key]);
+
+  // Another screen's load of the same slot landed with a newer answer (a live event's reload): show it here too.
+  useEffect(() => {
+    if (slot === null) return;
+    const tell = (value: unknown, at: number) => {
+      if (at <= held.current) return;
+      held.current = at;
+      setRaw(value as T);
+    };
+    const set = watchers.get(slot) ?? new Set();
+    set.add(tell);
+    watchers.set(slot, set);
+    return () => {
+      set.delete(tell);
+      if (!set.size) watchers.delete(slot);
+    };
+  }, [slot]);
 
   const setData = useCallback((fn: (prev: T | null) => T | null) => setState((p) => fn(p)), [setState]);
   return { data, error, missing, loading, reload, setData };
