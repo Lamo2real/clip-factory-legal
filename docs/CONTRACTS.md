@@ -23841,6 +23841,8 @@ each), so the slow tail is the routes' own work, not the Lambda starting.
     until the fresh list brings a new link, instead of asking for each clip. A cover link still alive is used.
   - An answer over 600,000 characters is not kept; a full storage clears only what this app kept.
   - Written a moment after a change, and at once when the app is hidden or closed.
+  - Clips Funded draws its screens once its client is loaded (a small import), even when the kept list already
+    names the workspace, so a screen's first call never fails for that.
   - Sign-out, and a sign-in that has ended, forget all of it (on the device and in memory), and nothing is kept
     again until the next sign-in, so an answer still on its way cannot bring it back.
   - A settings change built from the settings on screen (a skip list) waits for the server's first answer, never

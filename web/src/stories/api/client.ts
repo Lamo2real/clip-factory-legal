@@ -28,6 +28,11 @@ export async function loadStoriesApi(): Promise<StoriesApi> {
   return loading;
 }
 
+/** True once the client is loaded (StoriesApp draws its screens from then on). */
+export function storiesApiLoaded(): boolean {
+  return current !== null;
+}
+
 /** The client once loaded (StoriesApp loads it before the first screen renders). */
 export function storiesApi(): StoriesApi {
   if (!current) throw new Error("Clips Funded API is not loaded yet");
