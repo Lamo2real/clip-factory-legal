@@ -392,6 +392,8 @@ function Shell({ held }: { held?: Route }) {
     };
   }, [code, wantedKey]);
   const route = shown.current;
+  // Waiting for the next page's code: its tab is lit already (the tap shows at once) and the old page takes no taps.
+  const waiting = JSON.stringify(route) !== wantedKey;
   const hash = useHash();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -455,7 +457,7 @@ function Shell({ held }: { held?: Route }) {
         Skip to content
       </a>
       {/* Lit at the kept page: a slide back from Clips Funded brings it in with its page lit (the address changes on landing). */}
-      <Sidebar route={route} />
+      <Sidebar route={wanted} />
       <div className="shell">
         <header className="topbar">
           <A href="/" className="brand" aria-label="Clip Factory home">
@@ -466,19 +468,20 @@ function Shell({ held }: { held?: Route }) {
           </A>
           {hosted ? <TopBarSwitch /> : <LiveDot />}
         </header>
-        <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1}>
+        <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1} inert={waiting || undefined}>
           {/* One broken screen never blanks the app; moving to another page clears the error. */}
           {/* The Mac app's "send this now" banner (§38.6): in the flow, so it never covers a control. */}
           <CrSendNow route={route} />
           <ErrorBoundary resetKey={page} scope="page">
-            {/* A screen whose code is still on its way shows the page's skeleton meanwhile (§73). */}
+            {/* Only when the shell could not wait (the very first frame): a screen whose code is still on its way shows the
+                page's skeleton meanwhile (§73). */}
             <Suspense fallback={<ScreenLoading />}>
               <Screen route={route} />
             </Suspense>
           </ErrorBoundary>
         </main>
       </div>
-      <TabBar route={route} />
+      <TabBar route={wanted} />
       <AskClipFactory />
       <SetupTodo />
       {hosted ? null : (

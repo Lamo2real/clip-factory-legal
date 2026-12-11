@@ -4,6 +4,7 @@
 // the pointer or the keyboard comes to its link (Nav). A chunk that failed to load is asked for again on Try again.
 import type { Route } from "../lib/router.ts";
 import { Skeleton } from "../components/ui.tsx";
+import { afterFirstScreen } from "../lib/firstScreen.ts";
 
 export interface Chunk<M> {
   /** The module's code, fetched once (a failed fetch is tried again on the next ask). */
@@ -110,7 +111,7 @@ export function preloadTabs(): void {
         ),
     );
   };
-  next(0);
+  afterFirstScreen(() => next(0));
 }
 
 /** What a page shows while its screen's code arrives: the same quiet skeleton the screens show while they load. */

@@ -81,6 +81,41 @@ describe("prefetch", () => {
   });
 });
 
+describe("a screen's later loads", () => {
+  it("the first load takes the call already on its way; a reload (a live event, Try again) asks anew", async () => {
+    const answers: ReturnType<typeof later<string>>[] = [];
+    const load = () =>
+      shared("later", () => {
+        const a = later<string>();
+        answers.push(a);
+        return a.promise;
+      });
+    const early = load();
+    let reload: () => Promise<void> = async () => undefined;
+    const seen: (string | null)[] = [];
+    function Screen() {
+      const loaded = useLoad(load, "", "later");
+      reload = loaded.reload;
+      seen.push(loaded.data);
+      return null;
+    }
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(<Screen />));
+    expect(answers).toHaveLength(1);
+    // A change lands on the server while that call is still on its way: the reload must not take the older answer.
+    let again: Promise<void> = Promise.resolve();
+    act(() => void (again = reload()));
+    expect(answers).toHaveLength(2);
+    await act(async () => answers[0]!.done("before the change"));
+    await act(async () => answers[1]!.done("after the change"));
+    await act(async () => again);
+    await early;
+    expect(seen.at(-1)).toBe("after the change");
+    act(() => root.unmount());
+  });
+});
+
 describe("screen chunks", () => {
   it("every page but Home and the small pages has its own chunk", () => {
     expect(chunkOf(match("/"))).toBeNull();

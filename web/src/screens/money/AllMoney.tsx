@@ -42,31 +42,42 @@ export const APPS_ONLY = "Apps only. Content Rewards is in All your money.";
 
 export type EverywhereLoad = { state: "loading"; data: null } | { state: "off"; data: null } | { state: "error"; data: null; error: string } | { state: "ok"; data: MoneyEverywhere };
 
-/** GET /v1/money/everywhere, read again on live news (a resync, Content Rewards' money). 404: an API before §39. */
-/** All your money, loaded ahead while the browser was idle (§73): the page opens with it, then loads it again. */
+/** All your money as last loaded (ahead while the browser was idle, or by the page, §73): the page opens with it, then
+ * loads it again. Forgotten on sign-out; an answer that lands after a sign-out is dropped. */
 let ahead: MoneyEverywhere | null = null;
+let aheadEra = 0;
 
 export function prefetchEverywhere(): Promise<void> {
+  if (ahead) return Promise.resolve();
+  const mine = aheadEra;
   return api()
     .getMoneyEverywhere()
     .then(
-      (data) => void (ahead = data),
+      (data) => {
+        if (mine === aheadEra && !ahead) ahead = data;
+      },
       () => undefined,
     );
 }
 
 export function forgetEverywhereAhead(): void {
   ahead = null;
+  aheadEra++;
 }
 
+/** GET /v1/money/everywhere, read again on live news (a resync, Content Rewards' money). 404: an API before §39. */
 export function useMoneyEverywhere(): EverywhereLoad & { reload: () => void } {
   const [load, setLoad] = useState<EverywhereLoad>(() => (ahead ? { state: "ok", data: ahead } : { state: "loading", data: null }));
   const seq = useRef(0);
   const reload = useCallback(() => {
     const mine = ++seq.current;
+    const era = aheadEra;
     api()
       .getMoneyEverywhere()
-      .then((data) => mine === seq.current && setLoad({ state: "ok", data }))
+      .then((data) => {
+        if (era === aheadEra) ahead = data;
+        if (mine === seq.current) setLoad({ state: "ok", data });
+      })
       .catch((e: unknown) => {
         if (mine !== seq.current) return;
         if (e instanceof ApiError && e.status === 404) setLoad({ state: "off", data: null });

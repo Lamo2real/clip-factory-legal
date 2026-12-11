@@ -3367,8 +3367,9 @@ likes, comments and shares; views are their own two choices.
 - **Decision.** Every screen but Home is reached through `import()` (`app/screens.tsx`); everything the entry reaches
   by static imports is one startup chunk (`codeSplitting` group `startupChunk`). A tiny script named in `index.html`
   preloads the chunk of the address the app opens at and the sign-in library, so they download alongside the app. The
-  main tabs' chunks come while idle and on link hover, focus or touch; Ask's panel is its own chunk. The shell keeps
-  the page on screen until the next page's code is here.
+  main tabs' chunks come once the first screen has settled (load, about a second, then idle) and on link hover, focus
+  or touch; Ask's panel is its own chunk (a failed download only closes the panel again). The shell keeps the page on
+  screen, not tappable, with the new tab lit, until the next page's code is here.
 - **Alternatives.** Leaving the bundler's default split (rejected: about 20 small startup chunks, each one more
   request on a first open). An inline script (rejected: the site's policy allows none). Showing a skeleton while a
   page's code loads (rejected: §20.16, a page change never passes through a skeleton). Server rendering (rejected: a
@@ -3382,9 +3383,10 @@ likes, comments and shares; views are their own two choices.
 - **Context.** The first tap on Review, Library, Jobs or Money after opening the app waited for that screen's calls
   (345 to 504 ms with a 250 ms API in the mock).
 - **Decision.** `app/warm.ts` makes the first calls of the screen the app opens at as the app starts, and, once the
-  first screen is up and the browser is idle, the first calls of Home, Review, Jobs, Library and Money, one after
-  another, into the slots their `useLoad` reads (`prefetch` in `lib/hooks.ts`). `shared` hands a screen that opens
-  during such a call that call's answer. The loaders live in `screens/loaders.ts`, apart from the screens, so they can
+  first screen has settled (`lib/firstScreen.ts`: an idle callback alone fires while the browser waits for the
+  network, and slowed the first screen), the first calls of Home, Review, Jobs, Library and Money together, into the
+  slots their `useLoad` reads (`prefetch` in `lib/hooks.ts`). `shared` hands a screen's first load a call already on
+  its way; its later loads (live events, Try again) always ask anew, so none takes an answer read before a change. The loaders live in `screens/loaders.ts`, apart from the screens, so they can
   run before a screen's code is here. The money view is kept like the other screens; a celebration plays only from a
   fresh answer.
 - **Alternatives.** Fetching ahead only on hover (rejected: phones have no hover, and the gain is small). A single
@@ -3411,9 +3413,9 @@ likes, comments and shares; views are their own two choices.
 
 - **Context.** `GET /v1/insights/recent` (§70) made one query per post read in the window, because a snapshot's key
   holds its exact time (no batch read can name it) and one query over the owner's snapshots would read 90 days.
-- **Decision.** The stats refresh, in the same update that writes a post's metrics with a snapshot carrying views,
-  appends `[at, views, n]` to the post's `viewsSeen` (48 hours plus the newest older reading, at most 200) and raises
-  `viewsSeenCount` atomically. The card uses the list when its `n`s run up to the count without a gap and it reaches
+- **Decision.** The stats refresh, in the update that writes a post's metrics, right after storing a snapshot that
+  carries views, appends `[at, views, n]` to the post's `viewsSeen` (48 hours plus the newest older reading, at most
+  200) and raises `viewsSeenCount` atomically. The card uses the list when its `n`s run up to the count without a gap and it reaches
   back to the window's start; otherwise that post is read from its snapshots as before.
 - **Alternatives.** A new index of snapshots by owner and time (rejected for now: Terraform and a second write per
   snapshot). Reads side by side only (already the case; still one round trip per post). Storing a single "views 48

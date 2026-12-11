@@ -58,8 +58,10 @@ export function forgetDashCache(): void {
 }
 
 // Signed out: nothing loaded ahead stays for the next sign-in.
+let dashEra = 0;
 onForget(() => {
   cache.clear();
+  dashEra++;
   forgetClipCache();
   forgetEverywhereAhead();
 });
@@ -71,12 +73,14 @@ onForget(() => {
 export function prefetchMoney(): Promise<void> {
   const choice = readChoice("", readStored());
   const key = `${choice.apps.join(",")}|${choice.period}`;
+  const mine = dashEra;
   const summary = cache.has(key)
     ? Promise.resolve()
     : api()
         .getMoneySummary(choice.apps, choice.period)
         .then(
-          (data) => void cache.set(key, data),
+          // Never over the page's own answer, never after a sign-out.
+          (data) => void (mine === dashEra && !cache.has(key) && cache.set(key, data)),
           () => undefined,
         );
   return Promise.all([summary, prefetchEverywhere(), prefetchMoneyClips(choice)]).then(() => undefined);

@@ -23888,26 +23888,35 @@ changes.
     (`assets/open.<sha>.js`, built by `screenOpen` in `vite.config.ts`; the site allows no inline script) that adds a
     `modulepreload` for that screen's chunk, and on every address for the sign-in library. The app waits for that
     screen's code before its first frame, so the first frame is the screen itself, as before.
-  - The main tabs' code comes while the browser is idle once the first screen is up, Ask's panel too, and any page's
-    code as soon as the pointer or the keyboard comes to its link (`lib/linkIntent.ts`, every in-app `A`).
+  - The main tabs' code comes once the first screen has settled (the page has loaded, about a second more, then the
+    browser's next idle moment: `lib/firstScreen.ts`; earlier, it would slow the first screen on a slow link), Ask's
+    panel too, and any page's code as soon as the pointer or the keyboard comes to its link (`lib/linkIntent.ts`,
+    every in-app `A`).
   - A page change to a screen whose code is not here yet keeps the page on screen until it is, then the new page draws
-    whole: a page change never passes through a skeleton (§20.16). If the code cannot load, the page shows its error
-    card with Try again, which asks for the code again.
+    whole: a page change never passes through a skeleton (§20.16). Meanwhile the tapped tab is lit at once and the old
+    page takes no taps. If the code cannot load, the page shows its error card with Try again, which asks for the code
+    again.
+  - If Ask's panel code cannot come (offline), the tap closes the panel again and the next tap asks for it again; the
+    rest of the app is untouched.
   - The service worker still precaches every chunk (a device that has opened the app reads them from itself).
 - **Each screen's first calls start early** (`web/src/app/warm.ts`, `web/src/screens/loaders.ts`).
   - While the app starts, the calls of the screen it opens at go out together with that screen's code, not after the
     code has arrived and drawn.
-  - Once the first screen is up and the browser is idle, the first calls of Home, Review, Jobs, Library and Money go
-    out one after another, into the very slots those screens read (§72), so the first tap on one of them shows its
+  - Once the first screen has settled, the first calls of Home, Review, Jobs, Library and Money go out together, into
+    the very slots those screens read (§72), so the first tap on one of them shows its
     data at once; the screen loads again when it opens, as every screen does. Money's summary for the saved filter,
     All your money and the clip list are loaded ahead the same way. This is a few more API calls per app open (each a
     few milliseconds of Lambda).
   - A screen that opens while the same call is still on its way gets that call's answer instead of asking again
-    (`shared` in `lib/hooks.ts`). Home and Review share the review-clips call.
+    (`shared` in `lib/hooks.ts`). Home and Review share the review-clips call. A screen's later loads (a live event,
+    Try again, a poll) always ask anew: a call already on its way may have been read before the change they load for.
+  - Opening the app at Money makes the page's own calls as it draws; its page-only numbers are loaded ahead only for
+    a Money not yet open. Something loaded ahead never replaces what the page itself loaded (a longer list after
+    Show more).
   - Sign-out forgets everything loaded ahead, and an answer that lands after it is not kept.
 - **The money view is kept too** (cache name `money`): Home's money tile and the Money page open with the last
-  numbers. A celebration (§25.7) plays only from the server's own answer, never from a kept copy, so one already
-  played on another device never plays again.
+  numbers. A celebration (§25.7) plays only from the server's own answer, never from a kept copy (not while loading,
+  not when the load failed), so one already played on another device never plays again.
 - **The API does less on the first calls** (cf-prod-api); every answer is unchanged:
   - `GET /v1/money`, `/money/summary`, `/money/everywhere`, `/money/clips`, `/followers`, `/contentrewards`,
     `/contentrewards/campaigns` and `/contentrewards/money` make their independent reads side by side (they were one
@@ -23918,8 +23927,8 @@ changes.
   - `GET /v1/insights/recent` (§70): each post item now also keeps its recent view readings, so the card needs one
     read (the posts) instead of one per post.
     - `viewsSeen`, a list of `[at, views, n]`: `at` is the snapshot's time (exactly its `STAT#` key's), `views` its
-      views, `n` counts the readings that carried views. Written in the same update as each `STAT#` snapshot that
-      carries views; kept: the readings of the last 48 hours plus always the newest older one, at most 200.
+      views, `n` counts the readings that carried views. Written in the post's update right after each `STAT#`
+      snapshot that carries views is stored (so the list never names a snapshot that is not there); kept: the readings of the last 48 hours plus always the newest older one, at most 200.
     - `viewsSeenCount`: the count `n` follows, raised atomically in that update.
     - The card's sum uses the list only when its `n`s run without a gap up to `viewsSeenCount` (two refreshes at once
       can drop an entry) and it holds a reading at or before the window's start, at most 48 hours before it; the start

@@ -19,10 +19,11 @@ export function useMoney() {
   // Kept (§73): Home's money tile and the Money page open with the last numbers while they load again.
   const loaded = useLoad<MoneyView>(loadMoney, "", "money");
   const toast = useToast();
-  const { data, setData, loading } = loaded;
+  const { data, setData, loading, error } = loaded;
   useEffect(() => {
-    // Only from the server's own answer: a kept copy may name a celebration another device has already played.
-    if (loading) return;
+    // Only from the server's own answer: a kept copy may name a celebration another device has already played. While
+    // loading, or when the load failed (offline), what is on screen is that copy.
+    if (loading || error) return;
     const next = data?.celebrations.find((c) => !played.has(c.key));
     if (!next) return;
     played.add(next.key);
@@ -34,7 +35,7 @@ export function useMoney() {
       .catch(() => {
         /* already seen elsewhere: nothing to do */
       });
-  }, [data, loading, toast, setData]);
+  }, [data, loading, error, toast, setData]);
   return loaded;
 }
 

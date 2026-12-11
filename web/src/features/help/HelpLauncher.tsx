@@ -3,7 +3,8 @@
 // tab bar or the update bar. It keeps that one spot and never moves; once the page is still, if it would make a
 // control under it hard to tap, it fades out in place, and back in when the spot is clear (dodge.ts). Green glass,
 // never vermilion.
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { afterFirstScreen } from "../../lib/firstScreen.ts";
 import { AskMark } from "../../components/AskMark.tsx";
 import { useMedia } from "../../lib/hooks.ts";
 import { useRoute } from "../../lib/router.ts";
@@ -28,16 +29,22 @@ export const OFF_CLOSE_MS = 2500;
 
 // The panel is in its own chunk (§73): the launcher is in the app's first download, the panel's code comes while the
 // browser is idle once the launcher shows, or as soon as the pointer or the keyboard comes to the launcher.
-let panelChunk: Promise<typeof import("./HelpPanel.tsx")> | null = null;
-function loadPanel() {
-  panelChunk ??= import("./HelpPanel.tsx").catch((e: unknown) => {
-    panelChunk = null;
-    throw e;
-  });
+// If the code cannot come (offline), the tap closes the panel again and the next tap asks for it again: a failed panel
+// never takes the rest of the app with it.
+type PanelModule = typeof import("./HelpPanel.tsx");
+let panelChunk: Promise<PanelModule> | null = null;
+let panelHere: PanelModule | null = null;
+function loadPanel(): Promise<PanelModule> {
+  panelChunk ??= import("./HelpPanel.tsx").then(
+    (m) => (panelHere = m),
+    (e: unknown) => {
+      panelChunk = null;
+      throw e;
+    },
+  );
   return panelChunk;
 }
 const preloadPanel = () => void loadPanel().catch(() => undefined);
-const HelpPanel = lazy(() => loadPanel().then((m) => ({ default: m.HelpPanel })));
 
 export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) {
   const route = useRoute();
@@ -48,6 +55,19 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   // closing the panel (on phones, an answer button closes it) and opening it again shows the last answer, and so
   // does switching to Lamo Stories and back (§45.16.1). Start over clears it; nothing is ever stored.
   const { chat, dispatch, generation, open, setOpen } = useAskMemory();
+  const [panel, setPanel] = useState<PanelModule | null>(() => panelHere);
+  useEffect(() => {
+    if (!open || panel) return;
+    let alive = true;
+    loadPanel().then(
+      (m) => alive && setPanel(m),
+      () => alive && setOpen(false),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [open, panel, setOpen]);
+  const HelpPanel = panel?.HelpPanel;
   const [question, setQuestion] = useState<string | null>(null);
   /** Files dropped on the launcher (§28.7): the panel opens with them in the tray. */
   const [dropped, setDropped] = useState<File[] | null>(null);
@@ -76,8 +96,10 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   }, []);
 
   // On phones the sheet covers everything, so it is modal: the page and the launcher behind it are inert.
+  // Once the panel is drawn (its code may come a moment after the tap, §73).
+  const drawn = open && panel !== null;
   useEffect(() => {
-    if (!open || !phone) return;
+    if (!drawn || !phone) return;
     const sheet = document.getElementById("help-panel");
     if (!sheet) return;
     // Everything beside the sheet and beside each of its ancestors (the shell, the tab bar, the launcher…).
@@ -92,7 +114,7 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
     return () => {
       for (const el of changed) el.removeAttribute("inert");
     };
-  }, [open, phone]);
+  }, [drawn, phone]);
 
   // The client, then the status checks (sign-in, every 5 minutes, back to the front).
   useEffect(() => {
@@ -143,9 +165,7 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   // Shown: the panel's code comes while the browser is idle, so the first tap opens it at once.
   useEffect(() => {
     if (sw !== "on") return;
-    const idle = (window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    if (idle) idle(preloadPanel, { timeout: 5000 });
-    else setTimeout(preloadPanel, 2000);
+    afterFirstScreen(preloadPanel);
   }, [sw]);
 
   if (!client || sw === "unknown" || (sw === "off" && !open)) return null;
@@ -201,23 +221,21 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
           <span className="help-launcher__word">Ask</span>
         </button>
       ) : null}
-      {open ? (
-        <Suspense fallback={null}>
-          <HelpPanel
-            client={client}
-            route={route}
-            phone={phone}
-            off={sw === "off"}
-            question={question}
-            onQuestionTaken={takeQuestion}
-            files={dropped}
-            onFilesTaken={takeFiles}
-            onClose={close}
-            chat={chat}
-            dispatch={dispatch}
-            generation={generation}
-          />
-        </Suspense>
+      {open && HelpPanel ? (
+        <HelpPanel
+          client={client}
+          route={route}
+          phone={phone}
+          off={sw === "off"}
+          question={question}
+          onQuestionTaken={takeQuestion}
+          files={dropped}
+          onFilesTaken={takeFiles}
+          onClose={close}
+          chat={chat}
+          dispatch={dispatch}
+          generation={generation}
+        />
       ) : null}
     </>
   );

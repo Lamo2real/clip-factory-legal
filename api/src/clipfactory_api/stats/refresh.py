@@ -174,13 +174,14 @@ def write_result(deps: StatsDeps, post: Item, fast: Item | None, slow: Item | No
         if seen is not None:
             sets["viewsSeen"] = seen[0]
             add["viewsSeenCount"] = 1  # atomic: two refreshes at once leave a gap the reader sees
+    if snap:
+        # The snapshot first: the post's viewsSeen may only name a reading whose STAT# item exists (§73). A snapshot
+        # whose post update then fails is harmless (it expires with its TTL, and the 1 % rule takes it next time).
+        _put_snapshot(deps, post, metrics, now, final=bool(newly_final))
     try:
         deps.store.update(post["pk"], post["sk"], sets, remove=remove, add=add)
     except db.ConditionFailed:
         log("warning", "stats.post_gone", postId=post.get("postId"))
-        return metrics
-    if snap:
-        _put_snapshot(deps, post, metrics, now, final=bool(newly_final))
     return metrics
 
 

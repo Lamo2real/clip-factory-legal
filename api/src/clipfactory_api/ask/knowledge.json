@@ -1,5 +1,5 @@
 {
- "version": "671e34f6caa8",
+ "version": "c941a3f42b01",
  "parts": [
   {
    "id": "app-map",
@@ -465,7 +465,7 @@
    "id": "contracts-73",
    "title": "CONTRACTS: 73. The first open of each screen is fast too (owner request, 2026-12-11)",
    "line": "After §72 a screen already seen opened with its data at once, but the first open of a screen was about as slow as",
-   "chars": 6042
+   "chars": 6913
   },
   {
    "id": "adr-01",
@@ -1257,13 +1257,13 @@
    "id": "adr-134",
    "title": "DECISIONS: ADR-134 Each screen's code comes in its own chunk, and the first screen's with the app",
    "line": "After §72 a screen seen before opened at once, but every first open still downloaded and ran the whole",
-   "chars": 1544
+   "chars": 1688
   },
   {
    "id": "adr-135",
    "title": "DECISIONS: ADR-135 The main tabs' first calls are made ahead while the browser is idle",
    "line": "The first tap on Review, Library, Jobs or Money after opening the app waited for that screen's calls",
-   "chars": 1302
+   "chars": 1492
   },
   {
    "id": "adr-136",
@@ -1275,7 +1275,7 @@
    "id": "adr-137",
    "title": "DECISIONS: ADR-137 Each post keeps its recent view readings for the 48-hour card",
    "line": "GET /v1/insights/recent (§70) made one query per post read in the window, because a snapshot's key",
-   "chars": 1402
+   "chars": 1417
   },
   {
    "id": "architecture-overview",

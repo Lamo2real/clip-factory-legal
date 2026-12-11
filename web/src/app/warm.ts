@@ -5,12 +5,23 @@
 import type { Route } from "../lib/router.ts";
 import { prefetch } from "../lib/hooks.ts";
 import { screens } from "./screens.tsx";
+import { afterFirstScreen } from "../lib/firstScreen.ts";
 import { loadMoney, loadFollowers, loadFollows, loadHomeLists, loadJobs, loadLibrary, loadSetup, loadViews, reviewClips } from "../screens/loaders.ts";
 
 type Ahead = () => Promise<void>;
 
-/** The first calls of a screen, with the cache name and key its `useLoad` reads. */
-function callsOf(route: Route): Ahead[] {
+/** Never a stray "Uncaught (in promise)": a screen whose code cannot come loads (or shows its error) on its own. */
+const quiet = (p: Promise<unknown>): Promise<void> =>
+  p.then(
+    () => undefined,
+    () => undefined,
+  );
+
+/**
+ * The first calls of a screen, with the cache name and key its `useLoad` reads. `ahead`: for a screen not open yet
+ * (the app opening at Money makes the page's own calls as it draws, so its page-only numbers are not asked twice).
+ */
+function callsOf(route: Route, ahead: boolean): Ahead[] {
   switch (route.name) {
     case "home":
       return [
@@ -28,7 +39,9 @@ function callsOf(route: Route): Ahead[] {
       return route.view === "week" ? [] : [() => prefetch("library", "", loadLibrary)];
     case "money":
       // Money keeps its own numbers (MoneyDashboard's cache): its code is fetched ahead too (preloadTabs).
-      return [() => prefetch("money", "", loadMoney), () => screens.money.load().then((m) => m.prefetchMoney())];
+      return ahead
+        ? [() => prefetch("money", "", loadMoney), () => quiet(screens.money.load().then((m) => m.prefetchMoney()))]
+        : [() => prefetch("money", "", loadMoney)];
     case "settings":
       return [() => prefetch("setup", "", loadSetup)];
     default:
@@ -38,31 +51,23 @@ function callsOf(route: Route): Ahead[] {
 
 /** Starts the screen's first calls now (the app is starting at this address). */
 export function warmRoute(route: Route): void {
-  for (const call of callsOf(route)) void call();
+  for (const call of callsOf(route, false)) void call();
 }
 
 let aheadDone = false;
 
 /**
- * The main tabs' first calls, one tab after another while the browser is idle, once per visit. `from` is the screen
- * already open (its own calls are on their way).
+ * The main tabs' first calls, together once the first screen has settled, once per visit (each is a small call). `from`
+ * is the screen already open (its own calls are on their way).
  */
 export function warmTabs(from: Route): void {
   if (aheadDone || typeof window === "undefined") return;
   aheadDone = true;
   const tabs: Route[] = [{ name: "home" }, { name: "review", jobId: null }, { name: "jobs" }, { name: "library", view: "all", week: null }, { name: "money" }];
-  const calls = tabs.filter((t) => t.name !== from.name).flatMap(callsOf);
-  const idle = (
-    window as Window & {
-      requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number;
-    }
-  ).requestIdleCallback;
-  const later = (fn: () => void) => (idle ? idle(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
-  const next = (i: number) => {
-    const call = calls[i];
-    if (call) later(() => void call().then(() => next(i + 1)));
-  };
-  next(0);
+  const calls = tabs.filter((t) => t.name !== from.name).flatMap((t) => callsOf(t, true));
+  afterFirstScreen(() => {
+    for (const call of calls) void call();
+  });
 }
 
 /** Tests only. */
