@@ -14,7 +14,9 @@ const NO_SKIPS: readonly Platform[] = [];
 
 /** `skipped`: the skipped places (Settings.setupSkipped, Home passes them), never named as not connected. */
 export function FollowersTile({ skipped = NO_SKIPS }: { skipped?: readonly Platform[] }) {
-  const { data } = useLoad<FollowersView>(() => api().getFollowers(), "", "followers");
+  const loaded = useLoad<FollowersView>(() => api().getFollowers(), "", "followers");
+  // A failed load hides the tile (§43), also when the numbers kept from the last launch are on screen (§72).
+  const data = loaded.error ? null : loaded.data;
   // The tile's glass lifts into place the first time it shows.
   const arriving = useArrival(!!data && !followersTileEmpty(data.platforms, skipped));
   if (!data || followersTileEmpty(data.platforms, skipped)) return null;

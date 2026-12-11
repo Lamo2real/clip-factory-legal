@@ -43,7 +43,8 @@ each), so the slow tail is the routes' own work, not the Lambda starting.
   - Response shapes and stored data are unchanged.
 - **Speed is measured.** The API's `http` log line carries `ms` (the route's own time), and the read-only
   `read-logs` workflow prints the time per route (gateway and Lambda), each API Lambda's run times and cold starts.
-- Kept: the skeletons when there is nothing to show yet, the error states, the 48-hour number (§70), the cover
+- Kept: the skeletons when there is nothing to show yet, the error states (Home's followers tile still hides when its
+  load fails, kept numbers or not, §43), the 48-hour number (§70), the cover
   stand-ins and link renewal (§71), live updates, and the two workspaces apart (separate API Lambdas and accounts;
   Clips Funded's kept data is keyed by its workspace).
 - Tests: `web/test/keep.test.tsx`, `api/tests/test_speed.py`; `scripts/test-read-logs.sh` (the speed queries).
