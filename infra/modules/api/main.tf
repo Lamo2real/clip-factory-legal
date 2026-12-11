@@ -88,7 +88,9 @@ locals {
     api = {
       handler = "clipfactory_api.http.handler"
       timeout = 29
-      memory  = 512
+      # 1024 MB (owner request 11 Dec: faster data): CPU grows with memory, and the slow runs are CPU (reading and signing many items);
+      # memory used peaks at 160 MB. The runs get about twice as fast, so the cost stays about the same.
+      memory = 1024
       env = merge(local.help_env, local.ask_env, local.push_env, local.cr_env, local.getpaid_env, {
         TABLE_NAME        = var.table_name
         MEDIA_BUCKET      = var.media_bucket
