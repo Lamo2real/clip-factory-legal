@@ -620,7 +620,7 @@ run "lamo_stories_routes" {
   # Lamo Stories name in its policy, and the two variables are used only by the new routes and permission.
   assert {
     condition = (keys(aws_lambda_function.fn) == ["api"] && aws_lambda_function.fn["api"].handler == "clipfactory_api.http.handler" &&
-      aws_lambda_function.fn["api"].memory_size == 512 && aws_lambda_function.fn["api"].timeout == 29 &&
+      aws_lambda_function.fn["api"].memory_size == 1024 && aws_lambda_function.fn["api"].timeout == 29 &&
       !anytrue([for k in keys(one(aws_lambda_function.fn["api"].environment).variables) : strcontains(k, "STOR") || strcontains(k, "WS_")]) &&
       !strcontains(aws_iam_role_policy.fn["api"].policy, "stories") && !strcontains(aws_iam_role_policy.fn["api"].policy, "workspaces") &&
       !strcontains(aws_iam_role_policy.fn["api"].policy, "/ws/") &&
