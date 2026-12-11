@@ -4,7 +4,7 @@ import "../styles/app-slide.css";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { initApi } from "../api/index.ts";
 import { auth, onSignedOut } from "../lib/auth.ts";
-import { loadConfig } from "../lib/config.ts";
+import { startConfig } from "../lib/config.ts";
 import { getPrefs, usePrefs } from "../lib/prefs.ts";
 import { match, navigate, useHash, useRoute, type Route } from "../lib/router.ts";
 import { findBranch, findTree, legacySettingsRedirect } from "../lib/settingsTree.ts";
@@ -121,8 +121,17 @@ export function App() {
 
   const start = useCallback(async () => {
     try {
-      await loadConfig();
+      await startConfig();
       await initApi();
+      // A sign-in kept on this device opens the app at once (§72): the token is fetched (or refreshed) while the
+      // first screen draws from what it showed last time, and a sign-in that has ended shows Sign in again.
+      if (auth().signedInHere()) {
+        setBoot({ state: "ready" });
+        void auth()
+          .accessToken()
+          .catch(() => undefined);
+        return;
+      }
       const user = await auth().currentUser();
       setBoot(user ? { state: "ready" } : { state: "signed_out", note: null });
     } catch (e) {

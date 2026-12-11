@@ -10,6 +10,11 @@ export type SignInStep = { kind: "done" } | { kind: "new_password" };
 export interface AuthClient {
   /** The signed-in owner's email, or null when nobody is signed in on this device. */
   currentUser(): Promise<{ email: string } | null>;
+  /**
+   * True when this device holds a sign-in (a stored refresh token), read from storage without any network, so the
+   * app can open at once (§72). Whether it still works is learnt from the first call: a 401 shows Sign in again.
+   */
+  signedInHere(): boolean;
   signIn(email: string, password: string): Promise<SignInStep>;
   /** First sign-in: replace the temporary password from the invitation email. */
   setNewPassword(password: string): Promise<SignInStep>;
@@ -107,6 +112,16 @@ function amplifyClient(): AuthClient {
   };
 
   return {
+    signedInHere() {
+      try {
+        // Amplify v6 keeps Cognito's tokens in localStorage under these keys.
+        const base = `CognitoIdentityServiceProvider.${config().userPoolClientId}`;
+        const user = localStorage.getItem(`${base}.LastAuthUser`);
+        return !!user && !!localStorage.getItem(`${base}.${user}.refreshToken`);
+      } catch {
+        return false;
+      }
+    },
     async currentUser() {
       try {
         const a = await auth();
@@ -172,6 +187,9 @@ function mockClient(): AuthClient {
   // When the first-login challenge started; like Cognito's Session it is only good for 3 minutes.
   let pendingNew: number | null = null;
   return {
+    signedInHere() {
+      return !signedOut();
+    },
     async currentUser() {
       return signedOut() ? null : { email: "owner@example.com" };
     },

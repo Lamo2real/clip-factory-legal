@@ -8,6 +8,7 @@
 //
 // This file is small and has no React and no API code on purpose: Lamo Clips' shell imports it (the switcher, the
 // redirect at app start) and nothing of Lamo Stories' screens comes with it.
+import { keepRead, keepWrite } from "../lib/keep.ts";
 import { navigate } from "../lib/router.ts";
 import { storiesEnabled } from "./flag.ts";
 import { isStoriesPath, matchStories, STORIES_ROOT, type StoriesPage } from "./routes.ts";
@@ -531,6 +532,7 @@ export function serverWorkspaces(): Workspace[] | null {
 /** StoriesApp and the switcher put the server's list here; every switcher then shows it. */
 export function setKnownWorkspaces(list: Workspace[]): void {
   fromServer = list;
+  keepWrite("workspaces", list);
   const clips = list.filter((w) => w.workspaceType === "clips");
   const stories = list.filter((w) => w.workspaceType === "stories");
   // Lamo Clips first (the API's order too), never a second one, and at least one Lamo Stories workspace to go to.
@@ -541,6 +543,12 @@ export function setKnownWorkspaces(list: Workspace[]): void {
 }
 
 const slim = (w: Workspace) => [w.workspaceId, w.workspaceName, w.workspaceType];
+
+// The list from the last launch (§72): Clips Funded opens its workspace at once and checks the server's list behind.
+{
+  const kept = keepRead<Workspace[]>("workspaces");
+  if (Array.isArray(kept) && kept.every((w) => w && typeof w.workspaceId === "string")) setKnownWorkspaces(kept);
+}
 
 export function onWorkspacesChange(fn: () => void): () => void {
   listListeners.add(fn);

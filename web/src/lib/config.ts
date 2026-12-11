@@ -35,9 +35,70 @@ function valid(c: Partial<RuntimeConfig> | null): c is RuntimeConfig {
   return !!c && !!c.region && !!c.userPoolId && !!c.userPoolClientId && !!c.apiUrl;
 }
 
+/** The last config.json, kept on this device so opening the app does not wait for it (§72). */
+const KEPT_CONFIG = "cf.config";
+
+/** The parts that say which servers to talk to: when they change, the app starts again on the new ones. */
+const where = (c: RuntimeConfig) => JSON.stringify([c.region, c.userPoolId, c.userPoolClientId, c.apiUrl, c.wsUrl ?? null, c.oauthCallbackBase ?? null]);
+
+function keptConfig(): RuntimeConfig | null {
+  try {
+    const raw = localStorage.getItem(KEPT_CONFIG);
+    const c = raw ? (JSON.parse(raw) as Partial<RuntimeConfig>) : null;
+    return valid(c) ? { ...c, version: c.version ?? "" } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Opens the connections the first calls need (the API and the sign-in service), so their handshakes happen while the
+ * app is still starting.
+ */
+function preconnect(c: RuntimeConfig): void {
+  if (typeof document === "undefined") return;
+  for (const url of [c.apiUrl, `https://cognito-idp.${c.region}.amazonaws.com`]) {
+    try {
+      const origin = new URL(url).origin;
+      if (document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) continue;
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = origin;
+      link.crossOrigin = "anonymous";
+      document.head.appendChild(link);
+    } catch {
+      /* not a URL */
+    }
+  }
+}
+
+/**
+ * Opening the app (§72): with a copy of config.json kept on this device the app starts from it at once and reads the
+ * file behind; if the servers in it changed, the app starts again on the new ones. Without a copy, as loadConfig.
+ */
+export async function startConfig(fetcher: typeof fetch = fetch): Promise<RuntimeConfig> {
+  if (isMock) return (current = MOCK_CONFIG);
+  const kept = keptConfig();
+  if (!kept) return loadConfig(fetcher);
+  current = kept;
+  preconnect(kept);
+  void fetchConfig(fetcher)
+    .then((fresh) => {
+      if (where(fresh) !== where(kept)) location.reload();
+    })
+    .catch(() => undefined);
+  return kept;
+}
+
 /** CloudFront serves /config.json (written at deploy time, never cached). */
 export async function loadConfig(fetcher: typeof fetch = fetch): Promise<RuntimeConfig> {
   if (isMock) return (current = MOCK_CONFIG);
+  current = await fetchConfig(fetcher);
+  preconnect(current);
+  return current;
+}
+
+async function fetchConfig(fetcher: typeof fetch): Promise<RuntimeConfig> {
   const res = await fetcher("/config.json", { cache: "no-store" });
   if (!res.ok) throw new Error(`config.json ${res.status}`);
   const body = (await res.json()) as Partial<RuntimeConfig>;
@@ -47,8 +108,13 @@ export async function loadConfig(fetcher: typeof fetch = fetch): Promise<Runtime
     typeof body.oauthCallbackBase === "string" && /^https:\/\/[^\s?#]+\/oauth\/?$/.test(body.oauthCallbackBase)
       ? body.oauthCallbackBase.replace(/\/+$/, "")
       : undefined;
-  current = { ...body, apiUrl: body.apiUrl.replace(/\/+$/, ""), wsUrl, oauthCallbackBase, version: body.version ?? "" };
-  return current;
+  const out: RuntimeConfig = { ...body, apiUrl: body.apiUrl.replace(/\/+$/, ""), wsUrl, oauthCallbackBase, version: body.version ?? "" };
+  try {
+    localStorage.setItem(KEPT_CONFIG, JSON.stringify(out));
+  } catch {
+    /* private mode */
+  }
+  return out;
 }
 
 export function config(): RuntimeConfig {
