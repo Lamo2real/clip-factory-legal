@@ -244,9 +244,18 @@ function screenEntries() {
   const imports = new Map();
   for (const m of text.matchAll(/import \{ ([^}]+) \} from "(\.\.\/(?:screens|components)\/[^"]+)"/g))
     for (const name of m[1].split(",").map((s) => s.trim())) imports.set(name, resolve(dirname(appFile), m[2]));
+  // Screens in their own chunks (§73): `screens.jobs` in the switch is app/screens.tsx's `jobs: chunk(() => import(...))`.
+  const chunkFile = join(src, "app/screens.tsx");
+  const chunks = new Map();
+  for (const m of read(chunkFile).matchAll(/(\w+): chunk\(\(\) => import\("([^"]+)"\)\)/g)) chunks.set(m[1], resolve(dirname(chunkFile), m[2]));
   const block = text.slice(text.indexOf("function Screen("));
   const out = new Map();
   for (const m of block.matchAll(/case "(\w+)":([\s\S]*?)(?=case "|default:)/g)) {
+    const lazy = m[2].match(/screens\.(\w+)\.now\(\)/);
+    if (lazy && chunks.has(lazy[1])) {
+      out.set(m[1], chunks.get(lazy[1]));
+      continue;
+    }
     const comp = Array.from(m[2].matchAll(/<([A-Z]\w+)/g))
       .map((c) => c[1])
       .find((c) => imports.has(c));

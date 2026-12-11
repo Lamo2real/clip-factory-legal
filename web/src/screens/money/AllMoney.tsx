@@ -43,8 +43,24 @@ export const APPS_ONLY = "Apps only. Content Rewards is in All your money.";
 export type EverywhereLoad = { state: "loading"; data: null } | { state: "off"; data: null } | { state: "error"; data: null; error: string } | { state: "ok"; data: MoneyEverywhere };
 
 /** GET /v1/money/everywhere, read again on live news (a resync, Content Rewards' money). 404: an API before §39. */
+/** All your money, loaded ahead while the browser was idle (§73): the page opens with it, then loads it again. */
+let ahead: MoneyEverywhere | null = null;
+
+export function prefetchEverywhere(): Promise<void> {
+  return api()
+    .getMoneyEverywhere()
+    .then(
+      (data) => void (ahead = data),
+      () => undefined,
+    );
+}
+
+export function forgetEverywhereAhead(): void {
+  ahead = null;
+}
+
 export function useMoneyEverywhere(): EverywhereLoad & { reload: () => void } {
-  const [load, setLoad] = useState<EverywhereLoad>({ state: "loading", data: null });
+  const [load, setLoad] = useState<EverywhereLoad>(() => (ahead ? { state: "ok", data: ahead } : { state: "loading", data: null }));
   const seq = useRef(0);
   const reload = useCallback(() => {
     const mine = ++seq.current;

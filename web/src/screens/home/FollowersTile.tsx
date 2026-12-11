@@ -1,12 +1,12 @@
 // Home › Your followers (docs/CONTRACTS.md §43): how many follow the owner on each app right now, as each app last
 // reported it (the daily check). Apps that are not connected share one line, which never names a skipped one (rule S),
 // and with nothing connected and every app skipped there is no tile. A failed load simply hides the tile.
-import { api } from "../../api/index.ts";
 import type { FollowersView, Platform } from "../../api/types.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { LinkButton } from "../../components/ui.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { followersTileEmpty, followersTileLine, joinNames, notConnected, totalRow } from "../../lib/followers.ts";
+import { loadFollowers } from "../loaders.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { lift, useArrival } from "../../lib/arrival.ts";
 
@@ -14,7 +14,7 @@ const NO_SKIPS: readonly Platform[] = [];
 
 /** `skipped`: the skipped places (Settings.setupSkipped, Home passes them), never named as not connected. */
 export function FollowersTile({ skipped = NO_SKIPS }: { skipped?: readonly Platform[] }) {
-  const loaded = useLoad<FollowersView>(() => api().getFollowers(), "", "followers");
+  const loaded = useLoad<FollowersView>(loadFollowers, "", "followers");
   // A failed load hides the tile (§43), also when the numbers kept from the last launch are on screen (§72).
   const data = loaded.error ? null : loaded.data;
   // The tile's glass lifts into place the first time it shows.

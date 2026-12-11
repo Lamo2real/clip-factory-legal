@@ -1,8 +1,8 @@
 // GET /v1/setup for the setup screens and the floating setup list (§17.13), kept fresh by live `setup` events
 // (docs/CONTRACTS.md §17.4).
 import { useCallback } from "react";
-import { api } from "../../../api/index.ts";
 import type { PlatformSetup, SetupOverview } from "../../../api/types.ts";
+import { loadSetup } from "../../loaders.ts";
 import { useLoad } from "../../../lib/hooks.ts";
 import { useLiveEvents } from "../../../lib/live.ts";
 
@@ -15,7 +15,7 @@ export interface SetupData {
 }
 
 export function useSetup(): SetupData {
-  const { data, error, reload, setData } = useLoad(() => api().getSetup(), "", "setup");
+  const { data, error, reload, setData } = useLoad(loadSetup, "", "setup");
   useLiveEvents(
     (e) => {
       if (e.type === "setup") void reload();

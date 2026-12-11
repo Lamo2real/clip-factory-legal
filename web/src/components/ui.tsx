@@ -10,6 +10,7 @@ import {
 } from "react";
 import { ACT_ICON, useAction, watchResult, type ActionHandle, type ActionKind } from "../lib/motion.ts";
 import { Glide } from "./Glide.tsx";
+import { linkIntent } from "../lib/linkIntent.ts";
 import { navigate } from "../lib/router.ts";
 import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 
@@ -200,10 +201,23 @@ export function Button({
 }
 
 /** An in-app link: same-origin paths go through the router (with the page transition). */
-export function A({ href, children, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+export function A({ href, children, onClick, onPointerEnter, onFocus, onTouchStart, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   return (
     <a
       href={href}
+      // The pointer or the keyboard came to the link: the page it opens starts loading its code (§73).
+      onPointerEnter={(e) => {
+        linkIntent(href);
+        onPointerEnter?.(e);
+      }}
+      onFocus={(e) => {
+        linkIntent(href);
+        onFocus?.(e);
+      }}
+      onTouchStart={(e) => {
+        linkIntent(href);
+        onTouchStart?.(e);
+      }}
       onClick={(e) => {
         onClick?.(e);
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;

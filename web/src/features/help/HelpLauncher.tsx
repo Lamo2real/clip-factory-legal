@@ -3,7 +3,7 @@
 // tab bar or the update bar. It keeps that one spot and never moves; once the page is still, if it would make a
 // control under it hard to tap, it fades out in place, and back in when the spot is clear (dodge.ts). Green glass,
 // never vermilion.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AskMark } from "../../components/AskMark.tsx";
 import { useMedia } from "../../lib/hooks.ts";
 import { useRoute } from "../../lib/router.ts";
@@ -11,7 +11,6 @@ import { useAskMemory } from "./askMemory.tsx";
 import { HELP_EVENT } from "./context.ts";
 import { useDodge } from "./dodge.ts";
 import { defaultHelpClient, type HelpClient } from "./helpApi.ts";
-import { HelpPanel } from "./HelpPanel.tsx";
 import { dragHasFiles, filesFrom } from "./pictures.ts";
 import { assistantStatus, helpSwitch, picturesOn, useHelpSwitch, watchHelpStatus } from "./status.ts";
 
@@ -26,6 +25,19 @@ function focusVisible(el: Element): boolean {
 
 /** How long the panel shows "turned off" before it closes. */
 export const OFF_CLOSE_MS = 2500;
+
+// The panel is in its own chunk (§73): the launcher is in the app's first download, the panel's code comes while the
+// browser is idle once the launcher shows, or as soon as the pointer or the keyboard comes to the launcher.
+let panelChunk: Promise<typeof import("./HelpPanel.tsx")> | null = null;
+function loadPanel() {
+  panelChunk ??= import("./HelpPanel.tsx").catch((e: unknown) => {
+    panelChunk = null;
+    throw e;
+  });
+  return panelChunk;
+}
+const preloadPanel = () => void loadPanel().catch(() => undefined);
+const HelpPanel = lazy(() => loadPanel().then((m) => ({ default: m.HelpPanel })));
 
 export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) {
   const route = useRoute();
@@ -128,6 +140,14 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   const takeQuestion = useCallback(() => setQuestion(null), []);
   const takeFiles = useCallback(() => setDropped(null), []);
 
+  // Shown: the panel's code comes while the browser is idle, so the first tap opens it at once.
+  useEffect(() => {
+    if (sw !== "on") return;
+    const idle = (window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (idle) idle(preloadPanel, { timeout: 5000 });
+    else setTimeout(preloadPanel, 2000);
+  }, [sw]);
+
   if (!client || sw === "unknown" || (sw === "off" && !open)) return null;
   return (
     <>
@@ -141,7 +161,12 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
           aria-controls={open ? "help-panel" : undefined}
           data-dodge={reason ?? undefined}
           // Only keyboard focus holds it shown: a tap, or focus handed back when the panel closes after a tap, does not.
-          onFocus={(e) => setFocused(focusVisible(e.currentTarget))}
+          onFocus={(e) => {
+            preloadPanel();
+            setFocused(focusVisible(e.currentTarget));
+          }}
+          onPointerEnter={preloadPanel}
+          onTouchStart={preloadPanel}
           onBlur={() => setFocused(false)}
           onClick={() => {
             if (open) return close();
@@ -177,20 +202,22 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
         </button>
       ) : null}
       {open ? (
-        <HelpPanel
-          client={client}
-          route={route}
-          phone={phone}
-          off={sw === "off"}
-          question={question}
-          onQuestionTaken={takeQuestion}
-          files={dropped}
-          onFilesTaken={takeFiles}
-          onClose={close}
-          chat={chat}
-          dispatch={dispatch}
-          generation={generation}
-        />
+        <Suspense fallback={null}>
+          <HelpPanel
+            client={client}
+            route={route}
+            phone={phone}
+            off={sw === "off"}
+            question={question}
+            onQuestionTaken={takeQuestion}
+            files={dropped}
+            onFilesTaken={takeFiles}
+            onClose={close}
+            chat={chat}
+            dispatch={dispatch}
+            generation={generation}
+          />
+        </Suspense>
       ) : null}
     </>
   );

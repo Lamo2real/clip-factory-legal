@@ -3359,3 +3359,65 @@ likes, comments and shares; views are their own two choices.
   `status=review` (left for later: the projection and parallel reads come first, measured per route).
 - **Consequences.** No response or stored shape changes. The same link for the same clip lets the browser reuse the
   picture it has. The `http` log line carries `ms`, and read-logs prints the time per route, to measure the next step.
+
+## ADR-134 Each screen's code comes in its own chunk, and the first screen's with the app
+
+- **Context.** After §72 a screen seen before opened at once, but every first open still downloaded and ran the whole
+  app (1,459 kB, 443 kB gzipped, plus 66 kB of CSS) before anything, and the sign-in library came only after that.
+- **Decision.** Every screen but Home is reached through `import()` (`app/screens.tsx`); everything the entry reaches
+  by static imports is one startup chunk (`codeSplitting` group `startupChunk`). A tiny script named in `index.html`
+  preloads the chunk of the address the app opens at and the sign-in library, so they download alongside the app. The
+  main tabs' chunks come while idle and on link hover, focus or touch; Ask's panel is its own chunk. The shell keeps
+  the page on screen until the next page's code is here.
+- **Alternatives.** Leaving the bundler's default split (rejected: about 20 small startup chunks, each one more
+  request on a first open). An inline script (rejected: the site's policy allows none). Showing a skeleton while a
+  page's code loads (rejected: §20.16, a page change never passes through a skeleton). Server rendering (rejected: a
+  new kind of infrastructure for one owner).
+- **Consequences.** The first download is about 322 kB gzipped instead of about 509 kB. A page change that comes
+  before its chunk waits for it with the old page on screen (tens of milliseconds; usually it is already here). The
+  help corpus generator reads the screen chunks to know each page's files.
+
+## ADR-135 The main tabs' first calls are made ahead while the browser is idle
+
+- **Context.** The first tap on Review, Library, Jobs or Money after opening the app waited for that screen's calls
+  (345 to 504 ms with a 250 ms API in the mock).
+- **Decision.** `app/warm.ts` makes the first calls of the screen the app opens at as the app starts, and, once the
+  first screen is up and the browser is idle, the first calls of Home, Review, Jobs, Library and Money, one after
+  another, into the slots their `useLoad` reads (`prefetch` in `lib/hooks.ts`). `shared` hands a screen that opens
+  during such a call that call's answer. The loaders live in `screens/loaders.ts`, apart from the screens, so they can
+  run before a screen's code is here. The money view is kept like the other screens; a celebration plays only from a
+  fresh answer.
+- **Alternatives.** Fetching ahead only on hover (rejected: phones have no hover, and the gain is small). A single
+  "everything" endpoint (rejected: a new API shape for a client-side concern). Prefetching Settings and the campaign
+  pages too (left out: rarely the next tap, and their calls are many).
+- **Consequences.** A few more API calls per app open (Lambda milliseconds, no measurable cost). Data loaded ahead
+  is forgotten on sign-out like the rest.
+
+## ADR-136 Money, followers and Content Rewards read side by side; the Review list filters in the query
+
+- **Context.** `GET /v1/money` made about 10 DynamoDB reads one after another, `/money/everywhere` 17, `/followers` 12
+  and `/contentrewards` 10, and money read the connected accounts once per platform. The review list read every clip.
+- **Decision.** Independent reads go through `together()` (its shared pool; a nested call runs in turn on its thread,
+  so nesting cannot deadlock). The accounts are read once and picked per platform. Followers reads platforms side by
+  side and keeps each platform's own reads in order. `query_page`/`query_all` take `where_in`, a filter in the query,
+  which the review list uses.
+- **Alternatives.** A status index for the review list (left for later: the filter is enough at this size; an index
+  is a Terraform change). Caching the money view on the server (rejected: it must reflect each refresh at once).
+- **Consequences.** Same answers. With 20 ms per read: `/money` 247 to 28 ms, `/money/everywhere` 433 to 53 ms,
+  `/followers` 289 to 54 ms, `/contentrewards` 248 to 27 ms; the review list reads 20 KB instead of 50 KB. A
+  disconnected platform's money days and follower counts are read alongside the accounts and dropped if unused.
+
+## ADR-137 Each post keeps its recent view readings for the 48-hour card
+
+- **Context.** `GET /v1/insights/recent` (§70) made one query per post read in the window, because a snapshot's key
+  holds its exact time (no batch read can name it) and one query over the owner's snapshots would read 90 days.
+- **Decision.** The stats refresh, in the same update that writes a post's metrics with a snapshot carrying views,
+  appends `[at, views, n]` to the post's `viewsSeen` (48 hours plus the newest older reading, at most 200) and raises
+  `viewsSeenCount` atomically. The card uses the list when its `n`s run up to the count without a gap and it reaches
+  back to the window's start; otherwise that post is read from its snapshots as before.
+- **Alternatives.** A new index of snapshots by owner and time (rejected for now: Terraform and a second write per
+  snapshot). Reads side by side only (already the case; still one round trip per post). Storing a single "views 48
+  hours ago" number (rejected: it would need rewriting every hour for every post).
+- **Consequences.** New fields on post items only (stored shapes grow by adding fields). Each polled post item grows by
+  about 2 to 8 KB. Posts written before the change, or after two refreshes raced, take the old path until their list
+  covers a window. With 30 posts and 20 ms per read: 21 reads and about 116 ms, down to 1 read and about 25 ms.

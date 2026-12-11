@@ -1,10 +1,10 @@
 // Home › Streamers (docs/CONTRACTS.md §24.5): the streamers the owner follows, live ones first with a LIVE ring.
 // Shown only when the owner follows someone; a failed load simply hides it (Home's own lists still show).
-import { api } from "../../api/index.ts";
 import type { Follow } from "../../api/types.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A, LinkButton } from "../../components/ui.tsx";
 import { plural } from "../../lib/format.ts";
+import { loadFollows } from "../loaders.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
 import { lift, liftAt, useArrival } from "../../lib/arrival.ts";
@@ -13,13 +13,6 @@ import { applyFollowEvent, Avatar, FOLLOW_LABEL, sortFollows, watchingLine } fro
 export const STREAMERS_PATH = "/settings/clip-making/streamers";
 const MAX_SHOWN = 8;
 
-async function loadFollows(): Promise<Follow[]> {
-  try {
-    return (await api().listFollows()).follows;
-  } catch {
-    return [];
-  }
-}
 
 /** "2 live now" or "Nobody is live right now". */
 export function liveSummary(follows: readonly Follow[]): string {

@@ -1,11 +1,12 @@
 // Loading the money view and playing its celebrations once each (docs/CONTRACTS.md §25.7). A celebration is
 // acknowledged on the server (POST /v1/money/seen), so it never plays again on another device or after a reload.
 import { useEffect } from "react";
-import { api } from "../api/index.ts";
 import type { MoneyCelebration, MoneyView } from "../api/types.ts";
 import { useToast } from "../components/Toasts.tsx";
 import { burst } from "./confetti.ts";
 import { useLoad } from "./hooks.ts";
+import { api } from "../api/index.ts";
+import { loadMoney } from "../screens/loaders.ts";
 
 /** Keys played in this page's life: React may mount twice, the owner must still see each one once. */
 const played = new Set<string>();
@@ -15,10 +16,13 @@ const played = new Set<string>();
 export const CONFETTI: Record<MoneyCelebration["kind"], number> = { first_money: 200, ready: 200, in_program: 160, goal: 110, close: 90 };
 
 export function useMoney() {
-  const loaded = useLoad<MoneyView>(() => api().getMoney());
+  // Kept (§73): Home's money tile and the Money page open with the last numbers while they load again.
+  const loaded = useLoad<MoneyView>(loadMoney, "", "money");
   const toast = useToast();
-  const { data, setData } = loaded;
+  const { data, setData, loading } = loaded;
   useEffect(() => {
+    // Only from the server's own answer: a kept copy may name a celebration another device has already played.
+    if (loading) return;
     const next = data?.celebrations.find((c) => !played.has(c.key));
     if (!next) return;
     played.add(next.key);
@@ -30,7 +34,7 @@ export function useMoney() {
       .catch(() => {
         /* already seen elsewhere: nothing to do */
       });
-  }, [data, toast, setData]);
+  }, [data, loading, toast, setData]);
   return loaded;
 }
 

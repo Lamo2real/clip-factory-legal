@@ -20,6 +20,19 @@ export function forgetClipCache(): void {
   cache.clear();
 }
 
+/** The list the page opens with, loaded ahead while the browser is idle (§73). Quiet on failure. */
+export function prefetchMoneyClips(choice: DashChoice): Promise<void> {
+  const period = clipPeriod(choice.period);
+  const key = `${choice.apps.join(",")}|${period}|${choice.sort}`;
+  if (cache.has(key)) return Promise.resolve();
+  return api()
+    .getMoneyClips({ platforms: choice.apps, period, sort: choice.sort, limit: PAGE })
+    .then(
+      (d) => void cache.set(key, d),
+      () => undefined,
+    );
+}
+
 function views(n: number | null, soFar = true): string {
   return n === null ? "Views not counted yet" : `${count(n)} ${n === 1 ? "view" : "views"}${soFar ? " so far" : ""}`;
 }

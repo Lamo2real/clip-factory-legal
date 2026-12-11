@@ -1,0 +1,130 @@
+// What each Clip Factory screen loads first, apart from the screens themselves (§73): small, so the app can start a
+// screen's calls before that screen's code has arrived (app/warm.ts), and fetch the likely next screens' data ahead.
+// The screens use these very functions with the same cache names, so a call started here is the one they show.
+import { api } from "../api/index.ts";
+import { friendlyMessage } from "../api/errors.ts";
+import { shared } from "../lib/hooks.ts";
+import type { Api, Clip, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview } from "../api/types.ts";
+
+export interface HomeData {
+  jobs: Job[];
+  review: Clip[];
+  /** Views gained in the last 48 hours (§70), or null when the numbers could not be loaded (the jobs and clips
+   *  still show). */
+  views: number | null;
+  /** Posts that gained views in those 48 hours. */
+  postsChecked: number;
+}
+
+/** Home's lists: jobs and clips must load for Home to show. */
+export function loadHomeLists(): Promise<Pick<HomeData, "jobs" | "review">> {
+  return shared("home-lists", async () => {
+    const [jobs, review] = await Promise.all([api().listJobs({ limit: 6 }), reviewClips(null)]);
+    return { jobs: jobs.jobs, review };
+  });
+}
+
+/** The views card (§70): extra, so a failed numbers call only blanks the stat instead of hiding the lists. */
+export function loadViews(): Promise<Pick<HomeData, "views" | "postsChecked">> {
+  return shared("home-views", async () => {
+    const recent = await api()
+      .recentViews()
+      .catch(() => null);
+    return {
+      views: recent ? recent.views : null,
+      postsChecked: recent ? recent.posts : 0,
+    };
+  });
+}
+
+/** Home's streamers row: a failed call shows no row (never an error card). */
+export function loadFollows(): Promise<Follow[]> {
+  return shared("follows", async () => {
+    try {
+      return (await api().listFollows()).follows;
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** Home's followers tile (§43). */
+export function loadFollowers(): Promise<FollowersView> {
+  return shared("followers", () => api().getFollowers());
+}
+
+/** The Jobs page's list. */
+export function loadJobs(): ReturnType<Api["listJobs"]> {
+  return shared("jobs-20", () => api().listJobs({ limit: 20 }));
+}
+
+/** The money view (§25.7): Home's money tile, the Money page's earn cards and goals. */
+export function loadMoney(): Promise<MoneyView> {
+  return shared("money", () => api().getMoney());
+}
+
+/** The setup overview (Settings, the setup list and Review's platform choices). */
+export function loadSetup(): Promise<SetupOverview> {
+  return shared("setup", () => api().getSetup());
+}
+
+export interface LibraryData {
+  clips: Clip[];
+  posts: Post[];
+  learnings: Learning[];
+  /** The posts or the insights did not load: the numbers part says so, with its own Try again. The clips still show. */
+  numbersError: string | null;
+  /** False when the post list did not load: a card then never guesses that a clip's posting did not start. */
+  postsKnown: boolean;
+}
+
+/** The Library lists clips the owner kept: on their way out, out, or stuck on the way. */
+export const inLibrary = (c: Clip) => c.status === "confirmed" || c.status === "publishing" || c.status === "posted" || c.status === "failed";
+
+/**
+ * The clips, their posts and the insights. Only the clips are needed to show the Library: a failed post list or
+ * insights call leaves the cards on screen and is said in the numbers part (numbersError).
+ */
+export function loadLibrary(): Promise<LibraryData> {
+  return shared("library", libraryNow);
+}
+
+async function libraryNow(): Promise<LibraryData> {
+  const [all, posts, insights] = await Promise.allSettled([api().listClips({ status: "all" }), api().listPosts(), api().insights()]);
+  if (all.status === "rejected") throw all.reason;
+  const failed = [posts, insights].find((r) => r.status === "rejected");
+  const learned = insights.status === "fulfilled" ? insights.value : null;
+  // Insights carry the freshest metrics; prefer them over the plain post list.
+  const withMetrics = new Map((learned?.posts ?? []).map((p) => [p.postId, p]));
+  return {
+    clips: all.value.filter(inLibrary),
+    posts: posts.status === "fulfilled" ? posts.value.map((p) => withMetrics.get(p.postId) ?? p) : [],
+    learnings: learned?.learnings ?? [],
+    numbersError: failed ? friendlyMessage(failed.reason) : null,
+    postsKnown: posts.status === "fulfilled",
+  };
+}
+
+/**
+ * Review's clips: one job's (with the campaign copies made of them, §39.3: a copy is a clip of a new job, so the jobs
+ * named in the `remakes` of every clip of the job are read too, at most 10: a copy stays here after its original was
+ * thrown away), or every job's.
+ */
+export async function reviewClips(jobId: string | null): Promise<Clip[]> {
+  if (!jobId) return shared("review-clips", () => api().listClips({ status: "review" }));
+  const all = await api().listClips({ status: "all", jobId });
+  const clips = all.filter((c) => c.status === "review");
+  const jobs = [...new Set(all.flatMap((c) => Object.values(c.remakes ?? {}).map((r) => r.jobId)))].filter((j) => j !== jobId).slice(0, 10);
+  if (!jobs.length) return clips;
+  const copies = (
+    await Promise.all(
+      jobs.map((j) =>
+        api()
+          .listClips({ status: "review", jobId: j })
+          .catch(() => [] as Clip[]),
+      ),
+    )
+  ).flat();
+  const have = new Set(clips.map((c) => c.clipId));
+  return [...clips, ...copies.filter((c) => c.remakeOf?.jobId === jobId && !have.has(c.clipId))];
+}
