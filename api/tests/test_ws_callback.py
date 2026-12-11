@@ -17,6 +17,7 @@ import copy
 import json
 import time
 from collections.abc import Callable, Mapping
+from concurrent.futures import Future
 from typing import Any
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
@@ -26,6 +27,7 @@ import test_money_grant
 import test_oauth_callback as old_cases
 import ws_social_support as sup
 from clipfactory_api import db, hooks, release, s3
+from clipfactory_api import together as together_module
 from clipfactory_api.agent_client import AgentClient
 from clipfactory_api.app import App
 from clipfactory_api.async_invoke import AsyncInvoker
@@ -893,10 +895,24 @@ def scenarios() -> dict[str, Scenario]:
     return found
 
 
+class _InTurn:
+    """A stand-in for ``together``'s pool that runs each call at once, in order: reads made side by side (§73) would
+    otherwise reach the recorded table in either order, and this test compares the calls byte for byte."""
+
+    def submit(self, call: Callable[[], Any]) -> Future[Any]:
+        done: Future[Any] = Future()
+        try:
+            done.set_result(call())
+        except Exception as e:
+            done.set_exception(e)
+        return done
+
+
 @pytest.mark.parametrize("name", sorted(scenarios()))
 def test_every_old_callback_case_is_byte_identical_with_the_workspace_branch(
     name: str, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(together_module, "_pool", _InTurn())
     scenario = scenarios()[name]
     nonces = iter(f"N{n:021d}" for n in range(100))
     monkeypatch.setattr(state, "new_nonce", lambda: next(nonces))
