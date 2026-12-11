@@ -101,6 +101,9 @@ export function SessionProvider({ children, onSignOut }: { children: ReactNode; 
     shown.current = me?.settings ?? null;
   }, [me]);
 
+  // True once the server answered /me this visit. Until then the settings on screen may be the last launch's copy
+  // (§72), so a save built from them (a list such as setupSkipped) waits for the server's own first.
+  const fresh = useRef(false);
   // Bumped on every settings change, so a /me response that was already on its way cannot undo it.
   const settingsEdit = useRef(0);
   const refresh = useCallback(async () => {
@@ -111,6 +114,8 @@ export function SessionProvider({ children, onSignOut }: { children: ReactNode; 
       setMe((m) => (m ? { ...next, settings: m.settings } : next));
       return;
     }
+    fresh.current = true;
+    shown.current = next.settings;
     setMe(next);
     setPrefs(devicePrefs(next.settings));
   }, []);
@@ -158,6 +163,11 @@ export function SessionProvider({ children, onSignOut }: { children: ReactNode; 
 
   const saveSettings = useCallback(
     async (change: SettingsPatch, opts: SaveOptions = {}) => {
+      // A save built from the settings waits for the server's own, never the copy kept from the last launch.
+      if (typeof change === "function" && !fresh.current) {
+        await refresh().catch(() => undefined);
+        if (!fresh.current) return null;
+      }
       // An updater reads the settings as they are this instant: `shown` already holds every save made before it.
       if (typeof change === "function" && !shown.current) return null;
       const patch = typeof change === "function" ? change(shown.current!) : change;

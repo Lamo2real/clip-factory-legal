@@ -8,7 +8,7 @@
 //
 // This file is small and has no React and no API code on purpose: Lamo Clips' shell imports it (the switcher, the
 // redirect at app start) and nothing of Lamo Stories' screens comes with it.
-import { keepRead, keepWrite } from "../lib/keep.ts";
+import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
 import { navigate } from "../lib/router.ts";
 import { storiesEnabled } from "./flag.ts";
 import { isStoriesPath, matchStories, STORIES_ROOT, type StoriesPage } from "./routes.ts";
@@ -543,6 +543,13 @@ export function setKnownWorkspaces(list: Workspace[]): void {
 }
 
 const slim = (w: Workspace) => [w.workspaceId, w.workspaceName, w.workspaceType];
+
+// Sign-out forgets the list (§72): the next sign-in reads its own.
+onForget(() => {
+  fromServer = null;
+  known = null;
+  for (const fn of listListeners) fn();
+});
 
 // The list from the last launch (§72): Clips Funded opens its workspace at once and checks the server's list behind.
 {

@@ -9,6 +9,7 @@ import { getPrefs, usePrefs } from "../lib/prefs.ts";
 import { match, navigate, useHash, useRoute, type Route } from "../lib/router.ts";
 import { findBranch, findTree, legacySettingsRedirect } from "../lib/settingsTree.ts";
 import { forgetLoaded } from "../lib/hooks.ts";
+import { keepStart, keepStop } from "../lib/keep.ts";
 import { resetCr } from "../lib/contentRewards.ts";
 import { resetGetPaid } from "../lib/getPaid.ts";
 import { resetFinder } from "../lib/finder.ts";
@@ -148,6 +149,7 @@ export function App() {
     () =>
       onSignedOut(() => {
         forgetLoaded();
+        keepStop();
         resetCr();
         resetGetPaid();
         resetBank();
@@ -166,6 +168,7 @@ export function App() {
     await Promise.race([forgetDevice(), new Promise<void>((done) => setTimeout(done, 4000))]);
     await auth().signOut();
     forgetLoaded();
+    keepStop();
     resetCr();
     resetGetPaid();
     resetBank();
@@ -194,7 +197,13 @@ export function App() {
           </Empty>
         </main>
       ) : boot.state === "signed_out" ? (
-        <SignIn note={boot.note} onDone={() => setBoot({ state: "ready" })} />
+        <SignIn
+          note={boot.note}
+          onDone={() => {
+            keepStart();
+            setBoot({ state: "ready" });
+          }}
+        />
       ) : (
         <SessionProvider onSignOut={signOut}>
           {/* Ask's conversation sits above the Clip Factory / Lamo Stories branch, so a switch keeps it (§45.16.1). */}

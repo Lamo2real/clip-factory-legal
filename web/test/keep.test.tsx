@@ -65,6 +65,24 @@ describe("keep", () => {
     }
   });
 
+  it("after sign-out keeps nothing until the next sign-in, and tells the parts with their own copy", async () => {
+    const { keepRead, keepWrite, keepStop, keepStart, onForget } = await import("../src/lib/keep.ts");
+    let forgot = 0;
+    onForget(() => forgot++);
+    keepWrite("me", { a: 1 });
+    keepStop();
+    expect(forgot).toBe(1);
+    // An answer that lands after sign-out is not kept.
+    keepWrite("dashboard:ws1", { late: true });
+    window.dispatchEvent(new Event("pagehide"));
+    expect(keepRead("me")).toBeUndefined();
+    expect(keepRead("dashboard:ws1")).toBeUndefined();
+    keepStart();
+    keepWrite("me", { b: 2 });
+    window.dispatchEvent(new Event("pagehide"));
+    expect(keepRead("me")).toEqual({ b: 2 });
+  });
+
   it("drops what an earlier build kept", async () => {
     localStorage.setItem("cf.keep:an-old-build:me", "{}");
     await import("../src/lib/keep.ts");

@@ -5,7 +5,7 @@
 // pieces and add screen-level ones in their own files. Click and deny sounds come from the app's global
 // click handler (web/src/lib/sound.ts): nothing here plays a tap sound itself. Every sound and calm-motion check here
 // follows Lamo Stories' own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
-import { keepRead, keepWrite } from "../lib/keep.ts";
+import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
 import { Component, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
 import { friendlyMessage } from "../api/errors.ts";
 import { A } from "../components/ui.tsx";
@@ -594,6 +594,8 @@ export function forgetDashboards(): void {
   dashAt.clear();
   dashFlight.clear();
 }
+// Sign-out forgets the dashboards in memory too, so the next sign-in never shows another account's (§72).
+onForget(forgetDashboards);
 
 /**
  * The Social accounts page as Needs you sentences name it ("Clips Funded › Social accounts", or just "Social

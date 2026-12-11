@@ -58,6 +58,10 @@ export function keepRead<T>(slot: string): T | undefined {
 
 const pending = new Map<string, unknown>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** Signed out: nothing is written until the next sign-in, so an answer still on its way cannot bring data back. */
+let stopped = false;
+/** Parts of the app that keep their own copy in memory and forget it with the device's (sign-out). */
+const forgetters = new Set<() => void>();
 
 function flush(): void {
   clearTimeout(timer);
@@ -83,6 +87,7 @@ function flush(): void {
 
 /** Keeps `value` for `slot` (undefined forgets it). Written a moment later, and at once when the app goes away. */
 export function keepWrite(slot: string, value: unknown): void {
+  if (stopped) return;
   pending.set(slot, value);
   if (timer === undefined) timer = setTimeout(flush, WRITE_AFTER_MS);
 }
@@ -102,6 +107,27 @@ export function keepClear(): void {
   } catch {
     /* storage switched off */
   }
+}
+
+/**
+ * Sign-out: forgets everything kept, on the device and in the parts that registered with `onForget`, and keeps
+ * nothing more until `keepStart` (the next sign-in).
+ */
+export function keepStop(): void {
+  keepClear();
+  stopped = true;
+  for (const fn of forgetters) fn();
+}
+
+/** Signed in again: keeping starts again. */
+export function keepStart(): void {
+  stopped = false;
+}
+
+/** Calls `fn` on sign-out, so a copy kept in memory goes with the device's. */
+export function onForget(fn: () => void): () => void {
+  forgetters.add(fn);
+  return () => forgetters.delete(fn);
 }
 
 /** Drops what earlier builds kept (their shapes may differ), once per launch. */

@@ -84,7 +84,16 @@ export async function startConfig(fetcher: typeof fetch = fetch): Promise<Runtim
   preconnect(kept);
   void fetchConfig(fetcher)
     .then((fresh) => {
-      if (where(fresh) !== where(kept)) location.reload();
+      // Once per new value: if the copy could not be saved (storage full), the app must not start again and again.
+      if (where(fresh) === where(kept)) return;
+      const once = "cf.configReloaded";
+      try {
+        if (sessionStorage.getItem(once) === where(fresh)) return;
+        sessionStorage.setItem(once, where(fresh));
+      } catch {
+        return;
+      }
+      location.reload();
     })
     .catch(() => undefined);
   return kept;
@@ -112,7 +121,12 @@ async function fetchConfig(fetcher: typeof fetch): Promise<RuntimeConfig> {
   try {
     localStorage.setItem(KEPT_CONFIG, JSON.stringify(out));
   } catch {
-    /* private mode */
+    // Private mode or full: never start from an old copy that could not be replaced.
+    try {
+      localStorage.removeItem(KEPT_CONFIG);
+    } catch {
+      /* storage switched off */
+    }
   }
   return out;
 }
