@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import date, timedelta
+from functools import partial
 from typing import Any
 
 from . import db, money, posts
 from .stats import STATS_ORDER
+from .together import together
 
 Item = dict[str, Any]
 NEWEST = 10
@@ -75,5 +77,16 @@ def follower_count(store: db.Store, user_id: str, platform: str, *, connected: b
 
 def followers_view(store: db.Store, user_id: str) -> Item:
     """``FollowersView``: one ``FollowerCount`` per platform, always five, in ``STATS_ORDER``."""
-    connected = {str(a.get("platform")) for a in posts.account_items(store, user_id) if a.get("status") == "connected"}
-    return {"platforms": [follower_count(store, user_id, p, connected=p in connected) for p in STATS_ORDER]}
+    # Every platform's reads side by side, alongside the Accounts (§72); each one's own reads stay in turn (the week
+    # before needs the newest day). A platform that turns out not connected answers as before; its reads go unused.
+    account_items, *counted = together(
+        lambda: posts.account_items(store, user_id),
+        *[partial(follower_count, store, user_id, p, connected=True) for p in STATS_ORDER],
+    )
+    connected = {str(a.get("platform")) for a in account_items if a.get("status") == "connected"}
+    return {
+        "platforms": [
+            found if p in connected else follower_count(store, user_id, p, connected=False)
+            for p, found in zip(STATS_ORDER, counted, strict=True)
+        ]
+    }

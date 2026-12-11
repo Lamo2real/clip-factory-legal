@@ -18,6 +18,23 @@ const cache = new Map<string, MoneyClips>();
 /** Tests only. */
 export function forgetClipCache(): void {
   cache.clear();
+  clipEra++;
+}
+let clipEra = 0;
+
+/** The list the page opens with, loaded ahead while the browser is idle (§73). Quiet on failure. */
+export function prefetchMoneyClips(choice: DashChoice): Promise<void> {
+  const period = clipPeriod(choice.period);
+  const key = `${choice.apps.join(",")}|${period}|${choice.sort}`;
+  if (cache.has(key)) return Promise.resolve();
+  const mine = clipEra;
+  return api()
+    .getMoneyClips({ platforms: choice.apps, period, sort: choice.sort, limit: PAGE })
+    .then(
+      // Never over the page's own list (it may hold more after Show more), never after a sign-out.
+      (d) => void (mine === clipEra && !cache.has(key) && cache.set(key, d)),
+      () => undefined,
+    );
 }
 
 function views(n: number | null, soFar = true): string {

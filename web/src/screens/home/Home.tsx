@@ -29,29 +29,9 @@ const NO_SKIPS: readonly Platform[] = [];
 /** The most review clips Home sends to its row; the row draws as many as fit across (screens.css, `.home-row__cards`). */
 export const TEASERS_MAX = 6;
 
-export interface HomeData {
-  jobs: Job[];
-  review: Clip[];
-  /** Views gained in the last 48 hours (§70), or null when the numbers could not be loaded (the jobs and clips
-   *  still show). */
-  views: number | null;
-  /** Posts that gained views in those 48 hours. */
-  postsChecked: number;
-}
-
-/** Home's lists: jobs and clips must load for Home to show. */
-export async function loadHomeLists(): Promise<Pick<HomeData, "jobs" | "review">> {
-  const [jobs, review] = await Promise.all([api().listJobs({ limit: 6 }), api().listClips({ status: "review" })]);
-  return { jobs: jobs.jobs, review };
-}
-
-/** The views card (§70): extra, so a failed numbers call only blanks the stat instead of hiding the lists. */
-export async function loadViews(): Promise<Pick<HomeData, "views" | "postsChecked">> {
-  const recent = await api()
-    .recentViews()
-    .catch(() => null);
-  return { views: recent ? recent.views : null, postsChecked: recent ? recent.posts : 0 };
-}
+export type { HomeData } from "../loaders.ts";
+export { loadHomeLists, loadViews } from "../loaders.ts";
+import { loadHomeLists, loadViews, type HomeData } from "../loaders.ts";
 
 /**
  * Everything Home shows. Home itself loads the lists and the views card apart (§72), so the slower numbers never hold

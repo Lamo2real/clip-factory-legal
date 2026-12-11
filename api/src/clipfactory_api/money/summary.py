@@ -26,10 +26,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any
 
 from .. import db, posts
 from ..clock import iso
+from ..together import together
 from . import MONEY_ORDER, label, revenue_prefix, rules, sources, state_sk
 from .view import money_shown, tag
 
@@ -379,11 +381,18 @@ def money_summary(
     pk = db.user_pk(user_id)
     status: dict[str, Item] = {}
     rows: list[Item] = []
-    for p in order(platforms):
-        if p not in MONEY_PLATFORMS or not money_shown(cfg, p):
-            continue
-        account = posts.connected_account(store, user_id, p)
-        state = store.get(pk, state_sk(p)) or {}
+    places = [p for p in order(platforms) if p in MONEY_PLATFORMS and money_shown(cfg, p)]
+    # Every read at once (§72). A platform's money days are read with its state and used only once it is connected.
+    account_items, *found = together(
+        lambda: posts.account_items(store, user_id),
+        *[partial(store.get, pk, state_sk(p)) for p in places],
+        *[partial(store.query_all, pk, revenue_prefix(p)) for p in places],
+    )
+    states = dict(zip(places, found[: len(places)], strict=True))
+    revenue = dict(zip(places, found[len(places) :], strict=True))
+    for p in places:
+        account = posts.connected_in(account_items, p)
+        state = states[p] or {}
         status[p] = {
             "connected": account is not None,
             "moneyScope": account is not None
@@ -392,7 +401,7 @@ def money_summary(
             "checkedAt": state.get("lastCheckedAt"),
         }
         if account is not None:
-            for r in store.query_all(pk, revenue_prefix(p)):
+            for r in revenue[p]:
                 rows.append(
                     {
                         "platform": p,

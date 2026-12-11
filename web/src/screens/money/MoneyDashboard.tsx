@@ -7,7 +7,9 @@
 // right of a full-width glass band under the title that stays at the top (the page scrolls under it, so it never
 // floats over a clip's money or the sort bar).
 import { CrMoneyPart } from "./CrMoneyPart.tsx";
-import { AllMoney, APPS_ONLY, crRowOf, useMoneyEverywhere } from "./AllMoney.tsx";
+import { AllMoney, APPS_ONLY, crRowOf, forgetEverywhereAhead, prefetchEverywhere, useMoneyEverywhere } from "./AllMoney.tsx";
+import { onForget } from "../../lib/keep.ts";
+import { loadMoney } from "../loaders.ts";
 import { GetPaidCard } from "./GetPaidCard.tsx";
 import { EarnCards } from "./EarnCards.tsx";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -42,7 +44,7 @@ import { useFitLine } from "../../lib/fitLine.ts";
 import { withBack } from "../../lib/backLink.ts";
 import { prefersReducedMotion } from "../../lib/prefs.ts";
 import { MoneyChart } from "./MoneyChart.tsx";
-import { MoneyClipList } from "./MoneyClipList.tsx";
+import { forgetClipCache, MoneyClipList, prefetchMoneyClips } from "./MoneyClipList.tsx";
 
 /** Where the controls sit in the dock: phones, and touch screens up to a large tablet. */
 export const DOCK_QUERY = "(max-width: 767px), (pointer: coarse) and (max-width: 1194px)";
@@ -53,6 +55,35 @@ const cache = new Map<string, MoneySummary>();
 /** Tests only. */
 export function forgetDashCache(): void {
   cache.clear();
+}
+
+// Signed out: nothing loaded ahead stays for the next sign-in.
+let dashEra = 0;
+onForget(() => {
+  cache.clear();
+  dashEra++;
+  forgetClipCache();
+  forgetEverywhereAhead();
+});
+
+/**
+ * The page's first numbers, loaded ahead while the browser is idle (§73): the summary for the filter the page opens
+ * with (the one saved on this device) and All your money. The page still loads both again when it opens.
+ */
+export function prefetchMoney(): Promise<void> {
+  const choice = readChoice("", readStored());
+  const key = `${choice.apps.join(",")}|${choice.period}`;
+  const mine = dashEra;
+  const summary = cache.has(key)
+    ? Promise.resolve()
+    : api()
+        .getMoneySummary(choice.apps, choice.period)
+        .then(
+          // Never over the page's own answer, never after a sign-out.
+          (data) => void (mine === dashEra && !cache.has(key) && cache.set(key, data)),
+          () => undefined,
+        );
+  return Promise.all([summary, prefetchEverywhere(), prefetchMoneyClips(choice)]).then(() => undefined);
 }
 
 /** The summary for one filter. `data` may still be the last filter's (`fresh` false: shown dimmed while the new one
@@ -315,7 +346,7 @@ function Notes({ excluded }: { excluded: MoneyExcluded[] }) {
 
 /** Nothing can be counted: the nearest goal instead of zeros (the same bar as Home's money tile). */
 function NoMoneyYet({ extra }: { extra?: string | null }) {
-  const { data } = useLoad<MoneyView>(() => api().getMoney());
+  const { data } = useLoad<MoneyView>(loadMoney, "", "money");
   const near = data ? nearestGoal(data.platforms) : null;
   return (
     <section className="dash-kpi dash-kpi--main dash-kpi--empty glass glass--green" data-kpi="empty" data-help="money-dash-monthly">

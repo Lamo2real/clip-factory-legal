@@ -1,7 +1,7 @@
 import "../styles/contentrewards.css";
 import "../styles/finder.css";
 import "../styles/app-slide.css";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
+import { lazy, Suspense, use, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ComponentType } from "react";
 import { initApi } from "../api/index.ts";
 import { auth, onSignedOut } from "../lib/auth.ts";
 import { startConfig } from "../lib/config.ts";
@@ -25,22 +25,15 @@ import { LiveDot } from "../components/LiveDot.tsx";
 import { ClipMark } from "../components/ClipMark.tsx";
 import { A, Button, Empty, LinkButton } from "../components/ui.tsx";
 import { Home } from "../screens/home/Home.tsx";
-import { JobDetail } from "../screens/jobs/JobDetail.tsx";
-import { Jobs } from "../screens/jobs/Jobs.tsx";
-import { Library } from "../screens/library/Library.tsx";
+import { chunkOf, preloadScreen, preloadTabs, screens, ScreenLoading } from "./screens.tsx";
+import { warmRoute, warmTabs } from "./warm.ts";
+import { onLinkIntent } from "../lib/linkIntent.ts";
 import { weekTitle } from "../screens/library/WeekView.tsx";
-import { ClipPerformance } from "../screens/clip/ClipPerformance.tsx";
-import { MoneyDashboard } from "../screens/money/MoneyDashboard.tsx";
-import { Review } from "../screens/review/Review.tsx";
-import { Settings } from "../screens/settings/Settings.tsx";
 import { SignIn } from "../screens/SignIn.tsx";
 import { SessionProvider } from "./session.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { MockConsent } from "../screens/settings/setup/MockConsent.tsx";
 import { MockCrConsent } from "../screens/campaigns/MockCrConsent.tsx";
-import { CampaignsPage } from "../screens/campaigns/CampaignsPage.tsx";
-import { CampaignPage } from "../screens/campaigns/CampaignPage.tsx";
-import { FindPage } from "../screens/campaigns/FindPage.tsx";
 import { CrSendNow } from "../components/CrSendNow.tsx";
 import { BankDone, MockBankPage } from "../screens/getpaid/bank/BankDone.tsx";
 import { BANK_DONE_PATH } from "../getpaid/bank.ts";
@@ -114,6 +107,18 @@ export function titleFor(route: Route): string {
 /** BankID's way back (§40.5.2): /bank-done is shown before the sign-in gate. */
 export const isBankDone = (pathname: string) => (pathname.replace(/\/+$/, "") || "/") === BANK_DONE_PATH;
 
+/**
+ * The screen the app opens at (§73). Its code is asked for before anything else (index.html's open script already
+ * started it); its first calls go out as soon as the API is set up (`calls`), not after its code has arrived and
+ * drawn. The shell waits for the code (`code`), so the first frame is the screen itself, never a skeleton between the
+ * start screen and the page. Clips Funded's addresses start on their own.
+ */
+function openAt(): { code: Promise<void>; calls: () => void } {
+  if (location.pathname.startsWith("/stories")) return { code: Promise.resolve(), calls: () => undefined };
+  const at = match(location.pathname, location.search);
+  return { code: preloadScreen(at), calls: () => warmRoute(at) };
+}
+
 export function App() {
   const [boot, setBoot] = useState<Boot>({ state: "loading" });
   const [bankDone] = useState(() => typeof location !== "undefined" && isBankDone(location.pathname));
@@ -122,18 +127,25 @@ export function App() {
 
   const start = useCallback(async () => {
     try {
+      const opening = openAt();
       await startConfig();
       await initApi();
       // A sign-in kept on this device opens the app at once (§72): the token is fetched (or refreshed) while the
       // first screen draws from what it showed last time, and a sign-in that has ended shows Sign in again.
       if (auth().signedInHere()) {
-        setBoot({ state: "ready" });
         void auth()
           .accessToken()
           .catch(() => undefined);
+        opening.calls();
+        await opening.code;
+        setBoot({ state: "ready" });
         return;
       }
       const user = await auth().currentUser();
+      if (user) {
+        opening.calls();
+        await opening.code;
+      }
       setBoot(user ? { state: "ready" } : { state: "signed_out", note: null });
     } catch (e) {
       console.error(e);
@@ -144,6 +156,15 @@ export function App() {
   useEffect(() => {
     void start();
   }, [start]);
+
+  // A link the pointer or the keyboard came to: its screen's code starts loading (§73).
+  useEffect(() => {
+    onLinkIntent((href) => {
+      const [path = "/", search = ""] = href.split("#")[0]!.split("?");
+      void preloadScreen(match(path, search ? `?${search}` : ""));
+    });
+    return () => onLinkIntent(null);
+  }, []);
 
   useEffect(
     () =>
@@ -347,12 +368,45 @@ function Shell({ held }: { held?: Route }) {
   const live = useRoute();
   const kept = useRef(active || !held ? live : held);
   if (active) kept.current = live;
-  const route = kept.current;
+  // A page whose code is still on its way: the page on screen stays until it is here, then the new one draws whole,
+  // so a page change never passes through a skeleton (§20.16, §73). If its code cannot load, the page shows its error.
+  const wanted = kept.current;
+  const wantedKey = JSON.stringify(wanted);
+  const code = chunkOf(wanted);
+  const shown = useRef(wanted);
+  const failedFor = useRef<string | null>(null);
+  const [, codeArrived] = useReducer((n: number) => n + 1, 0);
+  if (!code || code.now() || failedFor.current === wantedKey) shown.current = wanted;
+  useEffect(() => {
+    if (!code || code.now()) return;
+    let alive = true;
+    code.load().then(
+      () => alive && codeArrived(),
+      () => {
+        failedFor.current = wantedKey;
+        if (alive) codeArrived();
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [code, wantedKey]);
+  const route = shown.current;
+  // Waiting for the next page's code: its tab is lit already (the tap shows at once) and the old page takes no taps.
+  const waiting = JSON.stringify(route) !== wantedKey;
   const hash = useHash();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   // Compared by value: a new route object for the same page (or a jump within it) is not a page change.
   const page = JSON.stringify(route);
+
+  // The first screen is up: the main tabs' code and first calls come while the browser is idle (§73), once per visit.
+  useEffect(() => {
+    if (!active) return;
+    preloadTabs();
+    warmTabs(route);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   // Old one-page Settings links (`/settings#skills`, the hooks API's `?account=…`) go to their branch (§15.1).
   useLayoutEffect(() => {
@@ -403,7 +457,7 @@ function Shell({ held }: { held?: Route }) {
         Skip to content
       </a>
       {/* Lit at the kept page: a slide back from Clips Funded brings it in with its page lit (the address changes on landing). */}
-      <Sidebar route={route} />
+      <Sidebar route={wanted} />
       <div className="shell">
         <header className="topbar">
           <A href="/" className="brand" aria-label="Clip Factory home">
@@ -414,16 +468,20 @@ function Shell({ held }: { held?: Route }) {
           </A>
           {hosted ? <TopBarSwitch /> : <LiveDot />}
         </header>
-        <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1}>
+        <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1} inert={waiting || undefined}>
           {/* One broken screen never blanks the app; moving to another page clears the error. */}
           {/* The Mac app's "send this now" banner (§38.6): in the flow, so it never covers a control. */}
           <CrSendNow route={route} />
           <ErrorBoundary resetKey={page} scope="page">
-            <Screen route={route} />
+            {/* Only when the shell could not wait (the very first frame): a screen whose code is still on its way shows the
+                page's skeleton meanwhile (§73). */}
+            <Suspense fallback={<ScreenLoading />}>
+              <Screen route={route} />
+            </Suspense>
           </ErrorBoundary>
         </main>
       </div>
-      <TabBar route={route} />
+      <TabBar route={wanted} />
       <AskClipFactory />
       <SetupTodo />
       {hosted ? null : (
@@ -440,34 +498,62 @@ function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case "home":
       return <Home />;
-    case "jobs":
+    case "jobs": {
+      const { Jobs } = screens.jobs.now() ?? use(screens.jobs.load());
       return <Jobs />;
-    case "job":
+    }
+    case "job": {
+      const { JobDetail } = screens.job.now() ?? use(screens.job.load());
       return <JobDetail key={route.jobId} jobId={route.jobId} />;
-    case "review":
+    }
+    case "review": {
+      const { Review } = screens.review.now() ?? use(screens.review.load());
       return <Review jobId={route.jobId} />;
-    case "library":
+    }
+    case "library": {
+      const { Library } = screens.library.now() ?? use(screens.library.load());
       return <Library view={route.view} week={route.week} />;
-    case "clip":
+    }
+    case "clip": {
+      const { ClipPerformance } = screens.clip.now() ?? use(screens.clip.load());
       return <ClipPerformance key={route.clipId} clipId={route.clipId} />;
-    case "money":
+    }
+    case "money": {
+      const { MoneyDashboard } = screens.money.now() ?? use(screens.money.load());
       return <MoneyDashboard />;
-    case "settings":
+    }
+    case "settings": {
+      const { Settings } = screens.settings.now() ?? use(screens.settings.load());
       return <Settings tree={route.tree} branch={route.branch} platform={route.platform ?? null} />;
-    case "cr_setup":
+    }
+    case "cr_setup": {
+      const { Settings } = screens.settings.now() ?? use(screens.settings.load());
       return <Settings tree="posting" branch="setup" contentRewards />;
-    case "getpaid":
+    }
+    case "getpaid": {
+      const { Settings } = screens.settings.now() ?? use(screens.settings.load());
       return <Settings tree="posting" branch="getpaid" getPaid={route.place} />;
-    case "getpaid-bank":
+    }
+    case "getpaid-bank": {
+      const { Settings } = screens.settings.now() ?? use(screens.settings.load());
       return <Settings tree="posting" branch="getpaid" bank />;
-    case "campaigns":
+    }
+    case "campaigns": {
+      const { CampaignsPage } = screens.campaigns.now() ?? use(screens.campaigns.load());
       return <CampaignsPage />;
-    case "campaigns_find":
+    }
+    case "campaigns_find": {
+      const { FindPage } = screens.find.now() ?? use(screens.find.load());
       return <FindPage />;
-    case "campaign":
+    }
+    case "campaign": {
+      const { CampaignPage } = screens.campaign.now() ?? use(screens.campaign.load());
       return <CampaignPage key={route.campaignId} campaignId={route.campaignId} />;
-    case "skill":
+    }
+    case "skill": {
+      const { Settings } = screens.settings.now() ?? use(screens.settings.load());
       return <Settings skill={{ mode: route.mode, skillId: route.skillId }} />;
+    }
     case "motion_gallery":
       return MotionGallery ? (
         <Suspense fallback={null}>

@@ -201,6 +201,32 @@ describe("Allow money reading and celebrations", () => {
     expect(link?.getAttribute("href")).toBe("/money");
   });
 
+  it("a celebration in the money shown from before plays only once the server's own answer has it (§73)", async () => {
+    const { MoneyTile } = await import("../src/screens/home/MoneyTile.tsx");
+    const { forgetLoaded, prefetch } = await import("../src/lib/hooks.ts");
+    const { forgetPlayed } = await import("../src/lib/useMoney.ts");
+    forgetLoaded();
+    forgetPlayed();
+    const before = buildMoneyView({ scenario: "in_program", country: "US", seen: [] });
+    expect(before.celebrations.length).toBeGreaterThan(0);
+    await prefetch("money", "", async () => before);
+    let answer: (v: ReturnType<typeof buildMoneyView>) => void = () => undefined;
+    const seenMoney = vi.fn(async () => before);
+    current = { getMoney: () => new Promise((r) => (answer = r)), seenMoney };
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <MoneyTile />
+        </ToastProvider>,
+      );
+    });
+    expect(seenMoney).not.toHaveBeenCalled();
+    // Played on another device meanwhile: the server's answer has no celebration, so none plays here.
+    await act(async () => answer(buildMoneyView({ scenario: "in_program", country: "US", seen: before.celebrations.map((c) => c.key) })));
+    expect(seenMoney).not.toHaveBeenCalled();
+    forgetLoaded();
+  });
+
   it("Check now runs at most once an hour", async () => {
     const { api } = moneyApi(async () => undefined);
     expect((await api.refreshMoney()).started).toBe(true);

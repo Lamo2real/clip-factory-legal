@@ -196,7 +196,12 @@ def connected_account(store: db.Store, user_id: str, platform: str, *, consisten
     """The platform's connected Account item (internal fields included: ``accountId`` for the adapters).
     ``consistent`` is for callers that run moments after the Account was written (the release on connect, §17.6, and
     the clip flow it starts)."""
-    for item in account_items(store, user_id, consistent=consistent):
+    return connected_in(account_items(store, user_id, consistent=consistent), platform)
+
+
+def connected_in(items: Iterable[Item], platform: str) -> Item | None:
+    """``connected_account`` over Account items already read (one read serves every platform, §72)."""
+    for item in items:
         if item.get("platform") == platform and item.get("status") == "connected":
             return item
     return None
@@ -221,9 +226,14 @@ def public_account(item: Mapping[str, Any]) -> Item:
 
 def accounts(store: db.Store, user_id: str) -> list[Item]:
     """One Account per platform (in ``PLATFORMS`` order); a connected one wins over a stale one."""
+    return accounts_of(account_items(store, user_id))
+
+
+def accounts_of(items: Iterable[Item]) -> list[Item]:
+    """``accounts`` over Account items already read (§72)."""
     rank = {"connected": 0, "needs_reconnect": 1, "choose_account": 2}
     best: dict[str, Item] = {}
-    for item in account_items(store, user_id):
+    for item in items:
         platform = item.get("platform")
         if platform not in PLATFORMS:
             continue

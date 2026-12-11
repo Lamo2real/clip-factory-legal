@@ -20,14 +20,16 @@ type (``sent_totals``). It is never added to the 30-day total: a different thing
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any
 
 from .. import db, posts
 from ..clock import iso, parse
 from ..getpaid import SOURCE_OF, payconn_sk, payout_prefix, paystate_sk
 from ..getpaid import sent as getpaid_sent
+from ..together import together
 from . import MONEY_ORDER, label, revenue_prefix, rules, sources, state_sk
 from .summary import LAG_NOTES, MONEY_PLATFORMS, summarize
 from .view import money_shown, tag
@@ -387,19 +389,35 @@ def load(
     ``CRMONEY``)."""
     cfg = cfg or rules.load()
     pk = db.user_pk(user_id)
-    accounts = {p: posts.connected_account(store, user_id, p) for p in MONEY_ORDER}
-    states = {p: store.get(pk, state_sk(p)) or {} for p in MONEY_ORDER if p in MONEY_PLATFORMS}
+    with_money = [p for p in MONEY_ORDER if p in MONEY_PLATFORMS]
+    readable = [p for p in with_money if money_shown(cfg, p)]
+    places = ["youtube", *(["contentrewards"] if cr_on else [])]
+    # Every read at once (§72): none needs another's answer. One Account read serves every platform; a platform's
+    # money days are read alongside and used only once it is connected.
+    reads: list[Callable[[], Any]] = [lambda: posts.account_items(store, user_id)]
+    reads += [partial(store.get, pk, state_sk(p)) for p in with_money]
+    reads += [partial(store.query_all, pk, revenue_prefix(p)) for p in readable]
+    reads += [partial(store.get, pk, db.CRCONN_SK), partial(store.get, pk, db.CRMONEY_SK)] if cr_on else []
+    reads += [partial(store.query_all, pk, payout_prefix(p)) for p in places]
+    reads += [partial(store.get, pk, payconn_sk(SOURCE_OF[p])) for p in places]
+    reads += [partial(store.get, pk, paystate_sk(p)) for p in places]
+    found = iter(together(*reads))
+    account_items = next(found)
+    accounts = {p: posts.connected_in(account_items, p) for p in MONEY_ORDER}
+    states = {p: next(found) or {} for p in with_money}
+    revenue = {p: next(found) for p in readable}
+    crconn, crmoney = (next(found), next(found)) if cr_on else (None, None)
+    payouts = {p: next(found) for p in places}
+    payconns = {SOURCE_OF[p]: next(found) or {} for p in places}
+    paystates = {p: next(found) or {} for p in places}
     rows: list[Item] = []
-    for p in MONEY_ORDER:
-        if p not in MONEY_PLATFORMS or not money_shown(cfg, p) or accounts.get(p) is None:
+    for p in readable:
+        if accounts.get(p) is None:
             continue
         rows += [
             {"platform": p, "date": r.get("date"), "amountMicros": r.get("amountMicros"), "currency": r.get("currency")}
-            for r in store.query_all(pk, revenue_prefix(p))
+            for r in revenue[p]
         ]
-    crconn = store.get(pk, db.CRCONN_SK) if cr_on else None
-    crmoney = store.get(pk, db.CRMONEY_SK) if cr_on else None
-    places = ["youtube", *(["contentrewards"] if cr_on else [])]
     return everywhere(
         cfg,
         accounts,
@@ -409,8 +427,8 @@ def load(
         crmoney,
         cr_on,
         now,
-        payouts={p: store.query_all(pk, payout_prefix(p)) for p in places},
-        payconns={SOURCE_OF[p]: store.get(pk, payconn_sk(SOURCE_OF[p])) or {} for p in places},
-        paystates={p: store.get(pk, paystate_sk(p)) or {} for p in places},
+        payouts=payouts,
+        payconns=payconns,
+        paystates=paystates,
         whop_on=whop_on and cr_on,
     )

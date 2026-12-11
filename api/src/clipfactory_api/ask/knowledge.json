@@ -1,5 +1,5 @@
 {
- "version": "1900a588a0d8",
+ "version": "c941a3f42b01",
  "parts": [
   {
    "id": "app-map",
@@ -460,6 +460,12 @@
    "title": "CONTRACTS: 72. Opening the app shows data at once (owner request, 2026-12-11)",
    "line": "The owner: \"when i go into the app its loading time is too long when its fetching data, shorten the fetching data",
    "chars": 4684
+  },
+  {
+   "id": "contracts-73",
+   "title": "CONTRACTS: 73. The first open of each screen is fast too (owner request, 2026-12-11)",
+   "line": "After §72 a screen already seen opened with its data at once, but the first open of a screen was about as slow as",
+   "chars": 6913
   },
   {
    "id": "adr-01",
@@ -1246,6 +1252,30 @@
    "title": "DECISIONS: ADR-133 The API reuses clip links for 5 minutes, reads only what it needs and reads side by side",
    "line": "cf-prod-api, 24 hours: p50 60 ms, average 617 ms, p90 871 ms, max 10.7 s; cold starts 6% (about",
    "chars": 1627
+  },
+  {
+   "id": "adr-134",
+   "title": "DECISIONS: ADR-134 Each screen's code comes in its own chunk, and the first screen's with the app",
+   "line": "After §72 a screen seen before opened at once, but every first open still downloaded and ran the whole",
+   "chars": 1688
+  },
+  {
+   "id": "adr-135",
+   "title": "DECISIONS: ADR-135 The main tabs' first calls are made ahead while the browser is idle",
+   "line": "The first tap on Review, Library, Jobs or Money after opening the app waited for that screen's calls",
+   "chars": 1492
+  },
+  {
+   "id": "adr-136",
+   "title": "DECISIONS: ADR-136 Money, followers and Content Rewards read side by side; the Review list filters in the query",
+   "line": "GET /v1/money made about 10 DynamoDB reads one after another, /money/everywhere 17, /followers 12",
+   "chars": 1287
+  },
+  {
+   "id": "adr-137",
+   "title": "DECISIONS: ADR-137 Each post keeps its recent view readings for the 48-hour card",
+   "line": "GET /v1/insights/recent (§70) made one query per post read in the window, because a snapshot's key",
+   "chars": 1417
   },
   {
    "id": "architecture-overview",

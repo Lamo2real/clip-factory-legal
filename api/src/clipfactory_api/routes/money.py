@@ -17,14 +17,18 @@ from ..http import Request, Response, ok
 from ..log import log
 from ..money import clips as money_clips
 from ..money import rules, summary, view
+from ..together import start
 
 REFRESH_EVERY = timedelta(hours=1)
 
 
 def _view(app: App, req: Request) -> dict[str, object]:
     now = app.clock()
-    money.register_owner(app.store, req.user_id, now)
-    return view.money_view(app.store, req.user_id, now)
+    # Putting the owner on the daily run's list is not read by the view: it runs while the view reads (§72).
+    registered = start(lambda: money.register_owner(app.store, req.user_id, now))
+    out = view.money_view(app.store, req.user_id, now)
+    registered.result()
+    return out
 
 
 def get_money(app: App, req: Request) -> Response:
@@ -55,8 +59,10 @@ def get_summary(app: App, req: Request) -> Response:
     if raw not in {str(c) for c in summary.CHARTS}:
         raise bad_request("Pick 7, 30, 90 or 365 days.", "chart")
     now = app.clock()
-    money.register_owner(app.store, req.user_id, now)
-    return ok(summary.money_summary(app.store, req.user_id, now, platforms=platforms, chart=int(raw)))
+    registered = start(lambda: money.register_owner(app.store, req.user_id, now))
+    out = summary.money_summary(app.store, req.user_id, now, platforms=platforms, chart=int(raw))
+    registered.result()
+    return ok(out)
 
 
 def get_clips(app: App, req: Request) -> Response:
@@ -93,10 +99,12 @@ def get_everywhere(app: App, req: Request) -> Response:
     from ..money import everywhere
 
     now = app.clock()
-    money.register_owner(app.store, req.user_id, now)
+    registered = start(lambda: money.register_owner(app.store, req.user_id, now))
     cr_on = getattr(app, "contentrewards", None) is not None
     whop_on = bool(getattr(app, "whop_connect", False))  # §40.4: "Connect Whop" only while it is switched on
-    return ok(everywhere.load(app.store, req.user_id, now, cr_on=cr_on, whop_on=whop_on))
+    out = everywhere.load(app.store, req.user_id, now, cr_on=cr_on, whop_on=whop_on)
+    registered.result()
+    return ok(out)
 
 
 def refresh(app: App, req: Request) -> Response:

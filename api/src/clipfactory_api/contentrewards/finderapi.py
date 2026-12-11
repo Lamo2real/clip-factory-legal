@@ -20,12 +20,13 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from .. import db
+from .. import db, posts
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, conflict, not_found
 from ..log import log
 from ..oauth import setup as oauth_setup
 from ..stats import STATS_ORDER
+from ..together import together
 from . import campaigns, config, connection, gates, ids, links
 from .deps import CrDeps
 from .mcp import CrError
@@ -371,11 +372,19 @@ class Context:
         self.deps = deps
         self.user_id = user_id
         self.now = now
-        self.item = load(deps.store, user_id)
-        self.reader = deps.store.get(PUBLIC_PK, STATE_SK) or {}
-        self.setups = oauth_setup.all_setups(deps.store, user_id, now)
-        self.conn = connection.load(deps.store, user_id)
-        self.own = {str(c.get("campaignId")) for c in campaigns.all_for(deps.store, user_id)}
+        store = deps.store
+        # Every read at once (§72): none needs another's answer.
+        self.item, reader, setup_items, account_items, self.conn, own = together(
+            lambda: load(store, user_id),
+            lambda: store.get(PUBLIC_PK, STATE_SK),
+            lambda: oauth_setup.items(store, user_id),
+            lambda: posts.account_items(store, user_id),
+            lambda: connection.load(store, user_id),
+            lambda: campaigns.all_for(store, user_id),
+        )
+        self.reader = reader or {}
+        self.setups = oauth_setup.setups_of(setup_items, account_items, now)
+        self.own = {str(c.get("campaignId")) for c in own}
 
     def reload(self) -> None:
         self.item = load(self.deps.store, self.user_id)
@@ -442,7 +451,11 @@ class Context:
 
 def overview(store: db.Store, user_id: str, own: Iterable[str]) -> Item:
     """``CrOverview.finder`` (§41.5): what Home's chips and the entry card need, from ``CRFIND`` only."""
-    item = load(store, user_id)
+    return overview_of(load(store, user_id), own)
+
+
+def overview_of(item: Item | None, own: Iterable[str]) -> Item:
+    """``overview`` from ``CRFIND`` already read (§72)."""
     if item is None or not started(item):
         return {"on": True, "started": False, "newCount": 0, "matches": 0}
     matches = shown_matches(item, own)

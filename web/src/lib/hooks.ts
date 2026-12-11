@@ -20,10 +20,21 @@ export interface Loaded<T> {
  * showed last time at once, while it loads again.
  */
 const lastLoaded = new Map<string, unknown>();
+/** Slots loaded from the server during this visit (not only read back from the device). */
+const freshNow = new Set<string>();
+/** Calls on their way, by name (`shared`). */
+const flying = new Map<string, Promise<unknown>>();
+/** True while a load that must not join a call already on its way is starting (`useLoad`'s reloads). */
+let ownCall = false;
+/** Goes up on every forget, so an answer that lands after a sign-out is never remembered. */
+let era = 0;
 
 /** Forgets every remembered result, on this device too (sign-out, and between tests). */
 export function forgetLoaded(): void {
   lastLoaded.clear();
+  freshNow.clear();
+  flying.clear();
+  era++;
   keepClear();
 }
 
@@ -39,7 +50,52 @@ function remembered<T>(at: string | null): T | null {
 
 function remember(at: string, value: unknown): void {
   lastLoaded.set(at, value);
+  freshNow.add(at);
   keepWrite(`load:${at}`, value);
+}
+
+/**
+ * One call at a time per name (§73): a screen that opens while the same call is already on its way (started early by
+ * app/warm.ts) gets that call's answer instead of asking the server again. Nothing is kept once the call has landed.
+ * A screen's later loads (a live event, Try again, a poll) never join: the call on its way may have been read before
+ * the change they load for. Theirs becomes the call others join.
+ */
+export function shared<T>(name: string, call: () => Promise<T>): Promise<T> {
+  const on = flying.get(name) as Promise<T> | undefined;
+  if (on && !ownCall) return on;
+  const mine = era;
+  const p = call().finally(() => {
+    if (era === mine && flying.get(name) === p) flying.delete(name);
+  });
+  flying.set(name, p);
+  return p;
+}
+
+/** Runs `load` so that its `shared` calls start their own request (the flag holds only while `load` starts). */
+function ownLoad<T>(load: () => Promise<T>): Promise<T> {
+  const was = ownCall;
+  ownCall = true;
+  try {
+    return load();
+  } finally {
+    ownCall = was;
+  }
+}
+
+/**
+ * Loads a screen's data ahead, into the slot its `useLoad` reads (same `cache` name and key), so the screen opens with
+ * it at once (§73). Skipped when this visit already loaded that slot; quiet on failure (the screen loads it itself).
+ */
+export function prefetch<T>(cache: string, key: string, load: () => Promise<T>): Promise<void> {
+  const at = `${cache}\u0000${key}`;
+  if (freshNow.has(at)) return Promise.resolve();
+  const mine = era;
+  return load().then(
+    (value) => {
+      if (era === mine && !freshNow.has(at)) remember(at, value);
+    },
+    () => undefined,
+  );
 }
 
 /**
@@ -80,12 +136,16 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   const loadRef = useRef(load);
   loadRef.current = load;
   const seq = useRef(0);
+  /** The first load for this mount and key may take a call already on its way (§73); every later one asks anew. */
+  const mayJoin = useRef(true);
 
   const reload = useCallback(async () => {
     const mine = ++seq.current;
     setLoading(true);
     try {
-      const value = await loadRef.current();
+      const join = mayJoin.current;
+      mayJoin.current = false;
+      const value = await (join ? loadRef.current() : ownLoad(loadRef.current));
       if (mine === seq.current) {
         setState(value);
         setError(null);
@@ -109,6 +169,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   }
 
   useEffect(() => {
+    mayJoin.current = true;
     void reload();
   }, [reload, key]);
 

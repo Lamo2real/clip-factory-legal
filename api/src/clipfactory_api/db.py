@@ -230,10 +230,12 @@ def update_request(
     expect_absent: Iterable[str] = (),
     expect_present: Iterable[str] = (),
     also: Condition | None = None,
+    add: Mapping[str, int] | None = None,
 ) -> dict[str, Any]:
     """The UpdateItem parameters (also usable inside a transaction). The item must exist; ``expect_in``,
     ``expect_absent`` and ``expect_present`` add conditions, and so does ``also`` (one explicit expression, such as
-    auto-posting's "not held" check, docs/CONTRACTS.md §46.7)."""
+    auto-posting's "not held" check, docs/CONTRACTS.md §46.7). ``add`` counts numbers up atomically (``ADD``: a missing
+    number starts at 0), so two writers at once both count."""
     names: dict[str, str] = {}
     values: dict[str, Any] = {}
     sets = []
@@ -250,6 +252,13 @@ def update_request(
         expression += "SET " + ", ".join(sets)
     if removes:
         expression += (" " if expression else "") + "REMOVE " + ", ".join(removes)
+    adds = []
+    for i, (field, amount) in enumerate((add or {}).items()):
+        names[f"#n{i}"] = field
+        values[f":n{i}"] = to_dynamo(amount)
+        adds.append(f"#n{i} :n{i}")
+    if adds:
+        expression += (" " if expression else "") + "ADD " + ", ".join(adds)
     if not expression:
         raise ValueError("update needs at least one field")
     conditions = ["attribute_exists(pk)"]
@@ -400,12 +409,13 @@ class Store:
         expect_absent: Iterable[str] = (),
         expect_present: Iterable[str] = (),
         also: Condition | None = None,
+        add: Mapping[str, int] | None = None,
     ) -> Item:
         """Sets and removes top-level fields on an existing item and returns the new item.
 
         ``expect_in`` makes the write conditional: each named field must hold one of the given values.
         ``expect_absent`` names fields that must not exist yet; ``expect_present`` names fields that must exist;
-        ``also`` is one more explicit condition (``update_request``).
+        ``also`` is one more explicit condition; ``add`` counts numbers up atomically (``update_request``).
         """
         kwargs = update_request(
             pk,
@@ -416,6 +426,7 @@ class Store:
             expect_absent=expect_absent,
             expect_present=expect_present,
             also=also,
+            add=add,
         )
         kwargs["ReturnValues"] = "ALL_NEW"
         out = self._call(self._table.update_item, **kwargs)
@@ -512,7 +523,11 @@ class Store:
         start_key: Mapping[str, Any] | None = None,
         consistent: bool = False,
         fields: Sequence[str] | None = None,
+        where_in: tuple[str, Iterable[str]] | None = None,
     ) -> Page:
+        """One page. ``fields``: only these attributes come back. ``where_in`` (``(name, values)``): only items whose
+        ``name`` is one of ``values`` come back (a FilterExpression: DynamoDB still reads the others, but they never
+        cross the wire). A filtered page can be empty and still have a next page."""
         if consistent and index:
             raise ValueError("a global secondary index cannot be read consistently")
         pk_name, sk_name = ("gsi1pk", "gsi1sk") if index else ("pk", "sk")
@@ -536,10 +551,24 @@ class Store:
             kwargs["ExclusiveStartKey"] = dict(start_key)
         if consistent:
             kwargs["ConsistentRead"] = True
+        names: dict[str, str] = {}
         if fields:
             # Only these attributes (§72): a count needs one field, not whole items.
-            names = {f"#f{i}": name for i, name in enumerate(fields)}
-            kwargs["ProjectionExpression"] = ", ".join(names)
+            projected = {f"#f{i}": name for i, name in enumerate(fields)}
+            kwargs["ProjectionExpression"] = ", ".join(projected)
+            names.update(projected)
+        if where_in is not None:
+            # Only these values of one attribute (§72), e.g. the Review list's clips by ``status`` (a reserved word).
+            field, allowed = where_in
+            placeholders = []
+            for i, value in enumerate(sorted({str(v) for v in allowed})):
+                values[f":w{i}"] = value
+                placeholders.append(f":w{i}")
+            if not placeholders:
+                raise ValueError("where_in needs at least one value")
+            names["#w"] = field
+            kwargs["FilterExpression"] = f"#w IN ({', '.join(placeholders)})"
+        if names:
             kwargs["ExpressionAttributeNames"] = names
         out = self._table.query(**kwargs)
         items = [from_dynamo(i) for i in out.get("Items", [])]
@@ -556,6 +585,7 @@ class Store:
         cap: int | None = None,
         consistent: bool = False,
         fields: Sequence[str] | None = None,
+        where_in: tuple[str, Iterable[str]] | None = None,
     ) -> list[Item]:
         """Every matching item, following every page. ``cap`` stops early (after that many items, in the requested
         order) only when a caller asks for it: there is no silent default limit, so owner-wide reads never drop
@@ -571,6 +601,7 @@ class Store:
                 start_key=start,
                 consistent=consistent,
                 fields=fields,
+                where_in=where_in,
             )
             items.extend(page.items)
             if not page.last_key:
@@ -579,19 +610,35 @@ class Store:
         return items if cap is None else items[:cap]
 
     def query_between(
-        self, pk: str, lo: str, hi: str, *, newest_first: bool = False, limit: int = 1, having: str | None = None
+        self,
+        pk: str,
+        lo: str,
+        hi: str,
+        *,
+        newest_first: bool = False,
+        limit: int = 1,
+        having: str | None = None,
+        fields: Sequence[str] | None = None,
     ) -> list[Item]:
         """One page of ``pk``'s items with ``lo <= sk <= hi`` (e.g. a post's STAT# snapshots up to a moment). ``limit``
-        counts the items read; ``having`` keeps only those with that attribute."""
+        counts the items read; ``having`` keeps only those with that attribute; ``fields``: only these attributes come
+        back."""
         kwargs: dict[str, Any] = {
             "KeyConditionExpression": "pk = :pk AND sk BETWEEN :lo AND :hi",
             "ExpressionAttributeValues": {":pk": pk, ":lo": lo, ":hi": hi},
             "ScanIndexForward": not newest_first,
             "Limit": limit,
         }
+        names: dict[str, str] = {}
         if having:
             kwargs["FilterExpression"] = "attribute_exists(#having)"
-            kwargs["ExpressionAttributeNames"] = {"#having": having}
+            names["#having"] = having
+        if fields:
+            projected = {f"#f{i}": name for i, name in enumerate(fields)}
+            kwargs["ProjectionExpression"] = ", ".join(projected)
+            names.update(projected)
+        if names:
+            kwargs["ExpressionAttributeNames"] = names
         out = self._table.query(**kwargs)
         return [from_dynamo(i) for i in out.get("Items", [])]
 

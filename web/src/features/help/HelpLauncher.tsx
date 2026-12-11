@@ -4,6 +4,7 @@
 // control under it hard to tap, it fades out in place, and back in when the spot is clear (dodge.ts). Green glass,
 // never vermilion.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { afterFirstScreen } from "../../lib/firstScreen.ts";
 import { AskMark } from "../../components/AskMark.tsx";
 import { useMedia } from "../../lib/hooks.ts";
 import { useRoute } from "../../lib/router.ts";
@@ -11,7 +12,6 @@ import { useAskMemory } from "./askMemory.tsx";
 import { HELP_EVENT } from "./context.ts";
 import { useDodge } from "./dodge.ts";
 import { defaultHelpClient, type HelpClient } from "./helpApi.ts";
-import { HelpPanel } from "./HelpPanel.tsx";
 import { dragHasFiles, filesFrom } from "./pictures.ts";
 import { assistantStatus, helpSwitch, picturesOn, useHelpSwitch, watchHelpStatus } from "./status.ts";
 
@@ -27,6 +27,25 @@ function focusVisible(el: Element): boolean {
 /** How long the panel shows "turned off" before it closes. */
 export const OFF_CLOSE_MS = 2500;
 
+// The panel is in its own chunk (§73): the launcher is in the app's first download, the panel's code comes while the
+// browser is idle once the launcher shows, or as soon as the pointer or the keyboard comes to the launcher.
+// If the code cannot come (offline), the tap closes the panel again and the next tap asks for it again: a failed panel
+// never takes the rest of the app with it.
+type PanelModule = typeof import("./HelpPanel.tsx");
+let panelChunk: Promise<PanelModule> | null = null;
+let panelHere: PanelModule | null = null;
+function loadPanel(): Promise<PanelModule> {
+  panelChunk ??= import("./HelpPanel.tsx").then(
+    (m) => (panelHere = m),
+    (e: unknown) => {
+      panelChunk = null;
+      throw e;
+    },
+  );
+  return panelChunk;
+}
+const preloadPanel = () => void loadPanel().catch(() => undefined);
+
 export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) {
   const route = useRoute();
   const sw = useHelpSwitch();
@@ -36,6 +55,19 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   // closing the panel (on phones, an answer button closes it) and opening it again shows the last answer, and so
   // does switching to Lamo Stories and back (§45.16.1). Start over clears it; nothing is ever stored.
   const { chat, dispatch, generation, open, setOpen } = useAskMemory();
+  const [panel, setPanel] = useState<PanelModule | null>(() => panelHere);
+  useEffect(() => {
+    if (!open || panel) return;
+    let alive = true;
+    loadPanel().then(
+      (m) => alive && setPanel(m),
+      () => alive && setOpen(false),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [open, panel, setOpen]);
+  const HelpPanel = panel?.HelpPanel;
   const [question, setQuestion] = useState<string | null>(null);
   /** Files dropped on the launcher (§28.7): the panel opens with them in the tray. */
   const [dropped, setDropped] = useState<File[] | null>(null);
@@ -64,8 +96,10 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   }, []);
 
   // On phones the sheet covers everything, so it is modal: the page and the launcher behind it are inert.
+  // Once the panel is drawn (its code may come a moment after the tap, §73).
+  const drawn = open && panel !== null;
   useEffect(() => {
-    if (!open || !phone) return;
+    if (!drawn || !phone) return;
     const sheet = document.getElementById("help-panel");
     if (!sheet) return;
     // Everything beside the sheet and beside each of its ancestors (the shell, the tab bar, the launcher…).
@@ -80,7 +114,7 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
     return () => {
       for (const el of changed) el.removeAttribute("inert");
     };
-  }, [open, phone]);
+  }, [drawn, phone]);
 
   // The client, then the status checks (sign-in, every 5 minutes, back to the front).
   useEffect(() => {
@@ -128,6 +162,26 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   const takeQuestion = useCallback(() => setQuestion(null), []);
   const takeFiles = useCallback(() => setDropped(null), []);
 
+  // Escape closes the panel even before it holds the focus: its code may come a moment after the tap (§73), and until
+  // it is drawn and has moved the focus in, the focus is still on the launcher (or nowhere). Never a dead key.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const at = document.activeElement;
+      if (at && at !== document.body && at !== launcher.current) return;
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
+  // Shown: the panel's code comes while the browser is idle, so the first tap opens it at once.
+  useEffect(() => {
+    if (sw !== "on") return;
+    afterFirstScreen(preloadPanel);
+  }, [sw]);
+
   if (!client || sw === "unknown" || (sw === "off" && !open)) return null;
   return (
     <>
@@ -141,7 +195,12 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
           aria-controls={open ? "help-panel" : undefined}
           data-dodge={reason ?? undefined}
           // Only keyboard focus holds it shown: a tap, or focus handed back when the panel closes after a tap, does not.
-          onFocus={(e) => setFocused(focusVisible(e.currentTarget))}
+          onFocus={(e) => {
+            preloadPanel();
+            setFocused(focusVisible(e.currentTarget));
+          }}
+          onPointerEnter={preloadPanel}
+          onTouchStart={preloadPanel}
           onBlur={() => setFocused(false)}
           onClick={() => {
             if (open) return close();
@@ -176,7 +235,7 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
           <span className="help-launcher__word">Ask</span>
         </button>
       ) : null}
-      {open ? (
+      {open && HelpPanel ? (
         <HelpPanel
           client={client}
           route={route}

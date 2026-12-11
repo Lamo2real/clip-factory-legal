@@ -14,6 +14,7 @@ import { useAction } from "../../lib/motion.ts";
 import { aiCostOf, listCost } from "../../lib/aiCost.ts";
 import { plural, relative } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
+import { loadJobs } from "../loaders.ts";
 import { useLiveEvents, useLivePoll } from "../../lib/live.ts";
 import { applyJobEvent } from "../../lib/liveCache.ts";
 import { LiveLine } from "./LiveLine.tsx";
@@ -25,7 +26,7 @@ import { LIFT_ITEMS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
 const DOWN = { "--act-dir-in": "90deg" } as CSSProperties;
 
 export function Jobs() {
-  const { data, error, reload, setData } = useLoad(() => api().listJobs({ limit: 20 }), "", "jobs");
+  const { data, error, reload, setData } = useLoad(loadJobs, "", "jobs");
   const [more, setMore] = useState(false);
   const toast = useToast();
   const seen = useRef(new Map<string, Job["status"]>());

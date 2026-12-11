@@ -113,21 +113,9 @@ function macCreatorInfo(): Promise<TikTokCreator> {
   return macAsk.answer;
 }
 
-/**
- * Review's clips: one job's (with the campaign copies made of them, §39.3: a copy is a clip of a new job, so the jobs
- * named in the `remakes` of every clip of the job are read too, at most 10: a copy stays here after its original was
- * thrown away), or every job's.
- */
-export async function reviewClips(jobId: string | null): Promise<Clip[]> {
-  if (!jobId) return api().listClips({ status: "review" });
-  const all = await api().listClips({ status: "all", jobId });
-  const clips = all.filter((c) => c.status === "review");
-  const jobs = [...new Set(all.flatMap((c) => Object.values(c.remakes ?? {}).map((r) => r.jobId)))].filter((j) => j !== jobId).slice(0, 10);
-  if (!jobs.length) return clips;
-  const copies = (await Promise.all(jobs.map((j) => api().listClips({ status: "review", jobId: j }).catch(() => [] as Clip[])))).flat();
-  const have = new Set(clips.map((c) => c.clipId));
-  return [...clips, ...copies.filter((c) => c.remakeOf?.jobId === jobId && !have.has(c.clipId))];
-}
+export { reviewClips } from "../loaders.ts";
+import { reviewClips } from "../loaders.ts";
+
 
 /** Each campaign copy right after the clip it was made from (the rest keep their order). */
 export function copiesAfterOriginals(list: Clip[]): Clip[] {

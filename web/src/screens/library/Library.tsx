@@ -36,38 +36,10 @@ import { DeleteClipButton } from "./DeleteClip.tsx";
 import { uploadAgeColor } from "../../lib/uploadAge.ts";
 import { useDeletedClips } from "../../lib/clipDeletes.ts";
 
-export interface LibraryData {
-  clips: Clip[];
-  posts: Post[];
-  learnings: Learning[];
-  /** The posts or the insights did not load: the numbers part says so, with its own Try again. The clips still show. */
-  numbersError: string | null;
-  /** False when the post list did not load: a card then never guesses that a clip's posting did not start. */
-  postsKnown: boolean;
-}
+export type { LibraryData } from "../loaders.ts";
+export { loadLibrary } from "../loaders.ts";
+import { inLibrary, loadLibrary } from "../loaders.ts";
 
-/** The Library lists clips the owner kept: on their way out, out, or stuck on the way. */
-const inLibrary = (c: Clip) => c.status === "confirmed" || c.status === "publishing" || c.status === "posted" || c.status === "failed";
-
-/**
- * The clips, their posts and the insights. Only the clips are needed to show the Library: a failed post list or
- * insights call leaves the cards on screen and is said in the numbers part (numbersError).
- */
-export async function loadLibrary(): Promise<LibraryData> {
-  const [all, posts, insights] = await Promise.allSettled([api().listClips({ status: "all" }), api().listPosts(), api().insights()]);
-  if (all.status === "rejected") throw all.reason;
-  const failed = [posts, insights].find((r) => r.status === "rejected");
-  const learned = insights.status === "fulfilled" ? insights.value : null;
-  // Insights carry the freshest metrics; prefer them over the plain post list.
-  const withMetrics = new Map((learned?.posts ?? []).map((p) => [p.postId, p]));
-  return {
-    clips: all.value.filter(inLibrary),
-    posts: posts.status === "fulfilled" ? posts.value.map((p) => withMetrics.get(p.postId) ?? p) : [],
-    learnings: learned?.learnings ?? [],
-    numbersError: failed ? friendlyMessage(failed.reason) : null,
-    postsKnown: posts.status === "fulfilled",
-  };
-}
 
 export type Filter = "all" | "waiting" | "posted";
 

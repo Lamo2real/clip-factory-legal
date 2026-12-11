@@ -1,5 +1,5 @@
 {
-  "version": "bd6d3d95f45f",
+  "version": "d7cdcbbce996",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -47,6 +47,7 @@
     "src/screens/library/MacButtons.tsx",
     "src/screens/library/WeekView.tsx",
     "src/screens/library/arrival.ts",
+    "src/screens/loaders.ts",
     "src/screens/review/CampaignEdit.tsx",
     "src/screens/review/CampaignFit.tsx",
     "src/screens/review/CampaignStrip.tsx",
