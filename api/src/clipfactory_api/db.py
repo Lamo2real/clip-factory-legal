@@ -10,7 +10,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Protocol
@@ -511,6 +511,7 @@ class Store:
         limit: int | None = None,
         start_key: Mapping[str, Any] | None = None,
         consistent: bool = False,
+        fields: Sequence[str] | None = None,
     ) -> Page:
         if consistent and index:
             raise ValueError("a global secondary index cannot be read consistently")
@@ -535,6 +536,11 @@ class Store:
             kwargs["ExclusiveStartKey"] = dict(start_key)
         if consistent:
             kwargs["ConsistentRead"] = True
+        if fields:
+            # Only these attributes (§72): a count needs one field, not whole items.
+            names = {f"#f{i}": name for i, name in enumerate(fields)}
+            kwargs["ProjectionExpression"] = ", ".join(names)
+            kwargs["ExpressionAttributeNames"] = names
         out = self._table.query(**kwargs)
         items = [from_dynamo(i) for i in out.get("Items", [])]
         last = out.get("LastEvaluatedKey")
@@ -549,6 +555,7 @@ class Store:
         newest_first: bool = False,
         cap: int | None = None,
         consistent: bool = False,
+        fields: Sequence[str] | None = None,
     ) -> list[Item]:
         """Every matching item, following every page. ``cap`` stops early (after that many items, in the requested
         order) only when a caller asks for it: there is no silent default limit, so owner-wide reads never drop
@@ -557,7 +564,13 @@ class Store:
         start: Item | None = None
         while cap is None or len(items) < cap:
             page = self.query_page(
-                pk, sk_prefix, index=index, newest_first=newest_first, start_key=start, consistent=consistent
+                pk,
+                sk_prefix,
+                index=index,
+                newest_first=newest_first,
+                start_key=start,
+                consistent=consistent,
+                fields=fields,
             )
             items.extend(page.items)
             if not page.last_key:

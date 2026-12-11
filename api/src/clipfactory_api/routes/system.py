@@ -13,6 +13,7 @@ from ..errors import ApiError, bad_request, conflict
 from ..http import Request, Response, no_content, ok
 from ..ids import ulid
 from ..log import log
+from ..together import together
 
 MAX_UPLOAD_BYTES = 5 * 1024**3  # a single presigned PUT tops out at 5 GB
 VIDEO_TYPE = re.compile(r"^video/[a-z0-9][a-z0-9.+-]{0,63}$")
@@ -38,10 +39,14 @@ def _settings_view(app: App, user_id: str) -> dict[str, Any]:
 
 
 def me(app: App, req: Request) -> Response:
-    email = req.claims.get("email") or app.email_lookup(req.user_id, req.token) or ""
     pk = db.user_pk(req.user_id)
-    job_items = app.store.query_all(pk, "JOB#")
-    clip_items = app.store.query_all(pk, "CLIP#")
+    # Side by side, and only the status of each job and clip (§72): the counts need nothing else.
+    email, job_items, clip_items, settings_view = together(
+        lambda: req.claims.get("email") or app.email_lookup(req.user_id, req.token) or "",
+        lambda: app.store.query_all(pk, "JOB#", fields=("status",)),
+        lambda: app.store.query_all(pk, "CLIP#", fields=("status",)),
+        lambda: _settings_view(app, req.user_id),
+    )
     counts = {
         "review": sum(1 for c in clip_items if c.get("status") == "review"),
         "running": sum(1 for j in job_items if j.get("status") in {"queued", "running"}),
@@ -50,7 +55,7 @@ def me(app: App, req: Request) -> Response:
     return ok(
         {
             "user": {"id": req.user_id, "email": str(email)},
-            "settings": _settings_view(app, req.user_id),
+            "settings": settings_view,
             "counts": counts,
         }
     )

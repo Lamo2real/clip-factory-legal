@@ -44,7 +44,10 @@ case "$1 $2" in
   "logs start-query")
     id="q-$(basename "$(arg --log-group-name "$@")")"
     # The speed numbers (stats only) have their own ids, so they never take the event queries' answers.
-    case "$(arg --query-string "$@")" in *"stats count(*)"*) id="q-speed-$(basename "$(arg --log-group-name "$@")")" ;; esac
+    case "$(arg --query-string "$@")" in
+      *"by method, path"*) id="q-routes-$(basename "$(arg --log-group-name "$@")")" ;;
+      *"stats count(*)"*) id="q-speed-$(basename "$(arg --log-group-name "$@")")" ;;
+    esac
     arg --query-string "$@" >"${AWS_DIR}/queries/${id}"
     echo "$id" ;;
   "logs get-query-results")
@@ -179,8 +182,9 @@ fi
 # printed as one JSON line per row.
 if [ -f "${work}/queries/q-speed-cf-prod-http" ] && grep -q 'pct(latency, 90)' "${work}/queries/q-speed-cf-prod-http" \
   && grep -q "platform.report" "${work}/queries/q-speed-cf-prod-api" \
-  && grep -q "initDurationMs" "${work}/queries/q-speed-cf-prod-stories-api"; then
-  ok "speed numbers are read: time per route and both API Lambdas' run times and cold starts"
+  && grep -q "initDurationMs" "${work}/queries/q-speed-cf-prod-stories-api" \
+  && grep -q "pct(ms, 90)" "${work}/queries/q-routes-cf-prod-api"; then
+  ok "speed numbers are read: time per route (gateway and Lambda) and both API Lambdas' run times and cold starts"
 else
   not_ok "speed queries missing: $(ls "${work}/queries")"
 fi

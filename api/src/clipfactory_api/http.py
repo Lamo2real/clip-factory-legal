@@ -196,7 +196,15 @@ def dispatch(event: Mapping[str, Any], app: App | Callable[[], App], routes: lis
         response = chosen.handler(resolved, request)
         # ms: how long the route took (§72), so read-logs can list the slow ones.
         ms = round((time.perf_counter() - started) * 1000)
-        log("info", "http", method=method, path=chosen.pattern.pattern, status=response.status, ms=ms, requestId=request_id)
+        log(
+            "info",
+            "http",
+            method=method,
+            path=chosen.pattern.pattern,
+            status=response.status,
+            ms=ms,
+            requestId=request_id,
+        )
         return _json_response(response.status, response.body, response.headers)
     except ApiError as e:
         log("info", "http.error", method=method, status=e.status, code=e.code, requestId=request_id)

@@ -7,11 +7,15 @@ global-endpoint URL would redirect, and browsers drop a CORS PUT that redirects.
 from __future__ import annotations
 
 import re
+import time
 import unicodedata
 from collections.abc import Callable
 from typing import Any
 
 PRESIGN_SECONDS = 3600
+# A clip's video and cover link is reused for this long, and at most this many are remembered (§72).
+SHARE_SECONDS = 300
+SHARE_MAX = 5000
 MAX_FILENAME = 120
 
 
@@ -106,6 +110,8 @@ class Media:
     def __init__(self, client: Any, bucket: str) -> None:
         self._s3 = client
         self.bucket = bucket
+        # Clip video and cover links handed out by this container (§72): key -> (url, signed at, monotonic seconds).
+        self._shared: dict[str, tuple[str, float]] = {}
 
     def presign_put(self, key: str, content_type: str, seconds: int = PRESIGN_SECONDS) -> str:
         url: str = self._s3.generate_presigned_url(
@@ -128,6 +134,21 @@ class Media:
         url: str = self._s3.generate_presigned_url(
             "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=seconds
         )
+        return url
+
+    def presign_get_shared(self, key: str) -> str:
+        """A GET link for a clip's video or cover, reused for a few minutes (§72). Signing hundreds of links per list
+        is the API's biggest cost; a reused link is signed for ``PRESIGN_SECONDS + SHARE_SECONDS`` so every link handed
+        out still has at least ``PRESIGN_SECONDS`` left, as before. The same link also lets the browser reuse the
+        picture it already has."""
+        now = time.monotonic()
+        hit = self._shared.get(key)
+        if hit is not None and now - hit[1] < SHARE_SECONDS:
+            return hit[0]
+        url = self.presign_get(key, PRESIGN_SECONDS + SHARE_SECONDS)
+        if len(self._shared) >= SHARE_MAX:
+            self._shared.clear()
+        self._shared[key] = (url, now)
         return url
 
     def presign_download(self, key: str, filename: str, seconds: int = PRESIGN_SECONDS) -> str:

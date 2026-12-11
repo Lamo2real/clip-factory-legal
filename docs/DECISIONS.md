@@ -3299,3 +3299,63 @@ likes, comments and shares; views are their own two choices.
   last 48 hours (at most the posts in the 30-day poll window). Posts past `pollWindowDays` add 0, said plainly in
   §70. Library's all-time total is unchanged.
 
+
+## ADR-130 Each screen's last data is kept on the device and shown at once (stale-while-revalidate)
+
+- **Context.** The owner says opening the app and its "fetching data" wait take too long (§72). Within one visit a
+  screen already showed its last data while loading again (§20.16), but a new launch started empty: every screen
+  waited for the network, and the API's slow tail (617 ms average, 871 ms p90) was felt on every open.
+- **Decision.** `web/src/lib/keep.ts` keeps each cached `useLoad` answer, `/me`, Clips Funded's workspace list and its
+  dashboard in `localStorage`, under the build version, written a moment after each change and at once when the app
+  is hidden. The first render reads it synchronously, so the first frame has data; the load runs as before and
+  replaces it. Run-out presigned links are dropped as they are read (the cover's stand-in covers the gap, §71).
+  Sign-out clears it.
+- **Alternatives.** IndexedDB (rejected: asynchronous, so the first frame would still be empty; the answers are small).
+  The service worker caching API answers (rejected: it would need the token-bearing requests in a shared cache, and
+  the screens would still wait for a fetch). Keeping it only in memory (the state before: nothing for a new launch).
+  Versioning by shape instead of by build (rejected: a check per shape is easy to forget; one cold open per build is
+  cheap).
+- **Consequences.** No AWS change. The owner's own data (clip titles, numbers, settings) is stored in the app's
+  storage on the owner's devices, like the sign-in tokens already are; it is cleared on sign-out. A screen can show
+  data up to one launch old for the moment its load takes; live updates and polls behave as before.
+
+## ADR-131 The app opens without waiting for config.json or the token
+
+- **Context.** Before any screen drew, `App.start` waited for `/config.json` (no-store), the Amplify chunk and
+  `fetchAuthSession`, which refreshes the 15-minute access token over the network on most opens.
+- **Decision.** `startConfig` uses a copy of `/config.json` kept on the device and reads the file behind; if the
+  servers in it changed, the page reloads on the new ones. `signedInHere()` reads Amplify's stored refresh token
+  without the network; when it is there, the app opens at once and fetches the token while the first screen draws. A
+  sign-in that has ended is found by the first call (401), which shows Sign in again as before. The app preconnects
+  to the API and Cognito.
+- **Alternatives.** Longer access tokens (rejected: a security setting, and the refresh would still be on the path).
+  Asking Cognito first anyway (the state before).
+- **Consequences.** With an ended sign-in the owner sees the last screen for a moment before Sign in again; offline,
+  the app opens on the last data instead of "could not start". No AWS change.
+
+## ADR-132 Home loads its views card apart from its lists
+
+- **Context.** Home's single load waited for `GET /v1/insights/recent` (one Query per post read in 48 hours, §70)
+  before showing its jobs and covers.
+- **Decision.** Home has two loads: the lists (jobs and review clips) and the views card. The card shows a soft line
+  until its number lands; a failed numbers call still blanks only the card. `loadHome` still returns both together
+  for anything that wants the whole.
+- **Consequences.** No API change. One more render when the number lands (it rolls in, as before).
+
+## ADR-133 The API reuses clip links for 5 minutes, reads only what it needs and reads side by side
+
+- **Context.** cf-prod-api, 24 hours: p50 60 ms, average 617 ms, p90 871 ms, max 10.7 s; cold starts 6% (about
+  216 ms); peak memory 160 MB of 512. A read of the launch routes found no outside calls on them: the slow runs read
+  every clip or job item in full and sign two links per clip (Library: hundreds), one read after another, on the
+  0.3 vCPU that 512 MB gives.
+- **Decision.** `Media.presign_get_shared` reuses a clip's video or cover link for 5 minutes per container and signs
+  it for 65 minutes, so a link always has at least the hour it had before; a single clip (`GET /v1/clips/{id}`, the
+  cover's retry, §71) gets newly signed links. `query_all` takes `fields` (a ProjectionExpression); `/me` counts from
+  `status` alone. `together()` runs independent reads on a small pool kept for the container; `/me` and
+  `GET /v1/clips` use it. The function goes to 1024 MB (its own PR, so the Clip Factory deploy guard does not stop
+  the web change).
+- **Alternatives.** Provisioned concurrency (rejected: cold starts are 6% and short, and it costs about $10+ a month).
+  CloudFront signed cookies for media (rejected: a bigger change to every media path). A FilterExpression for
+  `status=review` (left for later: the projection and parallel reads come first, measured per route).
+- **Consequences.** No response or stored shape changes. The same link for the same clip lets the browser reuse the
+  picture it has. The `http` log line carries `ms`, and read-logs prints the time per route, to measure the next step.

@@ -173,6 +173,10 @@ class FakeTable:
             last = matches[-1]
             out["LastEvaluatedKey"] = {k: last[k] for k in {"pk", "sk", pk_name, sk_name}}
         out["Items"] = copy.deepcopy(matches)
+        if "ProjectionExpression" in kw:
+            # Like DynamoDB: only the named attributes come back (not even the keys, unless named).
+            wanted = [names.get(t.strip(), t.strip()) for t in kw["ProjectionExpression"].split(",")]
+            out["Items"] = [{k: i[k] for k in wanted if k in i} for i in out["Items"]]
         return out
 
 

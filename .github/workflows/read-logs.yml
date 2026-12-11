@@ -143,6 +143,15 @@ jobs:
               | sort n desc | limit 80"
           fi
           echo "::endgroup::"
+          # Each route's own time (the "http" line's ms, §72), slowest first.
+          if [ -n "$(aws logs describe-log-groups --log-group-name-prefix /aws/lambda/cf-prod-api \
+                --query "logGroups[?logGroupName=='/aws/lambda/cf-prod-api'].logGroupName" --output text)" ]; then
+            echo "::group::Speed: cf-prod-api time per route in ms (n, average, p50, p90, max)"
+            stats /aws/lambda/cf-prod-api "filter event = 'http' and ispresent(ms)
+              | stats count(*) as n, avg(ms) as avg, pct(ms, 50) as p50, pct(ms, 90) as p90, max(ms) as max by method, path
+              | sort avg desc | limit 80"
+            echo "::endgroup::"
+          fi
           for fn in cf-prod-api cf-prod-stories-api; do
             echo "::group::Speed: /aws/lambda/$fn run time in ms and cold starts (n, cold, average, p50, p90, max, init)"
             if [ -z "$(aws logs describe-log-groups --log-group-name-prefix "/aws/lambda/$fn" \
