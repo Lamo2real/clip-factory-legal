@@ -218,6 +218,8 @@ describe("the panel and the skip question", () => {
     });
     act(() => root.unmount());
     document.body.innerHTML = "";
+    // What the first mount showed is kept on the device, as when the app closes (§72).
+    window.dispatchEvent(new Event("pagehide"));
     put.mockClear();
     await mount(<SetupList />);
     await until(() => !!q("[data-skipped='tiktok']") && !!q(".setup-todo__pill"), "Settings and the pill show");
@@ -225,6 +227,9 @@ describe("the panel and the skip question", () => {
     expect(q("[data-skipped='tiktok']")!.textContent).toContain("You won't post to TikTok until you set it up.");
     expect(q(".setup-todo__pill")!.getAttribute("aria-label")).toBe("Set up posting: 0 of 4 done");
     await click(button("Un-skip TikTok"));
+    // The settings on screen may be the copy kept from the first mount (§72): a change built from them waits for the
+    // server's own first, then goes out.
+    await until(() => put.mock.calls.length > 0, "the Un-skip is saved");
     expect(put).toHaveBeenCalledWith({ setupSkipped: [] });
     expect(q("[data-skipped='tiktok']")).toBeNull();
     expect(q(".setup-card[data-platform='tiktok'] .setup-card__state")!.textContent).toBe("Not started");
