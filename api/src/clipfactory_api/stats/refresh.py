@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import db, posts
+from .. import db, posts, recent_views
 from ..clock import Clock, iso, parse, utcnow
 from ..log import log
 from ..platforms import NotConnectedError, PublishError, StatsBatch, adapter_for, label
@@ -162,14 +162,20 @@ def write_result(deps: StatsDeps, post: Item, fast: Item | None, slow: Item | No
         sets["insightsDueAt"] = iso(now + timedelta(minutes=insights_every))
     views = metrics.get("views")
     snap = snapshot_due(post, views, now, every_minutes=cfg.snapshot_every_minutes, final=bool(newly_final))
+    add: dict[str, int] = {}
     if snap:
         sets["lastSnapshotAt"] = iso(now)
         if views is None:
             remove.append("lastSnapshotViews")  # internal: the views of the last snapshot, for the 1 % rule
         else:
             sets["lastSnapshotViews"] = views
+        # Home's views (§70): the snapshot's reading on the post too, so its start needs no Query (internal).
+        seen = recent_views.seen_after(post, iso(now), views, now)
+        if seen is not None:
+            sets["viewsSeen"] = seen[0]
+            add["viewsSeenCount"] = 1  # atomic: two refreshes at once leave a gap the reader sees
     try:
-        deps.store.update(post["pk"], post["sk"], sets, remove=remove)
+        deps.store.update(post["pk"], post["sk"], sets, remove=remove, add=add)
     except db.ConditionFailed:
         log("warning", "stats.post_gone", postId=post.get("postId"))
         return metrics

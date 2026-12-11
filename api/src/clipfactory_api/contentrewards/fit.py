@@ -1080,17 +1080,24 @@ class Loader:
     """One request's reads (the clips of a GET with ``clipIds`` share the connection, setups and campaigns)."""
 
     def __init__(self, deps: Any, user_id: str, now: datetime) -> None:
-        from .. import db
+        from .. import db, posts
         from ..oauth import setup as oauth_setup
+        from ..together import together
 
         self.deps = deps
         self.store = deps.store
         self.user_id = user_id
         self.now = now
         self.pk = db.user_pk(user_id)
-        self.conn = connection.load(deps.store, user_id)
-        self.setups = oauth_setup.all_setups(deps.store, user_id, now)
-        self.mac_on = mac_on(deps.store, user_id)
+        store = deps.store
+        # Every read at once (§72): none needs another's answer.
+        self.conn, setup_items, account_items, self.mac_on = together(
+            lambda: connection.load(store, user_id),
+            lambda: oauth_setup.items(store, user_id),
+            lambda: posts.account_items(store, user_id),
+            lambda: mac_on(store, user_id),
+        )
+        self.setups = oauth_setup.setups_of(setup_items, account_items, now)
         self._campaigns: dict[str, Item | None] = {}
         self._jobs: dict[str, Item | None] = {}
         self._alive: dict[str, bool] = {}

@@ -18,6 +18,7 @@ from typing import Any
 from .. import db, posts
 from ..clock import iso, parse
 from ..platforms.base import obj
+from ..together import together
 from . import APP_NAME, SETUP_ORDER, OAuthEnv, host
 
 Item = dict[str, Any]
@@ -151,8 +152,14 @@ def public_setup(
 
 
 def all_setups(store: db.Store, user_id: str, now: datetime | None = None) -> list[Item]:
-    found = items(store, user_id)
-    accounts = {a["platform"]: a for a in posts.accounts(store, user_id)}
+    found, account_items = together(lambda: items(store, user_id), lambda: posts.account_items(store, user_id))
+    return setups_of(found, account_items, now)
+
+
+def setups_of(found: Mapping[str, Item], account_items: list[Item], now: datetime | None = None) -> list[Item]:
+    """``all_setups`` from its two reads already made (``items`` and ``posts.account_items``), so a caller can make
+    them alongside its own (§72)."""
+    accounts = {a["platform"]: a for a in posts.accounts_of(account_items)}
     return [
         public_setup(
             {"platform": p, **found.get(p, {})},

@@ -21,6 +21,7 @@ from typing import Any
 from .. import db
 from ..clock import iso, parse
 from ..log import log
+from ..together import together
 from . import config, connection
 from .deps import CrDeps
 from .gates import money as dollars
@@ -50,9 +51,20 @@ def _cents(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def public(deps: CrDeps, user_id: str, now: datetime) -> Item:
-    conn = connection.load(deps.store, user_id)
-    item = load(deps.store, user_id)
+def reads(deps: CrDeps, user_id: str) -> tuple[Item, Item, list[Item]]:
+    """``public``'s reads, side by side (§72)."""
+    conn, item, campaign_items = together(
+        lambda: connection.load(deps.store, user_id),
+        lambda: load(deps.store, user_id),
+        lambda: deps.store.query_all(db.user_pk(user_id), db.CAMPAIGN_PREFIX),
+    )
+    return conn, item, campaign_items
+
+
+def public(deps: CrDeps, user_id: str, now: datetime, *, read: tuple[Item, Item, list[Item]] | None = None) -> Item:
+    """``CrMoney``. ``read``: its three reads already made by the caller alongside its own (§72): ``CRCONN``
+    (``connection.load``), ``CRMONEY`` (``load``) and the owner's ``CAMPAIGN#`` items."""
+    conn, item, campaign_items = read or reads(deps, user_id)
     status, _ = connection.effective(conn, now)
     out: Item = {
         "state": "ok",
@@ -76,7 +88,7 @@ def public(deps: CrDeps, user_id: str, now: datetime) -> Item:
         out["lastPaidCents"] = item["lastPaidCents"]
     names = {
         str(c.get("crId")): (str(c.get("campaignId")), str(c.get("name") or "A campaign"))
-        for c in deps.store.query_all(db.user_pk(user_id), db.CAMPAIGN_PREFIX)
+        for c in campaign_items
         if c.get("type") == "campaign" and c.get("crId")
     }
     paid_by = obj(item.get("paidByCampaign"))

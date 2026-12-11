@@ -3,13 +3,20 @@ last 48 hours"."""
 
 from __future__ import annotations
 
+import random
 from datetime import timedelta
 from typing import Any
 
+import pytest
+
 from clipfactory_api import db
+from clipfactory_api import recent_views as rv
 from clipfactory_api.clock import iso
 from clipfactory_api.recent_views import recent_views
+from clipfactory_api.stats import config as stats_config
+from clipfactory_api.stats.refresh import StatsDeps, write_result
 from conftest import NOW, USER, Call
+from fakes import FakeTable
 
 PK = db.user_pk(USER)
 
@@ -105,3 +112,132 @@ def test_its_on_tiktok_is_not_taken_as_new(store: db.Store) -> None:
     post(store, "mac", posted=10, read=1, views=300)
     store.update(PK, db.post_sk("mac"), {"by": "you", "via": "mac"})
     assert total(store) == {"hours": 48, "since": ago(48), "views": 500 + 300, "posts": 2}
+
+
+# --- the readings kept on the post (``viewsSeen``): the same start with no Query -------------------------------------
+
+
+def _deps(store: db.Store) -> StatsDeps:
+    return StatsDeps(store=store, cfg=stats_config.load(stats_config.REPO_FILE))
+
+
+def _stored(store: db.Store, post_id: str) -> dict[str, Any]:
+    return store.get(PK, db.post_sk(post_id)) or {}
+
+
+def _queries(table: FakeTable) -> int:
+    return sum(1 for op, _ in table.calls if op == "query")
+
+
+def test_the_writer_keeps_each_reading_with_views_in_the_same_update(store: db.Store, table: FakeTable) -> None:
+    post(store, "p", posted=24 * 5, read=None, views=None)
+    t1, t2 = NOW - timedelta(hours=3), NOW - timedelta(hours=1)
+    table.calls.clear()
+    write_result(_deps(store), _stored(store, "p"), {"views": 100}, None, t1)
+    (update,) = [kw for op, kw in table.calls if op == "update_item"]  # no extra write
+    assert "ADD" in update["UpdateExpression"]
+    assert _stored(store, "p")["viewsSeen"] == [[iso(t1), 100, 1]]
+    assert _stored(store, "p")["viewsSeenCount"] == 1
+    write_result(_deps(store), _stored(store, "p"), {"views": 150}, None, t2)
+    assert _stored(store, "p")["viewsSeen"] == [[iso(t1), 100, 1], [iso(t2), 150, 2]]
+    assert _stored(store, "p")["viewsSeenCount"] == 2
+    # A reading with no views is not kept (and its snapshot carries none).
+    post(store, "q", posted=24 * 5, read=None, views=None)
+    write_result(_deps(store), _stored(store, "q"), {"likes": 3}, None, t1)
+    assert "viewsSeen" not in _stored(store, "q")
+    assert "viewsSeenCount" not in _stored(store, "q")
+
+
+def test_the_list_keeps_48_hours_plus_the_newest_older_reading_and_at_most_200() -> None:
+    old = [[ago(h), 10 * i, i + 1] for i, h in enumerate((120, 100, 50, 47, 2))]
+    seen, n = rv.seen_after({"viewsSeen": old, "viewsSeenCount": 5}, iso(NOW), 999, NOW) or ([], 0)
+    assert n == 6
+    assert [e[0] for e in seen] == [
+        ago(50),
+        ago(47),
+        ago(2),
+        iso(NOW),
+    ]  # 120 h and 100 h went; 50 h is the newest older
+    assert rv.seen_after({}, iso(NOW), None, NOW) is None
+    many = [[iso(NOW - timedelta(minutes=10 * (500 - i))), i, i + 1] for i in range(500)]
+    seen, n = rv.seen_after({"viewsSeen": many, "viewsSeenCount": 500}, iso(NOW), 7, NOW) or ([], 0)
+    assert len(seen) == rv.SEEN_CAP
+    assert seen[-1] == [iso(NOW), 7, 501]
+    assert [e[2] for e in seen] == list(range(302, 502))  # the newest, in a row
+
+
+def _covered(store: db.Store, post_id: str, *, start_hours: float, start: int, views: int) -> None:
+    post(store, post_id, posted=24 * 10, read=1, views=views)
+    snap(store, post_id, start_hours, start)
+    snap(store, post_id, 2, views)
+    seen = [[ago(start_hours), start, 1], [ago(2), views, 2]]
+    store.update(PK, db.post_sk(post_id), {"viewsSeen": seen, "viewsSeenCount": 2})
+
+
+def test_covered_posts_cost_no_query_and_the_rest_fall_back(store: db.Store, table: FakeTable, call: Call) -> None:
+    for i in range(6):
+        _covered(store, f"c{i}", start_hours=50, start=1_000, views=1_500)
+    table.calls.clear()
+    status, body = call("GET", "/v1/insights/recent")
+    assert (status, body["views"], body["posts"]) == (200, 6 * 500, 6)
+    assert _queries(table) == 1  # the posts, and nothing per post
+
+    post(store, "old", posted=24 * 10, read=1, views=900)  # written before viewsSeen existed
+    snap(store, "old", 49, 400)
+    _covered(store, "gap", start_hours=50, start=1_000, views=1_200)
+    store.update(PK, db.post_sk("gap"), {"viewsSeenCount": 3})  # two refreshes at once: one reading was lost
+    _covered(store, "far", start_hours=97, start=100, views=300)  # its start is too far back to be sure of
+    _covered(store, "late", start_hours=30, start=700, views=800)  # first reading inside the window
+    table.calls.clear()
+    status, body = call("GET", "/v1/insights/recent")
+    assert body["views"] == 6 * 500 + 500 + 200 + 200 + 100
+    # The four the list cannot prove take the Query path: one look each, and "late" a second (the window side).
+    assert _queries(table) == 1 + 4 + 1
+
+
+def _strip(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{k: v for k, v in p.items() if k not in {"viewsSeen", "viewsSeenCount"}} for p in items]
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_the_list_gives_the_same_sum_as_the_snapshots(seed: int, store: db.Store, table: FakeTable) -> None:
+    """Posts refreshed by the real writer at random moments (views read or not, pauses, two refreshes at once, a post
+    from before the list): the sum from ``viewsSeen`` equals the sum from the snapshots alone, with fewer Queries."""
+    rnd = random.Random(seed)
+    deps = _deps(store)
+    for i in range(12):
+        pid = f"s{seed}-{i}"
+        posted = rnd.choice([24 * 8, 24 * 4, 60, 30, 5])
+        post(store, pid, posted=posted, read=None, views=None)
+        moment = NOW - timedelta(hours=posted)
+        since = NOW - timedelta(hours=48)
+        views = 0
+        raced = i % 3 != 0  # every third post has two refreshes at once around the window's start
+        while True:
+            moment += timedelta(minutes=rnd.choice([16, 45, 60, 90, 240, 600]))
+            if moment >= NOW:
+                break
+            views += rnd.randint(0, 400)
+            fast = {"views": views} if rnd.random() < 0.8 else {"likes": rnd.randint(0, 9)}
+            if not raced and since - timedelta(hours=2) <= moment < since:
+                # The second wrote from the same read as the first, so the first one's reading (just before the
+                # window) is lost from the list while its snapshot is kept.
+                raced = True
+                read = _stored(store, pid)
+                write_result(deps, read, {"views": views}, None, since - timedelta(minutes=5))
+                views += rnd.randint(1, 400)
+                moment = since + timedelta(minutes=12)
+                write_result(deps, read, {"views": views}, None, moment)
+                continue
+            write_result(deps, _stored(store, pid), fast, None, moment)
+        if rnd.random() < 0.15:
+            store.update(PK, db.post_sk(pid), {}, remove=["viewsSeen", "viewsSeenCount"])
+    found = rv.post_items(store, USER)
+    table.calls.clear()
+    with_list = recent_views(store, USER, found, NOW)
+    used = _queries(table)
+    table.calls.clear()
+    snapshots_only = recent_views(store, USER, _strip(found), NOW)
+    assert with_list == snapshots_only
+    assert with_list["posts"] > 0
+    assert used < _queries(table)

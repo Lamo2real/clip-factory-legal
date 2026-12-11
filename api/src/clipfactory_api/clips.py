@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -173,5 +173,8 @@ def clips_for_job(store: db.Store, user_id: str, job_id: str) -> list[Item]:
     return [i for i in items if i.get("userId") == user_id and i.get("type") == "clip"]
 
 
-def all_clips(store: db.Store, user_id: str) -> list[Item]:
-    return store.query_all(db.user_pk(user_id), "CLIP#", newest_first=True)
+def all_clips(store: db.Store, user_id: str, statuses: Iterable[str] | None = None) -> list[Item]:
+    """The owner's clips, newest first; ``statuses``: only clips with one of these, picked out by DynamoDB (§72), so
+    the Review list never carries every posted clip over the wire."""
+    where = ("status", statuses) if statuses is not None else None
+    return store.query_all(db.user_pk(user_id), "CLIP#", newest_first=True, where_in=where)

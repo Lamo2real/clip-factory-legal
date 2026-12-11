@@ -39,12 +39,25 @@ def _now(app: App) -> datetime:
 
 
 def overview(app: App, req: Request) -> Response:
-    from ..contentrewards import campaigns, connection, money, submissions
+    from ..contentrewards import campaigns, connection, finderapi, money, submissions
 
     deps = _deps(app, req)
     now = _now(app)
-    view = campaigns.View(deps, req.user_id, now)
-    items = sorted(campaigns.all_for(deps.store, req.user_id), key=lambda c: str(c.get("addedAt") or ""), reverse=True)
+    store, user_id = deps.store, req.user_id
+    finder_on = finderapi.enabled()
+    # Every read of the overview at once (§72): the campaigns view's, the campaigns, CRMONEY and CRFIND.
+    view = campaigns.View(
+        deps,
+        user_id,
+        now,
+        also=(
+            lambda: campaigns.all_for(store, user_id),
+            lambda: money.load(store, user_id),
+            lambda: _finder_item(deps, user_id) if finder_on else None,
+        ),
+    )
+    found, crmoney, finder_item = view.also
+    items = sorted(found, key=lambda c: str(c.get("addedAt") or ""), reverse=True)
     waiting = []
     for subs in view.subs.values():
         for sub in subs:
@@ -54,24 +67,40 @@ def overview(app: App, req: Request) -> Response:
     out = {
         "connection": connection.public(view.conn, now),
         "campaigns": [view.summary(c) for c in items],
-        "money": money.public(deps, req.user_id, now),
+        # The campaigns read once serve money's names too (the same items, read consistently).
+        "money": money.public(deps, user_id, now, read=(view.conn, crmoney, found)),
         "waitingSends": waiting,
     }
-    finder = _finder_overview(deps, req.user_id, [str(c.get("campaignId")) for c in items])
-    if finder is not None:
-        out["finder"] = finder
+    if finder_on:
+        finder = _finder_overview(finder_item, [str(c.get("campaignId")) for c in items])
+        if finder is not None:
+            out["finder"] = finder
     return ok(out)
 
 
-def _finder_overview(deps: Any, user_id: str, own: list[str]) -> dict[str, Any] | None:
+_FINDER_FAILED = object()
+
+
+def _finder_item(deps: Any, user_id: str) -> Any:
+    """``CRFIND``, or ``_FINDER_FAILED``: a failed read never breaks the overview."""
+    from ..contentrewards import finderapi
+
+    try:
+        return finderapi.load(deps.store, user_id)
+    except Exception as e:
+        log("warning", "cr.finder_overview_failed", error=type(e).__name__)
+        return _FINDER_FAILED
+
+
+def _finder_overview(item: Any, own: list[str]) -> dict[str, Any] | None:
     """§41.5: ``finder`` whenever ``CR_FINDER=on`` (from ``CRFIND`` only, so Home makes no extra call); absent while
     off. A failure leaves it out: the finder never breaks the overview."""
     from ..contentrewards import finderapi
 
-    if not finderapi.enabled():
+    if item is _FINDER_FAILED:
         return None
     try:
-        return finderapi.overview(deps.store, user_id, own)
+        return finderapi.overview_of(item, own)
     except Exception as e:
         log("warning", "cr.finder_overview_failed", error=type(e).__name__)
         return None
@@ -128,8 +157,9 @@ def list_campaigns(app: App, req: Request) -> Response:
     from ..contentrewards import campaigns
 
     deps = _deps(app, req)
-    view = campaigns.View(deps, req.user_id, _now(app))
-    items = sorted(campaigns.all_for(deps.store, req.user_id), key=lambda c: str(c.get("addedAt") or ""), reverse=True)
+    view = campaigns.View(deps, req.user_id, _now(app), also=(lambda: campaigns.all_for(deps.store, req.user_id),))
+    (found,) = view.also
+    items = sorted(found, key=lambda c: str(c.get("addedAt") or ""), reverse=True)
     return ok({"campaigns": [view.summary(c) for c in items]})
 
 

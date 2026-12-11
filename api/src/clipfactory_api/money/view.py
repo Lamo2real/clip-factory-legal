@@ -10,9 +10,11 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any
 
 from .. import db, posts
+from ..together import together
 from . import MONEY_ORDER, PREFS_SK, label, revenue_prefix, rules, sources, state_sk
 
 Item = dict[str, Any]
@@ -370,14 +372,23 @@ def _line(platform: str, shown: str, p: rules.PlatformRules, goals: list[Item], 
 def money_view(store: db.Store, user_id: str, now: datetime, cfg: rules.Monetization | None = None) -> Item:
     cfg = cfg or rules.load()
     pk = db.user_pk(user_id)
-    states = {str(i["sk"]).removeprefix("MONEYSTATE#"): i for i in store.query_all(pk, "MONEYSTATE#")}
-    accounts = {str(a.get("platform")): a for a in posts.account_items(store, user_id)}
-    prefs = store.get(pk, PREFS_SK) or {}
+    shown = [p for p in MONEY_ORDER if money_shown(cfg, p)]
+    # Every read at once (§72): none needs another's answer. One Account read serves every platform.
+    state_items, account_items, found_prefs, *revenue = together(
+        lambda: store.query_all(pk, "MONEYSTATE#"),
+        lambda: posts.account_items(store, user_id),
+        lambda: store.get(pk, PREFS_SK),
+        *[partial(store.query_all, pk, revenue_prefix(p)) for p in shown],
+    )
+    states = {str(i["sk"]).removeprefix("MONEYSTATE#"): i for i in state_items}
+    accounts = {str(a.get("platform")): a for a in account_items}
+    rows_of = dict(zip(shown, revenue, strict=True))
+    prefs = found_prefs or {}
     country = prefs.get("country") if isinstance(prefs.get("country"), str) else None
     cards = []
     for platform in MONEY_ORDER:
-        acct = posts.connected_account(store, user_id, platform) or accounts.get(platform)
-        rows = store.query_all(pk, revenue_prefix(platform)) if money_shown(cfg, platform) else []
+        acct = posts.connected_in(account_items, platform) or accounts.get(platform)
+        rows = rows_of.get(platform, [])
         cards.append(card(platform, acct, state=states.get(platform, {}), rows=rows, cfg=cfg, now=now, country=country))
     totals: dict[str, Item] = {}
     for c in cards:

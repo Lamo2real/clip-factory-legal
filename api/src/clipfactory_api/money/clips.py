@@ -26,6 +26,7 @@ from typing import Any
 
 from .. import db, posts, s3
 from ..errors import bad_request
+from ..together import together
 from . import MONEY_ORDER, label, rules, sources
 from .summary import MONEY_PLATFORMS, div_round, order
 from .view import money_shown, tag
@@ -233,15 +234,20 @@ def money_clips(
     cfg = cfg or rules.load()
     chosen = order(platforms) or list(MONEY_ORDER)
     pk = db.user_pk(user_id)
+    # The posts and the Accounts side by side (§72).
+    all_posts, account_items = together(
+        lambda: store.query_all(pk, "POST#"),
+        lambda: posts.account_items(store, user_id) if "youtube" in chosen else [],
+    )
     posted = [
         p
-        for p in store.query_all(pk, "POST#")
+        for p in all_posts
         if p.get("type") == "post" and p.get("status") == "posted" and p.get("platform") in chosen and p.get("clipId")
     ]
     # Only YouTube reports money per video (Facebook's is per Page), and only while it may read it (as the summary).
     youtube = "ok"
     if "youtube" in chosen:
-        account = posts.connected_account(store, user_id, "youtube")
+        account = posts.connected_in(account_items, "youtube")
         if account is None:
             youtube = "not_connected"
         elif sources.MONETARY_SCOPE not in {str(s) for s in account.get("scopes") or []}:

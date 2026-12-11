@@ -10,16 +10,17 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import db
+from .. import db, posts
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, not_found
 from ..log import log
 from ..oauth import setup as oauth_setup
 from ..stats import STATS_ORDER
+from ..together import together
 from . import config, connection, gates, ids, links, public, rules
 from .deps import CrDeps
 from .mcp import CrError
@@ -684,15 +685,27 @@ def mac_on(store: db.Store, user_id: str) -> bool:
 class View:
     """What serving campaigns needs once per request: CRCONN, the setups, the follows and the submissions."""
 
-    def __init__(self, deps: CrDeps, user_id: str, now: datetime) -> None:
+    def __init__(self, deps: CrDeps, user_id: str, now: datetime, *, also: Sequence[Callable[[], Any]] = ()) -> None:
+        """``also``: more reads the caller needs, made alongside these; their answers are ``self.also``, in order."""
         self.deps = deps
         self.user_id = user_id
         self.now = now
-        self.conn = connection.load(deps.store, user_id)
-        self.setups = oauth_setup.all_setups(deps.store, user_id, now)
-        self.mac_on = mac_on(deps.store, user_id)
-        self.follows = [f for f in deps.store.query_all(db.user_pk(user_id), "FOLLOW#") if f.get("type") == "follow"]
-        self.subs = subs_by_campaign(deps.store, user_id)
+        store = deps.store
+        # Every read at once (§72): none needs another's answer.
+        conn, setup_items, account_items, on, follows, subs, *self.also = together(
+            lambda: connection.load(store, user_id),
+            lambda: oauth_setup.items(store, user_id),
+            lambda: posts.account_items(store, user_id),
+            lambda: mac_on(store, user_id),
+            lambda: store.query_all(db.user_pk(user_id), "FOLLOW#"),
+            lambda: subs_by_campaign(store, user_id),
+            *also,
+        )
+        self.conn = conn
+        self.setups = oauth_setup.setups_of(setup_items, account_items, now)
+        self.mac_on = on
+        self.follows = [f for f in follows if f.get("type") == "follow"]
+        self.subs = subs
 
     def places(self, item: Mapping[str, Any]) -> list[str]:
         paid = item.get("platformsPaid") or []

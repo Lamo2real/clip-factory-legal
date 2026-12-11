@@ -118,6 +118,10 @@ LEARNED = (
     *day7.FIELDS,
     "lastSnapshotAt",
     "lastSnapshotViews",
+    # §70's readings kept on the post: they go and are never put back by Undo (not in REPLACED), so the list is only
+    # ever the newest readings in a row; Home's views reads the snapshots instead until it has its own again.
+    "viewsSeen",
+    "viewsSeenCount",
     "insightsDueAt",
 )
 # On the clip while a TikTok post made by his It's on TikTok exists: two taps at once can never make two TikTok posts.
