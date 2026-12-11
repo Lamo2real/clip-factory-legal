@@ -23926,10 +23926,11 @@ changes.
   - Review's campaign clips: each card's campaign read starts as soon as the clip list is here (opening at Review),
     once per campaign, and the cards take it.
   - A first answer is never thrown away: when the live connection opens it asks every screen to load again (resync,
-    for what changed before it was open); a screen still waiting for its first answer now shows that answer at once
-    and the newer one when it lands (it used to drop the first and wait for the second). An older answer never
-    replaces a newer one, and every part of the app that shows the same data takes the newest that lands. A screen
-    opening while two loads of its data are on their way takes the older (sooner) one, then the newer.
+    for what changed before it was open). A screen still waiting for its first answer now shows that answer at once,
+    and the newer one replaces it when it lands (it used to drop the first and wait for the second). An earlier
+    answer never replaces anything already shown (a newer answer, or the owner's own edit).
+  - A campaign read started with Review's clip list is gone once it has landed: a card that appears later reads its
+    campaign anew.
   - Sign-out drops every call started early. The Content Rewards store also drops an overview that lands after a
     sign-out (it used to be able to bring the last session's campaigns back).
 - **The money view is kept too** (cache name `money`): Home's money tile and the Money page open with the last

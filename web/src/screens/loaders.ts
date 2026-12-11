@@ -3,7 +3,7 @@
 // The screens use these very functions with the same cache names, so a call started here is the one they show.
 import { api } from "../api/index.ts";
 import { friendlyMessage } from "../api/errors.ts";
-import { shared, startEarly } from "../lib/hooks.ts";
+import { dropEarly, shared, startEarly } from "../lib/hooks.ts";
 import { clipPeriod, readChoice, readStored, type DashChoice } from "../lib/moneyDash.ts";
 import type { Api, Clip, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview } from "../api/types.ts";
 
@@ -96,7 +96,13 @@ export const campaignEarly = (campaignId: string) => `cr-campaign:${campaignId}`
  * soon as the clip list is here (§73), once per campaign, and each card's first read takes its campaign's.
  */
 export function startCampaignCards(clips: Clip[]): void {
-  for (const id of new Set(clips.flatMap((c) => (c.campaignId ? [c.campaignId] : []))).values()) void startEarly(campaignEarly(id), () => api().crCampaign(id));
+  for (const id of new Set(clips.flatMap((c) => (c.campaignId ? [c.campaignId] : []))).values()) {
+    const name = campaignEarly(id);
+    // The cards that draw with the list take it while it is on its way; once it has landed it is gone, so a card that
+    // mounts later (Undo, a new clip, coming back) reads the campaign anew.
+    const gone = () => void setTimeout(() => dropEarly(name), 0);
+    startEarly(name, () => api().crCampaign(id)).then(gone, gone);
+  }
 }
 
 /** The setup overview (Settings, the setup list and Review's platform choices). */

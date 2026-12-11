@@ -3443,7 +3443,8 @@ likes, comments and shares; views are their own two choices.
   that is still valid, which is not the case on most opens).
 - **Found on the way.** The live connection's first resync reloaded every screen right as the first screens drew,
   and `useLoad` dropped any answer but its latest load's, so a screen still waiting for its first answer waited a
-  whole call more (Review's Upload to rows: about 250 ms on a first open). `useLoad` now shows each answer that is
-  newer than the one on screen (by when its call started), tells the other parts showing the same slot, and never
-  shows an answer for another key; `shared` hands a first load the oldest call on its way.
+  whole call more (Review's Upload to rows: about 250 ms on a first open). `useLoad` now shows an earlier load's
+  answer only while the screen has nothing (same key); the latest load's answer still always wins. A version that
+  ranked every answer by start time and told other screens of the same slot was tried and dropped in review: it
+  could undo the owner's edits and leave a screen on an older answer.
 - **Consequences.** No API or infrastructure change.

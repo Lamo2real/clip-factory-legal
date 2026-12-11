@@ -146,88 +146,57 @@ describe("calls started early for a screen's own state", () => {
   });
 });
 
-describe("a screen that opens while two loads of its data are on their way", () => {
-  it("shows the older (sooner) answer first, then the newer one when it lands", async () => {
-    const answers: ReturnType<typeof later<string>>[] = [];
-    const load = () =>
-      shared("two", () => {
-        const a = later<string>();
-        answers.push(a);
-        return a.promise;
-      });
-    let reloadA: () => Promise<void> = async () => undefined;
-    const seenB: (string | null)[] = [];
-    function A() {
-      reloadA = useLoad(load, "", "two").reload;
-      return null;
-    }
-    function B() {
-      seenB.push(useLoad(load, "", "two").data);
-      return null;
-    }
-    const host = document.createElement("div");
-    const root = createRoot(host);
-    await act(async () =>
-      root.render(
-        <>
-          <A />
-        </>,
-      ),
-    );
-    // A live event reloads A while its first call is still on its way.
-    act(() => void reloadA());
-    expect(answers).toHaveLength(2);
-    // B opens now: it joins the older call, the one that answers first.
-    await act(async () =>
-      root.render(
-        <>
-          <A />
-          <B />
-        </>,
-      ),
-    );
-    expect(answers).toHaveLength(2);
-    await act(async () => answers[0]!.done("older"));
-    expect(seenB.at(-1)).toBe("older");
-    await act(async () => answers[1]!.done("newer"));
-    expect(seenB.at(-1)).toBe("newer");
-    act(() => root.unmount());
-  });
-});
-
 describe("a reload while the first load is on its way", () => {
-  it("the first answer still shows at once; the reload's newer one replaces it; never an older one over a newer", async () => {
+  it("the first answer shows at once when the screen has nothing; the reload's replaces it; an older one never comes back", async () => {
     const answers: ReturnType<typeof later<string>>[] = [];
-    let n = 0;
     const load = () => {
       const a = later<string>();
       answers.push(a);
-      n++;
       return a.promise;
     };
-    let reload: () => Promise<void> = async () => undefined;
+    let loaded: ReturnType<typeof useLoad<string>> | null = null;
     const seen: (string | null)[] = [];
     function S() {
-      const l = useLoad(load, "", "first-then");
-      reload = l.reload;
-      seen.push(l.data);
+      loaded = useLoad(load, "", "first-then");
+      seen.push(loaded.data);
       return null;
     }
     const host = document.createElement("div");
     const root = createRoot(host);
     await act(async () => root.render(<S />));
-    act(() => void reload());
-    expect(n).toBe(2);
+    act(() => void loaded!.reload());
+    expect(answers).toHaveLength(2);
     await act(async () => answers[0]!.done("first"));
     expect(seen.at(-1)).toBe("first");
     await act(async () => answers[1]!.done("newer"));
     expect(seen.at(-1)).toBe("newer");
-    // Another reload whose answer lands after a newer one's: the older never comes back.
-    act(() => void reload());
-    act(() => void reload());
+    // Two more reloads; the later one lands first: the earlier one's answer never replaces it.
+    act(() => void loaded!.reload());
+    act(() => void loaded!.reload());
     await act(async () => answers[3]!.done("newest"));
     await act(async () => answers[2]!.done("stale"));
     expect(seen.at(-1)).toBe("newest");
+    act(() => root.unmount());
+  });
+
+  it("an earlier load's answer never replaces the owner's edit", async () => {
+    const answers: ReturnType<typeof later<string>>[] = [];
+    const load = () => {
+      const a = later<string>();
+      answers.push(a);
+      return a.promise;
+    };
+    let loaded: ReturnType<typeof useLoad<string>> | null = null;
+    function S() {
+      loaded = useLoad(load, "", "first-edit");
+      return null;
+    }
+    const root = createRoot(document.createElement("div"));
+    await act(async () => root.render(<S />));
+    act(() => void loaded!.reload());
+    act(() => loaded!.setData(() => "edited"));
+    await act(async () => answers[0]!.done("first"));
+    expect(loaded!.data).toBe("edited");
     act(() => root.unmount());
   });
 });
