@@ -1,5 +1,5 @@
 {
- "version": "c84fa76cedb8",
+ "version": "4a525e11eb0a",
  "parts": [
   {
    "id": "app-map",
@@ -465,7 +465,7 @@
    "id": "contracts-73",
    "title": "CONTRACTS: 73. The first open of each screen is fast too (owner request, 2026-12-11)",
    "line": "After §72 a screen already seen opened with its data at once, but the first open of a screen was about as slow as",
-   "chars": 8140
+   "chars": 8164
   },
   {
    "id": "adr-01",
@@ -1281,7 +1281,7 @@
    "id": "adr-138",
    "title": "DECISIONS: ADR-138 Each screen's slowest first call starts with the app; per-screen CSS and a status index are left out",
    "line": "After ADR-134 and ADR-135 the first open of Review, Money and the campaign pages still waited for a",
-   "chars": 1810
+   "chars": 1831
   },
   {
    "id": "architecture-overview",

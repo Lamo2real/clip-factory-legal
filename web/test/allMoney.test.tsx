@@ -396,6 +396,30 @@ describe("the Money page with All your money", () => {
     expect(getPaid.querySelectorAll(".btn--primary")).toHaveLength(0);
   });
 
+  it("opening the app at Money: the page takes the calls started with the app, one call each (§73)", async () => {
+    sessionStorage.setItem("cf-mock-money", JSON.stringify({ scenario: "dash_many", country: null, seen: [] }));
+    history.replaceState(null, "", "/money?apps=youtube&period=90&sort=views");
+    const { mockApi } = await import("../src/api/mock/index.ts");
+    const base = mockApi();
+    const summary = vi.fn(base.getMoneySummary.bind(base));
+    const everywhere = vi.fn(base.getMoneyEverywhere.bind(base));
+    const clips = vi.fn(base.getMoneyClips.bind(base));
+    current = { ...base, getMoneySummary: summary, getMoneyEverywhere: everywhere, getMoneyClips: clips };
+    const { forgetLoaded } = await import("../src/lib/hooks.ts");
+    forgetLoaded();
+    const { startMoneyPage } = await import("../src/screens/loaders.ts");
+    void startMoneyPage(location.search);
+    const { MoneyDashboard, forgetDashCache } = await import("../src/screens/money/MoneyDashboard.tsx");
+    forgetDashCache();
+    await act(async () => root.render(<ToastProvider>{<MoneyDashboard />}</ToastProvider>));
+    for (let i = 0; i < 40 && !(host.querySelector(".cr-all__rows") && host.querySelector(".dash-kpi--monthly")); i++) await act(async () => await new Promise((r) => setTimeout(r, 50)));
+    expect(host.querySelector(".dash-kpi--monthly")).not.toBeNull();
+    expect(summary).toHaveBeenCalledTimes(1);
+    expect(everywhere).toHaveBeenCalledTimes(1);
+    expect(clips).toHaveBeenCalledTimes(1);
+    history.replaceState(null, "", "/");
+  });
+
   /** The page on a phone (the dock's media query matches), with All your money answering or not (404: before §39). */
   async function phonePage(off: boolean) {
     window.matchMedia = ((q: string) => ({ matches: q.includes("max-width: 767px"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof matchMedia;

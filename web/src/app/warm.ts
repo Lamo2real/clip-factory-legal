@@ -61,6 +61,8 @@ function callsOf(route: Route, ahead: boolean): Ahead[] {
     case "campaigns":
       // The Content Rewards overview (the store every Content Rewards screen shares) and the places that are set up.
       return [() => quiet(startCr()), () => prefetch("setup", "", loadSetup)];
+    case "campaigns_find":
+      return [() => prefetch("setup", "", loadSetup)];
     case "settings":
       return [() => prefetch("setup", "", loadSetup)];
     default:

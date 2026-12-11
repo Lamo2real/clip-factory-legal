@@ -42,8 +42,8 @@ changes.
 - **What each screen waits for last starts with the app too** (measured on the first open of each screen):
   - Review's cards wait for the places that are set up (`GET /v1/setup`) for their Upload to row; that call now
     starts with Review's clips (and with Library's), not once the page has drawn.
-  - The campaign pages read the Content Rewards overview (the store every Content Rewards screen shares) and setup
-    as the app starts at their address.
+  - Your campaigns starts the Content Rewards overview (the store every Content Rewards screen shares) and setup as
+    the app starts at its address; the Find page starts setup.
   - Opening the app at Money starts the page's own first calls (its summary for the filter it opens with, All your
     money, the clip list) as the app starts; the page's first load takes each of them instead of asking again
     (`startEarly`/`takeEarly` in `lib/hooks.ts`). Only its very first load does, and only a call started in the last
