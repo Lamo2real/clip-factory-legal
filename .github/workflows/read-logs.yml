@@ -130,7 +130,7 @@ jobs:
               [ "$status" = "Failed" ] || [ "$status" = "Cancelled" ] && { echo "query $status"; return 0; }
               sleep 2
             done
-            aws logs get-query-results --query-id "$id" --output json | jq -c '.results[] | map({(.field): .value}) | add'
+            aws logs get-query-results --query-id "$id" --output json | jq -c '.results[] | map({(.field): .value}) | add' | redact
           }
           http=/aws/apigateway/cf-prod-http
           echo "::group::Speed: $http, time per route in ms (n, average, p50, p90, max)"
