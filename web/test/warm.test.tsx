@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetLoaded, prefetch, shared, useLoad } from "../src/lib/hooks.ts";
+import { forgetLoaded, prefetch, shared, startEarly, takeEarly, useLoad } from "../src/lib/hooks.ts";
 import { chunkOf, screens } from "../src/app/screens.tsx";
 import { match } from "../src/lib/router.ts";
 
@@ -113,6 +113,36 @@ describe("a screen's later loads", () => {
     await early;
     expect(seen.at(-1)).toBe("after the change");
     act(() => root.unmount());
+  });
+});
+
+describe("calls started early for a screen's own state", () => {
+  it("are handed to the screen's first load once, and never after a sign-out", async () => {
+    const call = vi.fn(() => Promise.resolve("early"));
+    const p = startEarly("summary", call);
+    expect(startEarly("summary", call)).toBe(p);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(takeEarly("summary")).toBe(p);
+    expect(takeEarly("summary")).toBeUndefined();
+    void startEarly("summary", call);
+    forgetLoaded();
+    expect(takeEarly("summary")).toBeUndefined();
+  });
+
+  it("an early call older than a few seconds is not handed over: it may predate a change", () => {
+    vi.useFakeTimers();
+    try {
+      void startEarly("old", () => Promise.resolve(1));
+      vi.advanceTimersByTime(20_000);
+      expect(takeEarly("old")).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a failed early call is no unhandled rejection", async () => {
+    const p = startEarly("fails", () => Promise.reject(new Error("offline")));
+    await expect(p).rejects.toThrow("offline");
   });
 });
 

@@ -1,5 +1,5 @@
 {
- "version": "c941a3f42b01",
+ "version": "c84fa76cedb8",
  "parts": [
   {
    "id": "app-map",
@@ -465,7 +465,7 @@
    "id": "contracts-73",
    "title": "CONTRACTS: 73. The first open of each screen is fast too (owner request, 2026-12-11)",
    "line": "After §72 a screen already seen opened with its data at once, but the first open of a screen was about as slow as",
-   "chars": 6913
+   "chars": 8140
   },
   {
    "id": "adr-01",
@@ -1276,6 +1276,12 @@
    "title": "DECISIONS: ADR-137 Each post keeps its recent view readings for the 48-hour card",
    "line": "GET /v1/insights/recent (§70) made one query per post read in the window, because a snapshot's key",
    "chars": 1417
+  },
+  {
+   "id": "adr-138",
+   "title": "DECISIONS: ADR-138 Each screen's slowest first call starts with the app; per-screen CSS and a status index are left out",
+   "line": "After ADR-134 and ADR-135 the first open of Review, Money and the campaign pages still waited for a",
+   "chars": 1810
   },
   {
    "id": "architecture-overview",

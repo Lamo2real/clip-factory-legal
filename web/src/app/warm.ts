@@ -4,9 +4,21 @@
 // first time shows its data at once (each screen still loads again when it opens, as before).
 import type { Route } from "../lib/router.ts";
 import { prefetch } from "../lib/hooks.ts";
+import { startCr } from "../lib/contentRewards.ts";
 import { screens } from "./screens.tsx";
 import { afterFirstScreen } from "../lib/firstScreen.ts";
-import { loadMoney, loadFollowers, loadFollows, loadHomeLists, loadJobs, loadLibrary, loadSetup, loadViews, reviewClips } from "../screens/loaders.ts";
+import {
+  startMoneyPage,
+  loadMoney,
+  loadFollowers,
+  loadFollows,
+  loadHomeLists,
+  loadJobs,
+  loadLibrary,
+  loadSetup,
+  loadViews,
+  reviewClips,
+} from "../screens/loaders.ts";
 
 type Ahead = () => Promise<void>;
 
@@ -32,16 +44,23 @@ function callsOf(route: Route, ahead: boolean): Ahead[] {
         () => prefetch("money", "", loadMoney),
       ];
     case "review":
-      return route.jobId ? [] : [() => prefetch("review", "", () => reviewClips(null))];
+      // Each card's "Upload to" waits for the places that are set up (§73: it was the last call on Review's first open).
+      return route.jobId
+        ? [() => prefetch("setup", "", loadSetup)]
+        : [() => prefetch("review", "", () => reviewClips(null)), () => prefetch("setup", "", loadSetup)];
     case "jobs":
       return [() => prefetch("jobs", "", loadJobs)];
     case "library":
-      return route.view === "week" ? [] : [() => prefetch("library", "", loadLibrary)];
+      return route.view === "week" ? [] : [() => prefetch("library", "", loadLibrary), () => prefetch("setup", "", loadSetup)];
     case "money":
-      // Money keeps its own numbers (MoneyDashboard's cache): its code is fetched ahead too (preloadTabs).
+      // Money keeps its own numbers (MoneyDashboard's cache): its code is fetched ahead too (preloadTabs). Opening at
+      // Money: the page's own first calls start now and the page takes them (`takeEarly`), never twice.
       return ahead
         ? [() => prefetch("money", "", loadMoney), () => quiet(screens.money.load().then((m) => m.prefetchMoney()))]
-        : [() => prefetch("money", "", loadMoney)];
+        : [() => prefetch("money", "", loadMoney), () => quiet(startMoneyPage(location.search))];
+    case "campaigns":
+      // The Content Rewards overview (the store every Content Rewards screen shares) and the places that are set up.
+      return [() => quiet(startCr()), () => prefetch("setup", "", loadSetup)];
     case "settings":
       return [() => prefetch("setup", "", loadSetup)];
     default:

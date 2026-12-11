@@ -26,6 +26,10 @@ const freshNow = new Set<string>();
 const flying = new Map<string, Promise<unknown>>();
 /** True while a load that must not join a call already on its way is starting (`useLoad`'s reloads). */
 let ownCall = false;
+/** Calls started for a screen's first load before the screen is here (`startEarly`), with when each started. */
+const early = new Map<string, { at: number; call: Promise<unknown> }>();
+/** Older than this, a call started early is not handed to a screen (it loads anew): it may predate a change. */
+const EARLY_MS = 15_000;
 /** Goes up on every forget, so an answer that lands after a sign-out is never remembered. */
 let era = 0;
 
@@ -34,6 +38,7 @@ export function forgetLoaded(): void {
   lastLoaded.clear();
   freshNow.clear();
   flying.clear();
+  early.clear();
   era++;
   keepClear();
 }
@@ -69,6 +74,26 @@ export function shared<T>(name: string, call: () => Promise<T>): Promise<T> {
   });
   flying.set(name, p);
   return p;
+}
+
+/**
+ * Starts a call for a screen that keeps its own state (not `useLoad`) before the screen is here (§73); the screen's
+ * first load takes it with `takeEarly` instead of asking again. A call already started under the name is returned.
+ */
+export function startEarly<T>(name: string, call: () => Promise<T>): Promise<T> {
+  const on = early.get(name);
+  if (on && Date.now() - on.at < EARLY_MS) return on.call as Promise<T>;
+  const p = call();
+  p.catch(() => undefined);
+  early.set(name, { at: Date.now(), call: p });
+  return p;
+}
+
+/** The call started early under `name`, once (then it is gone), if it started in the last few seconds. */
+export function takeEarly<T>(name: string): Promise<T> | undefined {
+  const on = early.get(name);
+  early.delete(name);
+  return on && Date.now() - on.at < EARLY_MS ? (on.call as Promise<T>) : undefined;
 }
 
 /** Runs `load` so that its `shared` calls start their own request (the flag holds only while `load` starts). */
