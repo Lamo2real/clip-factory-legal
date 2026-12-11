@@ -162,6 +162,20 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   const takeQuestion = useCallback(() => setQuestion(null), []);
   const takeFiles = useCallback(() => setDropped(null), []);
 
+  // Escape closes the panel even before it holds the focus: its code may come a moment after the tap (§73), and until
+  // it is drawn and has moved the focus in, the focus is still on the launcher (or nowhere). Never a dead key.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const at = document.activeElement;
+      if (at && at !== document.body && at !== launcher.current) return;
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
   // Shown: the panel's code comes while the browser is idle, so the first tap opens it at once.
   useEffect(() => {
     if (sw !== "on") return;
