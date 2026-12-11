@@ -164,6 +164,12 @@ export function App() {
     document.documentElement.classList.toggle("reduce-motion", calmPage(prefs.reduceMotion));
   }, [prefs.reduceMotion]);
 
+  // Signed in: what the screens show is kept on the device again (§72).
+  const signedIn = useCallback(() => {
+    keepStart();
+    setBoot({ state: "ready" });
+  }, []);
+
   const signOut = useCallback(async () => {
     await Promise.race([forgetDevice(), new Promise<void>((done) => setTimeout(done, 4000))]);
     await auth().signOut();
@@ -197,13 +203,7 @@ export function App() {
           </Empty>
         </main>
       ) : boot.state === "signed_out" ? (
-        <SignIn
-          note={boot.note}
-          onDone={() => {
-            keepStart();
-            setBoot({ state: "ready" });
-          }}
-        />
+        <SignIn note={boot.note} onDone={signedIn} />
       ) : (
         <SessionProvider onSignOut={signOut}>
           {/* Ask's conversation sits above the Clip Factory / Lamo Stories branch, so a switch keeps it (§45.16.1). */}
