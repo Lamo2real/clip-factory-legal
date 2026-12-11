@@ -40,9 +40,11 @@ arg() { # arg <flag> "$@": the value after <flag>
 case "$1 $2" in
   "logs describe-log-groups")
     prefix="$(arg --log-group-name-prefix "$@")"
-    case "$prefix" in /aws/lambda/*) echo "$prefix" ;; esac ;; # every Lambda group exists, no agent runtime
+    case "$prefix" in /aws/lambda/* | /aws/apigateway/cf-prod-http) echo "$prefix" ;; esac ;; # every Lambda group and the HTTP API's, no agent runtime
   "logs start-query")
     id="q-$(basename "$(arg --log-group-name "$@")")"
+    # The speed numbers (stats only) have their own ids, so they never take the event queries' answers.
+    case "$(arg --query-string "$@")" in *"stats count(*)"*) id="q-speed-$(basename "$(arg --log-group-name "$@")")" ;; esac
     arg --query-string "$@" >"${AWS_DIR}/queries/${id}"
     echo "$id" ;;
   "logs get-query-results")
@@ -171,6 +173,16 @@ if grep -q '"event":"autopost.planned","runId":"2026-11-22T10:00:00.000Z#schedul
   ok "autopost.* lines are printed (runId, mode, clips, note, slot, error) without the owner's id"
 else
   not_ok "auto-posting lines missing or carrying the owner's id: $(grep -n autopost "$log" || true)"
+fi
+
+# 4c. Speed numbers: time per route from the HTTP API's access log, and run times with cold starts of both API Lambdas,
+# printed as one JSON line per row.
+if [ -f "${work}/queries/q-speed-cf-prod-http" ] && grep -q 'pct(latency, 90)' "${work}/queries/q-speed-cf-prod-http" \
+  && grep -q "platform.report" "${work}/queries/q-speed-cf-prod-api" \
+  && grep -q "initDurationMs" "${work}/queries/q-speed-cf-prod-stories-api"; then
+  ok "speed numbers are read: time per route and both API Lambdas' run times and cold starts"
+else
+  not_ok "speed queries missing: $(ls "${work}/queries")"
 fi
 
 # 5. The CRCONN summary: status, last result, whether the pilot email was sent, steps done, Connect and sign-in dates,
