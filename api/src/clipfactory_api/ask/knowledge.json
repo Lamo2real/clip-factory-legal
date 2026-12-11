@@ -1,5 +1,5 @@
 {
- "version": "6d183d624f33",
+ "version": "1900a588a0d8",
  "parts": [
   {
    "id": "app-map",
@@ -454,6 +454,12 @@
    "title": "CONTRACTS: 71. Covers: blurred while loading, never a \"?\" (owner request, 2026-12-10)",
    "line": "The owner, with a screenshot of the Mac app's Home: \"fix the images loading screen to 3 blurry images instead of the",
    "chars": 2248
+  },
+  {
+   "id": "contracts-72",
+   "title": "CONTRACTS: 72. Opening the app shows data at once (owner request, 2026-12-11)",
+   "line": "The owner: \"when i go into the app its loading time is too long when its fetching data, shorten the fetching data",
+   "chars": 4684
   },
   {
    "id": "adr-01",
@@ -1216,6 +1222,30 @@
    "title": "DECISIONS: ADR-129 Home's views in the last 48 hours come from the STAT# snapshots, read on request",
    "line": "Home's card said \"views after 48 hours\" but summed every post's latest views, all time (§70). The",
    "chars": 1749
+  },
+  {
+   "id": "adr-130",
+   "title": "DECISIONS: ADR-130 Each screen's last data is kept on the device and shown at once (stale-while-revalidate)",
+   "line": "The owner says opening the app and its \"fetching data\" wait take too long (§72). Within one visit a",
+   "chars": 1720
+  },
+  {
+   "id": "adr-131",
+   "title": "DECISIONS: ADR-131 The app opens without waiting for config.json or the token",
+   "line": "Before any screen drew, App.start waited for /config.json (no-store), the Amplify chunk and",
+   "chars": 1126
+  },
+  {
+   "id": "adr-132",
+   "title": "DECISIONS: ADR-132 Home loads its views card apart from its lists",
+   "line": "Home's single load waited for GET /v1/insights/recent (one Query per post read in 48 hours, §70)",
+   "chars": 579
+  },
+  {
+   "id": "adr-133",
+   "title": "DECISIONS: ADR-133 The API reuses clip links for 5 minutes, reads only what it needs and reads side by side",
+   "line": "cf-prod-api, 24 hours: p50 60 ms, average 617 ms, p90 871 ms, max 10.7 s; cold starts 6% (about",
+   "chars": 1627
   },
   {
    "id": "architecture-overview",

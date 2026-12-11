@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, friendlyMessage } from "../api/errors.ts";
+import { keepClear, keepRead, keepWrite } from "./keep.ts";
 
 export interface Loaded<T> {
   data: T | null;
@@ -15,12 +16,30 @@ export interface Loaded<T> {
  * The last result of each cached load (`useLoad`'s `cache` name + key), kept for the life of the page. A page the
  * owner comes back to shows what it showed last at once and refreshes it in the background, so a page change never
  * passes through an empty, see-through skeleton (docs/CONTRACTS.md §20.16). Emptied on sign-out.
+ * Each result is also kept on the device (lib/keep.ts, §72), so the first screen after opening the app shows what it
+ * showed last time at once, while it loads again.
  */
 const lastLoaded = new Map<string, unknown>();
 
-/** Forgets every remembered result (sign-out, and between tests). */
+/** Forgets every remembered result, on this device too (sign-out, and between tests). */
 export function forgetLoaded(): void {
   lastLoaded.clear();
+  keepClear();
+}
+
+/** The remembered result of a slot: this visit's, else the one kept on the device from the last launch. */
+function remembered<T>(at: string | null): T | null {
+  if (at === null) return null;
+  if (lastLoaded.has(at)) return lastLoaded.get(at) as T;
+  const kept = keepRead<T>(`load:${at}`);
+  if (kept === undefined || kept === null) return null;
+  lastLoaded.set(at, kept);
+  return kept;
+}
+
+function remember(at: string, value: unknown): void {
+  lastLoaded.set(at, value);
+  keepWrite(`load:${at}`, value);
 }
 
 /**
@@ -30,7 +49,7 @@ export function forgetLoaded(): void {
  */
 export function patchLoaded<T>(cache: string, fn: (prev: T) => T): void {
   const prefix = `${cache}\u0000`;
-  for (const [at, value] of lastLoaded) if (at.startsWith(prefix)) lastLoaded.set(at, fn(value as T));
+  for (const [at, value] of lastLoaded) if (at.startsWith(prefix)) remember(at, fn(value as T));
 }
 
 /**
@@ -41,15 +60,16 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   const slot = cache === undefined ? null : `${cache}\u0000${key}`;
   const slotRef = useRef(slot);
   slotRef.current = slot;
-  const remembered = (at: string | null) => (at !== null && lastLoaded.has(at) ? (lastLoaded.get(at) as T) : null);
-  const [data, setRaw] = useState<T | null>(() => remembered(slot));
+  const [data, setRaw] = useState<T | null>(() => remembered<T>(slot));
   const setState = useCallback((next: T | null | ((prev: T | null) => T | null)) => {
     setRaw((prev) => {
       const value = typeof next === "function" ? (next as (prev: T | null) => T | null)(prev) : next;
       const at = slotRef.current;
       if (at !== null) {
-        if (value === null) lastLoaded.delete(at);
-        else lastLoaded.set(at, value);
+        if (value === null) {
+          lastLoaded.delete(at);
+          keepWrite(`load:${at}`, undefined);
+        } else remember(at, value);
       }
       return value;
     });
@@ -85,7 +105,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   const shownSlot = useRef(slot);
   if (shownSlot.current !== slot) {
     shownSlot.current = slot;
-    if (slot !== null) setRaw(remembered(slot));
+    if (slot !== null) setRaw(remembered<T>(slot));
   }
 
   useEffect(() => {

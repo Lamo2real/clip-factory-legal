@@ -4,11 +4,12 @@ import "../styles/app-slide.css";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { initApi } from "../api/index.ts";
 import { auth, onSignedOut } from "../lib/auth.ts";
-import { loadConfig } from "../lib/config.ts";
+import { startConfig } from "../lib/config.ts";
 import { getPrefs, usePrefs } from "../lib/prefs.ts";
 import { match, navigate, useHash, useRoute, type Route } from "../lib/router.ts";
 import { findBranch, findTree, legacySettingsRedirect } from "../lib/settingsTree.ts";
 import { forgetLoaded } from "../lib/hooks.ts";
+import { keepStart, keepStop } from "../lib/keep.ts";
 import { resetCr } from "../lib/contentRewards.ts";
 import { resetGetPaid } from "../lib/getPaid.ts";
 import { resetFinder } from "../lib/finder.ts";
@@ -121,8 +122,17 @@ export function App() {
 
   const start = useCallback(async () => {
     try {
-      await loadConfig();
+      await startConfig();
       await initApi();
+      // A sign-in kept on this device opens the app at once (§72): the token is fetched (or refreshed) while the
+      // first screen draws from what it showed last time, and a sign-in that has ended shows Sign in again.
+      if (auth().signedInHere()) {
+        setBoot({ state: "ready" });
+        void auth()
+          .accessToken()
+          .catch(() => undefined);
+        return;
+      }
       const user = await auth().currentUser();
       setBoot(user ? { state: "ready" } : { state: "signed_out", note: null });
     } catch (e) {
@@ -139,6 +149,7 @@ export function App() {
     () =>
       onSignedOut(() => {
         forgetLoaded();
+        keepStop();
         resetCr();
         resetGetPaid();
         resetBank();
@@ -153,10 +164,17 @@ export function App() {
     document.documentElement.classList.toggle("reduce-motion", calmPage(prefs.reduceMotion));
   }, [prefs.reduceMotion]);
 
+  // Signed in: what the screens show is kept on the device again (§72).
+  const signedIn = useCallback(() => {
+    keepStart();
+    setBoot({ state: "ready" });
+  }, []);
+
   const signOut = useCallback(async () => {
     await Promise.race([forgetDevice(), new Promise<void>((done) => setTimeout(done, 4000))]);
     await auth().signOut();
     forgetLoaded();
+    keepStop();
     resetCr();
     resetGetPaid();
     resetBank();
@@ -185,7 +203,7 @@ export function App() {
           </Empty>
         </main>
       ) : boot.state === "signed_out" ? (
-        <SignIn note={boot.note} onDone={() => setBoot({ state: "ready" })} />
+        <SignIn note={boot.note} onDone={signedIn} />
       ) : (
         <SessionProvider onSignOut={signOut}>
           {/* Ask's conversation sits above the Clip Factory / Lamo Stories branch, so a switch keeps it (§45.16.1). */}

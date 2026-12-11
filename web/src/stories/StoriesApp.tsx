@@ -22,7 +22,7 @@ import { A } from "../components/ui.tsx";
 import { staggerStyle } from "../lib/drawIn.tsx";
 import { STORIES_BRAND, WorkspaceMark, WorkspaceWordmark } from "../components/WorkspaceMark.tsx";
 import { navigate, useHash } from "../lib/router.ts";
-import { loadStoriesApi, setStoriesApi } from "./api/client.ts";
+import { loadStoriesApi, setStoriesApi, storiesApiLoaded } from "./api/client.ts";
 import { GlideCalm } from "../components/Glide.tsx";
 import { AWAY_RAN_OUT, takeParkedStoriesAway, takeParkedStoriesForce, takeParkedStoriesGo, useAppPane } from "./pane.tsx";
 import { THEME_COLOUR, useStoriesBackground } from "./look.ts";
@@ -374,7 +374,19 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   // On screen (Clip Factory's shell may stay mounted behind it, and this one behind Clip Factory: stories/pane.tsx).
   const { active } = useAppPane();
   const fromAddress = page.name === "connections" || page.name === "connection" ? page.ws : null;
-  const [ws, setWs] = useState<string | null>(() => quickWorkspace(fromAddress));
+  const [chosen, setWs] = useState<string | null>(() => quickWorkspace(fromAddress));
+  // The screens draw once the client is loaded (a small import): the workspace can be known at once from the list
+  // kept on the device (§72), before the client is there, and a screen's first call must not fail for that.
+  const [apiReady, setApiReady] = useState(storiesApiLoaded);
+  useEffect(() => {
+    if (apiReady) return;
+    let live = true;
+    void loadStoriesApi().then(() => live && setApiReady(true));
+    return () => {
+      live = false;
+    };
+  }, [apiReady]);
+  const ws = apiReady ? chosen : null;
   // Mounted ahead of a slide, hidden behind Clip Factory (stories/pane.tsx), its workspace was chosen then. Coming on
   // screen it opens the one the switcher picked since (§45.35 D19: Studio 3 from a list of four), chosen in this same
   // render, so nothing on screen remembers the old one first (the remembering below would write it back as the choice).
@@ -382,7 +394,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   if (wasActive !== active) {
     setWasActive(active);
     const quick = active ? quickWorkspace(fromAddress) : null;
-    if (quick && quick !== ws) setWs(quick);
+    if (quick && quick !== chosen) setWs(quick);
   }
   const [problem, setProblem] = useState<string | null>(null);
   const [more, setMore] = useState(false);

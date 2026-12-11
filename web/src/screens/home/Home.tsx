@@ -39,32 +39,46 @@ export interface HomeData {
   postsChecked: number;
 }
 
+/** Home's lists: jobs and clips must load for Home to show. */
+export async function loadHomeLists(): Promise<Pick<HomeData, "jobs" | "review">> {
+  const [jobs, review] = await Promise.all([api().listJobs({ limit: 6 }), api().listClips({ status: "review" })]);
+  return { jobs: jobs.jobs, review };
+}
+
+/** The views card (§70): extra, so a failed numbers call only blanks the stat instead of hiding the lists. */
+export async function loadViews(): Promise<Pick<HomeData, "views" | "postsChecked">> {
+  const recent = await api()
+    .recentViews()
+    .catch(() => null);
+  return { views: recent ? recent.views : null, postsChecked: recent ? recent.posts : 0 };
+}
+
 /**
- * Jobs and clips must load for Home to show; the views total is extra, so a failed numbers call only blanks the
- * stat instead of hiding the lists that did load.
+ * Everything Home shows. Home itself loads the lists and the views card apart (§72), so the slower numbers never hold
+ * back the jobs and covers.
  */
 export async function loadHome(): Promise<HomeData> {
-  const [jobs, review, recent] = await Promise.all([
-    api().listJobs({ limit: 6 }),
-    api().listClips({ status: "review" }),
-    api()
-      .recentViews()
-      .catch(() => null),
-  ]);
-  return { jobs: jobs.jobs, review, views: recent ? recent.views : null, postsChecked: recent ? recent.posts : 0 };
+  const [lists, numbers] = await Promise.all([loadHomeLists(), loadViews()]);
+  return { ...lists, ...numbers };
 }
 
 export function Home() {
   const loadedAt = useRef(0);
-  const { data, error, setData, reload } = useLoad(
+  const lists = useLoad(
     () =>
-      loadHome().then((d) => {
+      loadHomeLists().then((d) => {
         loadedAt.current = Date.now();
         return d;
       }),
     "",
     "home",
   );
+  const { error, setData, reload } = lists;
+  // The views card loads on its own (§72): the lists draw as soon as they are in.
+  const numbers = useLoad(loadViews, "", "home-views");
+  const data: HomeData | null = lists.data
+    ? { ...lists.data, views: numbers.data?.views ?? null, postsChecked: numbers.data?.postsChecked ?? 0 }
+    : null;
   // Back to the app after a long while: the cover links (an hour) have expired, so load Home again (§71).
   useEffect(() => {
     const onVisible = () => {
@@ -99,9 +113,12 @@ export function Home() {
             .getClip(clipId)
             .then((fresh) => setData((d) => (d ? { ...d, review: withMedia(d.review, fresh) } : d)))
             .catch(() => undefined);
-      } else if (e.type === "post") void reload(); // New numbers: the views total is worked out again.
+      } else if (e.type === "post") void numbers.reload(); // New numbers: the views total is worked out again.
     },
-    () => void reload(),
+    () => {
+      void reload();
+      void numbers.reload();
+    },
   );
   useLivePoll(
     async () => {
@@ -164,7 +181,12 @@ export function Home() {
             </div>
           ) : null}
         </div>
-        <Stat views={data?.views ?? null} posts={data?.postsChecked ?? 0} unavailable={data !== null && data.views === null} />
+        <Stat
+          views={numbers.data?.views ?? null}
+          posts={numbers.data?.postsChecked ?? 0}
+          unavailable={numbers.data !== null && numbers.data.views === null}
+          waiting={numbers.data === null}
+        />
       </section>
       <MoneyTile skipped={skipped} />
       <FollowersTile skipped={skipped} />
@@ -296,7 +318,7 @@ function ClipTeaser({ clip, arriving = false, i = 0 }: { clip: Clip; arriving?: 
   );
 }
 
-function Stat({ views, posts, unavailable }: { views: number | null; posts: number; unavailable: boolean }) {
+function Stat({ views, posts, unavailable, waiting }: { views: number | null; posts: number; unavailable: boolean; waiting: boolean }) {
   const fit = useFitLine<HTMLSpanElement>();
   return (
     <div className="stat glass">
@@ -310,7 +332,9 @@ function Stat({ views, posts, unavailable }: { views: number | null; posts: numb
       </span>
       <span className="stat__label">views in the last 48 hours</span>
       <span className="stat__sub">
-        {unavailable
+        {waiting ? (
+          <Skeleton className="line-skel" />
+        ) : unavailable
           ? "Could not get the numbers right now. Check back later."
           : posts
             ? `across ${plural(posts, "post")}`

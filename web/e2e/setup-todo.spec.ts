@@ -577,7 +577,7 @@ test("the Ask pill keeps its corner under the open list at every scroll position
   expect(failures, failures.join("\n")).toEqual([]);
 });
 
-// The list arrives a moment after the page (it waits for the setups). On a device that has seen it, its room is kept
+// The list may arrive a moment after the page (it waits for the setups). On a device that has seen it, its room is kept
 // from the first paint, so the page does not jump when the list shows.
 for (const size of [
   { width: 1440, height: 900, mode: "rail" },
@@ -612,10 +612,12 @@ for (const size of [
     await settle(page);
     await expect(page.locator(".setup-todo__pill, .setup-todo--rail")).toBeVisible();
     const log = await page.evaluate(() => (window as unknown as { __cfShellLog: string[] }).__cfShellLog);
-    // The page was on screen before the list, already with the list's room, and never moved.
-    expect(log[0], log.join(" | ")).toBe(`${withList} no list yet`);
+    // The page had the list's room from its first paint and never moved. Since §72 the list kept on the device can be
+    // there from that first paint too; otherwise it arrives a moment later into the room already kept.
+    expect(log, log.join(" | ")).toContain(`${withList} list`);
     expect(log[log.length - 1], log.join(" | ")).toBe(`${withList} list`);
-    expect(log, log.join(" | ")).toHaveLength(2);
+    expect(log.every((e) => e.startsWith(`${withList} `)), log.join(" | ")).toBe(true);
+    expect(log.length, log.join(" | ")).toBeLessThanOrEqual(2);
   });
 }
 

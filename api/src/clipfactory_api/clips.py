@@ -81,6 +81,7 @@ def public_clip(
     posts: list[Item] | None = None,
     video: bool = True,
     now: datetime | None = None,
+    shared: bool = True,
 ) -> Item:
     """The Clip shape of §5. With ``media`` it carries 1-hour ``coverUrl`` (and, unless ``video=False``,
     ``videoUrl``) links; without (the live WebSocket events) it carries none, and the web keeps the links it already
@@ -102,9 +103,10 @@ def public_clip(
         clip["auto"] = auto
     if media is not None and item.get("status") != "declined":
         if video and item.get("videoKey"):
-            clip["videoUrl"] = media.presign_get(item["videoKey"])
+            clip["videoUrl"] = (media.presign_get_shared if shared else media.presign_get)(item["videoKey"])
         if item.get("coverKey"):
-            clip["coverUrl"] = media.presign_get(item["coverKey"])
+            # One clip asked for by itself (a cover that failed to load, §71) gets newly signed links (shared=False).
+            clip["coverUrl"] = (media.presign_get_shared if shared else media.presign_get)(item["coverKey"])
     if posts is not None:
         total = total_views(posts)
         if total is not None:

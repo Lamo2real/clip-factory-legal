@@ -5,6 +5,7 @@
 // pieces and add screen-level ones in their own files. Click and deny sounds come from the app's global
 // click handler (web/src/lib/sound.ts): nothing here plays a tap sound itself. Every sound and calm-motion check here
 // follows Lamo Stories' own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
+import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
 import { Component, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
 import { friendlyMessage } from "../api/errors.ts";
 import { A } from "../components/ui.tsx";
@@ -543,6 +544,7 @@ export function refreshDashboard(ws: string, opts?: { fresh?: boolean }): Promis
     try {
       const data = await storiesApi().dashboard(ws);
       dashSnaps.set(ws, { data, error: null });
+      keepWrite(`dashboard:${ws}`, data);
     } catch (e) {
       dashSnaps.set(ws, { data: dashSnaps.get(ws)?.data ?? null, error: friendlyMessage(e) });
       throw e;
@@ -556,6 +558,17 @@ export function refreshDashboard(ws: string, opts?: { fresh?: boolean }): Promis
   return run;
 }
 
+/** What the dashboard of `ws` shows: this visit's, else the one kept from the last launch (§72), shown while it loads. */
+function dashSnap(ws: string): DashSnap {
+  const now = dashSnaps.get(ws);
+  if (now) return now;
+  const kept = keepRead<StoriesDashboard>(`dashboard:${ws}`);
+  if (!kept) return EMPTY;
+  const snap = { data: kept, error: null };
+  dashSnaps.set(ws, snap);
+  return snap;
+}
+
 /** The dashboard of `ws`, polled every 15 s (§45.16.4) while something shows it (not while Clip Factory is on screen). */
 export function useDashboard(ws: string): DashSnap & { reload: () => void } {
   const active = useAppActive();
@@ -564,7 +577,7 @@ export function useDashboard(ws: string): DashSnap & { reload: () => void } {
       dashSubs.add(fn);
       return () => dashSubs.delete(fn);
     },
-    () => dashSnaps.get(ws) ?? EMPTY,
+    () => dashSnap(ws),
     () => EMPTY,
   );
   useEffect(() => {
@@ -581,6 +594,8 @@ export function forgetDashboards(): void {
   dashAt.clear();
   dashFlight.clear();
 }
+// Sign-out forgets the dashboards in memory too, so the next sign-in never shows another account's (§72).
+onForget(forgetDashboards);
 
 /**
  * The Social accounts page as Needs you sentences name it ("Clips Funded › Social accounts", or just "Social

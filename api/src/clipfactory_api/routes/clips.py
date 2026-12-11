@@ -37,6 +37,7 @@ from ..oauth import setup as platform_setup
 from ..platforms import label as platform_label
 from ..platforms.campaign_caption import campaign_options
 from ..stats import config as stats_config
+from ..together import together
 
 ALREADY_DECIDED = "This clip has already been uploaded or thrown away."
 ALREADY_DECLINED = "This clip was thrown away, so it cannot be uploaded."
@@ -67,11 +68,17 @@ def list_clips(app: App, req: Request) -> Response:
             raise bad_request("jobId is not valid.")
         items = clips.clips_for_job(app.store, req.user_id, job_id)
         items.sort(key=lambda c: (c.get("rank", 0), c.get("clipId", "")))
+        if wanted is not None:
+            items = [c for c in items if c.get("status") in wanted]
+        by_clip = clips.posts_by_clip(posts.all_posts(app.store, req.user_id)) if items else {}
     else:
-        items = clips.all_clips(app.store, req.user_id)
-    if wanted is not None:
-        items = [c for c in items if c.get("status") in wanted]
-    by_clip = clips.posts_by_clip(posts.all_posts(app.store, req.user_id)) if items else {}
+        # The clips and their posts side by side (§72).
+        items, all_posts = together(
+            lambda: clips.all_clips(app.store, req.user_id), lambda: posts.all_posts(app.store, req.user_id)
+        )
+        if wanted is not None:
+            items = [c for c in items if c.get("status") in wanted]
+        by_clip = clips.posts_by_clip(all_posts) if items else {}
     now = app.clock()
     return ok({"clips": [clips.public_clip(c, app.media, posts=by_clip.get(c["clipId"], []), now=now) for c in items]})
 
@@ -79,7 +86,7 @@ def list_clips(app: App, req: Request) -> Response:
 def get_clip(app: App, req: Request) -> Response:
     item = _clip_or_404(app, req)
     found = posts.posts_for_clip(app.store, req.user_id, item["clipId"])
-    return ok({"clip": clips.public_clip(item, app.media, posts=found, now=app.clock())})
+    return ok({"clip": clips.public_clip(item, app.media, posts=found, now=app.clock(), shared=False)})
 
 
 def patch_clip(app: App, req: Request) -> Response:
