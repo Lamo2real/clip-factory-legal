@@ -95,7 +95,7 @@ def _seed(store: db.Store, rng: random.Random) -> list[str]:
             if run_id and rng.random() < 0.7:
                 fields["autoRun"] = run_id
                 if rng.random() < 0.2:
-                    fields["test"] = "private"
+                    fields["postOptions"] = {**(fields.get("postOptions") or TIKTOK), "test": "private"}
             if rng.random() < 0.2:
                 fields.update(by="you", via=rng.choice(["mac", None]))
             if post_status == "posted":
@@ -152,7 +152,11 @@ def _both(call: Call, full_reads: Any, path: str, **kw: Any) -> tuple[Any, Any]:
 
 
 @pytest.mark.parametrize("seed", range(40))
-def test_both_routes_answer_as_with_full_reads(seed: int, call: Call, store: db.Store, full_reads: Any) -> None:
+@pytest.mark.parametrize("page", [None, 3])
+def test_both_routes_answer_as_with_full_reads(
+    seed: int, page: int | None, call: Call, store: db.Store, table: FakeTable, full_reads: Any
+) -> None:
+    table.page_size = page  # 3: every read comes in many small pages, as DynamoDB's 1 MB pages do for a big owner
     rng = random.Random(seed)
     _seed(store, rng)
     mac_on, auto_on = seed % 2 == 0, seed % 3 != 0
