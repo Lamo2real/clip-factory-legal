@@ -316,6 +316,10 @@ def helper_item(store: db.Store, user_id: str) -> Item | None:
     return store.get(db.user_pk(user_id), HELPER_SK)
 
 
+# The Mac states a post in the helper's queue has (the rest of ``queue``'s rule is checked on what comes back).
+MAC_QUEUED = ("working", "waiting")
+
+
 def queue(store: db.Store, user_id: str, settings: Mapping[str, Any], *, brands: bool = True) -> list[Item]:
     """The helper's queue: empty while the switch is off; else the Mac posts that wait (but an auto-posted one while
     auto-posting is off: "While it is off, nothing posts") and the ones a Mac is working on (so a restarted helper sees
@@ -327,7 +331,9 @@ def queue(store: db.Store, user_id: str, settings: Mapping[str, Any], *, brands:
     auto = auto_on(settings)
     rows = [
         p
-        for p in store.query_all(db.user_pk(user_id), "POST#", consistent=True)
+        # Only the posts a Mac has, picked out by DynamoDB (§74): the helper reads this every minute, and every post
+        # the owner ever made came over the wire each time.
+        for p in store.query_all(db.user_pk(user_id), "POST#", consistent=True, where_in=("macState", MAC_QUEUED))
         if p.get("type") == "post"
         and p.get("platform") == "tiktok"
         and p.get("status") == MAC_STATUS
