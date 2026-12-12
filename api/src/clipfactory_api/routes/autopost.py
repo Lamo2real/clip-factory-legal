@@ -19,6 +19,7 @@ from ..autopost import RUN_PREFIX, STATE_SK, pick, run, schedule
 from ..clock import iso
 from ..errors import bad_request
 from ..http import Request, Response, ok
+from ..together import together
 
 Item = dict[str, Any]
 
@@ -27,6 +28,36 @@ FAILED_SHOWN = 20
 TIKTOK_SHOWN = 10
 RUN_KINDS = {"practice": "practice_now", "private": "private_now"}
 PICK_KIND = "Pick practice or private."
+
+
+# What the status reads of every clip and every post (§74): the clips in Review come whole (the pick reads them all),
+# the rest with only these fields, so the page no longer carries every clip and post the owner ever made in full.
+CLIP_FIELDS = (
+    "type",
+    "clipId",
+    "hook",
+    "coverKey",
+    "status",
+    "autoRun",
+    "autoTest",
+    "autoAt",
+    "postIds",
+    "postsCreated",
+)
+POST_FIELDS = (
+    "type",
+    "postId",
+    "clipId",
+    "platform",
+    "status",
+    "error",
+    "createdAt",
+    "autoRun",
+    "by",
+    "privacy",
+    "macState",
+    "macPressedAt",
+)
 
 
 def _cover(app: App, clip: Mapping[str, Any]) -> dict[str, str]:
@@ -130,10 +161,14 @@ def status(app: App, req: Request) -> Response:
     current = settings.load(store, user_id)
     auto = current["autoPost"]
     mac = tiktok_mac.is_on(current)
-    state = store.get(pk, STATE_SK)
-    every = clips.all_clips(store, user_id)
+    state, in_review, every, rows = together(
+        lambda: store.get(pk, STATE_SK),
+        lambda: clips.all_clips(store, user_id, statuses=("review",)),
+        lambda: store.query_all(pk, "CLIP#", newest_first=True, fields=CLIP_FIELDS),
+        lambda: store.query_all(pk, "POST#", newest_first=True, fields=POST_FIELDS),
+    )
     by_id = {str(c.get("clipId")): c for c in every if c.get("type") == "clip"}
-    picked = pick.pick(app, user_id, now, found=every)
+    picked = pick.pick(app, user_id, now, found=in_review)
     next_at = schedule.next_run_at(auto, state, now)
     per_run = int(auto["perRun"])
     # Practice sends nothing, so every practice run picks the same first clips again: only they get a time.
@@ -159,7 +194,6 @@ def status(app: App, req: Request) -> Response:
     ]
     runs = store.query_page(pk, RUN_PREFIX, newest_first=True, limit=RUNS_SHOWN, consistent=True).items
     run_posts = _run_posts(app, user_id, runs, by_id)
-    rows = posts.all_posts(store, user_id)
     failed = [
         {
             "postId": p["postId"],

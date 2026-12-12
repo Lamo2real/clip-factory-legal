@@ -1,5 +1,5 @@
 {
- "version": "ba0db7ce25e3",
+ "version": "50dbc6292e93",
  "parts": [
   {
    "id": "app-map",
@@ -466,6 +466,12 @@
    "title": "CONTRACTS: 73. The first open of each screen is fast too (owner request, 2026-12-11)",
    "line": "After §72 a screen already seen opened with its data at once, but the first open of a screen was about as slow as",
    "chars": 8898
+  },
+  {
+   "id": "contracts-74",
+   "title": "CONTRACTS: 74. The Mac's queue and the auto-posting page read only what they use (owner request, 2026-12-12)",
+   "line": "The owner's request \"shorten the fetching data time significantly\" (§72, §73), after the production numbers of",
+   "chars": 1791
   },
   {
    "id": "adr-01",
@@ -1282,6 +1288,12 @@
    "title": "DECISIONS: ADR-138 Each screen's slowest first call starts with the app; per-screen CSS and a status index are left out",
    "line": "After ADR-134 and ADR-135 the first open of Review, Money and the campaign pages still waited for a",
    "chars": 2468
+  },
+  {
+   "id": "adr-139",
+   "title": "DECISIONS: ADR-139 The Mac's queue and the auto-posting page read only what they use",
+   "line": "Production numbers on 12 Dec (read-logs, 24 hours): the gateway median was 52 ms, so the earlier rise",
+   "chars": 1531
   },
   {
    "id": "architecture-overview",
