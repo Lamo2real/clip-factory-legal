@@ -148,6 +148,8 @@ export interface Job {
   aiCost?: AiCost;
   /** Files and pictures added to the notes (CONTRACTS §52). Absent on jobs without any. */
   attachments?: JobAttachment[];
+  /** Split screen (owner request, 2026-12-13): the owner's game video plays under the clip. Absent when off. */
+  splitScreen?: SplitScreen;
   createdAt: string;
   updatedAt: string;
 }
@@ -211,6 +213,8 @@ export interface Clip {
   remakes?: Record<string, { jobId: string; at: string }>;
   /** A campaign copy (§39.3): the clip, and its job, it was made from. */
   remakeOf?: { clipId: string; jobId: string };
+  /** Made with split screen (the owner's game video under the clip). Absent otherwise. */
+  splitScreen?: boolean;
   /** Uploaded, but its posting has not started yet: the start after an Upload, Try again, Post now or connect did not go
    * through (§14.5). Confirm starts it. Absent otherwise. */
   startPending?: boolean;
@@ -1311,6 +1315,19 @@ export interface JobAttachment {
 
 export type NewJobSource = { type: "link"; url: string } | { type: "upload"; key: string; filename: string };
 
+/** The kind of game video under a split screen clip. */
+export type SplitGame = "subway_surfers" | "minecraft_parkour" | "other";
+
+/** Split screen (owner request, 2026-12-13): the clip on top, the owner's own game video below. */
+export interface SplitScreen {
+  game: SplitGame;
+  /** Only with game "other": its name, 1 to 40 characters. */
+  gameName?: string;
+  /** The key createUpload gave for the game video (under the owner's uploads/). */
+  key: string;
+  filename: string;
+}
+
 export interface NewJob {
   source: NewJobSource;
   clipTarget: ClipTarget;
@@ -1325,6 +1342,8 @@ export interface NewJob {
   campaignAnyway?: StopCode[];
   /** Files and pictures for the notes (CONTRACTS §52), at most 6, each already up. */
   attachments?: JobAttachment[];
+  /** Split screen: never with campaignId. */
+  splitScreen?: SplitScreen;
 }
 
 // ---------- Real earnings (docs/CONTRACTS.md §25) ----------

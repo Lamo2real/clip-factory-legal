@@ -1,5 +1,5 @@
 {
-  "version": "d7cdcbbce996",
+  "version": "1d09c99d8e94",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -32,6 +32,7 @@
     "src/screens/home/MoneyTile.tsx",
     "src/screens/home/NewJobForm.tsx",
     "src/screens/home/NotesAttach.tsx",
+    "src/screens/home/SplitScreenPick.tsx",
     "src/screens/home/StreamersRow.tsx",
     "src/screens/jobs/AiCost.tsx",
     "src/screens/jobs/DeleteJobsSheet.tsx",

@@ -33,6 +33,8 @@ import { prefersReducedMotion } from "../../lib/prefs.ts";
 import { filesFrom } from "../../features/help/pictures.ts";
 import { anyAttachable, attachmentsPayload, dragHasVideo, failedChips, failedLine, keptChips, nonVideoFiles, notesOver, pastedFiles, uploadingChips, videoFiles, type Chip } from "../../lib/attachments.ts";
 import { NotesAttach, useAttachments } from "./NotesAttach.tsx";
+import { SplitScreenPick } from "./SplitScreenPick.tsx";
+import { SPLIT_OFF, splitMissing, splitPayload, type SplitState } from "../../lib/splitScreen.ts";
 
 const MAX_UPLOAD = 5 * 1024 ** 3;
 /** Paste and Clear take turns in one spot: a tap this soon after they swapped is the second half of a double tap. */
@@ -48,21 +50,31 @@ type Count = "range" | "exact";
  * Home's unsent link, notes and clip count: kept while the app stays open (leaving Home for Jobs and coming back keeps
  * them), gone on a reload or once the job started.
  */
-export type Draft = { link: string; notes: string; count: Count; exact: number; attachments?: JobAttachment[] };
+export type Draft = {
+  link: string;
+  notes: string;
+  count: Count;
+  exact: number;
+  attachments?: JobAttachment[];
+  /** Split screen's tick and game (its video is picked again). */
+  split?: Pick<SplitState, "on" | "game" | "gameName">;
+};
 let draftKept: Draft | null = null;
 
 export function readDraft(): Draft | null {
   if (!draftKept) return null;
-  const { attachments, ...rest } = draftKept;
-  return { ...rest, ...(attachments ? { attachments: attachments.map((a) => ({ ...a })) } : {}) };
+  const { attachments, split, ...rest } = draftKept;
+  return { ...rest, ...(attachments ? { attachments: attachments.map((a) => ({ ...a })) } : {}), ...(split ? { split: { ...split } } : {}) };
 }
 
 /** Keeps the draft (an untouched form keeps nothing). */
 export function saveDraft(d: Draft): void {
-  const empty = !d.link.trim() && !d.notes.trim() && d.count === "range" && d.exact === 6 && !d.attachments?.length;
-  const { attachments, ...rest } = d;
+  const empty = !d.link.trim() && !d.notes.trim() && d.count === "range" && d.exact === 6 && !d.attachments?.length && !d.split?.on;
+  const { attachments, split, ...rest } = d;
   // Only files that are all up are kept (as {key, name, type, size}, §52 F7).
-  draftKept = empty ? null : { ...rest, ...(attachments?.length ? { attachments: attachments.map((a) => ({ ...a })) } : {}) };
+  draftKept = empty
+    ? null
+    : { ...rest, ...(attachments?.length ? { attachments: attachments.map((a) => ({ ...a })) } : {}), ...(split?.on ? { split: { ...split } } : {}) };
 }
 
 export function clearDraft(): void {
@@ -147,6 +159,8 @@ function JobForm() {
   const [count, setCount] = useState<Count>(draft?.count ?? "range");
   const [exact, setExact] = useState(draft?.exact ?? 6);
   const [notes, setNotes] = useState(draft?.notes ?? "");
+  // Split screen (owner request, 2026-12-13): off unless ticked; ticked, a game and its video are needed.
+  const [split, setSplit] = useState<SplitState>(() => (draft?.split ? { ...SPLIT_OFF, ...draft.split } : SPLIT_OFF));
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -239,8 +253,9 @@ function JobForm() {
   useEffect(() => {
     // keptSig is the finished files as text (keptFiles is a new array on every render).
     const files = JSON.parse(keptSig) as JobAttachment[];
-    if (keepsDraft) saveDraft({ link, notes, count, exact, ...(files.length ? { attachments: files } : {}) });
-  }, [keepsDraft, link, notes, count, exact, keptSig]);
+    const kept = split.on ? { split: { on: true, game: split.game, gameName: split.gameName } } : {};
+    if (keepsDraft) saveDraft({ link, notes, count, exact, ...(files.length ? { attachments: files } : {}), ...kept });
+  }, [keepsDraft, link, notes, count, exact, keptSig, split.on, split.game, split.gameName]);
 
   // Leaving Home stops a running upload: it has no progress or Cancel anywhere else, and must not pull the owner
   // back to a job page later from whatever screen they moved on to.
@@ -382,15 +397,18 @@ function JobForm() {
   const max = me?.settings.clipMax ?? 10;
   const target: ClipTarget = count === "range" ? { min, max } : { min: exact, max: exact };
   // What the form shows now, for a Make clips that is still uploading when the owner changes the count or the notes.
-  const latest = useRef({ target, notes });
-  latest.current = { target, notes };
+  // Split screen only on the normal way (the API refuses it on campaign clips).
+  const splitShown = !campaignWay && !isCampaignLink;
+  const splitLine = splitShown ? splitMissing(split) : null;
+  const latest = useRef({ target, notes, split: splitShown ? splitPayload(split) : undefined });
+  latest.current = { target, notes, split: splitShown ? splitPayload(split) : undefined };
   // The campaign way never sends a job without its campaign: not while the overview loads, not when it failed (then
   // it says so, with Check again), not for a campaign that can't take clips (its stop says why).
   const crDown = campaignWay && !forCampaign && crKnown.state === "error";
   const waitingCampaign = campaignWay && !forCampaign;
   const ready = isCampaignLink
     ? crLink.kind === "campaign" && crOn
-    : (mode === "link" ? check.state === "ok" : !!file && !fileError) && !stopWords && !waitingCampaign;
+    : (mode === "link" ? check.state === "ok" : !!file && !fileError) && !stopWords && !waitingCampaign && !splitLine;
   const showLinkError = !isCampaignLink && check.state === "error" && (touched || link.length > 8);
 
   function takeLink(text: string) {
@@ -494,6 +512,8 @@ function JobForm() {
     const kind = dragKind(e.dataTransfer);
     if (!kind && !dragMayHoldText(e.dataTransfer)) return undefined;
     const t = e.target as HTMLElement | null;
+    // The split screen box takes its own drops (its game video, never the job's video).
+    if (t?.closest?.("[data-split-drop]")) return null;
     if (!kind && t?.closest?.("input, textarea")) return null;
     if (kind === "link" && t?.closest?.("textarea")) return null;
     // Files held over the notes box can be added while the video still goes up (they upload on their own).
@@ -684,6 +704,7 @@ function JobForm() {
         ...(source.type === "upload" && start.from ? { replaces: start.from } : {}),
         // A campaign the API listed (§38.5), with the soft stops he accepted.
         ...(forCampaign ? { campaignId: forCampaign, ...(campaign?.anyway.length ? { campaignAnyway: campaign.anyway } : {}) } : {}),
+        ...(now.split && !forCampaign ? { splitScreen: now.split } : {}),
       });
       // This computer stops getting that job's video now and removes its copy (the job's stop says so too, a moment later).
       // Only when the server really stopped that job: its replace is best effort, and a job still waiting keeps its download.
@@ -975,6 +996,8 @@ function JobForm() {
         </div>
       </fieldset>
 
+      {splitShown ? <SplitScreenPick value={split} onChange={setSplit} locked={busy} /> : null}
+
       <div className={`field notes-field${over === "note" ? " is-over" : ""}`} data-notes-drop="">
         <label className="field__label" htmlFor={`${id}-notes`}>
           Notes for Clip Factory <span className="field__optional">you can skip this</span>
@@ -1017,6 +1040,12 @@ function JobForm() {
         >
           {isCampaignLink && crOn ? "Add campaign" : homeWords && !crError ? homeWords.short : campaignWay ? "Make campaign clips" : "Make clips"}
         </Button>
+        {splitLine && !busy ? (
+          <p className="field__status" aria-live="polite" data-split-missing="">
+            <Icon name="info" size={18} />
+            <span>{splitLine}</span>
+          </p>
+        ) : null}
         {waitingFiles ? (
           <p className="field__status" aria-live="polite">
             <Icon name="clock" size={18} />

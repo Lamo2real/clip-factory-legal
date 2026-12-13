@@ -15,6 +15,7 @@ import { wantsMac } from "../../lib/macFetch.ts";
 import { NotifyCard } from "../settings/NotifyBranch.tsx";
 import { JobStatusPill, jobTitle, sourceMeta, SourceThumb, StepTimeline } from "../../components/JobBits.tsx";
 import { useToast } from "../../components/Toasts.tsx";
+import { gameLabel } from "../../lib/splitScreen.ts";
 import { A, Button, Empty, ErrorPanel, LinkButton, Pill, Progress, Skeleton, type Tone } from "../../components/ui.tsx";
 import { burst } from "../../lib/confetti.ts";
 import { clipModelLabel } from "../../lib/models.ts";
@@ -200,6 +201,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
               (CONTRACTS §11.1). */}
           <div className="page-head__meta">
             <JobStatusPill status={job.status} draw />
+            {job.splitScreen ? <Pill icon="layers">{`Split screen · ${gameLabel(job.splitScreen)}`}</Pill> : null}
             <p className="page-head__lede">
               Started {relative(job.createdAt)} · aiming for{" "}
               {job.clipTarget.min === job.clipTarget.max

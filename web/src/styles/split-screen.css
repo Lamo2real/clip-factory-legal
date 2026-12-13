@@ -1,0 +1,35 @@
+/* Split screen on Home (owner request, 2026-12-13): screens/home/SplitScreenPick.tsx. Glass from the app's own
+   fills; the more part eases in (slow start and end), cut to nothing by base.css under reduced motion. */
+.split {
+  gap: var(--s6);
+}
+.split .toggle-row {
+  padding: 0;
+}
+.split__more {
+  display: grid;
+  gap: var(--s4);
+  animation: split-in var(--dur-2) var(--ease-in-out) both;
+}
+@keyframes split-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.split__name {
+  max-width: 24rem;
+}
+.split__drop {
+  border-radius: var(--r3);
+}
+.split__file {
+  flex-wrap: wrap;
+}
+.split__file .dropzone__text {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.split .field__status:empty {
+  display: none;
+}
