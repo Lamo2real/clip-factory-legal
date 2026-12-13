@@ -24014,9 +24014,12 @@ committed): 720 × 1280, 29.97 fps, 13.1 s, AV1 with Opus stereo sound.
   recording.
 
 **What Clip Factory does** (the owner's own caption style stays; only the place of each part follows the example):
-- **S1. The option.** Home's new job card has a **Split screen** tick box, off by default, on the normal way only.
+- **S1. The option.** Home's new job card has a **Split screen** switch, off by default, on the normal way only. It
+  is one wide pill (its words and its switch) standing on the "How many clips" line, so the card is no taller while it
+  is off: the card's light (ADR-87) and the Ask launcher's dodge are measured on that height, and a small switch near
+  the launcher would make it step aside on a phone.
   It is hidden on the Content Rewards way: a campaign clip keeps its own layout and mark row (§38.13). Ticked, it asks
-  **Which game?** (a sliding pick-one: Subway Surfers, Minecraft parkour, Other; nothing picked at first; Other asks
+  **Which game?** (a sliding pick-one: Subway Surfers, Minecraft (the parkour videos), Other; nothing picked at first; Other asks
   for the game's name, at most 40 characters) and **Add your game video** (drop or tap; video files only). The video
   goes up at once, like the job's own video (`POST /v1/uploads`, under `uploads/{userId}/`, the 14-day lifecycle,
   up to 5 GB). Make clips waits until both are done and says what is missing in one line. Unticked, the card and the

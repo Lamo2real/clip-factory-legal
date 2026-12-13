@@ -5,7 +5,7 @@ import type { SplitGame, SplitScreen } from "../api/types.ts";
 
 export const GAMES: readonly { value: SplitGame; label: string }[] = [
   { value: "subway_surfers", label: "Subway Surfers" },
-  { value: "minecraft_parkour", label: "Minecraft parkour" },
+  { value: "minecraft_parkour", label: "Minecraft" },
   { value: "other", label: "Other" },
 ];
 

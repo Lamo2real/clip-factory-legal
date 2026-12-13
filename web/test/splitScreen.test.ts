@@ -36,9 +36,9 @@ describe("split screen", () => {
   });
 
   it("labels the three games", () => {
-    expect(GAMES.map((g) => g.label)).toEqual(["Subway Surfers", "Minecraft parkour", "Other"]);
+    expect(GAMES.map((g) => g.label)).toEqual(["Subway Surfers", "Minecraft", "Other"]);
     expect(gameLabel({ game: "subway_surfers" })).toBe("Subway Surfers");
-    expect(gameLabel({ game: "minecraft_parkour" })).toBe("Minecraft parkour");
+    expect(gameLabel({ game: "minecraft_parkour" })).toBe("Minecraft");
     expect(gameLabel({ game: "other", gameName: "GTA 5" })).toBe("GTA 5");
   });
 });

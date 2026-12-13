@@ -1,5 +1,5 @@
 {
- "version": "939dacd230d3",
+ "version": "986aadd71850",
  "parts": [
   {
    "id": "app-map",
@@ -477,7 +477,7 @@
    "id": "contracts-75",
    "title": "CONTRACTS: 75. Split screen: the clip on top, the owner's game video below (owner request, 2026-12-13)",
    "line": "The owner's request: a clickable option, off unless ticked, for the viral format where a stream or podcast clip plays",
-   "chars": 5785
+   "chars": 6088
   },
   {
    "id": "adr-01",

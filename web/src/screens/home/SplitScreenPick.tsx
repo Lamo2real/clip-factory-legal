@@ -1,5 +1,5 @@
 // Split screen on Home (owner request, 2026-12-13): a switch, off by default. Ticked, the owner picks which game it
-// is (Subway Surfers, Minecraft parkour or Other with its name) and adds his own game video, which goes up at once.
+// is (Subway Surfers, Minecraft parkour or Other with its name) and adds their own game video, which goes up at once.
 // A video dropped on this box is the game video, never the job's main video (the card's own drop skips
 // [data-split-drop]). The rules live in lib/splitScreen.ts.
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from "react";
@@ -10,7 +10,7 @@ import type { SplitGame } from "../../api/types.ts";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { ActGlyph, Button, Progress, Segmented, Toggle } from "../../components/ui.tsx";
+import { ActGlyph, Button, Progress, Segmented } from "../../components/ui.tsx";
 import { burst, centerOf } from "../../lib/confetti.ts";
 import { isVideoFile, videoType } from "../../lib/drops.ts";
 import { bytes } from "../../lib/format.ts";
@@ -118,18 +118,29 @@ export function SplitScreenPick({
 
   return (
     <div className={`field split${value.on ? " is-on" : ""}`}>
-      <Toggle
-        label="Split screen"
-        description="Your clip on top, a game below."
-        checked={value.on}
-        disabled={locked}
-        onChange={(on) => {
+      {/* One wide pill, its words and its switch together: a tap anywhere on it ticks it, and the Ask launcher can
+          float beside it on a phone without making it hard to tap. */}
+      <button
+        type="button"
+        role="switch"
+        className="split__chip"
+        aria-checked={value.on}
+        aria-disabled={locked || undefined}
+        onClick={() => {
+          if (locked) return;
+          const on = !value.on;
           if (!on && abort.current) cancel();
           onChange((s) => ({ ...s, on }));
         }}
-      />
+      >
+        <span className="split__chip-word">Split screen</span>
+        <span className="switch" aria-hidden="true">
+          <span className="switch__thumb" />
+        </span>
+      </button>
       {value.on ? (
         <div className="split__more">
+          <p className="split__what">Your clip on top, a game below.</p>
           <fieldset className="field field--inline">
             <legend className="field__label">Which game?</legend>
             <Segmented<SplitGame | "">

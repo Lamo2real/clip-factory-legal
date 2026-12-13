@@ -980,8 +980,10 @@ function JobForm() {
 
       {group ? <GroupPicker name={group.name} choices={group.choices} onPicked={() => setGroup(null)} /> : null}
 
-      <fieldset className="field field--inline">
-        <legend className="field__label">How many clips</legend>
+      {/* Split screen's switch stands on the "How many clips" line (§75): the card is no taller while it is off. */}
+      <div className="count-split">
+        <fieldset className="field field--inline">
+          <legend className="field__label">How many clips</legend>
         <div className="count-row">
           <Segmented<Count>
             label="How many clips"
@@ -994,9 +996,9 @@ function JobForm() {
           />
           {count === "exact" ? <Stepper label="Number of clips" value={exact} min={1} max={10} onChange={setExact} /> : null}
         </div>
-      </fieldset>
-
-      {splitShown ? <SplitScreenPick value={split} onChange={setSplit} locked={busy} /> : null}
+        </fieldset>
+        {splitShown ? <SplitScreenPick value={split} onChange={setSplit} locked={busy} /> : null}
+      </div>
 
       <div className={`field notes-field${over === "note" ? " is-over" : ""}`} data-notes-drop="">
         <label className="field__label" htmlFor={`${id}-notes`}>
