@@ -1,6 +1,6 @@
 // The whole HTTP API in memory, with fake latency, so the UI runs with no backend (npm run dev:mock, Playwright).
 import { ApiError, networkError } from "../errors.ts";
-import type { Api, Campaign, Captions, Clip, ClipPostOptions, Job, JobAttachment, JobDeleteClips, JobDeleted, NewJob, Platform, Post, Settings, SimilarClip, TikTokPostOptions } from "../types.ts";
+import type { Api, Campaign, Captions, Clip, ClipPostOptions, Job, JobAttachment, JobDeleteClips, JobDeleted, NewJob, Platform, Post, Settings, SimilarClip, SplitScreen, TikTokPostOptions } from "../types.ts";
 import { canAttach, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS, REFUSE } from "../../lib/attachments.ts";
 import { clipOptionsProblem, presetOf, presetProblem } from "../../lib/preset.ts";
 import { TIKTOK_PICK_AGAIN } from "../../lib/upload.ts";
@@ -64,6 +64,24 @@ function delay(min = 160, max = 420): Promise<void> {
 const notFound = (what: string) => new ApiError(404, "not_found", `That ${what} no longer exists.`);
 const conflict = (msg: string) => new ApiError(409, "conflict", msg);
 const bad = (msg: string) => new ApiError(400, "bad_request", msg);
+
+/** Video keys createUpload gave out: a split screen game video must be one of them. */
+const uploadKeys = new Set<string>();
+const SPLIT_GAMES = ["subway_surfers", "minecraft_parkour", "other"];
+
+/** Like the API (split screen, owner request 2026-12-13), with its sentences. Returns what the job keeps. */
+function checkSplit(s: NewJob["splitScreen"], campaignId: string | undefined): SplitScreen | undefined {
+  if (s === undefined || s === null) return undefined;
+  if (campaignId) throw bad("Split screen is not for campaign clips.");
+  if (typeof s !== "object" || !SPLIT_GAMES.includes(s.game)) throw bad("Pick which game it is.");
+  const name = typeof s.gameName === "string" ? s.gameName.trim() : "";
+  if (s.game === "other" && (name.length < 1 || name.length > 40)) throw bad("Type the game's name.");
+  if (typeof s.key !== "string" || !s.key) throw bad("Add your game video.");
+  if (!s.key.startsWith("uploads/mock-owner/")) throw bad("That video does not belong to you.");
+  if (!uploadKeys.has(s.key)) throw bad("We could not find your game video. Add it again.");
+  const filename = typeof s.filename === "string" && s.filename ? s.filename.slice(0, 255) : (s.key.split("/").pop() ?? "game.mp4");
+  return { game: s.game, ...(s.game === "other" ? { gameName: name } : {}), key: s.key, filename };
+}
 
 /** Like the API (§52 F3), with its sentences: at most 6, each one of the owner's uploads, an allowed kind, up to 20 MB, no key twice. */
 function checkAttachments(list: NewJob["attachments"]): JobAttachment[] {
@@ -421,6 +439,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
         sourceEnd: 320 + i * 603,
         sourceUrlAt: job.source.url,
         layout,
+        ...(job.splitScreen ? { splitScreen: true } : {}),
         coverUrl: coverArt(i + 2, m.hook, layout),
         captions: {
           youtubeTitle: campaign ? m.hook : `${m.hook} ${tags}`,
@@ -1103,19 +1122,25 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
         if (size > 5 * 1024 ** 3) throw new ApiError(413, "too_large", "Videos can be up to 5 GB.");
       }
       const uploadId = ulid();
+      const key = `uploads/mock-owner/${uploadId}/${filename}`;
+      uploadKeys.add(key);
       return {
         uploadId,
-        key: `uploads/mock-owner/${uploadId}/${filename}`,
+        key,
         uploadUrl: "mock://upload",
         headers: { "Content-Type": contentType },
       };
     },
     async createJob(body) {
       await delay();
+      // Test knob: the last Make clips as it was sent (window.__cfMockLastJob).
+      if (typeof window !== "undefined") (window as unknown as { __cfMockLastJob?: NewJob }).__cfMockLastJob = clone(body);
       if ((faults.createJobFails ?? 0) > 0) {
         faults.createJobFails!--;
         throw serverDown();
       }
+      // Split screen (owner request, 2026-12-13): checked like the API, with its exact sentences.
+      const splitScreen = checkSplit(body.splitScreen, body.campaignId);
       // A campaign job (§38.5): the campaign is checked again; a hard stop or a soft one not accepted is refused.
       if (body.campaignId) await cr.jobCheck(body.campaignId, body.campaignAnyway ?? []);
       const attachments = checkAttachments(body.attachments);
@@ -1151,6 +1176,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
         ...(body.campaignId ? { campaignId: body.campaignId } : {}),
         // Kept only when there are some (§52).
         ...(attachments.length ? { attachments } : {}),
+        ...(splitScreen ? { splitScreen } : {}),
         // Like the agent (ADR-42): the job is made with the model picked in Settings at the time.
         model: currentClipModel(store.settings.clipModel),
         createdAt: now,

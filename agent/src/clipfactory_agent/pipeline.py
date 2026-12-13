@@ -20,6 +20,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -61,7 +62,7 @@ from .heartbeat import free_memory
 from .jobs import StepDone, StepFn, Tracker, creep
 from .moments import Moment, clean_style, length_target
 from .remake import CANT_COPY, VIDEO_GONE, Remake, cant_earn, saved_index, saved_moment
-from .render import Marks, RenderResult, prepare_logo, render_clip
+from .render import Gameplay, Marks, RenderResult, prepare_logo, render_clip
 from .skills import SkillsBlock, SkillSet, prepare_skills, skills_block, with_section
 from .store import CHANNEL_KEYS, REMAKE_OF, SOURCE_LANGUAGE, Fence, Store, clip_prefix, cookies_key, source_prefix
 from .transcribe import PART_SECONDS, Transcriber, job_name, language_of, parse_items, parse_speakers
@@ -117,6 +118,10 @@ ALMOST_NO_SPEECH = (
 )
 # A campaign copy of a clip (docs/CONTRACTS.md §39.3) finds no moments: these are its steps' words.
 COPY_KEPT = "Used what your clip already had."
+# Split screen (§75): the owner's game video could not be used, so the clips are not made without it.
+GAME_GONE = "Your game video is gone. Start new clips and add it again."
+GAME_UNREADABLE = "Clip Factory couldn't play your game video. Start new clips with another video."
+_GAME_SUFFIX = re.compile(r"\.[a-z0-9]{1,5}")
 COPY_WORDS = "Used the words from your clip."
 COPY_SKIPPED = "Not needed for a copy."
 COPY_MOMENT = "Used the moment from your clip."
@@ -318,6 +323,9 @@ class JobState:
     candidates: list[Candidate] = field(default_factory=list)
     # "Your take" out loud: each take's voice is made once for the job (None: it could not be made, text only).
     take_voices: dict[str, Spoken | None] = field(default_factory=dict)
+    # Split screen (§75): the owner's game video, downloaded and read once for the job, the first time a clip is cut.
+    gameplay: Gameplay | None = None
+    gameplay_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     captions: dict[str, dict[str, str]] = field(default_factory=dict)
     clip_ids: dict[int, str] = field(default_factory=dict)
     ids_saved: bool = False  # clips.json holds this run's clip ids: a newer run picking up reuses them (§30.6)
@@ -389,6 +397,17 @@ class JobState:
         if self.campaign is None:
             return None
         return Marks(logo=self.logo, disclosure=self.campaign.on_screen)
+
+    @property
+    def split_screen(self) -> dict[str, Any] | None:
+        """The job's split screen (§75): ``{game, gameName?, key, filename}`` when the owner ticked it, else None. Never
+        on a campaign job or a campaign copy, whose layout stays exactly as it is (the API refuses it there too)."""
+        split = self.job.get("splitScreen")
+        if not isinstance(split, dict) or not isinstance(split.get("key"), str) or not split["key"]:
+            return None
+        if self.campaign_id is not None or self.remake is not None:
+            return None
+        return split
 
     @property
     def take_on(self) -> bool:
@@ -2053,8 +2072,46 @@ class Pipeline:
             take=take,
             voice=await self._take_voice(st, take) if take else None,
             style=st.render_style,
+            gameplay=await self._gameplay(st),
+            game_index=index,
         )
         return Candidate(m, r, index=index)
+
+    async def _gameplay(self, st: JobState) -> Gameplay | None:
+        """The owner's game video for split screen (§75), downloaded to the work folder and read once per run (clips
+        cut side by side wait for the one download). None for a job without split screen. A video that is gone (the
+        upload's 14 days ran out) or that ffmpeg can't play fails the job with the owner's sentence: the owner asked
+        for split screen, so the clips are never quietly made without it."""
+        split = st.split_screen
+        if split is None:
+            return None
+        async with st.gameplay_lock:
+            if st.gameplay is not None:
+                return st.gameplay
+            key = str(split["key"])
+            if not key.startswith(f"uploads/{st.user_id}/") or ".." in key.split("/"):
+                log("error", "split.key_refused", job=st.job_id)
+                raise UserFacingError(GAME_GONE)
+            if not await self.store.exists(key):
+                log("warn", "split.video_gone", job=st.job_id)
+                raise UserFacingError(GAME_GONE)
+            suffix = Path(key).suffix.lower()
+            if not _GAME_SUFFIX.fullmatch(suffix):
+                suffix = ".mp4"
+            path = st.workdir / "gameplay" / f"game{suffix}"
+            if not path.is_file() or path.stat().st_size == 0:
+                await self.store.download(key, path)  # a storage failure is the step's to retry
+            try:
+                info = await proc.probe(str(path))
+            except proc.CommandError as e:
+                log("warn", "split.video_unreadable", job=st.job_id, detail=str(e)[:200])
+                raise UserFacingError(GAME_UNREADABLE) from e
+            if not info.has_video or info.duration <= 0:
+                log("warn", "split.video_unreadable", job=st.job_id, detail="no picture")
+                raise UserFacingError(GAME_UNREADABLE)
+            st.gameplay = Gameplay(path, info.duration, st.job_id)
+            log("info", "split.ready", job=st.job_id, game=str(split.get("game") or ""), seconds=round(info.duration))
+            return st.gameplay
 
     async def _take_voice(self, st: JobState, take: str) -> Spoken | None:
         """The take as speech, made once per take for the whole job (a re-cut reuses it). None when the owner
@@ -2103,6 +2160,7 @@ class Pipeline:
                 **({"disclosure": True} if r.disclosure else {}),
                 **({"take": r.take} if r.take else {}),
                 **({"takeSpoken": True} if r.take_spoken else {}),
+                **({"split": True} if r.split else {}),
             }
             await self.store.upload(r.video, self._render_key(st, c.index, "clip.mp4", folder), "video/mp4")
             await self.store.upload(r.cover, self._render_key(st, c.index, "cover.jpg", folder), "image/jpeg")
@@ -2142,6 +2200,7 @@ class Pipeline:
                 disclosure=bool(done.get("disclosure")),
                 take=str(done.get("take") or ""),
                 take_spoken=bool(done.get("takeSpoken")),
+                split=bool(done.get("split")),
             )
         except (JobCanceled, asyncio.CancelledError):
             raise
@@ -2895,6 +2954,8 @@ def clip_item(
         item["take"] = r.take
         if r.take_spoken:
             item["takeSpoken"] = True
+    if r.split:
+        item["splitScreen"] = True  # public: the clip was cut as split screen (§75)
     if m.picked_for:
         item["pickedFor"] = m.picked_for[: signals_mod.MAX_PICKED_FOR]
     if st.campaign_id:

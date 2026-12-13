@@ -8,10 +8,15 @@ above the picture grows by 80 px to hold it, so neither ever covers a face, the 
 
 "Your take" (owner request 2026-11-27): a clip that is not a campaign clip may carry one sentence that is the
 channel's own comment. It shows in a dark see-through box right above the caption band, starting just after the tease,
-and a voice may read it out loud over the clip's own sound, which is turned down while the voice talks."""
+and a voice may read it out loud over the clip's own sound, which is turned down while the voice talks.
+
+Split screen (owner request 2026-12-13, docs/CONTRACTS.md §75): when the owner ticks it, the clip fills the top
+SPLIT_TOP px and the owner's own game video (no sound, from a random point, looped if it is short) fills the rest, with
+a hard edge and no border; the captions stand on that edge. Without it the clip is exactly what it was."""
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field, replace
@@ -50,6 +55,11 @@ CAP_BOTTOM = SAFE[3] - 60  # the captions' last line ends here and longer captio
 # Reference videos (§57) with captions in the middle: the captions stand on CAP_MIDDLE (still inside SAFE), and the
 # take then stands where the captions were.
 CAP_MIDDLE = 1180
+# Split screen (§75): measured from the owner's example (720 × 1280, the seam at y = 668…669), the clip fills the top
+# 1000 px (52%) and the game the bottom 920 px; the captions stand on the seam, as in the example.
+SPLIT_TOP = 1000
+SPLIT_GAME_H = H - SPLIT_TOP
+CAP_SPLIT = SPLIT_TOP - 12
 CAPTION_BOX = "&H66000000"  # a reference video's caption box: black, 60% solid
 CAPTION_BOX_PAD = 14
 TEXT_MARGIN_L, TEXT_MARGIN_R = SAFE[0], W - SAFE[2] + 10  # libass wraps text between these
@@ -166,6 +176,54 @@ class RenderResult:
     disclosure: bool = False  # the on-screen disclosure shows at the start
     take: str = ""  # "Your take" as it shows on screen; empty when the clip has none
     take_spoken: bool = False  # a voice reads the take out loud
+    split: bool = False  # split screen (§75): the owner's game video fills the bottom
+
+
+@dataclass(frozen=True)
+class Gameplay:
+    """The owner's game video for a split-screen job (§75): the local file, its length in seconds and a seed (the job
+    id) that picks each clip's start point, so a re-cut of the same clip shows the same stretch of game."""
+
+    path: Path
+    duration: float
+    seed: str = ""
+
+
+def game_start(seed: str, index: int, game_seconds: float, clip_seconds: float) -> float:
+    """Where in the game video a clip's game starts: a fixed-random point (from ``seed`` and the clip's ``index``)
+    that still leaves the whole clip's length after it; 0 when the game is not longer than the clip (it then loops)."""
+    room = game_seconds - clip_seconds - 0.5
+    if room <= 0:
+        return 0.0
+    digest = hashlib.sha256(f"{seed}:{index}".encode()).digest()
+    return round(room * int.from_bytes(digest[:4], "big") / 0xFFFFFFFF, 3)
+
+
+def split_parts(
+    fc: Facecam | None, src_w: int, src_h: int, game: int, total: float, *, peak: float | None = None
+) -> list[str]:
+    """Filter chains from ``[vin]`` and the game's input ``game`` to ``[lay]`` for split screen (§75): the clip on top
+    (the facecam when there is one, else the whole frame, scaled to fill 1080 × SPLIT_TOP and cut to the middle, with
+    the punch-in at ``peak``), the game below (scaled to fill 1080 × SPLIT_GAME_H, cut to the middle, 30 fps, no
+    sound), a hard edge between them. The game is cut to the clip's ``total`` seconds."""
+    top = ""
+    if fc:
+        cx, cy, cw, ch = even(fc.x * src_w), even(fc.y * src_h), even(fc.w * src_w), even(fc.h * src_h)
+        cw, ch = min(cw, src_w - cx), min(ch, src_h - cy)
+        top = f"crop={cw}:{ch}:{cx}:{cy},"
+    if peak is None:
+        top += f"scale={W}:{SPLIT_TOP}:force_original_aspect_ratio=increase,crop={W}:{SPLIT_TOP}"
+    else:
+        top += (
+            f"scale={2 * W}:{2 * SPLIT_TOP}:force_original_aspect_ratio=increase,crop={2 * W}:{2 * SPLIT_TOP},"
+            + punch_in(peak, W, SPLIT_TOP)
+        )
+    return [
+        f"[vin]{top},setsar=1,pad={W}:{H}:0:0:black[top]",
+        f"[{game}:v]fps={FPS},scale={W}:{SPLIT_GAME_H}:force_original_aspect_ratio=increase,"
+        f"crop={W}:{SPLIT_GAME_H},setsar=1,trim=duration={total:.3f},setpts=PTS-STARTPTS[game]",
+        f"[top][game]overlay=0:{SPLIT_TOP}:eof_action=repeat[lay]",
+    ]
 
 
 def even(n: float) -> int:
@@ -259,7 +317,7 @@ def ass_colour(hex_rgb: str, alpha: str = "00") -> str:
     return f"&H{alpha}{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}"
 
 
-def caption_style(style: RenderStyle | None = None) -> str:
+def caption_style(style: RenderStyle | None = None, *, split: bool = False) -> str:
     """The Caption style line: Inter, white with a black outline, bold, standing on CAP_BOTTOM; a reference video's
     style (§57) may change its size, colour, weight, a box instead of the outline, and the middle position."""
     s = style or DEFAULT_STYLE
@@ -270,7 +328,8 @@ def caption_style(style: RenderStyle | None = None) -> str:
         border = f"{CAPTION_BOX},&H00000000,{bold},0,0,0,100,100,0,0,3,{CAPTION_BOX_PAD},0"
     else:
         border = f"&H00000000,&H99000000,{bold},0,0,0,100,100,0,0,1,9,4"
-    bottom = CAP_MIDDLE if s.caption_middle else CAP_BOTTOM
+    # Split screen (§75): the captions stand on the seam between the clip and the game, wherever the style puts them.
+    bottom = CAP_SPLIT if split else CAP_MIDDLE if s.caption_middle else CAP_BOTTOM
     return f"Style: Caption,Inter,{s.caption_size},{colour},{colour},{border},2,{ml},{mr},{H - bottom},1"
 
 
@@ -357,6 +416,7 @@ def build_ass(
     disclosure: str | None = None,
     take: TakeShown | None = None,
     style: RenderStyle | None = None,
+    split: bool = False,
 ) -> str:
     """The subtitle file: the hook for the whole clip, then each phrase with the word being said in yellow. Both sit
     inside SAFE: the hook hangs from ``hook_top`` (alignment 8), the captions stand on CAP_BOTTOM (alignment 2), and
@@ -364,7 +424,8 @@ def build_ass(
     and its ``disclosure`` words, which get their own style and event in the mark row. ``take`` adds the Take style
     and its one event; without it the file is exactly what it was. ``style`` is the reference videos' style (§57):
     no hook, no captions, the captions' look and position and the said word's colour (or none); without it (or with
-    the default style) the file is exactly what it was."""
+    the default style) the file is exactly what it was. ``split`` (§75) stands the captions on the seam and the take
+    low in the game half, out of the clip's way."""
     s = style or DEFAULT_STYLE
     ml, mr = TEXT_MARGIN_L, TEXT_MARGIN_R
     disclosure_style = (
@@ -372,7 +433,7 @@ def build_ass(
         f"{ml},{mr},0,1\n"
         if disclosure
         else ""
-    ) + (take_style(CAP_BOTTOM if s.caption_middle and s.captions else TAKE_BOTTOM) if take else "")
+    ) + (take_style(CAP_BOTTOM if split or (s.caption_middle and s.captions) else TAKE_BOTTOM) if take else "")
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -384,7 +445,7 @@ YCbCr Matrix: TV.709
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Hook,Inter,68,&H00FFFFFF,&H00FFFFFF,&H00000000,&H8C000000,-1,0,0,0,100,100,0,0,1,7,3,8,{ml},{mr},{hook_top},1
-{caption_style(s)}
+{caption_style(s, split=split)}
 {disclosure_style}
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -490,6 +551,12 @@ def silent_input(tease: bool) -> int:
 def voice_input(tease: bool, has_audio: bool) -> int:
     """The take's voice's input index: after the section, the tease's own input and the silence."""
     return 1 + (1 if tease else 0) + (0 if has_audio else 1)
+
+
+def game_input(tease: bool, has_audio: bool, voice: bool = False) -> int:
+    """The split-screen game's input index (§75): right after the take's voice. A split-screen clip is never a
+    campaign clip, so it has no logo after it."""
+    return voice_input(tease, has_audio) + (1 if voice else 0)
 
 
 def logo_input(tease: bool, has_audio: bool, voice: bool = False) -> int:
@@ -850,6 +917,8 @@ async def render_clip(
     take: str = "",
     voice: Spoken | None = None,
     style: RenderStyle | None = None,
+    gameplay: Gameplay | None = None,
+    game_index: int = 0,
 ) -> RenderResult:
     """Cuts ``m`` into ``workdir/clip.mp4`` and ``workdir/cover.jpg``. ``marks`` (a campaign clip, §38.13) adds the
     mark row with the logo and the on-screen disclosure. ``take`` is the clip's "Your take" sentence (shown when the
@@ -859,9 +928,14 @@ async def render_clip(
     ``style`` is the owner's reference videos' edit style (§57): the whole frame instead of the facecam split, no hook,
     the captions' look, words per line and position, pauses kept and no punch-in. A campaign clip keeps its own
     layout, its hook and its mark row: only the captions and the pacing follow the style there. Without a style (or
-    with the default one) the clip is exactly what it was."""
+    with the default one) the clip is exactly what it was.
+
+    ``gameplay`` is the owner's game video for split screen (§75): the clip on top, the game below from a fixed-random
+    point (``game_start`` with ``game_index``), the captions on the seam. Never on a campaign clip, which keeps its own
+    layout. Without it the clip is exactly what it was."""
     workdir.mkdir(parents=True, exist_ok=True)
     marked = marks is not None and marks.any
+    split = gameplay is not None and not marked
     rs = style or DEFAULT_STYLE
     if marked:
         rs = replace(rs, fill=False, hook=True)
@@ -910,11 +984,12 @@ async def render_clip(
     face_fill = layout.scene == "camera_only"
     logo = marks.logo if marks is not None else None
     disclosure = (marks.disclosure or None) if marks is not None else None
+    punch = peak if (fc or face_fill) and rs.punch_in else None
     parts = layout_parts(
         fc,
         info.width,
         info.height,
-        peak=peak if (fc or face_fill) and rs.punch_in else None,
+        peak=punch,
         face_fill=face_fill,
         band=CAMPAIGN_BAND if marked else BAND,
     )
@@ -928,9 +1003,9 @@ async def render_clip(
     if marked:
         ass = build_ass(m.hook, caps, total, hook_top=CAMPAIGN_HOOK_TOP, disclosure=disclosure, style=rs)
     elif shown is not None:
-        ass = build_ass(m.hook, caps, total, take=shown, style=rs)
+        ass = build_ass(m.hook, caps, total, take=shown, style=rs, split=split)
     else:
-        ass = build_ass(m.hook, caps, total, style=rs)
+        ass = build_ass(m.hook, caps, total, style=rs, split=split)
     ass_file.write_text(ass, "utf-8")
 
     out = workdir / "clip.mp4"
@@ -951,6 +1026,13 @@ async def render_clip(
                 said.duration,
                 silent=None if info.has_audio else silent_input(bool(tease)),
             )
+        shape = parts
+        if split and gameplay is not None:
+            # The game's own input (game_input), looped so a short game still fills the clip; its sound is never used.
+            at = game_start(gameplay.seed, game_index, gameplay.duration, total)
+            inputs += ["-stream_loop", "-1", "-ss", f"{at:.3f}", "-i", str(gameplay.path)]
+            game = game_input(bool(tease), info.has_audio, mix is not None)
+            shape = split_parts(fc, info.width, info.height, game, total, peak=punch)
         if logo is not None:
             inputs += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(logo)]  # always the last input (logo_input)
         await proc.run(
@@ -965,7 +1047,7 @@ async def render_clip(
                 "-filter_complex",
                 filter_graph(
                     segs,
-                    parts,
+                    shape,
                     ass_file,
                     info.has_audio,
                     tease=bool(tease),
@@ -1032,4 +1114,5 @@ async def render_clip(
         disclosure=bool(disclosure),
         take=" ".join(take.split()) if shown is not None else "",
         take_spoken=spoken is not None,
+        split=split,
     )
