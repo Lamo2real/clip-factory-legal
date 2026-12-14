@@ -17,6 +17,7 @@ from ..http import Request, Response, no_content, ok
 from ..ids import ulid
 from ..log import log
 from ..oauth import (
+    META,
     MONEY_GRANT,
     PAYMENTS_GRANT,
     PKCE,
@@ -407,7 +408,12 @@ def _disconnect(
     secrets = env.secrets
     token = secrets.read(secrets.name(platform, "token"), fresh=True)
     if token is not None:
-        providers.revoke(env, platform, keys or _keys(env, platform), token)
+        issued_to = keys or _keys(env, platform)
+        if platform in META and _meta_grant_shared(env, platform, issued_to, token):
+            # Removing the app would also cut the other Meta platform off (§82 R3): only this one's token goes.
+            log("info", "oauth.meta_app_removal", platform=platform, result="kept_for_other")
+        else:
+            providers.revoke(env, platform, issued_to, token)
     secrets.delete(secrets.name(platform, "token"))
     secrets.delete(secrets.name(platform, "pending"))
     now = app.clock()
@@ -419,6 +425,21 @@ def _disconnect(
         except Exception as e:  # the token is gone either way; the next forget (or a reconnect) cleans up
             log("error", "setup.forget_failed", platform=platform, error=type(e).__name__)
     log("info", "setup.disconnected", platform=platform, reason=reason)
+
+
+def _meta_grant_shared(env: OAuthEnv, platform: str, keys: AppKeys | None, token: dict[str, Any]) -> bool:
+    """True when Clip Factory's other Meta platform (Instagram for Facebook and back) is connected through the same
+    Meta app and the same Facebook user (or either user is unknown): one ``DELETE /me/permissions`` would end both.
+    Only Clip Factory's own secrets are read; Clips Funded always has its own Meta app and never revokes (§45.13.6)."""
+    other = "facebook" if platform == "instagram" else "instagram"
+    other_token = env.secrets.read(env.secrets.name(other, "token"), fresh=True)
+    if other_token is None:
+        return False
+    other_keys = _keys(env, other)
+    if keys is None or other_keys is None or other_keys.client_id != keys.client_id:
+        return False
+    mine, theirs = str(token.get("userId") or ""), str(other_token.get("userId") or "")
+    return not mine or not theirs or mine == theirs
 
 
 def creator_info(app: App, req: Request) -> Response:
