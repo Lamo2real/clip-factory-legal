@@ -22,8 +22,8 @@ Calm, eased motion and a few delights.
 
 ### One motion family and pixel moments
 
-Rules in [CONTRACTS §78](CONTRACTS.md#78-the-app-feels-special-pixel-moments-and-one-motion-system-owner-request-2026-12-14)
-([ADR-143](DECISIONS.md#adr-143-pixel-moments-and-one-motion-family)). New code uses only these names; the older
+Rules in [CONTRACTS §79](CONTRACTS.md#79-the-app-feels-special-pixel-moments-and-one-motion-system-owner-request-2026-12-14)
+([ADR-144](DECISIONS.md#adr-144-pixel-moments-and-one-motion-family)). New code uses only these names; the older
 tokens below keep their names and values. Only transform, opacity and colour move (plus a stroke's dash offset).
 
 | Token | Value | Use |

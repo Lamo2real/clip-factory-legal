@@ -3556,6 +3556,16 @@ likes, comments and shares; views are their own two choices.
   waits with "Add a new video to make more like it." The values are constants in `learning_rules.py`, and the
   auto-posting order change is one line to revert.
 
+## ADR-143 Home's views card is worked out again at most every 30 seconds
+
+- **Context.** Each live `post` event made Home ask for the 48-hour views again. While the stats refresh, the events
+  come every few seconds, so Home asked 425 times in 90 minutes (13 Dec), and each answer cost the server up to 1.8 s.
+- **Decision.** At most one ask every 30 seconds, with a trailing ask after a burst (§78), decided by the coordinator
+  under the overnight full control the owner gave.
+- **Why not only when the burst ends (debounce).** A refresh lasting many minutes would hold the card still the whole
+  time. **Why not a longer wait.** 30 seconds keeps the card feeling live while it cuts the asks about tenfold.
+- **Consequences.** The card can be up to 30 seconds behind the newest reading, and it always catches up.
+
 ## ADR-144 Pixel moments and one motion family
 
 - **Context.** The owner: "I want you to use all new skills we have to make the app more special in regards of UX and

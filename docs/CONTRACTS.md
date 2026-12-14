@@ -7485,8 +7485,8 @@ but keep the app open, which he usually has. No cookies, no extra cost. Windows 
 
 ### 35.4 The tools (pinned, signed, downloaded at first use)
 
-* `desktop/tools/tools.lock.json` pins yt-dlp 2026.10.26 (`yt-dlp_macos` universal, `yt-dlp.exe`, the cloud agent's
-  version), Deno 2.9.8 and ffmpeg/ffprobe 6.1.1 (eugeneware/ffmpeg-static b6.1.1) for macOS arm64 and x64 and Windows
+* `desktop/tools/tools.lock.json` pins yt-dlp 2026.12.12 (`yt-dlp_macos` universal, `yt-dlp.exe`, the cloud agent's
+  version), Deno 2.9.9 and ffmpeg/ffprobe 6.1.1 (eugeneware/ffmpeg-static b6.1.1) for macOS arm64 and x64 and Windows
   x64: upstream URL, SHA-256 and size of each download, and of the unpacked file for the zips.
 * CI job `desktop-tools` (no OIDC token) downloads each file, checks it against upstream's own sums (yt-dlp's
   `SHA2-256SUMS`, Deno's `.sha256sum`) and the lock, unpacks, writes `tools.json` (`schema`, `serial`, `lock`, per tool
@@ -7497,7 +7497,7 @@ but keep the app open, which he usually has. No cookies, no extra cost. Windows 
   desktop-plan's hash, so a tool bump never rebuilds the app.
 * The app (`tools.rs`) reads `tools.json` and its signature from its own CloudFront before every fetch, checks the
   signature with the built-in public key, refuses a lower `serial` than the last accepted one, a yt-dlp older than
-  2026.10.26, any file not on its own host, then downloads what it lacks (no redirects), checks size and SHA-256,
+  2026.12.12, any file not on its own host, then downloads what it lacks (no redirects), checks size and SHA-256,
   and renames it into place; every file is hashed again before each fetch. Offline, the saved signed manifest is used.
 * Bumping: change the lock, run `build_tools.py relock` with the new files, raise `serial`, open a PR.
 
@@ -24222,6 +24222,21 @@ auto-posting he already set (S5).
   settings, reference, auto-posting pick, push and job tests; `agent/tests/test_followup.py` and
   `test_editstyle.py`; `web/test/viral.test.ts`, `web/test/refVideos.test.ts` and `web/e2e/viral.spec.ts`. See
   [ADR-142](DECISIONS.md#adr-142-a-viral-clip-is-judged-early-and-gets-one-similar-clip-for-review).
+
+## 78. Home's views card works its number out again at most every 30 seconds (2026-12-14)
+
+The coordinator's decision, under the owner's request "shorten the fetching data time significantly" (§72 to §76) and
+the overnight full control the owner gave. On 13 Dec, Home asked `GET /v1/insights/recent` 425 times in 90 minutes:
+it worked the views card out again on every live `post` event, and while the stats refresh each post read is one.
+
+- **T1. At most every 30 seconds.** A live `post` event or a resync works the card out again at once when the last
+  time was 30 seconds ago or more (`VIEWS_EVERY_MS`). Inside the 30 seconds, every event joins one call made when
+  they end, so the newest number still shows. Nothing more runs once the events stop.
+- **T2. Unchanged:** the card's number still rolls to the new total (`Roll`). Home's first load, its lists, the jobs
+  poll and a resync's reload of the lists are as before. No server, API or stored-shape change.
+- Tests: `web/test/homeViewsThrottle.test.tsx`: the throttle itself (at once, one trailing call, nothing when quiet,
+  and cancel), and Home under 90 seconds of `post` events with a resync among them (45 asks before, 4 now). See
+  [ADR-143](DECISIONS.md#adr-143-homes-views-card-is-worked-out-again-at-most-every-30-seconds).
 
 ## 79. The app feels special: pixel moments and one motion system (owner request, 2026-12-14)
 

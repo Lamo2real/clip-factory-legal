@@ -1,5 +1,5 @@
 {
- "version": "56338757da50",
+ "version": "7e2bf04526a2",
  "parts": [
   {
    "id": "app-map",
@@ -493,7 +493,13 @@
   },
   {
    "id": "contracts-78",
-   "title": "CONTRACTS: 78. The app feels special: pixel moments and one motion system (owner request, 2026-12-14)",
+   "title": "CONTRACTS: 78. Home's views card works its number out again at most every 30 seconds (2026-12-14)",
+   "line": "The coordinator's decision, under the owner's request \"shorten the fetching data time significantly\" (§72 to §76) and",
+   "chars": 1294
+  },
+  {
+   "id": "contracts-79",
+   "title": "CONTRACTS: 79. The app feels special: pixel moments and one motion system (owner request, 2026-12-14)",
    "line": "The owner's request: \"I want you to use all new skills we have to make the app more special in regards of UX and UI,",
    "chars": 9364
   },
@@ -1339,7 +1345,13 @@
   },
   {
    "id": "adr-143",
-   "title": "DECISIONS: ADR-143 Pixel moments and one motion family",
+   "title": "DECISIONS: ADR-143 Home's views card is worked out again at most every 30 seconds",
+   "line": "Each live post event made Home ask for the 48-hour views again. While the stats refresh, the events",
+   "chars": 816
+  },
+  {
+   "id": "adr-144",
+   "title": "DECISIONS: ADR-144 Pixel moments and one motion family",
    "line": "The owner: \"I want you to use all new skills we have to make the app more special in regards of UX and",
    "chars": 2854
   },

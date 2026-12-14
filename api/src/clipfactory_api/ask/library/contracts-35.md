@@ -97,8 +97,8 @@ but keep the app open, which he usually has. No cookies, no extra cost. Windows 
 
 ### 35.4 The tools (pinned, signed, downloaded at first use)
 
-* `desktop/tools/tools.lock.json` pins yt-dlp 2026.10.26 (`yt-dlp_macos` universal, `yt-dlp.exe`, the cloud agent's
-  version), Deno 2.9.8 and ffmpeg/ffprobe 6.1.1 (eugeneware/ffmpeg-static b6.1.1) for macOS arm64 and x64 and Windows
+* `desktop/tools/tools.lock.json` pins yt-dlp 2026.12.12 (`yt-dlp_macos` universal, `yt-dlp.exe`, the cloud agent's
+  version), Deno 2.9.9 and ffmpeg/ffprobe 6.1.1 (eugeneware/ffmpeg-static b6.1.1) for macOS arm64 and x64 and Windows
   x64: upstream URL, SHA-256 and size of each download, and of the unpacked file for the zips.
 * CI job `desktop-tools` (no OIDC token) downloads each file, checks it against upstream's own sums (yt-dlp's
   `SHA2-256SUMS`, Deno's `.sha256sum`) and the lock, unpacks, writes `tools.json` (`schema`, `serial`, `lock`, per tool
@@ -109,7 +109,7 @@ but keep the app open, which he usually has. No cookies, no extra cost. Windows 
   desktop-plan's hash, so a tool bump never rebuilds the app.
 * The app (`tools.rs`) reads `tools.json` and its signature from its own CloudFront before every fetch, checks the
   signature with the built-in public key, refuses a lower `serial` than the last accepted one, a yt-dlp older than
-  2026.10.26, any file not on its own host, then downloads what it lacks (no redirects), checks size and SHA-256,
+  2026.12.12, any file not on its own host, then downloads what it lacks (no redirects), checks size and SHA-256,
   and renames it into place; every file is hashed again before each fetch. Offline, the saved signed manifest is used.
 * Bumping: change the lock, run `build_tools.py relock` with the new files, raise `serial`, open a PR.
 

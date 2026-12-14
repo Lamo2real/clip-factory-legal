@@ -11,6 +11,7 @@ import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A, Button, ErrorPanel, LinkButton, Progress, Skeleton, Swash } from "../../components/ui.tsx";
 import { count, MOMENT_LABEL, plural, timecode } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
+import { useThrottled } from "../../lib/throttle.ts";
 import { useDeletedJobs } from "../../lib/jobDeletes.ts";
 import { useLiveEvents, useLivePoll } from "../../lib/live.ts";
 import { applyClipEvent, applyJobEvent, withMedia } from "../../lib/liveCache.ts";
@@ -32,6 +33,8 @@ import { useLiveArrival } from "../../lib/liveArrival.ts";
 import { cropMarks } from "../../lib/pixel.ts";
 
 const NO_SKIPS: readonly Platform[] = [];
+/** The views card is worked out again at most this often while new numbers stream in (§78). */
+export const VIEWS_EVERY_MS = 30_000;
 
 /** The most review clips Home sends to its row; the row draws as many as fit across (screens.css, `.home-row__cards`). */
 export const TEASERS_MAX = 6;
@@ -63,6 +66,9 @@ export function Home() {
   const { error, setData, reload } = lists;
   // The views card loads on its own (§72): the lists draw as soon as they are in.
   const numbers = useLoad(loadViews, "", "home-views");
+  // New numbers come in bursts while the stats refresh (each post read is a live "post" event): the views card is
+  // worked out again at most every 30 seconds, and once more after the last of a burst (§78).
+  const reloadViews = useThrottled(() => void numbers.reload(), VIEWS_EVERY_MS);
   const data: HomeData | null = lists.data
     ? { ...lists.data, views: numbers.data?.views ?? null, postsChecked: numbers.data?.postsChecked ?? 0 }
     : null;
@@ -114,11 +120,11 @@ export function Home() {
             .getClip(clipId)
             .then((fresh) => setData((d) => (d ? { ...d, review: withMedia(d.review, fresh) } : d)))
             .catch(() => undefined);
-      } else if (e.type === "post") void numbers.reload(); // New numbers: the views total is worked out again.
+      } else if (e.type === "post") reloadViews(); // New numbers: the views total is worked out again.
     },
     () => {
       void reload();
-      void numbers.reload();
+      reloadViews();
     },
   );
   useLivePoll(
