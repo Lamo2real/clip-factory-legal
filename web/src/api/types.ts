@@ -1144,6 +1144,44 @@ export interface ClipPerformance {
   weekAnchorAt: string;
 }
 
+/** §82: one app's best hour to post (UTC), from the day-7 views of its posts of the last 90 days. */
+export interface BestTime {
+  platform: Platform;
+  /** Posts with a day-7 number. */
+  measured: number;
+  /** Set when there is no answer yet: how many more measured posts it needs. */
+  needed?: number;
+  hourUtc?: number;
+  /** The median day-7 views of posts at that hour, and of all its posts. */
+  views?: number;
+  typical?: number;
+  posts?: number;
+}
+
+export interface WeekTotalPart {
+  posts: number;
+  views: number;
+  day7Views: number;
+  measured: number;
+}
+
+/** §82: one ISO week (UTC) of posts, kept for good. */
+export interface WeekTotal extends WeekTotalPart {
+  week: string;
+  from: string;
+  to: string;
+  platforms: Partial<Record<Platform, WeekTotalPart>>;
+  final: boolean;
+}
+
+/** GET /v1/numbers (§82). */
+export interface NumbersView {
+  bestTimes: BestTime[];
+  bestTimesAt: string | null;
+  /** Newest first, at most 26. */
+  weeks: WeekTotal[];
+}
+
 export interface RefreshResult {
   platform: Platform;
   status: "started" | "too_soon" | "blocked" | "not_posted" | "not_connected" | "private";
@@ -2598,6 +2636,8 @@ export interface Api {
   clipPerformance(clipId: string): Promise<ClipPerformance>;
   /** POST /v1/clips/{clipId}/stats/refresh: one result per platform asked (default all five). */
   refreshStats(clipId: string, platforms?: Platform[]): Promise<RefreshResult[]>;
+  /** GET /v1/numbers: the best hour per app and the weekly totals (§82). */
+  getNumbers(): Promise<NumbersView>;
   /** GET /v1/weeks/{week}?from=&to= */
   getWeek(week: string, from: string, to: string): Promise<WeekView>;
   /** PUT /v1/weeks/{week}/best: 202 when the picks changed (learning starts), 200 when they did not. */

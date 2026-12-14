@@ -1,5 +1,5 @@
 {
-  "version": "3d2d399e4c98",
+  "version": "66a1d0526ea3",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -24,10 +24,13 @@
     "src/screens/campaigns/CampaignPaste.tsx",
     "src/screens/campaigns/bits.tsx",
     "src/screens/campaigns/liftOrder.ts",
+    "src/screens/clip/ClipCompare.tsx",
     "src/screens/clip/ClipEngagement.tsx",
     "src/screens/clip/ClipFit.tsx",
     "src/screens/clip/ClipFollowers.tsx",
+    "src/screens/clip/ClipNumbers.tsx",
     "src/screens/clip/ClipPerformance.tsx",
+    "src/screens/clip/numbers.ts",
     "src/screens/home/CampaignsRow.tsx",
     "src/screens/home/FollowersTile.tsx",
     "src/screens/home/HitsTile.tsx",
@@ -4955,6 +4958,7 @@
         "not",
         "done",
         "yet",
+        "pick",
         "engagement",
         "long",
         "people",
@@ -4964,10 +4968,9 @@
         "key",
         "points",
         "review",
-        "loading",
-        "check",
-        "views",
-        "delete"
+        "best",
+        "time",
+        "post"
       ],
       "answer": "A clip's page shows how it does on each app. Tap a clip in Library to open it.",
       "steps": [

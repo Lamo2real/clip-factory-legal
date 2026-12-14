@@ -16,6 +16,7 @@ import { savedSkillCopy, skillsApi, type MockSkillControls } from "./skills.ts";
 import { lessonsApi, type LessonsFault } from "./lessons.ts";
 import { followsApi } from "./follows.ts";
 import { followersApi } from "./followers.ts";
+import { mockNumbers } from "./numbers.ts";
 import { followUpPickedFor, viralMockApi, VIRAL_UNKNOWN } from "./viral.ts";
 import { dashData, mockMoneyGrant, moneyApi } from "./money.ts";
 import { pushApi } from "./push.ts";
@@ -1696,6 +1697,10 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     async refreshStats(clipId, platforms) {
       await delay(120, 260);
       return stats.refresh(clipId, platforms);
+    },
+    async getNumbers() {
+      await delay();
+      return mockNumbers();
     },
     async getWeek(week, from, to) {
       await delay();

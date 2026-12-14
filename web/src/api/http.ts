@@ -16,6 +16,7 @@ import type {
   Clip,
   ClipFile,
   ClipPerformance,
+  NumbersView,
   Job,
   JobDeleted,
   KeyCheck,
@@ -207,6 +208,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     deleteLesson: (lessonId) => call("DELETE", `/lessons/${id(lessonId)}`),
     similarClips: async (clipId) =>
       (await call<{ clips: SimilarClip[] }>("GET", `/clips/${id(clipId)}/similar`)).clips ?? [],
+    getNumbers: async () => (await call<{ numbers: NumbersView }>("GET", "/numbers")).numbers,
     clipPerformance: (clipId) => call<ClipPerformance>("GET", `/clips/${id(clipId)}/performance`),
     refreshStats: async (clipId, platforms) =>
       (await call<{ platforms: RefreshResult[] }>("POST", `/clips/${id(clipId)}/stats/refresh`, platforms ? { platforms } : {}))
