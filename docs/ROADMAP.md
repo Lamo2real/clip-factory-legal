@@ -4,7 +4,7 @@
 
 Infrastructure, CI/CD, sign-in, the clip agent on AgentCore with Claude Fable 5.1, the glass web app (phone, browser,
 desktop PWA), skills in Settings, review with Confirm and Decline, and the learnings loop. Confirmed clips wait as "pending integration". Added after the first build: Get the app per device,
-the unsigned Mac and Windows desktop app, the update bar with area labels and the eased Reload, and the kid-proof
+the unsigned Mac and Windows desktop app (and a Linux AppImage, [CONTRACTS.md §82](CONTRACTS.md)), the update bar with area labels and the eased Reload, and the kid-proof
 rules ([CONTRACTS.md §12](CONTRACTS.md#12-get-the-app-updates-and-kid-proof-ux-added-by-the-owner-after-the-first-build)).
 Added by the serverless expansion ([CONTRACTS.md §14](CONTRACTS.md#14-serverless-expansion-websocket-api-rest-api-durable-functions-s3-vectors)):
 two Lambda durable functions (the job flow with the agent callback, and the clip flow with publishing, the 48-hour wait
@@ -208,8 +208,6 @@ Still open in phase 2:
   - Windows: an Authenticode certificate (or Azure Trusted Signing) used by the `desktop` job to sign the installer
     and the app, which also quiets SmartScreen once the file builds reputation.
   - Then drop the first-open hint from the Get the app card.
-- **Linux download**: an `.AppImage` from an `ubuntu-latest` runner, listed in `downloads/manifest.json` (the card
-  already supports it).
 
 ### Not planned
 

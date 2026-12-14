@@ -1,15 +1,15 @@
 ## Desktop downloads
 
-The Mac `.dmg` and Windows `.exe` offered by **Get the app** are built by the `desktop` job in
+The Mac `.dmg`, Windows `.exe` and Linux `.AppImage` offered by **Get the app** are built by the `desktop` job in
 [desktop.yml](../.github/workflows/desktop.yml) ([CONTRACTS.md §12.3](CONTRACTS.md#123-desktop-wrapper-desktop-tauri-v2),
 [ARCHITECTURE.md flow 12](ARCHITECTURE.md#12-get-the-app-and-the-desktop-wrapper)).
 
-| | Mac | Windows |
-|---|---|---|
-| Runner | `macos-latest` | `windows-latest` |
-| Build | Tauri v2, target `universal-apple-darwin` (Apple silicon and Intel in one file) | Tauri v2, NSIS installer (installs for the current user, no admin prompt; fetches WebView2 if the PC lacks it) |
-| File in the web bucket | `downloads/Clip-Factory.dmg` | `downloads/Clip-Factory-Setup.exe` |
-| Signed | No (see below) | No (see below) |
+| | Mac | Windows | Linux ([CONTRACTS.md §82](CONTRACTS.md)) |
+|---|---|---|---|
+| Runner | `macos-latest` | `windows-latest` | `ubuntu-22.04` (the oldest Ubuntu with WebKitGTK 4.1, so the AppImage also runs on older distributions) |
+| Build | Tauri v2, target `universal-apple-darwin` (Apple silicon and Intel in one file) | Tauri v2, NSIS installer (installs for the current user, no admin prompt; fetches WebView2 if the PC lacks it) | Tauri v2, `--bundles appimage` (x86_64; one file, nothing to install) |
+| File in the web bucket | `downloads/Clip-Factory.dmg` | `downloads/Clip-Factory-Setup.exe` | `downloads/Clip-Factory.AppImage` |
+| Signed | No (see below) | No (see below) | Not needed (the update itself is signed) |
 
 **When it runs.** After every successful deploy of `main` (desktop.yml starts when deploy.yml finishes, builds that
 deploy's commit and reads the app address, bucket and CloudFront id that the deploy's `infra` job handed off in the
@@ -39,12 +39,13 @@ The app address is read from the Terraform output `app_url` and built into the a
 (npm, cargo and the Tauri CLI run there, and none of them may be able to assume the deploy role); it hands the
 installer to the small `desktop-upload` job, which assumes the role and copies it to the bucket. Then
 `desktop-manifest` rewrites `downloads/manifest.json`
-(`{ "version", "files": { "mac": { "path", "size" }, "windows": { "path", "size" } } }`) with no caching and
+(`{ "version", "files": { "mac": { "path", "size" }, "windows": { "path", "size" }, "linux": { "path", "size" } } }`,
+a file only when it is in the bucket; `scripts/test-desktop-manifest.sh` runs this step against a fake bucket) with no caching and
 invalidates `/downloads/*` in CloudFront, so nobody gets an old file under the same name.
 
 **Updates for installed apps** ([CONTRACTS.md §12.6](CONTRACTS.md), [ADR-46](DECISIONS.md)). The build also makes a
 bundle signed with the `TAURI_SIGNING_PRIVATE_KEY` secret (given to the build step only). `desktop-upload` stores it
-under `downloads/updates/<version>/` and writes `downloads/updates/<mac|windows>.json`; `desktop-manifest` then writes
+under `downloads/updates/<version>/` and writes `downloads/updates/<mac|windows|linux>.json`; `desktop-manifest` then writes
 `downloads/latest.json`, which every installed app reads at start and every 6 hours. The run summary says which
 version installed apps update to.
 

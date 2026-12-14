@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "aa3a9665ecd7",
  "parts": [
   {
    "id": "app-map",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. Linux download: an AppImage in Get the app (2026-12-14)",
+   "line": "The ROADMAP's \"Linux download\". §12.1 already let the Get the app card offer /downloads/Clip-Factory.AppImage on",
+   "chars": 3194
   },
   {
    "id": "adr-01",
@@ -1380,6 +1386,12 @@
    "chars": 975
   },
   {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 The Linux download is an AppImage built on the oldest Ubuntu with WebKitGTK 4.1",
+   "line": "Get the app already offered a Linux file when the manifest listed one (§12.1), but desktop.yml built",
+   "chars": 1276
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1430,8 +1442,8 @@
   {
    "id": "deployment-desktop-downloads",
    "title": "DEPLOYMENT: Desktop downloads",
-   "line": "The Mac .dmg and Windows .exe offered by Get the app are built by the desktop job in",
-   "chars": 6633
+   "line": "The Mac .dmg, Windows .exe and Linux .AppImage offered by Get the app are built by the desktop job in",
+   "chars": 7102
   },
   {
    "id": "deployment-clip-numbers-and-their-limits",
