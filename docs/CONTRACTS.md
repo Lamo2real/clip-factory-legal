@@ -24396,7 +24396,7 @@ Asked whether the 5 dots under Home's and Library's views number should be his l
   clips deleted on this device, as its totals do; a deleted clip's posts are gone on the server.
 - **D3. Bright or dim.** Bright (the existing vermilion) when the clip's summed views are at or above the median of the
   clips posted in the last 30 days, the 5 themselves included (an even count takes the middle two's average), and only when it has at least one view, so posts not read yet never all show bright. Dim:
-  the same dot as a quiet `--ink-3` ring at low opacity, no colour of its own. Fewer than 5 posted clips show that
+  the same dot filled with `--ink-3` at low opacity (no ring: no visible edges), no colour of its own. Fewer than 5 posted clips show that
   many dots; none show none (the row keeps its height, so the card never jumps).
 - **D4. Where the numbers come from.** Home: `GET /v1/insights/recent` adds `lastFive: [{clipId, views, good}]`, newest
   first (additive; the 48-hour sum, `views` and `posts` are unchanged). It is worked out from the posts the route

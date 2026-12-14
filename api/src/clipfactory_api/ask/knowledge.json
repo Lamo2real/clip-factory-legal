@@ -1,5 +1,5 @@
 {
- "version": "b859e27f9e8e",
+ "version": "57bff690232b",
  "parts": [
   {
    "id": "app-map",
@@ -519,7 +519,7 @@
    "id": "contracts-82",
    "title": "CONTRACTS: 82. The 5 dots are the last 5 posts (owner decision, 2026-12-14)",
    "line": "Asked whether the 5 dots under Home's and Library's views number should be his last 5 posts or go, the owner",
-   "chars": 2628
+   "chars": 2652
   },
   {
    "id": "adr-01",
