@@ -11,8 +11,7 @@ import {
   addFiles,
   ATTACH_HINT,
   ATTACHMENT_ACCEPT,
-  canRead,
-  CANT_READ,
+  unreadLine,
   chipsFromDraft,
   isImageType,
   removeChip,
@@ -339,9 +338,9 @@ function AttachChip({ chip, thumb, onRemove, onRetry }: { chip: Chip; thumb?: st
           </span>
         ) : chip.state === "uploading" ? (
           <Progress value={chip.progress} label={`Uploading ${chip.name}`} />
-        ) : !canRead(chip.type) ? (
+        ) : unreadLine(chip.type, chip.size) ? (
           <span className="attach-chip__line">
-            {bytes(chip.size)} · {CANT_READ}
+            {bytes(chip.size)} · {unreadLine(chip.type, chip.size)}
           </span>
         ) : (
           <span className="attach-chip__line">{bytes(chip.size)}</span>

@@ -54,6 +54,60 @@ export interface Toaster {
 
 export const UNDO_MS = 8000;
 
+/**
+ * A toast's own clock (its time on screen, or an Undo toast's time to decide): it stops while the pointer is on the
+ * toast or the keyboard is in it, and goes on with the time it had left once both have left (UX: nothing goes away
+ * while you are reading it or reaching for Undo).
+ */
+export class ToastClock {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private startedAt = 0;
+  private left: number;
+  private done = false;
+
+  constructor(
+    ms: number,
+    private readonly fire: () => void,
+    private readonly now: () => number = () => Date.now(),
+  ) {
+    this.left = Math.max(0, ms);
+    this.resume();
+  }
+
+  /** The time it still has (ms). */
+  remaining(): number {
+    return this.timer === null ? this.left : Math.max(0, this.left - (this.now() - this.startedAt));
+  }
+
+  get paused(): boolean {
+    return !this.done && this.timer === null;
+  }
+
+  pause(): void {
+    if (this.done || this.timer === null) return;
+    this.left = this.remaining();
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  resume(): void {
+    if (this.done || this.timer !== null) return;
+    this.startedAt = this.now();
+    this.timer = setTimeout(() => {
+      this.done = true;
+      this.timer = null;
+      this.fire();
+    }, this.left);
+  }
+
+  /** Stops for good (the toast went some other way): it never fires. */
+  stop(): void {
+    this.done = true;
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+  }
+}
+
 const Ctx = createContext<Toaster | null>(null);
 
 type SayTone = "success" | "error" | "info";
@@ -153,16 +207,52 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
   // When the last toast started to lift (performance.now() ms): the next one waits for it to be mostly landed.
   const lastLift = useRef(Number.NEGATIVE_INFINITY);
   // Undo toasts that have not been decided yet: id → what to run.
-  const pending = useRef(new Map<number, UndoOptions & { timer: ReturnType<typeof setTimeout> }>());
+  const pending = useRef(new Map<number, UndoOptions>());
+  // Every toast's clock (it goes, or its Undo is decided, when it runs out), paused while it is hovered or focused.
+  const clocks = useRef(new Map<number, ToastClock>());
+  // Which toasts the pointer is on, and which one the keyboard is in: either one holds its clock.
+  const hovered = useRef(new Set<number>());
+  const focused = useRef(new Set<number>());
+  const [paused, setPaused] = useState<ReadonlySet<number>>(() => new Set());
 
-  const dismiss = useCallback((id: number) => setItems((all) => all.filter((t) => t.id !== id)), []);
+  const dismiss = useCallback((id: number) => {
+    clocks.current.get(id)?.stop();
+    clocks.current.delete(id);
+    hovered.current.delete(id);
+    focused.current.delete(id);
+    setPaused((all) => {
+      if (!all.has(id)) return all;
+      const next = new Set(all);
+      next.delete(id);
+      return next;
+    });
+    setItems((all) => all.filter((t) => t.id !== id));
+  }, []);
+
+  /** Holds or frees a toast's clock: held while the pointer is on it or the keyboard is in it. */
+  const hold = useCallback((id: number, how: "hover" | "focus", on: boolean) => {
+    const set = how === "hover" ? hovered.current : focused.current;
+    if (on) set.add(id);
+    else set.delete(id);
+    const clock = clocks.current.get(id);
+    if (!clock) return;
+    const held = hovered.current.has(id) || focused.current.has(id);
+    if (held) clock.pause();
+    else clock.resume();
+    setPaused((all) => {
+      if (all.has(id) === held) return all;
+      const next = new Set(all);
+      if (held) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
 
   const commit = useCallback(
     (id: number) => {
       const p = pending.current.get(id);
       if (!p) return;
       pending.current.delete(id);
-      clearTimeout(p.timer);
       dismiss(id);
       p.onCommit();
     },
@@ -174,7 +264,6 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
       const p = pending.current.get(id);
       if (!p) return;
       pending.current.delete(id);
-      clearTimeout(p.timer);
       dismiss(id);
       p.onUndo();
     },
@@ -187,7 +276,6 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
       const p = pending.current.get(id);
       if (!p) return;
       pending.current.delete(id);
-      clearTimeout(p.timer);
       dismiss(id);
     },
     [dismiss],
@@ -222,7 +310,7 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
       });
       if (tone === "error" && !quiet) onErrorRef.current?.();
       // Its time counts from the call, as always (a wait behind the toast before it is at most a quarter second).
-      if (tone !== "undo") setTimeout(() => dismiss(id), life);
+      if (tone !== "undo") clocks.current.set(id, new ToastClock(life, () => dismiss(id)));
       return id;
     },
     [dismiss],
@@ -232,7 +320,8 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
     (text: string, options: UndoOptions, className?: string) => {
       const ms = options.ms ?? UNDO_MS;
       const id = push("undo", text, ms, undefined, options.icon, false, className);
-      pending.current.set(id, { ...options, timer: setTimeout(() => commit(id), ms) });
+      pending.current.set(id, options);
+      clocks.current.set(id, new ToastClock(ms, () => commit(id)));
       const signal = options.signal;
       if (signal?.aborted) drop(id);
       else signal?.addEventListener("abort", () => drop(id), { once: true });
@@ -366,8 +455,19 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
       <div
         key={t.id}
         data-rise={t.id}
-        className={`toast toast--${t.tone} glass${t.className ? ` ${t.className}` : ""}`}
+        className={`toast toast--${t.tone} glass${t.className ? ` ${t.className}` : ""}${paused.has(t.id) ? " is-paused" : ""}`}
         style={t.wait > 0 ? { animationDelay: `${t.wait}ms` } : undefined}
+        // Reading it or reaching for Undo holds its time (and the Undo countdown); leaving lets it go on.
+        // A real move of the mouse onto it, not a toast that slid in under a pointer standing still (Chrome's own
+        // moves after a layout change carry no movement); a finger never hovers.
+        onPointerMove={(e) => {
+          if (e.pointerType !== "touch" && (e.movementX || e.movementY) && !hovered.current.has(t.id)) hold(t.id, "hover", true);
+        }}
+        onPointerLeave={() => hold(t.id, "hover", false)}
+        onFocus={() => hold(t.id, "focus", true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hold(t.id, "focus", false);
+        }}
       >
         {/* A done toast ends in the one "done" tick (§79): it draws itself in once the toast has landed, then pops once. */}
         {t.tone === "success" && !t.icon ? <DoneTick size={18} delay={t.wait + t.land} /> : <Icon name={icon(t)} />}

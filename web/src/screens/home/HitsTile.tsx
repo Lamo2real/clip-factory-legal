@@ -18,6 +18,7 @@ import { count, PLATFORM_LABEL } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
 import { prefersReducedMotion } from "../../lib/prefs.ts";
+import { cheerOnNextTap } from "../../lib/sound.ts";
 import { sounds } from "../../lib/sounds.ts";
 import { autoPostsHits, markHit, seenHit, tileWords, whyWords } from "../../lib/viral.ts";
 import { lift, useArrival } from "../../lib/arrival.ts";
@@ -50,7 +51,8 @@ export function HitsTile() {
     if (!fresh) return;
     for (const id of fresh.split(",")) markHit(id);
     if (!prefersReducedMotion()) burst(tile.current ? centerOf(tile.current) : undefined, 90);
-    sounds.play("success");
+    // Sounds only answer a tap: a hit found as Home loads cheers on the owner's next tap, not on its own.
+    cheerOnNextTap(sounds);
   }, [fresh]);
   if (!hits.length) return null;
   return (

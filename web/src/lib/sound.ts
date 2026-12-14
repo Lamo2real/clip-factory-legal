@@ -68,6 +68,18 @@ function describe(target: EventTarget | null): string {
   return (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40);
 }
 
+/**
+ * True once the page has had a tap or a key press (the browser's own sticky user activation). Before that a browser
+ * will not start audio and says so in the console ("The AudioContext was not allowed to start"), so the engine builds
+ * nothing until then: a sound asked for on page load (an error toast, a hit seen for the first time) is silent.
+ * Browsers without `navigator.userActivation` (older Safari) are taken as tapped, as before.
+ */
+export function hasTapped(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  return ua ? ua.hasBeenActive : true;
+}
+
 const isAndroid = () => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
 /** Which recipe plays for each kind: the owner's Click sound and Error sound settings (1..30). */
@@ -97,6 +109,8 @@ export class SoundEngine {
   private context(): AudioContext | null {
     const Ctor = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
     if (!Ctor) return null;
+    // Only after the first tap: an AudioContext made before it is refused by the browser (and warned about).
+    if (!this.ctx && !hasTapped()) return null;
     try {
       this.ctx ??= new Ctor();
       // Not only "suspended": WebKit also has a non-standard "interrupted" state (a phone call, Siri, another app
@@ -156,7 +170,7 @@ export class SoundEngine {
       if (log.length > 200) log.splice(0, log.length - 200);
     }
     if (muted) return;
-    if (isAndroid()) navigator.vibrate?.(kind === "deny" ? [14, 50, 14] : kind === "success" ? [10, 40, 10, 40, 18] : 8);
+    if (isAndroid() && hasTapped()) navigator.vibrate?.(kind === "deny" ? [14, 50, 14] : kind === "success" ? [10, 40, 10, 40, 18] : 8);
     const ctx = this.context();
     if (!ctx) return;
     try {

@@ -152,6 +152,11 @@ export interface Job {
   attachments?: JobAttachment[];
   /** Split screen (owner request, 2026-12-13): the owner's game video plays under the clip. Absent when off. */
   splitScreen?: SplitScreen;
+  /**
+   * BR-04 AC2: the video had fewer good moments than the job's minimum, so it made fewer clips (set by the agent; how
+   * many short of the minimum). Absent when it made enough, and on jobs from before the field.
+   */
+  shortOf?: number;
   createdAt: string;
   updatedAt: string;
 }

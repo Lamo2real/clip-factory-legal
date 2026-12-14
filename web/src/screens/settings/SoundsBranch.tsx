@@ -90,24 +90,22 @@ function SoundGroup({
   onTurnOn: (target: HTMLElement) => void;
   onPick: (id: number) => void;
 }) {
-  const toast = useToast();
   const label = kind === "tap" ? "Click sound" : "Error sound";
   // The card picked by a tap just now settles and its badge draws the done tick; a card picked on load just shows it.
   const [fresh, setFresh] = useState<number | null>(null);
-  /** Plays and picks the card's sound; false when Sounds is off (nothing was heard, so nothing moves). */
+  /**
+   * Picks the card's sound and plays it. With Sounds off it still picks, silently (UX-15 AC6): the Picked badge moves
+   * and draws its tick, but nothing plays and the number sends out no sound rings, so false comes back.
+   */
   function tap(e: MouseEvent<HTMLButtonElement>, sound: SoundRecipe): boolean {
-    // With Sounds off a tap cannot be heard, so it does not pick a sound you never heard.
-    if (!soundsOn) {
-      toast.info("Sounds are off. Turn them on to hear it first.", PRACTICE);
-      return false;
-    }
-    // The card plays its own sound (data-sound="off" keeps the usual click sound out of the way).
-    sounds.play(kind, e.currentTarget, sound.id);
-    replay(e.currentTarget, "is-playing");
     if (sound.id !== picked) {
       setFresh(sound.id);
       onPick(sound.id);
     }
+    if (!soundsOn) return false;
+    // The card plays its own sound (data-sound="off" keeps the usual click sound out of the way).
+    sounds.play(kind, e.currentTarget, sound.id);
+    replay(e.currentTarget, "is-playing");
     return true;
   }
   return (

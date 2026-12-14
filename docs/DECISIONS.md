@@ -3626,3 +3626,20 @@ likes, comments and shares; views are their own two choices.
   about the same read capacity.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
+
+## ADR-147 Toasts pause while read, audio waits for the first tap
+
+- **Context.** Toasts left on a timer even while the owner was reading one or reaching for Undo. The sound engine could
+  build its AudioContext before any tap (an error toast during load, Home's hit cheer), which the browser refuses and
+  warns about. With Sounds off a sound card tap did nothing at all, against UX-15 AC6.
+- **Decision.** Each toast runs on a `ToastClock` that pauses while it is hovered (a real mouse move) or focused, Undo's
+  commit and countdown bar included (§82 T1). The engine builds no AudioContext until
+  `navigator.userActivation.hasBeenActive` (T2), and the hit cheer moved to `cheerOnNextTap` (T3). A card tap with
+  Sounds off picks silently (T4). Chips say "Too big to read, saved" above the agent's own image and PDF limits (T5).
+  A job with `shortOf` shows one plain note (T6).
+- **Why movement, not pointerenter.** Chrome fires pointer events when a toast appears under a pointer that is
+  standing still. A toast must not freeze because it landed under the mouse.
+- **Why not make sounds before the first tap some other way.** Browsers do not allow it. Sounds only ever answer a tap
+  (§15.3), so nothing that should be heard is lost.
+- **Consequences.** No new stored shape except the optional `shortOf` the agent adds. No change to auto-posting,
+  accounts or infrastructure.

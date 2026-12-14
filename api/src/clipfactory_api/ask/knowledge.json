@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "e96c52df663b",
  "parts": [
   {
    "id": "app-map",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. Toasts wait while you read them, sounds wait for the first tap, big files and short jobs say so (2026-12-14)",
+   "line": "Under the owner's request to \"fulfill the business requirements ... and then finish the project\" (finish plan,",
+   "chars": 3569
   },
   {
    "id": "adr-01",
@@ -1378,6 +1384,12 @@
    "title": "DECISIONS: ADR-146 Home's 48-hour views read three values of metrics, not the whole map",
    "line": "Reading the posts in six slices at once (ADR-145) only took the posts read from 364 to 308 ms. The cost",
    "chars": 975
+  },
+  {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 Toasts pause while read, audio waits for the first tap",
+   "line": "Toasts left on a timer even while the owner was reading one or reaching for Undo. The sound engine could",
+   "chars": 1384
   },
   {
    "id": "architecture-overview",

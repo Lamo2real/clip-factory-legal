@@ -45,3 +45,23 @@ describe("JobNote", () => {
     expect(job.steps.find((s) => s.key === "select")?.status).toBe("done");
   });
 });
+
+describe("JobShortNote (BR-04 AC2)", () => {
+  it("says plainly when the video had fewer good moments than the minimum", async () => {
+    const { JobShortNote, shortLine } = await import("../src/screens/jobs/JobNote.tsx");
+    act(() => root.render(<JobShortNote job={{ status: "ready", clipCount: 3, shortOf: 2 }} />));
+    expect(host.textContent).toBe("This video only had 3 good moments.");
+    expect(shortLine(1)).toBe("This video only had 1 good moment.");
+    expect(shortLine(0)).toBe("This video had no good moments.");
+  });
+
+  it("shows nothing when shortOf is missing (enough clips, or an agent from before the field) or the job is not done", async () => {
+    const { JobShortNote } = await import("../src/screens/jobs/JobNote.tsx");
+    act(() => root.render(<JobShortNote job={{ status: "ready", clipCount: 3 }} />));
+    expect(host.textContent).toBe("");
+    act(() => root.render(<JobShortNote job={{ status: "ready", clipCount: 8, shortOf: 0 }} />));
+    expect(host.textContent).toBe("");
+    act(() => root.render(<JobShortNote job={{ status: "running", clipCount: 3, shortOf: 2 }} />));
+    expect(host.textContent).toBe("");
+  });
+});
