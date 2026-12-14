@@ -51,6 +51,17 @@ async function on(page: Page, extra?: () => void) {
   if (extra) await page.addInitScript(extra);
 }
 
+/**
+ * Clip Factory's "Set up posting" list finished (the owner's own state): its pill, which shares a phone's top bar with
+ * the brand and gets the brand's name's room (§82, e2e/phone-shell.spec.ts), is not on screen.
+ */
+async function setupDone(page: Page) {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("cf-mock-setup-skipped"))
+      sessionStorage.setItem("cf-mock-setup-skipped", JSON.stringify(["youtube", "tiktok", "instagram", "facebook", "x"]));
+  });
+}
+
 /** A brand-new studio: nothing set up, nothing connected, no developer app picked (the mock's `fresh` knob). */
 async function fresh(page: Page) {
   await on(page, () => {
@@ -103,6 +114,7 @@ test.describe("switching", () => {
 
   test("on the smallest phone (320 px) the top bar's toggle is a full 48 px one (the brand keeps its mark, drops its name) and switches in one tap", async ({ page }) => {
     await on(page);
+    await setupDone(page);
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/review");
     await settle(page);
@@ -122,6 +134,7 @@ test.describe("switching", () => {
 
   test("E16: from 340 px up the brand keeps its name, and every phone width has a toggle of 44 px or more both ways", async ({ page }) => {
     await on(page);
+    await setupDone(page);
     for (const width of [320, 340, 360, 390, 430]) {
       await page.setViewportSize({ width, height: 760 });
       await page.goto("/review");

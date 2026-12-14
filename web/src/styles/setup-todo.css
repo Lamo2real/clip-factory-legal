@@ -21,6 +21,71 @@ html:has(.setup-todo[data-mode="pill"]) {
 .app:has(> .setup-todo[data-mode="pill"]) .shell {
   padding-top: calc(var(--top-line) + var(--todo-top));
 }
+/* Phones (§82): the pill sits in the top bar's own row, between the logo and the shell's switch, so the page starts
+   on the top line (--todo-top 0) and the switch is exactly where Clips Funded has it (§45.38 S1, S2). The brand keeps
+   its logo and gives the pill its name's room; under 375 px the logo gives way too. Once the page scrolls the pill
+   floats there on its own: no glass band lies across the top of a phone, ever (§11.1). Its own float glass holds its
+   words over whatever passes under it. --todo-clear stays: a sticky part of a page stops below the pill. */
+@media (max-width: 767.98px) {
+  html:has(.setup-todo[data-mode="pill"]) {
+    --todo-top: 0px;
+    /* Tab, or a link to a #part, scrolls a control to below the pill, never under it. */
+    scroll-padding-top: calc(var(--top-line) + var(--h3) + var(--s4));
+  }
+  .setup-todo-bar {
+    display: none;
+  }
+  .setup-todo[data-mode="pill"] {
+    /* Right after the logo (T1 wide) and 4 px of air; never past the switch's room (--ws-topbar-w, layout.css). */
+    left: calc(max(var(--gutter), env(safe-area-inset-left)) + var(--t1) + var(--s7));
+    right: auto;
+    max-width: calc(
+      100vw - max(var(--gutter), env(safe-area-inset-left)) - var(--t1) - 2 * var(--s7) - var(--ws-topbar-w) -
+        max(var(--gutter), env(safe-area-inset-right))
+    );
+  }
+  /* The pill in the row: its words and its count stay (a ring and a number alone do not say what it is), the ring
+     gives way, and it is a step smaller, still a full 48 px tap. (One class more than the rules below, which come
+     later in this file.) */
+  .setup-todo .setup-todo__pill {
+    gap: var(--s4);
+    max-width: 100%;
+    padding: var(--s6) var(--s6) var(--s6) var(--s5);
+    font-size: var(--fs-small);
+  }
+  .setup-todo .setup-todo__pill-ring {
+    display: none;
+  }
+  .setup-todo .setup-todo__pill-count {
+    padding: var(--s8) var(--s6);
+  }
+  .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand {
+    min-width: var(--t1);
+  }
+  .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand__name {
+    display: none;
+  }
+  /* "All set!" stands where the pill was, from the logo to the switch's room, and lets taps through. */
+  .setup-todo--done[data-mode="pill"] {
+    max-width: none;
+    right: calc(var(--ws-topbar-w) + var(--s7) + max(var(--gutter), env(safe-area-inset-right)));
+  }
+}
+@media (max-width: 374.98px) {
+  .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand {
+    display: none;
+  }
+  .app:has(> .setup-todo[data-mode="pill"]) .topbar > :is(.ws-switch-host--topbar, .live-dot) {
+    margin-left: auto;
+  }
+  .setup-todo[data-mode="pill"] {
+    left: max(var(--gutter), env(safe-area-inset-left));
+    max-width: calc(
+      100vw - max(var(--gutter), env(safe-area-inset-left)) - var(--s7) - var(--ws-topbar-w) -
+        max(var(--gutter), env(safe-area-inset-right))
+    );
+  }
+}
 @media (min-width: 768px) {
   /* The pill strip, measured from the top line (768 to 939 px, where the page is too narrow to share its first row
      with the pill): the pill sits on the line, the page starts below the strip's glass bar. --todo-clear is that bar

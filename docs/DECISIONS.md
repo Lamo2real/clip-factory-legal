@@ -3626,3 +3626,18 @@ likes, comments and shares; views are their own two choices.
   about the same read capacity.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
+
+## ADR-147 The phone setup pill shares the top bar row
+
+- **Context.** On a phone the "Set up posting" pill had a strip of its own above Clip Factory's page, so Clip
+  Factory's top bar (the shell's switch in it) sat 60 px lower than Clips Funded's, against the owner's "in the same
+  place no matter what" (§45.38). Once scrolled, the strip became a glass band across the top, against "no band
+  across the top of a phone, ever".
+- **Decision.** Below 768 px the pill sits in the top bar's own row, between the logo and the switch, with its words
+  and count but no ring; the brand gives it its name's room (its logo too under 375 px), and the band is never drawn
+  (§82). The switch host is as wide as its parts, so its box matches in both apps.
+- **Why not a smaller pill (ring and number only).** A ring and a number alone do not say what it is (§17.13). **Why
+  not a second row under the top bar.** The pill would float 60 px down the screen once the top bar scrolls away, and
+  the page would still start lower than Clips Funded's.
+- **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
+  owner's setup is finished, so his top bar is unchanged.

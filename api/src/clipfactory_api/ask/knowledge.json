@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "00b24f04c46a",
  "parts": [
   {
    "id": "app-map",
@@ -93,7 +93,7 @@
    "id": "contracts-11",
    "title": "CONTRACTS: 11. Design system (summary; details in docs/UX_DESIGN_SYSTEM.md)",
    "line": "Colours (owner request 2026-11-18, ADR-43): Bottle Green #0F372B (the surface), Bone #EFE7DA (the",
-   "chars": 19130
+   "chars": 19382
   },
   {
    "id": "contracts-12",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 568989
+   "chars": 569131
   },
   {
    "id": "contracts-46",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)",
+   "line": "From the design review of the finish plan (package 10), under the owner's rules: the workspace switch \"should be in",
+   "chars": 3099
   },
   {
    "id": "adr-01",
@@ -1378,6 +1384,12 @@
    "title": "DECISIONS: ADR-146 Home's 48-hour views read three values of metrics, not the whole map",
    "line": "Reading the posts in six slices at once (ADR-145) only took the posts read from 364 to 308 ms. The cost",
    "chars": 975
+  },
+  {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 The phone setup pill shares the top bar row",
+   "line": "On a phone the \"Set up posting\" pill had a strip of its own above Clip Factory's page, so Clip",
+   "chars": 1209
   },
   {
    "id": "architecture-overview",

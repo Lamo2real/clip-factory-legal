@@ -50,6 +50,7 @@
   right: 0;
 }
 .split__chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--s4);
@@ -60,6 +61,16 @@
   color: var(--ink);
   font: inherit;
   font-weight: 600;
+}
+/* Its tap area is a full 44 px tall (T1) though the chip draws only 28: an invisible layer grows it upwards, so it never
+   reaches the count's buttons on the line below (§82). Nothing of it shows: no fill, no edge. */
+.split__chip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: max(100%, var(--t1));
 }
 /* The switch drawn at 80% (its layout box too), so the pill fits on the label line above the count's buttons. */
 .split__chip .switch {

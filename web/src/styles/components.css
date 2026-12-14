@@ -13,7 +13,7 @@
   padding: var(--s4) var(--s10);
   border-radius: var(--r4);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
@@ -41,12 +41,12 @@
 .btn--sm {
   --btn-h: var(--tap);
   padding: var(--s6) var(--s9);
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }
 .btn--lg {
   --btn-h: var(--h6);
   padding: var(--s3) var(--s12);
-  font-size: 1.02rem;
+  font-size: var(--fs-body);
 }
 .btn--block {
   display: flex;
@@ -61,17 +61,15 @@
   text-shadow: 0 1px 0 rgb(90 14 6 / 0.35);
   /* Lit from above (ADR-87): a soft top light, the shade at the bottom, the glow below. No blur of its own: the fill
      is 0.97 solid, so a backdrop blur only cost a compositing layer. */
-  box-shadow:
-    inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.22),
-    inset 0 -2px 6px rgb(90 14 6 / 0.25),
-    0 10px 24px -10px rgb(var(--vermilion-rgb) / 0.55);
+  /* Built from the shared light tokens (the raise's top light and bottom shade) and one glow below, whose size never
+     changes: hover lights the rim and warms the glow, and nothing grows or moves (§82). */
+  --cta-glow: 0 10px 24px -10px rgb(var(--vermilion-rgb) / 0.55);
+  box-shadow: var(--light-rim-2), var(--light-shade-2), var(--cta-glow);
 }
 .btn:is(.btn--primary, .btn--action):hover:not([aria-disabled="true"]) {
   background: linear-gradient(180deg, var(--cta-hover-top), var(--cta-bottom));
-  box-shadow:
-    inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.22),
-    inset 0 -2px 6px rgb(90 14 6 / 0.25),
-    0 14px 30px -10px rgb(240 122 108 / 0.6);
+  --cta-glow: 0 10px 24px -10px rgb(var(--vermilion-rgb) / 0.7);
+  box-shadow: var(--light-rim-2-hover), var(--light-shade-2), var(--cta-glow);
 }
 .btn:is(.btn--primary, .btn--action):active:not([aria-disabled="true"]) {
   background: var(--cta-pressed);
@@ -254,7 +252,11 @@
   box-shadow: var(--glass-shadow-press);
   transform: scale(var(--tap-scale));
 }
-/* Keyboard focus: the global ring (base.css --focus) stays in front of a button's own light and shadow. */
+/* Keyboard focus: the global ring (base.css --focus) stays in front of a button's own light and shadow. The call to
+   action too: its own shadow used to replace the ring, leaving only the outline (§82). */
+.btn:is(.btn--primary, .btn--action):focus-visible {
+  box-shadow: var(--focus), var(--light-rim-2), var(--light-shade-2), var(--cta-glow);
+}
 .btn:is(.btn--glass, .btn--danger):focus-visible {
   box-shadow: var(--focus), var(--glass-shadow-raise);
 }
@@ -282,6 +284,11 @@
     linear-gradient(rgb(var(--vermilion-rgb) / 0.35), rgb(var(--vermilion-rgb) / 0.35)),
     rgb(var(--smoke-deep-rgb) / 0.6);
   box-shadow: none;
+}
+/* A button that cannot act yet (Make clips before a link) still takes the keyboard (aria-disabled, never disabled):
+   it shows the ring when Tab reaches it, so the keyboard never loses its place (§82). */
+.btn.btn[aria-disabled="true"]:not(.is-loading):focus-visible {
+  box-shadow: var(--focus);
 }
 /* Forced colours (Windows High Contrast) drop fills and shadows: a system border keeps every button a button. */
 @media (forced-colors: active) {
@@ -547,7 +554,7 @@ html.reduce-motion .icon-btn:hover > svg {
   border-radius: var(--r4);
   background: transparent;
   color: var(--ink);
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
   font-weight: 600;
 }
 .password__toggle:hover {
@@ -684,7 +691,7 @@ html.reduce-motion .icon-btn:hover > svg {
   padding: var(--s4) var(--s6);
   border: 0;
   background: transparent;
-  font-size: 1rem;
+  font-size: var(--fs-body);
   text-overflow: ellipsis;
 }
 .linkbox__input::placeholder {
@@ -739,7 +746,7 @@ html.reduce-motion .icon-btn:hover > svg {
   }
 }
 .dropzone__text strong {
-  font-size: 1rem;
+  font-size: var(--fs-body);
   color: var(--ink);
 }
 /* While its file goes up the box can't change (a tap says to cancel the upload first). */
@@ -853,7 +860,7 @@ html.reduce-motion .icon-btn:hover > svg {
   padding: var(--s6) var(--s9);
   border-radius: var(--r4);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
   color: var(--ink-2);
   text-align: center;
   transition:
@@ -940,7 +947,7 @@ html.reduce-motion .icon-btn:hover > svg {
   min-width: 2.2ch;
   text-align: center;
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1121,7 +1128,8 @@ html.reduce-motion .icon-btn:hover > svg {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--vermilion);
+  /* "Working" wears the progress bar's colour (its running tip), never the red of a call to action or an error (§82). */
+  background: var(--vermilion-light);
   box-shadow: none;
 }
 .pulse-dot::after {
@@ -1129,7 +1137,7 @@ html.reduce-motion .icon-btn:hover > svg {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--vermilion);
+  background: var(--vermilion-light);
   animation: pulse 1.6s var(--ease-out) infinite;
 }
 @keyframes pulse {
@@ -1311,8 +1319,8 @@ html.reduce-motion .icon-btn:hover > svg {
 }
 .toast__text {
   flex: 1;
-  font-weight: 550;
-  font-size: 0.93rem;
+  font-weight: 600;
+  font-size: var(--fs-small);
   padding-top: 1px;
   overflow-wrap: anywhere;
 }
@@ -1352,7 +1360,7 @@ html.reduce-motion .icon-btn:hover > svg {
   padding: var(--s6) var(--s2);
   border-radius: var(--r4);
   font-weight: 600;
-  font-size: 0.86rem;
+  font-size: var(--fs-small);
   color: var(--ink-2);
   transition:
     background-color var(--dur-2) var(--ease-out),
@@ -1506,14 +1514,6 @@ html.reduce-motion .icon-btn:hover > svg {
   background: var(--vermilion);
   animation: beat 1.2s var(--ease-out) infinite;
 }
-.is-running .timeline__node::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: var(--b2) solid var(--vermilion);
-  animation: pulse 1.6s var(--ease-out) infinite;
-}
 @keyframes beat {
   50% {
     transform: scale(0.7);
@@ -1565,7 +1565,7 @@ html.reduce-motion .icon-btn:hover > svg {
   --lg-spec: 0.55;
   --lg-tail: saturate(1);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
   text-decoration: none;
   transition:
     background-color var(--dur-1),
@@ -1628,7 +1628,7 @@ html.reduce-motion .icon-btn:hover > svg {
   box-shadow: var(--light-rim-sm), var(--light-shadow-3);
   color: var(--ink);
   text-shadow: var(--text-glow);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;

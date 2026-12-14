@@ -226,22 +226,18 @@ for (const size of SIZES) {
   });
 }
 
-test("on a phone, while Clip Factory's own Set up posting pill sits above its top bar, the toggle keeps its side and size", async ({ browser }) => {
-  // That pill belongs to Clip Factory's page (it moves Clip Factory's whole page down, top bar included), so there the
-  // toggle is that much lower; it is at the same place in the top bar, the same size, at the same side.
+test("on a phone, while Clip Factory's own Set up posting pill shows, the toggle is in exactly the same place in both apps", async ({ browser }) => {
+  // The pill sits in Clip Factory's top bar row, between its logo and the switch (§82), so nothing moves Clip Factory's
+  // top bar down any more: the toggle and the Live chip are at the same place, size and side in both apps.
   const size = SIZES[3]!;
   const page = await open(browser, size, false);
   await ready(page, "/library");
+  await expect(page.locator(".setup-todo__pill")).toBeVisible();
   const clips = await place(page);
-  const bar = await page.locator('[data-app-pane="clips"] .topbar').boundingBox();
   await ready(page, "/stories/ideas");
   const stories = await place(page);
-  const top = await page.locator(".st-top").boundingBox();
-  for (const k of ["x", "width", "height"] as const) {
-    expect(Math.abs(clips.sw![k] - stories.sw![k]), k).toBeLessThanOrEqual(0.5);
-    expect(Math.abs(clips.live![k] - stories.live![k]), k).toBeLessThanOrEqual(0.5);
-  }
-  expect(Math.abs(clips.sw!.y - bar!.y - (stories.sw!.y - top!.y))).toBeLessThanOrEqual(0.5);
+  same(clips.sw, stories.sw, "the toggle");
+  same(clips.live, stories.live, "the Live chip");
   await page.context().close();
 });
 
