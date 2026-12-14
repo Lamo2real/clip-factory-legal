@@ -897,7 +897,7 @@
   background: var(--vermilion);
   box-shadow: none;
 }
-/* The 5 dots are the last 5 posts (§82): bright did well, a faded dot did not. No colour of its own and no ring (no visible edges). */
+/* The 5 dots are the last 5 posts (§83): bright did well, a faded dot did not. No colour of its own and no ring (no visible edges). */
 .stat__dots span.is-dim {
   background: var(--ink-3);
   opacity: 0.45;

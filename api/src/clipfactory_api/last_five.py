@@ -1,4 +1,4 @@
-"""The 5 dots under Home's and Library's views number: the owner's last 5 posts (docs/CONTRACTS.md §82).
+"""The 5 dots under Home's and Library's views number: the owner's last 5 posts (docs/CONTRACTS.md §83).
 
 The owner (2026-12-14), asked whether the dots should be his last 5 posts or go: "Last 5 posts".
 A post, for him, is one clip, however many apps it went to: posts are grouped by ``clipId`` and their ``metrics.views``

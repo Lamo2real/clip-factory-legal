@@ -15,7 +15,7 @@ export interface HomeData {
   views: number | null;
   /** Posts that gained views in those 48 hours. */
   postsChecked: number;
-  /** The 5 dots (§82): the last 5 posted clips. */
+  /** The 5 dots (§83): the last 5 posted clips. */
   lastFive: LastFive[];
 }
 

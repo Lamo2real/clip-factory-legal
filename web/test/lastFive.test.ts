@@ -1,4 +1,4 @@
-// The 5 dots are the last 5 posts (docs/CONTRACTS.md §82). The owner (2026-12-14): "Last 5 posts".
+// The 5 dots are the last 5 posts (docs/CONTRACTS.md §83). The owner (2026-12-14): "Last 5 posts".
 import { describe, expect, it } from "vitest";
 import type { Post } from "../src/api/types.ts";
 import { lastFive, lastFiveLabel } from "../src/lib/lastFive.ts";
@@ -26,7 +26,7 @@ function post(
   };
 }
 
-describe("lastFive (§82)", () => {
+describe("lastFive (§83)", () => {
   it("one dot per clip, newest first, views summed across its apps", () => {
     const dots = lastFive(
       [
