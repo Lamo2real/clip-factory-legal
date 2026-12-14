@@ -27,6 +27,7 @@ from . import (
     system,
     tiktok_mac,
     viral,
+    waiting,
     weeks,
 )
 
@@ -118,6 +119,9 @@ ROUTES: list[Route] = [
     route("PUT", "/v1/setup/{platform}/keys", setup.put_keys),
     route("DELETE", "/v1/setup/{platform}/keys", setup.delete_keys),
     route("POST", "/v1/setup/{platform}/check", setup.check),
+    # §17.6 P2-1: Post the waiting clips (the tap on the platform's When it's done card).
+    route("GET", "/v1/setup/{platform}/waiting", waiting.get_waiting),
+    route("POST", "/v1/setup/{platform}/waiting", waiting.post_waiting),
     route("GET", "/v1/posts", system.list_posts),
     route("GET", "/v1/insights", system.insights),
     route("GET", "/v1/insights/recent", system.recent),

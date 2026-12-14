@@ -140,9 +140,8 @@ then, and "Ask Content Rewards" asks for them); and everything CR's live API may
 §41.6).
 
 Still open in phase 2:
-1. **Clips kept before a platform was connected** stay "Waiting for connection" and are **not posted automatically**
-   after Connect. Next step: offer "Post the waiting clips" on the platform's "Connected as" card (one tap, the clip
-   flow's normal publish steps, newest first), or post them on **Try again** per clip.
+1. **Clips kept before a platform was connected**: built (CONTRACTS §82). Connect sends what fits in its answer;
+   the rest go with one tap on **Post the waiting clips**, newest first, on the platform's When it's done card.
 2. **Webhooks**: verify signatures per platform with the app secrets (`verify_signature` today returns `unverified`),
    and act on stored `HOOK#` events (for example a post removed by the platform).
 3. **A daily token keep-alive** for platforms whose refresh tokens expire when unused (TikTok's refresh token lasts

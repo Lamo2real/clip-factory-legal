@@ -319,6 +319,22 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     }
   }
 
+  /**
+   * Post the waiting clips (§17.6): the uploaded clips whose post for a connected place still waits, newest first,
+   * like the API's release.waiting_clips (no campaign post, TikTok only with the owner's choice).
+   */
+  function waitingFor(platform: Platform): Clip[] {
+    if (!setup.connected().includes(platform)) return [];
+    return store.clips
+      .filter((c) => (c.status === "posted" || c.status === "confirmed" || c.status === "failed") && !c.campaignId)
+      .filter((c) =>
+        store.posts.some(
+          (p) => p.clipId === c.clipId && p.platform === platform && p.status === "pending_integration" && !p.campaignId && (platform !== "tiktok" || !!postOptions.get(p.postId)?.privacyLevel),
+        ),
+      )
+      .sort((a, b) => (a.clipId < b.clipId ? 1 : -1));
+  }
+
   /** Test knob (window.__cfMock.posting): a kept clip whose TikTok post failed because its privacy choice is gone. */
   const posting = {
     failTikTok(): { clipId: string; postId: string; hook: string } {
@@ -1662,6 +1678,19 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     async checkSetup(platform) {
       await delay(300, 600);
       return setup.check(platform);
+    },
+    async waitingClips(platform) {
+      await delay();
+      const connected = setup.connected().includes(platform);
+      return connected ? { platform, clips: waitingFor(platform).length, account: `mock-${platform}` } : { platform, clips: 0 };
+    },
+    async postWaitingClips(platform, account) {
+      await delay(200, 400);
+      if (!setup.connected().includes(platform)) throw new ApiError(409, "conflict", `${PLATFORM_LABEL[platform]} is not connected. Press Connect again.`);
+      if (account !== `mock-${platform}`) throw new ApiError(409, "conflict", "The connected account changed. Look at the page again.");
+      const going = waitingFor(platform);
+      for (const c of going) tryAgain(c, undefined, [platform]);
+      return { platform, sent: going.length, left: 0 };
     },
     async uploadVerificationFile(filename, content) {
       await delay();

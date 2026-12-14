@@ -37,6 +37,8 @@ import type {
   TikTokMacStatus,
   SkillDetail,
   TikTokCreator,
+  WaitingClips,
+  WaitingSent,
   TikTokMarked,
   WeekView,
 } from "./types.ts";
@@ -196,6 +198,8 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
       (await call<{ setup: PlatformSetup }>("PUT", `/setup/${id(platform)}/keys`, keys)).setup,
     deleteSetupKeys: (platform) => call("DELETE", `/setup/${id(platform)}/keys`),
     checkSetup: (platform) => call<{ check: KeyCheck; setup: PlatformSetup }>("POST", `/setup/${id(platform)}/check`),
+    waitingClips: (platform) => call<WaitingClips>("GET", `/setup/${id(platform)}/waiting`),
+    postWaitingClips: (platform, account) => call<WaitingSent>("POST", `/setup/${id(platform)}/waiting`, { account }),
     uploadVerificationFile: async (filename, content) =>
       (await call<{ setup: PlatformSetup }>("POST", "/setup/tiktok/verification-file", { filename, content })).setup,
     deleteVerificationFile: (filename) => call("DELETE", `/setup/tiktok/verification-file/${id(filename)}`),

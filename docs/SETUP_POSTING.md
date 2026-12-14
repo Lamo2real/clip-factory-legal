@@ -930,8 +930,8 @@ Clip Factory stops posting to X at **$10 a month**, and never puts links in X po
   there too: open Facebook, go to **Settings & privacy** › **Settings** › **Business integrations**, find your app
   and press **Remove**.
 
-**Clips you kept before a platform was connected** stay "Waiting for connection" for that platform. They are not
-posted by themselves after you connect. New clips you keep are posted.
+**Clips you kept before a platform was connected** go up when you connect it. If some still wait, tap **Post the
+waiting clips** on that platform's page. New clips you keep are posted.
 
 **Auto-posting.** Nothing is posted until you tap **Upload**, unless you turn on **Post my clips by themselves** in
 **Settings › Posting › Auto-posting**

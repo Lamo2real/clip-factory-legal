@@ -2115,8 +2115,8 @@ only switch is `CF_DEEP=off` (Terraform `deep_analysis_enabled = false`), which 
   posting audit (it may refuse a tool used by one person); Facebook Reels may stay visible only to the owner until the
   Meta app is Live (Meta may ask for App Review first; unconfirmed); YouTube's Google app must stay **In production**,
   and Google deletes OAuth clients unused for 6 months; X charges per post.
-- **Clips kept before a platform was connected** are not posted automatically after Connect
-  ([roadmap](ROADMAP.md#phase-2-social-integrations)).
+- **Clips kept before a platform was connected** go with Connect as far as its answer time allows; the rest wait for
+  the owner's **Post the waiting clips** tap (CONTRACTS §82).
 - **Auto-posting never posts to TikTok through TikTok's API** (TikTok's rules want the creator's own pick of who can
   see each post): while **Your Mac posts TikTok** is on, his own Mac posts each clip's TikTok (CONTRACTS §47). The
   manual **Post it yourself** sheet is gone (ADR-86), so with the switch off nothing goes to TikTok until he taps
