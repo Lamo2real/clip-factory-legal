@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "b8804bd4289d",
  "parts": [
   {
    "id": "app-map",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. Platform sign-ins are kept alive every day (2026-12-14)",
+   "line": "From the build plan \"finish the project\" (phase 2, item 3 in ROADMAP). Google drops a refresh token that is not used",
+   "chars": 3183
   },
   {
    "id": "adr-01",
@@ -1380,6 +1386,12 @@
    "chars": 975
   },
   {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 Platform sign-ins are kept alive by the daily run, every 30 days",
+   "line": "Google drops a refresh token unused for 6 months and TikTok's lives 365 days. Tokens were refreshed",
+   "chars": 1386
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1491,7 +1503,7 @@
    "id": "security-what-is-protected-and-how",
    "title": "SECURITY: What is protected and how",
    "line": "HTTP API · Every route except /v1/health needs a valid access token (API Gateway JWT authorizer: issuer, audience, expiry). The user id comes from the token's s",
-   "chars": 13644
+   "chars": 13733
   },
   {
    "id": "security-platform-keys-and-tokens",

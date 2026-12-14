@@ -15,6 +15,12 @@ An EventBridge rule invokes ``cf-prod-learn`` once a day at 05:00 UTC (``source 
    right after step 1); the new day-7 winners with enough views are hits too; early numbers not judged yet are judged
    (the safety net when the stats kick was lost); then hits move on and follow-ups start (when ``flows`` is set). Each
    of these is logged (``viral.owner_failed``) and never stops the lessons.
+7. **Keep sign-ins alive** (§82, first, before any model call): for each platform whose refresh token can go stale
+   (YouTube, TikTok, X), the connected Account's token is refreshed when it was not refreshed for 30 days or its
+   refresh token ends within 30 days (``SecretsTokenProvider.keep_alive``). A refused refresh marks the Account
+   ``needs_reconnect``; no secret is ever deleted. Owners come from the ``TOKENOWNERS`` list plus every other owner
+   list (the poll index, ``AUTOPOSTOWNERS``, ``MONEYOWNERS``, ``CROWNERS``); each one found is added to
+   ``TOKENOWNERS``, so an owner who stops posting is still kept alive. A failure is logged and never stops the rest.
 
 Idempotent: a second run the same day (the automatic retry included) finds every post frozen, every winner seen and
 every lesson already confirmed, so it writes nothing and calls no model. One creator's failure is logged and the
@@ -26,6 +32,7 @@ reaches the end of its day-7 window (8.5 days) long before it leaves that index.
 
 from __future__ import annotations
 
+import contextlib
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -33,7 +40,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from . import day7, db, early, lessons, s3, skill_prompt
+from . import autopost, day7, db, early, lessons, money, s3, skill_prompt
 from .clock import Clock, iso, parse, utcnow
 from .creators import ALL_CREATORS, creator_keys, creator_name
 from .flow_client import FlowClient
@@ -45,6 +52,8 @@ from .learning_rules import (
     MODEL_CALL_SECONDS,
 )
 from .log import log
+from .oauth import setup
+from .oauth.tokens import REFRESHING, SecretsTokenProvider
 from .skills import BuiltinSkill, load_builtins
 from .traits import candidates
 from .winners import Group, Measured, groups, judge, needed, recent, settle, verdict_item
@@ -65,6 +74,7 @@ class DailyDeps:
     builtins: Callable[[], Sequence[BuiltinSkill]] = field(default=load_builtins)
     budget_seconds: float = DAILY_BUDGET_SECONDS
     flows: FlowClient | None = None  # §77: starts the follow-up jobs of hits (None: hits are recorded, none starts)
+    tokens: SecretsTokenProvider | None = None  # §82: keeps sign-ins alive (None: no SECRET_PREFIX, nothing refreshed)
 
 
 @dataclass
@@ -79,6 +89,7 @@ class Report:
     capped: int = 0
     failed: list[str] = field(default_factory=list)
     deferred: int = 0
+    tokens: dict[str, str] = field(default_factory=dict)  # §82: platform → keep-alive outcome
 
     def out(self) -> dict[str, Any]:
         return {
@@ -93,6 +104,7 @@ class Report:
             "capped": self.capped,
             "failed": len(self.failed),
             "deferred": self.deferred,
+            "tokens": dict(sorted(self.tokens.items())),
         }
 
 
@@ -102,9 +114,48 @@ def owners(store: db.Store) -> list[str]:
     return sorted({str(r["userId"]) for r in rows if r.get("type") == "post" and r.get("userId")})
 
 
+def token_owners(store: db.Store) -> list[str]:
+    """§82: every owner on any owner list (one Query each, never a Scan), each added to ``TOKENOWNERS``."""
+
+    def listed(pk: str) -> set[str]:
+        return {str(i["userId"]) for i in store.query_all(pk, "USER#") if isinstance(i.get("userId"), str)}
+
+    known = listed(db.TOKENOWNERS_PK)
+    found = known | set(owners(store))
+    for pk in (autopost.OWNERS_PK, money.OWNERS_PK, db.CROWNERS_PK):
+        found |= listed(pk)
+    for user_id in sorted(found - known):
+        with contextlib.suppress(db.ConditionFailed):
+            store.put(
+                {"pk": db.TOKENOWNERS_PK, "sk": db.user_pk(user_id), "type": "tokenowner", "userId": user_id},
+                if_absent=True,
+            )
+    return sorted(found)
+
+
+def keep_tokens_alive(deps: DailyDeps, report: Report) -> None:
+    """§82: one look per platform (the token secrets are app-wide), at the first owner whose Account is connected."""
+    if deps.tokens is None:
+        return
+    for user_id in token_owners(deps.store):
+        for platform in sorted(REFRESHING - set(report.tokens)):
+            account = deps.store.get(db.user_pk(user_id), setup.account_sk(platform))
+            if account is None or account.get("status") != "connected":
+                continue
+            try:
+                report.tokens[platform] = deps.tokens.keep_alive(platform, account)
+            except Exception as e:  # one platform never stops the others or the lessons
+                report.tokens[platform] = "failed"
+                log("error", "tokens.keepalive_failed", platform=platform, error=type(e).__name__)
+
+
 def run(deps: DailyDeps) -> dict[str, Any]:
     started = deps.monotonic()
     report = Report()
+    try:
+        keep_tokens_alive(deps, report)
+    except Exception as e:  # the keep-alive never stops the lessons
+        log("error", "tokens.keepalive_failed", error=type(e).__name__, detail=str(e)[:300])
     for user_id in owners(deps.store):
         report.owners += 1
         try:

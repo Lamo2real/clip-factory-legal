@@ -9,6 +9,12 @@ also gives full ``Credentials`` (the app keys and the token secret) to the publi
 * Instagram and Facebook use a Page token (from a long-lived user token, so it does not expire) and never refresh.
 * A refused refresh token → Account ``needs_reconnect`` (``reason: token_dead``) and ``ReconnectNeededError``.
 * TikTok's refresh token living < 7 days → ``reason: expires_soon`` with ``reconnectBy``.
+* Every refresh writes ``refreshedAt`` into the token secret (an added field).
+* Keep-alive (§82): ``keep_alive(platform, account)`` refreshes a connected YouTube, TikTok or X token that was not
+  refreshed for ``KEEPALIVE_EVERY`` (30 days; since ``connectedAt`` when it never was) or whose refresh token ends
+  within ``KEEPALIVE_SOON`` (TikTok's ``refreshExpiresAt``). Google drops a refresh token unused for 6 months and
+  TikTok's lives 365 days, so a daily look with a 30-day pace keeps both alive with at most ~12 refreshes a year per
+  platform. A refused refresh marks the Account ``needs_reconnect`` and never deletes a secret.
 
 Token secrets are read uncached: a reconnect elsewhere must never leave an old token in a warm container.
 """
@@ -33,6 +39,9 @@ LEASE = timedelta(seconds=30)
 LEASE_TRIES = 5
 ROTATING = frozenset({"tiktok", "x"})
 REFRESHING = frozenset({"youtube", "tiktok", "x"})
+KEEPALIVE_EVERY = timedelta(days=30)
+KEEPALIVE_SOON = timedelta(days=30)
+KEEPALIVE_OUTCOMES = ("refreshed", "fresh", "not_connected", "dead", "failed")
 
 __all__ = ["AppKeys", "Credentials", "ReconnectNeededError", "SecretsTokenProvider", "clear_lease", "take_lease"]
 
@@ -110,13 +119,58 @@ class SecretsTokenProvider:
         log("warning", "oauth.token_dead", platform=platform)
         return ReconnectNeededError(reconnect_sentence(platform))
 
+    # --- keep-alive (§82) --------------------------------------------------------------------------------------
+
+    def keep_alive(self, platform: str, account: dict[str, Any]) -> str:
+        """One of ``KEEPALIVE_OUTCOMES``. ``dead``: the Account is marked ``needs_reconnect`` (the secret stays);
+        ``failed``: the platform was busy or slow (tomorrow's run tries again)."""
+        if platform not in REFRESHING or account.get("status") != "connected":
+            return "not_connected"
+        secrets = self.env.secrets
+        keys = AppKeys.from_secret(secrets.read(secrets.name(platform, "app"), fresh=True))
+        token = secrets.read(secrets.name(platform, "token"), fresh=True)
+        if keys is None or token is None:
+            return "not_connected"
+
+        def due(t: dict[str, Any]) -> bool:
+            return self._keepalive_due(account, t)
+
+        if not due(token):
+            return "fresh"
+        try:
+            self._refresh(platform, account, keys, token, due=due)
+        except ReconnectNeededError:
+            return "dead"
+        except RetryablePublishError:
+            log("warning", "oauth.keepalive_failed", platform=platform)
+            return "failed"
+        return "refreshed"
+
+    def _keepalive_due(self, account: dict[str, Any], token: dict[str, Any]) -> bool:
+        now = self.env.clock()
+        last = parse(token.get("refreshedAt")) or parse(account.get("connectedAt"))
+        if last is None or now - last >= KEEPALIVE_EVERY:
+            return True
+        ends = parse(token.get("refreshExpiresAt"))
+        return ends is not None and ends - now <= KEEPALIVE_SOON
+
     # --- refresh -----------------------------------------------------------------------------------------------
 
     def _expiring(self, token: dict[str, Any]) -> bool:
         expires = parse(token.get("expiresAt"))
         return expires is not None and expires <= self.env.clock() + REFRESH_MARGIN
 
-    def _refresh(self, platform: str, account: dict[str, Any], keys: AppKeys, token: dict[str, Any]) -> dict[str, Any]:
+    def _refresh(
+        self,
+        platform: str,
+        account: dict[str, Any],
+        keys: AppKeys,
+        token: dict[str, Any],
+        *,
+        due: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> dict[str, Any]:
+        """``due``: does this token still need a refresh (re-checked under the lease)? Default: ``_expiring``."""
+        needs = due or self._expiring
         if platform not in ROTATING:
             return self._do_refresh(platform, account, keys, token)
         pk = str(account.get("pk") or db.user_pk(_user_id(account)))
@@ -126,7 +180,7 @@ class SecretsTokenProvider:
                 try:
                     # Someone may have rotated it just before we got the lease: use theirs.
                     latest = self.env.secrets.read(self.env.secrets.name(platform, "token"), fresh=True) or token
-                    if not self._expiring(latest):
+                    if not needs(latest):
                         return latest
                     return self._do_refresh(platform, account, keys, latest)
                 finally:
@@ -135,7 +189,7 @@ class SecretsTokenProvider:
                 break
             self.sleep(1.0)
             waited = self.env.secrets.read(self.env.secrets.name(platform, "token"), fresh=True)
-            if waited is not None and not self._expiring(waited):
+            if waited is not None and not needs(waited):
                 return waited
         raise RetryablePublishError(f"{label(platform)} is busy. Clip Factory tries again later.")
 
@@ -154,6 +208,7 @@ class SecretsTokenProvider:
             raise self.mark_dead(platform, account) from e
         except providers.Fail as e:
             raise RetryablePublishError(f"{label(platform)} did not answer.") from e
+        fresh["refreshedAt"] = iso(self.env.clock())
         # Written before the access token is used: a rotated refresh token must never be lost.
         self.env.secrets.write(self.env.secrets.name(platform, "token"), fresh, platform=platform)
         log("info", "oauth.refreshed", platform=platform)

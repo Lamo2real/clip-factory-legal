@@ -113,6 +113,8 @@ CRMONEY_SK = "CRMONEY"
 CAMPAIGN_PREFIX = "CAMPAIGN#"
 CRSUB_PREFIX = "CRSUB#"
 CROWNERS_PK = "CROWNERS"
+# §82: the daily token keep-alive's owner list (``TOKENOWNERS`` / ``USER#{userId}``), found with one Query.
+TOKENOWNERS_PK = "TOKENOWNERS"
 
 
 def crstate_sk(nonce: str) -> str:
