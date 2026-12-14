@@ -17,7 +17,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { api, friendlyMessage } from "../../api/index.ts";
 import type { MoneyChange, MoneyCurrencySummary, MoneyExcluded, MoneySummary, MoneyView, Platform } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
-import { Roll } from "../../components/Roll.tsx";
+import { CountFixed, Roll } from "../../components/Roll.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A, ErrorPanel, LinkButton, Pill, Segmented, Skeleton } from "../../components/ui.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
@@ -26,6 +26,7 @@ import { fraction, formatMoney, goalText, MONEY_PATH, nearestGoal } from "../../
 import {
   APPS,
   chipFor,
+  chipVs,
   chipSentence,
   choiceSearch,
   DASH_PATH,
@@ -141,15 +142,24 @@ function ChangeChip({ change, days }: { change: MoneyChange; days: number }) {
     }
   }, [chip, change.direction, bump]);
   if (!chip) return null;
+  const vs = chipVs(change, days);
   return (
-    <span className={`dash-chip act act--toggle act--text is-${bump.phase}`} data-direction={change.direction} title={chipSentence(change, days) ?? undefined}>
-      <span className="act__item">
-        <Pill tone={chip.tone} icon={chip.icon ?? undefined}>
-          {chip.text}
-        </Pill>
+    <>
+      <span className={`dash-chip act act--toggle act--text is-${bump.phase}`} data-direction={change.direction} title={chipSentence(change, days) ?? undefined}>
+        <span className="act__item">
+          <Pill tone={chip.tone} icon={chip.icon ?? undefined}>
+            {chip.text}
+          </Pill>
+        </span>
+        <span className="sr-only">{chipSentence(change, days)}</span>
       </span>
-      <span className="sr-only">{chipSentence(change, days)}</span>
-    </span>
+      {/* What the percent is against, beside the pill (the sentence above already says it to a screen reader). */}
+      {vs ? (
+        <span className="dash-chip__vs" aria-hidden="true">
+          {vs}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -158,8 +168,9 @@ function Amount({ micros, currency, count = false }: { micros: number; currency:
   const fit = useFitLine<HTMLSpanElement>();
   return (
     <span className="dash-num" ref={fit} data-final={formatMoney(micros, currency)}>
-      {/* The counted-up number keeps its own count-up; every other amount rolls when it changes. */}
-      {count ? formatMoney(shown, currency) : <Roll n={micros} text={formatMoney(micros, currency)} />}
+      {/* The counted-up number keeps its own count-up, held at its final width (boxed digits, roll.css); every other
+          amount rolls when it changes. */}
+      {count ? <CountFixed now={formatMoney(shown, currency)} final={formatMoney(micros, currency)} /> : <Roll n={micros} text={formatMoney(micros, currency)} />}
     </span>
   );
 }
@@ -540,7 +551,7 @@ export function MoneyDashboard() {
     >
       <header className="dash-head">
         <div className="dash-head__text">
-          <h1 className="page-head__title">Money</h1>
+          <h1 className="page-head__title">Money.</h1>
           <p className="dash-grey dash-through">
             {data?.through ? (
               <>

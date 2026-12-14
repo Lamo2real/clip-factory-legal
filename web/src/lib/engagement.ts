@@ -287,3 +287,10 @@ export function watchView(perf: Pick<ClipPerformance, "posts" | "clip">, filter:
   } else if (markers.length) summary = markers.map((mk) => mk.spoken).join("; ");
   return { curve, drop, markers, yMax, note, empty, summary };
 }
+
+/** The curve point nearest `x` % across the plot (the crosshair's point), or null with no curve. */
+export function nearestPoint(curve: readonly (readonly [number, number])[], x: number): number | null {
+  let best: number | null = null;
+  for (let i = 0; i < curve.length; i++) if (best === null || Math.abs(curve[i]![0] - x) < Math.abs(curve[best]![0] - x)) best = i;
+  return best;
+}
