@@ -250,7 +250,7 @@ test("after Disconnect, an own Meta app gets the Lamo Stories line, Clip Factory
   await moreOf(yt).click();
   await yt.getByRole("button", { name: "Disconnect" }).click();
   await yt.getByRole("button", { name: "Yes, disconnect" }).click();
-  await expect(page.getByText("To remove Clip Factory from this account completely, remove the app in the account's own settings.")).toBeVisible();
+  await expect(page.getByText("The account may still list Clip Factory's app, which Clips Funded borrows.")).toBeVisible();
 });
 
 test("round 4: no Check now while the account is still to be picked, and one toast per pick (§45.35 D21)", async ({ page }) => {

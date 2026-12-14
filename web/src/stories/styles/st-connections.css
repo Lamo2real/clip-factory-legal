@@ -195,7 +195,7 @@
   color: var(--st-text-amber);
 }
 .st-tech-fold__sum:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 .st-tech-fold__mark {
@@ -254,7 +254,7 @@
   background: var(--st-fill-control-hover);
 }
 .st-note__close:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 .st-conn__clips {
@@ -364,7 +364,7 @@
   box-shadow: var(--st-sheen-control), var(--st-depth-1);
 }
 .st-choice:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 .st-choice img {

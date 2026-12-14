@@ -266,7 +266,7 @@ export function defOf(d: Draft): ModelDef | { problem: string } {
   if (d.effortField === "reasoning_effort" && efforts.includes("max")) return { problem: "An OpenAI-compatible service takes levels up to Extra high. Untick Maximum." };
   if (efforts.length && (!d.defaultEffort || !efforts.includes(d.defaultEffort))) return { problem: "Pick its own level, the one it uses when nothing else is set." };
   const tokens = num(d.maxTokens);
-  if (!Number.isInteger(tokens) || tokens < 1 || tokens > MAX_TOKENS) return { problem: `Type how many tokens it may write, a whole number from 1 to ${MAX_TOKENS.toLocaleString("en-GB")}.` };
+  if (!Number.isInteger(tokens) || tokens < 1 || tokens > MAX_TOKENS) return { problem: `Type the longest answer it may write, a whole number from 1 to ${MAX_TOKENS.toLocaleString("en-GB")}.` };
   let price: Price | null = null;
   if (d.priced) {
     const i = num(d.input);
@@ -538,7 +538,7 @@ function ModelForm({ start, editing, taken, onSaved, onCancel, ws }: { start: Mo
         />
       ) : null}
       <SetSwitch label="It can look at pictures" description="Turn on if it can read pictures." checked={d.vision} onChange={(v) => set({ vision: v })} />
-      <Field id={`${id}-max`} label="Most tokens it may write in one answer" hint="Its maker's page says this. 16,000 suits most stories.">
+      <Field id={`${id}-max`} label="Longest answer it may write" hint="Its maker's page gives this in tokens (bits of words). 16,000 suits most stories.">
         <input id={`${id}-max`} className="st-stg-input" inputMode="numeric" value={d.maxTokens} onChange={(e) => set({ maxTokens: e.target.value })} />
       </Field>
       <SetSwitch label="I know its price" description="Without one, no cost is shown." checked={d.priced} onChange={(v) => set({ priced: v })} />

@@ -11,6 +11,7 @@ import { calmNow, useDrawIn } from "../../lib/drawIn.tsx";
 import { trapTab } from "../../components/Sheet.tsx";
 import { ArcDial, cx, RoundGlassButton } from "../glass/index.ts";
 import { storiesBehind, storiesReduceMotion, storiesSound } from "../prefs.ts";
+import { useRoving } from "../roving.ts";
 
 /** The sentence for a failed call: the server's own when it sent one, else `fallback`. */
 export function sentence(e: unknown, fallback = "That did not work. Try again."): string {
@@ -204,12 +205,19 @@ export function Pick<T extends string>({
   stack?: boolean;
   className?: string;
 }) {
+  // One Tab stop (the chosen option, or the first), the arrow keys move and choose (CONTRACTS §82).
+  const roving = useRoving(
+    options.map((o) => o.value),
+    value,
+    onChange,
+  );
   return (
     <div className={`st-chat-pick${stack ? " st-chat-pick--stack" : ""}${className ? ` ${className}` : ""}`} role="radiogroup" aria-label={label}>
       <Glide active=".st-chat-pick__opt.is-on" className="glide--st-chat" />
-      {options.map((o) => (
+      {options.map((o, i) => (
         <button
           key={o.value}
+          {...roving(i)}
           type="button"
           role="radio"
           aria-checked={o.value === value}

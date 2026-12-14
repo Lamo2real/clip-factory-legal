@@ -156,7 +156,7 @@
 .st-chat-linkbtn:focus-visible,
 .st-chat-back:focus-visible,
 .st-ref-card:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -360,7 +360,7 @@
 
 .st-chat-input:focus-visible,
 .st-chat-box:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   background: var(--st-fill-well-hover);
   box-shadow: var(--st-focus-ring);
 }
@@ -459,6 +459,12 @@
 .st-chat-pick--bar.has-glide > .st-chat-pick__opt.is-on {
   background: transparent;
   box-shadow: none;
+}
+/* The keyboard ring on the chosen option too: the rule above takes its shadow away (CONTRACTS §82 K3). */
+.has-glide > .st-chat-pick__opt.is-on:focus-visible,
+.st-chat-pick--bar.has-glide > .st-chat-pick__opt.is-on:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: var(--st-focus-ring);
 }
 
 .st-chat-pick__label {
@@ -1711,7 +1717,7 @@
 }
 
 .st-ref-seek:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 

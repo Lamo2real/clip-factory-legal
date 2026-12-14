@@ -35,6 +35,13 @@
   min-height: 36px;
   padding: 0 var(--s2);
 }
+/* The small pill looks 36 px tall, but a tap anywhere 4 px above or below it still lands: a 44 px target (an
+   invisible box, no paint, so nothing shows at rest). */
+.st-pill--small::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 button.st-pill:hover,
 a.st-pill:hover {
   background: var(--st-fill-figure-hover, var(--st-fill-control-hover));
@@ -518,7 +525,7 @@ a.st-pill.is-on:hover {
 
 /* ---------- Focus: a cream and orange ring (light, never an outline) ---------- */
 :is(.st-pill, .st-round-btn, .st-stepper__btn, .st-toggle):focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 

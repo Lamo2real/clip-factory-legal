@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "a16491724cb4",
  "parts": [
   {
    "id": "app-map",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. Clips Funded: keyboard use and controls (2026-12-14)",
+   "line": "Under the owner's request to \"fulfill the business requirements ... and then finish the project\" (work package 16,",
+   "chars": 3684
   },
   {
    "id": "adr-01",
@@ -1378,6 +1384,12 @@
    "title": "DECISIONS: ADR-146 Home's 48-hour views read three values of metrics, not the whole map",
    "line": "Reading the posts in six slices at once (ADR-145) only took the posts read from 364 to 308 ms. The cost",
    "chars": 975
+  },
+  {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 Clips Funded focus rules keep a transparent outline",
+   "line": "The owner's rule is no borders or outlines: the focus ring is a light shadow. Windows' high-contrast",
+   "chars": 997
   },
   {
    "id": "architecture-overview",

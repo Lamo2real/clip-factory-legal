@@ -208,7 +208,10 @@ describe("Settings' styles keep the owner's rules", () => {
       for (const [k, v] of decls(r.body)) {
         const border = /^border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-(width|style|color|image))?$/.test(k);
         const outline = /^outline(-(width|style))?$/.test(k);
-        if ((border || outline) && !/^(none|0|0px|transparent|hidden)$/.test(v)) bad.push(`${r.file}: ${r.selector} { ${k}: ${v} }`);
+        // The one exception: a keyboard focus rule's transparent outline. It paints nothing (the ring is a shadow);
+        // only Windows' high-contrast mode, which draws no shadows, gives it a colour (§82).
+        const focusOutline = outline && v === "2px solid transparent" && /:focus-visible/.test(r.selector);
+        if ((border || outline) && !focusOutline && !/^(none|0|0px|transparent|hidden)$/.test(v)) bad.push(`${r.file}: ${r.selector} { ${k}: ${v} }`);
       }
     expect(bad).toEqual([]);
   });

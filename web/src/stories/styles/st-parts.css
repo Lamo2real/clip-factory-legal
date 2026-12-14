@@ -198,7 +198,7 @@
   background-color: var(--st-cream-hover);
 }
 .st-btn:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 @media (max-width: 767px) {
@@ -330,7 +330,7 @@
   transform: rotate(180deg);
 }
 :is(.st-textlink, .st-back):focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -574,7 +574,7 @@ div.st-needs__text {
   color: var(--st-text);
 }
 .st-needs__how-sum:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   border-radius: var(--r2);
   box-shadow: var(--st-focus-ring);
 }

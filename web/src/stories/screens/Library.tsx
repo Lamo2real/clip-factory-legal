@@ -9,7 +9,7 @@
 // helpers and the safety advice in words, says where the files are in words, and keeps the exact folder, the seed, the
 // engine version and each step's exact model id behind "Technical details" (§45.35 D5, D21).
 import "../styles/studio.css";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, friendlyMessage } from "../../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
@@ -18,6 +18,7 @@ import { bytes, relative, shortDate } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { navigate } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
+import { useRoving } from "../roving.ts";
 import { STEP_LABEL, type AssetKind, type Character, type DownloadFormat, type LibraryItem, type ProductionJob, type StepKey, type Story } from "../api/types.ts";
 import { modelIdLine, modelUseWords, stoppedOn } from "../studio/ai.tsx";
 import { useArrival } from "../studio/arrive.ts";
@@ -815,6 +816,26 @@ export function LibraryScreen({ ws, page }: StoriesScreenProps) {
     if (typeof box.scrollTo === "function") box.scrollTo({ left, behavior: first || storiesReduceMotion() ? "auto" : "smooth" });
     else box.scrollLeft = left;
   }, [tab]);
+  // One Tab stop (the open kind), the arrow keys move between the kinds and open them; each tab names its panel.
+  const pick = (next: LibraryTab) => go(next, next === "projects" ? null : storyId);
+  // A kind opened by the arrow keys keeps the keyboard on its tab: the page change hands the focus to the page (the
+  // shell's own rule for every page change), so it comes back to the tab one frame later.
+  const keyed = useRef<LibraryTab | null>(null);
+  const roving = useRoving(
+    TABS.map((t) => t.id),
+    tab,
+    (next) => {
+      keyed.current = next;
+      pick(next);
+    },
+  );
+  useEffect(() => {
+    if (keyed.current !== tab) return;
+    keyed.current = null;
+    const id = requestAnimationFrame(() => document.getElementById(`st-library-tab-${tab}`)?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(id);
+  }, [tab]);
+  const panelId = "st-library-panel";
   return (
     <section className="st-page st-library">
       <StPageHead
@@ -830,21 +851,24 @@ export function LibraryScreen({ ws, page }: StoriesScreenProps) {
           <Glide>; the rest glass. Each keeps .st-tabs__tab and role="tab". One row on a phone, scrolling sideways. */}
       <div className="st-library__kinds" role="tablist" aria-label="Library" ref={kinds}>
         <Glide active=".st-tabs__tab.is-on" className="st-library__glide" />
-        {TABS.map((t) => (
+        {TABS.map((t, i) => (
           <GlassPill
             key={t.id}
+            {...roving(i)}
+            id={`st-library-tab-${t.id}`}
             role="tab"
             aria-selected={t.id === tab}
+            aria-controls={panelId}
             active={t.id === tab}
             icon={<StIcon name={t.icon} size={18} />}
             className="st-tabs__tab"
-            onClick={() => go(t.id, t.id === "projects" ? null : storyId)}
+            onClick={() => pick(t.id)}
           >
             {t.label}
           </GlassPill>
         ))}
       </div>
-      <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label} className="st-library__panel">
+      <div role="tabpanel" id={panelId} aria-labelledby={`st-library-tab-${tab}`} className="st-library__panel">
         {tab === "projects" ? (
           <Projects ws={ws} storyId={storyId} stories={stories} cast={cast.data} />
         ) : (
