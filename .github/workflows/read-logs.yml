@@ -154,8 +154,8 @@ jobs:
             # Home's 48-hour views (§76): how many posts the readings proved and how many still took a Query.
             echo "::group::Speed: Home's 48-hour views (n, posts, read, proved, looked, posts ms p50, Queries ms p50)"
             stats /aws/lambda/cf-prod-api "filter event = 'views.recent'
-              | stats count(*) as n, avg(posts) as posts, avg(read) as read, avg(proved) as proved, avg(looked) as looked,
-                  pct(postsMs, 50) as postsMs, pct(lookMs, 50) as lookMs"
+              | stats count(*) as n, avg(posts) as nPosts, avg(read) as nRead, avg(proved) as nProved, avg(looked) as nLooked,
+                  pct(postsMs, 50) as postsP50, pct(lookMs, 50) as lookP50"
             echo "::endgroup::"
           fi
           for fn in cf-prod-api cf-prod-stories-api; do
