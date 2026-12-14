@@ -24323,7 +24323,8 @@ and richness go only to the clip itself, the win and numbers going up; the chrom
   1. The AskMark itself is unchanged; only its dot rests after 2 breaths unless Ask is thinking.
   2. The update bar's sparkle becomes the up-arrow (the no-sparkle rule names Ask only; recommended).
   3. The sparkle next to Ask in Settings becomes the AskMark (the owner's rule).
-  4. Home's and Library's `.stat__dots` are unchanged (an open question: remove them, or make them the last 5 posts).
+  4. Home's and Library's `.stat__dots`: decided by the owner (2026-12-14), they are the last 5 posts
+     ([§82](#82-the-5-dots-are-the-last-5-posts-owner-decision-2026-12-14)).
   5. The exclamation marks of a celebration stay ("All set!", "Started!", "Uploading to 4 places!", "You're in!",
      "Connected!", "Copied!", "You follow X now!", the Clips Funded toasts); only Ask's greeting loses its "Hi!".
   6. Glows that carry meaning stay (the overlay's soft light, the live avatar ring, the spotlight ring, the update
@@ -24381,3 +24382,30 @@ the watch graph (`retention`, a list of numbers) and `extra`, parsed for ~445 po
   three values (and none for a post never read), and the sum is the same as from whole posts.
   `api/tests/test_speed.py`: three paths into `metrics`. The test fake projects a path as DynamoDB does. See
   [ADR-146](DECISIONS.md#adr-146-homes-48-hour-views-read-three-values-of-metrics-not-the-whole-map).
+
+## 82. The 5 dots are the last 5 posts (owner decision, 2026-12-14)
+
+Asked whether the 5 dots under Home's and Library's views number should be his last 5 posts or go, the owner
+(2026-12-14): "Last 5 posts". Until then the dots meant nothing (§79 M14 item 4).
+
+- **D1. One dot per clip.** A post, for the owner, is one clip, however many apps it went to: the posts are grouped by
+  `clipId` and their `metrics.views` summed (a post not read yet adds 0). Newest on the left, at most 5. A clip's
+  time is its first post's (`postedAt`, else the time its numbers were read).
+- **D2. Only real posts.** `status` "posted", or "mac" with numbers. Never a Private test run's post (§46.8), never a
+  queued, failed or waiting one, never one with neither `postedAt` nor a reading time. Library also leaves out the
+  clips deleted on this device, as its totals do; a deleted clip's posts are gone on the server.
+- **D3. Bright or dim.** Bright (the existing vermilion) when the clip's summed views are at or above the median of the
+  clips posted in the last 30 days, the 5 themselves included (an even count takes the middle two's average), and only when it has at least one view, so posts not read yet never all show bright. Dim:
+  the same dot as a quiet `--ink-3` ring at low opacity, no colour of its own. Fewer than 5 posted clips show that
+  many dots; none show none (the row keeps its height, so the card never jumps).
+- **D4. Where the numbers come from.** Home: `GET /v1/insights/recent` adds `lastFive: [{clipId, views, good}]`, newest
+  first (additive; the 48-hour sum, `views` and `posts` are unchanged). It is worked out from the posts the route
+  already reads (§80); the read adds only `clipId`, `status` and the path `postOptions.test` (§81), never a whole map.
+  `api/src/clipfactory_api/last_five.py`. Library: the same rule on its own posts, client-side,
+  `web/src/lib/lastFive.ts`; the mock API uses it too, so `npm run dev:mock` shows the same dots.
+- **D5. Kid-proof and quiet.** No new words on the card. The dots are one image for a screen reader with one short
+  text, the same as their title: "Last 5 posts: 3 did well" ("Last post: …" for one). No new motion, no cursor rule.
+- Tests: `api/tests/test_last_five.py` (grouping, the median, at most 5, real posts only, the route),
+  `api/tests/test_recent_views.py` and `api/tests/test_speed.py` (the route's new field, the read's small new paths),
+  `web/test/lastFive.test.ts` (grouping, the median, fewer than 5, test posts and deleted clips left out). See
+  [ADR-147](DECISIONS.md#adr-147-the-5-dots-are-the-last-5-posts-judged-against-the-30-day-median).

@@ -7,7 +7,7 @@ import time
 from datetime import timedelta
 from typing import Any
 
-from .. import attachments, db, learn, posts, recent_views, s3, settings, validate
+from .. import attachments, db, last_five, learn, posts, recent_views, s3, settings, validate
 from ..app import App
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, conflict
@@ -172,9 +172,10 @@ def insights(app: App, req: Request) -> Response:
 
 
 def recent(app: App, req: Request) -> Response:
-    """``GET /v1/insights/recent``: Home's views in the last 48 hours (§70)."""
+    """``GET /v1/insights/recent``: Home's views in the last 48 hours (§70), and the last 5 posts' dots (§82)."""
     now = app.clock()
     began = time.perf_counter()
     found = recent_views.post_items(app.store, req.user_id, now)
     took = round((time.perf_counter() - began) * 1000)
-    return ok(recent_views.recent_views(app.store, req.user_id, found, now, posts_ms=took))
+    body = recent_views.recent_views(app.store, req.user_id, found, now, posts_ms=took)
+    return ok({**body, "lastFive": last_five.last_five(found, now)})

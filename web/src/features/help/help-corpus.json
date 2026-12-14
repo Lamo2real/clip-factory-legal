@@ -1,5 +1,5 @@
 {
-  "version": "3d2d399e4c98",
+  "version": "413f8c393254",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -11,6 +11,7 @@
     "src/components/GetApp.tsx",
     "src/components/Glide.tsx",
     "src/components/JobBits.tsx",
+    "src/components/LastFiveDots.tsx",
     "src/components/MoneyCard.tsx",
     "src/components/Nav.tsx",
     "src/components/PerfLines.tsx",

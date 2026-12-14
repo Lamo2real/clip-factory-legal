@@ -869,6 +869,8 @@
 .stat__dots {
   display: flex;
   gap: var(--s6);
+  /* The row keeps its height with no dots (no posts yet), so the card never jumps when the first one comes. */
+  min-height: 9px;
 }
 /* Home's views total under the covers (below 640 px of room, the whole width): the number on the left and its two
    lines beside it, a short card instead of a tall one with its right half empty. */
@@ -894,6 +896,12 @@
   border-radius: 50%;
   background: var(--vermilion);
   box-shadow: none;
+}
+/* The 5 dots are the last 5 posts (§82): bright did well, a quiet ring did not. No colour of its own. */
+.stat__dots span.is-dim {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+  opacity: 0.55;
 }
 .stat__label {
   font-weight: 650;

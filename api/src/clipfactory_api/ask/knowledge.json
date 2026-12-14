@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "b859e27f9e8e",
  "parts": [
   {
    "id": "app-map",
@@ -501,7 +501,7 @@
    "id": "contracts-79",
    "title": "CONTRACTS: 79. The app feels special: pixel moments and one motion system (owner request, 2026-12-14)",
    "line": "The owner's request: \"I want you to use all new skills we have to make the app more special in regards of UX and UI,",
-   "chars": 9616
+   "chars": 9677
   },
   {
    "id": "contracts-80",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. The 5 dots are the last 5 posts (owner decision, 2026-12-14)",
+   "line": "Asked whether the 5 dots under Home's and Library's views number should be his last 5 posts or go, the owner",
+   "chars": 2628
   },
   {
    "id": "adr-01",
@@ -1378,6 +1384,12 @@
    "title": "DECISIONS: ADR-146 Home's 48-hour views read three values of metrics, not the whole map",
    "line": "Reading the posts in six slices at once (ADR-145) only took the posts read from 364 to 308 ms. The cost",
    "chars": 975
+  },
+  {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 The 5 dots are the last 5 posts, judged against the 30-day median",
+   "line": "The 5 vermilion dots under Home's and Library's views number meant nothing. Asked to make them the last",
+   "chars": 1325
   },
   {
    "id": "architecture-overview",
