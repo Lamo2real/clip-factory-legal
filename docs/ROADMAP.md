@@ -155,7 +155,8 @@ Still open in phase 2:
 5. **Per-clip platform choice** at Keep (today: every platform enabled in Settings).
 6. **Undo window**: a short delay after Keep during which the owner can take it back.
 7. **Re-check the setup steps** against the platforms every few months and update `checkedOn`
-   ([how](SETUP_POSTING.md#for-maintainers-keeping-the-app-and-this-page-in-step)).
+   ([how](SETUP_POSTING.md#for-maintainers-keeping-the-app-and-this-page-in-step)). CI warns once a guide's date is
+   more than 90 days old (CONTRACTS §82 R3), first on 18 Feb 2027.
 8. **Edit your take per clip in Review** (CONTRACTS §55: today it is read-only), and a voice for clips that are not
    in English.
 
@@ -198,7 +199,8 @@ Still open in phase 2:
   number if the owner prefers it to every-play `viewCount`.
 - **Longer history**: keep weekly totals beyond the 90-day snapshot TTL for a long-term chart.
 - **More sources**: X videos, Instagram and TikTok links, podcasts.
-- **Cost guard**: a monthly AWS Budget with an email alert, and a per-job estimate before starting.
+- **Cost guard**: a monthly AWS Budget with an email alert, and a per-job estimate before starting. Waits on the
+  owner: the monthly amount is his (money).
 - **Multiple users** (sign-up, per-user quotas), if the tool is ever shared.
 - **Code signing and notarization for the desktop app** ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)),
   so the first open needs no extra click:

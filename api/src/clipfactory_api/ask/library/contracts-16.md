@@ -226,7 +226,7 @@ min([for p in values(local.platforms.platforms) : p.minIntervalMinutes]...)` (= 
       "idsPerRequest": 50,
       "scopes": ["https://www.googleapis.com/auth/youtube.readonly", "https://www.googleapis.com/auth/yt-analytics.readonly",
                  "https://www.googleapis.com/auth/youtube.upload"],
-      "budget": { "kind": "daily_units", "dailyUnits": 10000, "reserveUnits": 3000, "unitsPerCall": 1,
+      "budget": { "kind": "daily_units", "dailyUnits": 10000, "reserveUnits": 500, "unitsPerCall": 1,
                   "blockOn": ["quotaExceeded", "rateLimitExceeded"] }
     },
     "tiktok": {
@@ -268,8 +268,9 @@ Rules:
 * **Final**: the first read with age ≥ `pollWindowDays` writes `metrics.final = true`, a `final` STAT#, and REMOVEs
   `gsi2pk`/`gsi2sk`. Manual refresh still works afterwards (X then reads public metrics only).
 * **Blocking** (`record`): youtube `403` with reason in `blockOn` → `blockedUntil` = next `dayKey` boundary (08:00 UTC);
-  stop when `unitsUsed + cost > dailyUnits − reserveUnits` (uploads keep their 3,000-unit reserve). tiktok `429` /
-  `rate_limit_exceeded` → now + 1 min; stop at `useAtMost` per minute. meta: after every response parse
+  stop when `unitsUsed + cost > dailyUnits − reserveUnits` (500 units stay in reserve; uploads have their own
+  bucket, §17.7). tiktok `429` / `rate_limit_exceeded` → now + 1 min; stop at `useAtMost` per minute. meta: after
+  every response parse
   `X-Business-Use-Case-Usage`; any of call_count/total_cputime/total_time ≥ `stopAtPercent` → `blockedUntil = now +
   max(estimated_time_to_regain_access, 15) min`; error code in `throttleCodes` → `now + max(estimated_time_to_regain_access,
   minBlockMinutes) min`, and **no retry** (retries extend Meta's block). x: `429` → `blockedUntil = x-rate-limit-reset`;

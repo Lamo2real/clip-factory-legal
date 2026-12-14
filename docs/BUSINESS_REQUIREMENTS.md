@@ -53,7 +53,12 @@ The owner can upload a video file instead of a link ("I need to be able to uploa
 ### BR-03 Cloud agent cuts the clips
 An AI agent on Amazon Bedrock AgentCore, running Claude Fable 5.1, processes each job in the cloud.
 - AC1: The agent runs on AgentCore Runtime (`cf_prod_clip_agent`) and calls Claude Fable 5.1 through Amazon Bedrock.
-- AC2: The job runs without the owner's computer being on.
+- AC2: The job runs without the owner's computer being on, with one exception
+  ([CONTRACTS.md §35](CONTRACTS.md#35-mac-fetches-it-owner-decision-2026-11-20),
+  [ADR-59](DECISIONS.md#adr-59-mac-fetches-it-the-owners-desktop-app-downloads-what-youtube-refuses-the-cloud)): when
+  YouTube blocks the cloud, the job waits up to 24 hours for the Clip Factory app on his Mac or PC to get the video on
+  his home connection, or for him to tap Use a video file. A YouTube path with no computer at all would need a paid
+  proxy, which is the owner's choice (money).
 - AC3: The job goes through the steps resolve, download, transcribe, analyze, select, render, checklist, captions,
   finalize, and the app shows each step's status live (pushed over the WebSocket API within seconds, NFR-13; polling
   only while disconnected).
@@ -323,8 +328,8 @@ service we use (Bedrock, AgentCore, whatever), when it is generating stuff or re
   X, with a ring "n of 5 ready" and one line per platform ("Ready", "Step 7 of 23", "Needs you: connect again", "Not
   started", "Works now, posts stay private").
 - AC2: Each platform's page has four parts (Get ready, Make your {Platform} key, Connect, Go public) of big numbered
-  steps, with everything the platform requires as of the "Steps checked on" date (16 Nov 2026), including the
-  developer account, app, permissions, return address, review or audit, and what each costs.
+  steps, with everything the platform requires as of its "Steps checked on" date (19 to 21 Nov 2026, per platform),
+  including the developer account, app, permissions, return address, review or audit, and what each costs.
 - AC3: No code and no typing of values: every value has a Copy button, every page an Open button, every key a paste
   box that checks its format; uncertain screens get an "If you see…" hint.
 - AC4: The app remembers ticked steps and reopens at the first unfinished one, on any device.
@@ -336,6 +341,8 @@ service we use (Bedrock, AgentCore, whatever), when it is generating stuff or re
   Settings › Posting › Set up posting always lists every platform, each with **Skip** or, once skipped, **Un-skip**
   ([CONTRACTS.md §17.13](CONTRACTS.md#1713-the-floating-setup-to-do-list-owner-request-2026-11-16)).
 - AC7: [SETUP_POSTING.md](SETUP_POSTING.md) has the same steps, numbers and titles as the app, checked by a test.
+- AC8: CI warns (never fails) when a setup, Get paid or bank guide's "checked on" date is more than 90 days old, so
+  someone walks that site again and moves the date (`web/test/setup-docs.test.ts`, CONTRACTS §82).
 
 ### BR-24 Ask Clip Factory: answers that take you there
 The owner asked for the in-app assistant pattern, "tailored towards the Clip Factory app's use case", applied to the
@@ -778,8 +785,10 @@ them as original. (§55, ADR-111)
 ### NFR-02 Serverless architecture
 - AC1: No EC2 instances, no always-on containers, no VPC, no servers to patch: CloudFront, S3 (web, media),
   S3 Vectors, Cognito, API Gateway (HTTP, WebSocket and REST APIs), Lambda (plain and durable functions), DynamoDB
-  with Streams, SSM Parameter Store, one EventBridge rule (the stats tick, BR-20) and, since BR-29, the hourly
-  auto-posting rule `cf-prod-autopost-hourly`, AgentCore Runtime, Bedrock,
+  with Streams, SSM Parameter Store, Secrets Manager (platform keys and tokens, made at runtime), ECR (the two agent
+  images), five EventBridge rules (`cf-prod-stats`, the stats tick of BR-20; `cf-prod-follow-tick`, every 5 minutes;
+  `cf-prod-learn-daily`, 05:00 UTC; `cf-prod-money-daily`, 06:00 UTC; and, since BR-29, `cf-prod-autopost-hourly`),
+  AgentCore Runtime (one runtime per app, Clip Factory's and Clips Funded's), Bedrock, Polly (the take's voice),
   Transcribe, CloudWatch and SNS.
 - AC2: Idle cost is close to zero (pay per request and per stored byte). Services with a standing minimum charge are
   not deployed (OpenSearch Serverless, [ADR-25](DECISIONS.md#adr-25-s3-vectors-for-the-learning-memory-opensearch-not-deployed)).
@@ -790,8 +799,11 @@ them as original. (§55, ADR-111)
 - AC4: All backend code is Python and all infrastructure is Terraform ([ADR-26](DECISIONS.md#adr-26-python-for-every-backend-terraform-for-every-resource-serverless-only)).
 
 ### NFR-03 Model: Claude Fable 5.1
-- AC1: The agent and every Claude call use Claude Fable 5.1 through the global cross-region inference profile
-  `global.anthropic.claude-fable-5-1`.
+- AC1: Clip jobs use Claude Fable 5.1 by default, through the global cross-region inference profile
+  `global.anthropic.claude-fable-5-1`; the owner may pick another clip model in Settings › Clip making › AI model
+  ([ADR-42](DECISIONS.md#adr-42-the-owner-picks-the-ai-model-for-clip-jobs)). Ask uses Claude Opus 5.5 in-Region
+  (fallback Opus 4.8), the help rewriter Claude Haiku 5.5 and the video watcher Amazon Nova 2 Lite (both through the
+  EU profile).
 - AC2: The model id lives only in `config/models.json`.
 
 ### NFR-04 Infrastructure as code, set up completely
@@ -799,7 +811,8 @@ them as original. (§55, ADR-111)
 - AC2: A first deploy into an empty account creates the whole system, including the owner's user.
 
 ### NFR-05 CI/CD
-- AC1: Every push and pull request runs lint, type checks, tests and a Terraform validation (`ci.yml`).
+- AC1: Every pull request and every push to `main` runs `ci.yml`: lint, type checks, tests, browser tests and a
+  Terraform validation for the parts that changed. The full run is nightly (02:17 UTC) and on demand.
 - AC2: Every push to `main` deploys production (`deploy.yml`) through a GitHub OIDC role; no long-lived AWS keys.
 - AC3: The owner supplies only `CF_DEPLOY_ROLE_ARN` (variable) and `CF_OWNER_EMAIL` (secret).
 
@@ -825,7 +838,8 @@ them as original. (§55, ADR-111)
 - AC1: Business requirements, architecture, agent, design system, deployment, security, testing, decisions, roadmap and
   git workflow each have their own markdown file in `docs/`.
 - AC2: A draw.io architecture diagram with native AWS icons lives at `docs/architecture/aws-architecture.drawio`,
-  in the style of the owner's reference diagram.
+  in the style of the owner's reference diagram. It shows both apps (Clips Funded's own API Lambda, agent runtime,
+  image, flow and roles) and all five EventBridge rules; its PNG copy is next to it.
 
 ### NFR-10 Keep the legal pages
 - AC1: `index.html`, `privacy.html`, `terms.html`, `style.css` and `.nojekyll` stay at the repository root for GitHub Pages.
@@ -837,8 +851,9 @@ The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.
   so every web deploy reaches it at once through the update bar (BR-17).
 - AC2: Window title "Clip Factory", the app icon, minimum size 380 × 600, size and position remembered, outside links
   open in the normal browser.
-- AC3: `deploy.yml` builds it on GitHub's macOS runner (one universal `.dmg` for Apple silicon and Intel) and Windows
-  runner (an installer `.exe`), uploads both to `downloads/` in the web bucket and rewrites `downloads/manifest.json`.
+- AC3: `desktop.yml` builds it after each successful deploy of `main` (and on demand), on GitHub's macOS runner (one
+  universal `.dmg` for Apple silicon and Intel) and Windows runner (an installer `.exe`), uploads both to `downloads/`
+  in the web bucket and rewrites `downloads/manifest.json`.
 - AC4: It is rebuilt only when `desktop/` or the app icon changes, or when a file is missing from the bucket.
 - AC5: Builds are unsigned for now ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)); the Get the app
   card tells the owner how to open them the first time. Signing is on the [roadmap](ROADMAP.md#later).
@@ -895,8 +910,9 @@ The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.
 ([CONTRACTS.md §16.4](CONTRACTS.md#164-configplatformsjson-read-by-terraform-and-by-the-code-copied-into-the-zip))
 - AC1: The automatic refresh and the Refresh button share one budget per platform, kept in DynamoDB and reserved with
   one conditional write before every request, so two refreshes at once can never go over a limit together.
-- AC2: YouTube: at most 7,000 of the 10,000 daily quota units are used for numbers (3,000 stay for uploads); a quota
-  error pauses YouTube until the quota resets (08:00 UTC).
+- AC2: YouTube: at most 9,500 of the 10,000 daily quota units are used for numbers (500 stay in reserve; uploads
+  have their own bucket since 2026-06-01, CONTRACTS §17.7); a quota error pauses YouTube until the quota resets
+  (08:00 UTC).
 - AC3: TikTok: at most 300 requests a minute (the limit is 600); a "rate limit exceeded" answer pauses it for a minute.
 - AC4: Instagram and Facebook: the `X-Business-Use-Case-Usage` header is read after every call; at 75 % of any
   counter, or on a throttle error (80002, 80001), the platform pauses for at least the time Meta gives, and a throttled
@@ -904,7 +920,7 @@ The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.
 - AC5: X: at most 1,000 requests per 15 minutes (the limit is 3,500), and an estimated spend cap of **$10 a month**;
   re-reading the same post on the same UTC day counts as free. At the cap, X pauses until the next month, and Settings ›
   Posting › Set up posting says so in one line.
-- AC6: Batches use each platform's largest request size (YouTube 50 ids, TikTok 20, Instagram and Facebook 50, X 100).
+- AC6: Batches use each platform's largest request size (YouTube 50 ids, TikTok 20, Instagram 50, Facebook 10, X 100).
 - AC7: Only metrics the platforms still support are read: never Meta `impressions`, `plays`, `post_impressions_unique`
   or `total_video_impressions*`; X video views come from the video's own `view_count`, never from impressions.
 - AC8: Platform tokens never reach DynamoDB, logs or responses; no request is made for a platform without a connected
@@ -926,8 +942,11 @@ The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.
   from search only. A rate-limited question is never retried automatically.
 - AC4: A deploy flag (on in prod) and a kill switch that needs no deploy. When the switch is off, the launcher
   disappears and the app stops answering from its own copy too.
-- AC5: Help runs inside `cf-prod-api` (two routes, same JWT); the HTTP API keeps its single proxy route; the only new
-  permission is `bedrock:InvokeModel` on the EU profile and its six EU models.
+- AC5: The help routes run inside `cf-prod-api` (two routes, same JWT); the HTTP API keeps its single proxy route;
+  their only extra permission is `bedrock:InvokeModel` on the EU profile and its six EU models. Ask as a full
+  assistant ([CONTRACTS.md §28](CONTRACTS.md#28-ask-becomes-a-full-assistant-owner-request-2026-11-19)) answers in its
+  own Lambda, `cf-prod-ask`, which `cf-prod-api` starts with an async invoke and which may call only Claude Opus 5.5
+  and its fallback Opus 4.8.
 - AC6: The model call has timeouts (3 s connect, 10 s read, no retry) and a deadline, so a slow model falls back to
   the plain answer instead of hanging; the browser gives up after 27 s and answers locally.
 - AC7: The server reads the knowledge only from the app's own address (the meta tag in `index.html`, an `/assets/`
@@ -1019,12 +1038,15 @@ The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.
 
 ### UX-03 Layout inspired by the reference site
 "Take inspiration from that, how it's all placed and in a cohesive manner."
-- AC1: Large serif italic headline on a green hero card, pill buttons, cards in a row, a stat block.
+- AC1: Large display headline (Fugaz One, upright; UX-04) on a green hero card, pill buttons, cards in a row, a stat block.
 - AC2: The person in the reference image is not used; only the layout, colours and feel are.
 
-### UX-04 Fonts: Inter and Times
-- AC1: Display headlines use Times New Roman (fallback Tinos, then serif), often italic.
-- AC2: Everything else uses Inter.
+### UX-04 Fonts: Fugaz One and Fraunces
+The same fonts in the same places as Clips Funded ([CONTRACTS.md §59](CONTRACTS.md#59-one-type-pair-clip-factory-uses-clips-fundeds-fonts-owner-request-2026-11-29),
+[ADR-116](DECISIONS.md#adr-116-one-type-pair-for-both-apps)).
+- AC1: Large text (page titles, the hero, big numbers, card titles and hooks) uses Fugaz One, upright.
+- AC2: Everything else uses Fraunces. The logo keeps Times New Roman (fallback Tinos) with its italics, and the
+  workspace switch and its Live chip keep Inter, the same in both apps.
 
 ### UX-05 Nothing overflows its box
 "The text is running out of the box ... Make sure to never let that happen."
@@ -1137,7 +1159,7 @@ So maybe 5 lines ... for both the phone resolution and the normal laptop's resol
   plays by itself.
 - AC2: Five smooth curved lines grow out of the bottom of the video, one to the top of each platform stack. They draw
   in once, one after another (80 ms apart, 900 ms each), and the stacks rise in as their line arrives. The best
-  platform's line is vermilion, the others green. With reduce motion (system or app setting) the lines are simply there.
+  platform's line is vermilion (3 px, cased in bone), the others bone. With reduce motion (system or app setting) the lines are simply there.
 - AC3: Laptops and monitors (≥ 1024 px): five equal columns side by side, the lines fanning out from the video and
   ending exactly at the top centre of each stack.
 - AC4: Tablets and small laptops (600–1023 px): three stacks in the first row, two in the second, the second-row lines
@@ -1154,9 +1176,10 @@ The owner: "It should be really clear on what to do, the steps, essentially idio
 be able to do it." ([UX design system](UX_DESIGN_SYSTEM.md#set-up-posting))
 - AC1: A step card has a number, a picture-like icon, a title of 6 words or fewer, 1–4 sentences of 15 words or
   fewer with one action each, and the platform's button names in bold exactly as the platform shows them.
-- AC2: One main vermilion button per screen: the current step's main action (Open, Save keys, Connect {Platform} or Connect
-  again). **I did this**, Copy and Paste are vermilion and at least 48 px tall.
-- AC3: Copy shows "Copied!" with a leaf-green tick and works without clipboard permission; a bad key shows what it should
+- AC2: One main vermilion button per step: its main action (Open, Save keys, Connect {Platform} or Connect again), or
+  **I did this** on a step with no Open; beside an Open, **I did this** is green leaf glass. Copy is vermilion, Paste
+  is glass. All of them are at least 48 px tall.
+- AC3: Copy shows a bone "Copied!" with a tick and works without clipboard permission; a bad key shows what it should
   look like right under the box, and Save keys stays off until the keys look right.
 - AC4: Connecting celebrates (confetti, the success sound, the account's picture and name); every other result plays
   the error sound and shows one calm sentence and the step to go back to.
@@ -1166,9 +1189,10 @@ be able to do it." ([UX design system](UX_DESIGN_SYSTEM.md#set-up-posting))
 
 ### UX-18 Ask Clip Factory looks and behaves like the rest of the app
 ([UX_DESIGN_SYSTEM.md](UX_DESIGN_SYSTEM.md#ask-clip-factory))
-- AC1: Desktop: a green glass pill **Ask** with a sparkle icon, bottom right, 12 px above the update bar when it shows.
-  Phones: a 56 px icon-only glass circle that never covers the tab bar or the update bar and hides while you scroll
-  down.
+- AC1: Desktop: a green glass pill **Ask** with the Ask mark (a chat bubble with a play button, never a sparkle;
+  CONTRACTS §20.15), bottom right, 12 px above the update bar when it shows. Phones: a 56 px icon-only glass circle
+  that never covers the tab bar or the update bar. It never moves: where it would make a control hard to tap it fades
+  out where it stands, and fades back once the spot is clear (CONTRACTS §19.8).
 - AC2: The panel is glass, 400 px wide on desktop and a full-screen sheet on phones; it opens with "Hi! What do you
   want to do?" and three suggested questions that fit the page and the device.
 - AC3: Only the first button of the newest answer is vermilion; the launcher is never vermilion (green glass).
