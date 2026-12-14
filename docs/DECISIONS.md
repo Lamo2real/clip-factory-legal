@@ -3641,3 +3641,18 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** One more long-lived token sits in Secrets Manager (60 days, never refreshed). Connections from
   before this change have no user token: their Disconnect still works and the owner's manual step stays the way to
   remove the app until they connect again.
+
+## ADR-148 A finished design tells Clips Funded's own API, which settles it
+
+- **Context.** A vehicle from photos only saves itself on the first read that finds its design ready (§67 V4). With
+  the app closed nothing reads, so the vehicle only appeared when the app was next opened. The save (name rule,
+  photo copies, picture boxes, one conditional transaction) lives in the API.
+- **Decision.** When a `character_design` task is done, the story agent invokes `cf-prod-stories-api` asynchronously
+  with `{"settleDesign": {userId, workspaceId, taskId}}`, and the API runs the same `settle` a read runs (§83). One
+  new IAM statement allows that one function only.
+- **Why not save in the agent.** It would copy the API's character checks, name rule and transaction into a second
+  codebase, and the two would drift. **Why not a DynamoDB stream or a schedule.** Both add resources and run for
+  every write or every few minutes; the agent already knows the moment the task ends.
+- **Consequences.** The story agent can invoke one Lambda (§45.15 said none). The call is best effort and every read
+  still saves, so a lost call costs only the old wait. A single new design is drawn at `toon` 0 (the most real), set
+  in code so the prompt stays the same.

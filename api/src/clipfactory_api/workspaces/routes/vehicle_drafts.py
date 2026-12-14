@@ -18,6 +18,7 @@ draft never deletes that vehicle. Same guards as every route: ``core._ctx`` (ano
 from __future__ import annotations
 
 import dataclasses
+import re
 from typing import Any
 
 from ... import db, validate
@@ -26,7 +27,7 @@ from ...errors import ApiError, bad_request, conflict, not_found
 from ...http import Request, Response, Route, no_content, ok, route
 from ...ids import is_ulid, ulid
 from ...log import log
-from ...workspaces import characters, design, jobs, overrides, shapes, tasks
+from ...workspaces import characters, design, guard, jobs, overrides, shapes, tasks
 from ...workspaces import types as ws
 from ...workspaces import vehicle_drafts as rules
 from ...workspaces.expr import Update
@@ -234,6 +235,53 @@ def save_waiting(ctx: Ctx) -> None:
             continue
         if draft.get("status") == "designing" or rules.wants_save(draft):
             settle(ctx, draft)
+
+
+# §83: the agent's one call when a design task is done. Only these characters may form a user id (a Cognito sub).
+_USER_ID = re.compile(r"^[A-Za-z0-9-]{1,128}$")
+
+
+def settle_for_task(app: App, event: Any) -> dict[str, Any]:
+    """§83: a ``character_design`` task is done (the agent says so with ``{"settleDesign": {userId, workspaceId,
+    taskId}}``), so the draft that owns it is settled now: a vehicle that saves itself is saved at once instead of on
+    the next read. Exactly what a read does (``settle``), with the same checks: the workspace must be a Clips Funded
+    one of that user, the task a done ``character_design`` of that workspace, and the draft owned and on that task.
+    Never raises: anything wrong is logged and the next read settles it as before. Answers ``{"settled": n}``."""
+    try:
+        return {"settled": _settle_for_task(app, event)}
+    except Exception as e:
+        log("warning", "stories.settle_for_task_failed", error=type(e).__name__)
+        return {"settled": 0}
+
+
+def _settle_for_task(app: App, event: Any) -> int:
+    body = event if isinstance(event, dict) else {}
+    user_id, ws_id, task_id = (str(body.get(k) or "") for k in ("userId", "workspaceId", "taskId"))
+    if not _USER_ID.match(user_id) or not ws.WORKSPACE_ID.match(ws_id) or not is_ulid(task_id):
+        log("info", "stories.settle_for_task_refused", reason="bad_ids")
+        return 0
+    workspace = guard.find_workspace(app.store, user_id, ws_id)
+    if workspace is None or workspace.get("workspaceType") != ws.STORIES:
+        log("info", "stories.settle_for_task_refused", reason="no_workspace")
+        return 0
+    guard.require_workspace(app.store, user_id, ws_id)  # binds this workspace's own models, as a request does
+    req = Request(method="EVENT", path="", query={}, raw_body=b"", user_id=user_id, claims={}, token="",
+                  request_id="", params={"ws": ws_id})  # fmt: skip
+    ctx = core.Ctx(app, req, workspace, app.clock())
+    task = ctx.owned(ctx.store.get(ctx.pk, tasks.task_sk(task_id)), ws.TYPE_TASK)
+    if task is None or task.get("kind") != "character_design" or task.get("status") != "done":
+        log("info", "stories.settle_for_task_refused", reason="no_task", taskId=task_id)
+        return 0
+    settled = 0
+    for found in ctx.store.query_all(ctx.pk, ws.VEHICLE_DRAFT_SK, consistent=True):
+        draft = ctx.owned(found, ws.TYPE_VEHICLE_DRAFT)
+        if draft is None or str(draft.get("taskId") or "") != task_id:
+            continue
+        after = settle(ctx, draft)
+        settled += 1
+        log("info", "stories.settled_for_task", draftId=draft.get("draftId"), taskId=task_id,
+            saved=bool(after and after.get("savedCharacterId")))  # fmt: skip
+    return settled
 
 
 def all_drafts(ctx: Ctx) -> list[Item]:

@@ -1,5 +1,5 @@
 {
- "version": "f1f2e20e09ea",
+ "version": "4f98d13eee69",
  "parts": [
   {
    "id": "app-map",
@@ -520,6 +520,12 @@
    "title": "CONTRACTS: 82. Instagram and Facebook Disconnect also removes the app (2026-12-14)",
    "line": "Business requirement P2-4: Disconnect of Instagram or Facebook ends the app's access in the owner's Facebook account",
    "chars": 3183
+  },
+  {
+   "id": "contracts-83",
+   "title": "CONTRACTS: 83. Clips Funded vehicles: a single design at its most real, saved the moment it ends (2026-12-15)",
+   "line": "ROADMAP Later, \"Vehicles from photos only, the rest\" and \"Realistic vehicles, the rest\". ADR-148. Kind car only;",
+   "chars": 4012
   },
   {
    "id": "adr-01",
@@ -1390,6 +1396,12 @@
    "title": "DECISIONS: ADR-147 Meta Disconnect removes the app with a kept user token",
    "line": "Disconnect of Instagram or Facebook deleted only Clip Factory's Page token. The app stayed in the",
    "chars": 1254
+  },
+  {
+   "id": "adr-148",
+   "title": "DECISIONS: ADR-148 A finished design tells Clips Funded's own API, which settles it",
+   "line": "A vehicle from photos only saves itself on the first read that finds its design ready (§67 V4). With",
+   "chars": 1255
   },
   {
    "id": "architecture-overview",
