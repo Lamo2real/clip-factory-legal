@@ -616,3 +616,130 @@ def test_oauth_env_redirect_uri_has_no_trailing_slash(oauth_env: OAuthEnv) -> No
 
 def test_yt_secret_constant_is_good() -> None:
     assert YOUTUBE_SECRET.startswith("GOCSPX-")
+
+
+# --- §82: Instagram and Facebook Disconnect also removes the app ----------------------------------------------------
+
+USER_TOKEN = "EAAG-LONG-USER-SECRET"
+
+
+def _meta(
+    call: Call,
+    store: db.Store,
+    secrets_client: FakeSecretsManager,
+    platform: str,
+    keys: dict[str, str] | None = None,
+    **token: Any,
+) -> None:
+    save_keys(call, platform, **(keys or {}))
+    connect_account(store, platform)
+    put_token(
+        secrets_client,
+        platform,
+        {"pageAccessToken": f"PAGE-{platform}", "pageId": "p1", "userId": "u1", "userAccessToken": USER_TOKEN, **token},
+    )
+
+
+@pytest.mark.parametrize("platform", ["facebook", "instagram"])
+def test_meta_disconnect_removes_the_app_with_appsecret_proof(
+    call: Call,
+    store: db.Store,
+    secrets_client: FakeSecretsManager,
+    http: FakeHttp,
+    capsys: pytest.CaptureFixture[str],
+    platform: str,
+) -> None:
+    from clipfactory_api.platforms.base import appsecret_proof
+
+    _meta(call, store, secrets_client, platform)
+    http.answers.append((200, {"success": True}))
+    assert call("DELETE", f"/v1/accounts/{platform}")[0] == 204
+    (removal,) = http.calls
+    assert removal.method == "DELETE"
+    url = urlsplit(removal.url)
+    assert f"{url.scheme}://{url.netloc}{url.path}" == "https://graph.facebook.com/v27.0/me/permissions"
+    proof = appsecret_proof(GOOD[platform]["clientSecret"], USER_TOKEN)
+    assert parse_qs(url.query) == {"appsecret_proof": [proof]}
+    assert removal.headers["Authorization"] == f"Bearer {USER_TOKEN}"
+    assert USER_TOKEN not in removal.url
+    assert f"{PREFIX}{platform}/token" not in secrets_client.values
+    assert f"{PREFIX}{platform}/app" in secrets_client.values  # Connect again keeps the keys
+    logs = capsys.readouterr().out
+    assert USER_TOKEN not in logs
+    assert '"result": "removed"' in logs
+    assert call("GET", "/v1/accounts")[1]["accounts"][ORDER.index(platform)]["status"] == "not_connected"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        (400, {"error": {"code": 190, "message": "Error validating access token"}}),
+        (500, {}),
+        (200, {"success": False}),
+        RuntimeError("no answer"),
+    ],
+)
+def test_meta_disconnect_still_works_when_the_removal_fails(
+    call: Call, store: db.Store, secrets_client: FakeSecretsManager, http: FakeHttp, answer: Any
+) -> None:
+    _meta(call, store, secrets_client, "facebook")
+    http.answers.append(answer)
+    assert call("DELETE", "/v1/accounts/facebook")[0] == 204
+    assert len(http.calls) == 1
+    assert f"{PREFIX}facebook/token" not in secrets_client.values
+    assert store.get(db.user_pk(USER), "ACCOUNT#facebook")["status"] == "not_connected"  # type: ignore[index]
+
+
+def test_meta_connected_before_82_has_no_user_token_and_calls_nothing(
+    call: Call, store: db.Store, secrets_client: FakeSecretsManager, http: FakeHttp
+) -> None:
+    save_keys(call, "instagram")
+    connect_account(store, "instagram")
+    put_token(secrets_client, "instagram", {"pageAccessToken": "PAGE", "pageId": "p1", "igUserId": "1", "userId": "u1"})
+    assert call("DELETE", "/v1/accounts/instagram")[0] == 204
+    assert http.calls == []  # the owner's own step in Facebook's settings stays the way to remove the app
+    assert f"{PREFIX}instagram/token" not in secrets_client.values
+
+
+def test_meta_removal_waits_while_the_other_meta_platform_shares_the_grant(
+    call: Call, store: db.Store, secrets_client: FakeSecretsManager, http: FakeHttp
+) -> None:
+    _meta(call, store, secrets_client, "facebook")
+    _meta(call, store, secrets_client, "instagram", igUserId="1784")
+    assert call("DELETE", "/v1/accounts/facebook")[0] == 204
+    assert http.calls == []  # one removal would end Instagram's Page token too
+    assert f"{PREFIX}facebook/token" not in secrets_client.values
+    assert f"{PREFIX}instagram/token" in secrets_client.values
+    http.answers.append((200, {"success": True}))
+    assert call("DELETE", "/v1/accounts/instagram")[0] == 204  # the last one out removes the app
+    (removal,) = http.calls
+    assert removal.method == "DELETE"
+    assert removal.url.startswith("https://graph.facebook.com/v27.0/me/permissions?")
+
+
+@pytest.mark.parametrize("other", [{"userId": "u2"}, {}])
+def test_meta_removal_goes_ahead_when_the_other_platform_is_another_user_or_app(
+    call: Call, store: db.Store, secrets_client: FakeSecretsManager, http: FakeHttp, other: dict[str, Any]
+) -> None:
+    _meta(call, store, secrets_client, "facebook")
+    another_app = None if other else {"clientId": "1122334455667788"}  # {}: Instagram is on another Meta app
+    _meta(call, store, secrets_client, "instagram", another_app, **other)
+    http.answers.append((200, {"success": True}))
+    assert call("DELETE", "/v1/accounts/facebook")[0] == 204
+    assert len(http.calls) == 1
+    assert f"{PREFIX}instagram/token" in secrets_client.values
+
+
+def test_new_meta_keys_remove_the_app_with_the_old_keys(
+    call: Call, store: db.Store, secrets_client: FakeSecretsManager, http: FakeHttp
+) -> None:
+    from clipfactory_api.platforms.base import appsecret_proof
+
+    _meta(call, store, secrets_client, "facebook")
+    http.answers.append((200, {"success": True}))
+    status, _ = save_keys(call, "facebook", clientId="1122334455667788", clientSecret="f" * 32)
+    assert status == 200
+    (removal,) = http.calls
+    proof = appsecret_proof(GOOD["facebook"]["clientSecret"], USER_TOKEN)
+    assert parse_qs(urlsplit(removal.url).query) == {"appsecret_proof": [proof]}
+    assert f"{PREFIX}facebook/token" not in secrets_client.values

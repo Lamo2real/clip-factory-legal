@@ -1,45 +1,34 @@
-## 82. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)
+## 82. Instagram and Facebook Disconnect also removes the app (2026-12-14)
 
-Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line "`verify_signature` returns `"unverified"` for every
-platform" and "Nothing else runs inline". Everything else of §14.3 stays.
+Business requirement P2-4: Disconnect of Instagram or Facebook ends the app's access in the owner's Facebook account
+too, not only in Clip Factory. Wins over §17.4's "the user token is dropped" and the line in `docs/SECURITY.md`.
 
-- **W1. The secret.** `cf-prod-hooks` reads the platform's app keys secret `cf-prod/platforms/{platform}/app` (it
-  already may, §17.9; cached 5 minutes). Meta (Instagram, Facebook) and TikTok sign with the saved `clientSecret`
-  (Meta's App secret, TikTok's Client secret). X signs with the app's consumer secret, an optional `consumerSecret`
-  field in that secret (X's OAuth 2 Client Secret is a different key). YouTube's hub has no secret. No secret saved,
-  or the secret cannot be read → `"unverified"`: the event is stored as before and nothing acts on it, so no real event
-  is lost while the keys are missing.
-- **W2. The checks** (`hooks.verify_signature(platform, headers, raw_body, secret, now)`, constant-time compares):
-  - Meta: `x-hub-signature-256: sha256=<hex HMAC-SHA256(raw body)>`. With no such header, a form body
-    `signed_request=<b64url sig>.<b64url payload>` (Meta's deauthorize callback, which may point at
-    `/hooks/facebook` or `/hooks/instagram`) is checked as HMAC-SHA256 of the payload part.
-  - TikTok: `tiktok-signature` (or `x-tiktok-signature`): `t=<unix seconds>,s=<hex HMAC-SHA256("{t}.{raw body}")>`,
-    and `t` within 5 minutes of now (an older delivery is a replay).
-  - X: `x-twitter-webhooks-signature: sha256=<base64 HMAC-SHA256(raw body)>`.
-  - With a secret saved, a wrong or missing signature is `"invalid"` → `401 unauthorized`, nothing stored.
-- **W3. X's CRC.** `GET /hooks/x?crc_token=…` with the consumer secret saved → `200 {"response_token":
-  "sha256=<base64 HMAC-SHA256(crc_token)>"}`; a missing or over-512-character token → `400 bad_request`. With no
-  consumer secret it stays `501 not_implemented`, as does TikTok's GET (TikTok has no GET check).
-- **W4. Acting on a signed event** (`hooks_process.process`, only for `"valid"`; never raises). The owner is the
-  `userId` saved in the app keys secret. Only the owner's own account is matched: the Account item's `accountId`
-  (Facebook Page, TikTok open id, X user), or for Meta's deauthorize the Facebook user (`userId`) in the place's token
-  secret.
-  - **Post taken down**: a Facebook Page `feed` change with `verb: "remove"` (`post_id`, or `video_id`; the part
-    after `_` of a feed id too), TikTok `post.publish.no_longer_publicaly_available` (TikTok's spelling; the corrected
-    one is accepted too) with `content.publish_id`, X `tweet_delete_events`. The owner's Post on that platform whose
-    `platformPostId` or `statsId` matches gets **`removedAt`** (new field, set once, public in the Post shape and the
-    web `Post` type). Its `status` and every other field stay.
-  - **App removed**: Meta's deauthorize (each Meta place on the same App ID whose token belongs to that Facebook user),
-    TikTok `authorization.removed`, X `user_event.revoke`. A **connected** Account becomes `needs_reconnect` with
-    `reason: "token_dead"` (the app already says "Connect again") and **`appRemovedAt`** (new field). An Account in
-    any other state, or a missing one, is left alone (never created).
-  - Instagram sends no take-down event, and YouTube stays unverified, so neither changes anything.
-- **W5. The hook item** gains `handled` (new field, a list of short notes: `post_removed:{n}`, `account_revoked`,
-  `account_revoked:{place}`, `no_match`, `no_owner`, `error`) when the event was acted on. `tiktok-signature` joins
-  the kept headers.
-- **W6. Unchanged:** the URLs, the 256 KB limit, the 14-day TTL, Meta's and YouTube's GET checks, Twitch and Kick
-  (§24.4), the OAuth callback. No IAM change: the role already reads the `app` and `token` secrets, queries and
-  updates `USER#` items (§17.9, §24). No table, index or secret is created, replaced or removed.
-- Tests: `api/tests/test_hooks_signatures.py` (good, bad and missing signatures per platform, the signed request, a
-  replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
-  acted on). See [ADR-147](DECISIONS.md#adr-147-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).
+- **R1. The user token is kept.** At Connect, the long-lived user token (the `fb_exchange_token` answer; the
+  short-lived one is still never kept) is a new key `userAccessToken` in the **same** token secret
+  `cf-prod/platforms/{instagram|facebook}/token`, next to `pageAccessToken`, `pageId`, (`igUserId`) and `userId`.
+  With several Pages it waits in `…/pending` with the Page tokens and goes into the chosen one's token secret.
+  Only added to the secret's JSON: no key is renamed or removed, no new secret, no Terraform. Publishing and stats
+  still use only the Page token. Never in DynamoDB, logs, responses or URLs.
+- **R2. Disconnect removes the app.** `DELETE [hidden]`
+  with the user token as `Authorization: Bearer` (`oauth/providers.remove_meta_app`), before the token and pending
+  secrets are deleted. The same runs on Delete keys and when new app keys replace old ones (with the **old** keys,
+  §17.4). The answer is logged as `oauth.meta_app_removal` with `result` `removed`, `refused`, `failed`,
+  `no_user_token` (connected before §82) or `no_keys`.
+- **R3. Never cut the other one off.** When Clip Factory's other Meta platform (Instagram for Facebook and back) is
+  still connected through the same Meta app (`clientId`) and the same Facebook user (`userId`, or either unknown),
+  one removal would end its Page token too. Then only this platform's token secret goes (`result`
+  `kept_for_other`); the last of the two to disconnect removes the app.
+- **R4. The owner's step stays the fallback.** Disconnect always finishes (`204`, Account `not_connected`), whatever
+  Meta answers, and with no user token (a connection from before §82, or a user token past its 60 days) nothing is
+  called. Removing the app in Facebook's Business Integrations settings stays the owner's own step then. Reconnecting
+  once keeps the user token from then on.
+- **R5. Clips Funded is unchanged** (§45.13.6, hard rule 1): it always has its own Meta app and never calls a revoke.
+  Its token and pending secrets never keep a user token (`providers.without_user_token`), so nothing it holds could
+  ever end Clip Factory's grant, and Clip Factory's removal reads only Clip Factory's own secrets.
+- **R6. Unchanged:** the same-account check at connect and before every upload, the Connect and choose flows, the
+  Page tokens, and every other platform's revoke.
+- Tests: `api/tests/test_setup_routes.py` (removal with `appsecret_proof`, a refused, failed or unanswered removal
+  still disconnects, no user token calls nothing, the shared grant waits for the last one, another user or app goes
+  ahead, new keys remove with the old ones); `api/tests/test_oauth_callback.py` (the user token kept, the short one
+  never); `api/tests/test_ws_callback.py` (Clips Funded never keeps one). See
+  [ADR-147](DECISIONS.md#adr-147-meta-disconnect-removes-the-app-with-a-kept-user-token).

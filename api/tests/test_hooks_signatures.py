@@ -1,4 +1,4 @@
-"""Webhook signatures and what a signed event changes (docs/CONTRACTS.md §82)."""
+"""Webhook signatures and what a signed event changes (docs/CONTRACTS.md §83)."""
 
 from __future__ import annotations
 

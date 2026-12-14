@@ -1,4 +1,4 @@
-"""Acting on signed platform webhooks (docs/CONTRACTS.md §82).
+"""Acting on signed platform webhooks (docs/CONTRACTS.md §83).
 
 ``cf-prod-hooks`` calls ``process`` only for an event whose signature checked out (``"valid"``); an ``"unverified"``
 event is stored and nothing acts on it, because anyone can post to the public webhook address. Two things happen:

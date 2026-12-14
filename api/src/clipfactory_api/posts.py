@@ -27,7 +27,7 @@ POST_FIELDS = (
     "paidLabel",  # "not_set" when the platform refused the paid-partnership switch (§38.14)
     "by",  # "you": the owner posted it on TikTok himself (§42)
     "via",  # "mac": the owner's Mac posted it on TikTok for him (§47)
-    "removedAt",  # the platform said the post was taken down (a signed webhook, §82); the status stays as it was
+    "removedAt",  # the platform said the post was taken down (a signed webhook, §83); the status stays as it was
 )
 # §47 Your Mac posts it on TikTok: a TikTok post waiting for (or being posted by) the owner's Mac has its own status,
 # never ``queued`` or ``pending_integration``, so no path that sends posts through TikTok's API ever picks it up.

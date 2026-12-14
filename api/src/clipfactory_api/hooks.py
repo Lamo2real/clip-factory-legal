@@ -2,9 +2,9 @@
 
 * ``GET /hooks/{platform}``: subscription checks. Meta (Instagram, Facebook) must echo ``hub.challenge`` when
   ``hub.verify_token`` matches the SSM SecureString ``/cf-prod/hooks/verify-token``; YouTube (PubSubHubbub) must echo
-  it for its video feed topics. X's CRC check (``crc_token``) is answered with the X app's consumer secret (§82);
+  it for its video feed topics. X's CRC check (``crc_token``) is answered with the X app's consumer secret (§83);
   TikTok has no GET check (501).
-* ``POST /hooks/{platform}``: the signature is checked first (``verify_signature``, §82): Meta's
+* ``POST /hooks/{platform}``: the signature is checked first (``verify_signature``, §83): Meta's
   ``x-hub-signature-256`` (or a deauthorize ``signed_request``), TikTok's ``tiktok-signature`` and X's
   ``x-twitter-webhooks-signature``, with the secret from the platform's app keys. A wrong or missing signature is a
   401; with no secret saved the event is "unverified". The raw event is stored as a ``HOOK#`` item (14-day ``ttl``);
@@ -129,7 +129,7 @@ def verify_signature(
     secret: str | None = None,
     now: float | None = None,
 ) -> Verdict:
-    """Checks a webhook's signature with the platform's signing secret (§82). No secret → "unverified" (the event is
+    """Checks a webhook's signature with the platform's signing secret (§83). No secret → "unverified" (the event is
     stored, nothing acts on it, and no real event is lost while the keys are not saved). With a secret, a wrong or
     missing signature is "invalid". YouTube's hub has no secret, so YouTube is always "unverified"."""
     if not secret or platform not in SIGNED:
@@ -174,7 +174,7 @@ class HooksDeps:
     app_url: str
     verify_token: Callable[[], str]
     clock: Clock = field(default=utcnow)
-    # Tests may replace the check; None: ``verify_signature`` with the secret from ``secrets`` (§82)
+    # Tests may replace the check; None: ``verify_signature`` with the secret from ``secrets`` (§83)
     verify: Callable[[str, Mapping[str, str], bytes], Verdict] | None = None
     secrets: Any = None  # oauth.secrets.Secrets on the platforms prefix; None: every event "unverified", no CRC
     oauth: OAuthEnv | None = None  # None: the callback answers result=error (secrets not configured)
