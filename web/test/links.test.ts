@@ -68,10 +68,40 @@ describe("checkLink", () => {
   it("rejects other sites and non-links in plain words", () => {
     expect(checkLink("https://vimeo.com/123")).toEqual({
       state: "error",
-      message: "Clip Factory works with YouTube, Twitch and Kick links.",
+      message: "Clip Factory works with YouTube, Twitch, Kick, TikTok, Instagram and X links.",
     });
     expect(checkLink("not a link")).toMatchObject({ state: "error" });
     expect(checkLink("ftp://youtube.com/watch?v=dQw4w9WgXcQ")).toMatchObject({ state: "error" });
+  });
+});
+
+describe("checkLink: X, Instagram and TikTok", () => {
+  it.each([
+    ["https://x.com/someone/status/1234567890?s=20", "x", "https://x.com/someone/status/1234567890"],
+    ["https://twitter.com/someone/status/1234567890", "x", "https://x.com/someone/status/1234567890"],
+    ["https://mobile.twitter.com/someone/status/42", "x", "https://x.com/someone/status/42"],
+    ["https://www.instagram.com/reel/Cabc123xyz/?igsh=abc", "instagram", "https://www.instagram.com/reel/Cabc123xyz/"],
+    ["https://www.instagram.com/reels/Cabc123xyz/", "instagram", "https://www.instagram.com/reel/Cabc123xyz/"],
+    ["instagram.com/p/Cabc123xyz", "instagram", "https://www.instagram.com/p/Cabc123xyz/"],
+    ["https://www.instagram.com/someone/reel/Cabc123xyz/", "instagram", "https://www.instagram.com/reel/Cabc123xyz/"],
+    ["https://www.tiktok.com/@some.one/video/7300000000000000000?lang=en", "tiktok", "https://www.tiktok.com/@some.one/video/7300000000000000000"],
+    ["https://vm.tiktok.com/ZMabc123/", "tiktok", "https://vm.tiktok.com/ZMabc123/"],
+    ["https://www.tiktok.com/t/ZTabc123/", "tiktok", "https://www.tiktok.com/t/ZTabc123/"],
+  ] as const)("accepts %s", (url, platform, normalised) => {
+    expect(checkLink(url)).toEqual({ state: "ok", platform, kind: "video", url: normalised });
+  });
+
+  it.each([
+    ["https://x.com/someone", "x"],
+    ["https://www.instagram.com/someone/", "instagram"],
+    ["https://www.tiktok.com/@someone", "tiktok"],
+  ] as const)("explains a %s link that is not one video", (url, platform) => {
+    expect(checkLink(url)).toMatchObject({ state: "error", platform });
+  });
+
+  it("finds the post in share text", () => {
+    expect(extractLink("Look at this https://vm.tiktok.com/ZMabc123/ lol")).toBe("https://vm.tiktok.com/ZMabc123/");
+    expect(extractLink("lol x.com/a/status/12 wow")).toBe("x.com/a/status/12");
   });
 });
 

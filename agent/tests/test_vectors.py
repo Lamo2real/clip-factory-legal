@@ -330,6 +330,13 @@ class Store:
         self.clips: dict[str, str] = {}
         self.events = events if events is not None else []
         self.fail_statuses = False
+        self.job_writes: list[tuple[dict[str, Any], tuple[str, ...]]] = []
+
+    async def update_job(
+        self, user_id: str, job_id: str, fields: dict[str, Any], *, remove: tuple[str, ...] = (), **kw: Any
+    ) -> bool:
+        self.job_writes.append((fields, remove))
+        return True
 
     async def upload(self, path: Path, key: str, content_type: str) -> None:
         pass
@@ -432,7 +439,9 @@ async def test_finalize_survives_a_vector_failure(capsys: pytest.CaptureFixture[
     store = Store()
     p = Pipeline(None, store, None, None, vectors=make(FakeTitan(), s3v))  # type: ignore[arg-type]
     msg = await p.finalize(state(1), NoTracker())  # type: ignore[arg-type]
-    assert msg == "1 clip ready for review." and len(store.puts) == 1
+    # one clip where the owner wants at least 5: the job says so plainly (BR-04 AC2)
+    assert msg == "1 clip ready for review. This video only had 1 good moment." and len(store.puts) == 1
+    assert store.job_writes == [({"shortOf": {"found": 1, "wanted": 5}}, ())]
     assert "vectors.put_failed" in capsys.readouterr().out
 
 

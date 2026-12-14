@@ -197,7 +197,7 @@ Still open in phase 2:
   a per-platform "best time to post" from the snapshots, and YouTube Analytics `engagedViews` as the Shorts headline
   number if the owner prefers it to every-play `viewCount`.
 - **Longer history**: keep weekly totals beyond the 90-day snapshot TTL for a long-term chart.
-- **More sources**: X videos, Instagram and TikTok links, podcasts.
+- **More sources**: X videos, Instagram and TikTok links are built ([CONTRACTS §82](CONTRACTS.md#82-fewer-good-moments-a-voice-per-language-and-x-instagram-and-tiktok-links-2026-12-14)). Still open: audio-only podcasts (a clip needs a picture; Apple Podcasts or Spotify links would need a still or waveform background first).
 - **Cost guard**: a monthly AWS Budget with an email alert, and a per-job estimate before starting.
 - **Multiple users** (sign-up, per-user quotas), if the tool is ever shared.
 - **Code signing and notarization for the desktop app** ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)),

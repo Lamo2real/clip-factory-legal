@@ -1163,7 +1163,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       const now = new Date().toISOString();
       const isLink = body.source.type === "link";
       const url = isLink ? (body.source as { url: string }).url : undefined;
-      const platform = !isLink ? "upload" : /twitch\.tv/.test(url!) ? "twitch" : /kick\.com/.test(url!) ? "kick" : "youtube";
+      const platform = !isLink ? "upload" : mockLinkPlatform(url!);
       const filename = body.source.type === "upload" ? body.source.filename : undefined;
       // A campaign job's video, as yt-dlp would read it: from the campaign's own channel (the fit's source check).
       const channel = body.campaignId && isLink ? cr.served().find((x) => x.campaignId === body.campaignId)?.rules?.allowedSources.channels[0]?.name : undefined;
@@ -1791,3 +1791,13 @@ export function similar(store: Store, self: Clip): SimilarClip[] {
     .slice(0, 5);
 }
 
+
+/** The source platform of a link job, as the API's jobs._HOSTS reads it (the mock only tells them apart). */
+function mockLinkPlatform(url: string): "youtube" | "twitch" | "kick" | "x" | "instagram" | "tiktok" {
+  if (/twitch\.tv/.test(url)) return "twitch";
+  if (/kick\.com/.test(url)) return "kick";
+  if (/(^|[/.])(x|twitter)\.com\//.test(url)) return "x";
+  if (/instagram\.com/.test(url)) return "instagram";
+  if (/tiktok\.com/.test(url)) return "tiktok";
+  return "youtube";
+}

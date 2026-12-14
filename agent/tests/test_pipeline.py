@@ -1116,3 +1116,47 @@ def test_the_chat_deadline_grows_with_the_video_up_to_twelve_minutes() -> None:
     assert pipeline_mod.chat_deadline(0) == 180
     assert pipeline_mod.chat_deadline(3600) == 300
     assert pipeline_mod.chat_deadline(6 * 3600) == 720
+
+
+# --- BR-04 AC2: fewer good moments than the owner's minimum ----------------------------------------------------------
+
+
+async def test_a_video_with_fewer_good_moments_says_so_plainly(world: World) -> None:
+    world.store.job["clipTarget"] = {"min": 4, "max": 6}  # the finder only has 2 good moments
+    status, _, steps = await world.run()
+    assert status == "ready"  # the job still finishes with what it found
+    assert steps["select"]["message"] == "This video only had 2 good moments."
+    assert steps["finalize"]["message"] == "2 clips ready for review. This video only had 2 good moments."
+    assert {"shortOf": {"found": 2, "wanted": 4}} in world.store.writes
+
+
+async def test_enough_moments_write_no_shortfall(world: World) -> None:
+    status, _, steps = await world.run()  # the default target here is 2 to 3, and the finder has 2
+    assert status == "ready"
+    assert steps["select"]["message"] == "Picked 2 moments."
+    assert steps["finalize"]["message"] == "2 clips ready for review."
+    assert not any("shortOf" in w for w in world.store.writes)
+
+
+async def test_a_run_that_is_no_longer_short_drops_the_old_note(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    world.store.job["shortOf"] = {"found": 1, "wanted": 2}  # what an earlier run wrote
+    removed: list[tuple[str, ...]] = []
+    real = world.store.update_job
+
+    async def update_job(user_id: str, job_id: str, fields: dict[str, Any], **kw: Any) -> bool:
+        removed.append(tuple(kw.get("remove") or ()))
+        return await real(user_id, job_id, fields, **kw)
+
+    monkeypatch.setattr(world.store, "update_job", update_job)
+    status, _, _ = await world.run()
+    assert status == "ready" and ("shortOf",) in removed
+
+
+def test_shortfall_only_counts_below_the_minimum() -> None:
+    from clipfactory_agent.pipeline import short_line, shortfall
+
+    assert shortfall(3, (5, 10)) == {"found": 3, "wanted": 5}
+    assert shortfall(5, (5, 10)) is None and shortfall(7, (5, 10)) is None
+    assert shortfall(0, (5, 10)) is None  # no clips at all fails with its own sentence
+    assert short_line(1) == "This video only had 1 good moment."
+    assert short_line(3) == "This video only had 3 good moments."

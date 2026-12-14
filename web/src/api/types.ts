@@ -14,7 +14,7 @@ export type StepKey =
   | "captions"
   | "finalize";
 export type StepStatus = "pending" | "running" | "done" | "failed" | "skipped";
-export type SourcePlatform = "youtube" | "twitch" | "kick" | "upload";
+export type SourcePlatform = "youtube" | "twitch" | "kick" | "x" | "instagram" | "tiktok" | "upload";
 export type Platform = "youtube" | "instagram" | "facebook" | "tiktok" | "x";
 export type ClipStatus = "review" | "confirmed" | "declined" | "publishing" | "posted" | "failed";
 export type MomentType = "rage" | "chaos" | "interaction" | "no_way" | "first_reaction" | "hot_take";

@@ -34,6 +34,13 @@ NEWER_SESSION = "cfjob-01JNEWERRUNSESSIONXXXXXXXX-abcdefgh"
         ("https://www.kick.com/video/abc", "kick"),
         ("https://music.youtube.com/watch?v=abc", "youtube"),
         ("https://www.youtube-nocookie.com/embed/abc", "youtube"),
+        ("https://x.com/someone/status/1234567890", "x"),
+        ("https://twitter.com/someone/status/1234567890", "x"),
+        ("https://mobile.twitter.com/someone/status/1", "x"),
+        ("https://www.instagram.com/reel/Cabc123/", "instagram"),
+        ("instagram.com/p/Cabc123", "instagram"),
+        ("https://www.tiktok.com/@someone/video/7300000000000000000", "tiktok"),
+        ("https://vm.tiktok.com/ZMabc123/", "tiktok"),
     ],
 )
 def test_link_platform_accepts(url: str, platform: str) -> None:
@@ -54,6 +61,9 @@ def test_link_platform_accepts(url: str, platform: str) -> None:
         "https://user:pw@youtube.com/watch?v=abc",
         "https://youtube.com:8443/watch?v=abc",
         "https://youtube.com/",
+        "https://x.com/",
+        "https://instagram.com.evil.com/reel/abc",
+        "https://nottiktok.com/@a/video/1",
         "javascript:alert(1)",
         "https://" + "a" * 3000,
     ],
