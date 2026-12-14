@@ -163,7 +163,7 @@ test("Clips Funded, the owner's case: X skipped in the setup leaves the dashboar
   // Needs you (the tile and the bar on every page) has nothing about X.
   await expect(page.locator(".st-needs-list__mark[title='X']")).toHaveCount(0);
   await expect(page.locator(".st-tile--needs")).not.toContainText("This X account");
-  await expect(page.locator("aside.st-needs")).not.toContainText("This X account");
+  await expect(page.locator("aside.st-needs", { hasText: "This X account" })).toHaveCount(0);
   // Settings: nothing left to do.
   await page.locator(".st-rail").getByRole("link", { name: "Settings", exact: true }).click();
   await storiesReady(page);

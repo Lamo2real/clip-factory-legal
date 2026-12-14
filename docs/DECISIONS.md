@@ -3626,3 +3626,16 @@ likes, comments and shares; views are their own two choices.
   about the same read capacity.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
+
+## ADR-147 Needs you groups rows by their fix, in the API
+
+- **Context.** One account that needed connecting again showed as its own row plus one row per post it stopped, each
+  with the same fix. Design jobs waiting for a pick were nowhere on the Dashboard (§45.51 "Not done").
+- **Decision.** `dashboard.group_fixes` merges rows that send the owner to the same platform's page on Social
+  accounts, in the API (§82), so the count, the bar and the tile agree; the mock mirrors it. Design jobs are read and
+  settled by the dashboard route, as `GET /vehicle-drafts` does, and become rows.
+- **Why not in the web.** The Needs you count and the bar read the same answer; grouping there would make the count
+  and the rows disagree. **Why keep Try again for one post.** One post is unambiguous; for several it would need a
+  new "try all" route, and the account must be connected first anyway.
+- **Consequences.** New fields only (`waiting`, `draftId`, `draftKind`); the dashboard reads up to 20 design jobs
+  more per poll. A settle that fails falls back to the stored jobs, so the dashboard always answers.

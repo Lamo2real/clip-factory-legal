@@ -16,6 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ApiError } from "../api/errors.ts";
 import { appSwitched, onDockRoom, setStoriesWorkspaceShown, setSwitchBare } from "../app/shell.ts";
 import { TopBarSwitch } from "../app/WorkspaceDock.tsx";
+import { trapTab } from "../components/Sheet.tsx";
 import { useToast } from "../components/Toasts.tsx";
 import { Glide } from "../components/Glide.tsx";
 import { A } from "../components/ui.tsx";
@@ -356,6 +357,52 @@ function useToastLift(root: { current: HTMLElement | null }, active: boolean): v
   }, [root, active]);
 }
 
+/**
+ * More (phones): the other pages in a sheet that acts as a modal dialog (§82): focus moves to its first page, Tab stays
+ * inside, Escape closes it and gives focus back to the More button (`back`). A tap on the shade closes it too.
+ */
+function MoreSheet({ on, onClose }: { on: (item: NavItem) => boolean; onClose: (back: boolean) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>(".st-more__item")?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div
+      className="st-more"
+      id="st-more"
+      role="dialog"
+      aria-modal="true"
+      aria-label="More pages"
+      ref={box}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onClose(true);
+          return;
+        }
+        trapTab(e, box.current);
+      }}
+    >
+      {/* A sheet's order (draw.css): the shade leads, then the sheet lifts into place, then its rows in order. */}
+      <button type="button" className="st-more__shade fade-in fade-in--scrim" aria-label="Close" tabIndex={-1} onClick={() => onClose(false)} />
+      <div className="st-more__sheet st-glass st-glass--float lift-in seq-surface lift-stagger">
+        {MORE.map((item, i) => (
+          <A
+            key={item.label}
+            href={storiesHref(item.page)}
+            className={`st-more__item seq-body${on(item) ? " is-active" : ""}`}
+            style={staggerStyle(i)}
+            aria-current={on(item) ? "page" : undefined}
+          >
+            <StIcon name={item.icon} size={24} />
+            {item.label}
+          </A>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** The workspace the switcher's list already names (null until the server answered this visit). */
 function quickWorkspace(fromAddress: string | null): string | null {
   const list = serverWorkspaces();
@@ -399,6 +446,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   }
   const [problem, setProblem] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   /** The setup opened by itself: it shows on its own until the owner leaves it. */
   const [alone, setAlone] = useState(false);
   const tried = useRef<Set<string>>(new Set());
@@ -467,7 +515,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
         .then((id) => {
           if (!live) return;
           if (id) setWs(id);
-          else setProblem("We could not find that workspace. Reload the page to try again.");
+          else setProblem("We could not find that workspace. Tap Try again.");
         })
         .catch(() => live && setProblem("Clips Funded could not load. Check that you are online, then try again."));
     };
@@ -583,7 +631,10 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   useLayoutEffect(() => {
     const list = railList.current;
     if (!list) return;
+    // A fade at the list's foot while there are pages below the view (§82); none once the last is in view.
+    const fade = () => list.classList.toggle("has-more", list.scrollTop + list.clientHeight < list.scrollHeight - 1);
     const show = () => {
+      fade();
       const item = list.querySelector<HTMLElement>(".st-rail__item.is-active");
       if (!item || list.scrollHeight <= list.clientHeight) return;
       const box = list.getBoundingClientRect();
@@ -592,6 +643,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       const bottom = at.bottom - box.top + list.scrollTop;
       if (top >= list.scrollTop && bottom <= list.scrollTop + list.clientHeight) return;
       list.scrollTop = Math.max(0, bottom - list.clientHeight + 6);
+      fade();
     };
     show();
     // The list's room changes after the first paint (the shell lays out its switch, the fonts arrive, the window
@@ -604,7 +656,9 @@ function StoriesShell({ page }: { page: StoriesPage }) {
     fonts?.addEventListener?.("loadingdone", show);
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(show) : null;
     watch?.observe(list);
+    list.addEventListener("scroll", fade, { passive: true });
     return () => {
+      list.removeEventListener("scroll", fade);
       offDock();
       fonts?.removeEventListener?.("loadingdone", show);
       watch?.disconnect();
@@ -644,7 +698,8 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           <TopBarSwitch />
         </header>
         <main className="st-main" id={active ? "main" : undefined} ref={main} tabIndex={-1}>
-          {ws && !solo ? <NeedsYouBar ws={ws} here={storiesHref(page)} /> : null}
+          {/* The Dashboard shows Needs you as its own first tile, so the bar is not on it a second time (§82). */}
+          {ws && !solo && page.name !== "dashboard" ? <NeedsYouBar ws={ws} here={storiesHref(page)} /> : null}
           {problem ? (
             <section className="st-page">
               <h1 className="sr-only">Clips Funded</h1>
@@ -682,6 +737,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
               <button
                 type="button"
                 className={`st-tabbar__item${moreOn && !more ? " is-active" : ""}${more ? " is-open" : ""}`}
+                ref={moreButton}
                 aria-label="More pages"
                 title="More"
                 aria-expanded={more}
@@ -695,24 +751,13 @@ function StoriesShell({ page }: { page: StoriesPage }) {
         </nav>
       )}
       {more ? (
-        <div className="st-more" id="st-more" role="dialog" aria-label="More pages">
-          {/* A sheet's order (draw.css): the shade leads, then the sheet lifts into place, then its rows in order. */}
-          <button type="button" className="st-more__shade fade-in fade-in--scrim" aria-label="Close" onClick={() => setMore(false)} />
-          <div className="st-more__sheet st-glass st-glass--float lift-in seq-surface lift-stagger">
-            {MORE.map((item, i) => (
-              <A
-                key={item.label}
-                href={storiesHref(item.page)}
-                className={`st-more__item seq-body${on(item) ? " is-active" : ""}`}
-                style={staggerStyle(i)}
-                aria-current={on(item) ? "page" : undefined}
-              >
-                <StIcon name={item.icon} size={24} />
-                {item.label}
-              </A>
-            ))}
-          </div>
-        </div>
+        <MoreSheet
+          on={on}
+          onClose={(back) => {
+            setMore(false);
+            if (back) moreButton.current?.focus({ preventScroll: true });
+          }}
+        />
       ) : null}
       {/* The stage once more under a phone's status bar, over the page (glass.css .st-cover: drawn only while there is
           one): what scrolls up to the clock fades into the stage. */}

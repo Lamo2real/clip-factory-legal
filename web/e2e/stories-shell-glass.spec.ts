@@ -56,6 +56,15 @@ async function open(page: Page, look: Look, { width = 1440, studios = 0, path = 
   await expect(page.locator(".stories-app")).toHaveAttribute("data-look", look);
 }
 
+/** Ideas, where the shell's Needs you bar shows (the Dashboard has Needs you as its first tile instead, §82). */
+async function openNeeds(page: Page) {
+  await page.goto("/stories/ideas");
+  await page.locator(".stories-app[data-ws]").waitFor({ timeout: 15_000 });
+  await page.locator("aside.st-needs").waitFor({ timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(450);
+}
+
 /** Every word in the shell's own parts against the lightest and the darkest pixel behind its glyphs (words hidden). */
 async function worstContrast(page: Page, scope: string): Promise<{ worst: number; low: string[]; count: number }> {
   const items = await page.evaluate((scope) => {
@@ -132,13 +141,6 @@ test.describe("the shell's parts over a white picture and a white desktop", () =
         expect(low, `worst ${worst.toFixed(2)}`).toEqual([]);
         // Inside glass the shell's glass controls are the lighter grey of a row (§63 G14), never the smoke a second time.
         expect(await bg(page, ".st-head__actions .st-btn:not(.st-btn--main)")).toMatch(ROW);
-        expect(await bg(page, ".st-needs .st-needs__hide")).toMatch(ROW);
-        // The Needs you bar's action is the same grey with light words: the orange stays the page's one main action.
-        const go = page.locator(".st-needs .st-needs__go").first();
-        await expect(go).not.toHaveClass(/st-btn--main/);
-        const [goBg, goInk] = await go.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
-        expect(goBg).toMatch(ROW);
-        expect(goInk).toBe("rgb(255, 250, 242)");
         // Hover still shows itself, and its words keep 4.5:1 (test/storiesShellGlass.test.tsx works out every fill).
         const quiet = page.locator(".st-head__actions .st-btn:not(.st-btn--main)").first();
         await quiet.hover();
@@ -146,14 +148,28 @@ test.describe("the shell's parts over a white picture and a white desktop", () =
         // resting 0.12, 300 ms after the hover. Waited for, it must still end on exactly the light lift.
         await expect(quiet, "hovered: the row's lift at 0.15").toHaveCSS("background-color", "rgba(111, 108, 103, 0.44)", { timeout: 3000 });
         await page.mouse.move(0, 0);
+        // The Needs you bar is on every page but the Dashboard (§82, its first tile there): measured on Ideas.
+        await openNeeds(page);
+        const bar = await worstContrast(page, ".st-needs");
+        expect(bar.count, "the bar's words measured").toBeGreaterThan(0);
+        expect(bar.low, `the bar's worst ${bar.worst.toFixed(2)}`).toEqual([]);
+        expect(await bg(page, ".st-needs .st-needs__hide")).toMatch(ROW);
+        // The Needs you bar's action is the same grey with light words: the orange stays the page's one main action.
+        const go = page.locator(".st-needs .st-needs__go").first();
+        await expect(go).not.toHaveClass(/st-btn--main/);
+        const [goBg, goInk] = await go.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
+        expect(goBg).toMatch(ROW);
+        expect(goInk).toBe("rgb(255, 250, 242)");
       });
 });
 
 test("Colours › Ember: the same controls keep the contract's control fill, and Needs you's action is the same grey there too", async ({ page }) => {
   await open(page, "colours");
   expect(await bg(page, ".st-head__actions .st-btn:not(.st-btn--main)")).toMatch(ROW);
+  // The bar is on every page but the Dashboard (§82): measured on Ideas.
+  await openNeeds(page);
   expect(await bg(page, ".st-needs .st-needs__go")).toMatch(ROW);
-  // Exactly one orange main action in the page head, none in the shell's Needs you bar.
+  // None of the orange main action in the shell's Needs you bar.
   await expect(page.locator(".st-needs .st-btn--main")).toHaveCount(0);
 });
 

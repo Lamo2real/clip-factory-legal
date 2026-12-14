@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "1749ae8489b0",
  "parts": [
   {
    "id": "app-map",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. Clips Funded: the Dashboard's Needs you, its setup card, the rail and the More sheet (2026-12-14)",
+   "line": "Under the owner's request to finish the project and fulfil the business requirements (the finish plan's package 17).",
+   "chars": 4372
   },
   {
    "id": "adr-01",
@@ -1378,6 +1384,12 @@
    "title": "DECISIONS: ADR-146 Home's 48-hour views read three values of metrics, not the whole map",
    "line": "Reading the posts in six slices at once (ADR-145) only took the posts read from 364 to 308 ms. The cost",
    "chars": 975
+  },
+  {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 Needs you groups rows by their fix, in the API",
+   "line": "One account that needed connecting again showed as its own row plus one row per post it stopped, each",
+   "chars": 1106
   },
   {
    "id": "architecture-overview",

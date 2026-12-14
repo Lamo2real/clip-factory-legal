@@ -151,7 +151,8 @@ describe("the Dashboard's glass", () => {
     expect(dial.classList.contains("st-dial")).toBe(true);
     expect(dial.getAttribute("aria-valuetext")).toBe(`${o.done} of ${o.total} done`);
     expect(dial.getAttribute("aria-valuenow")).toBe(String(o.done));
-    expect($(".st-setupcard h2")?.textContent).toContain(`${o.done} of ${o.total} done`);
+    // §82: the title is short; the done count is the dial's own words (above).
+    expect($(".st-setupcard h2")?.textContent).toBe("Set up Clips Funded");
   });
 
   it("picks what happened lately with pills: one tap shows only that kind, All shows everything again", async () => {
@@ -197,9 +198,11 @@ describe("the Dashboard's glass", () => {
     const left = o.steps.filter((s) => s.state !== "done" && s.step !== "done" && s.step !== "x");
     expect(o.steps.find((s) => s.step === "x")?.state).toBe("skipped");
     expect(left.length).toBeGreaterThan(3);
-    expect($(".st-setupcard__left")?.textContent).toBe(`Still to do: ${left.slice(0, 3).map((s) => s.label).join(", ")} and ${left.length - 3} more. You can make videos already.`);
+    // §82: one line, the next step (never a skipped one); the dial says how many are done.
+    expect($(".st-setupcard__left")?.textContent).toBe(`Next: ${left[0]!.label}`);
     expect(o.total).toBe(10);
-    expect($(".st-setupcard h2")?.textContent).toContain(`${o.done} of 10 done`);
+    expect($(".st-setupcard h2")?.textContent).toBe("Set up Clips Funded");
+    expect($('.st-setupcard [role="progressbar"]')?.getAttribute("aria-valuetext")).toBe(`${o.done} of 10 done`);
   });
 
   it("says Nothing to connect, with no number, when every platform is skipped", async () => {

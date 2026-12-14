@@ -1,0 +1,67 @@
+// The Dashboard's Needs you (docs/CONTRACTS.md §82): one row per fix, design jobs that wait on the owner, the row's
+// mark, and the setup card's one line. The mock answers as the API's dashboard.py does.
+import { describe, expect, it } from "vitest";
+import { draftRows, groupFixes } from "../src/stories/api/mock/dashboard.ts";
+import type { StoredVehicleDraft } from "../src/stories/api/mock/store.ts";
+import type { StoriesDashboard } from "../src/stories/api/types.ts";
+import { rowIcon, setupLine } from "../src/stories/screens/Dashboard.tsx";
+
+type Row = StoriesDashboard["needsYou"][number];
+const post = (id: string, platform: Row["platform"], href: string, sentence = "It needs connecting again."): Row => ({ publishingJobId: id, storyId: `s-${id}`, title: `Video ${id}`, platform, sentence, href });
+
+describe("one row per fix", () => {
+  it("an account and the posts it stopped are one row, the account's, saying how many posts wait", () => {
+    const account: Row = { publishingJobId: null, storyId: null, title: "Facebook", platform: "facebook", sentence: "This Facebook account needs connecting again.", href: "/stories/connections/facebook" };
+    const other = post("3", "tiktok", "/stories/connections/tiktok");
+    const rows = groupFixes([post("1", "facebook", "/stories/connections/facebook"), other, post("2", "facebook", "/stories/connections/facebook"), account]);
+    expect(rows).toEqual([{ ...account, sentence: "This Facebook account needs connecting again. 2 posts wait for it.", waiting: 2 }, other]);
+  });
+
+  it("posts alone on one fix are one row named by the platform, with no Try again", () => {
+    const [row, ...rest] = groupFixes([post("1", "tiktok", "/stories/connections/tiktok"), post("2", "tiktok", "/stories/connections/tiktok")]);
+    expect(rest).toEqual([]);
+    expect(row).toMatchObject({ publishingJobId: null, storyId: null, title: "TikTok", waiting: 2, sentence: "It needs connecting again. 2 posts wait for it." });
+  });
+
+  it("a post whose fix is its own Review page stays its own row", () => {
+    const rows = [post("1", "tiktok", "/stories/review/a"), post("2", "tiktok", "/stories/review/b")];
+    expect(groupFixes(rows)).toEqual(rows);
+  });
+});
+
+const job = (n: number, more: Partial<StoredVehicleDraft>): StoredVehicleDraft =>
+  ({ draftId: `d${n}`, workspaceId: "stories", name: "", kind: "car", status: "ready", options: [], message: null, createdAt: `2026-11-15T10:0${n}:00.000Z`, ...more }) as StoredVehicleDraft;
+
+describe("design jobs in Needs you", () => {
+  it("ready and not saved, a save problem and a job that stopped by itself; never designing, saved or cancelled", () => {
+    const option = { name: "Bolt" } as StoredVehicleDraft["options"][number];
+    const rows = draftRows([
+      job(1, { name: "Bolt", options: [option, option] }),
+      job(2, { kind: "person", options: [option] }),
+      job(3, { status: "failed", message: "The helper stopped. Tap Try again." }),
+      job(4, { status: "failed", message: "Stopped. Tap Try again." }),
+      job(5, { options: [option], savedCharacterId: "c1" }),
+      job(6, { status: "designing" }),
+      job(7, { kind: "person", characterId: "c2", options: [option, option] }),
+    ]);
+    expect(rows.map((r) => [r.title, r.sentence, r.href, r.draftKind])).toEqual([
+      ["New character", "Ready. Open it and pick one.", "/stories/characters/c2?draft=d7", "person"],
+      ["New vehicle", "The helper stopped. Tap Try again.", "/stories/vehicles/draft/d3", "car"],
+      ["New character", "Ready. Open it and save it.", "/stories/vehicles/draft/d2", "person"],
+      ["Bolt", "Ready. Open it and pick one.", "/stories/vehicles/draft/d1", "car"],
+    ]);
+  });
+
+  it("a job's row shows a person or a vehicle, a video's the screen", () => {
+    expect(rowIcon({ draftKind: "person" })).toBe("face");
+    expect(rowIcon({ draftKind: "car" })).toBe("car");
+    expect(rowIcon({})).toBe("screen");
+  });
+});
+
+describe("the setup card", () => {
+  it("says the next step in one line, or that Finish closes it", () => {
+    expect(setupLine([{ label: "Connect TikTok" }, { label: "Connect X" }])).toBe("Next: Connect TikTok");
+    expect(setupLine([])).toBe("All set. Tap Finish.");
+  });
+});

@@ -737,19 +737,22 @@ describe("an account problem always has Open Social accounts (§45.36 E9)", () =
   it("the mock's Needs you › Fix it goes to Social accounts for an account problem, like the API", () => {
     // While TikTok still needs connecting again: Social accounts.
     store.social.find((a) => a.platform === "tiktok")!.connectionStatus = "needs_reconnect";
-    const needs = dashboard
-      .dashboardOf(store, "stories")
-      .needsYou.filter((n) => n.publishingJobId);
+    const needs = dashboard.dashboardOf(store, "stories").needsYou;
+    // §82: TikTok's own line and the post it stopped share one fix, so they are one row (the account's)
     const tiktok = needs.find((n) => n.platform === "tiktok")!;
-    const facebook = needs.find((n) => n.platform === "facebook")!;
+    const facebook = needs.find((n) => n.publishingJobId && n.platform === "facebook")!;
     // the platform's own page on Social accounts
     expect(tiktok.href).toBe("/stories/connections/tiktok");
+    expect(tiktok.waiting).toBe(1);
+    expect(needs.filter((n) => n.platform === "tiktok")).toHaveLength(1);
     expect(facebook.href).toBe(`/stories/review/${S.published}`);
+    const stuck = store.publishing.find((p) => p.workspaceId === "stories" && p.platform === "tiktok" && (p.publishingStatus === "needs_attention" || p.publishingStatus === "failed"))!;
+    const title = store.stories.find((st) => st.storyId === stuck.contentId)!.title;
     // Connected again: nothing is left to fix there, so the post's own Try again.
     store.social.find((a) => a.platform === "tiktok")!.connectionStatus = "connected";
     const fixed = dashboard.dashboardOf(store, "stories").needsYou.find((n) => n.publishingJobId && n.platform === "tiktok")!;
-    expect(fixed.href).toBe(`/stories/review/${tiktok.storyId}`);
-    expect(fixed.sentence).toBe(`TikTok is connected now. Tap Try again on “${tiktok.title}”.`);
+    expect(fixed.href).toBe(`/stories/review/${stuck.contentId}`);
+    expect(fixed.sentence).toBe(`TikTok is connected now. Tap Try again on “${title}”.`);
     expect(dashboard.postHref("Pick another in Clips Funded › Social accounts, then tap Try again.", S.approved)).toBe("/stories/connections");
     expect(dashboard.postHref("Pick another in Clips Funded › Social accounts, then tap Try again.", S.approved, "x")).toBe("/stories/connections/x");
     expect(dashboard.postHref("Facebook did not answer. Tap Try again in a few minutes.", S.approved, "facebook")).toBe(`/stories/review/${S.approved}`);

@@ -151,9 +151,11 @@ def test_the_dashboard_leaves_out_a_skipped_platform_and_fix_it_opens_the_platfo
     skip(wcall, "x")
     d = dashboard(wcall)
     assert [a["platform"] for a in d["accounts"]] == ["youtube", "tiktok", "instagram", "facebook"]
-    assert [n["platform"] for n in d["needsYou"]] == ["tiktok", "tiktok"]  # X's own line and its stopped post are gone
-    assert [n["href"] for n in d["needsYou"]] == ["/stories/connections/tiktok"] * 2
-    assert d["counts"]["needsYou"] == 2
+    # X's own line and its stopped post are gone; TikTok's line and its post share one fix, so one row (§82)
+    assert [n["platform"] for n in d["needsYou"]] == ["tiktok"]
+    assert [(n["href"], n["waiting"]) for n in d["needsYou"]] == [("/stories/connections/tiktok", 1)]
+    assert d["needsYou"][0]["publishingJobId"] == "01JZ0000000000000000000PJ2"  # one post: its Try again stays
+    assert d["counts"]["needsYou"] == 1
     # it still shows on Social accounts, with its problem
     x = accounts(wcall)["x"]
     assert (x["connectionStatus"], x["skipped"]) == ("needs_reconnect", True)
