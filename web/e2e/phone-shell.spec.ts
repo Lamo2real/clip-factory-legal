@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
-// Clip Factory's shell on a phone, and the keyboard's focus ring (docs/CONTRACTS.md §82).
+// Clip Factory's shell on a phone, and the keyboard's focus ring (docs/CONTRACTS.md §83).
 // - The shell's switch in the phone top bar is one fixed box, at the same top and left in Clip Factory and in Clips
 //   Funded, also while Clip Factory's own "Set up posting" pill shows: the pill sits in the top bar's row, between
 //   the logo and the switch, instead of a strip above it (§45.38 S1, S2).

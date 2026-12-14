@@ -1,32 +1,34 @@
-## 82. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)
+## 82. Instagram and Facebook Disconnect also removes the app (2026-12-14)
 
-From the design review of the finish plan (package 10), under the owner's rules: the workspace switch "should be in
-the same place no matter what" (§45.38 S1), no band across the top of a phone, ever (§11.1), and kid-proof keyboard
-use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's phone glass bar.
+Business requirement P2-4: Disconnect of Instagram or Facebook ends the app's access in the owner's Facebook account
+too, not only in Clip Factory. Wins over §17.4's "the user token is dropped" and the line in `docs/SECURITY.md`.
 
-- **P1. The pill in the top bar's row.** Below 768 px, while the "Set up posting" pill shows, the page starts on the
-  top line (`--todo-top: 0`) and the pill sits in Clip Factory's top bar row: 4 px after the logo (which gives the
-  pill its name's room), never closer than 4 px to the shell's switch (`--ws-topbar-w`, `layout.css`). Under 375 px
-  the logo gives way too. The pill keeps its words and its count ("Set up posting 0/5"), drops its ring and is a step
-  smaller (14 px words), still 48 px tall. "All set!" stands in the same place. So the toggle and the Live chip are at
-  the same place in both apps with the pill on screen too (`e2e/stories-switch-place.spec.ts`). Once the owner's
-  setup is finished the top bar is as before (the brand keeps its name).
-- **P2. No band on a phone.** `.setup-todo-bar` is never drawn below 768 px, scrolled or not. The pill floats alone
-  on its own float glass; Tab and a `#part` link scroll a control to below it (`scroll-padding-top`). From 768 px the
-  strip and its glass bar are unchanged.
-- **P3. One switch box.** On a phone `.ws-switch-host--topbar` is as wide as its own two parts (`flex: none`), so its
-  box, not only its parts, has the same top and left in both apps.
-- **F1. The ring reads by itself.** The global `:focus-visible` outline is bone (2.5 px, offset 0, inside the
-  `--focus` shadow's bone band), so where a control's own shadow replaces the shadow ring it still reads on green glass
-  and on a vermilion button. The call to action (`.btn--primary`, `.btn--action`) now draws `--focus` in front of its
-  own light. Keyboard only: nothing shows at rest or on a tap.
-- **F2. Small fixes.** The call to action's shadow is the shared light (`--light-rim-2`, `--light-shade-2`) plus one
-  glow whose size never changes on hover. The sidebar's "jobs working" dot wears the progress bar's tip colour
-  (`--vermilion-light`), not the call-to-action red. A running timeline step keeps its beat and loses its pulsing
-  ring (no rings). The Split screen chip has a 44 px tap area (grown upwards, so it never covers the count's buttons).
-  Font sizes in `components.css` sit on the type scale (`--fs-*`; the 16 px field rule stays), and weight 550 is 600.
-- Tests: `e2e/phone-shell.spec.ts` (375 and 320 px: the switch host's box is the same on `/` and `/stories` with the
-  pill in the row, clear of the logo and the switch; no band at any scroll; Tab onto Make clips shows the bone outline
-  and the `--focus` ring); `e2e/setup-todo.spec.ts`, `e2e/stories-switch-place.spec.ts`, `e2e/edges.spec.ts` (the
-  bar's soft edge, now at 800 px). See
-  [ADR-147](DECISIONS.md#adr-147-the-phone-setup-pill-shares-the-top-bar-row).
+- **R1. The user token is kept.** At Connect, the long-lived user token (the `fb_exchange_token` answer; the
+  short-lived one is still never kept) is a new key `userAccessToken` in the **same** token secret
+  `cf-prod/platforms/{instagram|facebook}/token`, next to `pageAccessToken`, `pageId`, (`igUserId`) and `userId`.
+  With several Pages it waits in `…/pending` with the Page tokens and goes into the chosen one's token secret.
+  Only added to the secret's JSON: no key is renamed or removed, no new secret, no Terraform. Publishing and stats
+  still use only the Page token. Never in DynamoDB, logs, responses or URLs.
+- **R2. Disconnect removes the app.** `DELETE [hidden]`
+  with the user token as `Authorization: Bearer` (`oauth/providers.remove_meta_app`), before the token and pending
+  secrets are deleted. The same runs on Delete keys and when new app keys replace old ones (with the **old** keys,
+  §17.4). The answer is logged as `oauth.meta_app_removal` with `result` `removed`, `refused`, `failed`,
+  `no_user_token` (connected before §82) or `no_keys`.
+- **R3. Never cut the other one off.** When Clip Factory's other Meta platform (Instagram for Facebook and back) is
+  still connected through the same Meta app (`clientId`) and the same Facebook user (`userId`, or either unknown),
+  one removal would end its Page token too. Then only this platform's token secret goes (`result`
+  `kept_for_other`); the last of the two to disconnect removes the app.
+- **R4. The owner's step stays the fallback.** Disconnect always finishes (`204`, Account `not_connected`), whatever
+  Meta answers, and with no user token (a connection from before §82, or a user token past its 60 days) nothing is
+  called. Removing the app in Facebook's Business Integrations settings stays the owner's own step then. Reconnecting
+  once keeps the user token from then on.
+- **R5. Clips Funded is unchanged** (§45.13.6, hard rule 1): it always has its own Meta app and never calls a revoke.
+  Its token and pending secrets never keep a user token (`providers.without_user_token`), so nothing it holds could
+  ever end Clip Factory's grant, and Clip Factory's removal reads only Clip Factory's own secrets.
+- **R6. Unchanged:** the same-account check at connect and before every upload, the Connect and choose flows, the
+  Page tokens, and every other platform's revoke.
+- Tests: `api/tests/test_setup_routes.py` (removal with `appsecret_proof`, a refused, failed or unanswered removal
+  still disconnects, no user token calls nothing, the shared grant waits for the last one, another user or app goes
+  ahead, new keys remove with the old ones); `api/tests/test_oauth_callback.py` (the user token kept, the short one
+  never); `api/tests/test_ws_callback.py` (Clips Funded never keeps one). See
+  [ADR-147](DECISIONS.md#adr-147-meta-disconnect-removes-the-app-with-a-kept-user-token).

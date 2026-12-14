@@ -60,7 +60,7 @@ async function open(browser: Browser, size: (typeof SIZES)[number], on: boolean,
       localStorage.setItem("cf.storiesPreview", flag ? "1" : "0");
       if (folded) localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: true }));
       // The owner's own state: Clip Factory's "Set up posting" list finished (all five skipped), so its pill, which
-      // shares a phone's top bar with the brand (§82, e2e/phone-shell.spec.ts), is not on screen here.
+      // shares a phone's top bar with the brand (§83, e2e/phone-shell.spec.ts), is not on screen here.
       if (!sessionStorage.getItem("cf-mock-setup-skipped"))
         sessionStorage.setItem("cf-mock-setup-skipped", JSON.stringify(["youtube", "tiktok", "instagram", "facebook", "x"]));
     },

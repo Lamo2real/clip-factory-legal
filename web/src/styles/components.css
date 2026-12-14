@@ -62,7 +62,7 @@
   /* Lit from above (ADR-87): a soft top light, the shade at the bottom, the glow below. No blur of its own: the fill
      is 0.97 solid, so a backdrop blur only cost a compositing layer. */
   /* Built from the shared light tokens (the raise's top light and bottom shade) and one glow below, whose size never
-     changes: hover lights the rim and warms the glow, and nothing grows or moves (§82). */
+     changes: hover lights the rim and warms the glow, and nothing grows or moves (§83). */
   --cta-glow: 0 10px 24px -10px rgb(var(--vermilion-rgb) / 0.55);
   box-shadow: var(--light-rim-2), var(--light-shade-2), var(--cta-glow);
 }
@@ -253,7 +253,7 @@
   transform: scale(var(--tap-scale));
 }
 /* Keyboard focus: the global ring (base.css --focus) stays in front of a button's own light and shadow. The call to
-   action too: its own shadow used to replace the ring, leaving only the outline (§82). */
+   action too: its own shadow used to replace the ring, leaving only the outline (§83). */
 .btn:is(.btn--primary, .btn--action):focus-visible {
   box-shadow: var(--focus), var(--light-rim-2), var(--light-shade-2), var(--cta-glow);
 }
@@ -286,7 +286,7 @@
   box-shadow: none;
 }
 /* A button that cannot act yet (Make clips before a link) still takes the keyboard (aria-disabled, never disabled):
-   it shows the ring when Tab reaches it, so the keyboard never loses its place (§82). */
+   it shows the ring when Tab reaches it, so the keyboard never loses its place (§83). */
 .btn.btn[aria-disabled="true"]:not(.is-loading):focus-visible {
   box-shadow: var(--focus);
 }
@@ -1128,7 +1128,7 @@ html.reduce-motion .icon-btn:hover > svg {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  /* "Working" wears the progress bar's colour (its running tip), never the red of a call to action or an error (§82). */
+  /* "Working" wears the progress bar's colour (its running tip), never the red of a call to action or an error (§83). */
   background: var(--vermilion-light);
   box-shadow: none;
 }
