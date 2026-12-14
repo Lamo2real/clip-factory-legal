@@ -1,59 +1,59 @@
 {
-  "serial": 1,
+  "serial": 2,
   "note": "Pinned tools the desktop app downloads from our own CloudFront (docs/CONTRACTS.md \u00a733.4). Bump a version, run build_tools.py relock with the new files downloaded, raise serial, open a PR. CI (desktop-tools) checks every sum again.",
   "tools": {
     "yt-dlp": {
-      "version": "2026.10.26",
+      "version": "2026.12.12",
       "files": {
         "macos-aarch64": {
-          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_macos",
+          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_macos",
           "name": "yt-dlp",
-          "sha256": "0f922c15ccc0b83eefa1c8bc9104e434318c4bf16e408e1ee93b7745a6efe0aa",
-          "size": 37466304
+          "sha256": "1f5896e8d8f6a29c97ce1b9831923284cbe852d086a52b9d7286065e5bbed619",
+          "size": 37929376
         },
         "macos-x86_64": {
-          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_macos",
+          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_macos",
           "name": "yt-dlp",
-          "sha256": "0f922c15ccc0b83eefa1c8bc9104e434318c4bf16e408e1ee93b7745a6efe0aa",
-          "size": 37466304
+          "sha256": "1f5896e8d8f6a29c97ce1b9831923284cbe852d086a52b9d7286065e5bbed619",
+          "size": 37929376
         },
         "windows-x86_64": {
-          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp.exe",
+          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
           "name": "yt-dlp.exe",
-          "sha256": "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d",
-          "size": 23575744
+          "sha256": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
+          "size": 23676803
         }
       }
     },
     "deno": {
-      "version": "2.9.8",
+      "version": "2.9.9",
       "files": {
         "macos-aarch64": {
-          "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-aarch64-apple-darwin.zip",
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.9/deno-aarch64-apple-darwin.zip",
           "name": "deno",
           "extract": "deno",
-          "sha256": "9f0bf660393da2eaff044cdc7444cb08c73f235849b61d224d825a194ce7c98e",
-          "size": 38770795,
-          "file_sha256": "d1e99265e5e6ee096c5780d88ff7d3e6cfdf33b1953a118b4889cab8ca6980ba",
-          "file_size": 81512928
+          "sha256": "09a92f9c78ae8f6215631156dd5585f038aa81f9e20d185d6f8a7dcfe925e17f",
+          "size": 39730351,
+          "file_sha256": "ae2721a7c8ab143131475fe3c28f36ac8b8a0fc0570821cb441e39e2f9e7f98d",
+          "file_size": 84147312
         },
         "macos-x86_64": {
-          "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-apple-darwin.zip",
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-apple-darwin.zip",
           "name": "deno",
           "extract": "deno",
-          "sha256": "4b2f5edd2639b7470f034238b321d7002d8dfb4726d8558f52c17afac370eb2c",
-          "size": 42797031,
-          "file_sha256": "5d206ba69742549cc161db06e86f1d93c5622e1dbc8ba9d15a618e538fbc92f4",
-          "file_size": 98799200
+          "sha256": "a9b39ef1fb1839eb3a5c37573f3967ce43be4ea0cc0592cacec7a924b2f9e6cb",
+          "size": 44261942,
+          "file_sha256": "020cfa102189d8da4f8d4f0b74490edec1d8211033a55af2eba144740b51a9f1",
+          "file_size": 102636688
         },
         "windows-x86_64": {
-          "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip",
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip",
           "name": "deno.exe",
           "extract": "deno.exe",
-          "sha256": "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf",
-          "size": 42917472,
-          "file_sha256": "924397800533d3eb0ed0c889b20ad70e18b970d93acd8135bc043f425e528266",
-          "file_size": 98081568
+          "sha256": "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade",
+          "size": 44360302,
+          "file_sha256": "0c4af03c7512cd49fb3133539a75d4df13359ea4dc60fbf0029c8303ec061b88",
+          "file_size": 101419296
         }
       }
     },
