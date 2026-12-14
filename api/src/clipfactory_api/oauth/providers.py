@@ -42,6 +42,14 @@ X_REQUIRED = ("tweet.read", "tweet.write", "users.read", "media.write", "offline
 CHECK_CODE = "cf-check"
 DUMMY_VERIFIER = "cf-check-verifier-cf-check-verifier-cf-check"
 REFRESH_WARN = timedelta(days=7)
+# Instagram and Facebook: the long-lived user token is kept next to the Page token, only so that Disconnect can remove
+# the app from the owner's Facebook account (``DELETE /me/permissions``, §82). Publishing and stats never use it.
+USER_TOKEN = "userAccessToken"  # noqa: S105 - a key name, not a secret
+
+
+def without_user_token(value: dict[str, Any] | None) -> dict[str, Any]:
+    """A Meta token or pending secret without the user token (Clips Funded never revokes, so never keeps it)."""
+    return {k: v for k, v in (value or {}).items() if k != USER_TOKEN}
 
 
 @dataclass(frozen=True)
@@ -548,7 +556,8 @@ IG_PAGE_FIELDS = "id,name,access_token,instagram_business_account{id,username,pr
 
 def _instagram(env: OAuthEnv, keys: AppKeys, code: str, redirect: str, now: datetime) -> Linked:
     """Facebook Login for Business with a user access token: every Page with a linked Instagram professional
-    account is a choice; its Page token publishes and reads stats (the user token is never stored)."""
+    account is a choice; its Page token publishes and reads stats. The long-lived user token is kept only for the
+    app removal on Disconnect (§82)."""
     data = _meta_token(env, keys, code, redirect)
     user_token = _long_lived(env, keys, str(data["access_token"]))
     secret = keys.client_secret
@@ -584,18 +593,31 @@ def _instagram(env: OAuthEnv, keys: AppKeys, code: str, redirect: str, now: date
         page_ids[ig_id] = str(p["id"])
     scopes = list(env.scopes["instagram"])
     if len(choices) > 1:
-        pending = {"userId": user_id, "choices": choices, "tokens": tokens, "pages": page_ids}
+        pending = {
+            "userId": user_id,
+            "choices": choices,
+            "tokens": tokens,
+            "pages": page_ids,
+            USER_TOKEN: user_token,
+        }
         return Linked("choose", choices=choices, pending=pending)
     choice = choices[0]
     return Linked(
         "connected",
-        token=_ig_token(choice["id"], page_ids[choice["id"]], tokens[choice["id"]], user_id),
+        token=_ig_token(choice["id"], page_ids[choice["id"]], tokens[choice["id"]], user_id, user_token),
         account=_ig_account(choice, scopes),
     )
 
 
-def _ig_token(ig_user_id: str, page_id: str, page_token: str, user_id: Any) -> dict[str, Any]:
-    return {"pageAccessToken": page_token, "pageId": page_id, "igUserId": ig_user_id, "userId": user_id}
+def _with_user_token(token: dict[str, Any], user_token: Any) -> dict[str, Any]:
+    if isinstance(user_token, str) and user_token:
+        token[USER_TOKEN] = user_token
+    return token
+
+
+def _ig_token(ig_user_id: str, page_id: str, page_token: str, user_id: Any, user_token: Any) -> dict[str, Any]:
+    token = {"pageAccessToken": page_token, "pageId": page_id, "igUserId": ig_user_id, "userId": user_id}
+    return _with_user_token(token, user_token)
 
 
 def _ig_account(choice: dict[str, Any], scopes: list[str]) -> dict[str, Any]:
@@ -645,10 +667,11 @@ def _facebook(env: OAuthEnv, keys: AppKeys, code: str, redirect: str) -> Linked:
     tokens = {str(p["id"]): str(p["access_token"]) for p in usable}
     scopes = list(env.scopes["facebook"])
     if len(usable) > 1:
-        return Linked("choose", choices=choices, pending={"userId": user_id, "choices": choices, "tokens": tokens})
+        pending = {"userId": user_id, "choices": choices, "tokens": tokens, USER_TOKEN: user_token}
+        return Linked("choose", choices=choices, pending=pending)
     choice = choices[0]
     token = {"pageAccessToken": tokens[str(choice["id"])], "pageId": choice["id"], "userId": user_id}
-    return Linked("connected", token=token, account=_page_account(choice, scopes))
+    return Linked("connected", token=_with_user_token(token, user_token), account=_page_account(choice, scopes))
 
 
 def _page_account(choice: dict[str, Any], scopes: list[str]) -> dict[str, Any]:
@@ -673,9 +696,10 @@ def chosen(platform: str, pending: dict[str, Any], choice_id: str, scopes: list[
         page_id = (pending.get("pages") or {}).get(choice_id)
         if not page_id:
             raise Fail("error")
-        token = _ig_token(choice_id, str(page_id), str(page_token), pending.get("userId"))
+        token = _ig_token(choice_id, str(page_id), str(page_token), pending.get("userId"), pending.get(USER_TOKEN))
         return Linked("connected", token=token, account=_ig_account(choice, scopes))
     token = {"pageAccessToken": page_token, "pageId": choice_id, "userId": pending.get("userId")}
+    token = _with_user_token(token, pending.get(USER_TOKEN))
     return Linked("connected", token=token, account=_page_account(choice, scopes))
 
 
@@ -767,6 +791,9 @@ def refresh(env: OAuthEnv, platform: str, keys: AppKeys, token: dict[str, Any]) 
 
 def revoke(env: OAuthEnv, platform: str, keys: AppKeys | None, token: dict[str, Any]) -> None:
     """Best effort: the token secret is deleted either way."""
+    if platform in ("instagram", "facebook"):
+        remove_meta_app(env, platform, keys, token)
+        return
     try:
         if platform == "youtube":
             value = str(token.get("refreshToken") or token.get("accessToken") or "")
@@ -785,7 +812,30 @@ def revoke(env: OAuthEnv, platform: str, keys: AppKeys | None, token: dict[str, 
             if value:
                 form = {"token": value, "token_type_hint": hint, "client_id": keys.client_id}
                 call(env, HttpRequest("POST", X_REVOKE, {**FORM, "Authorization": _basic(keys)}, _form(form)))
-        # Instagram and Facebook: only a Page token is kept, which cannot revoke the app; removing the app in
-        # Facebook's Business Integrations settings is the owner's own step.
     except Exception as e:
         log("warning", "oauth.revoke_failed", platform=platform, error=type(e).__name__)
+
+
+def remove_meta_app(env: OAuthEnv, platform: str, keys: AppKeys | None, token: dict[str, Any]) -> str:
+    """``DELETE /me/permissions`` with the kept user token and ``appsecret_proof`` (§82): Meta removes the app from
+    the owner's Facebook account, so every Page token it gave stops working. Never raises. ``removed``, or why not:
+    ``no_user_token`` (connected before §82), ``no_keys``, ``refused`` (Meta said no, e.g. an expired user token) or
+    ``failed`` (no answer). When it is not ``removed``, removing the app in Facebook's Business Integrations settings
+    stays the owner's own step."""
+    user_token = token.get(USER_TOKEN)
+    if not isinstance(user_token, str) or not user_token:
+        result = "no_user_token"
+    elif keys is None:
+        result = "no_keys"
+    else:
+        query = urlencode({"appsecret_proof": appsecret_proof(keys.client_secret, user_token)})
+        url = f"{_graph(env, 'me/permissions')}?{query}"
+        try:
+            resp = env.http(HttpRequest("DELETE", url, _bearer(user_token)))
+            done = resp.status == 200 and body(resp).get("success") is True
+            result = "removed" if done else "refused"
+        except Exception as e:
+            log("warning", "oauth.revoke_failed", platform=platform, error=type(e).__name__)
+            result = "failed"
+    log("info" if result == "removed" else "warning", "oauth.meta_app_removal", platform=platform, result=result)
+    return result

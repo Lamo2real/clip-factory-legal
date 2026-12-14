@@ -1,4 +1,4 @@
-// One Tab stop for a pick-one group (a radiogroup or a tab row), and the arrow keys inside it (docs/CONTRACTS.md §82).
+// One Tab stop for a pick-one group (a radiogroup or a tab row), and the arrow keys inside it (docs/CONTRACTS.md §83).
 // The chosen option (or the first usable one when nothing is chosen) is the group's only Tab stop; Left/Up and
 // Right/Down move to the next usable option and choose it, round the ends; Home and End go to the ends. The same
 // pattern as Settings' own SetPick (settings/bits.tsx).

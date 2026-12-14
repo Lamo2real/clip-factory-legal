@@ -1,38 +1,34 @@
-## 82. Clips Funded: keyboard use and controls (2026-12-14)
+## 82. Instagram and Facebook Disconnect also removes the app (2026-12-14)
 
-Under the owner's request to "fulfill the business requirements ... and then finish the project" (work package 16,
-Clips Funded files only). The look, the mascot, the Glide highlight and the celebrations stay as they are.
+Business requirement P2-4: Disconnect of Instagram or Facebook ends the app's access in the owner's Facebook account
+too, not only in Clip Factory. Wins over §17.4's "the user token is dropped" and the line in `docs/SECURITY.md`.
 
-- **K1. One Tab stop per pick-one group.** `StPick` (`web/src/stories/ui.tsx`), the chat's `Pick`
-  (`stories/chat/kit.tsx`) and the Library's kinds (`stories/screens/Library.tsx`) use `useRoving`
-  (`stories/roving.ts`), the same pattern as Settings' `SetPick`: the chosen option (or the first, when nothing is
-  chosen) is the only Tab stop; Left/Up and Right/Down move to the next option and choose it, round the ends; Home and
-  End go to the first and last. A `StPick` that is switched off moves the focus but never changes.
-- **K2. The Library's kinds are real tabs.** Each tab has an id and `aria-controls` the one panel; the panel is
-  `aria-labelledby` the open tab.
-- **K3. The ring shows on the chosen option.** `.has-glide > .st-tabs__tab.is-on` took the chosen tab's shadow away
-  (the glide is its cream), and with it the keyboard ring. The focus rule now names the chosen option too
-  (`st-controls.css`), and the chat's Pick the same (`chat.css`). The Library already did (`st-library.css`). A Library
-  kind opened by the arrow keys gives the focus back to its tab one frame after the page change hands it to the page.
-- **K4. High-contrast mode.** Every Clips Funded `:focus-visible` rule draws `outline: 2px solid transparent` in place
-  of `outline: none`. It paints nothing (the ring stays the cream and orange shadow); Windows' high-contrast mode,
-  which drops shadows, colours it. Containers that take the focus only by script and draw no ring on purpose (the
-  page's `main`, the chat sheet, the character editor's parts) keep `outline: none`. The style rule tests allow this
-  one value, on `:focus-visible` rules only.
-- **K5. Small pills are 44 px to a tap.** `.st-pill--small` still looks 36 px tall; an invisible `::after` 4 px above
-  and below makes the target 44 px.
-- **K6. Words.** The reference player's video is named by its title only (no "Play" in front; the Play button is its
-  own control). A video that fails twice says "It still would not play. Wait a minute, then tap Try again." with Try
-  again, and Settings › Agents with no agents has a Try again button: no screen says "Reload the page". Usage and cost
-  shows words (about 3 words for every 4 tokens, in the same short form), and the exact token counts per model are
-  under Technical details; an own model's longest answer is "Longest answer it may write" (its hint says the maker
-  gives it in tokens). The price fields keep "per million tokens", because that is how every maker's price list is
-  written and the owner copies it from there (money, so the exact word stays). The note after a Disconnect with the
-  shared app reads "Disconnected. The account may still list Clip Factory's app, which Clips Funded borrows. Only
-  remove that app in the account's own settings if Clip Factory does not use this account." (it keeps §45.13.6's
-  warning; the line with the workspace's own app is unchanged). A Clips Funded page that crashes says "This page
-  broke", with Try again and Go to the dashboard.
-- Tests: `web/test/storiesKeyboard.test.tsx` (one Tab stop, arrows, Home and End, a switched-off bar, the video's
-  name); `storiesSettings.test.tsx` (words on screen, exact tokens folded); `storiesConnections.test.tsx` and the
-  `stories-shell` and `stories-connections` specs (the new Disconnect line). See
-  [ADR-147](DECISIONS.md#adr-147-clips-funded-focus-rules-keep-a-transparent-outline).
+- **R1. The user token is kept.** At Connect, the long-lived user token (the `fb_exchange_token` answer; the
+  short-lived one is still never kept) is a new key `userAccessToken` in the **same** token secret
+  `cf-prod/platforms/{instagram|facebook}/token`, next to `pageAccessToken`, `pageId`, (`igUserId`) and `userId`.
+  With several Pages it waits in `…/pending` with the Page tokens and goes into the chosen one's token secret.
+  Only added to the secret's JSON: no key is renamed or removed, no new secret, no Terraform. Publishing and stats
+  still use only the Page token. Never in DynamoDB, logs, responses or URLs.
+- **R2. Disconnect removes the app.** `DELETE [hidden]`
+  with the user token as `Authorization: Bearer` (`oauth/providers.remove_meta_app`), before the token and pending
+  secrets are deleted. The same runs on Delete keys and when new app keys replace old ones (with the **old** keys,
+  §17.4). The answer is logged as `oauth.meta_app_removal` with `result` `removed`, `refused`, `failed`,
+  `no_user_token` (connected before §82) or `no_keys`.
+- **R3. Never cut the other one off.** When Clip Factory's other Meta platform (Instagram for Facebook and back) is
+  still connected through the same Meta app (`clientId`) and the same Facebook user (`userId`, or either unknown),
+  one removal would end its Page token too. Then only this platform's token secret goes (`result`
+  `kept_for_other`); the last of the two to disconnect removes the app.
+- **R4. The owner's step stays the fallback.** Disconnect always finishes (`204`, Account `not_connected`), whatever
+  Meta answers, and with no user token (a connection from before §82, or a user token past its 60 days) nothing is
+  called. Removing the app in Facebook's Business Integrations settings stays the owner's own step then. Reconnecting
+  once keeps the user token from then on.
+- **R5. Clips Funded is unchanged** (§45.13.6, hard rule 1): it always has its own Meta app and never calls a revoke.
+  Its token and pending secrets never keep a user token (`providers.without_user_token`), so nothing it holds could
+  ever end Clip Factory's grant, and Clip Factory's removal reads only Clip Factory's own secrets.
+- **R6. Unchanged:** the same-account check at connect and before every upload, the Connect and choose flows, the
+  Page tokens, and every other platform's revoke.
+- Tests: `api/tests/test_setup_routes.py` (removal with `appsecret_proof`, a refused, failed or unanswered removal
+  still disconnects, no user token calls nothing, the shared grant waits for the last one, another user or app goes
+  ahead, new keys remove with the old ones); `api/tests/test_oauth_callback.py` (the user token kept, the short one
+  never); `api/tests/test_ws_callback.py` (Clips Funded never keeps one). See
+  [ADR-147](DECISIONS.md#adr-147-meta-disconnect-removes-the-app-with-a-kept-user-token).

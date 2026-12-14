@@ -1,7 +1,7 @@
 // Usage and cost for the last 30 days (docs/CONTRACTS.md §45.25 "Usage and cost", §45.29 AI): words and cost per
 // model, and per day (a bar for each day, one colour per model, with every number in the list under it). A model with
 // no known price shows words only, "No price set."; a price the owner typed is marked as his. On screen the counts are
-// words (about 3 words for every 4 tokens); the exact token counts are under Technical details (§82 K6).
+// words (about 3 words for every 4 tokens); the exact token counts are under Technical details (§83 K6).
 import { useState } from "react";
 import type { ModelInfo, UsageSummary } from "../api/types.ts";
 import { Btn, Chip, dayLabel, Empty, money, SetCard, tokens } from "./bits.tsx";

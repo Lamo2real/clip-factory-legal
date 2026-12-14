@@ -205,7 +205,7 @@ export function Pick<T extends string>({
   stack?: boolean;
   className?: string;
 }) {
-  // One Tab stop (the chosen option, or the first), the arrow keys move and choose (CONTRACTS §82).
+  // One Tab stop (the chosen option, or the first), the arrow keys move and choose (CONTRACTS §83).
   const roving = useRoving(
     options.map((o) => o.value),
     value,
