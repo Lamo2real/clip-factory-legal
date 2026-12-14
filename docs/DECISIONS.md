@@ -3613,3 +3613,16 @@ likes, comments and shares; views are their own two choices.
   for a route Home now asks at most every 30 seconds (§78).
 - **Consequences.** Six small Queries instead of one long one, for about the same read capacity. The time is roughly
   the slowest slice's, not the sum of the pages.
+
+## ADR-146 Home's 48-hour views read three values of metrics, not the whole map
+
+- **Context.** Reading the posts in six slices at once (ADR-145) only took the posts read from 364 to 308 ms. The cost
+  was parsing what came back: the whole `metrics` map of ~445 posts, watch graph included, on one Lambda's CPU, where
+  threads do not run Python side by side.
+- **Decision.** Project the three document paths the sum reads (`metrics.views`, `metrics.metricsUpdatedAt`,
+  `metrics.checkedAt`) instead of `metrics` (§81). `db.projection` turns a dotted field into a path.
+- **Why not move the graph off the post.** That changes a stored shape and every reader of it. A projection changes
+  only what this route brings back. **Why keep the slices.** They still cut the wait for the pages, and they cost
+  about the same read capacity.
+- **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
+  the wire and are parsed.

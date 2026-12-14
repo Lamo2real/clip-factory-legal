@@ -1,5 +1,5 @@
 {
- "version": "059e0f327b1e",
+ "version": "754548d35e62",
  "parts": [
   {
    "id": "app-map",
@@ -508,6 +508,12 @@
    "title": "CONTRACTS: 80. Home's 48-hour views read the posts in age slices side by side (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §76). After §76, on 14 Dec",
    "chars": 1672
+  },
+  {
+   "id": "contracts-81",
+   "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
+   "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
+   "chars": 1650
   },
   {
    "id": "adr-01",
@@ -1366,6 +1372,12 @@
    "title": "DECISIONS: ADR-145 Home's 48-hour views read the posts in age slices side by side",
    "line": "After §76, Home's 48-hour views needed one lookup in 330 posts. Most of the remaining 381 ms was the",
    "chars": 1159
+  },
+  {
+   "id": "adr-146",
+   "title": "DECISIONS: ADR-146 Home's 48-hour views read three values of metrics, not the whole map",
+   "line": "Reading the posts in six slices at once (ADR-145) only took the posts read from 364 to 308 ms. The cost",
+   "chars": 975
   },
   {
    "id": "architecture-overview",

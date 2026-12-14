@@ -175,9 +175,26 @@ class FakeTable:
         out["Items"] = copy.deepcopy(matches)
         if "ProjectionExpression" in kw:
             # Like DynamoDB: only the named attributes come back (not even the keys, unless named).
-            wanted = [names.get(t.strip(), t.strip()) for t in kw["ProjectionExpression"].split(",")]
-            out["Items"] = [{k: i[k] for k in wanted if k in i} for i in out["Items"]]
+            # A dotted path (``#a.#b``) brings back only that part of a map, nested as stored.
+            wanted = [[names.get(p, p) for p in t.strip().split(".")] for t in kw["ProjectionExpression"].split(",")]
+            out["Items"] = [_project(i, wanted) for i in out["Items"]]
         return out
+
+
+def _project(item: dict[str, Any], paths: list[list[str]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for path in paths:
+        value: Any = item
+        for part in path:
+            if not isinstance(value, dict) or part not in value:
+                break
+            value = value[part]
+        else:
+            into = out
+            for part in path[:-1]:
+                into = into.setdefault(part, {})
+            into[path[-1]] = value
+    return out
 
 
 INDEX_KEYS: dict[str | None, tuple[str, str]] = {

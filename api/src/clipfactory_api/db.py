@@ -140,6 +140,21 @@ def logo_sk(logo_id: str) -> str:
 # --- number conversion ----------------------------------------------------------------------------------------
 
 
+def projection(fields: Sequence[str]) -> tuple[str, dict[str, str]]:
+    """A ProjectionExpression and its names. A field with a dot is a path into a map (``metrics.views``, §81): only
+    that part of the map comes back, not the whole of it. No stored attribute name has a dot."""
+    names: dict[str, str] = {}
+    paths: list[str] = []
+    for i, field in enumerate(fields):
+        parts = []
+        for j, part in enumerate(field.split(".")):
+            key = f"#f{i}" if j == 0 else f"#f{i}_{j}"
+            names[key] = part
+            parts.append(key)
+        paths.append(".".join(parts))
+    return ", ".join(paths), names
+
+
 def to_dynamo(value: Any) -> Any:
     if isinstance(value, bool) or value is None or isinstance(value, str | int | Decimal):
         return value
@@ -554,8 +569,7 @@ class Store:
         names: dict[str, str] = {}
         if fields:
             # Only these attributes (§72): a count needs one field, not whole items.
-            projected = {f"#f{i}": name for i, name in enumerate(fields)}
-            kwargs["ProjectionExpression"] = ", ".join(projected)
+            kwargs["ProjectionExpression"], projected = projection(fields)
             names.update(projected)
         if where_in is not None:
             # Only these values of one attribute (§72), e.g. the Review list's clips by ``status`` (a reserved word).
@@ -634,8 +648,7 @@ class Store:
             kwargs["FilterExpression"] = "attribute_exists(#having)"
             names["#having"] = having
         if fields:
-            projected = {f"#f{i}": name for i, name in enumerate(fields)}
-            kwargs["ProjectionExpression"] = ", ".join(projected)
+            kwargs["ProjectionExpression"], projected = projection(fields)
             names.update(projected)
         if names:
             kwargs["ExpressionAttributeNames"] = names
@@ -659,9 +672,7 @@ class Store:
             "ScanIndexForward": not newest_first,
         }
         if fields:
-            projected = {f"#f{i}": name for i, name in enumerate(fields)}
-            kwargs["ProjectionExpression"] = ", ".join(projected)
-            kwargs["ExpressionAttributeNames"] = projected
+            kwargs["ProjectionExpression"], kwargs["ExpressionAttributeNames"] = projection(fields)
         items: list[Item] = []
         while True:
             out = self._table.query(**kwargs)

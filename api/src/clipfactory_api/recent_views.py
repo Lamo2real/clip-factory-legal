@@ -46,7 +46,20 @@ from .together import together
 Item = dict[str, Any]
 HOURS = 48
 # What the sum reads of a post (``post_items``) and of a snapshot.
-POST_FIELDS = ("postId", "metrics", "postedAt", "by", "via", "viewsSeenText", "viewsSeen", "viewsSeenCount")
+# Of ``metrics`` only the three values the sum reads (§81): the rest of the map (the watch graph ``retention``, ``extra``)
+# came back with every post and was most of the read.
+POST_FIELDS = (
+    "postId",
+    "metrics.views",
+    "metrics.metricsUpdatedAt",
+    "metrics.checkedAt",
+    "postedAt",
+    "by",
+    "via",
+    "viewsSeenText",
+    "viewsSeen",
+    "viewsSeenCount",
+)
 SNAP_FIELDS = ("views",)
 # ``viewsSeen``: the readings newer than ``SEEN_KEEP`` before the write, plus always the newest one older than that, and
 # at most ``SEEN_CAP`` of them (snapshots are at least 15 minutes apart, so 48 hours is under 200). 48 hours is exactly
