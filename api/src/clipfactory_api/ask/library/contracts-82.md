@@ -1,44 +1,34 @@
-## 82. Kid-proof words and marks across Clip Factory's screens (2026-12-14)
+## 82. Instagram and Facebook Disconnect also removes the app (2026-12-14)
 
-Under the owner's request to finish the project and meet the business requirements (the kid-proof rule in CLAUDE.md:
-less text, one voice, nothing that prevents a mistake dropped). Clip Factory's screens only; Clips Funded is
-untouched. Where this § and an older line disagree, this § wins.
+Business requirement P2-4: Disconnect of Instagram or Facebook ends the app's access in the owner's Facebook account
+too, not only in Clip Factory. Wins over §17.4's "the user token is dropped" and the line in `docs/SECURITY.md`.
 
-- **K1. Error sentences (`web/src/api/errors.ts`).** A `403` (or the code `forbidden`, §5) is its own error now, never
-  "Your sign-in has ended": "This account can't do that. Sign in with the right account." Only a `401` signs out.
-  `bad_request`: "Clip Factory couldn't use that. Check what you typed and try again." `not_found`: "That isn't here
-  anymore. Go back and pick it again." `too_large`: "That file is too big. Pick a smaller one." `internal` (also the
-  API's own 500, `http.py`): "Something went wrong in Clip Factory. Try again in a moment." The
-  server's own sentence still wins over these.
-- **K2. Sign-in.** A password that must be reset: "Your password has to be reset. Use the new invitation in your
-  email." (no "administrator": there is one owner).
-- **K3. Jobs.** Select's button is **Pick all that didn't work (N)** (it picks the same failed jobs on screen).
-- **K4. Campaign steps.** The button's whole name is bold in its step: "Tap **I'm in. Read these rules**." and "Tap
-  **Read these rules**." (the button reads "I'm in. Read these rules", one button, not two steps).
-- **K5. Ask.** Every notice says "Tap Try again", never "Press". When the short help fails as well, the notice
-  "Ask Clip Factory can't answer right now. Your question is still here. Tap Try again." has a **Try again** button,
-  and the question goes back in the box. Ask keeps speaking as "I".
-- **K6. TikTok on the Mac (§47.4).** The never-checked-in steps start with `cd ~/projects/clip-factory/mac/tiktok-helper`
-  (anywhere else: type `cd ` and drag the folder in), and each of the four lines has its own Copy button (ghost
-  CopyChip, "Step 1" to "Step 4"). `mac/tiktok-helper/README.md` shows the same four lines.
-- **K7. Auto-posting's Private test run (§46.8).** Its one line: "Posts the next clip so only you see it. It leaves
-  Review." Under it a quiet fold, "Where does it go?": "YouTube: Only me. Facebook: a draft. Instagram: not
-  published." Text only: the setting, the schedule and what a run does are unchanged.
-- **K8. One voice.** Screen text speaks as the app or as Clip Factory, never "we" or "our" ("We could not find that
-  skill" is now "That skill isn't here"). The Content Rewards lines keep their "I" (they are Clip Factory speaking,
-  on the web and from the API alike), and Ask keeps its "I".
-- **K9. Home's notes box.** "Notes for Clip Factory · optional" (the dot is hidden from screen readers). No resize
-  grip. A phone (up to 767 px wide) shows the short hint "Tags, names, moments to skip".
-- **K10. Exclamation marks.** Retry and detection lines lose theirs: "Trying Facebook again.", "Trying again.
-  Uploading now.", "That's a Content Rewards campaign." Celebrations keep theirs ("You're in!", "Everything is
-  posted!").
-- **K11. Headings.** Your campaigns and Find campaigns use the one page heading style of Home, Jobs, Review and
-  Library: "Your *campaigns*." and "Find *campaigns*." (one word in the display face, a full stop).
-- **K12. ✓ and ✗ are icons.** A status line's ✓ and ✗ are drawn with the app's own check and cross icons
-  (`components/Marked.tsx`): Auto-posting's Recent, Content Rewards' post lines, Get paid's pills and the bank's done
-  fold (those two already show a status icon, so the glyph is only hidden). The words and the glyph stay in the text
-  for screen readers and copying; no stored or sent text changes. "Logo added" shows only its tick icon.
-- **K13. Icon sizes.** 15 px icons are 16 and 26 px icons are 28 on Clip Factory's screens (buttons, Library's
-  numbers, the earn card's tick, the platform stack, Settings, Get paid and the logo box).
-- Tests: `web/test/copyKidproof.test.tsx`; the e2e lines that quote these words follow them. See
-  [ADR-147](DECISIONS.md#adr-147-status-marks-are-icons-the-words-stay-the-same).
+- **R1. The user token is kept.** At Connect, the long-lived user token (the `fb_exchange_token` answer; the
+  short-lived one is still never kept) is a new key `userAccessToken` in the **same** token secret
+  `cf-prod/platforms/{instagram|facebook}/token`, next to `pageAccessToken`, `pageId`, (`igUserId`) and `userId`.
+  With several Pages it waits in `…/pending` with the Page tokens and goes into the chosen one's token secret.
+  Only added to the secret's JSON: no key is renamed or removed, no new secret, no Terraform. Publishing and stats
+  still use only the Page token. Never in DynamoDB, logs, responses or URLs.
+- **R2. Disconnect removes the app.** `DELETE [hidden]`
+  with the user token as `Authorization: Bearer` (`oauth/providers.remove_meta_app`), before the token and pending
+  secrets are deleted. The same runs on Delete keys and when new app keys replace old ones (with the **old** keys,
+  §17.4). The answer is logged as `oauth.meta_app_removal` with `result` `removed`, `refused`, `failed`,
+  `no_user_token` (connected before §82) or `no_keys`.
+- **R3. Never cut the other one off.** When Clip Factory's other Meta platform (Instagram for Facebook and back) is
+  still connected through the same Meta app (`clientId`) and the same Facebook user (`userId`, or either unknown),
+  one removal would end its Page token too. Then only this platform's token secret goes (`result`
+  `kept_for_other`); the last of the two to disconnect removes the app.
+- **R4. The owner's step stays the fallback.** Disconnect always finishes (`204`, Account `not_connected`), whatever
+  Meta answers, and with no user token (a connection from before §82, or a user token past its 60 days) nothing is
+  called. Removing the app in Facebook's Business Integrations settings stays the owner's own step then. Reconnecting
+  once keeps the user token from then on.
+- **R5. Clips Funded is unchanged** (§45.13.6, hard rule 1): it always has its own Meta app and never calls a revoke.
+  Its token and pending secrets never keep a user token (`providers.without_user_token`), so nothing it holds could
+  ever end Clip Factory's grant, and Clip Factory's removal reads only Clip Factory's own secrets.
+- **R6. Unchanged:** the same-account check at connect and before every upload, the Connect and choose flows, the
+  Page tokens, and every other platform's revoke.
+- Tests: `api/tests/test_setup_routes.py` (removal with `appsecret_proof`, a refused, failed or unanswered removal
+  still disconnects, no user token calls nothing, the shared grant waits for the last one, another user or app goes
+  ahead, new keys remove with the old ones); `api/tests/test_oauth_callback.py` (the user token kept, the short one
+  never); `api/tests/test_ws_callback.py` (Clips Funded never keeps one). See
+  [ADR-147](DECISIONS.md#adr-147-meta-disconnect-removes-the-app-with-a-kept-user-token).

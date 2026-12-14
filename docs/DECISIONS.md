@@ -3627,12 +3627,27 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
 
-## ADR-147 Status marks are icons, the words stay the same
+## ADR-147 Meta Disconnect removes the app with a kept user token
+
+- **Context.** Disconnect of Instagram or Facebook deleted only Clip Factory's Page token. The app stayed in the
+  owner's Facebook account until the owner removed it in Facebook's settings (P2-4). A Page token cannot remove the
+  app; only a user token can (`DELETE /me/permissions`).
+- **Decision.** Keep the long-lived user token as a new key in the existing token secret and call
+  `DELETE /me/permissions` with `appsecret_proof` on Disconnect, Delete keys and new keys (§82). Skip the call while
+  Clip Factory's other Meta platform rides on the same app and user. Clips Funded keeps no user token.
+- **Why not a new secret.** A new secret needs IAM and Terraform changes and one more thing to delete; one more key in
+  the same JSON is additive and goes away with the token. **Why not remove single permissions.** They still belong to
+  the one user and app grant, so the other platform would lose them too.
+- **Consequences.** One more long-lived token sits in Secrets Manager (60 days, never refreshed). Connections from
+  before this change have no user token: their Disconnect still works and the owner's manual step stays the way to
+  remove the app until they connect again.
+
+## ADR-148 Status marks are icons, the words stay the same
 
 - **Context.** Status lines used the font glyphs ✓ and ✗ (Auto-posting's Recent, Content Rewards' post lines, Get
   paid's pills). They change shape from device to device and sit beside the app's own drawn icons. The same words
   come from the API, are quoted in tests and are kept in stored runs.
-- **Decision.** Draw the marks at render time (`components/Marked.tsx`, §82 K12): each ✓ or ✗ becomes the app's check
+- **Decision.** Draw the marks at render time (`components/Marked.tsx`, §83 K12): each ✓ or ✗ becomes the app's check
   or cross icon, and the glyph stays in the text as screen-reader-only. Where the line already has its own status
   icon (a pill, the bank's done fold), the glyph is only hidden.
 - **Why not change the words.** The API sends the same lines, runs keep them, and many contract lines quote them.

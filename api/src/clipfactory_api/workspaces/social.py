@@ -997,7 +997,7 @@ def save_choose(scope: Scope, platform: str, linked: Linked, *, app_client_id: s
         for c in linked.choices
         if c.get("id")
     ]
-    scope.secrets.write(scope.workspace_id, platform, "pending", linked.pending or {})
+    scope.secrets.write(scope.workspace_id, platform, "pending", providers.without_user_token(linked.pending))
     return scope.put(
         platform,
         "choose_account",
@@ -1030,7 +1030,8 @@ def save_connected(scope: Scope, platform: str, linked: Linked, *, app_client_id
     if same:
         scope.secrets.delete(scope.workspace_id, platform, "token")  # never keep a way into Clip Factory's account
     else:
-        scope.secrets.write(scope.workspace_id, platform, "token", linked.token)
+        # Clips Funded never revokes (§45.13.6), so it never keeps a Meta user token (§82 R5).
+        scope.secrets.write(scope.workspace_id, platform, "token", providers.without_user_token(linked.token))
     scope.secrets.delete(scope.workspace_id, platform, "pending")
     fields: Item = {
         "externalAccountId": identity,
