@@ -1,5 +1,5 @@
 {
- "version": "e96c52df663b",
+ "version": "dfa1d503f211",
  "parts": [
   {
    "id": "app-map",
@@ -519,7 +519,7 @@
    "id": "contracts-82",
    "title": "CONTRACTS: 82. Toasts wait while you read them, sounds wait for the first tap, big files and short jobs say so (2026-12-14)",
    "line": "Under the owner's request to \"fulfill the business requirements ... and then finish the project\" (finish plan,",
-   "chars": 3569
+   "chars": 3709
   },
   {
    "id": "adr-01",
@@ -1389,7 +1389,7 @@
    "id": "adr-147",
    "title": "DECISIONS: ADR-147 Toasts pause while read, audio waits for the first tap",
    "line": "Toasts left on a timer even while the owner was reading one or reaching for Undo. The sound engine could",
-   "chars": 1384
+   "chars": 1399
   },
   {
    "id": "architecture-overview",

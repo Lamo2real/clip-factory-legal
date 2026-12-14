@@ -18,7 +18,7 @@ import { count, PLATFORM_LABEL } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
 import { prefersReducedMotion } from "../../lib/prefs.ts";
-import { cheerOnNextTap } from "../../lib/sound.ts";
+import { hasTapped } from "../../lib/sound.ts";
 import { sounds } from "../../lib/sounds.ts";
 import { autoPostsHits, markHit, seenHit, tileWords, whyWords } from "../../lib/viral.ts";
 import { lift, useArrival } from "../../lib/arrival.ts";
@@ -51,8 +51,9 @@ export function HitsTile() {
     if (!fresh) return;
     for (const id of fresh.split(",")) markHit(id);
     if (!prefersReducedMotion()) burst(tile.current ? centerOf(tile.current) : undefined, 90);
-    // Sounds only answer a tap: a hit found as Home loads cheers on the owner's next tap, not on its own.
-    cheerOnNextTap(sounds);
+    // A browser plays no sound before the page's first tap: a hit found as Home loads gets its confetti only (a cheer
+    // saved for the next tap would land on top of whatever that tap does). One that arrives later cheers at once.
+    if (hasTapped()) sounds.play("success");
   }, [fresh]);
   if (!hits.length) return null;
   return (

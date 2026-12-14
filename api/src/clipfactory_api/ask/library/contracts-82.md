@@ -14,9 +14,10 @@ and every celebration stays.
   or a key press (`navigator.userActivation.hasBeenActive`; browsers without it behave as before). A sound asked for
   before that (an error toast while a screen loads) is silent, so Chrome no longer warns "The AudioContext was not
   allowed to start". The phone buzz on Android waits for the first tap the same way.
-- **T3. Home's hit cheer waits for a tap.** The success sound for a hit seen for the first time (Home's "A hit!"
-  tile) played as Home loaded, the one sound that played on page load. It now plays on the owner's next tap
-  (`cheerOnNextTap`, as Content Rewards' connect does). The confetti still bursts at once.
+- **T3. Home's hit cheer only after a tap.** The success sound for a hit seen for the first time (Home's "A hit!"
+  tile) played as Home loaded, the one sound that played on page load. Before the page's first tap it now stays
+  silent: the confetti still bursts at once. A cheer saved for the next tap would land on top of whatever that tap
+  does (two sounds for one tap), so it is not saved. A hit that arrives after a tap cheers at once, as before.
 - **T4. With Sounds off, a card tap still picks (UX-15 AC6).** Tapping a sound card in Settings › Look & feel ›
   Sounds while Sounds is off picks it silently: the **Picked** badge moves to it and draws its tick, `aria-pressed`
   follows, and the pick saves. Nothing plays and the number sends out no rings. The "Sounds are off" note and its
