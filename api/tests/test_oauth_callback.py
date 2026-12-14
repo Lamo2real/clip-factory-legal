@@ -266,9 +266,10 @@ def test_meta_calls_send_appsecret_proof(call: Call, hooks_deps: hooks.HooksDeps
     assert "instagram_business_account" in unquote(http.calls[3].url)
 
 
-def test_instagram_keeps_only_the_page_token(
+def test_instagram_keeps_the_page_token_and_the_long_lived_user_token(
     call: Call, hooks_deps: hooks.HooksDeps, http: FakeHttp, secrets_client: FakeSecretsManager
 ) -> None:
+    # §82 R1: the long-lived user token is a new key in the same token secret, only for Disconnect's app removal.
     signed = start(call, "instagram")
     http.answers.extend(SUCCESS["instagram"])
     assert back(hooks_deps, "instagram", {"code": "C0DE", "state": signed}) == "connected"
@@ -277,20 +278,25 @@ def test_instagram_keeps_only_the_page_token(
         "pageId": "p1",
         "igUserId": "1784",
         "userId": "u1",
+        "userAccessToken": "EAAG-LONG",
     }
     dumped = json.dumps(secrets_client.values)
-    assert "EAAG-USER" not in dumped
-    assert "EAAG-LONG" not in dumped
+    assert "EAAG-USER" not in dumped  # the short-lived one is never kept
 
 
-def test_facebook_keeps_only_the_page_token(
+def test_facebook_keeps_the_page_token_and_the_long_lived_user_token(
     call: Call, hooks_deps: hooks.HooksDeps, http: FakeHttp, secrets_client: FakeSecretsManager
 ) -> None:
     signed = start(call, "facebook")
     http.answers.extend(SUCCESS["facebook"])
     back(hooks_deps, "facebook", {"code": "C0DE", "state": signed})
-    assert token(secrets_client, "facebook") == {"pageAccessToken": "EAAG-PAGE-1", "pageId": "p1", "userId": "u1"}
-    assert "EAAG-LONG" not in json.dumps(secrets_client.values)
+    assert token(secrets_client, "facebook") == {
+        "pageAccessToken": "EAAG-PAGE-1",
+        "pageId": "p1",
+        "userId": "u1",
+        "userAccessToken": "EAAG-LONG",
+    }
+    assert "EAAG-USER" not in json.dumps(secrets_client.values)
     exchanges = [c for c in http.calls if c.url.endswith("/oauth/access_token")]
     assert [c.method for c in exchanges] == ["POST", "POST"]  # the code exchange and fb_exchange_token
     assert parse_qs((exchanges[1].body or b"").decode())["grant_type"] == ["fb_exchange_token"]
@@ -319,7 +325,7 @@ def test_several_instagram_accounts_need_a_choice(
     assert token(secrets_client, "instagram") is None
     pending = secrets_client.json(f"{PREFIX}instagram/pending")
     assert pending["tokens"] == {"1784": "EAAG-PAGE-1", "1785": "EAAG-PAGE-2"}
-    assert "EAAG-LONG" not in json.dumps(pending)
+    assert pending["userAccessToken"] == "EAAG-LONG"  # carried to the chosen account's token (§82 R1)
     _, body = call("GET", "/v1/setup/instagram")
     assert body["setup"]["account"]["status"] == "choose_account"
     assert [c["id"] for c in body["setup"]["account"]["choices"]] == ["1784", "1785"]
@@ -330,6 +336,7 @@ def test_several_instagram_accounts_need_a_choice(
         "pageId": "p2",
         "igUserId": "1785",
         "userId": "u1",
+        "userAccessToken": "EAAG-LONG",
     }
 
 

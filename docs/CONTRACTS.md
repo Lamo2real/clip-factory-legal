@@ -22640,7 +22640,7 @@ Platforms show plain re-uploads to fewer people, so each clip carries the channe
 - **T5. Spoken.** With `takeVoice` on, `voice.py` asks Amazon Polly (`SynthesizeSpeech`) for an mp3, with the engine,
   voice and region from `takeVoice` in `config/models.json` (neural, Matthew, `eu-west-1`: `eu-north-1` has no neural
   voice). The voice starts with the text; the clip's own sound drops to about 30% under it, with short fades, and the
-  loudness pass (§8) levels the result. Each language has its own voice (§82.2), so a clip in a language with no
+  loudness pass (§8) levels the result. Each language has its own voice (§83.2), so a clip in a language with no
   voice, or an unknown one, gets the text only. **Any voice failure (refused, region, timeout, empty sound, a mix ffmpeg rejects) never fails the job:**
   it is logged and the clip is made with the text only. One Polly call per take per job. Its letters and dollars are
   in the job's cost (`aiCost.voice`, §51) at the confirmed price, so the cost stays exact.
@@ -24382,13 +24382,48 @@ the watch graph (`retention`, a list of numbers) and `extra`, parsed for ~445 po
   `api/tests/test_speed.py`: three paths into `metrics`. The test fake projects a path as DynamoDB does. See
   [ADR-146](DECISIONS.md#adr-146-homes-48-hour-views-read-three-values-of-metrics-not-the-whole-map).
 
-## 82. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
+## 82. Instagram and Facebook Disconnect also removes the app (2026-12-14)
+
+Business requirement P2-4: Disconnect of Instagram or Facebook ends the app's access in the owner's Facebook account
+too, not only in Clip Factory. Wins over §17.4's "the user token is dropped" and the line in `docs/SECURITY.md`.
+
+- **R1. The user token is kept.** At Connect, the long-lived user token (the `fb_exchange_token` answer; the
+  short-lived one is still never kept) is a new key `userAccessToken` in the **same** token secret
+  `cf-prod/platforms/{instagram|facebook}/token`, next to `pageAccessToken`, `pageId`, (`igUserId`) and `userId`.
+  With several Pages it waits in `…/pending` with the Page tokens and goes into the chosen one's token secret.
+  Only added to the secret's JSON: no key is renamed or removed, no new secret, no Terraform. Publishing and stats
+  still use only the Page token. Never in DynamoDB, logs, responses or URLs.
+- **R2. Disconnect removes the app.** `DELETE https://graph.facebook.com/{version}/me/permissions?appsecret_proof=…`
+  with the user token as `Authorization: Bearer` (`oauth/providers.remove_meta_app`), before the token and pending
+  secrets are deleted. The same runs on Delete keys and when new app keys replace old ones (with the **old** keys,
+  §17.4). The answer is logged as `oauth.meta_app_removal` with `result` `removed`, `refused`, `failed`,
+  `no_user_token` (connected before §82) or `no_keys`.
+- **R3. Never cut the other one off.** When Clip Factory's other Meta platform (Instagram for Facebook and back) is
+  still connected through the same Meta app (`clientId`) and the same Facebook user (`userId`, or either unknown),
+  one removal would end its Page token too. Then only this platform's token secret goes (`result`
+  `kept_for_other`); the last of the two to disconnect removes the app.
+- **R4. The owner's step stays the fallback.** Disconnect always finishes (`204`, Account `not_connected`), whatever
+  Meta answers, and with no user token (a connection from before §82, or a user token past its 60 days) nothing is
+  called. Removing the app in Facebook's Business Integrations settings stays the owner's own step then. Reconnecting
+  once keeps the user token from then on.
+- **R5. Clips Funded is unchanged** (§45.13.6, hard rule 1): it always has its own Meta app and never calls a revoke.
+  Its token and pending secrets never keep a user token (`providers.without_user_token`), so nothing it holds could
+  ever end Clip Factory's grant, and Clip Factory's removal reads only Clip Factory's own secrets.
+- **R6. Unchanged:** the same-account check at connect and before every upload, the Connect and choose flows, the
+  Page tokens, and every other platform's revoke.
+- Tests: `api/tests/test_setup_routes.py` (removal with `appsecret_proof`, a refused, failed or unanswered removal
+  still disconnects, no user token calls nothing, the shared grant waits for the last one, another user or app goes
+  ahead, new keys remove with the old ones); `api/tests/test_oauth_callback.py` (the user token kept, the short one
+  never); `api/tests/test_ws_callback.py` (Clips Funded never keeps one). See
+  [ADR-147](DECISIONS.md#adr-147-meta-disconnect-removes-the-app-with-a-kept-user-token).
+
+## 83. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
 
 Owner request: "use all other skills ... fulfill the business requirements ... and then finish the project". This
 section builds BR-04 AC2, the second half of P2-8 (the take's voice) and the first part of ROADMAP's "More sources".
-See [ADR-147](DECISIONS.md#adr-147-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
+See [ADR-148](DECISIONS.md#adr-148-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
 
-### 82.1 Fewer good moments (BR-04 AC2)
+### 83.1 Fewer good moments (BR-04 AC2)
 
 - When a normal job ends with fewer clips than the owner's minimum (`clipTarget.min`, else `clipMin`, default 5), it
   still finishes with what it found and says so plainly:
@@ -24403,7 +24438,7 @@ See [ADR-147](DECISIONS.md#adr-147-the-shortfall-is-a-job-field-voices-are-picke
 - The web shows one plain note when `shortOf` is set and nothing when it is missing (package "toasts, sounds,
   attachments"). Writing the field never fails a job: a failed write is logged (`finalize.shortfall_failed`).
 
-### 82.2 A voice per language (P2-8, part 2)
+### 83.2 A voice per language (P2-8, part 2)
 
 - `config/models.json` `takeVoice` keeps every key it had (`service`, `engine`, `voice` "Matthew", `region`
   `eu-west-1`) and adds **`voices`**: lower-case BCP 47 codes to neural Polly voice ids (`en` Matthew, `en-gb`
@@ -24415,7 +24450,7 @@ See [ADR-147](DECISIONS.md#adr-147-the-shortfall-is-a-job-field-voices-are-picke
   `SpokenTake` IAM statement: no infrastructure change. A wrong or retired voice id is an ordinary voice failure
   (§55 T5): logged, and the clip keeps its take as text.
 
-### 82.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
+### 83.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
 
 - Accepted hosts (after `www.`), the same in the web (`web/src/lib/links.ts`), the API (`jobs._HOSTS`) and the agent
   (`sources._HOSTS`): `x.com`, `twitter.com` (and `mobile.`) as source platform **`x`**; `instagram.com` as
