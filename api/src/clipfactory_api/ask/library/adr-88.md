@@ -18,7 +18,7 @@ Amends ADR-78 (its "Reference links to other people's videos are not downloaded"
   site, or one shared hook.
 - **Decision.** (CONTRACTS §45.40, §45.11.1, §12.5)
   1. *Clips Funded's own fetcher.* The action `fetch_reference` on `cf_prod_story_agent`, a `reference_fetch` job
-     with one step ("Get the video"); its own pinned `yt-dlp[default]==2026.10.26` (Clip Factory's pin). Code shapes
+     with one step ("Get the video"); its own pinned `yt-dlp[default]==2026.12.12` (Clip Factory's pin). Code shapes
      are copied from Clip Factory (`sources.py`, `contentrewards/fetch.py`, `logo.py`), never imported (ADR-76).
      Nothing of Clip Factory's cookies, PO tokens, proxy secret, Mac fetch, TikTok helper or social tokens is used;
      IAM already keeps the stories role out of `private/` and Clip Factory's secrets. No Terraform change. YouTube

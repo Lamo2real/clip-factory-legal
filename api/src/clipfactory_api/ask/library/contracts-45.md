@@ -698,7 +698,7 @@ pipeline test and the image self-check use it.
 * **Its own project and image**: `stories/agent/` (uv project `lamostories-agent`, package `lamostories_agent`,
   Python 3.13, its own `Dockerfile`: python 3.13 slim, ffmpeg (Debian's, with libass), Inter, numpy, the Deno binary
   from its PyPI wheel, the engine folder copied to `/app/stories-engine/`, `stories/config/` and `stories/skills/`
-  copied in; yt-dlp pinned (`yt-dlp[default]==2026.10.26`) for reference links only, §45.40, run only through its
+  copied in; yt-dlp pinned (`yt-dlp[default]==2026.12.12`) for reference links only, §45.40, run only through its
   egress guard `netguard.py` with the allowed extractors). It imports nothing from `clipfactory_agent` and runs in its
   own AgentCore runtime
   `cf_prod_story_agent` with its own role (§45.15). Clip Factory's `agent/` folder, image, runtime and server do not
@@ -2623,7 +2623,7 @@ answers as a 400 with `field: "url"`.
   youtube:player_client=default,mweb` and the script mode's `server_home` (the backup while the server is down). The
   plugin hands the server the fetch's own guard as its proxy, so its calls to YouTube go through the guard too. The
   build runs `python -m lamostories_agent.pot` (both providers usable, `/ping` answers). No cookies.
-* `stories/agent/pyproject.toml` pins `yt-dlp[default]==2026.10.26` (Clip Factory's pin); `uv.lock` is refreshed with
+* `stories/agent/pyproject.toml` pins `yt-dlp[default]==2026.12.12` (Clip Factory's pin); `uv.lock` is refreshed with
   a local `uv lock`. The Dockerfile's build check runs `yt-dlp --version` and imports both PO-token providers, and
   `selfcheck.py` runs
   `reffetch.extractors_ok()` (the extractor list resolves, without `generic`). `proc.run` takes an optional `env`
