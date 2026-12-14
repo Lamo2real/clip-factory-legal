@@ -3627,12 +3627,27 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
 
-## ADR-147 Post the waiting clips reuses the release, newest first, with an account stand-in
+## ADR-147 Meta Disconnect removes the app with a kept user token
+
+- **Context.** Disconnect of Instagram or Facebook deleted only Clip Factory's Page token. The app stayed in the
+  owner's Facebook account until the owner removed it in Facebook's settings (P2-4). A Page token cannot remove the
+  app; only a user token can (`DELETE /me/permissions`).
+- **Decision.** Keep the long-lived user token as a new key in the existing token secret and call
+  `DELETE /me/permissions` with `appsecret_proof` on Disconnect, Delete keys and new keys (§82). Skip the call while
+  Clip Factory's other Meta platform rides on the same app and user. Clips Funded keeps no user token.
+- **Why not a new secret.** A new secret needs IAM and Terraform changes and one more thing to delete; one more key in
+  the same JSON is additive and goes away with the token. **Why not remove single permissions.** They still belong to
+  the one user and app grant, so the other platform would lose them too.
+- **Consequences.** One more long-lived token sits in Secrets Manager (60 days, never refreshed). Connections from
+  before this change have no user token: their Disconnect still works and the owner's manual step stays the way to
+  remove the app until they connect again.
+
+## ADR-148 Post the waiting clips reuses the release, newest first, with an account stand-in
 
 - **Context.** Clips kept before a place was connected wait there. The release on connect (§17.6) sends only what
   fits in one answer, so some can be left behind, and the only way to send them was Try again on each clip (ROADMAP
   phase 2 item 1).
-- **Decision.** One tap on the platform's When it's done card runs the same release, newest first (§82). The page
+- **Decision.** One tap on the platform's When it's done card runs the same release, newest first (§83). The page
   sends back a short hash of the connected account it was shown. The API checks it at the tap and before each clip.
 - **Why the release and not a new path.** Try again's steps already handle runs, races and repeats safely. A second
   path could post a clip twice. **Why a hash.** `accountId` is internal (§17.4). A hash proves the page saw the same

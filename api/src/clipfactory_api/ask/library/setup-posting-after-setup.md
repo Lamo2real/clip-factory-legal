@@ -6,9 +6,10 @@
 - **Connect again** signs in again with the same keys. Use it when the app says "Needs you: connect again".
 - **Disconnect** removes the connection. A toast says "Disconnecting… Undo" for 8 seconds; press **Undo** to keep it.
   Your keys stay saved, so **Connect again** works later.
-  On **Facebook**, Disconnect makes Clip Factory forget your Page, but Facebook still lists the app. To remove it
-  there too: open Facebook, go to **Settings & privacy** › **Settings** › **Business integrations**, find your app
-  and press **Remove**.
+  On **Facebook** and **Instagram**, Disconnect also removes the app from your Facebook account. When both are
+  connected with the same app, the app goes once the second one is disconnected. If Facebook still lists the app
+  (for example a connection made before this change), remove it yourself: open Facebook, go to **Settings &
+  privacy** › **Settings** › **Business integrations**, find your app and press **Remove**.
 
 **Clips you kept before a platform was connected** go up when you connect it. If some still wait, tap **Post the
 waiting clips** on that platform's page. New clips you keep are posted.
