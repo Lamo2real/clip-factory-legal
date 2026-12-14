@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import random
 from datetime import timedelta
+from itertools import pairwise
 from typing import Any
 
 import pytest
 
-from clipfactory_api import db
+from clipfactory_api import db, ids
 from clipfactory_api import recent_views as rv
 from clipfactory_api.clock import iso
 from clipfactory_api.recent_views import recent_views
@@ -19,6 +20,7 @@ from conftest import NOW, USER, Call
 from fakes import FakeTable
 
 PK = db.user_pk(USER)
+SLICES = len(rv.SLICE_DAYS) + 1  # the posts are read in this many age slices side by side (§80)
 
 
 def ago(hours: float) -> str:
@@ -215,7 +217,7 @@ def test_covered_posts_cost_no_query_and_the_rest_fall_back(store: db.Store, tab
     table.calls.clear()
     status, body = call("GET", "/v1/insights/recent")
     assert (status, body["views"], body["posts"]) == (200, 6 * 500, 6)
-    assert _queries(table) == 1  # the posts, and nothing per post
+    assert _queries(table) == SLICES  # the posts (one Query per age slice, §80), and nothing per post
 
     post(store, "old", posted=24 * 10, read=1, views=900)  # written before viewsSeen existed
     snap(store, "old", 49, 400)
@@ -227,7 +229,7 @@ def test_covered_posts_cost_no_query_and_the_rest_fall_back(store: db.Store, tab
     status, body = call("GET", "/v1/insights/recent")
     assert body["views"] == 6 * 500 + 500 + 200 + 200 + 100
     # The four the list cannot prove take the Query path: one look each, and "late" a second (the window side).
-    assert _queries(table) == 1 + 4 + 1
+    assert _queries(table) == SLICES + 4 + 1
 
 
 def _strip(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -273,7 +275,7 @@ def test_the_list_gives_the_same_sum_as_the_snapshots(seed: int, store: db.Store
             if text:
                 rows = [list(e) for e in rv.seen_entries({"viewsSeenText": text}) or [] if e]
                 store.update(PK, db.post_sk(pid), {"viewsSeen": rows}, remove=["viewsSeenText"])
-    found = rv.post_items(store, USER)
+    found = rv.post_items(store, USER, NOW)
     table.calls.clear()
     with_list = recent_views(store, USER, found, NOW)
     used = _queries(table)
@@ -282,3 +284,34 @@ def test_the_list_gives_the_same_sum_as_the_snapshots(seed: int, store: db.Store
     assert with_list == snapshots_only
     assert with_list["posts"] > 0
     assert used < _queries(table)
+
+
+def test_the_slices_meet_end_to_end_and_cover_every_post_key() -> None:
+    """§80: the age slices are one unbroken range from the lowest POST# key to above the highest, newest first."""
+    cut = rv.slices(NOW)
+    assert len(cut) == len(rv.SLICE_DAYS) + 1
+    assert cut[0][1] == rv.POST_HI
+    assert cut[-1][0] == rv.POST_LO
+    for (lo, _), (_, hi) in pairwise(cut):
+        assert lo == hi  # each slice starts where the older one ends
+    assert all(lo < hi for lo, hi in cut)
+
+
+def test_the_slices_read_exactly_the_posts_one_query_reads(store: db.Store, table: FakeTable) -> None:
+    """§80: the side-by-side read brings back the same posts, newest first, as the one Query over POST# did, across
+    pages, for posts of every age, ids made right at a cut, and ids that are not ULIDs."""
+    now_ms = int(NOW.timestamp() * 1000)
+    made = [now_ms - round(h * 3_600_000) for h in (0.1, 5, 23.9, 30, 50, 100, 200, 400, 700, 1000, 3000)]
+    made += [now_ms - d * 86_400_000 + edge for d in rv.SLICE_DAYS for edge in (-1, 0, 1)]
+    for i, ms in enumerate(made):
+        pid = ids.ulid(ms)
+        store.put({"pk": PK, "sk": db.post_sk(pid), "postId": pid, "postedAt": ago(i), "viewsSeenText": "x" * i})
+    for odd in ("p1", "0", "zz-not-a-ulid"):
+        store.put({"pk": PK, "sk": db.post_sk(odd), "postId": odd, "postedAt": ago(1)})
+    store.put({"pk": PK, "sk": db.stat_sk("p1", ago(1)), "postId": "p1", "views": 3})  # not a post
+    one = store.query_all(PK, "POST#", newest_first=True, fields=rv.POST_FIELDS)
+    table.page_size = 3
+    sliced = rv.post_items(store, USER, NOW)
+    assert [p["postId"] for p in sliced] == [p["postId"] for p in one]
+    assert sliced == one
+    assert len(one) == len(made) + 3
