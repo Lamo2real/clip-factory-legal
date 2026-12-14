@@ -1,4 +1,4 @@
-"""The daily token keep-alive (docs/CONTRACTS.md §82): refreshed, skipped and failed tokens with a fake clock.
+"""The daily token keep-alive (docs/CONTRACTS.md §83): refreshed, skipped and failed tokens with a fake clock.
 Offline: fake Secrets Manager, fake table, fake platform HTTP; no AWS, no real platform."""
 
 from __future__ import annotations

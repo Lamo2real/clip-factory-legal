@@ -224,9 +224,9 @@ run "functions_match_the_contract" {
       VECTOR_BUCKET   = "cf-test-vectors-123456789012"
       VECTOR_INDEX    = "clips"
       VIRAL_FOLLOW_UP = "off"                # §77 module default; no JOB_FLOW_ARN without job_flow_alias_arn
-      SECRET_PREFIX   = "cf-test/platforms/" # §82 token keep-alive
+      SECRET_PREFIX   = "cf-test/platforms/" # §83 token keep-alive
     })
-    error_message = "cf-prod-learn gets exactly TABLE_NAME, MEDIA_BUCKET, MODEL_ID, EMBED_MODEL_ID, VECTOR_BUCKET, VECTOR_INDEX, VIRAL_FOLLOW_UP off (§77) and SECRET_PREFIX (§82)."
+    error_message = "cf-prod-learn gets exactly TABLE_NAME, MEDIA_BUCKET, MODEL_ID, EMBED_MODEL_ID, VECTOR_BUCKET, VECTOR_INDEX, VIRAL_FOLLOW_UP off (§77) and SECRET_PREFIX (§83)."
   }
 }
 
@@ -306,7 +306,7 @@ run "roles_allow_exactly_what_the_code_calls" {
       { Sid = "PlatformTokens", Effect = "Allow", Action = ["secretsmanager:PutSecretValue"], Resource = ["arn:aws:secretsmanager:eu-north-1:123456789012:secret:cf-test/platforms/*/token-*"] },
       { Sid = "NoBankSecrets", Effect = "Deny", Action = ["secretsmanager:GetSecretValue"], Resource = ["arn:aws:secretsmanager:eu-north-1:123456789012:secret:cf-test/platforms/bank/*"] },
     ]
-    error_message = "cf-prod-learn (§82 keep-alive) only reads platform secrets, puts only {platform}/token, never reads the bank's, and never creates or deletes a secret."
+    error_message = "cf-prod-learn (§83 keep-alive) only reads platform secrets, puts only {platform}/token, never reads the bank's, and never creates or deletes a secret."
   }
 
   assert {
@@ -339,7 +339,7 @@ run "roles_allow_exactly_what_the_code_calls" {
       "bedrock:InvokeModel", "s3vectors:GetVectors", "s3vectors:PutVectors", "s3:GetObject",
       "secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue",
     ])
-    error_message = "cf-prod-learn's actions must match docs/CONTRACTS.md §16.9, §18.8 and §82."
+    error_message = "cf-prod-learn's actions must match docs/CONTRACTS.md §16.9, §18.8 and §83."
   }
 
   assert {
@@ -621,7 +621,7 @@ run "no_lamo_stories_secrets" {
 
 # docs/CONTRACTS.md §40.5.11: cf-prod-stats can read <name>/platforms/*, so an in-place Deny keeps it off Your bank's
 # secrets (the bank key and each bank link's session); only stats gets it (follow-tick can't read platform secrets
-# at all), and no Allow changes. §82: cf-prod-learn reads <name>/platforms/* for the keep-alive, so it gets the
+# at all), and no Allow changes. §83: cf-prod-learn reads <name>/platforms/* for the keep-alive, so it gets the
 # same Deny (asserted exactly in roles_allow_exactly_what_the_code_calls).
 run "stats_never_reads_bank_secrets" {
   command = plan
@@ -642,7 +642,7 @@ run "stats_never_reads_bank_secrets" {
         for s in jsondecode(p.policy).Statement : s.Effect == "Allow" if !contains(["stats", "learn"], k) || try(s.Sid, "") != "NoBankSecrets"
       ]
     ]))
-    error_message = "Only stats and learn (§82, which reads platform secrets too) get the Deny; every other statement stays an Allow."
+    error_message = "Only stats and learn (§83, which reads platform secrets too) get the Deny; every other statement stays an Allow."
   }
 
   assert {
@@ -690,9 +690,9 @@ run "viral_follow_up_env_and_grants" {
       "logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTraceSegments", "xray:PutTelemetryRecords",
       "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchGetItem",
       "bedrock:InvokeModel", "s3vectors:GetVectors", "s3vectors:PutVectors", "s3:GetObject", "lambda:InvokeFunction",
-      "secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue", # §82 keep-alive (asserted exactly above)
+      "secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue", # §83 keep-alive (asserted exactly above)
     ])
-    error_message = "The only new learn action is lambda:InvokeFunction: no new S3, Bedrock AgentCore or Secrets rights (§82's are asserted above)."
+    error_message = "The only new learn action is lambda:InvokeFunction: no new S3, Bedrock AgentCore or Secrets rights (§83's are asserted above)."
   }
 
   assert {

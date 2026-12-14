@@ -145,7 +145,7 @@ Still open in phase 2:
    flow's normal publish steps, newest first), or post them on **Try again** per clip.
 2. **Webhooks**: verify signatures per platform with the app secrets (`verify_signature` today returns `unverified`),
    and act on stored `HOOK#` events (for example a post removed by the platform).
-3. **Done (§82, 2026-12-14): a daily token keep-alive.** The 05:00 UTC daily run refreshes YouTube, TikTok and X
+3. **Done (§83, 2026-12-14): a daily token keep-alive.** The 05:00 UTC daily run refreshes YouTube, TikTok and X
    tokens not refreshed for 30 days (or whose refresh token ends within 30 days); a refused one shows "Connect again".
 4. **Facebook Disconnect cannot revoke the app**: only the Page token is kept, and a Page token cannot remove the
    app's access. Removing the app in Facebook's **Business integrations** settings is the owner's own step

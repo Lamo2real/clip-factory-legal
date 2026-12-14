@@ -3627,7 +3627,22 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
 
-## ADR-147 Platform sign-ins are kept alive by the daily run, every 30 days
+## ADR-147 Meta Disconnect removes the app with a kept user token
+
+- **Context.** Disconnect of Instagram or Facebook deleted only Clip Factory's Page token. The app stayed in the
+  owner's Facebook account until the owner removed it in Facebook's settings (P2-4). A Page token cannot remove the
+  app; only a user token can (`DELETE /me/permissions`).
+- **Decision.** Keep the long-lived user token as a new key in the existing token secret and call
+  `DELETE /me/permissions` with `appsecret_proof` on Disconnect, Delete keys and new keys (§82). Skip the call while
+  Clip Factory's other Meta platform rides on the same app and user. Clips Funded keeps no user token.
+- **Why not a new secret.** A new secret needs IAM and Terraform changes and one more thing to delete; one more key in
+  the same JSON is additive and goes away with the token. **Why not remove single permissions.** They still belong to
+  the one user and app grant, so the other platform would lose them too.
+- **Consequences.** One more long-lived token sits in Secrets Manager (60 days, never refreshed). Connections from
+  before this change have no user token: their Disconnect still works and the owner's manual step stays the way to
+  remove the app until they connect again.
+
+## ADR-148 Platform sign-ins are kept alive by the daily run, every 30 days
 
 - **Context.** Google drops a refresh token unused for 6 months and TikTok's lives 365 days. Tokens were refreshed
   only when a post or a number read needed one, so a quiet stretch ended in "Connect again", and setting up a
