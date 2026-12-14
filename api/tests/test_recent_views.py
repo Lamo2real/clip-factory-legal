@@ -315,3 +315,34 @@ def test_the_slices_read_exactly_the_posts_one_query_reads(store: db.Store, tabl
     assert [p["postId"] for p in sliced] == [p["postId"] for p in one]
     assert sliced == one
     assert len(one) == len(made) + 3
+
+
+def test_only_three_values_of_metrics_come_back_and_the_sum_is_the_same(store: db.Store) -> None:
+    """§81: the watch graph and the rest of ``metrics`` stay in the table; the sum reads only ``views``,
+    ``metricsUpdatedAt`` and ``checkedAt``, and comes out the same as from whole posts."""
+    post(store, "a", posted=100, read=1, views=900)
+    snap(store, "a", 49, 400)
+    post(store, "b", posted=10, read=2, views=300)
+    post(store, "c", posted=100, read=None, views=None)  # never read: no metrics at all
+    curve = {"points": [[i, 1.0 - i / 100] for i in range(100)], "durationSec": 30}
+    for pid in ("a", "b"):
+        item = store.get(PK, db.post_sk(pid)) or {}
+        item["metrics"] = {**item["metrics"], "retention": curve, "extra": {"shares": 4, "saves": 2}}
+        if pid == "b":
+            item["metrics"]["checkedAt"] = ago(2)
+        store.put(item)
+    found = rv.post_items(store, USER, NOW)
+    by_id = {p["postId"]: p for p in found}
+    assert set(by_id["a"]["metrics"]) == {"views", "metricsUpdatedAt"}
+    assert set(by_id["b"]["metrics"]) == {"views", "metricsUpdatedAt", "checkedAt"}
+    assert "metrics" not in by_id["c"]
+    assert (
+        recent_views(store, USER, found, NOW)
+        == total(store)
+        == {
+            "hours": 48,
+            "since": ago(48),
+            "views": 500 + 300,
+            "posts": 2,
+        }
+    )
