@@ -28,7 +28,7 @@ pub const PUBLIC_KEY: &str = "khXBpiJBTgsmjDan8UN8DDd+V61yqKX/WUpcsyjFsaM=";
 pub const TOOLS_HOST: &str = crate::update::UPDATE_HOST;
 pub const MANIFEST_URL: &str = "https://dglrbjmf28m6c.cloudfront.net/downloads/tools/tools.json";
 /// The oldest yt-dlp this app runs: the one the cloud agent has (agent/pyproject.toml).
-pub const MIN_YT_DLP: &str = "2026.10.26";
+pub const MIN_YT_DLP: &str = "2026.12.12";
 const SCHEMA: u64 = 1;
 const MAX_MANIFEST: u64 = 64 * 1024;
 const MAX_TOOL: u64 = 400 * 1024 * 1024;
@@ -535,7 +535,7 @@ pub(crate) mod tests {
             return;
         }
         let key = test_key();
-        let (fake, _) = signed(3, "2026.10.26", &key);
+        let (fake, _) = signed(3, "2026.12.12", &key);
         let slow = Slow {
             bodies: fake.bodies,
             fetched: Default::default(),
@@ -551,7 +551,7 @@ pub(crate) mod tests {
         assert_eq!(a.yt_dlp, b.yt_dlp);
         assert_eq!(
             fs::read_to_string(&a.yt_dlp).unwrap(),
-            "#!/bin/sh\necho yt-dlp 2026.10.26\n",
+            "#!/bin/sh\necho yt-dlp 2026.12.12\n",
             "a whole file, never a half-written one"
         );
         // The four files were downloaded once (the one that waited found them in place); each run read the manifest.
@@ -566,7 +566,7 @@ pub(crate) mod tests {
             return;
         }
         let key = test_key();
-        let (fake, _) = signed(3, "2026.10.26", &key);
+        let (fake, _) = signed(3, "2026.12.12", &key);
         let dir = tmp("install");
         let paths = ensure(&dir, &fake, &public_b64(&key)).expect("installed");
         assert!(paths.yt_dlp.is_file());
@@ -590,7 +590,7 @@ pub(crate) mod tests {
             return; // only Mac and Windows install tools
         }
         let key = test_key();
-        let (mut fake, manifest) = signed(1, "2026.10.26", &key);
+        let (mut fake, manifest) = signed(1, "2026.12.12", &key);
         let other = SigningKey::from_bytes(&[9u8; 32]);
         let dir = tmp("badsig");
         assert_eq!(
@@ -622,7 +622,7 @@ pub(crate) mod tests {
             return;
         }
         let key = test_key();
-        let (mut fake, manifest) = signed(1, "2026.10.26", &key);
+        let (mut fake, manifest) = signed(1, "2026.12.12", &key);
         let url = manifest.tools["deno"].files[platform().unwrap()]
             .url
             .clone();
@@ -641,7 +641,7 @@ pub(crate) mod tests {
     #[test]
     fn an_older_manifest_or_yt_dlp_is_refused() {
         let key = test_key();
-        let (_, m) = signed(5, "2026.10.26", &key);
+        let (_, m) = signed(5, "2026.12.12", &key);
         let p = platform().unwrap_or("macos-aarch64");
         if platform().is_some() {
             assert!(accept(&m, p, Some(5)).is_ok());
@@ -650,12 +650,12 @@ pub(crate) mod tests {
                 accept(&m, p, Some(6)).unwrap_err(),
                 ToolError::Untrusted("older than the manifest already in use")
             );
-            let (_, old) = signed(9, "2025.12.31", &key);
+            let (_, old) = signed(9, "2026.10.26", &key);
             assert_eq!(
                 accept(&old, p, None).unwrap_err(),
                 ToolError::Untrusted("yt-dlp is older than this app allows")
             );
-            let (_, newer) = signed(9, "2026.11.2", &key);
+            let (_, newer) = signed(9, "2027.1.2", &key);
             assert!(accept(&newer, p, None).is_ok());
             assert_eq!(
                 accept(&m, "linux-riscv", None).unwrap_err(),
@@ -684,7 +684,7 @@ pub(crate) mod tests {
             assert!(!host_ok(&bad), "{bad}");
         }
         let key = test_key();
-        let (_, mut m) = signed(1, "2026.10.26", &key);
+        let (_, mut m) = signed(1, "2026.12.12", &key);
         if let Some(p) = platform() {
             m.tools
                 .get_mut("ffmpeg")
@@ -706,7 +706,7 @@ pub(crate) mod tests {
             return;
         }
         let key = test_key();
-        let (fake, _) = signed(2, "2026.10.26", &key);
+        let (fake, _) = signed(2, "2026.12.12", &key);
         let dir = tmp("offline");
         ensure(&dir, &fake, &public_b64(&key)).unwrap();
         let offline = Fake::default();
