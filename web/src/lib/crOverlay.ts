@@ -99,11 +99,13 @@ export const isWorking = (c: Pick<Clip, "overlay">) => c.overlay?.status === "wo
 export function withOverlay<T extends Clip>(clips: T[], fresh: Clip): T[] {
   return clips.map((c) => {
     if (c.clipId !== fresh.clipId) return c;
-    const { cr: _cr, overlay: _overlay, ...rest } = c;
+    const { cr: _cr, overlay: _overlay, takeEdit: _takeEdit, ...rest } = c;
     return {
       ...rest,
       ...(fresh.cr ? { cr: fresh.cr } : {}),
       ...(fresh.overlay ? { overlay: fresh.overlay } : {}),
+      // The owner's own take (§82) is part of the edit: Reset or the clip's own words take it away.
+      ...(fresh.takeEdit ? { takeEdit: fresh.takeEdit } : {}),
       videoUrl: fresh.videoUrl ?? c.videoUrl,
       coverUrl: fresh.coverUrl ?? c.coverUrl,
     } as T;

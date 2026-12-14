@@ -135,6 +135,8 @@ export interface MockFaults extends StatsFaults {
   setupFails?: number;
   /** Every answer takes this long (ms), like a slow connection to the cloud (a page change must not blink meanwhile). */
   latencyMs?: number;
+  /** Upload's Undo wait on Review (§82), in ms. Unset: 0, so a flow that only needs an upload does not wait 8 s. */
+  uploadUndoMs?: number;
   /** While true, a video's upload address (createUpload) is not given yet: the upload stays at "Uploading… 0%" until a
    * test lets it go, however slow the machine (a fixed latency let it finish while a test was still busy). */
   holdUploads?: boolean;
@@ -379,6 +381,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       // A campaign clip has no Your take.
       delete c.take;
       delete c.takeSpoken;
+      delete c.takeShown;
       publishClip(c);
       return c.clipId;
     },
@@ -432,7 +435,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
         hook: m.hook,
         // Your take: never on a campaign clip, and only while it is on; spoken only with Say it out loud.
         ...(m.take && !campaign && !job.campaignId && store.settings.takeOn !== false
-          ? { take: m.take, ...(store.settings.takeVoice !== false ? { takeSpoken: true } : {}) }
+          ? { take: m.take, ...(store.settings.takeVoice !== false ? { takeSpoken: true } : { takeShown: { startSec: 0.4, endSec: 4.4, bottom: 1168 } }) }
           : {}),
         summary: m.summary,
         durationSec: 20 + i * 3,
@@ -677,6 +680,8 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       // A campaign copy has no Your take: its layout is the campaign's.
       take: undefined,
       takeSpoken: undefined,
+      takeShown: undefined,
+      takeEdit: undefined,
       remakes: undefined,
       uploadTo: undefined,
       decidedAt: undefined,

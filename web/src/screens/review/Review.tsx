@@ -19,6 +19,7 @@ import { defaultUploadTo, STILL_WORKING, uploadClip, uploadedMessage, uploadLabe
 import { useSetup } from "../settings/setup/useSetup.ts";
 import { goingToLine, UploadToChips } from "./UploadTo.tsx";
 import { onClipBack, throwAwayWithUndo, useThrownAway, useThrownPending } from "../../lib/throwAways.ts";
+import { letGo, onUploadBack, uploadBack, uploadUndoMs, useUploadsWaiting, waitToUpload } from "../../lib/uploadUndo.ts";
 import { cropMarks, EASE_SETTLE, pixelCalm, pixelDissolve, pixelReturn } from "../../lib/pixel.ts";
 import { DoneTick } from "../../components/DoneTick.tsx";
 import { Roll } from "../../components/Roll.tsx";
@@ -45,6 +46,7 @@ import { CampaignStrip } from "./CampaignStrip.tsx";
 import { CampaignFit, copyLine } from "./CampaignFit.tsx";
 import { FitSuggestion } from "./FitSuggestion.tsx";
 import { CrSwitch } from "./CrSwitch.tsx";
+import { TakeEdit } from "./TakeEdit.tsx";
 import { isWorking, WORKING_LINE, withOverlay } from "../../lib/crOverlay.ts";
 import { fitMain, fixedWords, liveFit, reloadFit, uploadOffWords, useClipFit, useCopy } from "../../lib/crFit.ts";
 import { canMacFetch } from "../../lib/macFetch.ts";
@@ -77,6 +79,8 @@ interface CardStash {
   ttWanted: boolean;
   /** Mac mode: TikTok's row holds the owner's own choices for this clip (not My settings). */
   macOwn: boolean;
+  /** Upload did not go through after its Undo wait (§82): the card comes back with Try again, as it would have. */
+  failed?: { sent: boolean; note: string; tiktok: TikTokPostOptions | undefined };
 }
 const stashed = new Map<string, CardStash>();
 /**
@@ -187,7 +191,11 @@ export function Review({ jobId }: { jobId: string | null }) {
   const thrownPending = useThrownPending();
   // Clips of a job deleted with its Review clips leave the same way (§34.5).
   const goneJobs = useDeletedJobs().reviewJobs;
-  const visible = data ? copiesAfterOriginals(data.filter((c) => !thrown.has(c.clipId) && !goneJobs.has(c.jobId))) : null;
+  // Uploaded, Undo still counting down (or sent): left out too, and back on Undo (§82).
+  const uploadsWaiting = useUploadsWaiting();
+  const visible = data
+    ? copiesAfterOriginals(data.filter((c) => !thrown.has(c.clipId) && !uploadsWaiting.has(c.clipId) && !goneJobs.has(c.jobId)))
+    : null;
 
   // Clips being uploaded right here: their cards leave on their own, and live news about them waits.
   const settling = useRef(new Set<string>());
@@ -377,9 +385,8 @@ export function Review({ jobId }: { jobId: string | null }) {
   }, [returning]);
   // A thrown-away clip comes back (Undo, or the decline failed): it is still in the list, so it shows again in its
   // place, plays the mirror of its leaving motion and takes the focus.
-  useEffect(
-    () =>
-      onClipBack((clipId) => {
+  useEffect(() => {
+    const cameBack = (clipId: string) => {
         // Undo (tapped in its toast, or focus already lost) takes the focus to the card that came back; a decline
         // that fails later never pulls the focus away from what the owner is doing now.
         const at = document.activeElement;
@@ -397,9 +404,14 @@ export function Review({ jobId }: { jobId: string | null }) {
             });
           }, ACT_REWIND_MS),
         );
-      }),
-    [],
-  );
+    };
+    const offThrown = onClipBack(cameBack);
+    const offUpload = onUploadBack(cameBack);
+    return () => {
+      offThrown();
+      offUpload();
+    };
+  }, []);
 
   /** "Throw away" happens for real only after 8 seconds, so a slip of the finger can be undone. */
   function throwAway(clip: Clip) {
@@ -656,8 +668,14 @@ function riseIntoPlace(list: HTMLElement | null, from: Map<string, number>) {
 /** A part of the top card arriving at `at` ms, quickly (--dur-fade), so the whole arrival is over in under 0.5 s. */
 const partStyle = (at: number): CSSProperties => ({ ["--lift-delay" as string]: `${at}ms`, ["--lift-dur" as string]: "var(--dur-fade)" });
 
-/** Review's Uploaded just now, a clip Upload only saved: every place waits for set up (§33.1). */
-export const SAVED_FOR_SETUP = "Saved, waiting for set up";
+/** Review's Uploaded just now, a clip Upload only saved: every place waits for set up (§33.1, §82 C3). */
+export const SAVED_FOR_SETUP = "Saved · Needs setup";
+
+/** A clip's video that could not load, even with fresh links (§82 C1): the toast, then the line by its Try again. */
+export const VIDEO_FAILED = "This clip's video could not load. Tap Try again.";
+const VIDEO_FAILED_LINE = "The video could not load.";
+/** After an Upload to TikTok (§82 C2). */
+export const TIKTOK_PROCESSING = "TikTok can take a few minutes to show your clip.";
 
 /** Why Clip Factory picked this moment, in a few plain words; nothing at all when nothing stood out (§5 pickedFor). */
 export function WhyPicked({ text }: { text: string | undefined }) {
@@ -671,7 +689,8 @@ export function WhyPicked({ text }: { text: string | undefined }) {
 
 /**
  * Your take (owner request, 2026-11-27): the clip's one short comment that is the channel's own, as it is drawn on the
- * clip. Read-only here. A clip without one (an old clip, a campaign clip, Your take off) shows nothing.
+ * clip. This line is read-only; TakeEdit adds Edit when the owner can put their own words in its place (§82). A clip
+ * without one (an old clip, a campaign clip, Your take off) shows nothing.
  */
 export function YourTake({ text }: { text: string | undefined }) {
   if (!text) return null;
@@ -842,18 +861,18 @@ function ReviewCard({
   const [busy, setBusy] = useState<"confirm" | null>(null);
   const [leaving, setLeaving] = useState(false);
   // The last Upload did not finish: the button becomes "Try again", which asks the server to finish it.
-  const [keepFailed, setKeepFailed] = useState(false);
+  const [keepFailed, setKeepFailed] = useState(!!back?.failed);
   // That Upload may have reached the server (it holds the clip as uploaded, or the connection dropped): Try again is
   // the one way on. Throw away goes, and the places and words lock (the server keeps what Upload sent).
-  const [sent, setSent] = useState(false);
-  const [keepNote, setKeepNote] = useState("");
+  const [sent, setSent] = useState(!!back?.failed?.sent);
+  const [keepNote, setKeepNote] = useState(back?.failed?.note ?? "");
   // Upload's plane flies when an upload really starts (Try again's arrow turns once it failed); an Upload that is
   // refused or does not finish shakes it.
   // The TikTok sheet's Upload flies its own plane and shakes on its own button when posting fails (§20.11 (a)).
   const keepAct = useAction(keepFailed ? "retry" : "send");
   const sheetAct = useAction("send");
   // The TikTok sheet's choices from the Upload that did not finish: Try again sends them again.
-  const lastTikTok = useRef<TikTokPostOptions | undefined>(undefined);
+  const lastTikTok = useRef<TikTokPostOptions | undefined>(back?.failed?.tiktok);
   const confirmRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const rows = useRef<PlaceRowsHandle>(null);
@@ -1046,18 +1065,30 @@ function ReviewCard({
   const videoUrl = media && media.was === clip.videoUrl ? media.videoUrl : clip.videoUrl;
   const coverUrl = media && media.was === clip.videoUrl ? media.coverUrl : clip.coverUrl;
 
+  // The fresh links could not be read either: the player says so, with a real Try again (§82 C1).
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
   /** A video or cover failed to load (most often an expired link): ask for the clip again and swap in new links. */
   async function renewMedia(e: SyntheticEvent<HTMLVideoElement | HTMLImageElement>) {
     const el = e.currentTarget;
     if (Date.now() - renewing.current < 30_000) return;
     renewing.current = Date.now();
+    await fetchMedia(el instanceof HTMLVideoElement ? el : null);
+  }
+
+  async function fetchMedia(el: HTMLVideoElement | null) {
     try {
       const fresh = await api().getClip(clip.clipId);
-      if (fresh.videoUrl === videoUrl && fresh.coverUrl === coverUrl) return;
+      setMediaFailed(false);
+      if (fresh.videoUrl === videoUrl && fresh.coverUrl === coverUrl) return true;
       setMedia({ was: clip.videoUrl, videoUrl: fresh.videoUrl, coverUrl: fresh.coverUrl });
-      if (el instanceof HTMLVideoElement) requestAnimationFrame(() => el.load());
+      if (el) requestAnimationFrame(() => el.load());
+      return true;
     } catch {
-      toast.error("This clip's video could not load. Reload the page to try again.");
+      setMediaFailed(true);
+      toast.error(VIDEO_FAILED);
+      return false;
     }
   }
 
@@ -1205,6 +1236,17 @@ function ReviewCard({
     await upload(haveTikTok ? lastTikTok.current : undefined);
   }
 
+  /** Upload's win (§79 R1): pixel crop marks close in on Upload (following it as the page moves), then its confetti. */
+  function celebrate() {
+    requestAnimationFrame(() => {
+      let from = centerOf(confirmRef.current);
+      void cropMarks(uploadButton(), "fire").then(() => {
+        if (confirmRef.current?.isConnected) from = centerOf(confirmRef.current);
+        burst(from, 120);
+      });
+    });
+  }
+
   async function upload(tiktok?: TikTokPostOptions, mac = false) {
     lastTikTok.current = tiktok;
     setBusy("confirm");
@@ -1212,6 +1254,39 @@ function ReviewCard({
     clearTimeout(timer.current);
     settled.current = true;
     onSettling(clip.clipId, true);
+    // §82: a first Upload waits 8 s behind Undo (never Try again: that Upload may already be on the server). The win
+    // plays at the tap, the card leaves, and Undo brings it back exactly as it was. Leaving Review meanwhile still
+    // uploads it when the time is up.
+    const waited = !keepFailed;
+    // The mock API sends at once (no wait): then nothing leaves early and the card works as before.
+    const realWait = waited && uploadUndoMs() > 0;
+    const stash: CardStash = { captions, dirty, picked, own, changed, choices, applied, ttWanted, macOwn };
+    if (realWait) {
+      stashed.set(clip.clipId, stash);
+      const wait = waitToUpload(clip, toast, 420);
+      setSheet(false);
+      celebrate();
+      setLeaving(true);
+      if (!(await wait)) {
+        // Undo: nothing was sent. A card still on the page (Undo inside its leaving motion) is as it was; one that had
+        // left comes back as a new card that reads the stash itself.
+        if (cardRef.current) stashed.delete(clip.clipId);
+        settled.current = false;
+        onSettling(clip.clipId, false);
+        setLeaving(false);
+        setBusy(null);
+        return;
+      }
+    }
+    /** The Upload did not go through after its wait: the card comes back with Try again (and its words and places). */
+    const comeBack = (sentAlready: boolean, note: string) => {
+      if (!realWait) return false;
+      stashed.set(clip.clipId, { ...stash, failed: { sent: sentAlready, note, tiktok } });
+      onSettling(clip.clipId, false);
+      if (!sentAlready) letGo(clip.clipId);
+      uploadBack(clip.clipId);
+      return true;
+    };
     try {
       // Only the words changed on this card (never the whole set, which may be older than what the server holds).
       const out = await uploadClip(
@@ -1235,17 +1310,10 @@ function ReviewCard({
       }
       if (out.kind === "uploading") {
         setSheet(false);
-        // The win (§79 R1): pixel crop marks close in on Upload (following it as the page moves), then Upload's own
-        // confetti goes off from where the button is then, or where it last was once its card has gone.
-        requestAnimationFrame(() => {
-          let from = centerOf(confirmRef.current);
-          void cropMarks(uploadButton(), "fire").then(() => {
-            if (confirmRef.current?.isConnected) from = centerOf(confirmRef.current);
-            burst(from, 120);
-          });
-        });
+        // The win (§79 R1): played at the tap after a wait; right now after Try again.
+        if (!waited) celebrate();
         toast.success(uploadedMessage(out.posts));
-        if (tiktok && chosen.includes("tiktok")) toast.info("TikTok can take a few minutes to process your clip.");
+        if (tiktok && chosen.includes("tiktok")) toast.info(TIKTOK_PROCESSING);
         onKept(out.clip, out.posts);
         leave();
         return;
@@ -1253,6 +1321,10 @@ function ReviewCard({
       if (out.kind === "gone") {
         toast.error(out.message);
         leave();
+        return;
+      }
+      if (comeBack(true, STILL_WORKING)) {
+        toast.error(STILL_WORKING);
         return;
       }
       setKeepFailed(true);
@@ -1268,6 +1340,10 @@ function ReviewCard({
       // try that lost its connection (a 409 never lands here: uploadClip handles it). Anything else (no connection,
       // a server error) may have reached it: from now on Try again is the way on.
       const refused = e instanceof ApiError && e.status >= 400 && e.status < 500;
+      if (comeBack(!refused, "")) {
+        toast.error(friendlyMessage(e));
+        return;
+      }
       if (refused) {
         settled.current = false;
         setSent(false);
@@ -1483,7 +1559,7 @@ function ReviewCard({
         <h2 className={`review-card__hook user-text${lead ? " lift-in" : ""}`} style={lead ? partStyle(CARD_ENTRY.name) : undefined} id={`hook-${clip.clipId}`} tabIndex={-1}>
           {clip.hook}
         </h2>
-        <YourTake text={clip.take} />
+        <TakeEdit clip={clip} onClip={onCr} locked={busy !== null || leaving || sent} />
         <p className="review-card__summary user-text">{clip.summary}</p>
         <WhyPicked text={clip.pickedFor} />
         <p className="review-card__source">
@@ -1511,6 +1587,7 @@ function ReviewCard({
               style={lead ? { ["--fade-delay" as string]: `${CARD_ENTRY.picture}ms` } : undefined}
               src={videoUrl}
               poster={coverUrl}
+              ref={videoRef}
               onError={renewMedia}
               controls
               playsInline
@@ -1535,6 +1612,14 @@ function ReviewCard({
             </>
           )}
         </div>
+        {mediaFailed ? (
+          <div className="review-card__media-bad" role="alert">
+            <p className="small">{VIDEO_FAILED_LINE}</p>
+            <Button variant="glass" size="sm" icon="retry" act="retry" onClick={() => fetchMedia(videoRef.current)}>
+              Try again
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <div className="review-card__body">

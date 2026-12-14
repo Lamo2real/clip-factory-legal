@@ -1,5 +1,5 @@
 {
-  "version": "3d2d399e4c98",
+  "version": "e828600e093f",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -62,6 +62,7 @@
     "src/screens/review/LogoLibrary.tsx",
     "src/screens/review/PlaceRows.tsx",
     "src/screens/review/Review.tsx",
+    "src/screens/review/TakeEdit.tsx",
     "src/screens/review/TikTokCommercial.tsx",
     "src/screens/review/TikTokPrivacy.tsx",
     "src/screens/review/TikTokSheet.tsx",

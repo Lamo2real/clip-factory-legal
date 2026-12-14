@@ -114,7 +114,7 @@ for (const size of [
       await expect(upload).not.toHaveAttribute("aria-disabled", "true");
       await upload.click();
       await expect(page.getByRole("dialog", { name: "Post to TikTok" })).toHaveCount(0);
-      await expect(page.getByText("TikTok can take a few minutes to process your clip.")).toBeVisible();
+      await expect(page.getByText("TikTok can take a few minutes to show your clip.")).toBeVisible();
       await expect(page.getByText(/^Uploading to TikTok!/)).toBeVisible();
     });
 
