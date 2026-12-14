@@ -32,7 +32,7 @@ const { getPaidMockApi, scenarioState } = await import("../src/api/mock/getpaid.
 const { GetPaidList } = await import("../src/screens/getpaid/GetPaidList.tsx");
 const { CR_FINANCE, GetPaidPage, READING_GONE } = await import("../src/screens/getpaid/GetPaidPage.tsx");
 const { StatusPill } = await import("../src/screens/getpaid/StatusPill.tsx");
-const { GetPaidCard: MoneyCard, rowWord } = await import("../src/screens/money/GetPaidCard.tsx");
+const { GetPaidCard: MoneyCard } = await import("../src/screens/money/GetPaidCard.tsx");
 const { SentRows } = await import("../src/screens/getpaid/SentRows.tsx");
 const { WhopCard, WHOP_KEY_CHANGED } = await import("../src/screens/getpaid/WhopCard.tsx");
 const { mockApi } = await import("../src/api/mock/index.ts");
@@ -258,8 +258,7 @@ describe("one vermilion per screen, per status (§40.1)", () => {
       const links = row.querySelectorAll<HTMLAnchorElement>("a.btn");
       expect(links).toHaveLength(1);
       expect(links[0]!.getAttribute("href")).toBe(`/settings/posting/getpaid/${p.place}?back=/money`);
-      // §79 M5: one word on the button ("Steps"); its name keeps the whole words and the place.
-      expect(links[0]!.textContent).toBe(rowWord(p.status));
+      expect(links[0]!.textContent).toBe(gp.rowButton(p.status));
       expect(links[0]!.getAttribute("aria-label")).toBe(`${gp.rowButton(p.status)}: ${p.name}`);
     }
     expect(gp.rowButton("not_set_up")).toBe("See steps");
@@ -270,7 +269,6 @@ describe("one vermilion per screen, per status (§40.1)", () => {
     expect(gp.rowButton("checking")).toBe("See why");
     expect(gp.rowButton("can_get_paid")).toBe("See more");
     expect(gp.rowButton("you_said_done")).toBe("See more");
-    expect(["not_set_up", "not_allowed", "can_get_paid"].map((s) => rowWord(s as GetPaidStatus))).toEqual(["Steps", "Why", "More"]);
     // Status only: no sent amounts on this card.
     expect(host.querySelector(".gp-money")!.textContent).not.toMatch(/SEK|\$\d/);
   });

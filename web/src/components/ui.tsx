@@ -381,16 +381,16 @@ export function Segmented<T extends string>({
 
 /**
  * A pick-one option's words. With `short`, a narrow phone (under 420 px) shows only the short words; the full label
- * stays its name for screen readers (components.css .seg-long / .seg-short).
+ * stays its name and its only text (components.css .seg-long / .seg-short draws the short words as generated content).
  */
 function OptLabel({ label, short }: { label: string; short?: string }) {
   if (!short) return <>{label}</>;
   return (
     <>
       <span className="seg-long">{label}</span>
-      <span className="seg-short" aria-hidden="true">
-        {short}
-      </span>
+      {/* The short words are drawn by CSS (::before from data-short), never DOM text: the option's text and name stay
+          exactly its label, so Home's frozen controls read as on main. */}
+      <span className="seg-short" aria-hidden="true" data-short={short} />
     </>
   );
 }

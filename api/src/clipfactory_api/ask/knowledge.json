@@ -1,5 +1,5 @@
 {
- "version": "525fe2d41267",
+ "version": "0eca0ca7f013",
  "parts": [
   {
    "id": "app-map",
@@ -501,7 +501,7 @@
    "id": "contracts-79",
    "title": "CONTRACTS: 79. The app feels special: pixel moments and one motion system (owner request, 2026-12-14)",
    "line": "The owner's request: \"I want you to use all new skills we have to make the app more special in regards of UX and UI,",
-   "chars": 9364
+   "chars": 9616
   },
   {
    "id": "adr-01",

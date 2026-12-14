@@ -411,7 +411,9 @@ export function pixelDissolve(el: HTMLElement | null, opts: { dir?: "left" | "ri
       fill: "forwards",
       id: DISSOLVE_ID,
     });
-    waits.push(anim.finished.catch(() => undefined));
+    // The sweep's end comes with a frame: where frames take seconds (a phone page painted without a GPU) the caller
+    // would wait seconds to carry out the delete, so it also counts as done once its time is up.
+    waits.push(Promise.race([anim.finished.catch(() => undefined), new Promise<void>((done) => setTimeout(done, PX_SWEEP_MS + BACKSTOP_MS))]));
   }
   const blocks = blocksOf(el);
   if (blocks.length)

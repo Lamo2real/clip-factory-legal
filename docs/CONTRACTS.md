@@ -24299,7 +24299,9 @@ and richness go only to the clip itself, the win and numbers going up; the chrom
   - **Home**: Make clips and a finished upload celebrate; Working now's numbers roll and a finished job ticks, then
     leaves; a new clip lifts into Ready for review with the crop marks; the money goal celebrates once when it is
     crossed; "Pick for me (5–10)" reads "For me" on a narrow phone (the form has no fold, so the range stays in the
-    choice's name for screen readers).
+    choice's name for screen readers). While jobs run, a one-line live strip at the top shows them, but only when
+    Working now starts below the first screen (decided once when Home opens, never on scroll), so a tablet keeps main's
+    layout and the Ask button stays clear of "All jobs".
   - **Review**: Upload's crop marks close on it (following it as the page moves), then its own confetti goes off
     (kept, not turned pixel) and the hook slides into the kept row; Use my
     settings shows the drawn tick; Throw away crumbles and Undo steps it back; the counts roll and the nav badge

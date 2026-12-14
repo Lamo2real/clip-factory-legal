@@ -7,7 +7,7 @@ import { animationsDone, findOverflow, openTodo, settle } from "./helpers.ts";
 
 // The posting setup, clicked through for every platform on a phone and on a desktop (docs/CONTRACTS.md §17.12):
 // the floating setup list (§17.13) → Set up posting → the platform's steps → keys → Check it → Connect on the pretend consent page →
-// connected with confetti; Cancel, a dead token, Disconnect with Undo, and a reload that resumes.
+// connected with the pixel burst; Cancel, a dead token, Disconnect with Undo, and a reload that resumes.
 
 type MockWindow = Window & {
   __cfMock?: { setup: { expireToken(p: Platform): void; reset(): void; finish(p: Platform): void } };
@@ -123,7 +123,9 @@ async function connect(page: Page, platform: Platform, button: string) {
     expect(await soundKinds(page), "no sound before a tap").toEqual([]);
     await page.getByRole("button", { name: choice }).click();
   }
-  await expect(page.locator("canvas.confetti")).toBeAttached();
+  // The Settings win is the pixel burst on the shared pixel layer (§79), not the ribbon confetti.
+  await expect(page.locator("canvas.pixel-layer")).toBeAttached();
+  await expect(page.locator("canvas.confetti")).toHaveCount(0);
   await expect(page.locator(".result-card--ok")).toContainText(`Connected as ${choice ?? (platform === "facebook" ? "Clip Factory Clips" : "@")}`);
   await expect(page).toHaveURL(new RegExp(`/settings/posting/setup/${platform}$`));
   if (choice) {

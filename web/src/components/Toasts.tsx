@@ -332,7 +332,10 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
       spots.current = now;
       return;
     }
-    const top = el.getBoundingClientRect().top;
+    // Without the stack's own lift above a pinned main button (its `translate`, set above and again on a later frame):
+    // that lift jumps on its own, so a slide must never replay it, or a toast would start back over the button.
+    const lifted = Number.parseFloat(el.style.translate.split(" ")[1] ?? "") || 0;
+    const top = el.getBoundingClientRect().top - lifted;
     const nodes = Array.from(el.querySelectorAll<HTMLElement>(".toast[data-rise]"));
     for (const node of nodes) now.set(Number(node.dataset.rise), top + node.offsetTop);
     spots.current = now;

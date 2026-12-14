@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type AnimationEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent } from "react";
 import { api } from "../../api/index.ts";
 import { Cover } from "../../components/Cover.tsx";
 import { MEDIA_FRESH_MS } from "../../lib/media.ts";
@@ -343,10 +343,21 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
 /**
  * Phones and narrow windows (under 1100 px): Working now sits far below the form, so the job being made shows as one
  * line under the hero's title: where it comes from, its name and its eased bar. Taps open the job. None: no line.
+ * Only when Working now's heading really is below the first screen: that is decided once, before the line is drawn
+ * (so it is measured on the page without it), and never again on scroll. A tablet that shows Working now keeps the
+ * page as it was, and nothing it holds moves under the Ask launcher.
  */
 function LiveStrip({ jobs }: { jobs: Job[] }) {
   const j = jobs.find((x) => x.status === "running") ?? jobs[0];
-  if (!j) return null;
+  const [show, setShow] = useState<boolean | null>(null);
+  const has = j !== undefined;
+  useLayoutEffect(() => {
+    if (!has || show !== null) return;
+    const head = document.getElementById("working-title")?.closest(".working__head") ?? null;
+    if (!head) return;
+    setShow(head.getBoundingClientRect().bottom + window.scrollY > window.innerHeight);
+  }, [has, show]);
+  if (!j || !show) return null;
   const pct = jobPercent(j);
   return (
     <A href={`/jobs/${j.jobId}`} className="live-strip tap" aria-label={`${j.source.title ?? "Video"}: ${pct}%`}>

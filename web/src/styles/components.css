@@ -875,6 +875,10 @@ html.reduce-motion .icon-btn:hover > svg {
     display: inline;
     white-space: nowrap;
   }
+  /* The short words live only here (ui.tsx OptLabel), so they never join the option's text or name. */
+  .seg-short::before {
+    content: attr(data-short);
+  }
   .seg-long {
     position: absolute;
     width: 1px;

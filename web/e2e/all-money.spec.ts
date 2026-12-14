@@ -60,6 +60,12 @@ test.describe("All your money", () => {
     await expect(row(page, "tiktok")).toContainText("Not available from TikTok");
     // Where to look, said once on the row (its sent line's longer path, when it has one).
     await expect(row(page, "tiktok")).toContainText(/Look in TikTok: Profile, then Balance/);
+    // §79 Money: the how-to waits in one fold, shut until tapped; open, it says where to look once.
+    const fold = row(page, "tiktok").locator("details.cr-all__more");
+    await expect(fold).toHaveCount(1);
+    await expect(fold).not.toHaveAttribute("open");
+    await fold.locator("summary").click();
+    await expect(fold).toHaveAttribute("open");
     expect((await row(page, "tiktok").innerText()).split("Look in TikTok").length - 1).toBe(1);
     await expect(row(page, "tiktok").locator(".cr-all__amount")).toHaveCount(0);
     await expect(row(page, "x").getByRole("link", { name: /Open X/ })).toHaveAttribute("href", "https://x.com/i/jf/creators/studio");
