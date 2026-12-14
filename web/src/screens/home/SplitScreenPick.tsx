@@ -118,12 +118,11 @@ export function SplitScreenPick({
 
   return (
     <div className={`field split${value.on ? " is-on" : ""}`}>
-      {/* One wide pill, its words and its switch together: a tap anywhere on it ticks it. The Ask launcher never rests
-          on it (data-ask-avoid, §79 E10): on a phone it moves out of the way. */}
+      {/* One wide pill, its words and its switch together: a tap anywhere on it ticks it, and the Ask launcher can
+          float beside it on a phone without making it hard to tap. */}
       <button
         type="button"
         role="switch"
-        data-ask-avoid=""
         className="split__chip"
         aria-checked={value.on}
         aria-disabled={locked || undefined}
