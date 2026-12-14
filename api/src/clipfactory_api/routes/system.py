@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from datetime import timedelta
 from typing import Any
 
@@ -172,5 +173,7 @@ def insights(app: App, req: Request) -> Response:
 
 def recent(app: App, req: Request) -> Response:
     """``GET /v1/insights/recent``: Home's views in the last 48 hours (§70)."""
+    began = time.perf_counter()
     found = recent_views.post_items(app.store, req.user_id)
-    return ok(recent_views.recent_views(app.store, req.user_id, found, app.clock()))
+    took = round((time.perf_counter() - began) * 1000)
+    return ok(recent_views.recent_views(app.store, req.user_id, found, app.clock(), posts_ms=took))

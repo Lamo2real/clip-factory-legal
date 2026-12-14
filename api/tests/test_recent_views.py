@@ -114,7 +114,7 @@ def test_its_on_tiktok_is_not_taken_as_new(store: db.Store) -> None:
     assert total(store) == {"hours": 48, "since": ago(48), "views": 500 + 300, "posts": 2}
 
 
-# --- the readings kept on the post (``viewsSeen``): the same start with no Query -------------------------------------
+# --- the readings kept on the post (``viewsSeenText``, before §76 ``viewsSeen``): the same start with no Query --------
 
 
 def _deps(store: db.Store) -> StatsDeps:
@@ -136,23 +136,53 @@ def test_the_writer_keeps_each_reading_with_views_in_the_same_update(store: db.S
     write_result(_deps(store), _stored(store, "p"), {"views": 100}, None, t1)
     (update,) = [kw for op, kw in table.calls if op == "update_item"]  # no extra write
     assert "ADD" in update["UpdateExpression"]
-    assert _stored(store, "p")["viewsSeen"] == [[iso(t1), 100, 1]]
+    assert _stored(store, "p")["viewsSeenText"] == f"{iso(t1)} 100 1"
     assert _stored(store, "p")["viewsSeenCount"] == 1
     write_result(_deps(store), _stored(store, "p"), {"views": 150}, None, t2)
-    assert _stored(store, "p")["viewsSeen"] == [[iso(t1), 100, 1], [iso(t2), 150, 2]]
+    assert _stored(store, "p")["viewsSeenText"] == f"{iso(t1)} 100 1;{iso(t2)} 150 2"
     assert _stored(store, "p")["viewsSeenCount"] == 2
+    assert "viewsSeen" not in _stored(store, "p")
     # A reading with no views is not kept (and its snapshot carries none).
     post(store, "q", posted=24 * 5, read=None, views=None)
     write_result(_deps(store), _stored(store, "q"), {"likes": 3}, None, t1)
     assert "viewsSeen" not in _stored(store, "q")
+    assert "viewsSeenText" not in _stored(store, "q")
     assert "viewsSeenCount" not in _stored(store, "q")
+
+
+def test_an_old_list_moves_into_the_text_at_the_next_reading(store: db.Store) -> None:
+    """§76: a post that still has the list (written before the text) keeps every reading, now as text, and the list
+    goes in the same update."""
+    post(store, "m", posted=24 * 5, read=None, views=None)
+    t1, t2 = NOW - timedelta(hours=3), NOW - timedelta(hours=1)
+    store.update(PK, db.post_sk("m"), {"viewsSeen": [[iso(t1), 100, 1]], "viewsSeenCount": 1})
+    write_result(_deps(store), _stored(store, "m"), {"views": 150}, None, t2)
+    stored = _stored(store, "m")
+    assert stored["viewsSeenText"] == f"{iso(t1)} 100 1;{iso(t2)} 150 2"
+    assert stored["viewsSeenCount"] == 2
+    assert "viewsSeen" not in stored
+
+
+def test_the_text_and_the_old_list_prove_the_same_start() -> None:
+    since = NOW - timedelta(hours=48)
+    rows = [[ago(50), 1_000, 1], [ago(40), 1_200, 2], [ago(2), 1_500, 3]]
+    as_list = {"viewsSeen": rows, "viewsSeenCount": 3}
+    as_text = {"viewsSeenText": rv.pack(tuple(r) for r in rows), "viewsSeenCount": 3}
+    assert rv.start_from_seen(as_list, since) == rv.start_from_seen(as_text, since) == 1_000
+    # The text wins over a list left beside it; an empty text proves nothing; a piece that cannot be read stops it.
+    assert rv.start_from_seen({**as_text, "viewsSeen": [[ago(50), 5, 3]]}, since) == 1_000
+    assert rv.start_from_seen({"viewsSeenText": "", "viewsSeenCount": 3}, since) is None
+    broken = f"{ago(50)} 1000 1;{ago(40)} x 2;{ago(2)} 1500 3"
+    assert rv.start_from_seen({"viewsSeenText": broken, "viewsSeenCount": 3}, since) is None
+    assert rv.start_from_seen({"viewsSeenText": f"{ago(2)} 1500", "viewsSeenCount": 1}, since) is None
 
 
 def test_the_list_keeps_48_hours_plus_the_newest_older_reading_and_at_most_200() -> None:
     old = [[ago(h), 10 * i, i + 1] for i, h in enumerate((120, 100, 50, 47, 2))]
-    seen, n = rv.seen_after({"viewsSeen": old, "viewsSeenCount": 5}, iso(NOW), 999, NOW) or ([], 0)
+    text, n = rv.seen_after({"viewsSeen": old, "viewsSeenCount": 5}, iso(NOW), 999, NOW) or ("", 0)
+    seen = rv.seen_entries({"viewsSeenText": text}) or []
     assert n == 6
-    assert [e[0] for e in seen] == [
+    assert [e[0] for e in seen if e] == [
         ago(50),
         ago(47),
         ago(2),
@@ -160,10 +190,15 @@ def test_the_list_keeps_48_hours_plus_the_newest_older_reading_and_at_most_200()
     ]  # 120 h and 100 h went; 50 h is the newest older
     assert rv.seen_after({}, iso(NOW), None, NOW) is None
     many = [[iso(NOW - timedelta(minutes=10 * (500 - i))), i, i + 1] for i in range(500)]
-    seen, n = rv.seen_after({"viewsSeen": many, "viewsSeenCount": 500}, iso(NOW), 7, NOW) or ([], 0)
+    text, n = rv.seen_after({"viewsSeen": many, "viewsSeenCount": 500}, iso(NOW), 7, NOW) or ("", 0)
+    seen = [e for e in rv.seen_entries({"viewsSeenText": text}) or [] if e]
     assert len(seen) == rv.SEEN_CAP
-    assert seen[-1] == [iso(NOW), 7, 501]
+    assert seen[-1] == (iso(NOW), 7, 501)
     assert [e[2] for e in seen] == list(range(302, 502))  # the newest, in a row
+    # The text carries on from itself the same way.
+    again, n2 = rv.seen_after({"viewsSeenText": text, "viewsSeenCount": 501}, ago(-1), 8, NOW) or ("", 0)
+    assert n2 == 502
+    assert again.split(";")[-1] == f"{ago(-1)} 8 502"
 
 
 def _covered(store: db.Store, post_id: str, *, start_hours: float, start: int, views: int) -> None:
@@ -196,7 +231,7 @@ def test_covered_posts_cost_no_query_and_the_rest_fall_back(store: db.Store, tab
 
 
 def _strip(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{k: v for k, v in p.items() if k not in {"viewsSeen", "viewsSeenCount"}} for p in items]
+    return [{k: v for k, v in p.items() if k not in {"viewsSeen", "viewsSeenText", "viewsSeenCount"}} for p in items]
 
 
 @pytest.mark.parametrize("seed", range(20))
@@ -231,7 +266,13 @@ def test_the_list_gives_the_same_sum_as_the_snapshots(seed: int, store: db.Store
                 continue
             write_result(deps, _stored(store, pid), fast, None, moment)
         if rnd.random() < 0.15:
-            store.update(PK, db.post_sk(pid), {}, remove=["viewsSeen", "viewsSeenCount"])
+            store.update(PK, db.post_sk(pid), {}, remove=["viewsSeenText", "viewsSeenCount"])
+        elif rnd.random() < 0.2:
+            # Written before §76: the same readings as the old list, which the reader still understands.
+            text = _stored(store, pid).get("viewsSeenText")
+            if text:
+                rows = [list(e) for e in rv.seen_entries({"viewsSeenText": text}) or [] if e]
+                store.update(PK, db.post_sk(pid), {"viewsSeen": rows}, remove=["viewsSeenText"])
     found = rv.post_items(store, USER)
     table.calls.clear()
     with_list = recent_views(store, USER, found, NOW)

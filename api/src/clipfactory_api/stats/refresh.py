@@ -181,7 +181,8 @@ def write_result(
         # Home's views (§70): the snapshot's reading on the post too, so its start needs no Query (internal).
         seen = recent_views.seen_after(post, iso(now), views, now)
         if seen is not None:
-            sets["viewsSeen"] = seen[0]
+            sets["viewsSeenText"] = seen[0]
+            remove.append("viewsSeen")  # the old list, moved into the text in this same update (§76)
             add["viewsSeenCount"] = 1  # atomic: two refreshes at once leave a gap the reader sees
     if snap:
         # The snapshot first: the post's viewsSeen may only name a reading whose STAT# item exists (§73). A snapshot

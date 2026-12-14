@@ -214,6 +214,7 @@ FORGET_FIELDS = [
     "lastSnapshotAt",
     "lastSnapshotViews",
     "viewsSeen",  # §70: the readings kept on the post go with the snapshots
+    "viewsSeenText",  # §76: the same readings as one text value
     "viewsSeenCount",
     "insightsDueAt",
     # The day-7 number is read from the platform too (§16.12): it goes, and so do the lessons built on it.

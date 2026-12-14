@@ -844,8 +844,8 @@ store, a fake Lambda client for the clip flow's start and fake publishers. No AW
 - **Live checks, not done here** ([§46.14](CONTRACTS.md#4614-not-verified-live)): see step 17 of
   [Manual checks after the first deploy](#manual-checks-after-the-first-deploy).
 
-### Make more like a hit (CONTRACTS §76)
-From [CONTRACTS.md §76](CONTRACTS.md#76-make-more-like-a-hit-when-a-clip-goes-viral-study-it-and-make-1-more-like-it-owner-request-2026-12-14).
+### Make more like a hit (CONTRACTS §77)
+From [CONTRACTS.md §77](CONTRACTS.md#77-make-more-like-a-hit-when-a-clip-goes-viral-study-it-and-make-1-more-like-it-owner-request-2026-12-14).
 Offline, fakes only: a fake clock, a fake store and a fake flow client. Nothing is posted in any test.
 
 - **The early number** (pytest, `api/tests/test_viral_early.py`): frozen inline at E up to 1.25·E (24 h for YouTube,

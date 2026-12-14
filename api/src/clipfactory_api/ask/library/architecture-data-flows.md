@@ -645,8 +645,8 @@ An empty set of picks deletes that week's learning and ends `skipped`. A model a
 filtered ends `failed` ("Could not learn this time. Change a pick to try again."), and Bedrock errors are retried
 twice. Because every write checks `revision`, a quick second save always wins over a slower first one.
 
-**Make more like a hit** ([CONTRACTS.md §76](CONTRACTS.md#76-make-more-like-a-hit-when-a-clip-goes-viral-study-it-and-make-1-more-like-it-owner-request-2026-12-14),
-[ADR-141](DECISIONS.md#adr-141-a-viral-clip-is-judged-early-and-gets-one-similar-clip-for-review)) adds two new
+**Make more like a hit** ([CONTRACTS.md §77](CONTRACTS.md#77-make-more-like-a-hit-when-a-clip-goes-viral-study-it-and-make-1-more-like-it-owner-request-2026-12-14),
+[ADR-142](DECISIONS.md#adr-142-a-viral-clip-is-judged-early-and-gets-one-similar-clip-for-review)) adds two new
 invokes, both async and in place (no new table, index, bucket or stream). `cf-prod-stats` may now invoke
 `cf-prod-learn` (`LEARN_FUNCTION_ARN`): the tick that freezes a post's early number sends `{"action": "viral",
 "userId"}`, and the learn Lambda judges it, records a `VIRAL#` hit and moves hits on; the 05:00 UTC daily run is the
