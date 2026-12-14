@@ -1,36 +1,34 @@
-## 82. Best time to post, weekly totals kept for good, and compare two clips (2026-12-14)
+## 82. Instagram and Facebook Disconnect also removes the app (2026-12-14)
 
-Under the owner's request to "fulfill the business requirements ... and then finish the project" (ROADMAP Later,
-numbers). Read only for the owner: nothing here posts, and auto-posting never reads it.
+Business requirement P2-4: Disconnect of Instagram or Facebook ends the app's access in the owner's Facebook account
+too, not only in Clip Factory. Wins over §17.4's "the user token is dropped" and the line in `docs/SECURITY.md`.
 
-- **N1. Best time to post.** Once a day, before the day-7 learning (§16.12), `cf-prod-learn` (`numbers.py`, called from
-  `weekly.handle` on the scheduled event) writes one `BESTTIME` item per owner (`pk USER#{userId}`, `sk "BESTTIME"`,
-  `type "besttime"`, `platforms`, `updatedAt`, no `ttl`; rewritten each day). Per app: the UTC hour of `postedAt` whose
-  posted posts of the last 90 days have the highest median **day-7 views** (the frozen number §16.12 picks from the
-  STAT# snapshots). An app needs 6 measured posts and the hour at least 2; ties go to more posts, then the earlier
-  hour. With an answer: `{hourUtc, views, typical, posts, measured}` (`views` the hour's median, `typical` the app's).
-  Without: `{measured, needed}`.
-- **N2. Weekly totals.** The same run writes `TOTALWEEK#{week}` (ISO week in UTC, Monday to Monday; `type
-  "weektotal"`, `week`, `from`, `to`, `posts`, `views`, `day7Views`, `measured`, `platforms: {app: {posts, views,
-  day7Views, measured}}`, `final`, `updatedAt`, **no `ttl`**) for every week with posted posts. `views` sums each post's
-  latest `metrics.views`. A week is rewritten each day until 31 days after its end (past the 30-day poll window), then
-  written once more with `final: true` and never again, so a later disconnect never empties an old week. STAT#
-  snapshots still expire after 90 days; these stay.
-- **N3. Safe by shape.** Both are new item types under the owner. No existing item, field or index changes; the
-  `TOTALWEEK#` and `BESTTIME` keys match none of the broadcast stream's prefixes (§6), so they never reach the web
-  socket. One owner's failure is logged (`numbers.owner_failed`) and never stops the others or the learning; the daily
-  report gains `numbers: {owners, weeks, failed}`.
-- **N4. `GET /v1/numbers`** (JWT, `routes/numbers.py`): `{numbers: {bestTimes: [{platform, ...N1}] in STATS_ORDER,
-  bestTimesAt, weeks: [newest first, at most 26]}}`. Before the first run: empty lists and `bestTimesAt: null`.
-- **N5. Clip page.** After New followers: **Best time to post** (one line per app with measured posts: "TikTok: about
-  7 pm · 1.8× your usual views", the hour in the owner's own clock; or "4 more posts to know"; a "How it works" fold
-  that says it is only a tip and auto-posting keeps the owner's times), **Your weeks** (the newest 8 weeks as bars,
-  this week lighter and labelled "Now", each spoken for screen readers), and a folded **Compare with another clip**
-  (up to 6 posted clips to tap; then Views, Likes, Comments and Shares side by side, the larger in bold, and "Pick
-  another"). Files: `web/src/screens/clip/ClipNumbers.tsx`, `ClipCompare.tsx`, `numbers.ts`,
-  `web/src/styles/clip-numbers.css`.
-- **N6. Not done here.** Auto-posting does not use the best hour (that would change the owner's schedule). Offering it
-  as a choice that starts off is left for a later request.
-- Tests: `api/tests/test_numbers.py` (best hour, ties, too few posts, weekly totals, final weeks never rewritten, no
-  `ttl`, one owner failing, the scheduled run, the route), `web/test/clipNumbers.test.tsx`. See
-  [ADR-147](DECISIONS.md#adr-147-best-hour-and-weekly-totals-are-written-by-the-daily-learn-run-not-read-from-snapshots-on-request).
+- **R1. The user token is kept.** At Connect, the long-lived user token (the `fb_exchange_token` answer; the
+  short-lived one is still never kept) is a new key `userAccessToken` in the **same** token secret
+  `cf-prod/platforms/{instagram|facebook}/token`, next to `pageAccessToken`, `pageId`, (`igUserId`) and `userId`.
+  With several Pages it waits in `…/pending` with the Page tokens and goes into the chosen one's token secret.
+  Only added to the secret's JSON: no key is renamed or removed, no new secret, no Terraform. Publishing and stats
+  still use only the Page token. Never in DynamoDB, logs, responses or URLs.
+- **R2. Disconnect removes the app.** `DELETE [hidden]`
+  with the user token as `Authorization: Bearer` (`oauth/providers.remove_meta_app`), before the token and pending
+  secrets are deleted. The same runs on Delete keys and when new app keys replace old ones (with the **old** keys,
+  §17.4). The answer is logged as `oauth.meta_app_removal` with `result` `removed`, `refused`, `failed`,
+  `no_user_token` (connected before §82) or `no_keys`.
+- **R3. Never cut the other one off.** When Clip Factory's other Meta platform (Instagram for Facebook and back) is
+  still connected through the same Meta app (`clientId`) and the same Facebook user (`userId`, or either unknown),
+  one removal would end its Page token too. Then only this platform's token secret goes (`result`
+  `kept_for_other`); the last of the two to disconnect removes the app.
+- **R4. The owner's step stays the fallback.** Disconnect always finishes (`204`, Account `not_connected`), whatever
+  Meta answers, and with no user token (a connection from before §82, or a user token past its 60 days) nothing is
+  called. Removing the app in Facebook's Business Integrations settings stays the owner's own step then. Reconnecting
+  once keeps the user token from then on.
+- **R5. Clips Funded is unchanged** (§45.13.6, hard rule 1): it always has its own Meta app and never calls a revoke.
+  Its token and pending secrets never keep a user token (`providers.without_user_token`), so nothing it holds could
+  ever end Clip Factory's grant, and Clip Factory's removal reads only Clip Factory's own secrets.
+- **R6. Unchanged:** the same-account check at connect and before every upload, the Connect and choose flows, the
+  Page tokens, and every other platform's revoke.
+- Tests: `api/tests/test_setup_routes.py` (removal with `appsecret_proof`, a refused, failed or unanswered removal
+  still disconnects, no user token calls nothing, the shared grant waits for the last one, another user or app goes
+  ahead, new keys remove with the old ones); `api/tests/test_oauth_callback.py` (the user token kept, the short one
+  never); `api/tests/test_ws_callback.py` (Clips Funded never keeps one). See
+  [ADR-147](DECISIONS.md#adr-147-meta-disconnect-removes-the-app-with-a-kept-user-token).

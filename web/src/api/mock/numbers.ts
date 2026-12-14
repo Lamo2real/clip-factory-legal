@@ -1,4 +1,4 @@
-// GET /v1/numbers in the mock (docs/CONTRACTS.md §82): a few best hours and twelve weeks, with one app still short.
+// GET /v1/numbers in the mock (docs/CONTRACTS.md §83): a few best hours and twelve weeks, with one app still short.
 import type { NumbersView, Platform, WeekTotal } from "../types.ts";
 
 const DAY = 86_400_000;

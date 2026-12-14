@@ -1,4 +1,4 @@
-// The maths behind the clip page's numbers over time (docs/CONTRACTS.md §82): the best hour in the owner's own clock,
+// The maths behind the clip page's numbers over time (docs/CONTRACTS.md §83): the best hour in the owner's own clock,
 // the week bars, and the compare-two-clips rows. Pure, for the tests.
 import type { BestTime, ClipPerformance, NumbersView, Platform, WeekTotal } from "../../api/types.ts";
 
