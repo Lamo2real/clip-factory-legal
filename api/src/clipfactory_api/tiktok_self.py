@@ -121,6 +121,7 @@ LEARNED = (
     # §70's readings kept on the post: they go and are never put back by Undo (not in REPLACED), so the list is only
     # ever the newest readings in a row; Home's views reads the snapshots instead until it has its own again.
     "viewsSeen",
+    "viewsSeenText",
     "viewsSeenCount",
     "insightsDueAt",
 )

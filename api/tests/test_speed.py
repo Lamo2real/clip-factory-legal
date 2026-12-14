@@ -281,6 +281,7 @@ def test_recent_views_reads_side_by_side_bounded_and_only_what_it_sums(
         "postedAt",
         "by",
         "via",
+        "viewsSeenText",
         "viewsSeen",
         "viewsSeenCount",
     }

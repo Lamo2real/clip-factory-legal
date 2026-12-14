@@ -3499,3 +3499,19 @@ likes, comments and shares; views are their own two choices.
   clip decodes up to its own length of game video more, so a cut takes a little longer. A game video's resolution
   does not matter, because it is scaled to 1080 × 920. A Review overlay (§53) re-encodes the finished split clip like
   any other. The Review overlay's warning areas still assume the normal caption band.
+
+## ADR-141 Home's 48-hour views keep their readings as one text value
+
+- **Context.** §73 put each post's readings on the post, so Home's views card needs no Query per post. Production on
+  14 Dec: once the readings reached back 48 hours, `/v1/insights/recent` fell from 1,792 ms to 704 ms median. Every
+  full read of the posts (`/v1/posts`, `/v1/clips`, `/v1/insights`) had grown about 250 ms slower as the lists grew.
+  DynamoDB sends a list of lists as three typed values per reading, up to 200 readings per post, and boto3 unpacks
+  each one.
+- **Decision.** Keep the same readings as one string, `viewsSeenText` (`at views n;…`). The stats Lambda writes it
+  and removes the old list in the same update (§76).
+- **Why not a separate item per post.** That keeps the post read small, but the card would need a second Query over
+  every post's readings, with the same bytes. **Why not a projection on every full post read.** It touches each
+  route's field list and leaves the card's read as heavy. **Why not fewer readings.** The proof (§73) needs every
+  reading since the window's start, so dropping any changes the card's number.
+- **Consequences.** Half the bytes, and one value per post to unpack. The `views.recent` log line says how many posts
+  were proved and how many still took a Query, so the next step is measured rather than guessed.
