@@ -26,6 +26,7 @@ from . import (
     skills,
     system,
     tiktok_mac,
+    viral,
     weeks,
 )
 
@@ -88,6 +89,9 @@ ROUTES: list[Route] = [
     route("POST", "/v1/refvideos", refvideos.create),
     route("POST", "/v1/refvideos/{refId}/complete", refvideos.complete),
     route("DELETE", "/v1/refvideos/{refId}", refvideos.delete),
+    # §77 Make more like a hit (Clip Factory only).
+    route("GET", "/v1/viral", viral.list_hits),
+    route("POST", "/v1/viral/{clipId}/make", viral.make),
     route("GET", "/v1/skills", skills.list_skills),
     route("POST", "/v1/skills/uploads", skills.create_upload),
     route("POST", "/v1/skills", skills.register),

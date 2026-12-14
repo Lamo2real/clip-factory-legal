@@ -5,7 +5,7 @@ import { api } from "../api/index.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { dropEarly, shared, startEarly } from "../lib/hooks.ts";
 import { clipPeriod, readChoice, readStored, type DashChoice } from "../lib/moneyDash.ts";
-import type { Api, Clip, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview } from "../api/types.ts";
+import type { Api, Clip, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview, ViralList } from "../api/types.ts";
 
 export interface HomeData {
   jobs: Job[];
@@ -52,6 +52,11 @@ export function loadFollows(): Promise<Follow[]> {
 /** Home's followers tile (§43). */
 export function loadFollowers(): Promise<FollowersView> {
   return shared("followers", () => api().getFollowers());
+}
+
+/** Home's hits tile (§77). */
+export function loadViral(): Promise<ViralList> {
+  return shared("viral", () => api().listViral());
 }
 
 /** The Jobs page's list. */

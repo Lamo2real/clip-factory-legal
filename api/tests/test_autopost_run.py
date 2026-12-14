@@ -1159,3 +1159,23 @@ def test_the_handler_ships_in_the_zip() -> None:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert "clipfactory_api/autopost/handler.py" in module.HANDLERS
+
+
+# --- §77: a clip like one of his hits goes first; a new edit of the same moment waits --------------------------------
+
+
+def test_a_follow_up_goes_first_and_a_same_moment_edit_waits(
+    app: App, store: db.Store, s3_client: FakeS3, at_slot: Clock
+) -> None:
+    ready(store, "youtube")
+    turn_on(store, per_run=5)
+    oldest = review_clip(store, s3_client, made="2026-11-15T07:00:00.000Z")
+    like = {"clipId": "H1", "jobId": "J1", "postId": "P1", "platform": "tiktok"}
+    newer = review_clip(store, s3_client, made="2026-11-15T10:00:00.000Z", followUpOf={**like, "mode": "new_moment"})
+    edit = review_clip(store, s3_client, made="2026-11-15T06:00:00.000Z", followUpOf={**like, "mode": "same_moment"})
+    found = pick.pick(app, USER, at_slot())
+    assert [t.clip["clipId"] for t in found.taken] == [newer["clipId"], oldest["clipId"]]
+    assert [(w.clip["clipId"], w.reason) for w in found.waiting] == [(edit["clipId"], pick.SAME_MOMENT)]
+    assert pick.SAME_MOMENT == "It's a new edit of a clip already up. It waits for you."
+    tick(app)
+    assert clip_of(store, edit["clipId"])["status"] == "review"  # Upload still works; auto-posting never sends it

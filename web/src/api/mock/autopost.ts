@@ -49,6 +49,11 @@ export const UNKNOWN_SETTING = "autoPost has a setting Clip Factory does not kno
 export const NOT_AN_OBJECT = "autoPost must be a JSON object.";
 export const PICK_HOURS = "Pick 1 to 24 hours.";
 export const PICK_CLIPS = "Pick 1 to 5 clips.";
+/** §77: a new edit of a clip already up never goes out by auto-posting (Upload still works). */
+export const SAME_MOMENT = "It's a new edit of a clip already up. It waits for you.";
+
+/** §77 (amends §46.5's order): clips like a hit go first; a new edit of the same moment does not. */
+export const hitFirst = (c: Pick<Clip, "followUpOf">): number => (c.followUpOf && c.followUpOf.mode !== "same_moment" ? 0 : 1);
 
 const bad = (msg: string) => new ApiError(400, "bad_request", msg);
 const iso = (t: number) => new Date(t).toISOString();
@@ -165,11 +170,12 @@ export function autoPostMock(deps: AutoPostDeps) {
     const failed = c.checklist.items.find((i) => !i.pass && IMPORTANT_CHECKS.includes(i.key));
     if (failed) return `A check didn't pass: ${failed.label.replace(/[.!\s]+$/, "")}.`;
     if (c.campaignId) return deps.campaign(c, places).wait;
+    if (c.followUpOf?.mode === "same_moment") return SAME_MOMENT;
     return null;
   }
 
   /**
-   * §46.5: the clips in Review, oldest first by their job, then rank, then id; taken or waiting. A clip Throw away
+   * §46.5: the clips in Review, clips like a hit first (§77), then oldest first by their job, then rank, then id; taken or waiting. A clip Throw away
    * holds, or one a run still going has (rule 5), is left out silently: neither taken nor waiting.
    */
   function pick(): Picked {
@@ -178,7 +184,7 @@ export function autoPostMock(deps: AutoPostDeps) {
     const candidates = deps
       .clips()
       .filter((c) => c.status === "review")
-      .sort((a, b) => age(a).localeCompare(age(b)) || a.rank - b.rank || a.clipId.localeCompare(b.clipId));
+      .sort((a, b) => hitFirst(a) - hitFirst(b) || age(a).localeCompare(age(b)) || a.rank - b.rank || a.clipId.localeCompare(b.clipId));
     const places = placesNow();
     const taken = busy();
     const out: Picked = { candidates: candidates.length, taken: [], waiting: [] };

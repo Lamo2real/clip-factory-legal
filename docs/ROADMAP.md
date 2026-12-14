@@ -122,6 +122,12 @@ your picks" to the seven questions asked before building):
   Rewards can take clips from Clip Factory by itself; a clip with a failed important check waits.
 - **Testing with nothing public**: **Practice**, **Practice run now** and **Private test run**.
 
+**Built by the owner's viral request** ([CONTRACTS.md §77](CONTRACTS.md#77-make-more-like-a-hit-when-a-clip-goes-viral-study-it-and-make-1-more-like-it-owner-request-2026-12-14),
+[ADR-142](DECISIONS.md#adr-142-a-viral-clip-is-judged-early-and-gets-one-similar-clip-for-review)): a clip that
+goes viral on any platform is seen at 24 h (72 h on Instagram and Facebook) or at day 7, studied, and gets 1 more
+like it in Review, shown on Home as **A hit!**. Still open: a similar clip from the creator's newest video through
+Follow, and TikTok API-path numbers once TikTok approves the app.
+
 Still open for auto-posting: campaign clips by themselves, once Content Rewards can take a clip from Clip Factory
 (CONTRACTS §46.5 rule 4), and the live checks of CONTRACTS §46.14 (a Facebook draft Reel stays hidden; the hourly rule
 fires within the first minute).

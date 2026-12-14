@@ -844,6 +844,37 @@ store, a fake Lambda client for the clip flow's start and fake publishers. No AW
 - **Live checks, not done here** ([§46.14](CONTRACTS.md#4614-not-verified-live)): see step 17 of
   [Manual checks after the first deploy](#manual-checks-after-the-first-deploy).
 
+### Make more like a hit (CONTRACTS §76)
+From [CONTRACTS.md §76](CONTRACTS.md#76-make-more-like-a-hit-when-a-clip-goes-viral-study-it-and-make-1-more-like-it-owner-request-2026-12-14).
+Offline, fakes only: a fake clock, a fake store and a fake flow client. Nothing is posted in any test.
+
+- **The early number** (pytest, `api/tests/test_viral_early.py`): frozen inline at E up to 1.25·E (24 h for YouTube,
+  TikTok and X, 72 h for Instagram and Facebook), "missing" after, waiting before; only a read with views counts;
+  by-you non-Mac posts "skipped", Mac posts frozen; frozen once; the backfill from `STAT#` (its cap, its budget,
+  never judged); the scopes creator, all and floor with `EARLY_RATIO`, `EARLY_Z` and `EARLY_MIN_VIEWS`; judged once
+  within 3 days; `day7Verdict` untouched; platforms never mixed; private tests and non-public posts never hits;
+  `RefreshReport.early`, the tick's `earlyOwners`, one learn kick per owner and none without `LEARN_FUNCTION_ARN`.
+- **The follow-up** (`test_viral_follow_up.py`): one `VIRAL#` per clip, a second platform only adds to `alsoOn`, a
+  double trigger makes one job; the day-7 path with its 1,000-view minimum; `pick_source`; the caps (3 a day, 1 per
+  creator, 1 at once, busy at 2) and a capped hit starting later; expired; the switch off ("off", no job, old hits
+  not started when it comes back on) and the kill switch; start failures, one retry, then stopped; declined never
+  redone; the job item (public `followUpOf`, internal `followUp`, avoid spans, `makeRef` on the first try only, no
+  campaign fields); no `AUTORUN#` write, no upload call, `autoPost` unchanged; the YouTube disconnect.
+- **The routes** (`test_viral_route.py`): `GET /v1/viral` (shape, at most 3, 14 days, the state mapping, live
+  "ready"); `POST /v1/viral/{clipId}/make` 202 and each 404 and 409 word for word.
+- **Extended**: `test_learn_results.py` (the day-7 defaults unchanged), `test_settings_and_system.py`
+  (`viralFollowUp`, `notify.viral`), `test_refvideos.py` (`origin`, viral references outside the 10), the auto-posting
+  pick tests (follow-ups first, the re-edit's waiting sentence), the push tests (the "hit" message once) and the job
+  tests (`new_job_item` writes the same item).
+- **Agent** (`agent/tests/test_followup.py`, `test_editstyle.py`): `from_job` and its sentence, the count words,
+  the `<your_hit>` section and its 1,200-character cap, the pick (avoid spans, score 6, the moment kind first), the
+  re-edit fallback, words and loudness reused, kept file versus link download, the moments hash, `followUpOf` and
+  `pickedFor` on the clip, the study (copy, `origin`, the wait, at most 3 kept, never the owner's own, a failure
+  never fails the job), the owner's references first, and the remake path unchanged.
+- **Web** (`web/test/viral.test.ts`, `web/test/refVideos.test.ts`, `web/e2e/viral.spec.ts`, mock mode): the tile's
+  words for every state, the celebration memory and its cap, the switch shown only when the API sends it, the Hit
+  tag; Home shows "A hit!", See it opens Review with "Like your hit", the Settings switch saves.
+
 ### Your Mac posts TikTok, with no manual sheet (CONTRACTS §42, §47, ADR-86)
 From [CONTRACTS.md §42.4](CONTRACTS.md#424-tests) and [§47.5](CONTRACTS.md#475-tests-offline-fakes-only). Offline,
 fakes only; Playwright runs headless (no window on screen).

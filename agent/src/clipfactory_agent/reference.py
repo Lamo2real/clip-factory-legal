@@ -823,14 +823,15 @@ class ReferenceRunner:
         if running and not running.done():
             return False
 
-        async def go() -> None:
+        async def go() -> str | None:
             try:
                 async with self._slots:
-                    await self._run(user_id, ref_id, rev)
+                    return await self._run(user_id, ref_id, rev)
             except asyncio.CancelledError:
-                pass
+                return None
             except Exception as e:
                 log("error", "reference.crashed", ref=ref_id, rev=rev, error=type(e).__name__, detail=str(e)[:600])
+                return None
 
         task = asyncio.create_task(go(), name=f"reference-{ref_id}-{rev}")
         self.tasks[key] = task
@@ -841,6 +842,16 @@ class ReferenceRunner:
 
         task.add_done_callback(forget)
         return True
+
+    async def study(self, user_id: str, ref_id: str, rev: int) -> str:
+        """Looks at one reference as this runner's own background task and waits for its outcome. A waiter that
+        stops waiting (a follow-up's time limit, §77) never stops the look: it still ends ready or failed."""
+        self.submit(user_id, ref_id, rev)
+        task = self.tasks.get(f"{user_id}:{ref_id}:{rev}")
+        if task is None:
+            return "stale"
+        outcome = await asyncio.shield(task)
+        return outcome if isinstance(outcome, str) else "failed"
 
     async def shutdown(self, within: float = 20.0) -> None:
         """The container is stopping: every running analysis is canceled (each marks itself failed first)."""

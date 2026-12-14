@@ -65,6 +65,22 @@ const seeded = (): RefVideo[] => [
     unsupported: ["Sound effects"],
     duration: 41,
   },
+  // Made from the owner's hit (§77): tagged "Hit", never one of his 10.
+  {
+    refId: ulid(),
+    name: "Your hit · TikTok",
+    status: "ready",
+    createdAt: ago(3 * 86_400_000),
+    thumbUrl: coverArt(2, "He did not see that coming", "facecam_top"),
+    summary: [
+      "Facecam on top, game below",
+      "Big white captions, 2 words a line",
+      "Starts on the reaction",
+    ],
+    unsupported: [],
+    duration: 24,
+    origin: { kind: "viral", platform: "tiktok" },
+  },
 ];
 
 const ready = (
@@ -126,7 +142,8 @@ export function refVideosApi({
         size > REF_MAX_BYTES
       )
         throw new ApiError(400, "bad_request", KIND);
-      if (videos.length + pending.size >= REF_MAX_COUNT)
+      // Like the API: a reference made from a hit never takes one of the owner's 10 (§77).
+      if (videos.filter((v) => !v.origin).length + pending.size >= REF_MAX_COUNT)
         throw new ApiError(409, "conflict", FULL);
       const refId = ulid();
       const name = Array.from(

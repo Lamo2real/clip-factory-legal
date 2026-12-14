@@ -155,3 +155,26 @@ async def test_put_live_writes_one_small_joblive_item_with_the_agents_fields() -
     row = puts[0]
     assert row["pk"] == "USER#U" and row["sk"] == "JOBLIVE#J1" and row["type"] == "jobLive"
     assert row["text"] == "Cutting clip 2 of 10" and row["lastChange"] == "t"
+
+
+async def test_put_ref_if_absent_writes_one_reference_item_once() -> None:
+    """§77: the hit a follow-up studies becomes one REFVID# item, never written over."""
+    import pytest
+    from botocore.exceptions import ClientError
+
+    puts: list[dict[str, Any]] = []
+
+    class Table:
+        def put_item(self, **kw: Any) -> None:
+            if any(p["Item"]["sk"] == kw["Item"]["sk"] for p in puts):
+                raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
+            puts.append(kw)
+
+    store = Store.__new__(Store)
+    store.table = Table()  # type: ignore[assignment]
+    item = {"pk": "USER#U", "sk": "REFVID#R", "status": "analyzing", "size": 0.5}
+    assert await store.put_ref_if_absent(item) is True
+    assert await store.put_ref_if_absent({**item, "status": "ready"}) is False
+    assert len(puts) == 1 and puts[0]["ConditionExpression"] == "attribute_not_exists(pk)"
+    with pytest.raises(ValueError):
+        await store.put_ref_if_absent({"pk": "USER#U", "sk": "CLIP#C"})

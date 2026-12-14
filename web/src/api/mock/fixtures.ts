@@ -4,6 +4,7 @@ import { presetOf } from "../../lib/preset.ts";
 import { isoWeek, weekRange, shiftWeek, weekStart } from "../../lib/week.ts";
 import { coverArt, thumbArt } from "./art.ts";
 import type { MockSkill } from "./skills.ts";
+import type { MockViral } from "./viral.ts";
 import { growth, metricsFor, type WeekItem } from "./statsData.ts";
 
 const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -131,6 +132,8 @@ export interface Store {
   snapshots: Record<string, SeriesPoint[]>;
   /** WEEK# items by "yyyy-Www". */
   weeks: Record<string, WeekItem>;
+  /** VIRAL# items (§77 Make more like a hit). Absent: none. */
+  viral?: MockViral[];
 }
 
 function makeClip(job: Job, rank: number, m: (typeof MOMENTS)[number], status: Clip["status"], seed: number, tags: string, ageMs: number): Clip {
@@ -519,7 +522,52 @@ export function seed(): Store {
     },
   ];
 
+  // Make more like a hit (§77): a TikTok hit of the kick job whose one more like it waits in Review (the kick job's
+  // clip still in Review stands in for it, so the Review list and auto-posting's order keep their length and order),
+  // and a YouTube hit of last week's job whose one more is being made.
+  const viral: MockViral[] = [];
+  const hit = kickPosted[0];
+  const hitPost = hit ? posts.find((p) => p.clipId === hit.clipId && p.platform === "tiktok") : undefined;
+  const follow = clips.find((c) => c.jobId === kick.jobId && c.status === "review");
+  if (hit && hitPost && follow) {
+    follow.followUpOf = { clipId: hit.clipId, jobId: hit.jobId, postId: hitPost.postId, platform: "tiktok", mode: "new_moment" };
+    follow.pickedFor = "Like your hit: 1.2M views on TikTok";
+    viral.push({
+      clipId: hit.clipId,
+      jobId: hit.jobId,
+      postId: hitPost.postId,
+      platform: "tiktok",
+      check: "early",
+      hours: 24,
+      views: 1_240_000,
+      multiple: 6.2,
+      foundAt: iso(2 * 24 * HOUR),
+      state: "ready",
+      hook: hit.hook,
+      followUpJobId: follow.jobId,
+      followUpClipId: follow.clipId,
+    });
+  }
+  const ytHit = older[0];
+  const ytPost = ytHit ? posts.find((p) => p.clipId === ytHit.clipId && p.platform === "youtube") : undefined;
+  if (ytHit && ytPost)
+    viral.push({
+      clipId: ytHit.clipId,
+      jobId: ytHit.jobId,
+      postId: ytPost.postId,
+      platform: "youtube",
+      check: "early",
+      hours: 24,
+      views: 84_000,
+      multiple: 3.4,
+      foundAt: iso(3 * HOUR),
+      state: "making",
+      hook: ytHit.hook,
+      followUpJobId: running.jobId,
+    });
+
   return {
+    viral,
     jobs: [queued, running, twitch, failed, kick, highlights, canceled],
     clips,
     posts,
@@ -563,7 +611,9 @@ export function seed(): Store {
       followPaused: false,
       followDailyMax: 0,
       followMinMinutes: 30,
-      notify: { ready: true, stopped: true, resumed: true, steps: false, earn: true },
+      notify: { ready: true, stopped: true, resumed: true, steps: false, earn: true, viral: true },
+      // §77: on by default.
+      viralFollowUp: { on: true },
       // §46.3: off until the owner turns it on.
       autoPost: { on: false, everyHours: 5, perRun: 1, practice: false },
     },

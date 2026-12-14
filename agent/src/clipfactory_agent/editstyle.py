@@ -26,6 +26,12 @@ from typing import Any
 SECTION_TITLE = "Reference videos: edit like these"
 LIMIT_WINS = "When a task gives a limit, that limit wins."
 MAX_REFS = 10
+MAX_VIRAL_REFS = 3  # §77: the owner's hits studied as references (followup.VIRAL_REFS_MAX is the same number)
+PIN_TITLE = "Your hit: edit this clip like it"
+PIN_INTRO = (
+    "This clip follows one of the owner's clips that went viral. Edit it like that clip: format, hook, captions, "
+    "placement and pacing, together with the skills above."
+)
 CAPTION_SIZES = {"small": 64, "medium": 82, "large": 100}
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -76,21 +82,37 @@ class Ref:
     name: str
     created_at: str
     style: dict[str, Any]
+    viral: bool = False  # §77: a hit studied as a reference (``origin.kind == "viral"``), not one the owner added
 
 
 # --- reading the rows ------------------------------------------------------------------------------------------------
 
 
-def ready_refs(rows: Sequence[Any]) -> list[Ref]:
-    """The ready reference rows with a ``style`` dict, newest first (at most MAX_REFS). Anything else is skipped."""
+def _all_ready(rows: Sequence[Any]) -> list[Ref]:
+    """Every ready reference row with a ``style`` dict, newest first. Anything else is skipped."""
     out: list[Ref] = []
     for r in rows or []:
         if not isinstance(r, dict) or r.get("status") != "ready" or not isinstance(r.get("style"), dict):
             continue
+        origin = r.get("origin")
+        if origin and not (isinstance(origin, dict) and origin.get("kind") == "viral"):
+            continue  # an origin this agent does not know is never mixed into the style
         ref_id = r.get("refId") or str(r.get("sk", "")).removeprefix("REFVID#")
-        out.append(Ref(str(ref_id or ""), _plain(r.get("name"), 60), str(r.get("createdAt") or ""), r["style"]))
+        out.append(
+            Ref(str(ref_id or ""), _plain(r.get("name"), 60), str(r.get("createdAt") or ""), r["style"], bool(origin))
+        )
     out.sort(key=lambda x: (x.created_at, x.ref_id), reverse=True)
-    return out[:MAX_REFS]
+    return out
+
+
+def ready_refs(rows: Sequence[Any]) -> list[Ref]:
+    """The ready reference rows with a ``style`` dict: the owner's own (no ``origin``) newest first, at most
+    MAX_REFS, then the hits studied as references (§77) newest first, at most MAX_VIRAL_REFS. The owner's own come
+    first, so they win every tie of the merge."""
+    refs = _all_ready(rows)
+    own = [r for r in refs if not r.viral][:MAX_REFS]
+    viral = [r for r in refs if r.viral][:MAX_VIRAL_REFS]
+    return own + viral
 
 
 def _get(style: dict[str, Any], path: str) -> Any:
@@ -345,15 +367,16 @@ def _hook_line(i: int, r: Ref) -> str:
     return f'{i}. "{name}": ' + ("; ".join(bits) if bits else "no hook noted") + "."
 
 
-def section_text(refs: Sequence[Ref]) -> str:
+def section_text(refs: Sequence[Ref], *, title: str = SECTION_TITLE, intro: str | None = None) -> str:
     """The "Reference videos: edit like these" section for the skills block (after every skill). Empty when there is
     no ready reference."""
     if not refs:
         return ""
     lines = [
         f'<reference_videos count="{len(refs)}">',
-        SECTION_TITLE,
-        "The owner's reference videos show how every clip should be edited: format, hook, captions, placement and "
+        title,
+        intro
+        or "The owner's reference videos show how every clip should be edited: format, hook, captions, placement and "
         "pacing. Make the clips like them, together with the skills above.",
         "Most of them:",
         *_style_lines(merge(refs)),
@@ -365,8 +388,15 @@ def section_text(refs: Sequence[Ref]) -> str:
     return "\n".join(lines)
 
 
-def build(rows: Sequence[Any]) -> tuple[RenderStyle | None, str]:
-    """``(render style, section text)`` from the owner's reference rows; ``(None, "")`` with no ready reference."""
+def build(rows: Sequence[Any], *, pin: str | None = None) -> tuple[RenderStyle | None, str]:
+    """``(render style, section text)`` from the owner's reference rows; ``(None, "")`` with no ready reference.
+
+    ``pin`` (§77, a follow-up of a hit): when it names a ready reference, that one alone is the style, under the
+    heading "Your hit: edit this clip like it". Not ready (still being looked at, failed or gone): as without it."""
+    if pin:
+        pinned = next((r for r in _all_ready(rows) if r.ref_id == pin), None)
+        if pinned is not None:
+            return render_style([pinned]), section_text([pinned], title=PIN_TITLE, intro=PIN_INTRO)
     refs = ready_refs(rows)
     if not refs:
         return None, ""

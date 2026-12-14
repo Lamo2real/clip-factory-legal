@@ -114,7 +114,7 @@ def _lines(value: object) -> list[str] | None:
 
 
 def public(item: Mapping[str, Any], media: s3.Media) -> Item:
-    """``{refId, name, status, createdAt, videoUrl?, thumbUrl?, summary?, unsupported?, error?, duration?}``.
+    """``{refId, name, status, createdAt, videoUrl?, thumbUrl?, summary?, unsupported?, error?, duration?, origin?}``.
     Links are presigned GETs of one hour."""
     out: Item = {
         "refId": str(item["refId"]),
@@ -135,7 +135,17 @@ def public(item: Mapping[str, Any], media: s3.Media) -> Item:
     duration = _number(item.get("duration"))
     if duration is not None:
         out["duration"] = duration
+    origin = item.get("origin")
+    if is_viral(item) and isinstance(origin, Mapping):
+        # §77: a reference the app made from one of his hits ("Hit" on the card). Only the kind and the platform go out.
+        out["origin"] = {"kind": "viral", "platform": str(origin.get("platform") or "")}
     return out
+
+
+def is_viral(item: Mapping[str, Any]) -> bool:
+    """§77: a reference made from one of the owner's hits (``origin.kind == "viral"``). It never takes one of his 10."""
+    origin = item.get("origin")
+    return isinstance(origin, Mapping) and origin.get("kind") == "viral"
 
 
 def new_item(user_id: str, ref_id: str, key: str, *, name: str, content_type: str, size: int, now: datetime) -> Item:

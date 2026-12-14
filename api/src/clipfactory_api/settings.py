@@ -62,6 +62,8 @@ DEFAULTS: dict[str, Any] = {
         "getPaid": True,
         # §58: "Ready to earn": an app's money program is close (90%) or ready to apply for. On by default.
         "earn": True,
+        # §77: "A clip is a hit": one of his clips went viral and 1 more like it is being made. On by default.
+        "viral": True,
     },
     # §36 My settings: the owner's own post choices per platform (Everyone, comments, duets and stitches on, Reels in
     # the feed, everyone can reply; never made for kids). Additive: an owner who never saved one reads these defaults.
@@ -72,6 +74,9 @@ DEFAULTS: dict[str, Any] = {
     # §47 Your Mac posts it on TikTok: off for every owner until he turns it on (then Upload and auto-posting hand
     # TikTok to his Mac instead of TikTok's API, which keeps unaudited apps' posts private).
     "tiktokMac": {"on": False},
+    # §77 Make more like a hit: on by default (the owner's "every time"). When a clip goes viral on any platform, one
+    # more like it is made for Review. It never posts by itself and never touches autoPost.
+    "viralFollowUp": {"on": True},
     # Your take (owner request, 2026-11-27): every clip gets one short comment that is the channel's own, drawn on
     # the clip (takeOn) and read out by a voice (takeVoice). takeStyle is the owner's few words on how they talk; the
     # agent hands it to the model. Additive: an owner who never saved one reads these defaults.
@@ -81,7 +86,8 @@ DEFAULTS: dict[str, Any] = {
 }
 TAKE_STYLE_MAX = 120
 TIKTOK_MAC_UNKNOWN = "tiktokMac has a setting Clip Factory does not know."
-NOTIFY_KEYS = ("ready", "stopped", "resumed", "steps", "contentRewards", "getPaid", "earn")
+VIRAL_UNKNOWN = "viralFollowUp has a setting Clip Factory does not know."
+NOTIFY_KEYS = ("ready", "stopped", "resumed", "steps", "contentRewards", "getPaid", "earn", "viral")
 # The Clip Factory colours before the bottle-green look (ADR-43). An owner who never changed them has exactly this
 # trio stored; it reads back as today's default so the backdrop follows the new look. Read time only: no migration
 # job; the mapped value is written only when the owner next saves settings, as every default is. Any other choice (a
@@ -143,6 +149,8 @@ def _check_field(field: str, value: Any) -> Any:
             return autopost.stored(value)
         case "tiktokMac":
             return _tiktok_mac(None, value)
+        case "viralFollowUp":
+            return _viral_follow_up(None, value)
         case "clickSound" | "errorSound":
             return _sound_number(value, SOUND_LABELS[field])
         case "youtubePrivacy":
@@ -208,6 +216,19 @@ def _tiktok_mac(current: Any, value: Any) -> dict[str, bool]:
     out = {"on": bool(isinstance(current, Mapping) and current.get("on") is True)}
     if "on" in value:
         out["on"] = validate.boolean(value["on"], "on")
+    return out
+
+
+def _viral_follow_up(current: Any, value: Any) -> dict[str, bool]:
+    """``viralFollowUp`` (§77): ``{on}`` merged over the stored value, exactly like ``tiktokMac``; anything else → 400.
+    A missing stored value reads as on (the default)."""
+    if not isinstance(value, dict) or set(value) - {"on"}:
+        raise bad_request(VIRAL_UNKNOWN)
+    out = {"on": not (isinstance(current, Mapping) and current.get("on") is False)}
+    if "on" in value:
+        if not isinstance(value["on"], bool):
+            raise bad_request(VIRAL_UNKNOWN)
+        out["on"] = value["on"]
     return out
 
 
@@ -293,6 +314,9 @@ def merge_update(current: Mapping[str, Any], patch: Mapping[str, Any], *, now: s
             continue
         if field == "tiktokMac":
             out[field] = _tiktok_mac(current.get("tiktokMac"), value)  # merged like autoPost (§47)
+            continue
+        if field == "viralFollowUp":
+            out[field] = _viral_follow_up(current.get("viralFollowUp"), value)  # merged like tiktokMac (§77)
             continue
         out[field] = _check_field(field, value)
     if out["clipMax"] < out["clipMin"]:

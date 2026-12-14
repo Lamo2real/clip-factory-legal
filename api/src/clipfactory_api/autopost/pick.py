@@ -1,7 +1,8 @@
 """Which clips auto-posting takes next, and where they go (docs/CONTRACTS.md §46.5, §46.6).
 
-Candidates are the owner's clips in Review, oldest first by their job's ``createdAt`` (the clip's own when the job is
-gone), then ``rank`` (best first), then ``clipId``. A candidate is **taken** unless one of the rules below holds, in
+Candidates are the owner's clips in Review, a new clip like one of his hits first (``followUpOf``, §77; never a new
+edit of the same moment), then oldest first by their job's ``createdAt`` (the clip's own when the job is gone), then
+``rank`` (best first), then ``clipId``. A candidate is **taken** unless one of the rules below holds, in
 this order; then it **waits** for the owner, with the reason he sees:
 
 1. Its job exists and is not ``ready``.
@@ -14,6 +15,9 @@ this order; then it **waits** for the owner, with the reason he sees:
    it has places and the fit check passes; then it goes the campaign way (§38.14).
 5. A run that is still going (an ``AUTORUN#`` item still ``planned`` within 15 minutes of its ``plannedAt``) has it:
    skipped silently, so two runs never take the same clip.
+
+After rules 1 to 3, a new edit of a hit's own moment (``followUpOf.mode == "same_moment"``, §77) waits ("It's a new edit
+of a clip already up. It waits for you."): platforms punish re-uploads, so only the owner's Upload sends it.
 
 Before all of these, a clip the owner is throwing away right now (a Throw away's hold, ``holdUntil`` still in the future,
 §46.2) is left out silently: not a candidate, neither taken nor waiting, so the next clip takes its turn.
@@ -46,6 +50,7 @@ NO_VIDEO = "Its video is missing."
 CR_CANT = "It's for a campaign, and Content Rewards can't take clips from Clip Factory by itself yet."
 BY_HAND = "It's for a campaign you send by hand."
 NOTHING_SET_UP = "Nothing is set up to post to."
+SAME_MOMENT = "It's a new edit of a clip already up. It waits for you."  # §77
 PLANNED_FRESH = timedelta(minutes=15)
 RECENT_RUNS = 10  # the planned runs rule 5 looks at (one run an hour at most, and test runs one a minute)
 NEXT_UP_MAX = 10
@@ -97,21 +102,31 @@ def left_out(places: list[str], *, mac: bool = False) -> list[Item]:
 
 
 def ordered(store: db.Store, user_id: str, found: list[Item]) -> list[Item]:
-    """The clips in Review, oldest first by their job's ``createdAt`` (the clip's own when the job is gone), then
-    ``rank`` (best first), then ``clipId``. Their jobs come with them, under the internal ``_job`` key."""
+    """The clips in Review: a new clip like a hit first (§77), then oldest first by their job's ``createdAt`` (the
+    clip's own when the job is gone), then ``rank`` (best first), then ``clipId``. Their jobs come with them, under the
+    internal ``_job`` key."""
     review = [c for c in found if c.get("type") == "clip" and c.get("status") == "review" and c.get("clipId")]
     job_ids = sorted({str(c["jobId"]) for c in review if c.get("jobId")})
     pk = db.user_pk(user_id)
     jobs = {str(j.get("jobId")): j for j in store.batch_get((pk, db.job_sk(i)) for i in job_ids) if j.get("jobId")}
 
-    def key(clip: Item) -> tuple[str, float, str]:
+    def key(clip: Item) -> tuple[int, str, float, str]:
         job = jobs.get(str(clip.get("jobId") or ""))
         made = str((job or {}).get("createdAt") or clip.get("createdAt") or "")
         rank = clip.get("rank", 0)
-        return made, float(rank) if isinstance(rank, int | float) else 0.0, str(clip["clipId"])
+        first = 0 if _follow_up_mode(clip) not in (None, "same_moment") else 1
+        return first, made, float(rank) if isinstance(rank, int | float) else 0.0, str(clip["clipId"])
 
     review.sort(key=key)
     return [{**c, "_job": jobs.get(str(c.get("jobId") or ""))} for c in review]
+
+
+def _follow_up_mode(clip: Mapping[str, Any]) -> str | None:
+    """§77: the clip's ``followUpOf.mode`` (``new_moment`` when not said), or None for a clip that is no follow-up."""
+    follow = clip.get("followUpOf")
+    if not isinstance(follow, Mapping):
+        return None
+    return str(follow.get("mode") or "new_moment")
 
 
 def busy(store: db.Store, user_id: str, now: datetime) -> set[str]:
@@ -141,6 +156,8 @@ def _plain_reason(clip: Item, now: datetime) -> str | None:
     for check in items or []:
         if isinstance(check, Mapping) and check.get("key") in IMPORTANT_CHECKS and check.get("pass") is False:
             return check_failed(str(check.get("label") or check.get("key")))
+    if _follow_up_mode(clip) == "same_moment":
+        return SAME_MOMENT
     return None
 
 

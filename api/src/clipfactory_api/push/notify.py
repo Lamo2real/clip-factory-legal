@@ -15,6 +15,9 @@ ended; each event of a new ``lastNotice`` once, deduped by ``NOTIFIED#getpaid#ba
 - **stopped**: it became ``failed`` ("It stopped. Tap Try again."), when ``notify.stopped`` is on;
 - **resumed**: a stopped run is picked up again (a new run with ``pickUp``), when ``notify.resumed`` is on (off by
   default: the job flow resumes by itself, up to 6 times a run, and the owner has nothing to do); it is quiet;
+- **hit** (§77): a follow-up job (``followUpOf``) of a clip that went viral starts running ("Your clip is a hit on
+  TikTok! Making 1 more like it."), when ``notify.viral`` is on; its ``ready`` card says "1 more like your hit is
+  ready. Tap to look." (``notify.ready``);
 - **step**: a running job is on another step or another clip than the last card showed ("Cutting the clips · step 7
   of 10 · clip 3 of 10"), when ``notify.steps`` is on (off by default), at most once every 2 minutes per job. The
   step last shown is kept in ``NOTIFYSTEP#<jobId>``, so a change held back inside the 2 minutes is still sent by the
@@ -53,6 +56,9 @@ STEP_GAP_SECONDS = 120
 BADGE_JOBS = 50
 DEDUPE_DAYS = 2
 READY = "Your clips are ready. Tap to look."
+HIT_READY = "1 more like your hit is ready. Tap to look."  # §77: a follow-up job's ready card
+HIT_TITLE = "Clip Factory"
+PLATFORM_LABELS = {"youtube": "YouTube", "tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook", "x": "X"}
 STOPPED = "It stopped. Tap Try again."
 TEST_TITLE = "Clip Factory"
 RESUMED = "Picking up where it stopped."
@@ -103,8 +109,16 @@ def clip_of(job: Mapping[str, Any]) -> tuple[int, int] | None:
 
 
 def event_for(old: Mapping[str, Any], new: Mapping[str, Any]) -> str | None:
-    """``ready``, ``stopped``, ``resumed``, ``step:<key>[:<clip>]`` or None for one change of a job."""
+    """``hit``, ``ready``, ``stopped``, ``resumed``, ``step:<key>[:<clip>]`` or None for one change of a job."""
     status, before = new.get("status"), old.get("status")
+    if (
+        isinstance(new.get("followUpOf"), Mapping)
+        and status == "running"
+        and before == "queued"
+        and not new.get("pickUp")
+        and int(new.get("flowRun") or 1) == 1
+    ):
+        return "hit"  # §77: a follow-up's first start only (never a resume or Try again); checked first
     if status == "ready" and before != "ready":
         return "ready"
     if status == "failed" and before != "failed":
@@ -147,8 +161,11 @@ def message_for(event: str, job: Mapping[str, Any], badge: int | None = None) ->
     """One job's notification. The tag is the job id, so each one replaces that job's last one."""
     job_id = str(job.get("jobId") or "")
     title, url = video_title(job), f"/jobs/{job_id}"
+    if event == "hit":
+        return webpush.Message(HIT_TITLE, hit_words(job), job_id, "/", ttl=24 * 3600, urgency="normal", badge=badge)
     if event == "ready":
-        return webpush.Message(title, READY, job_id, url, ttl=24 * 3600, urgency="high", badge=badge)
+        body = HIT_READY if isinstance(job.get("followUpOf"), Mapping) else READY
+        return webpush.Message(title, body, job_id, url, ttl=24 * 3600, urgency="high", badge=badge)
     if event == "stopped":
         return webpush.Message(title, STOPPED, job_id, url, ttl=24 * 3600, urgency="high", badge=badge)
     if event == "mac":
@@ -172,6 +189,13 @@ def message_for(event: str, job: Mapping[str, Any], badge: int | None = None) ->
     )
 
 
+def hit_words(job: Mapping[str, Any]) -> str:
+    """§77: "Your clip is a hit on TikTok! Making 1 more like it." """
+    follow = job.get("followUpOf")
+    platform = str(follow.get("platform") or "") if isinstance(follow, Mapping) else ""
+    return f"Your clip is a hit on {PLATFORM_LABELS.get(platform, platform or 'a platform')}! Making 1 more like it."
+
+
 def working_count(store: db.Store, user_id: str) -> int:
     """How many of the owner's jobs are queued or running (the app icon's badge)."""
     # The newest 50 jobs, as the web reads them: a count that never grows with every job the owner ever made.
@@ -180,6 +204,8 @@ def working_count(store: db.Store, user_id: str) -> int:
 
 
 def wanted(prefs: Mapping[str, Any], event: str) -> bool:
+    if event == "hit":
+        return bool(prefs.get("viral", True))
     if event == "ready":
         return bool(prefs.get("ready"))
     if event == "stopped":
@@ -240,9 +266,15 @@ def _first_time(deps: NotifyDeps, pk: str, job: Mapping[str, Any], event: str) -
     """Writes the dedupe item once; False when this notification was already sent (a stream retry)."""
     now = deps.clock()
     run = str(job.get("sessionId") or job.get("flowRun") or "")
+    sk = f"NOTIFIED#{job.get('jobId')}#{run}#{event}"
+    if event == "hit":
+        # Once per hit clip (§77), not per run: a retry job for the same hit is never announced again.
+        of = job.get("followUpOf")
+        hit = str(of.get("clipId") or "") if isinstance(of, Mapping) else ""
+        sk = f"NOTIFIED#hit#{hit or job.get('jobId')}"
     item = {
         "pk": pk,
-        "sk": f"NOTIFIED#{job.get('jobId')}#{run}#{event}",
+        "sk": sk,
         "type": "notified",
         "at": iso(now),
         "ttl": int((now + timedelta(days=DEDUPE_DAYS)).timestamp()),

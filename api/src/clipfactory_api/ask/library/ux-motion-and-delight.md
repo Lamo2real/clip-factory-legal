@@ -10,6 +10,9 @@ Calm, eased motion and a few delights.
   - A skill is added (written or uploaded): success sound, confetti, the toast "Your skill is ready. Clip Factory will
     use it every time.", and the new row lifts into place.
   - An update is installed: the Reload progress bar ([the reload curve](#the-reload-curve)) ends in a small sparkle.
+  - A hit: the first time Home shows a clip in **A *hit*!**, confetti and the success sound play once per hit
+    (remembered in `cf.viral.celebrated`), then the views roll in
+    ([CONTRACTS §76](CONTRACTS.md#76-make-more-like-a-hit-when-a-clip-goes-viral-study-it-and-make-1-more-like-it-owner-request-2026-12-14)).
 - **Numbers roll.** A number that changes while it is on screen rolls like an odometer: digits slide up when it
   grew and down when it shrank, 750 ms, `--ease-in-out`, never on first load, no sound
   ([CONTRACTS §49](CONTRACTS.md#49-numbers-roll-when-they-change-owner-request-2026-11-24)).

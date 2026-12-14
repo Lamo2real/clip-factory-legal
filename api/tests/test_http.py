@@ -317,6 +317,9 @@ def test_every_contract_route_is_registered() -> None:
         ("DELETE", "/v1/clips/X/tiktok/mac"),
         # §62: delete a kept clip
         ("DELETE", "/v1/clips/X"),
+        # §77: Make more like a hit
+        ("GET", "/v1/viral"),
+        ("POST", "/v1/viral/X/make"),
     }
     for method, path in expected:
         assert any(r.method == method and r.pattern.match(path) for r in ROUTES), (method, path)

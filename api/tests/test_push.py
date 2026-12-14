@@ -292,6 +292,7 @@ def test_settings_notify_choices(call: Call) -> None:
         "contentRewards": True,  # §38.11, on by default
         "getPaid": True,  # §40.7, on by default
         "earn": True,  # §58, on by default
+        "viral": True,  # §77, on by default
     }
     status, body = call("PUT", "/v1/settings", {"notify": {"steps": True}})
     assert status == 200
@@ -303,6 +304,7 @@ def test_settings_notify_choices(call: Call) -> None:
         "contentRewards": True,
         "getPaid": True,
         "earn": True,
+        "viral": True,
     }
     status, body = call("PUT", "/v1/settings", {"notify": {"contentRewards": False}})
     assert status == 200
@@ -716,3 +718,65 @@ def test_cr_choice_off_and_inserts_ignored(
     )
     notify.process({"Records": [record]}, deps)
     assert service.shown == []
+
+
+# ---------- §77: a clip is a hit ----------
+
+
+def test_a_hit_is_told_once_when_its_follow_up_starts(
+    deps: notify.NotifyDeps, job: dict[str, Any], service: PushService, store: db.Store
+) -> None:
+    follow = {
+        **job,
+        "status": "queued",
+        "followUpOf": {"clipId": "C", "jobId": "J", "postId": "P", "platform": "tiktok"},
+    }
+    running = {**follow, "status": "running", "steps": _steps("resolve")}
+    record = _record(follow, running)
+    notify.process({"Records": [record]}, deps)
+    notify.process({"Records": [record]}, deps)  # a stream retry
+    assert service.shown == [
+        {
+            "title": "Clip Factory",
+            "body": "Your clip is a hit on TikTok! Making 1 more like it.",
+            "tag": job["jobId"],
+            "url": "/",
+            "badge": 1,  # the seeded job itself is running
+        }
+    ]
+    assert service.received[0][1]["Urgency"] == "normal"
+    # A resume (a new run with pickUp) or a Try again (flowRun 2) is no new hit, and a retry job for the same hit clip
+    # is never announced again.
+    resumed = {**running, "status": "queued", "pickUp": True, "sessionId": "run-2"}
+    assert notify.event_for(resumed, {**resumed, "status": "running"}) != "hit"
+    again = {**follow, "flowRun": 2, "sessionId": "run-3"}
+    assert notify.event_for(again, {**again, "status": "running"}) != "hit"
+    retry = {**follow, "jobId": "01RETRYJOB", "sessionId": "run-4"}
+    store.put({**retry, "pk": f"USER#{USER}", "sk": "JOB#01RETRYJOB"})
+    notify.process({"Records": [_record(retry, {**retry, "status": "running", "steps": _steps("resolve")})]}, deps)
+    assert len(service.shown) == 1
+    # A plain job going from queued to running is no hit.
+    assert notify.event_for({**job, "status": "queued"}, {**job, "status": "running", "steps": _steps(None)}) is None
+
+
+def test_a_hit_follows_notify_viral(
+    deps: notify.NotifyDeps, job: dict[str, Any], service: PushService, store: db.Store
+) -> None:
+    settings.save(store, USER, {"notify": {"viral": False}}, "2026-11-15T12:00:00.000Z")
+    follow = {**job, "status": "queued", "followUpOf": {"clipId": "C", "jobId": "J", "postId": "P", "platform": "x"}}
+    notify.process({"Records": [_record(follow, {**follow, "status": "running"})]}, deps)
+    assert service.shown == []
+    assert notify.wanted({}, "hit") is True  # an owner who never saved notify gets it
+
+
+def test_a_follow_ups_ready_card_has_its_own_words(
+    deps: notify.NotifyDeps, job: dict[str, Any], service: PushService
+) -> None:
+    follow = {
+        **job,
+        "status": "running",
+        "followUpOf": {"clipId": "C", "jobId": "J", "postId": "P", "platform": "youtube"},
+    }
+    notify.process({"Records": [_record(follow, {**follow, "status": "ready"})]}, deps)
+    assert [s["body"] for s in service.shown] == ["1 more like your hit is ready. Tap to look."]
+    assert notify.HIT_READY == "1 more like your hit is ready. Tap to look."

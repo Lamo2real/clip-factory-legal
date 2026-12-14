@@ -1261,6 +1261,42 @@
       ]
     },
     {
+      "id": "viral-follow-up",
+      "route": "/settings/clip-making/learned",
+      "where": "Settings › Clip making › What it learned",
+      "title": "When a clip goes viral, make one more like it",
+      "keywords": [
+        "hit",
+        "a hit",
+        "viral",
+        "went viral",
+        "goes viral",
+        "make more like a hit",
+        "similar clip",
+        "one more like it",
+        "like your hit",
+        "new edit of your hit",
+        "copy my best clip"
+      ],
+      "answer": "A hit is a posted clip that got far more views than normal on one app, soon after posting or by day 7. Clip Factory then makes 1 more clip like it and puts it in **Review**. Home shows it under **A hit!**. Nothing posts without you or your own auto-posting.",
+      "steps": [
+        "Open **Settings**.",
+        "Tap **Clip making**.",
+        "Tap **What it learned**.",
+        "Turn **Make more like a hit** on or off."
+      ],
+      "actions": [
+        {
+          "id": "viral-follow-up:open",
+          "label": "Open What it learned",
+          "to": "/settings/clip-making/learned",
+          "highlight": [
+            "viral-more"
+          ]
+        }
+      ]
+    },
+    {
       "id": "follow-streamers",
       "route": "/settings/clip-making/streamers",
       "where": "Settings › Clip making › Streamers I follow",

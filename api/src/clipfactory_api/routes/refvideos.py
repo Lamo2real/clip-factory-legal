@@ -19,10 +19,13 @@ from ..log import log
 
 
 def _room(app: App, req: Request) -> None:
-    """409 once 10 videos are kept. Uploads that were never finished do not count, and are cleared away here."""
+    """409 once 10 videos are kept. Uploads that were never finished do not count, and are cleared away here. The
+    references the app made from his hits (``origin``, §77) never count: they never take one of his 10."""
     now = app.clock()
     kept = 0
     for item in refvideos.all_items(app.store, req.user_id):
+        if item.get("origin") is not None:
+            continue
         if refvideos.stale(item, now):
             _forget(app, item)
         else:

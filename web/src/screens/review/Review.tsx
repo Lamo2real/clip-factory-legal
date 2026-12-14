@@ -117,18 +117,31 @@ export { reviewClips } from "../loaders.ts";
 import { campaignEarly, reviewClips } from "../loaders.ts";
 
 
-/** Each campaign copy right after the clip it was made from (the rest keep their order). */
+/** The clip a campaign copy (§39.3) or a follow-up of a hit (§77) was made from. */
+const madeFrom = (c: Clip): { clipId: string; jobId: string } | undefined => c.remakeOf ?? c.followUpOf;
+
+/** Each campaign copy, and each follow-up of a hit, right after the clip it was made from (the rest keep their order). */
 export function copiesAfterOriginals(list: Clip[]): Clip[] {
   const ids = new Set(list.map((c) => c.clipId));
-  const copies = list.filter((c) => c.remakeOf && ids.has(c.remakeOf.clipId));
+  const copies = list.filter((c) => {
+    const from = madeFrom(c);
+    return !!from && ids.has(from.clipId);
+  });
   const out = list.filter((c) => !copies.includes(c));
   for (const copy of copies) {
-    const at = out.findIndex((c) => c.clipId === copy.remakeOf!.clipId);
+    const of = madeFrom(copy)!.clipId;
+    const at = out.findIndex((c) => c.clipId === of);
     let end = at + 1;
-    while (end < out.length && out[end]!.remakeOf?.clipId === copy.remakeOf!.clipId) end++;
+    while (end < out.length && madeFrom(out[end]!)?.clipId === of) end++;
     out.splice(end, 0, copy);
   }
   return out;
+}
+
+/** The Review mark of a follow-up of a hit (§77). */
+export function hitMark(clip: Pick<Clip, "followUpOf">): string | null {
+  if (!clip.followUpOf) return null;
+  return clip.followUpOf.mode === "same_moment" ? "New edit of your hit" : "Like your hit";
 }
 
 export function Review({ jobId }: { jobId: string | null }) {
@@ -177,7 +190,8 @@ export function Review({ jobId }: { jobId: string | null }) {
 
   // Live: new clips appear as the agent finishes them; clips decided elsewhere leave; caption edits show up.
   // A campaign copy of one of this job's clips stays here too, right after its original (§39.3).
-  const waiting = (c: Clip) => c.status === "review" && (!jobId || c.jobId === jobId || c.remakeOf?.jobId === jobId);
+  const waiting = (c: Clip) =>
+    c.status === "review" && (!jobId || c.jobId === jobId || c.remakeOf?.jobId === jobId || c.followUpOf?.jobId === jobId);
   useLiveEvents(
     (e) => {
       if (e.type !== "clip" || settling.current.has(e.id)) return;
@@ -380,7 +394,7 @@ export function Review({ jobId }: { jobId: string | null }) {
   }, [jobId, empty]);
   const jobInfo = jobId && jobLeft?.jobId === jobId ? jobLeft : null;
   const othersWaiting = jobInfo
-    ? jobInfo.others.filter((c) => c.jobId !== jobId && c.remakeOf?.jobId !== jobId && !thrown.has(c.clipId) && !goneJobs.has(c.jobId)).length
+    ? jobInfo.others.filter((c) => c.jobId !== jobId && c.remakeOf?.jobId !== jobId && c.followUpOf?.jobId !== jobId && !thrown.has(c.clipId) && !goneJobs.has(c.jobId)).length
     : 0;
 
   return (
@@ -1340,6 +1354,11 @@ function ReviewCard({
           </Pill>
           <Pill tone="neutral">Score {clip.score}/10</Pill>
           <Pill tone="neutral">{clip.layout === "facecam_top" ? "Facecam on top" : "Blurred fill"}</Pill>
+          {hitMark(clip) ? (
+            <Pill tone="neutral" icon="chart">
+              {hitMark(clip)}
+            </Pill>
+          ) : null}
         </div>
         <h2 className={`review-card__hook user-text${lead ? " lift-in" : ""}`} style={lead ? partStyle(CARD_ENTRY.name) : undefined} id={`hook-${clip.clipId}`} tabIndex={-1}>
           {clip.hook}
