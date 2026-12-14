@@ -1,5 +1,5 @@
 {
- "version": "0eca0ca7f013",
+ "version": "059e0f327b1e",
  "parts": [
   {
    "id": "app-map",
@@ -502,6 +502,12 @@
    "title": "CONTRACTS: 79. The app feels special: pixel moments and one motion system (owner request, 2026-12-14)",
    "line": "The owner's request: \"I want you to use all new skills we have to make the app more special in regards of UX and UI,",
    "chars": 9616
+  },
+  {
+   "id": "contracts-80",
+   "title": "CONTRACTS: 80. Home's 48-hour views read the posts in age slices side by side (2026-12-14)",
+   "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §76). After §76, on 14 Dec",
+   "chars": 1672
   },
   {
    "id": "adr-01",
@@ -1354,6 +1360,12 @@
    "title": "DECISIONS: ADR-144 Pixel moments and one motion family",
    "line": "The owner: \"I want you to use all new skills we have to make the app more special in regards of UX and",
    "chars": 2854
+  },
+  {
+   "id": "adr-145",
+   "title": "DECISIONS: ADR-145 Home's 48-hour views read the posts in age slices side by side",
+   "line": "After §76, Home's 48-hour views needed one lookup in 330 posts. Most of the remaining 381 ms was the",
+   "chars": 1159
   },
   {
    "id": "architecture-overview",

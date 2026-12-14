@@ -642,6 +642,35 @@ class Store:
         out = self._table.query(**kwargs)
         return [from_dynamo(i) for i in out.get("Items", [])]
 
+    def query_between_all(
+        self,
+        pk: str,
+        lo: str,
+        hi: str,
+        *,
+        newest_first: bool = False,
+        fields: Sequence[str] | None = None,
+    ) -> list[Item]:
+        """Every item of ``pk`` with ``lo <= sk <= hi``, following every page (one slice of a range read side by side
+        with the others, §80). ``fields``: only these attributes come back."""
+        kwargs: dict[str, Any] = {
+            "KeyConditionExpression": "pk = :pk AND sk BETWEEN :lo AND :hi",
+            "ExpressionAttributeValues": {":pk": pk, ":lo": lo, ":hi": hi},
+            "ScanIndexForward": not newest_first,
+        }
+        if fields:
+            projected = {f"#f{i}": name for i, name in enumerate(fields)}
+            kwargs["ProjectionExpression"] = ", ".join(projected)
+            kwargs["ExpressionAttributeNames"] = projected
+        items: list[Item] = []
+        while True:
+            out = self._table.query(**kwargs)
+            items.extend(from_dynamo(i) for i in out.get("Items", []))
+            last = out.get("LastEvaluatedKey")
+            if not last:
+                return items
+            kwargs["ExclusiveStartKey"] = last
+
     def query_stats_due(self, max_sk: str, *, cap: int = 2000) -> list[Item]:
         """Posts due for a stats poll: sparse gsi2 ``gsi2pk = "STATS" AND gsi2sk <= max_sk``, oldest due first."""
         items: list[Item] = []

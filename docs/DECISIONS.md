@@ -3599,3 +3599,17 @@ likes, comments and shares; views are their own two choices.
   primitives yet. Every pixel effect costs one canvas only while it plays, and it is skipped under calm motion and
   while Clips Funded is on screen. Clips Funded ports the idea through its own engine in its own PR and never imports
   `lib/pixel.ts` or `lib/celebrate.ts`.
+
+## ADR-145 Home's 48-hour views read the posts in age slices side by side
+
+- **Context.** After §76, Home's 48-hour views needed one lookup in 330 posts. Most of the remaining 381 ms was the
+  read of the owner's ~440 posts (364 ms). DynamoDB reads each item whole even when only a few fields come back, so
+  one Query walked several pages in turn.
+- **Decision.** Cut the `POST#` range by age (1, 3, 7, 14 and 30 days, from the ULID time at the start of each id)
+  and read the six slices at once on the shared pool (§80). Together they hold exactly the posts the one Query read.
+- **Why not skip old posts.** A post's id records when its row was made, not when it went up, so skipping by id age
+  could drop a post that is still read. Reading every slice keeps the answer the same. **Why not a stored total.** The
+  window slides every minute, so a stored total would need its own writer and its own proof. That is a bigger change
+  for a route Home now asks at most every 30 seconds (§78).
+- **Consequences.** Six small Queries instead of one long one, for about the same read capacity. The time is roughly
+  the slowest slice's, not the sum of the pages.

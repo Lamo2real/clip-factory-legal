@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from clipfactory_api import db, money, s3
+from clipfactory_api import db, money, recent_views, s3
 from clipfactory_api.app import App
 from clipfactory_api.clock import iso
 from clipfactory_api.money import sources as money_sources
@@ -272,10 +272,17 @@ def test_recent_views_reads_side_by_side_bounded_and_only_what_it_sums(
     meter.reset()
     assert call("GET", "/v1/insights/recent") == expected
     queries = [kw for op, kw in table.calls if op == "query"]
-    assert len(queries) <= 1 + posts_count  # the posts, then one look per post read in the window (one each here)
+    # The posts in age slices side by side (§80), then one look per post read in the window (one each here).
+    reads = [kw for kw in queries if kw["ExpressionAttributeValues"].get(":lo", "").startswith("POST#")]
+    snaps = [kw for kw in queries if kw not in reads]
+    assert len(reads) == len(recent_views.SLICE_DAYS) + 1
+    assert len(snaps) <= posts_count
     assert 2 <= meter.peak <= 8  # side by side, never more than the pool's 8
-    posts_read, *snaps = queries
-    assert set(posts_read["ExpressionAttributeNames"].values()) == {
+    assert all(
+        set(kw["ExpressionAttributeNames"].values()) == set(reads[0]["ExpressionAttributeNames"].values())
+        for kw in reads
+    )
+    assert set(reads[0]["ExpressionAttributeNames"].values()) == {
         "postId",
         "metrics",
         "postedAt",

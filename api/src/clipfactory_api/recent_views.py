@@ -23,6 +23,10 @@ The readings are kept as one text value, ``viewsSeenText`` (``at views n`` per r
 of lists came back from every full read of a post as up to 200 small typed values, which made each post read slower
 the longer the list grew. The stats Lambda writes the text and removes the old list in the same UpdateItem, so a post
 moves over at its next snapshot; a post that has only the old list (one no longer read) is still understood.
+
+The posts themselves are read in age slices side by side (§80): DynamoDB reads every post whole, whatever comes back, so
+one Query over ~440 posts walked several pages one after another. A post's id is a ULID that starts with the time it
+was made, so the ``POST#`` range splits by age into slices that together hold exactly the same posts.
 """
 
 from __future__ import annotations
@@ -31,9 +35,10 @@ import time
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from functools import partial
+from itertools import pairwise
 from typing import Any
 
-from . import db
+from . import db, ids
 from .clock import iso, parse
 from .log import log
 from .together import together
@@ -56,6 +61,11 @@ SEEN_REACH = timedelta(hours=48)
 # first, then, only when none of those does, up to a window's worth with a filter (snapshots at most every 15 min).
 LOOK = 5
 LOOK_FAR = 200
+# Where the ``POST#`` range is cut for the side-by-side read (§80), in days before now: the newest posts (the ones
+# read most often, so with the most readings) get the narrowest slices.
+SLICE_DAYS = (1, 3, 7, 14, 30)
+POST_LO = "POST#"
+POST_HI = "POST#\U0010ffff"  # above every POST# key (the highest character there is)
 
 
 def _views(value: Any) -> int | None:
@@ -200,9 +210,30 @@ def gained(post: Mapping[str, Any], start: int | None) -> int:
     return max(0, latest - (start if start is not None else latest))
 
 
-def post_items(store: db.Store, user_id: str) -> list[Item]:
-    """The owner's posts with only what ``recent_views`` reads."""
-    return store.query_all(db.user_pk(user_id), "POST#", newest_first=True, fields=POST_FIELDS)
+def slices(now: datetime) -> list[tuple[str, str]]:
+    """The ``POST#`` range cut by age, newest slice first: ``(lo, hi)`` pairs that meet end to end and together cover
+    every ``POST#`` key. A cut is a ULID time prefix, shorter than any id, so no id sits on a cut."""
+    now_ms = int(now.timestamp() * 1000)
+    cuts = [POST_LO + ids.time_prefix(now_ms - days * 86_400_000) for days in sorted(SLICE_DAYS, reverse=True)]
+    bounds = [POST_LO, *cuts, POST_HI]
+    return list(reversed(list(pairwise(bounds))))
+
+
+def post_items(store: db.Store, user_id: str, now: datetime) -> list[Item]:
+    """The owner's posts, newest first, with only what ``recent_views`` reads: every slice side by side (§80)."""
+    pk = db.user_pk(user_id)
+    parts = together(
+        *[partial(store.query_between_all, pk, lo, hi, newest_first=True, fields=POST_FIELDS) for lo, hi in slices(now)]
+    )
+    seen: set[str] = set()
+    out: list[Item] = []
+    for p in (p for part in parts for p in part):
+        key = str(p.get("postId") or "")
+        if key and key in seen:
+            continue
+        seen.add(key)
+        out.append(p)
+    return out
 
 
 def recent_views(

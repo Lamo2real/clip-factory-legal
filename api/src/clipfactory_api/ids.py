@@ -46,6 +46,12 @@ def ulid(now_ms: int | None = None) -> str:
     return _encode(ms, 10) + _encode(rand, 16)
 
 
+def time_prefix(ms: int) -> str:
+    """The first 10 characters of every ULID made at ``ms``: ids made before it sort below it, ids made at or after
+    it sort above it (a shorter string sorts before every longer one it starts)."""
+    return _encode(max(0, ms), 10)
+
+
 def is_ulid(value: object) -> bool:
     return isinstance(value, str) and len(value) == 26 and value[0] in "01234567" and all(c in ALPHABET for c in value)
 
