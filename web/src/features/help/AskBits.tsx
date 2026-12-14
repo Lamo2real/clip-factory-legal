@@ -9,6 +9,7 @@ import { drawBlocks, parseMarkdown } from "../../lib/markdown.ts";
 import { useAction, watchResult } from "../../lib/motion.ts";
 import { liveLink, type AskSource, type StreamAnswer } from "./askStream.ts";
 import { fileIcon, sizeLabel, WHY_TEXT, type AskKind } from "./files.ts";
+import { settledMarkdown } from "./settle.ts";
 
 export interface TileFile {
   id: number;
@@ -81,9 +82,13 @@ export function CopyButton({ text, label, className = "" }: { text: string; labe
 
 const CITE = /\[(\d{1,2})\]/g;
 
-/** The answer's text as safe markdown. While it streams no link is live; once done only the server's links are. */
+/**
+ * The answer's text as safe markdown. While it streams no link is live; once done only the server's links are. While
+ * it streams, a bold, italic or link that has not closed yet waits (settle.ts), so nothing flashes half-formatted.
+ */
 export function AnswerBody({ answer, idPrefix }: { answer: StreamAnswer; idPrefix: string }) {
-  const doc = useMemo(() => parseMarkdown(answer.text), [answer.text]);
+  const text = answer.done ? answer.text : settledMarkdown(answer.text);
+  const doc = useMemo(() => parseMarkdown(text), [text]);
   const known = new Set(answer.sources.map((s) => s.n));
   const nodes = drawBlocks(doc.blocks, 3, {
     linkOk: (href) => liveLink(href, answer.done),
@@ -133,10 +138,10 @@ function domain(url: string): string {
 }
 
 /** The numbered sources under an answer: web (title, domain), files (name, page), app guides. */
-export function Sources({ sources, done, idPrefix }: { sources: AskSource[]; done: StreamAnswer["done"]; idPrefix: string }) {
+export function Sources({ sources, done, idPrefix, className = "" }: { sources: AskSource[]; done: StreamAnswer["done"]; idPrefix: string; className?: string }) {
   if (!sources.length) return null;
   return (
-    <div className="ask-sources">
+    <div className={`ask-sources${className ? ` ${className}` : ""}`}>
       <p className="ask-sources__title">Sources</p>
       <ol className="ask-sources__list">
         {sources.map((s) => (

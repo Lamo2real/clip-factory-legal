@@ -13,7 +13,7 @@
 // arc with a white knob (ArcDial), round glass marks (.st-round-btn) with warm glyphs, and pills to pick what "What
 // happened lately" shows (on the sliding highlight). One orange main action per screen: the setup's way on while it
 // is open, else the empty studio's first video, else Make a video; every other button is glass.
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, friendlyMessage } from "../../api/errors.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
@@ -22,7 +22,7 @@ import { staggerStyle } from "../../lib/drawIn.tsx";
 import { count, relative } from "../../lib/format.ts";
 import { storiesApi } from "../api/client.ts";
 import { STEP_LABEL, type ErrorAccount, type Onboarding, type ProjectRef, type StoriesApi, type StoriesDashboard, type StoryStatus } from "../api/types.ts";
-import { ArcDial, CreamCard, GlassToggle, MediaRow, StatNumeral } from "../glass/index.ts";
+import { ArcDial, Count, CreamCard, GlassToggle, MediaRow, StatNumeral } from "../glass/index.ts";
 import { useWorkspaceConfig } from "../settings/data.ts";
 import { isSocialHref, leftOf } from "../skips.ts";
 import { postToTitle, postYes } from "../studio/PublishSheet.tsx";
@@ -234,8 +234,9 @@ function Producing({ items, i }: { items: StoriesDashboard["producing"]; i: numb
               <A href={`/stories/production/${encodeURIComponent(p.storyId)}`} className="st-making__row">
                 <MediaRow
                   thumb={
+                    // §79 C9: Pip at work on it (thinking), not a plain clapper.
                     <span className="st-making__thumb">
-                      <StIcon name="clapper" size={28} />
+                      <StMascot mood="think" tone="sun" size={40} />
                     </span>
                   }
                   title={<span className="st-making__title">{p.title}</span>}
@@ -532,6 +533,9 @@ function SetupLeft({ left }: { left: { step: string; label: string }[] }) {
   );
 }
 
+/** How long the setup dial takes to fill (--st-dur-celebrate). */
+const SETUP_FILL_MS = 1400;
+
 /** The setup is still open: its big card shows, and its way on is the screen's one orange action. */
 function setupOpen(o: Onboarding | null): boolean {
   return !!o && !o.finishedAt;
@@ -542,13 +546,28 @@ function setupOpen(o: Onboarding | null): boolean {
  * with steps skipped, a small card keeps listing them (§45.36 E15).
  */
 function SetupCard({ data }: { data: Onboarding | null }) {
+  // The dial fills slowly (st-dashboard.css: the celebration's length) and its number counts up with it; a step done
+  // while the card is on screen (the fresh answer after the kept one) ends in a star burst from the dial (§79 C10).
+  // Not a tap of the owner's, so no cheer.
+  const card = useRef<HTMLElement>(null);
+  const was = useRef<number | null>(null);
+  const done = data?.done ?? null;
+  useEffect(() => {
+    const before = was.current;
+    was.current = done;
+    if (before === null || done === null || done <= before) return;
+    const t = setTimeout(() => celebrate(centerOf(card.current?.querySelector(".st-setupcard__dial")), false), SETUP_FILL_MS);
+    return () => clearTimeout(t);
+  }, [done]);
   if (!data) return null;
   const left = leftOf(data);
   if (data.finishedAt) return left.length ? <SetupLeft left={left} /> : null;
   return (
-    <section className="st-setupcard st-glass st-glass--hero st-lens lift-in" aria-labelledby="st-setupcard-title">
+    <section ref={card} className="st-setupcard st-glass st-glass--hero st-lens lift-in" aria-labelledby="st-setupcard-title">
       <ArcDial value={data.done} max={Math.max(1, data.total)} label="Setup" valueText={`${data.done} of ${data.total} done`} className="st-setupcard__dial">
-        <span className="st-dial__value">{data.done}</span>
+        <span className="st-dial__value">
+          <Count value={data.done} ms={SETUP_FILL_MS} />
+        </span>
         <span className="st-setupcard__of">
           of {data.total}
         </span>

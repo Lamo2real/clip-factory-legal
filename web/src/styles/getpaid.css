@@ -606,3 +606,16 @@ html:has(.gp-page.has-pin) {
 .reduce-motion :is(.gp-lift, .gp-lifts > *, .gp-lifts .gp-pill, .gp-lift .gp-pill) {
   animation: none;
 }
+
+/* §79 M7: a Get paid card (and Your bank) presses down whole and springs back on --ease-pop; the card keeps its own
+   light transitions (setup.css). A transform on the card is fine for its glass: the lens moves with it. */
+.gp-card-wrap.tap {
+  transition:
+    box-shadow var(--dur-2) var(--ease-out),
+    --glass-smoke var(--dur-2) var(--ease-move),
+    transform var(--t-tap) var(--ease-pop);
+}
+.gp-card-wrap.tap:has(> .setup-card:active) {
+  transform: scale(var(--tap-scale));
+  transition-timing-function: var(--ease-out), var(--ease-move), var(--ease-settle);
+}

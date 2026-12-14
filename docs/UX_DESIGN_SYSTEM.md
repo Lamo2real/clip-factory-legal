@@ -1023,8 +1023,9 @@ when a new skill is saved.
 
 Calm, eased motion and a few delights.
 
-- Durations: 140 ms (hover), 120 ms (press), and the entry tokens below. Buttons press to `scale(0.97)` and ease back
-  on `--ease-move` (no overshoot).
+- Durations: the five steps of [one motion family](#one-motion-family-and-pixel-moments) below. Buttons press to
+  `scale(0.97)` (`--tap-scale`) and spring back on `--ease-pop` when let go: the press release is one of the few
+  things allowed to overshoot.
 - **Delight moments** (the "dopamine hits"), only these:
   - Confirm a clip: a short burst of vermilion and green confetti from the button, the card slides away, the badge counts down.
   - A job finishes: the progress ring fills and glows once; a toast "8 clips are ready to review".
@@ -1039,6 +1040,65 @@ Calm, eased motion and a few delights.
   ([CONTRACTS §49](CONTRACTS.md#49-numbers-roll-when-they-change-owner-request-2026-11-24)).
 - Reduced motion (system `prefers-reduced-motion` or `reduceMotion` in Settings): no confetti, no drifting backdrop,
   fades only (action motions too, see below), and numbers swap with no roll.
+
+### One motion family and pixel moments
+
+Rules in [CONTRACTS §79](CONTRACTS.md#79-the-app-feels-special-pixel-moments-and-one-motion-system-owner-request-2026-12-14)
+([ADR-144](DECISIONS.md#adr-144-pixel-moments-and-one-motion-family)). New code uses only these names; the older
+tokens below keep their names and values. Only transform, opacity and colour move (plus a stroke's dash offset).
+
+| Token | Value | Use |
+|---|---|---|
+| `--ease-settle` | `cubic-bezier(0.16, 1, 0.3, 1)` | arrivals, fades, exits, hover and colour |
+| `--ease-pop` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | only a press release, the done tick, a badge pop and celebrations |
+| `--t-tap` | `140ms` | a press, a toggle, a colour step, a label fade |
+| `--t-quick` | `200ms` | an exit, a tooltip, a toast leaving, words cross-fading |
+| `--t-move` | `360ms` | an arrival, a FLIP, a sheet step, the "no" sweep |
+| `--t-long` | `600ms` | a tick drawing, a progress step, a count-up |
+| `--t-celebrate` | `1400ms` | the whole win: crop marks, pixel burst, drawn tick, rest |
+| `--tap-scale` | `0.97` | how far a press pushes down |
+| `--d-nudge` | `4px` | a tooltip rising, words changing, a tick settling |
+| `--d-drop` | `8px` | a yes set down, a toast leaving |
+| `--d-sweep` | `16px` | a no or a delete swept off |
+| `--px-cell` | `4px` | one pixel cell, the page grid |
+| `--px-frame` | `66ms` | one pixel-art frame (15 fps); UI transforms still run every frame |
+
+- Movement, progress, strokes, FLIP and crop marks closing use `--ease-move` (below). Kept apart on purpose: the
+  pick-one bars' Glide curve, `--ease-unfold` for folds, `linear` only for spinners and live sweeps, `steps()` only
+  for pixel art.
+- Pinned specials stay: `--dur-draw-long` 900 ms, `--dur-3` 520 ms, the paper plane's 520 / 240 ms, the app slide
+  450 ms, a roll 750 ms, the progress fill 700 ms. A list staggers 50 ms over its first 6 items, capped at 200 ms.
+- Pops: 1.04 for ticks and icons, 1.12 for count badges and rolled numbers, never more. Hover is a light step only:
+  no scale on cards, at most 1.05 on a small icon.
+- **The physical model.** A press pushes down (`.tap`, `.btn`). Release springs back. An arrival lifts toward the
+  lamp (`.lift-in`, 12 px up). A yes is set down (8 px drop), a no is swept off (16 px sideways, scale 0.98)
+  (`useLeave`, `.is-leaving--yes / --no / --quiet`). Neighbours close the gap by a transform slide (`useListRise`),
+  never by animating height. A refused tap shakes 0, −4, 4, −2, 0 px over `--act-fail` (`.is-refused`).
+
+**Pixel moments** (`lib/pixel.ts`, `lib/celebrate.ts`, `styles/pixel.css`). The edit bay's own look: low-res 4 px
+cells, like a stream overlay. The signature is the **pixel crop marks** (four L-brackets of bone cells, the 9:16 crop
+frame) and **the drawn tick** (`<DoneTick>`, the checkCircle drawing its line, then one small pop).
+
+- Allowed only at three moments. **Success** (`celebrate(el, { size, tap, once })`: the marks close in on what was
+  tapped, a pixel burst goes off, the success sound plays when the owner's tap caused it). **Arrival** (the marks
+  frame a newly arrived card, `cropMarks(el, "arrive")`, no burst). **Delete** (`pixelDissolve(el)`: the card
+  crumbles into 8 px blocks while it is swept off; Undo is `pixelReturn(el)`).
+- Never on chrome (the sidebar, the tab bar, the workspace switch, headers), glass surfaces, focus rings, loading,
+  scrolling, hover, a page change or a routine toast. Never over Clips Funded, which keeps its own celebrations.
+- Celebrations stay the owner's dopamine: sizes small (40 squares), medium (70) and big (120). Upload in Review keeps
+  its ribbon confetti and the update bar's All set keeps its own.
+- The canvas is one fixed overlay on the page (never inside a glass element), removed when nothing plays, paused
+  while the tab is hidden.
+
+**Shared classes**: `.tap` (a press for anything that is not a `.btn`), `.is-new` (one bone hairline on a live
+arrival), `.badge-pop.is-popping`, `.is-refused`, `[data-tip]` (the tooltip rises 4 px as it shows), `.swap-text`
+(new words fade up), `.done-sweep` (one bone light crosses once), `.once-3` (a teaching cue plays 3 times, then
+rests), `.done-tick`, `.roll--pop` (`<Roll pop>`), `.progress.is-done` (the bar turns leaf and its running light
+stops). Numbers that Roll cannot split (cents, percentages) count with `useCountUp`; live arrivals lift with
+`useLiveArrival`. Try each one at `/__motion` in the mock app.
+
+**Calm motion** (both switches): no travel, no marks, no burst, no shake; ticks and bars show their end state at
+once; sounds still play on taps. Nothing loops unless it is live (running, thinking, loading, recording, live).
 
 ### Drawn motion (entries, `draw.css`, `lib/drawIn.tsx`)
 
@@ -1860,4 +1920,6 @@ changes one is checked against this list.
 **Always know what is happening**
 - [ ] Anything that takes longer than 300 ms shows progress.
 - [ ] Success is celebrated (confetti, sparkle, a friendly toast), within the [delight moments](#motion-and-delight).
+- [ ] Every "done" ends in the same drawn tick (`<DoneTick>`): a child learns once that this tick means done. It is
+  never used for anything else, and it always comes with words ("Started!", "Uploaded").
 - [ ] Sounds and motion are never the only feedback; every state also has words.

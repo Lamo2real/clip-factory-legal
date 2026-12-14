@@ -1,9 +1,12 @@
 // "Get the app" (docs/CONTRACTS.md §12.1): one big button that fits this device, picture steps where a
 // download is impossible (iPhone), and nothing at all once the app is installed.
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { currentOs, OS_NAME, planFor, type DeviceOs, type DownloadManifest, type GetAppPlan } from "../lib/device.ts";
 import { bytes } from "../lib/format.ts";
 import { bannerSnoozed, downloadStarted, loadDownloads, promptInstall, rememberDownloaded, snoozeBanner, useInstall } from "../lib/pwa.ts";
+import { celebrate } from "../lib/celebrate.ts";
+import { useLeave } from "../lib/leave.ts";
+import { DoneTick } from "./DoneTick.tsx";
 import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 import { useToast } from "./Toasts.tsx";
 import { useAction, watchResult } from "../lib/motion.ts";
@@ -52,13 +55,30 @@ export function GetAppPanel({
   // §20.11: the newly picked device chip's label bumps (`toggle`); one handle, shown on the chosen chip only.
   const pick = useAction("toggle");
   const H = headingLevel === 1 ? "h1" : "h2";
+  // Installed while this panel is open (the browser's real appinstalled event): a win (§79 S5). The badge's tick
+  // draws itself and the pixel burst goes off from it; where the panel has no "you have it" note, it then is set down.
+  const before = useRef(installed);
+  const [won, setWon] = useState(false);
+  const badge = useRef<HTMLSpanElement>(null);
+  const { leave, leavingClass } = useLeave<"panel">();
+  useEffect(() => {
+    if (installed && !before.current) setWon(true);
+    before.current = installed;
+  }, [installed]);
+  useEffect(() => {
+    if (!won) return;
+    celebrate(badge.current, { size: "medium", tap: false });
+    if (installedNote) return;
+    const t = setTimeout(() => leave("panel", "yes", () => setWon(false)), WON_REST_MS);
+    return () => clearTimeout(t);
+  }, [won, installedNote, leave]);
 
   if (installed) {
-    if (!installedNote) return null;
+    if (!installedNote && !won) return null;
     return (
-      <section className="getapp glass" aria-labelledby={`${id}-t`} id="get-app">
-        <span className="getapp__badge" aria-hidden="true">
-          <DrawIcon name="checkCircle" size={28} />
+      <section className={`getapp glass${leavingClass("panel")}`} aria-labelledby={`${id}-t`} id="get-app">
+        <span className="getapp__badge" aria-hidden="true" ref={badge}>
+          {won ? <DoneTick size={28} /> : <DrawIcon name="checkCircle" size={28} />}
         </span>
         <H className="getapp__title" id={`${id}-t`}>
           You have the <em>app</em>
@@ -152,6 +172,9 @@ export function GetAppPanel({
     </section>
   );
 }
+
+/** How long the "you have it" panel stays after the win before it is set down (--t-celebrate). */
+const WON_REST_MS = 1400;
 
 function articleFor(os: DeviceOs) {
   return os === "ios" ? "an " : os === "mac" || os === "chromeos" ? "a " : "";
@@ -321,9 +344,28 @@ function CopyLink() {
   );
 }
 
+/**
+ * Marks a step .is-seen while it is in view: its "tap here" glow breathes three times (system.css), then rests, and
+ * plays again the next time the step comes into view. Calm motion: the CSS plays nothing.
+ */
+function useSeen<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) el.classList.toggle("is-seen", e.isIntersecting);
+    }, { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
+
 function Step({ n, title, art, children }: { n: number; title: string; art: ReactNode; children: ReactNode }) {
+  const seen = useSeen<HTMLLIElement>();
   return (
-    <li className="step">
+    <li className="step" ref={seen}>
       <span className="step__art" aria-hidden="true">
         {art}
         <span className="step__n">{n}</span>
@@ -393,9 +435,11 @@ function AddArt({ label = "Add" }: { label?: string }) {
 export function GetAppBanner() {
   const { installed } = useInstall();
   const [hidden, setHidden] = useState(() => bannerSnoozed());
+  // Not now sets the banner down (§79: an 8 px drop and a fade), then it goes. Calm motion: it goes at once.
+  const { leave, leavingClass } = useLeave<"banner">();
   if (installed || hidden) return null;
   return (
-    <aside className="getapp-banner glass" aria-label="Get the app">
+    <aside className={`getapp-banner glass${leavingClass("banner")}`} aria-label="Get the app">
       <span className="getapp-banner__icon" aria-hidden="true">
         <DrawIcon name="phone" size={22} />
       </span>
@@ -418,7 +462,7 @@ export function GetAppBanner() {
           icon="x"
           onClick={() => {
             snoozeBanner();
-            setHidden(true);
+            leave("banner", "yes", () => setHidden(true));
           }}
         >
           Not now

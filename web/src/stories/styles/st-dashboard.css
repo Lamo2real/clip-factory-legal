@@ -731,3 +731,16 @@
 }
 /* The setup's arc draws itself in through ArcDial (glass/ArcDial.tsx, glass-figures.css), the one copy every dial
    shares: the arc grows from empty to its value, then the white knob fades in at its place. */
+
+/* The setup dial fills slowly, slow in and slow out, over the celebration's length (§79 C10); its knob fades in once
+   most of the arc is drawn. Calm motion: the tokens are 0 there (glass-tokens.css), so it shows its value at once. */
+.st-setupcard__dial .st-dial__arc {
+  transition-duration: var(--st-dur-celebrate);
+}
+.st-setupcard__dial :is(.st-dial__knob, .st-dial__knob-shade) {
+  transition-duration: var(--st-dur-celebrate);
+  animation-delay: calc(var(--st-dur-celebrate) * var(--draw-fill-at));
+}
+.reduce-motion .st-setupcard__dial :is(.st-dial__arc, .st-dial__knob, .st-dial__knob-shade) {
+  transition-duration: 0ms;
+}

@@ -26,7 +26,7 @@ import { usePaged } from "../studio/hooks.ts";
 import { filterOf, MoveToSeries, SeriesSwitch, seriesQuery, useSeriesList } from "../studio/SeriesSwitch.tsx";
 import { TechDetails } from "../studio/kit.tsx";
 import { HELPER_KIND, helperName, STORAGE_WORDS, topicTitle, type ModelLookup } from "../studio/words.ts";
-import { Glass, GlassPill, MediaRow, cx } from "../glass/index.ts";
+import { FlipList, Glass, GlassPill, MediaRow, cx } from "../glass/index.ts";
 import { storiesReduceMotion } from "../prefs.ts";
 import { storiesHref } from "../routes.ts";
 import { statusWords, StButton, StError, StIcon, StLinkButton, StLoading, StMascot, StPageHead, type MascotMood, type StIconName, type StTone } from "../ui.tsx";
@@ -196,6 +196,7 @@ function FileCard({ ws, item, pictures, stories, onDelete }: { ws: string; item:
   return (
     <MediaRow
       as="li"
+      flipId={item.assetId}
       className="st-file st-glass"
       thumb={<Thumb item={item} pictures={pictures} />}
       title={
@@ -334,11 +335,11 @@ function Files({ ws, tab, storyId, stories, onClear, seriesId }: { ws: string; t
         </LibraryEmpty>
       ) : (
         <>
-          <ul className={cx("st-files", arriving && "st-lib-arriving")}>
+          <FlipList className={cx("st-files", arriving && "st-lib-arriving")} ids={shown.map((item) => item.assetId)}>
             {shown.map((item) => (
               <FileCard key={item.assetId} ws={ws} item={item} pictures={pictures} stories={stories} onDelete={(i) => remove.ask(deletable(i))} />
             ))}
-          </ul>
+          </FlipList>
           {files.hasMore ? (
             <div className="st-more-row">
               <StButton onClick={() => void files.more()}>Show more</StButton>
@@ -702,11 +703,11 @@ function Project({ ws, story, cast, stories }: { ws: string; story: Story; cast:
             return (
               <section key={g.title} className="st-group" aria-label={g.title}>
                 <h3 className="st-group__title st-plate st-display">{g.title}</h3>
-                <ul className="st-files">
+                <FlipList className="st-files" ids={items.map((item) => item.assetId)}>
                   {items.map((item) => (
                     <FileCard key={item.assetId} ws={ws} item={item} pictures={pictures} stories={stories} onDelete={(i) => remove.ask(deletable(i))} />
                   ))}
-                </ul>
+                </FlipList>
               </section>
             );
           })

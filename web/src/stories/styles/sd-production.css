@@ -38,11 +38,6 @@
   border-radius: var(--r6);
   overflow: hidden;
   box-shadow: var(--st-depth-1);
-  transition: transform var(--st-dur-hover) var(--ease-move);
-}
-
-.st-s-run__cover:hover {
-  transform: scale(1.03);
 }
 
 .st-s-run__cover:focus-visible {
@@ -554,7 +549,7 @@
 }
 
 .st-s-film__frame:hover .st-s-film__play {
-  transform: scale(1.1);
+  transform: scale(1.05);
 }
 
 .st-s-film__frame[aria-pressed="true"] .st-s-film__play {
@@ -631,4 +626,11 @@
 .st-tick {
   display: block;
   flex: none;
+}
+
+/* Being made with no cover yet (§79 C9): Pip at work in the empty frame, in the middle of it. */
+.st-s-run__blank--pip {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
 }

@@ -8,6 +8,8 @@ import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { PerfLines, type LinesLayout } from "../../components/PerfLines.tsx";
 import { PlatformStack } from "../../components/PlatformStack.tsx";
+import { Roll } from "../../components/Roll.tsx";
+import { sounds } from "../../lib/sounds.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { ActGlyph, Button, Empty, LinkButton, Skeleton } from "../../components/ui.tsx";
 import { MOMENT_LABEL, PLATFORM_LABEL, plural } from "../../lib/format.ts";
@@ -112,6 +114,11 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
   const refreshAct = useAction("refresh");
   const starAct = useAction("star");
   const toast = useToast();
+  // §79 M1: the views total when the owner tapped Refresh (null: no tap waiting). When the new numbers come in higher,
+  // the success sound plays once and "Best on" bumps once. A poll or a live update on its own stays silent.
+  const tappedViews = useRef<number | null>(null);
+  const refreshBtn = useRef<HTMLElement | null>(null);
+  const [bestBump, setBestBump] = useState(0);
   const now = useNow();
   const [stageWidth, setStageWidth] = useState<number | null>(null);
   // Until the stage is measured (one frame), guess from the window; the CSS already follows the stage itself.
@@ -192,6 +199,20 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
   // The fallback while the live connection is down: look again every minute.
   usePoll(load, live !== "live" && perf !== null, 60_000);
 
+  // §79 M1: a tapped Refresh that raised the views says so once (sound + one bump). Polls are silent.
+  const totalViews = perf?.totals.views;
+  useEffect(() => {
+    const was = tappedViews.current;
+    if (was === null || typeof totalViews !== "number" || totalViews <= was) return;
+    tappedViews.current = null;
+    sounds.play("success", refreshBtn.current);
+    setBestBump((n) => n + 1);
+  }, [totalViews]);
+  useEffect(() => {
+    if (!bestBump) return;
+    const t = setTimeout(() => setBestBump(0), 600);
+    return () => clearTimeout(t);
+  }, [bestBump]);
   // A refresh that never reported back (the numbers came while offline): fetch the page again after two minutes.
   const anyRefreshing = perf?.posts.some((p) => p.refreshing) ?? false;
   useEffect(() => {
@@ -261,8 +282,10 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
     return clip.status === "posted" || clip.status === "failed";
   };
 
-  async function refresh() {
+  async function refresh(e?: MouseEvent<HTMLButtonElement>) {
     if (!perf) return;
+    tappedViews.current = perf.totals.views;
+    refreshBtn.current = e?.currentTarget ?? null;
     setBusy(true);
     try {
       const results = await api().refreshStats(clipId);
@@ -281,6 +304,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
       if (msg.tone === "success") toast.success(msg.text, { group: "refresh" });
       else toast.info(msg.text, { group: "refresh" });
     } catch (e) {
+      tappedViews.current = null;
       refreshAct.fail({ sound: false });
       toast.error(friendlyMessage(e));
     } finally {
@@ -413,7 +437,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
                       >
                         <PlatformMark platform={platform} size={16} />
                         <span className="perf-chip__num" aria-hidden="true">
-                          {has ? compact(views) : "none yet"}
+                          {has ? <Roll n={views} text={compact(views)} pop /> : "none yet"}
                         </span>
                       </a>
                     </li>
@@ -426,14 +450,14 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
           <div className="perf__total glass glass--green">
             <p className="perf__views">
               <span className="perf__views-num" aria-hidden="true" data-metric="total">
-                {compact(perf.totals.views)}
+                <Roll n={perf.totals.views} text={compact(perf.totals.views)} pop />
               </span>
               <span className="sr-only">{full(perf.totals.views)}</span>
               <span className="perf__views-label">views on all apps</span>
             </p>
             <p className="perf__fine">(each app counts views its own way)</p>
             {best ? (
-              <p className="perf__winner" data-winner={best.platform}>
+              <p className={`perf__winner${bestBump ? " is-bumped" : ""}`} data-winner={best.platform}>
                 <span className="perf__winner-mark" aria-hidden="true">
                   <PlatformMark platform={best.platform} size={14} />
                 </span>
@@ -444,7 +468,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
                       ·{" "}
                     </span>
                     <span className="perf__winner-num" aria-hidden="true">
-                      {compact(best.views)}
+                      <Roll n={best.views} text={compact(best.views)} pop />
                     </span>
                     <span className="sr-only">{full(best.views)}</span> views
                   </span>

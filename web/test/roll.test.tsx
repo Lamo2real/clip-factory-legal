@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 let reduced = false;
 vi.mock("../src/lib/prefs.ts", async (orig) => ({ ...(await orig<object>()), prefersReducedMotion: () => reduced }));
 
-const { Roll, rollCells, ROLL_MS } = await import("../src/components/Roll.tsx");
+const { Roll, rollCells, ROLL_MS, ROLL_POP_MS } = await import("../src/components/Roll.tsx");
 
 let host: HTMLDivElement;
 let root: Root;
@@ -92,6 +92,30 @@ describe("Roll", () => {
     expect(roll().classList.contains("is-rolling")).toBe(true);
     act(() => vi.advanceTimersByTime(200));
     expect(host.textContent).toBe("1");
+  });
+});
+
+describe("Roll pop (§79)", () => {
+  const showPop = (n: number, text: string) => act(() => root.render(<Roll n={n} text={text} pop />));
+  it("pops once when the number goes up, for ROLL_POP_MS", () => {
+    showPop(812, "812");
+    expect(roll().classList.contains("roll--pop")).toBe(false);
+    showPop(849, "849");
+    expect(roll().classList.contains("roll--pop")).toBe(true);
+    act(() => vi.advanceTimersByTime(ROLL_POP_MS));
+    expect(roll().classList.contains("roll--pop")).toBe(false);
+  });
+  it("never pops going down, without the prop, or under reduced motion", () => {
+    showPop(812, "812");
+    showPop(800, "800");
+    expect(roll().classList.contains("roll--pop")).toBe(false);
+    show(800, "800");
+    show(900, "900");
+    expect(roll().classList.contains("roll--pop")).toBe(false);
+    reduced = true;
+    showPop(900, "900");
+    showPop(950, "950");
+    expect(roll().classList.contains("roll--pop")).toBe(false);
   });
 });
 

@@ -228,12 +228,13 @@ export function CampaignPage({ campaignId }: { campaignId: string }) {
             <span className={`pill pill--${isIn ? "success" : "neutral"} cr-chip`}>
               <span className="pill__text">{chip}</span>
             </span>
-          </div>
-          <div className="cr-head__check">
-            <span className="cr-quiet">Checked {relative(c.checkedAt)}</span>
-            <Button variant="glass" size="sm" icon="retry" act="retry" loading={checking} onClick={checkNow}>
-              Check now
-            </Button>
+            {/* Under the title (§79 M9), so nothing sits under the fixed Set up posting chip at the top right. */}
+            <div className="cr-head__check">
+              <span className="cr-quiet">Checked {relative(c.checkedAt)}</span>
+              <Button variant="glass" size="sm" icon="retry" act="retry" loading={checking} onClick={checkNow}>
+                Check now
+              </Button>
+            </div>
           </div>
         </header>
 
@@ -298,6 +299,28 @@ function ClipLines({ subs, onChange }: { subs: Parameters<typeof CrPostLines>[0]
   );
 }
 
+/**
+ * A bar that grows to its value when it first shows (§79 M6): empty on the first frame, then the value one frame later,
+ * so the bar's own eased transform (.progress__fill, slow in and slow out) grows it; every change after eases from the
+ * old value. Calm motion: the value at once.
+ */
+function useGrow(value: number): number {
+  const [shown, setShown] = useState(() => (prefersReducedMotion() ? value : 0));
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setShown(value);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setShown(value));
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return shown;
+}
+
+function MoneyLeftBar({ left }: { left: number }) {
+  return <Progress value={useGrow(left)} label="Money left" tone="success" />;
+}
+
 function PaySection({ c }: { c: Campaign }) {
   const me = useSessionIfAny()?.me;
   const countries = [...new Set(c.pay.flatMap((p) => countryLines(p)))]; // each once when the places match
@@ -325,7 +348,7 @@ function PaySection({ c }: { c: Campaign }) {
             Money left: {usdShort(c.budget.leftCents)} of {usdShort(c.budget.totalCents)}
             {c.budget.asOf ? ` · as of ${new Date(c.budget.asOf).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase()}` : ""}
           </p>
-          {c.budget.usedPct !== null ? <Progress value={1 - c.budget.usedPct / 100} label="Money left" tone="success" /> : null}
+          {c.budget.usedPct !== null ? <MoneyLeftBar left={1 - c.budget.usedPct / 100} /> : null}
           {chip ? (
             <span className={`pill pill--${chip === "Almost gone" ? "warn" : chip === "Half used" ? "neutral" : "success"}`}>
               <span className="pill__text">{chip}</span>

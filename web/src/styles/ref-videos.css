@@ -2,16 +2,24 @@
    Settings › Clip making › Skills. The whole card is the drop box: while videos are dragged over it, drop.css lays
    the green glass over it, and its own edge lights up (leaf), so the owner sees exactly where they land. */
 .ref-box {
-  transition:
-    box-shadow var(--dur-2) var(--ease-out),
-    background-color var(--dur-2) var(--ease-out);
+  transition: background-color var(--dur-2) var(--ease-out);
 }
-/* No edge lines (the owner's no-visible-edges rule): the card glows with a soft bone light instead, all round. */
-.ref-box.is-over {
-  box-shadow:
-    var(--glow-bone),
-    0 0 48px rgb(var(--bone-rgb) / 0.2),
-    var(--glass-shadow-panel);
+/* No edge lines (the owner's no-visible-edges rule): the card glows with a soft bone light instead, all round. The
+   glow is its own layer that fades in on opacity (a shadow is never animated, §79 L10), a close light, not a wide
+   halo. */
+.ref-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--glow-bone);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease-settle);
+}
+.ref-box.is-over::before {
+  opacity: 1;
 }
 .ref-count {
   font-size: var(--fs-small);
@@ -200,9 +208,14 @@
     animation: none;
   }
   .ref-box,
+  .ref-box::before,
   .ref-fold__q {
     transition: none;
   }
+}
+.reduce-motion .ref-box,
+.reduce-motion .ref-box::before {
+  transition: none;
 }
 .reduce-motion .ref-row {
   animation: none;

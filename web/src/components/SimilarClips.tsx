@@ -53,7 +53,7 @@ export function SimilarClips({ clipId }: { clipId: string }) {
   return (
     <section className="similar" aria-labelledby={`${id}-t`}>
       <h3 className="similar__title" id={`${id}-t`}>
-        <Icon name="sparkle" size={16} />
+        <Icon name="trend" size={16} />
         <span>Like clips that did well</span>
       </h3>
       {/* Each tile opens that clip's page (it looks like a clip card, so a tap must do what a card does). The tiles

@@ -1,6 +1,6 @@
 import type { Job, JobStatus, Step } from "../api/types.ts";
 import { duration, PLATFORM_LABEL } from "../lib/format.ts";
-import { Icon, type IconName } from "./Icon.tsx";
+import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 import { PlatformMark } from "./PlatformMark.tsx";
 import { Pill, type Tone } from "./ui.tsx";
 
@@ -14,8 +14,8 @@ export const JOB_STATUS: Record<JobStatus, { label: string; tone: Tone; icon: Ic
 };
 
 /**
- * `draw`: the job page's pill. When the job is done its tick draws itself in (once, as the pill first shows "Ready",
- * also when the job finishes while the page is open); every other state and every list keeps the plain pill.
+ * `draw`: the job just turned Ready while the owner watched (§79 L1): its tick draws itself in, once. A job that was
+ * already Ready when the page opened, every other state and every list at rest keep the plain pill.
  */
 export function JobStatusPill({ status, draw = false }: { status: JobStatus; draw?: boolean }) {
   const s = JOB_STATUS[status];
@@ -56,16 +56,30 @@ const STEP_ICON: Record<Step["status"], IconName | null> = {
   pending: null,
 };
 
-/** The pipeline as a vertical timeline. The running step pulses; finished steps fill the rail. */
-export function StepTimeline({ steps }: { steps: Step[] }) {
+/** The step ticks draw one after another this far apart when a job finishes on screen (§79 L5). */
+export const STEP_DRAW_STAGGER_MS = 50;
+
+/**
+ * The pipeline as a vertical timeline. The running step pulses; finished steps fill the rail.
+ * `draw`: the job just finished while it was watched, so each done tick draws its own line in reading order
+ * (DrawIcon, 50 ms apart; shown whole under calm motion). `fresh`: a job that has only just been started, so its first
+ * step's dot pulses once to say "it started" (jobs-lib.css .timeline__step.is-fresh).
+ */
+export function StepTimeline({ steps, draw = false, fresh = false }: { steps: Step[]; draw?: boolean; fresh?: boolean }) {
+  let done = 0;
   return (
     <ol className="timeline">
       {steps.map((s, i) => {
         const icon = STEP_ICON[s.status];
+        const at = s.status === "done" ? done++ : 0;
         return (
-          <li key={s.key} className={`timeline__step is-${s.status}`} style={{ ["--i" as string]: i }}>
+          <li key={s.key} className={`timeline__step is-${s.status}${fresh && i === 0 ? " is-fresh" : ""}`} style={{ ["--i" as string]: i }}>
             <span className="timeline__node" aria-hidden="true">
-              {icon ? <Icon name={icon} size={14} /> : null}
+              {icon && draw && s.status === "done" ? (
+                <DrawIcon name={icon} size={14} delay={at * STEP_DRAW_STAGGER_MS} />
+              ) : icon ? (
+                <Icon name={icon} size={14} />
+              ) : null}
             </span>
             <span className="timeline__text">
               <span className="timeline__label">

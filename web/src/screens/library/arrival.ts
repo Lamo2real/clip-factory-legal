@@ -5,7 +5,7 @@
 // No React state: the class and the order go straight on the list's DOM, so the list renders once, not twice before
 // the first paint and once more when the class comes off (a long task on every Library open). React leaves the class
 // alone because the className it renders never changes.
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { calmNow, DRAW_TOKENS } from "../../lib/drawIn.tsx";
 
 /** How long the arrival lasts at most: the capped wait plus one lift (then the class goes and nothing is held). */
@@ -48,4 +48,66 @@ export function useArrival(ref: RefObject<HTMLElement | null>, ready: boolean): 
       }
     }, ARRIVAL_MS);
   }, [ref, ready]);
+}
+
+/** The enterers' stagger after a filter or sort change (§78 L3): 30 ms apart, capped at --stagger-max (200). */
+export const ENTER_STAGGER_MS = 30;
+export const ENTER_STAGGER_MAX_MS = DRAW_TOKENS["--stagger-max"];
+
+/**
+ * A filter or sort changed (`key`): the cards that were not on the list before lift in (draw.css .lift-in), 30 ms
+ * apart and capped at 200 ms; the ones that stay slide by useListRise. Never on the first showing (useArrival plays
+ * that). Like useArrival, the class and the wait go straight on the DOM and come off when the lift is over.
+ * Calm motion: nothing.
+ */
+export function useEnterers(ref: RefObject<HTMLElement | null>, key: unknown): void {
+  const before = useRef<Set<string> | null>(null);
+  const lastKey = useRef<unknown>(key);
+  useLayoutEffect(() => {
+    const list = ref.current;
+    const kids = list ? (Array.from(list.children) as HTMLElement[]) : [];
+    const now = new Set(kids.map((el) => el.dataset.rise ?? "").filter(Boolean));
+    const prev = before.current;
+    const changed = !Object.is(lastKey.current, key);
+    lastKey.current = key;
+    if (list) before.current = now;
+    if (!list || !prev || !changed || calmNow()) return;
+    const bottom = window.innerHeight;
+    let i = 0;
+    for (const el of kids) {
+      const id = el.dataset.rise;
+      if (!id || prev.has(id) || el.getBoundingClientRect().top > bottom) continue;
+      el.style.setProperty("--lift-delay", `${Math.min(i++ * ENTER_STAGGER_MS, ENTER_STAGGER_MAX_MS)}ms`);
+      el.classList.add("lift-in");
+      window.setTimeout(() => {
+        el.classList.remove("lift-in");
+        el.style.removeProperty("--lift-delay");
+      }, ENTER_STAGGER_MAX_MS + DRAW_TOKENS["--dur-lift"] + 100);
+    }
+  });
+}
+
+/** How long a post that just turned Uploaded keeps its drawn tick and the leaf light fading in (--t-celebrate). */
+export const JUST_POSTED_MS = 1400;
+
+/**
+ * The posts that turned Uploaded while the card was on screen (§78 L4), each for JUST_POSTED_MS: their mark gets the
+ * drawn tick and its leaf light fades in. Posts that were Uploaded when the card first showed never count.
+ */
+export function useJustPosted(posts: readonly { postId: string; status: string }[]): ReadonlySet<string> {
+  const seen = useRef<Map<string, string> | null>(null);
+  const [just, setJust] = useState<ReadonlySet<string>>(() => new Set());
+  const sig = posts.map((p) => `${p.postId}:${p.status}`).join(" ");
+  useEffect(() => {
+    const prev = seen.current;
+    seen.current = new Map(posts.map((p) => [p.postId, p.status]));
+    if (!prev) return;
+    const fresh = posts.filter((p) => p.status === "posted" && prev.has(p.postId) && prev.get(p.postId) !== "posted").map((p) => p.postId);
+    if (!fresh.length) return;
+    setJust((s) => new Set([...s, ...fresh]));
+    // Not cleared when the posts change again: each batch always ends (a late set after unmount does nothing).
+    window.setTimeout(() => setJust((s) => new Set([...s].filter((id) => !fresh.includes(id)))), JUST_POSTED_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+  return just;
 }

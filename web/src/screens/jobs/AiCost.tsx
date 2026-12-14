@@ -1,5 +1,5 @@
-// "What this cost" (docs/CONTRACTS.md §51): the AI's bill for one job, in one small block. The total is big, the tokens
-// sit under it, and one fold lists each model, Transcribe and the voice of the takes (§55). Numbers roll when they change (a running job's cost keeps growing). A
+// "What this cost" (docs/CONTRACTS.md §51): the AI's bill for one job, in one small block. The total is big; one fold holds
+// the tokens and lists each model, Transcribe and the voice of the takes (§55). Numbers roll when they change (a running job's cost keeps growing). A
 // failed or stopped job shows what it spent so far. Old jobs have no cost: nothing is drawn.
 import type { Job } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
@@ -28,16 +28,17 @@ export function AiCostBlock({ job, arriving = false, at = 0 }: { job: Job; arriv
         {cost.estimated ? <span className="ai-cost__about">about </span> : null}
         <Roll n={cost.totalDollars} text={dollars(cost.totalDollars)} />
       </p>
-      <p className="ai-cost__tokens">
-        <Roll n={cost.totalTokens} text={tokens(cost.totalTokens)} /> tokens
-        {cost.transcribe ? <span> · {minutes(cost.transcribe.minutes)} of sound</span> : null}
-      </p>
       <details className="cr-fold ai-cost__fold">
         <summary className="cr-fold__q">
           <span>See the details</span>
           <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
         </summary>
         <div className="cr-fold__body">
+          {/* The token and minute counts are for the curious: the dollar figure above says it (§79 L5). */}
+          <p className="ai-cost__tokens">
+            <Roll n={cost.totalTokens} text={tokens(cost.totalTokens)} /> tokens
+            {cost.transcribe ? <span> · {minutes(cost.transcribe.minutes)} of sound</span> : null}
+          </p>
           <ul className="ai-cost__rows">
             {cost.models.map((m) => (
               <li key={m.key} className="ai-cost__row">

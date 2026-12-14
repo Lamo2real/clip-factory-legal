@@ -1,4 +1,4 @@
-import { useEffect, useRef, type AnimationEvent } from "react";
+import { useEffect, useRef, useState, type AnimationEvent } from "react";
 import { api } from "../../api/index.ts";
 import { Cover } from "../../components/Cover.tsx";
 import { MEDIA_FRESH_MS } from "../../lib/media.ts";
@@ -24,6 +24,12 @@ import { CampaignsRow } from "./CampaignsRow.tsx";
 import { LiveLine } from "../jobs/LiveLine.tsx";
 import { jobPercent, jobProgress } from "../../lib/jobProgress.ts";
 import { lift, liftAt, useArrival } from "../../lib/arrival.ts";
+import { DoneTick } from "../../components/DoneTick.tsx";
+import { celebrate } from "../../lib/celebrate.ts";
+import { useLeave } from "../../lib/leave.ts";
+import { useListRise } from "../../lib/listRise.ts";
+import { useLiveArrival } from "../../lib/liveArrival.ts";
+import { cropMarks } from "../../lib/pixel.ts";
 
 const NO_SKIPS: readonly Platform[] = [];
 
@@ -83,6 +89,20 @@ export function Home() {
   const inReview = (c: Clip) => c.status === "review";
   // The covers lift in one after another the first time they show (not on a live update).
   const arriving = useArrival(!!view);
+  // A clip that lands while he watches lifts in on its own, framed once by the pixel crop marks (§79).
+  const teaserIds = view ? view.review.slice(0, TEASERS_MAX).map((c) => c.clipId) : [];
+  const arrived = useLiveArrival(teaserIds, !!view);
+  const cards = useRef<HTMLDivElement>(null);
+  const shownTeasers = teaserIds.join(",");
+  const lastTeasers = useRef<string | null>(null);
+  useEffect(() => {
+    const was = lastTeasers.current;
+    lastTeasers.current = shownTeasers;
+    if (was === null || !shownTeasers) return;
+    const before = new Set(was.split(","));
+    const newest = shownTeasers.split(",").find((id) => !before.has(id));
+    if (newest) void cropMarks(cards.current?.querySelector(`[data-clip="${newest}"]`) ?? null, "arrive");
+  }, [shownTeasers]);
   useLiveEvents(
     (e) => {
       if (e.type === "job") setData((d) => (d ? { ...d, jobs: applyJobEvent(d.jobs, e, 6) } : d));
@@ -118,6 +138,7 @@ export function Home() {
             Clips worth <Swash>posting</Swash>.
           </h1>
           <p className="hero__lede">Paste a link. Clip Factory makes short clips. You pick the best ones.</p>
+          <LiveStrip jobs={working} />
           <NewJobForm />
         </div>
         <div className="hero__side">
@@ -144,14 +165,14 @@ export function Home() {
             Go to Review
           </LinkButton>
         </div>
-        <div className="home-row__cards">
+        <div className="home-row__cards" ref={cards}>
           {failed ? (
             <div className="home-row__error">
               <ErrorPanel message={failed} onRetry={() => void reload()} />
             </div>
           ) : view ? (
             // Six at most: the row shows as many as its width holds (2 on a phone, up to 6 on a big screen).
-            view.review.slice(0, TEASERS_MAX).map((c, i) => <ClipTeaser key={c.clipId} clip={c} arriving={arriving} i={i} />)
+            view.review.slice(0, TEASERS_MAX).map((c, i) => <ClipTeaser key={c.clipId} clip={c} arriving={arriving} fresh={arrived(c.clipId)} i={i} />)
           ) : (
             Array.from({ length: TEASERS_MAX }, (_, i) => <Skeleton key={i} className="teaser-skel" />)
           )}
@@ -178,9 +199,59 @@ export function Home() {
   );
 }
 
+/** How long a finished job stays in Working now with its full bar and drawn tick before it is set down (§79 H3). */
+export const WORKING_DONE_MS = 900;
+
+/**
+ * The jobs that just finished while Home was open: kept on screen a moment as "done" (a full leaf bar and the drawn
+ * tick), then set down. A job already ready when Home first loads never shows here.
+ */
+function useFinishing(jobs: Job[] | null): ReadonlySet<string> {
+  const was = useRef<ReadonlySet<string> | null>(null);
+  const [finishing, setFinishing] = useState<ReadonlySet<string>>(() => new Set());
+  const ids = jobs?.filter((j) => j.status === "running" || j.status === "queued").map((j) => j.jobId) ?? null;
+  const key = ids?.join(",") ?? null;
+  const readyKey = jobs?.filter((j) => j.status === "ready").map((j) => j.jobId).join(",") ?? "";
+  useEffect(() => {
+    if (key === null) return;
+    const now = new Set(key ? key.split(",") : []);
+    const ready = new Set(readyKey ? readyKey.split(",") : []);
+    const before = was.current;
+    was.current = now;
+    if (!before) return;
+    const done = [...before].filter((id) => !now.has(id) && ready.has(id));
+    if (done.length) setFinishing((f) => new Set([...f, ...done]));
+  }, [key, readyKey]);
+  return finishing;
+}
+
 function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: boolean; onRetry: () => void }) {
-  const working = jobs?.filter((j) => j.status === "running" || j.status === "queued") ?? [];
+  const finishing = useFinishing(jobs);
+  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
+  const { leave, leavingClass } = useLeave<string>();
+  const shown =
+    jobs?.filter((j) => j.status === "running" || j.status === "queued" || (finishing.has(j.jobId) && !gone.has(j.jobId) && j.status === "ready")) ?? [];
+  const working = shown.slice(0, 3);
   const latest = jobs?.find((j) => j.status === "ready");
+  const list = useRef<HTMLUListElement>(null);
+  const rowsKey = working.map((j) => j.jobId).join(",");
+  // The rows under a job that was set down slide up into its place (transform only).
+  useListRise(list, rowsKey);
+  // Each job that finishes here: one small pixel win at its row (once, only while he is looking), then it is set down.
+  const doneKey = working.filter((j) => j.status === "ready").map((j) => j.jobId).join(",");
+  const played = useRef(new Set<string>());
+  useEffect(() => {
+    if (!doneKey) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (const id of doneKey.split(",")) {
+      if (played.current.has(id)) continue;
+      played.current.add(id);
+      const row = list.current?.querySelector(`[data-rise="${id}"]`) ?? null;
+      if (document.visibilityState === "visible") celebrate(row, { size: "small", tap: false, once: `job-done-${id}` });
+      timers.push(setTimeout(() => leave(id, "yes", () => setGone((g) => new Set([...g, id]))), WORKING_DONE_MS));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [doneKey, leave]);
   return (
     <aside className="working glass" aria-labelledby="working-title">
       <div className="working__head">
@@ -204,31 +275,46 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
           <Skeleton className="line-skel" />
         </>
       ) : working.length ? (
-        <ul className="working__list" aria-live="polite">
-          {working.slice(0, 3).map((j) => {
+        <ul className="working__list" aria-live="polite" ref={list}>
+          {working.map((j) => {
             const step = j.steps.find((s) => s.status === "running");
+            const done = j.status === "ready";
+            const pct = jobPercent(j);
             return (
-              <li key={j.jobId}>
+              <li key={j.jobId} data-rise={j.jobId} className={`${done ? "is-done" : ""}${leavingClass(j.jobId)}`}>
                 <A href={`/jobs/${j.jobId}`} className="working__job">
                   <span className="working__mark">
                     <PlatformMark platform={j.source.platform} size={18} />
                   </span>
                   <span className="working__text">
                     <span className="working__name clamp-1">{j.source.title ?? j.source.url ?? "Video"}</span>
-                    <LiveLine
-                      job={j}
-                      compact
-                      className="working__step"
-                      fallback={
-                        <span className="working__step clamp-1">
-                          {j.status === "queued" ? "Waiting to start" : (step?.message ?? step?.label ?? "Working")}
-                        </span>
-                      }
-                    />
+                    {done ? (
+                      <span className="working__step clamp-1">Done</span>
+                    ) : (
+                      <LiveLine
+                        job={j}
+                        compact
+                        className="working__step"
+                        fallback={
+                          <span className="working__step clamp-1">
+                            {j.status === "queued" ? "Waiting to start" : (step?.message ?? step?.label ?? "Working")}
+                          </span>
+                        }
+                      />
+                    )}
                   </span>
-                  <span className="working__pct">{jobPercent(j)}%</span>
+                  {done ? (
+                    <span className="working__pct working__pct--done">
+                      <span className="sr-only">Done</span>
+                      <DoneTick size={22} />
+                    </span>
+                  ) : (
+                    <span className="working__pct">
+                      <Roll n={pct} text={`${pct}%`} />
+                    </span>
+                  )}
                 </A>
-                <Progress value={jobProgress(j)} label={`${j.source.title ?? "Job"} progress`} />
+                <Progress value={done ? 1 : jobProgress(j)} label={`${j.source.title ?? "Job"} progress`} tone={done ? "success" : "primary"} />
               </li>
             );
           })}
@@ -245,6 +331,25 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
         </p>
       )}
     </aside>
+  );
+}
+
+/**
+ * Phones and narrow windows (under 1100 px): Working now sits far below the form, so the job being made shows as one
+ * line under the hero's title: where it comes from, its name and its eased bar. Taps open the job. None: no line.
+ */
+function LiveStrip({ jobs }: { jobs: Job[] }) {
+  const j = jobs.find((x) => x.status === "running") ?? jobs[0];
+  if (!j) return null;
+  const pct = jobPercent(j);
+  return (
+    <A href={`/jobs/${j.jobId}`} className="live-strip tap" aria-label={`${j.source.title ?? "Video"}: ${pct}%`}>
+      <PlatformMark platform={j.source.platform} size={16} />
+      <span className="live-strip__name clamp-1">{j.source.title ?? j.source.url ?? "Video"}</span>
+      <span className="live-strip__bar" aria-hidden="true">
+        <Progress value={jobProgress(j)} label="" />
+      </span>
+    </A>
   );
 }
 
@@ -280,9 +385,9 @@ function CoverStack({ clips }: { clips: Clip[] | null }) {
   );
 }
 
-function ClipTeaser({ clip, arriving = false, i = 0 }: { clip: Clip; arriving?: boolean; i?: number }) {
+function ClipTeaser({ clip, arriving = false, fresh = "", i = 0 }: { clip: Clip; arriving?: boolean; fresh?: string; i?: number }) {
   return (
-    <A href={`/review#clip-${clip.clipId}`} className={`teaser glass${lift(arriving, i)}`} style={liftAt(i)}>
+    <A href={`/review#clip-${clip.clipId}`} className={`teaser glass${fresh || lift(arriving, i)}`} style={fresh ? undefined : liftAt(i)} data-clip={clip.clipId}>
       <span className="teaser__media">
         <Cover clipId={clip.clipId} src={clip.coverUrl} />
         <span className="teaser__tag">{MOMENT_LABEL[clip.momentType]}</span>

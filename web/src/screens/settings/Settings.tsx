@@ -113,6 +113,9 @@ export function Settings({
   }
   const tree = treeSlug ? findTree(treeSlug) : undefined;
   const branch = tree && branchSlug ? findBranch(tree, branchSlug) : undefined;
+  // Deeper in the tree reads forward: a branch's content slides in from the reading side, and Back from the other.
+  const depth = skill || bank || getPaid || contentRewards || platform ? 3 : branch ? 2 : tree ? 1 : 0;
+  const enter = useEnterSide(depth, `${tree?.slug ?? ""}/${branch?.slug ?? ""}/${depth}`);
 
   return (
     <div className="page settings">
@@ -142,7 +145,7 @@ export function Settings({
               <SetupPlatform key={platform} platform={platform} />
             </>
           ) : tree && branch ? (
-            <BranchPage tree={tree} branch={branch} />
+            <BranchPage tree={tree} branch={branch} enter={enter} />
           ) : tree ? (
             <TreePage tree={trees.find((t) => t.slug === tree.slug) ?? tree} />
           ) : (
@@ -378,7 +381,21 @@ const FOUND_MS = 2000;
 /** How long an apple that draws once its data has loaded is waited for. */
 const WAIT_FOR_MS = 10_000;
 
-function BranchPage({ tree, branch }: { tree: Tree; branch: Branch }) {
+/**
+ * Which side the page came from (§79 E4): 1 when he went deeper (or across), -1 when he went back up, 0 on the first
+ * page of a visit (a page that just opens never slides). Worked out once per page change, during render.
+ */
+function useEnterSide(depth: number, key: string): -1 | 0 | 1 {
+  const [seen, setSeen] = useState<{ key: string; depth: number; side: -1 | 0 | 1 }>({ key, depth, side: 0 });
+  if (seen.key !== key) {
+    const side = depth >= seen.depth ? 1 : -1;
+    setSeen({ key, depth, side });
+    return side;
+  }
+  return seen.side;
+}
+
+function BranchPage({ tree, branch, enter = 0 }: { tree: Tree; branch: Branch; enter?: -1 | 0 | 1 }) {
   const hash = useHash();
   // Your bank's "Pick my country" (§40.5.5) comes here with ?back= the bank page: its way back stays in view (pinned at
   // the bottom right) for as long as that ?back= is in the address. Read on every draw, so another branch reached in
@@ -450,7 +467,12 @@ function BranchPage({ tree, branch }: { tree: Tree; branch: Branch }) {
           <p className="page-head__lede">{branch.line}</p>
         </div>
       </header>
-      <div className="branch-body" ref={body}>
+      {/* Keyed on the branch so its slide (settings.css .branch-in) plays again on each branch; the page around it stays. */}
+      <div
+        key={branch.slug}
+        className={`branch-body${enter ? ` branch-in${enter < 0 ? " is-back" : ""}` : ""}`}
+        ref={body}
+      >
         {render?.()}
       </div>
       {back ? (

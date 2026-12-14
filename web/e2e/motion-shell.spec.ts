@@ -27,14 +27,14 @@ test.describe("motion: shell (APPLY d)", () => {
     test("the collapse icon turns 180° with the menu, and does not turn under reduced motion", async ({ page }) => {
       await page.goto("/");
       await settle(page);
-      const toggle = page.locator("nav.sidebar").getByRole("button", { name: "Collapse menu" });
+      const toggle = page.locator("nav.sidebar").getByRole("button", { name: "Hide menu" });
       const turn = toggle.locator(".act-turn");
       // Open: turned 180° (the panel glyph inside is drawn pre-turned, so it reads the usual way round).
       await expect.poll(() => turn.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix\(-1, /);
       expect(await turn.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0.24s");
       const before = await toggle.evaluate((el) => (el as HTMLElement).offsetWidth);
       await toggle.click();
-      const expand = page.locator("nav.sidebar").getByRole("button", { name: "Expand menu" });
+      const expand = page.locator("nav.sidebar").getByRole("button", { name: "Show menu" });
       await expect.poll(() => expand.locator(".act-turn").evaluate((el) => getComputedStyle(el).transform)).toBe("none");
       expect(await expand.evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(before);
       await expand.click();
@@ -42,6 +42,69 @@ test.describe("motion: shell (APPLY d)", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const reduced = page.locator("nav.sidebar .sidebar__toggle .act-turn");
       expect(Number.parseFloat(await reduced.evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(0.01);
+    });
+  });
+
+  test.describe("sidebar fold (§79 S1)", () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test("the words fade first, the rail snaps, and the page follows by transform alone", async ({ page }) => {
+      // Every WAAPI slide started on the page, by element and id (read back after the fold).
+      await page.addInitScript(() => {
+        const slides: string[] = [];
+        (window as unknown as { __slides: string[] }).__slides = slides;
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, frames, options) {
+          const id = typeof options === "object" && options ? options.id ?? "" : "";
+          const keys = Array.isArray(frames) ? frames.flatMap((f) => Object.keys(f).filter((k) => k !== "offset" && k !== "easing")) : [];
+          slides.push(`${this.tagName.toLowerCase()}.${(this as HTMLElement).className}|${id}|${[...new Set(keys)].join(",")}`);
+          return animate.call(this, frames, options);
+        };
+        // Each state the rail's classes pass through, in order (a fade of 140 ms is too short to poll for).
+        const states: string[] = [];
+        (window as unknown as { __states: string[] }).__states = states;
+        new MutationObserver((list) => {
+          for (const m of list) {
+            const el = m.target as HTMLElement;
+            if (!el.matches?.("nav.sidebar")) continue;
+            const state = ["is-folding", "is-opening", "is-collapsed"].filter((c) => el.classList.contains(c)).join(" ");
+            if (states.at(-1) !== state) states.push(state);
+          }
+        }).observe(document, { attributes: true, attributeFilter: ["class"], subtree: true });
+      });
+      await page.goto("/");
+      await settle(page);
+      const nav = page.locator("nav.sidebar");
+      // Nothing of the layout transitions: the rail's width and the page's padding change in one frame.
+      expect(await nav.evaluate((el) => getComputedStyle(el).transitionProperty)).not.toMatch(/width/);
+      expect(await page.locator(".shell").evaluate((el) => getComputedStyle(el).transitionProperty)).not.toMatch(/padding/);
+      await nav.getByRole("button", { name: "Hide menu" }).click();
+      await expect(nav).toHaveClass(/is-collapsed/);
+      // The words faded out before the rail folded.
+      const states = () => page.evaluate(() => (window as unknown as { __states: string[] }).__states).then((all) => all.slice(all.indexOf("is-folding")));
+      expect(await states()).toEqual(["is-folding", "is-collapsed"]);
+      const slides = await page.evaluate(() => (window as unknown as { __slides: string[] }).__slides);
+      const follow = slides.filter((s) => s.includes("|page-follow|"));
+      expect(follow.length).toBe(1);
+      expect(follow[0]).toMatch(/^main\.main\b[^|]*\|page-follow\|transform$/);
+      // The glass rail itself is never scaled or clipped.
+      expect(slides.filter((s) => s.startsWith("nav."))).toEqual([]);
+      await nav.getByRole("button", { name: "Show menu" }).click();
+      await expect(nav).not.toHaveClass(/is-collapsed/);
+      await expect(nav).not.toHaveClass(/is-opening/);
+      await expect(nav.locator(".sidebar__label").first()).toHaveCSS("opacity", "1");
+      // Opened with its words at 0 first, then they faded in.
+      expect(await states()).toEqual(["is-folding", "is-collapsed", "is-opening", ""]);
+    });
+
+    test("calm motion: the fold is instant and the page does not slide", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/");
+      await settle(page);
+      const nav = page.locator("nav.sidebar");
+      await nav.getByRole("button", { name: "Hide menu" }).click();
+      await expect(nav).toHaveClass(/is-collapsed/);
+      expect(await page.locator(".shell > .main").evaluate((el) => el.getAnimations().length)).toBe(0);
     });
   });
 

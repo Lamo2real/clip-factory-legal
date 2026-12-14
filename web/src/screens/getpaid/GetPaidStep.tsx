@@ -3,9 +3,10 @@
 // lines, Copy chips, "If you see X, do Y" hints and the green answer. A step Clip Factory can see ticks itself and
 // says how ("YouTube says you're in"); a step it can't see has the green answer. A done step folds to a tick row that
 // says who said so. A `phone` step on a computer says to use the phone and has no Open.
+import { DoneTick } from "../../components/DoneTick.tsx";
 import { Fragment, useState, type ReactNode } from "react";
 import type { Platform } from "../../api/types.ts";
-import { DrawIcon, Icon } from "../../components/Icon.tsx";
+import { Icon } from "../../components/Icon.tsx";
 import { Button } from "../../components/ui.tsx";
 import { phoneApp } from "../../getpaid/index.ts";
 import type { GetPaidStep as Step } from "../../getpaid/types.ts";
@@ -33,7 +34,8 @@ export function StepTick({ done }: { done: boolean }) {
     setFresh(done);
   }
   if (!done) return null;
-  return fresh ? <DrawIcon name="check" size={22} /> : <Icon name="check" size={22} />;
+  // Done this visit: the one drawn "done" tick (§79 DoneTick); done before: the plain tick at rest.
+  return fresh ? <DoneTick size={22} /> : <Icon name="check" size={22} />;
 }
 
 /** Who said a done step is done: the platform's words, or "You said it's done". */

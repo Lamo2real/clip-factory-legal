@@ -466,7 +466,7 @@ line moved, the label decides. Durations come from §20.3 unless stated.
 
 | Control | Kind | Notes |
 |---|---|---|
-| Nav.tsx:53 Collapse / Expand menu | state | the icon turns 180° (240 ms) |
+| Nav.tsx:53 Hide / Show menu | state | the icon turns 180° (240 ms) |
 | Nav.tsx:64 brand, :76 sidebar items, :101 Get the app, :117 N jobs working, :135 tab bar items | press | existing 0.97 / 0.88 press stays |
 | GetApp.tsx:65 Go home, :369 Show me, :377 Not now | press | |
 | GetApp.tsx:107 Checking downloads | none | |

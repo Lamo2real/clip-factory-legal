@@ -2,13 +2,14 @@ import { useState, type ReactNode } from "react";
 import type { Job } from "../../api/types.ts";
 import { lineWords, useJobLive, useNow } from "../../lib/jobLive.ts";
 import { JobNote } from "./JobNote.tsx";
+import { Icon } from "../../components/Icon.tsx";
 
 type LiveJob = Pick<Job, "jobId" | "status" | "run" | "live" | "note" | "steps">;
 
 /**
  * What the job is doing right now, in one line under the progress bar (CONTRACTS §31): a big plain sentence
- * ("Cutting clip 3 of 10"), a small grey detail ("0:41 of 0:58") and a tiny "what is running" line
- * ("ffmpeg · 1080×1920 · 30 fps"). Updated live over the shared connection. Before the first line arrives the job's
+ * ("Cutting clip 3 of 10"), a small grey detail ("0:41 of 0:58") and, folded under "See the details", a tiny
+ * "what is running" line ("ffmpeg · 1080×1920 · 30 fps"). Updated live over the shared connection. Before the first line arrives the job's
  * own note shows (JobNote); once the job ends, nothing.
  *
  * `compact`: one line with an ellipsis, no "what is running" line, for the Jobs list and Home's "Working now". It
@@ -64,10 +65,17 @@ export function LiveLine({
           {words.text}
         </p>
         {words.detail ? <p className="live-line__detail clamp-1">{words.detail}</p> : null}
+        {/* The "what is running" line is for the curious: folded, so the card says one thing (§79 L5). */}
         {words.tech ? (
-          <p className="live-line__tech clamp-1" translate="no">
-            {words.tech}
-          </p>
+          <details className="live-line__fold">
+            <summary className="live-line__fold-q">
+              <span>See the details</span>
+              <Icon name="chevronRight" size={16} className="icon live-line__fold-chev act-turn" />
+            </summary>
+            <p className="live-line__tech clamp-1" translate="no">
+              {words.tech}
+            </p>
+          </details>
         ) : null}
       </div>
       <p className="sr-only" role="status" aria-live="polite">

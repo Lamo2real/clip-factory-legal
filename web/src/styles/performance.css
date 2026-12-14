@@ -350,8 +350,9 @@
 /* The on-state tilt sits on the motion wrapper, not the icon: a transformed icon would make its .act__item box
    scroll (the overflow rule) even at rest. The act-star spin ends at 360deg on the item, so the pose is the same. */
 .star-btn .act {
-  /* §20 star (owner-requested): the on-state pose keeps its spring. */
-  transition: transform var(--dur-3) var(--ease-spring);
+  /* §20 star (owner-requested): the on-state pose keeps its spring. §79 names that curve --ease-pop (same value): a
+     celebration kind, the only kind allowed to overshoot. */
+  transition: transform var(--dur-3) var(--ease-pop);
 }
 .star-btn.is-on .act {
   transform: rotate(-12deg) scale(1.12);
@@ -607,8 +608,36 @@
 .perf--draw .pstack .spark {
   --draw-delay: calc(var(--perf-lift-at, 0ms) + var(--dur-lift) * 0.5);
 }
+/* One accent (§79 M10): only the best platform's line is vermilion; the others step back to the ink at a lower
+   strength (still over 3:1 on the glass, in every look), so the eye finds the winner first. */
+.spark:not(.is-best) .spark__line {
+  stroke-opacity: 0.6;
+}
 .spark.is-best .spark__line {
   stroke: var(--vermilion);
+}
+/* The crown pops once as the page first draws (after the cards have lifted): up from small to 1.04 and back on
+   --ease-pop, never again. Calm motion (no .perf--draw): it is simply there. */
+.perf--draw .pstack__crown {
+  animation: crown-pop var(--t-move) var(--ease-pop) calc(var(--perf-lift-at, 0ms) + var(--dur-lift)) backwards;
+}
+@keyframes crown-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .perf--draw .pstack__crown {
+    animation: none;
+  }
+}
+html.reduce-motion .perf--draw .pstack__crown {
+  animation: none;
 }
 
 /* ---------- Stage ≥ 620 px: two rows on a six-track grid; Facebook and X sit in the row-1 gutters ---------- */
@@ -1147,4 +1176,23 @@
 .perf-followers__fine {
   color: var(--ink-2);
   font-size: var(--fs-small);
+}
+
+/* §79 M1: after a tapped Refresh raised the views, "Best on" bumps once (1.04 and back on --ease-pop). A poll never
+   plays it. Calm motion: no bump. */
+.perf__winner.is-bumped {
+  animation: perf-bump 240ms var(--ease-pop) both;
+}
+@keyframes perf-bump {
+  50% {
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .perf__winner.is-bumped {
+    animation: none;
+  }
+}
+html.reduce-motion .perf__winner.is-bumped {
+  animation: none;
 }

@@ -65,7 +65,7 @@ export function MoneyBranch() {
     if (!back) return;
     const { ok, text } = resultCopy(back.result, PLATFORM_LABEL[back.platform]);
     if (ok) {
-      burst(undefined, 120);
+      burst(undefined, 120, { look: "pixel" });
       toast.success(text, { group: "money-result" });
       void checkNow(true);
     } else {

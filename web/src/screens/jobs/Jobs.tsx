@@ -7,9 +7,8 @@ import { useToast } from "../../components/Toasts.tsx";
 import { A, Button, Empty, ErrorPanel, LinkButton, PageHeader, Progress, Skeleton } from "../../components/ui.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { useSession } from "../../app/session.tsx";
-import { deleteWithUndo, useDeletedJobs } from "../../lib/jobDeletes.ts";
+import { deleteWithUndo, onJobsBack, useDeletedJobs } from "../../lib/jobDeletes.ts";
 import { DeleteJobsSheet, isWorking } from "./DeleteJobsSheet.tsx";
-import { burst } from "../../lib/confetti.ts";
 import { useAction } from "../../lib/motion.ts";
 import { aiCostOf, listCost } from "../../lib/aiCost.ts";
 import { plural, relative } from "../../lib/format.ts";
@@ -21,6 +20,10 @@ import { LiveLine } from "./LiveLine.tsx";
 import { mergeJobs, pollLimit } from "./mergeJobs.ts";
 import { jobPercent, jobProgress } from "../../lib/jobProgress.ts";
 import { LIFT_ITEMS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
+import { useListRise } from "../../lib/listRise.ts";
+import { useLiveArrival } from "../../lib/liveArrival.ts";
+import { crumble, readyBurst, riseOf, useDoneBar, useJustReady, useReturning } from "./jobMotion.ts";
+import "../../styles/jobs-lib.css";
 
 /** Show older jobs loads more below: its chevron points and steps down (§20.3 `--act-dir`). */
 const DOWN = { "--act-dir-in": "90deg" } as CSSProperties;
@@ -53,6 +56,15 @@ export function Jobs() {
   const chosen = jobs.filter((j) => picked.has(j.jobId));
   // The rows lift in one after another the first time the list shows (not on a live update or in Select).
   const arriving = useArrival(jobs.length > 0);
+  // §79: a job that turns up later lifts in on its own; when one leaves, the rows below close the gap by transform
+  // (never height); Undo steps it back in; a job that finishes on screen shows its bar as done for a moment.
+  const list = useRef<HTMLUListElement>(null);
+  const ids = jobs.map((j) => j.jobId);
+  useListRise(list, ids.join(" "));
+  const arrived = useLiveArrival(ids, !!data);
+  const returning = useReturning(list);
+  useEffect(() => onJobsBack(returning));
+  const ready = useJustReady();
 
   function stopSelecting() {
     setSelecting(false);
@@ -94,6 +106,8 @@ export function Jobs() {
   function remove(list: Job[], clips: "keep" | "delete", review: Record<string, number>) {
     setAsking(null);
     stopSelecting();
+    // The rows crumble where they were (pixel moments, §79 L2) while they leave at the tap and Undo comes up.
+    crumble(list.map((j) => riseOf(document, j.jobId)));
     deleteWithUndo(
       list.map((j) => ({ jobId: j.jobId, working: isWorking(j), reviewClips: review[j.jobId] ?? 0 })),
       clips,
@@ -108,7 +122,8 @@ export function Jobs() {
       const before = seen.current.get(j.jobId);
       if (before && before !== "ready" && j.status === "ready") {
         seen.current.set(j.jobId, "ready");
-        burst();
+        ready.mark(j.jobId);
+        readyBurst(riseOf(list.current, j.jobId));
         toast.success(`${jobTitle(j)} is ready with ${plural(j.clipCount, "clip")}.`);
       }
     }
@@ -205,15 +220,20 @@ export function Jobs() {
         </Empty>
       ) : null}
       {jobs.length ? (
-        <ul className={`job-list${selecting ? " is-selecting" : ""}`} aria-label={selecting ? "Pick jobs to delete" : undefined}>
+        <ul ref={list} className={`job-list${selecting ? " is-selecting" : ""}`} aria-label={selecting ? "Pick jobs to delete" : undefined}>
           {jobs.map((j, i) => (
-            <li key={j.jobId} className="job-item" style={liftAt(i)}>
+            <li key={j.jobId} className="job-item" style={liftAt(i)} data-rise={j.jobId}>
               {selecting ? (
                 <PickRow job={j} on={picked.has(j.jobId)} onToggle={() => toggle(j.jobId)} />
               ) : (
                 <>
                   {/* The glass row lifts itself (never its <li>, so its see-through blur never snaps at the end). */}
-                  <JobRow job={j} arriving={arriving && i < LIFT_ITEMS} />
+                  <JobRow
+                    job={j}
+                    arriving={arriving && i < LIFT_ITEMS}
+                    extra={arrived(j.jobId)}
+                    done={ready.just.has(j.jobId) ? (ready.fading.has(j.jobId) ? "fading" : "on") : null}
+                  />
                   <button
                     type="button"
                     className={`icon-btn job-item__delete${lift(arriving, i)}`}
@@ -230,7 +250,7 @@ export function Jobs() {
         </ul>
       ) : null}
       {selecting ? (
-        <div className="select-bar glass" role="toolbar" aria-label="Picked jobs">
+        <div className="select-bar select-bar--in glass" role="toolbar" aria-label="Picked jobs">
           <p className="select-bar__count" aria-live="polite">
             {chosen.length ? `${plural(chosen.length, "job")} picked` : "Tap the jobs to delete"}
           </p>
@@ -282,7 +302,7 @@ function PickRow({ job, on, onToggle }: { job: Job; on: boolean; onToggle: () =>
       role="checkbox"
       aria-checked={on}
       aria-label={jobTitle(job)}
-      className={`job-row job-row--pick glass${on ? " is-on" : ""}`}
+      className={`job-row job-row--pick glass tap${on ? " is-on" : ""}`}
       onClick={onToggle}
     >
       <RowParts job={job} />
@@ -293,17 +313,27 @@ function PickRow({ job, on, onToggle }: { job: Job; on: boolean; onToggle: () =>
   );
 }
 
-function JobRow({ job, arriving = false }: { job: Job; arriving?: boolean }) {
+/**
+ * `extra`: a live arrival's classes (lift-in is-new). `done`: the job just turned Ready on screen (§79 L1): its bar
+ * stays, full and done, the tick draws and one sheen crosses the row; then ("fading") the bar fades and goes.
+ */
+function JobRow({ job, arriving = false, extra = "", done = null }: { job: Job; arriving?: boolean; extra?: string; done?: "on" | "fading" | null }) {
   return (
-    <A href={`/jobs/${job.jobId}`} className={`job-row glass${lift(arriving)}`} data-help={job.status === "failed" ? "failed-job" : undefined}>
-      <RowParts job={job} />
+    <A
+      href={`/jobs/${job.jobId}`}
+      className={`job-row glass${lift(arriving)}${extra}${done ? " done-sweep" : ""}`}
+      data-help={job.status === "failed" ? "failed-job" : undefined}
+    >
+      <RowParts job={job} done={done} />
     </A>
   );
 }
 
-function RowParts({ job }: { job: Job }) {
+function RowParts({ job, done = null }: { job: Job; done?: "on" | "fading" | null }) {
   const working = isWorking(job);
   const step = job.steps.find((s) => s.status === "running");
+  const bar = useRef<HTMLSpanElement>(null);
+  useDoneBar(bar, !!done);
   return (
     <>
       <SourceThumb job={job} className="job-row__thumb" />
@@ -329,12 +359,16 @@ function RowParts({ job }: { job: Job }) {
               }
             />
           </span>
+        ) : done && job.status === "ready" ? (
+          <span ref={bar} className={`job-row__progress job-row__progress--done${done === "fading" ? " is-fading" : ""}`} aria-hidden="true">
+            <Progress value={1} label={`${jobTitle(job)} progress`} tone="success" />
+          </span>
         ) : job.status === "failed" && job.error ? (
           <span className="job-row__error user-text">{job.error}</span>
         ) : null}
       </span>
       <span className="job-row__side">
-        <JobStatusPill status={job.status} />
+        <JobStatusPill status={job.status} draw={!!done} />
         {job.status === "ready" ? <span className="job-row__count">{plural(job.clipCount, "clip")}</span> : null}
         {job.status === "ready" && aiCostOf(job) ? <span className="job-row__cost">{listCost(aiCostOf(job)!)}</span> : null}
       </span>

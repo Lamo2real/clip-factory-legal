@@ -24,7 +24,7 @@ import { storiesGoLater, useAppActive } from "../pane.tsx";
 import { storiesReduceMotion } from "../prefs.ts";
 import { useLoad, usePoll } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";
-import { starBurst } from "../ui.tsx";
+import { starBurst, StMascot } from "../ui.tsx";
 import {
   isCar,
   STEP_LABEL,
@@ -57,7 +57,7 @@ import { AUTOSAVE_MS, DraftRow, DraftsFold, draftScript, scriptOfDraft, useDraft
 import { ReuseButton, useReuse } from "../studio/Reuse.tsx";
 import { Filmstrip } from "../studio/Filmstrip.tsx";
 import { filterOf, MoveToSeries, SeriesField, seriesQuery, SeriesSwitch, useSeriesList, type SeriesFilter } from "../studio/SeriesSwitch.tsx";
-import { ArcDial, GlassPill, MediaRow, StatNumeral } from "../glass/index.ts";
+import { ArcDial, FlipList, GlassPill, MediaRow, StatNumeral } from "../glass/index.ts";
 import { SIcon } from "../settings/bits.tsx";
 import { usePaged, useReferenceList, useSameScript, useWorkspace } from "../studio/hooks.ts";
 import { formatOf, formatWords, sameFormat, ShapePicker } from "../studio/shape.tsx";
@@ -219,31 +219,31 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
           {making.length ? (
             <>
               <h2 className="st-s-section st-plate">Being made</h2>
-              <ul className="st-s-runs">
+              <FlipList className="st-s-runs" ids={making.map((r) => r.story.storyId)}>
                 {making.map((r, k) => (
                   <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} {...rowProps(r)} i={at(1, k)} arriving={arriving} />
                 ))}
-              </ul>
+              </FlipList>
             </>
           ) : null}
           {waiting.length ? (
             <>
               <h2 className="st-s-section st-plate">Not made yet</h2>
-              <ul className="st-s-runs">
+              <FlipList className="st-s-runs" ids={waiting.map((r) => r.story.storyId)}>
                 {waiting.map((r, k) => (
                   <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} {...rowProps(r)} i={at(2, k)} arriving={arriving} />
                 ))}
-              </ul>
+              </FlipList>
             </>
           ) : null}
           {made.length ? (
             <>
               <h2 className="st-s-section st-plate">Made</h2>
-              <ul className="st-s-runs">
+              <FlipList className="st-s-runs" ids={made.map((r) => r.story.storyId)}>
                 {made.map((r, k) => (
                   <RunRow key={r.story.storyId} ws={ws} story={r.story} job={r.job} onMoved={() => void list.reload()} {...rowProps(r)} reuse={reuse} i={at(3, k)} arriving={arriving} />
                 ))}
-              </ul>
+              </FlipList>
             </>
           ) : null}
           <ShowMore list={list} what="videos" />
@@ -258,7 +258,7 @@ function RunRow({ ws, story, job, onMoved, onDelete, pick, reuse, i = 0, arrivin
   const watch = ["review", "needs_check", "approved", "published"].includes(story.status);
   const lift = arrive(i, arriving);
   return (
-    <li className={`st-s-run st-glass${pick ? " st-vdel-picking" : ""}${pick?.on ? " is-picked" : ""}${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
+    <li data-st-flip={story.storyId} className={`st-s-run st-glass${pick ? " st-vdel-picking" : ""}${pick?.on ? " is-picked" : ""}${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
       {pick ? (
         <label className="st-vdel-pick">
           <input type="checkbox" checked={pick.on} onChange={pick.toggle} aria-label={`Pick ${story.title}`} />
@@ -266,7 +266,14 @@ function RunRow({ ws, story, job, onMoved, onDelete, pick, reuse, i = 0, arrivin
         </label>
       ) : null}
       <A href={href} className="st-s-run__cover" aria-label={`Open ${story.title}`}>
-        {story.coverUrl ? <img src={story.coverUrl} alt="" width={54} height={96} /> : <span className="st-s-run__blank" aria-hidden="true" />}
+        {story.coverUrl ? (
+          <img src={story.coverUrl} alt="" width={54} height={96} />
+        ) : (
+          <span className={`st-s-run__blank${isLive(job) ? " st-s-run__blank--pip" : ""}`} aria-hidden="true">
+            {/* Being made with no cover yet: Pip at work, thinking it up (§79 C9). */}
+            {isLive(job) ? <StMascot mood="think" size={44} /> : null}
+          </span>
+        )}
       </A>
       <span className="st-s-run__body">
         <span className="st-s-run__top">

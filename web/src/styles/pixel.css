@@ -1,0 +1,283 @@
+/* ---------- Pixel moments and the shared motion classes (docs/CONTRACTS.md §79, ADR-144) ----------
+   The physical model: a press pushes down (scale --tap-scale), the release springs back (--ease-pop: only a press
+   release, the done tick, a badge pop and a celebration may overshoot). An arrival lifts toward the lamp (draw.css
+   .lift-in). A yes is set down (--d-drop), a no is swept off (--d-sweep, scale .98). Neighbours close the gap by
+   FLIP transform (lib/listRise.ts), never by height. Only transform, translate, opacity and colour move here.
+   Every class has its end state under both calm switches at the end of this file; lib/pixel.ts checks calm itself.
+   Nothing here loops (.once-3 plays a teaching cue three times, then rests). No cursor, no blur, no tint. */
+
+/* The pixel canvas (lib/pixel.ts): fixed over the page, under the sheet scrims (80) and over toasts and tooltips.
+   Its backing store is one pixel per 4 px cell, drawn back up with hard edges. */
+.pixel-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 75;
+  pointer-events: none;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+/* A press for anything that is not a .btn (a chip, a card, a row): pushed down on --ease-settle, sprung back up on
+   --ease-pop when it is let go. */
+.tap {
+  transition: transform var(--t-tap) var(--ease-pop);
+}
+.tap:active:not([aria-disabled="true"], :disabled) {
+  transform: scale(var(--tap-scale));
+  transition-timing-function: var(--ease-settle);
+}
+
+/* Leaving (lib/leave.ts): played as an animation, so an element's own transitions never cancel it. */
+.is-leaving {
+  pointer-events: none;
+}
+.is-leaving.is-leaving--yes {
+  animation: leave-yes var(--t-move) var(--ease-settle) forwards;
+}
+.is-leaving.is-leaving--no {
+  animation: leave-no var(--t-move) var(--ease-settle) forwards;
+}
+.is-leaving.is-leaving--quiet {
+  animation: leave-quiet var(--t-quick) var(--ease-settle) forwards;
+}
+@keyframes leave-yes {
+  to {
+    opacity: 0;
+    transform: translateY(var(--d-drop));
+  }
+}
+@keyframes leave-no {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--d-sweep))) scale(0.98);
+  }
+}
+@keyframes leave-quiet {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* A live arrival (lib/liveArrival.ts, with .lift-in): one bone hairline that fades as the lift lands. The outline's
+   colour is all that moves, so it needs no pseudo-element (a card's own ::before / ::after stay its own). With
+   .lift-in the two animations are listed together, or one would replace the other. */
+.is-new {
+  outline: var(--bw, 1px) solid transparent;
+  outline-offset: calc(-1 * var(--bw, 1px));
+  animation: is-new-line var(--t-quick) var(--ease-settle) calc(var(--t-move) - var(--t-quick)) backwards;
+}
+.lift-in.is-new {
+  animation:
+    lift-move var(--lift-dur, var(--dur-lift)) var(--ease-move) backwards,
+    lift-fade var(--lift-dur, var(--dur-lift)) var(--ease-fade) backwards,
+    is-new-line var(--t-quick) var(--ease-settle) calc(var(--t-move) - var(--t-quick)) backwards;
+}
+/* Glass lifts on its move alone (draw.css): never see-through while it lands. */
+@media (prefers-reduced-motion: no-preference) {
+  .lift-in.is-new:is(.glass, :has(.glass)) {
+    animation:
+      lift-move var(--lift-dur, var(--dur-lift)) var(--ease-move) backwards,
+      is-new-line var(--t-quick) var(--ease-settle) calc(var(--t-move) - var(--t-quick)) backwards;
+  }
+}
+@keyframes is-new-line {
+  from {
+    outline-color: rgb(var(--bone-rgb) / 0.7);
+  }
+  to {
+    outline-color: transparent;
+  }
+}
+
+/* One pop per change: 1 to the peak on --ease-settle, back on --ease-pop (a counter badge 1.12, a rolled number 1.12,
+   the done tick and a filled ring 1.04). The overshoot only ever dips under 1, never past the peak. */
+.badge-pop.is-popping {
+  animation: pop-112 240ms;
+}
+.roll.roll--pop {
+  display: inline-block;
+  animation: pop-112 240ms;
+}
+.ring.is-popping {
+  animation: pop-104 240ms;
+}
+@keyframes pop-112 {
+  0% {
+    transform: scale(1);
+    animation-timing-function: var(--ease-settle);
+  }
+  45% {
+    transform: scale(1.12);
+    animation-timing-function: var(--ease-pop);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes pop-104 {
+  0% {
+    transform: scale(1);
+    animation-timing-function: var(--ease-settle);
+  }
+  45% {
+    transform: scale(1.04);
+    animation-timing-function: var(--ease-pop);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The friendly no: a short shake (0, -4, 4, -2, 0 px) that pairs with the deny sound. On `translate`, so it adds to
+   whatever transform the element already has. */
+.is-refused {
+  animation: refuse var(--act-fail) var(--ease-move);
+}
+@keyframes refuse {
+  0%,
+  100% {
+    translate: 0;
+  }
+  25% {
+    translate: -4px 0;
+  }
+  50% {
+    translate: 4px 0;
+  }
+  75% {
+    translate: -2px 0;
+  }
+}
+
+/* A tooltip (components.css places it; aria-label stays the real label): it rises the last few px into place as it
+   shows. Shown with display, so a hidden tip never adds overflow; `translate` adds to its own centring transform. */
+@media (hover: hover) {
+  [data-tip]:hover::after {
+    animation: tip-in var(--t-quick) var(--ease-settle) backwards;
+  }
+}
+[data-tip]:focus-visible::after {
+  animation: tip-in var(--t-quick) var(--ease-settle) backwards;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--d-nudge);
+  }
+}
+
+/* New words (a keyed span, so React mounts it afresh): they fade up the last 4 px. On an inline span the nudge does
+   not apply (transforms need a box), so it is a fade; give it inline-block or block to see the rise. */
+.swap-text {
+  animation: swap-in var(--t-quick) var(--ease-settle) backwards;
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--d-nudge);
+  }
+}
+
+/* Done: one bone light crosses once (the caller takes the class off after --dur-draw-long). Transform only. */
+.done-sweep {
+  position: relative;
+  overflow: hidden;
+}
+.done-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(var(--bone-rgb) / 0.22) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: done-sweep var(--dur-draw-long) var(--ease-move) forwards;
+}
+@keyframes done-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* A teaching cue plays three times, then rests (nothing loops unless it is live). */
+.once-3,
+.once-3::before,
+.once-3::after {
+  animation-iteration-count: 3;
+}
+
+/* The one "done" glyph (components/DoneTick.tsx): drawn by DrawIcon, then one pop. */
+.done-tick {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--green-leaf);
+}
+.done-tick.is-playing {
+  animation: pop-104 240ms var(--tick-delay, 600ms);
+}
+
+/* ---------- Calm motion: the end state at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .tap,
+  .tap:active:not([aria-disabled="true"], :disabled) {
+    transition: none;
+  }
+  .is-leaving.is-leaving--yes,
+  .is-leaving.is-leaving--no,
+  .is-leaving.is-leaving--quiet {
+    animation: none;
+    opacity: 0;
+  }
+  .is-new,
+  .lift-in.is-new,
+  .badge-pop.is-popping,
+  .roll.roll--pop,
+  .ring.is-popping,
+  .is-refused,
+  .swap-text,
+  .done-tick.is-playing {
+    animation: none;
+  }
+  [data-tip]:hover::after,
+  [data-tip]:focus-visible::after {
+    animation: none;
+  }
+  .done-sweep::after {
+    animation: none;
+    opacity: 0;
+  }
+  .once-3,
+  .once-3::before,
+  .once-3::after {
+    animation-iteration-count: 1;
+  }
+}
+.reduce-motion :is(.tap, .tap:active) {
+  transition: none;
+}
+.reduce-motion .is-leaving:is(.is-leaving--yes, .is-leaving--no, .is-leaving--quiet) {
+  animation: none;
+  opacity: 0;
+}
+.reduce-motion :is(.is-new, .lift-in.is-new, .badge-pop.is-popping, .roll.roll--pop, .ring.is-popping, .is-refused, .swap-text, .done-tick.is-playing) {
+  animation: none;
+}
+.reduce-motion [data-tip]:hover::after,
+.reduce-motion [data-tip]:focus-visible::after {
+  animation: none;
+}
+.reduce-motion .done-sweep::after {
+  animation: none;
+  opacity: 0;
+}
+.reduce-motion .once-3,
+.reduce-motion .once-3::before,
+.reduce-motion .once-3::after {
+  animation-iteration-count: 1;
+}

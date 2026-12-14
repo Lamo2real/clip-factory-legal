@@ -588,7 +588,7 @@
   background: var(--st-fill-control-hover);
 }
 .st-stg-pick__opt:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 .st-stg-pick__opt.is-on {
   color: var(--st-on-cream);
@@ -1577,7 +1577,7 @@
   box-shadow: var(--st-sheen-cream), var(--st-depth-2);
 }
 .st-stg-round:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 .st-stg-round[aria-disabled="true"],
 .st-stg-round[aria-disabled="true"]:hover {
@@ -1651,7 +1651,7 @@
   box-shadow: var(--st-depth-1), var(--st-glow-accent);
 }
 .st-stg-range:hover input::-webkit-slider-thumb {
-  transform: scale(1.08);
+  transform: scale(1.05);
 }
 .st-stg-range input:focus-visible {
   outline: none;
@@ -1848,7 +1848,7 @@
   color: var(--st-text);
 }
 .st-stg-toggle:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 .st-stg-modelform {
   padding: var(--s5);

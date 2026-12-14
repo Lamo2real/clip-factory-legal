@@ -29,7 +29,8 @@ html[data-titlebar="overlay"] .titlebar-drag {
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
   padding-top: var(--top-line);
-  padding-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 36px);
+  /* Phones: room for the tab bar and, above it, Ask's launcher (Z3), so the page's last control never sits under it. */
+  padding-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 36px + var(--z3));
 }
 .main {
   width: 100%;
@@ -255,7 +256,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
     width: var(--w8);
     padding: var(--s5) var(--s2);
     border-radius: var(--r1);
-    transition: width var(--dur-3) var(--ease-out);
+    /* Its width changes in one frame (§79 S1): the words fade first, and the page follows by transform (Nav.tsx). */
   }
   .sidebar.is-collapsed {
     width: var(--w9);
@@ -264,7 +265,6 @@ html[data-titlebar="overlay"] .titlebar-drag {
     padding-left: calc(var(--w8) + var(--v1) + var(--gutter));
     padding-top: var(--top-line);
     padding-bottom: var(--s14);
-    transition: padding-left var(--dur-3) var(--ease-out);
   }
   .app:has(.sidebar.is-collapsed) .shell {
     padding-left: calc(var(--w9) + var(--v1) + var(--gutter));
@@ -282,6 +282,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .sidebar__toggle {
   margin-left: var(--s6);
 }
+/* The toggle's tip (S2) shows beside it, at its height, never over the nav list below; it rests after a tap (Nav.tsx). */
 .sidebar.is-collapsed .sidebar__top .brand {
   display: none;
 }
@@ -381,6 +382,34 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .sidebar.is-collapsed .sidebar__label,
 .sidebar.is-collapsed .sidebar__count {
   display: none;
+}
+/* Folding and opening (§79 S1, Nav.tsx): the words, the count and the name fade out before the rail folds, and in
+   after it opens (--t-tap). Only their opacity moves; the rail itself snaps to its new width in one frame. */
+.sidebar .sidebar__label,
+.sidebar .sidebar__count,
+.sidebar .sidebar__top .brand {
+  transition: opacity var(--t-tap) var(--ease-settle);
+}
+.sidebar.is-folding :is(.sidebar__label, .sidebar__count, .sidebar__top .brand),
+.sidebar.is-opening :is(.sidebar__label, .sidebar__count, .sidebar__top .brand) {
+  opacity: 0;
+}
+/* Calm: no fade (Nav.tsx never sets the two classes then); the end state is simply the words, shown or folded. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .sidebar__label,
+  .sidebar .sidebar__count,
+  .sidebar .sidebar__top .brand {
+    transition: none;
+  }
+  .sidebar:is(.is-folding, .is-opening) :is(.sidebar__label, .sidebar__count, .sidebar__top .brand) {
+    opacity: 1;
+  }
+}
+.reduce-motion .sidebar :is(.sidebar__label, .sidebar__count, .sidebar__top .brand) {
+  transition: none;
+}
+.reduce-motion .sidebar:is(.is-folding, .is-opening) :is(.sidebar__label, .sidebar__count, .sidebar__top .brand) {
+  opacity: 1;
 }
 .sidebar__foot {
   margin-top: auto;

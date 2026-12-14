@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type CSSProperties,
   type Dispatch,
   type DragEvent,
   type FormEvent,
@@ -111,6 +112,10 @@ const FOCUSABLE = 'button:not([disabled]), textarea:not([disabled]), input:not([
 let markDrawn = false;
 
 const busyText = (seconds: number) => `Let's take a short break. You can ask again in ${seconds} seconds.`;
+
+/** A finished answer's steps, Sources and buttons rise in one after another: 40 ms apart (help.css .ask-in). */
+const IN_STAGGER_MS = 40;
+const inStyle = (i: number) => ({ "--in-delay": `${Math.min(i, 5) * IN_STAGGER_MS}ms` }) as CSSProperties;
 
 function iconFor(to: string): IconName {
   if (to === "/" || to.startsWith("/?") || to.startsWith("/#")) return "home";
@@ -269,6 +274,21 @@ export function HelpPanel({
   // Send and Stop are one button that changes its icon and name, so keyboard focus never drops to the page when one
   // turns into the other (WCAG 2.4.3).
   const showStop = state.streaming !== null && stopReady;
+  // Stop back to Send: the plane grows back in once (ask.css .ask-back), never on the panel's first paint.
+  const [planeBack, setPlaneBack] = useState(false);
+  const wasStop = useRef(false);
+  useEffect(() => {
+    if (showStop) {
+      wasStop.current = true;
+      setPlaneBack(false);
+      return;
+    }
+    if (!wasStop.current) return;
+    wasStop.current = false;
+    setPlaneBack(true);
+    const t = setTimeout(() => setPlaneBack(false), 400);
+    return () => clearTimeout(t);
+  }, [showStop]);
 
   // The field grows with the question, up to four lines (CSS max-height), then scrolls.
   useLayoutEffect(() => {
@@ -993,7 +1013,7 @@ export function HelpPanel({
             ))}
           </ul>
         ) : null}
-        {a.done ? <Sources sources={a.sources} done={a.done} idPrefix={prefix} /> : null}
+        {a.done ? <Sources sources={a.sources} done={a.done} idPrefix={prefix} className={isNewest ? "ask-in" : ""} /> : null}
         {pending ? (
           <div className="help-confirm" role="group" aria-label="Leave this page?">
             <p>{UNSAVED_TEXT}</p>
@@ -1007,9 +1027,10 @@ export function HelpPanel({
             </div>
           </div>
         ) : actions.length ? (
-          <div className="help-actions">
+          <div className={`help-actions${isNewest ? " ask-in" : ""}`} style={inStyle(1)}>
+            {/* One main button: only the newest answer's first action is vermilion; the rest are quiet glass. */}
             {actions.map((x, i) => (
-              <Button key={x.id} size="sm" variant={isNewest && i === 0 ? "primary" : "action"} icon={iconFor(x.to)} iconAfter="chevronRight" onClick={() => choose(e.id, x)}>
+              <Button key={x.id} size="sm" variant={isNewest && i === 0 ? "primary" : "glass"} icon={iconFor(x.to)} iconAfter="chevronRight" onClick={() => choose(e.id, x)}>
                 {x.label}
               </Button>
             ))}
@@ -1023,7 +1044,11 @@ export function HelpPanel({
             </Button>
           </div>
         ) : null}
-        {a.done && a.text ? <CopyButton text={a.text} label="Copy answer" className="ask-copy--answer" /> : null}
+        {a.done && a.text ? (
+          <span className={`ask-copy-slot${isNewest ? " ask-in" : ""}`} style={inStyle(2)}>
+            <CopyButton text={a.text} label="Copy answer" className="ask-copy--answer" />
+          </span>
+        ) : null}
       </div>
     );
   }
@@ -1132,7 +1157,7 @@ export function HelpPanel({
         {a.steps.length ? (
           <ol className="help-steps">
             {a.steps.map((s, i) => (
-              <li key={i}>
+              <li key={i} className={isNewest ? "ask-in" : undefined} style={inStyle(i)}>
                 <Bold text={s} />
               </li>
             ))}
@@ -1151,12 +1176,12 @@ export function HelpPanel({
             </div>
           </div>
         ) : shown(a.actions).length ? (
-          <div className="help-actions">
+          <div className={`help-actions${isNewest ? " ask-in" : ""}`} style={inStyle(a.steps.length)}>
             {shown(a.actions).map((x, i) => (
               <Button
                 key={x.id}
                 size="sm"
-                variant={isNewest && i === 0 ? "primary" : "action"}
+                variant={isNewest && i === 0 ? "primary" : "glass"}
                 icon={iconFor(x.to)}
                 iconAfter="chevronRight"
                 onClick={() => choose(e.id, x)}
@@ -1211,7 +1236,8 @@ export function HelpPanel({
       }}
     >
       <header className="help-panel__head">
-        <span className="help-panel__spark" aria-hidden="true">
+        {/* While Ask thinks or streams, its mark's dot keeps breathing (live); at rest it breathes twice and stops. */}
+        <span className={`help-panel__spark${state.thinking || state.streaming !== null ? " is-thinking" : ""}`} aria-hidden="true">
           {/* It draws once the panel is half in (the panel's lift is 320 ms). */}
           <AskMark size={22} draw={drawMark} delay={160} />
         </span>
@@ -1388,7 +1414,7 @@ export function HelpPanel({
           />
           <button
             type="submit"
-            className={showStop ? "btn btn--sm btn--glass ask-stop" : `btn btn--sm fly-btn btn--${mainTaken ? "action" : "primary"} help-panel__ask`}
+            className={showStop ? "btn btn--sm btn--glass ask-stop" : `btn btn--sm fly-btn btn--${mainTaken ? "action" : "primary"} help-panel__ask${planeBack ? " ask-back" : ""}`}
             aria-label={showStop ? "Stop answer" : blocked ? `Send, available in ${left} seconds` : "Send"}
             aria-disabled={(!showStop && askOff) || undefined}
             onClick={(e) => {

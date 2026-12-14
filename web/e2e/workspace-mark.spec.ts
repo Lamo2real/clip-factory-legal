@@ -152,8 +152,8 @@ test("a computer, the sidebar folded (1440 x 900): the dock's round toggle is wa
   // Clip Factory's own brand in its open sidebar; then the sidebar folded with its own button, so the dock's switch is
   // a round toggle
   const brand = await clipsBrand(page);
-  await page.getByRole("button", { name: "Collapse menu" }).click();
-  await expect(page.getByRole("button", { name: "Expand menu" })).toBeVisible();
+  await page.getByRole("button", { name: "Hide menu" }).click();
+  await expect(page.getByRole("button", { name: "Show menu" })).toBeVisible();
   await page.waitForTimeout(400);
   const toggle = page.locator(".ws-dock .ws-round");
   await expect(toggle).toHaveAttribute("aria-label", "Go to Clips Funded");
@@ -172,7 +172,7 @@ test("a computer, the sidebar folded (1440 x 900): the dock's round toggle is wa
   await settle(page);
   expectWarm(await markOf(page, ".ws-dock .ws-round__mark"), "the dock's toggle in Clip Factory again");
   expect(await dockSwaps(page), "and the warm mark again, once, at once").toEqual(["ws-mark ws-mark--sized ws-round__mark: 0 fades"]);
-  await page.getByRole("button", { name: "Expand menu" }).click();
+  await page.getByRole("button", { name: "Show menu" }).click();
   await page.waitForTimeout(400);
   expect(await clipsBrand(page)).toEqual(brand);
 });

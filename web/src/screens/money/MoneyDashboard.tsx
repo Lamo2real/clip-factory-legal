@@ -43,7 +43,7 @@ import {
 import { useAction } from "../../lib/motion.ts";
 import { useFitLine } from "../../lib/fitLine.ts";
 import { withBack } from "../../lib/backLink.ts";
-import { prefersReducedMotion } from "../../lib/prefs.ts";
+import { useCountUp } from "../../lib/countUp.ts";
 import { MoneyChart } from "./MoneyChart.tsx";
 import { forgetClipCache, MoneyClipList, prefetchMoneyClips } from "./MoneyClipList.tsx";
 
@@ -122,28 +122,12 @@ export function useSummary(apps: Platform[], period: DashChoice["period"]) {
   return { data: error && !fresh ? null : state.data, error, fresh, reload: () => setNonce((n) => n + 1) };
 }
 
-/** The KPI's number counts up once (dopamine), never under reduced motion: the final number is on first paint. */
-function useCountUp(target: number, run: boolean): number {
-  const [shown, setShown] = useState(() => (run && !prefersReducedMotion() ? 0 : target));
-  useEffect(() => {
-    if (!run || prefersReducedMotion()) {
-      setShown(target);
-      return;
-    }
-    // The first frame's time is the start: a frame stamped before this effect ran must never give a negative number.
-    let start: number | null = null;
-    let frame = 0;
-    const tick = (now: number) => {
-      start ??= now;
-      const t = Math.min(1, Math.max(0, (now - start) / 700));
-      const eased = 1 - (1 - t) ** 3;
-      setShown(t >= 1 ? target : Math.round(target * eased));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, run]);
-  return shown;
+/**
+ * The KPI's number counts up once from 0 (dopamine): the shared count-up (lib/countUp.ts, --t-long on --ease-move,
+ * §79 M4). Never under reduced motion: the final number is on first paint.
+ */
+function useCountUpOnce(target: number, run: boolean): number {
+  return Math.round(useCountUp(target, run ? { from: 0 } : {}));
 }
 
 function ChangeChip({ change, days }: { change: MoneyChange; days: number }) {
@@ -170,7 +154,7 @@ function ChangeChip({ change, days }: { change: MoneyChange; days: number }) {
 }
 
 function Amount({ micros, currency, count = false }: { micros: number; currency: string; count?: boolean }) {
-  const shown = useCountUp(micros, count);
+  const shown = useCountUpOnce(micros, count);
   const fit = useFitLine<HTMLSpanElement>();
   return (
     <span className="dash-num" ref={fit} data-final={formatMoney(micros, currency)}>
@@ -183,10 +167,10 @@ function Amount({ micros, currency, count = false }: { micros: number; currency:
 type Kpi = "monthly" | "weekly" | "daily" | "yearly";
 
 const KPI_TEXT: Record<Kpi, { label: string; sub: string; days: number }> = {
-  monthly: { label: "Monthly MRR", sub: "Last 30 days", days: 30 },
-  weekly: { label: "Weekly MRR", sub: "Last 7 days", days: 7 },
-  daily: { label: "Daily MRR", sub: "An average day (last 30 days)", days: 30 },
-  yearly: { label: "Yearly MRR", sub: "At this pace for a year", days: 365 },
+  monthly: { label: "Money each month", sub: "Last 30 days", days: 30 },
+  weekly: { label: "Money each week", sub: "Last 7 days", days: 7 },
+  daily: { label: "Money each day", sub: "An average day (last 30 days)", days: 30 },
+  yearly: { label: "Money each year", sub: "At this pace for a year", days: 365 },
 };
 
 function KpiLine({ kind, c, count }: { kind: Kpi; c: MoneyCurrencySummary; count: boolean }) {
@@ -276,11 +260,11 @@ function WhatIsMrr() {
   const id = useId();
   return (
     <>
-      <button type="button" className="money-why dash-why" aria-expanded={open} aria-controls={id} aria-label="What does MRR mean?" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="money-why dash-why" aria-expanded={open} aria-controls={id} aria-label="What is this money?" onClick={() => setOpen((o) => !o)}>
         ?
       </button>
       <p className="dash-why__text" id={id} hidden={!open}>
-        Here MRR is the money the apps reported for your videos. A day can still change for a few days.
+        This is the money the apps reported for your videos. A day can still change for a few days.
       </p>
     </>
   );
@@ -352,7 +336,7 @@ function NoMoneyYet({ extra }: { extra?: string | null }) {
   const near = data ? nearestGoal(data.platforms) : null;
   return (
     <section className="dash-kpi dash-kpi--main dash-kpi--empty glass glass--green" data-kpi="empty" data-help="money-dash-monthly">
-      <h2 className="dash-kpi__label">Monthly MRR</h2>
+      <h2 className="dash-kpi__label">Money each month</h2>
       <p className="dash-empty__title">No money yet.</p>
       {extra ? <p className="dash-kpi__sub dash-kpi__apps">{extra}</p> : null}
       {near ? (
@@ -381,7 +365,7 @@ function NoMoneyYet({ extra }: { extra?: string | null }) {
 function OnlyNotShared({ excluded, extra }: { excluded: MoneyExcluded[]; extra?: string | null }) {
   return (
     <section className="dash-kpi dash-kpi--main dash-kpi--empty glass glass--green" data-kpi="not-shared" data-help="money-dash-monthly">
-      <h2 className="dash-kpi__label">Monthly MRR</h2>
+      <h2 className="dash-kpi__label">Money each month</h2>
       {extra ? <p className="dash-kpi__sub dash-kpi__apps">{extra}</p> : null}
       {excluded.map((e) => (
         <p className="dash-empty__line" key={e.platform}>
@@ -569,9 +553,10 @@ export function MoneyDashboard() {
               " "
             )}
           </p>
+          {/* Inside the header card (§79 M9), under its line. Phones: the link waits under the cards, so the Monthly
+              number is in view above the dock. */}
+          {dock ? null : <PaidLink />}
         </div>
-        {/* Phones: the link waits under the cards, so the Monthly number is in view above the dock. */}
-        {dock ? null : <PaidLink />}
       </header>
 
       {/* All your money comes first (§39.2): the apps and days below change only the cards under them. */}

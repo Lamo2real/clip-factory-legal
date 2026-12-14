@@ -1,10 +1,13 @@
 // Settings › App & account › Ask (docs/CONTRACTS.md §28.3): turn on web search with a free Brave Search API key, take
 // the key away again, and see what Ask can do. The key goes once to the API, which keeps it in AWS Secrets Manager:
 // it is never shown again, never stored in the browser and never logged.
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { AskMark } from "../../components/AskMark.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button, Pill } from "../../components/ui.tsx";
+import { celebrate } from "../../lib/celebrate.ts";
+import { pixelDissolve, pixelReturn } from "../../lib/pixel.ts";
 import { sounds } from "../../lib/sounds.ts";
 import { defaultAskApi } from "../../features/help/askApi.ts";
 import { defaultHelpClient } from "../../features/help/helpApi.ts";
@@ -28,6 +31,17 @@ export function AskBranch() {
   // Take key away waits for its Undo (8 s, like every other delete): the card shows it off at once, and the key is
   // only deleted when the time is up (or the page closes). Saving a new key meanwhile carries the delete out first.
   const [taking, setTaking] = useState(false);
+  // The "On" chip pops in once, right after a save (never on load).
+  const [justOn, setJustOn] = useState(false);
+  const chip = useRef<HTMLSpanElement | null>(null);
+  // Take key away crumbles the "Web search is on" line into pixels (§79); Undo steps it back in.
+  const state = useRef<HTMLParagraphElement | null>(null);
+  const [returning, setReturning] = useState(false);
+  useEffect(() => {
+    if (!returning) return;
+    pixelReturn(state.current);
+    setReturning(false);
+  }, [returning]);
   const takeAway = useRef<AbortController | null>(null);
   const webOn = st.web === "on" && !taking;
 
@@ -55,6 +69,10 @@ export function AskBranch() {
     const result = await (await defaultAskApi()).putSearchKey(value);
     setBusy(null);
     if (result === "ok") {
+      // A win the owner's own tap made: the marks close on the "On" chip (the form goes away), the pixels go off from
+      // it, and the success sound plays.
+      celebrate(chip.current, { size: "small", tap: true });
+      setJustOn(true);
       setKey("");
       setMessage({ tone: "ok", text: KEY_SAVED_TEXT });
       setAssistantStatus({ ...st, web: "on" });
@@ -65,11 +83,14 @@ export function AskBranch() {
     setMessage({ tone: "bad", text: result === "bad" ? KEY_BAD_TEXT : KEY_TROUBLE_TEXT });
   }
 
-  function remove() {
-    if (busy || taking) return;
+  async function remove() {
+    if (busy || taking || takeAway.current) return;
     const stop = new AbortController();
     takeAway.current = stop;
+    await pixelDissolve(state.current, { dir: "left" });
+    if (takeAway.current !== stop) return;
     setTaking(true);
+    setJustOn(false);
     setMessage({ tone: "ok", text: KEY_GONE_TEXT });
     toast.undo(KEY_REMOVED_TOAST, {
       signal: stop.signal,
@@ -77,6 +98,7 @@ export function AskBranch() {
         takeAway.current = null;
         setTaking(false);
         setMessage(null);
+        setReturning(true);
       },
       onCommit: () => void commitRemove(stop),
     });
@@ -103,14 +125,16 @@ export function AskBranch() {
         id="ask-web-setup"
         wide
         aside={
-          <Pill tone={webOn ? "success" : "neutral"} icon={webOn ? "check" : "globe"}>
-            {!st.on ? "Off" : webOn ? "On" : "Not yet"}
-          </Pill>
+          <span ref={chip} className={`ask-key__chip${justOn && webOn ? " is-popping" : ""}`}>
+            <Pill tone={webOn ? "success" : "neutral"} icon={webOn ? "check" : "globe"}>
+              {!st.on ? "Off" : webOn ? "On" : "Not yet"}
+            </Pill>
+          </span>
         }
       >
         <div className="ask-key">
           {webOn ? (
-            <p className="ask-key__state">
+            <p ref={state} className="ask-key__state">
               <Icon name="checkCircle" size={20} />
               <span>{KEY_SAVED_TEXT} Ask can read today's web pages and shows where it found things.</span>
             </p>
@@ -164,12 +188,13 @@ export function AskBranch() {
                 <Icon name="external" size={18} />
                 <span>Brave Search API</span>
               </a>
-              <Button size="sm" variant="glass" icon="x" onClick={remove}>
+              <Button size="sm" variant="glass" icon="x" onClick={() => void remove()}>
                 Take key away
               </Button>
             </div>
           )}
-          <p className={`ask-key__msg${message ? ` is-${message.tone}` : ""}`} role="status">
+          {/* "Web search is on." says the same as the line above once the key is saved: read out, not shown twice. */}
+          <p className={`ask-key__msg${message ? ` is-${message.tone}` : ""}${webOn && message?.text === KEY_SAVED_TEXT ? " sr-only" : ""}`} role="status">
             {message ? (
               <>
                 <Icon name={message.tone === "ok" ? "checkCircle" : "info"} size={18} />
@@ -182,7 +207,7 @@ export function AskBranch() {
       <Apple id="ask-status" wide>
         <ul className="ask-can">
           <li>
-            <Icon name="sparkle" size={18} /> Answers any question: Clip Factory, Terraform, food, anything.
+            <AskMark size={18} /> Answers any question: Clip Factory, cooking, anything.
           </li>
           <li>
             <Icon name="compass" size={18} /> Knows every page and setting, and your own setup.

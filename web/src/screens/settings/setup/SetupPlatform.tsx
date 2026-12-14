@@ -185,7 +185,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   useEffect(() => {
     if (result !== "connected" || !setup || celebrated.current) return;
     celebrated.current = true;
-    burstAfterTick(undefined, 140);
+    burstAfterTick(undefined, 140, 0, "pixel");
     toast.success(resultCopy(platform)[result]);
     cancelCheer.current = cheerOnNextTap(sounds);
   }, [result, setup, platform, toast]);
@@ -502,7 +502,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           choices={setup.account.choices ?? []}
           onChosen={(next, c) => {
             put(next);
-            burstAfterTick(undefined, 140);
+            burstAfterTick(undefined, 140, 0, "pixel");
             // This runs inside the owner's tap on an account, so the success sound can play straight away.
             sounds.play("success");
             toast.success(`Connected as ${c.name}.`);

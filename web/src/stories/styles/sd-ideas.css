@@ -374,3 +374,20 @@
     min-height: var(--t2);
   }
 }
+
+/* §79 C8: Make the video is the card's one main button; the rest waits in one "More" fold beside it, which takes the
+   whole row once open. The advice sits behind its own one-word fold. */
+.st-s-idea__more {
+  align-self: center;
+}
+.st-s-idea__more[open] {
+  flex-basis: 100%;
+}
+.st-s-idea__moreacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+.st-s-idea__advicefold {
+  justify-self: start;
+}

@@ -6,6 +6,8 @@ import type { ClipTarget, JobAttachment, NewJobSource } from "../../api/types.ts
 import { useSession } from "../../app/session.tsx";
 import { homeHint } from "../../lib/autopost.ts";
 import { DrawIcon, Icon } from "../../components/Icon.tsx";
+import { DoneTick } from "../../components/DoneTick.tsx";
+import { celebrate } from "../../lib/celebrate.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { ActGlyph, Button, LinkButton, Progress, Segmented, Stepper } from "../../components/ui.tsx";
@@ -163,6 +165,9 @@ function JobForm() {
   const [split, setSplit] = useState<SplitState>(() => (draft?.split ? { ...SPLIT_OFF, ...draft.split } : SPLIT_OFF));
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+  // The picked file is all up (§79 H2): its bar turns leaf and the drawn tick takes the box's glyph, until he picks again.
+  const [uploaded, setUploaded] = useState(false);
+  const dropzone = useRef<HTMLLabelElement>(null);
   const abort = useRef<AbortController | null>(null);
   // A file that finished going up for a Make clips that then failed: trying again only makes the job.
   const sent = useRef<{ file: File; key: string } | null>(null);
@@ -476,6 +481,7 @@ function JobForm() {
   function pick(f: File | null, how: "tap" | "drop" = "tap"): string | null {
     if (fileLocked) return null;
     sent.current = null;
+    setUploaded(false);
     setFile(f);
     setFileError(null);
     if (!f) return null;
@@ -657,6 +663,8 @@ function JobForm() {
     if (stopForFailed(failedChips(attach.current()))) return;
     starting.current = true;
     setBusy(true);
+    // The upload's own win already played its sound for this tap: the start then only bursts.
+    let cheered = false;
     try {
       let source: NewJobSource;
       if (mode === "link" && check.state === "ok") {
@@ -677,6 +685,9 @@ function JobForm() {
           if (ctl.signal.aborted) throw new DOMException("Upload canceled", "AbortError");
           await putFile(up, f, setProgress, ctl.signal);
           sent.current = { file: f, key: up.key };
+          // All up: the bar fills leaf, the tick draws in the box, and a small pixel win goes off from it.
+          setUploaded(true);
+          cheered = celebrate(dropzone.current, { size: "small", tap: true });
           source = { type: "upload", key: up.key, filename: f.name };
         }
       }
@@ -715,6 +726,9 @@ function JobForm() {
       resend.current = null;
       setWaitingRules(false);
       toast.success("Started! Your clips show up in Review when they are ready.");
+      // The win (§79 H1): a pixel burst from Make clips. No crop marks: the page changes to the job at once, and the
+      // burst (on its own layer over the page) plays on over it.
+      if (mounted.current) celebrate(actions.current?.querySelector("button[type=submit]") ?? actions.current, { size: "medium", tap: !cheered, marks: false });
       void refresh().catch(() => undefined);
       // Never held by this form's own "Leave and stop the upload?" (the file is all up by now).
       if (mounted.current && location.pathname === "/") navigate(`/jobs/${job.jobId}`, { force: true });
@@ -906,7 +920,8 @@ function JobForm() {
             Video file
           </span>
           <label
-            className={`dropzone${file ? " has-file" : ""}${fileError ? " is-bad" : ""}${fileLocked ? " is-locked" : ""}`}
+            ref={dropzone}
+            className={`dropzone${file ? " has-file" : ""}${fileError ? " is-bad" : ""}${fileLocked ? " is-locked" : ""}${uploaded && file ? " is-up" : ""}`}
             onClick={(e) => {
               if (!fileLocked) return;
               e.preventDefault();
@@ -923,9 +938,13 @@ function JobForm() {
               disabled={fileLocked}
               onChange={(e) => pick(e.target.files?.[0] ?? null)}
             />
-            <ActGlyph act={uploadAct}>
-              <Icon name={file ? "file" : "upload"} size={28} />
-            </ActGlyph>
+            {uploaded && file ? (
+              <DoneTick size={28} className="dropzone__tick" />
+            ) : (
+              <ActGlyph act={uploadAct}>
+                <Icon name={file ? "file" : "upload"} size={28} />
+              </ActGlyph>
+            )}
             <span className="dropzone__text">
               {file ? (
                 <>
@@ -962,7 +981,7 @@ function JobForm() {
           </p>
           {progress !== null ? (
             <div className="upload-progress">
-              <Progress value={progress} label="Upload progress" />
+              <Progress value={progress} label="Upload progress" tone={uploaded ? "success" : "primary"} />
               <Button size="sm" variant="ghost" icon="x" act="clear" onClick={() => abort.current?.abort()}>
                 Cancel upload
               </Button>
@@ -990,7 +1009,8 @@ function JobForm() {
             value={count}
             onChange={setCount}
             options={[
-              { value: "range", label: `Pick for me (${min}–${max})` },
+              // A narrow phone shows "For me" on one line (§79 H10); the range stays in its name.
+              { value: "range", label: `Pick for me (${min}–${max})`, short: "For me" },
               { value: "exact", label: "Exactly" },
             ]}
           />

@@ -18,8 +18,10 @@ import { navigate, setLeaveGuard } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
 import type { AiTask, GuidanceTopic, Idea, IdeaCategory, IdeaInput, ModelOverride, Series, StoriesConfig, VideoConcept } from "../api/types.ts";
 import { cx, Glass, GlassPill, Stepper } from "../glass/index.ts";
+import { useStFlip, useStLeave } from "../motion.ts";
 import { storiesReduceMotion } from "../prefs.ts";
 import { isStoriesPath, storiesHref } from "../routes.ts";
+import { StTech } from "../ui.tsx";
 import { useAppActive } from "../pane.tsx";
 import { merged, ModelMenu, sendPick, TaskLine, useAiInfo, useAiTask, usualFor, type AiInfo } from "../studio/ai.tsx";
 import { arrive, makeCalm, useArrival } from "../studio/arrive.ts";
@@ -221,6 +223,10 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
   const all = (ideas.data ?? []).filter((i) => !hidden.has(i.ideaId) && inFilter(i, seriesFilter, seriesList));
   // The board's cards lift in, in order, when it first shows (studio/arrive.ts).
   const arriving = useArrival(!!ideas.data);
+  // A deleted idea leaves (it fades and rises a touch), then the cards after it slide into its place (§79 C2).
+  const board = useRef<HTMLUListElement>(null);
+  const { leaving, leave } = useStLeave<string>();
+  useStFlip(board, shown.map((i) => i.ideaId).join("|"));
 
   const put = (idea: Idea) => ideas.setData((list) => (list ? (list.some((i) => i.ideaId === idea.ideaId) ? list.map((i) => (i.ideaId === idea.ideaId ? idea : i)) : [idea, ...list]) : [idea]));
 
@@ -377,12 +383,13 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
           <p className="st-s-empty__text">Tap New idea, or Ask for ideas.</p>
         </Glass>
       ) : (
-        <ul className="st-s-board">
+        <ul className="st-s-board" ref={board}>
           {shown.map((idea, i) => (
             <IdeaCard
               key={idea.ideaId}
               i={i}
               arriving={arriving}
+              leaving={leaving(idea.ideaId)}
               ws={ws}
               info={info}
               idea={idea}
@@ -390,7 +397,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
               length={length}
               onChange={put}
               onEdited={markEdited}
-              onDelete={() => remove(idea)}
+              onDelete={() => leave(idea.ideaId, () => remove(idea))}
               onDrafts={(list) => showDrafts({ from: `More like “${idea.title}”`, drafts: list.map((o) => ({ ...o, saved: false, saving: false })) })}
             />
           ))}
@@ -765,10 +772,13 @@ function IdeaCard({
   onEdited,
   onDelete,
   onDrafts,
+  leaving = false,
 }: {
   /** its place on the board, and whether the board is arriving (it then lifts in at that place: studio/arrive.ts) */
   i: number;
   arriving: boolean;
+  /** it is leaving the board (deleted): it fades and rises a touch first */
+  leaving?: boolean;
   ws: string;
   info: AiInfo;
   idea: Idea;
@@ -844,7 +854,7 @@ function IdeaCard({
 
   if (editing)
     return (
-      <li ref={cardRef} className={cx("st-glass st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, "is-hero is-editing")} data-idea={idea.ideaId}>
+      <li ref={cardRef} className={cx("st-glass st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, "is-hero is-editing")} data-idea={idea.ideaId} data-st-flip={idea.ideaId}>
         <h2 className="st-s-idea__title">Edit “{idea.title}”</h2>
         <EditIdeaForm
           idea={idea}
@@ -868,7 +878,7 @@ function IdeaCard({
   const lift = arrive(i, arriving);
   const drawAt = arriving ? Math.min(i * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"]) + DRAW_TOKENS["--dur-lift"] * 0.75 : undefined;
   return (
-    <li ref={cardRef} className={cx("st-glass st-lens", hero && "st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, hero && "is-hero", lift.className)} style={lift.style} data-idea={idea.ideaId}>
+    <li ref={cardRef} className={cx("st-glass st-lens", hero && "st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, hero && "is-hero", lift.className, leaving && "st-leave")} style={lift.style} data-idea={idea.ideaId} data-st-flip={idea.ideaId}>
       <div className="st-s-idea__main">
         <div className="st-s-idea__top">
           <span className="st-s-idea__tags">
@@ -895,7 +905,12 @@ function IdeaCard({
         </div>
         <h2 className="st-s-idea__title">{idea.title}</h2>
         <p className="st-s-idea__line">{idea.logline}</p>
-        {advice ? <p className="st-s-idea__advice">{advice}</p> : null}
+        {/* §79 C8: the checked advice is one tap away, behind a one-word fold (the card keeps one clear main button). */}
+        {advice ? (
+          <StTech label="Advice" className="st-s-idea__advicefold">
+            <p className="st-s-idea__advice">{advice}</p>
+          </StTech>
+        ) : null}
         {blocked ? (
           <>
             <p className="st-s-idea__advice is-bad">{NO_GUIDANCE}</p>
@@ -923,25 +938,30 @@ function IdeaCard({
           >
             Make the video
           </button>
-          {c ? (
-            <button type="button" className="st-btn" aria-expanded={showConcept} onClick={() => setShowConcept((s) => !s)}>
-              {showConcept ? "Hide the full idea" : "See the full idea"}
-            </button>
-          ) : null}
-          {!c || showConcept ? (
-            <span className="st-s-aipair">
-              <button type="button" className="st-btn" aria-disabled={blocked || busy || undefined} onClick={expand}>
-                {expanding.phase === "working" ? "Writing…" : c ? "Write it again" : "Make it a full idea"}
-              </button>
-              <ModelMenu info={info} usual={expandUsual} value={expandPick} onChange={setExpandPick} compact />
+          {/* §79 C8: everything else (the full idea, More like this and their model menus) waits in one "More" fold. */}
+          <StTech label="More" className="st-s-idea__more">
+            <span className="st-s-idea__moreacts">
+              {c ? (
+                <button type="button" className="st-btn" aria-expanded={showConcept} onClick={() => setShowConcept((s) => !s)}>
+                  {showConcept ? "Hide the full idea" : "See the full idea"}
+                </button>
+              ) : null}
+              {!c || showConcept ? (
+                <span className="st-s-aipair">
+                  <button type="button" className="st-btn" aria-disabled={blocked || busy || undefined} onClick={expand}>
+                    {expanding.phase === "working" ? "Writing…" : c ? "Write it again" : "Make it a full idea"}
+                  </button>
+                  <ModelMenu info={info} usual={expandUsual} value={expandPick} onChange={setExpandPick} compact />
+                </span>
+              ) : null}
+              <span className="st-s-aipair">
+                <button type="button" className="st-btn" aria-disabled={blocked || busy || undefined} onClick={more}>
+                  {varying.phase === "working" ? "Thinking…" : "More like this"}
+                </button>
+                <ModelMenu info={info} usual={moreUsual} value={morePick} onChange={setMorePick} compact />
+              </span>
             </span>
-          ) : null}
-          <span className="st-s-aipair">
-            <button type="button" className="st-btn" aria-disabled={blocked || busy || undefined} onClick={more}>
-              {varying.phase === "working" ? "Thinking…" : "More like this"}
-            </button>
-            <ModelMenu info={info} usual={moreUsual} value={morePick} onChange={setMorePick} compact />
-          </span>
+          </StTech>
         </span>
       </div>
 

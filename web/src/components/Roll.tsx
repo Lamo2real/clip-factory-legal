@@ -7,6 +7,8 @@ import { prefersReducedMotion } from "../lib/prefs.ts";
 
 /** One roll, start to end. `--roll-dur` in styles/roll.css says the same (test/roll.test.tsx). */
 export const ROLL_MS = 750;
+/** The pop when a number goes up (`pop`): 1 to 1.12 and back on --ease-pop (styles/pixel.css .roll--pop). */
+export const ROLL_POP_MS = 240;
 
 export type RollDir = "up" | "down";
 
@@ -47,17 +49,21 @@ interface Rolling {
 
 /**
  * `n` is the real number (it decides up or down) and `text` is how it is written ("26.8K", "$12.40", "99+").
- * A null `n` (no number yet) never rolls.
+ * A null `n` (no number yet) never rolls. `pop`: when the number goes up it also pops once (a small win, §79);
+ * never under reduced motion.
  */
-export function Roll({ n, text }: { n: number | null | undefined; text: string }) {
+export function Roll({ n, text, pop = false }: { n: number | null | undefined; text: string; pop?: boolean }) {
   const [seen, setSeen] = useState({ n, text });
   const [rolling, setRolling] = useState<Rolling | null>(null);
+  const [popping, setPopping] = useState(0);
 
   if (seen.n !== n || seen.text !== text) {
     setSeen({ n, text });
     const was = seen.n;
     const moved = typeof n === "number" && typeof was === "number" && n !== was && text !== seen.text;
-    setRolling(moved && !prefersReducedMotion() ? { from: seen.text, dir: n > was ? "up" : "down", id: (rolling?.id ?? 0) + 1 } : null);
+    const calm = prefersReducedMotion();
+    setRolling(moved && !calm ? { from: seen.text, dir: n > was ? "up" : "down", id: (rolling?.id ?? 0) + 1 } : null);
+    if (pop && moved && !calm && n > was) setPopping((p) => p + 1);
   }
 
   useEffect(() => {
@@ -66,10 +72,17 @@ export function Roll({ n, text }: { n: number | null | undefined; text: string }
     return () => clearTimeout(done);
   }, [rolling]);
 
-  if (!rolling) return <span className="roll">{text}</span>;
+  useEffect(() => {
+    if (!popping) return;
+    const done = setTimeout(() => setPopping(0), ROLL_POP_MS);
+    return () => clearTimeout(done);
+  }, [popping]);
+
+  const popClass = popping ? " roll--pop" : "";
+  if (!rolling) return <span className={`roll${popClass}`}>{text}</span>;
 
   return (
-    <span className="roll is-rolling" data-roll={rolling.dir}>
+    <span className={`roll is-rolling${popClass}`} data-roll={rolling.dir}>
       <span className="sr-only">{text}</span>
       <span className="roll__row" aria-hidden="true">
         {rollCells(rolling.from, text, rolling.dir).map((cell, i) =>

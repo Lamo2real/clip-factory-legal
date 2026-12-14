@@ -326,7 +326,7 @@ test.describe("flows", () => {
     await expect(kpis.first()).toHaveAttribute("data-kpi", "monthly");
     const sizes = await page.locator(".dash-kpi .dash-num").evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
     expect(sizes[0]).toBe(Math.max(...sizes));
-    await expect(page.locator("[data-kpi='monthly']")).toContainText("Monthly MRR");
+    await expect(page.locator("[data-kpi='monthly']")).toContainText("Money each month");
     await expect(page.locator("[data-kpi='monthly']")).toContainText("Apps' estimates");
     await expect(page.locator("[data-kpi='yearly']")).toContainText("At this pace for a year");
     await expect(page.locator(".dash-through")).toContainText("Up to Mon 16 Nov");

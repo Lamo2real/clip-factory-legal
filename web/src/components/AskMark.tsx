@@ -3,17 +3,18 @@ import { useDrawIn } from "../lib/drawIn.tsx";
 
 /**
  * The Ask Clip Factory mark: a chat bubble with a clip's play button inside and the brand's vermilion dot
- * on its corner (the same dot as the "C" in the logo). The dot breathes slowly to say "it thinks".
+ * on its corner (the same dot as the "C" in the logo). The dot breathes twice as the mark appears, then rests; it
+ * keeps breathing only while Ask thinks or writes (`thinking`: nothing loops unless it is live, §79 G7).
  * Line weight and size match <Icon>, so it drops in where an icon goes.
  *
  * `draw`: the mark draws itself in (MOTION-SPEC: strokes before fills): the bubble's line first, then the play
  * button's line with its fill fading in after it, then the dot. Under calm motion it shows at once. Decoration only.
  */
-export function AskMark({ size = 22, draw = false, delay }: { size?: number; draw?: boolean; delay?: number }) {
+export function AskMark({ size = 22, draw = false, delay, thinking = false }: { size?: number; draw?: boolean; delay?: number; thinking?: boolean }) {
   const svg = (ref?: Ref<SVGSVGElement>) => (
     <svg
       ref={ref}
-      className="icon ask-mark"
+      className={`icon ask-mark${thinking ? " ask-mark--thinking" : ""}`}
       width={size}
       height={size}
       viewBox="0 0 24 24"

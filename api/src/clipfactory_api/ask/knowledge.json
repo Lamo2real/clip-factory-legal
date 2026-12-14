@@ -1,5 +1,5 @@
 {
- "version": "6906bc019ad5",
+ "version": "56338757da50",
  "parts": [
   {
    "id": "app-map",
@@ -147,7 +147,7 @@
    "id": "contracts-20",
    "title": "CONTRACTS: 20. Action animations (owner request, 2026-11-16)",
    "line": "The owner's words: \"Most buttons in the application should have that: the animation of sending a paper plane or",
-   "chars": 52956
+   "chars": 52950
   },
   {
    "id": "contracts-21",
@@ -490,6 +490,12 @@
    "title": "CONTRACTS: 77. Make more like a hit: when a clip goes viral, study it and make 1 more like it (owner request, 2026-12-14)",
    "line": "The owner's request: \"every time you upload and something goes viral, then that doesn't matter which platform it is,",
    "chars": 12414
+  },
+  {
+   "id": "contracts-78",
+   "title": "CONTRACTS: 78. The app feels special: pixel moments and one motion system (owner request, 2026-12-14)",
+   "line": "The owner's request: \"I want you to use all new skills we have to make the app more special in regards of UX and UI,",
+   "chars": 9364
   },
   {
    "id": "adr-01",
@@ -1332,6 +1338,12 @@
    "chars": 3293
   },
   {
+   "id": "adr-143",
+   "title": "DECISIONS: ADR-143 Pixel moments and one motion family",
+   "line": "The owner: \"I want you to use all new skills we have to make the app more special in regards of UX and",
+   "chars": 2854
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1647,7 +1659,7 @@
    "id": "ux-motion-and-delight",
    "title": "UX_DESIGN_SYSTEM: Motion and delight",
    "line": "Calm, eased motion and a few delights.",
-   "chars": 10228
+   "chars": 15011
   },
   {
    "id": "ux-overflow-rules-never-let-text-leave-its-box",
@@ -1719,7 +1731,7 @@
    "id": "ux-kid-proof-checklist",
    "title": "UX_DESIGN_SYSTEM: Kid-proof checklist",
    "line": "The owner's bar: \"even a 6-year-old should be able to use it, or an 8-year-old\"",
-   "chars": 3028
+   "chars": 3233
   },
   {
    "id": "help-assistant-how-it-works",

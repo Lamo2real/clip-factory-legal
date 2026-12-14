@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Clip, Post } from "../../api/types.ts";
 import { Sheet } from "../../components/Sheet.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button } from "../../components/ui.tsx";
 import { busyReason, deleteClipCopy, deleteClipWithUndo, type ClipDeleteHooks } from "../../lib/clipDeletes.ts";
+import { crumble } from "../jobs/jobMotion.ts";
 
 /**
  * Delete on a kept clip (the Library card and the clip's page): one tap asks first, naming the clip, saying it can't
  * be got back and, when it is posted, that it stays on those apps. Then "Clip deleted." with Undo for 5 seconds.
+ * In a list (an ancestor marked data-rise, the Library's grid) the card crumbles where it was as it goes (§78 L2).
  */
 export function DeleteClipButton({
   clip,
@@ -27,6 +29,7 @@ export function DeleteClipButton({
 } & ClipDeleteHooks) {
   const toast = useToast();
   const [asking, setAsking] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   const copy = deleteClipCopy(clip, posts);
   function press() {
     const busy = busyReason(clip, posts);
@@ -35,12 +38,13 @@ export function DeleteClipButton({
   }
   function remove() {
     setAsking(false);
+    crumble([button.current?.closest<HTMLElement>("[data-rise]") ?? null]);
     deleteClipWithUndo(clip.clipId, toast, hooks);
     onDeleted?.();
   }
   return (
     <>
-      <Button variant="ghost" size={size} icon="trash" onClick={press} className={className}>
+      <Button ref={button} variant="ghost" size={size} icon="trash" onClick={press} className={className}>
         Delete
       </Button>
       {asking ? (

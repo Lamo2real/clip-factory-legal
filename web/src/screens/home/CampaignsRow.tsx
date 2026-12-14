@@ -4,13 +4,16 @@
 // the API has no Content Rewards (404), while it is switched off (503) and when there is nothing to show. The
 // campaign finder (§41.1) adds a first chip "3 new campaigns match" (the row shows for it alone too) and, when the
 // row shows anyway, a last chip "Find campaigns"; both read the overview's `finder`, so Home makes no extra call.
+import { useEffect, useState } from "react";
 import type { NextStepKind } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { A, LinkButton } from "../../components/ui.tsx";
 import { CAMPAIGNS_PATH, campaignPath, makeClipsPath, readyForClips, signedIn, useCr } from "../../lib/contentRewards.ts";
 import { FIND_PATH, newChipText, useFinderSummary } from "../../lib/finder.ts";
 import { plural } from "../../lib/format.ts";
-import { lift, liftAt, useArrival } from "../../lib/arrival.ts";
+import { ARRIVAL_MS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
+import { pixelCalm } from "../../lib/pixel.ts";
+import { seenOnce } from "../../lib/seenOnce.ts";
 import { BrandMark } from "../campaigns/bits.tsx";
 
 const MAX_SHOWN = 8;
@@ -25,11 +28,37 @@ export const FIRST_THING: Partial<Record<NextStepKind, string>> = {
   pick_video: "Pick a video",
 };
 
+/** The first-ever nudge (two small beats sideways) waits for the chips to land, then lasts two --t-move beats. */
+export const NUDGE_MS = 720;
+
+/**
+ * The first time ever the row shows a chip to tap: once the chips have landed, the first one nudges sideways twice
+ * ("tap me"), then rests for good (seenOnce "home-cr-nudge"). Off under calm motion.
+ */
+function useNudge(on: boolean): boolean {
+  const [nudging, setNudging] = useState(false);
+  useEffect(() => {
+    if (!on || pixelCalm()) return;
+    let stop: ReturnType<typeof setTimeout> | undefined;
+    const start = setTimeout(() => {
+      if (!seenOnce("home-cr-nudge")) return;
+      setNudging(true);
+      stop = setTimeout(() => setNudging(false), NUDGE_MS);
+    }, ARRIVAL_MS);
+    return () => {
+      clearTimeout(start);
+      if (stop) clearTimeout(stop);
+    };
+  }, [on]);
+  return nudging;
+}
+
 export function CampaignsRow() {
   const cr = useCr();
   const finder = useFinderSummary();
   // The chips lift in one after another the first time they show (the glass chip itself lifts, never its <li>).
   const arriving = useArrival(cr.state === "ok");
+  const nudging = useNudge(cr.state === "ok" && cr.data.campaigns.some(readyForClips));
   if (cr.state !== "ok") return null;
   const { campaigns, connection } = cr.data;
   // No chip and no change while he stopped it (`on: false`) or the overview has no `finder`.
@@ -57,7 +86,7 @@ export function CampaignsRow() {
       <ul className="cr-row__list" aria-label="Your campaigns">
         {fresh > 0 ? (
           <li>
-            <A href={FIND_PATH} className={`cr-row-chip glass is-add is-find${lift(arriving, at)}`} style={liftAt(at++)} data-help="cr-finder-entry">
+            <A href={FIND_PATH} className={`cr-row-chip glass tap is-add is-find${lift(arriving, at)}`} style={liftAt(at++)} data-help="cr-finder-entry">
               <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="search" size={20} />
               </span>
@@ -75,7 +104,7 @@ export function CampaignsRow() {
             <li key={c.campaignId}>
               <A
                 href={ready ? makeClipsPath(c.campaignId) : campaignPath(c.campaignId)}
-                className={`cr-row-chip glass${c.membership === "in" || c.membership === "manual" ? " is-in" : ""}${ready ? " is-ready" : ""}${lift(arriving, at)}`}
+                className={`cr-row-chip glass tap${c.membership === "in" || c.membership === "manual" ? " is-in" : ""}${ready ? " is-ready" : ""}${ready && nudging && c === shown.find(readyForClips) ? " is-nudging" : ""}${lift(arriving, at)}`}
                 style={liftAt(at++)}
                 data-campaign={c.campaignId}
               >
@@ -102,7 +131,7 @@ export function CampaignsRow() {
         })}
         {!campaigns.length && signedIn(connection) ? (
           <li>
-            <A href={CAMPAIGNS_PATH} className={`cr-row-chip glass is-add${lift(arriving, at)}`} style={liftAt(at++)}>
+            <A href={CAMPAIGNS_PATH} className={`cr-row-chip glass tap is-add${lift(arriving, at)}`} style={liftAt(at++)}>
               <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="plus" size={20} />
               </span>
@@ -114,7 +143,7 @@ export function CampaignsRow() {
         ) : null}
         {finderOn && !fresh && campaigns.length ? (
           <li>
-            <A href={FIND_PATH} className={`cr-row-chip glass is-add is-find${lift(arriving, at)}`} style={liftAt(at++)}>
+            <A href={FIND_PATH} className={`cr-row-chip glass tap is-add is-find${lift(arriving, at)}`} style={liftAt(at++)}>
               <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="search" size={20} />
               </span>

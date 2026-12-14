@@ -10,7 +10,7 @@ import { A, Button, Empty, ErrorPanel, LinkButton, PageHeader, Pill, Skeleton } 
 import { burst, centerOf } from "../../lib/confetti.ts";
 import { MOMENT_LABEL, PLATFORM_ORDER, plural, timecode } from "../../lib/format.ts";
 import { withoutSkipped } from "../../lib/setupTodo.ts";
-import { ACT_REWIND_MS, useAction } from "../../lib/motion.ts";
+import { ACT_FAIL_MS, ACT_REWIND_MS, useAction } from "../../lib/motion.ts";
 import { patchLoaded, takeEarly, useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
 import { applyClipEvent, applyPostEvent, withMedia } from "../../lib/liveCache.ts";
@@ -18,7 +18,10 @@ import { SimilarClips } from "../../components/SimilarClips.tsx";
 import { defaultUploadTo, STILL_WORKING, uploadClip, uploadedMessage, uploadLabel } from "../../lib/upload.ts";
 import { useSetup } from "../settings/setup/useSetup.ts";
 import { goingToLine, UploadToChips } from "./UploadTo.tsx";
-import { onClipBack, throwAwayWithUndo, useThrownAway } from "../../lib/throwAways.ts";
+import { onClipBack, throwAwayWithUndo, useThrownAway, useThrownPending } from "../../lib/throwAways.ts";
+import { cropMarks, EASE_SETTLE, pixelCalm, pixelDissolve, pixelReturn } from "../../lib/pixel.ts";
+import { DoneTick } from "../../components/DoneTick.tsx";
+import { Roll } from "../../components/Roll.tsx";
 import { useDeletedJobs } from "../../lib/jobDeletes.ts";
 import { captionsTooLong, missingRequired, PlaceRows, type PlaceRowsHandle } from "./PlaceRows.tsx";
 import { prefersReducedMotion } from "../../lib/prefs.ts";
@@ -180,6 +183,8 @@ export function Review({ jobId }: { jobId: string | null }) {
   // Thrown away (Undo still counting down, or already declined): left out of the list, even after leaving Review and
   // coming back while the server still lists the clip as waiting (the store outlives this screen).
   const thrown = useThrownAway();
+  // Those the server's count still holds (Undo on screen): taken off the "(N in all)", as the nav badge does.
+  const thrownPending = useThrownPending();
   // Clips of a job deleted with its Review clips leave the same way (§34.5).
   const goneJobs = useDeletedJobs().reviewJobs;
   const visible = data ? copiesAfterOriginals(data.filter((c) => !thrown.has(c.clipId) && !goneJobs.has(c.jobId))) : null;
@@ -259,10 +264,50 @@ export function Review({ jobId }: { jobId: string | null }) {
     audited: tiktokAudited(setup.data?.platforms),
     needsMac: macCards || keptFacts.some((f) => !!f && rowNeedsMac(f)),
   });
+  // Upload (§79 R1): the card's title flies into its new Uploaded just now row (FLIP, transform only) while the card
+  // drops away; the row then gets one light sweep. Where the title was is read at the tap's success, before the panel
+  // grows above the list.
+  const flyFrom = useRef<{ clipId: string; rect: DOMRect; size: number } | null>(null);
+  const [sweeping, setSweeping] = useState<string | null>(null);
   const kept = (clip: Clip, posts: Post[] = []) => {
+    const hook = document.getElementById(`hook-${clip.clipId}`);
+    flyFrom.current =
+      hook && !pixelCalm() ? { clipId: clip.clipId, rect: hook.getBoundingClientRect(), size: parseFloat(getComputedStyle(hook).fontSize) || 0 } : null;
     setJustKept((k) => [clip, ...k.filter((c) => c.clipId !== clip.clipId)].slice(0, 5));
     setKeptPosts((all) => ({ ...all, [clip.clipId]: posts }));
   };
+  useLayoutEffect(() => {
+    const from = flyFrom.current;
+    flyFrom.current = null;
+    if (!from) return;
+    const to = document.querySelector<HTMLElement>(`.kept-now__item[data-kept-id="${CSS.escape(from.clipId)}"] .kept-now__hook`);
+    if (!to || typeof to.animate !== "function") return;
+    const r = to.getBoundingClientRect();
+    const dx = from.rect.left - r.left;
+    const dy = from.rect.top - r.top;
+    const size = parseFloat(getComputedStyle(to).fontSize) || 0;
+    const scale = from.size > 0 && size > 0 ? Math.min(2, Math.max(0.5, from.size / size)) : 1;
+    // Off screen or across the whole page: no flight, the row just arrives with its panel.
+    if (Math.abs(dy) > window.innerHeight || Math.abs(dx) > window.innerWidth) return;
+    const fly = to.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, transformOrigin: "0 0" },
+        { transform: "none", transformOrigin: "0 0" },
+      ],
+      { duration: DRAW_TOKENS["--dur-lift"], easing: `cubic-bezier(${EASE_MOVE.join(", ")})` },
+    );
+    // The sweep crosses once the title has landed (it clips the row while it plays, so never during the flight).
+    const id = from.clipId;
+    fly.finished.then(
+      () => setSweeping(id),
+      () => undefined,
+    );
+  }, [justKept]);
+  useEffect(() => {
+    if (!sweeping) return;
+    const t = setTimeout(() => setSweeping(null), DRAW_TOKENS["--dur-draw-long"] + 60);
+    return () => clearTimeout(t);
+  }, [sweeping]);
   // Try again or Post with my Mac went through: the clip's posts as they are now (its card already left the list).
   const keptAgain = (clip: Clip, posts: Post[]) => setKeptPosts((all) => (all[clip.clipId] ? { ...all, [clip.clipId]: posts } : all));
   // Where focus goes when a card leaves while it holds focus: the next card's title (or the one before, or the empty
@@ -319,6 +364,17 @@ export function Review({ jobId }: { jobId: string | null }) {
     const timers = returnTimers.current;
     return () => timers.forEach((t) => clearTimeout(t));
   }, []);
+  // The cells it crumbled into step back in over a card that came back (pixelReturn), once it is on the page again.
+  const crumbledBack = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    for (const id of returning) {
+      if (crumbledBack.current.has(id)) continue;
+      crumbledBack.current.add(id);
+      const card = document.getElementById(`clip-${id}`)?.querySelector<HTMLElement>(".review-card");
+      if (card && typeof card.animate === "function") pixelReturn(card);
+    }
+    for (const id of crumbledBack.current) if (!returning.has(id)) crumbledBack.current.delete(id);
+  }, [returning]);
   // A thrown-away clip comes back (Undo, or the decline failed): it is still in the list, so it shows again in its
   // place, plays the mirror of its leaving motion and takes the focus.
   useEffect(
@@ -351,7 +407,8 @@ export function Review({ jobId }: { jobId: string | null }) {
     leaving(clip.clipId);
     throwAwayWithUndo(clip, toast, () => {
       stashed.delete(clip.clipId);
-      void refresh().catch(() => undefined);
+      // The nav badge keeps the clip off its count until the counts are read again.
+      return refresh().catch(() => undefined);
     });
   }
 
@@ -398,7 +455,7 @@ export function Review({ jobId }: { jobId: string | null }) {
     : 0;
 
   return (
-    <div className="page">
+    <div className="page review">
       <PageHeader
         title={
           <>
@@ -421,8 +478,8 @@ export function Review({ jobId }: { jobId: string | null }) {
       {justKept.length ? (
         <section className="kept-now glass lift-in" aria-labelledby="kept-now-title">
           <h2 className="kept-now__title" id="kept-now-title">
-            {/* The success tick draws itself once the panel has lifted into place. */}
-            <DrawIcon name="checkCircle" size={20} delay={KEPT_TICK_DELAY} />
+            {/* The one "done" tick draws itself once the panel has lifted into place, again for each new upload. */}
+            <DoneTick key={justKept[0]!.clipId} size={20} delay={KEPT_TICK_DELAY} />
             {allSaved ? SAVED_FOR_SETUP : "Uploaded just now"}
           </h2>
           <ul className="kept-now__list">
@@ -431,7 +488,12 @@ export function Review({ jobId }: { jobId: string | null }) {
               const tiktok = facts ? tiktokRow(facts, macCtx) : null;
               const saved = savedOnly[i];
               return (
-                <li key={c.clipId} className="kept-now__item" data-kept={saved ? "saved" : undefined}>
+                <li
+                  key={c.clipId}
+                  className={`kept-now__item${sweeping === c.clipId ? " done-sweep" : ""}`}
+                  data-kept={saved ? "saved" : undefined}
+                  data-kept-id={c.clipId}
+                >
                   {/* The words first (the hook, then what the Mac does with TikTok), the buttons after them: the same
                       order for reading and on screen. */}
                   <span className="kept-now__text">
@@ -509,7 +571,13 @@ export function Review({ jobId }: { jobId: string | null }) {
       {visible && visible.length > 0 ? (
         <>
           <p className="review-count" aria-live="polite">
-            {jobId ? reviewCountForJob(visible.length, me?.counts.review) : `${plural(visible.length, "clip")} waiting`}
+            {jobId ? (
+              reviewCountForJob(visible.length, me ? Math.max(0, me.counts.review - thrownPending) : undefined)
+            ) : (
+              <>
+                <Roll n={visible.length} text={String(visible.length)} /> {visible.length === 1 ? "clip" : "clips"} waiting
+              </>
+            )}
           </p>
           <ol className="review-list" ref={list}>
             {visible.map((c, i) => (
@@ -541,6 +609,12 @@ export function Review({ jobId }: { jobId: string | null }) {
     </div>
   );
 }
+
+/** Checks before posting: its inside settles on the unfold (--dur-unfold-in), then each tick draws 40 ms after the last. */
+const CHECKS_SETTLE_MS = 420;
+const CHECKS_STAGGER_MS = 40;
+/** Use my settings: the place rows' new words lead (four of them, 40 ms apart), then Upload lifts into reach. */
+const SWAP_LEAD_MS = 120;
 
 /** How many of the first cards lift in on arrival (the rest are below the fold and appear at rest). */
 const ENTRY_CARDS = 3;
@@ -781,7 +855,16 @@ function ReviewCard({
   // The TikTok sheet's choices from the Upload that did not finish: Try again sends them again.
   const lastTikTok = useRef<TikTokPostOptions | undefined>(undefined);
   const confirmRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const rows = useRef<PlaceRowsHandle>(null);
+  // An Upload that did not finish: the button itself gives the friendly no (one short shake, §79), with the deny sound.
+  const [refused, setRefused] = useState(0);
+  useEffect(() => {
+    if (!refused) return;
+    const t = setTimeout(() => setRefused(0), ACT_FAIL_MS + 40);
+    return () => clearTimeout(t);
+  }, [refused]);
+  const uploadButton = () => confirmRef.current?.querySelector<HTMLElement>('[data-help~="upload"]') ?? null;
 
   // TikTok's options live in its row on the card (§36): asked for when the owner taps Use my settings or opens the
   // TikTok row (TikTok's rules: this creator's current options, every time), never before. While the Mac posts TikTok
@@ -903,6 +986,7 @@ function ReviewCard({
   }
   /** "Use my settings": every ticked place gets the owner's saved settings; TikTok's go on with this one tap. */
   function useMySettings() {
+    mineTapped.current = true;
     setOwn(null);
     setChanged(false);
     // The Mac posts TikTok: its row goes back to My settings (Commercial content as ticked), nothing to ask TikTok.
@@ -922,6 +1006,23 @@ function ReviewCard({
   // The settings are on: places other than TikTok use them from the start; TikTok needs the owner's tap, unless the
   // Mac posts it (then TikTok uses them from the start too).
   const settingsOn = !changed && (!tiktokOn || applied || macTikTok);
+  // His tap turned them on (now, or once TikTok answered): the words cross-fade, then Upload lifts once into reach.
+  const mineTapped = useRef(false);
+  const [mineSwap, setMineSwap] = useState(0);
+  useEffect(() => {
+    if (!settingsOn || !mineTapped.current) return;
+    mineTapped.current = false;
+    setMineSwap((n) => n + 1);
+    const up = confirmRef.current?.querySelector<HTMLElement>('[data-help~="upload"]');
+    if (!up || pixelCalm() || typeof up.animate !== "function") return;
+    up.animate(
+      [
+        { transform: "translateY(4px)", opacity: 0.6 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: DRAW_TOKENS["--dur-lift"], easing: EASE_SETTLE, delay: SWAP_LEAD_MS },
+    );
+  }, [settingsOn]);
   const ttAsking = ttWanted && !creator && !ttError;
   // TikTok's answer only holds Upload back on its API path; the Mac never waits for it.
   const ttErrorNow = macTikTok ? null : ttError;
@@ -1134,7 +1235,15 @@ function ReviewCard({
       }
       if (out.kind === "uploading") {
         setSheet(false);
-        burst(centerOf(confirmRef.current), 120);
+        // The win (§79 R1): pixel crop marks close in on Upload (following it as the page moves), then Upload's own
+        // confetti goes off from where the button is then, or where it last was once its card has gone.
+        requestAnimationFrame(() => {
+          let from = centerOf(confirmRef.current);
+          void cropMarks(uploadButton(), "fire").then(() => {
+            if (confirmRef.current?.isConnected) from = centerOf(confirmRef.current);
+            burst(from, 120);
+          });
+        });
         toast.success(uploadedMessage(out.posts));
         if (tiktok && chosen.includes("tiktok")) toast.info("TikTok can take a few minutes to process your clip.");
         onKept(out.clip, out.posts);
@@ -1151,6 +1260,7 @@ function ReviewCard({
       setKeepNote(STILL_WORKING);
       setBusy(null);
       (sheet ? sheetAct : keepAct).fail();
+      if (!sheet && !pixelCalm()) setRefused((n) => n + 1);
     } catch (e) {
       onSettling(clip.clipId, false);
       setKeepFailed(true);
@@ -1164,6 +1274,7 @@ function ReviewCard({
       } else setSent(true);
       // The error toast plays the deny sound.
       (sheet ? sheetAct : keepAct).fail({ sound: false });
+      if (!sheet && !pixelCalm()) setRefused((n) => n + 1);
       toast.error(friendlyMessage(e));
       setBusy(null);
     }
@@ -1271,10 +1382,18 @@ function ReviewCard({
     clearTimeout(timer.current);
     settled.current = true;
     setLeaving(true);
-    setTimeout(() => onThrowAway(clip), 320);
+    // A no is swept off to the left while it crumbles into pixel blocks (§79 R3); its neighbours then rise into the gap.
+    // Calm motion (or no Web Animations): the old quiet fade, then it goes.
+    const card = cardRef.current;
+    if (!card || pixelCalm() || typeof card.animate !== "function") {
+      setTimeout(() => onThrowAway(clip), 320);
+      return;
+    }
+    void pixelDissolve(card, { dir: "left" }).then(() => onThrowAway(clip));
   }
 
   const passed = clip.checklist.items.filter((i) => i.pass).length;
+  const [checksSeen, setChecksSeen] = useState(false);
   // Commercial content is on but says nothing about whose: TikTok's own words go on Upload's hover text and the line.
   const ttNoWhose = tiktokOn && !!ttCreator && ttChoices.commercial && !ttChoices.yourBrand && !ttChoices.branded;
   // §39.3: the fit again for what this card holds now (captions, places, TikTok's Branded content).
@@ -1325,6 +1444,7 @@ function ReviewCard({
   const lead = entry === 0;
   return (
     <article
+      ref={cardRef}
       className={`review-card glass${live || campaign ? " review-card--campaign" : ""}${leaving ? " is-leaving" : returning ? " is-returning" : arriving ? " lift-in" : ""}`}
       style={arriving ? { ["--lift-delay" as string]: `${Math.min(entry * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"])}ms` } : undefined}
       aria-labelledby={`hook-${clip.clipId}`}
@@ -1418,19 +1538,24 @@ function ReviewCard({
       </div>
 
       <div className="review-card__body">
-        <details className="checklist">
+        <details className="checklist" onToggle={(e) => e.currentTarget.open && setChecksSeen(true)}>
           <summary className="checklist__summary">
             <span>Checks before posting</span>
             <span className={`checklist__score${passed === clip.checklist.items.length ? " is-ok" : ""}`}>
-              {passed} of {clip.checklist.items.length} passed
+              <Roll n={passed} text={String(passed)} /> of {clip.checklist.items.length} passed
             </span>
             <Icon name="chevronRight" size={18} className="icon checklist__chev act-turn" />
           </summary>
           <ClipFilm />
           <ul className="checklist__items">
-            {clip.checklist.items.map((i) => (
+            {clip.checklist.items.map((i, n) => (
               <li key={i.key} className={i.pass ? "is-pass" : "is-fail"}>
-                <Icon name={i.pass ? "checkCircle" : "xCircle"} size={18} />
+                {/* The ticks draw one after another once the fold has settled, the first time it opens. */}
+                {i.pass ? (
+                  <DrawIcon name="checkCircle" size={18} play={checksSeen} delay={CHECKS_SETTLE_MS + n * CHECKS_STAGGER_MS} />
+                ) : (
+                  <Icon name="xCircle" size={18} />
+                )}
                 <span>
                   {i.label}
                   <span className="sr-only">{i.pass ? ", passed" : ", needs attention"}</span>
@@ -1515,7 +1640,15 @@ function ReviewCard({
               data-help-clear=""
               onClick={useMySettings}
             >
-              {settingsOn ? "Your settings are on" : "Use my settings"}
+              {mineSwap ? (
+                <span key={`${settingsOn}-${mineSwap}`} className="swap-text my-settings__words">
+                  {settingsOn ? "Your settings are on" : "Use my settings"}
+                </span>
+              ) : settingsOn ? (
+                "Your settings are on"
+              ) : (
+                "Use my settings"
+              )}
             </Button>
             <p className="my-settings__note" id={`mine-${clip.clipId}`}>
               {/* The button already says "Your settings are on". Before his tap, the line says why to tap it, once: the
@@ -1640,6 +1773,7 @@ function ReviewCard({
             act={keepAct}
             playOnClick={false}
             data-help={keepFailed ? "try-again upload" : "upload"}
+            className={refused ? "is-refused" : undefined}
             data-help-clear=""
             loading={busy === "confirm"}
             disabled={leaving || !placesReady || (!noneReady && !chosen.length)}

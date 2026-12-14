@@ -320,7 +320,7 @@
   min-width: 0;
 }
 .finder-match__name {
-  font-weight: 750;
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 .finder-match__brand {
@@ -373,7 +373,7 @@
   overflow-wrap: anywhere;
 }
 .finder-match__why-label {
-  font-weight: 750;
+  font-weight: 650;
 }
 .finder-match__lines {
   display: grid;

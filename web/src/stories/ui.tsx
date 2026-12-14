@@ -13,8 +13,9 @@ import { Glide } from "../components/Glide.tsx";
 import { usePoll } from "../lib/hooks.ts";
 import { calmNow, DRAW_TOKENS, useDrawIn } from "../lib/drawIn.tsx";
 import { storiesApi } from "./api/client.ts";
-import { RoundGlassButton } from "./glass/index.ts";
+import { Count, RoundGlassButton } from "./glass/index.ts";
 import { storiesBehind, useAppActive } from "./pane.tsx";
+import { useStLeave } from "./motion.ts";
 import { storiesReduceMotion, storiesSound } from "./prefs.ts";
 import { isSocialHref } from "./skips.ts";
 import type { Onboarding, Platform, StoriesDashboard, Story, StoryStatus } from "./api/types.ts";
@@ -622,6 +623,15 @@ export function socialHere(sentence: string): string {
   return here === sentence ? sentence : here.replace(/,? then tap Try again\b(?! on)/g, ". Then tap Try again on the video");
 }
 
+/**
+ * A Needs you sentence as its first sentence (what is wrong, and which account) and the rest (how to fix it). A
+ * sentence of one sentence has no rest.
+ */
+export function splitLead(sentence: string): { lead: string; rest: string } {
+  const m = /^(.+?[.!?])\s+(\S.*)$/s.exec(sentence.trim());
+  return m ? { lead: m[1]!, rest: m[2]!.trim() } : { lead: sentence, rest: "" };
+}
+
 /** The address's page, without its query or hash. */
 const pathOf = (href: string) => href.replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
 
@@ -654,6 +664,7 @@ function targetOn(item: StoriesDashboard["needsYou"][number]): HTMLElement | nul
 export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
   const { data } = useDashboard(ws);
   const [gone, setGone] = useState<string | null>(null);
+  const { leaveClass, leave } = useStLeave<string>();
   const top = data?.needsYou[0];
   if (!top) return null;
   const first = afterFix(top, data?.accounts);
@@ -664,6 +675,12 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
   // Social accounts or one platform's page there: the item's own page shows its card (the platform's page).
   const onSocial = onIt && isSocialHref(first.href);
   const sentence = onSocial ? socialHere(first.sentence) : first.sentence;
+  // One line (§79 C7): what is wrong and which account, with Fix it beside it. The how (the rest of the sentence) and
+  // how many more wait sit in one fold, only while Fix it is there to do it (on its own page it all shows).
+  const hasGo = !onIt;
+  const { lead, rest } = splitLead(sentence);
+  const moreWords = more > 0 ? `And ${more} more on the dashboard.` : "";
+  const folded = hasGo && (rest !== "" || moreWords !== "");
   const show = () => {
     const card = targetOn(first);
     if (!card) return;
@@ -672,15 +689,34 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
     card.focus({ preventScroll: true });
   };
   return (
-    <aside className="st-needs st-glass st-glass--tinted" aria-label="Needs you">
+    <aside className={`st-needs st-glass st-glass--tinted${leaveClass(key)}`} aria-label="Needs you">
       <span className="st-needs__mark" aria-hidden="true">
         <StIcon name="alert" size={22} />
       </span>
-      <p className="st-needs__text">
-        <strong>Needs you: </strong>
-        {sentence}
-        {more > 0 ? <span className="st-needs__more"> And {more} more on the dashboard.</span> : null}
-      </p>
+      {folded ? (
+        <div className="st-needs__text">
+          <p className="st-needs__lead">
+            <strong>Needs you: </strong>
+            {lead}
+          </p>
+          <details className="st-needs__how">
+            <summary className="st-needs__how-sum">
+              How
+              <StIcon name="chevron" size={16} />
+            </summary>
+            <p className="st-needs__how-body">
+              {rest ? `${rest} ` : null}
+              {moreWords ? <span className="st-needs__more">{moreWords}</span> : null}
+            </p>
+          </details>
+        </div>
+      ) : (
+        <p className="st-needs__text">
+          <strong>Needs you: </strong>
+          {sentence}
+          {more > 0 ? <span className="st-needs__more"> {moreWords}</span> : null}
+        </p>
+      )}
       <div className="st-needs__actions">
         {!onIt ? (
           <StLinkButton href={first.href} className="st-needs__go st-btn--cream">
@@ -694,7 +730,7 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
             <StIcon name="chevron" size={18} />
           </StButton>
         ) : null}
-        <RoundGlassButton label="Hide this for now" className="st-needs__hide" onClick={() => setGone(key)}>
+        <RoundGlassButton label="Hide this for now" className="st-needs__hide" onClick={() => leave(key, () => setGone(key))}>
           <StIcon name="close" size={20} />
         </RoundGlassButton>
       </div>
@@ -801,7 +837,9 @@ export function StRing({ done, total, size = 88, label = true }: { done: number;
       </svg>
       {label ? (
         <span className="st-ring__text" aria-hidden="true">
-          <strong>{done}</strong>
+          <strong>
+            <Count value={done} />
+          </strong>
           <span>of {total}</span>
         </span>
       ) : null}

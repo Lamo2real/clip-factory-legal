@@ -117,7 +117,7 @@ export const TREES: Tree[] = [
         slug: "learned",
         name: "What it learned",
         line: "Lessons from your clips that did best.",
-        icon: "sparkle",
+        icon: "bulb",
         apples: [
           {
             id: "viral-more",
@@ -281,7 +281,7 @@ export const TREES: Tree[] = [
         slug: "my-settings",
         name: "My settings",
         line: "How each clip goes up: public, open for comments, never made for kids.",
-        icon: "sparkle",
+        icon: "sliders",
         apples: [
           {
             id: "my-settings-youtube",
@@ -476,7 +476,7 @@ export const TREES: Tree[] = [
     slug: "look-and-feel",
     name: "Look & feel",
     line: "Sounds, motion and your background.",
-    icon: "sparkle",
+    icon: "palette",
     branches: [
       {
         slug: "sounds",

@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { calmNow, DRAW_TOKENS } from "../lib/drawIn.tsx";
-import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
+import { calmNow, DRAW_TOKENS, EASE_MOVE } from "../lib/drawIn.tsx";
+import { LIST_RISE_ID, LIST_RISE_MAX_PX, LIST_RISE_MS } from "../lib/listRise.ts";
+import { DoneTick } from "./DoneTick.tsx";
+import { Icon, type IconName } from "./Icon.tsx";
 
 export type ToastTone = "success" | "error" | "info" | "undo";
 interface ToastItem {
@@ -317,6 +319,42 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
     };
   }, [shown, items]);
 
+  // The toasts that stay close the gap (§79 S3): when one goes or a new one comes, the others slide from where they
+  // were to their new place by transform alone (FLIP), never by height. Their places are read on the window's own axis
+  // (the stack's top plus each toast's offset in it): the stack grows upward from its bottom edge, so an offset alone
+  // would move the wrong way. A move over LIST_RISE_MAX_PX snaps. Calm motion: nothing slides.
+  const spots = useRef(new Map<number, number>());
+  useLayoutEffect(() => {
+    const el = box.current;
+    const prev = spots.current;
+    const now = new Map<number, number>();
+    if (!el) {
+      spots.current = now;
+      return;
+    }
+    const top = el.getBoundingClientRect().top;
+    const nodes = Array.from(el.querySelectorAll<HTMLElement>(".toast[data-rise]"));
+    for (const node of nodes) now.set(Number(node.dataset.rise), top + node.offsetTop);
+    spots.current = now;
+    if (calmNow()) return;
+    for (const node of nodes) {
+      if (typeof node.animate !== "function") continue;
+      const id = Number(node.dataset.rise);
+      const was = prev.get(id);
+      const is = now.get(id);
+      if (was === undefined || is === undefined) continue;
+      const dy = Math.round(was - is);
+      if (!dy) continue;
+      for (const a of node.getAnimations?.() ?? []) if (a.id === LIST_RISE_ID) a.cancel();
+      if (Math.abs(dy) > LIST_RISE_MAX_PX) continue;
+      node.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], {
+        duration: LIST_RISE_MS,
+        easing: `cubic-bezier(${EASE_MOVE.join(", ")})`,
+        id: LIST_RISE_ID,
+      });
+    }
+  }, [items]);
+
   const icon = (t: ToastItem) =>
     t.icon ?? (t.tone === "error" ? "alert" : t.tone === "success" ? "checkCircle" : t.tone === "undo" ? "trash" : "info");
 
@@ -324,11 +362,12 @@ export function ToastProvider({ children, onError }: { children: ReactNode; onEr
     items.filter(filter).map((t) => (
       <div
         key={t.id}
+        data-rise={t.id}
         className={`toast toast--${t.tone} glass${t.className ? ` ${t.className}` : ""}`}
         style={t.wait > 0 ? { animationDelay: `${t.wait}ms` } : undefined}
       >
-        {/* A done toast's tick draws itself in once the toast is half landed (strokes before words). */}
-        {t.tone === "success" && !t.icon ? <DrawIcon name="checkCircle" delay={t.wait + Math.round(t.land / 2)} /> : <Icon name={icon(t)} />}
+        {/* A done toast ends in the one "done" tick (§79): it draws itself in once the toast has landed, then pops once. */}
+        {t.tone === "success" && !t.icon ? <DoneTick size={18} delay={t.wait + t.land} /> : <Icon name={icon(t)} />}
         <p className="toast__text">{t.text}</p>
         {t.tone === "undo" ? (
           <>

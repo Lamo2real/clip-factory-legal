@@ -14,6 +14,8 @@
   /* Send's reduced-motion fade (§20.6), mirrored by SEND_FADE_MS in lib/motion.ts (a unit test keeps them in step). */
   --send-fade: 300ms;
 }
+/* Only celebrations pop; nothing that moves bounces (§79). --ease-spring (the pop curve) is for a glyph landing in
+   place: a plus, a tick, a star, a heart, a return. A glyph that travels (send, upload, slide) eases out. */
 
 .act {
   --act-anim: none;
@@ -134,8 +136,8 @@
 .act--check.is-play .act__item::after {
   content: "";
   border: var(--b2) solid var(--green-leaf);
-  /* A gentler ease than --ease-out, and the opacity holds until 45 %, so a child sees the ring (not a 100 ms flash). */
-  animation: act-ring var(--act-mid) cubic-bezier(0.33, 1, 0.68, 1) both;
+  /* The settle curve (§79: one family), and the opacity holds until 45 %, so a child sees the ring (not a 100 ms flash). */
+  animation: act-ring var(--act-mid) var(--ease-settle) both;
 }
 .act--check.is-play .act__item::after {
   animation-delay: 120ms;
@@ -214,7 +216,7 @@
    the button's own icon). The bigger flight is the icon-only paper plane's (.fly in fly.css). */
 .act--send {
   --act-anim: fly-off;
-  --act-dur: 520ms;
+  --act-dur: var(--fly-ms);
   --fly-x: 8px;
   --fly-y: -16px;
   --fly-tilt: -16deg;
@@ -223,8 +225,8 @@
 /* Send is the §19 flight (keyframes in fly.css): off, then a fresh one fades back. */
 .act--send.is-play .act__item {
   animation:
-    fly-off 520ms var(--ease-out) forwards,
-    fly-back 240ms var(--ease-out) 520ms forwards;
+    fly-off var(--fly-ms) var(--ease-out) forwards,
+    fly-back var(--fly-back-ms) var(--ease-out) var(--fly-ms) forwards;
 }
 .act__trail {
   position: absolute;
@@ -238,7 +240,7 @@
   opacity: 0;
   transform-origin: 0 50%;
   transform: rotate(var(--fly-angle)) scaleX(0);
-  animation: fly-trail 520ms var(--ease-out) forwards;
+  animation: fly-trail var(--fly-ms) var(--ease-out) forwards;
 }
 /* The short flight above also fits inside a pill (overflow: hidden): it fades out before the top edge, so it reads
    as sent, not swallowed. */
@@ -896,4 +898,37 @@ details[open] > summary > .act-turn,
 }
 .motion-gallery__panel > .btn {
   justify-self: start;
+}
+.motion-gallery__pixel {
+  display: grid;
+  gap: var(--s9);
+}
+.motion-gallery__grid > :is(.motion-gallery__card, .motion-gallery__bar) {
+  flex: 0 1 var(--w7);
+  min-width: 0;
+}
+.motion-gallery__card {
+  padding: var(--s3) var(--s9);
+  border-radius: var(--r3);
+}
+.motion-gallery__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--z7);
+  height: var(--z7);
+  border-radius: var(--r4);
+  background: var(--vermilion-deep);
+  color: #fff;
+  font-weight: 700;
+}
+.motion-gallery__num {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+.motion-gallery__words {
+  display: inline-block;
+  min-width: min(100%, var(--w7));
+}
+.motion-gallery__words > .swap-text {
+  display: inline-block;
 }

@@ -54,4 +54,6 @@ changes one is checked against this list.
 **Always know what is happening**
 - [ ] Anything that takes longer than 300 ms shows progress.
 - [ ] Success is celebrated (confetti, sparkle, a friendly toast), within the [delight moments](#motion-and-delight).
+- [ ] Every "done" ends in the same drawn tick (`<DoneTick>`): a child learns once that this tick means done. It is
+  never used for anything else, and it always comes with words ("Started!", "Uploaded").
 - [ ] Sounds and motion are never the only feedback; every state also has words.

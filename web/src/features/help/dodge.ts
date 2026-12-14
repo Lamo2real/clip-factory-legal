@@ -119,7 +119,8 @@ export function shownBox(el: Element, rect: Box, own = false): Box | null {
  * Every control on screen the launcher could cover, as boxes: what shows of each (`shownBox`). A control that holds
  * other controls (a card that is a link with a star inside) counts through the ones inside; elements marked
  * data-help-dodge (a row of choices, the Review action row) count by their parts. Pure DOM reading, so it works for any
- * page without marking it up. With `column` (the launcher's own left and right edge) only controls in that column are
+ * page without marking it up. Anything marked data-ask-avoid counts too, and like data-help-clear the launcher may not
+ * touch it at all. With `column` (the launcher's own left and right edge) only controls in that column are
  * returned: the others can never be under it.
  */
 export function controlBoxes(doc: Document = document, viewportHeight = window.innerHeight, column?: Pick<Box, "left" | "right">): Box[] {
@@ -135,7 +136,7 @@ export function controlBoxes(doc: Document = document, viewportHeight = window.i
     const s = getComputedStyle(el);
     if (s.visibility === "hidden" || s.pointerEvents === "none") return;
     const shown = shownBox(el, r);
-    if (shown) out.push(el.closest("[data-help-clear]") ? { ...shown, clear: true } : shown);
+    if (shown) out.push(el.closest("[data-help-clear], [data-ask-avoid]") ? { ...shown, clear: true } : shown);
   };
   // A marked block counts by its parts (each choice, each card, the switch and the button of a row), so the empty
   // end of a row is no obstacle; a marked control, or a block with no parts, counts whole.
@@ -147,6 +148,9 @@ export function controlBoxes(doc: Document = document, viewportHeight = window.i
     if (el.querySelector(CONTROLS)) continue;
     add(el);
   }
+  // Marked data-ask-avoid (a main button, a chevron, a count badge, §79 E10): the launcher yields if it touches one at
+  // all, like a data-help-clear control, even where it is not a control itself.
+  for (const el of Array.from(doc.querySelectorAll("[data-ask-avoid]"))) add(el);
   return out;
 }
 

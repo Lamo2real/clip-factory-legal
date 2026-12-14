@@ -1,10 +1,11 @@
 {
-  "version": "18d236a96ece",
+  "version": "3d2d399e4c98",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
     "src/components/Cover.tsx",
     "src/components/CrPostLine.tsx",
+    "src/components/DoneTick.tsx",
     "src/components/DropOverlay.tsx",
     "src/components/Dropdown.tsx",
     "src/components/GetApp.tsx",
@@ -13,6 +14,7 @@
     "src/components/MoneyCard.tsx",
     "src/components/Nav.tsx",
     "src/components/PerfLines.tsx",
+    "src/components/ProgressRing.tsx",
     "src/components/Roll.tsx",
     "src/components/Sheet.tsx",
     "src/components/SimilarClips.tsx",
@@ -42,6 +44,7 @@
     "src/screens/jobs/Jobs.tsx",
     "src/screens/jobs/LiveLine.tsx",
     "src/screens/jobs/MacWait.tsx",
+    "src/screens/jobs/jobMotion.ts",
     "src/screens/jobs/mergeJobs.ts",
     "src/screens/jobs/pendingStops.ts",
     "src/screens/library/DeleteClip.tsx",

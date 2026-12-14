@@ -2,6 +2,7 @@
 // too old to update itself (§12.6) the same bar offers the new app instead, until a web update needs it.
 import { useEffect, useRef, useState, type Ref } from "react";
 import { burst, centerOf } from "../lib/confetti.ts";
+import { useLeave } from "../lib/leave.ts";
 import { currentOs, oldAppDownloadUrl } from "../lib/device.ts";
 import { desktopAppCantUpdate } from "../lib/look.ts";
 import { prefersReducedMotion } from "../lib/prefs.ts";
@@ -30,6 +31,9 @@ export function UpdateBar() {
   const show = web || app;
 
   const bar = useRef<HTMLDivElement>(null);
+  // Later sets the bar down (§79: an 8 px drop and a fade), then it goes. Calm motion: it goes at once.
+  const { leave, leavingClass } = useLeave<"bar">();
+  const gone = leavingClass("bar");
 
   // Lets the page leave room at the bottom (and lift the toasts) while the bar is up.
   useEffect(() => {
@@ -58,15 +62,15 @@ export function UpdateBar() {
 
   if (app && appUrl) {
     return (
-      <div ref={bar} className="update-bar glass glass--strong" role="region" aria-label="Update the app">
-        <AppOffer url={appUrl} onLater={() => setAppLater(true)} />
+      <div ref={bar} className={`update-bar glass glass--strong${gone}`} role="region" aria-label="Update the app">
+        <AppOffer url={appUrl} onLater={() => leave("bar", "yes", () => setAppLater(true))} />
       </div>
     );
   }
   if (!available || !show) return null;
   return (
-    <div ref={bar} className="update-bar glass glass--strong" role="region" aria-label="New version">
-      {running ? <Updating info={available} /> : <Offer info={available} onReload={() => setRunning(true)} />}
+    <div ref={bar} className={`update-bar glass glass--strong${gone}`} role="region" aria-label="New version">
+      {running ? <Updating info={available} /> : <Offer info={available} onReload={() => setRunning(true)} onLater={() => leave("bar", "yes", dismissUpdate)} />}
     </div>
   );
 }
@@ -93,11 +97,12 @@ function AppOffer({ url, onLater }: { url: string; onLater: () => void }) {
   );
 }
 
-function Offer({ info, onReload }: { info: VersionInfo; onReload: () => void }) {
+function Offer({ info, onReload, onLater }: { info: VersionInfo; onReload: () => void; onLater: () => void }) {
   return (
     <div className="update-bar__row">
       <span className="update-bar__spark" aria-hidden="true">
-        <DrawIcon name="sparkle" size={22} delay={SPARK_DELAY} />
+        {/* A new version: the arrow-up mark (§79 S4; the sparkle stays away from anything that reads as AI). */}
+        <DrawIcon name="arrowUpCircle" size={22} delay={SPARK_DELAY} />
       </span>
       <div className="update-bar__text">
         <p className="update-bar__title">New version ready</p>
@@ -110,7 +115,7 @@ function Offer({ info, onReload }: { info: VersionInfo; onReload: () => void }) 
         </ul>
       </div>
       <div className="update-bar__actions">
-        <Button variant="ghost" size="sm" icon="clock" className="update-bar__later" onClick={dismissUpdate}>
+        <Button variant="ghost" size="sm" icon="clock" className="update-bar__later" onClick={onLater}>
           Later
         </Button>
         {/* A colourless liquid-glass lens (ADR-87): the primary choice told by light, not colour. */}
@@ -200,13 +205,13 @@ function Updating({ info }: { info: VersionInfo }) {
 }
 
 /**
- * The Reload animation's spinning spark (a tick that draws itself in once done). Shared: a button that starts long
+ * The Reload animation's turning arrow-up mark (a tick that draws itself in once done). Shared: a button that starts long
  * work (Clips Funded's vehicle Design it) shows this same spark while it waits.
  */
 export function ReloadSpark({ done = false, size = 22, className = "" }: { done?: boolean; size?: number; className?: string }) {
   return (
     <span className={`update-bar__spark${done ? " is-done" : " is-spinning"}${className ? ` ${className}` : ""}`} aria-hidden="true">
-      {done ? <DrawIcon key="done" name="checkCircle" size={size} duration={TICK_MS} /> : <Icon key="busy" name="sparkle" size={size} />}
+      {done ? <DrawIcon key="done" name="checkCircle" size={size} duration={TICK_MS} /> : <Icon key="busy" name="arrowUpCircle" size={size} />}
     </span>
   );
 }

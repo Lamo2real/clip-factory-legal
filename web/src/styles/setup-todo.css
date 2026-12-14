@@ -112,7 +112,8 @@ html:has(.setup-todo[data-mode="pill"]) {
   /* Beside the sidebar, which floats on its own: the glass's left side melts in too. */
   .setup-todo-bar {
     left: calc(max(var(--v1), env(safe-area-inset-left)) + var(--sidebar-w) + var(--s3));
-    transition: left var(--dur-3) var(--ease-out);
+    /* Its edge moves in one frame with the sidebar's (§79 S1): a transition of `left` relaid the band every frame,
+       and a translate would pull its right end off the window's edge. */
   }
   .app:has(.sidebar.is-collapsed) .setup-todo-bar {
     left: calc(max(var(--v1), env(safe-area-inset-left)) + var(--sidebar-w-collapsed) + var(--s3));
@@ -532,6 +533,10 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-todo--done[data-mode="pill"] .setup-todo__done-icon {
   width: 36px;
   height: 36px;
+}
+/* The done tick (DoneTick) keeps the circle's own green. */
+.setup-todo__done-icon > .done-tick {
+  color: inherit;
 }
 .setup-todo__done-icon {
   display: grid;

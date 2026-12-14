@@ -21,7 +21,7 @@ const act = (page: Page, kind: string) => page.locator(`[data-act="${kind}"]`);
 test.describe("motion in Settings (APPLY c)", () => {
   test.use({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
 
-  test("Find a setting: Ask flies its sparkle at the tap; Clear is a clear", async ({ page }) => {
+  test("Find a setting: Ask flies its mark at the tap; Clear is a clear", async ({ page }) => {
     // Before the page loads, so the page's clock can be held (holdClock); until then time runs as usual.
     await page.clock.install();
     await open(page, "/settings");

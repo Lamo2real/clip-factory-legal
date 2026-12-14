@@ -6,6 +6,7 @@
 // The page's only vermilion is `next` (§40.2): when it names a step, that step card's main action (on phones pinned at
 // the bottom right from the moment the page opens, and the status block says next.text as words); when its step id is
 // null (a hold's fix or a reconnect), the status block holds it; when it is null or costs money, there is none.
+import { celebrate } from "../../lib/celebrate.ts";
 import "../../styles/getpaid.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, friendlyMessage } from "../../api/index.ts";
@@ -126,7 +127,7 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
     if (checkedOnArrival.current || !result) return;
     checkedOnArrival.current = true;
     if (result === "payments_allowed" || result === "whop_connected") {
-      if (!prefersReducedMotion()) burst(undefined, 120);
+      if (!prefersReducedMotion()) burst(undefined, 120, { look: "pixel" });
       void api()
         .refreshMoney()
         .catch(() => undefined)
@@ -211,7 +212,11 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
     fold(id);
     focusHead(id);
     try {
-      return await tickGetPaid(id, done, (m) => toast.error(m));
+      const ok = await tickGetPaid(id, done, (m) => toast.error(m));
+      // §79: a step he ticked is a small win at its row: the crop marks and the pixel burst (the tick button already
+      // made its own sound, so none here). The row's tick draws itself (StepTick).
+      if (ok && done) celebrate(document.querySelector(`#step-${id} > .gstep__head`), { size: "small" });
+      return ok;
     } finally {
       setBusy(null);
     }
@@ -226,6 +231,7 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
     try {
       const connection = await api().crPatchConnection({ step: step.id, done });
       patchCr((o) => ({ ...o, connection }));
+      if (done) celebrate(document.querySelector(`#step-${step.id} > .gstep__head`), { size: "small" });
       // Content Rewards answers with its connection, not GetPaid: the status is read again.
       scheduleGetPaid(0);
       return true;
@@ -356,7 +362,7 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
         </p>
       </div>
       {card ? (
-        <ProgressRing value={card.ring.total ? card.ring.done / card.ring.total : 0} size={76} label={ringLabel(card)}>
+        <ProgressRing value={card.ring.total ? card.ring.done / card.ring.total : 0} size={76} label={ringLabel(card)} pop>
           {card.ring.total && card.ring.done === card.ring.total ? <Icon name="check" size={26} /> : `${card.ring.done}/${card.ring.total}`}
         </ProgressRing>
       ) : null}

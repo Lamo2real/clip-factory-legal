@@ -5,7 +5,7 @@
 // from the app's global click handler: a switched-off control carries aria-disabled (so it plays the deny sound) and
 // ignores the tap. A chip or a row may carry a play button (HearButton, §45.41) that plays its sound sample instead of
 // the click sound.
-import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Glide } from "../../components/Glide.tsx";
 import { trapTab } from "../../components/Sheet.tsx";
@@ -455,7 +455,21 @@ export function Chip({
 
 /** A small coloured status word. */
 export function Tag({ tone = "plain", children }: { tone?: "sun" | "coral" | "mint" | "sky" | "plain"; children: ReactNode }) {
-  return <span className={`st-s-tag st-s-tag--${tone}`}>{children}</span>;
+  // New words (Being made to Ready to watch) fade in and settle 4 px (§79 C6); the first words just show.
+  const words = typeof children === "string" ? children : null;
+  const [seen, setSeen] = useState({ words, turn: 0 });
+  if (seen.words !== words) setSeen({ words, turn: seen.turn + 1 });
+  return (
+    <span className={`st-s-tag st-s-tag--${tone}`}>
+      {seen.turn > 0 && words !== null ? (
+        <span key={seen.turn} className="st-swap">
+          {words}
+        </span>
+      ) : (
+        children
+      )}
+    </span>
+  );
 }
 
 /**
@@ -543,7 +557,7 @@ export function StSheet({
   }
 
   return createPortal(
-    <div className="st-s-scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="st-s-scrim" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         className={`st-s-sheet st-glass st-glass--hero st-glass--float${wide ? " st-s-sheet--wide" : ""}${className ? ` ${className}` : ""}`}

@@ -334,7 +334,7 @@ export function CrSetup() {
           </span>
         </p>
       </div>
-      <ProgressRing value={count / 3} size={76} label={`Content Rewards: ${count === 3 ? "ready" : `${count} of 3 steps done`}`}>
+      <ProgressRing value={count / 3} size={76} label={`Content Rewards: ${count === 3 ? "ready" : `${count} of 3 steps done`}`} pop>
         {count === 3 ? <Icon name="check" size={28} /> : `${count}/3`}
       </ProgressRing>
     </header>

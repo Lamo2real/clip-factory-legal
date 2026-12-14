@@ -284,6 +284,27 @@
   --dur-2: 260ms;
   --dur-3: 520ms;
 
+  /* One motion family (CONTRACTS §79, ADR-144). New code uses only these names; the older ones above and in draw.css
+     and motion.css keep their names and values. Three easings: --ease-move (draw.css: movement, progress, strokes,
+     FLIP, crop marks), --ease-settle (arrivals, fades, exits, hover, colour) and --ease-pop (only a press release,
+     the done tick, a badge pop and the act celebrations: nothing that moves across the screen ever bounces). */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Five durations. */
+  --t-tap: 140ms; /* a press, a toggle, a colour step, a label fade */
+  --t-quick: 200ms; /* an exit, a tooltip, a toast leaving, words cross-fading */
+  --t-move: 360ms; /* an arrival, a FLIP, a sheet step, the "no" sweep */
+  --t-long: 600ms; /* a tick drawing, a progress step, a count-up */
+  --t-celebrate: 1400ms; /* the whole win: crop marks, pixel burst, drawn tick and the rest after */
+  /* Distances and scales: a press pushes down, a yes is set down, a no is swept off. */
+  --tap-scale: 0.97;
+  --d-nudge: 4px; /* a tooltip, a text change, a tick settling */
+  --d-drop: 8px; /* a yes, a toast leaving */
+  --d-sweep: 16px; /* a no, a delete */
+  /* Pixel moments (styles/pixel.css, lib/pixel.ts): one cell is 4 px (the page grid) and pixel art steps at 15 fps. */
+  --px-cell: 4px;
+  --px-frame: 66ms;
+
   --sidebar-w: var(--w8); /* 252 */
   --sidebar-w-collapsed: var(--w9); /* 80 */
   --tabbar-h: var(--h9); /* 66 */

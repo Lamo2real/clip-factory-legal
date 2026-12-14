@@ -21,6 +21,7 @@
 import { useSyncExternalStore } from "react";
 import { classifyClick, SoundEngine, type PlayKind } from "../lib/sound.ts";
 import { DEFAULT_CLICK_SOUND, DEFAULT_ERROR_SOUND, isSoundId } from "../lib/soundCatalog.ts";
+import { stWiggle } from "./motion.ts";
 import { storiesBehind, storiesOnScreen } from "./pane.tsx";
 import { onStoriesPrefs, setStoriesPref, storiesPrefs } from "./workspace.ts";
 
@@ -148,6 +149,8 @@ export function followStoriesClicks(): () => void {
     const kind = classifyClick(t);
     if (!kind) return;
     storiesEngine().play(kind, t);
+    // The friendly no (§79): a control that cannot be used yet wiggles once with its deny sound.
+    if (kind === "deny") stWiggle(t.closest('button, a, [role="button"], [role="switch"], [role="radio"], [role="tab"]') ?? t);
     held = { el: t, was: t.getAttribute("data-sound") };
     t.setAttribute("data-sound", "off");
     setTimeout(giveBack, 0);

@@ -259,7 +259,7 @@ function WritePage({ tree, branch }: Place) {
   async function save(form: SkillForm, button: HTMLElement | null) {
     const skill = await api().writeSkill(form);
     sounds.play("tap", button);
-    burst(centerOf(button), 110);
+    burst(centerOf(button), 110, { look: "pixel" });
     toast.success("Your skill is ready. Clip Factory will use it every time.");
     markNewSkill(skill.skillId);
     clipsGoLater(skillPath(skill.skillId), { replace: true, force: true });

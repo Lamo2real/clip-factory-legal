@@ -1,6 +1,6 @@
 // Files and pictures for the notes on Home (docs/CONTRACTS.md §52): "Add files or images", the hint, and one chip per
 // file. Each file goes up as soon as it is added; Make clips sends only the ones that are all up.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../api/index.ts";
 import { putFile } from "../../api/upload.ts";
 import type { JobAttachment } from "../../api/types.ts";
@@ -25,6 +25,39 @@ import {
   type Chip,
 } from "../../lib/attachments.ts";
 import { bytes } from "../../lib/format.ts";
+import { useListRise } from "../../lib/listRise.ts";
+import { pixelDissolve, pixelReturn } from "../../lib/pixel.ts";
+
+/** Chips brought back by Undo: each steps back in from pixels when it mounts again (§79 H9). */
+const returning = new Set<string>();
+
+/**
+ * A removed chip crumbles to pixels where it stood (§79 H9). The chip itself goes at once (the remove and its Undo
+ * never wait on motion): a copy stands in its place, fixed over the page, and dissolves to the right. Calm motion, or
+ * Clips Funded on screen: nothing to see.
+ */
+function crumble(el: HTMLElement | null): void {
+  if (!el || typeof document === "undefined") return;
+  const r = el.getBoundingClientRect();
+  if (!(r.width > 0 && r.height > 0)) return;
+  const ghost = el.cloneNode(true) as HTMLElement;
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.removeAttribute("data-rise");
+  ghost.inert = true;
+  Object.assign(ghost.style, {
+    position: "fixed",
+    left: `${r.left}px`,
+    top: `${r.top}px`,
+    width: `${r.width}px`,
+    height: `${r.height}px`,
+    margin: "0",
+    zIndex: "74",
+    pointerEvents: "none",
+    animation: "none",
+  });
+  document.body.appendChild(ghost);
+  void pixelDissolve(ghost, { dir: "right" }).then(() => ghost.remove());
+}
 
 /** How long Undo stays after a remove. */
 export const REMOVE_UNDO_MS = 6000;
@@ -191,6 +224,7 @@ export function useAttachments(kept: readonly JobAttachment[] | undefined, onSay
           const back = restoreChip(chipsRef.current, removed);
           set(() => back.chips);
           if (!back.chips.some((c) => c.id === removed.chip.id)) return;
+          returning.add(removed.chip.id);
           makeThumb(removed.chip);
           if (back.restarted) upload(removed.chip);
         },
@@ -228,6 +262,9 @@ function iconFor(type: string): IconName {
 /** "Add files or images", the hint, and the chips under the notes. */
 export function NotesAttach({ attach, hintId, locked, onLocked }: { attach: Attachments; hintId: string; locked: boolean; onLocked: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  // The chips after a removed one slide into its place (transform only).
+  useListRise(list, attach.chips.map((c) => c.id).join(","));
   return (
     <div className="notes-attach">
       <div className="notes-attach__row">
@@ -262,9 +299,18 @@ export function NotesAttach({ attach, hintId, locked, onLocked }: { attach: Atta
         </p>
       </div>
       {attach.chips.length ? (
-        <ul className="attach-chips" aria-label="Added files">
+        <ul className="attach-chips" aria-label="Added files" ref={list}>
           {attach.chips.map((c) => (
-            <AttachChip key={c.id} chip={c} thumb={attach.thumbs[c.id]} onRemove={() => attach.remove(c.id)} onRetry={() => attach.retry(c.id)} />
+            <AttachChip
+              key={c.id}
+              chip={c}
+              thumb={attach.thumbs[c.id]}
+              onRemove={(el) => {
+                crumble(el);
+                attach.remove(c.id);
+              }}
+              onRetry={() => attach.retry(c.id)}
+            />
           ))}
         </ul>
       ) : null}
@@ -272,10 +318,16 @@ export function NotesAttach({ attach, hintId, locked, onLocked }: { attach: Atta
   );
 }
 
-function AttachChip({ chip, thumb, onRemove, onRetry }: { chip: Chip; thumb?: string; onRemove: () => void; onRetry: () => void }) {
+function AttachChip({ chip, thumb, onRemove, onRetry }: { chip: Chip; thumb?: string; onRemove: (el: HTMLElement | null) => void; onRetry: () => void }) {
   const failed = chip.state === "failed";
+  const self = useRef<HTMLLIElement>(null);
+  // Back from Undo: the pixels step back in over it, then it lifts in.
+  useLayoutEffect(() => {
+    if (!returning.delete(chip.id)) return;
+    pixelReturn(self.current);
+  }, [chip.id]);
   return (
-    <li className={`attach-chip is-${chip.state}`} data-attach={chip.state}>
+    <li ref={self} className={`attach-chip is-${chip.state}`} data-attach={chip.state} data-rise={chip.id}>
       <span className="attach-chip__pic" aria-hidden="true">
         {thumb ? <img src={thumb} alt="" /> : <Icon name={failed ? "alert" : iconFor(chip.type)} size={22} />}
       </span>
@@ -300,7 +352,7 @@ function AttachChip({ chip, thumb, onRemove, onRetry }: { chip: Chip; thumb?: st
           Try again
         </Button>
       ) : null}
-      <button type="button" className="icon-btn attach-chip__remove" aria-label={`Remove ${chip.name}`} onClick={onRemove}>
+      <button type="button" className="icon-btn attach-chip__remove" aria-label={`Remove ${chip.name}`} onClick={() => onRemove(self.current)}>
         <Icon name="x" size={18} />
       </button>
     </li>

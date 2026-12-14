@@ -54,7 +54,7 @@
 }
 
 .st-vdel-pick:hover .st-vdel-pick__box {
-  transform: scale(1.08);
+  transform: scale(1.05);
 }
 
 .st-vdel-pick input:checked + .st-vdel-pick__box {

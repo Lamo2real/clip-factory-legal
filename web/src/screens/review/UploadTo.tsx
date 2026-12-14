@@ -1,10 +1,10 @@
 // Review › one clip › where it goes (docs/CONTRACTS.md §33): the "Upload to" chips (only places that are set up, any
 // number on). There are no other choices here: each place uses its own saved setup. The "Set up X" hint never names a
 // skipped place.
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { Platform } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
-import { Icon } from "../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A, ActGlyph } from "../../components/ui.tsx";
 import { CR_SETTINGS } from "../../setup/contentrewards.ts";
@@ -122,8 +122,13 @@ function CampaignLines({ campaign }: { campaign: NonNullable<Parameters<typeof U
   );
 }
 
+/** A chip's check draws its line (180 ms) when his tap turns it on; a chip that starts on simply shows it. */
+const CHIP_TICK_MS = 180;
+
 function UploadChip({ platform, on, onToggle }: { platform: Platform; on: boolean; onToggle: () => void }) {
   const tick = useAction("tick");
+  // How many times his tap turned it on: each one mounts a fresh check that draws itself.
+  const [drawn, setDrawn] = useState(0);
   return (
     <button
       type="button"
@@ -132,7 +137,10 @@ function UploadChip({ platform, on, onToggle }: { platform: Platform; on: boolea
       data-act="tick"
       onClick={() => {
         onToggle();
-        if (!on) tick.play();
+        if (!on) {
+          tick.play();
+          setDrawn((n) => n + 1);
+        }
       }}
     >
       <ActGlyph act={tick}>
@@ -141,7 +149,7 @@ function UploadChip({ platform, on, onToggle }: { platform: Platform; on: boolea
       {/* X's mark already reads "X": its name is for screen readers only (no "X X"). */}
       <span className={platform === "x" ? "sr-only" : undefined}>{PLATFORM_LABEL[platform]}</span>
       <span className={`upload-chip__check${on ? " is-on" : ""}`} aria-hidden="true">
-        {on ? <Icon name="check" size={16} /> : null}
+        {on ? drawn ? <DrawIcon key={drawn} name="check" size={16} duration={CHIP_TICK_MS} /> : <Icon name="check" size={16} /> : null}
       </span>
     </button>
   );

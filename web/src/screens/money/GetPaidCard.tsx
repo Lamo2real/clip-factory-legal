@@ -13,6 +13,11 @@ import { StatusPill } from "../getpaid/StatusPill.tsx";
 
 export const GETPAID_CARD_LINE = "Can money reach you from each place?";
 
+/** The row button's one word (§79 M5): "See steps" shows as "Steps"; its name for screen readers keeps the whole words. */
+export function rowWord(status: Parameters<typeof rowButton>[0]): string {
+  return rowButton(status).replace(/^See (\w)/, (_m, c: string) => c.toUpperCase());
+}
+
 export function GetPaidCard() {
   const load = useGetPaid();
   const id = useId();
@@ -38,7 +43,7 @@ export function GetPaidCard() {
               </span>
               <span className="gp-money__button">
                 <LinkButton href={`${getPaidPath(card.place)}?back=/money`} variant="glass" size="sm" iconAfter="chevronRight" aria-label={`${rowButton(card.status)}: ${card.name}`}>
-                  {rowButton(card.status)}
+                  {rowWord(card.status)}
                 </LinkButton>
               </span>
             </li>

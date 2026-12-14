@@ -22,6 +22,7 @@ import { useToast } from "../../components/Toasts.tsx";
 import { useAppActive } from "../pane.tsx";
 import { useLoad, usePoll } from "../../lib/hooks.ts";
 import { storiesSound } from "../prefs.ts";
+import { stLeaveEl } from "../motion.ts";
 import { starBurst, StTech } from "../ui.tsx";
 import { storiesApi } from "../api/client.ts";
 import type { DownloadFormat, ErrorAccount, ModelOverride, Platform, PublishingJob, SocialAccount, StepKey, StoriesConfig, Story, StoryPatch, StoryStatus, TaskKind } from "../api/types.ts";
@@ -721,8 +722,11 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                     const btn = e.currentTarget;
                     void act("approve", async () => {
                       const s = await storiesApi().approve(ws, storyId, story.version);
-                      setStory(s);
+                      // The stars burst from Approve, then the decision panel lifts out before the approved page
+                      // shows (§79 C6; at once under calm motion).
                       celebrate(btn, 150);
+                      await stLeaveEl(btn.closest(".st-s-decide"));
+                      setStory(s);
                       toast.success((await episodeWords(ws, s)) ?? "Approved! Now you can post it.");
                     });
                   }}

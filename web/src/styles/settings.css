@@ -14,6 +14,13 @@
   align-content: start;
   min-width: 0;
 }
+/* Wider screens: Ask's launcher rests at the bottom right over the content, so a page ends one launcher (Z3) lower
+   and its last control can always scroll clear of it (§79 E10). Phones already have this room (layout.css .shell). */
+@media (min-width: 600px) {
+  .settings-content {
+    padding-bottom: var(--z3);
+  }
+}
 .folders {
   display: none;
 }
@@ -367,6 +374,8 @@
   gap: var(--s4);
 }
 .find-hit {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: var(--s2);
@@ -375,19 +384,75 @@
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   text-decoration: none;
-  transition:
-    background-color var(--dur-1),
-    box-shadow var(--dur-1) var(--ease-out),
-    transform var(--dur-2) var(--ease-move);
+  transition: transform var(--t-tap) var(--ease-pop);
+  /* Each result rises the last 4 px as it appears, 25 ms after the one above (§79 E7); a kept one stays still. */
+  animation: find-in var(--t-quick) var(--ease-settle) calc(min(var(--hit-i, 0), 7) * 25ms) backwards;
+}
+/* The highlight (hover, the keyboard's pick) is a lighter layer that fades in: only its opacity moves. */
+.find-hit::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--fill-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-tap) var(--ease-settle);
+}
+.find-hit:hover::before,
+.find-hit.is-active::before {
+  opacity: 1;
 }
 .find-hit:hover,
 .find-hit.is-active {
-  background: var(--fill-hover);
   box-shadow: var(--glass-shadow-raise-hover);
 }
 .find-hit:active {
   background: var(--fill-press);
   box-shadow: var(--glass-shadow-press);
+}
+.find-hit:active::before {
+  opacity: 0;
+}
+.find__results > .find-hit:nth-child(2) {
+  --hit-i: 1;
+}
+.find__results > .find-hit:nth-child(3) {
+  --hit-i: 2;
+}
+.find__results > .find-hit:nth-child(4) {
+  --hit-i: 3;
+}
+.find__results > .find-hit:nth-child(5) {
+  --hit-i: 4;
+}
+.find__results > .find-hit:nth-child(6) {
+  --hit-i: 5;
+}
+.find__results > .find-hit:nth-child(n + 7) {
+  --hit-i: 6;
+}
+@keyframes find-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--d-nudge);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .find-hit {
+    animation: none;
+  }
+  .find-hit,
+  .find-hit::before {
+    transition: none;
+  }
+}
+.reduce-motion .find-hit {
+  animation: none;
+}
+.reduce-motion :is(.find-hit, .find-hit::before) {
+  transition: none;
 }
 .find-hit.is-active {
   box-shadow: var(--focus), var(--glass-shadow-raise-hover);
@@ -440,7 +505,8 @@
   display: none;
 }
 .find-hit:active {
-  transform: scale(0.98);
+  transform: scale(var(--tap-scale));
+  transition-timing-function: var(--ease-settle);
 }
 .find-hit__icon {
   display: grid;
@@ -492,6 +558,18 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: var(--s2);
+}
+/* The hub cards rise in a little quicker one after another (30 ms, §79 E4), once per visit. */
+.tree-cards,
+.branch-cards {
+  --stagger: 30ms;
+}
+/* Under 1100 px: one card per row, so each reads as one line of choices from top to bottom. */
+@media (max-width: 1099px) {
+  .tree-cards,
+  .branch-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .tree-card,
 .branch-card {
@@ -732,7 +810,7 @@
   pointer-events: none;
   opacity: 0;
   /* Only the light's opacity moves (no box-shadow transition: a repaint every frame). */
-  transition: opacity 600ms var(--ease-fade);
+  transition: opacity var(--t-long) var(--ease-settle);
 }
 .apple-panel > .apple::after {
   /* The panel's rim (1 px) and side padding; the next row's divider is its bottom line. */
@@ -791,7 +869,7 @@
   box-shadow:
     inset 0 0 0 2px rgb(var(--vermilion-rgb) / 0.75),
     inset 0 0 22px rgb(var(--vermilion-rgb) / 0.16);
-  animation: apple-found 900ms var(--ease-fade);
+  animation: apple-found var(--dur-draw-long) var(--ease-settle);
 }
 /* A soft flash inside the lines that settles: only its opacity moves (the ring itself is still, so nothing is
    repainted each frame), and it never goes past the lines. */
@@ -943,12 +1021,31 @@
   color: var(--kind-on);
   font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   box-shadow: var(--light-shadow-2);
 }
+/* The picked sound's done tick takes the badge's own ink, so it reads on both kinds. */
+.sound-card__badge .done-tick {
+  color: inherit;
+}
+/* Picked by a tap just now: the card settles once from the press (.97 to 1, --ease-pop). */
+.sound-card.is-fresh {
+  animation: sound-picked var(--t-move) var(--ease-pop);
+}
+@keyframes sound-picked {
+  from {
+    transform: scale(var(--tap-scale));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-card.is-fresh {
+    animation: none;
+  }
+}
+.reduce-motion .sound-card.is-fresh {
+  animation: none;
+}
 .sound-card.is-playing .sound-card__num {
-  animation: sound-pulse 380ms var(--ease-move);
+  animation: sound-pulse var(--t-move) var(--ease-move);
 }
 /* Phones: two narrower cards per row, so 30 sounds stay a short scroll. */
 @media (max-width: 599px) {
@@ -1036,21 +1133,19 @@
 .try-it__pick.is-deny .try-it__dot {
   background: var(--vermilion);
 }
+/* The friendly no (§79): the shared shake, 0, -4, 4, -2, 0 px over --act-fail. */
 .btn.is-shaking {
-  animation: try-shake 320ms ease-in-out;
+  animation: try-shake var(--act-fail) var(--ease-move);
 }
 @keyframes try-shake {
-  20% {
-    transform: translateX(-6px);
-  }
-  40% {
-    transform: translateX(6px);
-  }
-  60% {
+  25% {
     transform: translateX(-4px);
   }
-  80% {
-    transform: translateX(3px);
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
   }
 }
 
@@ -1776,8 +1871,8 @@ ol.md__list {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--green-leaf), #8cc7a8);
-  animation: money-grow 900ms var(--ease-move) both;
+  background: var(--green-leaf);
+  animation: money-grow var(--dur-draw-long) var(--ease-move) both;
   transform-origin: left center;
 }
 .money-goal.is-reached .money-bar__fill {
@@ -1797,6 +1892,10 @@ ol.md__list {
   }
 }
 .reduce-motion .money-bar__fill {
+  animation: none;
+}
+/* Home's money tile grows its bar on the first visit of a session only; after that it is just there (§79 H7). */
+.money-bar--still .money-bar__fill {
   animation: none;
 }
 /* A 44 px target; the small circle the eye sees is drawn inside it. */
@@ -1996,7 +2095,7 @@ ol.md__list {
   place-items: center;
   flex: none;
   border-radius: 50%;
-  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
+  background: var(--green-2);
   box-shadow: none;
 }
 .avatar img {
@@ -2430,7 +2529,7 @@ ol.md__list {
   background: rgb(var(--vermilion-rgb) / 0.55);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 160ms var(--ease-move);
+  transition: transform var(--t-tap) var(--ease-move);
 }
 .hold-btn.is-holding .hold-btn__fill {
   transform: scaleX(1);
@@ -2632,4 +2731,26 @@ ol.md__list {
 .notify-devices__name {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* §79 E4: a branch's content slides 12px in from the reading side (Back reverses it). Transform only, no fade, and only
+   on .branch-body, never on .main or .page, so the page change stays still (§20.16). */
+.branch-body.branch-in {
+  animation: branch-in var(--dur-2) var(--ease-move) backwards;
+}
+.branch-body.branch-in.is-back {
+  --branch-from: -12px;
+}
+@keyframes branch-in {
+  from {
+    transform: translateX(var(--branch-from, 12px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .branch-body.branch-in {
+    animation: none;
+  }
+}
+.reduce-motion .branch-body.branch-in {
+  animation: none;
 }

@@ -3555,3 +3555,37 @@ likes, comments and shares; views are their own two choices.
   Mac and "It's on TikTok" posts can be TikTok hits. An upload older than 13 days has no source left, so its hit
   waits with "Add a new video to make more like it." The values are constants in `learning_rules.py`, and the
   auto-posting order change is one line to revert.
+
+## ADR-144 Pixel moments and one motion family
+
+- **Context.** The owner: "I want you to use all new skills we have to make the app more special in regards of UX and
+  UI, this means more robust animations in pixels and etc as you see fit and many more". An audit with the new
+  design skills found light slop: about 30 duration tokens and 6 duplicate curves for the same few jobs, layout
+  properties animated in a few places (the sidebar's width, a switch thumb's width, a button shine's background
+  position), loops on things that were not live, and wins that ended in different glyphs. The owner's rules
+  (kid-proof, celebrations, see-through magnifier glass, the arrow cursor, the AskMark, Glide) win over any skill
+  advice (§79).
+- **Decision.**
+  - One motion family: three easings (`--ease-move`, `--ease-settle`, `--ease-pop`), five durations (`--t-tap` 140,
+    `--t-quick` 200, `--t-move` 360, `--t-long` 600, `--t-celebrate` 1400 ms) and a few distances (`--tap-scale` 0.97,
+    `--d-nudge` 4, `--d-drop` 8, `--d-sweep` 16 px). Only transform, opacity and colour move.
+  - One physical model: a press pushes down and springs back, an arrival lifts toward the lamp, a yes is set down, a
+    no is swept off, neighbours close the gap by FLIP.
+  - Pixel moments, only at a success, an arrival or a delete, on one shared fixed canvas of 4 px cells
+    (`lib/pixel.ts`): a pixel burst, the crop marks (`arrive`, `fire`, `fold`) and the dissolve. `celebrate()` is the
+    one way to celebrate in Clip Factory; `<DoneTick>` is the one "done" glyph.
+  - Shared hooks so an area never hand-rolls one: `useLeave`, `useListRise`, `useLiveArrival`, `useCountUp`,
+    `seenOnce`, `<Roll pop>`, and the classes in `styles/pixel.css`.
+- **Alternatives.**
+  - Tactile only (presses and fades, no signature). Rejected: it is quieter but does not give the owner the
+    "special" and the dopamine he asked for.
+  - A calm pen-stroke-only signature (the drawn tick alone). Rejected: on its own it reads as a bank, not as the
+    edit bay; the crop marks tie the wins to what the app makes.
+  - A pixel look on the chrome (pixel borders, pixel tabs). Rejected: it would fight the magnifier glass and the
+    kid-proof calm, and the chrome must stay quiet.
+  - Re-aliasing every old token to the new names now. Rejected for this pass: dozens of files and pinned tests would
+    churn for no visible change; the old names keep their values and new code uses the new ones.
+- **Consequences.** The old tokens stay valid as values, so nothing changes on screen where no area adopted the new
+  primitives yet. Every pixel effect costs one canvas only while it plays, and it is skipped under calm motion and
+  while Clips Funded is on screen. Clips Funded ports the idea through its own engine in its own PR and never imports
+  `lib/pixel.ts` or `lib/celebrate.ts`.

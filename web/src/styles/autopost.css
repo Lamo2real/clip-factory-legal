@@ -179,3 +179,21 @@
   margin-top: calc(-1 * var(--s3));
   overflow-wrap: anywhere;
 }
+
+/* §79 M2: the auto-posting switch's thumb settles with one small overshoot (--ease-pop: a win the owner tapped); every
+   other switch keeps components.css's --ease-move. The on/off words fade up (pixel.css .swap-text): a block box, so
+   the 4 px rise shows. Calm motion: base.css stops both. */
+#auto-post-on .switch__thumb {
+  transition: transform var(--dur-3) var(--ease-pop);
+}
+.autopost__state-text {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: reduce) {
+  #auto-post-on .switch__thumb {
+    transition: none;
+  }
+}
+html.reduce-motion #auto-post-on .switch__thumb {
+  transition: none;
+}
