@@ -68,6 +68,8 @@
   --placeholder: #adadad; /* hint text in empty fields: a muted neutral grey, clearly fainter than typed words (1.8:1 under bone), and AA (4.5:1) on the lightest glass field over a white picture (with --fill-field at 0.6) */
   --vermilion-ink: #ffe2dc; /* error and warning words, always with a vermilion icon or dot */
   --warn-ink: #ffeec4; /* the warn pill's words (amber ring) */
+  --amber: #f6c945; /* warn marks: the days-left ring at 14 days or less (--tint-amber writes the same rgb) */
+  --amber-rgb: 246 201 69;
   --green-ink: #e4f2da; /* success words and icons */
   --green-text: #e4f2da; /* words on the success tint */
   --on-bone: #1c1c1c; /* words on a real bone fill (the logo tile, a light swatch, a done node): never on glass */
@@ -242,6 +244,13 @@
   --fs-body: 1rem;
   --fs-small: 0.875rem;
   --fs-xs: 0.78rem;
+  /* Big numbers and the Review hook keep their own sizes, named here so no stylesheet writes a literal size
+     (CONTRACTS §82). --fs-stat and --fs-stat-wide grow with the stat's own width (cqi), so a long number never
+     outgrows a narrow column. */
+  --fs-hook: clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem);
+  --fs-stat: clamp(2.4rem, 30cqi, 4.6rem);
+  --fs-stat-wide: clamp(2.4rem, 16cqi, 5rem);
+  --fs-number: clamp(2rem, 8vw, 2.75rem);
 
   /* Lengths live in dimensions.css (the drawing codes S, R, T ...). These older names stay as aliases of them, so a
      file that still writes them gets the same value; new rules write the codes. */
@@ -279,7 +288,8 @@
   --ease-unfold: cubic-bezier(0.72, 0, 0.18, 1);
   --dur-unfold-in: 420ms;
   --dur-unfold-out: 340ms;
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* The older names are aliases of the motion family's (§79): one curve, one value. */
+  --ease-spring: var(--ease-pop);
   --dur-1: 140ms;
   --dur-2: 260ms;
   --dur-3: 520ms;
@@ -288,7 +298,7 @@
      and motion.css keep their names and values. Three easings: --ease-move (draw.css: movement, progress, strokes,
      FLIP, crop marks), --ease-settle (arrivals, fades, exits, hover, colour) and --ease-pop (only a press release,
      the done tick, a badge pop and the act celebrations: nothing that moves across the screen ever bounces). */
-  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-settle: var(--ease-out);
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Five durations. */
   --t-tap: 140ms; /* a press, a toggle, a colour step, a label fade */

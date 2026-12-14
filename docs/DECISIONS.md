@@ -3626,3 +3626,13 @@ likes, comments and shares; views are their own two choices.
   about the same read capacity.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
+
+## ADR-147 Font sizes are tokens, checked by a unit test
+
+- **Context.** The design audit found about 80 hand-written font sizes, off-scale weights and a hand-written amber in
+  six stylesheets, so the type scale drifted one screen at a time.
+- **Decision.** Snap them to the `--fs-*` scale, name the few real exceptions as tokens in `tokens.css`, and guard it
+  with a vitest test (`web/test/typeTokens.test.ts`) that reads the CSS, like the other style guards (§82).
+- **Why not stylelint.** The repo has no stylelint. A new tool, its config and its CI step cost more than one test
+  that runs in the existing `web-checks` job, and the other style rules (cursor, radii, floors) are already tests.
+- **Consequences.** The guard covers the six files this pass cleaned. Other stylesheets join it as they are cleaned.

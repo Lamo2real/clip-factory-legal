@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "350737305ac1",
  "parts": [
   {
    "id": "app-map",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. Type, spacing and colour come from the tokens (2026-12-14)",
+   "line": "Under the owner's request to finish the project and meet the business requirements (UX-01, the design system). A",
+   "chars": 1822
   },
   {
    "id": "adr-01",
@@ -1380,6 +1386,12 @@
    "chars": 975
   },
   {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 Font sizes are tokens, checked by a unit test",
+   "line": "The design audit found about 80 hand-written font sizes, off-scale weights and a hand-written amber in",
+   "chars": 816
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1635,13 +1647,13 @@
    "id": "ux-the-logic-of-light",
    "title": "UX_DESIGN_SYSTEM: The logic of light",
    "line": "The owner (2026-11-23): \"the top layer is always brighter than the bottom, and it grows gradually in between ... make",
-   "chars": 15842
+   "chars": 15954
   },
   {
    "id": "ux-typography",
    "title": "UX_DESIGN_SYSTEM: Typography",
    "line": "Sizes are the tokens in web/src/styles/tokens.css; refer to them by name, never by a copied number.",
-   "chars": 3682
+   "chars": 4351
   },
   {
    "id": "ux-layout-and-spacing",
@@ -1695,7 +1707,7 @@
    "id": "ux-motion-and-delight",
    "title": "UX_DESIGN_SYSTEM: Motion and delight",
    "line": "Calm, eased motion and a few delights.",
-   "chars": 15011
+   "chars": 14979
   },
   {
    "id": "ux-overflow-rules-never-let-text-leave-its-box",
