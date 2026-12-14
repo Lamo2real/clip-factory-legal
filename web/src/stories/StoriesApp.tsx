@@ -358,7 +358,7 @@ function useToastLift(root: { current: HTMLElement | null }, active: boolean): v
 }
 
 /**
- * More (phones): the other pages in a sheet that acts as a modal dialog (§82): focus moves to its first page, Tab stays
+ * More (phones): the other pages in a sheet that acts as a modal dialog (§83): focus moves to its first page, Tab stays
  * inside, Escape closes it and gives focus back to the More button (`back`). A tap on the shade closes it too.
  */
 function MoreSheet({ on, onClose }: { on: (item: NavItem) => boolean; onClose: (back: boolean) => void }) {
@@ -631,7 +631,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   useLayoutEffect(() => {
     const list = railList.current;
     if (!list) return;
-    // A fade at the list's foot while there are pages below the view (§82); none once the last is in view.
+    // A fade at the list's foot while there are pages below the view (§83); none once the last is in view.
     const fade = () => list.classList.toggle("has-more", list.scrollTop + list.clientHeight < list.scrollHeight - 1);
     const show = () => {
       fade();
@@ -698,7 +698,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           <TopBarSwitch />
         </header>
         <main className="st-main" id={active ? "main" : undefined} ref={main} tabIndex={-1}>
-          {/* The Dashboard shows Needs you as its own first tile, so the bar is not on it a second time (§82). */}
+          {/* The Dashboard shows Needs you as its own first tile, so the bar is not on it a second time (§83). */}
           {ws && !solo && page.name !== "dashboard" ? <NeedsYouBar ws={ws} here={storiesHref(page)} /> : null}
           {problem ? (
             <section className="st-page">

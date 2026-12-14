@@ -5,7 +5,7 @@
 // _post_href does (§45.35 D11, §45.36 E9), on that platform's own page; an account is named by its place first ("this
 // TikTok account (Lamo Stories)"), so the line reads right when the account is itself called Lamo Stories (§45.36
 // E13). A platform the owner skipped in the setup (and has not connected) is left out of the accounts and of Needs
-// you, as the API does: it shows only on Social accounts and in the setup. §82, as the API: rows that share one fix
+// you, as the API does: it shows only on Social accounts and in the setup. §83, as the API: rows that share one fix
 // (one platform's page on Social accounts) are one row with `waiting`, and design jobs that wait on the owner (ready
 // and not saved, or stopped by themselves) are rows too, with `draftId` and `draftKind`.
 import { ApiError } from "../../../api/errors.ts";

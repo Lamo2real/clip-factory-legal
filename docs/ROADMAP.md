@@ -169,7 +169,7 @@ Still open in phase 2:
   (needs the owner's yes and an engine-version bump).
 - **Vehicle designs as drafts, the rest** ([CONTRACTS.md §45.51](CONTRACTS.md#4551-vehicle-designs-run-on-their-own-and-wait-in-vehicles-as-drafts-owner-request-2026-11-25-wins-over-4542-4547-for-where-design-with-ai-keeps-its-work),
   [ADR-101](DECISIONS.md#adr-101-vehicle-designs-are-drafts)): built. Design jobs that wait on the owner (ready to
-  pick or save, or stopped) are in the dashboard's "Needs you" ([CONTRACTS.md §82](CONTRACTS.md#82-clips-funded-the-dashboards-needs-you-its-setup-card-the-rail-and-the-more-sheet-2026-12-14)).
+  pick or save, or stopped) are in the dashboard's "Needs you" ([CONTRACTS.md §83](CONTRACTS.md#83-clips-funded-the-dashboards-needs-you-its-setup-card-the-rail-and-the-more-sheet-2026-12-14)).
   Under Characters is built: every Design with AI is a design job
   there, with its stage and Cancel ([CONTRACTS.md §66](CONTRACTS.md#66-design-jobs-on-characters-owner-request-2026-12-02),
   [ADR-126](DECISIONS.md#adr-126-a-design-with-ai-is-a-job-on-the-server-shown-on-characters)).

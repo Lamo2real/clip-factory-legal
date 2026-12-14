@@ -395,7 +395,7 @@ def test_a_job_the_api_fails_itself_shows_in_recent_activity(
     ]
 
 
-# ---------- §82: one row per fix, and the design jobs that wait on the owner ----------
+# ---------- §83: one row per fix, and the design jobs that wait on the owner ----------
 
 
 def _stopped_post(store: db.Store, n: int, story: dict[str, Any], platform: str, sentence: str) -> None:

@@ -432,7 +432,7 @@ test("round 5: on a platform's page the Needs you bar never sends the owner ther
     if (store) store.publishing = store.publishing.filter((j) => j.publishingStatus !== "needs_attention" && j.publishingStatus !== "failed");
   });
   await page.waitForTimeout(2100);
-  // (Another page with the bar: the Dashboard has Needs you as its first tile instead, §82.)
+  // (Another page with the bar: the Dashboard has Needs you as its first tile instead, §83.)
   await page.locator(".st-rail .st-rail__item", { hasText: "Series" }).click();
   const bar = page.getByRole("complementary", { name: "Needs you" });
   await expect(bar).toContainText("TikTok");

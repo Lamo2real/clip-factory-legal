@@ -3627,12 +3627,26 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
 
-## ADR-147 Needs you groups rows by their fix, in the API
+## ADR-147 Meta Disconnect removes the app with a kept user token
+
+- **Context.** Disconnect of Instagram or Facebook deleted only Clip Factory's Page token. The app stayed in the
+  owner's Facebook account until the owner removed it in Facebook's settings (P2-4). A Page token cannot remove the
+  app; only a user token can (`DELETE /me/permissions`).
+- **Decision.** Keep the long-lived user token as a new key in the existing token secret and call
+  `DELETE /me/permissions` with `appsecret_proof` on Disconnect, Delete keys and new keys (§82). Skip the call while
+  Clip Factory's other Meta platform rides on the same app and user. Clips Funded keeps no user token.
+- **Why not a new secret.** A new secret needs IAM and Terraform changes and one more thing to delete; one more key in
+  the same JSON is additive and goes away with the token. **Why not remove single permissions.** They still belong to
+  the one user and app grant, so the other platform would lose them too.
+- **Consequences.** One more long-lived token sits in Secrets Manager (60 days, never refreshed). Connections from
+  before this change have no user token: their Disconnect still works and the owner's manual step stays the way to
+  remove the app until they connect again.
+## ADR-148 Needs you groups rows by their fix, in the API
 
 - **Context.** One account that needed connecting again showed as its own row plus one row per post it stopped, each
   with the same fix. Design jobs waiting for a pick were nowhere on the Dashboard (§45.51 "Not done").
 - **Decision.** `dashboard.group_fixes` merges rows that send the owner to the same platform's page on Social
-  accounts, in the API (§82), so the count, the bar and the tile agree; the mock mirrors it. Design jobs are read and
+  accounts, in the API (§83), so the count, the bar and the tile agree; the mock mirrors it. Design jobs are read and
   settled by the dashboard route, as `GET /vehicle-drafts` does, and become rows.
 - **Why not in the web.** The Needs you count and the bar read the same answer; grouping there would make the count
   and the rows disagree. **Why keep Try again for one post.** One post is unambiguous; for several it would need a

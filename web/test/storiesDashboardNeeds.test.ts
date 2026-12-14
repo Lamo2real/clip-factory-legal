@@ -1,4 +1,4 @@
-// The Dashboard's Needs you (docs/CONTRACTS.md §82): one row per fix, design jobs that wait on the owner, the row's
+// The Dashboard's Needs you (docs/CONTRACTS.md §83): one row per fix, design jobs that wait on the owner, the row's
 // mark, and the setup card's one line. The mock answers as the API's dashboard.py does.
 import { describe, expect, it } from "vitest";
 import { draftRows, groupFixes } from "../src/stories/api/mock/dashboard.ts";
