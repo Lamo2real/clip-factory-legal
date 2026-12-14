@@ -9,6 +9,7 @@ import { api } from "../../../api/index.ts";
 import { friendlyMessage } from "../../../api/errors.ts";
 import type { BankLink, BankView } from "../../../api/types.ts";
 import { Icon } from "../../../components/Icon.tsx";
+import { Marked } from "../../../components/Marked.tsx";
 import { ProgressRing } from "../../../components/ProgressRing.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { Button } from "../../../components/ui.tsx";
@@ -21,7 +22,9 @@ export function BankPill({ status, tone, pill }: Pick<BankLink, "tone" | "pill">
   return (
     <span className={`gp-pill gp-pill--${tone}`} data-status={status} data-tone={tone}>
       <Icon name={BANK_STATUS_ICON[status]} size={16} />
-      <span className="gp-pill__text">{pill}</span>
+      <span className="gp-pill__text">
+        <Marked text={pill} bare />
+      </span>
     </span>
   );
 }

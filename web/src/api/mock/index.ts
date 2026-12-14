@@ -142,7 +142,7 @@ export interface MockFaults extends StatsFaults {
   lessons?: LessonsFault;
 }
 
-const serverDown = () => new ApiError(503, "internal", "Something went wrong on our side. Try again in a moment.");
+const serverDown = () => new ApiError(503, "internal", "Something went wrong in Clip Factory. Try again in a moment.");
 
 /** How often each API method was called (window.__cfMockCalls), so tests can tell a poll from a live update. */
 export type MockCalls = Record<string, number>;

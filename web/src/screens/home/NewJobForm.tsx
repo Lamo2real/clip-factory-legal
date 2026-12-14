@@ -22,6 +22,7 @@ import { addCampaign, GroupPicker } from "../campaigns/CampaignPaste.tsx";
 import { OpenButton } from "../campaigns/bits.tsx";
 import { Rich } from "../settings/setup/bits.tsx";
 import { useAction } from "../../lib/motion.ts";
+import { useMedia } from "../../lib/hooks.ts";
 import { navigate, useRoute } from "../../lib/router.ts";
 import { plural } from "../../lib/format.ts";
 import { useUnsaved } from "../../features/help/unsaved.ts";
@@ -41,6 +42,9 @@ import { SPLIT_OFF, splitMissing, splitPayload, type SplitState } from "../../li
 const MAX_UPLOAD = 5 * 1024 ** 3;
 /** Paste and Clear take turns in one spot: a tap this soon after they swapped is the second half of a double tap. */
 const SWAP_MS = 400;
+/** The notes box's hint: a phone gets the short one, so it fits on one line. */
+export const NOTES_PLACEHOLDER = "Campaign tags like #gta6, names to mention, moments to skip";
+export const NOTES_PLACEHOLDER_PHONE = "Tags, names, moments to skip";
 
 type Mode = "link" | "upload";
 /** The highlight over the card while something is dragged over it (§12.5); "busy" while an upload or a start runs;
@@ -161,6 +165,7 @@ function JobForm() {
   const [count, setCount] = useState<Count>(draft?.count ?? "range");
   const [exact, setExact] = useState(draft?.exact ?? 6);
   const [notes, setNotes] = useState(draft?.notes ?? "");
+  const phone = useMedia("(max-width: 767px)");
   // Split screen (owner request, 2026-12-13): off unless ticked; ticked, a game and its video are needed.
   const [split, setSplit] = useState<SplitState>(() => (draft?.split ? { ...SPLIT_OFF, ...draft.split } : SPLIT_OFF));
   const [busy, setBusy] = useState(false);
@@ -881,7 +886,7 @@ function JobForm() {
               crLink.kind === "campaign" && cr.state !== "missing" && cr.state !== "soon" ? (
                 <>
                   <Icon name="coin" size={18} />
-                  <span>That&apos;s a Content Rewards campaign!</span>
+                  <span>That&apos;s a Content Rewards campaign.</span>
                 </>
               ) : (
                 <>
@@ -1022,14 +1027,14 @@ function JobForm() {
 
       <div className={`field notes-field${over === "note" ? " is-over" : ""}`} data-notes-drop="">
         <label className="field__label" htmlFor={`${id}-notes`}>
-          Notes for Clip Factory <span className="field__optional">you can skip this</span>
+          Notes for Clip Factory <span className="field__optional"><span aria-hidden="true">· </span>optional</span>
         </label>
         <textarea
           id={`${id}-notes`}
           className="input textarea"
           rows={3}
           maxLength={1000}
-          placeholder="Campaign tags like #gta6, names to mention, moments to skip"
+          placeholder={phone ? NOTES_PLACEHOLDER_PHONE : NOTES_PLACEHOLDER}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />

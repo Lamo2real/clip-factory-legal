@@ -265,7 +265,7 @@ export function Jobs() {
               className="select-bar__failed"
               onClick={() => setPicked(new Set(failed.map((j) => j.jobId)))}
             >
-              {`Pick all failed (${failed.length})`}
+              {`Pick all that didn't work (${failed.length})`}
             </Button>
           ) : null}
           <Button

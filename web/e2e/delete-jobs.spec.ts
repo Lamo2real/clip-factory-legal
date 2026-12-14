@@ -123,7 +123,7 @@ test("the job page deletes too, and a clip from a deleted job says the job is go
   await expect(page.getByText("Clips you kept from it still work.")).toBeVisible();
 });
 
-test("Select picks several jobs, Pick all failed picks the failed ones, and one question deletes them", async ({ page }) => {
+test("Select picks several jobs, Pick all that didn't work picks the failed ones, and one question deletes them", async ({ page }) => {
   await page.goto("/jobs");
   await settle(page);
   await page.getByRole("button", { name: "Select" }).click();
@@ -133,7 +133,7 @@ test("Select picks several jobs, Pick all failed picks the failed ones, and one 
   await page.getByRole("checkbox", { name: /Charity marathon/ }).click();
   await page.getByRole("checkbox", { name: /Live channel/ }).press("Space");
   await expect(bar).toContainText("2 jobs picked");
-  await bar.getByRole("button", { name: /Pick all failed/ }).click();
+  await bar.getByRole("button", { name: /Pick all that didn.t work/ }).click();
   await expect(bar).toContainText("1 job picked");
   await page.getByRole("checkbox", { name: /Live channel/ }).click();
   await page.getByRole("checkbox", { name: /Ranked grind/ }).click();

@@ -211,7 +211,9 @@ def dispatch(event: Mapping[str, Any], app: App | Callable[[], App], routes: lis
         return error_response(e.status, e.code, e.message, request_id, field=e.field, extra=e.extra, headers=e.headers)
     except Exception as e:
         log("error", "http.internal", method=method, error=type(e).__name__, detail=str(e), requestId=request_id)
-        return error_response(500, "internal", "Something went wrong on our side. Please try again.", request_id)
+        return error_response(
+            500, "internal", "Something went wrong in Clip Factory. Try again in a moment.", request_id
+        )
 
 
 _app: App | None = None

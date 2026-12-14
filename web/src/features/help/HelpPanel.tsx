@@ -68,14 +68,16 @@ export const FILES_PLACEHOLDER = "Ask about your files";
 /** Under the "can't answer" notice when the short help has a topic that may fit: never shown as the answer itself. */
 export const MAYBE_LABEL = "Maybe this?";
 /** When Ask could not answer and no short help truly fits (a picture, or "What do I do now?"): never a guess. */
-export const CANT_REACH_TEXT = "I can't reach Clip Factory right now. Your question is still here. Press Try again.";
-export const TOO_LONG_TEXT = "That took too long. Your question is still here. Press Try again.";
-export const PICTURE_KEPT_TEXT = "I couldn't look at your picture this time. It is still here. Press Try again.";
-export const CANT_REACH_PICTURE_TEXT = "I can't reach Clip Factory right now. Your picture is still here. Press Try again.";
-export const TOO_LONG_PICTURE_TEXT = "That took too long. Your picture is still here. Press Try again.";
-export const OFF_PICTURE_TEXT = "Ask is resting right now. Press Try again and I'll look at your picture the simple way.";
-export const FILE_KEPT_TEXT = "I couldn't read your file this time. It is still here. Press Try again.";
+export const CANT_REACH_TEXT = "I can't reach Clip Factory right now. Your question is still here. Tap Try again.";
+export const TOO_LONG_TEXT = "That took too long. Your question is still here. Tap Try again.";
+export const PICTURE_KEPT_TEXT = "I couldn't look at your picture this time. It is still here. Tap Try again.";
+export const CANT_REACH_PICTURE_TEXT = "I can't reach Clip Factory right now. Your picture is still here. Tap Try again.";
+export const TOO_LONG_PICTURE_TEXT = "That took too long. Your picture is still here. Tap Try again.";
+export const OFF_PICTURE_TEXT = "Ask is resting right now. Tap Try again and I'll look at your picture the simple way.";
+export const FILE_KEPT_TEXT = "I couldn't read your file this time. It is still here. Tap Try again.";
 export const TRY_AGAIN_LABEL = "Try again";
+/** The short help failed as well (its own local answer threw): Try again sends the question once more. */
+export const CANT_ANSWER_TEXT = "Ask Clip Factory can't answer right now. Your question is still here. Tap Try again.";
 
 type Fallback = Extract<RunEnd, { kind: "fallback" }>;
 
@@ -623,8 +625,11 @@ export function HelpPanel({
             const local = await answerLocally(q, history, context);
             if (gen === generation.current) showAnswer(local, result.requestId, true, gen);
           } catch {
-            if (gen === generation.current)
-              dispatch({ type: "notice", id: entryId(), tone: "info", text: "Ask Clip Factory can't answer right now.", helpCode: result.requestId });
+            // The short help failed too: keep the question and offer Try again, like every other "can't answer".
+            if (gen === generation.current) {
+              dispatch({ type: "notice", id: entryId(), tone: "info", text: CANT_ANSWER_TEXT, retry: true, helpCode: result.requestId });
+              if (!tray.length) setText((t) => t || q);
+            }
           }
         }
       }

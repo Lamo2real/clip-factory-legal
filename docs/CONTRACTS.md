@@ -3405,7 +3405,7 @@ big Back on phones goes one level up):
 
 Router (`web/src/lib/router.ts`): `{ name: "skill", mode: "new" | "read" | "edit", skillId: string | null }`, nav
 section `settings`; `skillId` must match `^[0-9A-HJKMNP-TV-Z]{26}$` or `^builtin-[a-z0-9-]{1,64}$`, else the
-friendly "We could not find that skill" page with a button back to Skills (also for a `404`). A skill page opened
+friendly "That skill isn't here" page with a button back to Skills (also for a `404`). A skill page opened
 while that skill's delete **Undo** is still on screen shows "You just deleted this skill" / "Tap Undo at the bottom to
 bring it back." (with **Back to Skills**) instead of the not-found page. Deep links and reloads
 work at every level. `settingsTree.ts`: the two apples above with words `["new", "upload", "md", "zip"]` and
@@ -6586,7 +6586,7 @@ right now: 0" because the fallback dropped the picture and matched "now"):
   worker logs `ask.model_switched` / `ask.model_failed` with `reason` and `status`, and `help.ask` carries `modelError`.
 * **No canned answer for a picture or an open question.** When the assistant gives no words (no socket after the wake,
   no `ask.started` within 8 s, a model error, a 5xx, assistant off), a question **with files** never goes to the §19
-  path: the panel says "I couldn't look at your picture this time. It is still here. Press Try again." (or the
+  path: the panel says "I couldn't look at your picture this time. It is still here. Tap Try again." (or the
   server's plain model message), puts the files and words back, and shows **Try again**, which sends them again. A
   question without files gets the §19 short help **only when it truly matches** (`known`; open questions like "What do
   I do now?" never match, §19.4); otherwise "I can't reach Clip Factory right now. Your question is still here. Press
@@ -7353,7 +7353,7 @@ in the TikTok row (§36), so the sheet opens only for Library's Try again and wh
 Each post row says "Uploading…" (`queued`), "Uploaded" (+ Open), "Didn't work. {reason}" (`failed`, the existing
 friendly sentence) with its own **Try again** (sends `platforms: [p]`; its accessible name is "Try again, {place}" so a
 voice command "Try again" finds it; TikTok's "pick again" error opens the sheet first), or "Waiting for setup"
-(`pending_integration`, older clips). Toast "Trying Facebook again!". A place that was disconnected since simply fails
+(`pending_integration`, older clips). Toast "Trying Facebook again.". A place that was disconnected since simply fails
 again with its plain reason. The Jobs chip says "Uploading" for both `confirmed` and `publishing`.
 
 **Post now (added 2026-11-20).** Connecting a place releases its waiting posts by itself (§17.6 "Release"); Post now is
@@ -7575,7 +7575,7 @@ the app itself is (no Apple certificates, §12.3).
 
 "You should also allow me to delete jobs as well." He has failed jobs (a YouTube one that stopped at Find the video)
 and finished ones he no longer needs to see. A job can be deleted from its row in Jobs, from its own page, and several
-at once (Select, with Pick all failed). Deleting a job never takes down what was posted (ADR-58).
+at once (Select, with Pick all that didn't work). Deleting a job never takes down what was posted (ADR-58).
 
 ### 34.2 What goes and what stays
 
@@ -7637,7 +7637,7 @@ cannot show one again. Why not a server-side soft delete: ADR-58.
   button and makes it fade (§19.8) and a page change from Jobs stays still (§20.16).
 * **Next to the sidebar** (768–959 px) a row keeps its phone layout, so its words keep their room. **Select** (next to Make clips) turns each row into one big tick box (`role="checkbox"`,
   Space or Enter toggles it) and shows a bar at the bottom of the screen: "N jobs picked" (or "Tap the jobs to
-  delete"), **Cancel**, **Pick all failed (N)** (the failed jobs on screen) and **Delete N** (danger, at the bottom
+  delete"), **Cancel**, **Pick all that didn't work (N)** (the failed jobs on screen) and **Delete N** (danger, at the bottom
   right). Escape leaves Select. While selecting, a second **Cancel** (×) sits where Select was (so Make clips never moves; a
   second tap within 400 ms of Select does nothing) and ends Select like the bar's Cancel, never reading like a confirm
   that would delete. After either Cancel, Escape or a delete the focus goes back to Select; Stop job moves the focus to its "Stopping…" note.
@@ -7671,7 +7671,7 @@ The help guide "Delete a job" (`helpKb.json`, highlights Select and the Jobs tab
 * `web/test/jobDeletes.test.ts`: the question's words, Undo sends nothing, one call or batches of 25 with the clip
   choice, a failed delete brings the job back, the two HTTP calls (`keepalive`).
 * `web/e2e/delete-jobs.spec.ts`: row Delete, the wording, Keep it focused and Escape, Undo, a working job, the Review
-  clips switch, the bin with the keyboard, bins always shown on touch and on the hovered row with a mouse, the job page and a clip's link to a deleted job, Select with Pick all failed and one call, a failed
+  clips switch, the bin with the keyboard, bins always shown on touch and on the hovered row with a mouse, the job page and a clip's link to a deleted job, Select with Pick all that didn't work and one call, a failed
   delete, and the fit at 1000×650 and 390×844 (no sideways scroll, a 44 px target, the bar on screen).
 
 ## 36. One simple Review card: Use my settings and one row per place (owner request, 2026-11-20)
@@ -8198,7 +8198,7 @@ box."; `blocked` "Content Rewards stopped Clip Factory for now. You send clips y
 
 **Paste anywhere it makes sense.** Home's paste box (`NewJobForm.tsx`) recognises a CR link as you type
 (`web/src/lib/links.ts` `campaignLink(url)`, the same shapes as the API's parser below): the line under it says
-"That's a Content Rewards campaign!" and the vermilion button becomes "Add campaign". The Campaigns page `/campaigns`
+"That's a Content Rewards campaign." and the vermilion button becomes "Add campaign". The Campaigns page `/campaigns`
 (route `{ name: "campaigns" }`; `{ name: "campaign", campaignId }` for `/campaigns/{uuid}`) has the same box at the
 top ("Paste a Content Rewards campaign link") with "Paste" and "Add campaign", and the owner's campaigns as cards
 (name, brand picture, one state chip, the next step in one line). Home shows a "Campaigns" row (like the streamers
@@ -8270,7 +8270,7 @@ top to bottom:
    file" (glass). "On the campaign page, open **Reference materials**. Tap the file with “logo” in its name. Download
    it." "Tap Choose a file. Pick it from Downloads." (the drop box line already names Google Drive and Dropbox) When the logo is the
    next step, the vermilion is the next step's "Add the logo" (it opens the file picker). Ready: the logo on a soft
-   tile, "Logo added ✓" and "Change" (glass). Errors: an SVG or other type → "Clip Factory needs a PNG, JPG or WebP
+   tile, "Logo added" (with its tick icon) and "Change" (glass). Errors: an SVG or other type → "Clip Factory needs a PNG, JPG or WebP
    picture. Save the logo as PNG and try again."; over 10 MB → "That picture is too big. Use one under 10 MB."; a
    folder link → "That's a folder. Open the logo file in it, then copy that link."; a private file (including a
    redirect to a sign-in page) → "That file isn't shared. In Google Drive tap Share, then Anyone with the link, then
@@ -8311,7 +8311,7 @@ changing only Clip Factory). "Open campaign" opens the CR page in a new tab. Qui
 
 * **`rules_paste`** (a `manual` campaign whose rules can't be read: `rulesState` `waiting_for_join`, or `ready` with no
   rule from the brief): chip unchanged; "Open the campaign. Copy everything under **Brief** and **Content
-  requirements**. Paste it below, then tap Read these rules." The box sits in the next step. While it is empty the
+  requirements**. Paste it below, then tap **Read these rules**." The box sits in the next step. While it is empty the
   vermilion is "Open campaign"; with text in it, "Read these rules". Then "Make clips for this campaign". Every quiet
   ask that leads to `manual` ("It says Submit clip", "I joined, but it still says not joined") opens this box at once
   when the rules can't be read, with the vermilion "I'm in. Read these rules" and a quiet "There are no rules to copy"
@@ -20241,8 +20241,9 @@ toast "Saved.":
    practice: "Sun 05:00 · Practice: would post “hook” to YouTube, Instagram and Facebook."; private test: "Private test
    · “hook”: YouTube (only you) · Facebook (draft) · Instagram (checked, not published)".
 9. A fold **Test it first** (closed to start): the switch **Practice** (`autoPost.practice`, "Sends nothing. The
-   clips stay in Review."), **Practice run now** and **Private test run** (glass buttons; the second's line: "Posts the
-   next clip so only you see it: YouTube Only me, Facebook a draft, Instagram not published. It leaves Review."). After a tap the page reads the status again
+   clips stay in Review."), **Practice run now** and **Private test run** (glass buttons; the second's one line: "Posts the
+   next clip so only you see it. It leaves Review.", and under it the fold "Where does it go?": "YouTube: Only me.
+   Facebook: a draft. Instagram: not published." (§82)). After a tap the page reads the status again
    every 3 s for 30 s; the run shows in Recent.
 
 The page reads `GET /v1/autopost` on open, on focus, every 60 s while open, and after every change. Clip changes reach
@@ -24381,3 +24382,48 @@ the watch graph (`retention`, a list of numbers) and `extra`, parsed for ~445 po
   three values (and none for a post never read), and the sum is the same as from whole posts.
   `api/tests/test_speed.py`: three paths into `metrics`. The test fake projects a path as DynamoDB does. See
   [ADR-146](DECISIONS.md#adr-146-homes-48-hour-views-read-three-values-of-metrics-not-the-whole-map).
+
+## 82. Kid-proof words and marks across Clip Factory's screens (2026-12-14)
+
+Under the owner's request to finish the project and meet the business requirements (the kid-proof rule in CLAUDE.md:
+less text, one voice, nothing that prevents a mistake dropped). Clip Factory's screens only; Clips Funded is
+untouched. Where this § and an older line disagree, this § wins.
+
+- **K1. Error sentences (`web/src/api/errors.ts`).** A `403` (or the code `forbidden`, §5) is its own error now, never
+  "Your sign-in has ended": "This account can't do that. Sign in with the right account." Only a `401` signs out.
+  `bad_request`: "Clip Factory couldn't use that. Check what you typed and try again." `not_found`: "That isn't here
+  anymore. Go back and pick it again." `too_large`: "That file is too big. Pick a smaller one." `internal` (also the
+  API's own 500, `http.py`): "Something went wrong in Clip Factory. Try again in a moment." The
+  server's own sentence still wins over these.
+- **K2. Sign-in.** A password that must be reset: "Your password has to be reset. Use the new invitation in your
+  email." (no "administrator": there is one owner).
+- **K3. Jobs.** Select's button is **Pick all that didn't work (N)** (it picks the same failed jobs on screen).
+- **K4. Campaign steps.** The button's whole name is bold in its step: "Tap **I'm in. Read these rules**." and "Tap
+  **Read these rules**." (the button reads "I'm in. Read these rules", one button, not two steps).
+- **K5. Ask.** Every notice says "Tap Try again", never "Press". When the short help fails as well, the notice
+  "Ask Clip Factory can't answer right now. Your question is still here. Tap Try again." has a **Try again** button,
+  and the question goes back in the box. Ask keeps speaking as "I".
+- **K6. TikTok on the Mac (§47.4).** The never-checked-in steps start with `cd ~/projects/clip-factory/mac/tiktok-helper`
+  (anywhere else: type `cd ` and drag the folder in), and each of the four lines has its own Copy button (ghost
+  CopyChip, "Step 1" to "Step 4"). `mac/tiktok-helper/README.md` shows the same four lines.
+- **K7. Auto-posting's Private test run (§46.8).** Its one line: "Posts the next clip so only you see it. It leaves
+  Review." Under it a quiet fold, "Where does it go?": "YouTube: Only me. Facebook: a draft. Instagram: not
+  published." Text only: the setting, the schedule and what a run does are unchanged.
+- **K8. One voice.** Screen text speaks as the app or as Clip Factory, never "we" or "our" ("We could not find that
+  skill" is now "That skill isn't here"). The Content Rewards lines keep their "I" (they are Clip Factory speaking,
+  on the web and from the API alike), and Ask keeps its "I".
+- **K9. Home's notes box.** "Notes for Clip Factory · optional" (the dot is hidden from screen readers). No resize
+  grip. A phone (up to 767 px wide) shows the short hint "Tags, names, moments to skip".
+- **K10. Exclamation marks.** Retry and detection lines lose theirs: "Trying Facebook again.", "Trying again.
+  Uploading now.", "That's a Content Rewards campaign." Celebrations keep theirs ("You're in!", "Everything is
+  posted!").
+- **K11. Headings.** Your campaigns and Find campaigns use the one page heading style of Home, Jobs, Review and
+  Library: "Your *campaigns*." and "Find *campaigns*." (one word in the display face, a full stop).
+- **K12. ✓ and ✗ are icons.** A status line's ✓ and ✗ are drawn with the app's own check and cross icons
+  (`components/Marked.tsx`): Auto-posting's Recent, Content Rewards' post lines, Get paid's pills and the bank's done
+  fold (those two already show a status icon, so the glyph is only hidden). The words and the glyph stay in the text
+  for screen readers and copying; no stored or sent text changes. "Logo added" shows only its tick icon.
+- **K13. Icon sizes.** 15 px icons are 16 and 26 px icons are 28 on Clip Factory's screens (buttons, Library's
+  numbers, the earn card's tick, the platform stack, Settings, Get paid and the logo box).
+- Tests: `web/test/copyKidproof.test.tsx`; the e2e lines that quote these words follow them. See
+  [ADR-147](DECISIONS.md#adr-147-status-marks-are-icons-the-words-stay-the-same).

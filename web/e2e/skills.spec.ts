@@ -153,7 +153,7 @@ for (const size of [
       // An address that cannot be a skill, and one that is gone.
       for (const bad of [`${LIST}/nope`, `${LIST}/01JZ8S0000000000000000ZZZZ`]) {
         await open(page, bad);
-        await expect(page.getByRole("heading", { name: "We could not find that skill" }).first()).toBeVisible();
+        await expect(page.getByRole("heading", { name: "That skill isn't here" }).first()).toBeVisible();
         await expect(page.getByRole("link", { name: "Back to Skills" }).last()).toBeVisible();
         await fits(page, `not found ${bad}`);
       }

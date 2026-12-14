@@ -335,6 +335,10 @@
 /* The whole notes box takes a drop. Its glass sits flush at rest (the padding is given back by the margin) and lights
    up one clear step while a file is held over it: brighter fill, a leaf glow, "Drop to add". The lit look is a layer
    of its own under the words that fades in and out (opacity only), so no shadow is repainted every frame. */
+/* The notes box grows with its words on its own: no resize grip in its corner. */
+.notes-field .textarea {
+  resize: none;
+}
 .notes-field {
   position: relative;
   isolation: isolate;
@@ -1108,7 +1112,7 @@
   }
 }
 /* The bar that deletes the picked jobs stays at the bottom of the screen, Delete at its bottom right (the thumb's
-   corner). A phone gets two rows: what is picked and Cancel, then Pick all failed and Delete. */
+   corner). A phone gets two rows: what is picked and Cancel, then Pick all that didn't work and Delete. */
 .select-bar {
   position: sticky;
   z-index: 30;

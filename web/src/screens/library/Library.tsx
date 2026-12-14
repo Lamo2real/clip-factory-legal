@@ -529,15 +529,15 @@ function LibraryCard({
             {`${p.metrics.views ?? "no"} views, ${p.metrics.likes ?? "no"} likes, ${p.metrics.comments ?? "no"} comments`}
           </span>
           <span aria-hidden="true">
-            <Icon name="eye" size={15} />
+            <Icon name="eye" size={16} />
             <Roll n={p.metrics.views} text={compact(p.metrics.views)} />
           </span>
           <span aria-hidden="true">
-            <Icon name="heart" size={15} />
+            <Icon name="heart" size={16} />
             <Roll n={p.metrics.likes} text={compact(p.metrics.likes)} />
           </span>
           <span aria-hidden="true">
-            <Icon name="comment" size={15} />
+            <Icon name="comment" size={16} />
             <Roll n={p.metrics.comments} text={compact(p.metrics.comments)} />
           </span>
         </span>
@@ -689,9 +689,9 @@ export function UploadAgain({
             platform
               ? now
                 ? `Posting to ${PLATFORM_LABEL[platform]}!`
-                : `Trying ${PLATFORM_LABEL[platform]} again!`
+                : `Trying ${PLATFORM_LABEL[platform]} again.`
               : failed || !going.length
-                ? "Trying again! Uploading now."
+                ? "Trying again. Uploading now."
                 : uploadedMessage(going),
           );
         }

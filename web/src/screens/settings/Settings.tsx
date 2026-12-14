@@ -176,7 +176,7 @@ function FieldPage({ trees, installed }: { trees: Tree[]; installed: boolean }) 
           <li key={t.slug}>
             <A href={settingsPath(t.slug)} className="tree-card glass">
               <span className="tree-card__icon" aria-hidden="true">
-                <Icon name={t.icon} size={26} />
+                <Icon name={t.icon} size={28} />
               </span>
               <span className="tree-card__text">
                 <span className="tree-card__name">{t.name}</span>

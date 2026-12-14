@@ -1932,3 +1932,10 @@ html.reduce-motion :is(.icon-btn, .sidebar__item, .sidebar__getapp:not(.is-activ
     animation: none;
   }
 }
+
+/* A status line's ✓ and ✗ as the app's own icons (components/Marked.tsx): the line's own colour, on its text row. */
+.mark-icon {
+  display: inline-block;
+  margin-inline: 0.15em;
+  vertical-align: -0.2em;
+}
