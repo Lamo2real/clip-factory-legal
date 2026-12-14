@@ -69,7 +69,7 @@ export function WaitingClips({ platform, name }: { platform: Platform; name: str
         <Icon name="clock" size={18} />
         {waitingLine(waiting.clips)}
       </p>
-      <Button variant="primary" icon="upload" act="upload" loading={busy} onClick={() => post()}>
+      <Button variant="action" icon="upload" act="upload" loading={busy} onClick={() => post()}>
         {POST_WAITING}
       </Button>
     </div>

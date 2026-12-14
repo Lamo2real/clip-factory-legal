@@ -1,5 +1,5 @@
 {
- "version": "3dd9ba2612be",
+ "version": "eba15cdb9682",
  "parts": [
   {
    "id": "app-map",
@@ -519,7 +519,7 @@
    "id": "contracts-82",
    "title": "CONTRACTS: 82. Post the waiting clips (ROADMAP phase 2 item 1, P2-1, 2026-12-14)",
    "line": "Under the owner's request to \"fulfill the business requirements ... and then finish the project\". Connecting a place",
-   "chars": 3256
+   "chars": 3378
   },
   {
    "id": "adr-01",

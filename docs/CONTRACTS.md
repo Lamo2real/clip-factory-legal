@@ -24391,7 +24391,8 @@ pressed Try again on each one. Now one tap sends them all.
 
 - **W1. Where.** The connected platform's **When it's done** card (`setup/WaitingClips.tsx`, under the account row)
   shows "{n} clips waiting" and **Post the waiting clips**, only while a clip waits and the account is `connected`
-  (not while it needs Connect again or is being disconnected). With nothing waiting the row is not there.
+  (not while it needs Connect again or is being disconnected). With nothing waiting the row is not there. The button
+  is the `action` look, never the vermilion: the page keeps its one main button (Back to …, or Connect again).
 - **W2. The tap is the owner's Upload.** Nothing is sent without it. `POST /v1/setup/{platform}/waiting`
   (`routes/waiting.py`) runs the release of §17.6 (`release.release_waiting`, Try again's steps: `release.restart`,
   then `release.start_flow`), **newest first** (clip ids are ULIDs), within the same 25 s answer time. It counts and
