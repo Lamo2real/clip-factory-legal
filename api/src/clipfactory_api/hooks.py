@@ -2,9 +2,13 @@
 
 * ``GET /hooks/{platform}``: subscription checks. Meta (Instagram, Facebook) must echo ``hub.challenge`` when
   ``hub.verify_token`` matches the SSM SecureString ``/cf-prod/hooks/verify-token``; YouTube (PubSubHubbub) must echo
-  it for its video feed topics. TikTok and X arrive in phase 2 (501).
-* ``POST /hooks/{platform}``: the raw event is stored as a ``HOOK#`` item (14-day ``ttl``) and nothing else runs
-  inline. Signatures are checked by ``verify_signature``; phase 1 has no app secrets, so it answers "unverified".
+  it for its video feed topics. X's CRC check (``crc_token``) is answered with the X app's consumer secret (§82);
+  TikTok has no GET check (501).
+* ``POST /hooks/{platform}``: the signature is checked first (``verify_signature``, §82): Meta's
+  ``x-hub-signature-256`` (or a deauthorize ``signed_request``), TikTok's ``tiktok-signature`` and X's
+  ``x-twitter-webhooks-signature``, with the secret from the platform's app keys. A wrong or missing signature is a
+  401; with no secret saved the event is "unverified". The raw event is stored as a ``HOOK#`` item (14-day ``ttl``);
+  only a "valid" event is acted on (``hooks_process``: a removed post, a removed app).
 * ``POST /hooks/twitch`` and ``POST /hooks/kick`` (§24.4, Follow creators): signed deliveries only (401 otherwise),
   stored once by message id, then the creator's live state changes (``follow.webhooks``).
 * ``GET /oauth/{platform}/callback``: the OAuth callback of §17.5 (``oauth.callback``). It always answers ``302`` to
@@ -24,6 +28,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import hmac
 import json
 import os
@@ -67,6 +72,7 @@ KEPT_HEADERS = (
     "x-hub-signature-256",
     "x-hub-signature",
     "x-tiktok-signature",
+    "tiktok-signature",
     "x-twitter-webhooks-signature",
     "twitch-eventsub-message-id",
     "twitch-eventsub-message-type",
@@ -78,12 +84,88 @@ KEPT_HEADERS = (
     "kick-event-version",
 )
 Verdict = Literal["valid", "unverified", "invalid"]
+TIKTOK_TOLERANCE_SECONDS = 300  # a TikTok signature older (or newer) than this is a replay
+SIGNED = frozenset({"instagram", "facebook", "tiktok", "x"})
 
 
-def verify_signature(platform: str, headers: Mapping[str, str], raw_body: bytes) -> Verdict:
-    """Checks a webhook's signature. Phase 1 has no platform app secrets yet, so every event is "unverified";
-    phase 2 checks ``x-hub-signature-256`` (Meta), ``x-tiktok-signature`` and ``x-twitter-webhooks-signature`` here."""
-    return "unverified"
+def _hmac(secret: str, message: bytes) -> bytes:
+    return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).digest()
+
+
+def _same(given: str, expected: str) -> bool:
+    return bool(given) and hmac.compare_digest(given.encode("utf-8"), expected.encode("utf-8"))
+
+
+def _b64url(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _meta_signed_request(secret: str, raw_body: bytes) -> Verdict:
+    """Meta's deauthorize callback: a form body ``signed_request=<b64url sig>.<b64url payload>``, the signature being
+    HMAC-SHA256 of the payload part with the app secret."""
+    from urllib.parse import parse_qs
+
+    try:
+        raw = (parse_qs(raw_body.decode("ascii"), max_num_fields=5).get("signed_request") or [""])[0]
+        sig_part, payload_part = raw.split(".", 1)
+        given = _b64url(sig_part)
+    except (UnicodeDecodeError, ValueError, binascii.Error):
+        return "invalid"
+    return "valid" if hmac.compare_digest(given, _hmac(secret, payload_part.encode("ascii"))) else "invalid"
+
+
+def _tiktok_parts(header: str) -> tuple[str, str]:
+    parts: dict[str, str] = {}
+    for piece in header.split(","):
+        key, _, value = piece.partition("=")
+        parts[key.strip()] = value.strip()
+    return parts.get("t", ""), parts.get("s", "").lower()
+
+
+def verify_signature(
+    platform: str,
+    headers: Mapping[str, str],
+    raw_body: bytes,
+    secret: str | None = None,
+    now: float | None = None,
+) -> Verdict:
+    """Checks a webhook's signature with the platform's signing secret (§82). No secret → "unverified" (the event is
+    stored, nothing acts on it, and no real event is lost while the keys are not saved). With a secret, a wrong or
+    missing signature is "invalid". YouTube's hub has no secret, so YouTube is always "unverified"."""
+    if not secret or platform not in SIGNED:
+        return "unverified"
+    if platform in META:
+        header = headers.get("x-hub-signature-256") or ""
+        if not header:
+            return _meta_signed_request(secret, raw_body)
+        expected = "sha256=" + _hmac(secret, raw_body).hex()
+        return "valid" if _same(header.lower(), expected) else "invalid"
+    if platform == "tiktok":
+        stamp, given = _tiktok_parts(headers.get("tiktok-signature") or headers.get("x-tiktok-signature") or "")
+        if not stamp.isdigit() or not given:
+            return "invalid"
+        if abs((time.time() if now is None else now) - int(stamp)) > TIKTOK_TOLERANCE_SECONDS:
+            return "invalid"
+        expected = _hmac(secret, stamp.encode("ascii") + b"." + raw_body).hex()
+        return "valid" if _same(given, expected) else "invalid"
+    header = headers.get("x-twitter-webhooks-signature") or ""
+    expected = "sha256=" + base64.b64encode(_hmac(secret, raw_body)).decode("ascii")
+    return "valid" if _same(header, expected) else "invalid"
+
+
+def signing_secret(secrets: Any, platform: str) -> str | None:
+    """The secret a platform signs its webhooks with, from its app keys (``{platform}/app``): Meta's App secret and
+    TikTok's Client secret are the saved ``clientSecret``; X signs with the app's consumer secret, a separate
+    ``consumerSecret`` field (X's OAuth 2 Client Secret is not it). None when it is not saved or cannot be read."""
+    if secrets is None or platform not in SIGNED:
+        return None
+    try:
+        app = secrets.read(secrets.name(platform, "app"))
+    except Exception as e:  # a throttle or access problem: the event stays "unverified", never lost
+        log("warning", "hooks.secret_unreadable", platform=platform, error=type(e).__name__)
+        return None
+    value = (app or {}).get("consumerSecret" if platform == "x" else "clientSecret")
+    return str(value) if value else None
 
 
 @dataclass
@@ -92,7 +174,9 @@ class HooksDeps:
     app_url: str
     verify_token: Callable[[], str]
     clock: Clock = field(default=utcnow)
-    verify: Callable[[str, Mapping[str, str], bytes], Verdict] = field(default=verify_signature)
+    # Tests may replace the check; None: ``verify_signature`` with the secret from ``secrets`` (§82)
+    verify: Callable[[str, Mapping[str, str], bytes], Verdict] | None = None
+    secrets: Any = None  # oauth.secrets.Secrets on the platforms prefix; None: every event "unverified", no CRC
     oauth: OAuthEnv | None = None  # None: the callback answers result=error (secrets not configured)
     follow: FollowEnv | None = None  # §24: Twitch's EventSub secret; None: every Twitch delivery is a 401
     kick_keys: KickKeys | None = None  # §24: Kick's public key; None: every Kick delivery is a 401
@@ -257,6 +341,14 @@ def _verify_subscription(platform: str, query: Mapping[str, str], deps: HooksDep
         ):
             return _error(400, "bad_request", "This is not a valid YouTube subscription check.")
         return _response(200, text=challenge)
+    if platform == "x":
+        token = query.get("crc_token") or ""
+        secret = signing_secret(deps.secrets, "x")
+        if secret and 0 < len(token) <= MAX_CHALLENGE_CHARS:
+            reply = "sha256=" + base64.b64encode(_hmac(secret, token.encode("utf-8"))).decode("ascii")
+            return _response(200, {"response_token": reply})
+        if secret:
+            return _error(400, "bad_request", "This is not a valid X CRC check.")
     return _error(501, "not_implemented", "Webhooks for this platform arrive in the next phase.")
 
 
@@ -276,10 +368,19 @@ def _receive(platform: str, event: Mapping[str, Any], deps: HooksDeps) -> dict[s
     if len(body) > MAX_BODY_BYTES or len(stored) > MAX_BODY_BYTES * 4 // 3 + 4:
         return _error(413, "too_large", "The event is too large.")
     headers = _headers(event)
-    verdict = deps.verify(platform, headers, body)
-    if verdict == "invalid":
-        return _error(401, "unauthorized", "The signature does not match.")
     now = deps.clock()
+    if deps.verify is not None:
+        verdict = deps.verify(platform, headers, body)
+    else:
+        verdict = verify_signature(platform, headers, body, signing_secret(deps.secrets, platform), now.timestamp())
+    if verdict == "invalid":
+        log("warning", "hooks.bad_signature", platform=platform)
+        return _error(401, "unauthorized", "The signature does not match.")
+    handled: list[str] = []
+    if verdict == "valid":
+        from . import hooks_process
+
+        handled = hooks_process.process(platform, headers, body, store=deps.store, secrets=deps.secrets, now=now)
     hook_id = ulid()
     deps.store.put(
         {
@@ -293,6 +394,7 @@ def _receive(platform: str, event: Mapping[str, Any], deps: HooksDeps) -> dict[s
             "bodyEncoding": encoding,
             "signature": verdict,
             "ttl": int((now + HOOK_TTL).timestamp()),
+            **({"handled": handled} if handled else {}),
         }
     )
     log("info", "hooks.stored", platform=platform, hookId=hook_id, size=len(body), signature=verdict)
@@ -366,14 +468,14 @@ def _from_env() -> HooksDeps:
         from .flow_client import FlowClient, make_client
 
         flows = FlowClient(make_client(region()), "", env["CLIP_FLOW_ARN"])  # the clip flow only, never the job flow
+    platform_secrets = Secrets(follow_sm, env.get("SECRET_PREFIX") or PREFIX)
     return HooksDeps(
         store=store,
         app_url=env["APP_URL"],
         verify_token=ssm_token_reader(ssm, env.get("VERIFY_TOKEN_PARAM", "/cf-prod/hooks/verify-token")),
         oauth=oauth,
-        follow=FollowEnv(
-            secrets=Secrets(follow_sm, env.get("SECRET_PREFIX") or PREFIX), hooks_url=env.get("HOOKS_URL", "")
-        ),
+        follow=FollowEnv(secrets=platform_secrets, hooks_url=env.get("HOOKS_URL", "")),
+        secrets=platform_secrets,
         kick_keys=KickKeys(urllib_client),
         flows=flows,
         stories_oauth_callback=env.get("STORIES_OAUTH_CALLBACK", ""),

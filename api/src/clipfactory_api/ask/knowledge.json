@@ -1,5 +1,5 @@
 {
- "version": "754548d35e62",
+ "version": "b52933017438",
  "parts": [
   {
    "id": "app-map",
@@ -514,6 +514,12 @@
    "title": "CONTRACTS: 81. Home's 48-hour views read three values of a post's metrics, not the whole map (2026-12-14)",
    "line": "Under the owner's request \"shorten the fetching data time significantly\" (§72 to §80). After §80, read-logs from",
    "chars": 1650
+  },
+  {
+   "id": "contracts-82",
+   "title": "CONTRACTS: 82. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)",
+   "line": "Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line \"verifysignature returns \"unverified\" for every",
+   "chars": 4319
   },
   {
    "id": "adr-01",
@@ -1380,6 +1386,12 @@
    "chars": 975
   },
   {
+   "id": "adr-147",
+   "title": "DECISIONS: ADR-147 Webhooks are checked with the saved app keys and acted on inline",
+   "line": "cf-prod-hooks stored every platform event as unverified and nothing read them (ROADMAP phase 2,",
+   "chars": 1349
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1491,7 +1503,7 @@
    "id": "security-what-is-protected-and-how",
    "title": "SECURITY: What is protected and how",
    "line": "HTTP API · Every route except /v1/health needs a valid access token (API Gateway JWT authorizer: issuer, audience, expiry). The user id comes from the token's s",
-   "chars": 13644
+   "chars": 13825
   },
   {
    "id": "security-platform-keys-and-tokens",

@@ -143,8 +143,8 @@ Still open in phase 2:
 1. **Clips kept before a platform was connected** stay "Waiting for connection" and are **not posted automatically**
    after Connect. Next step: offer "Post the waiting clips" on the platform's "Connected as" card (one tap, the clip
    flow's normal publish steps, newest first), or post them on **Try again** per clip.
-2. **Webhooks**: verify signatures per platform with the app secrets (`verify_signature` today returns `unverified`),
-   and act on stored `HOOK#` events (for example a post removed by the platform).
+2. **Webhooks**: built (CONTRACTS §82): signatures are checked with the saved app keys, and a signed take-down or app
+   removal marks the post `removedAt` or the account "Connect again". Still open: Setup asking for X's consumer secret.
 3. **A daily token keep-alive** for platforms whose refresh tokens expire when unused (TikTok's refresh token lasts
    365 days; Google deletes unused keys after 6 months): today a refresh happens when a post or a number read needs
    the token, and the app shows "Connect again" when it is too late.
