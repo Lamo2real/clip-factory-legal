@@ -18,10 +18,16 @@ So the stats Lambda keeps the running list on the post itself (``viewsSeen``, wr
 UpdateItem as the snapshot): ``[at, views, n]`` for each snapshot that carries views, ``n`` counting them, with
 ``viewsSeenCount`` (counted up atomically) the last ``n``. The start is read from it, with no Query, when it can be
 proved to be exactly the snapshot rule's answer (``start_from_seen``); otherwise the Query path above runs, unchanged.
+
+The readings are kept as one text value, ``viewsSeenText`` (``at views n`` per reading, ``;`` between them, §76): a list
+of lists came back from every full read of a post as up to 200 small typed values, which made each post read slower
+the longer the list grew. The stats Lambda writes the text and removes the old list in the same UpdateItem, so a post
+moves over at its next snapshot; a post that has only the old list (one no longer read) is still understood.
 """
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from functools import partial
@@ -29,12 +35,13 @@ from typing import Any
 
 from . import db
 from .clock import iso, parse
+from .log import log
 from .together import together
 
 Item = dict[str, Any]
 HOURS = 48
 # What the sum reads of a post (``post_items``) and of a snapshot.
-POST_FIELDS = ("postId", "metrics", "postedAt", "by", "via", "viewsSeen", "viewsSeenCount")
+POST_FIELDS = ("postId", "metrics", "postedAt", "by", "via", "viewsSeenText", "viewsSeen", "viewsSeenCount")
 SNAP_FIELDS = ("views",)
 # ``viewsSeen``: the readings newer than ``SEEN_KEEP`` before the write, plus always the newest one older than that, and
 # at most ``SEEN_CAP`` of them (snapshots are at least 15 minutes apart, so 48 hours is under 200). 48 hours is exactly
@@ -100,29 +107,58 @@ def start_views(store: db.Store, pk: str, post_id: str, since: str) -> int | Non
     )
 
 
-def seen_after(post: Mapping[str, Any], at: str, views: Any, now: datetime) -> tuple[list[list[Any]], int] | None:
-    """The stats Lambda's ``viewsSeen`` once a snapshot taken at ``at`` with ``views`` is written, and the ``n`` it
+def seen_after(post: Mapping[str, Any], at: str, views: Any, now: datetime) -> tuple[str, int] | None:
+    """The stats Lambda's ``viewsSeenText`` once a snapshot taken at ``at`` with ``views`` is written, and the ``n`` it
     carries (``viewsSeenCount`` + 1, counted up in the same UpdateItem); None when the reading carries no views (then
-    nothing changes). Older readings past ``SEEN_KEEP`` go, except the newest of them; then at most ``SEEN_CAP``."""
-    if _views(views) is None:
+    nothing changes). Older readings past ``SEEN_KEEP`` go, except the newest of them; then at most ``SEEN_CAP``. The
+    readings are taken from the text, else from the old list (``viewsSeen``), which the same update removes."""
+    v = _views(views)
+    if v is None:
         return None
     count = post.get("viewsSeenCount")
     n = (count if isinstance(count, int) and not isinstance(count, bool) else 0) + 1
-    old = [list(e) for e in post.get("viewsSeen") or [] if _entry(e) is not None and str(e[0]) != at]
-    seen = [*old, [at, views, n]]
+    old = [e for e in seen_entries(post) or [] if e is not None and e[0] != at]
+    seen = [*old, (at, v, n)]
     cutoff = iso(now - SEEN_KEEP)
-    older = [e for e in seen if str(e[0]) <= cutoff]
-    kept = [*older[-1:], *(e for e in seen if str(e[0]) > cutoff)]
-    return kept[-SEEN_CAP:], n
+    older = [e for e in seen if e[0] <= cutoff]
+    kept = [*older[-1:], *(e for e in seen if e[0] > cutoff)]
+    return pack(kept[-SEEN_CAP:]), n
+
+
+def pack(entries: Iterable[tuple[str, int, int]]) -> str:
+    """``viewsSeenText``: ``at views n`` per reading, oldest first, ``;`` between them."""
+    return ";".join(f"{at} {views} {n}" for at, views, n in entries)
+
+
+def _unpack(piece: str) -> tuple[str, int, int] | None:
+    parts = piece.split(" ")
+    if len(parts) != 3 or not parts[0]:
+        return None
+    try:
+        views, n = int(parts[1]), int(parts[2])
+    except ValueError:
+        return None
+    return parts[0], views, n
 
 
 def _entry(entry: Any) -> tuple[str, int, int] | None:
+    """One reading of the old list (``[at, views, n]``)."""
     if not isinstance(entry, list | tuple) or len(entry) != 3 or not isinstance(entry[0], str):
         return None
     views, n = _views(entry[1]), entry[2]
     if views is None or not isinstance(n, int) or isinstance(n, bool):
         return None
     return entry[0], views, n
+
+
+def seen_entries(post: Mapping[str, Any]) -> list[tuple[str, int, int] | None] | None:
+    """The post's readings, oldest first, from ``viewsSeenText`` or else the old ``viewsSeen`` list; an entry that
+    cannot be read is None (then nothing is proved past it). None: the post keeps no readings."""
+    text = post.get("viewsSeenText")
+    if isinstance(text, str):
+        return [_unpack(piece) for piece in text.split(";")] if text else []
+    raw = post.get("viewsSeen")
+    return [_entry(e) for e in raw] if isinstance(raw, list) else None
 
 
 def start_from_seen(post: Mapping[str, Any], since_dt: datetime) -> int | None:
@@ -132,13 +168,12 @@ def start_from_seen(post: Mapping[str, Any], since_dt: datetime) -> int | None:
     lost: two refreshes at once both count up, but only one list is kept, which leaves a gap). In that unbroken run,
     the newest reading at or before ``since`` is the start, when it is within ``SEEN_REACH`` before ``since``."""
     count = post.get("viewsSeenCount")
-    raw = post.get("viewsSeen")
-    if not isinstance(count, int) or isinstance(count, bool) or not isinstance(raw, list):
+    entries = seen_entries(post)
+    if not isinstance(count, int) or isinstance(count, bool) or entries is None:
         return None
     since, reach = iso(since_dt), iso(since_dt - SEEN_REACH)
     expect = count
-    for entry in reversed(raw):
-        found = _entry(entry)
+    for found in reversed(entries):
         if found is None or found[2] != expect:
             return None
         at, views, _ = found
@@ -170,8 +205,18 @@ def post_items(store: db.Store, user_id: str) -> list[Item]:
     return store.query_all(db.user_pk(user_id), "POST#", newest_first=True, fields=POST_FIELDS)
 
 
-def recent_views(store: db.Store, user_id: str, all_posts: list[Item], now: datetime, hours: int = HOURS) -> Item:
-    """``RecentViews``: ``{hours, since, views, posts}``; ``posts`` counts the posts that gained views."""
+def recent_views(
+    store: db.Store,
+    user_id: str,
+    all_posts: list[Item],
+    now: datetime,
+    hours: int = HOURS,
+    *,
+    posts_ms: int | None = None,
+) -> Item:
+    """``RecentViews``: ``{hours, since, views, posts}``; ``posts`` counts the posts that gained views. Logs one
+    ``views.recent`` line with numbers only (§76): how many posts, how many needed a start, how many of those the
+    readings proved, how many took a Query, and the time of the post read (``posts_ms``) and of the Queries."""
     since_dt = now - timedelta(hours=hours)
     since = iso(since_dt)
     pk = db.user_pk(user_id)
@@ -189,7 +234,19 @@ def recent_views(store: db.Store, user_id: str, all_posts: list[Item], now: date
     # at a time), with no pool to start per request.
     known = [start_from_seen(p, since_dt) for p in to_read]
     unknown = [p for p, k in zip(to_read, known, strict=True) if k is None]
+    began = time.perf_counter()
     looked = iter(together(*[partial(start_views, store, pk, str(p["postId"]), since) for p in unknown]))
+    log(
+        "info",
+        "views.recent",
+        posts=len(all_posts),
+        fresh=len(fresh),
+        read=len(to_read),
+        proved=len(to_read) - len(unknown),
+        looked=len(unknown),
+        postsMs=posts_ms,
+        lookMs=round((time.perf_counter() - began) * 1000),
+    )
     starts = [k if k is not None else next(looked) for k in known]
     gains = [gained(p, 0) for p in fresh] + [gained(p, s) for p, s in zip(to_read, starts, strict=True)]
     return {"hours": hours, "since": since, "views": sum(gains), "posts": sum(1 for g in gains if g > 0)}

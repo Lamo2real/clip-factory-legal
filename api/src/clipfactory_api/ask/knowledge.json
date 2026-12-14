@@ -1,5 +1,5 @@
 {
- "version": "986aadd71850",
+ "version": "01f77ce97fdc",
  "parts": [
   {
    "id": "app-map",
@@ -478,6 +478,12 @@
    "title": "CONTRACTS: 75. Split screen: the clip on top, the owner's game video below (owner request, 2026-12-13)",
    "line": "The owner's request: a clickable option, off unless ticked, for the viral format where a stream or podcast clip plays",
    "chars": 6088
+  },
+  {
+   "id": "contracts-76",
+   "title": "CONTRACTS: 76. Home's 48-hour views keep their readings as one text value (owner request, 2026-12-14)",
+   "line": "The owner's request \"shorten the fetching data time significantly\" (§72, §73, §74), after the production numbers of",
+   "chars": 2430
   },
   {
    "id": "adr-01",
@@ -1306,6 +1312,12 @@
    "title": "DECISIONS: ADR-140 Split screen stacks the clip over the owner's own game video",
    "line": "The owner wants the viral \"clip on top, Subway Surfers below\" format as an option, off unless ticked,",
    "chars": 2283
+  },
+  {
+   "id": "adr-141",
+   "title": "DECISIONS: ADR-141 Home's 48-hour views keep their readings as one text value",
+   "line": "§73 put each post's readings on the post, so Home's views card needs no Query per post. Production on",
+   "chars": 1352
   },
   {
    "id": "architecture-overview",
