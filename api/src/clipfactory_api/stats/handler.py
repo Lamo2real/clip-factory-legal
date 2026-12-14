@@ -15,6 +15,9 @@
   (``contentrewards.poll.run_tick`` with ``min(45 s, what is left - 15 s)``), then, when ``CR_FINDER=on`` and
   ``CRPUBLIC/STATE`` says a finder look is due and none runs, invokes ``cf-prod-campaigns``
   ``{"action": "find", "why": "schedule"}`` (§41.5); it never raises.
+* §77: after the tick and after a manual refresh, each owner whose post just got its early number (at most 25) is
+  sent to ``cf-prod-learn`` as ``{"action": "viral", "userId"}`` (``LEARN_FUNCTION_ARN``; unset: no kick, the
+  daily run covers it). A failed kick is logged (``stats.viral_kick_failed``) and never fails the tick.
 * Anything else → log ``stats.bad_event``.
 
 Platform and network problems are handled inside ``refresh_posts`` (they become ``statsError``), so the handler
@@ -28,7 +31,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from .. import db, lessons, money
+from .. import db, early, lessons, money
 from ..ids import is_ulid
 from ..log import log
 from .poll import run_tick
@@ -40,26 +43,74 @@ CR_TICK_SECONDS = 45.0
 CR_MARGIN_SECONDS = 15.0
 CR_OWNER_SECONDS = 60.0
 CR_WHAT = ("campaigns", "money", "all")
+VIRAL_KICKS_MAX = 25  # §77: owners sent to cf-prod-learn per tick
 
 
-def handle(event: Any, deps: StatsDeps, cr: Callable[[], Any] | None = None) -> dict[str, Any]:
-    """``cr`` builds the Content Rewards deps (None when switched off): ``_cr_from_env`` in the Lambda."""
+def handle(
+    event: Any,
+    deps: StatsDeps,
+    cr: Callable[[], Any] | None = None,
+    viral: Callable[[], Any] | None = None,
+) -> dict[str, Any]:
+    """``cr`` builds the Content Rewards deps (None when switched off): ``_cr_from_env`` in the Lambda. ``viral``
+    builds the invoker that asks ``cf-prod-learn`` to look at an owner's new early numbers (None: no kick):
+    ``_viral_from_env``."""
     now = deps.clock()
     cr = _cr_from_env if cr is None else cr
+    viral = _viral_from_env if viral is None else viral
     if isinstance(event, dict) and event.get("source") == "aws.events":
         started = time.monotonic()
         out = {"action": "tick", **run_tick(deps, now)}
+        _kick_viral(viral, out.get("earlyOwners") or [])
         left = float(deps.time_budget_seconds) - (time.monotonic() - started)
         _cr_tick(cr, now, min(CR_TICK_SECONDS, left - CR_MARGIN_SECONDS))
         return out
     if isinstance(event, dict) and event.get("action") == "refresh":
-        return _manual(event, deps)
+        out = _manual(event, deps)
+        _kick_viral(viral, out.pop("_early", []))
+        return out
     if isinstance(event, dict) and event.get("action") == "forget":
         return _forget(event, deps)
     if isinstance(event, dict) and event.get("action") == "contentrewards":
         return _content_rewards(event, cr, now)
     log("warning", "stats.bad_event")
     return {"action": "bad_event"}
+
+
+def _kick_viral(viral: Callable[[], Any], owners: list[str]) -> None:
+    """§77: asks cf-prod-learn to judge these owners' new early numbers now. Never raises."""
+    if not owners:
+        return
+    try:
+        invoker = viral()
+    except Exception as e:
+        log("error", "stats.viral_kick_failed", error=type(e).__name__)
+        return
+    if invoker is None:
+        return
+    for user_id in sorted(set(owners))[:VIRAL_KICKS_MAX]:
+        try:
+            invoker.viral(user_id)
+        except Exception as e:  # the daily run is the safety net
+            log("warning", "stats.viral_kick_failed", error=type(e).__name__)
+
+
+_viral: Any = None
+
+
+def _viral_from_env() -> Any:
+    """The invoker of ``cf-prod-learn`` (cached per container), or None while ``LEARN_FUNCTION_ARN`` is unset."""
+    global _viral
+    arn = os.environ.get("LEARN_FUNCTION_ARN", "")
+    if not arn:
+        return None
+    if _viral is None:
+        from ..app import region
+        from ..async_invoke import AsyncInvoker
+        from ..flow_client import make_client
+
+        _viral = AsyncInvoker(make_client(region()), "", arn)
+    return _viral
 
 
 def _cr_tick(cr: Callable[[], Any], now: Any, budget: float) -> None:
@@ -149,7 +200,10 @@ def _manual(event: dict[str, Any], deps: StatsDeps) -> dict[str, Any]:
     log(
         "info", "stats.manual", clipId=clip_id, posts=len(items), updated=len(report.updated), errors=len(report.errors)
     )
-    return {"action": "refresh", "updated": sorted(report.updated), "outcomes": report.outcomes}
+    out: dict[str, Any] = {"action": "refresh", "updated": sorted(report.updated), "outcomes": report.outcomes}
+    if report.early:
+        out["_early"] = sorted(report.early)  # popped by handle (§77), never returned
+    return out
 
 
 FORGET_FIELDS = [
@@ -172,7 +226,9 @@ FORGET_FIELDS = [
     "day7Verdict",  # the winner verdict and the baseline median it was judged against
     "revenue",  # §25.3: YouTube's estimate for the clip (read with the monetary scope)
     "revenueWindows",  # §27.6: the same estimate over the last 7, 30 and 90 reported days
+    *early.FIELDS,  # §77: the early number and its verdict are read from the platform too
 ]
+VIRAL_NUMBERS = ["views", "median", "multiple"]  # §77: the numbers a VIRAL# item copied from the platform
 
 
 def _forget(event: dict[str, Any], deps: StatsDeps) -> dict[str, Any]:
@@ -192,6 +248,7 @@ def _forget(event: dict[str, Any], deps: StatsDeps) -> dict[str, Any]:
             deps.store.delete(stat["pk"], stat["sk"])
             snapshots += 1
     removed = lessons.forget_platform(deps.store, user_id, platform)
+    hits = _forget_viral(deps.store, user_id, platform)
     # §25.6: the channel snapshots, reported money and money state read from YouTube go too.
     money_items = money.forget_platform(deps.store, user_id, platform)
     log(
@@ -202,8 +259,36 @@ def _forget(event: dict[str, Any], deps: StatsDeps) -> dict[str, Any]:
         snapshots=snapshots,
         lessons=removed,
         money=money_items,
+        hits=hits,
     )
     return {"action": "forget", "posts": len(found), "snapshots": snapshots, "lessons": removed, "money": money_items}
+
+
+def _forget_viral(store: db.Store, user_id: str, platform: str) -> int:
+    """§77 S9: the platform's numbers leave every VIRAL# item (its own ``views``, ``median`` and ``multiple``, and its
+    rows in ``alsoOn``). The follow-up job, its clip and the reference stay: they are the owner's own content."""
+    pk = db.user_pk(user_id)
+    changed = 0
+    for item in store.query_all(pk, "VIRAL#"):
+        if item.get("type") != "viral":
+            continue
+        sets: dict[str, Any] = {}
+        remove: list[str] = []
+        if item.get("platform") == platform:
+            remove = [f for f in VIRAL_NUMBERS if f in item]
+        rows = item.get("alsoOn")
+        if isinstance(rows, list):
+            kept = [r for r in rows if not (isinstance(r, dict) and r.get("platform") == platform)]
+            if len(kept) != len(rows):
+                sets["alsoOn"] = kept
+        if not sets and not remove:
+            continue
+        try:
+            store.update(str(item["pk"]), str(item["sk"]), sets, remove=remove)
+            changed += 1
+        except db.ConditionFailed:
+            continue
+    return changed
 
 
 _deps: StatsDeps | None = None

@@ -3082,3 +3082,81 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-size: var(--fs-small);
   color: var(--ink-3);
 }
+
+/* Home › A hit! (docs/CONTRACTS.md §77): up to 3 hits, each a cover, its views, one word of status, one line and at
+   most one small button. The same glass panel as the followers tile; the rows wrap under each other on a phone. */
+.hits-tile__body {
+  display: grid;
+  gap: var(--s2);
+  padding: clamp(14px, 2vw, 22px);
+  border-radius: var(--r5);
+  min-width: 0;
+}
+.hits-tile__list {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hits-tile__row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+  min-height: 48px;
+}
+.hits-tile__cover {
+  display: block;
+  width: 56px;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: var(--r3);
+}
+.hits-tile__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hits-tile__text {
+  display: grid;
+  gap: var(--s8);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hits-tile__hook {
+  font-weight: 700;
+}
+.hits-tile__views {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+.hits-tile__num {
+  font-weight: 700;
+}
+.hits-tile__state {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.hits-tile__line,
+.hits-tile__why {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  margin: 0;
+}
+@container home (max-width: 479px) {
+  .hits-tile__row {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .hits-tile__cover {
+    width: 48px;
+  }
+  .hits-tile__act {
+    grid-column: 2;
+  }
+}

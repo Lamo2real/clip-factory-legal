@@ -448,3 +448,42 @@ async def test_refs_that_cannot_be_read_never_fail_the_job(tmp_path: Path, monke
     assert_ready(status, steps)
     assert st.render_style is None and editstyle.SECTION_TITLE not in st.block.text
     assert styles and all(s is None for s in styles)
+
+
+# --- the owner's hits as references (docs/CONTRACTS.md §77) ---------------------------------------------------------
+
+VIRAL = {"kind": "viral", "clipId": "C", "postId": "P", "platform": "tiktok"}
+
+
+def test_the_owners_own_come_first_and_win_ties_and_at_most_three_hits() -> None:
+    own = row("own", "2026-11-01T00:00:00Z", {"captions": {"size": "small"}})
+    hits = [
+        row(f"hit{i}", f"2026-12-0{i}T00:00:00Z", {"captions": {"size": "large"}}, origin=VIRAL) for i in range(1, 6)
+    ]
+    refs = editstyle.ready_refs([*hits, own])
+    assert [r.ref_id for r in refs] == ["own", "hit5", "hit4", "hit3"]
+    assert editstyle.MAX_VIRAL_REFS == 3 and [r.viral for r in refs] == [False, True, True, True]
+    # a tie between the owner's own and a newer hit goes to the owner's
+    tie = editstyle.ready_refs([own, hits[4]])
+    assert editstyle.merge(tie)["captions.size"] == "small"
+    assert editstyle.render_style(tie).caption_size == editstyle.CAPTION_SIZES["small"]
+    # the owner's own 10 are never pushed out by hits
+    many = [row(f"o{i:02d}", f"2026-10-{i + 1:02d}T00:00:00Z", {}) for i in range(12)]
+    got = editstyle.ready_refs([*many, *hits])
+    assert sum(not r.viral for r in got) == editstyle.MAX_REFS and sum(r.viral for r in got) == 3
+    # an origin this agent does not know is never mixed in
+    assert editstyle.ready_refs([row("odd", "2026-12-09", {}, origin={"kind": "other"})]) == []
+
+
+def test_a_pinned_hit_is_the_whole_style_only_when_it_is_ready() -> None:
+    own = row("own", "2026-11-01T00:00:00Z", {"captions": {"size": "small"}})
+    hit = row("hit", "2026-12-01T00:00:00Z", {"captions": {"size": "large"}}, origin=VIRAL)
+    style, text = editstyle.build([own, hit], pin="hit")
+    assert style is not None and style.caption_size == editstyle.CAPTION_SIZES["large"]
+    assert editstyle.PIN_TITLE == "Your hit: edit this clip like it"
+    assert editstyle.PIN_TITLE in text and editstyle.SECTION_TITLE not in text and 'count="1"' in text
+    # not ready yet (or gone): exactly as without a pin
+    analyzing = {**hit, "status": "analyzing"}
+    assert editstyle.build([own, analyzing], pin="hit") == editstyle.build([own, analyzing])
+    assert editstyle.build([own], pin="gone") == editstyle.build([own])
+    assert editstyle.build([], pin="gone") == (None, "")

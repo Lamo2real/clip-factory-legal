@@ -57,14 +57,37 @@ from .checklist import (
 from .config import Config
 from .creators import creator_keys, creator_name
 from .editstyle import RenderStyle
+from .followup import (
+    FOLLOW_UP_GONE,
+    NEW_MOMENT,
+    SAME_MOMENT,
+    STUDY_WAIT_SECONDS,
+    VIRAL_REFS_MAX,
+    FollowUp,
+    is_viral_ref,
+    overlaps,
+    ref_name,
+)
 from .guard import Deadline, fable_budget, nova_budget
 from .heartbeat import free_memory
 from .jobs import StepDone, StepFn, Tracker, creep
 from .moments import Moment, clean_style, length_target
+from .reference import ReferenceFactory, thumb_key
 from .remake import CANT_COPY, VIDEO_GONE, Remake, cant_earn, saved_index, saved_moment
 from .render import Gameplay, Marks, RenderResult, prepare_logo, render_clip
 from .skills import SkillsBlock, SkillSet, prepare_skills, skills_block, with_section
-from .store import CHANNEL_KEYS, REMAKE_OF, SOURCE_LANGUAGE, Fence, Store, clip_prefix, cookies_key, source_prefix
+from .store import (
+    CHANNEL_KEYS,
+    REMAKE_OF,
+    SOURCE_LANGUAGE,
+    Fence,
+    Store,
+    clip_prefix,
+    cookies_key,
+    kept_video_keys,
+    source_prefix,
+    user_pk,
+)
 from .transcribe import PART_SECONDS, Transcriber, job_name, language_of, parse_items, parse_speakers
 from .util import (
     JobCanceled,
@@ -123,8 +146,13 @@ GAME_GONE = "Your game video is gone. Start new clips and add it again."
 GAME_UNREADABLE = "Clip Factory couldn't play your game video. Start new clips with another video."
 _GAME_SUFFIX = re.compile(r"\.[a-z0-9]{1,5}")
 COPY_WORDS = "Used the words from your clip."
+HIT_WORDS = "Used the words from your hit's video."  # a follow-up of a hit (§77)
 COPY_SKIPPED = "Not needed for a copy."
 COPY_MOMENT = "Used the moment from your clip."
+HIT_MOMENT = "Picked 1 moment like your hit."
+HIT_SAME = "Made a new edit of your hit."
+FOLLOW_UP_OF = "followUpOf"
+FOLLOW_UP_PICKED_FOR = 60
 
 
 def mount_type(path: Path, mounts: Path | None = None) -> str:
@@ -364,6 +392,11 @@ class JobState:
     # which then runs exactly as before.
     remake: Remake | None = None
     copy_layout: FrameLayout | None = None
+    # Make more like a hit (docs/CONTRACTS.md §77), read in resolve from ``job.followUp``: one new clip like a clip
+    # that went viral, from the same video. ``follow_up_mode`` is ``same_moment`` when no new moment was good enough
+    # and the hit's own moment is cut again as a new edit. None for every other job, which then runs exactly as before.
+    follow_up: FollowUp | None = None
+    follow_up_mode: str = NEW_MOMENT
     # The files the owner added with the notes (§52), read in analyze. None or empty for most jobs: their prompts
     # are then exactly what they were.
     attachments: attachments_mod.Attachments | None = None
@@ -381,6 +414,10 @@ class JobState:
 
     @property
     def length(self) -> tuple[float, float]:
+        if self.follow_up is not None:  # about the hit's own length (§77)
+            aim = self.follow_up.length()
+            if aim is not None:
+                return aim
         return length_target(self.notes, self.campaign)
 
     @property
@@ -436,16 +473,23 @@ class JobState:
         return source_prefix(self.job_id) + name
 
     @property
-    def video_key(self) -> str:
-        """The whole video an upload is read from: its copy in the job's folder, or a copy's kept video (§39.3)."""
-        if self.remake is not None and self.remake.source_key:
+    def kept_key(self) -> str | None:
+        """The whole video another job kept that this one reads (a copy's, §39.3, or a follow-up's, §77), or None."""
+        if self.remake is not None:
             return self.remake.source_key
-        return self.key("video.mp4")
+        if self.follow_up is not None:
+            return self.follow_up.source_key
+        return None
+
+    @property
+    def video_key(self) -> str:
+        """The whole video an upload is read from: its copy in the job's folder, or another job's kept video."""
+        return self.kept_key or self.key("video.mp4")
 
     @property
     def from_file(self) -> bool:
-        """The Cut step cuts one video file (an upload, or a copy's kept video) instead of fetching from the link."""
-        return self.source.get("type") == "upload" or (self.remake is not None and bool(self.remake.source_key))
+        """The Cut step cuts one video file (an upload, or a kept video) instead of fetching from the link."""
+        return self.source.get("type") == "upload" or bool(self.kept_key)
 
     @property
     def block(self) -> SkillsBlock:
@@ -472,6 +516,7 @@ class Pipeline:
         watch_bedrock: Bedrock | None = None,
         new_bedrock: Callable[[str], Bedrock] | None = None,
         voice: TakeVoice | None = None,
+        study: ReferenceFactory | None = None,
     ) -> None:
         self.cfg = cfg
         self.store = store
@@ -484,6 +529,15 @@ class Pipeline:
         self.vectors = vectors  # None: no clip vectors and no "what worked before"
         self.watch_bedrock = watch_bedrock  # the second watcher (Nova); None: that track is skipped
         self.voice = voice  # reads a clip's take out loud; None: takes are text only
+        self.study = study  # looks at a hit as a reference video (§77, the same run as §57's); None: not studied
+        self._studies: set[asyncio.Future[str]] = set()  # looks still going after their job stopped waiting
+
+    def _study_done(self, task: asyncio.Future[str]) -> None:
+        """A look that outlived its wait: forgotten once done. Its error is read here so it is never reported as
+        unread; the look logs its own failure, and one the job waited for is logged by ``_study_hit``."""
+        self._studies.discard(task)
+        if not task.cancelled():
+            task.exception()
 
     def steps(self, st: JobState, tr: Tracker) -> list[tuple[str, StepFn]]:
         def bind(fn: Any) -> StepFn:
@@ -580,6 +634,9 @@ class Pipeline:
         st.remake = Remake.from_job(job, st.user_id)
         if st.remake is not None:
             await self._copy_source(st)
+        st.follow_up = FollowUp.from_job(job, st.user_id) if st.remake is None else None
+        if st.follow_up is not None:
+            await self._follow_up_source(st)
         st.workdir.mkdir(parents=True, exist_ok=True)
         await self._clear_previous_clips(st)
         if st.campaign is not None:
@@ -631,6 +688,29 @@ class Pipeline:
             keptVideo=bool(st.remake.source_key),
         )
 
+    async def _follow_up_source(self, st: JobState) -> None:
+        """A follow-up of a hit (§77) reads the hit's kept whole video while it is there; a link with none is fetched
+        again as any link is. An upload with none is gone: the owner adds a new video."""
+        assert st.follow_up is not None
+        key = None
+        for k in kept_video_keys(st.user_id, st.follow_up.job_id):
+            if await self.store.exists(k):
+                key = k
+                break
+        st.follow_up = replace(st.follow_up, source_key=key)
+        if key is None and st.source.get("type") == "upload":
+            log("warn", "followup.source_gone", job=st.job_id)
+            raise UserFacingError(FOLLOW_UP_GONE)
+        log(
+            "info",
+            "followup.ready",
+            job=st.job_id,
+            clip=st.follow_up.clip_id,
+            fromJob=st.follow_up.job_id,
+            platform=st.follow_up.platform,
+            keptVideo=key is not None,
+        )
+
     async def _campaign_logo(self, st: JobState) -> None:
         """The campaign's logo, from the job's own copy (``jobs/{jobId}/source/campaign-logo.{ext}``, §38.11), prepared
         as ``logo.png`` in the work folder (PNG, transparent edges trimmed). A required logo that is missing or can't be
@@ -680,10 +760,11 @@ class Pipeline:
         try:
             info = await sources.video_info(url, st.cookies, proxy=st.proxy)
         except proc.CommandError as e:
-            if st.remake is not None and st.remake.source_key:
-                # A copy cut from its original's kept video needs nothing from the link (§39.3): the job's stored
-                # facts (title, channel, its keys) stand, and the owner's Mac is not asked for the video again.
-                log("warn", "remake.link_unreadable", job=st.job_id, platform=platform)
+            if st.kept_key:
+                # A copy (§39.3) or a follow-up (§77) cut from another job's kept video needs nothing from the link:
+                # the job's stored facts (title, channel, its keys) stand, and the owner's Mac is not asked again.
+                what = "remake" if st.remake is not None else "followup"
+                log("warn", f"{what}.link_unreadable", job=st.job_id, platform=platform)
                 return
             raise sources.explain_or_mac(e, platform, st.cookies is not None, mac_ok=st.mac_ok) from e
         if info.get("is_live") or info.get("live_status") in ("is_live", "is_upcoming"):
@@ -1082,11 +1163,15 @@ class Pipeline:
             await self._save_language(st)  # from meta.json's ``language`` (resolve read it)
             return StepDone("Used the words from last time.")
         if st.remake is not None:
-            if await self._words_from_clip(st):
+            if await self._words_from_clip(st, st.remake.job_id):
                 await self._save_language(st)
                 return StepDone(COPY_WORDS)
             if not await self.store.exists(st.key("audio.m4a")):
                 await self._download_audio(st, tr)  # the words went since Get the video: the sound is needed now
+        elif st.follow_up is not None and await self._words_from_clip(st, st.follow_up.job_id, what="followup"):
+            await self._save_language(st)
+            await self._speakers_from_hit(st)
+            return StepDone(HIT_WORDS)
         audio = await self._local_audio(st)
         parts: list[tuple[str, float, float]] = []  # (s3 key, offset, seconds)
         if st.duration > PART_SECONDS:
@@ -1180,27 +1265,38 @@ class Pipeline:
         )
         st.job[SOURCE_LANGUAGE] = lang
 
-    async def _words_from_clip(self, st: JobState) -> bool:
-        """A campaign copy (§39.3) reuses its original job's words while they are kept: copied into its own folder
-        (so trying again reuses them), with the language heard then. False when they are gone."""
-        key = self._copy_key(st, "words.json")
+    async def _words_from_clip(self, st: JobState, job_id: str, *, what: str = "remake") -> bool:
+        """A campaign copy (§39.3) or a follow-up (§77) reuses the words of the job it comes from (``job_id``) while
+        they are kept: copied into its own folder (so trying again reuses them), with the language heard then. False
+        when they are gone."""
+        key = source_prefix(job_id) + "words.json"
         if not await self.store.exists(key):
             return False
         words = await self.store.get_json(key)
         if not isinstance(words, list):
-            log("warn", "remake.words_unreadable", job=st.job_id)
+            log("warn", f"{what}.words_unreadable", job=st.job_id)
             return False
         st.words = words
         st.meta["fewWords"] = len(st.words) < FEW_WORDS
-        meta = await self._saved_json(self._copy_key(st, "meta.json"))
+        meta = await self._saved_json(source_prefix(job_id) + "meta.json")
         lang = meta.get("language") if isinstance(meta, dict) else None
         lang = lang if isinstance(lang, str) and lang else st.job.get(SOURCE_LANGUAGE)
         if isinstance(lang, str) and lang:
             st.meta["language"] = lang
         await self.store.put_json(st.key("words.json"), st.words)
         await self.store.put_json(st.key("meta.json"), st.meta)
-        log("info", "remake.words_reused", job=st.job_id, words=len(st.words))
+        log("info", f"{what}.words_reused", job=st.job_id, words=len(st.words))
         return True
+
+    async def _speakers_from_hit(self, st: JobState) -> None:
+        """Who speaks when, from the hit's job too (only with the deep analysis on, and only while it is kept)."""
+        assert st.follow_up is not None
+        if not self.cfg.deep_enabled:
+            return
+        turns = await self._saved_json(source_prefix(st.follow_up.job_id) + "speakers.json")
+        if isinstance(turns, list) and turns:
+            st.speakers = turns
+            await self.store.put_json(st.key("speakers.json"), turns)
 
     # --- analyze ---------------------------------------------------------------------------------------------
 
@@ -1209,6 +1305,8 @@ class Pipeline:
             return await self._analyze_copy(st, tr)
         if await self.store.exists(st.key("loudness.json")):
             st.loud = await self.store.get_json(st.key("loudness.json"))
+        elif st.follow_up is not None and await self._loudness_from_hit(st):
+            pass
         else:
             st.loud = await loudness.measure(await self._local_audio(st), st.workdir)
             await self.store.put_json(st.key("loudness.json"), st.loud)
@@ -1222,7 +1320,11 @@ class Pipeline:
             st.workdir, self.cfg.skills_dir, await self.store.skill_rows(st.user_id), self.store.get_bytes
         )
         st.skills_block = skills_block(st.skills.docs, where="agent.job")
+        if st.follow_up is not None:
+            await self._study_hit(st)
         await self._reference_style(st)
+        if st.follow_up is not None:
+            st.skills_block = with_section(st.skills_block, st.follow_up.section_text(), name="hit")
         await self.check_model(st)
         st.attachments = await attachments_mod.load(self.store, st.user_id, st.job)
         taught = await learnings.load(self.store, st.user_id, creator_keys(st.source), datetime.now(UTC))
@@ -1250,7 +1352,8 @@ class Pipeline:
         its own frame layout (a copy is framed like its original). Reading them never fails the job: without them the
         job runs exactly as before."""
         try:
-            style, section = editstyle.build(await self.store.ref_rows(st.user_id))
+            pin = st.follow_up.ref_id if st.follow_up is not None else None
+            style, section = editstyle.build(await self.store.ref_rows(st.user_id), pin=pin)
         except (JobCanceled, asyncio.CancelledError):
             raise
         except Exception as e:
@@ -1266,6 +1369,134 @@ class Pipeline:
         if section and st.skills_block is not None:
             st.skills_block = with_section(st.skills_block, section, name="refs")
         log("info", "refs.used", job=st.job_id, style=not style.is_default, chars=len(section))
+
+    async def _loudness_from_hit(self, st: JobState) -> bool:
+        """A follow-up (§77) reuses the hit's job's loudness while it is kept (the same video): no sound is measured."""
+        assert st.follow_up is not None
+        kept = await self._saved_json(source_prefix(st.follow_up.job_id) + "loudness.json")
+        if not isinstance(kept, list) or not kept:
+            return False
+        try:
+            st.loud = [float(x) for x in kept]
+        except (TypeError, ValueError):
+            return False
+        await self.store.put_json(st.key("loudness.json"), st.loud)
+        log("info", "followup.loudness_reused", job=st.job_id, seconds=len(st.loud))
+        return True
+
+    # --- studying the hit (§77) ------------------------------------------------------------------------------
+
+    async def _study_hit(self, st: JobState) -> None:
+        """The posted clip that went viral becomes a reference video (§57, ``origin {kind: "viral"}``) and is looked
+        at before this job is edited, so its style can be pinned for the render and later jobs learn from it too. At
+        most VIRAL_REFS_MAX are kept; the owner's own references are never touched. Never fails the job."""
+        fu = st.follow_up
+        if fu is None or not fu.ref_id:
+            return
+        try:
+            row = await self.store.get_ref(st.user_id, fu.ref_id)
+            if row is None and fu.make_ref:
+                row = await self._make_hit_ref(st, fu)
+            if (
+                row is not None
+                and row.get("status") == "analyzing"
+                and row.get("analyzeRev") == 1
+                and self.study is not None
+            ):
+                # Its own task, waited on through a shield: running out of time (or this job being canceled) only
+                # stops the waiting. The look itself goes on and still ends ready or failed, never stuck analyzing.
+                task = asyncio.ensure_future(self.study(st.user_id, fu.ref_id, 1))
+                self._studies.add(task)
+                task.add_done_callback(self._study_done)
+                try:
+                    outcome = await asyncio.wait_for(asyncio.shield(task), STUDY_WAIT_SECONDS)
+                    log("info", "followup.studied", job=st.job_id, ref=fu.ref_id, outcome=outcome)
+                except TimeoutError:
+                    log("warn", "followup.study_slow", job=st.job_id, ref=fu.ref_id)
+            await self._prune_hit_refs(st, keep=fu.ref_id)
+        except (JobCanceled, asyncio.CancelledError):
+            raise
+        except Exception as e:
+            log("warn", "followup.study_failed", job=st.job_id, error=type(e).__name__, detail=str(e)[:300])
+
+    async def _hit_video_key(self, st: JobState, fu: FollowUp) -> str | None:
+        """The hit's clip file as it was posted: the Clip item's ``videoKey`` (a Review edit lives there) while it is
+        in the clip's own folder, else its ``clip.mp4``. None when neither is there any more."""
+        prefix = clip_prefix(fu.job_id, fu.clip_id)
+        keys: list[str] = []
+        for c in await self.store.job_clips(fu.job_id):
+            if c.get("clipId") == fu.clip_id and c.get("userId") == st.user_id:
+                vk = c.get("videoKey")
+                if isinstance(vk, str) and vk.startswith(prefix) and vk.lower().endswith(".mp4") and ".." not in vk:
+                    keys.append(vk)
+        keys.append(prefix + "clip.mp4")
+        for key in dict.fromkeys(keys):
+            if await self.store.exists(key):
+                return key
+        return None
+
+    async def _make_hit_ref(self, st: JobState, fu: FollowUp) -> dict[str, Any] | None:
+        assert fu.ref_id is not None
+        src = await self._hit_video_key(st, fu)
+        if src is None:
+            log("info", "followup.no_hit_file", job=st.job_id, clip=fu.clip_id)
+            return None
+        dest = f"refs/{st.user_id}/{fu.ref_id}.mp4"
+        await self.store.copy(src, dest)
+        try:
+            size = await self.store.size(dest)
+        except (JobCanceled, asyncio.CancelledError):
+            raise
+        except Exception:
+            size = 0
+        now = now_iso()
+        item: dict[str, Any] = {
+            "pk": user_pk(st.user_id),
+            "sk": f"REFVID#{fu.ref_id}",
+            "type": "refvideo",
+            "userId": st.user_id,
+            "refId": fu.ref_id,
+            "name": ref_name(fu.platform),
+            "key": dest,
+            "contentType": "video/mp4",
+            "size": size,
+            "status": "analyzing",
+            "analyzeRev": 1,
+            "analyzeStartedAt": now,
+            "createdAt": now,
+            "origin": {"kind": "viral", "clipId": fu.clip_id, "postId": fu.post_id, "platform": fu.platform},
+        }
+        if await self.store.put_ref_if_absent(item):
+            log("info", "followup.ref_made", job=st.job_id, ref=fu.ref_id, bytes=size)
+            return item
+        return await self.store.get_ref(st.user_id, fu.ref_id)
+
+    async def _prune_hit_refs(self, st: JobState, *, keep: str) -> None:
+        """Only the newest VIRAL_REFS_MAX hits stay references (and always this job's own); the owner's never go."""
+        rows = [r for r in await self.store.ref_rows(st.user_id) if is_viral_ref(r)]
+        rows.sort(key=lambda r: (str(r.get("createdAt") or ""), _ref_id(r)), reverse=True)
+        stay = {keep} if any(_ref_id(r) == keep for r in rows) else set()
+        for r in rows:
+            if len(stay) >= VIRAL_REFS_MAX:
+                break
+            stay.add(_ref_id(r))
+        for r in rows:
+            ref_id = _ref_id(r)
+            if ref_id in stay or not ref_id:
+                continue
+            await self.store.delete_item(user_pk(st.user_id), f"REFVID#{ref_id}")
+            mine = f"refs/{st.user_id}/{ref_id}"
+            keys = [
+                k
+                for k in (r.get("key"), r.get("thumbKey"))
+                if isinstance(k, str) and k.startswith((f"{mine}.", f"{mine}-"))
+            ]
+            keys.append(thumb_key(st.user_id, ref_id))
+            revs = {1, int(r["analyzeRev"])} if isinstance(r.get("analyzeRev"), int) else {1}
+            for rev in sorted(revs):
+                keys += [f"{mine}-work-{rev}.m4a", f"{mine}-work-{rev}.json"]
+            await self.store.delete_keys(list(dict.fromkeys(keys)))
+            log("info", "followup.ref_pruned", job=st.job_id, ref=ref_id)
 
     async def _analyze_copy(self, st: JobState, tr: Tracker) -> StepDone:
         """A campaign copy (§39.3) listens for nothing: only what its cut, check and captions need, the owner's skills
@@ -1619,6 +1850,9 @@ class Pipeline:
         files = attachments_mod.listed(st.job)
         if files:  # only then: a job without files keeps the hash its saved picks were stored under
             basis["attachments"] = [str(f["key"]) for f in files]
+        if st.follow_up is not None:  # only then, the same way (§77)
+            fu = st.follow_up
+            basis["followUp"] = [fu.clip_id, fu.ref_id, [list(s) for s in fu.avoid]]
         return hashlib.sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()[:16]
 
     async def _saved_moments(self, st: JobState) -> tuple[list[Moment], list[Moment]] | None:
@@ -1641,6 +1875,8 @@ class Pipeline:
         if not chosen:
             return None
         st.second_look = list(saved.get("secondLook") or [])
+        if st.follow_up is not None:
+            st.follow_up_mode = SAME_MOMENT if saved.get("followUpMode") == SAME_MOMENT else NEW_MOMENT
         return chosen, spares
 
     async def select(self, st: JobState, tr: Tracker) -> str:
@@ -1671,9 +1907,47 @@ class Pipeline:
         await self._second_look(st, tr)
         for m in (*st.chosen, *st.spares):
             m.picked_for = self._picked_for(st, m)
+        if st.follow_up is not None:
+            return await self._select_follow_up(st)
         await self._after_select(st)
         log("info", "select.picked", job=st.job_id, chosen=len(st.chosen), spares=len(st.spares))
         return f"Picked {count(len(st.chosen), 'moment')}."
+
+    async def _select_follow_up(self, st: JobState) -> str:
+        """A follow-up of a hit (§77): one new moment like the hit that reuses no part already cut; when none is good
+        enough, the hit's own moment is cut again as a new edit (``same_moment``, no spares)."""
+        fu = st.follow_up
+        assert fu is not None
+        found = [*st.chosen, *st.spares]
+        m = fu.pick(found)
+        if m is not None:
+            st.follow_up_mode = NEW_MOMENT
+            st.chosen = [m]
+            st.spares = [x for x in found if x is not m and fu.usable(x) and not overlaps(x, [(m.start, m.end)])]
+        else:
+            st.follow_up_mode = SAME_MOMENT
+            hit = next(
+                (
+                    c
+                    for c in await self.store.job_clips(fu.job_id)
+                    if c.get("clipId") == fu.clip_id and c.get("userId") == st.user_id
+                ),
+                None,
+            )
+            st.chosen, st.spares = [fu.same_moment(hit)], []
+        for x in (*st.chosen, *st.spares):
+            x.picked_for = fu.picked_for(st.follow_up_mode)
+        await self._after_select(st)
+        log(
+            "info",
+            "select.follow_up",
+            job=st.job_id,
+            clip=fu.clip_id,
+            mode=st.follow_up_mode,
+            found=len(found),
+            spares=len(st.spares),
+        )
+        return HIT_MOMENT if st.follow_up_mode == NEW_MOMENT else HIT_SAME
 
     async def _select_copy(self, st: JobState) -> str:
         """A campaign copy (§39.3): its one moment is the clip's own, from ``job.remake``, with the tease, payoff and
@@ -1788,6 +2062,7 @@ class Pipeline:
                     "chosen": [m.to_dict() for m in st.chosen],
                     "spares": [m.to_dict() for m in st.spares],
                     "secondLook": st.second_look,
+                    **({"followUpMode": st.follow_up_mode} if st.follow_up is not None else {}),
                 },
             )
             await self.store.put_json(st.key("meta.json"), st.meta)
@@ -2881,6 +3156,10 @@ class Pipeline:
             log("warn", "vectors.put_failed", job=st.job_id, error=type(e).__name__, detail=str(e)[:300])
 
 
+def _ref_id(row: dict[str, Any]) -> str:
+    return str(row.get("refId") or str(row.get("sk", "")).removeprefix("REFVID#"))
+
+
 def frame_layout(fl: Any) -> FrameLayout | None:
     """A saved ``done.json``'s ``frameLayout`` back as a FrameLayout (None when it has none)."""
     if not isinstance(fl, dict):
@@ -2957,11 +3236,15 @@ def clip_item(
     if r.split:
         item["splitScreen"] = True  # public: the clip was cut as split screen (§75)
     if m.picked_for:
-        item["pickedFor"] = m.picked_for[: signals_mod.MAX_PICKED_FOR]
+        # A follow-up's words ("New edit of your hit: 1.2M views on Instagram", §77) are never cut short.
+        cap = FOLLOW_UP_PICKED_FOR if st.follow_up is not None else signals_mod.MAX_PICKED_FOR
+        item["pickedFor"] = m.picked_for[:cap]
     if st.campaign_id:
         item["campaignId"] = st.campaign_id  # public: the review card and Confirm read the campaign from it (§38.8)
     if st.remake is not None:
         item[REMAKE_OF] = st.remake.remake_of  # public: the copy shows right below the clip it copies (§39.3)
+    if st.follow_up is not None:
+        item[FOLLOW_UP_OF] = st.follow_up.follow_up_of(st.follow_up_mode)  # public: the hit it follows (§77)
     if url and platform in ("youtube", "twitch", "kick"):
         at = sources.url_at(url, platform, m.start)
         if at:

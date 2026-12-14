@@ -1,6 +1,7 @@
 """Asynchronous Invokes of ``cf-prod-stats`` (manual refresh), ``cf-prod-learn`` (weekly best), §16.2,
 ``cf-prod-money`` (Check now, §25.5, and Your bank's Check now, §40.5.6) and, for Content Rewards (§38), ``cf-prod-campaigns`` (rules read, logo link,
 brand picture and, since §41, the campaign finder's ``find``) and ``cf-prod-stats`` (``{"action": "contentrewards"}``).
+Since §77 ``cf-prod-stats`` also sends ``cf-prod-learn`` ``{"action": "viral", "userId"}`` when an early number froze.
 
 Both are plain functions (not durable), invoked on their unqualified ARN with ``InvocationType="Event"``: Lambda
 queues the event and answers 202 at once, so the API request never waits for a platform or for Bedrock.
@@ -71,6 +72,11 @@ class AsyncInvoker:
 
     def learn_week(self, user_id: str, week: str, revision: int) -> None:
         self._invoke(self.learn_arn, {"userId": user_id, "week": week, "revision": revision})
+
+    def viral(self, user_id: str) -> None:
+        """``cf-prod-learn`` judges this owner's new early numbers now and starts any follow-up due (§77). Sent by
+        ``cf-prod-stats`` (its ``LEARN_FUNCTION_ARN``) when a post's early number froze."""
+        self._invoke(self.learn_arn, {"action": "viral", "userId": user_id})
 
     def _invoke(self, arn: str, payload: dict[str, Any]) -> None:
         if not _FUNCTION_ARN.match(arn or ""):

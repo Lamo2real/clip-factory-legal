@@ -47,6 +47,7 @@ describe("the settings tree", () => {
       "notify-contentrewards",
       "notify-getpaid",
       "notify-earning",
+      "notify-viral",
       "notify-badge",
       "notify-lock-screen",
       "notify-test",

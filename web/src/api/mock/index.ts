@@ -16,6 +16,7 @@ import { savedSkillCopy, skillsApi, type MockSkillControls } from "./skills.ts";
 import { lessonsApi, type LessonsFault } from "./lessons.ts";
 import { followsApi } from "./follows.ts";
 import { followersApi } from "./followers.ts";
+import { followUpPickedFor, viralMockApi, VIRAL_UNKNOWN } from "./viral.ts";
 import { dashData, mockMoneyGrant, moneyApi } from "./money.ts";
 import { pushApi } from "./push.ts";
 import { crMockApi } from "./contentrewards.ts";
@@ -463,9 +464,10 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
           fixes: [],
         },
         score: m.score,
-        pickedFor: m.why,
+        pickedFor: job.followUpOf ? followUpPickedFor(store.viral?.find((v) => v.clipId === job.followUpOf!.clipId) ?? { platform: job.followUpOf.platform }) : m.why,
         createdAt: new Date().toISOString(),
         ...(job.campaignId ? { campaignId: job.campaignId } : {}),
+        ...(job.followUpOf ? { followUpOf: { ...job.followUpOf, mode: "new_moment" as const } } : {}),
       });
     }
     job.status = "ready";
@@ -793,10 +795,24 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     publish: () => mockLive.publish({ type: "bank", op: "upsert", id: "bank", partial: true }),
   });
   const followers = followersApi(() => delay());
+  // Make more like a hit (§77): the hits and their one more like it.
+  if (!store.viral) store.viral = [];
+  const viral = viralMockApi({
+    delay: () => delay(),
+    items: store.viral,
+    jobs: () => store.jobs,
+    clips: () => store.clips,
+    settings: () => store.settings,
+    addJob: (j) => {
+      j.steps = stepsAt(0, "queued");
+      store.jobs.unshift(j);
+      publishJob(j);
+    },
+  });
   if (typeof window !== "undefined") {
     // Merge, never replace: posting (above) and setup (mock/setup.ts) keep their knobs on the same object.
     const w = window as unknown as { __cfMock?: Record<string, unknown> & Partial<MockSkillControls> };
-    w.__cfMock = Object.assign(w.__cfMock ?? {}, skills.controls, { crOverlay: crOverlay.controls, refVideos: refVideos.controls, follows: follows.controls, money: money.controls, getpaid: getpaid.controls, bank: bank.controls, followers: followers.controls });
+    w.__cfMock = Object.assign(w.__cfMock ?? {}, skills.controls, { crOverlay: crOverlay.controls, refVideos: refVideos.controls, follows: follows.controls, money: money.controls, getpaid: getpaid.controls, bank: bank.controls, followers: followers.controls, viral: viral.controls });
   }
 
   /**
@@ -1479,6 +1495,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     ...refVideos.api,
     ...money.api,
     ...followers.api,
+    ...viral.api,
     ...pushApi(),
     async getSettings() {
       await delay();
@@ -1486,7 +1503,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     },
     async putSettings(patch) {
       await delay(100, 240);
-      const { autoPost: autoPatch, tiktokMac: macPatch, ...rest } = patch;
+      const { autoPost: autoPatch, tiktokMac: macPatch, viralFollowUp: viralPatch, ...rest } = patch;
       const next: Settings = { ...store.settings, ...rest, hasYoutubeCookies: store.settings.hasYoutubeCookies };
       if (next.clipMin < 1 || next.clipMin > 10) throw bad("The smallest number of clips must be between 1 and 10.");
       if (next.clipMax < next.clipMin || next.clipMax > 10) throw bad("The largest number of clips must be between the smallest and 10.");
@@ -1536,7 +1553,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       if (next.notify !== undefined) {
         // §32.3: the same rule as the API: known keys only, each on or off; a missing one keeps its default.
         const n = next.notify as unknown as Record<string, unknown>;
-        const keys = ["ready", "stopped", "resumed", "steps", "earn"];
+        const keys = ["ready", "stopped", "resumed", "steps", "earn", "viral"];
         if (typeof n !== "object" || n === null || Object.keys(n).some((k) => !keys.includes(k)) || Object.values(n).some((v) => typeof v !== "boolean"))
           throw bad("Notifications must say on or off for: clips ready, stopped, picked up, every step.");
         next.notify = { ready: true, stopped: true, resumed: true, steps: false, ...(n as Partial<Settings["notify"] & object>) };
@@ -1558,6 +1575,14 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
         const on = (m as { on?: unknown }).on;
         if (on !== undefined && typeof on !== "boolean") throw bad("on must be true or false.");
         next.tiktokMac = { on: on ?? macOn(store.settings) };
+      }
+      // §77: { on } merged over the stored value, like tiktokMac; anything else is refused with the API's sentence.
+      if (viralPatch !== undefined) {
+        const v = viralPatch as unknown;
+        if (typeof v !== "object" || v === null || Array.isArray(v) || Object.keys(v).some((k) => k !== "on")) throw bad(VIRAL_UNKNOWN);
+        const on = (v as { on?: unknown }).on;
+        if (on !== undefined && typeof on !== "boolean") throw bad(VIRAL_UNKNOWN);
+        next.viralFollowUp = { on: on ?? store.settings.viralFollowUp?.on ?? true };
       }
       if (next.backgroundColours !== undefined) {
         const c = next.backgroundColours;

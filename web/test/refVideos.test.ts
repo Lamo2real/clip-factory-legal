@@ -130,3 +130,26 @@ describe("reference video list", () => {
     ).toBe("ready");
   });
 });
+
+// Make more like a hit (§77): a reference made from the owner's hit is tagged "Hit" and never takes one of his 10.
+describe("references made from a hit", () => {
+  it("the Hit tag only on a viral reference", async () => {
+    const { refHitTag } = await import("../src/screens/settings/ReferenceVideos.tsx");
+    expect(refHitTag({ origin: { kind: "viral", platform: "tiktok" } })).toBe("Hit");
+    expect(refHitTag({})).toBeNull();
+  });
+  it("only the owner's own count toward the 10", async () => {
+    const { ownRefCount } = await import("../src/screens/settings/ReferenceVideos.tsx");
+    const own = vid("A", "2026-12-01T00:00:00Z");
+    const hit: RefVideo = { ...vid("H", "2026-12-02T00:00:00Z"), origin: { kind: "viral", platform: "youtube" } };
+    expect(ownRefCount([own, hit, own])).toBe(2);
+    expect(ownRefCount(null)).toBe(0);
+  });
+  it("the mock's seeded hit reference", async () => {
+    const { refVideosApi } = await import("../src/api/mock/refVideos.ts");
+    const { api } = refVideosApi({ delay: async () => undefined });
+    const list = await api.listRefVideos();
+    const hits = list.filter((v) => v.origin?.kind === "viral");
+    expect(hits.map((v) => [v.name, v.origin])).toEqual([["Your hit · TikTok", { kind: "viral", platform: "tiktok" }]]);
+  });
+});

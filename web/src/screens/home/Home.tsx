@@ -18,6 +18,7 @@ import { GetAppBanner } from "../../components/GetApp.tsx";
 import { NewJobForm } from "./NewJobForm.tsx";
 import { FollowersTile } from "./FollowersTile.tsx";
 import { MoneyTile } from "./MoneyTile.tsx";
+import { HitsTile } from "./HitsTile.tsx";
 import { StreamersRow } from "./StreamersRow.tsx";
 import { CampaignsRow } from "./CampaignsRow.tsx";
 import { LiveLine } from "../jobs/LiveLine.tsx";
@@ -168,6 +169,7 @@ export function Home() {
           waiting={numbers.data === null}
         />
       </section>
+      <HitsTile />
       <MoneyTile skipped={skipped} />
       <FollowersTile skipped={skipped} />
       <StreamersRow />

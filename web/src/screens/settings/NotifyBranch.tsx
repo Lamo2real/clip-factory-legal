@@ -15,7 +15,7 @@ import { badgeSupported } from "../../lib/badge.ts";
 import { blockedHelp, deviceId, hideNotifyCard, notifyCardHidden, refreshPushState, syncPush, turnOff, turnOn, usePushState, type PushState } from "../../lib/push.ts";
 import { Apple, AppleSwitch, Panel } from "./parts.tsx";
 
-export const NOTIFY_DEFAULTS: NotifyChoices = { ready: true, stopped: true, resumed: false, steps: false };
+export const NOTIFY_DEFAULTS: NotifyChoices = { ready: true, stopped: true, resumed: false, steps: false, viral: true };
 
 const STATE_PILL: Record<PushState, { text: string; tone: "success" | "neutral" }> = {
   on: { text: "On", tone: "success" },
@@ -166,7 +166,10 @@ export function NotifyBranch() {
   function choose(key: keyof NotifyChoices, on: boolean) {
     // `contentRewards`, `getPaid` and `earn` go back only when the API sent them (§38.19, §40.7): an older API refuses keys it
     // doesn't know.
-    void saveSettings({ notify: { ...choices, [key]: on } });
+    const next: NotifyChoices = { ...choices, [key]: on };
+    // "A clip is a hit" (§77) is a default here, but it goes back only when the API sent it, like the others.
+    if (typeof me?.settings.notify?.viral !== "boolean" && key !== "viral") delete next.viral;
+    void saveSettings({ notify: next });
   }
 
   async function stop() {
@@ -268,6 +271,12 @@ export function NotifyBranch() {
         {me && typeof me.settings.notify?.earn === "boolean" ? (
           <Apple id="notify-earning">
             <AppleSwitch apple="notify-earning" checked={me.settings.notify.earn} onChange={(v) => choose("earn", v)} />
+          </Apple>
+        ) : null}
+        {/* A clip is a hit (docs/CONTRACTS.md §77): the same rule, only once the API knows the choice. */}
+        {me && typeof me.settings.notify?.viral === "boolean" ? (
+          <Apple id="notify-viral">
+            <AppleSwitch apple="notify-viral" checked={me.settings.notify.viral} onChange={(v) => choose("viral", v)} />
           </Apple>
         ) : null}
         <Apple id="notify-badge" aside={<Pill tone={badgeSupported() && state === "on" ? "success" : "neutral"}>{badgeSupported() ? (state === "on" ? "On" : "With notifications") : "Not here"}</Pill>} />

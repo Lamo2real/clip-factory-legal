@@ -36,6 +36,8 @@ DEFAULTS = {
         "contentRewards": True,
         "getPaid": True,
         "earn": True,
+        # §77: "A clip is a hit" is on by default.
+        "viral": True,
     },
     # §36 My settings: the owner's own post choices per platform, never made for kids.
     "postPreset": {
@@ -49,6 +51,8 @@ DEFAULTS = {
     "autoPost": {"on": False, "everyHours": 5, "perRun": 1, "practice": False},
     # §47 Your Mac posts it on TikTok: off until the owner turns it on.
     "tiktokMac": {"on": False},
+    # §77 Make more like a hit: on by default ("every time").
+    "viralFollowUp": {"on": True},
     # Your take (2026-11-27): on, spoken, and no style words until the owner types some.
     "takeOn": True,
     "takeVoice": True,
@@ -694,3 +698,25 @@ def test_bad_stored_your_take_falls_back_to_defaults() -> None:
     assert settings.with_defaults({"takeStyle": ["funny"]})["takeStyle"] == ""
     kept = settings.with_defaults({"takeOn": False, "takeVoice": False, "takeStyle": "dry  and calm"})
     assert (kept["takeOn"], kept["takeVoice"], kept["takeStyle"]) == (False, False, "dry and calm")
+
+
+# --- §77 Make more like a hit ---------------------------------------------------------------------------------------
+
+
+def test_viral_follow_up_is_on_and_merges_like_tiktok_mac(call: Call) -> None:
+    assert call("GET", "/v1/settings")[1]["settings"]["viralFollowUp"] == {"on": True}
+    status, body = call("PUT", "/v1/settings", {"viralFollowUp": {"on": False}})
+    assert (status, body["settings"]["viralFollowUp"]) == (200, {"on": False})
+    status, body = call("PUT", "/v1/settings", {"viralFollowUp": {}})  # merged over the stored value
+    assert (status, body["settings"]["viralFollowUp"]) == (200, {"on": False})
+    assert call("GET", "/v1/settings")[1]["settings"]["viralFollowUp"] == {"on": False}
+    for bad in ({"on": True, "daily": 3}, {"on": "yes"}, True):
+        status, body = call("PUT", "/v1/settings", {"viralFollowUp": bad})
+        assert (status, body["error"]["message"]) == (400, settings.VIRAL_UNKNOWN)
+    assert settings.VIRAL_UNKNOWN == "viralFollowUp has a setting Clip Factory does not know."
+
+
+def test_notify_viral_is_on_by_default_and_can_go_off(call: Call) -> None:
+    assert call("GET", "/v1/settings")[1]["settings"]["notify"]["viral"] is True
+    status, body = call("PUT", "/v1/settings", {"notify": {"viral": False}})
+    assert (status, body["settings"]["notify"]["viral"], body["settings"]["notify"]["ready"]) == (200, False, True)

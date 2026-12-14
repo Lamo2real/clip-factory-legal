@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from .. import attachments, clips, db, job_delete, jobs, macfetch, s3, settings, split_screen, validate
-from ..agent_client import AgentError, new_session_id
+from ..agent_client import AgentError
 from ..app import App
 from ..clock import iso
 from ..errors import ApiError, bad_request, conflict, not_found
@@ -122,37 +122,17 @@ def start_job(
     it. ``campaign`` is ``contentrewards.jobs.prepare``'s answer; ``extra`` adds the copy's fields (``remakeOf``,
     the internal ``remake``, ``sourceLanguage``). Raises ``db.ConditionFailed`` when the id is taken."""
     now = now or iso(app.clock())
-    item: dict[str, Any] = {
-        "pk": db.user_pk(user_id),
-        "sk": db.job_sk(job_id),
-        "type": "job",
-        "userId": user_id,
-        "jobId": job_id,
-        "status": "queued",
-        "source": source,
-        "clipTarget": target,
-        "steps": jobs.new_steps(),
-        "progress": 0,
-        "clipCount": 0,
-        "createdAt": now,
-        "updatedAt": now,
-        "sessionId": new_session_id(job_id),
-        "heartbeatAt": now,
-        "flowRun": 1,
-    }
-    if notes:
-        item["notes"] = notes
-    if campaign is not None:
-        snapshot, note = campaign
-        item["campaignId"] = snapshot["campaignId"]
-        item["campaign"] = snapshot  # internal JobCampaign: never returned (jobs.INTERNAL_FIELDS)
-        if note:
-            item["campaignNote"] = note
-    if source["type"] == "link" and source["platform"] == "youtube":
-        # Blocked by YouTube, the job waits for the owner's Mac instead of failing (§35); the agent checks for this map.
-        item["macFetch"] = macfetch.new_map(up=mac_up)
-    if extra:
-        item.update(extra)
+    item = jobs.new_job_item(
+        user_id,
+        job_id=job_id,
+        source=source,
+        target=target,
+        notes=notes,
+        mac_up=mac_up,
+        campaign=campaign,
+        extra=extra,
+        now=now,
+    )
     app.store.put(item, if_absent=True)
     log("info", "job.created", jobId=job_id, platform=source["platform"])
     if replaces:

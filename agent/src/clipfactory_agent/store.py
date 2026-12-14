@@ -469,6 +469,28 @@ class Store:
         ``analyzeRev == rev``."""
         return await self._ref_write("ddb.fail_reference", user_id, ref_id, rev, {"status": "failed", "error": message})
 
+    async def put_ref_if_absent(self, item: dict[str, Any]) -> bool:
+        """A reference video item (``REFVID#``) written only when there is none with its key yet (§77: the hit a
+        follow-up studies). False (nothing written) when one is already there."""
+        from botocore.exceptions import ClientError
+
+        if not str(item.get("sk", "")).startswith("REFVID#") or not str(item.get("pk", "")).startswith("USER#"):
+            raise ValueError("put_ref_if_absent writes reference video items only")
+        try:
+            await self._call(
+                "ddb.put_ref", self.table.put_item, Item=to_ddb(item), ConditionExpression="attribute_not_exists(pk)"
+            )
+        except ClientError as e:
+            if e.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                raise
+            return False
+        return True
+
+    async def size(self, key: str) -> int:
+        """An object's size in bytes (0 when S3 does not say)."""
+        n = (await self.head(key)).get("ContentLength")
+        return int(n) if isinstance(n, int) and not isinstance(n, bool) else 0
+
     async def put_clip(self, item: dict[str, Any], *, fence: Fence | None = None) -> None:
         if fence is None:
             await self._call("ddb.put_clip", self.table.put_item, Item=to_ddb(item))

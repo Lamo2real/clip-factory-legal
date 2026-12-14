@@ -3,16 +3,26 @@
 // the winner clips, and two actions: Turn off / Turn on, and Delete (with a question first).
 import { useState } from "react";
 import { api } from "../../api/index.ts";
+import { useSession } from "../../app/session.tsx";
+import { Icon } from "../../components/Icon.tsx";
 import { friendlyMessage } from "../../api/errors.ts";
-import type { Lesson, LessonCreator, LessonEvidence, LessonStatus, LessonsView, Platform } from "../../api/types.ts";
+import type { Lesson, LessonCreator, LessonEvidence, LessonStatus, LessonsView, Platform, Settings } from "../../api/types.ts";
 import { Sheet } from "../../components/Sheet.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { A, Button, ErrorPanel, Pill, Skeleton, type Tone } from "../../components/ui.tsx";
 import { PLATFORM_LABEL, PLATFORM_ORDER, plural } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
-import { Apple, Panel } from "./parts.tsx";
+import { Apple, AppleSwitch, Panel } from "./parts.tsx";
 
-export const LEARNED_INTRO = "Clip Factory checks each clip 7 days after posting. Lessons it is sure of join your skills as Prior learnings.";
+export const LEARNED_INTRO =
+  "Clip Factory checks each clip 7 days after posting. A clip that takes off early is checked after 1 to 3 days. Lessons it is sure of join your skills as Prior learnings.";
+/** Make more like a hit (§77): the one line in the switch's fold. */
+export const VIRAL_FOLD = "Nothing posts without you or your auto-posting. Up to 3 a day.";
+
+/** The Make more like a hit switch shows only once the API sends the setting (an older API would refuse it). */
+export function showsViralSwitch(settings: Pick<Settings, "viralFollowUp"> | null | undefined): boolean {
+  return typeof settings?.viralFollowUp?.on === "boolean";
+}
 export const ALL_CREATORS = "*";
 
 const CHIPS: Record<LessonStatus, { text: string; tone: Tone }> = {
@@ -78,34 +88,66 @@ export function LearnedBranch() {
     setData((d) => (d ? { ...d, lessons: d.lessons.map((l) => (l.lessonId === next.lessonId ? { ...l, ...next, clips: l.clips } : l)) } : d));
   const drop = (lessonId: string) => setData((d) => (d ? { ...d, lessons: d.lessons.filter((l) => l.lessonId !== lessonId) } : d));
   return (
+    <>
+      <ViralSwitch />
+      <Panel>
+        <Apple id="what-it-learned" wide>
+          <p className="learned__intro">{LEARNED_INTRO}</p>
+          {error && !data ? <ErrorPanel message={error} onRetry={reload} /> : null}
+          {!data && !error ? <Skeleton className="line-skel" /> : null}
+          {groups && groups.length === 0 ? (
+            <p className="muted learned__empty">Nothing yet. Lessons come 7 days after your clips post.</p>
+          ) : null}
+          {groups?.map((g) => (
+            <section key={g.key} className="learned__group" aria-label={g.name}>
+              <h3 className="learned__creator user-text">{g.name}</h3>
+              {g.needs.map((n) => (
+                <p key={n.platform} className="learned__needs" data-needs={n.platform}>
+                  {PLATFORM_LABEL[n.platform]}: {neededLine(n.needed)}
+                </p>
+              ))}
+              {g.lessons.length ? (
+                <ul className="learned__list" aria-label={`Lessons for ${g.name}`}>
+                  {g.lessons.map((l) => (
+                    <li key={l.lessonId}>
+                      <LessonCard lesson={l} onChange={replace} onDeleted={drop} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+          ))}
+        </Apple>
+      </Panel>
+    </>
+  );
+}
+
+/** Make more like a hit (docs/CONTRACTS.md §77): on by default; saved the moment it is switched. */
+function ViralSwitch() {
+  const { me, saveSettings } = useSession();
+  const toast = useToast();
+  if (!me || !showsViralSwitch(me.settings)) return null;
+  const on = me.settings.viralFollowUp!.on;
+  async function turn(next: boolean) {
+    const saved = await saveSettings({ viralFollowUp: { on: next } });
+    if (saved) toast.success("Saved.", { group: "viral-more" });
+  }
+  return (
     <Panel>
-      <Apple id="what-it-learned" wide>
-        <p className="learned__intro">{LEARNED_INTRO}</p>
-        {error && !data ? <ErrorPanel message={error} onRetry={reload} /> : null}
-        {!data && !error ? <Skeleton className="line-skel" /> : null}
-        {groups && groups.length === 0 ? (
-          <p className="muted learned__empty">Nothing yet. Lessons come 7 days after your clips post.</p>
-        ) : null}
-        {groups?.map((g) => (
-          <section key={g.key} className="learned__group" aria-label={g.name}>
-            <h3 className="learned__creator user-text">{g.name}</h3>
-            {g.needs.map((n) => (
-              <p key={n.platform} className="learned__needs" data-needs={n.platform}>
-                {PLATFORM_LABEL[n.platform]}: {neededLine(n.needed)}
-              </p>
-            ))}
-            {g.lessons.length ? (
-              <ul className="learned__list" aria-label={`Lessons for ${g.name}`}>
-                {g.lessons.map((l) => (
-                  <li key={l.lessonId}>
-                    <LessonCard lesson={l} onChange={replace} onDeleted={drop} />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-        ))}
+      <Apple id="viral-more">
+        <AppleSwitch apple="viral-more" checked={on} onChange={(next) => void turn(next)} />
       </Apple>
+      <details className="cr-fold" data-viral="fold">
+        <summary className="cr-fold__q">
+          <Icon name="info" size={18} />
+          <span>More</span>
+          <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+        </summary>
+        <div className="cr-fold__body">
+          <p>{VIRAL_FOLD}</p>
+        </div>
+      </details>
     </Panel>
   );
 }

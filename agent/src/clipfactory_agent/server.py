@@ -353,6 +353,9 @@ def build_app(env: Mapping[str, str] | None = None) -> Starlette:
     transcriber = Transcriber(store.transcribe, cfg.bucket)
     # The job's default model (config/models.json ``agentModel``); reference videos are described with it too.
     bedrock = Bedrock(cfg.model_id, cfg.region)
+    # One reference run (§57), shared: the Settings "Edit like these" runner and a follow-up studying its hit (§77).
+    # The follow-up hands its look to the runner, so it is tracked (``busy``, shutdown) and outlives the job's wait.
+    references = ReferenceRunner(make_reference_run(store, bedrock, cfg.work_root, transcriber))
     pipeline = Pipeline(
         cfg,
         store,
@@ -361,6 +364,7 @@ def build_app(env: Mapping[str, str] | None = None) -> Starlette:
         vectors=vectors,
         watch_bedrock=watcher,
         voice=TakeVoice(voice_cfg) if voice_cfg is not None else None,
+        study=references.study,
     )
     client: list[Any] = []
 
@@ -382,7 +386,6 @@ def build_app(env: Mapping[str, str] | None = None) -> Starlette:
     )
     runner = JobRunner(make_run(store, pipeline, cfg.work_root, new_callback), cfg.work_root)
     overlays = OverlayRunner(make_overlay_run(store, cfg.work_root))
-    references = ReferenceRunner(make_reference_run(store, bedrock, cfg.work_root, transcriber))
     return create_app(runner, app_lifespan(runner, env, overlays, references), overlays, references)
 
 

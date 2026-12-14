@@ -419,7 +419,15 @@ def test_tick_reads_only_due_posts_and_writes_metrics(store: db.Store, table: Fa
     seed_post(store, "tiktok", "7301234567890000001", window=False)  # final: left the window
     http = FakeHttp((200, "tiktok_video_query"))
     summary = run_tick(make_deps(store, http), NOW)
-    assert summary == {"posts": 1, "requests": 1, "updated": 1, "blocked": [], "errors": 0, "deferred": 0}
+    assert summary == {
+        "posts": 1,
+        "requests": 1,
+        "updated": 1,
+        "blocked": [],
+        "errors": 0,
+        "deferred": 0,
+        "earlyOwners": [],  # age 10 h: before TikTok's 24 h early window (§77)
+    }
     assert json.loads(http.calls[0].body) == {"filters": {"video_ids": ["7301234567890123456"]}}
     item = stored(table, due)
     assert item["metrics"]["views"] == 25500

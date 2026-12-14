@@ -335,3 +335,22 @@ def test_agent_client_reference_payload_and_refusal() -> None:
         client.reference("U", "01HREF0000000000000000000A", 5)
     with pytest.raises(AgentError):
         AgentClient(FakeAgentCore(), "").reference("U", "01HREF0000000000000000000A", 1)
+
+
+# --- §77: the references made from his hits -------------------------------------------------------------------------
+
+
+def test_a_hit_reference_says_so_and_never_takes_one_of_his_ten(call: Call, table: FakeTable) -> None:
+    origin = {"kind": "viral", "clipId": "C1", "postId": "P1", "platform": "tiktok"}
+    for n in range(3):
+        seed(table, f"H{n}", status="ready", name="Your hit · TikTok", origin=origin)
+    for n in range(9):
+        seed(table, f"R{n}", status="ready")
+    start(call)  # the tenth of his own: the 3 hit references do not count
+    status, out = call("POST", "/v1/refvideos", {"filename": "a.mp4", "contentType": "video/mp4", "size": 1})
+    assert (status, out["error"]["message"]) == (409, FULL)
+    videos = {v["refId"]: v for v in call("GET", "/v1/refvideos")[1]["refvideos"]}
+    assert videos["H0"]["origin"] == {"kind": "viral", "platform": "tiktok"}  # never the clip or post ids
+    assert videos["H0"]["name"] == "Your hit · TikTok"
+    assert "origin" not in videos["R0"]
+    assert refvideos.is_viral(item(table, "H0") or {})

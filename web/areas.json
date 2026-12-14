@@ -17,6 +17,8 @@
   "web/src/screens/settings": "Settings",
   "web/src/screens/settings/MoneyBranch.tsx": "Real earnings",
   "web/src/screens/home/MoneyTile.tsx": "Real earnings",
+  "web/src/screens/home/HitsTile.tsx": "Home",
+  "web/src/lib/viral.ts": "Home",
   "web/src/components/MoneyCard.tsx": "Real earnings",
   "web/src/lib/money.ts": "Real earnings",
   "web/src/lib/useMoney.ts": "Real earnings",

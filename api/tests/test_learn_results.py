@@ -1114,3 +1114,34 @@ def test_a_toggle_that_keeps_losing_the_race_is_a_409(call: Call, store: db.Stor
     status, body = call("PATCH", f"/v1/lessons/{item['lessonId']}", {"status": "off"})
     assert status == 409
     assert "Try again" in json.dumps(body)
+
+
+# --- §77: the early viral check reuses the judge with its own rules; the day-7 defaults never change ----------------
+
+
+def test_the_day7_rules_are_the_defaults() -> None:
+    import inspect
+
+    is_winner = inspect.signature(winners.is_winner).parameters
+    judge_ = inspect.signature(winners.judge).parameters
+    for params in (is_winner, judge_):
+        assert params["ratio"].default == winners.WINNER_RATIO == 2.0
+        assert params["z"].default == winners.WINNER_Z == 2.5
+        assert params["min_views"].default == winners.WINNER_MIN_VIEWS == 100
+    base = [1_000.0 + (i % 3) for i in range(MIN_BASELINE)]
+    assert winners.is_winner(2_500, base)  # 2.5x: a day-7 winner ...
+    assert not winners.is_winner(2_500, base, ratio=3.0, z=3.0, min_views=1_000)  # ... but not an early hit
+    assert winners.is_winner(3_100, base, ratio=3.0, z=3.0, min_views=1_000)
+    assert not winners.is_winner(900, [100.0 + (i % 3) for i in range(MIN_BASELINE)], min_views=1_000)
+
+
+def test_measured_posts_reads_the_day7_number_by_default(store: db.Store) -> None:
+    clip = seed_clip(store, status="posted")
+    posted = NOW - timedelta(days=9)
+    day7_post = seed_post(store, clip, posted_at=posted, frozen=500)
+    store.update(day7_post["pk"], day7_post["sk"], {"earlyState": "frozen", "early": 9_999})
+    rows = store.query_all(db.user_pk(USER), "POST#")
+    assert [m.views for m in daily.measured_posts(store, USER, rows, NOW)] == [500]
+    from clipfactory_api import early
+
+    assert [m.views for m in daily.measured_posts(store, USER, rows, NOW, views_of=early.early_views)] == [9_999]

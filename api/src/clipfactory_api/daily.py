@@ -11,6 +11,10 @@ An EventBridge rule invokes ``cf-prod-learn`` once a day at 05:00 UTC (``source 
    the lessons (``lessons.ask``, the owner's skills block first). No new winners → no model call.
 4. **Lesson life.** Lessons are confirmed, expired and capped (``lessons.py``).
 5. The per-creator status ("needs 12 more posted clips") is saved for Settings › What it learned.
+6. **Make more like a hit** (§77, ``viral.py``): early numbers lost by the stats poller are rebuilt (``early.backfill``,
+   right after step 1); the new day-7 winners with enough views are hits too; early numbers not judged yet are judged
+   (the safety net when the stats kick was lost); then hits move on and follow-ups start (when ``flows`` is set). Each
+   of these is logged (``viral.owner_failed``) and never stops the lessons.
 
 Idempotent: a second run the same day (the automatic retry included) finds every post frozen, every winner seen and
 every lesson already confirmed, so it writes nothing and calls no model. One creator's failure is logged and the
@@ -29,9 +33,10 @@ from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from . import day7, db, lessons, s3, skill_prompt
+from . import day7, db, early, lessons, s3, skill_prompt
 from .clock import Clock, iso, parse, utcnow
 from .creators import ALL_CREATORS, creator_keys, creator_name
+from .flow_client import FlowClient
 from .learning_rules import (
     BASELINE_DAYS,
     DAILY_BUDGET_SECONDS,
@@ -59,6 +64,7 @@ class DailyDeps:
     sleep: Callable[[float], None] = field(default=time.sleep)
     builtins: Callable[[], Sequence[BuiltinSkill]] = field(default=load_builtins)
     budget_seconds: float = DAILY_BUDGET_SECONDS
+    flows: FlowClient | None = None  # §77: starts the follow-up jobs of hits (None: hits are recorded, none starts)
 
 
 @dataclass
@@ -117,17 +123,23 @@ def _left(deps: DailyDeps, started: float) -> float:
 # --- joining posts with their clips and creators ---------------------------------------------------------------
 
 
-def measured_posts(store: db.Store, user_id: str, posts: Sequence[Item], now: datetime) -> list[Measured]:
+def measured_posts(
+    store: db.Store,
+    user_id: str,
+    posts: Sequence[Item],
+    now: datetime,
+    *,
+    views_of: Callable[[Mapping[str, Any]], int | None] = day7.day7_views,
+) -> list[Measured]:
     """Posts of the last ``BASELINE_DAYS`` with a frozen day-7 number, joined with their clip, job and creator (older
     posts are never read past the post itself, so the reads follow the 90-day window, not the whole history). A clip
-    made before ``creatorKey`` was stored gets it from its job's source (read only; nothing is rewritten)."""
+    made before ``creatorKey`` was stored gets it from its job's source (read only; nothing is rewritten).
+    ``views_of`` picks the number (the day-7 one by default; the early viral check passes ``early.early_views``)."""
     since = now - timedelta(days=BASELINE_DAYS)
     frozen = [
         p
         for p in posts
-        if day7.day7_views(p) is not None
-        and p.get("platform") in PLATFORMS
-        and (parse(p.get("postedAt")) or since) >= since
+        if views_of(p) is not None and p.get("platform") in PLATFORMS and (parse(p.get("postedAt")) or since) >= since
     ]
     if not frozen:
         return []
@@ -140,7 +152,7 @@ def measured_posts(store: db.Store, user_id: str, posts: Sequence[Item], now: da
     for p in frozen:
         clip = clips.get(p.get("clipId"))
         posted_at = parse(p.get("postedAt"))
-        views = day7.day7_views(p)
+        views = views_of(p)
         if clip is None or posted_at is None or views is None:
             continue
         job = jobs.get(clip.get("jobId"))
@@ -276,9 +288,15 @@ def store_verdicts(store: db.Store, measured: Sequence[Measured], new: Mapping[s
 def run_owner(deps: DailyDeps, user_id: str, report: Report, started: float) -> None:
     store, now = deps.store, deps.clock()
     posts = freeze_due(deps, user_id, now, report, started)
+    posts = _viral_step("backfill", user_id, lambda: _backfill(deps, user_id, posts, now, started)) or posts
     measured = recent(measured_posts(store, user_id, posts, now), now)
     verdicts, new = settle(measured, judge(measured), now)
     store_verdicts(store, measured, new, now)
+    _viral_step("day7", user_id, lambda: _day7_hits(deps, user_id, measured, new, now))
+    _viral_step("early", user_id, lambda: _early_hits(deps, user_id, posts, now))
+    if deps.flows is not None:
+        flows = deps.flows
+        _viral_step("advance", user_id, lambda: _advance(deps, flows, user_id, now))
     all_groups = groups(measured, verdicts)
     state = store.get(db.user_pk(user_id), db.LEARN_STATE_SK) or {}
     run_ = OwnerRun(
@@ -309,6 +327,46 @@ def run_owner(deps: DailyDeps, user_id: str, report: Report, started: float) -> 
     _save_state(
         store, user_id, state, {k: v for k, v in seen.items() if v}, _status_rows(measured, all_groups), now=now
     )
+
+
+def _viral_step(step: str, user_id: str, work: Callable[[], Any]) -> Any:
+    """One §77 step: an error is logged and never stops the lessons."""
+    try:
+        return work()
+    except Exception as e:
+        log("error", "viral.owner_failed", step=step, error=type(e).__name__, detail=str(e)[:300])
+        return None
+
+
+def _backfill(deps: DailyDeps, user_id: str, posts: list[Item], now: datetime, started: float) -> list[Item] | None:
+    """The early numbers the stats poller did not freeze, rebuilt from STAT#; the posts read again when any changed."""
+    if not early.backfill(deps.store, posts, now, budget=lambda: _left(deps, started)):
+        return None
+    return [p for p in deps.store.query_all(db.user_pk(user_id), "POST#") if p.get("type") == "post"]
+
+
+def _day7_hits(
+    deps: DailyDeps, user_id: str, measured: Sequence[Measured], new: Mapping[str, Any], now: datetime
+) -> None:
+    from . import settings, viral
+
+    hits = viral.day7_hits(deps.store, user_id, measured, new, now)
+    if hits:
+        viral.record_hits(deps.store, user_id, hits, settings.load(deps.store, user_id), now)
+
+
+def _early_hits(deps: DailyDeps, user_id: str, posts: Sequence[Item], now: datetime) -> None:
+    from . import settings, viral
+
+    hits = viral.judge_early(deps.store, user_id, posts, now)
+    if hits:
+        viral.record_hits(deps.store, user_id, hits, settings.load(deps.store, user_id), now)
+
+
+def _advance(deps: DailyDeps, flows: FlowClient, user_id: str, now: datetime) -> None:
+    from . import viral
+
+    viral.advance(deps.store, flows, user_id, now)
 
 
 def _still_measured(store: db.Store, user_id: str, post_ids: Sequence[str]) -> bool:

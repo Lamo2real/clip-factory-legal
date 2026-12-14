@@ -942,3 +942,53 @@ def test_a_jobs_ai_cost_goes_out_as_stored_and_a_retry_keeps_it() -> None:
     assert jobs.public_job(item)["aiCost"] == cost
     assert "aiCost" not in jobs.public_job({"jobId": "j2", "status": "ready"})
     assert "aiCost" not in jobs.restart_fields("job-0000000000000000000000000001", "2026-11-25T10:00:00Z", 1)
+
+
+# --- §77: one place builds the job item (POST /v1/jobs, the Content Rewards copy and a hit's follow-up) ------------
+
+
+def test_new_job_item_is_the_item_post_jobs_writes(call: Call, table: FakeTable) -> None:
+    status, body = call(
+        "POST",
+        "/v1/jobs",
+        {"source": {"type": "link", "url": "https://youtu.be/abc"}, "clipTarget": {"min": 2, "max": 4}, "notes": "#ad"},
+    )
+    assert status == 201
+    stored = db.from_dynamo(table.raw(db.user_pk(USER), db.job_sk(body["job"]["jobId"])))
+    built = jobs.new_job_item(
+        USER,
+        job_id=stored["jobId"],
+        source=dict(stored["source"]),
+        target={"min": 2, "max": 4},
+        notes="#ad",
+        mac_up=False,
+        now=stored["createdAt"],
+    )
+    built["sessionId"] = stored["sessionId"]  # a fresh random suffix each time
+    stored.pop("flowExecutionArn")  # written by the flow start, after the put
+    assert stored == built
+    assert built["macFetch"]  # a YouTube link may wait for the Mac (§35)
+
+
+def test_new_job_item_carries_the_campaign_and_the_extra_fields() -> None:
+    upload = {"type": "upload", "platform": "upload", "key": f"uploads/{USER}/a.mp4", "filename": "a.mp4"}
+    item = jobs.new_job_item(
+        USER,
+        job_id="01JOBJOBJOBJOBJOBJOBJOBJOB",
+        source=upload,
+        target={"min": 1, "max": 1},
+        notes=None,
+        mac_up=False,
+        campaign=({"campaignId": "c-1", "rules": []}, "Note"),
+        extra={"remakeOf": {"clipId": "C", "jobId": "J"}, "sourceLanguage": "en"},
+        now="2026-11-15T12:00:00.000Z",
+    )
+    assert (item["campaignId"], item["campaign"]["campaignId"], item["campaignNote"]) == ("c-1", "c-1", "Note")
+    assert (item["remakeOf"], item["sourceLanguage"]) == ({"clipId": "C", "jobId": "J"}, "en")
+    assert "macFetch" not in item
+    assert "notes" not in item
+    assert "followUp" in jobs.INTERNAL_FIELDS
+    public = jobs.public_job({**item, "followUp": {"refId": "R"}, "followUpOf": {"clipId": "C"}})
+    assert "followUp" not in public
+    assert "campaign" not in public
+    assert public["followUpOf"] == {"clipId": "C"}

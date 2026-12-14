@@ -142,6 +142,8 @@ export interface Job {
   campaignNote?: string;
   /** A campaign copy of a clip (§39.3): the clip, and its job, it was made from. */
   remakeOf?: { clipId: string; jobId: string };
+  /** Make more like a hit (§77): the hit clip this job makes one more like. Absent otherwise. */
+  followUpOf?: { clipId: string; jobId: string; postId: string; platform: Platform };
   /** The language the video speaks, BCP 47 from Transcribe ("en-US", §39.3). */
   sourceLanguage?: string;
   /** What the job's AI cost: tokens and US dollars, per model (CONTRACTS §51). */
@@ -213,6 +215,8 @@ export interface Clip {
   remakes?: Record<string, { jobId: string; at: string }>;
   /** A campaign copy (§39.3): the clip, and its job, it was made from. */
   remakeOf?: { clipId: string; jobId: string };
+  /** Make more like a hit (§77): made like this hit clip; "same_moment" is a new edit of the same moment. */
+  followUpOf?: ViralFollowUpOf;
   /** Made with split screen (the owner's game video under the clip). Absent otherwise. */
   splitScreen?: boolean;
   /** Uploaded, but its posting has not started yet: the start after an Upload, Try again, Post now or connect did not go
@@ -311,6 +315,8 @@ export interface RefVideo {
   error?: string;
   /** Seconds. */
   duration?: number;
+  /** A reference Clip Factory made from the owner's hit (§77). Absent on the owner's own references. */
+  origin?: { kind: "viral"; platform: Platform };
 }
 
 /** One skill (docs/CONTRACTS.md §5, §18). Every skill is always used: there is no on/off switch. */
@@ -433,6 +439,8 @@ export interface Settings {
   autoPost?: AutoPostSettings;
   /** Your Mac posts TikTok (§47): Upload and auto-posting hand TikTok to the owner's Mac. Absent on old servers: off. */
   tiktokMac?: TikTokMacSettings;
+  /** Make more like a hit (§77): PUT /v1/settings merges `{ on }`. Absent on old servers (the switch is not shown). */
+  viralFollowUp?: { on: boolean };
 }
 
 /** Your Mac posts TikTok (docs/CONTRACTS.md §47.1). PUT /v1/settings merges `{ on }`. */
@@ -637,6 +645,40 @@ export interface NotifyChoices {
   getPaid?: boolean;
   /** "Ready to earn": an app's money program is close or ready. Only there once the API knows it (on by default). */
   earn?: boolean;
+  /** "A clip is a hit" (§77): only there once the API knows it (on by default). */
+  viral?: boolean;
+}
+
+/** Make more like a hit (§77): what a follow-up clip was made like. */
+export interface ViralFollowUpOf {
+  clipId: string;
+  jobId: string;
+  postId: string;
+  platform: Platform;
+  mode: "new_moment" | "same_moment";
+}
+/** A hit's state on Home (GET /v1/viral, §77). */
+export type ViralState = "making" | "ready" | "posted" | "waiting" | "no_video" | "off";
+/** One hit (GET /v1/viral). `coverUrl` is presigned for an hour. */
+export interface ViralHit {
+  clipId: string;
+  platform: Platform;
+  views?: number;
+  /** Views over the owner's normal, one decimal. Absent with no baseline yet. */
+  multiple?: number;
+  check: "early" | "day7";
+  hours: number;
+  foundAt: string;
+  state: ViralState;
+  hook?: string;
+  coverUrl?: string;
+  /** `mode` once the clip exists: a "same_moment" re-edit never goes up by auto-posting (§77 S5). */
+  followUp?: { jobId: string; clipId?: string; mode?: ViralFollowUpOf["mode"] };
+}
+/** GET /v1/viral: the switch, and up to 3 hits of the last 14 days, newest first. */
+export interface ViralList {
+  on: boolean;
+  hits: ViralHit[];
 }
 
 /** A device that gets notifications (GET /v1/push/devices). Its address and keys never leave the server. */
@@ -2575,6 +2617,10 @@ export interface Api {
   getMoneyClips(query: MoneyClipsQuery): Promise<MoneyClips>;
   /** GET /v1/followers (§43): followers and subscribers right now, per platform. */
   getFollowers(): Promise<FollowersView>;
+  /** GET /v1/viral (§77): the hits and their one more like it. */
+  listViral(): Promise<ViralList>;
+  /** POST /v1/viral/{clipId}/make (§77): the owner's own Make one. 202. */
+  makeViral(clipId: string): Promise<{ jobId: string }>;
   // Follow creators (§24.1)
   /** GET /v1/follows: the follows, the key slots and the Kick webhook address. */
   listFollows(): Promise<FollowsView>;

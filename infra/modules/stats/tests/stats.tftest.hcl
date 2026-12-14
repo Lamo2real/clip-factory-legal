@@ -208,22 +208,24 @@ run "functions_match_the_contract" {
       TABLE_NAME                = "cf-test-data"
       STATS_TIME_BUDGET_SECONDS = "240"
       SECRET_PREFIX             = "cf-test/platforms/"
-      CONTENT_REWARDS           = "off" # §38.16 module default
-      CR_FINDER                 = "off" # §41.6 module default
+      CONTENT_REWARDS           = "off"                                                           # §38.16 module default
+      CR_FINDER                 = "off"                                                           # §41.6 module default
+      LEARN_FUNCTION_ARN        = "arn:aws:lambda:eu-north-1:123456789012:function:cf-test-learn" # §77
     })
-    error_message = "cf-prod-stats gets exactly TABLE_NAME, STATS_TIME_BUDGET_SECONDS = 240, SECRET_PREFIX (§17.9), CONTENT_REWARDS off (§38.16) and CR_FINDER off (§41.6)."
+    error_message = "cf-prod-stats gets exactly TABLE_NAME, STATS_TIME_BUDGET_SECONDS = 240, SECRET_PREFIX (§17.9), CONTENT_REWARDS off (§38.16), CR_FINDER off (§41.6) and LEARN_FUNCTION_ARN (§77)."
   }
 
   assert {
     condition = one(aws_lambda_function.fn["learn"].environment).variables == tomap({
-      TABLE_NAME     = "cf-test-data"
-      MEDIA_BUCKET   = "cf-test-media"
-      MODEL_ID       = "global.anthropic.claude-fable-5-1"
-      EMBED_MODEL_ID = "amazon.titan-embed-text-v2:0"
-      VECTOR_BUCKET  = "cf-test-vectors-123456789012"
-      VECTOR_INDEX   = "clips"
+      TABLE_NAME      = "cf-test-data"
+      MEDIA_BUCKET    = "cf-test-media"
+      MODEL_ID        = "global.anthropic.claude-fable-5-1"
+      EMBED_MODEL_ID  = "amazon.titan-embed-text-v2:0"
+      VECTOR_BUCKET   = "cf-test-vectors-123456789012"
+      VECTOR_INDEX    = "clips"
+      VIRAL_FOLLOW_UP = "off" # §77 module default; no JOB_FLOW_ARN without job_flow_alias_arn
     })
-    error_message = "cf-prod-learn gets exactly TABLE_NAME, MEDIA_BUCKET, MODEL_ID, EMBED_MODEL_ID, VECTOR_BUCKET and VECTOR_INDEX."
+    error_message = "cf-prod-learn gets exactly TABLE_NAME, MEDIA_BUCKET, MODEL_ID, EMBED_MODEL_ID, VECTOR_BUCKET, VECTOR_INDEX and VIRAL_FOLLOW_UP off (§77)."
   }
 }
 
@@ -255,9 +257,9 @@ run "roles_allow_exactly_what_the_code_calls" {
     condition = toset(flatten([for s in jsondecode(aws_iam_role_policy.fn["stats"].policy).Statement : s.Action])) == toset([
       "logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTraceSegments", "xray:PutTelemetryRecords",
       "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchGetItem",
-      "secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue",
+      "secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue", "lambda:InvokeFunction",
     ])
-    error_message = "cf-prod-stats may only read/write the table (DeleteItem for forget), read/refresh platform tokens, log and trace (no Bedrock, no S3 Vectors)."
+    error_message = "cf-prod-stats may only read/write the table (DeleteItem for forget), read/refresh platform tokens, invoke cf-prod-learn (§77), log and trace (no Bedrock, no S3 Vectors)."
   }
 
   assert {
@@ -304,10 +306,24 @@ run "roles_allow_exactly_what_the_code_calls" {
   assert {
     condition = alltrue(flatten([
       for s in jsondecode(aws_iam_role_policy.fn["stats"].policy).Statement : [
-        for a in s.Action : !startswith(a, "bedrock") && !startswith(a, "s3vectors:") && !startswith(a, "s3:") && !startswith(a, "lambda:")
+        for a in s.Action : !startswith(a, "bedrock") && !startswith(a, "s3vectors:") && !startswith(a, "s3:") && (!startswith(a, "lambda:") || s.Sid == "Learn")
       ]
     ]))
-    error_message = "cf-prod-stats gets no bedrock, s3vectors, s3 or lambda permissions."
+    error_message = "cf-prod-stats gets no bedrock, s3vectors or s3 permissions, and lambda only through the Learn grant (§77)."
+  }
+
+  assert {
+    condition = [for s in jsondecode(aws_iam_role_policy.fn["stats"].policy).Statement : s if try(s.Sid, "") == "Learn"] == [{
+      Sid = "Learn", Effect = "Allow", Action = ["lambda:InvokeFunction"], Resource = ["arn:aws:lambda:eu-north-1:123456789012:function:cf-test-learn"]
+    }]
+    error_message = "cf-prod-stats may invoke exactly cf-prod-learn, unqualified (§77: an owner with a new early number)."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for s in jsondecode(aws_iam_role_policy.fn["learn"].policy).Statement : [for a in s.Action : !startswith(a, "lambda:")]
+    ]))
+    error_message = "Without job_flow_arn_prefix, cf-prod-learn gets no lambda permission (§77: nothing new)."
   }
 
   assert {
@@ -526,6 +542,7 @@ run "cr_finder_switch_rides_the_tick" {
       SECRET_PREFIX             = "cf-test/platforms/"
       CONTENT_REWARDS           = "on"
       CR_FINDER                 = "on"
+      LEARN_FUNCTION_ARN        = "arn:aws:lambda:eu-north-1:123456789012:function:cf-test-learn"
       CAMPAIGNS_FUNCTION_ARN    = "arn:aws:lambda:eu-north-1:123456789012:function:cf-test-campaigns"
     })
     error_message = "With cr_finder_enabled, cf-prod-stats gets CR_FINDER on and nothing else new."
@@ -632,5 +649,73 @@ run "stats_never_reads_bank_secrets" {
   assert {
     condition     = aws_iam_role_policy.fn["stats"].name == "least-privilege" && aws_iam_role.fn["stats"].name == "cf-test-fn-stats"
     error_message = "The Deny is an in-place change of stats' own role policy (same role, same policy name)."
+  }
+}
+
+# docs/CONTRACTS.md §77 Make more like a hit: cf-prod-stats sends owners with a new early number to cf-prod-learn, and
+# cf-prod-learn starts a hit's follow-up job on the job flow's alias while VIRAL_FOLLOW_UP is on. In-place additions
+# only: no new function, rule, table, bucket or secret access; nothing new when the variables are empty.
+run "viral_follow_up_env_and_grants" {
+  command = plan
+
+  variables {
+    job_flow_alias_arn      = "arn:aws:lambda:eu-north-1:123456789012:function:cf-test-job-flow:live"
+    job_flow_arn_prefix     = "arn:aws:lambda:eu-north-1:123456789012:function:cf-test-job-flow"
+    viral_follow_up_enabled = true
+  }
+
+  assert {
+    condition = (one(aws_lambda_function.fn["learn"].environment).variables["JOB_FLOW_ARN"] == "arn:aws:lambda:eu-north-1:123456789012:function:cf-test-job-flow:live" &&
+    one(aws_lambda_function.fn["learn"].environment).variables["VIRAL_FOLLOW_UP"] == "on")
+    error_message = "cf-prod-learn gets JOB_FLOW_ARN (the alias) and VIRAL_FOLLOW_UP on."
+  }
+
+  assert {
+    condition = [for s in jsondecode(aws_iam_role_policy.fn["learn"].policy).Statement : s if try(s.Sid, "") == "StartJobFlow"] == [{
+      Sid = "StartJobFlow", Effect = "Allow", Action = ["lambda:InvokeFunction"], Resource = ["arn:aws:lambda:eu-north-1:123456789012:function:cf-test-job-flow:*"]
+    }]
+    error_message = "cf-prod-learn may invoke only the job flow (every alias and version): { Sid = StartJobFlow }."
+  }
+
+  assert {
+    condition = toset(flatten([for s in jsondecode(aws_iam_role_policy.fn["learn"].policy).Statement : s.Action])) == toset([
+      "logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTraceSegments", "xray:PutTelemetryRecords",
+      "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchGetItem",
+      "bedrock:InvokeModel", "s3vectors:GetVectors", "s3vectors:PutVectors", "s3:GetObject", "lambda:InvokeFunction",
+    ])
+    error_message = "The only new learn action is lambda:InvokeFunction: no S3, Bedrock AgentCore or Secrets rights."
+  }
+
+  assert {
+    condition = toset(flatten([
+      for s in jsondecode(aws_iam_role_policy.fn["learn"].policy).Statement : s.Resource if anytrue([for a in s.Action : startswith(a, "s3:")])
+    ])) == toset(["arn:aws:s3:::cf-test-media/skills/*"])
+    error_message = "cf-prod-learn's S3 access stays skills/* only."
+  }
+
+  assert {
+    condition     = one(aws_lambda_function.fn["stats"].environment).variables["LEARN_FUNCTION_ARN"] == "arn:aws:lambda:eu-north-1:123456789012:function:cf-test-learn"
+    error_message = "cf-prod-stats sends the viral kick to cf-prod-learn (LEARN_FUNCTION_ARN)."
+  }
+
+  assert {
+    condition     = output.schedule_rule_names == { stats = "cf-test-stats", follow-tick = "cf-test-follow-tick" } && output.function_names == { stats = "cf-test-stats", learn = "cf-test-learn", follow-tick = "cf-test-follow-tick" }
+    error_message = "No new function or schedule: the kick rides the stats tick, the start rides cf-prod-learn."
+  }
+}
+
+run "viral_follow_up_empty_adds_nothing" {
+  command = plan
+
+  assert {
+    condition = (!contains(keys(one(aws_lambda_function.fn["learn"].environment).variables), "JOB_FLOW_ARN") &&
+    length([for s in jsondecode(aws_iam_role_policy.fn["learn"].policy).Statement : s if try(s.Sid, "") == "StartJobFlow"]) == 0)
+    error_message = "Without job_flow_alias_arn and job_flow_arn_prefix, cf-prod-learn gets no JOB_FLOW_ARN and no StartJobFlow grant."
+  }
+
+  assert {
+    condition = (!contains(keys(one(aws_lambda_function.fn["follow-tick"].environment).variables), "VIRAL_FOLLOW_UP") &&
+    !contains(keys(one(aws_lambda_function.fn["stats"].environment).variables), "VIRAL_FOLLOW_UP"))
+    error_message = "Only cf-prod-learn reads VIRAL_FOLLOW_UP."
   }
 }

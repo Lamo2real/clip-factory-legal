@@ -71,3 +71,31 @@ BEDROCK_READ_TIMEOUT = 60
 BEDROCK_MAX_ATTEMPTS = 2
 MODEL_MAX_TOKENS = 8000
 MAX_OWNER_POSTS = 20_000  # the gsi2 read that finds the owners stops here (one owner; far above real numbers)
+
+# --- §77 the early viral check and follow-ups ("Make more like a hit", ADR-142) -------------------------------------
+# A post's early number: the views of the first real views reading taken at an age in [E, 1.25 E] after postedAt.
+EARLY_AT = {
+    "youtube": timedelta(hours=24),
+    "tiktok": timedelta(hours=24),
+    "x": timedelta(hours=24),
+    "instagram": timedelta(hours=72),  # Meta views lag up to 48 h
+    "facebook": timedelta(hours=72),
+}
+EARLY_LATE_FACTOR = 1.25  # the reading must be taken at an age in [E, 1.25 E]; outside: "missing", for good
+EARLY_RATIO = 3.0  # stricter than WINNER_RATIO: early readings are noisier and a false hit costs a job
+EARLY_Z = 3.0
+EARLY_MIN_VIEWS = 1000
+VIRAL_FLOOR = 50_000  # no baseline yet (scope None): an early reading at or above this is a hit (scope "floor")
+VIRAL_DAY7_MIN_VIEWS = 1000  # a day-7 winner is a hit only with at least this many day-7 views
+EARLY_JUDGE_WITHIN = timedelta(days=3)  # an early number is judged once, within 3 days of freezing
+EARLY_BACKFILL_MAX = 300  # posts per owner per daily run whose early number is rebuilt from STAT#
+HIT_MAX_AGE = timedelta(days=14)  # a hit found later than this after its post's postedAt starts no follow-up
+VIRAL_SOURCE_KEPT = timedelta(days=13)  # same as contentrewards.fit.SOURCE_KEPT (jobs/*/source/* live 14 days)
+FOLLOW_UPS_PER_DAY = 3  # automatic follow-up starts per owner per UTC day
+FOLLOW_UPS_PER_CREATOR_DAY = 1
+FOLLOW_UPS_AT_ONCE = 1  # follow-up jobs making at once
+AUTO_BUSY_JOBS = 2  # none starts while the owner has this many queued/running jobs
+FOLLOW_UP_TRIES = 2  # job starts per hit (the first plus one retry)
+QUEUED_FOR = timedelta(days=7)  # a hit still queued 7 days after foundAt -> "expired"
+VIRAL_LIST_DAYS = 14  # GET /v1/viral: hits found in the last 14 days ...
+VIRAL_LIST_MAX = 3  # ... at most 3

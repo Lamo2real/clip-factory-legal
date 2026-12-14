@@ -120,6 +120,12 @@ export const TREES: Tree[] = [
         icon: "sparkle",
         apples: [
           {
+            id: "viral-more",
+            name: "Make more like a hit",
+            leaf: "When a clip goes viral, it makes 1 more for Review.",
+            words: ["viral", "hit", "blew up", "went viral", "more like it", "copy", "similar", "follow-up"],
+          },
+          {
             id: "what-it-learned",
             name: "What it learned",
             leaf: "Lessons from clips that did much better than normal. Turn one off or delete it.",
@@ -337,7 +343,7 @@ export const TREES: Tree[] = [
           {
             id: "auto-post-next",
             name: "Next up",
-            leaf: "The oldest clips in Review go first.",
+            leaf: "Clips like your hits go first. Then the oldest.",
             words: ["queue", "line", "order", "oldest", "next", "throw away", "decline"],
           },
           {
@@ -626,6 +632,12 @@ export const TREES: Tree[] = [
             name: "Ready to earn",
             leaf: "When an app's money program is close or ready.",
             words: ["monetized", "monetization", "partner program", "creator rewards", "can I earn", "ready to earn", "make money"],
+          },
+          {
+            id: "notify-viral",
+            name: "A clip is a hit",
+            leaf: "When a clip goes viral and 1 more like it is on the way.",
+            words: ["viral", "hit", "blew up", "went viral", "trending"],
           },
           {
             id: "notify-badge",

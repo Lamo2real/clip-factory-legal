@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import db, posts, recent_views
+from .. import db, early, posts, recent_views
 from ..clock import Clock, iso, parse, utcnow
 from ..log import log
 from ..platforms import NotConnectedError, PublishError, StatsBatch, adapter_for, label
@@ -64,6 +64,7 @@ class RefreshReport:
     errors: dict[str, str] = field(default_factory=dict)
     blocked: list[str] = field(default_factory=list)
     requests: int = 0
+    early: set[str] = field(default_factory=set)  # §77: owners (userIds) with a newly frozen early number
 
     def mark(self, items: Iterable[Item], outcome: str) -> None:
         for item in items:
@@ -139,7 +140,15 @@ def _in_window(post: Item) -> bool:
     return post.get("gsi2pk") == db.STATS_GSI_PK
 
 
-def write_result(deps: StatsDeps, post: Item, fast: Item | None, slow: Item | None, now: datetime) -> Item:
+def write_result(
+    deps: StatsDeps,
+    post: Item,
+    fast: Item | None,
+    slow: Item | None,
+    now: datetime,
+    *,
+    report: RefreshReport | None = None,
+) -> Item:
     cfg = deps.config
     platform = str(post["platform"])
     old = post.get("metrics") if isinstance(post.get("metrics"), dict) else None
@@ -183,7 +192,20 @@ def write_result(deps: StatsDeps, post: Item, fast: Item | None, slow: Item | No
         deps.store.update(post["pk"], post["sk"], sets, remove=remove, add=add)
     except db.ConditionFailed:
         log("warning", "stats.post_gone", postId=post.get("postId"))
+        return metrics
+    _early(deps, post, metrics, now, report)
     return metrics
+
+
+def _early(deps: StatsDeps, post: Item, metrics: Item, now: datetime, report: RefreshReport | None) -> None:
+    """§77: the post's early number, frozen by the first views read in its window. Never fails the refresh."""
+    try:
+        state = early.freeze_inline(deps.store, post, metrics, now)
+    except Exception as e:
+        log("error", "stats.early_failed", postId=post.get("postId"), error=type(e).__name__)
+        return
+    if state == "frozen" and report is not None and post.get("userId"):
+        report.early.add(str(post["userId"]))
 
 
 def _put_snapshot(deps: StatsDeps, post: Item, metrics: Item, now: datetime, *, final: bool) -> None:
@@ -397,7 +419,7 @@ def _refresh_platform(
             post_id = str(post["postId"])
             fast, slow = batch.results.get(post_id), batch.insights.get(post_id)
             if fast is not None or slow is not None:
-                report.updated[post_id] = write_result(deps, post, fast, slow, now)
+                report.updated[post_id] = write_result(deps, post, fast, slow, now, report=report)
                 report.outcomes[post_id] = "updated"
             elif blocked_at is not None and post_id not in batch.errors:
                 _skip(deps, report, [post], "blocked", now, until=blocked_at)

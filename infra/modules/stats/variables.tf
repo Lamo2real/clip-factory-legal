@@ -118,3 +118,22 @@ variable "permissions_boundary_arn" {
   default     = ""
   description = "Permissions boundary for this module's IAM roles (infra/bootstrap's cf-prod-role-boundary). Empty: none."
 }
+
+# §77 Make more like a hit: cf-prod-learn starts a hit's follow-up job through the job flow.
+variable "job_flow_alias_arn" {
+  type        = string
+  default     = ""
+  description = "§77: the job flow's alias ARN (…:function:NAME:live), cf-prod-learn's JOB_FLOW_ARN. Empty: no env."
+}
+
+variable "job_flow_arn_prefix" {
+  type        = string
+  default     = ""
+  description = "§77: the job flow's unqualified function ARN; cf-prod-learn may invoke \"<arn>:*\". Empty: no grant."
+}
+
+variable "viral_follow_up_enabled" {
+  type        = bool
+  default     = false
+  description = "§77: VIRAL_FOLLOW_UP on/off, cf-prod-learn starting follow-up jobs of hits."
+}

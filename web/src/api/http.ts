@@ -222,6 +222,8 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
         `/money/clips${q({ platforms: query.platforms.join(","), period: query.period, sort: query.sort, cursor: query.cursor, limit: query.limit })}`,
       ),
     getFollowers: () => call("GET", "/followers"),
+    listViral: () => call("GET", "/viral"),
+    makeViral: (clipId) => call("POST", `/viral/${id(clipId)}/make`),
     listFollows: () => call("GET", "/follows"),
     lookupFollow: (text, platform) => call("POST", "/follows/lookup", platform ? { text, platform } : { text }),
     follow: async (platform, platformId) =>

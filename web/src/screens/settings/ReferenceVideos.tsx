@@ -48,6 +48,16 @@ import "../../styles/ref-videos.css";
  * window, or a read, never brings them back. They still count against the 10 until the DELETE goes.
  */
 const hiddenRefs = new Set<string>();
+
+/** The small tag of a reference Clip Factory made from the owner's hit (§77), or null on the owner's own. */
+export function refHitTag(v: Pick<RefVideo, "origin">): string | null {
+  return v.origin?.kind === "viral" ? "Hit" : null;
+}
+
+/** The owner's own references: one made from a hit never takes one of his 10 (§77). */
+export function ownRefCount(list: readonly Pick<RefVideo, "origin">[] | null | undefined): number {
+  return (list ?? []).filter((v) => !v.origin).length;
+}
 /** Each open card's re-read, run when an Undo ends (put back, or deleted). */
 const rereads = new Set<() => void>();
 const reread = () => rereads.forEach((fn) => fn());
@@ -195,7 +205,7 @@ export function ReferenceVideos() {
 
   /** Videos there now: listed, going up, and deleted with their Undo still open (the API keeps those until then). */
   const have = useCallback(
-    () => (list.current?.length ?? 0) + busyCount.current + hidden.current.size,
+    () => ownRefCount(list.current) + busyCount.current + hidden.current.size,
     [],
   );
 
@@ -267,7 +277,7 @@ export function ReferenceVideos() {
     [put],
   );
 
-  const count = (videos?.length ?? 0) + uploading.length;
+  const count = ownRefCount(videos) + uploading.length;
 
   // The whole card is the drop box: several videos at once.
   const drop = useFileDrop({
@@ -337,7 +347,7 @@ export function ReferenceVideos() {
           </p>
         ) : null}
         {videos === null && !error ? <Skeleton className="line-skel" /> : null}
-        {count > 0 ? (
+        {(videos?.length ?? 0) + uploading.length > 0 ? (
           <ul className="ref-list" aria-label="Your reference videos">
             {uploading.map((u) => (
               <li key={u.id} className="ref-row is-up" data-ref-uploading="">
@@ -416,6 +426,7 @@ function RefRow({
       <span className="ref-row__main">
         <span className="ref-row__head">
           <span className="ref-row__name user-text">{v.name}</span>
+          {refHitTag(v) ? <Pill tone="neutral">{refHitTag(v)}</Pill> : null}
           <Pill
             tone={refStatusTone(v.status)}
             icon={v.status === "ready" ? "check" : undefined}

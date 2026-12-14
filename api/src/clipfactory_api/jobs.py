@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
@@ -46,6 +47,9 @@ INTERNAL_FIELDS = (
     # §39.3: a campaign copy's moment (clipId, jobId, sourceStart, sourceEnd, layout, momentType, hook, pickedFor,
     # sourceKey) for the agent; the public remakeOf {clipId, jobId}, sourceLanguage and source.channelKeys go out.
     "remake",
+    # §77: a follow-up of a hit (the hit's clip, job, post, numbers, blueprint, reference id and the parts to avoid) for
+    # the agent; the public followUpOf {clipId, jobId, postId, platform} goes out.
+    "followUp",
 )
 
 START_FAILED = "Could not start. Press Try again."
@@ -143,6 +147,57 @@ def live_lines(store: db.Store, user_id: str, jobs: list[Item]) -> dict[str, Ite
         return {}
     rows = store.query_all(db.user_pk(user_id), "JOBLIVE#")
     return {str(r.get("jobId")): r for r in rows if r.get("jobId")}
+
+
+def new_job_item(
+    user_id: str,
+    *,
+    job_id: str,
+    source: Item,
+    target: Mapping[str, int],
+    notes: str | None,
+    mac_up: bool,
+    campaign: tuple[Item, str | None] | None = None,
+    extra: Mapping[str, Any] | None = None,
+    now: str,
+) -> Item:
+    """A new ``queued`` job item, not saved yet: ``POST /v1/jobs``, the Content Rewards copy (§39.3) and a hit's
+    follow-up (§77) all build it here. ``campaign`` is ``contentrewards.jobs.prepare``'s answer; ``extra`` adds the
+    caller's own fields (``remakeOf`` and ``remake``, ``followUpOf`` and ``followUp``, ``sourceLanguage``, ...)."""
+    item: Item = {
+        "pk": db.user_pk(user_id),
+        "sk": db.job_sk(job_id),
+        "type": "job",
+        "userId": user_id,
+        "jobId": job_id,
+        "status": "queued",
+        "source": source,
+        "clipTarget": dict(target),
+        "steps": new_steps(),
+        "progress": 0,
+        "clipCount": 0,
+        "createdAt": now,
+        "updatedAt": now,
+        "sessionId": new_session_id(job_id),
+        "heartbeatAt": now,
+        "flowRun": 1,
+    }
+    if notes:
+        item["notes"] = notes
+    if campaign is not None:
+        snapshot, note = campaign
+        item["campaignId"] = snapshot["campaignId"]
+        item["campaign"] = snapshot  # internal JobCampaign: never returned (INTERNAL_FIELDS)
+        if note:
+            item["campaignNote"] = note
+    if source["type"] == "link" and source["platform"] == "youtube":
+        from . import macfetch
+
+        # Blocked by YouTube, the job waits for the owner's Mac instead of failing (§35); the agent checks for this map.
+        item["macFetch"] = macfetch.new_map(up=mac_up)
+    if extra:
+        item.update(extra)
+    return item
 
 
 def start(store: db.Store, flows: FlowClient, job: Item, now: str) -> Item:

@@ -81,16 +81,25 @@ def robust_z(views: float, baseline: Sequence[float]) -> float:
     return (math.log1p(max(0.0, views)) - center) / (MAD_SCALE * max(mad, MAD_FLOOR))
 
 
-def is_winner(views: float, baseline: Sequence[float], *, raw_views: int | None = None) -> bool:
-    """``raw_views``: the post's real day-7 views when ``views`` is a scaled value (the owner-wide fallback)."""
+def is_winner(
+    views: float,
+    baseline: Sequence[float],
+    *,
+    raw_views: int | None = None,
+    ratio: float = WINNER_RATIO,
+    z: float = WINNER_Z,
+    min_views: int = WINNER_MIN_VIEWS,
+) -> bool:
+    """``raw_views``: the post's real day-7 views when ``views`` is a scaled value (the owner-wide fallback).
+    ``ratio``, ``z`` and ``min_views`` default to the day-7 rules; the early viral check (§77) passes stricter ones."""
     if len(baseline) < MIN_BASELINE:
         return False
-    if (views if raw_views is None else raw_views) < WINNER_MIN_VIEWS:
+    if (views if raw_views is None else raw_views) < min_views:
         return False
     mid = median(baseline)
     if mid < BASELINE_MIN_MEDIAN:
         return False
-    return views > mid and views >= WINNER_RATIO * mid and robust_z(views, baseline) >= WINNER_Z
+    return views > mid and views >= ratio * mid and robust_z(views, baseline) >= z
 
 
 def pooled(pool: Sequence[Measured], m: Measured) -> tuple[float, list[float], float] | None:
@@ -126,8 +135,16 @@ def recent(measured: Iterable[Measured], now: datetime) -> list[Measured]:
     return [m for m in measured if m.posted_at >= since]
 
 
-def judge(measured: Sequence[Measured]) -> dict[str, Verdict]:
-    """A verdict for every post (by post id). ``measured`` must already be limited to the last 90 days."""
+def judge(
+    measured: Sequence[Measured],
+    *,
+    ratio: float = WINNER_RATIO,
+    z: float = WINNER_Z,
+    min_views: int = WINNER_MIN_VIEWS,
+) -> dict[str, Verdict]:
+    """A verdict for every post (by post id). ``measured`` must already be limited to the last 90 days. The keyword
+    rules go to ``is_winner`` (the day-7 defaults unless the early viral check passes its own, §77)."""
+    rules: dict[str, Any] = {"ratio": ratio, "z": z, "min_views": min_views}
     out: dict[str, Verdict] = {}
     by_platform: dict[str, list[Measured]] = {}
     for m in measured:
@@ -136,12 +153,14 @@ def judge(measured: Sequence[Measured]) -> dict[str, Verdict]:
         for m in pool:
             own = [q.views for q in pool if m.creator_key and q.creator_key == m.creator_key and q.clip_id != m.clip_id]
             if len(own) >= MIN_BASELINE:
-                out[m.post_id] = Verdict("creator", is_winner(m.views, own), len(own), median(own))
+                out[m.post_id] = Verdict("creator", is_winner(m.views, own, **rules), len(own), median(own))
                 continue
             fair = pooled(pool, m)
             if fair is not None:
                 scaled, base, own_median = fair
-                out[m.post_id] = Verdict("all", is_winner(scaled, base, raw_views=m.views), len(base), own_median)
+                out[m.post_id] = Verdict(
+                    "all", is_winner(scaled, base, raw_views=m.views, **rules), len(base), own_median
+                )
             else:
                 out[m.post_id] = Verdict(None, False, sum(1 for q in pool if q.clip_id != m.clip_id), None)
     return out

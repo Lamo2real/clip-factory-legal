@@ -32,6 +32,7 @@ def run_tick(deps: StatsDeps, now: datetime) -> dict[str, Any]:
         blocked=",".join(blocked),
         errors=len(report.errors),
         deferred=deferred,
+        early=len(report.early),
     )
     return {
         "posts": len(items),
@@ -40,4 +41,5 @@ def run_tick(deps: StatsDeps, now: datetime) -> dict[str, Any]:
         "blocked": blocked,
         "errors": len(report.errors),
         "deferred": deferred,
+        "earlyOwners": sorted(report.early),  # §77: the handler asks cf-prod-learn to look at these owners now
     }

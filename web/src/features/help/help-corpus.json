@@ -1,5 +1,5 @@
 {
-  "version": "1d09c99d8e94",
+  "version": "18d236a96ece",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -28,6 +28,7 @@
     "src/screens/clip/ClipPerformance.tsx",
     "src/screens/home/CampaignsRow.tsx",
     "src/screens/home/FollowersTile.tsx",
+    "src/screens/home/HitsTile.tsx",
     "src/screens/home/Home.tsx",
     "src/screens/home/MoneyTile.tsx",
     "src/screens/home/NewJobForm.tsx",
@@ -1546,6 +1547,43 @@
           "to": "/settings/clip-making/learned",
           "highlight": [
             "what-it-learned"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "viral-follow-up",
+      "kind": "guide",
+      "route": "/settings/clip-making/learned",
+      "where": "Settings › Clip making › What it learned",
+      "title": "When a clip goes viral, make one more like it",
+      "keywords": [
+        "hit",
+        "a hit",
+        "viral",
+        "went viral",
+        "goes viral",
+        "make more like a hit",
+        "similar clip",
+        "one more like it",
+        "like your hit",
+        "new edit of your hit",
+        "copy my best clip"
+      ],
+      "answer": "A hit is a posted clip that got far more views than normal on one app, soon after posting or by day 7. Clip Factory then makes 1 more clip like it and puts it in **Review**. Home shows it under **A hit!**. Nothing posts without you or your own auto-posting.",
+      "steps": [
+        "Open **Settings**.",
+        "Tap **Clip making**.",
+        "Tap **What it learned**.",
+        "Turn **Make more like a hit** on or off."
+      ],
+      "actions": [
+        {
+          "id": "viral-follow-up:open",
+          "label": "Open What it learned",
+          "to": "/settings/clip-making/learned",
+          "highlight": [
+            "viral-more"
           ]
         }
       ]
@@ -4663,6 +4701,7 @@
         "set",
         "up",
         "posting",
+        "hit",
         "worth",
         "ready",
         "review",
@@ -4679,8 +4718,7 @@
         "source",
         "clear",
         "link",
-        "progress",
-        "many"
+        "progress"
       ],
       "answer": "Paste a link. Clip Factory makes short clips. You pick the best ones.",
       "steps": [
@@ -5416,6 +5454,7 @@
       "where": "Settings › Clip making › What it learned",
       "title": "What it learned",
       "keywords": [
+        "Make more like a hit",
         "What it learned"
       ],
       "answer": "Lessons from your clips that did best.",
@@ -5429,6 +5468,43 @@
           "label": "Open What it learned",
           "to": "/settings/clip-making/learned"
         }
+      ]
+    },
+    {
+      "id": "apple-viral-more",
+      "kind": "apple",
+      "route": "/settings/clip-making/learned",
+      "hash": "viral-more",
+      "where": "Settings › Clip making › What it learned",
+      "title": "Make more like a hit",
+      "keywords": [
+        "viral",
+        "hit",
+        "blew up",
+        "went viral",
+        "more like it",
+        "copy",
+        "similar",
+        "follow-up"
+      ],
+      "answer": "When a clip goes viral, it makes 1 more for Review.",
+      "steps": [
+        "Tap **Settings**.",
+        "Tap **Clip making**, then **What it learned**.",
+        "Find **Make more like a hit**."
+      ],
+      "actions": [
+        {
+          "id": "apple-viral-more:open",
+          "label": "Open What it learned",
+          "to": "/settings/clip-making/learned#viral-more",
+          "highlight": [
+            "viral-more"
+          ]
+        }
+      ],
+      "highlight": [
+        "viral-more"
       ]
     },
     {
@@ -6541,7 +6617,7 @@
         "throw away",
         "decline"
       ],
-      "answer": "The oldest clips in Review go first.",
+      "answer": "Clips like your hits go first. Then the oldest.",
       "steps": [
         "Tap **Settings**.",
         "Tap **Posting**, then **Auto-posting**.",
@@ -7751,6 +7827,7 @@
         "Content Rewards news",
         "Money on hold or sent to your bank",
         "Ready to earn",
+        "A clip is a hit",
         "Number on the app icon",
         "Lock Screen widget",
         "Send a test"
@@ -8052,6 +8129,40 @@
       ],
       "highlight": [
         "notify-earning"
+      ]
+    },
+    {
+      "id": "apple-notify-viral",
+      "kind": "apple",
+      "route": "/settings/app/notifications",
+      "hash": "notify-viral",
+      "where": "Settings › App & account › Notifications",
+      "title": "A clip is a hit",
+      "keywords": [
+        "viral",
+        "hit",
+        "blew up",
+        "went viral",
+        "trending"
+      ],
+      "answer": "When a clip goes viral and 1 more like it is on the way.",
+      "steps": [
+        "Tap **Settings**.",
+        "Tap **App & account**, then **Notifications**.",
+        "Find **A clip is a hit**."
+      ],
+      "actions": [
+        {
+          "id": "apple-notify-viral:open",
+          "label": "Open Notifications",
+          "to": "/settings/app/notifications#notify-viral",
+          "highlight": [
+            "notify-viral"
+          ]
+        }
+      ],
+      "highlight": [
+        "notify-viral"
       ]
     },
     {

@@ -8,6 +8,9 @@
 #                  Once a day (05:00 UTC, its own EventBridge rule) it also learns from the clips that did far better
 #                  than normal 7 days after posting (§16.12): no new winners, no model call.
 #                  Like every model call it gets the owner's skills (§18.6), read from skills/* in the media bucket.
+#                  §77 Make more like a hit: cf-prod-stats invokes it ({"action": "viral"}) when a post's early number
+#                  froze; it judges the hit and, while VIRAL_FOLLOW_UP is on, starts one follow-up job through the job
+#                  flow's alias (JOB_FLOW_ARN, the StartJobFlow grant). The clip lands in Review; nothing is posted.
 #   cf-prod-follow-tick  Follow creators (§24.3): every 5 minutes it refreshes who is live, fills in creators' names and
 #                  pictures, keeps Twitch/Kick webhook subscriptions right (once per creator) and notices finished
 #                  streams and new uploads (WATCH items). It never starts a job (part 2 does). A DynamoDB lease keeps
@@ -57,6 +60,8 @@ locals {
         # §41.5: when a finder look is due, the tick starts cf-prod-campaigns {"action": "find", "why": "schedule"}
         # through the Campaigns grant below (no new schedule, no new grant). Off: the tick never starts a look.
         CR_FINDER = var.cr_finder_enabled ? "on" : "off"
+        # §77: owners with a new early number go to cf-prod-learn ({"action": "viral"}, the Learn grant below).
+        LEARN_FUNCTION_ARN = "${local.arn_prefix}-learn"
       }, var.campaigns_function_arn == "" ? {} : { CAMPAIGNS_FUNCTION_ARN = var.campaigns_function_arn })
       # A missed tick is covered by the next one; a manual refresh is pressed again. Never retry (budgets).
       max_retries   = 0
@@ -68,14 +73,16 @@ locals {
       # The daily run stops starting new work after DAILY_BUDGET_SECONDS (720, api/.../learning_rules.py), so a few
       # creators' model calls fit. Changed in place (no replace).
       timeout = 900
-      env = {
+      env = merge({
         TABLE_NAME     = var.table_name
         MEDIA_BUCKET   = var.media_bucket
         MODEL_ID       = var.model_id
         EMBED_MODEL_ID = var.embed_model_id
         VECTOR_BUCKET  = var.vector_bucket
         VECTOR_INDEX   = var.vector_index
-      }
+        # §77: the kill switch of follow-up jobs. Off: hits are judged and recorded, none starts.
+        VIRAL_FOLLOW_UP = var.viral_follow_up_enabled ? "on" : "off"
+      }, var.job_flow_alias_arn == "" ? {} : { JOB_FLOW_ARN = var.job_flow_alias_arn })
       # learn_week is idempotent per WEEK revision (a superseded run writes nothing) and the daily run is idempotent
       # (frozen posts, seen winners and fixed lesson ids), so one retry is safe.
       max_retries   = 1
@@ -115,8 +122,11 @@ locals {
       # §38.12: a campaign whose brief changed starts a rules read (InvocationType=Event, unqualified). §41.5: the
       # same grant starts the campaign finder's scheduled look.
       { Sid = "Campaigns", Action = ["lambda:InvokeFunction"], Resource = [var.campaigns_function_arn] },
+      ], [
+      # §77: an owner whose post just got its early number goes to cf-prod-learn (InvocationType=Event, unqualified).
+      { Sid = "Learn", Action = ["lambda:InvokeFunction"], Resource = ["${local.arn_prefix}-learn"] },
     ])
-    learn = [
+    learn = concat([
       # The WEEK item, the week's clips and posts, the "Best of week" learning (put, or deleted when no picks).
       # Daily (§16.12): owners through gsi2 STATS (Query, never Scan), posts, STAT# snapshots, clips, jobs, LESSON#
       # items and the LEARNSTATE item.
@@ -127,7 +137,10 @@ locals {
       { Sid = "Vectors", Action = ["s3vectors:GetVectors", "s3vectors:PutVectors"], Resource = [var.vector_index_arn] },
       # Read the owner's skills for the weekly learning call (§18.6): keys come from the table, so no s3:ListBucket.
       { Sid = "Skills", Action = ["s3:GetObject"], Resource = ["${var.media_bucket_arn}/skills/*"] },
-    ]
+      ], var.job_flow_arn_prefix == "" ? [] : [
+      # §77: a hit's follow-up job starts its durable job flow on the alias (the same Invoke cf-prod-api makes).
+      { Sid = "StartJobFlow", Action = ["lambda:InvokeFunction"], Resource = ["${var.job_flow_arn_prefix}:*"] },
+    ])
     follow-tick = [
       # FOLLOWED, CREATOR, WATCH, FOLLOWMETER and the FOLLOWTICK lease (Query, never Scan); the owner's FOLLOW# items.
       # No DeleteItem: the tick never deletes anything. LeadingKeys keeps it off every other owner item (jobs, clips,

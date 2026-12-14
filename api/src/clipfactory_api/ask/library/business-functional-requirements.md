@@ -720,3 +720,14 @@ them as original. (§55, ADR-111)
   videos (§68, ADR-128).
 - AC2: With 2 or more outside photos, Change picture picks another one.
 - AC3: Free: no paid picture model. The photo is never in videos, posts or covers. People do not change.
+
+### BR-42 A hit gets 1 more like it
+- AC1: **Early.** A clip that takes off is seen 1 to 4 days after posting (24 h, or 72 h on Instagram and Facebook),
+  with day 7 as the backstop (§77, ADR-142).
+- AC2: **Any platform.** A hit on any one platform counts; each clip makes at most 1 follow-up.
+- AC3: **Study.** Its moment, hook, start and length steer the next pick, and the hit becomes a reference video for
+  the edit.
+- AC4: **One follow-up.** A new moment from the same video, or a new edit of the same moment; at most 3 a day. Home
+  shows **A hit!**; Settings › What it learned › **Make more like a hit** turns it off.
+- AC5: **Review only.** It goes up only with Upload, or the auto-posting the owner already set (new moments first;
+  new edits wait).

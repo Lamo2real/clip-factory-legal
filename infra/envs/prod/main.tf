@@ -283,6 +283,11 @@ module "stats" {
   campaigns_function_arn  = module.contentrewards.campaigns_function_arn
   # §41.5: the campaign finder's scheduled look rides the same tick (CR_FINDER), on since its switch PR.
   cr_finder_enabled = var.cr_finder_enabled
+  # §77 Make more like a hit: cf-prod-learn starts one follow-up job of a hit through the job flow (module.flows
+  # does not depend on this module, so there is no cycle). In-place changes of the learn and stats roles and envs.
+  job_flow_alias_arn      = module.flows.job_flow_alias_arn
+  job_flow_arn_prefix     = module.flows.function_arns["job-flow"]
+  viral_follow_up_enabled = true
 
   # Every cf-prod-* role carries the deploy role's permissions boundary (docs/DEPLOYMENT.md, infra/bootstrap).
   permissions_boundary_arn = var.role_permissions_boundary_arn

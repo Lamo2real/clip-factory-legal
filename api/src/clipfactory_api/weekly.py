@@ -1,7 +1,9 @@
 """Lambda ``cf-prod-learn``: learn from the owner's "Best this week" picks (docs/CONTRACTS.md §16.6), and once a
 day from the clips that did far better than normal 7 days after posting (``daily.py``, §16.12).
 
-A scheduled EventBridge event (``source == "aws.events"``) runs the daily learning; anything else is a weekly event.
+A scheduled EventBridge event (``source == "aws.events"``) runs the daily learning; ``{"action": "viral", "userId"}``
+(from cf-prod-stats when an early number froze, §77) judges that owner's new early numbers and moves the hits on
+(``viral.run_action``); anything else is a weekly event.
 
 Input ``{"userId", "week", "revision"}`` from ``PUT /v1/weeks/{week}/best``. Every write is tied to that revision,
 so when the owner changes the picks again while this runs, the older run stops and writes nothing.
@@ -25,8 +27,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import daily, db, learn, s3, skill_prompt, weeks
+from . import daily, db, learn, s3, skill_prompt, viral, weeks
 from .clock import Clock, iso, parse, utcnow
+from .flow_client import FlowClient
 from .ids import ulid
 from .learning_rules import BEDROCK_MAX_ATTEMPTS, BEDROCK_READ_TIMEOUT
 from .log import log
@@ -50,6 +53,9 @@ class WeeklyDeps:
     # The daily run's own Bedrock client with tighter time limits (learning_rules.BEDROCK_READ_TIMEOUT and
     # BEDROCK_MAX_ATTEMPTS), so one model call can never outlast the run's time budget. None: ``bedrock``.
     daily_bedrock: Any = None
+    # §77: starts the follow-up jobs of hits (``JOB_FLOW_ARN``, the job flow's alias). None: hits are recorded, none
+    # starts.
+    flows: FlowClient | None = None
 
 
 def _done(week: str, outcome: str) -> dict[str, str]:
@@ -189,8 +195,11 @@ def handle(event: Any, deps: WeeklyDeps) -> dict[str, Any]:
                 clock=deps.clock,
                 sleep=deps.sleep,
                 builtins=deps.builtins,
+                flows=deps.flows,
             )
         )
+    if isinstance(event, dict) and event.get("action") == "viral":
+        return _viral(event, deps)
     if not isinstance(event, dict):
         log("error", "weekly.bad_event")
         return {"week": "", "outcome": "bad_event"}
@@ -204,6 +213,17 @@ def handle(event: Any, deps: WeeklyDeps) -> dict[str, Any]:
         log("error", "weekly.bad_event")
         return {"week": str(week or ""), "outcome": "bad_event"}
     return learn_week(deps, user_id, week, revision)
+
+
+def _viral(event: dict[str, Any], deps: WeeklyDeps) -> dict[str, Any]:
+    """§77: one owner's new early numbers, judged now (the stats poller's kick)."""
+    user_id = event.get("userId")
+    if not (isinstance(user_id, str) and user_id):
+        log("error", "weekly.bad_event")
+        return {"action": "viral", "outcome": "bad_event"}
+    outcome = viral.run_action(deps.store, deps.flows, user_id, deps.clock())
+    log("info", "viral.action", outcome=outcome)
+    return {"action": "viral", "outcome": outcome}
 
 
 _deps: WeeklyDeps | None = None
@@ -241,7 +261,13 @@ def _from_env() -> WeeklyDeps:
             env["VECTOR_INDEX"],
             env.get("EMBED_MODEL_ID", vectors.DEFAULT_EMBED_MODEL),
         )
+    flows = None
+    if env.get("JOB_FLOW_ARN"):
+        from . import flow_client
+
+        flows = FlowClient(flow_client.make_client(reg), env["JOB_FLOW_ARN"], "")
     return WeeklyDeps(
+        flows=flows,
         store=db.Store(table(env["TABLE_NAME"])),
         bedrock=bedrock,
         model_id=env["MODEL_ID"],
