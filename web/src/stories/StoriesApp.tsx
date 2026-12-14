@@ -26,7 +26,7 @@ import { loadStoriesApi, setStoriesApi, storiesApiLoaded } from "./api/client.ts
 import { GlideCalm } from "../components/Glide.tsx";
 import { AWAY_RAN_OUT, takeParkedStoriesAway, takeParkedStoriesForce, takeParkedStoriesGo, useAppPane } from "./pane.tsx";
 import { THEME_COLOUR, useStoriesBackground } from "./look.ts";
-import { TAB_ORB } from "./glass/index.ts";
+import { Count, TAB_ORB } from "./glass/index.ts";
 import { followStoriesClicks, storiesReduceMotion } from "./prefs.ts";
 import type { StoriesApi, Workspace } from "./api/types.ts";
 import { storiesHref, type StoriesPage } from "./routes.ts";
@@ -280,7 +280,8 @@ function ReviewCountFor({ ws }: { ws: string }) {
   if (n <= 0) return null;
   return (
     <span className="st-count" aria-label={`${n} waiting`}>
-      {n > 99 ? "99+" : n}
+      {/* It counts to a new number (§79 C1); the label says it at once. */}
+      {n > 99 ? "99+" : <Count value={n} />}
     </span>
   );
 }

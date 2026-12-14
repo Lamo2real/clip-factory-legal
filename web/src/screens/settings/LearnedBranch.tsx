@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api } from "../../api/index.ts";
 import { useSession } from "../../app/session.tsx";
 import { Icon } from "../../components/Icon.tsx";
+import { Roll } from "../../components/Roll.tsx";
 import { friendlyMessage } from "../../api/errors.ts";
 import type { Lesson, LessonCreator, LessonEvidence, LessonStatus, LessonsView, Platform, Settings } from "../../api/types.ts";
 import { Sheet } from "../../components/Sheet.tsx";
@@ -91,7 +92,11 @@ export function LearnedBranch() {
     <>
       <ViralSwitch />
       <Panel>
-        <Apple id="what-it-learned" wide>
+        <Apple
+          id="what-it-learned"
+          wide
+          aside={data?.lessons.length ? <span className="apple__count"><Roll n={data.lessons.length} text={String(data.lessons.length)} pop /></span> : undefined}
+        >
           <p className="learned__intro">{LEARNED_INTRO}</p>
           {error && !data ? <ErrorPanel message={error} onRetry={reload} /> : null}
           {!data && !error ? <Skeleton className="line-skel" /> : null}

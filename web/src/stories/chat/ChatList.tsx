@@ -1,8 +1,9 @@
 // The list of conversations (docs/CONTRACTS.md §45.27: history stays with each conversation; rename, delete).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { A } from "../../components/ui.tsx";
 import { staggerStyle } from "../../lib/drawIn.tsx";
 import type { Conversation } from "../api/types.ts";
+import { useStFlip, useStLeave } from "../motion.ts";
 import { storiesHref } from "../routes.ts";
 import { Btn, ago } from "./kit.tsx";
 import { knownProjectName, PROJECT_WORD } from "./project.ts";
@@ -19,6 +20,10 @@ export function ChatList({
   onDelete: (conv: Conversation) => void;
 }) {
   const [editing, setEditing] = useState<{ convId: string; title: string; problem: string | null } | null>(null);
+  // A deleted chat leaves (it fades and rises a touch) and the chats under it slide up into its place (§79 C2).
+  const list = useRef<HTMLUListElement>(null);
+  const { leaveClass, leave } = useStLeave<string>();
+  useStFlip(list, conversations.map((c) => c.convId).join("|"));
 
   async function save() {
     if (!editing) return;
@@ -31,13 +36,13 @@ export function ChatList({
 
   return (
     // The rows lift into place in reading order when the list arrives (draw.css .lift-stagger, the wait capped).
-    <ul className="st-chat-list lift-stagger" aria-label="Your chats">
+    <ul ref={list} className="st-chat-list lift-stagger" aria-label="Your chats">
       {conversations.map((c, i) => {
         const about = c.projectRef ? `${PROJECT_WORD[c.projectRef.kind]}: ${knownProjectName(c.projectRef) ?? "…"}` : null;
         const when = ago(c.lastMessageAt ?? c.createdAt);
         if (editing?.convId === c.convId)
           return (
-            <li key={c.convId} className="st-chat-row is-editing" style={staggerStyle(i)}>
+            <li key={c.convId} data-st-flip={c.convId} className="st-chat-row is-editing" style={staggerStyle(i)}>
               <label className="st-chat-field">
                 <span className="st-chat-field__label">New name</span>
                 <input
@@ -68,13 +73,13 @@ export function ChatList({
             </li>
           );
         return (
-          <li key={c.convId} className={`st-chat-row${c.convId === activeId ? " is-on" : ""}`} style={staggerStyle(i)}>
+          <li key={c.convId} data-st-flip={c.convId} className={`st-chat-row${c.convId === activeId ? " is-on" : ""}${leaveClass(c.convId)}`} style={staggerStyle(i)}>
             <A href={storiesHref({ name: "chat_conv", convId: c.convId })} className="st-chat-row__main" aria-current={c.convId === activeId ? "page" : undefined}>
               <span className="st-chat-row__title">{c.title}</span>
               <span className="st-chat-row__line">{[about, when].filter(Boolean).join(" · ")}</span>
             </A>
             <Btn quiet icon="pencil" label={`Rename ${c.title}`} onClick={() => setEditing({ convId: c.convId, title: c.title, problem: null })} />
-            <Btn quiet icon="trash" label={`Delete ${c.title}`} onClick={() => onDelete(c)} />
+            <Btn quiet icon="trash" label={`Delete ${c.title}`} onClick={() => leave(c.convId, () => onDelete(c))} />
           </li>
         );
       })}

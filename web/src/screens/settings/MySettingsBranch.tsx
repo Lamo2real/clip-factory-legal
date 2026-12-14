@@ -50,7 +50,7 @@ export function MySettingsBranch() {
   return (
     <Panel>
       <p className="callout preset-page__note">
-        <Icon name="sparkle" size={18} />
+        <Icon name="sliders" size={18} />
         <span>
           {macPosts ? (
             <>Every clip on Review starts on these, TikTok too, except campaign clips.</>

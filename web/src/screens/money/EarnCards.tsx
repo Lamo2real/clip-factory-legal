@@ -4,8 +4,9 @@
 // only draws them. Celebrations ("You can join YouTube Partner Program!") play once through useMoney, never here.
 // No money amounts (they're elsewhere on this page). Loading draws a skeleton; an error, or an API from before this
 // change (no card has `ready`), draws nothing.
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { MoneyCard, MoneyGoal, MoneyReadyStatus, Platform } from "../../api/types.ts";
+import { DoneTick } from "../../components/DoneTick.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { Pill, Skeleton, type Tone } from "../../components/ui.tsx";
@@ -13,6 +14,42 @@ import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { capitalise, fraction, goalText } from "../../lib/money.ts";
 import { plainShort } from "../../lib/moneyDash.ts";
 import { useMoney } from "../../lib/useMoney.ts";
+import { celebrate } from "../../lib/celebrate.ts";
+import { seenOnce, wasSeen } from "../../lib/seenOnce.ts";
+
+/** How long a first-time Ready card keeps its light: the whole win beat (--t-celebrate). */
+export const EARN_WIN_MS = 1400;
+
+/**
+ * §79 M3: the first time ever a card says Ready (per app), and only once it is on screen, it celebrates once: the
+ * crop marks and pixel burst from the card, the drawn tick in its pill and one light that fades. Then it rests with a
+ * quiet rim, never a halo that stays. Not a tap, so no sound. Calm motion: the tick is simply there, no burst.
+ */
+function useEarnWin(ref: RefObject<HTMLElement | null>, platform: string, ready: boolean): { played: boolean; lit: boolean } {
+  const [played, setPlayed] = useState(false);
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    const key = `earn-${platform}`;
+    if (!ready || !el || wasSeen(key) || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting) || document.hidden) return;
+      io.disconnect();
+      if (!seenOnce(key)) return;
+      setPlayed(true);
+      setLit(true);
+      celebrate(el, { size: "medium" });
+    }, { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, platform, ready]);
+  useEffect(() => {
+    if (!lit) return;
+    const t = setTimeout(() => setLit(false), EARN_WIN_MS);
+    return () => clearTimeout(t);
+  }, [lit]);
+  return { played, lit };
+}
 
 export const EARN_TITLE = "Can I earn?";
 export const CANT_SEE = "Can't see this yet";
@@ -102,8 +139,11 @@ function EarnCard({ card }: { card: MoneyCard }) {
   const notes = [...card.goals, ...card.more].map((g) => [g.note, g.help].filter(Boolean).join(" ")).filter(Boolean);
   const sources = ready.sources.filter((u) => /^https:\/\//.test(u));
   const nextUrl = ready.nextUrl && /^https:\/\//.test(ready.nextUrl) ? ready.nextUrl : undefined;
+  const ref = useRef<HTMLElement | null>(null);
+  const { played, lit } = useEarnWin(ref, card.platform, ready.status === "ready");
+  const good = ready.status === "ready" || ready.status === "joined";
   return (
-    <article className={`earn-card glass is-${ready.status}`} data-earn={card.platform} data-earn-status={ready.status} aria-labelledby={`${id}-t`}>
+    <article ref={ref} className={`earn-card glass is-${ready.status}${lit ? " is-win" : ""}`} data-earn={card.platform} data-earn-status={ready.status} aria-labelledby={`${id}-t`}>
       <header className="earn-card__head">
         <span className={`money-card__mark is-${card.platform}`} aria-hidden="true">
           <PlatformMark platform={card.platform} size={20} />
@@ -113,9 +153,17 @@ function EarnCard({ card }: { card: MoneyCard }) {
           {card.programme}
         </h3>
         <span className="earn-card__pill">
-          <Pill tone={READY_TONE[ready.status]} icon={ready.status === "ready" || ready.status === "joined" ? "checkCircle" : undefined}>
-            {ready.word}
-          </Pill>
+          {played ? (
+            // The drawn tick stays where it landed (the win played once; this tick now just says done).
+            <Pill tone={READY_TONE[ready.status]}>
+              <DoneTick size={15} className="earn-card__tick" />
+              {ready.word}
+            </Pill>
+          ) : (
+            <Pill tone={READY_TONE[ready.status]} icon={good ? "checkCircle" : undefined}>
+              {ready.word}
+            </Pill>
+          )}
         </span>
       </header>
       {goals.length ? <EarnGoals goals={goals} /> : null}

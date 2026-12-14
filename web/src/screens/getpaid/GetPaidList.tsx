@@ -41,7 +41,7 @@ export function ringLabel(card: Pick<GetPaidCard, "name" | "ring">): string {
 function PlaceCard({ card }: { card: GetPaidCard }) {
   const fraction = card.ring.total ? card.ring.done / card.ring.total : 0;
   return (
-    <li className="setup-card-wrap glass gp-card-wrap">
+    <li className="setup-card-wrap glass gp-card-wrap tap">
       <A href={getPaidPath(card.place)} className="setup-card gp-card" data-place={card.place} data-status={card.status} data-help={`getpaid-${card.place}`}>
         <PlaceMark place={card.place} />
         <span className="setup-card__text gp-card__text">
@@ -56,7 +56,7 @@ function PlaceCard({ card }: { card: GetPaidCard }) {
           ) : null}
           {getPaidDone(card.status) ? null : <span className="setup-card__time">{getPaidTime(card.place)}</span>}
         </span>
-        <ProgressRing value={fraction} size={48} stroke={6} label={ringLabel(card)}>
+        <ProgressRing value={fraction} size={48} stroke={6} label={ringLabel(card)} pop>
           {card.ring.total && card.ring.done === card.ring.total ? <Icon name="check" size={18} /> : null}
         </ProgressRing>
         <Icon name="chevronRight" size={20} className="icon setup-card__go" />
@@ -141,7 +141,7 @@ export function YourBank() {
   const reached = cardReachedLines(view);
   const need = needYouCard(view);
   return (
-    <div className="setup-card-wrap glass gp-card-wrap gp-bank-wrap gp-lift" style={BANK_LIFT}>
+    <div className="setup-card-wrap glass gp-card-wrap gp-bank-wrap gp-lift tap" style={BANK_LIFT}>
       <A href={BANK_PATH} className="setup-card gp-bank-card" data-bank={view.status} data-help="getpaid-bank-card">
         <span className="setup-card__mark gp-mark bank-mark" aria-hidden="true">
           <Icon name="card" size={28} />

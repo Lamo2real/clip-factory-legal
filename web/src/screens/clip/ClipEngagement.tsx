@@ -4,6 +4,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, type RefObject }
 import type { ClipPerformance } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
+import { Roll } from "../../components/Roll.tsx";
 import { Segmented } from "../../components/ui.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { compact, full } from "../../lib/metrics.ts";
@@ -58,7 +59,8 @@ function Score({ rate, parts }: { rate: number | null; parts: EngParts }) {
     <div className="perf-eng__score">
       <p className="perf-eng__rate">
         <span className="perf-eng__num" aria-hidden="true" data-eng="rate">
-          {formatRate(rate)}
+          {/* A new rate (another app picked, fresh numbers) rolls to its value (§79); the first is just shown. */}
+          <Roll n={rate} text={formatRate(rate)} />
         </span>
         {word ? (
           <span className="perf-eng__word" aria-hidden="true" data-word={word}>
@@ -80,7 +82,7 @@ function Score({ rate, parts }: { rate: number | null; parts: EngParts }) {
               <li key={r.label} className="perf-eng__part">
                 <span>{r.label}</span>
                 <span className="perf-eng__part-num" aria-hidden="true">
-                  {compact(r.value)}
+                  <Roll n={r.value} text={compact(r.value)} />
                 </span>
                 <span className="sr-only">{full(r.value)}</span>
               </li>

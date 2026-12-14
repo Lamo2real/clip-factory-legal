@@ -259,6 +259,7 @@ describe("one vermilion per screen, per status (§40.1)", () => {
       expect(links).toHaveLength(1);
       expect(links[0]!.getAttribute("href")).toBe(`/settings/posting/getpaid/${p.place}?back=/money`);
       expect(links[0]!.textContent).toBe(gp.rowButton(p.status));
+      expect(links[0]!.getAttribute("aria-label")).toBe(`${gp.rowButton(p.status)}: ${p.name}`);
     }
     expect(gp.rowButton("not_set_up")).toBe("See steps");
     expect(gp.rowButton("on_hold")).toBe("See steps");

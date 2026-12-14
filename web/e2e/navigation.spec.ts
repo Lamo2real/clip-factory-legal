@@ -42,7 +42,7 @@ test("the sidebar collapses to icons on desktop and remembers it", async ({ page
   await expect(sidebar.getByText("Library")).toBeVisible();
   const wide = (await sidebar.boundingBox())!.width;
 
-  await sidebar.getByRole("button", { name: "Collapse menu" }).click();
+  await sidebar.getByRole("button", { name: "Hide menu" }).click();
   await expect(sidebar).toHaveClass(/is-collapsed/);
   // The width animates; wait for it to settle rather than for a fixed time (CI machines are slower).
   await expect.poll(async () => (await sidebar.boundingBox())!.width, { timeout: 10_000 }).toBeLessThan(wide / 2);
@@ -52,7 +52,7 @@ test("the sidebar collapses to icons on desktop and remembers it", async ({ page
   await page.reload();
   await settle(page);
   await expect(page.locator("nav.sidebar")).toHaveClass(/is-collapsed/);
-  await page.locator("nav.sidebar").getByRole("button", { name: "Expand menu" }).click();
+  await page.locator("nav.sidebar").getByRole("button", { name: "Show menu" }).click();
   await expect(page.locator("nav.sidebar")).not.toHaveClass(/is-collapsed/);
 });
 

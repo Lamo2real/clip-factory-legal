@@ -99,8 +99,9 @@
   /* A ghost on the toast: a faint lift; it rises one step with a top light on hover (ADR-87). */
   background: var(--fill-ghost);
   box-shadow: none;
+  /* The press (§79): pushed down to --tap-scale, sprung back on release. */
   transition:
-    transform var(--dur-2) var(--ease-move),
+    transform var(--t-tap) var(--ease-pop),
     box-shadow var(--dur-1) var(--ease-out);
 }
 .toast__undo:hover {
@@ -108,7 +109,7 @@
   box-shadow: var(--light-rim-sm);
 }
 .toast__undo:active {
-  transform: scale(0.94);
+  transform: scale(var(--tap-scale));
   background: var(--fill-press);
   box-shadow: var(--light-press);
 }
@@ -351,11 +352,12 @@ h1.getapp__title {
   width: var(--z6);
   height: var(--z6);
   border-radius: 50%;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.9rem;
   color: #fff;
   background: var(--vermilion-deep);
-  box-shadow: 0 4px 10px -4px rgb(var(--vermilion-rgb) / 0.8);
+  /* A plain drop under it (§79 S7): no coloured glow on a step number. */
+  box-shadow: 0 4px 10px -4px rgb(var(--smoke-rgb) / 0.5);
 }
 .step__text {
   display: grid;
@@ -406,7 +408,9 @@ h1.getapp__title {
   box-shadow: none;
 }
 /* "Tap here": a soft blue glow that breathes. The glow is its own layer that only fades (no box-shadow repaint
-   each frame); it rests unseen, so under calm motion (1 ms, once) it is simply not there. */
+   each frame); it rests unseen, so under calm motion it is simply not there. A teaching cue (§79 G7): it breathes
+   three times when its step comes into view (GetApp.tsx marks the step .is-seen), then rests; it plays again the
+   next time the step comes into view. */
 .art__hit::after {
   content: "";
   position: absolute;
@@ -415,7 +419,17 @@ h1.getapp__title {
   box-shadow: 0 0 12px 3px rgb(10 100 216 / 0.35);
   opacity: 0;
   pointer-events: none;
-  animation: art-pulse 1.8s var(--ease-move) infinite;
+}
+.step.is-seen .art__hit::after {
+  animation: art-pulse 1.8s var(--ease-move) 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step.is-seen .art__hit::after {
+    animation: none;
+  }
+}
+.reduce-motion .step.is-seen .art__hit::after {
+  animation: none;
 }
 @keyframes art-pulse {
   50% {
@@ -581,6 +595,7 @@ h1.getapp__title {
   background: var(--tint-vermilion);
   box-shadow: none;
 }
+/* Live: it turns while the work runs (a loop only while it is busy, §79 G7). */
 .update-bar__spark.is-spinning .icon {
   animation: spark-spin 1.6s var(--ease-out) infinite;
 }
@@ -589,12 +604,13 @@ h1.getapp__title {
   color: var(--green-ink);
   background: var(--tint-leaf);
 }
+/* A whole turn per beat: the arrow-up mark (§79 S4) is upright again where each beat starts. */
 @keyframes spark-spin {
   50% {
-    transform: rotate(90deg) scale(0.86);
+    transform: rotate(180deg) scale(0.86);
   }
   100% {
-    transform: rotate(180deg);
+    transform: rotate(360deg);
   }
 }
 .update-bar__text {
@@ -626,7 +642,7 @@ h1.getapp__title {
   padding: var(--s7) var(--s3);
   border-radius: var(--r4);
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
   background: var(--fill);
   box-shadow: none;
@@ -654,9 +670,30 @@ h1.getapp__title {
   border-radius: inherit;
   transform-origin: left center;
   background: linear-gradient(90deg, var(--vermilion), var(--vermilion) 60%, var(--vermilion-light));
-  box-shadow: 0 0 12px rgb(var(--vermilion-rgb) / 0.55);
-  /* The sweep below moves past the fill's ends: it shows only on the fill. */
+  /* No glow while it works (§79 S4): only the done state glows, green. The sweep below moves past the fill's ends:
+     it shows only on the fill. */
   overflow: hidden;
+}
+/* Done: a leaf layer over the vermilion fades in (opacity only; a gradient is never transitioned). */
+.update-bar__fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--green-leaf), #8cc7a8);
+  opacity: 0;
+  transition: opacity var(--t-quick) var(--ease-settle);
+}
+.update-bar__progress.is-done .update-bar__fill::before {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-bar__fill::before {
+    transition: none;
+  }
+}
+.reduce-motion .update-bar__fill::before {
+  transition: none;
 }
 /* A light sweep running along the fill while it works: a highlight moved with transform (no repaint each frame). */
 .update-bar__fill::after {
@@ -692,9 +729,7 @@ h1.getapp__title {
   }
 }
 .update-bar__progress.is-done .update-bar__fill {
-  background: linear-gradient(90deg, var(--green-leaf), #8cc7a8);
   box-shadow: 0 0 14px rgb(var(--green-leaf-rgb) / 0.6);
-  transition: background 200ms;
 }
 .update-bar__progress.is-done .update-bar__fill::after {
   animation: none;
@@ -760,4 +795,9 @@ h1.getapp__title {
 .update-bar .btn--ghost.update-bar__later:hover:not([aria-disabled="true"]) {
   --btn-veil: 0;
   --btn-lift: 0.09;
+}
+
+/* A done toast's tick (components/DoneTick.tsx) sits where its icon did (components.css .toast > .icon). */
+.toast > .done-tick {
+  margin-top: 1px;
 }

@@ -125,7 +125,7 @@ export function SkillsSection() {
       setData((d) => sortSkills([...(d ?? []).filter((s) => s.skillId !== skill.skillId), skill]));
       // A new skill is a win: success sound, confetti, and the row pops in.
       sounds.play("tap", uploadButton.current);
-      burst(centerOf(uploadButton.current), 90);
+      burst(centerOf(uploadButton.current), 90, { look: "pixel" });
       toast.success("Your skill is ready. Clip Factory will use it every time.");
       markNewSkill(skill.skillId);
     } catch (e) {

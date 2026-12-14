@@ -791,9 +791,31 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 
 /* ---------- Settings › App & account › Ask ---------- */
 .ask-key {
+  position: relative;
   display: grid;
   gap: var(--s2);
   min-width: 0;
+}
+/* The "On" chip pops in once when a key is saved (scale .9 to 1, --ease-pop); on load it is simply there. */
+.ask-key__chip {
+  display: inline-flex;
+}
+.ask-key__chip.is-popping {
+  animation: ask-chip-in var(--t-move) var(--ease-pop);
+}
+@keyframes ask-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-key__chip.is-popping {
+    animation: none;
+  }
+}
+.reduce-motion .ask-key__chip.is-popping {
+  animation: none;
 }
 .ask-key__steps {
   display: grid;
@@ -838,6 +860,12 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   min-height: 1.4em;
   font-size: var(--fs-small);
 }
+/* With nothing to say the message line takes no room (no empty band under the buttons); it stays in the page, so
+   what it says next is still read out. */
+.ask-key__msg:empty {
+  position: absolute;
+  min-height: 0;
+}
 .ask-key__msg.is-ok {
   color: var(--green-ink);
 }
@@ -857,15 +885,65 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 /* A drawn Ask mark (AskMark draw, the panel's head on the first open): its dot fades in after the lines, then
    breathes as every Ask mark does (glide.css). draw.css holds a drawing's shapes still, so the breath comes back here. */
 .ask-mark.draw-in[data-draw="on"] .ask-mark__dot {
-  animation: ask-breathe 2.8s ease-in-out infinite;
+  /* Twice, then it rests (nothing loops unless it is live, §79); it keeps breathing only while Ask thinks. */
+  animation: ask-breathe 2.8s ease-in-out 2;
   animation-delay: calc(var(--draw-delay, 0ms) + var(--draw-last, 0ms) + var(--draw-dur, var(--dur-draw)) * var(--draw-fill-at) + var(--dur-fade));
 }
+/* Thinking or streaming is live: the dot breathes for as long as it lasts (AskMark's own --thinking class, or the
+   panel head's .is-thinking while the shell's prop is not there yet). */
+:is(.ask-mark--thinking, .help-panel__spark.is-thinking .ask-mark) .ask-mark__dot,
+:is(.ask-mark--thinking, .help-panel__spark.is-thinking .ask-mark).draw-in[data-draw="on"] .ask-mark__dot {
+  animation-iteration-count: infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .ask-mark.draw-in .ask-mark__dot {
+  .ask-mark.draw-in .ask-mark__dot,
+  :is(.ask-mark--thinking, .help-panel__spark.is-thinking .ask-mark) .ask-mark__dot {
     animation: none;
   }
 }
-.reduce-motion .ask-mark.draw-in .ask-mark__dot {
+.reduce-motion .ask-mark.draw-in .ask-mark__dot,
+.reduce-motion :is(.ask-mark--thinking, .help-panel__spark.is-thinking .ask-mark) .ask-mark__dot {
+  animation: none;
+}
+
+/* ---------- A finished answer settles in (§79) ----------
+   Its steps, Sources, buttons and Copy rise the last 6 px one after another (40 ms apart, --in-delay), once, when
+   the answer is done. Only the newest answer; nothing waits on it. */
+.ask-in {
+  animation: ask-in var(--t-quick) var(--ease-settle) var(--in-delay, 0ms) backwards;
+}
+.ask-copy-slot {
+  display: block;
+}
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* Send turns into Stop: the square grows in where the plane was (and the plane grows back when it is over). One
+   pop on a press-like change, --ease-pop; it is a cross-fade with a scale, no layout. */
+.ask-stop > .icon {
+  animation: ask-swap var(--t-quick) var(--ease-pop) backwards;
+}
+.help-panel__ask.ask-back > .fly {
+  animation: ask-swap var(--t-quick) var(--ease-pop) backwards;
+}
+@keyframes ask-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-in,
+  .ask-stop > .icon,
+  .help-panel__ask.ask-back > .fly {
+    animation: none;
+  }
+}
+.reduce-motion :is(.ask-in, .ask-stop > .icon, .help-panel__ask.ask-back > .fly) {
   animation: none;
 }
 

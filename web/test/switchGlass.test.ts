@@ -290,8 +290,10 @@ describe("the workspace switch is see-through, colour-free glass (§45.38 S5)", 
     const row = ruleList(glide).filter(([sel]) => sel.split(",").some((one) => /\.ws-dock__live$/.test(one.trim())));
     for (const [sel, rule] of row) expect(ROOT.exec(rule)?.[1] ?? null, sel).toBeNull();
     expect(layers(decls(body(".ws-dock.is-unfolding > .ws-dock__live > .live-dot")).get("animation")!).map((a) => a.split(" ")[0])).toEqual(["live-in", "ws-dock-unfold"]);
-    // The switch's parts and the chip fade with the dim on their own transition (opacity only).
-    for (const selector of [".ws-switch", ".ws-round", ".ws-menu", LIVE]) expect(decls(body(selector)).get("transition"), selector).toMatch(/opacity 200ms ease/);
+    // The switch's parts and the chip fade with the dim on their own transition (opacity only), on the shared exit
+    // step: --t-quick (200 ms) on --ease-settle (§79).
+    for (const selector of [".ws-switch", ".ws-round", ".ws-menu", LIVE]) expect(decls(body(selector)).get("transition"), selector).toMatch(/opacity var\(--t-quick\) var\(--ease-settle\)/);
+    expect(readFileSync(join(STYLES, "tokens.css"), "utf8")).toMatch(/--t-quick:\s*200ms;/);
   });
 
   it("the dock's placed parts land at once, also under reduced motion: the dock's frame, the switch's host and the Live chip's row never transition", () => {

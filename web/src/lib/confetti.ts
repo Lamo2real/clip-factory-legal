@@ -1,12 +1,20 @@
 import { prefersReducedMotion } from "./prefs.ts";
 import { clipsHidden } from "../app/shell.ts";
+import { pixelBurst } from "./pixel.ts";
 
 /**
  * Vermilion, bone and leaf for the green glass, plus one raised green (#1B4A3B) that shows when the glass is light
  * (see-through over a light desktop), where the bone and cream pieces fade. Each backdrop keeps at least three
  * colours that show.
  */
-const COLORS = ["#E8392B", "#EFE7DA", "#F07A6C", "#5FA585", "#FFF8EE", "#1B4A3B"];
+export const CONFETTI_COLORS = ["#E8392B", "#EFE7DA", "#F07A6C", "#5FA585", "#FFF8EE", "#1B4A3B"] as const;
+const COLORS = CONFETTI_COLORS;
+
+/** How long one ribbon burst lasts. */
+export const CONFETTI_LIFE_MS = 1700;
+
+/** "ribbon": the paper strips (the default); "pixel": 4 px squares on the page grid (lib/pixel.ts, §79). */
+export type ConfettiLook = "ribbon" | "pixel";
 
 interface Piece {
   x: number;
@@ -22,12 +30,16 @@ interface Piece {
 
 /**
  * A short vermilion-and-bone burst from a point (a Confirm button, a finished job). Pointer-transparent, removed when
- * done, skipped entirely when motion is reduced.
+ * done, skipped entirely when motion is reduced. `look: "pixel"` hands the same burst to pixelBurst (§79).
  */
-export function burst(origin?: { x: number; y: number }, amount = 90): void {
-  // Never over Lamo Stories (a Clip Factory page kept behind it finished something, §45.35 D17); always false while
-  // Lamo Stories is switched off.
+export function burst(origin?: { x: number; y: number }, amount = 90, opts: { look?: ConfettiLook } = {}): void {
+  // Never over Clips Funded (a Clip Factory page kept behind it finished something, §45.35 D17); always false while
+  // Clips Funded is switched off.
   if (clipsHidden()) return;
+  if (opts.look === "pixel") {
+    pixelBurst(origin, amount);
+    return;
+  }
   if (prefersReducedMotion() || typeof document === "undefined") return;
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -61,7 +73,7 @@ export function burst(origin?: { x: number; y: number }, amount = 90): void {
   });
 
   const start = performance.now();
-  const LIFE = 1700;
+  const LIFE = CONFETTI_LIFE_MS;
   const frame = (now: number) => {
     const t = now - start;
     ctx.clearRect(0, 0, W, H);

@@ -124,7 +124,7 @@ export function BankPage() {
       // The timer is kept and cleared on leaving, so the confetti never bursts over the next page.
       if (!prefersReducedMotion()) {
         window.clearTimeout(burstTimer.current);
-        burstTimer.current = window.setTimeout(() => burst(undefined, 120), TICK_LEAD_MS);
+        burstTimer.current = window.setTimeout(() => burst(undefined, 120, { look: "pixel" }), TICK_LEAD_MS);
       }
       sounds.play("success");
     } else sounds.play("deny");

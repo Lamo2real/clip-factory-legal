@@ -86,7 +86,7 @@ export const youtube: SetupGuide = {
         },
         {
           id: "key-get-started",
-          icon: "sparkle",
+          icon: "shield",
           title: "Start Google Auth Platform",
           say: [
             "Press **Get started**. App name: paste it. Support email: pick yours. Press **Next**.",

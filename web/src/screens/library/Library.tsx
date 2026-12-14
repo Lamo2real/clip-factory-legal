@@ -1,5 +1,10 @@
-import { useRef, useState } from "react";
-import { useArrival } from "./arrival.ts";
+import { useEffect, useRef, useState } from "react";
+import { useArrival, useEnterers, useJustPosted } from "./arrival.ts";
+import { DoneTick } from "../../components/DoneTick.tsx";
+import { useListRise } from "../../lib/listRise.ts";
+import { useLiveArrival } from "../../lib/liveArrival.ts";
+import { useReturning } from "../jobs/jobMotion.ts";
+import "../../styles/jobs-lib.css";
 import { api } from "../../api/index.ts";
 import { Cover } from "../../components/Cover.tsx";
 import { CrPostLines } from "../../components/CrPostLine.tsx";
@@ -34,7 +39,7 @@ import { rowNeedsMac, tiktokFacts, tiktokRow, type TikTokRow, type TikTokRowCont
 import { TikTokRowAction, useTikTokRowContext } from "./MacButtons.tsx";
 import { DeleteClipButton } from "./DeleteClip.tsx";
 import { uploadAgeColor } from "../../lib/uploadAge.ts";
-import { useDeletedClips } from "../../lib/clipDeletes.ts";
+import { onClipsBack, useDeletedClips } from "../../lib/clipDeletes.ts";
 
 export type { LibraryData } from "../loaders.ts";
 export { loadLibrary } from "../loaders.ts";
@@ -230,6 +235,14 @@ function AllClips() {
     data?.posts ?? [],
     sort,
   );
+  // §78 L2 to L4: a filter, a sort or a delete moves the cards that stay by transform (never height) and lifts in the
+  // ones that join; a clip kept while the Library is open lifts in on its own; Undo steps a deleted card back in.
+  const shownIds = clips.map((c) => c.clipId).join(" ");
+  useListRise(grid, `${filter}|${sort}|${shownIds}`);
+  useEnterers(grid, `${filter}|${sort}`);
+  const arrived = useLiveArrival((data?.clips ?? []).map((c) => c.clipId), !!data);
+  const returning = useReturning(grid);
+  useEffect(() => onClipsBack(returning));
   const totals = (data?.posts ?? []).filter((p) => !deletedClips.has(p.clipId)).reduce(
     (t, p) => {
       if (!p.metrics) return t;
@@ -325,9 +338,10 @@ function AllClips() {
           ) : (
             <ul ref={grid} className="library-grid">
               {clips.map((c) => (
-                <li key={c.clipId}>
+                <li key={c.clipId} data-rise={c.clipId}>
                   <LibraryCard
                     clip={c}
+                    extra={arrived(c.clipId)}
                     posts={data.posts.filter((p) => p.clipId === c.clipId)}
                     ready={ready}
                     postsKnown={data.postsKnown}
@@ -432,8 +446,11 @@ function LibraryCard({
   onKept,
   crSubs = [],
   onCrChange = () => undefined,
+  extra = "",
 }: {
   clip: Clip;
+  /** A live arrival's classes (lift-in is-new, lib/liveArrival.ts). */
+  extra?: string;
   posts: Post[];
   /** False when the post list did not load: no "No posts yet" and no Try again for a start that may well have run. */
   postsKnown?: boolean;
@@ -449,6 +466,8 @@ function LibraryCard({
   // Posts still waiting for an account read as one line, not five identical rows.
   // Every row and mark follows the one app-wide platform order (YouTube, TikTok, Instagram, Facebook, X).
   const ordered = byPlatformOrder(posts);
+  // A post that turns Uploaded while the card is on screen: its mark draws the done tick and its leaf light fades in.
+  const justPosted = useJustPosted(posts);
   // A waiting post whose place is set up since can go now (a clip still publishing finishes its run first).
   const canPostNow = (p: Post) => p.status === "pending_integration" && ready.includes(p.platform) && clip.status !== "publishing";
   // TikTok's row says only what the owner's Mac is doing, with at most one button (§47.4, ADR-86): it gets its own row
@@ -481,9 +500,10 @@ function LibraryCard({
     return p.status === "failed" || p.status === "posted" ? "none" : p.status;
   };
   const row = (p: Post) => (
-    <li key={p.postId} className={`post is-${look(p)}`}>
+    <li key={p.postId} className={`post is-${look(p)}${justPosted.has(p.postId) && look(p) === "posted" ? " is-just-posted" : ""}`}>
       <span className="post__mark" title={PLATFORM_LABEL[p.platform]}>
         <PlatformMark platform={p.platform} size={18} />
+        {justPosted.has(p.postId) && look(p) === "posted" ? <DoneTick size={14} className="post__done" /> : null}
       </span>
       <span className="post__text">
         <span className="post__name">{PLATFORM_LABEL[p.platform]}</span>
@@ -535,7 +555,7 @@ function LibraryCard({
   const neverStarted = postsKnown && needsUploadAgain(clip, posts);
   const pill = cardPill(clip, posts, neverStarted || stuck);
   return (
-    <article className="lib-card glass" aria-labelledby={`lib-${clip.clipId}`}>
+    <article className={`lib-card glass${extra}`} aria-labelledby={`lib-${clip.clipId}`}>
       <div className="lib-card__top">
         <A href={`/clips/${clip.clipId}`} className="lib-card__cover" tabIndex={-1} aria-hidden="true">
           <Cover clipId={clip.clipId} src={clip.coverUrl} />
@@ -589,7 +609,7 @@ function LibraryCard({
           {rest.filter((p) => p.platform !== "youtube").map(row)}
         </ul>
       ) : neverStarted || !postsKnown ? null : (
-        <p className="muted small">No posts yet.</p>
+        <p className="muted small">No posts yet</p>
       )}
       {/* A clip that failed only because TikTok refused the public account: its row's Post with my Mac, not Try again. */}
       {neverStarted || stuck || (clip.status === "failed" && !onlyPublicTikTok) ? <UploadAgain clip={clip} posts={posts} onKept={onKept} /> : null}

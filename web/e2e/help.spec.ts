@@ -182,7 +182,7 @@ for (const size of SIZES) {
       await expect(panel(page).locator(".help-msg--me")).toHaveText(["What does Keep do?"]);
       await expect(panel(page).locator(".help-steps li")).toHaveCount(3);
       await panel(page).getByRole("button", { name: "Start over" }).click();
-      await expect(panel(page).getByText("Hi! What do you want to do?")).toBeVisible();
+      await expect(panel(page).getByText("What do you want to do?")).toBeVisible();
     });
 
     test("the launcher is named, sits clear of the tab bar and the update bar", async ({ page }) => {
@@ -228,7 +228,7 @@ for (const size of SIZES) {
 
     test("opens with three suggestions and takes you to the click sound", async ({ page }) => {
       await open(page);
-      await expect(panel(page).getByText("Hi! What do you want to do?")).toBeVisible();
+      await expect(panel(page).getByText("What do you want to do?")).toBeVisible();
       await expect(panel(page).locator(".help-chip")).toHaveCount(3);
       await expect(panel(page).getByLabel("Your question")).toBeFocused();
       await noOverflow(page, "panel (empty)");

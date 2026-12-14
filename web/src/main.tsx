@@ -12,6 +12,8 @@ import "./styles/fly.css";
 import "./styles/motion.css";
 // Draw, lift and fade: the shared entry motion of both apps (draw-in lines, lifting layers, sheet order).
 import "./styles/draw.css";
+// Pixel moments and the shared press, leave, pop and tip classes (§79): right after draw.css, whose lift it extends.
+import "./styles/pixel.css";
 import "./styles/layout.css";
 import "./styles/screens.css";
 import "./styles/system.css";

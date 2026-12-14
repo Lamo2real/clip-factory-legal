@@ -21,6 +21,8 @@ import { useToast } from "../../components/Toasts.tsx";
 import { Button, Pill, Progress, Skeleton } from "../../components/ui.tsx";
 import { burst, centerOf } from "../../lib/confetti.ts";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
+import { useListRise } from "../../lib/listRise.ts";
+import { crumble, riseOf, useReturning } from "../jobs/jobMotion.ts";
 import {
   anyChecking,
   mergeRefs,
@@ -89,6 +91,12 @@ export function ReferenceVideos() {
   const addedHere = useRef<RefVideo[]>([]);
   /** The files of the last drop, so a mixed drop can say why the rest were left out. */
   const dropped = useRef<File[]>([]);
+
+  // §79: a deleted video crumbles, the rows below close the gap by transform, and Undo steps it back in.
+  const rows = useRef<HTMLUListElement>(null);
+  const returning = useReturning(rows);
+  const backRef = useRef(returning);
+  backRef.current = returning;
 
   const set = useCallback((next: RefVideo[] | null) => {
     list.current = next;
@@ -186,7 +194,7 @@ export function ReferenceVideos() {
         const v = await api().completeRefVideo(up.refId);
         put(v);
         // A video that went up is a win: confetti from the button.
-        burst(centerOf(uploadButton.current), 70);
+        burst(centerOf(uploadButton.current), 70, { look: "pixel" });
         toastRef.current.success("Uploaded. Checking it now.");
       } catch (e) {
         // The card went away: the upload was stopped on purpose.
@@ -242,6 +250,7 @@ export function ReferenceVideos() {
         onUndo: () => {
           hidden.current.delete(refId);
           set(putRefBack(list.current ?? [], removed));
+          backRef.current([refId]);
           reread();
         },
         onCommit: () => {
@@ -278,6 +287,7 @@ export function ReferenceVideos() {
   );
 
   const count = ownRefCount(videos) + uploading.length;
+  useListRise(rows, [...uploading.map((u) => u.id), ...(videos ?? []).map((v) => v.refId)].join(" "));
 
   // The whole card is the drop box: several videos at once.
   const drop = useFileDrop({
@@ -348,9 +358,9 @@ export function ReferenceVideos() {
         ) : null}
         {videos === null && !error ? <Skeleton className="line-skel" /> : null}
         {(videos?.length ?? 0) + uploading.length > 0 ? (
-          <ul className="ref-list" aria-label="Your reference videos">
+          <ul ref={rows} className="ref-list" aria-label="Your reference videos">
             {uploading.map((u) => (
-              <li key={u.id} className="ref-row is-up" data-ref-uploading="">
+              <li key={u.id} className="ref-row is-up" data-ref-uploading="" data-rise={u.id}>
                 <span className="ref-row__thumb" aria-hidden="true">
                   <Icon name="video" size={24} />
                 </span>
@@ -367,7 +377,10 @@ export function ReferenceVideos() {
               <RefRow
                 key={v.refId}
                 video={v}
-                onRemove={remove}
+                onRemove={(refId) => {
+                  crumble([riseOf(rows.current, refId)]);
+                  remove(refId);
+                }}
                 onRetry={retry}
               />
             ))}
@@ -415,7 +428,7 @@ function RefRow({
     v.status === "failed" ||
     (v.status === "ready" && (summary.length > 0 || notYet.length > 0));
   return (
-    <li className={`ref-row is-${v.status}`} data-ref-id={v.refId}>
+    <li className={`ref-row is-${v.status}`} data-ref-id={v.refId} data-rise={v.refId}>
       <span className="ref-row__thumb" aria-hidden="true">
         {v.thumbUrl ? (
           <img src={v.thumbUrl} alt="" draggable={false} />

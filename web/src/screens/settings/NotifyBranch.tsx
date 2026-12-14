@@ -10,6 +10,7 @@ import { Icon } from "../../components/Icon.tsx";
 import { Sheet } from "../../components/Sheet.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button, Pill, Skeleton } from "../../components/ui.tsx";
+import { celebrate } from "../../lib/celebrate.ts";
 import { currentOs } from "../../lib/device.ts";
 import { badgeSupported } from "../../lib/badge.ts";
 import { blockedHelp, deviceId, hideNotifyCard, notifyCardHidden, refreshPushState, syncPush, turnOff, turnOn, usePushState, type PushState } from "../../lib/push.ts";
@@ -129,13 +130,15 @@ export function useTurnOn() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // Not async on purpose: turnOn() asks for permission in this same tap (iPhone forgets the tap after an await).
-  function start(): Promise<boolean> {
+  // `from` is the tapped Turn on button: the win goes off there (pixel marks, burst, the success sound).
+  function start(from?: Element | null): Promise<boolean> {
     setBusy(true);
     setNote(null);
     return turnOn()
       .then((result) => {
         if (result === "on") {
-          toast.success("Notifications are on 🎉");
+          celebrate(from ?? null, { size: "small", tap: true });
+          toast.success("Notifications are on!");
           return true;
         }
         if (result === "blocked") setNote(blockedHelp(currentOs()));
@@ -224,7 +227,7 @@ export function NotifyBranch() {
             {state === "unsupported" ? <p className="notify-device__note">{inDesktopApp() ? DESKTOP_TEXT : UNSUPPORTED_TEXT}</p> : null}
             {state === "off" ? (
               <div className="notify-device__row">
-                <Button variant="primary" size="lg" icon="bell" loading={busy} onClick={() => start()}>
+                <Button variant="primary" size="lg" icon="bell" loading={busy} onClick={(e) => start(e.currentTarget)}>
                   Turn on
                 </Button>
               </div>
@@ -314,7 +317,7 @@ export function NotifyCard() {
       </p>
       <div className="notify-card__row">
         {state === "off" ? (
-          <Button variant="primary" icon="bell" loading={busy} onClick={() => start().then((on) => on && later())}>
+          <Button variant="primary" icon="bell" loading={busy} onClick={(e) => start(e.currentTarget).then((on) => on && later())}>
             Turn on
           </Button>
         ) : null}

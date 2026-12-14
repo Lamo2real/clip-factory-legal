@@ -340,7 +340,7 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   /** `help` puts a data-help anchor on the option (Ask Clip Factory spotlights it, docs/CONTRACTS.md §19.8). */
-  options: { value: T; label: string; help?: string }[];
+  options: { value: T; label: string; help?: string; short?: string }[];
   onChange: (v: T) => void;
   label: string;
 }) {
@@ -365,15 +365,33 @@ export function Segmented<T extends string>({
           {o.value === value ? (
             <span className={`act act--toggle act--text is-${bump.phase}`}>
               <span className="act__item" key={bump.shot}>
-                {o.label}
+                <OptLabel label={o.label} short={o.short} />
               </span>
             </span>
           ) : (
-            <span>{o.label}</span>
+            <span>
+              <OptLabel label={o.label} short={o.short} />
+            </span>
           )}
         </label>
       ))}
     </div>
+  );
+}
+
+/**
+ * A pick-one option's words. With `short`, a narrow phone (under 420 px) shows only the short words; the full label
+ * stays its name and its only text (components.css .seg-long / .seg-short draws the short words as generated content).
+ */
+function OptLabel({ label, short }: { label: string; short?: string }) {
+  if (!short) return <>{label}</>;
+  return (
+    <>
+      <span className="seg-long">{label}</span>
+      {/* The short words are drawn by CSS (::before from data-short), never DOM text: the option's text and name stay
+          exactly its label, so Home's frozen controls read as on main. */}
+      <span className="seg-short" aria-hidden="true" data-short={short} />
+    </>
   );
 }
 
@@ -436,14 +454,18 @@ export function Stepper({
   );
 }
 
-export function Progress({ value, label, tone = "primary" }: { value: number; label: string; tone?: "primary" | "success" }) {
+/**
+ * `done`: the work is finished (§79 F12): a leaf layer fades in over the fill, one sheen crosses it and the running
+ * light stops (components.css .progress.is-done). Set it when the bar reaches 100 % because the work ended.
+ */
+export function Progress({ value, label, tone = "primary", done = false }: { value: number; label: string; tone?: "primary" | "success"; done?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   // The fill is full width and slides in from the left (transform only, eased slow in and slow out in CSS); --p keeps
   // its running light on the part that shows.
   const fill = { transform: `translateX(${pct - 100}%)`, "--p": pct / 100 } as CSSProperties;
   return (
     <div
-      className={`progress progress--${tone}`}
+      className={`progress progress--${tone}${done ? " is-done" : ""}`}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}

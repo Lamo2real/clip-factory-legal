@@ -10,7 +10,8 @@ import { Icon } from "../../components/Icon.tsx";
 import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useLiftOrder } from "../campaigns/liftOrder.ts";
 import { useToast } from "../../components/Toasts.tsx";
-import { Progress, Skeleton } from "../../components/ui.tsx";
+import { Skeleton } from "../../components/ui.tsx";
+import { ProgressRing } from "../../components/ProgressRing.tsx";
 import { L } from "../../lib/crLayers.ts";
 import { LOGO_ACCEPT, LOGO_UNDO_MS, logoName, logoRefusal, logoType, putLogoBack, takeLogo, W } from "../../lib/crOverlay.ts";
 
@@ -219,8 +220,11 @@ export function LogoLibrary({ lib, used, full, onPick }: { lib: Logos; used: Rea
         ))}
         {lib.uploading.map((u) => (
           <li key={u.id} className="cr-logo cr-logo--up" data-logo-uploading="">
-            <span className="cr-logo__pick">{u.thumb ? <img src={u.thumb} alt="" draggable={false} /> : <Icon name="image" size={22} />}</span>
-            <Progress value={u.progress} label={`Uploading ${u.name}`} />
+            {/* The new picture at full strength, with its upload filling a ring over it (it pops once when full). */}
+            <span className="cr-logo__pick">
+              {u.thumb ? <img src={u.thumb} alt="" draggable={false} /> : <Icon name="image" size={22} />}
+              <ProgressRing className="cr-logo__ring" value={u.progress} size={36} stroke={4} label={`Uploading ${u.name}`} pop />
+            </span>
           </li>
         ))}
         <li className="cr-logo">

@@ -97,6 +97,13 @@ const PATHS = {
   hand: "M8.5 12.5V6.2a1.3 1.3 0 0 1 2.6 0v5M11.1 11V4.8a1.3 1.3 0 0 1 2.6 0V11M13.7 11V6a1.3 1.3 0 0 1 2.6 0v6.5M16.3 9.5a1.3 1.3 0 0 1 2.6 0v4.2a6.8 6.8 0 0 1-6.8 6.8h-.6a6 6 0 0 1-5-2.7L4.3 14.4a1.4 1.4 0 0 1 2.2-1.6l2 2",
   /** A question mark in a circle: "I couldn't tell" (§38.4). */
   question: "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM9.6 9.4a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.6M12 16.9v.1",
+  /** Icons with a meaning, in place of the old sparkle (§79): look and feel, something learned, a rising line, an
+      update, a box with no bow. */
+  palette: "M12 3.5a8.5 8.5 0 0 0 0 17c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2a1.7 1.7 0 0 1 1.2-2.9h2.2a3.8 3.8 0 0 0 3.8-3.8c0-4-3.8-7.4-8.5-7.4ZM7.6 12.2v.1M9.4 8.2v.1M14.4 8v.1M17 11.4v.1",
+  bulb: "M9.2 17.5h5.6M10.2 20.5h3.6M12 3.5a5.5 5.5 0 0 0-3.2 10c.7.5 1.2 1.3 1.2 2.2v1.8h4v-1.8c0-.9.5-1.7 1.2-2.2A5.5 5.5 0 0 0 12 3.5Z",
+  trend: "M3.5 17.5 9 12l3.5 3.5 7.5-7.5M15 8h5v5",
+  arrowUpCircle: "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM12 16V8.5M8.8 11.5 12 8.3l3.2 3.2",
+  giftless: "M5 10.5h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9ZM3.5 7h17v3.5h-17V7ZM12 7v13.5",
 } as const;
 
 export type IconName = keyof typeof PATHS;

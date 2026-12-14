@@ -218,6 +218,8 @@ export function CampaignEdit({
       : (lBoxes[shown.findIndex((l) => l.layerId === which)] ?? null);
 
   // ---------- Dragging ----------
+  // The picture or words in his finger: picked up a touch (scale 1.04, cr-overlay.css), set down on release.
+  const [grabbed, setGrabbed] = useState<string | null>(null);
   const drag = useRef<{
     which: string;
     px: number;
@@ -229,6 +231,7 @@ export function CampaignEdit({
     const box = boxOf(which);
     if (!box) return;
     setChosen(which);
+    setGrabbed(which);
     drag.current = {
       which,
       px: e.clientX,
@@ -257,6 +260,7 @@ export function CampaignEdit({
   }
   function up() {
     drag.current = null;
+    setGrabbed(null);
   }
   function key(which: string, e: ReactKeyboardEvent<HTMLElement>) {
     const step = e.shiftKey ? 0.05 : 0.01;
@@ -481,6 +485,7 @@ export function CampaignEdit({
   return createPortal(
     <div
       className="tt-sheet-backdrop cr-ed-backdrop tt-seq"
+      role="presentation"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -554,7 +559,7 @@ export function CampaignEdit({
                   return (
                     <div
                       key={l.layerId}
-                      className={`cr-ed__item cr-ed__logo${warn ? " is-warn" : ""}${pick === l.layerId ? " is-chosen" : ""}`}
+                      className={`cr-ed__item cr-ed__logo${warn ? " is-warn" : ""}${pick === l.layerId ? " is-chosen" : ""}${grabbed === l.layerId ? " is-grabbed" : ""}`}
                       style={{ left: pct(b.x), top: pct(b.y), width: pct(b.w) }}
                       tabIndex={0}
                       role="img"
@@ -576,7 +581,7 @@ export function CampaignEdit({
                 })}
                 {hasText ? (
                   <div
-                    className={`cr-ed__item cr-ed__text${textWarn ? " is-warn" : ""}${pick === TEXT ? " is-chosen" : ""}`}
+                    className={`cr-ed__item cr-ed__text${textWarn ? " is-warn" : ""}${pick === TEXT ? " is-chosen" : ""}${grabbed === TEXT ? " is-grabbed" : ""}`}
                     style={{
                       left: pct(tBox.x),
                       top: pct(tBox.y),

@@ -806,7 +806,7 @@
 
 .st-s-swatch:hover {
   background: var(--st-fill-control-hover);
-  transform: scale(1.06);
+  transform: scale(1.05);
 }
 
 .st-s-swatch.is-on {
@@ -979,11 +979,11 @@
 }
 
 .st-s-range:hover::-webkit-slider-thumb {
-  transform: scale(1.12);
+  transform: scale(1.05);
 }
 
 .st-s-range:hover::-moz-range-thumb {
-  transform: scale(1.12);
+  transform: scale(1.05);
 }
 
 .st-s-range:focus-visible {

@@ -136,7 +136,7 @@ describe("Ask Clip Factory panel", () => {
     await mount(client);
     expect(launcher()).not.toBeNull();
     await act(async () => launcher()!.click());
-    expect(host.textContent).toContain("Hi! What do you want to do?");
+    expect(host.textContent).toContain("What do you want to do?");
     expect(host.querySelectorAll(".help-chip")).toHaveLength(3);
     expect(document.activeElement).toBe($(".help-panel__input"));
 
@@ -241,7 +241,7 @@ describe("Ask Clip Factory panel", () => {
     expect(host.querySelector(".help-steps")!.children).toHaveLength(2);
     await act(async () => button("Start over")!.click());
     expect(host.querySelector(".help-steps")).toBeNull();
-    expect(host.textContent).toContain("Hi! What do you want to do?");
+    expect(host.textContent).toContain("What do you want to do?");
   });
 
   it("leaves out Go Home on Home, where it would do nothing", async () => {

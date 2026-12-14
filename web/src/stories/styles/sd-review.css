@@ -356,7 +356,7 @@
 
 .st-s-timeline__mark:hover {
   background: var(--st-cream-hover);
-  transform: scale(1.1);
+  transform: scale(1.05);
 }
 
 .st-s-timeline__mark:focus-visible {

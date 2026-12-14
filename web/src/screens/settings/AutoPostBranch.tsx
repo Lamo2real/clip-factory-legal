@@ -40,7 +40,22 @@ import { onClipBack, throwAwayWithUndo, useThrownAway } from "../../lib/throwAwa
 import { UploadAgain } from "../library/Library.tsx";
 import { Apple, AppleSwitch, Panel } from "./parts.tsx";
 import { MAC_WHERE_LINE, macOn } from "../../lib/tiktokMac.ts";
+import { Roll } from "../../components/Roll.tsx";
+import { celebrate } from "../../lib/celebrate.ts";
 import "../../styles/autopost.css";
+
+/**
+ * A line with its numbers rolling when they change (§79 M2): "1 clip every 5 hours = about 5 clips a day" keeps its
+ * exact words, and each number in it is a Roll. The first line is just shown.
+ */
+function RollingLine({ text }: { text: string }) {
+  const parts = text.split(/(\d+)/);
+  return (
+    <>
+      {parts.map((part, i) => (/^\d+$/.test(part) ? <Roll key={i} n={Number(part)} text={part} /> : part))}
+    </>
+  );
+}
 
 /** How often the page reads the status while open, and after a test run (every 3 s for 30 s). */
 export const STATUS_EVERY_MS = 60_000;
@@ -193,6 +208,8 @@ export function AutoPostBranch() {
   const save = async (patch: AutoPostPatch) => {
     const saved = await saveSettings((now) => ({ autoPost: { ...autoPostOf(now.autoPost), ...patch } }), { send: { autoPost: patch }, inOrder: true });
     if (!saved) return;
+    // §79 M2: switching it on is a win the owner tapped: the pixel burst from the switch and the success sound.
+    if (patch.on === true) celebrate(document.querySelector("#auto-post-on [role='switch']"), { size: "small", tap: true });
     toast.success("Saved.", { group: "autopost" });
     void reload();
   };
@@ -233,7 +250,10 @@ export function AutoPostBranch() {
           <AppleSwitch apple="auto-post-on" checked={a.on} onChange={(on) => void save({ on })} />
         </Apple>
         <p className="apple-panel__note autopost__state" role="status">
-          {switchLine(a, status?.nextRunAt)}
+          {/* Keyed on on/off: the new words fade up when it is switched (§79 M2); the next time just changes. */}
+          <span key={a.on ? "on" : "off"} className="swap-text autopost__state-text">
+            {switchLine(a, status?.nextRunAt)}
+          </span>
         </p>
       </Panel>
 
@@ -259,7 +279,7 @@ export function AutoPostBranch() {
             />
           </div>
           <p className="autopost__result" data-help="auto-post-result">
-            {resultLine(a.perRun, a.everyHours)}
+            <RollingLine text={resultLine(a.perRun, a.everyHours)} />
           </p>
           {warnings.length ? (
             <p className="field__status is-bad autopost__warn" role="status">

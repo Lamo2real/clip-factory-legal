@@ -3,6 +3,7 @@
 // and with nothing connected and every app skipped there is no tile. A failed load simply hides the tile.
 import type { FollowersView, Platform } from "../../api/types.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
+import { Roll } from "../../components/Roll.tsx";
 import { LinkButton } from "../../components/ui.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { followersTileEmpty, followersTileLine, joinNames, notConnected, totalRow } from "../../lib/followers.ts";
@@ -50,11 +51,17 @@ export function FollowersTile({ skipped = NO_SKIPS }: { skipped?: readonly Platf
                     <span className="sr-only">{row.spoken}</span>
                     <span aria-hidden="true" className="followers-tile__main">
                       <strong>{PLATFORM_LABEL[c.platform]}:</strong>{" "}
-                      {row.value ? <span className="followers-tile__num">{row.value}</span> : <span className="muted">{row.note}</span>}
+                      {row.value ? (
+                        <span className="followers-tile__num">
+                          <Roll n={c.count} text={row.value} pop />
+                        </span>
+                      ) : (
+                        <span className="muted">{row.note}</span>
+                      )}
                     </span>
                     {row.change ? (
                       <span aria-hidden="true" className="followers-tile__change">
-                        {row.change}
+                        <Roll n={c.weekChange} text={row.change} pop />
                       </span>
                     ) : null}
                     {row.fine ? <span className="followers-tile__fine">{row.fine}</span> : null}

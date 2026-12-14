@@ -31,8 +31,11 @@ describe("send motion CSS", () => {
     for (const sel of [".fly.is-fading .fly__item", ".fly.is-flying .fly__item", ".reduce-motion .fly.is-flying .fly__item"]) {
       const found = rules(fly, sel).filter((d) => d.includes("fly-fade"));
       expect(found.length, sel).toBeGreaterThan(0);
-      for (const d of found) expect(d, sel).toMatch(new RegExp(`fly-fade ${SEND_FADE_MS}ms ease-out backwards !important`));
+      // The fade reads --send-fade on the shared settle curve (§79); --send-fade is SEND_FADE_MS (the next test).
+      for (const d of found) expect(d, sel).toMatch(/fly-fade var\(--send-fade\) var\(--ease-settle\) backwards !important/);
     }
+    const root = /:root\s*\{([^}]*)\}/.exec(motion)![1]!;
+    expect(root).toContain(`--send-fade: ${SEND_FADE_MS}ms;`);
   });
 
   it("the in-button send's reduced fade lasts SEND_FADE_MS, like its state timer (F070)", () => {

@@ -265,7 +265,7 @@ export function Sheet({ title, onClose, children, actions, wide = false }: { tit
   const host = (typeof document !== "undefined" && document.querySelector(".stories-app")) || document.body;
   return createPortal(
     // One thing leads at a time (draw.css): the shade fades in, then the sheet lifts, then its head, then its body.
-    <div className="st-chat-scrim" onClick={(e) => e.target === e.currentTarget && close.current()}>
+    <div className="st-chat-scrim" role="presentation" onClick={(e) => e.target === e.currentTarget && close.current()}>
       <div ref={box} className={cx("st-chat-sheet st-glass st-glass--float lift-in seq-surface", wide && "st-chat-sheet--wide")} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} tabIndex={-1} onKeyDown={keys}>
         <div className="st-chat-sheet__head lift-in seq-head">
           <h2 className="st-chat-sheet__title" id={`${id}-t`}>

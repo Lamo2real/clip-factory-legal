@@ -35,6 +35,7 @@ import { GUIDES, SETUP_ORDER } from "../setup/index.ts";
 import { burstAfterTick } from "../screens/settings/setup/bits.tsx";
 import { useSetup } from "../screens/settings/setup/useSetup.ts";
 import { useSkips } from "../screens/settings/setup/useSkips.ts";
+import { DoneTick } from "./DoneTick.tsx";
 import { DrawIcon, Icon } from "./Icon.tsx";
 import { PlatformMark } from "./PlatformMark.tsx";
 import { ProgressRing } from "./ProgressRing.tsx";
@@ -247,7 +248,8 @@ export function SetupTodo() {
           role="status"
         >
           <span className="setup-todo__done-icon" aria-hidden="true">
-            <DrawIcon name="checkCircle" size={28} delay={DONE_TICK_AT} />
+            {/* The one "done" tick (§79): it draws itself, then pops once. */}
+            <DoneTick size={28} delay={DONE_TICK_AT} />
           </span>
           <span className="setup-todo__done-text">
             <strong>All set!</strong>
@@ -405,7 +407,7 @@ function TodoPanel({ onClose, finished, total, children }: { onClose: () => void
     trapTab(e, box.current);
   };
   return (
-    <div ref={scrim} className="setup-todo-scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={scrim} className="setup-todo-scrim" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={box} id="setup-todo-panel" className="setup-todo-panel glass" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} onKeyDown={keys}>
         <TodoHead finished={finished} total={total} titleId={`${id}-t`}>
           <button type="button" className="icon-btn setup-todo__close" aria-label="Close the setup list" onClick={onClose}>

@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../../../components/Icon.tsx";
 import { ActGlyph } from "../../../components/ui.tsx";
-import { burst } from "../../../lib/confetti.ts";
+import { burst, type ConfettiLook } from "../../../lib/confetti.ts";
 import { calmNow, DRAW_TOKENS } from "../../../lib/drawIn.tsx";
 import { useAction } from "../../../lib/motion.ts";
 
@@ -14,10 +14,16 @@ export const TICK_LEAD_MS = DRAW_TOKENS["--dur-draw"] * 0.6;
  * The celebration's order: the tick draws in first, then the confetti bursts (`burst` itself stays off under calm
  * motion). `wait` is anything that comes before the tick starts (a card lifting in). If the owner has moved to another
  * page in that wait, the confetti is dropped, so it never bursts over the next page. Returns a cancel for callers that
- * can clear it on unmount.
+ * can clear it on unmount. `look` "pixel" is the pixel burst of a Settings win (§79, a platform connected); the default
+ * stays the ribbon confetti for every other caller.
  */
-export function burstAfterTick(origin?: { x: number; y: number } | (() => { x: number; y: number } | undefined), amount?: number, wait = 0): () => void {
-  const go = () => burst(typeof origin === "function" ? origin() : origin, amount);
+export function burstAfterTick(
+  origin?: { x: number; y: number } | (() => { x: number; y: number } | undefined),
+  amount?: number,
+  wait = 0,
+  look: ConfettiLook = "ribbon",
+): () => void {
+  const go = () => burst(typeof origin === "function" ? origin() : origin, amount, { look });
   if (calmNow()) {
     go();
     return () => {};

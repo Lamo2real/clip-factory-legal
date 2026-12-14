@@ -20,12 +20,14 @@ export interface MediaRowProps {
   controls?: ReactNode;
   as?: "div" | "li" | "article";
   className?: string;
+  /** its id for a FlipList (the rows close the gap when one goes) */
+  flipId?: string;
 }
 
-export function MediaRow({ thumb, thumbAlt = "", title, meta, progress, progressLabel = "Progress", progressText, controls, as: Tag = "div", className }: MediaRowProps) {
+export function MediaRow({ thumb, thumbAlt = "", title, meta, progress, progressLabel = "Progress", progressText, controls, as: Tag = "div", className, flipId }: MediaRowProps) {
   const f = progress === null || progress === undefined || !Number.isFinite(progress) ? null : Math.min(1, Math.max(0, progress));
   return (
-    <Tag className={cx("st-media", className)}>
+    <Tag className={cx("st-media", className)} data-st-flip={flipId}>
       <span className="st-media__thumb">{typeof thumb === "string" ? <img src={thumb} alt={thumbAlt} loading="lazy" /> : thumb}</span>
       <span className="st-media__text">
         <span className="st-media__title">{title}</span>

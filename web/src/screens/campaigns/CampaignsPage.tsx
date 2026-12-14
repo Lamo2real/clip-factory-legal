@@ -6,7 +6,9 @@
 // With the campaign finder on (§41.1), its card sits at the top, above the box; in that same empty state its "Find
 // campaigns" is the vermilion and the step's Open is glass (§41.6 change 1). "Find another campaign" opens the Find
 // page then (change 2).
-import { useState } from "react";
+import { useLiveArrival } from "../../lib/liveArrival.ts";
+import { cropMarks } from "../../lib/pixel.ts";
+import { useEffect, useState } from "react";
 import type { GroupChoice } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { A, ErrorPanel, LinkButton, PageHeader, Skeleton } from "../../components/ui.tsx";
@@ -83,7 +85,16 @@ export function CampaignsPage() {
   const [typed, setTyped] = useState(false);
   const data = cr.state === "ok" ? cr.data : cr.state === "error" ? cr.data : null;
   const finder = useFinderSummary();
-  const order = useLiftOrder((data?.campaigns ?? []).map((c) => c.campaignId));
+  const ids = (data?.campaigns ?? []).map((c) => c.campaignId);
+  const order = useLiftOrder(ids);
+  // §79 M8: a campaign that turns up while the list is open (just added, or added on another device) lifts in like
+  // the rest (.lift-stagger) and gets the bone hairline once, and the crop marks frame it as it lands.
+  const arrival = useLiveArrival(ids, !!data);
+  const newest = ids.find((id) => arrival(id) !== "");
+  useEffect(() => {
+    if (!newest) return;
+    void cropMarks(document.querySelector(`[data-campaign="${CSS.escape(newest)}"]`)?.closest("li") ?? null, "arrive");
+  }, [newest]);
 
   if (cr.state === "missing")
     return (
@@ -155,7 +166,7 @@ export function CampaignsPage() {
       {campaigns.length ? (
         <ul className="cr-cards lift-stagger" aria-label="Your campaigns">
           {campaigns.map((c) => (
-            <li key={c.campaignId} className="cr-card-wrap glass" style={staggerStyle(order(c.campaignId))}>
+            <li key={c.campaignId} className={`cr-card-wrap glass tap${arrival(c.campaignId)}`} style={staggerStyle(order(c.campaignId))}>
               <A href={campaignPath(c.campaignId)} className="cr-card-row" data-campaign={c.campaignId}>
                 <BrandMark name={c.brand || c.name} url={c.brandPictureUrl} />
                 <span className="cr-card-row__text">

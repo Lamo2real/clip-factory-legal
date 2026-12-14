@@ -245,7 +245,7 @@
   background-color: var(--st-fill-control);
 }
 .st-tabbar__item:active {
-  transform: scale(0.9);
+  transform: scale(0.97);
 }
 .st-tabbar__item.is-active,
 .st-tabbar__item.is-open {

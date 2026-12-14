@@ -121,6 +121,87 @@
   flex: none;
 }
 
+/* ---------- §79: pixel moments and one motion family on Review ----------
+   Upload: pixel crop marks close in on the button, then its confetti (Review.tsx); the card's title flies into its new
+   Uploaded just now row, which gets one light sweep. Throw away: the card crumbles into pixel blocks while it is swept
+   off to the left (lib/pixel.ts), and Undo brings it back the mirror way. Transform and opacity only. */
+
+/* Undo: the mirror of the sweep off (16 px from the left, a touch small), settling into place. Cards never bounce. */
+.review .review-card.is-returning {
+  --leave-x: calc(-1 * var(--d-sweep));
+  animation: review-return var(--act-rewind) var(--ease-settle) both;
+}
+@keyframes review-return {
+  from {
+    opacity: 0;
+    transform: translateX(var(--leave-x)) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Uploaded just now: the done tick keeps its leaf colour (the panel's own icons are ink); the sweep's light follows
+   the row's round corners. */
+.review .kept-now__title .done-tick .icon {
+  color: var(--green-leaf);
+}
+.review .kept-now__item.done-sweep {
+  border-radius: var(--r3);
+}
+/* The flying title is a box of its own, so its transform applies (the row's clamp keeps its two lines). */
+.review .kept-now__hook {
+  transform-origin: 0 0;
+}
+
+/* Use my settings: the new words rise the last 4 px into place (.swap-text needs a box for the rise). */
+.my-settings__words {
+  display: inline-block;
+}
+
+/* Upload to chips: the one press (scale --tap-scale), sprung back on --ease-pop; the colour steps stay quick. */
+.review .upload-to .upload-chip {
+  transition:
+    background-color var(--t-tap) var(--ease-settle),
+    box-shadow var(--t-tap) var(--ease-settle),
+    transform var(--t-tap) var(--ease-pop);
+}
+.review .upload-to .upload-chip:active {
+  transform: scale(var(--tap-scale));
+  transition-timing-function: var(--ease-settle);
+}
+
+/* The cards' gaps on the 4 px grid (screens.css's fluid clamps landed between it): 16 on phones, 24 on tablets, 32 on
+   wide screens. The card's own padding is left as it is (2 px less on phones, for the place rows). */
+.review .review-list,
+.review .review-card {
+  gap: var(--s9);
+}
+@media (min-width: 640px) {
+  .review .review-list,
+  .review .review-card {
+    gap: var(--s11);
+  }
+}
+@media (min-width: 1100px) {
+  .review .review-list,
+  .review .review-card {
+    gap: var(--s13);
+  }
+}
+/* Checks before posting: the chevron stays on the title's line on a phone (the title wraps inside its own room). */
+.review .checklist__summary {
+  flex-wrap: nowrap;
+}
+
+/* Two columns: the words keep their tight rows beside the clip (screens.css). */
+@container review-card (min-width: 820px) {
+  .review .review-card {
+    row-gap: var(--s5);
+  }
+}
+
 /* ---------- Calm motion: the end state at once ---------- */
 @media (prefers-reduced-motion: reduce) {
   .checklist[open] > :not(summary),
@@ -128,8 +209,23 @@
   .tt-sheet-backdrop.tt-seq::before {
     animation: none;
   }
+  /* Undo only fades back (motion.css's calm .is-returning); the chips press without travel. */
+  .review .review-card.is-returning {
+    animation: act-fade-in var(--act-fade) ease-out;
+  }
+  .review .upload-to .upload-chip,
+  .review .upload-to .upload-chip:active {
+    transform: none;
+  }
 }
 .reduce-motion :is(.checklist[open] > :not(summary), .place-row[open] > .place-row__body),
 .reduce-motion .tt-sheet-backdrop.tt-seq::before {
   animation: none;
+}
+.reduce-motion .review .review-card.is-returning {
+  animation: act-fade-in var(--act-fade) ease-out;
+}
+.reduce-motion .review .upload-to .upload-chip,
+.reduce-motion .review .upload-to .upload-chip:active {
+  transform: none;
 }

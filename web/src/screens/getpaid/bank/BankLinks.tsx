@@ -55,7 +55,7 @@ export function BankRing({ view, size }: { view: BankView; size: number }) {
   const link = firstEnding(view);
   if (link) return <DaysRing link={link} size={size} />;
   return (
-    <ProgressRing value={view.ring.done / view.ring.total} size={size} label={`Your bank: ${view.ring.done} of ${view.ring.total} steps done`}>
+    <ProgressRing value={view.ring.done / view.ring.total} size={size} label={`Your bank: ${view.ring.done} of ${view.ring.total} steps done`} pop>
       {view.ring.done === view.ring.total ? <Icon name="check" size={size > 60 ? 26 : 18} /> : `${view.ring.done}/${view.ring.total}`}
     </ProgressRing>
   );

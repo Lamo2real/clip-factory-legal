@@ -85,13 +85,19 @@
     background-color var(--st-dur-hover) var(--st-ease-out),
     color var(--st-dur-hover) var(--st-ease-out),
     box-shadow var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--ease-move);
+    transform var(--st-dur-glide) var(--st-ease-spring); /* the release springs back (§79) */
 }
 .st-btn:hover {
   background-color: var(--st-fill-control-hover);
 }
+/* One press on every button: down to 0.97 quickly, then the release above springs back. */
 .st-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
+  transition:
+    background-color var(--st-dur-hover) var(--st-ease-out),
+    color var(--st-dur-hover) var(--st-ease-out),
+    box-shadow var(--st-dur-hover) var(--st-ease-out),
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-btn--main {
   min-height: var(--h6);
@@ -535,6 +541,61 @@
 .st-needs__more {
   color: var(--st-text-soft);
 }
+/* One line (§79 C7): the first sentence beside the mark, with the small How fold right after it on the same line; once
+   open, the how and the count of the rest take a line of their own under it. */
+.st-needs__lead,
+.st-needs__how-body {
+  margin: 0;
+}
+div.st-needs__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--s4);
+  padding-block: 0;
+}
+.st-needs__how[open] {
+  flex-basis: 100%;
+}
+.st-needs__how-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--t1);
+  color: var(--st-text-soft);
+  font-weight: var(--st-weight-ui);
+  list-style: none;
+  transition: color var(--st-dur-hover) var(--st-ease-out);
+}
+.st-needs__how-sum::-webkit-details-marker {
+  display: none;
+}
+.st-needs__how-sum:hover {
+  color: var(--st-text);
+}
+.st-needs__how-sum:focus-visible {
+  outline: none;
+  border-radius: var(--r2);
+  box-shadow: var(--st-focus-ring);
+}
+.st-needs__how-sum .st-icon {
+  transform: rotate(90deg);
+  transition: transform var(--st-dur-hover) var(--ease-move);
+}
+.st-needs__how[open] .st-needs__how-sum .st-icon {
+  transform: rotate(-90deg);
+}
+.st-needs__how-body {
+  color: var(--st-text-soft);
+}
+.st-needs__how[open] .st-needs__how-body {
+  animation: st-swap var(--st-dur-hover) var(--st-ease-out) backwards;
+}
+@media (max-width: 767px) {
+  .st-needs__how-sum {
+    min-height: var(--t2);
+  }
+}
 .st-needs__actions {
   display: flex;
   align-items: center;
@@ -551,4 +612,84 @@
 }
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-needs .st-needs__hide:hover {
   background: var(--st-cream-hover);
+}
+
+/* ---------- One motion system (CONTRACTS §79, Clips Funded's part; stories/motion.ts) ----------
+   Only transform and opacity move, on Clips Funded's own tokens. Each has its end state under calm motion (both the
+   device's setting and html.reduce-motion), at the end of this section. */
+
+/* One leave for an item that goes away (useStLeave): it fades, rises 4 px and shrinks a touch; its neighbours then
+   close the gap by transform (useStFlip). It cannot be tapped while it goes. */
+.stories-app .st-leave {
+  pointer-events: none;
+  animation: st-leave var(--st-dur-enter) var(--st-ease-out) forwards;
+}
+@keyframes st-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* The friendly no (stWiggle): a Stepper at its end, a main button not ready yet, a field not right yet. Once, with
+   the deny sound the click already plays. */
+.stories-app .st-wiggle {
+  animation: st-wiggle var(--st-dur-wiggle) var(--ease-move);
+}
+@keyframes st-wiggle {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+/* Words that change in place (a tag going from Being made to Ready to watch, a step's label): the new words fade in
+   and settle 4 px. The span carries a key, so it is new when the words are. */
+.st-swap {
+  display: inline-block;
+  animation: st-swap var(--st-dur-hover) var(--st-ease-out) backwards;
+}
+@keyframes st-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* A number that counts (glass/Count.tsx .st-tally, StatNumeral): while it counts its box keeps the width of where it
+   is heading (set by the code), and the digits sit at its end, so the number grows from the right like a counter. */
+.st-tally {
+  display: inline-block;
+  text-align: end;
+}
+.st-stat__value > .st-stat__num {
+  text-align: end;
+}
+
+/* Calm: nothing travels. The leave is at its end at once (useStLeave takes the item away at once too), the words just
+   show, the wiggle does not play. */
+.reduce-motion .stories-app :is(.st-leave, .st-swap, .st-wiggle) {
+  animation: none !important;
+  transform: none;
+}
+.reduce-motion .stories-app .st-leave {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stories-app :is(.st-leave, .st-swap, .st-wiggle) {
+    animation: none !important;
+    transform: none;
+  }
+  .stories-app .st-leave {
+    opacity: 0;
+  }
 }

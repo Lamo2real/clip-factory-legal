@@ -850,6 +850,8 @@ test("round 5: the play badge leaves a square video's caption clear; a full idea
   // §45.36 E8: a finished full idea says its model in words; the exact model id is behind Technical details.
   await go(page, "/stories/ideas");
   const card = page.locator(`[data-idea="${I.sandwich}"]`);
+  // §79 C8: the card's other actions wait in its one "More" fold.
+  await card.locator(".st-s-idea__more > summary").click();
   if (await card.getByRole("button", { name: "See the full idea" }).isVisible()) await card.getByRole("button", { name: "See the full idea" }).click();
   await card.getByRole("button", { name: /^(Make it a full idea|Write it again)$/ }).click();
   const made = card.locator(".st-s-taskmade");

@@ -76,7 +76,7 @@ export function PictureViewer({
 
   if (!pic) return null;
   return createPortal(
-    <div className="help-viewer-scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="help-viewer-scrim" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={box} className="help-viewer glass glass--strong" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`}>
         <h2 className="sr-only" id={`${id}-t`}>
           {viewerAlt(at + 1, pictures.length)}

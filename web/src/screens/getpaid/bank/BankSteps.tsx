@@ -209,21 +209,32 @@ export function BankStepCard({
           {copyAt >= step.say.length ? copies : null}
           {main && step.action ? <div className="gstep__actions">{main}</div> : null}
           {children}
+          {/* Only needed when the bank's page looks different: one fold, shut until tapped (§79 M5, as on the other Get
+              paid steps). Folded, never removed. */}
           {step.ifYouSee?.length ? (
-            <ul className="gstep__hints">
-              {step.ifYouSee.map((h) => (
-                <li key={h.see} className="gstep__hint">
-                  <Icon name="info" size={18} />
-                  <span>
-                    <span className="gstep__hint-see">
-                      If you see <Rich text={h.see} />:
-                    </span>{" "}
-                    <Rich text={h.do} />
-                    {h.copy ? <BankCopyChip copy={h.copy} view={view} /> : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <details className="cr-fold">
+              <summary className="cr-fold__q">
+                <Icon name="info" size={18} />
+                <span>If you see…</span>
+                <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+              </summary>
+              <div className="cr-fold__body">
+                <ul className="gstep__hints">
+                  {step.ifYouSee.map((h) => (
+                    <li key={h.see} className="gstep__hint">
+                      <Icon name="info" size={18} />
+                      <span>
+                        <span className="gstep__hint-see">
+                          If you see <Rich text={h.see} />:
+                        </span>{" "}
+                        <Rich text={h.do} />
+                        {h.copy ? <BankCopyChip copy={h.copy} view={view} /> : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </details>
           ) : null}
           {step.id === "bank-link" ? (
             state.done || answerPinned ? null : (

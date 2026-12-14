@@ -18,13 +18,27 @@ export const ALREADY_UPLOADING = "This clip is already uploading, so it can't be
 const UPLOADED = new Set<Clip["status"]>(["confirmed", "publishing", "posted", "failed"]);
 
 const hidden = new Set<string>();
+/**
+ * Thrown away, and the server's own counts (Me.counts.review) still hold them: Undo is on screen, or the decline went
+ * but the counts are not read again yet. The nav badge takes these off, so it says the same as Review's "N clips
+ * waiting" during the Undo (and puts it back on Undo).
+ */
+const pending = new Set<string>();
 const listeners = new Set<() => void>();
 const backListeners = new Set<(clipId: string, released: Promise<void>) => void>();
 let snapshot: ReadonlySet<string> = new Set();
+let pendingCount = 0;
 
 function changed() {
   snapshot = new Set(hidden);
+  pendingCount = pending.size;
   for (const fn of listeners) fn();
+}
+
+/** The server's counts hold this clip again (they were read after its decline), or it is back in the list. */
+function unpend(clipId: string) {
+  if (!pending.delete(clipId)) return;
+  changed();
 }
 
 const subscribe = (fn: () => void) => {
@@ -40,6 +54,18 @@ export function useThrownAway(): ReadonlySet<string> {
     subscribe,
     () => snapshot,
     () => snapshot,
+  );
+}
+
+/**
+ * How many thrown-away clips the server's review count still holds (Undo on screen, or the counts not read again since
+ * the decline): take them off Me.counts.review wherever that count is shown, so it matches Review's own list.
+ */
+export function useThrownPending(): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => pendingCount,
+    () => pendingCount,
   );
 }
 
@@ -62,6 +88,7 @@ export function onClipBack(fn: (clipId: string, released: Promise<void>) => void
 
 function back(clipId: string, released: Promise<void>) {
   hidden.delete(clipId);
+  pending.delete(clipId);
   changed();
   for (const fn of backListeners) fn(clipId, released);
 }
@@ -100,9 +127,10 @@ const decidedHow = (clipId: string): Promise<"auto" | "uploading" | "other"> =>
  * failed): the Undo toast goes, nothing is declined, and it says "This clip is already uploading" (never "somewhere
  * else" about this very tap).
  */
-export function throwAwayWithUndo(clip: Clip, toast: Toaster, onDeclined?: () => void): void {
+export function throwAwayWithUndo(clip: Clip, toast: Toaster, onDeclined?: () => void | Promise<unknown>): void {
   const { clipId } = clip;
   hidden.add(clipId);
+  pending.add(clipId);
   changed();
   let sentByAuto = false;
   const closeUndo = new AbortController();
@@ -115,6 +143,7 @@ export function throwAwayWithUndo(clip: Clip, toast: Toaster, onDeclined?: () =>
       changed();
     }
     closeUndo.abort();
+    unpend(clipId);
     toast.info(note);
   };
   const held = attempt(() => api().holdClip(clipId)).then(
@@ -146,8 +175,15 @@ export function throwAwayWithUndo(clip: Clip, toast: Toaster, onDeclined?: () =>
       api()
         .declineClip(clipId)
         .then(
-          () => onDeclined?.(),
+          () => {
+            // The counts drop once the caller has read them again (its returned promise); until then the badge keeps
+            // it off.
+            const read = onDeclined?.();
+            if (read instanceof Promise) void read.then(() => unpend(clipId), () => unpend(clipId));
+            else unpend(clipId);
+          },
           async (e: unknown) => {
+            unpend(clipId);
             if (e instanceof ApiError && (e.status === 409 || e.status === 404)) {
               // Already decided (kept or thrown away on another screen or device, or sent by auto-posting): not a
               // failure, nothing to do.
@@ -167,5 +203,6 @@ export function throwAwayWithUndo(clip: Clip, toast: Toaster, onDeclined?: () =>
 /** Tests only: forget every thrown-away clip. */
 export function resetThrownAway(): void {
   hidden.clear();
+  pending.clear();
   changed();
 }

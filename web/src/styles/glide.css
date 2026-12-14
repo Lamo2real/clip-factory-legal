@@ -71,7 +71,7 @@
 .segmented__opt,
 .lib-tab {
   transition:
-    color 300ms var(--ease-out),
+    color var(--t-quick) var(--ease-settle),
     background-color var(--dur-2) var(--ease-out),
     transform var(--dur-2) var(--ease-move);
 }
@@ -331,7 +331,7 @@
     inset 0 0 3px rgb(255 255 255 / 0.24),
     inset 0 -7px 9px -7px rgb(0 0 0 / 0.22);
   /* The dock's dim fades it (glide.css .is-under): opacity only, never a filter. */
-  transition: opacity 200ms ease;
+  transition: opacity var(--t-quick) var(--ease-settle);
 }
 .ws-switch--stack {
   grid-template-columns: minmax(0, 1fr);
@@ -366,7 +366,7 @@ html[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch {
     0 0 1px rgb(0 0 0 / 0.3),
     0 1px 6px rgb(0 0 0 / 0.25);
   transition:
-    color 300ms var(--ease-out),
+    color var(--t-quick) var(--ease-settle),
     background-color var(--dur-2) var(--ease-out),
     box-shadow var(--dur-2) var(--ease-out),
     transform var(--dur-2) var(--ease-move);
@@ -449,7 +449,7 @@ html[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch {
     background-color var(--dur-2) var(--ease-out),
     box-shadow var(--dur-2) var(--ease-out),
     transform var(--dur-2) var(--ease-move),
-    opacity 200ms ease;
+    opacity var(--t-quick) var(--ease-settle);
 }
 .ws-round:hover {
   /* a little more light (white 0.04), never a white disc (§63 G14) */
@@ -512,8 +512,8 @@ html[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch {
     0 1px 6px rgb(0 0 0 / 0.25);
   /* The dock's dim fades it (opacity only, never a filter); its word's colour eases. */
   transition:
-    opacity 200ms ease,
-    color 300ms var(--ease-out);
+    opacity var(--t-quick) var(--ease-settle),
+    color var(--t-quick) var(--ease-settle);
 }
 /* Over no panel (a phone's top bar has no plate; Clips Funded's first-time Setup shows no rail under a computer's
    dock): the one grey glass, as the round toggle beside it and every pane (§63 G14), under the same frost: white
@@ -551,7 +551,7 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
     0 8px 20px -8px rgb(0 0 0 / 0.35),
     0 30px 70px -30px rgb(0 0 0 / 0.7);
   /* The dock's dim fades it with the toggle (opacity only). */
-  transition: opacity 200ms ease;
+  transition: opacity var(--t-quick) var(--ease-settle);
 }
 .ws-switch-host--topbar .ws-menu {
   top: calc(100% + 8px);
@@ -589,11 +589,15 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
   color: var(--ink);
 }
 
-/* The Ask mark's vermilion dot breathes slowly. */
+/* The Ask mark's vermilion dot breathes slowly: twice as the mark appears, then it rests (§79 G7: nothing loops
+   unless it is live). It keeps breathing only while Ask thinks or writes (AskMark's `thinking`). */
 .ask-mark__dot {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ask-breathe 2.8s ease-in-out infinite;
+  animation: ask-breathe 2.8s ease-in-out 2;
+}
+.ask-mark.ask-mark--thinking .ask-mark__dot {
+  animation-iteration-count: infinite;
 }
 @keyframes ask-breathe {
   0%,
@@ -611,9 +615,13 @@ html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot {
   .glide {
     transition: opacity 150ms linear;
   }
-  .ask-mark__dot {
+  .ask-mark__dot,
+  .ask-mark.ask-mark--thinking .ask-mark__dot {
     animation: none;
   }
+}
+.reduce-motion :is(.ask-mark__dot, .ask-mark.ask-mark--thinking .ask-mark__dot) {
+  animation: none;
 }
 
 /* Real liquid glass (glass.css, §60): where Chromium bends them, the switch, its round toggle, the Live chip under it

@@ -17,7 +17,6 @@ import { JobStatusPill, jobTitle, sourceMeta, SourceThumb, StepTimeline } from "
 import { useToast } from "../../components/Toasts.tsx";
 import { gameLabel } from "../../lib/splitScreen.ts";
 import { A, Button, Empty, ErrorPanel, LinkButton, Pill, Progress, Skeleton, type Tone } from "../../components/ui.tsx";
-import { burst } from "../../lib/confetti.ts";
 import { clipModelLabel } from "../../lib/models.ts";
 import { useAction } from "../../lib/motion.ts";
 import { MOMENT_LABEL, plural, relative, timecode } from "../../lib/format.ts";
@@ -30,6 +29,9 @@ import { deleteWithUndo, onJobsBack, useDeletedJobs } from "../../lib/jobDeletes
 import { navigate } from "../../lib/router.ts";
 import { jobPercent, jobProgress } from "../../lib/jobProgress.ts";
 import { LIFT_ITEMS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
+import { Roll } from "../../components/Roll.tsx";
+import { readyBurst, useDoneBar, useJustReady } from "./jobMotion.ts";
+import "../../styles/jobs-lib.css";
 
 const CLIP_STATUS: Record<ClipStatus, { label: string; tone: Tone }> = {
   review: { label: "Needs a look", tone: "vermilion" },
@@ -67,6 +69,12 @@ export function JobDetail({ jobId }: { jobId: string }) {
 
   const job = data?.job;
   const working = job?.status === "running" || job?.status === "queued";
+  // §79 L1/L5: the job turned Ready while this page was open: the bar shows done, the tag's tick and the step ticks
+  // draw in order, and the pixel win goes off from the bar. A job already Ready when the page opened stays at rest.
+  const ready = useJustReady();
+  const justReady = ready.just.has(jobId);
+  const progress = useRef<HTMLElement>(null);
+  useDoneBar(progress, justReady);
 
   /** Delete job (§34): the page goes back to All jobs at once; Undo on the toast brings the job back there. */
   function remove(clips: "keep" | "delete", review: Record<string, number>) {
@@ -82,7 +90,8 @@ export function JobDetail({ jobId }: { jobId: string }) {
   function celebrate(next: Job) {
     if (lastStatus.current && lastStatus.current !== "ready" && next.status === "ready") {
       lastStatus.current = "ready";
-      burst();
+      ready.mark(jobId);
+      readyBurst(progress.current?.querySelector(".progress") ?? progress.current);
       toast.success(`Done. ${plural(next.clipCount, "clip")} ready for review.`);
       void refresh().catch(() => undefined);
     }
@@ -200,7 +209,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
           {/* The tag rides inside the title's plate, on the line with the start time, so it never floats outside it
               (CONTRACTS §11.1). */}
           <div className="page-head__meta">
-            <JobStatusPill status={job.status} draw />
+            <JobStatusPill status={job.status} draw={justReady} />
             {job.splitScreen ? <Pill icon="layers">{`Split screen · ${gameLabel(job.splitScreen)}`}</Pill> : null}
             <p className="page-head__lede">
               Started {relative(job.createdAt)} · aiming for{" "}
@@ -213,13 +222,13 @@ export function JobDetail({ jobId }: { jobId: string }) {
       </header>
 
       <div className="detail-grid">
-        <section className={`panel glass${lift(arriving)}`} style={liftAt(1)} aria-labelledby="progress-title">
+        <section ref={progress} className={`panel glass${lift(arriving)}`} style={liftAt(1)} aria-labelledby="progress-title">
           <div className="panel__head">
             <h2 className="panel__title" id="progress-title">
               Progress
             </h2>
             <span className="panel__pct" aria-hidden="true">
-              {pct}%
+              <Roll n={pct} text={`${pct}%`} pop />
             </span>
           </div>
           <Progress value={jobProgress(job)} label="Job progress" tone={job.status === "failed" ? "primary" : "success"} />
@@ -248,10 +257,10 @@ export function JobDetail({ jobId }: { jobId: string }) {
           ) : null}
           <LiveLine job={job} />
           <MacWait job={job} />
-          <StepTimeline steps={job.steps} />
+          <StepTimeline steps={job.steps} draw={justReady} fresh={isFresh(job)} />
           {job.status === "ready" && job.model ? (
             <p className="panel__note job-model" data-help="job-model">
-              <Icon name="sparkle" size={18} />
+              <Icon name="scissors" size={18} className="icon job-model__icon" />
               <span>
                 {`Made with ${clipModelLabel(job.model)}.`}
                 {job.modelWanted ? ` ${clipModelLabel(job.modelWanted)} could not be used, so the usual one was.` : ""}
@@ -358,6 +367,13 @@ export function JobDetail({ jobId }: { jobId: string }) {
       </section>
     </div>
   );
+}
+
+/** A job started under a minute ago that has not got going yet: its first step's dot pulses once (§79 L5). */
+export function isFresh(job: Pick<Job, "status" | "createdAt">, now = Date.now()): boolean {
+  if (job.status !== "queued" && job.status !== "running") return false;
+  const at = Date.parse(job.createdAt);
+  return Number.isFinite(at) && now - at < 60_000;
 }
 
 /** What the Clips section says when it is empty, so it never contradicts the fix shown above it. */

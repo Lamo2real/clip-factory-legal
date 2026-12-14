@@ -21,8 +21,11 @@ import { Sheet } from "../../components/Sheet.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button, ErrorPanel, Pill, Segmented, Skeleton, Stepper, Toggle } from "../../components/ui.tsx";
 import { burst, centerOf } from "../../lib/confetti.ts";
+import { Roll } from "../../components/Roll.tsx";
 import { count, relative } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
+import { useListRise } from "../../lib/listRise.ts";
+import { pixelDissolve, pixelReturn } from "../../lib/pixel.ts";
 import { useLiveEvents } from "../../lib/live.ts";
 import { sounds } from "../../lib/sounds.ts";
 import { CopyChip, copyText } from "./setup/bits.tsx";
@@ -111,6 +114,9 @@ export function FollowBranch() {
   );
   const replace = (next: Follow) => setData((d) => (d ? { ...d, follows: applyFollowEvent(d.follows, { type: "follow", op: "upsert", id: next.followId, item: next }) } : d));
   const used = new Set(data?.follows.map((f) => f.platform) ?? []);
+  // When one leaves (or comes back on Undo) the rows below slide up to close the gap, by transform alone.
+  const list = useRef<HTMLUListElement | null>(null);
+  useListRise(list, data?.follows.map((f) => f.followId).join(" ") ?? "");
   return (
     <>
       <Panel>
@@ -124,14 +130,14 @@ export function FollowBranch() {
         </Apple>
       </Panel>
       <Panel>
-        <Apple id="streamers-followed" wide aside={data ? <span className="apple__count">{data.follows.length}</span> : undefined}>
+        <Apple id="streamers-followed" wide aside={data ? <span className="apple__count"><Roll n={data.follows.length} text={String(data.follows.length)} pop /></span> : undefined}>
           {error && !data ? <ErrorPanel message={error} onRetry={reload} /> : null}
           {!data && !error ? <Skeleton className="line-skel" /> : null}
           {data && data.follows.length === 0 ? <p className="muted follow__empty">Nobody yet. Find a streamer above and tap Follow.</p> : null}
           {data && data.follows.length ? (
-            <ul className="follow__list" aria-label="Streamers you follow">
+            <ul ref={list} className="follow__list" aria-label="Streamers you follow">
               {sortFollows(data.follows).map((f) => (
-                <li key={f.followId}>
+                <li key={f.followId} data-rise={f.followId}>
                   <FollowRow
                     follow={f}
                     keysMissing={!f.resolved && f.platform !== "youtube" && !data.keys.find((k) => k.platform === f.platform)?.saved}
@@ -212,7 +218,7 @@ function AddStreamer({ onAdded }: { onAdded: (f: Follow) => void }) {
     try {
       const f = await api().follow(step.creator.platform, step.creator.platformId);
       sounds.play("tap", followButton.current);
-      burst(centerOf(followButton.current), 90);
+      burst(centerOf(followButton.current), 90, { look: "pixel" });
       toast.success(`You follow ${f.name} now!`);
       onAdded(f);
       reset();
@@ -386,15 +392,37 @@ function LiveBadge({ follow }: { follow: { live?: FollowLive; resolved: boolean;
 
 // ---------- Who you follow ----------
 
+/** Rows brought back by Undo: they step back in from their pixels once, as they appear again. */
+const returningFollows = new Set<string>();
+
 function FollowRow({ follow, keysMissing, onHide }: { follow: Follow; keysMissing: boolean; onHide: (hidden: boolean) => void }) {
   const toast = useToast();
   const last = lastLine(follow);
+  const row = useRef<HTMLElement | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [back] = useState(() => returningFollows.delete(follow.followId));
+  useEffect(() => {
+    if (back) pixelReturn(row.current);
+  }, [back]);
 
   function remove() {
-    onHide(true);
+    if (leaving) return;
+    setLeaving(true);
+    // A delete crumbles into pixels and is swept off (§79), then the row goes and the ones below close up.
+    let undone = false;
+    void pixelDissolve(row.current, { dir: "left" }).then(() => {
+      if (!undone) onHide(true);
+    });
     toast.undo(`Stopped following ${follow.name}.`, {
       ms: REMOVE_UNDO_MS,
-      onUndo: () => onHide(false),
+      onUndo: () => {
+        undone = true;
+        setLeaving(false);
+        // Still on screen mid-crumble: it steps straight back. Already gone: it steps back in when it reappears.
+        if (row.current?.isConnected) pixelReturn(row.current);
+        else returningFollows.add(follow.followId);
+        onHide(false);
+      },
       onCommit: () => {
         api()
           .unfollow(follow.platform, follow.platformId)
@@ -407,7 +435,7 @@ function FollowRow({ follow, keysMissing, onHide }: { follow: Follow; keysMissin
   }
 
   return (
-    <article className={`follow-row${follow.live?.isLive ? " is-live" : ""}`} data-follow={follow.followId}>
+    <article ref={row} className={`follow-row${follow.live?.isLive ? " is-live" : ""}`} data-follow={follow.followId}>
       <div className="follow-row__who">
         <Avatar name={follow.name} url={follow.avatarUrl} live={!!follow.live?.isLive} />
         <div className="follow-row__text">

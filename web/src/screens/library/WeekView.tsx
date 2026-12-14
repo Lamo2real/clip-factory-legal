@@ -313,7 +313,7 @@ function LearnLine({ week, current }: { week: Week; current: boolean }) {
     return (
       <figure className="week__quote glass glass--green" role="status">
         <figcaption className="week__quote-label">
-          <Icon name="sparkle" size={18} />
+          <Icon name="bulb" size={18} />
           Best of week
         </figcaption>
         <blockquote className="week__quote-text user-text">{week.learning.text}</blockquote>

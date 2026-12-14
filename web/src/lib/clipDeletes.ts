@@ -36,6 +36,16 @@ export function useDeletedClips(): ReadonlySet<string> {
   );
 }
 
+const backListeners = new Set<(clipIds: string[]) => void>();
+
+/** Calls `fn` with the clip ids that came back (Undo, or the delete failed), so a list can step them back in. */
+export function onClipsBack(fn: (clipIds: string[]) => void): () => void {
+  backListeners.add(fn);
+  return () => {
+    backListeners.delete(fn);
+  };
+}
+
 export function isClipDeleted(clipId: string): boolean {
   return hidden.has(clipId);
 }
@@ -92,6 +102,7 @@ export function deleteClipWithUndo(clipId: string, toast: Toaster, hooks: ClipDe
   const back = () => {
     hidden.delete(clipId);
     changed();
+    for (const fn of backListeners) fn([clipId]);
   };
   toast.undo("Clip deleted.", {
     ms: CLIP_UNDO_MS,

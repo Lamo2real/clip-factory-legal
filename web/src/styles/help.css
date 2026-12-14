@@ -41,8 +41,8 @@
   /* It never moves. Once the page is still it may fade out in place (opacity and a slight shrink) when it would make
      a control under it hard to tap, and back in when the spot is clear (dodge.ts). */
   transition:
-    opacity 420ms var(--ease-fade),
-    scale 420ms var(--ease-move),
+    opacity var(--t-move) var(--ease-settle),
+    scale var(--t-move) var(--ease-move),
     box-shadow var(--dur-2) var(--ease-out);
 }
 /* It floats over the page, so a white thumbnail can be right under it: the floating layers' tint and light

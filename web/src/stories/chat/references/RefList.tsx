@@ -9,7 +9,7 @@ import { usePoll } from "../../../lib/hooks.ts";
 import { useFileDrop } from "../../../lib/useFileDrop.ts";
 import { storiesApi } from "../../api/client.ts";
 import { SITE_NAME, siteOf } from "../../api/refLinks.ts";
-import { cx, MediaRow } from "../../glass/index.ts";
+import { cx, FlipList, MediaRow } from "../../glass/index.ts";
 import { storiesGoLater } from "../../pane.tsx";
 import type { ReferenceVideo } from "../../api/types.ts";
 import { storiesHref } from "../../routes.ts";
@@ -238,9 +238,9 @@ export function RefList({ ws }: { ws: string }) {
       ) : list === null ? (
         <Waiting plate label="Finding your reference videos…" />
       ) : shown.length ? (
-        <ul className="st-ref-grid" aria-label="Your reference videos">
+        <FlipList className="st-ref-grid" label="Your reference videos" ids={shown.map((r) => r.refId)}>
           {shown.map((r, i) => (
-            <li key={r.refId}>
+            <li key={r.refId} data-st-flip={r.refId}>
               {/* The lift goes on the glass card itself (a fading wrapper would cut its see-through glass). */}
               <A href={storiesHref({ name: "reference", refId: r.refId })} className={cx("st-ref-card st-glass", arriving && "lift-in")} style={arriving ? liftWait(i) : undefined}>
                 <MediaRow
@@ -256,7 +256,7 @@ export function RefList({ ws }: { ws: string }) {
               </A>
             </li>
           ))}
-        </ul>
+        </FlipList>
       ) : !uploads.length ? (
         <Empty card title="No reference videos yet">
           Upload one to see why it works, shot by shot.

@@ -21,8 +21,9 @@
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
+  /* The release springs back on --ease-pop (§79); the press itself pushes down on --ease-settle (:active below). */
   transition:
-    transform var(--dur-2) var(--ease-move),
+    transform var(--dur-2) var(--ease-pop),
     box-shadow var(--dur-2) var(--ease-out),
     background-color var(--dur-2) var(--ease-out),
     opacity var(--dur-2) var(--ease-out);
@@ -31,8 +32,11 @@
   overflow-wrap: anywhere;
 }
 .btn:active:not([aria-disabled="true"]) {
-  transform: scale(0.955);
-  transition-duration: 90ms;
+  /* Pushed down on --ease-settle; let go, it springs back on the base rule's curve (§79: the press release is one of
+     the few things that may overshoot). */
+  transform: scale(var(--tap-scale));
+  transition-duration: var(--t-tap);
+  transition-timing-function: var(--ease-settle);
 }
 .btn--sm {
   --btn-h: var(--tap);
@@ -72,19 +76,19 @@
 .btn:is(.btn--primary, .btn--action):active:not([aria-disabled="true"]) {
   background: var(--cta-pressed);
 }
-/* Shine: a soft highlight that sweeps across on hover. */
+/* Shine: a soft highlight that sweeps across on hover. The layer itself moves (transform only, §79), so no pixel of
+   the fill is repainted per frame; the button's overflow: hidden keeps it inside. */
 .btn:is(.btn--primary, .btn--action)::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.3) 48%, transparent 66%) no-repeat;
-  background-size: 250% 100%;
-  background-position: 130% 0;
-  transition: background-position 700ms var(--ease-out);
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.3) 50%, transparent 70%);
+  transform: translateX(-100%);
+  transition: transform var(--t-long) var(--ease-settle);
 }
 .btn:is(.btn--primary, .btn--action):hover:not([aria-disabled="true"])::before {
-  background-position: -30% 0;
+  transform: translateX(100%);
 }
 
 /* The secondary button: one step brighter than what it sits on (ADR-87, the logic of light). --fill is a bone lift
@@ -172,14 +176,14 @@
 .btn--glass:active:not([aria-disabled="true"]) {
   background: var(--fill-press);
   box-shadow: var(--glass-shadow-press);
-  transform: scale(0.955);
+  transform: scale(var(--tap-scale));
 }
 .btn.btn--lens:active:not([aria-disabled="true"]) {
   --btn-lift: 0.05;
   --lens-spec: 0.2;
   background: var(--lens-face);
   box-shadow: var(--light-press), var(--light-shadow-press);
-  transform: scale(0.955);
+  transform: scale(var(--tap-scale));
 }
 /* The quiet choice (Later, Skip, Not now) still looks like a button: a pill with a thin soft rim of light, its own
    small top light and a faint face that adds light, at least 0.03 OKLab L over the surface it sits on, so a child
@@ -248,7 +252,7 @@
 .btn--danger:active:not([aria-disabled="true"]) {
   background: linear-gradient(rgb(var(--vermilion-rgb) / 0.14), rgb(var(--vermilion-rgb) / 0.14)), var(--fill-press);
   box-shadow: var(--glass-shadow-press);
-  transform: scale(0.955);
+  transform: scale(var(--tap-scale));
 }
 /* Keyboard focus: the global ring (base.css --focus) stays in front of a button's own light and shadow. */
 .btn:is(.btn--glass, .btn--danger):focus-visible {
@@ -287,17 +291,18 @@
 }
 /* A disabled button gives a short "no" shake when pressed. */
 .btn[aria-disabled="true"]:not(.is-loading):active {
-  animation: nope 320ms var(--ease-out);
+  animation: nope var(--act-fail) var(--ease-move);
 }
+/* The shared friendly no (§79): 0, -4, 4, -2, 0 px, the same as .is-refused. */
 @keyframes nope {
-  20% {
-    transform: translateX(-3px);
+  25% {
+    transform: translateX(-4px);
   }
   50% {
-    transform: translateX(3px);
+    transform: translateX(4px);
   }
-  80% {
-    transform: translateX(-1px);
+  75% {
+    transform: translateX(-2px);
   }
 }
 
@@ -785,6 +790,8 @@ html.reduce-motion .icon-btn:hover > svg {
   border-radius: 50%;
   background: var(--bone);
   box-shadow: var(--light-shadow-2);
+  /* The press stretch grows from the side the thumb travels from, so its far edge never moves. */
+  transform-origin: left center;
   transition: transform var(--dur-3) var(--ease-move);
 }
 .switch[aria-checked="true"] {
@@ -793,12 +800,16 @@ html.reduce-motion .icon-btn:hover > svg {
 }
 .switch[aria-checked="true"] .switch__thumb {
   transform: translateX(22px);
+  transform-origin: right center;
 }
+/* Pressed: the thumb stretches toward where it will go (a transform, never its width). */
 .switch:active .switch__thumb {
-  width: var(--z7);
+  transform: scaleX(1.12);
+  transition-duration: var(--t-tap);
+  transition-timing-function: var(--ease-settle);
 }
 .switch[aria-checked="true"]:active .switch__thumb {
-  transform: translateX(18px);
+  transform: translateX(22px) scaleX(1.12);
 }
 .switch:focus-visible {
   border-radius: var(--r4);
@@ -853,6 +864,29 @@ html.reduce-motion .icon-btn:hover > svg {
 /* "Pick for me (5–10)" breaks between words on a narrow phone, never inside its range ("(5–" / "10)"). */
 .count-row .segmented__opt {
   text-wrap: balance;
+}
+/* An option with short words (ui.tsx OptLabel, §79 H10): under 420 px only the short words show, on one line; the full
+   label is still read out (kept like .sr-only). */
+.seg-short {
+  display: none;
+}
+@media (max-width: 419px) {
+  .seg-short {
+    display: inline;
+    white-space: nowrap;
+  }
+  /* The short words live only here (ui.tsx OptLabel), so they never join the option's text or name. */
+  .seg-short::before {
+    content: attr(data-short);
+  }
+  .seg-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .segmented__opt input {
   position: absolute;
@@ -945,7 +979,39 @@ html.reduce-motion .icon-btn:hover > svg {
   box-shadow: inset 0 0 0 1.5px var(--bone);
 }
 .progress--success .progress__fill::before {
-  background: linear-gradient(90deg, var(--green-leaf), #8cc7a8);
+  background: var(--green-leaf);
+}
+/* Done (§79): a leaf layer fades in over the whole bar (opacity only: a gradient is never transitioned), one bone
+   sheen crosses it once, and the running light stops, since nothing is working any more. */
+.progress.is-done::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: var(--green-leaf);
+  box-shadow: inset 0 0 0 1.5px var(--bone);
+  pointer-events: none;
+  animation: progress-done var(--t-quick) var(--ease-settle) backwards;
+}
+.progress.is-done::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(var(--bone-rgb) / 0.4) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: done-sweep var(--dur-draw-long) var(--ease-move) var(--t-quick) forwards;
+}
+.progress.is-done .progress__fill::after {
+  animation: none;
+  opacity: 0;
+}
+@keyframes progress-done {
+  from {
+    opacity: 0;
+  }
 }
 /* A light running along the part that shows: 40 % of it wide, moved with transform (no repaint of the fill). */
 .progress__fill::after {
@@ -970,14 +1036,22 @@ html.reduce-motion .icon-btn:hover > svg {
    skeleton: a still band would only look like a smudge. */
 @media (prefers-reduced-motion: reduce) {
   .progress__fill::after,
-  .skeleton::after {
+  .skeleton::after,
+  .progress.is-done::after {
     animation: none;
     opacity: 0;
   }
+  .progress.is-done::before {
+    animation: none;
+  }
 }
-.reduce-motion :is(.progress__fill, .skeleton)::after {
+.reduce-motion :is(.progress__fill, .skeleton)::after,
+.reduce-motion .progress.is-done::after {
   animation: none;
   opacity: 0;
+}
+.reduce-motion .progress.is-done::before {
+  animation: none;
 }
 
 .pill {

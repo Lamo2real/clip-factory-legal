@@ -2,7 +2,7 @@
 // inside ("YouTube · title, description and settings"); tapping it opens that place's own words (already written)
 // and every option it has. There is no second place picker: the "Upload to" chips above decide where it goes, and
 // these rows follow them.
-import { useId, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
+import { useId, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { Captions, Platform, TikTokCreator, XReplies, YoutubePrivacy } from "../../api/types.ts";
 import { Dropdown } from "../../components/Dropdown.tsx";
 import { Icon } from "../../components/Icon.tsx";
@@ -146,6 +146,10 @@ export function PlaceRows({
 }) {
   const id = useId();
   const [open, setOpen] = useState<ReadonlySet<Platform>>(() => new Set());
+  // Each row's summary as it first showed: once it says something else (Use my settings, a change in the row), the new
+  // words fade up into place, the rows 40 ms apart (.swap-text). Never on the first render.
+  const firstNow = useRef(new Map<Platform, string | null>());
+  const swapped = useRef(new Set<Platform>());
   const shown = PLATFORM_ORDER.filter((p) => places.includes(p));
   const over = placesTooLong(captions, places);
 
@@ -222,6 +226,9 @@ export function PlaceRows({
       {shown.map((p) => {
         const isOpen = open.has(p);
         const now = settings ? nowLine(p, options, tiktok.choices, isOpen ? undefined : tiktok.creator?.nickname, campaign) : null;
+        if (!firstNow.current.has(p)) firstNow.current.set(p, now);
+        else if (firstNow.current.get(p) !== now) swapped.current.add(p);
+        const swap = swapped.current.has(p);
         return (
           <details
             key={p}
@@ -250,7 +257,15 @@ export function PlaceRows({
                   <span aria-hidden="true">{p === "x" ? "" : " · "}</span>
                   <span className="place-row__what">{settings ? ROW_WHAT[p] : p === "youtube" ? "title and description" : "caption"}</span>
                 </span>
-                {now ? <span className="place-row__now">{now}</span> : null}
+                {now ? (
+                  <span
+                    key={swap ? now : undefined}
+                    className={`place-row__now${swap ? " swap-text" : ""}`}
+                    style={swap ? ({ animationDelay: `${shown.indexOf(p) * 40}ms` } as CSSProperties) : undefined}
+                  >
+                    {now}
+                  </span>
+                ) : null}
                 {over.includes(p) ? <span className="place-row__over">Too long. Make it shorter.</span> : null}
               </span>
               <Icon name="chevronRight" size={18} className="icon place-row__chev act-turn" />

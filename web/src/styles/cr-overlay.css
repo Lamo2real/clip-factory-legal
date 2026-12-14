@@ -140,7 +140,14 @@
   border-radius: var(--r8);
   transition:
     outline-color var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-1) var(--ease-out);
+    box-shadow var(--dur-1) var(--ease-out),
+    scale var(--t-tap) var(--ease-pop);
+}
+/* In his finger: picked up a touch (on `scale`, so the centring transform stays), set down on --ease-pop. Its soft
+   light stays the chosen one's (§54 L2). */
+.cr-ed__item.is-grabbed {
+  scale: 1.04;
+  transition-timing-function: var(--ease-out), var(--ease-out), var(--ease-settle);
 }
 .cr-ed__item:hover,
 .cr-ed__item:focus-visible {
@@ -248,8 +255,8 @@
   box-shadow: var(--glass-shadow-press);
 }
 .cr-corner > span {
-  width: 9px;
-  height: 9px;
+  width: var(--s4);
+  height: var(--s4);
   /* The lit corner hugs the button's corner (inset S4): concentric, R8 - S4 = 4. */
   border-radius: calc(var(--r8) - var(--s4));
   background: var(--bone);
@@ -327,8 +334,14 @@ button.cr-logo__pick:hover {
   position: absolute;
   inset: calc((var(--z7) - var(--tc)) / 2) 0;
 }
+/* A picture still uploading: shown at full strength, its upload filling a ring over its middle (LogoLibrary.tsx). */
 .cr-logo--up .cr-logo__pick {
-  opacity: 0.8;
+  position: relative;
+}
+.cr-logo__ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 .cr-logo__add {
   display: grid;
@@ -367,11 +380,11 @@ button.cr-logo__pick:hover {
   max-width: 100%;
   line-height: 1.2;
   font-weight: 650;
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
 }
 .cr-logo__add-hint {
   max-width: 100%;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.25;
   color: var(--ink-2);
 }
@@ -427,7 +440,7 @@ button.cr-logo__pick:hover {
   padding: var(--s7) var(--s6) var(--s7) var(--s3);
   border-radius: var(--r4);
   font-weight: 650;
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
   color: var(--ink-2);
   transition: color var(--dur-2) var(--ease-out);
 }
@@ -483,16 +496,15 @@ button.cr-logo__pick:hover {
 .cr-chip__x::after {
   inset: calc((var(--z6) - var(--tc)) / 2) 0;
 }
-/* A covered picture: a small vermilion dot on its chip. */
+/* A covered picture: a small vermilion dot on its chip (flat: the colour says it, no glow). */
 .cr-chip__dot {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 9px;
-  height: 9px;
+  top: var(--s7);
+  right: var(--s7);
+  width: var(--s4);
+  height: var(--s4);
   border-radius: 50%;
   background: var(--vermilion);
-  box-shadow: 0 0 6px rgb(var(--vermilion-rgb) / 0.6);
 }
 
 /* The line at four pictures (§54 L2); empty it takes no room but stays a live region. */
@@ -504,4 +516,14 @@ button.cr-logo__pick:hover {
 }
 .cr-logos__cap--none {
   margin-top: calc(-1 * var(--s4));
+}
+
+/* ---------- Calm motion: a grabbed picture is not lifted ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cr-ed__item.is-grabbed {
+    scale: none;
+  }
+}
+.reduce-motion .cr-ed__item.is-grabbed {
+  scale: none;
 }

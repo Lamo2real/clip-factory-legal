@@ -23,7 +23,13 @@
   min-width: 0;
   padding-inline: var(--loose-x);
 }
-/* Under the title, at the right: never top left, where a thumb can't reach. */
+/* In the header card, under its line (§79 M9): part of the card, never a loose pill beside it. */
+.dash-head__text > .dash-head__link {
+  justify-self: start;
+  text-align: left;
+  padding-inline: 0;
+}
+/* Under the cards on phones, at the right: never top left, where a thumb can't reach. */
 .dash-head__link {
   grid-column: 1 / -1;
   justify-self: end;
@@ -369,11 +375,10 @@ a.dash-shared:hover {
   gap: var(--s4);
   flex-wrap: wrap;
 }
+/* Sentence case, no tracking (§79 M5): "Money each month" reads as words, not a shouted label. */
 .dash-kpi__label {
   font-size: var(--fs-small);
-  font-weight: 750;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 .dash-kpi__sub,
 .dash-kpi__extra {
@@ -968,10 +973,35 @@ a.dash-shared:hover {
   border-radius: var(--r1);
   overflow-wrap: anywhere;
 }
-/* Only a glow: the card keeps the glass's own light and tint (never a background of its own), so its words keep AA
-   over the window look's white desktop. */
+/* Ready rests with a quiet rim (§79 M3): the card keeps the glass's own light (never a background of its own), so its
+   words keep AA over the window look's white desktop. The leaf light shows only once, the first time it is Ready
+   (.is-win, EarnCards.tsx): a layer that fades in and out on opacity, never a box-shadow that grows. */
 .earn-card.is-ready {
-  box-shadow: var(--light-rim-3), var(--glow-leaf);
+  box-shadow: var(--light-rim-3);
+}
+.earn-card.is-ready::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--glow-leaf);
+  opacity: 0;
+  pointer-events: none;
+}
+.earn-card.is-win::after {
+  animation: earn-win var(--t-celebrate) var(--ease-settle) both;
+}
+@keyframes earn-win {
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.earn-card__tick {
+  margin-inline-end: var(--s7);
+  vertical-align: -3px;
 }
 .earn-card__head {
   display: flex;
@@ -1033,12 +1063,9 @@ a.dash-shared:hover {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--green-leaf), #8cc7a8);
+  background: var(--green-leaf);
   transform-origin: left center;
-  animation: earn-grow 1200ms var(--ease-move) both;
-}
-.earn-goal.is-reached .earn-bar__fill {
-  background: linear-gradient(90deg, var(--green-leaf), var(--bone));
+  animation: earn-grow var(--dur-draw-long) var(--ease-move) both;
 }
 @keyframes earn-grow {
   from {
@@ -1054,6 +1081,14 @@ a.dash-shared:hover {
   }
 }
 .reduce-motion .earn-bar__fill {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .earn-card.is-win::after {
+    animation: none;
+  }
+}
+.reduce-motion .earn-card.is-win::after {
   animation: none;
 }
 .earn-card__next {
@@ -1130,4 +1165,18 @@ a.dash-shared:hover {
 }
 .reduce-motion :is(.money-dash > :is(.dash-head, .cr-all, .gp-money), .money-dash :is(.dash-kpi, .dash-chart-card, .dash-clips, .earn-card), .cr-money-page > .cr-money) {
   animation: none;
+}
+
+/* §79 M7: a Money per clip row presses down (--tap-scale) and springs back on --ease-pop when let go; its hover keeps
+   the light step and the 1 px lift. The transition is the row's own list plus the press, so neither drops the other.
+   Calm motion: base.css stops the transition; the press still shows its fill. */
+.mclip.tap {
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-lift) var(--ease-move),
+    transform var(--t-tap) var(--ease-pop);
+}
+.mclip.tap:active {
+  transform: scale(var(--tap-scale));
+  transition-timing-function: var(--ease-out), var(--ease-move), var(--ease-settle);
 }

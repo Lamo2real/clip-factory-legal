@@ -91,7 +91,7 @@ function Row({ clip }: { clip: MoneyClip }) {
   const per = clip.platforms.find((l) => l.per1000Views)?.per1000Views;
   return (
     <li className="mclip-item">
-      <A href={`/clips/${encodeURIComponent(clip.clipId)}`} className="mclip" data-clip={clip.clipId}>
+      <A href={`/clips/${encodeURIComponent(clip.clipId)}`} className="mclip tap" data-clip={clip.clipId}>
         <span className="mclip__thumb">
           {clip.coverUrl ? <Cover clipId={clip.clipId} src={clip.coverUrl} /> : <Icon name="film" size={22} />}
         </span>

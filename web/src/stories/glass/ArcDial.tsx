@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { calmNow } from "../../lib/drawIn.tsx";
 import { storiesReduceMotion } from "../prefs.ts";
+import { Count } from "./Count.tsx";
 import { cx } from "./cx.ts";
 
 export interface ArcDialProps {
@@ -84,7 +85,11 @@ export function ArcDial({ value, max = 1, label, valueText, size, sweep = 240, c
         <circle className="st-dial__knob-shade" cx={knob.x} cy={knob.y + 1.2} r="7" />
         <circle className="st-dial__knob" cx={knob.x} cy={knob.y} r="6" />
       </svg>
-      <div className="st-dial__centre">{children ?? <span className="st-dial__value">{pct}%</span>}</div>
+      <div className="st-dial__centre">{children ?? (
+          <span className="st-dial__value">
+            <Count value={pct} />%
+          </span>
+        )}</div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // The "Paste a Content Rewards campaign link" box (docs/CONTRACTS.md §38.4) and the group picker: one card per
 // sibling of a group link, tapping one adds it. Used by the Campaigns page; Home's own box adds through `addCampaign`.
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
 import type { GroupChoice } from "../../api/types.ts";
@@ -11,6 +11,7 @@ import { campaignPath, pasteByHand, payLine, reloadCr } from "../../lib/contentR
 import { campaignLink } from "../../lib/links.ts";
 import { useAction } from "../../lib/motion.ts";
 import { clipsGoLater } from "../../app/shell.ts";
+import { celebrate } from "../../lib/celebrate.ts";
 import { Rich } from "../settings/setup/bits.tsx";
 import { BrandText } from "./bits.tsx";
 
@@ -77,6 +78,7 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
   const [error, setError] = useState<string | null>(null);
   const pasteAct = useAction("paste");
   const addAct = useAction("add");
+  const formRef = useRef<HTMLFormElement | null>(null);
   const link = campaignLink(text);
   const isLink = link.kind === "campaign";
 
@@ -115,6 +117,9 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
     const out = await addCampaign(link.url + (link.group ? "?group=1" : ""));
     setBusy(false);
     if (out.kind === "added") {
+      // §79 M8: a campaign added is a win he tapped: the crop marks close on Add campaign, the pixel burst and the
+      // success sound (the burst lives on the page's own layer, so it plays on over the campaign page).
+      celebrate(formRef.current?.querySelector("button[type='submit']") ?? null, { size: "medium", tap: true });
       clipsGoLater(campaignPath(out.campaignId));
       return true;
     }
@@ -128,6 +133,7 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
 
   return (
     <form
+      ref={formRef}
       className="cr-paste glass lift-in"
       data-help="cr-campaign-paste"
       onSubmit={(e) => {

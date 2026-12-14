@@ -3,6 +3,7 @@
 // off nothing is picked or "tried" silently: the tap says sounds are off and offers to turn them on.
 import { useId, useRef, useState, type MouseEvent } from "react";
 import { useSession } from "../../app/session.tsx";
+import { DoneTick } from "../../components/DoneTick.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { ActGlyph, Button } from "../../components/ui.tsx";
@@ -91,6 +92,8 @@ function SoundGroup({
 }) {
   const toast = useToast();
   const label = kind === "tap" ? "Click sound" : "Error sound";
+  // The card picked by a tap just now settles and its badge draws the done tick; a card picked on load just shows it.
+  const [fresh, setFresh] = useState<number | null>(null);
   /** Plays and picks the card's sound; false when Sounds is off (nothing was heard, so nothing moves). */
   function tap(e: MouseEvent<HTMLButtonElement>, sound: SoundRecipe): boolean {
     // With Sounds off a tap cannot be heard, so it does not pick a sound you never heard.
@@ -101,7 +104,10 @@ function SoundGroup({
     // The card plays its own sound (data-sound="off" keeps the usual click sound out of the way).
     sounds.play(kind, e.currentTarget, sound.id);
     replay(e.currentTarget, "is-playing");
-    if (sound.id !== picked) onPick(sound.id);
+    if (sound.id !== picked) {
+      setFresh(sound.id);
+      onPick(sound.id);
+    }
     return true;
   }
   return (
@@ -111,7 +117,7 @@ function SoundGroup({
         <ul className="sound-grid" aria-label={`${label}s`} data-help-dodge="">
           {list.map((sound) => (
             <li key={sound.id}>
-              <SoundCard sound={sound} label={label} chosen={sound.id === picked} onTap={(e) => tap(e, sound)} />
+              <SoundCard sound={sound} label={label} chosen={sound.id === picked} fresh={sound.id === picked && sound.id === fresh} onTap={(e) => tap(e, sound)} />
             </li>
           ))}
         </ul>
@@ -125,18 +131,20 @@ function SoundCard({
   sound,
   label,
   chosen,
+  fresh,
   onTap,
 }: {
   sound: SoundRecipe;
   label: string;
   chosen: boolean;
+  fresh: boolean;
   onTap: (e: MouseEvent<HTMLButtonElement>) => boolean;
 }) {
   const act = useAction("play");
   return (
     <button
       type="button"
-      className={`sound-card${chosen ? " is-picked" : ""}`}
+      className={`sound-card${chosen ? " is-picked" : ""}${fresh ? " is-fresh" : ""}`}
       aria-pressed={chosen}
       aria-label={`${label} ${sound.id}: ${sound.name}. ${sound.feel}.`}
       data-sound="off"
@@ -156,8 +164,8 @@ function SoundCard({
       <span className="sound-card__feel">{sound.feel}</span>
       {chosen ? (
         <span className="sound-card__badge" aria-hidden="true">
-          <Icon name="check" size={13} strokeWidth={2.6} />
-          Pick
+          <DoneTick size={14} play={fresh} />
+          Picked
         </span>
       ) : null}
     </button>

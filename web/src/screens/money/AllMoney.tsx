@@ -13,6 +13,7 @@ import { ApiError } from "../../api/errors.ts";
 import type { MoneyEverywhere, MoneyPlace, SentLine } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
+import { Roll } from "../../components/Roll.tsx";
 import { Button, LinkButton } from "../../components/ui.tsx";
 import { CR_MONEY_PATH, usd } from "../../lib/contentRewards.ts";
 import { bankView, useBank } from "../../lib/bank.ts";
@@ -196,6 +197,20 @@ function RowButton({ p }: { p: MoneyPlace }) {
 
 function Row({ p }: { p: MoneyPlace }) {
   const number = p.state === "number";
+  const where = rowWhere(p);
+  const sentLine = p.sent ? (
+    <p className="cr-all__sent" data-sent={p.sent.state}>
+      <Rich text={sentText(p.sent, p.headline)} />
+    </p>
+  ) : null;
+  // A sent amount is money: always in view. A sent line with no amount only says where to look: in the fold.
+  const sentShown = p.sent?.state === "number";
+  const more = [
+    p.why ? <p key="why" className="cr-all__why">{p.why}</p> : null,
+    p.note ? <p key="note" className="cr-all__note">{p.note}</p> : null,
+    where ? <p key="where" className="cr-all__where">{where}</p> : null,
+    !sentShown && sentLine ? <div key="sent">{sentLine}</div> : null,
+  ].filter(Boolean);
   return (
     <li className={`cr-all__row is-${p.state}`} data-place={p.place} data-state={p.state}>
       <Mark place={p.place} />
@@ -210,9 +225,18 @@ function Row({ p }: { p: MoneyPlace }) {
             ))
           : null}
         {number && p.tag ? <p className="cr-all__tag money-tag">{p.tag}</p> : null}
-        {p.why ? <p className="cr-all__why">{p.why}</p> : null}
-        {p.note ? <p className="cr-all__note">{p.note}</p> : null}
-        {rowWhere(p) ? <p className="cr-all__where">{rowWhere(p)}</p> : null}
+        {/* Money stays in view (amounts, Content Rewards' numbers, a sent amount); the how and where words wait in
+            one fold, shut until tapped (§79 M5: a title, a one-word status and one button per place). */}
+        {more.length ? (
+          <details className="cr-fold cr-all__more">
+            <summary className="cr-fold__q">
+              <Icon name="info" size={18} />
+              <span>{number ? "Where it's from" : p.why ? "How" : "Where to look"}</span>
+              <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+            </summary>
+            <div className="cr-fold__body">{more}</div>
+          </details>
+        ) : null}
         {p.cr && p.state !== "not_set_up" ? (
           <ul className="cr-all__cr">
             {crLines(p.cr, !!p.sent).map((l) => (
@@ -222,11 +246,7 @@ function Row({ p }: { p: MoneyPlace }) {
             ))}
           </ul>
         ) : null}
-        {p.sent ? (
-          <p className="cr-all__sent" data-sent={p.sent.state}>
-            <Rich text={sentText(p.sent, p.headline)} />
-          </p>
-        ) : null}
+        {sentShown ? sentLine : null}
       </div>
       <div className="cr-all__button">
         <RowButton p={p} />
@@ -285,7 +305,10 @@ export function AllMoney({ load }: { load: EverywhereLoad & { reload: () => void
             <div key={t.currency} className="cr-all__sum" data-currency={t.currency}>
               <p className="cr-all__total-line">
                 <span className="cr-all__total-label">Total: </span>
-                <span className="cr-all__total-num">{formatMoney(t.amountMicros, t.currency)}</span>
+                <span className="cr-all__total-num">
+                  {/* A new total rolls (and pops when it grew, §79); the first one is just shown. */}
+                  <Roll n={t.amountMicros} text={formatMoney(t.amountMicros, t.currency)} pop />
+                </span>
               </p>
               <p className="cr-all__total-where">
                 {namesOf(m, t.places)} · {m.periodText}

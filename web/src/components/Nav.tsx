@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { useSession } from "../app/session.tsx";
 import { useShellHosted } from "../app/shell.ts";
 import { Glide } from "./Glide.tsx";
@@ -7,11 +8,13 @@ import { setPrefs, usePrefs } from "../lib/prefs.ts";
 import { section, useRoute, type Route } from "../lib/router.ts";
 import { plural } from "../lib/format.ts";
 import { useDeletedJobs } from "../lib/jobDeletes.ts";
+import { useThrownPending } from "../lib/throwAways.ts";
 import { useInstall } from "../lib/pwa.ts";
 import { useLiveStatus } from "../lib/live.ts";
 import { LiveDot } from "./LiveDot.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { A } from "./ui.tsx";
+import { calmNow, EASE_MOVE } from "../lib/drawIn.tsx";
 
 interface Item {
   key: "home" | "jobs" | "review" | "library" | "money" | "settings";
@@ -41,7 +44,9 @@ function useNavState(at?: Route) {
   const active = section(route);
   // A job deleted here comes off the counts at once, until the server's own counts include it (§34.5).
   const gone = useDeletedJobs();
-  const review = Math.max(0, (me?.counts.review ?? 0) - gone.reviewClips);
+  // A clip thrown away in Review comes off at once too, while its Undo counts down, and back on Undo (§79 R4).
+  const thrownPending = useThrownPending();
+  const review = Math.max(0, (me?.counts.review ?? 0) - gone.reviewClips - thrownPending);
   const running = Math.max(0, (me?.counts.running ?? 0) - gone.working);
   const accessible = (item: Item) =>
     item.key === "review" && review > 0 ? `${item.label}, ${plural(review, "clip")} waiting` : item.label;
@@ -61,26 +66,93 @@ function Badge({ n }: { n: number }) {
 const TURN = { "--act-turn": "180deg" } as CSSProperties;
 const FLIP: CSSProperties = { display: "inline-grid", transform: "rotate(180deg)" };
 
+/** The sidebar's words fade before it folds, and after it opens (--t-tap). */
+export const SIDEBAR_FADE_MS = 140;
+/** The page follows the sidebar's new edge by transform (--t-move, --ease-move). */
+export const PAGE_FOLLOW_MS = 360;
+/** The page's follow slide (WAAPI id). */
+export const PAGE_FOLLOW_ID = "page-follow";
+
+/**
+ * Runs `change` (which moves the page's left edge: the sidebar folds or opens) and slides the page from where it was
+ * to its new place by transform alone (FLIP, §79 S1). The rail's width and the page's padding change in one frame:
+ * nothing of the layout is animated, and the glass rail is never clipped or scaled (it would fight the lens).
+ */
+function followPage(nav: HTMLElement | null, change: () => void) {
+  const page = nav?.closest(".app")?.querySelector<HTMLElement>(":scope > .shell > .main") ?? null;
+  for (const a of page?.getAnimations?.() ?? []) if (a.id === PAGE_FOLLOW_ID) a.cancel();
+  const was = page?.getBoundingClientRect().left;
+  change();
+  if (!page || was === undefined || typeof page.animate !== "function" || calmNow()) return;
+  const dx = Math.round(was - page.getBoundingClientRect().left);
+  if (!dx) return;
+  page.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], {
+    duration: PAGE_FOLLOW_MS,
+    easing: `cubic-bezier(${EASE_MOVE.join(", ")})`,
+    id: PAGE_FOLLOW_ID,
+  });
+}
+
 /** Larger screens: a glass sidebar that folds down to icons. The choice is remembered on this device. */
 export function Sidebar({ route }: { route?: Route } = {}) {
   const { active, review, running, accessible } = useNavState(route);
   const { sidebarCollapsed } = usePrefs();
+  const nav = useRef<HTMLElement>(null);
+  // "folding": the words fade out, then the rail folds. "opening": the rail is open, its words still at 0, about to fade in.
+  const [fade, setFade] = useState<"" | "folding" | "opening">("");
+  // After a tap the toggle's tip rests until the pointer leaves it, so it never sits over the page it just moved (S2).
+  const [tipRest, setTipRest] = useState(false);
+  const toggle = () => {
+    if (fade === "folding") return;
+    setTipRest(true);
+    if (calmNow()) {
+      followPage(nav.current, () => flushSync(() => setPrefs({ sidebarCollapsed: !sidebarCollapsed })));
+      return;
+    }
+    if (!sidebarCollapsed) {
+      setFade("folding");
+      setTimeout(() => {
+        followPage(nav.current, () =>
+          flushSync(() => {
+            setPrefs({ sidebarCollapsed: true });
+            setFade("");
+          }),
+        );
+      }, SIDEBAR_FADE_MS);
+      return;
+    }
+    followPage(nav.current, () =>
+      flushSync(() => {
+        setFade("opening");
+        setPrefs({ sidebarCollapsed: false });
+      }),
+    );
+    // Drawn once at 0, then the words fade in on their own transition.
+    requestAnimationFrame(() => requestAnimationFrame(() => setFade("")));
+  };
+  const toggleLabel = sidebarCollapsed ? "Show menu" : "Hide menu";
   const { installed } = useInstall();
-  // Next to Lamo Stories the shell draws the workspace switch and the Live chip for both apps, in this very place
+  // Next to Clips Funded the shell draws the workspace switch and the Live chip for both apps, in this very place
   // (app/WorkspaceDock.tsx, §45.38): the rows under them stay exactly where they are.
   const hosted = useShellHosted();
   const live = useLiveStatus() === "live";
   return (
-    <nav className={`sidebar glass glass--refract${sidebarCollapsed ? " is-collapsed" : ""}`} aria-label="Main">
+    <nav
+      ref={nav}
+      className={`sidebar glass glass--refract${sidebarCollapsed ? " is-collapsed" : ""}${fade ? ` is-${fade}` : ""}`}
+      aria-label="Main"
+    >
       <div className="sidebar__top">
         <button
           type="button"
           className="icon-btn sidebar__toggle"
           aria-expanded={!sidebarCollapsed}
           aria-controls="sidebar-list"
-          aria-label={sidebarCollapsed ? "Expand menu" : "Collapse menu"}
-          data-tip={sidebarCollapsed ? "Expand menu" : undefined}
-          onClick={() => setPrefs({ sidebarCollapsed: !sidebarCollapsed })}
+          aria-label={toggleLabel}
+          data-tip={tipRest ? undefined : toggleLabel}
+          onPointerLeave={() => setTipRest(false)}
+          onBlur={() => setTipRest(false)}
+          onClick={toggle}
         >
           {/* §20.11: state-driven, no shot. The wrapper turns 180° with aria-expanded (240 ms, instant under reduced
               motion); the panel glyph is drawn pre-turned so it still reads the right way round when open. */}
@@ -192,7 +264,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
 
 /**
  * The rows the sidebar foot shows under the Live chip: Get the app (until the app is installed) and the jobs line
- * (while jobs are working), from the same state the sidebar draws them from. Next to Lamo Stories the shell's
+ * (while jobs are working), from the same state the sidebar draws them from. Next to Clips Funded the shell's
  * workspace switch and Live chip sit right above them in both apps (app/WorkspaceDock.tsx, §45.38), so it reads them
  * here. `known`: the session's first answer is in (until then the counts are not the owner's yet).
  */

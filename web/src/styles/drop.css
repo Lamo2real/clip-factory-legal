@@ -52,7 +52,7 @@
 }
 .drop-layer__words {
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   text-align: start;
   text-wrap: balance;
@@ -133,5 +133,14 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: linear-gradient(rgb(var(--smoke-rgb) / 0.92), rgb(var(--smoke-rgb) / 0.92));
+  }
+}
+
+/* Home's drop fill on a phone (§79 L6): its words stay clear of the tab bar at the bottom of the screen. Only the
+   place changes; the fill keeps its own look. Here (loaded on every page) and one class more specific than
+   screens.css, so it wins on Home. */
+@media (max-width: 767px) {
+  .newjob__drop .newjob__drop-say {
+    bottom: calc(var(--tabbar-h, 72px) + env(safe-area-inset-bottom) + 16px);
   }
 }

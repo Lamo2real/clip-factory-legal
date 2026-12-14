@@ -54,7 +54,7 @@ export function SkillSectionOffer({
       const done = await api().skillSection(skill.skillId, { key: offer.key, action: "add", version: skill.version });
       onChange(done);
       sounds.play("tap", addButton.current);
-      burst(centerOf(addButton.current), 60);
+      burst(centerOf(addButton.current), 60, { look: "pixel" });
       toast.undo(OFFER_WORDS.added(offer, skill), {
         icon: "plus",
         onCommit: () => undefined, // already saved; Undo takes exactly the added part out again
@@ -91,7 +91,7 @@ export function SkillSectionOffer({
     <section className={`skill-offer glass${small ? " is-small" : ""}`} aria-labelledby={`${id}-h`} data-offer={offer.key}>
       <div className="skill-offer__head">
         <span className="skill-offer__icon" aria-hidden="true">
-          <Icon name="sparkle" size={small ? 18 : 22} />
+          <Icon name="bolt" size={small ? 18 : 22} />
         </span>
         <div className="skill-offer__words">
           <h2 className="skill-offer__title" id={`${id}-h`}>

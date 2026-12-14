@@ -45,7 +45,7 @@ export function BankDone({ boot }: { boot: "loading" | "ready" | "signed_out" | 
   // Connected: confetti once the tick has mostly drawn (burst does nothing under calm motion). No sound: nothing was tapped.
   useEffect(() => {
     if (!ok) return;
-    const t = window.setTimeout(() => burst(undefined, 120), TICK_LEAD_MS);
+    const t = window.setTimeout(() => burst(undefined, 120, { look: "pixel" }), TICK_LEAD_MS);
     return () => window.clearTimeout(t);
   }, [ok]);
   if (boot === "loading" || signedIn)

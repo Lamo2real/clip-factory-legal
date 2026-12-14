@@ -68,7 +68,9 @@ for (const size of [
       await fits(page, "write (filled)");
 
       await page.getByRole("button", { name: "Save skill" }).click();
-      await expect(page.locator("canvas.confetti")).toBeAttached();
+      // A Settings win is the pixel burst on the shared pixel layer (§79), not the ribbon confetti.
+      await expect(page.locator("canvas.pixel-layer")).toBeAttached();
+      await expect(page.locator("canvas.confetti")).toHaveCount(0);
       await expect(page.getByText("Your skill is ready. Clip Factory will use it every time.")).toBeVisible();
       await expect(page).toHaveURL(/\/settings\/clip-making\/skills\/[0-9A-HJKMNP-TV-Z]{26}$/);
       await settle(page);

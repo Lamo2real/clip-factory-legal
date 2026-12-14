@@ -40,7 +40,7 @@ export const x: GetPaidGuide = {
     {
       id: "x-apply",
       role: "earn",
-      icon: "sparkle",
+      icon: "coin",
       title: "Apply for Original Content Rewards",
       doneLabel: "X said yes",
       open: OPEN_STUDIO,

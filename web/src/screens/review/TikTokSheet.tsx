@@ -129,7 +129,7 @@ export function TikTokSheet({
 
   // Drawn on document.body: inside the glass review card a fixed backdrop would cover only the card (§17.8).
   return createPortal(
-    <div className="tt-sheet-backdrop tt-seq" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="tt-sheet-backdrop tt-seq" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="tt-sheet glass lift-in seq-surface" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1} ref={dialog} onKeyDown={keys}>
         <header className="tt-sheet__head lift-in seq-head">
           <h2 className="tt-sheet__title" id={`${id}-title`}>

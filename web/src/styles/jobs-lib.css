@@ -1,0 +1,180 @@
+/* Jobs, the job page and the Library: the §79 motion and polish (docs/CONTRACTS.md §79, L1 to L10). Loaded by
+   screens/jobs/Jobs.tsx, JobDetail.tsx and screens/library/Library.tsx; overrides of screens.css (Home's file) are
+   written one class more specific so they win wherever this sheet lands. Only transform, opacity and colour move. */
+
+/* ---------- L1: a job that finishes on screen ---------- */
+/* Its full, done bar stays a moment (components.css .progress.is-done: the leaf fades in, one sheen crosses), then
+   fades out over --t-quick before the row settles. */
+.job-row__progress--done {
+  display: grid;
+}
+.job-row__progress--done.is-fading {
+  animation: jobs-fade-out var(--t-quick) var(--ease-settle) forwards;
+}
+@keyframes jobs-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- L5: the job page ---------- */
+/* A job started under a minute ago: its first step's dot pulses once ("it started"), then rests. */
+.timeline__step.is-fresh .timeline__node {
+  animation: jobs-fresh var(--t-long) var(--ease-pop) 1;
+}
+@keyframes jobs-fresh {
+  50% {
+    transform: scale(1.12);
+  }
+}
+/* "Made with …": a quiet scissors, not a sparkle (§79 L8). */
+.panel__note.job-model .job-model__icon {
+  color: var(--ink-3);
+}
+/* The "what is running" line, folded: a small quiet question under the live line. */
+.live-line__fold {
+  margin-top: var(--s8);
+}
+.live-line__fold-q {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s7);
+  min-height: var(--h3);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink-2);
+  list-style: none;
+  transition: color var(--t-tap) var(--ease-settle);
+}
+.live-line__fold-q::-webkit-details-marker {
+  display: none;
+}
+@media (hover: hover) {
+  .live-line__fold-q:hover {
+    color: var(--ink);
+  }
+}
+.live-line__fold[open] > .live-line__fold-q .live-line__fold-chev {
+  transform: rotate(90deg);
+}
+.ai-cost__fold .ai-cost__tokens {
+  margin: 0;
+}
+
+/* ---------- L9: Select ---------- */
+/* A picked row takes the selected fill on a layer under its words (opacity only, --t-tap), and presses like every
+   pressable (.tap: scale --tap-scale, released on --ease-pop). */
+.job-row.job-row--pick.tap {
+  transition:
+    transform var(--t-tap) var(--ease-pop),
+    --glass-smoke var(--dur-2) var(--ease-move);
+}
+.job-row.job-row--pick::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--selected);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-tap) var(--ease-settle);
+}
+.job-row.job-row--pick.is-on::before {
+  opacity: 0.55;
+}
+/* Its words sit over that layer (the glass's own mirror and the tick keep their own places). */
+.job-row.job-row--pick > :not(.lg-mirror, .job-row__tick) {
+  position: relative;
+  z-index: 1;
+}
+.job-row.job-row--pick > .job-row__tick {
+  z-index: 1;
+}
+/* The bar rises in from below once, on its transform alone (a glass surface is at full strength from its first frame,
+   draw.css M9), over --dur-2. */
+.select-bar.select-bar--in {
+  animation: jobs-bar-in var(--dur-2) var(--ease-settle) backwards;
+}
+@keyframes jobs-bar-in {
+  from {
+    transform: translateY(16px);
+  }
+}
+
+/* ---------- L4: a post that turns Uploaded on screen ---------- */
+/* Its mark's leaf light fades in on a layer (opacity only; the shadow itself never animates), and the drawn tick sits
+   on the mark's corner. When the moment ends the plain .is-posted look is the same picture, so nothing jumps. */
+.post.is-just-posted .post__mark {
+  position: relative;
+  background: none;
+  box-shadow: none;
+}
+.post.is-just-posted .post__mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--tint-leaf);
+  box-shadow: var(--glow-leaf);
+  animation: jobs-fade-in var(--t-move) var(--ease-settle) backwards;
+}
+@keyframes jobs-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.post__mark > .post__done {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  border-radius: 50%;
+  color: var(--green-leaf);
+  background: rgb(var(--smoke-rgb) / 0.85);
+}
+
+/* ---------- L8: unslop polish ---------- */
+/* The clip's rank on its cover: a quiet smoked chip with the light rim, not a loud fill. */
+.clip-tile .clip-tile__rank {
+  background: rgb(var(--smoke-rgb) / 0.85);
+  box-shadow: var(--light-rim-sm);
+  font-weight: 600;
+}
+/* A cover that has no picture yet: the raised green, never a flat grey. */
+.lib-card .lib-card__cover {
+  background: var(--green-2);
+}
+
+/* ---------- Calm motion: every part above at its end state, at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .job-row__progress--done.is-fading,
+  .timeline__step.is-fresh .timeline__node,
+  .select-bar.select-bar--in,
+  .post.is-just-posted .post__mark::before {
+    animation: none;
+  }
+  .job-row__progress--done.is-fading {
+    opacity: 0;
+  }
+  .job-row.job-row--pick.tap,
+  .job-row.job-row--pick::before,
+  .live-line__fold-q {
+    transition: none;
+  }
+}
+.reduce-motion :is(.job-row__progress--done.is-fading, .select-bar.select-bar--in) {
+  animation: none;
+}
+.reduce-motion .timeline__step.is-fresh .timeline__node,
+.reduce-motion .post.is-just-posted .post__mark::before {
+  animation: none;
+}
+.reduce-motion .job-row__progress--done.is-fading {
+  opacity: 0;
+}
+.reduce-motion :is(.job-row.job-row--pick.tap, .live-line__fold-q),
+.reduce-motion .job-row.job-row--pick::before {
+  transition: none;
+}

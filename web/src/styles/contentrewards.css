@@ -33,7 +33,7 @@
 }
 .cr-brand--letter {
   color: var(--ink);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.1rem;
 }
 
@@ -322,6 +322,10 @@
 .cr-card-wrap {
   border-radius: var(--r5);
 }
+/* §79 M7: a campaign card presses down whole (pixel.css .tap) and springs back on --ease-pop. */
+.cr-card-wrap.tap:has(> .cr-card-row:active) {
+  transform: scale(var(--tap-scale));
+}
 .cr-card-row {
   display: flex;
   align-items: center;
@@ -408,11 +412,12 @@
   margin: 0;
   font-weight: 600;
 }
+/* "Checked 2 min ago · Check now" under the title and chip, one row that wraps (§79 M9). */
 .cr-head__check {
-  display: grid;
-  gap: var(--s6);
-  justify-items: end;
-  margin-inline-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s6) var(--s4);
 }
 .cr-quiet {
   margin: 0;
@@ -969,7 +974,7 @@
   height: var(--z6);
   border-radius: 50%;
   background: var(--fill);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* §39.1: a step's lead line for someone who already did it, with its green answer right under its Open button. */
@@ -1316,6 +1321,27 @@
 }
 .cr-all__headline {
   font-weight: 650;
+}
+/* A place's how and where words (§79 M5): a quiet fold under its status, never a second button beside the row's one.
+   No fill or shadow of its own: just the small grey question with its chevron (still 44 px tall to tap). */
+.cr-all__more {
+  background: none;
+  box-shadow: none;
+}
+.cr-all__more > .cr-fold__q {
+  gap: var(--s6);
+  min-height: var(--t1);
+  padding: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.cr-all__more > .cr-fold__q > span {
+  flex: 0 1 auto;
+}
+.cr-all__more > .cr-fold__body {
+  gap: var(--s7);
+  padding: 0 0 var(--s6);
 }
 .cr-all__amount {
   font-family: var(--font-display);
