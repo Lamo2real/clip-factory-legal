@@ -143,8 +143,8 @@ Still open in phase 2:
 1. **Clips kept before a platform was connected** stay "Waiting for connection" and are **not posted automatically**
    after Connect. Next step: offer "Post the waiting clips" on the platform's "Connected as" card (one tap, the clip
    flow's normal publish steps, newest first), or post them on **Try again** per clip.
-2. **Webhooks**: verify signatures per platform with the app secrets (`verify_signature` today returns `unverified`),
-   and act on stored `HOOK#` events (for example a post removed by the platform).
+2. **Webhooks**: built (CONTRACTS §83): signatures are checked with the saved app keys, and a signed take-down or app
+   removal marks the post `removedAt` or the account "Connect again". Still open: Setup asking for X's consumer secret.
 3. **A daily token keep-alive** for platforms whose refresh tokens expire when unused (TikTok's refresh token lasts
    365 days; Google deletes unused keys after 6 months): today a refresh happens when a post or a number read needs
    the token, and the app shows "Connect again" when it is too late.
@@ -197,7 +197,7 @@ Still open in phase 2:
   a per-platform "best time to post" from the snapshots, and YouTube Analytics `engagedViews` as the Shorts headline
   number if the owner prefers it to every-play `viewCount`.
 - **Longer history**: keep weekly totals beyond the 90-day snapshot TTL for a long-term chart.
-- **More sources**: X videos, Instagram and TikTok links are built ([CONTRACTS §83](CONTRACTS.md#83-fewer-good-moments-a-voice-per-language-and-x-instagram-and-tiktok-links-2026-12-14)). Still open: audio-only podcasts (a clip needs a picture; Apple Podcasts or Spotify links would need a still or waveform background first).
+- **More sources**: X videos, Instagram and TikTok links are built ([CONTRACTS §84](CONTRACTS.md#84-fewer-good-moments-a-voice-per-language-and-x-instagram-and-tiktok-links-2026-12-14)). Still open: audio-only podcasts (a clip needs a picture; Apple Podcasts or Spotify links would need a still or waveform background first).
 - **Cost guard**: a monthly AWS Budget with an email alert, and a per-job estimate before starting.
 - **Multiple users** (sign-up, per-user quotas), if the tool is ever shared.
 - **Code signing and notarization for the desktop app** ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)),

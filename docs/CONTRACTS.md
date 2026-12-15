@@ -22640,7 +22640,7 @@ Platforms show plain re-uploads to fewer people, so each clip carries the channe
 - **T5. Spoken.** With `takeVoice` on, `voice.py` asks Amazon Polly (`SynthesizeSpeech`) for an mp3, with the engine,
   voice and region from `takeVoice` in `config/models.json` (neural, Matthew, `eu-west-1`: `eu-north-1` has no neural
   voice). The voice starts with the text; the clip's own sound drops to about 30% under it, with short fades, and the
-  loudness pass (§8) levels the result. Each language has its own voice (§83.2), so a clip in a language with no
+  loudness pass (§8) levels the result. Each language has its own voice (§84.2), so a clip in a language with no
   voice, or an unknown one, gets the text only. **Any voice failure (refused, region, timeout, empty sound, a mix ffmpeg rejects) never fails the job:**
   it is logged and the clip is made with the text only. One Polly call per take per job. Its letters and dollars are
   in the job's cost (`aiCost.voice`, §51) at the confirmed price, so the cost stays exact.
@@ -24417,13 +24417,59 @@ too, not only in Clip Factory. Wins over §17.4's "the user token is dropped" an
   never); `api/tests/test_ws_callback.py` (Clips Funded never keeps one). See
   [ADR-147](DECISIONS.md#adr-147-meta-disconnect-removes-the-app-with-a-kept-user-token).
 
-## 83. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
+## 83. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)
+
+Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line "`verify_signature` returns `"unverified"` for every
+platform" and "Nothing else runs inline". Everything else of §14.3 stays.
+
+- **W1. The secret.** `cf-prod-hooks` reads the platform's app keys secret `cf-prod/platforms/{platform}/app` (it
+  already may, §17.9; cached 5 minutes). Meta (Instagram, Facebook) and TikTok sign with the saved `clientSecret`
+  (Meta's App secret, TikTok's Client secret). X signs with the app's consumer secret, an optional `consumerSecret`
+  field in that secret (X's OAuth 2 Client Secret is a different key). YouTube's hub has no secret. No secret saved,
+  or the secret cannot be read → `"unverified"`: the event is stored as before and nothing acts on it, so no real event
+  is lost while the keys are missing.
+- **W2. The checks** (`hooks.verify_signature(platform, headers, raw_body, secret, now)`, constant-time compares):
+  - Meta: `x-hub-signature-256: sha256=<hex HMAC-SHA256(raw body)>`. With no such header, a form body
+    `signed_request=<b64url sig>.<b64url payload>` (Meta's deauthorize callback, which may point at
+    `/hooks/facebook` or `/hooks/instagram`) is checked as HMAC-SHA256 of the payload part.
+  - TikTok: `tiktok-signature` (or `x-tiktok-signature`): `t=<unix seconds>,s=<hex HMAC-SHA256("{t}.{raw body}")>`,
+    and `t` within 5 minutes of now (an older delivery is a replay).
+  - X: `x-twitter-webhooks-signature: sha256=<base64 HMAC-SHA256(raw body)>`.
+  - With a secret saved, a wrong or missing signature is `"invalid"` → `401 unauthorized`, nothing stored.
+- **W3. X's CRC.** `GET /hooks/x?crc_token=…` with the consumer secret saved → `200 {"response_token":
+  "sha256=<base64 HMAC-SHA256(crc_token)>"}`; a missing or over-512-character token → `400 bad_request`. With no
+  consumer secret it stays `501 not_implemented`, as does TikTok's GET (TikTok has no GET check).
+- **W4. Acting on a signed event** (`hooks_process.process`, only for `"valid"`; never raises). The owner is the
+  `userId` saved in the app keys secret. Only the owner's own account is matched: the Account item's `accountId`
+  (Facebook Page, TikTok open id, X user), or for Meta's deauthorize the Facebook user (`userId`) in the place's token
+  secret.
+  - **Post taken down**: a Facebook Page `feed` change with `verb: "remove"` (`post_id`, or `video_id`; the part
+    after `_` of a feed id too), TikTok `post.publish.no_longer_publicaly_available` (TikTok's spelling; the corrected
+    one is accepted too) with `content.publish_id`, X `tweet_delete_events`. The owner's Post on that platform whose
+    `platformPostId` or `statsId` matches gets **`removedAt`** (new field, set once, public in the Post shape and the
+    web `Post` type). Its `status` and every other field stay.
+  - **App removed**: Meta's deauthorize (each Meta place on the same App ID whose token belongs to that Facebook user),
+    TikTok `authorization.removed`, X `user_event.revoke`. A **connected** Account becomes `needs_reconnect` with
+    `reason: "token_dead"` (the app already says "Connect again") and **`appRemovedAt`** (new field). An Account in
+    any other state, or a missing one, is left alone (never created).
+  - Instagram sends no take-down event, and YouTube stays unverified, so neither changes anything.
+- **W5. The hook item** gains `handled` (new field, a list of short notes: `post_removed:{n}`, `account_revoked`,
+  `account_revoked:{place}`, `no_match`, `no_owner`, `error`) when the event was acted on. `tiktok-signature` joins
+  the kept headers.
+- **W6. Unchanged:** the URLs, the 256 KB limit, the 14-day TTL, Meta's and YouTube's GET checks, Twitch and Kick
+  (§24.4), the OAuth callback. No IAM change: the role already reads the `app` and `token` secrets, queries and
+  updates `USER#` items (§17.9, §24). No table, index or secret is created, replaced or removed.
+- Tests: `api/tests/test_hooks_signatures.py` (good, bad and missing signatures per platform, the signed request, a
+  replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
+  acted on). See [ADR-148](DECISIONS.md#adr-148-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).
+
+## 84. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
 
 Owner request: "use all other skills ... fulfill the business requirements ... and then finish the project". This
 section builds BR-04 AC2, the second half of P2-8 (the take's voice) and the first part of ROADMAP's "More sources".
-See [ADR-148](DECISIONS.md#adr-148-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
+See [ADR-149](DECISIONS.md#adr-149-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
 
-### 83.1 Fewer good moments (BR-04 AC2)
+### 84.1 Fewer good moments (BR-04 AC2)
 
 - When a normal job ends with fewer clips than the owner's minimum (`clipTarget.min`, else `clipMin`, default 5), it
   still finishes with what it found and says so plainly:
@@ -24438,7 +24484,7 @@ See [ADR-148](DECISIONS.md#adr-148-the-shortfall-is-a-job-field-voices-are-picke
 - The web shows one plain note when `shortOf` is set and nothing when it is missing (package "toasts, sounds,
   attachments"). Writing the field never fails a job: a failed write is logged (`finalize.shortfall_failed`).
 
-### 83.2 A voice per language (P2-8, part 2)
+### 84.2 A voice per language (P2-8, part 2)
 
 - `config/models.json` `takeVoice` keeps every key it had (`service`, `engine`, `voice` "Matthew", `region`
   `eu-west-1`) and adds **`voices`**: lower-case BCP 47 codes to neural Polly voice ids (`en` Matthew, `en-gb`
@@ -24450,7 +24496,7 @@ See [ADR-148](DECISIONS.md#adr-148-the-shortfall-is-a-job-field-voices-are-picke
   `SpokenTake` IAM statement: no infrastructure change. A wrong or retired voice id is an ordinary voice failure
   (§55 T5): logged, and the clip keeps its take as text.
 
-### 83.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
+### 84.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
 
 - Accepted hosts (after `www.`), the same in the web (`web/src/lib/links.ts`), the API (`jobs._HOSTS`) and the agent
   (`sources._HOSTS`): `x.com`, `twitter.com` (and `mobile.`) as source platform **`x`**; `instagram.com` as

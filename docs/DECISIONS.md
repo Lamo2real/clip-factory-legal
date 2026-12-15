@@ -3642,10 +3642,25 @@ likes, comments and shares; views are their own two choices.
   before this change have no user token: their Disconnect still works and the owner's manual step stays the way to
   remove the app until they connect again.
 
-## ADR-148 The shortfall is a job field, voices are picked by language, and new sources are yt-dlp hosts
+## ADR-148 Webhooks are checked with the saved app keys and acted on inline
+
+- **Context.** `cf-prod-hooks` stored every platform event as `unverified` and nothing read them (ROADMAP phase 2,
+  item 2). A public address that acts on unsigned events would let anyone mark posts removed or accounts signed out.
+- **Decision.** Check each platform's own signature with the secret the owner already saved in Setup (§83), and act
+  only on a `"valid"` event, inline in the same Lambda, before the event is stored. A missing secret keeps the old
+  behaviour (`unverified`, stored, no action) instead of a 401, so real events are never refused while keys are
+  missing. The owner is found through the `userId` in the app keys secret; events are matched to the owner's own
+  account ids.
+- **Why not a separate processor on the stored items.** It would need a stream or a schedule, a new Lambda and new
+  IAM, for a handful of events a month. Inline costs one secret read (cached) and a query only on take-downs.
+  **Why a new field, not a new status.** `removedAt` adds a field; every reader of `status` stays as it is.
+- **Consequences.** X needs its consumer secret saved as `consumerSecret` before its events and CRC work; Setup does
+  not ask for it yet. Meta webhooks must be sent by the same Meta app whose keys are saved, or they are refused (401).
+
+## ADR-149 The shortfall is a job field, voices are picked by language, and new sources are yt-dlp hosts
 
 - **Context.** BR-04 AC2 asks a job that found fewer clips than the minimum to say so plainly. P2-8 asks the take's
-  voice to fit the clip's language. ROADMAP's "More sources" asks for X, Instagram and TikTok links (§83).
+  voice to fit the clip's language. ROADMAP's "More sources" asks for X, Instagram and TikTok links (§84).
 - **Decision.** (1) The agent writes a public `shortOf {found, wanted}` on the job at finalize and adds one sentence to
   the select and finalize lines; the web reads the field. (2) `takeVoice.voices` in `config/models.json` maps a
   language code to a Polly voice; the job's language picks it, full code before first part. (3) X, Instagram and
