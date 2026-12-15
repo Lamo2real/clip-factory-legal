@@ -1,35 +1,32 @@
-## 84. Post the waiting clips (ROADMAP phase 2 item 1, P2-1, 2026-12-14)
+## 84. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)
 
-Under the owner's request to "fulfill the business requirements ... and then finish the project". Connecting a place
-already sends the clips that wait for it (the release of §17.6). It stops when the answer's time runs out
-(`release.CLIP_SECONDS`), and it skips a clip that was still posting. The clips left over waited until the owner
-pressed Try again on each one. Now one tap sends them all.
+From the design review of the finish plan (package 10), under the owner's rules: the workspace switch "should be in
+the same place no matter what" (§45.38 S1), no band across the top of a phone, ever (§11.1), and kid-proof keyboard
+use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's phone glass bar.
 
-- **W1. Where.** The connected platform's **When it's done** card (`setup/WaitingClips.tsx`, under the account row)
-  shows "{n} clips waiting" and **Post the waiting clips**, only while a clip waits and the account is `connected`
-  (not while it needs Connect again or is being disconnected). With nothing waiting the row is not there. The button
-  is the `action` look, never the vermilion: the page keeps its one main button (Back to …, or Connect again).
-- **W2. The tap is the owner's Upload.** Nothing is sent without it. `POST /v1/setup/{platform}/waiting`
-  (`routes/waiting.py`) runs the release of §17.6 (`release.release_waiting`, Try again's steps: `release.restart`,
-  then `release.start_flow`), **newest first** (clip ids are ULIDs), within the same 25 s answer time. It counts and
-  sends the same posts as the release: `pending_integration`, the clip `posted`, `confirmed` or `failed`, no campaign
-  post (§39.3), and TikTok only with the owner's choice (§17.8).
-- **W3. Same account.** `GET /v1/setup/{platform}/waiting` answers `{ platform, clips, account? }`. `account` is a
-  16-character stand-in for the connected account (`sha256("{platform}|{accountId}")`, so the internal `accountId`
-  never leaves the API, §17.4), present only while connected. The tap sends `{ "account" }` back. A mismatch, or a
-  place no longer connected, is 409 `conflict` ("The connected account changed. Look at the page again." /
-  "{Platform} is not connected. Press Connect again.") and sends nothing. The check runs again before each clip
-  (`still_same`); a Connect again to another account mid-run stops the rest (`release.account_changed`). Only Clip
-  Factory's own `ACCOUNT#` and `POST#` items are read, so a Clip Factory clip only goes to Clip Factory's account
-  (hard rule 1).
-- **W4. The answer.** `{ platform, sent, left }`. The toast says "Posting {n} clips on {Platform}." and, when time
-  ran out, adds "Tap again for the other {left}." A tap that sent something celebrates (pixel burst and the success
-  sound); one that found nothing says "Nothing new to post."
-- **W5. Unchanged.** Auto-posting (§46): its switch, schedule, runs and items are never read or written here. The
-  release on connect, Try again and Post now, every stored shape, and the table. No new item or field. The routes go
-  through the existing `ANY /v1/{proxy+}`, so nothing changes in infra. Like every `/v1/setup*` route, both answer
-  503 `unavailable` while posting setup is off.
-- Tests: `api/tests/test_waiting.py` (the count, newest first, auto-posting items unchanged, the account check at the
-  tap and before each clip, TikTok without a choice, the body), `api/tests/test_http.py` (route table), and
-  `web/test/waitingClips.test.tsx` (the row, the tap, the error, the words, the mock). See
-  [ADR-149](DECISIONS.md#adr-149-post-the-waiting-clips-reuses-the-release-newest-first-with-an-account-stand-in).
+- **P1. The pill in the top bar's row.** Below 768 px, while the "Set up posting" pill shows, the page starts on the
+  top line (`--todo-top: 0`) and the pill sits in Clip Factory's top bar row: 4 px after the logo (which gives the
+  pill its name's room), never closer than 4 px to the shell's switch (`--ws-topbar-w`, `layout.css`). Under 375 px
+  the logo gives way too. The pill keeps its words and its count ("Set up posting 0/5"), drops its ring and is a step
+  smaller (14 px words), still 48 px tall. "All set!" stands in the same place. So the toggle and the Live chip are at
+  the same place in both apps with the pill on screen too (`e2e/stories-switch-place.spec.ts`). Once the owner's
+  setup is finished the top bar is as before (the brand keeps its name).
+- **P2. No band on a phone.** `.setup-todo-bar` is never drawn below 768 px, scrolled or not. The pill floats alone
+  on its own float glass; Tab and a `#part` link scroll a control to below it (`scroll-padding-top`). From 768 px the
+  strip and its glass bar are unchanged.
+- **P3. One switch box.** On a phone `.ws-switch-host--topbar` is as wide as its own two parts (`flex: none`), so its
+  box, not only its parts, has the same top and left in both apps.
+- **F1. The ring reads by itself.** The global `:focus-visible` outline is bone (2.5 px, offset 0, inside the
+  `--focus` shadow's bone band), so where a control's own shadow replaces the shadow ring it still reads on green glass
+  and on a vermilion button. The call to action (`.btn--primary`, `.btn--action`) now draws `--focus` in front of its
+  own light. Keyboard only: nothing shows at rest or on a tap.
+- **F2. Small fixes.** The call to action's shadow is the shared light (`--light-rim-2`, `--light-shade-2`) plus one
+  glow whose size never changes on hover. The sidebar's "jobs working" dot wears the progress bar's tip colour
+  (`--vermilion-light`), not the call-to-action red. A running timeline step keeps its beat and loses its pulsing
+  ring (no rings). The Split screen chip has a 44 px tap area (grown upwards, so it never covers the count's buttons).
+  Font sizes in `components.css` sit on the type scale (`--fs-*`; the 16 px field rule stays), and weight 550 is 600.
+- Tests: `e2e/phone-shell.spec.ts` (375 and 320 px: the switch host's box is the same on `/` and `/stories` with the
+  pill in the row, clear of the logo and the switch; no band at any scroll; Tab onto Make clips shows the bone outline
+  and the `--focus` ring); `e2e/setup-todo.spec.ts`, `e2e/stories-switch-place.spec.ts`, `e2e/edges.spec.ts` (the
+  bar's soft edge, now at 800 px). See
+  [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).

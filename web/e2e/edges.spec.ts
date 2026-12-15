@@ -68,10 +68,11 @@ test("the scan does find an edge when one is drawn (so the checks above can fail
 // A band of glass can draw an edge with no border at all: where its blur and tint stop. The setup bar the page scrolls
 // under must melt into the page, so across its bottom the change it makes to the picture ramps, never jumps between
 // two pixel rows. Measured as the difference between the screen with the bar and without it (the page under it the
-// same: a flat white page under the bar), row by row.
+// same: a flat white page under the bar), row by row. A phone has no such band at all (§84, e2e/phone-shell.spec.ts),
+// so this is measured at a small tablet's width, the narrowest that still has it.
 for (const path of ["/", "/review", "/settings"]) {
-  test(`the scrolled setup bar has no hard bottom edge on a phone (${path})`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test(`the scrolled setup bar has no hard bottom edge on a small tablet (${path})`, async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 1100 });
     await page.goto(path);
     await settle(page);
     await page.mouse.wheel(0, 400);

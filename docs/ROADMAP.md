@@ -140,7 +140,7 @@ then, and "Ask Content Rewards" asks for them); and everything CR's live API may
 §41.6).
 
 Still open in phase 2:
-1. **Clips kept before a platform was connected**: built (CONTRACTS §84). Connect sends what fits in its answer;
+1. **Clips kept before a platform was connected**: built (CONTRACTS §85). Connect sends what fits in its answer;
    the rest go with one tap on **Post the waiting clips**, newest first, on the platform's When it's done card.
 2. **Webhooks**: built (CONTRACTS §83): signatures are checked with the saved app keys, and a signed take-down or app
    removal marks the post `removedAt` or the account "Connect again". Still open: Setup asking for X's consumer secret.
