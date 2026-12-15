@@ -174,16 +174,16 @@ run "role_matches_the_contract" {
         for a in flatten([s.Action]) : a != "*" && !endswith(a, ":*") && !startswith(a, "transcribe:") && !startswith(a, "s3vectors:") && (!startswith(a, "lambda:") || s.Sid == "SettleDesigns")
       ])
     ])
-    error_message = "No wildcard action, no Transcribe, no clip vectors and no Lambda callbacks (those are Clip Factory's agent's), except §84's one call to Clips Funded's own API."
+    error_message = "No wildcard action, no Transcribe, no clip vectors and no Lambda callbacks (those are Clip Factory's agent's), except §85's one call to Clips Funded's own API."
   }
 
-  # §84: the one Lambda action is an invoke of Clips Funded's own API function, by its full ARN, and nothing else.
+  # §85: the one Lambda action is an invoke of Clips Funded's own API function, by its full ARN, and nothing else.
   assert {
     condition = [
       for s in jsondecode(aws_iam_role_policy.agent.policy).Statement : [s.Sid, s.Action, s.Resource]
       if anytrue([for a in flatten([s.Action]) : startswith(a, "lambda:")])
     ] == [["SettleDesigns", ["lambda:InvokeFunction"], ["arn:aws:lambda:eu-north-1:123456789012:function:cf-test-stories-api"]]]
-    error_message = "The story agent may invoke only cf-<env>-stories-api (§84), never Clip Factory's Lambdas or any other."
+    error_message = "The story agent may invoke only cf-<env>-stories-api (§85), never Clip Factory's Lambdas or any other."
   }
 
   # DynamoDB: every statement is on the table only (no index), limited to Lamo Stories' partitions.

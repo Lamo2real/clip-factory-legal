@@ -6,7 +6,7 @@ route table (``routes.ROUTES``) does not include these routes. The callback is i
 kept apart from the JWT table ``routes.ROUTES``. The request handling, JWT claims
 and error envelopes are the shared ``http.dispatch`` (used read-only).
 
-One more event comes straight from Clips Funded's agent (§84), never through API Gateway: ``{"settleDesign": {userId,
+One more event comes straight from Clips Funded's agent (§85), never through API Gateway: ``{"settleDesign": {userId,
 workspaceId, taskId}}`` when a design task is done, so its job is settled (and a vehicle that saves itself saved) at
 once.
 """
@@ -32,7 +32,7 @@ def _get_app() -> App:
 
 def handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     if "settleDesign" in event and "requestContext" not in event:
-        # §84: Clips Funded's agent says a design task is done (an IAM-only direct invoke, never API Gateway, whose
+        # §85: Clips Funded's agent says a design task is done (an IAM-only direct invoke, never API Gateway, whose
         # events always carry requestContext): the job is settled now, so a vehicle that saves itself is saved.
         from .routes.vehicle_drafts import settle_for_task
 

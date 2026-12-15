@@ -32,7 +32,7 @@ number 0..100 that only ever goes up, each value a real milestone) and ``stageAt
 answer arrives; 88 when it goes back for a repair round and 92 when the repaired answer arrives; then each option
 checked up to 97 (a first answer that may still go back stays below 88). 100 is the task's own ``done``.
 
-A single design (§84, 2026-12-15): a new vehicle designed with one option (``count`` 1, no ``avoid``, no
+A single design (§85, 2026-12-15): a new vehicle designed with one option (``count`` 1, no ``avoid``, no
 ``characterId``: the photos-only design that saves itself, §67) draws option 1 at ``toon`` 0, the most real
 proportions, on a car, pickup, van or bus. The brief still asks for 30 word for word; code sets 0 on the checked option
 before the engine's own check. Make more and a redesign keep the usual 30, 60, 0 order.
@@ -107,7 +107,7 @@ P_CHECKED = 97
 PICTURE_MIN = 0.12
 PICTURE_PAD = 0.07
 PICTURE_SHOWS = ("side", "front_34", "rear_34")  # the views a missing best falls back to, in the photos' order
-SINGLE_TOON = 0  # §84: a single new design's one option, the most real proportions
+SINGLE_TOON = 0  # §85: a single new design's one option, the most real proportions
 
 BRIEF = """Design one recurring cartoon character for Clips Funded as a rig: pick every look choice from the allowed lists in CATALOG, plus a name, a short description, a personality, up to 8 traits, a movement style, the faces it uses (at least 3, always neutral), its voice style and pitch, the non-verbal noises it makes and its favourite sound effects.
 Clips Funded videos have no spoken words, so the character must be easy to read from its shape, colours, face and moves alone, recognisable at a glance and clearly different from the characters in TAKEN. Use strong, friendly colours with a dark outline. Made for a general audience of teens and adults, never for children.
@@ -677,7 +677,7 @@ def read_picture(
 
 
 def _most_real(car: dict[str, Any]) -> None:
-    """§84: a single new design's option at ``toon`` 0. Only a body with a measured outline has ``toon`` (a motorbike,
+    """§85: a single new design's option at ``toon`` 0. Only a body with a measured outline has ``toon`` (a motorbike,
     plane or boat never does), and only a checked ``detail`` carries it; anything else is left as it is."""
     detail = car.get("detail")
     if isinstance(detail, dict) and has_profile(car.get("body")):
@@ -694,7 +694,7 @@ def car_design(env: TaskEnv) -> Outcome:
     except (TypeError, ValueError):
         count = 3
     avoid = [a for a in as_list(env.input.get("avoid")) if isinstance(a, dict)][:MAX_AVOID]
-    single = count == 1 and not avoid and not character_id  # §84: one option of a new vehicle, drawn at toon 0
+    single = count == 1 and not avoid and not character_id  # §85: one option of a new vehicle, drawn at toon 0
     if not description and not asset_ids:
         raise TaskFailed(CAR_NEEDS)
     cat = env.svc.catalog()

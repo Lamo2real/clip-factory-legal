@@ -237,12 +237,12 @@ def save_waiting(ctx: Ctx) -> None:
             settle(ctx, draft)
 
 
-# §84: the agent's one call when a design task is done. Only these characters may form a user id (a Cognito sub).
+# §85: the agent's one call when a design task is done. Only these characters may form a user id (a Cognito sub).
 _USER_ID = re.compile(r"^[A-Za-z0-9-]{1,128}$")
 
 
 def settle_for_task(app: App, event: Any) -> dict[str, Any]:
-    """§84: a ``character_design`` task is done (the agent says so with ``{"settleDesign": {userId, workspaceId,
+    """§85: a ``character_design`` task is done (the agent says so with ``{"settleDesign": {userId, workspaceId,
     taskId}}``), so the draft that owns it is settled now: a vehicle that saves itself is saved at once instead of on
     the next read. Exactly what a read does (``settle``), with the same checks: the workspace must be a Clips Funded
     one of that user, the task a done ``character_design`` of that workspace, and the draft owned and on that task.

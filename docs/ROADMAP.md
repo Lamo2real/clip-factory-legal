@@ -178,7 +178,7 @@ Still open in phase 2:
   [CONTRACTS.md §68](CONTRACTS.md#68-a-vehicles-picture-is-its-own-photo-owner-decision-2026-12-05)
   ([ADR-128](DECISIONS.md#adr-128-a-vehicles-picture-is-a-crop-stored-as-data-on-its-own-photo)): the vehicle's own
   photo, cropped, is its picture (free), and the rig moves in videos. A single design is drawn at `toon` 0 and is
-  saved the moment its task ends ([CONTRACTS.md §84](CONTRACTS.md#84-clips-funded-vehicles-a-single-design-at-its-most-real-saved-the-moment-it-ends-2026-12-15)).
+  saved the moment its task ends ([CONTRACTS.md §85](CONTRACTS.md#85-clips-funded-vehicles-a-single-design-at-its-most-real-saved-the-moment-it-ends-2026-12-15)).
   Still open, only if the owner asks: paid polish of the photo (about $0.14 per car, $0.21 with the plate and badges
   erased).
 - **Scheduled posting**: choose when each clip goes out (best time per platform from the learnings). Auto-posting

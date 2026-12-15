@@ -75,7 +75,7 @@ the traffic lights' band; nothing ever covers the traffic lights.
   width, exactly `--titlebar-h` tall (the real title bar, never the 14 px of air below it, where a page control that
   scrolled up must still take its click),
   `z-index: 45`, transparent, no border, rim or shadow. Pressing it moves the window; a double click zooms it.
-* **Phones** keep their own top bar under the pill strip (top bar at `--top-line + --todo-top`).
+* **Phones** keep their own top bar under the pill strip (top bar at `--top-line + --todo-top`). (Superseded by §84: on a phone the pill sits in the top bar's own row and `--todo-top` is 0.)
 * **Also on the token:** `html { scroll-padding-top }`, the skip link, the sign-in screen, the small question sheet's
   scrim, the phone Ask sheet and the setup list's glass bar all clear `--top-safe`; so do the markup editor, the
   Post to TikTok sheet and Clips Funded's sheets.
@@ -150,7 +150,7 @@ the traffic lights' band; nothing ever covers the traffic lights.
     Clip Factory from your Home Screen and add it again from Safari."
   * Money's band on wide screens sticks at `max(--top-safe + 8px, --status-shade-h)`, so in an installed iPad app it
     stops on the top line, below the cover's fade.
-  * **Open, for the owner to decide:** while the setup list's pill shows (§17.13, an earlier request of the owner's),
+  * **Decided by §84 (the owner's standing rule: no band across the top of a phone, ever):** on a phone the bar below is never drawn; the pill floats alone. Was: **Open, for the owner to decide:** while the setup list's pill shows (§17.13, an earlier request of the owner's),
     its glass bar (`.setup-todo-bar`, the pill's strip) still lies across the top of a scrolled page, from under the
     clock (where the cover hides it) down to about `--top-safe` + 88 px. It stays as it is until the owner says
     otherwise; the owner's own setup is finished, so he has no pill.
