@@ -179,7 +179,7 @@ function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needs
                 {n.storyId && n.platform ? <strong>{n.title} · {PLATFORM_NAME[n.platform]}: </strong> : n.draftKind ? <strong>{n.title}: </strong> : null}
                 {n.sentence}
               </p>
-              {/* One order on every row (§84): Open first, then Try again, and the main fix (Fix it) on the right. */}
+              {/* One order on every row (§85): Open first, then Try again, and the main fix (Fix it) on the right. */}
               <div className="st-needs-list__actions">
                 {isSocialHref(n.href) ? null : <StLinkButton href={n.href}>Open</StLinkButton>}
                 {/* A Mac post that pressed Post may be on TikTok: only Open (its Review page) for it, never Try again. */}
@@ -539,7 +539,7 @@ function SetupLeft({ left }: { left: { step: string; label: string }[] }) {
   );
 }
 
-/** The setup card's one line (§84): the next step, else that Finish closes it. */
+/** The setup card's one line (§85): the next step, else that Finish closes it. */
 export function setupLine(left: readonly { label: string }[]): string {
   return left[0] ? `Next: ${left[0].label}` : "All set. Tap Finish.";
 }
@@ -584,7 +584,7 @@ function SetupCard({ data }: { data: Onboarding | null }) {
         </span>
       </ArcDial>
       <div className="st-setupcard__text">
-        {/* §84: a short title and one line, the next step (the dial already says how many are done). */}
+        {/* §85: a short title and one line, the next step (the dial already says how many are done). */}
         <h2 className="st-setupcard__title st-display" id="st-setupcard-title">
           Set up Clips Funded
         </h2>

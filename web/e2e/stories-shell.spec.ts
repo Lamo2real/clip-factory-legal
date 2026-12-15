@@ -51,6 +51,17 @@ async function on(page: Page, extra?: () => void) {
   if (extra) await page.addInitScript(extra);
 }
 
+/**
+ * Clip Factory's "Set up posting" list finished (the owner's own state): its pill, which shares a phone's top bar with
+ * the brand and gets the brand's name's room (§84, e2e/phone-shell.spec.ts), is not on screen.
+ */
+async function setupDone(page: Page) {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("cf-mock-setup-skipped"))
+      sessionStorage.setItem("cf-mock-setup-skipped", JSON.stringify(["youtube", "tiktok", "instagram", "facebook", "x"]));
+  });
+}
+
 /** A brand-new studio: nothing set up, nothing connected, no developer app picked (the mock's `fresh` knob). */
 async function fresh(page: Page) {
   await on(page, () => {
@@ -103,6 +114,7 @@ test.describe("switching", () => {
 
   test("on the smallest phone (320 px) the top bar's toggle is a full 48 px one (the brand keeps its mark, drops its name) and switches in one tap", async ({ page }) => {
     await on(page);
+    await setupDone(page);
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/review");
     await settle(page);
@@ -122,6 +134,7 @@ test.describe("switching", () => {
 
   test("E16: from 340 px up the brand keeps its name, and every phone width has a toggle of 44 px or more both ways", async ({ page }) => {
     await on(page);
+    await setupDone(page);
     for (const width of [320, 340, 360, 390, 430]) {
       await page.setViewportSize({ width, height: 760 });
       await page.goto("/review");
@@ -836,7 +849,7 @@ test.describe("the pages", () => {
     await storiesReady(page);
     const titles = await page.locator(".st-tiles > .st-tile").evaluateAll((els) => els.map((e) => (e.querySelector(".st-tile__title, .st-stat__label")?.textContent ?? "").replace(/\d+$/, "").trim()));
     expect(titles).toEqual(["Needs you", "Animations made", "Waiting for review", "Published", "Being made now", "Connected accounts", "How the videos do", "What happened lately"]);
-    // §84: Needs you is the first tile here, so the shell's bar is not on the Dashboard a second time.
+    // §85: Needs you is the first tile here, so the shell's bar is not on the Dashboard a second time.
     await expect(page.locator(".st-tile--needs")).toBeVisible();
     await expect(page.locator("aside.st-needs")).toHaveCount(0);
     await expect(page.locator(".st-tile").filter({ hasText: "Connected accounts" })).toContainText("of 5");
@@ -1066,7 +1079,7 @@ test.describe("the pages", () => {
     await expect(page.locator(".st-rail")).toBeVisible();
     const card = page.locator(".st-setupcard");
     // Instagram, skipped, is not counted and not on the list: 5 of the 10 steps left to count are done.
-    // §84: a short title and one line, the next step; the dial says how many are done.
+    // §85: a short title and one line, the next step; the dial says how many are done.
     await expect(card.locator("h2")).toHaveText("Set up Clips Funded");
     await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "5 of 10 done");
     await expect(card).toContainText("Next: Connect TikTok");

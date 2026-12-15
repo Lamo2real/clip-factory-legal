@@ -12,7 +12,7 @@ Fix it opens the video's Review page, where that Try again is. A TikTok post the
 (``SocialAccount.skipped``, ``skips``) is left out of the accounts and of Needs you (its own line and a stopped post
 there, the Mac's too): it shows only on Social accounts and in the setup.
 
-§84 (package 17): rows that share one fix (the same platform's page on Social accounts: an account that needs
+§85 (package 17): rows that share one fix (the same platform's page on Social accounts: an account that needs
 connecting again and the posts it stopped) are one row, with ``waiting`` (how many posts wait on it, a new field); a
 design job (``VDESIGN#``, §45.51/§66) that is ready and not saved, or that stopped by itself, is a row too, with
 ``draftId`` and ``draftKind`` (new fields). A designing job, a saved one and one the owner cancelled are not.

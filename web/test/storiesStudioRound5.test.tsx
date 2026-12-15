@@ -738,7 +738,7 @@ describe("an account problem always has Open Social accounts (§45.36 E9)", () =
     // While TikTok still needs connecting again: Social accounts.
     store.social.find((a) => a.platform === "tiktok")!.connectionStatus = "needs_reconnect";
     const needs = dashboard.dashboardOf(store, "stories").needsYou;
-    // §84: TikTok's own line and the post it stopped share one fix, so they are one row (the account's)
+    // §85: TikTok's own line and the post it stopped share one fix, so they are one row (the account's)
     const tiktok = needs.find((n) => n.platform === "tiktok")!;
     const facebook = needs.find((n) => n.publishingJobId && n.platform === "facebook")!;
     // the platform's own page on Social accounts
