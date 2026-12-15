@@ -976,6 +976,8 @@ export interface Post {
   auto?: true;
   /** A Private test run's post (§46.8): only he can see it, and it gets no numbers. */
   test?: "private";
+  /** The platform said the post was taken down (a signed webhook, §83). */
+  removedAt?: string;
 }
 
 /** GET /v1/clips/{clipId}/file: a 1-hour link that saves the clip's video (§42). */
@@ -1144,7 +1146,7 @@ export interface ClipPerformance {
   weekAnchorAt: string;
 }
 
-/** §83: one app's best hour to post (UTC), from the day-7 views of its posts of the last 90 days. */
+/** §84: one app's best hour to post (UTC), from the day-7 views of its posts of the last 90 days. */
 export interface BestTime {
   platform: Platform;
   /** Posts with a day-7 number. */
@@ -1165,7 +1167,7 @@ export interface WeekTotalPart {
   measured: number;
 }
 
-/** §83: one ISO week (UTC) of posts, kept for good. */
+/** §84: one ISO week (UTC) of posts, kept for good. */
 export interface WeekTotal extends WeekTotalPart {
   week: string;
   from: string;
@@ -1174,7 +1176,7 @@ export interface WeekTotal extends WeekTotalPart {
   final: boolean;
 }
 
-/** GET /v1/numbers (§83). */
+/** GET /v1/numbers (§84). */
 export interface NumbersView {
   bestTimes: BestTime[];
   bestTimesAt: string | null;
@@ -2636,7 +2638,7 @@ export interface Api {
   clipPerformance(clipId: string): Promise<ClipPerformance>;
   /** POST /v1/clips/{clipId}/stats/refresh: one result per platform asked (default all five). */
   refreshStats(clipId: string, platforms?: Platform[]): Promise<RefreshResult[]>;
-  /** GET /v1/numbers: the best hour per app and the weekly totals (§83). */
+  /** GET /v1/numbers: the best hour per app and the weekly totals (§84). */
   getNumbers(): Promise<NumbersView>;
   /** GET /v1/weeks/{week}?from=&to= */
   getWeek(week: string, from: string, to: string): Promise<WeekView>;

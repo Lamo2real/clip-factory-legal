@@ -1,7 +1,7 @@
 """Lambda ``cf-prod-learn``: learn from the owner's "Best this week" picks (docs/CONTRACTS.md §16.6), and once a
 day from the clips that did far better than normal 7 days after posting (``daily.py``, §16.12).
 
-A scheduled EventBridge event (``source == "aws.events"``) writes the numbers over time (``numbers.py``, §83) and
+A scheduled EventBridge event (``source == "aws.events"``) writes the numbers over time (``numbers.py``, §84) and
 runs the daily learning; ``{"action": "viral", "userId"}``
 (from cf-prod-stats when an early number froze, §77) judges that owner's new early numbers and moves the hits on
 (``viral.run_action``); anything else is a weekly event.
@@ -186,7 +186,7 @@ def _fail(deps: WeeklyDeps, user_id: str, week: str, revision: int) -> dict[str,
 def handle(event: Any, deps: WeeklyDeps) -> dict[str, Any]:
     if isinstance(event, dict) and event.get("source") == "aws.events":
         # The daily 05:00 UTC rule (§16.12): learn from day-7 numbers. Checked before the weekly fields, which a
-        # scheduled event never has. First the numbers over time (§83: best hour, weekly totals), which are quick and
+        # scheduled event never has. First the numbers over time (§84: best hour, weekly totals), which are quick and
         # never stop the learning when they fail.
         try:
             counted = numbers.run(deps.store, daily.owners(deps.store), deps.clock())

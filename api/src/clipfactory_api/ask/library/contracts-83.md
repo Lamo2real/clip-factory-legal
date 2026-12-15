@@ -1,36 +1,45 @@
-## 83. Best time to post, weekly totals kept for good, and compare two clips (2026-12-14)
+## 83. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)
 
-Under the owner's request to "fulfill the business requirements ... and then finish the project" (ROADMAP Later,
-numbers). Read only for the owner: nothing here posts, and auto-posting never reads it.
+Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line "`verify_signature` returns `"unverified"` for every
+platform" and "Nothing else runs inline". Everything else of §14.3 stays.
 
-- **N1. Best time to post.** Once a day, before the day-7 learning (§16.12), `cf-prod-learn` (`numbers.py`, called from
-  `weekly.handle` on the scheduled event) writes one `BESTTIME` item per owner (`pk USER#{userId}`, `sk "BESTTIME"`,
-  `type "besttime"`, `platforms`, `updatedAt`, no `ttl`; rewritten each day). Per app: the UTC hour of `postedAt` whose
-  posted posts of the last 90 days have the highest median **day-7 views** (the frozen number §16.12 picks from the
-  STAT# snapshots). An app needs 6 measured posts and the hour at least 2; ties go to more posts, then the earlier
-  hour. With an answer: `{hourUtc, views, typical, posts, measured}` (`views` the hour's median, `typical` the app's).
-  Without: `{measured, needed}`.
-- **N2. Weekly totals.** The same run writes `TOTALWEEK#{week}` (ISO week in UTC, Monday to Monday; `type
-  "weektotal"`, `week`, `from`, `to`, `posts`, `views`, `day7Views`, `measured`, `platforms: {app: {posts, views,
-  day7Views, measured}}`, `final`, `updatedAt`, **no `ttl`**) for every week with posted posts. `views` sums each post's
-  latest `metrics.views`. A week is rewritten each day until 31 days after its end (past the 30-day poll window), then
-  written once more with `final: true` and never again, so a later disconnect never empties an old week. STAT#
-  snapshots still expire after 90 days; these stay.
-- **N3. Safe by shape.** Both are new item types under the owner. No existing item, field or index changes; the
-  `TOTALWEEK#` and `BESTTIME` keys match none of the broadcast stream's prefixes (§6), so they never reach the web
-  socket. One owner's failure is logged (`numbers.owner_failed`) and never stops the others or the learning; the daily
-  report gains `numbers: {owners, weeks, failed}`.
-- **N4. `GET /v1/numbers`** (JWT, `routes/numbers.py`): `{numbers: {bestTimes: [{platform, ...N1}] in STATS_ORDER,
-  bestTimesAt, weeks: [newest first, at most 26]}}`. Before the first run: empty lists and `bestTimesAt: null`.
-- **N5. Clip page.** After New followers: **Best time to post** (one line per app with measured posts: "TikTok: about
-  7 pm · 1.8× your usual views", the hour in the owner's own clock; or "4 more posts to know"; a "How it works" fold
-  that says it is only a tip and auto-posting keeps the owner's times), **Your weeks** (the newest 8 weeks as bars, 5 on a phone,
-  this week lighter and labelled "Now", each spoken for screen readers), and a folded **Compare with another clip**
-  (up to 6 posted clips to tap; then Views, Likes, Comments and Shares side by side, the larger in bold, and "Pick
-  another"). Files: `web/src/screens/clip/ClipNumbers.tsx`, `ClipCompare.tsx`, `numbers.ts`,
-  `web/src/styles/clip-numbers.css`.
-- **N6. Not done here.** Auto-posting does not use the best hour (that would change the owner's schedule). Offering it
-  as a choice that starts off is left for a later request.
-- Tests: `api/tests/test_numbers.py` (best hour, ties, too few posts, weekly totals, final weeks never rewritten, no
-  `ttl`, one owner failing, the scheduled run, the route), `web/test/clipNumbers.test.tsx`. See
-  [ADR-148](DECISIONS.md#adr-148-best-hour-and-weekly-totals-are-written-by-the-daily-learn-run-not-read-from-snapshots-on-request).
+- **W1. The secret.** `cf-prod-hooks` reads the platform's app keys secret `cf-prod/platforms/{platform}/app` (it
+  already may, §17.9; cached 5 minutes). Meta (Instagram, Facebook) and TikTok sign with the saved `clientSecret`
+  (Meta's App secret, TikTok's Client secret). X signs with the app's consumer secret, an optional `consumerSecret`
+  field in that secret (X's OAuth 2 Client Secret is a different key). YouTube's hub has no secret. No secret saved,
+  or the secret cannot be read → `"unverified"`: the event is stored as before and nothing acts on it, so no real event
+  is lost while the keys are missing.
+- **W2. The checks** (`hooks.verify_signature(platform, headers, raw_body, secret, now)`, constant-time compares):
+  - Meta: `x-hub-signature-256: sha256=<hex HMAC-SHA256(raw body)>`. With no such header, a form body
+    `signed_request=<b64url sig>.<b64url payload>` (Meta's deauthorize callback, which may point at
+    `/hooks/facebook` or `/hooks/instagram`) is checked as HMAC-SHA256 of the payload part.
+  - TikTok: `tiktok-signature` (or `x-tiktok-signature`): `t=<unix seconds>,s=<hex HMAC-SHA256("{t}.{raw body}")>`,
+    and `t` within 5 minutes of now (an older delivery is a replay).
+  - X: `x-twitter-webhooks-signature: sha256=<base64 HMAC-SHA256(raw body)>`.
+  - With a secret saved, a wrong or missing signature is `"invalid"` → `401 unauthorized`, nothing stored.
+- **W3. X's CRC.** `GET /hooks/x?crc_token=…` with the consumer secret saved → `200 {"response_token":
+  "sha256=<base64 HMAC-SHA256(crc_token)>"}`; a missing or over-512-character token → `400 bad_request`. With no
+  consumer secret it stays `501 not_implemented`, as does TikTok's GET (TikTok has no GET check).
+- **W4. Acting on a signed event** (`hooks_process.process`, only for `"valid"`; never raises). The owner is the
+  `userId` saved in the app keys secret. Only the owner's own account is matched: the Account item's `accountId`
+  (Facebook Page, TikTok open id, X user), or for Meta's deauthorize the Facebook user (`userId`) in the place's token
+  secret.
+  - **Post taken down**: a Facebook Page `feed` change with `verb: "remove"` (`post_id`, or `video_id`; the part
+    after `_` of a feed id too), TikTok `post.publish.no_longer_publicaly_available` (TikTok's spelling; the corrected
+    one is accepted too) with `content.publish_id`, X `tweet_delete_events`. The owner's Post on that platform whose
+    `platformPostId` or `statsId` matches gets **`removedAt`** (new field, set once, public in the Post shape and the
+    web `Post` type). Its `status` and every other field stay.
+  - **App removed**: Meta's deauthorize (each Meta place on the same App ID whose token belongs to that Facebook user),
+    TikTok `authorization.removed`, X `user_event.revoke`. A **connected** Account becomes `needs_reconnect` with
+    `reason: "token_dead"` (the app already says "Connect again") and **`appRemovedAt`** (new field). An Account in
+    any other state, or a missing one, is left alone (never created).
+  - Instagram sends no take-down event, and YouTube stays unverified, so neither changes anything.
+- **W5. The hook item** gains `handled` (new field, a list of short notes: `post_removed:{n}`, `account_revoked`,
+  `account_revoked:{place}`, `no_match`, `no_owner`, `error`) when the event was acted on. `tiktok-signature` joins
+  the kept headers.
+- **W6. Unchanged:** the URLs, the 256 KB limit, the 14-day TTL, Meta's and YouTube's GET checks, Twitch and Kick
+  (§24.4), the OAuth callback. No IAM change: the role already reads the `app` and `token` secrets, queries and
+  updates `USER#` items (§17.9, §24). No table, index or secret is created, replaced or removed.
+- Tests: `api/tests/test_hooks_signatures.py` (good, bad and missing signatures per platform, the signed request, a
+  replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
+  acted on). See [ADR-148](DECISIONS.md#adr-148-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).
