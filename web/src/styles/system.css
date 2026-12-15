@@ -154,6 +154,10 @@
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
+/* Held while the pointer is on the toast or the keyboard is in it (Toasts.tsx pauses Undo's own clock with it). */
+.toast.is-paused .toast__timer {
+  animation-play-state: paused;
+}
 /* Calm motion cuts every animation to 1 ms: the countdown keeps its real length (Toasts.tsx sets --undo-ms). */
 .reduce-motion .toast .toast__timer {
   animation-duration: var(--undo-ms, 8000ms) !important;

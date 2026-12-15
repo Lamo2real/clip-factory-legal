@@ -1,5 +1,5 @@
 {
- "version": "4d301043cafa",
+ "version": "210a1af8c5a6",
  "parts": [
   {
    "id": "app-map",
@@ -532,6 +532,12 @@
    "title": "CONTRACTS: 84. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)",
    "line": "From the design review of the finish plan (package 10), under the owner's rules: the workspace switch \"should be in",
    "chars": 3099
+  },
+  {
+   "id": "contracts-85",
+   "title": "CONTRACTS: 85. Toasts wait while you read them, sounds wait for the first tap, big files and short jobs say so (2026-12-14)",
+   "line": "Under the owner's request to \"fulfill the business requirements ... and then finish the project\" (finish plan,",
+   "chars": 3709
   },
   {
    "id": "adr-01",
@@ -1414,6 +1420,12 @@
    "title": "DECISIONS: ADR-149 The phone setup pill shares the top bar row",
    "line": "On a phone the \"Set up posting\" pill had a strip of its own above Clip Factory's page, so Clip",
    "chars": 1209
+  },
+  {
+   "id": "adr-150",
+   "title": "DECISIONS: ADR-150 Toasts pause while read, audio waits for the first tap",
+   "line": "Toasts left on a timer even while the owner was reading one or reaching for Undo. The sound engine could",
+   "chars": 1399
   },
   {
    "id": "architecture-overview",

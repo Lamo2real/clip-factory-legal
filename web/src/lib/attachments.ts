@@ -10,6 +10,10 @@ import { isVideoFile } from "./drops.ts";
 export const MAX_ATTACHMENTS = 6;
 /** Each file can be up to 20 MB (the server checks it too). */
 export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+/** The biggest picture Clip Factory reads: 3.75 MB, the model's own limit for one image (agent/attachments.py). */
+export const MAX_READ_IMAGE_BYTES = 3_932_160;
+/** The biggest PDF Clip Factory reads: 4.5 MB, the model's own limit for one document (agent/attachments.py). */
+export const MAX_READ_PDF_BYTES = 4_718_592;
 
 /** Every kind that may be added. */
 export const ATTACHMENT_TYPES = [
@@ -77,6 +81,8 @@ export const ATTACHMENT_ACCEPT = [...ATTACHMENT_TYPES, ...Object.keys(BY_EXT).ma
 
 export const ATTACH_HINT = "Logo, rules, screenshots. Up to 6 files, 20 MB each.";
 export const CANT_READ = "Saved, but Clip Factory can't read this kind of file.";
+/** A picture or PDF of a kind it reads, but over the model's limit for one (BR-33 AC4): kept, not read. */
+export const TOO_BIG_TO_READ = "Too big to read, saved";
 export const REFUSE = {
   video: "Videos go in Pick a video.",
   kind: "That kind of file can't be added.",
@@ -98,8 +104,23 @@ export function canAttach(type: string): boolean {
   return (ATTACHMENT_TYPES as readonly string[]).includes(type);
 }
 
-export function canRead(type: string): boolean {
-  return READABLE_TYPES.includes(type);
+/** Whether Clip Factory reads this file: a kind it reads and, for a picture or a PDF, not over the model's limit. */
+export function canRead(type: string, size?: number): boolean {
+  return READABLE_TYPES.includes(type) && !tooBigToRead(type, size);
+}
+
+/** A picture over 3.75 MB or a PDF over 4.5 MB: a kind Clip Factory reads, too big for the model to take. */
+export function tooBigToRead(type: string, size?: number): boolean {
+  if (size === undefined || !READABLE_TYPES.includes(type)) return false;
+  if (type.startsWith("image/")) return size > MAX_READ_IMAGE_BYTES;
+  if (type === "application/pdf") return size > MAX_READ_PDF_BYTES;
+  return false;
+}
+
+/** The chip's line under its name when Clip Factory won't read it, else null. */
+export function unreadLine(type: string, size?: number): string | null {
+  if (tooBigToRead(type, size)) return TOO_BIG_TO_READ;
+  return canRead(type) ? null : CANT_READ;
 }
 
 export function isImageType(type: string): boolean {

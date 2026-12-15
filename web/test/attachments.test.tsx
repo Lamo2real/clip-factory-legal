@@ -78,6 +78,22 @@ describe("what can be added (F1)", () => {
     expect(A.canRead("application/msword")).toBe(false);
     expect(A.CANT_READ).toBe("Saved, but Clip Factory can't read this kind of file.");
   });
+
+  it("a picture over 3.75 MB or a PDF over 4.5 MB is too big to read, saved (BR-33 AC4)", () => {
+    expect(A.canRead("image/png", A.MAX_READ_IMAGE_BYTES)).toBe(true);
+    expect(A.canRead("image/png", A.MAX_READ_IMAGE_BYTES + 1)).toBe(false);
+    expect(A.canRead("image/jpeg", 4 * MB)).toBe(false);
+    expect(A.canRead("application/pdf", A.MAX_READ_PDF_BYTES)).toBe(true);
+    expect(A.canRead("application/pdf", A.MAX_READ_PDF_BYTES + 1)).toBe(false);
+    // Text has no such limit here, and a kind it never reads stays "can't read this kind".
+    expect(A.canRead("text/plain", 15 * MB)).toBe(true);
+    expect(A.unreadLine("image/png", 4 * MB)).toBe("Too big to read, saved");
+    expect(A.unreadLine("application/pdf", 5 * MB)).toBe("Too big to read, saved");
+    expect(A.unreadLine("application/pdf", 1 * MB)).toBeNull();
+    expect(A.unreadLine("application/msword", 1 * MB)).toBe(A.CANT_READ);
+    expect(A.MAX_READ_IMAGE_BYTES).toBe(3_932_160);
+    expect(A.MAX_READ_PDF_BYTES).toBe(4_718_592);
+  });
 });
 
 describe("chips: remove, Undo, a failed file (F6)", () => {
