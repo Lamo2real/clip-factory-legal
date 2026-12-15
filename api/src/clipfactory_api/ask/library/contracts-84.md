@@ -1,34 +1,32 @@
-## 84. Linux download: an AppImage in Get the app (2026-12-14)
+## 84. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)
 
-The ROADMAP's "Linux download". §12.1 already let the Get the app card offer `/downloads/Clip-Factory.AppImage` on
-Linux "if listed"; nothing built it, so Linux always got the browser install. Now desktop.yml builds it beside the Mac
-and Windows apps.
+From the design review of the finish plan (package 10), under the owner's rules: the workspace switch "should be in
+the same place no matter what" (§45.38 S1), no band across the top of a phone, ever (§11.1), and kid-proof keyboard
+use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's phone glass bar.
 
-- **L1. The build.** desktop-plan's targets gain `linux`: runner `ubuntu-22.04` (the oldest Ubuntu with WebKitGTK
-  4.1, since an AppImage needs a glibc at least as new as the one it was built with), `tauri build --bundles
-  appimage`, x86_64. The build job installs Tauri's Linux libraries (the list ci.yml's desktop job uses, plus `file`
-  and `xdg-utils`) on Linux only, and sets `APPIMAGE_EXTRACT_AND_RUN=1` (the bundler's own tools are AppImages and the
-  runners have no FUSE). Like the others it has no OIDC token and `continue-on-error`: a failed Linux build never
-  stops the Mac or Windows app, and the previous AppImage stays in place.
-- **L2. The file.** `desktop-upload` copies it to `downloads/Clip-Factory.AppImage` (`application/vnd.appimage`,
-  `attachment`), with the same `source-hash` and `updater` metadata. All three targets are rebuilt together, as
-  before, so the first release after this builds Mac and Windows again once (a new version with the same app).
-- **L3. The manifest.** `desktop-manifest` adds `files.linux: {path: "/downloads/Clip-Factory.AppImage", size}` when
-  the file is in the bucket, never otherwise (no dead link). The shape is §12.1's; `device.ts` already reads it.
-  `manifest_inputs` (both jobs) also covers the AppImage and `downloads/updates/linux.json`.
-- **L4. Updates.** With the signing key, Tauri signs the AppImage itself (`.AppImage.sig`). It is stored like the
-  Windows installer, under `downloads/updates/<version>/Clip-Factory.AppImage`, with the pointer
-  `downloads/updates/linux.json` (`platforms: ["linux-x86_64"]`), and `latest.json` names `linux-x86_64` when Linux
-  has the newest version (§12.6: a target that is behind is left out). The app replaces its own AppImage and asks to
-  restart, as on Mac.
-- **L5. The card.** On Linux, Get the app shows **Download for Linux**, "The Linux app (AppImage) · size", and the
-  first-time hint "If it won't open: right-click it, Properties, and allow it to run as a program." (a downloaded
-  AppImage has no permission to run). ChromeOS keeps the browser install. Ask's `get-app-browser` guide (Linux,
-  ChromeOS) still says to follow the steps the card shows, which stays true.
-- **Unchanged:** the Mac and Windows builds, keys and file names; no AWS resource (the files go to the existing web
-  bucket under `downloads/`).
-- Tests: `scripts/test-desktop-manifest.sh` (ci.yml's scripts job): the three targets and their fields, Mac and
-  Windows exactly as before, the Linux libraries step, `manifest_inputs` in both jobs, and desktop-manifest's step run
-  against a fake bucket (all three files; no AppImage, no linux entry; a Linux build that is behind is left out of
-  `latest.json`). `web/test/device.test.ts`: the AppImage plan and its hint. See
-  [ADR-149](DECISIONS.md#adr-149-the-linux-download-is-an-appimage-built-on-the-oldest-ubuntu-with-webkitgtk-41).
+- **P1. The pill in the top bar's row.** Below 768 px, while the "Set up posting" pill shows, the page starts on the
+  top line (`--todo-top: 0`) and the pill sits in Clip Factory's top bar row: 4 px after the logo (which gives the
+  pill its name's room), never closer than 4 px to the shell's switch (`--ws-topbar-w`, `layout.css`). Under 375 px
+  the logo gives way too. The pill keeps its words and its count ("Set up posting 0/5"), drops its ring and is a step
+  smaller (14 px words), still 48 px tall. "All set!" stands in the same place. So the toggle and the Live chip are at
+  the same place in both apps with the pill on screen too (`e2e/stories-switch-place.spec.ts`). Once the owner's
+  setup is finished the top bar is as before (the brand keeps its name).
+- **P2. No band on a phone.** `.setup-todo-bar` is never drawn below 768 px, scrolled or not. The pill floats alone
+  on its own float glass; Tab and a `#part` link scroll a control to below it (`scroll-padding-top`). From 768 px the
+  strip and its glass bar are unchanged.
+- **P3. One switch box.** On a phone `.ws-switch-host--topbar` is as wide as its own two parts (`flex: none`), so its
+  box, not only its parts, has the same top and left in both apps.
+- **F1. The ring reads by itself.** The global `:focus-visible` outline is bone (2.5 px, offset 0, inside the
+  `--focus` shadow's bone band), so where a control's own shadow replaces the shadow ring it still reads on green glass
+  and on a vermilion button. The call to action (`.btn--primary`, `.btn--action`) now draws `--focus` in front of its
+  own light. Keyboard only: nothing shows at rest or on a tap.
+- **F2. Small fixes.** The call to action's shadow is the shared light (`--light-rim-2`, `--light-shade-2`) plus one
+  glow whose size never changes on hover. The sidebar's "jobs working" dot wears the progress bar's tip colour
+  (`--vermilion-light`), not the call-to-action red. A running timeline step keeps its beat and loses its pulsing
+  ring (no rings). The Split screen chip has a 44 px tap area (grown upwards, so it never covers the count's buttons).
+  Font sizes in `components.css` sit on the type scale (`--fs-*`; the 16 px field rule stays), and weight 550 is 600.
+- Tests: `e2e/phone-shell.spec.ts` (375 and 320 px: the switch host's box is the same on `/` and `/stories` with the
+  pill in the row, clear of the logo and the switch; no band at any scroll; Tab onto Make clips shows the bone outline
+  and the `--focus` ring); `e2e/setup-todo.spec.ts`, `e2e/stories-switch-place.spec.ts`, `e2e/edges.spec.ts` (the
+  bar's soft edge, now at 800 px). See
+  [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).

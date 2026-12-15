@@ -89,11 +89,11 @@ export type GetAppPlan =
 
 const DOWNLOAD_LABEL = { mac: "Download for Mac", windows: "Download for Windows", linux: "Download for Linux" } as const;
 
-/** Builds are not signed yet, so the first open needs one extra click (§12.3, Linux §84). */
+/** Builds are not signed yet, so the first open needs one extra click (§12.3, Linux §85). */
 const FIRST_OPEN_HINT = {
   mac: "If your Mac says it can't open it: System Settings, Privacy & Security, Open Anyway.",
   windows: "If Windows warns you, choose More info, then Run anyway.",
-  // An AppImage downloads without permission to run (§84).
+  // An AppImage downloads without permission to run (§85).
   linux: "If it won't open: right-click it, Properties, and allow it to run as a program.",
 } as const;
 
