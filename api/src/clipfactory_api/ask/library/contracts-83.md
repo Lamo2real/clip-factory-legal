@@ -1,44 +1,45 @@
-## 83. Kid-proof words and marks across Clip Factory's screens (2026-12-14)
+## 83. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)
 
-Under the owner's request to finish the project and meet the business requirements (the kid-proof rule in CLAUDE.md:
-less text, one voice, nothing that prevents a mistake dropped). Clip Factory's screens only; Clips Funded is
-untouched. Where this § and an older line disagree, this § wins.
+Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line "`verify_signature` returns `"unverified"` for every
+platform" and "Nothing else runs inline". Everything else of §14.3 stays.
 
-- **K1. Error sentences (`web/src/api/errors.ts`).** A `403` (or the code `forbidden`, §5) is its own error now, never
-  "Your sign-in has ended": "This account can't do that. Sign in with the right account." Only a `401` signs out.
-  `bad_request`: "Clip Factory couldn't use that. Check what you typed and try again." `not_found`: "That isn't here
-  anymore. Go back and pick it again." `too_large`: "That file is too big. Pick a smaller one." `internal` (also the
-  API's own 500, `http.py`): "Something went wrong in Clip Factory. Try again in a moment." The
-  server's own sentence still wins over these.
-- **K2. Sign-in.** A password that must be reset: "Your password has to be reset. Use the new invitation in your
-  email." (no "administrator": there is one owner).
-- **K3. Jobs.** Select's button is **Pick all that didn't work (N)** (it picks the same failed jobs on screen).
-- **K4. Campaign steps.** The button's whole name is bold in its step: "Tap **I'm in. Read these rules**." and "Tap
-  **Read these rules**." (the button reads "I'm in. Read these rules", one button, not two steps).
-- **K5. Ask.** Every notice says "Tap Try again", never "Press". When the short help fails as well, the notice
-  "Ask Clip Factory can't answer right now. Your question is still here. Tap Try again." has a **Try again** button,
-  and the question goes back in the box. Ask keeps speaking as "I".
-- **K6. TikTok on the Mac (§47.4).** The never-checked-in steps start with `cd ~/projects/clip-factory/mac/tiktok-helper`
-  (anywhere else: type `cd ` and drag the folder in), and each of the four lines has its own Copy button (ghost
-  CopyChip, "Step 1" to "Step 4"). `mac/tiktok-helper/README.md` shows the same four lines.
-- **K7. Auto-posting's Private test run (§46.8).** Its one line: "Posts the next clip so only you see it. It leaves
-  Review." Under it a quiet fold, "Where does it go?": "YouTube: Only me. Facebook: a draft. Instagram: not
-  published." Text only: the setting, the schedule and what a run does are unchanged.
-- **K8. One voice.** Screen text speaks as the app or as Clip Factory, never "we" or "our" ("We could not find that
-  skill" is now "That skill isn't here"). The Content Rewards lines keep their "I" (they are Clip Factory speaking,
-  on the web and from the API alike), and Ask keeps its "I".
-- **K9. Home's notes box.** "Notes for Clip Factory · optional" (the dot is hidden from screen readers). No resize
-  grip. A phone (up to 767 px wide) shows the short hint "Tags, names, moments to skip".
-- **K10. Exclamation marks.** Retry and detection lines lose theirs: "Trying Facebook again.", "Trying again.
-  Uploading now.", "That's a Content Rewards campaign." Celebrations keep theirs ("You're in!", "Everything is
-  posted!").
-- **K11. Headings.** Your campaigns and Find campaigns use the one page heading style of Home, Jobs, Review and
-  Library: "Your *campaigns*." and "Find *campaigns*." (one word in the display face, a full stop).
-- **K12. ✓ and ✗ are icons.** A status line's ✓ and ✗ are drawn with the app's own check and cross icons
-  (`components/Marked.tsx`): Auto-posting's Recent, Content Rewards' post lines, Get paid's pills and the bank's done
-  fold (those two already show a status icon, so the glyph is only hidden). The words and the glyph stay in the text
-  for screen readers and copying; no stored or sent text changes. "Logo added" shows only its tick icon.
-- **K13. Icon sizes.** 15 px icons are 16 and 26 px icons are 28 on Clip Factory's screens (buttons, Library's
-  numbers, the earn card's tick, the platform stack, Settings, Get paid and the logo box).
-- Tests: `web/test/copyKidproof.test.tsx`; the e2e lines that quote these words follow them. See
-  [ADR-148](DECISIONS.md#adr-148-status-marks-are-icons-the-words-stay-the-same).
+- **W1. The secret.** `cf-prod-hooks` reads the platform's app keys secret `cf-prod/platforms/{platform}/app` (it
+  already may, §17.9; cached 5 minutes). Meta (Instagram, Facebook) and TikTok sign with the saved `clientSecret`
+  (Meta's App secret, TikTok's Client secret). X signs with the app's consumer secret, an optional `consumerSecret`
+  field in that secret (X's OAuth 2 Client Secret is a different key). YouTube's hub has no secret. No secret saved,
+  or the secret cannot be read → `"unverified"`: the event is stored as before and nothing acts on it, so no real event
+  is lost while the keys are missing.
+- **W2. The checks** (`hooks.verify_signature(platform, headers, raw_body, secret, now)`, constant-time compares):
+  - Meta: `x-hub-signature-256: sha256=<hex HMAC-SHA256(raw body)>`. With no such header, a form body
+    `signed_request=<b64url sig>.<b64url payload>` (Meta's deauthorize callback, which may point at
+    `/hooks/facebook` or `/hooks/instagram`) is checked as HMAC-SHA256 of the payload part.
+  - TikTok: `tiktok-signature` (or `x-tiktok-signature`): `t=<unix seconds>,s=<hex HMAC-SHA256("{t}.{raw body}")>`,
+    and `t` within 5 minutes of now (an older delivery is a replay).
+  - X: `x-twitter-webhooks-signature: sha256=<base64 HMAC-SHA256(raw body)>`.
+  - With a secret saved, a wrong or missing signature is `"invalid"` → `401 unauthorized`, nothing stored.
+- **W3. X's CRC.** `GET /hooks/x?crc_token=…` with the consumer secret saved → `200 {"response_token":
+  "sha256=<base64 HMAC-SHA256(crc_token)>"}`; a missing or over-512-character token → `400 bad_request`. With no
+  consumer secret it stays `501 not_implemented`, as does TikTok's GET (TikTok has no GET check).
+- **W4. Acting on a signed event** (`hooks_process.process`, only for `"valid"`; never raises). The owner is the
+  `userId` saved in the app keys secret. Only the owner's own account is matched: the Account item's `accountId`
+  (Facebook Page, TikTok open id, X user), or for Meta's deauthorize the Facebook user (`userId`) in the place's token
+  secret.
+  - **Post taken down**: a Facebook Page `feed` change with `verb: "remove"` (`post_id`, or `video_id`; the part
+    after `_` of a feed id too), TikTok `post.publish.no_longer_publicaly_available` (TikTok's spelling; the corrected
+    one is accepted too) with `content.publish_id`, X `tweet_delete_events`. The owner's Post on that platform whose
+    `platformPostId` or `statsId` matches gets **`removedAt`** (new field, set once, public in the Post shape and the
+    web `Post` type). Its `status` and every other field stay.
+  - **App removed**: Meta's deauthorize (each Meta place on the same App ID whose token belongs to that Facebook user),
+    TikTok `authorization.removed`, X `user_event.revoke`. A **connected** Account becomes `needs_reconnect` with
+    `reason: "token_dead"` (the app already says "Connect again") and **`appRemovedAt`** (new field). An Account in
+    any other state, or a missing one, is left alone (never created).
+  - Instagram sends no take-down event, and YouTube stays unverified, so neither changes anything.
+- **W5. The hook item** gains `handled` (new field, a list of short notes: `post_removed:{n}`, `account_revoked`,
+  `account_revoked:{place}`, `no_match`, `no_owner`, `error`) when the event was acted on. `tiktok-signature` joins
+  the kept headers.
+- **W6. Unchanged:** the URLs, the 256 KB limit, the 14-day TTL, Meta's and YouTube's GET checks, Twitch and Kick
+  (§24.4), the OAuth callback. No IAM change: the role already reads the `app` and `token` secrets, queries and
+  updates `USER#` items (§17.9, §24). No table, index or secret is created, replaced or removed.
+- Tests: `api/tests/test_hooks_signatures.py` (good, bad and missing signatures per platform, the signed request, a
+  replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
+  acted on). See [ADR-148](DECISIONS.md#adr-148-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).

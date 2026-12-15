@@ -1,4 +1,4 @@
-// Kid-proof copy across Clip Factory's screens (docs/CONTRACTS.md §83): the error sentences, the sign-in reset line,
+// Kid-proof copy across Clip Factory's screens (docs/CONTRACTS.md §84): the error sentences, the sign-in reset line,
 // Ask's Tap words, the TikTok Mac steps, the Private test fold and the ✓ / ✗ drawn as icons.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

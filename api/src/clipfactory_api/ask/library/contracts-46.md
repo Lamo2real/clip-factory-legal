@@ -96,7 +96,7 @@ toast "Saved.":
 9. A fold **Test it first** (closed to start): the switch **Practice** (`autoPost.practice`, "Sends nothing. The
    clips stay in Review."), **Practice run now** and **Private test run** (glass buttons; the second's one line: "Posts the
    next clip so only you see it. It leaves Review.", and under it the fold "Where does it go?": "YouTube: Only me.
-   Facebook: a draft. Instagram: not published." (§83)). After a tap the page reads the status again
+   Facebook: a draft. Instagram: not published." (§84)). After a tap the page reads the status again
    every 3 s for 30 s; the run shows in Recent.
 
 The page reads `GET /v1/autopost` on open, on focus, every 60 s while open, and after every change. Clip changes reach

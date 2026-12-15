@@ -3642,12 +3642,27 @@ likes, comments and shares; views are their own two choices.
   before this change have no user token: their Disconnect still works and the owner's manual step stays the way to
   remove the app until they connect again.
 
-## ADR-148 Status marks are icons, the words stay the same
+## ADR-148 Webhooks are checked with the saved app keys and acted on inline
+
+- **Context.** `cf-prod-hooks` stored every platform event as `unverified` and nothing read them (ROADMAP phase 2,
+  item 2). A public address that acts on unsigned events would let anyone mark posts removed or accounts signed out.
+- **Decision.** Check each platform's own signature with the secret the owner already saved in Setup (§83), and act
+  only on a `"valid"` event, inline in the same Lambda, before the event is stored. A missing secret keeps the old
+  behaviour (`unverified`, stored, no action) instead of a 401, so real events are never refused while keys are
+  missing. The owner is found through the `userId` in the app keys secret; events are matched to the owner's own
+  account ids.
+- **Why not a separate processor on the stored items.** It would need a stream or a schedule, a new Lambda and new
+  IAM, for a handful of events a month. Inline costs one secret read (cached) and a query only on take-downs.
+  **Why a new field, not a new status.** `removedAt` adds a field; every reader of `status` stays as it is.
+- **Consequences.** X needs its consumer secret saved as `consumerSecret` before its events and CRC work; Setup does
+  not ask for it yet. Meta webhooks must be sent by the same Meta app whose keys are saved, or they are refused (401).
+
+## ADR-149 Status marks are icons, the words stay the same
 
 - **Context.** Status lines used the font glyphs ✓ and ✗ (Auto-posting's Recent, Content Rewards' post lines, Get
   paid's pills). They change shape from device to device and sit beside the app's own drawn icons. The same words
   come from the API, are quoted in tests and are kept in stored runs.
-- **Decision.** Draw the marks at render time (`components/Marked.tsx`, §83 K12): each ✓ or ✗ becomes the app's check
+- **Decision.** Draw the marks at render time (`components/Marked.tsx`, §84 K12): each ✓ or ✗ becomes the app's check
   or cross icon, and the glyph stays in the text as screen-reader-only. Where the line already has its own status
   icon (a pill, the bank's done fold), the glyph is only hidden.
 - **Why not change the words.** The API sends the same lines, runs keep them, and many contract lines quote them.

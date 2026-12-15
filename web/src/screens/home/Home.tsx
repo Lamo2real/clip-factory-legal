@@ -1,3 +1,4 @@
+import { calmNow } from "../../lib/drawIn.tsx";
 import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent } from "react";
 import { api } from "../../api/index.ts";
 import { Cover } from "../../components/Cover.tsx";
@@ -380,6 +381,14 @@ function dealt(e: AnimationEvent<HTMLSpanElement>) {
   if (e.animationName === "deal-move") e.currentTarget.dataset.dealt = "";
 }
 
+/**
+ * Under calm motion a cover is dealt from the start: its end state shows at once (§79 M7), and nothing waits for a
+ * 1 ms animation's end event, which a busy WebKit could drop.
+ */
+function dealtIfCalm(el: HTMLSpanElement | null) {
+  if (el && calmNow()) el.dataset.dealt = "";
+}
+
 /** The newest covers, fanned like prints on a table: proof of what the agent makes. Decorative. */
 function CoverStack({ clips }: { clips: Clip[] | null }) {
   // While Home loads (null), three blurred stand-ins are dealt; each real cover fades in sharp over its own (§71).
@@ -394,7 +403,7 @@ function CoverStack({ clips }: { clips: Clip[] | null }) {
   return (
     <div className="cover-stack" aria-hidden="true">
       {covers.map((c, i) => (
-        <span key={i} className="cover-stack__item" style={{ ["--n" as string]: i - (covers.length - 1) / 2 }} onAnimationEnd={dealt}>
+        <span key={i} className="cover-stack__item" style={{ ["--n" as string]: i - (covers.length - 1) / 2 }} onAnimationEnd={dealt} ref={dealtIfCalm}>
           <Cover clipId={c.clipId} src={c.src} lazy={false} seed={i * 120} />
         </span>
       ))}
