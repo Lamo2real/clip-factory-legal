@@ -176,8 +176,8 @@
     animation: none;
   }
   /* Less motion (the system's or the app's own setting): no transition at all, the fan lands at once (the shared
-     1 ms would still wait for a drawn frame). The deal itself still runs, cut to 1 ms by base.css, so its end still
-     marks each cover dealt (Home.tsx) and the covers deal in (home-fan.spec.ts). */
+     1 ms would still wait for a drawn frame). Each cover is marked dealt as it mounts (Home.tsx
+     dealtIfCalm), so the covers show at once and never wait for an animation's end (home-fan.spec.ts). */
   .reduce-motion .cover-stack__item {
     transition: none;
   }
@@ -897,7 +897,7 @@
   background: var(--vermilion);
   box-shadow: none;
 }
-/* The 5 dots are the last 5 posts (§83): bright did well, a faded dot did not. No colour of its own and no ring (no visible edges). */
+/* The 5 dots are the last 5 posts (§84): bright did well, a faded dot did not. No colour of its own and no ring (no visible edges). */
 .stat__dots span.is-dim {
   background: var(--ink-3);
   opacity: 0.45;

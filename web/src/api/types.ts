@@ -976,6 +976,8 @@ export interface Post {
   auto?: true;
   /** A Private test run's post (§46.8): only he can see it, and it gets no numbers. */
   test?: "private";
+  /** The platform said the post was taken down (a signed webhook, §84). */
+  removedAt?: string;
 }
 
 /** GET /v1/clips/{clipId}/file: a 1-hour link that saves the clip's video (§42). */
@@ -1125,11 +1127,11 @@ export interface RecentViews {
   views: number;
   /** Posts that gained views since then. */
   posts: number;
-  /** The 5 dots (§83): the last 5 posted clips, newest first. Missing from an older API: no dots. */
+  /** The 5 dots (§84): the last 5 posted clips, newest first. Missing from an older API: no dots. */
   lastFive?: LastFive[];
 }
 
-/** One of the 5 dots (§83): a posted clip, its views summed across its apps, and whether it did well (at or above
+/** One of the 5 dots (§84): a posted clip, its views summed across its apps, and whether it did well (at or above
  *  the median of the clips posted in the last 30 days). */
 export interface LastFive {
   clipId: string;
