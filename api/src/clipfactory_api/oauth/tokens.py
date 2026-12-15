@@ -10,7 +10,7 @@ also gives full ``Credentials`` (the app keys and the token secret) to the publi
 * A refused refresh token → Account ``needs_reconnect`` (``reason: token_dead``) and ``ReconnectNeededError``.
 * TikTok's refresh token living < 7 days → ``reason: expires_soon`` with ``reconnectBy``.
 * Every refresh writes ``refreshedAt`` into the token secret (an added field).
-* Keep-alive (§83): ``keep_alive(platform, account)`` refreshes a connected YouTube, TikTok or X token that was not
+* Keep-alive (§84): ``keep_alive(platform, account)`` refreshes a connected YouTube, TikTok or X token that was not
   refreshed for ``KEEPALIVE_EVERY`` (30 days; since ``connectedAt`` when it never was) or whose refresh token ends
   within ``KEEPALIVE_SOON`` (TikTok's ``refreshExpiresAt``). Google drops a refresh token unused for 6 months and
   TikTok's lives 365 days, so a daily look with a 30-day pace keeps both alive with at most ~12 refreshes a year per
@@ -119,7 +119,7 @@ class SecretsTokenProvider:
         log("warning", "oauth.token_dead", platform=platform)
         return ReconnectNeededError(reconnect_sentence(platform))
 
-    # --- keep-alive (§83) --------------------------------------------------------------------------------------
+    # --- keep-alive (§84) --------------------------------------------------------------------------------------
 
     def keep_alive(self, platform: str, account: dict[str, Any]) -> str:
         """One of ``KEEPALIVE_OUTCOMES``. ``dead``: the Account is marked ``needs_reconnect`` (the secret stays);

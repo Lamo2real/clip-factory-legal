@@ -1,5 +1,5 @@
 {
- "version": "9f9518776f72",
+ "version": "3626d3596584",
  "parts": [
   {
    "id": "app-map",
@@ -523,7 +523,13 @@
   },
   {
    "id": "contracts-83",
-   "title": "CONTRACTS: 83. Platform sign-ins are kept alive every day (2026-12-14)",
+   "title": "CONTRACTS: 83. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)",
+   "line": "Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line \"verifysignature returns \"unverified\" for every",
+   "chars": 4319
+  },
+  {
+   "id": "contracts-84",
+   "title": "CONTRACTS: 84. Platform sign-ins are kept alive every day (2026-12-14)",
    "line": "From the build plan \"finish the project\" (phase 2, item 3 in ROADMAP). Google drops a refresh token that is not used",
    "chars": 3183
   },
@@ -1399,7 +1405,13 @@
   },
   {
    "id": "adr-148",
-   "title": "DECISIONS: ADR-148 Platform sign-ins are kept alive by the daily run, every 30 days",
+   "title": "DECISIONS: ADR-148 Webhooks are checked with the saved app keys and acted on inline",
+   "line": "cf-prod-hooks stored every platform event as unverified and nothing read them (ROADMAP phase 2,",
+   "chars": 1349
+  },
+  {
+   "id": "adr-149",
+   "title": "DECISIONS: ADR-149 Platform sign-ins are kept alive by the daily run, every 30 days",
    "line": "Google drops a refresh token unused for 6 months and TikTok's lives 365 days. Tokens were refreshed",
    "chars": 1386
   },
@@ -1515,7 +1527,7 @@
    "id": "security-what-is-protected-and-how",
    "title": "SECURITY: What is protected and how",
    "line": "HTTP API · Every route except /v1/health needs a valid access token (API Gateway JWT authorizer: issuer, audience, expiry). The user id comes from the token's s",
-   "chars": 13733
+   "chars": 13914
   },
   {
    "id": "security-platform-keys-and-tokens",

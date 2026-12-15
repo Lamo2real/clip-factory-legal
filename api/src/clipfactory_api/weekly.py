@@ -57,7 +57,7 @@ class WeeklyDeps:
     # §77: starts the follow-up jobs of hits (``JOB_FLOW_ARN``, the job flow's alias). None: hits are recorded, none
     # starts.
     flows: FlowClient | None = None
-    # §83: the daily run's token keep-alive (``SECRET_PREFIX``). None: nothing is refreshed.
+    # §84: the daily run's token keep-alive (``SECRET_PREFIX``). None: nothing is refreshed.
     tokens: SecretsTokenProvider | None = None
 
 
