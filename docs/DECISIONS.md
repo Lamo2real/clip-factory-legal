@@ -3657,10 +3657,25 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** X needs its consumer secret saved as `consumerSecret` before its events and CRC work; Setup does
   not ask for it yet. Meta webhooks must be sent by the same Meta app whose keys are saved, or they are refused (401).
 
-## ADR-149 The shortfall is a job field, voices are picked by language, and new sources are yt-dlp hosts
+## ADR-149 The phone setup pill shares the top bar row
+
+- **Context.** On a phone the "Set up posting" pill had a strip of its own above Clip Factory's page, so Clip
+  Factory's top bar (the shell's switch in it) sat 60 px lower than Clips Funded's, against the owner's "in the same
+  place no matter what" (§45.38). Once scrolled, the strip became a glass band across the top, against "no band
+  across the top of a phone, ever".
+- **Decision.** Below 768 px the pill sits in the top bar's own row, between the logo and the switch, with its words
+  and count but no ring; the brand gives it its name's room (its logo too under 375 px), and the band is never drawn
+  (§84). The switch host is as wide as its parts, so its box matches in both apps.
+- **Why not a smaller pill (ring and number only).** A ring and a number alone do not say what it is (§17.13). **Why
+  not a second row under the top bar.** The pill would float 60 px down the screen once the top bar scrolls away, and
+  the page would still start lower than Clips Funded's.
+- **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
+  owner's setup is finished, so his top bar is unchanged.
+
+## ADR-150 The shortfall is a job field, voices are picked by language, and new sources are yt-dlp hosts
 
 - **Context.** BR-04 AC2 asks a job that found fewer clips than the minimum to say so plainly. P2-8 asks the take's
-  voice to fit the clip's language. ROADMAP's "More sources" asks for X, Instagram and TikTok links (§84).
+  voice to fit the clip's language. ROADMAP's "More sources" asks for X, Instagram and TikTok links (§85).
 - **Decision.** (1) The agent writes a public `shortOf {found, wanted}` on the job at finalize and adds one sentence to
   the select and finalize lines; the web reads the field. (2) `takeVoice.voices` in `config/models.json` maps a
   language code to a Polly voice; the job's language picks it, full code before first part. (3) X, Instagram and
