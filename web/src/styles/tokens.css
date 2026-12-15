@@ -245,7 +245,7 @@
   --fs-small: 0.875rem;
   --fs-xs: 0.78rem;
   /* Big numbers and the Review hook keep their own sizes, named here so no stylesheet writes a literal size
-     (CONTRACTS §83). --fs-stat and --fs-stat-wide grow with the stat's own width (cqi), so a long number never
+     (CONTRACTS §84). --fs-stat and --fs-stat-wide grow with the stat's own width (cqi), so a long number never
      outgrows a narrow column. */
   --fs-hook: clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem);
   --fs-stat: clamp(2.4rem, 30cqi, 4.6rem);
