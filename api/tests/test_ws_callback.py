@@ -195,6 +195,7 @@ def test_a_workspace_connect_writes_only_its_own_secret_and_social_item(
     assert item["app"]["choice"] == sup.default_choice(platform)  # the owner's choice stays as it was
     token = secrets_client.json(f"{sup.WSP}stories/{platform}/token")
     assert str(token[social.ws.SECRET_IDENTITY[platform]]) == item["externalAccountId"]
+    assert "userAccessToken" not in token  # Clips Funded never keeps a Meta user token (§82 R5)
     assert ws_secret_names(secrets_client) == [f"{sup.WSP}stories/{platform}/token"]
     assert secrets_client.tags[f"{sup.WSP}stories/{platform}/token"] == [
         {"Key": "app", "Value": "cf-prod"},
@@ -355,6 +356,7 @@ def test_meta_with_several_pages_needs_a_choice_marking_lamo_clips_page(
     http.answers.extend(SEVERAL["instagram"][0])
     assert land("instagram", {"code": "C", "state": signed}) == sup.landing("instagram", "choose")
     assert ws_secret_names(secrets_client) == [f"{sup.WSP}stories/instagram/pending"]
+    assert "EAAG-LONG" not in json.dumps(secrets_client.values)  # Clips Funded never keeps a user token (§82 R5)
     _, listed = call("GET", ROOT)
     account = next(a for a in listed["accounts"] if a["platform"] == "instagram")
     assert account["connectionStatus"] == "choose_account"
@@ -367,6 +369,7 @@ def test_meta_with_several_pages_needs_a_choice_marking_lamo_clips_page(
     assert chosen["account"]["lastCheckedAt"] == "2026-11-15T12:00:00.000Z"
     assert http.answers == []
     assert ws_secret_names(secrets_client) == [f"{sup.WSP}stories/instagram/token"]
+    assert "userAccessToken" not in secrets_client.json(f"{sup.WSP}stories/instagram/token")
     assert_lamo_clips_untouched(table, before, secrets_client)  # never a read of Clip Factory's Meta token
 
 

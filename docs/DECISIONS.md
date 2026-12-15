@@ -3627,13 +3627,43 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
 
-## ADR-147 Toasts pause while read, audio waits for the first tap
+## ADR-147 Meta Disconnect removes the app with a kept user token
+
+- **Context.** Disconnect of Instagram or Facebook deleted only Clip Factory's Page token. The app stayed in the
+  owner's Facebook account until the owner removed it in Facebook's settings (P2-4). A Page token cannot remove the
+  app; only a user token can (`DELETE /me/permissions`).
+- **Decision.** Keep the long-lived user token as a new key in the existing token secret and call
+  `DELETE /me/permissions` with `appsecret_proof` on Disconnect, Delete keys and new keys (§82). Skip the call while
+  Clip Factory's other Meta platform rides on the same app and user. Clips Funded keeps no user token.
+- **Why not a new secret.** A new secret needs IAM and Terraform changes and one more thing to delete; one more key in
+  the same JSON is additive and goes away with the token. **Why not remove single permissions.** They still belong to
+  the one user and app grant, so the other platform would lose them too.
+- **Consequences.** One more long-lived token sits in Secrets Manager (60 days, never refreshed). Connections from
+  before this change have no user token: their Disconnect still works and the owner's manual step stays the way to
+  remove the app until they connect again.
+
+## ADR-148 Webhooks are checked with the saved app keys and acted on inline
+
+- **Context.** `cf-prod-hooks` stored every platform event as `unverified` and nothing read them (ROADMAP phase 2,
+  item 2). A public address that acts on unsigned events would let anyone mark posts removed or accounts signed out.
+- **Decision.** Check each platform's own signature with the secret the owner already saved in Setup (§83), and act
+  only on a `"valid"` event, inline in the same Lambda, before the event is stored. A missing secret keeps the old
+  behaviour (`unverified`, stored, no action) instead of a 401, so real events are never refused while keys are
+  missing. The owner is found through the `userId` in the app keys secret; events are matched to the owner's own
+  account ids.
+- **Why not a separate processor on the stored items.** It would need a stream or a schedule, a new Lambda and new
+  IAM, for a handful of events a month. Inline costs one secret read (cached) and a query only on take-downs.
+  **Why a new field, not a new status.** `removedAt` adds a field; every reader of `status` stays as it is.
+- **Consequences.** X needs its consumer secret saved as `consumerSecret` before its events and CRC work; Setup does
+  not ask for it yet. Meta webhooks must be sent by the same Meta app whose keys are saved, or they are refused (401).
+
+## ADR-149 Toasts pause while read, audio waits for the first tap
 
 - **Context.** Toasts left on a timer even while the owner was reading one or reaching for Undo. The sound engine could
   build its AudioContext before any tap (an error toast during load, Home's hit cheer), which the browser refuses and
   warns about. With Sounds off a sound card tap did nothing at all, against UX-15 AC6.
 - **Decision.** Each toast runs on a `ToastClock` that pauses while it is hovered (a real mouse move) or focused, Undo's
-  commit and countdown bar included (§82 T1). The engine builds no AudioContext until
+  commit and countdown bar included (§84 T1). The engine builds no AudioContext until
   `navigator.userActivation.hasBeenActive` (T2), and the hit cheer plays only once the page has been tapped (T3). A card tap with
   Sounds off picks silently (T4). Chips say "Too big to read, saved" above the agent's own image and PDF limits (T5).
   A job with `shortOf` shows one plain note (T6).
