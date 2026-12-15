@@ -8,7 +8,8 @@ numbers). Read only for the owner: nothing here posts, and auto-posting never re
   `type "besttime"`, `platforms`, `updatedAt`, no `ttl`; rewritten each day). Per app: the UTC hour of `postedAt` whose
   posted posts of the last 90 days have the highest median **day-7 views** (the frozen number §16.12 picks from the
   STAT# snapshots). An app needs 6 measured posts and the hour at least 2; ties go to more posts, then the earlier
-  hour. With an answer: `{hourUtc, views, typical, posts, measured}` (`views` the hour's median, `typical` the app's).
+  hour. With an answer: `{hourUtc, views, typical, posts, measured, lift}` (`views` the hour's median, `typical` the
+  app's, `lift` their ratio to one decimal or `null` below 1.1, worked out on the server so the web never divides views).
   Without: `{measured, needed}`.
 - **N2. Weekly totals.** The same run writes `TOTALWEEK#{week}` (ISO week in UTC, Monday to Monday; `type
   "weektotal"`, `week`, `from`, `to`, `posts`, `views`, `day7Views`, `measured`, `platforms: {app: {posts, views,

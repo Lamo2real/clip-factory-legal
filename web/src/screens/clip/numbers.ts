@@ -13,11 +13,9 @@ export function localHour(hourUtc: number, now = new Date(), locale?: string): s
   });
 }
 
-/** How many times the usual views the best hour gets, rounded to one decimal; null below 1.1 (no real lead). */
+/** The API's lead of the best hour over the usual (null or missing: no real lead to show). */
 export function lift(b: BestTime): number | null {
-  if (!b.views || !b.typical) return null;
-  const x = Math.round((b.views / b.typical) * 10) / 10;
-  return x >= 1.1 ? x : null;
+  return typeof b.lift === "number" && b.lift >= 1.1 ? b.lift : null;
 }
 
 export interface BestRow {
@@ -54,8 +52,10 @@ export interface WeekBar {
 /** The newest weeks (oldest on the left), each as a share of the tallest. */
 export function weekBars(weeks: WeekTotal[] | undefined, now = Date.now(), locale?: string): WeekBar[] {
   const shown = (weeks ?? []).slice(0, WEEKS_SHOWN).reverse();
-  const top = Math.max(0, ...shown.map((w) => w.views));
-  return shown.map((w) => ({
+  // The bar heights: each week's count against the tallest one shown (counts only, never money).
+  const heights = shown.map((w) => w.views);
+  const top = Math.max(0, ...heights);
+  return shown.map((w, i) => ({
     week: w.week,
     label: new Date(w.from).toLocaleDateString(locale, {
       day: "numeric",
@@ -64,7 +64,7 @@ export function weekBars(weeks: WeekTotal[] | undefined, now = Date.now(), local
     }),
     views: w.views,
     posts: w.posts,
-    share: top > 0 ? w.views / top : 0,
+    share: top > 0 ? heights[i]! / top : 0,
     current: Date.parse(w.from) <= now && now < Date.parse(w.to),
   }));
 }

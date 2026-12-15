@@ -61,9 +61,9 @@ describe("best time", () => {
   });
 
   it("only says a lead when the best hour really beats the usual", () => {
-    const b: BestTime = { platform: "tiktok", measured: 9, hourUtc: 1, views: 1000, typical: 600 };
+    const b: BestTime = { platform: "tiktok", measured: 9, hourUtc: 1, views: 1000, typical: 600, lift: 1.7 };
     expect(lift(b)).toBe(1.7);
-    expect(lift({ ...b, views: 620 })).toBeNull();
+    expect(lift({ ...b, lift: null })).toBeNull();
     expect(lift({ platform: "x", measured: 2, needed: 4 })).toBeNull();
   });
 

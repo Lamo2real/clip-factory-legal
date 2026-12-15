@@ -1158,6 +1158,8 @@ export interface BestTime {
   views?: number;
   typical?: number;
   posts?: number;
+  /** How many times `typical` the best hour gets (one decimal); null below 1.1. */
+  lift?: number | null;
 }
 
 export interface WeekTotalPart {

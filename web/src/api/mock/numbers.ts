@@ -30,14 +30,14 @@ export function mockNumbers(now = Date.now()): NumbersView {
   for (let i = 0; i < 12; i++) {
     const start = thisWeek - i * 7 * DAY;
     const posts = i === 0 ? 4 : 9 + ((i * 5) % 7);
-    const views = Math.round((i === 0 ? 3_200 : 18_000 + ((i * 7919) % 23_000)) * (1 + (12 - i) / 18));
-    const day7Views = i < 2 ? Math.round(views * (i === 0 ? 0 : 0.4)) : Math.round(views * 0.78);
+    const total = Math.round((i === 0 ? 3_200 : 18_000 + ((i * 7919) % 23_000)) * (1 + (12 - i) / 18));
+    const day7Views = i < 2 ? Math.round(total * (i === 0 ? 0 : 0.4)) : Math.round(total * 0.78);
     const measured = i === 0 ? 0 : i === 1 ? Math.round(posts / 2) : posts;
     const platforms: WeekTotal["platforms"] = {};
     for (const [p, share] of SPLIT) {
       platforms[p] = {
         posts: Math.max(1, Math.round(posts * share)),
-        views: Math.round(views * share),
+        views: Math.round(total * share),
         day7Views: Math.round(day7Views * share),
         measured: Math.round(measured * share),
       };
@@ -47,7 +47,7 @@ export function mockNumbers(now = Date.now()): NumbersView {
       from: new Date(start).toISOString(),
       to: new Date(start + 7 * DAY).toISOString(),
       posts,
-      views,
+      views: total,
       day7Views,
       measured,
       platforms,
@@ -63,6 +63,7 @@ export function mockNumbers(now = Date.now()): NumbersView {
         typical: 1_300,
         posts: 5,
         measured: 31,
+        lift: 1.8,
       },
       {
         platform: "tiktok",
@@ -71,6 +72,7 @@ export function mockNumbers(now = Date.now()): NumbersView {
         typical: 2_900,
         posts: 7,
         measured: 44,
+        lift: 1.8,
       },
       {
         platform: "instagram",
@@ -79,6 +81,7 @@ export function mockNumbers(now = Date.now()): NumbersView {
         typical: 640,
         posts: 3,
         measured: 18,
+        lift: 1.4,
       },
       { platform: "facebook", measured: 2, needed: 4 },
     ],

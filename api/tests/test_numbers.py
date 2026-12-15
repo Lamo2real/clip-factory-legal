@@ -56,7 +56,14 @@ def test_the_best_hour_is_the_one_whose_posts_got_the_most_day7_views(store: db.
         seed(store, "tiktok", at(d, hour), views=v, day7=v)
     best = numbers.best_times(store.query_all(db.user_pk(USER), "POST#"), NOW)
     # 13:00 has one huge post, but one post is not a pattern: 18:00 (two posts, median 1000) wins.
-    assert best["tiktok"] == {"hourUtc": 18, "views": 1000, "typical": 600, "posts": 2, "measured": 6}
+    assert best["tiktok"] == {
+        "hourUtc": 18,
+        "views": 1000,
+        "typical": 600,
+        "posts": 2,
+        "measured": 6,
+        "lift": 1.7,
+    }
     assert best["youtube"] == {"measured": 0, "needed": numbers.MIN_MEASURED}
 
 
@@ -82,7 +89,9 @@ def test_enough_posts_but_never_two_at_one_hour_needs_one_more(store: db.Store) 
 def test_ties_go_to_more_posts_then_the_earlier_hour(store: db.Store) -> None:
     for d, hour in [(10, 7), (11, 7), (12, 7), (13, 20), (14, 20), (15, 3), (16, 3)]:
         seed(store, "instagram", at(d, hour), day7=40)
-    assert numbers.best_times(store.query_all(db.user_pk(USER), "POST#"), NOW)["instagram"]["hourUtc"] == 7
+    best = numbers.best_times(store.query_all(db.user_pk(USER), "POST#"), NOW)["instagram"]
+    assert best["hourUtc"] == 7
+    assert best["lift"] is None  # every hour got the same views: no real lead
 
 
 # --- weekly totals ---------------------------------------------------------------------------------------------

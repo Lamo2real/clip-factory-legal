@@ -70,8 +70,16 @@ def _posted(posts: Iterable[Mapping[str, Any]]) -> list[tuple[Mapping[str, Any],
 # --- best hour -------------------------------------------------------------------------------------------------
 
 
+def _lift(best: float, typical: float) -> float | None:
+    """How many times the usual views the best hour gets (one decimal); None below 1.1, which is no real lead."""
+    if typical <= 0:
+        return None
+    x = round(best / typical, 1)
+    return x if x >= 1.1 else None
+
+
 def best_times(posts: Iterable[Mapping[str, Any]], now: datetime) -> dict[str, Item]:
-    """Per app: ``{"hourUtc", "views", "typical", "posts", "measured"}`` or ``{"measured", "needed"}``."""
+    """Per app: ``{"hourUtc", "views", "typical", "posts", "measured", "lift"}`` or ``{"measured", "needed"}``."""
     since = now - timedelta(days=BEST_DAYS)
     by_platform: dict[str, dict[int, list[int]]] = {p: defaultdict(list) for p in PLATFORMS}
     for post, at in _posted(posts):
@@ -94,12 +102,14 @@ def best_times(posts: Iterable[Mapping[str, Any]], now: datetime) -> dict[str, I
             out[platform] = {"measured": len(every), "needed": 1}
             continue
         top, count, hour = ranked[0]
+        typical = median(every)
         out[platform] = {
             "hourUtc": hour,
             "views": int(top),
-            "typical": int(median(every)),
+            "typical": int(typical),
             "posts": count,
             "measured": len(every),
+            "lift": _lift(top, typical),
         }
     return out
 
