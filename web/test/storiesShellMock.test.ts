@@ -387,7 +387,7 @@ describe("the dashboard", () => {
     // A stuck post, an account to connect again, an account warning, a story that needs a check.
     expect(d.needsYou.some((n) => n.publishingJobId && n.href.startsWith("/stories/review/"))).toBe(true);
     // An account's line opens that platform's own page on Social accounts.
-    // (§83: with the post it stopped, as one row: the account's sentence)
+    // (§84: with the post it stopped, as one row: the account's sentence)
     expect(d.needsYou.some((n) => n.platform === "tiktok" && /This TikTok account/.test(n.sentence) && n.href === "/stories/connections/tiktok")).toBe(true);
     for (const n of d.needsYou.filter((x) => x.platform && x.href.startsWith("/stories/connections"))) expect(n.href).toBe(`/stories/connections/${n.platform}`);
     expect(d.needsYou.some((n) => n.platform === "instagram" && /Clip Factory may have lost Instagram/.test(n.sentence))).toBe(true);
@@ -410,7 +410,7 @@ describe("the dashboard", () => {
   it("leaves out a platform the owner skipped: its account, its line and a stopped post there (the owner, 24 Nov)", async () => {
     const before = await api.dashboard("stories");
     expect(before.needsYou.some((n) => n.platform === "tiktok" && /This TikTok account/.test(n.sentence))).toBe(true);
-    // §83: its line and its stopped post share one fix, so one row that says a post waits
+    // §84: its line and its stopped post share one fix, so one row that says a post waits
     expect(before.needsYou.some((n) => n.platform === "tiktok" && (n.waiting ?? 0) > 0)).toBe(true);
     await api.patchOnboarding("stories", { step: "tiktok", skipped: true });
     const d = await api.dashboard("stories");

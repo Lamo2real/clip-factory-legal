@@ -151,7 +151,7 @@ describe("the Dashboard's glass", () => {
     expect(dial.classList.contains("st-dial")).toBe(true);
     expect(dial.getAttribute("aria-valuetext")).toBe(`${o.done} of ${o.total} done`);
     expect(dial.getAttribute("aria-valuenow")).toBe(String(o.done));
-    // §83: the title is short; the done count is the dial's own words (above).
+    // §84: the title is short; the done count is the dial's own words (above).
     expect($(".st-setupcard h2")?.textContent).toBe("Set up Clips Funded");
   });
 
@@ -198,7 +198,7 @@ describe("the Dashboard's glass", () => {
     const left = o.steps.filter((s) => s.state !== "done" && s.step !== "done" && s.step !== "x");
     expect(o.steps.find((s) => s.step === "x")?.state).toBe("skipped");
     expect(left.length).toBeGreaterThan(3);
-    // §83: one line, the next step (never a skipped one); the dial says how many are done.
+    // §84: one line, the next step (never a skipped one); the dial says how many are done.
     expect($(".st-setupcard__left")?.textContent).toBe(`Next: ${left[0]!.label}`);
     expect(o.total).toBe(10);
     expect($(".st-setupcard h2")?.textContent).toBe("Set up Clips Funded");

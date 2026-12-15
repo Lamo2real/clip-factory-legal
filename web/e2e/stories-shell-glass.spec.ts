@@ -56,7 +56,7 @@ async function open(page: Page, look: Look, { width = 1440, studios = 0, path = 
   await expect(page.locator(".stories-app")).toHaveAttribute("data-look", look);
 }
 
-/** Ideas, where the shell's Needs you bar shows (the Dashboard has Needs you as its first tile instead, §83). */
+/** Ideas, where the shell's Needs you bar shows (the Dashboard has Needs you as its first tile instead, §84). */
 async function openNeeds(page: Page) {
   await page.goto("/stories/ideas");
   await page.locator(".stories-app[data-ws]").waitFor({ timeout: 15_000 });
@@ -148,7 +148,7 @@ test.describe("the shell's parts over a white picture and a white desktop", () =
         // resting 0.12, 300 ms after the hover. Waited for, it must still end on exactly the light lift.
         await expect(quiet, "hovered: the row's lift at 0.15").toHaveCSS("background-color", "rgba(111, 108, 103, 0.44)", { timeout: 3000 });
         await page.mouse.move(0, 0);
-        // The Needs you bar is on every page but the Dashboard (§83, its first tile there): measured on Ideas.
+        // The Needs you bar is on every page but the Dashboard (§84, its first tile there): measured on Ideas.
         await openNeeds(page);
         const bar = await worstContrast(page, ".st-needs");
         expect(bar.count, "the bar's words measured").toBeGreaterThan(0);
@@ -166,7 +166,7 @@ test.describe("the shell's parts over a white picture and a white desktop", () =
 test("Colours › Ember: the same controls keep the contract's control fill, and Needs you's action is the same grey there too", async ({ page }) => {
   await open(page, "colours");
   expect(await bg(page, ".st-head__actions .st-btn:not(.st-btn--main)")).toMatch(ROW);
-  // The bar is on every page but the Dashboard (§83): measured on Ideas.
+  // The bar is on every page but the Dashboard (§84): measured on Ideas.
   await openNeeds(page);
   expect(await bg(page, ".st-needs .st-needs__go")).toMatch(ROW);
   // None of the orange main action in the shell's Needs you bar.

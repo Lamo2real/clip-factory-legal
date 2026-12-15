@@ -164,7 +164,7 @@ describe("the shell", () => {
       "Social accounts",
       "Settings",
     ]);
-    // §83: on the Dashboard Needs you is its first tile, and the shell's bar is not shown a second time.
+    // §84: on the Dashboard Needs you is its first tile, and the shell's bar is not shown a second time.
     expect(host.querySelector("aside.st-needs")).toBeNull();
     expect(host.querySelector(".st-tile--needs")?.textContent).toContain("Clips Funded's TikTok needs connecting again.");
     // Vehicles (§45.47): the rail opens the Vehicles address; the phone's tab bar keeps its five pages (Vehicles is in More).
@@ -241,7 +241,7 @@ describe("the shell", () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("Clips Funded is not ready yet");
   });
 
-  it("shows the Needs you bar on the other pages, never on the Dashboard (§83)", async () => {
+  it("shows the Needs you bar on the other pages, never on the Dashboard (§84)", async () => {
     await act(async () =>
       root.render(
         <ToastProvider>
@@ -254,7 +254,7 @@ describe("the shell", () => {
     expect(host.querySelector("aside.st-needs")?.textContent).toContain("Clips Funded's TikTok needs connecting again.");
   });
 
-  it("More is a modal sheet: focus goes in, Tab stays inside, Escape closes it and focus goes back (§83)", async () => {
+  it("More is a modal sheet: focus goes in, Tab stays inside, Escape closes it and focus goes back (§84)", async () => {
     await mount();
     const more = host.querySelector<HTMLButtonElement>('.st-tabbar button[aria-label="More pages"]')!;
     await act(async () => more.click());

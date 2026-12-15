@@ -178,7 +178,7 @@
   padding: var(--s6);
   margin: calc(-1 * var(--s6)) calc(-1 * var(--s6)) calc(var(--s5) - var(--s6));
 }
-/* §83: the phone brand is Clip Factory's own (layout.css .brand): the touch-size box and the mark's own small shadow,
+/* §84: the phone brand is Clip Factory's own (layout.css .brand): the touch-size box and the mark's own small shadow,
    not a second warm glow around it. */
 .st-top .st-brand {
   min-height: var(--tc);
@@ -443,7 +443,7 @@
       padding-block: var(--s7);
     }
   }
-  /* §83: while pages wait below the view (a short window), the list's foot fades out, so the owner sees there is more
+  /* §84: while pages wait below the view (a short window), the list's foot fades out, so the owner sees there is more
      to scroll to; the last page in view takes the fade away (StoriesApp toggles .has-more). A mask only: no blur, no
      tint, no edge. */
   .st-rail .st-rail__list.has-more {
@@ -555,7 +555,7 @@
   box-shadow: var(--st-focus-ring);
 }
 
-/* §83: on a phone the Needs you bar is one line: what is wrong and Fix it beside it. The how and the count of the rest
+/* §84: on a phone the Needs you bar is one line: what is wrong and Fix it beside it. The how and the count of the rest
    wait on the page Fix it opens (and on the Dashboard's Needs you tile), so the bar never pushes the page down. */
 @media (max-width: 767px) {
   .st-main > .st-needs {

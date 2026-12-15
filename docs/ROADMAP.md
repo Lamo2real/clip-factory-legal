@@ -143,8 +143,8 @@ Still open in phase 2:
 1. **Clips kept before a platform was connected** stay "Waiting for connection" and are **not posted automatically**
    after Connect. Next step: offer "Post the waiting clips" on the platform's "Connected as" card (one tap, the clip
    flow's normal publish steps, newest first), or post them on **Try again** per clip.
-2. **Webhooks**: verify signatures per platform with the app secrets (`verify_signature` today returns `unverified`),
-   and act on stored `HOOK#` events (for example a post removed by the platform).
+2. **Webhooks**: built (CONTRACTS §83): signatures are checked with the saved app keys, and a signed take-down or app
+   removal marks the post `removedAt` or the account "Connect again". Still open: Setup asking for X's consumer secret.
 3. **A daily token keep-alive** for platforms whose refresh tokens expire when unused (TikTok's refresh token lasts
    365 days; Google deletes unused keys after 6 months): today a refresh happens when a post or a number read needs
    the token, and the app shows "Connect again" when it is too late.
@@ -169,7 +169,7 @@ Still open in phase 2:
   (needs the owner's yes and an engine-version bump).
 - **Vehicle designs as drafts, the rest** ([CONTRACTS.md §45.51](CONTRACTS.md#4551-vehicle-designs-run-on-their-own-and-wait-in-vehicles-as-drafts-owner-request-2026-11-25-wins-over-4542-4547-for-where-design-with-ai-keeps-its-work),
   [ADR-101](DECISIONS.md#adr-101-vehicle-designs-are-drafts)): built. Design jobs that wait on the owner (ready to
-  pick or save, or stopped) are in the dashboard's "Needs you" ([CONTRACTS.md §83](CONTRACTS.md#83-clips-funded-the-dashboards-needs-you-its-setup-card-the-rail-and-the-more-sheet-2026-12-14)).
+  pick or save, or stopped) are in the dashboard's "Needs you" ([CONTRACTS.md §84](CONTRACTS.md#84-clips-funded-the-dashboards-needs-you-its-setup-card-the-rail-and-the-more-sheet-2026-12-14)).
   Under Characters is built: every Design with AI is a design job
   there, with its stage and Cancel ([CONTRACTS.md §66](CONTRACTS.md#66-design-jobs-on-characters-owner-request-2026-12-02),
   [ADR-126](DECISIONS.md#adr-126-a-design-with-ai-is-a-job-on-the-server-shown-on-characters)).

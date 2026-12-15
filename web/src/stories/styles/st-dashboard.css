@@ -667,7 +667,7 @@
   .st-perf__item {
     padding: var(--s2);
   }
-  /* §83: the arc sits small beside its title and one line, and Carry on takes the full width under them, so on a phone
+  /* §84: the arc sits small beside its title and one line, and Carry on takes the full width under them, so on a phone
      it is on screen without scrolling. */
   .st-dash .st-setupcard:not(.st-setupcard--left) {
     flex-wrap: wrap;

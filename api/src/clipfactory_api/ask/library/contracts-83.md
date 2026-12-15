@@ -1,43 +1,45 @@
-## 83. Clips Funded: the Dashboard's Needs you, its setup card, the rail and the More sheet (2026-12-14)
+## 83. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)
 
-Under the owner's request to finish the project and fulfil the business requirements (the finish plan's package 17).
-Wins over §45.51 "Not done" (design jobs are in Needs you now) and over §45.16.3/§45.29 for the setup card's words.
-Additive: no new route, item or AWS resource; the dashboard answer only gains fields. Internal `stories` names stay.
+Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line "`verify_signature` returns `"unverified"` for every
+platform" and "Nothing else runs inline". Everything else of §14.3 stays.
 
-- **N1. One row per fix.** Needs you rows that share one fix, the same platform's page on Social accounts (an account
-  that needs connecting again and the posts it stopped), are one row in the first one's place: the account's own row
-  when there is one, else the newest post's (then titled by the platform). Its sentence ends "1 post waits for it." or
-  "N posts wait for it." and it carries `waiting` (new field). With one post it keeps that post's Try again
-  (`publishingJobId`); with more, none (the account is fixed first, then each post shows on its own with Try again).
-  A row alone is unchanged. `counts.needsYou` counts rows (`dashboard.group_fixes`, the mock's `groupFixes`).
-- **N2. Design jobs in Needs you.** A design job (`VDESIGN#`, §45.51/§66) that waits on the owner is a row after the
-  rest, newest first, with `draftId` and `draftKind` (`person`/`car`) (new fields), no platform: ready and not saved
-  ("Ready. Open it and pick one." with 2+ options, "Ready. Open it and save it." with one), ready with a `saveProblem`
-  (that sentence), or stopped by itself (its message, else "The helper stopped. Tap Try again."). A designing job, a
-  saved one (`savedCharacterId`) and one the owner cancelled or deleted are not rows. Title: its name, else "New
-  vehicle" or "New character". Open goes to its page (§66 J12: a redesign to its character's page with `?draft=`).
-  The dashboard settles each job as `GET /vehicle-drafts` does; if that fails it uses the jobs as stored and still
-  answers. The row's mark is a vehicle or a face.
-- **N3. One button order per row:** Open, then Try again, then Fix it (the main fix) on the right. A row whose fix is
-  on Social accounts has no Open.
-- **N4. The bar.** The shell's Needs you bar is not on the Dashboard (Needs you is its first tile there). On a phone
-  the bar is one row: what is wrong and Fix it beside it, its close button; the mark, the How fold and "And N more"
-  are left to the page Fix it opens and the Dashboard's tile.
-- **N5. Setup card.** Title "Set up Clips Funded" and one line "Next: {the first step left}" (or "All set. Tap
-  Finish."); the dial keeps "N of M done" (its words for screen readers). On a phone the dial sits small beside the
-  words and Carry on is full width under them, on screen without scrolling at 375 × 812.
-- **N6. Accounts tile:** a connected account's chip says "Ready".
-- **N7. The rail:** while pages wait below the view in a short window, the list's foot fades (a mask; no blur, tint or
-  edge); the fade goes once the last page is in view. Rows keep §45.42.10's floor of 40 px (see N10).
-- **N8. More (phones):** a modal dialog (`aria-modal`): focus moves to its first page, Tab stays inside (`trapTab`),
-  Escape closes it and gives focus back to the More button.
-- **N9.** The phone brand takes Clip Factory's brand box (`--tc` high, the mark's own shadow, no extra glow). "We could
-  not find that workspace. Tap Try again." replaces "Reload the page to try again." (the error card's Try again).
-- **N10. Not done, and why.** "All rail rows fit at 700 px high": 12 pages in the room a 700 px window leaves (about
-  378 px) need rows under 28 px. §45.42.10 keeps rows at 40 px or more, and the owner asked for Vehicles again when
-  32 px rows were tried, so the floor stays and the list scrolls with the fade. Lowering it is the owner's call.
-- Tests: `api/tests/test_ws_dashboard.py` (one row per fix, posts alone, design jobs, another owner's jobs),
-  `api/tests/test_ws_skips.py`; `web/test/storiesDashboardNeeds.test.ts`, `web/test/storiesApp.test.tsx` (the bar
-  off the Dashboard, the More sheet's keys), `storiesDashboardGlass`, `storiesShellMock`, `storiesStudioRound5`; e2e
-  `stories-shell-glass` (the bar measured on Ideas), `stories-shell`, `stories-connections`, `skipped-platform`,
-  `stories-studio`. See [ADR-148](DECISIONS.md#adr-148-needs-you-groups-rows-by-their-fix-in-the-api).
+- **W1. The secret.** `cf-prod-hooks` reads the platform's app keys secret `cf-prod/platforms/{platform}/app` (it
+  already may, §17.9; cached 5 minutes). Meta (Instagram, Facebook) and TikTok sign with the saved `clientSecret`
+  (Meta's App secret, TikTok's Client secret). X signs with the app's consumer secret, an optional `consumerSecret`
+  field in that secret (X's OAuth 2 Client Secret is a different key). YouTube's hub has no secret. No secret saved,
+  or the secret cannot be read → `"unverified"`: the event is stored as before and nothing acts on it, so no real event
+  is lost while the keys are missing.
+- **W2. The checks** (`hooks.verify_signature(platform, headers, raw_body, secret, now)`, constant-time compares):
+  - Meta: `x-hub-signature-256: sha256=<hex HMAC-SHA256(raw body)>`. With no such header, a form body
+    `signed_request=<b64url sig>.<b64url payload>` (Meta's deauthorize callback, which may point at
+    `/hooks/facebook` or `/hooks/instagram`) is checked as HMAC-SHA256 of the payload part.
+  - TikTok: `tiktok-signature` (or `x-tiktok-signature`): `t=<unix seconds>,s=<hex HMAC-SHA256("{t}.{raw body}")>`,
+    and `t` within 5 minutes of now (an older delivery is a replay).
+  - X: `x-twitter-webhooks-signature: sha256=<base64 HMAC-SHA256(raw body)>`.
+  - With a secret saved, a wrong or missing signature is `"invalid"` → `401 unauthorized`, nothing stored.
+- **W3. X's CRC.** `GET /hooks/x?crc_token=…` with the consumer secret saved → `200 {"response_token":
+  "sha256=<base64 HMAC-SHA256(crc_token)>"}`; a missing or over-512-character token → `400 bad_request`. With no
+  consumer secret it stays `501 not_implemented`, as does TikTok's GET (TikTok has no GET check).
+- **W4. Acting on a signed event** (`hooks_process.process`, only for `"valid"`; never raises). The owner is the
+  `userId` saved in the app keys secret. Only the owner's own account is matched: the Account item's `accountId`
+  (Facebook Page, TikTok open id, X user), or for Meta's deauthorize the Facebook user (`userId`) in the place's token
+  secret.
+  - **Post taken down**: a Facebook Page `feed` change with `verb: "remove"` (`post_id`, or `video_id`; the part
+    after `_` of a feed id too), TikTok `post.publish.no_longer_publicaly_available` (TikTok's spelling; the corrected
+    one is accepted too) with `content.publish_id`, X `tweet_delete_events`. The owner's Post on that platform whose
+    `platformPostId` or `statsId` matches gets **`removedAt`** (new field, set once, public in the Post shape and the
+    web `Post` type). Its `status` and every other field stay.
+  - **App removed**: Meta's deauthorize (each Meta place on the same App ID whose token belongs to that Facebook user),
+    TikTok `authorization.removed`, X `user_event.revoke`. A **connected** Account becomes `needs_reconnect` with
+    `reason: "token_dead"` (the app already says "Connect again") and **`appRemovedAt`** (new field). An Account in
+    any other state, or a missing one, is left alone (never created).
+  - Instagram sends no take-down event, and YouTube stays unverified, so neither changes anything.
+- **W5. The hook item** gains `handled` (new field, a list of short notes: `post_removed:{n}`, `account_revoked`,
+  `account_revoked:{place}`, `no_match`, `no_owner`, `error`) when the event was acted on. `tiktok-signature` joins
+  the kept headers.
+- **W6. Unchanged:** the URLs, the 256 KB limit, the 14-day TTL, Meta's and YouTube's GET checks, Twitch and Kick
+  (§24.4), the OAuth callback. No IAM change: the role already reads the `app` and `token` secrets, queries and
+  updates `USER#` items (§17.9, §24). No table, index or secret is created, replaced or removed.
+- Tests: `api/tests/test_hooks_signatures.py` (good, bad and missing signatures per platform, the signed request, a
+  replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
+  acted on). See [ADR-148](DECISIONS.md#adr-148-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).
