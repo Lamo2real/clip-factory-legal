@@ -991,6 +991,8 @@ export interface Post {
   auto?: true;
   /** A Private test run's post (§46.8): only he can see it, and it gets no numbers. */
   test?: "private";
+  /** The platform said the post was taken down (a signed webhook, §83). */
+  removedAt?: string;
 }
 
 /** GET /v1/clips/{clipId}/file: a 1-hour link that saves the clip's video (§42). */
