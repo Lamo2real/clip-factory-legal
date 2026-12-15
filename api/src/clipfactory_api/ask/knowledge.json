@@ -1,5 +1,5 @@
 {
- "version": "dfc0dc3de5c2",
+ "version": "ad64c877e6d3",
  "parts": [
   {
    "id": "app-map",
@@ -93,7 +93,7 @@
    "id": "contracts-11",
    "title": "CONTRACTS: 11. Design system (summary; details in docs/UX_DESIGN_SYSTEM.md)",
    "line": "Colours (owner request 2026-11-18, ADR-43): Bottle Green #0F372B (the surface), Bone #EFE7DA (the",
-   "chars": 19130
+   "chars": 19382
   },
   {
    "id": "contracts-12",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 568989
+   "chars": 569131
   },
   {
    "id": "contracts-46",
@@ -529,7 +529,13 @@
   },
   {
    "id": "contracts-84",
-   "title": "CONTRACTS: 84. Type, spacing and colour come from the tokens (2026-12-14)",
+   "title": "CONTRACTS: 84. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)",
+   "line": "From the design review of the finish plan (package 10), under the owner's rules: the workspace switch \"should be in",
+   "chars": 3099
+  },
+  {
+   "id": "contracts-85",
+   "title": "CONTRACTS: 85. Type, spacing and colour come from the tokens (2026-12-14)",
    "line": "Under the owner's request to finish the project and meet the business requirements (UX-01, the design system). A",
    "chars": 1822
   },
@@ -1411,7 +1417,13 @@
   },
   {
    "id": "adr-149",
-   "title": "DECISIONS: ADR-149 Font sizes are tokens, checked by a unit test",
+   "title": "DECISIONS: ADR-149 The phone setup pill shares the top bar row",
+   "line": "On a phone the \"Set up posting\" pill had a strip of its own above Clip Factory's page, so Clip",
+   "chars": 1209
+  },
+  {
+   "id": "adr-150",
+   "title": "DECISIONS: ADR-150 Font sizes are tokens, checked by a unit test",
    "line": "The design audit found about 80 hand-written font sizes, off-scale weights and a hand-written amber in",
    "chars": 816
   },

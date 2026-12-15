@@ -3657,12 +3657,27 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** X needs its consumer secret saved as `consumerSecret` before its events and CRC work; Setup does
   not ask for it yet. Meta webhooks must be sent by the same Meta app whose keys are saved, or they are refused (401).
 
-## ADR-149 Font sizes are tokens, checked by a unit test
+## ADR-149 The phone setup pill shares the top bar row
+
+- **Context.** On a phone the "Set up posting" pill had a strip of its own above Clip Factory's page, so Clip
+  Factory's top bar (the shell's switch in it) sat 60 px lower than Clips Funded's, against the owner's "in the same
+  place no matter what" (§45.38). Once scrolled, the strip became a glass band across the top, against "no band
+  across the top of a phone, ever".
+- **Decision.** Below 768 px the pill sits in the top bar's own row, between the logo and the switch, with its words
+  and count but no ring; the brand gives it its name's room (its logo too under 375 px), and the band is never drawn
+  (§84). The switch host is as wide as its parts, so its box matches in both apps.
+- **Why not a smaller pill (ring and number only).** A ring and a number alone do not say what it is (§17.13). **Why
+  not a second row under the top bar.** The pill would float 60 px down the screen once the top bar scrolls away, and
+  the page would still start lower than Clips Funded's.
+- **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
+  owner's setup is finished, so his top bar is unchanged.
+
+## ADR-150 Font sizes are tokens, checked by a unit test
 
 - **Context.** The design audit found about 80 hand-written font sizes, off-scale weights and a hand-written amber in
   six stylesheets, so the type scale drifted one screen at a time.
 - **Decision.** Snap them to the `--fs-*` scale, name the few real exceptions as tokens in `tokens.css`, and guard it
-  with a vitest test (`web/test/typeTokens.test.ts`) that reads the CSS, like the other style guards (§84).
+  with a vitest test (`web/test/typeTokens.test.ts`) that reads the CSS, like the other style guards (§85).
 - **Why not stylelint.** The repo has no stylelint. A new tool, its config and its CI step cost more than one test
   that runs in the existing `web-checks` job, and the other style rules (cursor, radii, floors) are already tests.
 - **Consequences.** The guard covers the six files this pass cleaned. Other stylesheets join it as they are cleaned.

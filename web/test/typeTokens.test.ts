@@ -1,4 +1,4 @@
-// Type, spacing and colour come from the tokens (docs/CONTRACTS.md §84): in the
+// Type, spacing and colour come from the tokens (docs/CONTRACTS.md §85): in the
 // stylesheets this guard covers, every font size is a --fs-* token from tokens.css (or a size relative to its
 // parent, in em, or inherit), with one exception: an input may say 1rem, so iOS never zooms it. The weights are on
 // the scale (no 800, no 550), the old easing names are aliases of the motion family's, and the warn amber and the
