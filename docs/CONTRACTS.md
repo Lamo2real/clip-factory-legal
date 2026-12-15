@@ -24443,7 +24443,7 @@ numbers). Read only for the owner: nothing here posts, and auto-posting never re
   bestTimesAt, weeks: [newest first, at most 26]}}`. Before the first run: empty lists and `bestTimesAt: null`.
 - **N5. Clip page.** After New followers: **Best time to post** (one line per app with measured posts: "TikTok: about
   7 pm · 1.8× your usual views", the hour in the owner's own clock; or "4 more posts to know"; a "How it works" fold
-  that says it is only a tip and auto-posting keeps the owner's times), **Your weeks** (the newest 8 weeks as bars,
+  that says it is only a tip and auto-posting keeps the owner's times), **Your weeks** (the newest 8 weeks as bars, 5 on a phone,
   this week lighter and labelled "Now", each spoken for screen readers), and a folded **Compare with another clip**
   (up to 6 posted clips to tap; then Views, Likes, Comments and Shares side by side, the larger in bold, and "Pick
   another"). Files: `web/src/screens/clip/ClipNumbers.tsx`, `ClipCompare.tsx`, `numbers.ts`,

@@ -1,5 +1,5 @@
 {
- "version": "a94f75b8989a",
+ "version": "f0d78f9c8474",
  "parts": [
   {
    "id": "app-map",
@@ -525,7 +525,7 @@
    "id": "contracts-83",
    "title": "CONTRACTS: 83. Best time to post, weekly totals kept for good, and compare two clips (2026-12-14)",
    "line": "Under the owner's request to \"fulfill the business requirements ... and then finish the project\" (ROADMAP Later,",
-   "chars": 3516
+   "chars": 3530
   },
   {
    "id": "adr-01",

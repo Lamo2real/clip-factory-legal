@@ -39,7 +39,16 @@
   font-size: var(--fs-small);
 }
 
-/* Your weeks: one bar per week, oldest on the left, the tallest week full height. */
+/* Your weeks: one bar per week, oldest on the left, the tallest week full height. A narrow card (a phone) shows the
+   newest 5, so every number and date fits its column. */
+.perf-num:has(> .perf-weeks) {
+  container: perf-weeks / inline-size;
+}
+@container perf-weeks (max-width: 520px) {
+  .perf-weeks__week:nth-last-child(n + 6) {
+    display: none;
+  }
+}
 .perf-weeks {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
