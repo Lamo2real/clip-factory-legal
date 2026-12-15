@@ -143,8 +143,8 @@ Still open in phase 2:
 1. **Clips kept before a platform was connected** stay "Waiting for connection" and are **not posted automatically**
    after Connect. Next step: offer "Post the waiting clips" on the platform's "Connected as" card (one tap, the clip
    flow's normal publish steps, newest first), or post them on **Try again** per clip.
-2. **Webhooks**: verify signatures per platform with the app secrets (`verify_signature` today returns `unverified`),
-   and act on stored `HOOK#` events (for example a post removed by the platform).
+2. **Webhooks**: built (CONTRACTS §83): signatures are checked with the saved app keys, and a signed take-down or app
+   removal marks the post `removedAt` or the account "Connect again". Still open: Setup asking for X's consumer secret.
 3. **A daily token keep-alive** for platforms whose refresh tokens expire when unused (TikTok's refresh token lasts
    365 days; Google deletes unused keys after 6 months): today a refresh happens when a post or a number read needs
    the token, and the app shows "Connect again" when it is too late.
@@ -178,7 +178,7 @@ Still open in phase 2:
   [CONTRACTS.md §68](CONTRACTS.md#68-a-vehicles-picture-is-its-own-photo-owner-decision-2026-12-05)
   ([ADR-128](DECISIONS.md#adr-128-a-vehicles-picture-is-a-crop-stored-as-data-on-its-own-photo)): the vehicle's own
   photo, cropped, is its picture (free), and the rig moves in videos. A single design is drawn at `toon` 0 and is
-  saved the moment its task ends ([CONTRACTS.md §83](CONTRACTS.md#83-clips-funded-vehicles-a-single-design-at-its-most-real-saved-the-moment-it-ends-2026-12-15)).
+  saved the moment its task ends ([CONTRACTS.md §84](CONTRACTS.md#84-clips-funded-vehicles-a-single-design-at-its-most-real-saved-the-moment-it-ends-2026-12-15)).
   Still open, only if the owner asks: paid polish of the photo (about $0.14 per car, $0.21 with the plate and badges
   erased).
 - **Scheduled posting**: choose when each clip goes out (best time per platform from the learnings). Auto-posting

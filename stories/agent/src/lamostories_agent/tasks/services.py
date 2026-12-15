@@ -52,7 +52,7 @@ class Services:
     # Check models' access check for the makers' models (§45.37 G2): a ``maker_check.MakerChecker``; found on first
     # use from the shared services when not given (tests give a fake).
     maker_checker: Any = None
-    # §83: tells Clips Funded's own API that a design task ended, so a vehicle that saves itself is saved at once
+    # §84: tells Clips Funded's own API that a design task ended, so a vehicle that saves itself is saved at once
     # (``{"settleDesign": {userId, workspaceId, taskId}}``, best effort). None: the next read saves it, as before.
     tell_api: Callable[[dict[str, Any]], None] | None = None
 
@@ -171,7 +171,7 @@ def from_env(runner: Any = None) -> Services:
 
 
 def _api_teller(function: str, region: str | None, cfg: Any) -> Callable[[dict[str, Any]], None] | None:
-    """§83: an asynchronous invoke of Clips Funded's own API Lambda (``CF_STORIES_API_FUNCTION``; none set: None),
+    """§84: an asynchronous invoke of Clips Funded's own API Lambda (``CF_STORIES_API_FUNCTION``; none set: None),
     its client made on the first call. The one Lambda this agent may invoke (Terraform grants only that one)."""
     if not function:
         return None

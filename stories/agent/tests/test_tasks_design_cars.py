@@ -757,7 +757,7 @@ def test_a_detail_survives_the_task_and_nothing_of_the_study_is_stored(tmp_path:
     result = db.get(PK, "TASK#T1")["result"]
     assert set(result) == {"character", "characters", "picture"} and "study" not in json.dumps(result)
     assert result["picture"] == {"best": "P0", "boxes": {}}  # §68: no boxes given, the study's side photo is best
-    # every part survives; a single new design is drawn at toon 0, the most real (§83)
+    # every part survives; a single new design is drawn at toon 0, the most real (§84)
     assert result["character"]["car"]["detail"] == {**spider_detail(), "toon": 0}
     assert model.calls[0]["schema"]["properties"]["study"]
     assert "detail" in model.calls[0]["schema"]["properties"]["variants"]["items"]["properties"]["car"]["properties"]

@@ -63,7 +63,7 @@ FAILURE = {
     "series_recap": "Clips Funded could not write the story so far. Tap Write it again.",
     "engine_sound_check": "Checking your sound did not finish. Tap Check again.",
 }
-# §83: the kinds whose end the API hears about at once (a design job saves its vehicle then, not on the next read).
+# §84: the kinds whose end the API hears about at once (a design job saves its vehicle then, not on the next read).
 TELL_API = frozenset({"character_design"})
 UNKNOWN_KIND = "Clips Funded's agent does not know that kind of AI work yet."
 GONE = "What this was for was changed or deleted meanwhile. Tap Try again."
@@ -228,7 +228,7 @@ async def run_task(svc: Services, payload: dict[str, Any], *, kinds: tuple[str, 
 
 
 def tell_api(svc: Services, task: dict[str, str]) -> None:
-    """§83: a design task is done, so Clips Funded's API settles its job now and a vehicle that saves itself is saved
+    """§84: a design task is done, so Clips Funded's API settles its job now and a vehicle that saves itself is saved
     without waiting for the next read. Best effort: a failure is logged at info and never changes the task (the next
     read still saves it)."""
     teller = getattr(svc, "tell_api", None)

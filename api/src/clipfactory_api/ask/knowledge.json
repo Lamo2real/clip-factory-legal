@@ -1,5 +1,5 @@
 {
- "version": "4f98d13eee69",
+ "version": "529e96efe455",
  "parts": [
   {
    "id": "app-map",
@@ -523,8 +523,14 @@
   },
   {
    "id": "contracts-83",
-   "title": "CONTRACTS: 83. Clips Funded vehicles: a single design at its most real, saved the moment it ends (2026-12-15)",
-   "line": "ROADMAP Later, \"Vehicles from photos only, the rest\" and \"Realistic vehicles, the rest\". ADR-148. Kind car only;",
+   "title": "CONTRACTS: 83. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)",
+   "line": "Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line \"verifysignature returns \"unverified\" for every",
+   "chars": 4319
+  },
+  {
+   "id": "contracts-84",
+   "title": "CONTRACTS: 84. Clips Funded vehicles: a single design at its most real, saved the moment it ends (2026-12-15)",
+   "line": "ROADMAP Later, \"Vehicles from photos only, the rest\" and \"Realistic vehicles, the rest\". ADR-149. Kind car only;",
    "chars": 4012
   },
   {
@@ -1399,7 +1405,13 @@
   },
   {
    "id": "adr-148",
-   "title": "DECISIONS: ADR-148 A finished design tells Clips Funded's own API, which settles it",
+   "title": "DECISIONS: ADR-148 Webhooks are checked with the saved app keys and acted on inline",
+   "line": "cf-prod-hooks stored every platform event as unverified and nothing read them (ROADMAP phase 2,",
+   "chars": 1349
+  },
+  {
+   "id": "adr-149",
+   "title": "DECISIONS: ADR-149 A finished design tells Clips Funded's own API, which settles it",
    "line": "A vehicle from photos only saves itself on the first read that finds its design ready (§67 V4). With",
    "chars": 1255
   },
@@ -1515,7 +1527,7 @@
    "id": "security-what-is-protected-and-how",
    "title": "SECURITY: What is protected and how",
    "line": "HTTP API · Every route except /v1/health needs a valid access token (API Gateway JWT authorizer: issuer, audience, expiry). The user id comes from the token's s",
-   "chars": 13644
+   "chars": 13825
   },
   {
    "id": "security-platform-keys-and-tokens",

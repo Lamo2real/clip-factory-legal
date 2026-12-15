@@ -1,4 +1,4 @@
-"""§83: a single new vehicle design draws its one option at ``toon`` 0, and a design task that ends tells Clips
+"""§84: a single new vehicle design draws its one option at ``toon`` 0, and a design task that ends tells Clips
 Funded's own API at once, so a vehicle that saves itself is saved then and not on the next read."""
 
 from __future__ import annotations
