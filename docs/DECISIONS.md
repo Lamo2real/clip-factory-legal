@@ -3657,10 +3657,25 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** X needs its consumer secret saved as `consumerSecret` before its events and CRC work; Setup does
   not ask for it yet. Meta webhooks must be sent by the same Meta app whose keys are saved, or they are refused (401).
 
-## ADR-149 The 5 dots are the last 5 posts, judged against the 30-day median
+## ADR-149 The phone setup pill shares the top bar row
+
+- **Context.** On a phone the "Set up posting" pill had a strip of its own above Clip Factory's page, so Clip
+  Factory's top bar (the shell's switch in it) sat 60 px lower than Clips Funded's, against the owner's "in the same
+  place no matter what" (§45.38). Once scrolled, the strip became a glass band across the top, against "no band
+  across the top of a phone, ever".
+- **Decision.** Below 768 px the pill sits in the top bar's own row, between the logo and the switch, with its words
+  and count but no ring; the brand gives it its name's room (its logo too under 375 px), and the band is never drawn
+  (§84). The switch host is as wide as its parts, so its box matches in both apps.
+- **Why not a smaller pill (ring and number only).** A ring and a number alone do not say what it is (§17.13). **Why
+  not a second row under the top bar.** The pill would float 60 px down the screen once the top bar scrolls away, and
+  the page would still start lower than Clips Funded's.
+- **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
+  owner's setup is finished, so his top bar is unchanged.
+
+## ADR-150 The 5 dots are the last 5 posts, judged against the 30-day median
 
 - **Context.** The 5 vermilion dots under Home's and Library's views number meant nothing. Asked to make them the last
-  5 posts or remove them, the owner chose "Last 5 posts" (2026-12-14, CONTRACTS §84).
+  5 posts or remove them, the owner chose "Last 5 posts" (2026-12-14, CONTRACTS §85).
 - **Decision.** One dot per posted clip (posts grouped by clip, views summed across apps), newest first. Bright when
   the clip's views are at or above the median of the clips posted in the last 30 days, the 5 included; dim below.
   Home gets them as an additive `lastFive` field on `GET /v1/insights/recent`, worked out from the posts that route

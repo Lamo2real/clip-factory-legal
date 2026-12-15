@@ -1466,7 +1466,7 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
 });
 
 /** The decoration a selector may keep: focus rings, the found highlight, progress, the switch, spinners, action blinks. */
-const EDGE_OK = /focus|is-found|help-ring|spinner|switch|progress|\.ring\b|ring__|act__item|is-running \.timeline__node::before|@keyframes/;
+const EDGE_OK = /focus|is-found|help-ring|spinner|switch|progress|\.ring\b|ring__|act__item|@keyframes/;
 
 /** `text` without its `@media (forced-colors: active)` blocks: there the system draws its own edges, by design. */
 const withoutForcedColors = (text: string) => {

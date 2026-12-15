@@ -245,7 +245,7 @@ function AllClips() {
   const arrived = useLiveArrival((data?.clips ?? []).map((c) => c.clipId), !!data);
   const returning = useReturning(grid);
   useEffect(() => onClipsBack(returning));
-  // The 5 dots (§84): the last 5 posted clips, the same rule as Home's, leaving out deleted clips like the totals.
+  // The 5 dots (§85): the last 5 posted clips, the same rule as Home's, leaving out deleted clips like the totals.
   const dots = lastFive(data?.posts ?? [], Date.now(), deletedClips);
   const totals = (data?.posts ?? []).filter((p) => !deletedClips.has(p.clipId)).reduce(
     (t, p) => {

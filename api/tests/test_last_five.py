@@ -1,4 +1,4 @@
-"""The 5 dots are the last 5 posts (docs/CONTRACTS.md §84). The owner (2026-12-14): "Last 5 posts"."""
+"""The 5 dots are the last 5 posts (docs/CONTRACTS.md §85). The owner (2026-12-14): "Last 5 posts"."""
 
 from __future__ import annotations
 

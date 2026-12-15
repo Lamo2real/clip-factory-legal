@@ -1,4 +1,4 @@
-// The 5 dots under the views number (docs/CONTRACTS.md §84): one per last posted clip, newest on the left. Bright: it
+// The 5 dots under the views number (docs/CONTRACTS.md §85): one per last posted clip, newest on the left. Bright: it
 // did well (at or above the median of the last 30 days); dim: below. No posts: the row stays, empty and silent.
 import type { LastFive } from "../api/types.ts";
 import { lastFiveLabel } from "../lib/lastFive.ts";

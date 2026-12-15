@@ -84,7 +84,7 @@ and richness go only to the clip itself, the win and numbers going up; the chrom
   2. The update bar's sparkle becomes the up-arrow (the no-sparkle rule names Ask only; recommended).
   3. The sparkle next to Ask in Settings becomes the AskMark (the owner's rule).
   4. Home's and Library's `.stat__dots`: decided by the owner (2026-12-14), they are the last 5 posts
-     ([§84](#84-the-5-dots-are-the-last-5-posts-owner-decision-2026-12-14)).
+     ([§85](#85-the-5-dots-are-the-last-5-posts-owner-decision-2026-12-14)).
   5. The exclamation marks of a celebration stay ("All set!", "Started!", "Uploading to 4 places!", "You're in!",
      "Connected!", "Copied!", "You follow X now!", the Clips Funded toasts); only Ask's greeting loses its "Hi!".
   6. Glows that carry meaning stay (the overlay's soft light, the live avatar ring, the spotlight ring, the update

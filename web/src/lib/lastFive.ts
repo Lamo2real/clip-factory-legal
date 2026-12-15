@@ -1,4 +1,4 @@
-// The 5 dots under Home's and Library's views number: the owner's last 5 posts (docs/CONTRACTS.md §84). The owner
+// The 5 dots under Home's and Library's views number: the owner's last 5 posts (docs/CONTRACTS.md §85). The owner
 // (2026-12-14): "Last 5 posts". The same rule as api/src/clipfactory_api/last_five.py: posts grouped by clip (one
 // clip is one post, however many apps it went to), views summed; only real posts (posted, or the Mac's with numbers,
 // never a Private test run's, and one with a time); a clip's time is its first post's; newest first, at most 5. A dot is

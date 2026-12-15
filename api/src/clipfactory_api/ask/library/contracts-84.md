@@ -1,26 +1,32 @@
-## 84. The 5 dots are the last 5 posts (owner decision, 2026-12-14)
+## 84. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)
 
-Asked whether the 5 dots under Home's and Library's views number should be his last 5 posts or go, the owner
-(2026-12-14): "Last 5 posts". Until then the dots meant nothing (§79 M14 item 4).
+From the design review of the finish plan (package 10), under the owner's rules: the workspace switch "should be in
+the same place no matter what" (§45.38 S1), no band across the top of a phone, ever (§11.1), and kid-proof keyboard
+use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's phone glass bar.
 
-- **D1. One dot per clip.** A post, for the owner, is one clip, however many apps it went to: the posts are grouped by
-  `clipId` and their `metrics.views` summed (a post not read yet adds 0). Newest on the left, at most 5. A clip's
-  time is its first post's (`postedAt`, else the time its numbers were read).
-- **D2. Only real posts.** `status` "posted", or "mac" with numbers. Never a Private test run's post (§46.8), never a
-  queued, failed or waiting one, never one with neither `postedAt` nor a reading time. Library also leaves out the
-  clips deleted on this device, as its totals do; a deleted clip's posts are gone on the server.
-- **D3. Bright or dim.** Bright (the existing vermilion) when the clip's summed views are at or above the median of the
-  clips posted in the last 30 days, the 5 themselves included (an even count takes the middle two's average), and only when it has at least one view, so posts not read yet never all show bright. Dim:
-  the same dot filled with `--ink-3` at low opacity (no ring: no visible edges), no colour of its own. Fewer than 5 posted clips show that
-  many dots; none show none (the row keeps its height, so the card never jumps).
-- **D4. Where the numbers come from.** Home: `GET /v1/insights/recent` adds `lastFive: [{clipId, views, good}]`, newest
-  first (additive; the 48-hour sum, `views` and `posts` are unchanged). It is worked out from the posts the route
-  already reads (§80); the read adds only `clipId`, `status` and the path `postOptions.test` (§81), never a whole map.
-  `api/src/clipfactory_api/last_five.py`. Library: the same rule on its own posts, client-side,
-  `web/src/lib/lastFive.ts`; the mock API uses it too, so `npm run dev:mock` shows the same dots.
-- **D5. Kid-proof and quiet.** No new words on the card. The dots are one image for a screen reader with one short
-  text, the same as their title: "Last 5 posts: 3 did well" ("Last post: …" for one). No new motion, no cursor rule.
-- Tests: `api/tests/test_last_five.py` (grouping, the median, at most 5, real posts only, the route),
-  `api/tests/test_recent_views.py` and `api/tests/test_speed.py` (the route's new field, the read's small new paths),
-  `web/test/lastFive.test.ts` (grouping, the median, fewer than 5, test posts and deleted clips left out). See
-  [ADR-149](DECISIONS.md#adr-149-the-5-dots-are-the-last-5-posts-judged-against-the-30-day-median).
+- **P1. The pill in the top bar's row.** Below 768 px, while the "Set up posting" pill shows, the page starts on the
+  top line (`--todo-top: 0`) and the pill sits in Clip Factory's top bar row: 4 px after the logo (which gives the
+  pill its name's room), never closer than 4 px to the shell's switch (`--ws-topbar-w`, `layout.css`). Under 375 px
+  the logo gives way too. The pill keeps its words and its count ("Set up posting 0/5"), drops its ring and is a step
+  smaller (14 px words), still 48 px tall. "All set!" stands in the same place. So the toggle and the Live chip are at
+  the same place in both apps with the pill on screen too (`e2e/stories-switch-place.spec.ts`). Once the owner's
+  setup is finished the top bar is as before (the brand keeps its name).
+- **P2. No band on a phone.** `.setup-todo-bar` is never drawn below 768 px, scrolled or not. The pill floats alone
+  on its own float glass; Tab and a `#part` link scroll a control to below it (`scroll-padding-top`). From 768 px the
+  strip and its glass bar are unchanged.
+- **P3. One switch box.** On a phone `.ws-switch-host--topbar` is as wide as its own two parts (`flex: none`), so its
+  box, not only its parts, has the same top and left in both apps.
+- **F1. The ring reads by itself.** The global `:focus-visible` outline is bone (2.5 px, offset 0, inside the
+  `--focus` shadow's bone band), so where a control's own shadow replaces the shadow ring it still reads on green glass
+  and on a vermilion button. The call to action (`.btn--primary`, `.btn--action`) now draws `--focus` in front of its
+  own light. Keyboard only: nothing shows at rest or on a tap.
+- **F2. Small fixes.** The call to action's shadow is the shared light (`--light-rim-2`, `--light-shade-2`) plus one
+  glow whose size never changes on hover. The sidebar's "jobs working" dot wears the progress bar's tip colour
+  (`--vermilion-light`), not the call-to-action red. A running timeline step keeps its beat and loses its pulsing
+  ring (no rings). The Split screen chip has a 44 px tap area (grown upwards, so it never covers the count's buttons).
+  Font sizes in `components.css` sit on the type scale (`--fs-*`; the 16 px field rule stays), and weight 550 is 600.
+- Tests: `e2e/phone-shell.spec.ts` (375 and 320 px: the switch host's box is the same on `/` and `/stories` with the
+  pill in the row, clear of the logo and the switch; no band at any scroll; Tab onto Make clips shows the bone outline
+  and the `--focus` ring); `e2e/setup-todo.spec.ts`, `e2e/stories-switch-place.spec.ts`, `e2e/edges.spec.ts` (the
+  bar's soft edge, now at 800 px). See
+  [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).

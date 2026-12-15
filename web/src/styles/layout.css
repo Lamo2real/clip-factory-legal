@@ -144,6 +144,25 @@ html[data-titlebar="overlay"] .titlebar-drag {
   gap: var(--s2);
   margin-bottom: var(--s5);
 }
+/* The shell's switch in a phone's top bar (the round toggle and the Live chip, §45.38 S2) is one fixed box at the
+   bar's right end in both apps: as wide as its own two parts, never stretched to whatever the app's brand leaves, so
+   its box (not only its parts) has the same top and left in Clip Factory and Clips Funded (§84). --ws-topbar-w is the
+   room kept for it, a little more than the box (48 + 4 + the 62 px chip; 44 + 4 + 62 under 360 px), which Clip
+   Factory's Set up posting pill stops short of (setup-todo.css). */
+:root {
+  --ws-topbar-w: 118px;
+}
+@media (max-width: 359.98px) {
+  :root {
+    --ws-topbar-w: 114px;
+  }
+}
+@media (max-width: 767.98px) {
+  .ws-switch-host.ws-switch-host--topbar {
+    flex: none;
+    width: max-content;
+  }
+}
 
 /* ---------- Phone tab bar ---------- */
 .tabbar {
