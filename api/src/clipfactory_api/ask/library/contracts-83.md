@@ -1,38 +1,45 @@
-## 83. Clips Funded: keyboard use and controls (2026-12-14)
+## 83. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)
 
-Under the owner's request to "fulfill the business requirements ... and then finish the project" (work package 16,
-Clips Funded files only). The look, the mascot, the Glide highlight and the celebrations stay as they are.
+Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line "`verify_signature` returns `"unverified"` for every
+platform" and "Nothing else runs inline". Everything else of §14.3 stays.
 
-- **K1. One Tab stop per pick-one group.** `StPick` (`web/src/stories/ui.tsx`), the chat's `Pick`
-  (`stories/chat/kit.tsx`) and the Library's kinds (`stories/screens/Library.tsx`) use `useRoving`
-  (`stories/roving.ts`), the same pattern as Settings' `SetPick`: the chosen option (or the first, when nothing is
-  chosen) is the only Tab stop; Left/Up and Right/Down move to the next option and choose it, round the ends; Home and
-  End go to the first and last. A `StPick` that is switched off moves the focus but never changes.
-- **K2. The Library's kinds are real tabs.** Each tab has an id and `aria-controls` the one panel; the panel is
-  `aria-labelledby` the open tab.
-- **K3. The ring shows on the chosen option.** `.has-glide > .st-tabs__tab.is-on` took the chosen tab's shadow away
-  (the glide is its cream), and with it the keyboard ring. The focus rule now names the chosen option too
-  (`st-controls.css`), and the chat's Pick the same (`chat.css`). The Library already did (`st-library.css`). A Library
-  kind opened by the arrow keys gives the focus back to its tab one frame after the page change hands it to the page.
-- **K4. High-contrast mode.** Every Clips Funded `:focus-visible` rule draws `outline: 2px solid transparent` in place
-  of `outline: none`. It paints nothing (the ring stays the cream and orange shadow); Windows' high-contrast mode,
-  which drops shadows, colours it. Containers that take the focus only by script and draw no ring on purpose (the
-  page's `main`, the chat sheet, the character editor's parts) keep `outline: none`. The style rule tests allow this
-  one value, on `:focus-visible` rules only.
-- **K5. Small pills are 44 px to a tap.** `.st-pill--small` still looks 36 px tall; an invisible `::after` 4 px above
-  and below makes the target 44 px.
-- **K6. Words.** The reference player's video is named by its title only (no "Play" in front; the Play button is its
-  own control). A video that fails twice says "It still would not play. Wait a minute, then tap Try again." with Try
-  again, and Settings › Agents with no agents has a Try again button: no screen says "Reload the page". Usage and cost
-  shows words (about 3 words for every 4 tokens, in the same short form), and the exact token counts per model are
-  under Technical details; an own model's longest answer is "Longest answer it may write" (its hint says the maker
-  gives it in tokens). The price fields keep "per million tokens", because that is how every maker's price list is
-  written and the owner copies it from there (money, so the exact word stays). The note after a Disconnect with the
-  shared app reads "Disconnected. The account may still list Clip Factory's app, which Clips Funded borrows. Only
-  remove that app in the account's own settings if Clip Factory does not use this account." (it keeps §45.13.6's
-  warning; the line with the workspace's own app is unchanged). A Clips Funded page that crashes says "This page
-  broke", with Try again and Go to the dashboard.
-- Tests: `web/test/storiesKeyboard.test.tsx` (one Tab stop, arrows, Home and End, a switched-off bar, the video's
-  name); `storiesSettings.test.tsx` (words on screen, exact tokens folded); `storiesConnections.test.tsx` and the
-  `stories-shell` and `stories-connections` specs (the new Disconnect line). See
-  [ADR-148](DECISIONS.md#adr-148-clips-funded-focus-rules-keep-a-transparent-outline).
+- **W1. The secret.** `cf-prod-hooks` reads the platform's app keys secret `cf-prod/platforms/{platform}/app` (it
+  already may, §17.9; cached 5 minutes). Meta (Instagram, Facebook) and TikTok sign with the saved `clientSecret`
+  (Meta's App secret, TikTok's Client secret). X signs with the app's consumer secret, an optional `consumerSecret`
+  field in that secret (X's OAuth 2 Client Secret is a different key). YouTube's hub has no secret. No secret saved,
+  or the secret cannot be read → `"unverified"`: the event is stored as before and nothing acts on it, so no real event
+  is lost while the keys are missing.
+- **W2. The checks** (`hooks.verify_signature(platform, headers, raw_body, secret, now)`, constant-time compares):
+  - Meta: `x-hub-signature-256: sha256=<hex HMAC-SHA256(raw body)>`. With no such header, a form body
+    `signed_request=<b64url sig>.<b64url payload>` (Meta's deauthorize callback, which may point at
+    `/hooks/facebook` or `/hooks/instagram`) is checked as HMAC-SHA256 of the payload part.
+  - TikTok: `tiktok-signature` (or `x-tiktok-signature`): `t=<unix seconds>,s=<hex HMAC-SHA256("{t}.{raw body}")>`,
+    and `t` within 5 minutes of now (an older delivery is a replay).
+  - X: `x-twitter-webhooks-signature: sha256=<base64 HMAC-SHA256(raw body)>`.
+  - With a secret saved, a wrong or missing signature is `"invalid"` → `401 unauthorized`, nothing stored.
+- **W3. X's CRC.** `GET /hooks/x?crc_token=…` with the consumer secret saved → `200 {"response_token":
+  "sha256=<base64 HMAC-SHA256(crc_token)>"}`; a missing or over-512-character token → `400 bad_request`. With no
+  consumer secret it stays `501 not_implemented`, as does TikTok's GET (TikTok has no GET check).
+- **W4. Acting on a signed event** (`hooks_process.process`, only for `"valid"`; never raises). The owner is the
+  `userId` saved in the app keys secret. Only the owner's own account is matched: the Account item's `accountId`
+  (Facebook Page, TikTok open id, X user), or for Meta's deauthorize the Facebook user (`userId`) in the place's token
+  secret.
+  - **Post taken down**: a Facebook Page `feed` change with `verb: "remove"` (`post_id`, or `video_id`; the part
+    after `_` of a feed id too), TikTok `post.publish.no_longer_publicaly_available` (TikTok's spelling; the corrected
+    one is accepted too) with `content.publish_id`, X `tweet_delete_events`. The owner's Post on that platform whose
+    `platformPostId` or `statsId` matches gets **`removedAt`** (new field, set once, public in the Post shape and the
+    web `Post` type). Its `status` and every other field stay.
+  - **App removed**: Meta's deauthorize (each Meta place on the same App ID whose token belongs to that Facebook user),
+    TikTok `authorization.removed`, X `user_event.revoke`. A **connected** Account becomes `needs_reconnect` with
+    `reason: "token_dead"` (the app already says "Connect again") and **`appRemovedAt`** (new field). An Account in
+    any other state, or a missing one, is left alone (never created).
+  - Instagram sends no take-down event, and YouTube stays unverified, so neither changes anything.
+- **W5. The hook item** gains `handled` (new field, a list of short notes: `post_removed:{n}`, `account_revoked`,
+  `account_revoked:{place}`, `no_match`, `no_owner`, `error`) when the event was acted on. `tiktok-signature` joins
+  the kept headers.
+- **W6. Unchanged:** the URLs, the 256 KB limit, the 14-day TTL, Meta's and YouTube's GET checks, Twitch and Kick
+  (§24.4), the OAuth callback. No IAM change: the role already reads the `app` and `token` secrets, queries and
+  updates `USER#` items (§17.9, §24). No table, index or secret is created, replaced or removed.
+- Tests: `api/tests/test_hooks_signatures.py` (good, bad and missing signatures per platform, the signed request, a
+  replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
+  acted on). See [ADR-148](DECISIONS.md#adr-148-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).

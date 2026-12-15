@@ -1,4 +1,4 @@
-// Clips Funded, keyboard use (docs/CONTRACTS.md §83): a pick-one bar (StPick)
+// Clips Funded, keyboard use (docs/CONTRACTS.md §84): a pick-one bar (StPick)
 // and the chat's Pick are one Tab stop, the arrow keys move and choose, Home and End go to the ends, and a bar that is
 // switched off never changes. The reference player's video is named by its title only.
 import { act, createRef, useState } from "react";
