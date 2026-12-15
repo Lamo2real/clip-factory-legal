@@ -207,7 +207,7 @@ are grey ([how the codes map](design/drawings/README.md)).
 | Timeline | connector bone 0.2, done `--green-leaf` | label `--ink`, pending `--ink-3` | running: vermilion dot + pulse on a bone node | failed: `--vermilion-deep` node, white glyph |
 | Confetti (`lib/confetti.ts`) | — | — | — | `['#E8392B', '#EFE7DA', '#F07A6C', '#5FA585', '#FFF8EE']`. No bottle green: it would vanish on the green surface. |
 | Celebration flash (`motion.css .act`) | `--act-tint: var(--vermilion-deep)`; on the CTA, white 0.62 | | check-pop `--green-leaf` | |
-| Focus ring | `--focus` (bone inner, vermilion-deep outer) everywhere | | | `:focus-visible` outline 2.5px `--vermilion-deep` |
+| Focus ring | `--focus` (bone inner, vermilion-deep outer) everywhere, the call-to-action button too | | | `:focus-visible` outline 2.5px `--bone` in the ring's inner band (offset 0), so it reads by itself on a vermilion button (CONTRACTS §84) |
 | Scrollbars | `scrollbar-color: rgb(var(--bone-rgb) / 0.35) transparent` | | | `html { color-scheme: dark }` (base.css:13), so native controls and scrollbars draw dark |
 | Selection | `::selection` vermilion 0.55 + `#fff` | 5.51:1 or better | | |
 | Tooltip `[data-tip]` | bone 0.96 | `--on-bone` (9.8:1 or better) | | |

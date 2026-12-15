@@ -1,44 +1,32 @@
-## 84. Kid-proof words and marks across Clip Factory's screens (2026-12-14)
+## 84. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)
 
-Under the owner's request to finish the project and meet the business requirements (the kid-proof rule in CLAUDE.md:
-less text, one voice, nothing that prevents a mistake dropped). Clip Factory's screens only; Clips Funded is
-untouched. Where this § and an older line disagree, this § wins.
+From the design review of the finish plan (package 10), under the owner's rules: the workspace switch "should be in
+the same place no matter what" (§45.38 S1), no band across the top of a phone, ever (§11.1), and kid-proof keyboard
+use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's phone glass bar.
 
-- **K1. Error sentences (`web/src/api/errors.ts`).** A `403` (or the code `forbidden`, §5) is its own error now, never
-  "Your sign-in has ended": "This account can't do that. Sign in with the right account." Only a `401` signs out.
-  `bad_request`: "Clip Factory couldn't use that. Check what you typed and try again." `not_found`: "That isn't here
-  anymore. Go back and pick it again." `too_large`: "That file is too big. Pick a smaller one." `internal` (also the
-  API's own 500, `http.py`): "Something went wrong in Clip Factory. Try again in a moment." The
-  server's own sentence still wins over these.
-- **K2. Sign-in.** A password that must be reset: "Your password has to be reset. Use the new invitation in your
-  email." (no "administrator": there is one owner).
-- **K3. Jobs.** Select's button is **Pick all that didn't work (N)** (it picks the same failed jobs on screen).
-- **K4. Campaign steps.** The button's whole name is bold in its step: "Tap **I'm in. Read these rules**." and "Tap
-  **Read these rules**." (the button reads "I'm in. Read these rules", one button, not two steps).
-- **K5. Ask.** Every notice says "Tap Try again", never "Press". When the short help fails as well, the notice
-  "Ask Clip Factory can't answer right now. Your question is still here. Tap Try again." has a **Try again** button,
-  and the question goes back in the box. Ask keeps speaking as "I".
-- **K6. TikTok on the Mac (§47.4).** The never-checked-in steps start with `cd ~/projects/clip-factory/mac/tiktok-helper`
-  (anywhere else: type `cd ` and drag the folder in), and each of the four lines has its own Copy button (ghost
-  CopyChip, "Step 1" to "Step 4"). `mac/tiktok-helper/README.md` shows the same four lines.
-- **K7. Auto-posting's Private test run (§46.8).** Its one line: "Posts the next clip so only you see it. It leaves
-  Review." Under it a quiet fold, "Where does it go?": "YouTube: Only me. Facebook: a draft. Instagram: not
-  published." Text only: the setting, the schedule and what a run does are unchanged.
-- **K8. One voice.** Screen text speaks as the app or as Clip Factory, never "we" or "our" ("We could not find that
-  skill" is now "That skill isn't here"). The Content Rewards lines keep their "I" (they are Clip Factory speaking,
-  on the web and from the API alike), and Ask keeps its "I".
-- **K9. Home's notes box.** "Notes for Clip Factory · optional" (the dot is hidden from screen readers). No resize
-  grip. A phone (up to 767 px wide) shows the short hint "Tags, names, moments to skip".
-- **K10. Exclamation marks.** Retry and detection lines lose theirs: "Trying Facebook again.", "Trying again.
-  Uploading now.", "That's a Content Rewards campaign." Celebrations keep theirs ("You're in!", "Everything is
-  posted!").
-- **K11. Headings.** Your campaigns and Find campaigns use the one page heading style of Home, Jobs, Review and
-  Library: "Your *campaigns*." and "Find *campaigns*." (one word in the display face, a full stop).
-- **K12. ✓ and ✗ are icons.** A status line's ✓ and ✗ are drawn with the app's own check and cross icons
-  (`components/Marked.tsx`): Auto-posting's Recent, Content Rewards' post lines, Get paid's pills and the bank's done
-  fold (those two already show a status icon, so the glyph is only hidden). The words and the glyph stay in the text
-  for screen readers and copying; no stored or sent text changes. "Logo added" shows only its tick icon.
-- **K13. Icon sizes.** 15 px icons are 16 and 26 px icons are 28 on Clip Factory's screens (buttons, Library's
-  numbers, the earn card's tick, the platform stack, Settings, Get paid and the logo box).
-- Tests: `web/test/copyKidproof.test.tsx`; the e2e lines that quote these words follow them. See
-  [ADR-149](DECISIONS.md#adr-149-status-marks-are-icons-the-words-stay-the-same).
+- **P1. The pill in the top bar's row.** Below 768 px, while the "Set up posting" pill shows, the page starts on the
+  top line (`--todo-top: 0`) and the pill sits in Clip Factory's top bar row: 4 px after the logo (which gives the
+  pill its name's room), never closer than 4 px to the shell's switch (`--ws-topbar-w`, `layout.css`). Under 375 px
+  the logo gives way too. The pill keeps its words and its count ("Set up posting 0/5"), drops its ring and is a step
+  smaller (14 px words), still 48 px tall. "All set!" stands in the same place. So the toggle and the Live chip are at
+  the same place in both apps with the pill on screen too (`e2e/stories-switch-place.spec.ts`). Once the owner's
+  setup is finished the top bar is as before (the brand keeps its name).
+- **P2. No band on a phone.** `.setup-todo-bar` is never drawn below 768 px, scrolled or not. The pill floats alone
+  on its own float glass; Tab and a `#part` link scroll a control to below it (`scroll-padding-top`). From 768 px the
+  strip and its glass bar are unchanged.
+- **P3. One switch box.** On a phone `.ws-switch-host--topbar` is as wide as its own two parts (`flex: none`), so its
+  box, not only its parts, has the same top and left in both apps.
+- **F1. The ring reads by itself.** The global `:focus-visible` outline is bone (2.5 px, offset 0, inside the
+  `--focus` shadow's bone band), so where a control's own shadow replaces the shadow ring it still reads on green glass
+  and on a vermilion button. The call to action (`.btn--primary`, `.btn--action`) now draws `--focus` in front of its
+  own light. Keyboard only: nothing shows at rest or on a tap.
+- **F2. Small fixes.** The call to action's shadow is the shared light (`--light-rim-2`, `--light-shade-2`) plus one
+  glow whose size never changes on hover. The sidebar's "jobs working" dot wears the progress bar's tip colour
+  (`--vermilion-light`), not the call-to-action red. A running timeline step keeps its beat and loses its pulsing
+  ring (no rings). The Split screen chip has a 44 px tap area (grown upwards, so it never covers the count's buttons).
+  Font sizes in `components.css` sit on the type scale (`--fs-*`; the 16 px field rule stays), and weight 550 is 600.
+- Tests: `e2e/phone-shell.spec.ts` (375 and 320 px: the switch host's box is the same on `/` and `/stories` with the
+  pill in the row, clear of the logo and the switch; no band at any scroll; Tab onto Make clips shows the bone outline
+  and the `--focus` ring); `e2e/setup-todo.spec.ts`, `e2e/stories-switch-place.spec.ts`, `e2e/edges.spec.ts` (the
+  bar's soft edge, now at 800 px). See
+  [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).

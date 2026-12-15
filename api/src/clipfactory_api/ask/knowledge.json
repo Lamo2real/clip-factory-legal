@@ -1,5 +1,5 @@
 {
- "version": "48ed6f7089e0",
+ "version": "0a295305521d",
  "parts": [
   {
    "id": "app-map",
@@ -93,7 +93,7 @@
    "id": "contracts-11",
    "title": "CONTRACTS: 11. Design system (summary; details in docs/UX_DESIGN_SYSTEM.md)",
    "line": "Colours (owner request 2026-11-18, ADR-43): Bottle Green #0F372B (the surface), Bone #EFE7DA (the",
-   "chars": 19130
+   "chars": 19382
   },
   {
    "id": "contracts-12",
@@ -297,7 +297,7 @@
    "id": "contracts-45",
    "title": "CONTRACTS: 45. Clips Funded: a second, separate workspace (owner request, 2026-11-21)",
    "line": "Planned: not in the app until the switch pull request turns it on (§45.21). Until then nothing of Clips Funded",
-   "chars": 568989
+   "chars": 569131
   },
   {
    "id": "contracts-46",
@@ -529,7 +529,13 @@
   },
   {
    "id": "contracts-84",
-   "title": "CONTRACTS: 84. Kid-proof words and marks across Clip Factory's screens (2026-12-14)",
+   "title": "CONTRACTS: 84. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)",
+   "line": "From the design review of the finish plan (package 10), under the owner's rules: the workspace switch \"should be in",
+   "chars": 3099
+  },
+  {
+   "id": "contracts-85",
+   "title": "CONTRACTS: 85. Kid-proof words and marks across Clip Factory's screens (2026-12-14)",
    "line": "Under the owner's request to finish the project and meet the business requirements (the kid-proof rule in CLAUDE.md:",
    "chars": 4172
   },
@@ -1411,7 +1417,13 @@
   },
   {
    "id": "adr-149",
-   "title": "DECISIONS: ADR-149 Status marks are icons, the words stay the same",
+   "title": "DECISIONS: ADR-149 The phone setup pill shares the top bar row",
+   "line": "On a phone the \"Set up posting\" pill had a strip of its own above Clip Factory's page, so Clip",
+   "chars": 1209
+  },
+  {
+   "id": "adr-150",
+   "title": "DECISIONS: ADR-150 Status marks are icons, the words stay the same",
    "line": "Status lines used the font glyphs ✓ and ✗ (Auto-posting's Recent, Content Rewards' post lines, Get",
    "chars": 1008
   },
