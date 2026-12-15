@@ -7,8 +7,8 @@ import { animationsDone, CLIPS, expectMixedList, findOverflow, launcherSettled, 
 // (with a confirm) on every row that is not ready; a confirmed skip takes the row off the list and out of its count
 // (rule S, 24 Nov: only Settings keeps a skipped platform, with Un-skip); gone with a celebration when everything is
 // ready or skipped, back when a platform needs the owner again, the same after a reload, Skip and Un-skip in Settings,
-// an open column from 1440 px, below that a pill on a glass bar (always on screen) and a panel, and never on top of a
-// control.
+// an open column from 1440 px, below that a pill on a glass bar (always on screen; on a phone in the top bar's row with
+// no band, §84) and a panel, and never on top of a control.
 
 type MockWindow = Window & {
   __cfMock?: { setup: { expireToken(p: Platform): void; reset(): void; finish(p: Platform): void; setCreditsEmpty(empty: boolean): void } };
@@ -143,6 +143,8 @@ async function pillState(page: Page) {
       // (its glass: a filter of its own, or WebKit's lens, lib/mirrorGlass.ts)
       barFrosted: !!barStyle && Number(barStyle.opacity) === 1 && (/saturate|url\(/.test(barStyle.backdropFilter || barStyle.getPropertyValue("-webkit-backdrop-filter")) || !!glass?.classList.contains("lg-mirrored")),
       pillOnBar: !!b && p.top >= b.top && p.bottom <= b.bottom && p.left >= b.left && p.right <= b.right,
+      // A band of glass really drawn across the top (a phone has none, ever: §84).
+      band: !!bar && bar.checkVisibility() && !!glass && glass.checkVisibility({ opacityProperty: true }),
     };
   });
 }
@@ -666,8 +668,9 @@ test.describe("the floating setup list on a phone", () => {
     await expect(pill).toContainText("0/5");
     const box = (await pill.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
+    // In the top bar's own row, between the logo and the switch (§84): level with it, covering none of its controls.
     const header = (await page.locator(".topbar").boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(header.y);
+    expect(Math.abs(box.y + box.height / 2 - (header.y + header.height / 2))).toBeLessThanOrEqual(1);
     expect(await coveredControls(page)).toEqual([]);
 
     await pill.click();
@@ -748,7 +751,7 @@ test.describe("the floating setup list on a phone", () => {
     await expect(page.locator(".setup-todo__pill")).toHaveAttribute("aria-label", "Set up posting: 0 of 4 done");
   });
 
-  test("the pill stays on screen all the way down every page: the page slides under a glass bar", async ({ page }) => {
+  test("the pill stays on screen all the way down every page, on its own: no glass band across the top of a phone", async ({ page }) => {
     for (const path of ["/", "/jobs", "/review", "/library", "/settings"]) {
       await page.goto(path);
       await settle(page);
@@ -757,17 +760,13 @@ test.describe("the floating setup list on a phone", () => {
         await still(page);
         const s = await pillState(page);
         expect(s.shown && s.onScreen, `${path} at ${y}: the pill shows`).toBe(true);
-        if (s.scrollY > 0) {
-          expect(s.barScrolled && s.barFrosted && s.pillOnBar, `${path} at ${y}: on the frosted bar`).toBe(true);
-          // The bar takes the taps meant for what is behind the glass.
-          expect(await page.locator(".setup-todo-bar").evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("auto");
-        } else {
-          expect(await coveredControls(page), `${path} at the top`).toEqual([]);
-        }
+        // No band, at the top or scrolled (§84; the owner: no band across the top of a phone, ever).
+        expect(s.band, `${path} at ${y}: no band across the top`).toBe(false);
+        if (s.scrollY === 0) expect(await coveredControls(page), `${path} at the top`).toEqual([]);
       }
     }
-    // A control the keyboard reaches is scrolled clear of the bar, never left under it: one sits under the bar, and
-    // Tab from the control before it brings it out below the bar.
+    // A control the keyboard reaches is scrolled clear of the pill, never left under it: one sits as high as the pill,
+    // and Tab from the control before it brings it out below the pill.
     await page.goto("/library");
     await settle(page);
     const under = await page.evaluate(async () => {
@@ -799,7 +798,7 @@ test.describe("the floating setup list on a phone", () => {
       before.focus({ preventScroll: true });
       return target.getBoundingClientRect().top;
     });
-    const bar = (await page.locator(".setup-todo-bar").boundingBox())!;
+    const bar = (await page.locator(".setup-todo__pill").boundingBox())!;
     expect(under).toBeLessThan(bar.y + bar.height);
     await page.keyboard.press("Tab");
     const target = page.locator("[data-tab-target]");
@@ -861,7 +860,8 @@ for (const width of [320, 375, 768, 1024, 1280, 1440, 1920] as const) {
           if ((await page.locator(".setup-todo__pill").count()) > 0) {
             const s = await pillState(page);
             if (!s.shown || !s.onScreen) failures.push(`${path} at scroll ${y}: the pill is not on screen`);
-            if (s.scrollY > 0 && !(s.barScrolled && s.barFrosted && s.pillOnBar)) failures.push(`${path} at scroll ${y}: the pill is not on its frosted bar`);
+            if (width >= 768 && s.scrollY > 0 && !(s.barScrolled && s.barFrosted && s.pillOnBar)) failures.push(`${path} at scroll ${y}: the pill is not on its frosted bar`);
+            if (width < 768 && s.band) failures.push(`${path} at scroll ${y}: a glass band across the top of a phone`);
           }
         }
         await page.evaluate(() => window.scrollTo(0, 0));
