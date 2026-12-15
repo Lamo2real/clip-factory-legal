@@ -1,37 +1,32 @@
-## 84. Best time to post, weekly totals kept for good, and compare two clips (2026-12-14)
+## 84. Clip Factory's shell on a phone, and a focus ring that reads (2026-12-14)
 
-Under the owner's request to "fulfill the business requirements ... and then finish the project" (ROADMAP Later,
-numbers). Read only for the owner: nothing here posts, and auto-posting never reads it.
+From the design review of the finish plan (package 10), under the owner's rules: the workspace switch "should be in
+the same place no matter what" (§45.38 S1), no band across the top of a phone, ever (§11.1), and kid-proof keyboard
+use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's phone glass bar.
 
-- **N1. Best time to post.** Once a day, before the day-7 learning (§16.12), `cf-prod-learn` (`numbers.py`, called from
-  `weekly.handle` on the scheduled event) writes one `BESTTIME` item per owner (`pk USER#{userId}`, `sk "BESTTIME"`,
-  `type "besttime"`, `platforms`, `updatedAt`, no `ttl`; rewritten each day). Per app: the UTC hour of `postedAt` whose
-  posted posts of the last 90 days have the highest median **day-7 views** (the frozen number §16.12 picks from the
-  STAT# snapshots). An app needs 6 measured posts and the hour at least 2; ties go to more posts, then the earlier
-  hour. With an answer: `{hourUtc, views, typical, posts, measured, lift}` (`views` the hour's median, `typical` the
-  app's, `lift` their ratio to one decimal or `null` below 1.1, worked out on the server so the web never divides views).
-  Without: `{measured, needed}`.
-- **N2. Weekly totals.** The same run writes `TOTALWEEK#{week}` (ISO week in UTC, Monday to Monday; `type
-  "weektotal"`, `week`, `from`, `to`, `posts`, `views`, `day7Views`, `measured`, `platforms: {app: {posts, views,
-  day7Views, measured}}`, `final`, `updatedAt`, **no `ttl`**) for every week with posted posts. `views` sums each post's
-  latest `metrics.views`. A week is rewritten each day until 31 days after its end (past the 30-day poll window), then
-  written once more with `final: true` and never again, so a later disconnect never empties an old week. STAT#
-  snapshots still expire after 90 days; these stay.
-- **N3. Safe by shape.** Both are new item types under the owner. No existing item, field or index changes; the
-  `TOTALWEEK#` and `BESTTIME` keys match none of the broadcast stream's prefixes (§6), so they never reach the web
-  socket. One owner's failure is logged (`numbers.owner_failed`) and never stops the others or the learning; the daily
-  report gains `numbers: {owners, weeks, failed}`.
-- **N4. `GET /v1/numbers`** (JWT, `routes/numbers.py`): `{numbers: {bestTimes: [{platform, ...N1}] in STATS_ORDER,
-  bestTimesAt, weeks: [newest first, at most 26]}}`. Before the first run: empty lists and `bestTimesAt: null`.
-- **N5. Clip page.** After New followers: **Best time to post** (one line per app with measured posts: "TikTok: about
-  7 pm · 1.8× your usual views", the hour in the owner's own clock; or "4 more posts to know"; a "How it works" fold
-  that says it is only a tip and auto-posting keeps the owner's times), **Your weeks** (the newest 8 weeks as bars, 5 on a phone,
-  this week lighter and labelled "Now", each spoken for screen readers), and a folded **Compare with another clip**
-  (up to 6 posted clips to tap; then Views, Likes, Comments and Shares side by side, the larger in bold, and "Pick
-  another"). Files: `web/src/screens/clip/ClipNumbers.tsx`, `ClipCompare.tsx`, `numbers.ts`,
-  `web/src/styles/clip-numbers.css`.
-- **N6. Not done here.** Auto-posting does not use the best hour (that would change the owner's schedule). Offering it
-  as a choice that starts off is left for a later request.
-- Tests: `api/tests/test_numbers.py` (best hour, ties, too few posts, weekly totals, final weeks never rewritten, no
-  `ttl`, one owner failing, the scheduled run, the route), `web/test/clipNumbers.test.tsx`. See
-  [ADR-149](DECISIONS.md#adr-149-best-hour-and-weekly-totals-are-written-by-the-daily-learn-run-not-read-from-snapshots-on-request).
+- **P1. The pill in the top bar's row.** Below 768 px, while the "Set up posting" pill shows, the page starts on the
+  top line (`--todo-top: 0`) and the pill sits in Clip Factory's top bar row: 4 px after the logo (which gives the
+  pill its name's room), never closer than 4 px to the shell's switch (`--ws-topbar-w`, `layout.css`). Under 375 px
+  the logo gives way too. The pill keeps its words and its count ("Set up posting 0/5"), drops its ring and is a step
+  smaller (14 px words), still 48 px tall. "All set!" stands in the same place. So the toggle and the Live chip are at
+  the same place in both apps with the pill on screen too (`e2e/stories-switch-place.spec.ts`). Once the owner's
+  setup is finished the top bar is as before (the brand keeps its name).
+- **P2. No band on a phone.** `.setup-todo-bar` is never drawn below 768 px, scrolled or not. The pill floats alone
+  on its own float glass; Tab and a `#part` link scroll a control to below it (`scroll-padding-top`). From 768 px the
+  strip and its glass bar are unchanged.
+- **P3. One switch box.** On a phone `.ws-switch-host--topbar` is as wide as its own two parts (`flex: none`), so its
+  box, not only its parts, has the same top and left in both apps.
+- **F1. The ring reads by itself.** The global `:focus-visible` outline is bone (2.5 px, offset 0, inside the
+  `--focus` shadow's bone band), so where a control's own shadow replaces the shadow ring it still reads on green glass
+  and on a vermilion button. The call to action (`.btn--primary`, `.btn--action`) now draws `--focus` in front of its
+  own light. Keyboard only: nothing shows at rest or on a tap.
+- **F2. Small fixes.** The call to action's shadow is the shared light (`--light-rim-2`, `--light-shade-2`) plus one
+  glow whose size never changes on hover. The sidebar's "jobs working" dot wears the progress bar's tip colour
+  (`--vermilion-light`), not the call-to-action red. A running timeline step keeps its beat and loses its pulsing
+  ring (no rings). The Split screen chip has a 44 px tap area (grown upwards, so it never covers the count's buttons).
+  Font sizes in `components.css` sit on the type scale (`--fs-*`; the 16 px field rule stays), and weight 550 is 600.
+- Tests: `e2e/phone-shell.spec.ts` (375 and 320 px: the switch host's box is the same on `/` and `/stories` with the
+  pill in the row, clear of the logo and the switch; no band at any scroll; Tab onto Make clips shows the bone outline
+  and the `--focus` ring); `e2e/setup-todo.spec.ts`, `e2e/stories-switch-place.spec.ts`, `e2e/edges.spec.ts` (the
+  bar's soft edge, now at 800 px). See
+  [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).

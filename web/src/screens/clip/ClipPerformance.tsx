@@ -562,7 +562,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
       </div>
       <ClipEngagement perf={perf} />
       <ClipFollowers perf={perf} />
-      {/* §84: the owner's best hour per app, the weeks kept for good, and this clip next to another one. */}
+      {/* §85: the owner's best hour per app, the weeks kept for good, and this clip next to another one. */}
       <ClipNumbers />
       <ClipCompare perf={perf} />
       {crSubs.subs.length && !crFirst ? <ClipOnContentRewards clipId={clipId} subs={crSubs} sendNow={false} /> : null}
