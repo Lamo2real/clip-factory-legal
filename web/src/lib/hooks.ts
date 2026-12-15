@@ -289,6 +289,8 @@ export function useMedia(query: string): boolean {
   const get = () => typeof matchMedia === "function" && matchMedia(query).matches;
   const [matches, setMatches] = useState(get);
   useEffect(() => {
+    // No matchMedia (an old browser, a test page): the first answer stays.
+    if (typeof matchMedia !== "function") return;
     const mq = matchMedia(query);
     const on = () => setMatches(mq.matches);
     mq.addEventListener("change", on);
