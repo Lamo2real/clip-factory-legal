@@ -53,7 +53,7 @@ async function on(page: Page, extra?: () => void) {
 
 /**
  * Clip Factory's "Set up posting" list finished (the owner's own state): its pill, which shares a phone's top bar with
- * the brand and gets the brand's name's room (§83, e2e/phone-shell.spec.ts), is not on screen.
+ * the brand and gets the brand's name's room (§84, e2e/phone-shell.spec.ts), is not on screen.
  */
 async function setupDone(page: Page) {
   await page.addInitScript(() => {

@@ -8,7 +8,7 @@ import { animationsDone, CLIPS, expectMixedList, findOverflow, launcherSettled, 
 // (rule S, 24 Nov: only Settings keeps a skipped platform, with Un-skip); gone with a celebration when everything is
 // ready or skipped, back when a platform needs the owner again, the same after a reload, Skip and Un-skip in Settings,
 // an open column from 1440 px, below that a pill on a glass bar (always on screen; on a phone in the top bar's row with
-// no band, §83) and a panel, and never on top of a control.
+// no band, §84) and a panel, and never on top of a control.
 
 type MockWindow = Window & {
   __cfMock?: { setup: { expireToken(p: Platform): void; reset(): void; finish(p: Platform): void; setCreditsEmpty(empty: boolean): void } };
@@ -143,7 +143,7 @@ async function pillState(page: Page) {
       // (its glass: a filter of its own, or WebKit's lens, lib/mirrorGlass.ts)
       barFrosted: !!barStyle && Number(barStyle.opacity) === 1 && (/saturate|url\(/.test(barStyle.backdropFilter || barStyle.getPropertyValue("-webkit-backdrop-filter")) || !!glass?.classList.contains("lg-mirrored")),
       pillOnBar: !!b && p.top >= b.top && p.bottom <= b.bottom && p.left >= b.left && p.right <= b.right,
-      // A band of glass really drawn across the top (a phone has none, ever: §83).
+      // A band of glass really drawn across the top (a phone has none, ever: §84).
       band: !!bar && bar.checkVisibility() && !!glass && glass.checkVisibility({ opacityProperty: true }),
     };
   });
@@ -668,7 +668,7 @@ test.describe("the floating setup list on a phone", () => {
     await expect(pill).toContainText("0/5");
     const box = (await pill.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
-    // In the top bar's own row, between the logo and the switch (§83): level with it, covering none of its controls.
+    // In the top bar's own row, between the logo and the switch (§84): level with it, covering none of its controls.
     const header = (await page.locator(".topbar").boundingBox())!;
     expect(Math.abs(box.y + box.height / 2 - (header.y + header.height / 2))).toBeLessThanOrEqual(1);
     expect(await coveredControls(page)).toEqual([]);
@@ -760,7 +760,7 @@ test.describe("the floating setup list on a phone", () => {
         await still(page);
         const s = await pillState(page);
         expect(s.shown && s.onScreen, `${path} at ${y}: the pill shows`).toBe(true);
-        // No band, at the top or scrolled (§83; the owner: no band across the top of a phone, ever).
+        // No band, at the top or scrolled (§84; the owner: no band across the top of a phone, ever).
         expect(s.band, `${path} at ${y}: no band across the top`).toBe(false);
         if (s.scrollY === 0) expect(await coveredControls(page), `${path} at the top`).toEqual([]);
       }

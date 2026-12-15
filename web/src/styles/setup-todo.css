@@ -21,7 +21,7 @@ html:has(.setup-todo[data-mode="pill"]) {
 .app:has(> .setup-todo[data-mode="pill"]) .shell {
   padding-top: calc(var(--top-line) + var(--todo-top));
 }
-/* Phones (§83): the pill sits in the top bar's own row, between the logo and the shell's switch, so the page starts
+/* Phones (§84): the pill sits in the top bar's own row, between the logo and the shell's switch, so the page starts
    on the top line (--todo-top 0) and the switch is exactly where Clips Funded has it (§45.38 S1, S2). The brand keeps
    its logo and gives the pill its name's room; under 375 px the logo gives way too. Once the page scrolls the pill
    floats there on its own: no glass band lies across the top of a phone, ever (§11.1). Its own float glass holds its

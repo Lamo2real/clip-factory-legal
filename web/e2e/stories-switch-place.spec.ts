@@ -227,7 +227,7 @@ for (const size of SIZES) {
 }
 
 test("on a phone, while Clip Factory's own Set up posting pill shows, the toggle is in exactly the same place in both apps", async ({ browser }) => {
-  // The pill sits in Clip Factory's top bar row, between its logo and the switch (§83), so nothing moves Clip Factory's
+  // The pill sits in Clip Factory's top bar row, between its logo and the switch (§84), so nothing moves Clip Factory's
   // top bar down any more: the toggle and the Live chip are at the same place, size and side in both apps.
   const size = SIZES[3]!;
   const page = await open(browser, size, false);

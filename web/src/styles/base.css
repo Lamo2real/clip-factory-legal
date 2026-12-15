@@ -118,7 +118,7 @@ a {
   /* The ring is an outline as well as a shadow: a component's own box-shadow (buttons, glass, chips) replaces the
      shadow ring, but it cannot hide the outline. The outline is bone and sits in the shadow's inner bone band (0 to
      2.5 px out), so on its own it still reads on the green glass and on a vermilion button (a vermilion outline
-     vanished on a vermilion button); where the shadow is drawn too, its vermilion edge rings it (§83). Keyboard only:
+     vanished on a vermilion button); where the shadow is drawn too, its vermilion edge rings it (§84). Keyboard only:
      nothing shows at rest or on a tap. */
   outline: 2.5px solid var(--bone);
   outline-offset: 0;

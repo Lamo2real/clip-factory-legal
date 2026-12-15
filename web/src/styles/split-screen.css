@@ -64,7 +64,7 @@
 }
 /* Its tap area is a full 44 px tall (T1) though the chip draws only 28: an invisible layer grows it away from the
    count's buttons (upwards on the label line above them; downwards when it stands on its own line under them, below),
-   so it never covers them (§83). Nothing of it shows: no fill, no edge. */
+   so it never covers them (§84). Nothing of it shows: no fill, no edge. */
 .split__chip::before {
   content: "";
   position: absolute;
