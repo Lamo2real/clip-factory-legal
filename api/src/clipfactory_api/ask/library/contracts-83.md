@@ -1,34 +1,45 @@
-## 83. Linux download: an AppImage in Get the app (2026-12-14)
+## 83. Webhooks check their signatures and act on removed posts and removed apps (2026-12-14)
 
-The ROADMAP's "Linux download". §12.1 already let the Get the app card offer `/downloads/Clip-Factory.AppImage` on
-Linux "if listed"; nothing built it, so Linux always got the browser install. Now desktop.yml builds it beside the Mac
-and Windows apps.
+Roadmap phase 2, item 2 (P2-2). Replaces §14.3's phase-1 line "`verify_signature` returns `"unverified"` for every
+platform" and "Nothing else runs inline". Everything else of §14.3 stays.
 
-- **L1. The build.** desktop-plan's targets gain `linux`: runner `ubuntu-22.04` (the oldest Ubuntu with WebKitGTK
-  4.1, since an AppImage needs a glibc at least as new as the one it was built with), `tauri build --bundles
-  appimage`, x86_64. The build job installs Tauri's Linux libraries (the list ci.yml's desktop job uses, plus `file`
-  and `xdg-utils`) on Linux only, and sets `APPIMAGE_EXTRACT_AND_RUN=1` (the bundler's own tools are AppImages and the
-  runners have no FUSE). Like the others it has no OIDC token and `continue-on-error`: a failed Linux build never
-  stops the Mac or Windows app, and the previous AppImage stays in place.
-- **L2. The file.** `desktop-upload` copies it to `downloads/Clip-Factory.AppImage` (`application/vnd.appimage`,
-  `attachment`), with the same `source-hash` and `updater` metadata. All three targets are rebuilt together, as
-  before, so the first release after this builds Mac and Windows again once (a new version with the same app).
-- **L3. The manifest.** `desktop-manifest` adds `files.linux: {path: "/downloads/Clip-Factory.AppImage", size}` when
-  the file is in the bucket, never otherwise (no dead link). The shape is §12.1's; `device.ts` already reads it.
-  `manifest_inputs` (both jobs) also covers the AppImage and `downloads/updates/linux.json`.
-- **L4. Updates.** With the signing key, Tauri signs the AppImage itself (`.AppImage.sig`). It is stored like the
-  Windows installer, under `downloads/updates/<version>/Clip-Factory.AppImage`, with the pointer
-  `downloads/updates/linux.json` (`platforms: ["linux-x86_64"]`), and `latest.json` names `linux-x86_64` when Linux
-  has the newest version (§12.6: a target that is behind is left out). The app replaces its own AppImage and asks to
-  restart, as on Mac.
-- **L5. The card.** On Linux, Get the app shows **Download for Linux**, "The Linux app (AppImage) · size", and the
-  first-time hint "If it won't open: right-click it, Properties, and allow it to run as a program." (a downloaded
-  AppImage has no permission to run). ChromeOS keeps the browser install. Ask's `get-app-browser` guide (Linux,
-  ChromeOS) still says to follow the steps the card shows, which stays true.
-- **Unchanged:** the Mac and Windows builds, keys and file names; no AWS resource (the files go to the existing web
-  bucket under `downloads/`).
-- Tests: `scripts/test-desktop-manifest.sh` (ci.yml's scripts job): the three targets and their fields, Mac and
-  Windows exactly as before, the Linux libraries step, `manifest_inputs` in both jobs, and desktop-manifest's step run
-  against a fake bucket (all three files; no AppImage, no linux entry; a Linux build that is behind is left out of
-  `latest.json`). `web/test/device.test.ts`: the AppImage plan and its hint. See
-  [ADR-148](DECISIONS.md#adr-148-the-linux-download-is-an-appimage-built-on-the-oldest-ubuntu-with-webkitgtk-41).
+- **W1. The secret.** `cf-prod-hooks` reads the platform's app keys secret `cf-prod/platforms/{platform}/app` (it
+  already may, §17.9; cached 5 minutes). Meta (Instagram, Facebook) and TikTok sign with the saved `clientSecret`
+  (Meta's App secret, TikTok's Client secret). X signs with the app's consumer secret, an optional `consumerSecret`
+  field in that secret (X's OAuth 2 Client Secret is a different key). YouTube's hub has no secret. No secret saved,
+  or the secret cannot be read → `"unverified"`: the event is stored as before and nothing acts on it, so no real event
+  is lost while the keys are missing.
+- **W2. The checks** (`hooks.verify_signature(platform, headers, raw_body, secret, now)`, constant-time compares):
+  - Meta: `x-hub-signature-256: sha256=<hex HMAC-SHA256(raw body)>`. With no such header, a form body
+    `signed_request=<b64url sig>.<b64url payload>` (Meta's deauthorize callback, which may point at
+    `/hooks/facebook` or `/hooks/instagram`) is checked as HMAC-SHA256 of the payload part.
+  - TikTok: `tiktok-signature` (or `x-tiktok-signature`): `t=<unix seconds>,s=<hex HMAC-SHA256("{t}.{raw body}")>`,
+    and `t` within 5 minutes of now (an older delivery is a replay).
+  - X: `x-twitter-webhooks-signature: sha256=<base64 HMAC-SHA256(raw body)>`.
+  - With a secret saved, a wrong or missing signature is `"invalid"` → `401 unauthorized`, nothing stored.
+- **W3. X's CRC.** `GET /hooks/x?crc_token=…` with the consumer secret saved → `200 {"response_token":
+  "sha256=<base64 HMAC-SHA256(crc_token)>"}`; a missing or over-512-character token → `400 bad_request`. With no
+  consumer secret it stays `501 not_implemented`, as does TikTok's GET (TikTok has no GET check).
+- **W4. Acting on a signed event** (`hooks_process.process`, only for `"valid"`; never raises). The owner is the
+  `userId` saved in the app keys secret. Only the owner's own account is matched: the Account item's `accountId`
+  (Facebook Page, TikTok open id, X user), or for Meta's deauthorize the Facebook user (`userId`) in the place's token
+  secret.
+  - **Post taken down**: a Facebook Page `feed` change with `verb: "remove"` (`post_id`, or `video_id`; the part
+    after `_` of a feed id too), TikTok `post.publish.no_longer_publicaly_available` (TikTok's spelling; the corrected
+    one is accepted too) with `content.publish_id`, X `tweet_delete_events`. The owner's Post on that platform whose
+    `platformPostId` or `statsId` matches gets **`removedAt`** (new field, set once, public in the Post shape and the
+    web `Post` type). Its `status` and every other field stay.
+  - **App removed**: Meta's deauthorize (each Meta place on the same App ID whose token belongs to that Facebook user),
+    TikTok `authorization.removed`, X `user_event.revoke`. A **connected** Account becomes `needs_reconnect` with
+    `reason: "token_dead"` (the app already says "Connect again") and **`appRemovedAt`** (new field). An Account in
+    any other state, or a missing one, is left alone (never created).
+  - Instagram sends no take-down event, and YouTube stays unverified, so neither changes anything.
+- **W5. The hook item** gains `handled` (new field, a list of short notes: `post_removed:{n}`, `account_revoked`,
+  `account_revoked:{place}`, `no_match`, `no_owner`, `error`) when the event was acted on. `tiktok-signature` joins
+  the kept headers.
+- **W6. Unchanged:** the URLs, the 256 KB limit, the 14-day TTL, Meta's and YouTube's GET checks, Twitch and Kick
+  (§24.4), the OAuth callback. No IAM change: the role already reads the `app` and `token` secrets, queries and
+  updates `USER#` items (§17.9, §24). No table, index or secret is created, replaced or removed.
+- Tests: `api/tests/test_hooks_signatures.py` (good, bad and missing signatures per platform, the signed request, a
+  replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
+  acted on). See [ADR-148](DECISIONS.md#adr-148-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).

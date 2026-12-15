@@ -4,7 +4,7 @@
 
 Infrastructure, CI/CD, sign-in, the clip agent on AgentCore with Claude Fable 5.1, the glass web app (phone, browser,
 desktop PWA), skills in Settings, review with Confirm and Decline, and the learnings loop. Confirmed clips wait as "pending integration". Added after the first build: Get the app per device,
-the unsigned Mac and Windows desktop app (and a Linux AppImage, [CONTRACTS.md §83](CONTRACTS.md)), the update bar with area labels and the eased Reload, and the kid-proof
+the unsigned Mac and Windows desktop app (and a Linux AppImage, [CONTRACTS.md §84](CONTRACTS.md)), the update bar with area labels and the eased Reload, and the kid-proof
 rules ([CONTRACTS.md §12](CONTRACTS.md#12-get-the-app-updates-and-kid-proof-ux-added-by-the-owner-after-the-first-build)).
 Added by the serverless expansion ([CONTRACTS.md §14](CONTRACTS.md#14-serverless-expansion-websocket-api-rest-api-durable-functions-s3-vectors)):
 two Lambda durable functions (the job flow with the agent callback, and the clip flow with publishing, the 48-hour wait
@@ -143,8 +143,8 @@ Still open in phase 2:
 1. **Clips kept before a platform was connected** stay "Waiting for connection" and are **not posted automatically**
    after Connect. Next step: offer "Post the waiting clips" on the platform's "Connected as" card (one tap, the clip
    flow's normal publish steps, newest first), or post them on **Try again** per clip.
-2. **Webhooks**: verify signatures per platform with the app secrets (`verify_signature` today returns `unverified`),
-   and act on stored `HOOK#` events (for example a post removed by the platform).
+2. **Webhooks**: built (CONTRACTS §83): signatures are checked with the saved app keys, and a signed take-down or app
+   removal marks the post `removedAt` or the account "Connect again". Still open: Setup asking for X's consumer secret.
 3. **A daily token keep-alive** for platforms whose refresh tokens expire when unused (TikTok's refresh token lasts
    365 days; Google deletes unused keys after 6 months): today a refresh happens when a post or a number read needs
    the token, and the app shows "Connect again" when it is too late.
