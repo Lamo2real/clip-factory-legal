@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Regenerates the desktop app icons from the web app icon (web/public/icons/icon-512.png), keeping only the
-# files the Mac and Windows bundles use. Run from anywhere after `npm ci` in desktop/:
+# Regenerates the desktop app icons from the logo's macOS icon (web/brand/clip-factory/icon-macos-1024.png: the cut
+# frame on Apple's icon grid, CONTRACTS §102), keeping only the files the Mac and Windows bundles use. Run by hand only:
+# the icons in src-tauri/icons are committed, with hand-hinted 16 and 32 px sizes that this script does not make, and
+# no build runs it. Run from anywhere after `npm ci` in desktop/:
 #   bash desktop/scripts/make-icons.sh            (or: npm run icons, inside desktop/)
 #   SOURCE=path/to/icon.png bash desktop/scripts/make-icons.sh
-# deploy.yml runs it before every desktop build, so a new app icon always reaches the installers.
 set -euo pipefail
 DESKTOP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOT="$(cd "${DESKTOP}/.." && pwd)"
-SOURCE="${SOURCE:-${ROOT}/web/public/icons/icon-512.png}"
+SOURCE="${SOURCE:-${ROOT}/web/brand/clip-factory/icon-macos-1024.png}"
 OUT="${DESKTOP}/src-tauri/icons"
 
 [ -f "$SOURCE" ] || { echo "make-icons: ${SOURCE} not found" >&2; exit 1; }

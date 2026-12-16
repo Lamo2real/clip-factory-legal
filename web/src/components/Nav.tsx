@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal, flushSync } from "react-dom";
 import { useSession } from "../app/session.tsx";
 import { useShellHosted } from "../app/shell.ts";
+import { ClipMark } from "./ClipMark.tsx";
 import { Glide } from "./Glide.tsx";
 import { Roll } from "./Roll.tsx";
 import { setPrefs, usePrefs } from "../lib/prefs.ts";
@@ -185,9 +186,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
           </span>
         </button>
         <A href="/" className="brand" aria-label="Clip Factory home">
-          <span className="brand__mark" aria-hidden="true">
-            C<span className="brand__dot" />
-          </span>
+          <ClipMark />
           <span className="brand__name">
             Clip <em>Factory</em>
           </span>
