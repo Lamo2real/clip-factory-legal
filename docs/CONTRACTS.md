@@ -24496,7 +24496,7 @@ use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's
   bar's soft edge, now at 800 px). See
   [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).
 
-## 85. Linux download: an AppImage in Get the app (2026-12-14)
+## 87. Linux download: an AppImage in Get the app (2026-12-14)
 
 The ROADMAP's "Linux download". §12.1 already let the Get the app card offer `/downloads/Clip-Factory.AppImage` on
 Linux "if listed"; nothing built it, so Linux always got the browser install. Now desktop.yml builds it beside the Mac
@@ -24529,4 +24529,4 @@ and Windows apps.
   Windows exactly as before, the Linux libraries step, `manifest_inputs` in both jobs, and desktop-manifest's step run
   against a fake bucket (all three files; no AppImage, no linux entry; a Linux build that is behind is left out of
   `latest.json`). `web/test/device.test.ts`: the AppImage plan and its hint. See
-  [ADR-150](DECISIONS.md#adr-150-the-linux-download-is-an-appimage-built-on-the-oldest-ubuntu-with-webkitgtk-41).
+  [ADR-152](DECISIONS.md#adr-152-the-linux-download-is-an-appimage-built-on-the-oldest-ubuntu-with-webkitgtk-41).

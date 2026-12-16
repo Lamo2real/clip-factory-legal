@@ -3672,13 +3672,13 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
   owner's setup is finished, so his top bar is unchanged.
 
-## ADR-150 The Linux download is an AppImage built on the oldest Ubuntu with WebKitGTK 4.1
+## ADR-152 The Linux download is an AppImage built on the oldest Ubuntu with WebKitGTK 4.1
 
 - **Context.** Get the app already offered a Linux file when the manifest listed one (§12.1), but desktop.yml built
   only the Mac and Windows apps, so Linux always fell back to the browser install.
 - **Decision.** Add a `linux` target to desktop.yml that builds `tauri build --bundles appimage` on `ubuntu-22.04`,
   uploads it to `downloads/Clip-Factory.AppImage`, signs it for the updater and lists it in `downloads/manifest.json`
-  and `latest.json` (§85).
+  and `latest.json` (§87).
 - **Why an AppImage.** One file that runs on most distributions with nothing to install and no admin password, and the
   only Linux format Tauri's updater can replace in place. A `.deb` or `.rpm` would need one file per family and a
   package manager. **Why ubuntu-22.04, not ubuntu-latest.** An AppImage needs a glibc at least as new as the build
