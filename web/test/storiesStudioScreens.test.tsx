@@ -223,6 +223,10 @@ function field(label: string | RegExp): HTMLInputElement | HTMLTextAreaElement {
 }
 
 async function pick(group: string, option: string) {
+  // §101 S15: Ideas' kinds are pick cards (a radiogroup named by aria-label, a radio button per kind); the other bars
+  // are still labelled radio inputs.
+  const card = document.querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${group}"] [role="radio"][aria-label="${option}"]`);
+  if (card) return click(card, 50);
   const g = Array.from(document.querySelectorAll('[role="radiogroup"]')).find((r) => document.getElementById(r.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() === group);
   if (!g) throw new Error(`no pick bar ${group}`);
   const opt = Array.from(g.querySelectorAll("label")).find((l) => l.querySelector(".st-s-pick__label")?.textContent?.trim() === option);
@@ -621,7 +625,7 @@ describe("Production", () => {
   it("New: the idea from the link, its cast, the workspace's default length and captions, then Make the video", async () => {
     const create = vi.spyOn(api, "createStory");
     await show(<ProductionScreen {...page({ name: "production_new", ideaId: I.sandwich })} />);
-    const chosen = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent);
+    const chosen = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent);
     expect(chosen().map((t) => t?.replace(/[✓+]/g, "").trim())).toEqual(["Dash", "Pip"]);
     const length = document.querySelector<HTMLInputElement>('input[type="range"]')!;
     expect(length.value).toBe("50");
@@ -630,7 +634,8 @@ describe("Production", () => {
     await click(tile("Bolt"), 50);
     await click(tile("Nana Rose"), 50);
     expect(tile("Nana Rose").getAttribute("aria-disabled")).toBe("true");
-    expect(tile("Nana Rose").getAttribute("aria-pressed")).toBe("false");
+    // §101 S15: a cast tile is a checkbox now (pick any); a held one is still not picked.
+    expect(tile("Nana Rose").getAttribute("aria-checked")).toBe("false");
     await click(control("Make the video"));
     expect(create).toHaveBeenCalledWith("stories", { characterIds: [C.pip, C.dash, C.bolt], durationSec: 50, captionsOn: false, musicMood: "comedic", ideaId: I.sandwich });
     expect(location.pathname).toMatch(/^\/stories\/production\/[0-9A-Z]{26}$/);
@@ -720,7 +725,7 @@ describe("Production", () => {
     type(field("What happens, in one line"), "Dash squeezes the car into a tiny gap.");
     await pick("What kind of video?", "Driving safety");
     // The idea's own character came along.
-    expect(document.querySelector('.st-s-casttile[aria-pressed="true"]')?.textContent).toContain("Dash");
+    expect(document.querySelector('.st-s-casttile[aria-checked="true"]')?.textContent).toContain("Dash");
     await click(control("Make the video"));
     expect(create).toHaveBeenCalledTimes(1);
     expect(text()).toContain("Checked advice covers:");

@@ -1,4 +1,12 @@
 /* ---------- Dashboard (screens/Dashboard.tsx) ----------
+   The reel look (CONTRACTS §101 S14), over what follows: the four counts are CountStats of unequal widths (views wide,
+   the three counts of videos compact, their figures fitted to the tile with container units so a long one never runs
+   off at 320); each Needs you row is one line (an icon tile, a short title, the account in a mono caption, its way on)
+   with its sentence in a fold; the setup card is the slate (step dots, 02/11 in Clips Funded's accent, the next step's
+   tile and name, one solid Carry on in the light ink with no glow: the slate's number is the one orange thing); the
+   videos being made are slate rows (Pip, the title, the eight dots, 04/08 and the step, one status word). No icons in
+   the tile titles, no glow on the counts.
+
    The liquid-glass contract (styles/GLASS-CONTRACT.md) on the owner's warm reference: the page head on its backing
    plate, every tile a smoky glass card (.st-glass), the counts as big light numerals with a small unit (StatNumeral),
    one solid cream card among them with an orange toggle (the next video), the videos being made as media rows, the
@@ -93,11 +101,10 @@
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: 0;
 }
-.st-tile--needs .st-tile__count {
-  background: var(--st-accent);
-  box-shadow: var(--st-glow-accent);
-  color: var(--st-on-accent);
-  text-shadow: none;
+/* (Needs you's count is the same neutral chip: the slate's number is the screen's one orange thing, §101 S14.) */
+.st-tile__count.st-reel-num {
+  font-family: var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
 }
 .st-tile__note {
   margin: 0;
@@ -111,58 +118,60 @@
   font-size: var(--st-fs-h1);
 }
 
-/* ---------- The three counts: a glass tile each, a big light numeral with its unit, a round glass mark ---------- */
+/* ---------- The four counts (§101 S14): a glass tile each, a CountStat in it ---------- */
 
+/* The views lead the row, wide; the three counts of videos are compact. The tile is its figure's container, so the
+   figure is sized to the tile (at most the token's size) and stays on one line inside it at any length. */
 .st-dash-stat {
-  grid-column: span 6;
-  position: relative;
-  align-content: space-between;
-  gap: var(--s9);
-  min-height: 150px;
+  grid-column: span 4;
+  align-content: start;
+  min-height: 136px;
   color: var(--st-text);
   text-decoration: none;
   /* Hovered it catches more light (its raised sheen), never a fill of its own on the glass (2026-11-30); a card-sized
      shadow is never animated (it would repaint the whole card each frame). */
 }
+.st-dash-stat--wide {
+  grid-column: span 12;
+}
 .st-dash-stat--link:hover {
   box-shadow: var(--st-sheen-raised), var(--st-depth-2), var(--st-glow-behind);
 }
-/* The round glass marks (decorations inside a link or a row, aria-hidden: the row is the target, so they may be
-   smaller than a tap). Only their size is set here; the glyph inside is the Dashboard's own icon, in warm amber. */
-.st-dash :is(.st-dash-stat__icon, .st-needs-list__mark) {
-  width: var(--z8);
-  height: var(--z8);
-  min-height: 0;
+.st-dash-stat__fit {
+  display: contents;
 }
-.st-dash :is(.st-dash-stat__go, .st-making__go, .st-accounts__mark, .st-activity__icon) {
-  width: 36px;
-  height: 36px;
-  min-height: 0;
+.st-dash-stat__figure {
+  height: 100%;
+  justify-content: space-between;
 }
-.st-dash .st-perf__icon {
-  width: var(--z7);
-  height: var(--z7);
-  min-height: 0;
+/* The figure: the token's size (a little smaller in the compact tiles on a phone), shrunk by fitLine only when a
+   long total would run past the tile. */
+.st-dash-stat .st-reel-stat__fig {
+  max-width: 100%;
 }
-.st-dash :is(.st-dash-stat__icon, .st-perf__icon, .st-dash-continue__icon, .st-dash-setup__mark, .st-round-btn.st-activity__icon) > .st-icon,
-.st-making__thumb {
-  color: var(--st-text-amber);
+.st-dash-stat--wide .st-reel-stat__fig {
+  font-size: calc(var(--st-fs-stat) * 1.25);
 }
-/* The way in: a round glass mark at the top right, the figure's cream when the tile is hovered. */
-.st-dash-stat__go {
-  position: absolute;
-  top: var(--s1);
-  right: var(--s1);
+.st-dash-stat .st-reel-stat__label,
+.st-dash-stat .st-reel-stat__chg {
+  overflow-wrap: anywhere;
 }
-.st-dash-stat--link:hover .st-dash-stat__go {
-  background: var(--st-cream);
-  color: var(--st-on-cream);
+@container st-dash (max-width: 639px) {
+  .st-dash-stat:not(.st-dash-stat--wide) .st-reel-stat__fig {
+    font-size: 2.25rem;
+  }
+}
+/* The marks inside a row: icon tiles (IconTile), only placed here. */
+.st-dash .st-perf__icon,
+.st-dash .st-activity__icon,
+.st-dash .st-accounts__mark {
+  color: var(--st-text);
 }
 
 /* ---------- The next video: the one cream card (CreamCard, an orange toggle) ---------- */
 
 .st-dash-next {
-  grid-column: span 6;
+  grid-column: span 12;
   align-content: space-between;
   min-width: 0;
   min-height: 150px;
@@ -176,21 +185,20 @@
   gap: 0 0.08em;
   margin: 0;
   color: var(--st-on-cream);
-  font-family: var(--st-font-display);
-  font-size: var(--st-fs-num);
-  font-weight: 400;
+  /* The page's one number face (§101 S4): the mono figures, as the counts beside it. */
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-stat);
+  font-weight: 600;
   font-variation-settings: normal;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: var(--st-num-figures);
   line-height: 1;
   letter-spacing: 0;
 }
 .st-dash-next__unit {
   color: var(--st-on-cream-soft);
-  font-family: var(--st-font);
-  font-size: var(--st-fs-unit);
-  font-weight: var(--st-weight-body);
-  font-optical-sizing: auto;
-  font-variation-settings: "SOFT" 0, "WONK" 0;
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-cap);
+  font-weight: 500;
   letter-spacing: 0;
 }
 .st-dash-next__music {
@@ -221,11 +229,11 @@
   grid-column: span 12;
 }
 
-/* ---------- Needs you ---------- */
+/* ---------- Needs you: a short title, the account, and the error with its fix on the row (§101 S14) ---------- */
 
 .st-needs-list {
   display: grid;
-  gap: var(--s4);
+  gap: var(--st-g2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -236,37 +244,116 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s4) var(--s2);
-  padding: var(--s2);
+  gap: var(--st-g2) var(--st-g3);
+  padding: var(--st-g3);
   border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
 }
+.st-needs-list__mark {
+  display: inline-flex;
+  flex: none;
+}
+.st-needs-list__mark .st-reel-tile {
+  background: rgb(var(--st-cream-rgb) / 0.1);
+}
 .st-needs-list__text {
-  flex: 1 1 240px;
+  display: grid;
+  gap: var(--st-g1);
+  flex: 1 1 160px;
   min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
+}
+.st-needs-list__title {
+  color: var(--st-text-strong);
+  font-size: var(--st-fs-body);
+  font-weight: var(--st-weight-ui);
+  line-height: 1.25;
+}
+.st-needs-list__who {
+  overflow-wrap: anywhere;
+}
+/* The server's sentence (what stopped and how to fix it): always on a post's or an account's row, never folded. */
+.st-needs-list__line {
   color: var(--st-text);
   font-size: var(--st-fs-small);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-.st-needs-list__text strong {
-  color: var(--st-text-strong);
-  font-weight: var(--st-weight-ui);
-}
 .st-needs-list__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s4);
+  gap: var(--st-g2);
   margin-left: auto;
 }
+/* The fold: a quiet word on its own line under the row, its tap the whole width of a thumb. */
+/* Closed, the fold's word sits on the actions' line, left of them; open, its words take the row's width and the
+   actions follow under them. */
+.st-needs-list__more {
+  order: 3;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.st-needs-list__more:not([open]) {
+  flex: 0 0 auto;
+}
+.st-needs-list__more[open] {
+  flex-basis: 100%;
+}
+.st-needs-list__actions {
+  order: 4;
+}
+.st-needs-list__ask {
+  order: 5;
+}
+.st-needs-list__sum {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--st-g1);
+  color: var(--st-text);
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-cap);
+  list-style: none;
+  transition: color var(--st-dur-hover) var(--st-ease-out);
+}
+.st-needs-list__sum::-webkit-details-marker {
+  display: none;
+}
+.st-needs-list__sum > .st-icon {
+  margin-inline-start: var(--st-g1);
+  transform: rotate(90deg);
+  transition: transform var(--st-dur-pop) var(--st-ease-out);
+}
+.st-needs-list__more[open] > .st-needs-list__sum > .st-icon {
+  transform: rotate(-90deg);
+}
+.st-needs-list__sum:hover {
+  color: var(--st-text-strong);
+}
+.st-needs-list__sum:focus-visible {
+  outline: 2px solid transparent;
+  border-radius: var(--st-r-tiny);
+  box-shadow: var(--st-focus-ring);
+}
+.st-needs-list__why {
+  margin: 0 0 var(--st-g2);
+  color: var(--st-text);
+  font-size: var(--st-fs-small);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.st-needs-list__why strong {
+  color: var(--st-text-strong);
+  font-weight: var(--st-weight-ui);
+}
 
-/* ---------- Being made now: a media row per video (MediaRow inside a row that opens the studio) ---------- */
+/* ---------- Being made now: a slate row per video (§101 S14) ---------- */
 
 .st-making {
   display: grid;
-  gap: var(--s4);
+  gap: var(--st-g2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -275,9 +362,10 @@
 .st-making__row {
   display: flex;
   align-items: center;
-  gap: var(--s4);
+  gap: var(--st-g3);
   min-width: 0;
-  padding-right: var(--s2);
+  min-height: 72px;
+  padding: var(--st-g2) var(--st-g4) var(--st-g2) var(--st-g2);
   border-radius: var(--r3);
   background: var(--st-fill-control);
   box-shadow: var(--st-sheen-control);
@@ -288,23 +376,62 @@
 .st-making__row:hover {
   background-color: var(--st-fill-control-hover);
 }
-.st-making__row > .st-media {
-  flex: 1 1 auto;
-}
-/* The Dashboard's own icon in the media row's thumbnail slot, in its middle. */
+/* Pip at work in the row's 9:16-ish thumb slot. */
 .st-making__thumb {
   display: grid;
   place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--st-r-inner);
+  background: rgb(var(--st-cream-rgb) / 0.08);
+  color: var(--st-text-amber);
+}
+.st-making__body {
+  display: grid;
+  gap: var(--st-g1);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.st-making__title {
+  color: var(--st-text-strong);
+  font-size: var(--st-fs-body);
+  font-weight: var(--st-weight-ui);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.st-making__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-g1) var(--st-g2);
+  min-width: 0;
 }
 .st-making__step {
-  color: var(--st-text-amber);
-  font-weight: var(--st-weight-ui);
+  color: var(--st-text);
+  font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
 }
-.st-making__row:hover .st-making__go {
-  background: var(--st-cream);
-  color: var(--st-on-cream);
+.st-making__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--st-g2);
+  min-width: 0;
+}
+.st-making__bar > .st-s-progress {
+  flex: 1 1 auto;
+}
+.st-making__pct {
+  flex: none;
+  color: var(--st-text);
+  font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+}
+.st-making__word {
+  flex: none;
+  color: var(--st-text);
+  font-size: var(--st-fs-small);
+  font-weight: var(--st-weight-ui);
 }
 
 /* ---------- Connected accounts ---------- */
@@ -342,7 +469,7 @@
 
 .st-perf {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* likes, comments, shares: one row (the views lead the counts) */
   gap: var(--s4);
   margin: 0;
   padding: 0;
@@ -359,7 +486,8 @@
   box-shadow: var(--st-sheen-control);
 }
 /* Sized only: four numerals share a half tile. */
-.st-perf__figure .st-stat__value {
+/* The page's one number face (§101 S4): each a count stat, sized to its third of the row. */
+.st-perf__figure .st-reel-stat__fig {
   font-size: var(--st-fs-h1);
 }
 
@@ -438,15 +566,10 @@
   box-shadow: var(--st-rim-4);
 }
 /* A line's mark: a round glass mark (made, changes asked for), or a status in its colour (done, stopped). */
-.st-activity__icon--mint,
-.st-activity__icon--coral {
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: var(--r4);
+.st-dash .st-activity__icon--mint,
+.st-dash .st-activity__icon--coral {
   color: var(--st-on-accent);
   text-shadow: none;
-  box-shadow: var(--st-sheen-cream);
 }
 .st-activity__icon--mint {
   background: var(--st-mint);
@@ -467,8 +590,6 @@
 }
 .st-activity__when {
   flex: none;
-  color: var(--st-text-soft);
-  font-size: var(--st-fs-chip);
   white-space: nowrap;
 }
 
@@ -550,54 +671,87 @@
   text-shadow: none;
 }
 
-/* ---------- The setup's card: the arc with its white knob, what is left, the way on ---------- */
+/* ---------- The setup's card: the slate (§101 S14) ---------- */
 
 .st-dash .st-setupcard {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s9) var(--s10);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--st-g6);
   margin: 0;
-  padding: var(--s1);
+  padding: var(--st-g6);
   border-radius: var(--r5);
   color: var(--st-text);
 }
-.st-dash .st-setupcard__dial {
-  flex: none;
-  width: 112px;
+.st-dash .st-setupcard__dots {
+  flex-wrap: wrap;
 }
-.st-setupcard__dial .st-dial__value {
-  font-size: var(--st-fs-h2);
+.st-dash .st-setupcard__body {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "num tile"
+    "text text";
+  justify-content: start;
+  align-items: center;
+  gap: var(--st-g4) var(--st-g5);
+  min-width: 0;
 }
-.st-setupcard__of {
-  color: var(--st-text-soft);
-  font-size: var(--st-fs-chip);
-  font-weight: var(--st-weight-ui);
-  line-height: 1;
+.st-dash .st-setupcard__num {
+  grid-area: num;
+  color: var(--st-accent);
+  font: 700 var(--st-fs-slate) / 1 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  letter-spacing: 0;
+}
+.st-dash .st-setupcard__of {
+  margin-inline-start: var(--st-g1);
+  color: var(--st-text);
+  font-size: var(--st-fs-meta);
+  font-weight: 500;
+  vertical-align: 0.9em;
+}
+/* In a picture or the see-through window the number falls back to the light ink (the current dot keeps the accent). */
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-dash .st-setupcard__num {
+  color: var(--st-text-strong);
+}
+.st-dash .st-setupcard__tile {
+  grid-area: tile;
 }
 .st-dash .st-setupcard__text {
+  grid-area: text;
   display: grid;
-  gap: var(--s7);
-  flex: 1 1 240px;
+  gap: var(--st-g2);
   min-width: 0;
 }
 .st-dash .st-setupcard__title {
   margin: 0;
   color: var(--st-text-strong);
-  font-family: var(--st-font-display);
+  font-family: var(--st-font);
   font-size: var(--st-fs-h3);
-  font-weight: 400;
+  font-weight: var(--st-weight-ui);
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .st-dash .st-setupcard__left {
   margin: 0;
-  color: var(--st-text-soft);
-  font-size: var(--st-fs-small);
-  line-height: var(--st-lh-body);
   overflow-wrap: anywhere;
 }
-.st-dash .st-setupcard__go {
-  margin-left: auto;
+/* Carry on: a solid fill in the light ink with espresso words, no glow, no sheen (§101 S14: it stops being the loudest
+   thing; the slate's number is the one orange thing). */
+.st-dash .st-setupcard__go.st-btn--main {
+  justify-self: stretch;
+  background-color: var(--st-text-strong);
+  background-image: none;
+  box-shadow: none;
+  color: var(--st-on-accent);
+}
+.st-dash .st-setupcard__go.st-btn--main:hover {
+  background-color: rgb(var(--st-cream-rgb));
+  box-shadow: none;
+}
+.st-dash .st-setupcard__go.st-btn--main:focus-visible {
+  box-shadow: var(--st-focus-ring);
 }
 /* After Finish with steps skipped: a plain glass card listing them as small glass pills (§45.36 E15). */
 .st-dash .st-setupcard--left {
@@ -646,11 +800,7 @@
     padding: var(--s9) var(--s2);
   }
   .st-dash-stat {
-    min-height: 136px;
-  }
-  .st-dash-stat__go {
-    top: var(--s2);
-    right: var(--s2);
+    min-height: 120px;
   }
   .st-dash-next {
     min-height: 136px;
@@ -658,32 +808,16 @@
   .st-dash-next__label .st-icon {
     display: none;
   }
-  .st-making__go {
+  .st-making__word {
     display: none;
-  }
-  .st-making__row {
-    padding-right: var(--s7);
   }
   .st-perf__item {
     padding: var(--s2);
   }
-  /* §96: the arc sits small beside its title and one line, and Carry on takes the full width under them, so on a phone
-     it is on screen without scrolling. */
-  .st-dash .st-setupcard:not(.st-setupcard--left) {
-    flex-wrap: wrap;
-    gap: var(--s2) var(--s9);
-  }
-  .st-dash .st-setupcard__dial {
-    width: 88px;
-  }
-  .st-setupcard__dial .st-dial__value {
-    font-size: var(--st-fs-h3);
-  }
-  .st-dash .st-setupcard:not(.st-setupcard--left) > .st-setupcard__text {
-    flex: 1 1 0;
-  }
-  .st-dash .st-setupcard__go {
-    flex: 1 1 100%;
+  /* §96: Carry on takes the full width under the slate, so on a phone it is on screen without scrolling. */
+  .st-dash .st-setupcard {
+    padding: var(--st-g5);
+    gap: var(--st-g5);
   }
   .st-dash .st-setupcard--left {
     align-items: flex-start;
@@ -697,20 +831,47 @@
     flex: 1 1 100%;
   }
 }
-/* Wide enough: the three counts and the cream card in one row. */
+/* Very narrow (320): the three compact counts two and one, each figure still on its line. */
+@container st-dash (max-width: 339px) {
+  .st-dash-stat:not(.st-dash-stat--wide) {
+    grid-column: span 6;
+  }
+}
+/* Wide enough: the four counts in one row, views wide (6 of 12), the three compact (2 each); the next video beside
+   Being made now. */
 @container st-dash (min-width: 640px) {
-  .st-dash-stat,
+  .st-dash-stat {
+    grid-column: span 2;
+    min-height: 168px;
+  }
+  .st-dash-stat--wide {
+    grid-column: span 6;
+  }
   .st-dash-next {
-    grid-column: span 3;
+    grid-column: span 4;
+  }
+  .st-dash-next + .st-tile--wide {
+    grid-column: span 8;
+  }
+  .st-dash .st-setupcard {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .st-dash .st-setupcard__dots {
+    grid-column: 1 / -1;
+  }
+  .st-dash .st-setupcard__body {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: "num tile text";
+  }
+  .st-dash .st-setupcard__go.st-btn--main {
+    justify-self: end;
   }
 }
 /* Wide: Connected accounts and How the videos do side by side, the arc a little bigger. */
 @container st-dash (min-width: 880px) {
   .st-dash .st-tile:not(.st-tile--wide, .st-dash-stat) {
     grid-column: span 6;
-  }
-  .st-dash .st-setupcard__dial {
-    width: 128px;
   }
   .st-tiles--start .st-dash-next {
     grid-column: span 6;
@@ -728,23 +889,10 @@
 }
 /* The cream card's place in that order (Dashboard.tsx gives the glass tiles theirs). */
 .st-dash-next {
-  --i: 4;
+  --i: 5;
 }
 .st-tiles--start .st-dash-next {
   --i: 1;
 }
-/* The setup's arc draws itself in through ArcDial (glass/ArcDial.tsx, glass-figures.css), the one copy every dial
-   shares: the arc grows from empty to its value, then the white knob fades in at its place. */
-
-/* The setup dial fills slowly, slow in and slow out, over the celebration's length (§79 C10); its knob fades in once
-   most of the arc is drawn. Calm motion: the tokens are 0 there (glass-tokens.css), so it shows its value at once. */
-.st-setupcard__dial .st-dial__arc {
-  transition-duration: var(--st-dur-celebrate);
-}
-.st-setupcard__dial :is(.st-dial__knob, .st-dial__knob-shade) {
-  transition-duration: var(--st-dur-celebrate);
-  animation-delay: calc(var(--st-dur-celebrate) * var(--draw-fill-at));
-}
-.reduce-motion .st-setupcard__dial :is(.st-dial__arc, .st-dial__knob, .st-dial__knob-shade) {
-  transition-duration: 0ms;
-}
+/* The setup's slate: the dots and the number are there at once; only the dot that becomes current moves (st-reel.css,
+   140 ms; 0 under calm motion). */

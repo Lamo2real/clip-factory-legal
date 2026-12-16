@@ -124,7 +124,7 @@ for (const [w, h, touch] of [
     await bar(page, "Villain (you can skip this)").locator(".st-s-pick__opt", { hasText: "Bolt" }).click();
     await page.locator(".st-cast__cars .st-s-casttile", { hasText: "Rosso" }).click();
     await page.locator(".st-cast__cars .st-s-casttile", { hasText: "Blue" }).click();
-    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-pressed="true"]')).toHaveCount(2);
+    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-checked="true"]')).toHaveCount(2);
     await expect(page.locator(".st-cast__cars .st-s-casttile", { hasText: "Green" })).toHaveAttribute("aria-disabled", "true");
     expect(await audit(page, `Who is in it ${w}`, touch && w < 768)).toEqual([]);
 
@@ -149,7 +149,7 @@ for (const [w, h, touch] of [
     await settle(page);
     await expect(page).toHaveURL(new RegExp(`/stories/production/new\\?draft=${saved[0]!.draftId}$`));
     await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveValue("The great chase");
-    await expect(page.locator('.st-s-casttile[aria-pressed="true"]')).toHaveCount(4);
+    await expect(page.locator('.st-s-casttile[aria-checked="true"]')).toHaveCount(4);
     await expect(bar(page, "Main character").locator(".st-s-pick__opt.is-on")).toHaveText("Pip");
     await expect(bar(page, "Villain (you can skip this)").locator(".st-s-pick__opt.is-on")).toHaveText("Bolt");
     await expect(page.locator(".st-vd-state")).toHaveText("Saved");

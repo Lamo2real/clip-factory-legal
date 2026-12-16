@@ -157,7 +157,8 @@ test("Clips Funded, the owner's case: X skipped in the setup leaves the dashboar
   await expect(dash).not.toContainText("Finish setting up");
   await expect(dash).not.toContainText("Connect X");
   const accounts = page.locator(".st-tile").filter({ hasText: "Connected accounts" });
-  await expect(accounts.locator(".st-tile__big")).toHaveText("4 of 4");
+  // A count stat counts up on screen, so the spoken line is the steady one (CONTRACTS §101 S4).
+  await expect(accounts.locator(".st-tile__big .sr-only")).toHaveText("Connected: 4 of 4");
   await expect(accounts.locator(".st-accounts__row")).toHaveCount(4);
   expect(await accounts.locator(".st-accounts__row .sr-only").allTextContents()).toEqual(["YouTube: ", "TikTok: ", "Instagram: ", "Facebook: "]);
   // Needs you (the tile and the bar on every page) has nothing about X.
@@ -200,7 +201,8 @@ test("Clips Funded, the owner's case: X skipped in the setup leaves the dashboar
   await expect(page.locator(".st-social-one__skipped")).toHaveCount(0);
   await page.locator(".st-rail").getByRole("link", { name: "Dashboard", exact: true }).click();
   await storiesReady(page);
-  await expect(accounts.locator(".st-tile__big")).toHaveText("4 of 5");
+  // A count stat counts up on screen, so the spoken line is the steady one (CONTRACTS §101 S4).
+  await expect(accounts.locator(".st-tile__big .sr-only")).toHaveText("Connected: 4 of 5");
   await expect(page.locator(".st-tile--needs")).toContainText("This X account (Clips Funded) needs connecting again.");
   // Its account line, and a post that stopped on X: both were left out while it was skipped. They share one fix, so
   // they are one row that says the post waits (§96).

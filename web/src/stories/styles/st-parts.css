@@ -514,18 +514,14 @@
      (CONTRACTS §20.16). */
   animation: lift-move var(--dur-lift) var(--ease-move) backwards;
 }
+/* Its mark is the Dashboard row's 40 icon tile (the platform's mark), not a coloured disc. */
 .st-needs__mark {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
   flex: none;
-  width: var(--t1);
-  height: var(--t1);
-  margin: var(--s7) 0 var(--s7) var(--s7);
-  border-radius: var(--r4);
-  background: var(--st-coral);
-  color: var(--st-on-accent);
-  text-shadow: none;
-  box-shadow: var(--st-sheen-control), 0 8px 18px -10px rgb(var(--st-coral-rgb) / 0.8);
+  margin-inline-start: var(--s7);
+}
+.st-needs__mark .st-reel-tile {
+  background: rgb(var(--st-cream-rgb) / 0.1);
 }
 .st-needs__text {
   flex: 1 1 180px;
@@ -534,8 +530,17 @@
   color: var(--st-text);
   overflow-wrap: anywhere;
 }
-.st-needs__text strong {
-  color: var(--st-coral-ink);
+/* The head line: the short title and the account in a mono caption. */
+.st-needs__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s4);
+  flex-basis: 100%;
+  margin: 0;
+}
+.st-needs__title {
+  color: var(--st-text-strong);
   font-weight: var(--st-weight-ui);
 }
 .st-needs__more {
@@ -552,7 +557,6 @@ div.st-needs__text {
   flex-wrap: wrap;
   align-items: center;
   column-gap: var(--s4);
-  padding-block: 0;
 }
 .st-needs__how[open] {
   flex-basis: 100%;

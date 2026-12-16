@@ -91,7 +91,8 @@ test.describe("switching", () => {
     await storiesReady(page);
     await expect(page.locator(".ws-dock .ws-switch__opt")).toHaveText(["Clip Factory", "Clips Funded"]);
     await expect(page.locator(".ws-dock .ws-switch__opt.is-on")).toHaveText("Clips Funded");
-    await expect(page.locator(".st-rail .st-rail__label")).toHaveText(["Dashboard", "Ideas", "Characters", "Vehicles", "Production", "Review", "Series", "Chat", "References", "Library", "Social accounts", "Settings"]);
+    // §101 S13: every page kept, in the sidebar's sections (Make, Check, Talk, then the studio's own).
+    await expect(page.locator(".st-rail .st-rail__label")).toHaveText(["Dashboard", "Ideas", "Characters", "Vehicles", "Production", "Series", "Review", "Library", "Chat", "References", "Social accounts", "Settings"]);
     await page.locator(".st-rail").getByRole("link", { name: "Social accounts" }).click();
     await expect(page).toHaveURL(/\/stories\/connections$/);
     await storiesReady(page);
@@ -210,7 +211,8 @@ test.describe("switching", () => {
     await expect(page).toHaveURL(/\/stories$/);
     await storiesReady(page);
     await page.locator(".st-tabbar").getByRole("button", { name: "More pages" }).click();
-    await expect(page.locator(".st-more .st-more__item")).toHaveText(["Vehicles", "Series", "Chat", "References", "Library", "Social accounts", "Settings"]);
+    // §101 S13: the tabs are Home, Ideas, Make, Review and More, Chat is the round button beside them, and More holds the rest.
+    await expect(page.locator(".st-more .st-more__item")).toHaveText(["Characters", "Vehicles", "Series", "Library", "References", "Social accounts", "Settings"]);
     await page.locator(".st-more").getByRole("link", { name: "Social accounts" }).click();
     await expect(page).toHaveURL(/\/stories\/connections$/);
     await storiesReady(page);
@@ -787,7 +789,7 @@ test.describe("Lamo Stories kept behind Clip Factory stays quiet (§45.34)", () 
     const form = page.getByRole("form", { name: "New idea" });
     await form.getByLabel("Title").fill("Pip and the icy hill");
     await form.getByLabel("What happens, in one line").fill("Pip slides down an icy hill and stops just in time.");
-    await form.locator(".st-s-pick__opt").first().click();
+    await form.locator(".st-reel-pick__opt").first().click(); // the kinds are pick cards (CONTRACTS §101 S15)
     await form.getByRole("button", { name: "Save idea" }).click();
     await expect.poll(() => shows(page)).toContain("confetti");
 
@@ -865,8 +867,9 @@ test.describe("the pages", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/stories");
     await storiesReady(page);
-    const titles = await page.locator(".st-tiles > .st-tile").evaluateAll((els) => els.map((e) => (e.querySelector(".st-tile__title, .st-stat__label")?.textContent ?? "").replace(/\d+$/, "").trim()));
-    expect(titles).toEqual(["Needs you", "Animations made", "Waiting for review", "Published", "Being made now", "Connected accounts", "How the videos do", "What happened lately"]);
+    // §101 S14 (the reel look): the counts are CountStats, the views wide first, then Made, To review and Posted.
+    const titles = await page.locator(".st-tiles > .st-tile").evaluateAll((els) => els.map((e) => (e.querySelector(".st-tile__title, .st-reel-stat__label")?.textContent ?? "").replace(/\d+$/, "").trim()));
+    expect(titles).toEqual(["Needs you", "Views", "Made", "To review", "Posted", "Being made now", "Connected accounts", "How the videos do", "What happened lately"]);
     // §96: Needs you is the first tile here, so the shell's bar is not on the Dashboard a second time.
     await expect(page.locator(".st-tile--needs")).toBeVisible();
     await expect(page.locator("aside.st-needs")).toHaveCount(0);
@@ -1097,10 +1100,11 @@ test.describe("the pages", () => {
     await expect(page.locator(".st-rail")).toBeVisible();
     const card = page.locator(".st-setupcard");
     // Instagram, skipped, is not counted and not on the list: 5 of the 10 steps left to count are done.
-    // §96: a short title and one line, the next step; the dial says how many are done.
-    await expect(card.locator("h2")).toHaveText("Set up Clips Funded");
+    // §96 and §101 S14: the slate's short title is the next step, with whose account in one caption; the step dots
+    // say how many are done.
+    await expect(card.locator("h2")).toHaveText("Connect TikTok");
     await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "5 of 10 done");
-    await expect(card).toContainText("Next: Connect TikTok");
+    await expect(card.locator(".st-setupcard__left")).toHaveText("Clips Funded's own account");
     await expect(card).not.toContainText("Instagram");
     // Only once per studio on this device: after a reload (the pretend server starts over at 0 of 11) the
     // dashboard stays, with the card.
@@ -1282,7 +1286,9 @@ test.describe("round 4: the two apps stay apart and quiet (§45.35)", () => {
       expect(hit.top).toBeGreaterThanOrEqual(0);
       expect(hit.bottom).toBeLessThanOrEqual(hit.inner);
       // The brand stays at the top too; only the list of pages scrolls, inside the rail.
-      await expect(page.locator(".st-rail .st-brand")).toBeInViewport();
+      // Changed on purpose (the reel look): a short window opens on the folded rail, which leaves its brand to the
+      // shell's switch, so the fold button is what stays at the top.
+      await expect(page.locator(".st-rail .st-rail__fold")).toBeInViewport();
       expect(await page.locator(".st-rail").evaluate((el) => el.scrollTop)).toBe(0);
       // A real click at that spot, with nothing scrolled first: Clip Factory.
       // A short or narrow window opens on the folded rail (§100.3): hover first and let its box hold still.

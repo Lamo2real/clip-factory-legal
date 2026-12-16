@@ -115,7 +115,8 @@ for (const size of SIZES) {
       await page.locator(".stories-app[data-ws]").waitFor({ timeout: 15_000 });
       await page.waitForFunction(() => !document.querySelector(".st-loading, .boot"), undefined, { timeout: 15_000 });
       await page.evaluate(() => document.fonts.ready);
-      await check(page, ".st-stat:not(.st-ref-big) > .st-stat__value", ".st-stat", "Clips Funded");
+      // §101 S14: the four counts are CountStats in their tiles (views wide, three compact): each figure on one line too.
+      await check(page, ".st-dash-stat .st-reel-stat__fig", ".st-dash-stat", "Clips Funded's counts");
     });
   });
 }

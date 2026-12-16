@@ -1,5 +1,5 @@
-// Lamo Stories › Settings building blocks (docs/CONTRACTS.md §45.16.2, §45.29), styled by
-// web/src/stories/styles/settings.css with Lamo Stories' own tokens: a card per setting, a pick-one bar on <Glide>
+// Clips Funded › Settings building blocks (docs/CONTRACTS.md §45.16.2, §45.29), styled by
+// web/src/stories/styles/settings.css with Clips Funded' own tokens: a card per setting, a pick-one bar on <Glide>
 // (the owner's sliding highlight), a switch, a plain select, notes and chips, the star burst for a success, and the
 // words and number formats the sections share. Builder F2 owns this folder. Click and deny sounds come from the app's
 // global click handler (web/src/lib/sound.ts): a control that cannot be used is aria-disabled (it plays the deny
@@ -7,12 +7,13 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Glide } from "../../components/Glide.tsx";
+import { IconTile } from "../glass/reel/index.ts";
 import { useDrawIn } from "../../lib/drawIn.tsx";
 import { storiesBehind, storiesReduceMotion, storiesSound } from "../prefs.ts";
 import type { Effort, ModelInfo, ProviderStatus } from "../api/types.ts";
 import { EFFORT_LABEL, HOST_LABEL, MODEL_STATUS_WORDS, hostIdOf } from "../api/types.ts";
 
-// ---------- Icons: Lamo Stories' chunky round strokes (no generic AI sparkle anywhere) ----------
+// ---------- Icons: Clips Funded' chunky round strokes (no generic AI sparkle anywhere) ----------
 
 const PATHS = {
   chip: "M8 4.5h8A3.5 3.5 0 0 1 19.5 8v8a3.5 3.5 0 0 1-3.5 3.5H8A3.5 3.5 0 0 1 4.5 16V8A3.5 3.5 0 0 1 8 4.5zM9.5 9.5h5v5h-5zM9 2v2.5M15 2v2.5M9 19.5V22M15 19.5V22M2 9h2.5M2 15h2.5M19.5 9H22M19.5 15H22",
@@ -71,9 +72,10 @@ export function SetCard({ title, icon, lede, actions, children, id, tone, classN
   return (
     <section className={`st-glass st-stg-card${tone ? ` st-stg-card--${tone}` : ""}${className ? ` ${className}` : ""}`} aria-labelledby={head} id={id}>
       <div className="st-stg-card__head">
-        <span className={`st-stg-card__mark st-stg-card__mark--${tone ?? "sun"}`} aria-hidden="true">
+        {/* The card's kind as an icon tile (CONTRACTS §R.12): a rounded square of the glass row step, never a disc. */}
+        <IconTile size={44} className={`st-stg-card__mark st-stg-card__mark--${tone ?? "sun"}`}>
           <SIcon name={icon} size={22} />
-        </span>
+        </IconTile>
         <div className="st-stg-card__titles">
           <h3 className="st-stg-card__title st-display" id={head}>
             {title}
@@ -554,7 +556,7 @@ const PAGE_WORDS: Record<SettingsPageName, string> = { AI: "AI", Agents: "Agents
  * inside the row it means, "here" inside the card it names; when either is not known, the part's name alone, or
  * `word` ("on this page"). On Settings › Video, "Pick Built-in animation in Settings › Video, or finish its setup." in
  * the Video maker card reads "Pick Built-in animation above, or finish its setup."; on Settings › AI, "Tap Edit on its
- * row in Lamo Stories › Settings › AI and turn off …" reads "Tap Edit on its row below and turn off …" in Default
+ * row in Clips Funded › Settings › AI and turn off …" reads "Tap Edit on its row below and turn off …" in Default
  * model and "Tap Edit on this row and turn off …" in the row itself. Any other page's name stays as it is.
  */
 export function onThisPage(text: string, page: SettingsPageName | null, from: string | null = null, word = "on this page"): string {

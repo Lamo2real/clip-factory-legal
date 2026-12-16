@@ -1,4 +1,4 @@
-// Lamo Stories › Chat (docs/CONTRACTS.md §45.16.7, §45.27): talk ideas through with the creative director. The list
+// Clips Funded › Chat (docs/CONTRACTS.md §45.16.7, §45.27): talk ideas through with the creative director. The list
 // of chats (rename, delete with Undo), one chat at a time, and the model and effort line above the box. Opening Chat
 // goes back to the chat that was open last on this device (cf.workspace.lastConversationId); "All chats" shows the
 // list on a phone.
@@ -71,7 +71,7 @@ export function ChatScreen({ ws, page }: StoriesScreenProps) {
       const c = await storiesApi().createConversation(ws, {});
       setList((prev) => newestFirst([c, ...(prev ?? [])]));
       rememberConversation(c.convId);
-      // After the wait: never while Clip Factory is on screen (it happens once Lamo Stories is back, §45.35 D17).
+      // After the wait: never while Clip Factory is on screen (it happens once Clips Funded is back, §45.35 D17).
       storiesGoLater(storiesHref({ name: "chat_conv", convId: c.convId }));
     } catch (e) {
       setCreateProblem(sentence(e, "A new chat did not start. Try again."));

@@ -412,7 +412,8 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     expect(saved).toMatchObject({ name, kind: "car" });
     await rail(page, "Vehicles");
     const card = page.locator(".st-s-cast__card", { hasText: name });
-    await expect(card.locator(".st-s-tag").first()).toHaveText("Vehicle");
+    // §101 S15: the gallery's tags are the reel's mono tags.
+    await expect(card.locator(".st-reel-tag").first()).toHaveText("Vehicle");
     // Its card shows its photo; Rosso (no photos) keeps its moving drawing.
     await expect(card.locator(".st-vphoto__img")).toHaveCount(1);
     await expect(card.locator("canvas")).toHaveCount(0);
@@ -426,18 +427,18 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await settle(page);
     await expect(page.locator(".st-cast__row")).toHaveText(["People", "Vehicles (you can skip this)"]);
     const pip = page.locator(".st-s-casttile", { hasText: "Pip" }).first();
-    if ((await pip.getAttribute("aria-pressed")) !== "true") await pip.click();
+    if ((await pip.getAttribute("aria-checked")) !== "true") await pip.click();
     // The cast picker draws the vehicle, never its photo (§68).
     await expect(page.locator(".st-cast__cars .st-vphoto")).toHaveCount(0);
     await page.locator(".st-cast__cars .st-s-casttile", { hasText: car.name }).click();
-    await expect(page.locator('.st-s-casttile[aria-pressed="true"]')).toHaveCount(2);
-    await expect(pip).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('.st-s-casttile[aria-checked="true"]')).toHaveCount(2);
+    await expect(pip).toHaveAttribute("aria-checked", "true"); // a cast tile is a checkbox now (CONTRACTS §101 S15)
     // A second vehicle adds (§45.47: vehicles, in plural); tapping one again takes it out.
     await page.locator(".st-cast__cars .st-s-casttile", { hasText: "Rosso" }).click();
-    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-pressed="true"]')).toHaveCount(2);
+    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-checked="true"]')).toHaveCount(2);
     await page.locator(".st-cast__cars .st-s-casttile", { hasText: "Rosso" }).click();
-    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-pressed="true"]')).toHaveCount(1);
-    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-pressed="true"]')).toHaveText(new RegExp(car.name));
+    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-checked="true"]')).toHaveCount(1);
+    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-checked="true"]')).toHaveText(new RegExp(car.name));
     await expect(page.getByText("Add someone to drive it.")).toHaveCount(0);
   });
 
@@ -465,8 +466,8 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await page.getByRole("button", { name: "New series", exact: true }).first().click();
     const sheet = page.locator(".st-series-sheet");
     await sheet.getByLabel("Name").fill("My first car");
-    await sheet.getByRole("button", { name: /^Pip/ }).click();
-    await sheet.getByRole("button", { name: new RegExp(`^${car.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).click();
+    await sheet.getByRole("checkbox", { name: /^Pip/ }).click();
+    await sheet.getByRole("checkbox", { name: new RegExp(`^${car.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).click();
     await sheet.getByLabel("About it (you can skip this)").fill("He buys a car and drives it");
     await sheet.getByRole("button", { name: "Make it", exact: true }).click();
     await expect(page).toHaveURL(/\/stories\/series\/[0-9A-Z]{26}$/);
@@ -489,7 +490,8 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await expect(form.getByText("For My first car")).toBeVisible();
     await form.getByRole("textbox", { name: "Title", exact: true }).fill("The first drive");
     await form.getByRole("textbox", { name: "What happens, in one line" }).fill("He buys the red car and drives it round the block.");
-    await form.locator(".st-s-pick__opt", { hasText: "Funny" }).click();
+    // §101 S15: Ideas' kinds are pick cards (a radio each).
+    await form.getByRole("radio", { name: "Funny", exact: true }).click();
     await form.getByRole("button", { name: "Save idea" }).click();
     await expect(page.locator(".st-s-idea", { hasText: "The first drive" })).toBeVisible();
     await expect(page.locator(".st-s-idea")).toHaveCount(1);
@@ -579,12 +581,12 @@ test.describe("cars", () => {
       await expect(page).toHaveURL(/\/stories\/vehicles$/);
       const card = page.locator(".st-s-cast__card", { hasText: name });
       await expect(card).toBeVisible();
-      await expect(card.locator(".st-s-tag").first()).toHaveText("Vehicle");
-      await expect(page.locator(".st-s-cast__card", { hasText: "Rosso" }).locator(".st-s-tag").first()).toHaveText("Vehicle");
+      await expect(card.locator(".st-reel-tag").first()).toHaveText("Vehicle");
+      await expect(page.locator(".st-s-cast__card", { hasText: "Rosso" }).locator(".st-reel-tag").first()).toHaveText("Vehicle");
       await expect(page.locator('.st-djc[data-status="ready"]')).toHaveCount(1);
       // Characters shows the whole cast: the people and the new vehicle, with its Vehicle tag.
       await go(page, "/stories/characters");
-      await expect(page.locator(".st-s-cast__card", { hasText: name }).locator(".st-s-tag").first()).toHaveText("Vehicle");
+      await expect(page.locator(".st-s-cast__card", { hasText: name }).locator(".st-reel-tag").first()).toHaveText("Vehicle");
       await expect(page.locator(".st-s-cast__card", { hasText: "Pip" })).toBeVisible();
       await ctx.close();
     });
@@ -633,7 +635,7 @@ test.describe("a person and a car", () => {
       // Who is in it: People, then the "Vehicles" row; Rosso joins Pip.
       await expect(page.locator(".st-cast__row")).toHaveText(["People", "Vehicles (you can skip this)"]);
       await page.locator(".st-cast__cars .st-s-casttile", { hasText: "Rosso" }).click();
-      await expect(page.locator('.st-s-casttile[aria-pressed="true"]')).toHaveCount(2);
+      await expect(page.locator('.st-s-casttile[aria-checked="true"]')).toHaveCount(2);
       expect(await audit(page, `New video with a car ${w}`, touch && w < 768, false)).toEqual([]);
 
       // The idea, in a few words.
@@ -696,8 +698,8 @@ test.describe("series", () => {
     await tap(page.getByRole("button", { name: "New series", exact: true }).first());
     const sheet = page.locator(".st-series-sheet");
     await sheet.getByLabel("Name").fill("Pip drives to school");
-    await tap(sheet.getByRole("button", { name: /^Pip/ }));
-    await tap(sheet.getByRole("button", { name: /^Rosso/ }));
+    await tap(sheet.getByRole("checkbox", { name: /^Pip/ }));
+    await tap(sheet.getByRole("checkbox", { name: /^Rosso/ }));
     await tap(sheet.getByRole("button", { name: "Make it", exact: true }));
     await expect(page).toHaveURL(/\/stories\/series\/[0-9A-Z]{26}$/);
     await expect(page.locator(".st-series-head__name")).toHaveText("Pip drives to school");

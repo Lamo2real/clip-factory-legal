@@ -96,9 +96,15 @@
   font-size: var(--st-fs-small);
 }
 
+/* Open, Move and Delete in one row with air between them, on one line (they wrap, never touch or overlap). */
 .st-s-run__go {
   grid-column: 1 / -1;
   justify-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s4);
 }
 
 @media (min-width: 720px) {
@@ -239,11 +245,11 @@
   box-shadow: var(--st-glow-accent);
 }
 
-/* ---------- One video's page: the preview (hero glass: the render progress dial and the video's media row) ---------- */
+/* ---------- One video's page: the preview (hero glass: the slate and the video's media row) ---------- */
 .st-s-preview {
   display: grid;
-  justify-items: center;
-  gap: var(--s9);
+  justify-items: start;
+  gap: var(--st-g6);
   padding: var(--s1);
 }
 
@@ -252,48 +258,51 @@
   box-shadow: var(--st-sheen-hero), var(--st-depth-2), var(--st-glow-behind);
 }
 
-/* The dial is sized here (the figure's own size hook); its numeral fits inside it at every width. */
-.st-s-preview__dial {
-  --st-dial-size: clamp(144px, 34vw, 184px);
+/* The slate (CONTRACTS §101 S14): one dot a step, the step it is on (04/08) in Clips Funded's accent, the step's name in
+   a mono caption. The accent only while no orange main button shows in the row beside it (one orange thing at rest);
+   with one, the light ink. Over a picture or the see-through window, the light ink too. */
+.st-s-preview__slate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: start;
+  align-items: end;
+  align-content: center;
+  gap: var(--st-g3) var(--st-g4);
+  min-width: 0;
 }
-
-/* The StatNumeral inside the dial: everything it needs is set here, on this page's own selectors, so no other
-   screen's .st-stat rules (the Dashboard's tiles) reach it: a big light numeral, a sturdy small unit, a 15 px label. */
-.st-s-preview__dial .st-stat {
-  grid-column: auto;
-  justify-items: center;
-  gap: var(--s7);
-  padding: 0;
-  color: var(--st-text-strong);
+.st-s-preview__slate > .st-reel-dots {
+  grid-column: 1 / -1;
 }
-
-.st-s-preview__dial .st-stat__value {
-  font-family: var(--st-font-display);
-  font-size: clamp(2.25rem, 1.9rem + 1vw, 2.875rem);
-  font-weight: 400;
-  line-height: 1;
-  animation: none;
+/* Beside the media row (wider screens) the slate stacks: dots, number, the step's name. */
+@media (min-width: 600px) {
+  .st-s-preview__slate {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-
-/* The % beside the big numeral: small text, so the reading face at body size, sturdy and plain. */
-.st-s-preview__dial .st-stat__unit {
-  font-family: var(--st-font);
-  font-size: var(--st-fs-body);
-  font-weight: var(--st-weight-body);
-  font-variation-settings: "SOFT" 0, "WONK" 0;
+.st-s-preview__num {
+  color: var(--st-accent);
+  font: 700 var(--st-fs-slate) / 1 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
   letter-spacing: 0;
 }
-
-.st-s-preview__dial .st-stat__label {
-  max-width: 11ch;
-  color: var(--st-text-soft);
-  font-size: var(--st-fs-small);
-  font-weight: var(--st-weight-ui);
-  text-align: center;
-  line-height: 1.25;
+.st-s-preview:has(.st-btn--main) .st-s-preview__num,
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-preview__num {
+  color: var(--st-text-strong);
+}
+.st-s-preview__of {
+  margin-inline-start: var(--st-g1);
+  color: var(--st-text);
+  font-size: var(--st-fs-meta);
+  font-weight: 500;
+  vertical-align: 0.9em;
+}
+.st-s-preview__step {
+  max-width: 16ch;
+  padding-bottom: var(--st-g1);
+  overflow-wrap: anywhere;
 }
 
-/* The row and anything said about its actions, in one column beside the dial. */
+/* The row and anything said about its actions, in one column beside the slate. */
 .st-s-preview__main {
   display: grid;
   gap: var(--s2);
@@ -368,11 +377,62 @@
 
 @media (min-width: 600px) {
   .st-s-preview {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(160px, auto) minmax(0, 1fr);
     align-items: center;
     justify-items: stretch;
-    gap: var(--s11);
+    gap: var(--st-g8);
   }
+}
+
+/* ---------- The slate's row form on a video in the list (StepTrack slate, §101 S14) ----------
+   One dot a step (done in the light ink, the working one in the accent, a stopped one coral, the rest a faint fill;
+   never a ring) and 04/08 beside them in the mono figures, then the eased bar and the line under them. The step
+   names stay for readers inside each dot's step. */
+.st-s-track.st-s-track--slate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-g2) var(--st-g3);
+}
+.st-s-track--slate > .st-s-track__steps {
+  order: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.st-s-track--slate > .st-s-track__slate {
+  order: 2;
+  color: var(--st-text);
+  font: 500 var(--st-fs-meta) / 1.4 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+}
+.st-s-track--slate > :not(.st-s-track__steps, .st-s-track__slate) {
+  order: 3;
+  flex: 1 1 100%;
+}
+.st-s-track.st-s-track--slate .st-s-track__step {
+  display: block;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.st-s-track.st-s-track--slate .st-s-track__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-dot-off);
+  box-shadow: none;
+  transition: background-color var(--st-dur-pop) var(--st-ease-out);
+}
+.st-s-track.st-s-track--slate .st-s-track__step.is-done .st-s-track__dot {
+  background: var(--st-dot-done);
+}
+.st-s-track.st-s-track--slate .st-s-track__step.is-running .st-s-track__dot {
+  background: var(--st-dot-now);
+  box-shadow: none;
+}
+.st-s-track.st-s-track--slate .st-s-track__step.is-failed .st-s-track__dot {
+  background: var(--st-dot-fail);
 }
 
 /* ---------- Production details (a glass card; the markup adds .st-glass) ---------- */

@@ -63,16 +63,17 @@
   min-width: 0;
 }
 /* The platform's mark in a round glass puck (round: it is the account's face, like an avatar). */
+/* The platform's logo on the reel's icon tile (§R.12): a rounded square of the glass row step, never a disc; no edge,
+   no shadow. The logo keeps its own colours inside it. */
 .st-conn__mark {
   display: grid;
   place-items: center;
   flex: none;
   width: var(--t1);
   height: var(--t1);
-  border-radius: var(--r4);
+  border-radius: var(--r8);
   color: var(--st-text-strong);
   background: var(--st-fill-control);
-  box-shadow: var(--st-sheen-control);
 }
 .st-conn .st-conn__name {
   flex: 1 1 auto;
@@ -427,4 +428,23 @@
   margin: var(--s6) 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* ---------- The way back to the setup (Connections.tsx SetupBack, §R.12) ----------
+   The setup's slate in its row form, in place of the dial: 02/11 in mono over the small step dots. Its current dot is
+   the done ink, not the accent: the page's own button (or the progress card's dot) is the one accent thing. */
+.st-setupback__count {
+  display: grid;
+  justify-items: start;
+  gap: var(--st-g2);
+  flex: none;
+}
+.st-setupback__fig {
+  color: var(--st-text-strong);
+  font-size: var(--st-fs-title);
+  font-weight: 600;
+  line-height: 1;
+}
+.st-setupback__dots .st-reel-dot--now {
+  background: var(--st-dot-done);
 }

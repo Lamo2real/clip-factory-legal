@@ -99,7 +99,7 @@ and richness go only to the clip itself, the win and numbers going up; the chrom
   12. The sidebar's glass rail snaps its width in one frame, because clipping or scaling the glass would fight the
       lens.
   13. Review's player is not made sticky on a computer: the owner asked for it to scroll with the page, never sticky
-      and never fixed (2026-11-20). (Changed by the owner on 2026-12-16: §101.)
+      and never fixed (2026-11-20). (Changed by the owner on 2026-12-16: §102.)
 - Tests: `web/test/pixel.test.ts`, `celebrate.test.ts`, `listRise.test.ts`, `leave.test.ts`, `seenOnce.test.ts`, plus
   `calmMotion`, `drawIn`, `motion`, `sendMotion`, `roll` and `designTokens`. Every sample plays at `/__motion` in the
   mock app.

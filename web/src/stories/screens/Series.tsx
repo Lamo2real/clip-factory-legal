@@ -71,7 +71,7 @@ function EmptyFolder() {
   const ref = useRef<HTMLSpanElement>(null);
   useDrawIn(ref, { calm: makeCalm });
   return (
-    <span ref={ref} className="st-series-empty__mark" aria-hidden="true">
+    <span ref={ref} className="st-series-empty__mark st-reel-tile st-reel-tile--96" aria-hidden="true">
       <StIcon name="folder" />
     </span>
   );
@@ -119,7 +119,7 @@ function Home({ ws }: { ws: string }) {
                 <span className="st-series-card__body">
                   <span className="st-series-card__name">{s.name}</span>
                   {s.line ? <span className="st-series-card__line">{s.line}</span> : null}
-                  <span className="st-series-card__count">{episodesWord(s.episodes.length)}</span>
+                  <span className="st-series-card__count st-reel-num">{episodesWord(s.episodes.length)}</span>
                 </span>
               </A>
             </li>

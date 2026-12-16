@@ -56,7 +56,9 @@ test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Facto
   expect(theirs.family).toMatch(/^"?Fraunces"?, "Iowan Old Style", Georgia, serif$/);
 });
 
-test("every number that ticks keeps one width in Fugaz One and Fraunces: its box holds its widest value", async ({ page }) => {
+// §101 S14: the Dashboard's counts became CountStats in the one mono face (JetBrains Mono, §101 S1): the numbers
+// measured here keep their faces, and the one-width check stays as it was.
+test("every number that ticks keeps one width in its face (mono after §101 S1, or Fugaz One and Fraunces): its box holds its widest value", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/stories");
@@ -128,4 +130,25 @@ test("every number that ticks keeps one width in Fugaz One and Fraunces: its box
   // The faces really are the ones measured (Fugaz One for the big number, Fraunces for the rest).
   expect(report.find((r) => r.name === "video length")!.family).toMatch(/^"?Fugaz One"?,/);
   for (const r of report.filter((x) => x.name !== "video length")) expect(r.family, r.name).toMatch(/^"?Fraunces"?,/);
+});
+
+// §101 S1 and S14 (the reel look): Clips Funded's figures are the one mono face, JetBrains Mono, really loaded (the
+// shell's entry imports it once, §98.1), never a fallback to Fraunces; the titles beside them stay Fugaz One.
+test("the Dashboard's counts are JetBrains Mono, loaded, and its titles keep Fugaz One", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/stories");
+  await storiesReady(page);
+  const fig = page.locator(".st-dash-stat .st-reel-stat__fig").first();
+  await expect(fig).toBeVisible();
+  const type = await fig.evaluate(async (el) => {
+    await document.fonts.ready;
+    const s = getComputedStyle(el);
+    const title = getComputedStyle(document.querySelector(".st-tile__title")!);
+    return { family: s.fontFamily, loaded: [...document.fonts].some((f) => /JetBrains Mono/.test(f.family) && f.status === "loaded"), numeric: s.fontVariantNumeric, title: title.fontFamily };
+  });
+  expect(type.family).toMatch(/^"?JetBrains Mono Variable"?,/);
+  expect(type.loaded, "JetBrains Mono is loaded for the figures").toBe(true);
+  expect(type.numeric).toContain("tabular-nums");
+  expect(type.title).not.toMatch(/JetBrains/);
 });

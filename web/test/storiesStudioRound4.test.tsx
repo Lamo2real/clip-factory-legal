@@ -425,7 +425,7 @@ describe("previews show each character's own face (§45.35 D21)", () => {
     expect(face("Pip")).toBe("happy");
     await act(async () => root.render(<ToastProvider><ProductionScreen {...page({ name: "production_new", ideaId: I.sandwich, refIds: [], castIds: [C.bolt], durationSec: null })} /></ToastProvider>));
     await wait();
-    expect(document.querySelector('.st-s-casttile[aria-pressed="true"] [role="img"]')?.getAttribute("data-face")).toBe("surprised");
+    expect(document.querySelector('.st-s-casttile[aria-checked="true"] [role="img"]')?.getAttribute("data-face")).toBe("surprised");
     const now = inputOf(bolt);
     await act(async () => root.render(<RedesignCompare now={now} next={{ ...now, expressions: ["neutral", "angry", "sad"] }} onUse={() => undefined} onDrop={() => undefined} />));
     const pair = Array.from(document.querySelectorAll(".st-s-redesign__fig [role='img']")).map((e) => e.getAttribute("data-face"));

@@ -606,7 +606,9 @@ describe("the glass classes and the screens' surfaces lay their level's light", 
 
   it("the rail is a page panel (level 1); the phone tab bar a bar (level 3)", () => {
     const frame = read("st-frame.css");
-    const rail = body(frame, "  .st-rail");
+    // §101 S13: the rail is drawn for the shell's rail and sidebar navs (data-st-nav), and the tablet's sheet is the same
+    // rule; the same level-1 light is checked on it.
+    const rail = body(frame, ".st-railsheet .st-rail");
     expect(rail).toContain("background: var(--st-tint-rail);");
     expect(rail).toContain("box-shadow: var(--st-sheen-panel), var(--st-depth-2), var(--st-glow-1);");
     expect(body(frame, ".st-tabbar")).toContain("box-shadow: var(--st-sheen-raised), var(--st-depth-3), var(--st-glow-3);");

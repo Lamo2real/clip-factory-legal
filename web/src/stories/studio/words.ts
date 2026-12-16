@@ -43,15 +43,18 @@ export function statusLabel(story: Pick<Story, "status" | "currentJobId">): stri
   return notMadeYet(story) ? NOT_MADE_YET : STATUS_LABEL[story.status];
 }
 
-/** The colour of each status chip. */
-export const STATUS_TONE: Record<StoryStatus, "sun" | "coral" | "mint" | "sky" | "plain"> = {
+/**
+ * The colour of each status tag (§101 S6: at most one accent tag a view). Every status is the reel's neutral mono tag
+ * except the two that need the owner, a check or a stop, which keep coral; the words always say it too.
+ */
+export const STATUS_TONE: Record<StoryStatus, "coral" | "plain"> = {
   draft: "plain",
-  producing: "sky",
+  producing: "plain",
   needs_check: "coral",
-  review: "sun",
-  approved: "mint",
+  review: "plain",
+  approved: "plain",
   rejected: "plain",
-  published: "mint",
+  published: "plain",
   failed: "coral",
 };
 

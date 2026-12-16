@@ -1,5 +1,5 @@
 {
- "version": "05eba35b49a0",
+ "version": "7dd43a0fec77",
  "parts": [
   {
    "id": "app-map",
@@ -631,7 +631,13 @@
   },
   {
    "id": "contracts-101",
-   "title": "CONTRACTS: 101. The clip video follows you down its card (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 101. Clips Funded: the reel look's tokens and parts (owner request 2026-12-16)",
+   "line": "The owner, 2026-12-16: \"make sure to use the same UI and UX and animations as the video but make sure its tailored",
+   "chars": 23085
+  },
+  {
+   "id": "contracts-102",
+   "title": "CONTRACTS: 102. The clip video follows you down its card (owner request, 2026-12-16)",
    "line": "The owner (16 Dec), on the computer's Review page: \"I actually want it to be in the middle of the page every time ...",
    "chars": 2072
   },
@@ -1626,6 +1632,18 @@
    "chars": 1050
   },
   {
+   "id": "adr-168",
+   "title": "DECISIONS: ADR-168 Clips Funded's reel parts are its own twins, on its own tokens and accent",
+   "line": "The owner asked on 2026-12-16 for the reel's UI, UX and motion across the app (§98, §101). Clips Funded",
+   "chars": 1409
+  },
+  {
+   "id": "adr-169",
+   "title": "DECISIONS: ADR-169 Clips Funded's nav follows the shell's one choice, with Chat beside the phone's tabs",
+   "line": "The owner asked on 2026-12-16 for a navbar on the iPhone 17 and a sidebar or top bar elsewhere (§101",
+   "chars": 1822
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1911,7 +1929,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 4987
+   "chars": 9143
   },
   {
    "id": "ux-sounds",
