@@ -182,7 +182,9 @@ test("the setup: the step dots in a hero glass head, the steps on glass with a l
   await expect(dial).toHaveAttribute("aria-label", `${done} of 11 done`);
   await expect(dial.locator(".st-reel-dot")).toHaveCount(11);
   await expect(dial.locator(".st-reel-dot--done")).toHaveCount(Number(done));
-  await expect(page.locator(".st-setup__head .st-setup__num")).toHaveText(`${done!.padStart(2, "0")}/11`);
+  // Changed on purpose (the reel look): the big figure is the open step's own number, the one "Step N of 11" says.
+  const at = await page.getByText(/^Step \d+ of 11$/).first().textContent();
+  await expect(page.locator(".st-setup__head .st-setup__num")).toHaveText(`${at!.match(/\d+/)![0].padStart(2, "0")}/11`);
   const list = page.locator(".st-steps__list.st-glass");
   await expect(list).toBeVisible();
   // The current step's highlight is the lighter grey glass with light words (one grey glass, CONTRACTS §63 G14).
@@ -222,7 +224,7 @@ test("the setup: the step dots in a hero glass head, the steps on glass with a l
 test("the setup keeps its steps beside the step from a 900 px window, with what is left under them", async ({ page }) => {
   for (const [width, beside] of [
     [375, false],
-    [768, false],
+    [768, true], // changed on purpose (the reel look): the setup's own width decides (560 px and up), not the window's
     [900, true],
     [1024, true],
     [1280, true],
