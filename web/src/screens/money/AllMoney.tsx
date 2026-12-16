@@ -205,6 +205,7 @@ function Row({ p }: { p: MoneyPlace }) {
   ) : null;
   // A sent amount is money: always in view. A sent line with no amount only says where to look: in the fold.
   const sentShown = p.sent?.state === "number";
+  const quiet = (p.state === "not_available" || p.state === "coming_soon") && !sentShown;
   const more = [
     p.why ? <p key="why" className="cr-all__why">{p.why}</p> : null,
     p.note ? <p key="note" className="cr-all__note">{p.note}</p> : null,
@@ -212,7 +213,8 @@ function Row({ p }: { p: MoneyPlace }) {
     !sentShown && sentLine ? <div key="sent">{sentLine}</div> : null,
   ].filter(Boolean);
   return (
-    <li className={`cr-all__row is-${p.state}`} data-place={p.place} data-state={p.state}>
+    // A place that reports nothing and sent nothing reads as one quiet line, never a full card (SLOP_AUDIT S3).
+    <li className={`cr-all__row is-${p.state}${quiet ? " is-quiet" : ""}`} data-place={p.place} data-state={p.state}>
       <Mark place={p.place} />
       <div className="cr-all__words">
         <p className="cr-all__name">{p.name}</p>

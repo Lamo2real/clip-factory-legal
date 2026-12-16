@@ -111,8 +111,9 @@ export function Sidebar({ route }: { route?: Route } = {}) {
   // words on a tablet or a short window, the open sidebar on a computer. Before paint, so it never shows the other.
   const navClass = useNavClass();
   useLayoutEffect(() => {
-    if (sidebarChosen || navClass === "tabbar") return;
-    const fold = navClass === "rail";
+    if (sidebarChosen) return;
+    // Anything but a full computer window folds: a phone on its side (wider than 767) shows the rail, not the open menu.
+    const fold = navClass !== "sidebar";
     if (fold !== sidebarCollapsed) setPrefs({ sidebarCollapsed: fold });
   }, [navClass, sidebarChosen, sidebarCollapsed]);
   // "folding": the words fade out, then the rail folds. "opening": the rail is open, its words still at 0, about to fade in.

@@ -22,7 +22,7 @@ test.describe("phones", () => {
         await expect(item).toHaveAttribute("aria-label", /\w+/);
         await expect(item.locator("svg").first()).toBeVisible();
         const box = await item.boundingBox();
-        expect(box!.width).toBeGreaterThanOrEqual(width < 360 ? 44 : 48);
+        expect(box!.width).toBeGreaterThanOrEqual(48);
         expect(box!.height).toBeGreaterThanOrEqual(48);
         // Its word is never cut: it fits the cell, or runs a little into the bar's air, never past the bar.
         const label = (await item.locator(".tabbar__label").boundingBox())!;

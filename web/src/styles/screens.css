@@ -667,7 +667,7 @@
 .working__title {
   margin-right: auto;
   font-size: var(--fs-body);
-  font-weight: 700;
+  font-weight: 600;
 }
 .working__count {
   flex: none;
@@ -1862,14 +1862,15 @@
   justify-items: start;
   align-content: start;
 }
+/* A card title, not a page title: Fraunces 600 at the card size (the display face is for page titles and the hero).
+   Whole words move to the next line (the clamp's anywhere-break split "Speedrunners" mid-word). */
 .lib-card__hook {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-style: normal;
-  font-weight: 400;
-  font-size: var(--fs-h2);
-  /* Fugaz One's line box needs 1.35 lines' room (its ascent and descent come to about 1.46 em; at 1.35 the last line
-     sits inside the clamp's box): tighter, the clamp cut the last line's tails (§59). */
-  line-height: 1.35;
+  font-weight: 600;
+  font-size: var(--fs-h3);
+  line-height: 1.2;
+  overflow-wrap: break-word;
 }
 .posts {
   display: grid;

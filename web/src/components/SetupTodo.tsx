@@ -501,7 +501,9 @@ function SetupSlate({ next, finished, total, onSkip, children }: { next: TodoRow
   const [now, of] = stepPair(step, total).split("/");
   return (
     <>
-      <div className="setup-slate__top">
+      {/* Its label counts as words for Ask's launcher, so the launcher never rests on "Set up posting" (it fades in
+          place, §19.8); at 1440 × 900 the slate's top sits right at the launcher's home spot. */}
+      <div className="setup-slate__top" data-help-dodge-text="">
         <StepDots total={total} step={finished + 1} name={name ? `Set up ${name}` : undefined} />
         <h2 className="setup-slate__label" id="setup-slate-title">
           Set up posting
@@ -553,13 +555,10 @@ function SetupSlate({ next, finished, total, onSkip, children }: { next: TodoRow
 
 /** The rows that are not skipped (a skipped one is only in Settings, where Un-skip is). */
 function TodoList({ rows, onSkip }: { rows: TodoRow[]; onSkip: (p: Platform) => void }) {
-  // The Content Rewards pages (§38.1) and the Get paid pages (§40.1, Your bank's too, §40.5.2) have their own one
-  // vermilion button: there the list's Set up is glass.
-  const route = useRoute();
-  const routeName = route.name;
+  // Every row's Set up is glass, the way Home's slate is: the page beside the list keeps its own one vermilion button
+  // (Upload, Make clips, the Content Rewards and Get paid pages' own; SLOP_AUDIT C7, §98.4 H5).
   // The rows that were ready when the list arrived: their ticks are at rest; a row that gets ready later draws its tick.
   const [readyAtStart] = useState(() => new Set(rows.filter((r) => r.state === "ready").map((r) => r.platform)));
-  const quietGo = routeName === "cr_setup" || routeName === "campaigns" || routeName === "campaigns_find" || routeName === "campaign" || routeName === "getpaid" || routeName === "getpaid-bank" || (routeName === "settings" && route.branch === "getpaid");
   return (
     <ul className="setup-todo__rows" aria-label="Places to set up">
       {rows.map((row, i) => {
@@ -576,7 +575,7 @@ function TodoList({ rows, onSkip }: { rows: TodoRow[]; onSkip: (p: Platform) => 
             </span>
             {row.state === "ready" ? null : (
               <span className="todo-row__actions">
-                <LinkButton href={`/settings/posting/setup/${row.platform}`} size="sm" variant={quietGo ? "glass" : "action"} className="todo-row__go" aria-label={`Set up ${name}`}>
+                <LinkButton href={`/settings/posting/setup/${row.platform}`} size="sm" variant="glass" className="todo-row__go" aria-label={`Set up ${name}`}>
                   Set up
                 </LinkButton>
                 <Button size="sm" variant="ghost" className="todo-row__skip" aria-label={`Skip ${name}`} onClick={() => onSkip(row.platform)}>

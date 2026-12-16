@@ -166,7 +166,7 @@ function FieldPage({ trees, installed }: { trees: Tree[]; installed: boolean }) 
       <PageHeader
         title={
           <>
-            Make it <em>yours</em>.
+            Make it <em>yours</em>
           </>
         }
         lede="How your clips are made, where they go, and how the app looks and sounds."

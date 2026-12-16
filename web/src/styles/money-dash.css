@@ -10,12 +10,22 @@
 }
 
 /* ---------- Header ---------- */
+/* One column: the header card runs the cards' full width (a second, empty column and its gap cut 16 px off it). */
 .dash-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--s8) var(--s9);
   padding-top: var(--s6);
+}
+.dash-head:has(> :nth-child(2)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+/* From 768 px the title's plate starts on the top line, level with the other pages' headers (.page-head). */
+@media (min-width: 768px) {
+  .dash-head {
+    padding-top: 0;
+  }
 }
 .dash-head__text {
   display: grid;

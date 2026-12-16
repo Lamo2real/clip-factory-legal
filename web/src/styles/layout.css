@@ -183,7 +183,8 @@ html[data-titlebar="overlay"] .titlebar-drag {
 }
 @media (max-width: 359.98px) {
   :root {
-    --tab-bar-side: var(--s4);
+    /* 4 px sides so five tabs stay 48 wide at 320 (§98.3 N1). */
+    --tab-bar-side: var(--s7);
     --ask-circle: var(--z3);
   }
 }

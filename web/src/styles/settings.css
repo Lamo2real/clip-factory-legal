@@ -627,13 +627,15 @@
   flex: 1;
   min-width: 0;
 }
+/* Card titles: Fraunces 600 at the card size (the display face is for the page title only, §98.7 M9). */
 .tree-card__name {
-  font-family: var(--font-display);
-  font-size: var(--fs-h2);
-  line-height: 1.08;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: var(--fs-h3);
+  line-height: 1.2;
 }
 .branch-card__name {
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--fs-h3);
 }
 .tree-card__line,
@@ -1793,6 +1795,9 @@ ol.md__list {
 }
 .money-revenue .money-tag {
   background: var(--fill);
+}
+.money-spark .spark__line {
+  stroke: var(--green-ink);
 }
 .money-goals {
   display: grid;

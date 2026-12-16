@@ -557,7 +557,7 @@ export function MoneyDashboard() {
     >
       <header className="dash-head">
         <div className="dash-head__text">
-          <h1 className="page-head__title">Money.</h1>
+          <h1 className="page-head__title">Money</h1>
           <p className="dash-grey dash-through">
             {data?.through ? (
               <>

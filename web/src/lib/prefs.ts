@@ -67,8 +67,9 @@ function read(): Prefs {
       errorSound: isSoundId(raw.errorSound) ? raw.errorSound : DEFAULTS.errorSound,
       reduceMotion: raw.reduceMotion ?? DEFAULTS.reduceMotion,
       sidebarCollapsed: raw.sidebarCollapsed ?? DEFAULTS.sidebarCollapsed,
-      // Saved before this choice existed: a stored fold is taken as the owner's own (it never changes under him).
-      sidebarChosen: raw.sidebarChosen ?? raw.sidebarCollapsed !== undefined,
+      // Saved before this choice existed: only a stored fold is taken as the owner's own (§98.3 N4). setPrefs saves the
+      // whole object, so a stored "open" may just ride along with another setting and is not a choice.
+      sidebarChosen: raw.sidebarChosen ?? raw.sidebarCollapsed === true,
       closedTrees: Array.isArray(raw.closedTrees) ? raw.closedTrees.filter((t): t is string => typeof t === "string") : [],
       // Someone who already folded a tree shut has made their choice.
       foldersSet: raw.foldersSet === true || (Array.isArray(raw.closedTrees) && raw.closedTrees.length > 0),

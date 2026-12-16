@@ -283,9 +283,9 @@ and §25.7's "with a 30-day sparkline" on the Settings money card.
   cells (12 from 768) rather than rows of 6, so a 120-cell goal is a few rows, not a tall column. The words above it
   ("X: 120 / 500 verified followers") say the number, and the `progressbar` around it keeps its name and value. No
   cell is the accent here: nothing was just added.
-* **M4. No sparkline on the Settings money card.** Each card is the label, the mono figure and the platform's estimate
-  tag; the last 30 days are in the money dashboard's one chart. The data and the "2–3 days behind · checked 2 h ago"
-  line stay.
+* **M4. The Settings money card keeps its sparkline.** Each card is the label, the mono figure and the platform's
+  estimate tag, with the last 30 days as the small line under it (§25.7, the owner's request of 2026-11-18, kept on
+  purpose). The money dashboard's one chart shows the same days. The "2–3 days behind · checked 2 h ago" line stays.
 * **M5. Settings cards use icon tiles.** A group's icon sits on a 56 tile and a section's on a 44 tile (§98.2 P4: the
   row glass, no edge, no shadow), replacing the lit discs. The folder panel marks where you are with a 6 px bone dot
   (the main menu's mark, §98.3), so the screen's one accent thing stays the shell's.
@@ -296,5 +296,13 @@ and §25.7's "with a 30-day sparkline" on the Settings money card.
   your files"); the field's name never changes, so nothing is announced while it types. The AskMark is unchanged.
 * **M7. Not yet** (each lives in a file this part may not touch): the `SAVED` stamp on the Ask key, notifications and
   sound (`AskBranch.tsx`, `NotifyBranch.tsx`, `SoundsBranch.tsx`); folding "not available" places into one quiet line
-  on Settings › Money (`MoneyBranch.tsx`, which still shows several vermilion buttons); All your money's total in the
-  mono face (`contentrewards.css`).
+  on Settings › Money (`MoneyBranch.tsx`, which still shows several vermilion buttons).
+* **M8. All your money and the page titles (review pass, 2026-12-16).** All your money's title is Fraunces 600 at the
+  card-title size, its "Total" label 600, and the total the page's one mono hero figure (700, -0.02em). A place that
+  reports nothing and sent nothing (not available, coming soon) is one quiet line with no fill, its "How" fold and
+  button kept. The money header runs the cards' full width. Page titles have no full stop on every page: "Money",
+  "Yes or no, clip by clip", "Make it yours" (this wins over §92 D7's "Money.").
+* **M9. Section titles and the setup list (review pass).** The display face is for page titles and the hero only:
+  Home's, Library's and Settings' section and card titles are Fraunces 600 at `--fs-h3`, and so are Library's card
+  titles (whole words wrap). Library's big figures sit tight in the mono face like Home's. Every Set up in the setup
+  list is glass, so the page beside it keeps its own one vermilion button (the list itself stays, §98.4 H5).

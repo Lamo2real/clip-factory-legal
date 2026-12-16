@@ -68,7 +68,7 @@ async function open(browser: Browser, size: (typeof SIZES)[number], setupDone: b
         localStorage.setItem("cf.stories.picture", c.toDataURL("image/png"));
       }
       // The owner's own fold, open or folded: a window under 1024 px wide would otherwise start on the rail (§98.3).
-      localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: folded }));
+      localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: folded, sidebarChosen: true }));
       if (done && !sessionStorage.getItem("cf-mock-setup-skipped"))
         sessionStorage.setItem("cf-mock-setup-skipped", JSON.stringify(["youtube", "tiktok", "instagram", "facebook", "x"]));
     },

@@ -492,7 +492,7 @@ export function Review({ jobId }: { jobId: string | null }) {
       <PageHeader
         title={
           <>
-            Yes or <em>no</em>, clip by clip.
+            Yes or <em>no</em>, clip by clip
           </>
         }
         lede={

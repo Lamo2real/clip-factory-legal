@@ -15,7 +15,7 @@ test.describe("on a phone", () => {
   test("field → tree → branch → apple, with breadcrumb and a big Back", async ({ page }) => {
     await page.goto("/settings");
     await settle(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make it yours.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make it yours"); // Titles have no period (§98.4 H6).
     // No folder panel on phones: drill-down pages instead.
     await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeHidden();
 
