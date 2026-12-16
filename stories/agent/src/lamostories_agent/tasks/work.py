@@ -19,7 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from lamostories_agent import models
+from lamostories_agent import keys, models
 
 from .ask import is_owner_error, owner_sentence
 from .common import Refused, Superseded, TaskFailed, log, now_iso, owned, ws_pk
@@ -128,7 +128,7 @@ def merge_override(first: Any, second: Any) -> dict[str, Any] | None:
 
 def agent_off(svc: Services, pk: str, agent_id: str) -> str | None:
     """The owner's sentence when the agent is switched off (§45.26), else None."""
-    item = svc.store.get(pk, f"AGENT#{agent_id}")
+    item = svc.store.get(pk, keys.agent_sk(agent_id))
     if item is not None and item.get("active") is False:
         name = str(item.get("name") or _agent_name(agent_id))
         return f"{name} is switched off. Switch it on in Clips Funded › Settings › Agents."
@@ -167,7 +167,7 @@ async def run_task(svc: Services, payload: dict[str, Any], *, kinds: tuple[str, 
     try:
         pk = ws_pk(user_id, workspace_id)
     except ValueError:
-        log("warning", "stories.task_bad_payload", task=task_id)
+        log("warn", "stories.task_bad_payload", task=task_id)
         return "skipped"
     sk = f"TASK#{task_id}"
     item = await asyncio.to_thread(svc.store.get, pk, sk)

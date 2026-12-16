@@ -28,6 +28,7 @@ from types import TracebackType
 from typing import Final
 
 from . import config
+from .proc import reap
 from .util import log
 
 Resolver = Callable[[str], list[str]]
@@ -111,9 +112,7 @@ class Guard:
         self._close_all()
         for task in list(self._tasks):
             task.cancel()
-        for task in list(self._tasks):
-            with contextlib.suppress(BaseException):
-                await task
+        await reap(list(self._tasks))
         if self._server is not None:
             with contextlib.suppress(Exception):
                 await asyncio.wait_for(self._server.wait_closed(), 5)

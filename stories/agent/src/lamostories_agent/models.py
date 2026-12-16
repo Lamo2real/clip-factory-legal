@@ -199,7 +199,7 @@ class ModelClient(Protocol):
         ...
 
 
-# --- the Bedrock client (builder E) ------------------------------------------------------------------------------
+# --- the Bedrock client ----------------------------------------------------------------------------------------
 
 ANSWER_TOOL = "submit_answer"
 ANSWER_NUDGE = f"Answer only by calling the {ANSWER_TOOL} tool once, with every required field."

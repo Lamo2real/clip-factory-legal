@@ -47,7 +47,7 @@ def engine_sound_check(env: TaskEnv) -> Outcome:
         or not in_workspace(key, env.user_id, env.workspace_id)
         or not key.startswith(sounds)
     ):
-        log("warning", "stories.engine_check_bad_input", task=env.ctx.task_id)
+        log("warn", "stories.engine_check_bad_input", task=env.ctx.task_id)
         raise TaskFailed(BAD_INPUT)
     content_type = str(inp.get("contentType") or "").lower()
     # the type decides (audio/webm is a sound); the file ending only when the type is missing
@@ -67,7 +67,7 @@ def _check(env: TaskEnv, sid: str, key: str, video: bool, work: Path) -> dict[st
     try:
         s3.download_file(bucket, key, str(upload))  # streamed to disk: a video may be 500 MB
     except Exception as e:
-        log("warning", "stories.engine_check_unread", task=env.ctx.task_id, error=type(e).__name__)
+        log("warn", "stories.engine_check_unread", task=env.ctx.task_id, error=type(e).__name__)
         return {"problem": "unreadable"}
     source = upload
     if video:
@@ -147,7 +147,7 @@ def _run(*argv: str) -> subprocess.CompletedProcess[bytes]:
     except (OSError, subprocess.TimeoutExpired) as e:
         raise Unreadable(type(e).__name__) from e
     if done.returncode != 0:
-        log("warning", "stories.engine_check_ffmpeg", tool=Path(argv[0]).name, code=done.returncode,
+        log("warn", "stories.engine_check_ffmpeg", tool=Path(argv[0]).name, code=done.returncode,
             detail=done.stderr.decode("utf-8", "replace")[-400:])  # fmt: skip
         raise Unreadable(str(done.returncode))
     return done
@@ -193,4 +193,4 @@ def _delete(env: TaskEnv, found: list[str]) -> None:
             for k in found:
                 s3.delete_object(Bucket=bucket, Key=k)
     except Exception as e:
-        log("warning", "stories.engine_check_delete_failed", count=len(found), error=type(e).__name__)
+        log("warn", "stories.engine_check_delete_failed", count=len(found), error=type(e).__name__)

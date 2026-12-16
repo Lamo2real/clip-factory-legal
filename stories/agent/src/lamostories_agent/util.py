@@ -10,9 +10,11 @@ import re
 import sys
 import time
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+Level = Literal["info", "warn", "error"]  # the monitoring filter matches $.level = "error"
 
 
 def ulid(now_ms: int | None = None, rand: bytes | None = None) -> str:
@@ -43,7 +45,7 @@ def redact_urls(text: str) -> str:
     return _URL_LOGIN.sub(r"\1<redacted>@", _AMZ_PARAM.sub(r"\1=<redacted>", text))
 
 
-def log(level: str, event: str, **fields: Any) -> None:
+def log(level: Level, event: str, **fields: Any) -> None:
     """One JSON line per event on stdout (AgentCore ships it to the runtime's log group); strings are redacted."""
     fields = {k: redact_urls(v) if isinstance(v, str) else v for k, v in fields.items()}
     line = {"level": level, "event": event, "time": now_iso(), **fields}

@@ -13,6 +13,8 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from .util import log
+
 MAX_BYTES = 8000
 LAST_EPISODES = 5
 EARLIER_TITLES = 20
@@ -55,7 +57,8 @@ def car_words(car: Any) -> str:
         from .tasks.characters import car_words as words  # on first use, so importing the writer does not load tasks
 
         return str(words(car))[:80] or "a car"
-    except Exception:
+    except Exception as e:
+        log("warn", "stories.car_words_failed", error=type(e).__name__)
         return "a car"
 
 

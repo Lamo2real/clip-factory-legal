@@ -8,7 +8,7 @@ Actions (``POST /invocations``, answered ``{"accepted": true, "id"}`` at once, t
 * ``check_models { userId, workspaceId, taskId }``: the ``TASK#`` of kind ``check_models`` (one tiny real call per
   model, ``MODELSTATUS#`` written).
 
-Every model call goes through builder E's ``ModelClient`` (the owner's model and effort, the agent's instructions and
+Every model call goes through the shared ``ModelClient`` (the owner's model and effort, the agent's instructions and
 enabled skills, the memory, usage and model status; never another model).
 """
 

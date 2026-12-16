@@ -180,7 +180,7 @@ class Workspace:
     def _owned(self, item: dict[str, Any] | None) -> dict[str, Any] | None:
         if item is None:
             return None
-        if item.get("userId") not in (None, self.user_id) or item.get("workspaceId") not in (None, self.workspace_id):
+        if not keys.owned(item, self.user_id, self.workspace_id, allow_missing=True):
             log("error", "stories.foreign_item", sk=item.get("sk"))
             return None
         return item

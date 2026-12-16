@@ -26,7 +26,7 @@ from typing import Any
 
 from lamostories_agent import config, maker_check, models
 
-from .ask import named, owner_sentence, usage_of, user
+from .ask import owner_sentence, usage_of, user
 from .common import Superseded, TaskFailed, clip, log, now_iso
 from .services import accepts
 from .store import Expr
@@ -34,8 +34,7 @@ from .work import Outcome, TaskEnv
 
 OK_LINE = "It answered. Ready to use."
 NOT_SENT = "Checking the models did not finish. Tap Try again."
-NOT_A_CALL = frozenset({"AgentOff", "EffortUnavailable", "TaskFailed"})
-REFUSALS = frozenset({"ModelRefused"})
+NOT_A_CALL: tuple[type[BaseException], ...] = (models.AgentOff, models.EffortUnavailable, TaskFailed)
 PROMPT = "This is an availability check from Clips Funded. Reply with the one word: ok"
 # A model that takes tools is checked with one tiny tool (automatic choice), streamed as the chat calls it, so a model
 # Bedrock refuses tools for (some only while streaming) shows that sentence here, never "Works" (§45.36 E6).
@@ -71,7 +70,7 @@ def model_answered(e: BaseException) -> bool:
     then the model's status is left as it is. An effort Bedrock itself refused (``sent``) is a real call."""
     if any(getattr(x, "sent", False) is True for x in _chain(e)):
         return True
-    if named(e, NOT_A_CALL):
+    if isinstance(e, NOT_A_CALL):
         return False
     for x in _chain(e):
         if _bedrock_code(x) or getattr(x, "status", None) in ("denied", "not_found", "error"):
@@ -241,10 +240,10 @@ def check_models(env: TaskEnv) -> Outcome:
             usage = usage_of(reply)
         except Exception as e:
             usage = {"input": 0, "output": 0}
-            if named(e, REFUSALS):  # a refusal is an answer: the model is there and may be used
+            if isinstance(e, models.ModelRefused):  # a refusal is an answer: the model is there and may be used
                 status, line = "ok", OK_LINE
             elif not model_answered(e):
-                log("warning", "stories.model_check_not_sent", model=key, error=type(e).__name__)
+                log("warn", "stories.model_check_not_sent", model=key, error=type(e).__name__)
                 raise TaskFailed(owner_sentence(e) or NOT_SENT) from e
             else:
                 status = classify(e)

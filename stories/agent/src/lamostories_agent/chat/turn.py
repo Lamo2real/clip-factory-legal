@@ -1,7 +1,7 @@
 """One answer of the creative chat: ``chat_turn { userId, workspaceId, convId, msgId }`` (docs/CONTRACTS.md §45.27).
 
 The API wrote the owner's message and this answer ``pending`` (with its ``sessionId``, ``heartbeatAt`` and the
-owner's ``requested`` override). The creative director answers through builder E's model client with Lamo Stories'
+owner's ``requested`` override). The creative director answers through the shared model client with Lamo Stories'
 tools only (``chat.tools``); its text is written into the answer as it streams, at most every 0.5 s (``streaming``,
 each write also a heartbeat), and the answer ends ``done`` with its buttons, the effective model and effort and the
 usage, or ``failed`` with one plain sentence. Stop (``stopped``) or the API's fence refuses the next write and the
@@ -20,13 +20,12 @@ import threading
 import time
 from typing import Any
 
-from lamostories_agent import models
+from lamostories_agent import keys, models
 from lamostories_agent.tasks import ideas
 from lamostories_agent.tasks.ask import (
     REFUSED,
     assistant_turn,
     is_model_problem,
-    named,
     owner_sentence,
     tool_calls,
     usage_of,
@@ -54,7 +53,7 @@ NO_TOOLS = (
     "This model can only talk here. It can't use Clips Funded's tools, so it can't look at your ideas or "
     "characters or give you buttons. To get those, pick a Claude model in Clips Funded › Settings › AI."
 )
-STOPS_THE_TURN = frozenset({"ModelUnavailable", "EffortUnavailable", "AgentOff"})
+STOPS_THE_TURN: tuple[type[BaseException], ...] = (models.ModelUnavailable, models.EffortUnavailable, models.AgentOff)
 
 CHAT_BRIEF = """Clips Funded studio notes for the creative chat (from the app, not the owner):
 - You can look things up and draft with your tools: ideas, characters, stories and their storyboards, reference video analyses. You may create or update ideas and remember short facts the owner wants kept.
@@ -72,7 +71,7 @@ def merged_override(requested: Any, conversation: dict[str, Any]) -> dict[str, A
 class Stream:
     """The answer's text as it arrives, written at most every ``every_s`` seconds (each write also a heartbeat).
 
-    The client's ``on_text`` gets the current round's text **so far** (builder E's ConverseStream client; after a
+    The client's ``on_text`` gets the current round's text **so far** (the ConverseStream client; after a
     temporary error it starts that round again from the beginning), so each call replaces the round's text instead of
     adding to it. The earlier rounds of the tool loop stay, each its own paragraph."""
 
@@ -177,9 +176,9 @@ class Turn:
         try:
             done = history.compact(self._summarize, msgs, summary)
         except Exception as e:
-            if isinstance(e, Superseded) or named(e, STOPS_THE_TURN):  # the answer itself would fail the same way
+            if isinstance(e, (Superseded, *STOPS_THE_TURN)):  # the answer itself would fail the same way
                 raise
-            log("warning", "stories.compaction_failed", conv=self.conv_id, error=type(e).__name__)
+            log("warn", "stories.compaction_failed", conv=self.conv_id, error=type(e).__name__)
             return msgs[-history.COMPACT_MESSAGES :], summary
         if done is None:
             return msgs, summary
@@ -365,8 +364,9 @@ async def run_turn(svc: Services, payload: dict[str, Any]) -> str:
     try:
         pk = ws_pk(user_id, workspace_id)
     except ValueError:
+        log("warn", "stories.turn_bad_ids", conv=conv_id[:40])
         return "skipped"
-    sk = f"MSG#{conv_id}#{msg_id}"
+    sk = keys.msg_sk(conv_id, msg_id)
     msg = await asyncio.to_thread(svc.store.get, pk, sk)
     if (
         not msg

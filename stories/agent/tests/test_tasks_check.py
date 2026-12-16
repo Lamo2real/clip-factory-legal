@@ -58,16 +58,8 @@ def test_check_models_calls_each_model_by_name_and_writes_its_status(tmp_path: P
     assert all(c["extra"] == {"allow_inactive": True} for c in model.calls)  # whichever agents are switched on
 
 
-class AgentOff(Exception):
-    """Like builder E's ``models.AgentOff``: raised before anything is sent."""
-
-
-class ModelRefused(Exception):
-    """Like builder E's ``models.ModelRefused``."""
-
-
 def test_a_failure_that_sent_nothing_fails_the_check_and_leaves_every_status(tmp_path: Path) -> None:
-    off = AgentOff("Creative director is switched off. Switch it on in Clips Funded › Settings › Agents.")
+    off = models.AgentOff("Creative director is switched off. Switch it on in Clips Funded › Settings › Agents.")
     svc, db, _ = services(tmp_path, FakeModel(off))
     db.seed(task_item("T1", "check_models"))
     db.seed({"pk": PK, "sk": "MODELSTATUS#fable-5-2", "type": "ws_modelstatus", "status": "ok", "line": "old"})
@@ -90,7 +82,7 @@ def test_a_refusal_is_an_answer_and_a_client_without_allow_inactive_is_called_pl
                      on_text=None):  # fmt: skip
             return super().complete(ctx, task=task, messages=messages, override=override, max_tokens=max_tokens)
 
-    model = Plain(ModelRefused("Claude Haiku 5.5 said no to this request."))
+    model = Plain(models.ModelRefused("Claude Haiku 5.5 said no to this request."))
     svc, db, _ = services(tmp_path, model)
     db.seed(task_item("T1", "check_models", input={"models": ["haiku-5-5"]}))
     assert run(svc) == "done"

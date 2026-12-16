@@ -6,7 +6,7 @@ is ignored; ``cancel`` stops it (its Deno, rasterizer and ffmpeg processes die w
 ``HealthyBusy``; ``shutdown`` cancels everything when the container stops (the job is then failed by the API's
 stale-heartbeat fence and "Try again" resumes from its first unfinished step, because finished steps' files stay).
 
-``register`` adds this builder's actions: ``process_story``, ``process_portrait``, ``process_reference``,
+``register`` adds the job actions: ``process_story``, ``process_portrait``, ``process_reference``,
 ``fetch_reference`` (§45.40: ``{userId, workspaceId, refId, jobId}``, a reference video from its link),
 ``provider_check`` (Try it, §45.35 D2, §45.37 G7: ``{userId, workspaceId, jobId, providerId?}``, ``providerId``
 ``luma-ray`` when left out) and ``cancel``. Each runs as the session AgentCore invoked it in (``sessionId``, from the session header): every write is
