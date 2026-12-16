@@ -1,5 +1,5 @@
 {
- "version": "5506478ae370",
+ "version": "05eba35b49a0",
  "parts": [
   {
    "id": "app-map",
@@ -1911,7 +1911,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 4980
+   "chars": 4987
   },
   {
    "id": "ux-sounds",
