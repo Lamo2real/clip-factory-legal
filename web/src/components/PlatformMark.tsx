@@ -1,8 +1,11 @@
-// Simplified, single-colour platform marks so they sit in the palette instead of fighting it.
+// Simplified, single-colour platform marks so they sit in the palette instead of fighting it. With `tile`, the mark
+// sits in the reel's square icon tile (CONTRACTS §98.2, §98.6) instead of a round disc: the row glass step, no border,
+// no shadow, the mark keeping its own colour inside it.
 import type { ReactNode } from "react";
 import type { Platform, SourcePlatform } from "../api/types.ts";
 import { PLATFORM_LABEL } from "../lib/format.ts";
 import { Icon } from "./Icon.tsx";
+import { IconTile, type TileSize } from "./reel/IconTile.tsx";
 
 type Mark = Platform | SourcePlatform;
 
@@ -50,7 +53,18 @@ const SHAPES: Record<Exclude<Mark, "upload">, ReactNode> = {
   x: <path d="M4 4h4.6l3.9 5.4L17.2 4h2.3l-6 7 6.5 9h-4.6l-4.2-5.8L6.1 20H3.8l6.4-7.3L4 4Z" fill="currentColor" />,
 };
 
-export function PlatformMark({ platform, size = 22, title }: { platform: Mark; size?: number; title?: string }) {
+/** The mark's size inside each tile: the tile's own icon size (reel.css .icon-tile--N > svg). */
+const TILE_MARK: Record<TileSize, number> = { 28: 16, 40: 20, 44: 22, 56: 26, 96: 40 };
+
+export function PlatformMark({ platform, size = 22, title, tile }: { platform: Mark; size?: number; title?: string; tile?: TileSize }) {
+  if (tile) {
+    // The tile carries the name (role="img") when there is one; the mark inside is then only a picture.
+    return (
+      <IconTile size={tile} label={title} className="mark-tile">
+        <PlatformMark platform={platform} size={TILE_MARK[tile]} />
+      </IconTile>
+    );
+  }
   if (platform === "upload") return <Icon name="upload" size={size} />;
   return (
     <svg

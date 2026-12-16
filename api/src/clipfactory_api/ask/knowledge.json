@@ -1,5 +1,5 @@
 {
- "version": "701da7313274",
+ "version": "5f1097d71f18",
  "parts": [
   {
    "id": "app-map",
@@ -615,7 +615,7 @@
    "id": "contracts-98",
    "title": "CONTRACTS: 98. The reel look, made the app's own (owner request, 2026-12-16)",
    "line": "The owner (16 Dec): \"make sure to use the same UI and UX and animations as the video but make sure its tailored",
-   "chars": 13428
+   "chars": 16704
   },
   {
    "id": "adr-01",

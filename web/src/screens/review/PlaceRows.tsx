@@ -249,7 +249,7 @@ export function PlaceRows({
             }}
           >
             <summary className="place-row__summary">
-              <PlatformMark platform={p} size={20} />
+              <PlatformMark platform={p} tile={40} />
               <span className="place-row__words">
                 <span className="place-row__title">
                   {/* X's mark already reads "X": its name is for screen readers only (no "X X"). */}
