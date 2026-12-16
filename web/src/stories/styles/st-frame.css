@@ -537,6 +537,6 @@
 
 /* Keyboard focus on the frame's controls: the cream and orange ring (light, never an outline). */
 :is(.st-rail__item, .st-tabbar__item, .st-more__item, .st-brand, .st-skip):focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }

@@ -223,7 +223,19 @@ export function AgentsSection({ ws }: { ws: string }) {
   const agent = agents.find((a) => a.agentId === picked) ?? agents[0];
 
   if (!ai.data) return ai.error ? <Failed message={ai.error} onRetry={() => void ai.reload()} /> : <Loading label="Opening the agents…" />;
-  if (!agent) return <Empty title="No agents yet">They are made the first time Clips Funded opens. Reload the page.</Empty>;
+  if (!agent)
+    return (
+      <Empty
+        title="No agents yet"
+        action={
+          <Btn main onClick={() => void ai.reload()}>
+            Try again
+          </Btn>
+        }
+      >
+        They are made the first time Clips Funded opens.
+      </Empty>
+    );
   const data = ai.data;
   const save = async (patch: Parameters<typeof ai.saveAgent>[1], el?: HTMLElement | null) => {
     const out = await ai.saveAgent(agent.agentId, patch);

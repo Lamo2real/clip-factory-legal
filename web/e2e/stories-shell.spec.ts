@@ -935,7 +935,7 @@ test.describe("the pages", () => {
     await yt.locator(".st-conn__more > summary").click();
     await yt.getByRole("button", { name: "Disconnect" }).click();
     await yt.getByRole("button", { name: "Yes, disconnect" }).click();
-    await expect(page.getByText("To remove Clip Factory from this account completely, remove the app in the account's own settings.")).toBeVisible();
+    await expect(page.getByText("The account may still list Clip Factory's app, which Clips Funded borrows.")).toBeVisible();
     await expect(yt.locator(".st-chip").first()).toHaveText("Not connected");
   });
 

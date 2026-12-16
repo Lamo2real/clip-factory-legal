@@ -1,6 +1,6 @@
 // A pill chip: the chosen one solid cream with espresso words, the others glass. A button by default; `as="span"`
 // for a pill that only shows a state. For a pick-one bar, give each pill role="radio" and aria-checked.
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "./cx.ts";
 
 export interface GlassPillProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -10,6 +10,8 @@ export interface GlassPillProps extends ButtonHTMLAttributes<HTMLButtonElement> 
   /** an icon before the words (decorative) */
   icon?: ReactNode;
   as?: "button" | "span";
+  /** the button itself (a tab row moves the keyboard focus between its pills) */
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }
 

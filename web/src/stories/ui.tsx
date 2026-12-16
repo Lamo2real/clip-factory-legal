@@ -18,6 +18,7 @@ import { storiesBehind, useAppActive } from "./pane.tsx";
 import { useStLeave } from "./motion.ts";
 import { storiesReduceMotion, storiesSound } from "./prefs.ts";
 import { isSocialHref } from "./skips.ts";
+import { useRoving } from "./roving.ts";
 import type { Onboarding, Platform, StoriesDashboard, Story, StoryStatus } from "./api/types.ts";
 
 // ---------- Buttons, cards, chips ----------
@@ -184,12 +185,21 @@ export function StPick<T extends string>({
   stack?: boolean;
   disabled?: boolean;
 }) {
+  // One Tab stop (the chosen option), the arrow keys move and choose (CONTRACTS §95).
+  const roving = useRoving(
+    options.map((o) => o.value),
+    value,
+    (v) => {
+      if (!disabled) onChange(v);
+    },
+  );
   return (
     <div className={`st-pick${stack ? " st-pick--stack" : ""}`} role="radiogroup" aria-label={label}>
       <Glide active=".st-pick__opt.is-on" className="glide--st" />
-      {options.map((o) => (
+      {options.map((o, i) => (
         <button
           key={o.value}
+          {...roving(i)}
           type="button"
           role="radio"
           aria-checked={o.value === value}
@@ -403,11 +413,11 @@ export class StBoundary extends Component<{ resetKey: string; children: ReactNod
     if (!this.state.failed) return this.props.children;
     return (
       <section className="st-page">
-        <h1 className="sr-only">Something went wrong on this page</h1>
+        <h1 className="sr-only">This page broke</h1>
         <StEmpty
           mood="oops"
           tone="coral"
-          title="Oops, this page tripped over"
+          title="This page broke"
           action={
             <>
               <StButton main onClick={() => this.setState({ failed: false })}>
@@ -418,7 +428,7 @@ export class StBoundary extends Component<{ resetKey: string; children: ReactNod
             </>
           }
         >
-          Tap Try again. If it trips again, go to the dashboard.
+          Tap Try again, or go to the dashboard.
         </StEmpty>
       </section>
     );

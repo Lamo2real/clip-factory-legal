@@ -184,7 +184,7 @@
   background: var(--st-fill-well-hover);
 }
 .st-input:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 .st-input[aria-invalid="true"] {

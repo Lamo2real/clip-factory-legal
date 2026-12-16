@@ -1,13 +1,20 @@
-// Usage and cost for the last 30 days (docs/CONTRACTS.md §45.25 "Usage and cost", §45.29 AI): tokens and cost per
+// Usage and cost for the last 30 days (docs/CONTRACTS.md §45.25 "Usage and cost", §45.29 AI): words and cost per
 // model, and per day (a bar for each day, one colour per model, with every number in the list under it). A model with
-// no known price shows tokens only, "No price set."; a price the owner typed is marked as his.
+// no known price shows words only, "No price set."; a price the owner typed is marked as his. On screen the counts are
+// words (about 3 words for every 4 tokens); the exact token counts are under Technical details (§95 K6).
 import { useState } from "react";
 import type { ModelInfo, UsageSummary } from "../api/types.ts";
 import { Btn, Chip, dayLabel, Empty, money, SetCard, tokens } from "./bits.tsx";
+import { StTech } from "../ui.tsx";
 
 const DAY_MS = 86_400_000;
 /** One colour per model, in the order the totals list them (marks only, never words). */
 const SWATCH = ["st-stg-sw--sun", "st-stg-sw--sky", "st-stg-sw--mint", "st-stg-sw--coral", "st-stg-sw--cream", "st-stg-sw--lilac"];
+
+/** About how many words `n` tokens are (3 words for every 4 tokens), in the same short form ("12k"). */
+export function words(n: number): string {
+  return tokens(Math.round(n * 0.75));
+}
 
 function costText(cost: number | null, currency: string | null): string {
   return cost === null || !currency ? "No price set." : money(cost, currency);
@@ -40,11 +47,11 @@ export function UsageCard({ usage, models, error }: { usage: UsageSummary | null
     <SetCard
       title="Usage and cost, last 30 days"
       icon="coin"
-      lede="Tokens are bits of words. Costs use each model's price."
+      lede="Costs use each model's price."
       tone="mint"
     >
       {error && !usage ? <p className="st-stg-small">{error}</p> : null}
-      {usage && !totals.length ? <Empty title="No AI work yet" mood="sleepy">Tokens and costs show here after the first idea, chat or video.</Empty> : null}
+      {usage && !totals.length ? <Empty title="No AI work yet" mood="sleepy">Words and costs show here after the first idea, chat or video.</Empty> : null}
       {totals.length ? (
         <>
           <p className="st-stg-total">
@@ -59,7 +66,7 @@ export function UsageCard({ usage, models, error }: { usage: UsageSummary | null
                   <span className={`st-stg-sw ${swatch(t.model)}`} aria-hidden="true" />
                   <span className="st-stg-usage__name">{label(t.model)}</span>
                   <span className="st-stg-usage__tokens">
-                    {tokens(t.input)} in · {tokens(t.output)} out
+                    {words(t.input)} words in · {words(t.output)} out
                   </span>
                   <span className="st-stg-usage__cost">
                     {costText(t.cost, t.currency)}
@@ -72,13 +79,13 @@ export function UsageCard({ usage, models, error }: { usage: UsageSummary | null
           <div
             className="st-stg-chart"
             role="img"
-            aria-label={`Tokens used each day for the last 30 days.${busiest ? ` The busiest day was ${dayLabel(busiest.day)}, with ${tokens(busiest.n)} tokens.` : ""}`}
+            aria-label={`Words used each day for the last 30 days.${busiest ? ` The busiest day was ${dayLabel(busiest.day)}, with about ${words(busiest.n)} words.` : ""}`}
           >
             {days.map((d) => {
               const rows = byDay.get(d) ?? [];
               const total = rows.reduce((a, m) => a + m.input + m.output, 0);
               return (
-                <span key={d} className="st-stg-chart__day" title={`${dayLabel(d)}: ${tokens(total)} tokens`}>
+                <span key={d} className="st-stg-chart__day" title={`${dayLabel(d)}: about ${words(total)} words`}>
                   <span className="st-stg-chart__stack" style={{ height: `${Math.max(total ? 4 : 0, (total / peak) * 100)}%` }}>
                     {rows
                       .slice()
@@ -106,7 +113,7 @@ export function UsageCard({ usage, models, error }: { usage: UsageSummary | null
                   <ul className="st-stg-days__models">
                     {d.byModel.map((m) => (
                       <li key={m.model}>
-                        {label(m.model)}: {tokens(m.input)} in · {tokens(m.output)} out · {costText(m.cost, m.currency)}
+                        {label(m.model)}: {words(m.input)} words in · {words(m.output)} out · {costText(m.cost, m.currency)}
                       </li>
                     ))}
                   </ul>
@@ -114,6 +121,15 @@ export function UsageCard({ usage, models, error }: { usage: UsageSummary | null
               ))}
             </ul>
           ) : null}
+          <StTech>
+            <ul className="st-stg-small" aria-label="Exact tokens, each model">
+              {totals.map((t) => (
+                <li key={t.model}>
+                  {label(t.model)}: {t.input.toLocaleString("en-GB")} tokens in · {t.output.toLocaleString("en-GB")} tokens out
+                </li>
+              ))}
+            </ul>
+          </StTech>
         </>
       ) : null}
     </SetCard>

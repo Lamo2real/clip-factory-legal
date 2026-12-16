@@ -118,7 +118,7 @@
 }
 
 .st-s-back:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -221,7 +221,7 @@
 
 .st-studio .st-btn:focus-visible,
 .st-s-sheet .st-btn:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -316,7 +316,7 @@
 }
 
 .st-s-iconbtn:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -584,7 +584,7 @@
 }
 
 .st-s-input:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   background: var(--st-fill-well-hover);
   box-shadow:
     inset 0 2px 10px -2px rgb(var(--st-shadow-rgb) / 0.55),
@@ -987,7 +987,7 @@
 }
 
 .st-s-range:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .st-s-range:focus-visible::-webkit-slider-thumb {
@@ -1048,7 +1048,7 @@
 }
 
 .st-s-chipbtn:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
