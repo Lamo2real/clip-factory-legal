@@ -177,21 +177,30 @@ test("the shared confirm sheet dims the whole screen, not just the form (F002)",
   expect(box).toMatchObject({ parent: "BODY", x: 0, y: 0, w: box.vw, h: box.vh, covered: true });
 });
 
-// Owner request (2026-11-20): the video sits still in the middle of its card, on the card's vertical centre line, and
-// scrolls with the page: never sticky, never fixed. Narrow cards (phones, and windows where the card is under 820 px)
-// stack it under the title instead (CONTRACTS §12.4).
-async function videoPlacement(page: Page) {
-  const card = page.locator(".review-card").first();
+// Owner request (2026-12-16, CONTRACTS §101, replacing 2026-11-20's "never sticky"): beside the words the clip stays in
+// the middle of the screen while you read its card, from the card's top until the card's end reaches it, then leaves
+// with its card and the next card's clip does the same. Narrow cards (phones) stack it under the title, never sticky.
+async function videoPlacement(page: Page, n = 0) {
+  const card = page.locator(".review-card").nth(n);
   return card.evaluate((c) => {
     const box = (sel: string) => c.querySelector(sel)!.getBoundingClientRect();
     const m = box(".review-card__media");
+    const v = box(".player");
     const k = c.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(c).paddingBottom);
     return {
       twoColumns: getComputedStyle(c).gridTemplateColumns.trim().split(/\s+/).length === 2,
-      position: getComputedStyle(c.querySelector(".review-card__media")!).position,
-      offCentre: Math.abs(m.y + m.height / 2 - (k.y + k.height / 2)),
+      position: getComputedStyle(c.querySelector(".review-card__stick")!).position,
       left: m.x + m.width <= k.x + k.width / 2,
-      topInCard: m.y - k.y,
+      // How far the clip's centre is from the screen's.
+      offScreenCentre: Math.abs(v.top + v.height / 2 - innerHeight / 2),
+      cardTop: k.top,
+      cardInnerBottom: k.bottom - pad,
+      cardHeight: k.height,
+      vidTop: v.top,
+      vidBottom: v.bottom,
+      vidHeight: v.height,
+      pageTop: k.top + scrollY,
       headBottom: box(".review-card__head").bottom,
       // On a phone the body is drawn as its parts alone (display: contents, §94 D1): its top is its first part's (the
       // Upload row, pinned above the tab bar, is a later part).
@@ -206,31 +215,52 @@ async function videoPlacement(page: Page) {
   });
 }
 
+const scrollPage = async (page: Page, y: number) => {
+  await page.evaluate((to) => window.scrollTo(0, to), Math.max(0, Math.round(y)));
+  await page.waitForTimeout(250);
+};
+
 for (const size of [
   { width: 1000, height: 650 },
   { width: 1440, height: 900 },
   { width: 1700, height: 1000 },
 ]) {
-  test(`review at ${size.width}x${size.height}: the video is never sticky; beside the words it is centred in its card`, async ({ page }) => {
+  test(`review at ${size.width}x${size.height}: beside the words the video stays in the middle of the screen through its card`, async ({ page }) => {
     await page.setViewportSize(size);
     await openReview(page);
-    const before = await videoPlacement(page);
-    expect(["static", "relative"]).toContain(before.position);
-    if (size.width >= 1700) expect(before.twoColumns).toBe(true);
-    if (before.twoColumns) {
-      expect(before.left).toBe(true);
-      expect(before.offCentre).toBeLessThanOrEqual(4);
-    } else {
-      expect(before.mediaTop).toBeGreaterThanOrEqual(before.headBottom - 1);
-      expect(before.mediaBottom).toBeLessThanOrEqual(before.bodyTop + 1);
+    const first = await videoPlacement(page);
+    if (size.width >= 1700) expect(first.twoColumns).toBe(true);
+    if (!first.twoColumns) {
+      expect(first.position).toBe("static");
+      expect(first.mediaTop).toBeGreaterThanOrEqual(first.headBottom - 1);
+      expect(first.mediaBottom).toBeLessThanOrEqual(first.bodyTop + 1);
+      return;
     }
-    // Scrolling moves the video with its card, never pins it.
-    await page.mouse.move(size.width / 2, size.height / 2);
-    await page.mouse.wheel(0, 400);
-    await page.waitForTimeout(500);
-    const after = await videoPlacement(page);
-    expect(Math.abs(after.topInCard - before.topInCard)).toBeLessThanOrEqual(1);
-    if (after.twoColumns) expect(after.offCentre).toBeLessThanOrEqual(4);
+    expect(first.left).toBe(true);
+    expect(first.position).toBe("sticky");
+    // The mock's cards are taller than the screen, so the clip has room to follow.
+    expect(first.cardHeight).toBeGreaterThan(size.height);
+    // Card top, middle and near its end: the clip is on the screen's centre line and inside its card.
+    for (const at of [first.pageTop - 20, first.pageTop + first.cardHeight / 2 - size.height / 2, first.pageTop + first.cardHeight - size.height + 40]) {
+      await scrollPage(page, at);
+      const p = await videoPlacement(page);
+      expect(p.offScreenCentre).toBeLessThanOrEqual(2);
+      expect(p.vidTop).toBeGreaterThanOrEqual(p.cardTop);
+      expect(p.vidBottom).toBeLessThanOrEqual(p.cardInnerBottom + 1);
+    }
+    // The handover: the card's end has reached the clip, so it leaves with its card (resting on the card's end, above
+    // the screen's centre), never over the next card, whose own clip is still in its place.
+    await scrollPage(page, first.pageTop + first.cardHeight - size.height / 3);
+    const leaving = await videoPlacement(page);
+    const next = await videoPlacement(page, 1);
+    expect(Math.abs(leaving.vidBottom - leaving.cardInnerBottom)).toBeLessThanOrEqual(1);
+    expect(leaving.vidTop + leaving.vidHeight / 2).toBeLessThan(size.height / 2 - 4);
+    expect(leaving.vidBottom).toBeLessThanOrEqual(next.cardTop);
+    // Further on, the next card's clip takes over on the centre line.
+    await scrollPage(page, next.pageTop + 100);
+    const taken = await videoPlacement(page, 1);
+    expect(taken.offScreenCentre).toBeLessThanOrEqual(2);
+    expect(taken.vidTop).toBeGreaterThanOrEqual(taken.cardTop);
   });
 }
 
@@ -239,6 +269,7 @@ test("review at 390x844: the video stays at the top of the card, under its title
   await openReview(page);
   const at = await videoPlacement(page);
   expect(at.twoColumns).toBe(false);
+  expect(at.position).toBe("static");
   expect(at.mediaTop).toBeGreaterThanOrEqual(at.headBottom - 1);
   expect(at.mediaBottom).toBeLessThanOrEqual(at.bodyTop + 1);
 });

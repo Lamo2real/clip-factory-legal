@@ -198,8 +198,8 @@ not, so the page said "This computer can't show see-through" on macOS 27 with Li
     "Posting as <nickname>" (TikTok's rules). Review's launcher keeps clear of the rows (`data-help-dodge`).
   * The card goes two-column (video left) only when the card itself is at least 820 px wide (container query on
     `.review-list__item`, never a window media query), so the decision column never drops below about 400 px.
-    In two columns the video sits on the card's vertical centre line beside the words (`align-self: center`) and
-    scrolls with the page: never sticky, never fixed (owner request, 2026-11-20). Phones keep it at the top.
+    In two columns the video stays in the middle of the screen while you read its card, then leaves with its card
+    (§101, which replaces 2026-11-20's "never sticky"). Phones keep it at the top, never sticky.
     Throw away and Keep share the row; once they wrap, each fills the row (`flex: 1 1 140px`, at most 260 px), so
     they line up. The source line's link icon sits inside the link and stays beside its words.
   * Thrown-away clips are kept in a module-level store (`web/src/lib/throwAways.ts`) while their 8 s Undo runs and

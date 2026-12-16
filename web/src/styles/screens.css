@@ -1544,10 +1544,10 @@
     row-gap: var(--s5);
     align-items: start;
   }
-  /* The video sits still in the middle of its card, on the card's vertical centre line beside the words, and scrolls
-     with the page like everything else: never sticky, never fixed (owner, 2026-11-20). Phones keep it at the top. */
+  /* The clip's column runs the card's whole height; the clip in it stays in the middle of the screen while you read
+     its card (review.css, §101). Phones keep it at the top. */
   .review-card__media {
-    align-self: center;
+    align-self: stretch;
   }
 }
 .player {
