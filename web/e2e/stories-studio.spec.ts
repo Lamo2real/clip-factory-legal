@@ -100,7 +100,8 @@ async function audit(page: Page, label: string, phone: boolean): Promise<string[
       const cursor = getComputedStyle(e).cursor;
       if (cursor !== "default" && cursor !== "auto") found.push(`"${name}" changes the cursor (${cursor})`);
     }
-    for (const bar of document.querySelectorAll(".st-studio [role=radiogroup]")) if (!bar.querySelector(":scope > .glide")) found.push(`a pick-one bar without its sliding highlight: ${bar.textContent?.slice(0, 40)}`);
+    // The reel's pick cards (CONTRACTS §101 S9) are a set of cards, not a bar: the chosen card lifts, nothing slides.
+    for (const bar of document.querySelectorAll(".st-studio [role=radiogroup]:not(.st-reel-pick)")) if (!bar.querySelector(":scope > .glide")) found.push(`a pick-one bar without its sliding highlight: ${bar.textContent?.slice(0, 40)}`);
     return found;
   }, phone ? 48 : 44);
   for (const b of bad) out.push(`${label}: ${b}`);

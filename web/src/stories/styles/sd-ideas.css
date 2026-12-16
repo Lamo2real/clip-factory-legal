@@ -389,6 +389,15 @@
   .st-s-filter .st-s-pick__opt {
     min-height: var(--t2);
   }
+  /* Edit, Delete and Move are icon buttons: 48 px on a phone like every other target. */
+  .st-s-idea__tools {
+    max-width: calc(3 * var(--t2) + 2 * var(--s7));
+  }
+  .st-s-idea__tools > :is(.st-pill, .st-series-move) {
+    width: var(--t2);
+    min-width: var(--t2);
+    min-height: var(--t2);
+  }
 }
 
 /* §79 C8: Make the video is the card's one main button; the rest waits in one "More" fold beside it, which takes the

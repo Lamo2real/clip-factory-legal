@@ -352,7 +352,7 @@
 .st-tabbar__item > .st-count {
   position: absolute;
   top: 4px;
-  left: calc(50% + 6px);
+  right: 2px; /* inside its cell at every width (a cell is 46 wide at 320) */
 }
 /* Chat: a round glass button the bar's height, 8 px right of it, on the same bottom line. */
 .stories-app[data-st-nav="tabbar"] .st-circle {
@@ -382,6 +382,7 @@
 @media (max-width: 359px) {
   .stories-app[data-st-nav="tabbar"] {
     --st-nav-bar-gap: 6px;
+    --st-nav-lens-w: 44px; /* a cell is 46 wide at 320; the lens stays inside it */
   }
   .stories-app[data-st-nav="tabbar"] .st-tabbar {
     left: max(var(--s2), env(safe-area-inset-left));
