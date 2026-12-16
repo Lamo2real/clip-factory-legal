@@ -350,7 +350,7 @@ a.dash-shared:hover {
   gap: var(--s7);
   min-width: 0;
   min-height: 124px;
-  padding: var(--s5) var(--s9) var(--s9);
+  padding: var(--s9);
   border-radius: var(--r5);
 }
 .dash-kpi--main,
@@ -572,6 +572,10 @@ a.dash-shared:hover {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
+/* "Top day" (or "Top week") says what the number over the chart is; the amount itself is in the words' ink. */
+.dash-chart__max-num {
+  color: var(--ink);
+}
 .dash-chart__plot {
   position: relative;
   width: 100%;
@@ -613,7 +617,9 @@ a.dash-shared:hover {
 .dash-bar-stack .dash-bar {
   animation: none;
 }
-.dash-bar.is-partial {
+/* A day the app has not finished counting: the same faint look, whether the bar is one app or a stack. */
+.dash-bar.is-partial,
+.dash-bar-stack.is-partial {
   opacity: 0.6;
 }
 .dash-bar.is-on,
@@ -705,11 +711,18 @@ a.dash-shared:hover {
 }
 .dash-chart__list li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--s2);
   padding: var(--s6) var(--s3);
   border-radius: var(--r8);
   font-size: var(--fs-small);
+}
+/* Each app's part of the day, on its own line under the total. */
+.dash-chart__split {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
 }
 .dash-chart__list li:nth-child(odd) {
   background: var(--fill-ghost);
@@ -1179,4 +1192,18 @@ a.dash-shared:hover {
 .mclip.tap:active {
   transform: scale(var(--tap-scale));
   transition-timing-function: var(--ease-out), var(--ease-move), var(--ease-settle);
+}
+
+/* Facebook's leaf over a see-through window or a picture: the backdrop can be any colour, so the leaf goes a step
+   lighter to stay apart from it and from YouTube's bone (no casing: no visible edges, §79). OKLab ΔE to bone stays
+   above 15 for normal vision and above 8 under protan, deutan and tritan (the dataviz validator). */
+html:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"]) .money-dash {
+  --dash-fb: color-mix(in srgb, var(--green-leaf) 78%, white);
+}
+
+/* The change chip's "vs last 30 days": what the percent is against, in the quiet ink beside the pill. */
+.dash-chip__vs {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
 }

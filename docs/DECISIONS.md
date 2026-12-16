@@ -3771,3 +3771,16 @@ likes, comments and shares; views are their own two choices.
   **Why not a new Lambda or rule.** The daily run already finds the owners and has the table rights; no infra changes.
 - **Consequences.** The numbers are up to a day old. A post's day-7 number counts from the day after it freezes. The
   best hour is advice only; auto-posting never reads it.
+
+## ADR-157 Tabular digits by box, because the owner's faces have no tabular figures
+
+- **Context.** Numbers that roll or count up nudged what was beside them. The CSS asked for `tabular-nums`, but
+  Fugaz One and Fraunces have no `tnum` feature, so every digit kept its own width ("1" is 0.51 em, "0" 0.66 em).
+- **Decision.** Each digit sits in an inline-block box `--digit-w` wide, centred (§92 D2). The width is per face,
+  measured from the font files: `--digit-w-display` for Fugaz One, `--digit-w-ui` for Fraunces (the default, the
+  wider of the two). The count-up adds empty ghost boxes for the digits it has yet to grow, so its width is final
+  from the first frame.
+- **Why not another face.** The fonts are the owner's choice. **Why not measure in JavaScript.** A per-face constant
+  is exact for every digit, costs nothing and needs no layout read.
+- **Consequences.** Numbers in these faces are a touch looser around a "1". The text of every number is unchanged,
+  so screen readers, tests and copy read the same.
