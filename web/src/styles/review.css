@@ -257,6 +257,10 @@
     bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 10px + var(--s2));
     z-index: 3;
     flex-wrap: nowrap;
+    /* Ask's circle keeps its home spot at the right, on the bar's row (§19.8: it never moves): the bar ends short of
+       it, so the launcher never sits on Upload and never has to fade out while a card is on screen. The card's own
+       inset (about 30 px) plus this clears its 56 px and 16 px edge with room to spare. */
+    margin-inline-end: calc(var(--z3) - var(--s6));
     padding: var(--s6);
     border-top: 0;
     border-radius: var(--r5);

@@ -1,5 +1,5 @@
 {
- "version": "e2e89672d590",
+ "version": "7226f5abebba",
  "parts": [
   {
    "id": "app-map",
@@ -591,7 +591,7 @@
    "id": "contracts-94",
    "title": "CONTRACTS: 94. Review: Undo after Upload, edit your take, the decision in reach on a phone (owner request, 2026-12-14)",
    "line": "From the finish plan's Review package (ROADMAP phase 2, items 6 and 8). It wins over §55 T8 (\"read-only\") for takes",
-   "chars": 4186
+   "chars": 4318
   },
   {
    "id": "contracts-95",
