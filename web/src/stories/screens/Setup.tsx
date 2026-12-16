@@ -1,5 +1,5 @@
-// Lamo Stories › Set up Lamo Stories (docs/CONTRACTS.md §45.29, §45.33): the first-time onboarding. It opens by
-// itself the first time Lamo Stories opens (StoriesApp), and from the dashboard until it is finished. Eleven steps,
+// Clips Funded › Set up Clips Funded (docs/CONTRACTS.md §45.29, §45.33): the first-time onboarding. It opens by
+// itself the first time Clips Funded opens (StoriesApp), and from the dashboard until it is finished. Eleven steps,
 // each one skippable and doable later: 1 set up the AI, 2 the default model (with Check models), 3 the default effort,
 // 4 how videos are made, 5 meet the agents and skills, 6 to 10 connect Instagram, TikTok, YouTube, Facebook and X
 // (each with the same card as Social accounts), 11 done (confetti). A ring shows "4 of 11 done" and the list of
@@ -210,7 +210,7 @@ function CheckRow({ checking, busy, onCheck }: { checking: boolean; busy: boolea
 /** The same words as Settings › AI (§45.36 E17: one set everywhere). */
 const STATE_CHIP: Record<ModelInfo["status"], { label: string; tone: string }> = MODEL_STATUS;
 
-/** Step 1: what Lamo Stories uses, the models and their state, Check models, and "These look right" (§45.34). */
+/** Step 1: what Clips Funded uses, the models and their state, Check models, and "These look right" (§45.34). */
 /** What every step that saves gets: `done` (it was saved before: its save is then not the orange one) and `onChanged`. */
 type StepDone = { done?: boolean; onChanged?: (changed: boolean) => void };
 
@@ -273,7 +273,7 @@ function EnvironmentStep({ ws, ai, onSaved, onChecked, busy, setBusy, done = fal
   );
 }
 
-/** Step 2: the default model (with Check models), saved to Lamo Stories' own AI setup with `picked: ["model"]`. */
+/** Step 2: the default model (with Check models), saved to Clips Funded's own AI setup with `picked: ["model"]`. */
 function ModelStep({
   ws,
   ai,
@@ -484,14 +484,17 @@ function VideoStep({ ws, onSaved, busy, setBusy, done = false, onChanged }: { ws
         <div className="st-note st-note--sun" role="note">
           <StIcon name="alert" size={18} />
           <div className="st-note__body">
-            <p>{luma ? notReadyLine(luma) : "Luma AI Ray2 is not ready yet."} Until then, new videos, remakes and changes stop. Nothing switches by itself.</p>
+            <p>Luma AI Ray2 is not ready yet. Until then, new videos, remakes and changes stop. Nothing switches by itself.</p>
             <div className="st-setup__row">
               <StButton onClick={() => setPick("builtin-2d")}>Use Built-in animation</StButton>
               <StLinkButton href={storiesHref({ name: "settings", section: "video" })} className="st-btn--quiet">
                 Set up Luma
               </StLinkButton>
             </div>
-            <StTech label="How to make it ready">Tap Try it in Settings › Video: it makes one 5-second test shot. Its posts get the platforms' AI labels.</StTech>
+            {/* What it still needs, in the API's own words, and how to make it ready: one tap away. */}
+            <StTech label="More about Luma">
+              {luma ? `${notReadyLine(luma)} ` : ""}To make it ready, tap Try it in Settings › Video: it makes one 5-second test shot. Its posts get the platforms' AI labels.
+            </StTech>
           </div>
         </div>
       ) : null}
@@ -540,7 +543,7 @@ function VideoStep({ ws, onSaved, busy, setBusy, done = false, onChanged }: { ws
   );
 }
 
-/** Step 5: the five agents and their skills (Lamo Stories' own; Clip Factory's skills are never used). */
+/** Step 5: the five agents and their skills (Clips Funded's own; Clip Factory's skills are never used). */
 function AgentsStep({ ws }: { ws: string }) {
   const ai = useStoriesLoad(() => storiesApi().getAi(ws), ws, "st-setup-ai");
   const skills = useStoriesLoad(() => storiesApi().listSkills(ws), ws, "st-setup-skills");

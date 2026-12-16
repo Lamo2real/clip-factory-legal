@@ -1,5 +1,5 @@
-// Lamo Stories mock: the skills part (docs/CONTRACTS.md §45.16.8, §45.26). Builder F2.
-// Lamo Stories' own skills (never Clip Factory's): the three built-ins shipped in stories/skills/ (read-only, can be
+// Clips Funded mock: the skills part (docs/CONTRACTS.md §45.16.8, §45.26). Builder F2.
+// Clips Funded's own skills (never Clip Factory's): the three built-ins shipped in stories/skills/ (read-only, can be
 // switched off), one the owner wrote in the app (with older versions to restore) and one uploaded .zip that is off.
 // Every save is a new version (the last 10 kept); "which agents use it" is read from the agents' own skill lists.
 // The built-ins' front matter and opening lines are copied here (a test keeps them the same as stories/skills/):

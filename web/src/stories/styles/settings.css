@@ -1,4 +1,4 @@
-/* Clip Factory Stories › Settings (docs/CONTRACTS.md §45.29), builder F2, on the liquid-glass contract
+/* Clips Funded › Settings (docs/CONTRACTS.md §45.29), builder F2, on the liquid-glass contract
    (styles/GLASS-CONTRACT.md): the owner's warm reference of 22 Nov. The page head and the section pills sit on the
    page's one hero surface (.st-glass--hero with .st-lens: the brighter edge and sheen, real liquid glass where it can), the
    pills being the shared .st-pill (glass, the chosen one solid cream with espresso words, the glide sliding the cream
@@ -1821,7 +1821,7 @@
   animation: none;
 }
 
-/* ---------- Round 3 (builder W3c): Add a model, makers' use, storage, sounds and motion ---------- */
+/* ---------- Round 3: Add a model, makers' use, storage, sounds and motion ---------- */
 
 /* Effort levels a model accepts: pills (.st-pill from the figures: glass, the chosen ones solid cream), more than one
    can be on, never a pick-one bar. */

@@ -1,4 +1,4 @@
-// Lamo Stories API shapes (docs/CONTRACTS.md §45.6), the web's copy. The Python side uses the same keys.
+// Clips Funded API shapes (docs/CONTRACTS.md §45.6), the web's copy. The Python side uses the same keys.
 // Changed only through docs/CONTRACTS.md §45.6 (builders ask the lead).
 import type {
   ArtStyle,
@@ -27,7 +27,7 @@ export type PhotoSide = "outside" | "inside";
 
 export type Platform = "youtube" | "instagram" | "facebook" | "tiktok" | "x";
 export const STORIES_PLATFORMS: Platform[] = ["youtube", "tiktok", "instagram", "facebook", "x"];
-/** Platforms where Lamo Stories may use Clip Factory's developer app on purpose; Meta always has its own (§45.30). */
+/** Platforms where Clips Funded may use Clip Factory's developer app on purpose; Meta always has its own (§45.30). */
 export const SHARED_APP_PLATFORMS: Platform[] = ["youtube", "tiktok", "x"];
 
 /** The workspace type registry (CONTRACTS §45.2), mirrored from api/.../workspaces/types.py. */
@@ -78,7 +78,7 @@ export interface StoriesConfig {
   /** Film & Animation, Autos & Vehicles, Comedy, Entertainment, Education (default "27") */
   youtubeCategory: "1" | "2" | "23" | "24" | "27";
   youtubePrivacy: "public" | "unlisted" | "private";
-  /** only with Lamo Stories' own X app */
+  /** only with Clips Funded's own X app */
   xMonthlyLimitUsd: number | null;
   /**
    * My Mac posts TikTok (docs/CONTRACTS.md §47.10, D8): on, Post it hands TikTok to the owner's Mac helper, which posts
@@ -179,7 +179,7 @@ export interface ModelDef {
   vision: boolean;
   maxOutputTokens: number;
   price: Price | null;
-  // ---- How Lamo Stories calls it (§45.35 D1, builder W4b); each may be left out: its maker's defaults (ModelCalling) ----
+  // ---- How Clips Funded calls it (§45.35 D1); each may be left out: its maker's defaults (ModelCalling) ----
   /** where its effort goes: "output_config" (Anthropic's Claude models), or "none" (no effort sent; efforts empty) */
   effortField?: EffortField;
   /** it takes tool use (the chat's actions and tidy answers); off: tidy answers are asked for as text */
@@ -187,7 +187,7 @@ export interface ModelDef {
   /** it takes Amazon Bedrock's prompt cache (cachePoint) */
   cache?: boolean;
   // ---- Who runs it (§45.37 G4); left out: Amazon Bedrock, as before ----
-  /** "bedrock" (Amazon Bedrock, Lamo Stories' own AWS access), "anthropic" (the Anthropic API) or "openai_compatible" (any public https address that speaks the OpenAI chat-completions API); the last two use the owner's key from Provider keys */
+  /** "bedrock" (Amazon Bedrock, Clips Funded's own AWS access), "anthropic" (the Anthropic API) or "openai_compatible" (any public https address that speaks the OpenAI chat-completions API); the last two use the owner's key from Provider keys */
   host?: Exclude<ModelHost, "elevenlabs">;
   /** the API's https base URL (the part before /chat/completions); only for openai_compatible, left out otherwise */
   baseUrl?: string;
@@ -331,7 +331,7 @@ export function callingFor(provider: string, host: ModelHost = "bedrock"): Model
 export const CUSTOM_MODEL_KEY = /^custom-[a-z0-9-]{1,40}$/;
 export const MAX_CUSTOM_MODELS = 20;
 
-/** One set of words for a model's state, on every screen (§45.36 E17, builder W5b). */
+/** One set of words for a model's state, on every screen (§45.36 E17). */
 export const MODEL_STATUS_WORDS: Record<ModelInfo["status"], string> = {
   ok: "Works",
   not_checked: "Not checked yet",
@@ -340,7 +340,7 @@ export const MODEL_STATUS_WORDS: Record<ModelInfo["status"], string> = {
   error: "Problem",
 };
 
-// ---- An added model's Region and its ID (§45.36 E4, builder W5b) ----
+// ---- An added model's Region and its ID (§45.36 E4) ----
 
 // The same rule and sentences as the API's (workspaces/model_defs.py region_problem): the form checks before it sends,
 // the mock refuses as the API does.
@@ -451,7 +451,7 @@ export interface ModelInfo {
   /** a custom model's own Region and output limit, so Edit starts from them (contractIssues) */
   region?: string;
   maxOutputTokens?: number;
-  // ---- §45.35 D8 and D1 (builder W4b) ----
+  // ---- §45.35 D8 and D1 ----
   /** who runs it, in words ("Amazon Bedrock", "Anthropic API", or an OpenAI-compatible API's address name, §45.37 G4); `provider` is who makes it ("Anthropic", "Amazon", …). Screens say "{provider} on {host}" */
   host?: string;
   /** the host's id (§45.37 G4); missing from an older API: Amazon Bedrock */
@@ -650,7 +650,7 @@ export interface ProviderUsage {
 export interface StorageSummary {
   bytes: { videos: number; scenes: number; audio: number; references: number; skills: number; other: number };
   files: number;
-  /** §45.34: "Lamo Stories' own folder in Clip Factory's media storage" */
+  /** §45.34: "Clips Funded's own folder in Clip Factory's media storage" */
   location?: { region: string; folder: string };
 }
 
@@ -659,7 +659,7 @@ export interface KeyCheck {
   ok: boolean;
   code: string;
   message: string;
-  /** §45.34: whether Lamo Stories' own sign-in to the account still works with these keys */
+  /** §45.34: whether Clips Funded's own sign-in to the account still works with these keys */
   account?: "ok" | "dead" | "none";
 }
 
@@ -1681,7 +1681,7 @@ export interface Upload {
   headers: Record<string, string>;
 }
 
-/** Every Lamo Stories call (CONTRACTS §45.5). `ws` is the workspace id. */
+/** Every Clips Funded call (CONTRACTS §45.5). `ws` is the workspace id. */
 export interface StoriesApi {
   listWorkspaces(): Promise<Workspace[]>;
   getWorkspace(ws: string): Promise<Workspace>;
@@ -1692,7 +1692,7 @@ export interface StoriesApi {
   createIdea(ws: string, idea: IdeaInput): Promise<Idea>;
   patchIdea(ws: string, ideaId: string, patch: Partial<IdeaInput>): Promise<Idea>;
   deleteIdea(ws: string, ideaId: string): Promise<void>;
-  /** AI work runs in Lamo Stories' own agent as a task: poll getTask until done (result.drafts / result.idea) */
+  /** AI work runs in Clips Funded's own agent as a task: poll getTask until done (result.drafts / result.idea) */
   generateIdeas(ws: string, body: { topic?: string; category?: IdeaCategory; count?: number; override?: ModelOverride; seriesId?: string }): Promise<AiTask>;
   expandIdea(ws: string, ideaId: string, body?: { durationSec?: number; override?: ModelOverride }): Promise<AiTask>;
   ideaVariations(ws: string, ideaId: string, body?: { count?: number; override?: ModelOverride }): Promise<AiTask>;
@@ -1810,7 +1810,7 @@ export interface StoriesApi {
   tiktokCreatorInfo(ws: string): Promise<TikTokCreator>;
   disconnectSocial(ws: string, platform: Platform): Promise<void>;
 
-  /** Facebook and Instagram always use Lamo Stories' own Meta app (CONTRACTS §45.30): "clips" is only for the others */
+  /** Facebook and Instagram always use Clips Funded's own Meta app (CONTRACTS §45.30): "clips" is only for the others */
   setSocialApp(ws: string, platform: "instagram" | "facebook", body: { choice: "own"; clientId: string; clientSecret: string; configId: string }): Promise<SocialAccount>;
   setSocialApp(ws: string, platform: "youtube" | "tiktok" | "x", body: { choice: "clips" } | { choice: "own"; clientId: string; clientSecret: string }): Promise<SocialAccount>;
   checkSocialApp(ws: string, platform: Platform): Promise<KeyCheck>;

@@ -1,4 +1,4 @@
-// Lamo Stories › Settings › AI › Add a model (docs/CONTRACTS.md §45.34 "Adding models without a release", request 2
+// Clips Funded › Settings › AI › Add a model (docs/CONTRACTS.md §45.34 "Adding models without a release", request 2
 // §3: "support adding new models and providers without rebuilding the application"). The owner adds a reasoning model
 // hosted on Amazon Bedrock with its own details (a ModelDef: name, who makes it, the Bedrock model id or inference
 // profile, its Region, the efforts it accepts (none is allowed), its own level, pictures or not, how much it may write
@@ -7,14 +7,14 @@
 // here). Nothing is shown as working because it is listed: after a save the card suggests Check models, and a model
 // Amazon Bedrock refuses keeps Bedrock's sentence; nothing is ever swapped for another model.
 //
-// Round 4 (§45.35): each model also says how Lamo Stories calls it (D1): whether it takes an effort level the way
+// Round 4 (§45.35): each model also says how Clips Funded calls it (D1): whether it takes an effort level the way
 // Claude models do (effortField output_config, else none: no level is ever sent), whether it can use tools (the
 // chat's actions; without them it only talks and tidy answers are asked for as text) and whether it takes Amazon
 // Bedrock's prompt cache. They start right for its maker (Anthropic: all three; Amazon: the cache; anyone else: none)
 // until the owner changes one. Changing its model ID or Region makes it "Not checked yet" again (D6), and every
 // line says who makes it and who runs it ("Mistral on Amazon Bedrock", D8).
 //
-// §45.37 G4: where it runs (the Host picker): Amazon Bedrock (Lamo Stories' own AWS access, a model ID and its
+// §45.37 G4: where it runs (the Host picker): Amazon Bedrock (Clips Funded's own AWS access, a model ID and its
 // Region), the Anthropic API (the model's API name; the owner's Anthropic key from Provider keys) or an
 // OpenAI-compatible service (its https address and the owner's key; its effort, when it has one, goes in
 // reasoning_effort, Low to Extra high, and it has no prompt cache). A model on a keyed host has no Region.
@@ -52,7 +52,7 @@ import { Btn, cheer, Chip, hostName, ITS_ROW, MODEL_STATUS, Note, SetCard, SetPi
 const EFFORTS: Effort[] = ["low", "medium", "high", "xhigh", "max"];
 
 /**
- * The effort levels a maker's models usually take, and the usual one (§45.36 E17): Anthropic's, as Lamo Stories' own
+ * The effort levels a maker's models usually take, and the usual one (§45.36 E17): Anthropic's, as Clips Funded's own
  * Claude models in stories/config/models.json take them (all five, the usual one its default effort); no other maker
  * has levels of its own. On the Anthropic API they are Anthropic's (§45.37 G4); on an OpenAI-compatible service, its
  * maker's up to Extra high (reasoning_effort has no Maximum).
@@ -71,7 +71,7 @@ const MAKERS = ["Anthropic", "Amazon", "Meta", "Mistral"] as const;
 const SOMEONE_ELSE = "other";
 
 /**
- * Amazon Bedrock Regions, with the place first so the owner knows which one he means. Lamo Stories runs in Stockholm.
+ * Amazon Bedrock Regions, with the place first so the owner knows which one he means. Clips Funded runs in Stockholm.
  * Any other Region (a new one included) is typed under "Another Region": the API takes every Region code.
  */
 export const REGIONS: { value: string; label: string }[] = [
@@ -160,7 +160,7 @@ interface Draft {
   label: string;
   maker: string;
   otherMaker: string;
-  /** how Lamo Stories calls it (§45.35 D1); they follow the maker until the owner changes one (`ownCalling`) */
+  /** how Clips Funded calls it (§45.35 D1); they follow the maker until the owner changes one (`ownCalling`) */
   effortField: EffortField;
   tools: boolean;
   cache: boolean;

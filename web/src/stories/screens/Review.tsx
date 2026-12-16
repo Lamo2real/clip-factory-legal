@@ -1,4 +1,4 @@
-// Lamo Stories › Review (docs/CONTRACTS.md §45.9, §45.14, §45.16.6; spec §5.E). Its own queue (videos to watch and
+// Clips Funded › Review (docs/CONTRACTS.md §45.9, §45.14, §45.16.6; spec §5.E). Its own queue (videos to watch and
 // videos whose facts need checking; never Lamo Clips' Review), and each video's review page: the player (the MP4, else
 // the live preview), Approve (only when the approve rule holds; the fact problems and the sources shown), Reject, Ask
 // for changes, Remake this scene, Remake the whole video, Remake and Check again (each with the "Model and effort for

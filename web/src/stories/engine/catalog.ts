@@ -1,4 +1,4 @@
-// Lamo Stories animation engine: the vocabulary (docs/CONTRACTS.md §45.10). The story writer may use nothing else;
+// Clips Funded animation engine: the vocabulary (docs/CONTRACTS.md §45.10). The story writer may use nothing else;
 // validateScript() rejects anything not listed here. Labels are the plain words the app shows.
 
 import type { Catalog } from "./types.ts";

@@ -244,7 +244,7 @@ export function Chip({ tone = "sky", children }: { tone?: "sun" | "coral" | "min
 
 /**
  * A dialog over the page (bottom sheet on phones, a card in the middle on wide screens). Focus moves in and comes
- * back, Tab stays inside, Escape or a tap outside closes it. Drawn inside the Lamo Stories app (its look and
+ * back, Tab stays inside, Escape or a tap outside closes it. Drawn inside the Clips Funded app (its look and
  * tokens), above everything.
  */
 export function Sheet({ title, onClose, children, actions, wide = false }: { title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean }) {

@@ -603,8 +603,8 @@
   }
 }
 
-/* Clips Funded' toasts (docs/CONTRACTS.md §45.38): the shell draws every toast in its own .toasts box, outside
-   .stories-app, so the toasts Clips Funded' screens raise carry st-toast (App.tsx gives its ToastScope that class)
+/* Clips Funded's toasts (docs/CONTRACTS.md §45.38): the shell draws every toast in its own .toasts box, outside
+   .stories-app, so the toasts Clips Funded's screens raise carry st-toast (App.tsx gives its ToastScope that class)
    and get the smaller-text token here, the same stack as --st-font above (test/storiesStyles.test.ts keeps the two
    the same). st-end.css sets them in it. Clip Factory's toasts, and the shell's own, carry no st-toast: Inter. */
 .toasts .st-toast {

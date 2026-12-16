@@ -1,4 +1,4 @@
-// The one way Lamo Stories screens reach the server (docs/CONTRACTS.md §45.5): storiesApi() returns the in-memory
+// The one way Clips Funded screens reach the server (docs/CONTRACTS.md §45.5): storiesApi() returns the in-memory
 // mock under VITE_MOCK=1 (npm run dev:mock, Playwright) and the HTTP client otherwise, like web/src/api/index.ts.
 // Screens never call fetch themselves. Tests may install their own fake with setStoriesApi().
 import type { StoriesApi } from "./types.ts";

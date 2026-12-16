@@ -1,4 +1,4 @@
-// Lamo Stories engine: the pen. Everything is drawn through it in local coordinates; it applies the current affine
+// Clips Funded engine: the pen. Everything is drawn through it in local coordinates; it applies the current affine
 // transform (camera, character, prop) and emits only the Prim types of types.ts, in output pixels. A transformed
 // circle stays a circle (or becomes an ellipse), a rotated rectangle becomes a polygon, line widths scale.
 // Coordinates are rounded to 0.1 px and alphas to 0.001 so the draw lists are small and identical everywhere.

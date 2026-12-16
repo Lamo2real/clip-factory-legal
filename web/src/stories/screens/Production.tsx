@@ -1,4 +1,4 @@
-// Lamo Stories › Production (docs/CONTRACTS.md §45.9, §45.16.5, §45.25, §45.28, §45.34; spec §5.D). Make a new video
+// Clips Funded › Production (docs/CONTRACTS.md §45.9, §45.16.5, §45.25, §45.28, §45.34; spec §5.D). Make a new video
 // (an idea or a short concept, who is in it (§45.47), the length, captions, music, up to 3 reference videos to learn
 // from, the shape and size, and the model and effort for this video, kept with it), filled in from the address
 // (`?idea=`, `?ref=`, `?cast=`, `?sec=`: the chat's and a reference video's hand-over) and starting at a picked idea's

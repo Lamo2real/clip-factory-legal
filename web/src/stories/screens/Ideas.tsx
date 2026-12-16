@@ -1,7 +1,7 @@
-// Lamo Stories › Ideas (docs/CONTRACTS.md §45.7, §45.16.5; spec §5.B). A board of idea cards (saved and used), New idea
+// Clips Funded › Ideas (docs/CONTRACTS.md §45.7, §45.16.5; spec §5.B). A board of idea cards (saved and used), New idea
 // (typed by hand), Ask for ideas (a topic and a kind: drafts the owner saves one by one), and on each card Make it a
 // full idea (the whole concept), More like this (more drafts), Make the video and Delete (with Undo). Ask for ideas,
-// Make it a full idea and More like this are tasks of Lamo Stories' creative director: each one is read every second
+// Make it a full idea and More like this are tasks of Clips Funded's creative director: each one is read every second
 // with a line that names the model and the effort, ends with the drafts or a plain sentence and Try again, and has its
 // own small "Model and effort for this one" menu (never saved). A driving-safety idea shows the checked advice it is
 // based on, or "Needs checked advice" and then cannot become a video. Edit (§45.34) changes a saved idea's title, line

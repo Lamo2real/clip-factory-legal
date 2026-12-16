@@ -1,4 +1,4 @@
-// Lamo Stories › Settings › Video (docs/CONTRACTS.md §45.29 Video, §45.31, §45.34, §45.37): the makers, picked apart
+// Clips Funded › Settings › Video (docs/CONTRACTS.md §45.29 Video, §45.31, §45.34, §45.37): the makers, picked apart
 // from the AI models that write the stories (an LLM never "makes the video"): the video maker, the picture maker and
 // the sound maker, each with its own model picked from its list (G1, with who makes it, where it runs, its price and
 // its last check) and its real state (a maker that is not ready says what it needs; nothing switches to another one

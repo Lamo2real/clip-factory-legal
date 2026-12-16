@@ -1,4 +1,4 @@
-// The picture, video and sound makers' models in Lamo Stories' own stories/config/models.json (docs/CONTRACTS.md
+// The picture, video and sound makers' models in Clips Funded's own stories/config/models.json (docs/CONTRACTS.md
 // §45.37 G1): the lists imageModels, videoModels and audioModels, each entry carrying the maker it belongs to
 // (`maker`) and, for a model Amazon ended, the day (`ended`). A file from before the lists has one imageModel and one
 // videoModel; each reads as a one-item list (keyed nova-canvas and nova-reel, their makers' ids), so nothing breaks
@@ -110,7 +110,7 @@ export function endedWords(day: string | null | undefined): string | null {
   return `Ended by Amazon on ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
-/** Where an Amazon Bedrock model runs, in words, when it is not Lamo Stories' own Europe: "Runs in the US (Oregon)". */
+/** Where an Amazon Bedrock model runs, in words, when it is not Clips Funded's own Europe: "Runs in the US (Oregon)". */
 export const REGION_WORDS: Record<string, string> = {
   "us-west-2": "Runs in the US (Oregon)",
   "us-east-1": "Runs in the US (N. Virginia)",

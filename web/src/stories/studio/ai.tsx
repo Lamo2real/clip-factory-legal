@@ -3,7 +3,7 @@
 // video's own setting (Story.ai, kept with it), the task runner that polls a task every second with a line that names
 // the model and the effort, and the list of which model and effort made each step of a video (job.meta.models).
 //
-// The models come from Lamo Stories' own settings (GET …/ai). When that cannot be read, the names come from Lamo
+// The models come from Clips Funded's own settings (GET …/ai). When that cannot be read, the names come from Lamo
 // Stories' own model list (stories/config/models.json); nothing here ever reads Clip Factory's models.
 //
 // A model the studio already knows is unusable (its last call said no access, not found or a problem) is never
@@ -38,7 +38,7 @@ interface ModelEntry {
 
 const FILE = modelsFile as unknown as { defaultModel: string; defaultEffort: Effort; models: ModelEntry[] };
 
-/** Lamo Stories' own model list, as the API would show it before any model was checked. */
+/** Clips Funded's own model list, as the API would show it before any model was checked. */
 export const LISTED_MODELS: ModelInfo[] = FILE.models.map((m) => ({
   key: m.key,
   label: m.label,
@@ -134,7 +134,7 @@ const AGENT_WORDS: Record<string, string> = {
 export interface AiInfo {
   models: ModelInfo[];
   tasks: TaskInfo[];
-  /** false: Lamo Stories' settings could not be read, so the names come from the bundled list and no status is known */
+  /** false: Clips Funded's settings could not be read, so the names come from the bundled list and no status is known */
   live: boolean;
   /** the workspace's default model (AICONFIG.defaultModel), the first choice when the usual one cannot be used */
   defaultModel?: string;
@@ -154,7 +154,7 @@ function listedTasks(): TaskInfo[] {
 
 export const LISTED_INFO: AiInfo = { models: LISTED_MODELS, tasks: listedTasks(), live: false };
 
-/** Lamo Stories' models and what each task uses now (its own settings), read once per page. */
+/** Clips Funded's models and what each task uses now (its own settings), read once per page. */
 export function useAiInfo(ws: string): AiInfo {
   const loaded = useStoriesLoad(
     async () => {
@@ -225,7 +225,7 @@ export const MODEL_STATUS_WORD: Record<ModelInfo["status"], string> = {
 
 const UNUSABLE: readonly ModelInfo["status"][] = ["denied", "not_found", "error"];
 
-/** The model, when Lamo Stories' settings say its last call was refused (no access, not found, a problem); else null. */
+/** The model, when Clips Funded's settings say its last call was refused (no access, not found, a problem); else null. */
 export function unusableModel(info: AiInfo, key: string | null | undefined): ModelInfo | null {
   if (!info.live || !key) return null;
   const m = info.models.find((x) => x.key === key);
@@ -422,7 +422,7 @@ export function ModelMenu({
     setOpen(true);
   }
 
-  // Before Lamo Stories' settings are read, the usual model and effort are not known: nothing here names a guess.
+  // Before Clips Funded's settings are read, the usual model and effort are not known: nothing here names a guess.
   const usualModelKnown = info.live || !!usual.modelKnown;
   const usualEffortKnown = info.live || !!usual.effortKnown;
   const chosen = model === USUAL ? (usualModelKnown ? modelOf(info, usual.model) : null) : modelOf(info, model);
@@ -770,7 +770,7 @@ export function usedOf(job: ProductionJob | null, jobs?: ProductionJob[] | null)
   return working || !jobs ? (job?.meta.models ?? []) : madeWith([job, ...jobs]);
 }
 
-/** The Lamo Stories setting a stop sentence sends the owner to (§45.25: "… in Lamo Stories › Settings › AI"). */
+/** The Clips Funded setting a stop sentence sends the owner to (§45.25: "… in Clips Funded › Settings › AI"). */
 export function settingsFor(sentence: string | null | undefined): "ai" | "agents" | "video" | null {
   if (!sentence) return null;
   if (/Settings\s*›\s*Agents/i.test(sentence)) return "agents";
@@ -904,7 +904,7 @@ export function storyUsual(info: AiInfo, story: Pick<Story, "ai">, kind: TaskKin
 
 /**
  * What the next run of this video uses (CONTRACTS §45.34 Story.effective, the API's own sum of §45.25's levels); before
- * the API sends it, the same sum from Lamo Stories' settings. "Next run: Claude Opus 5.5 · High".
+ * the API sends it, the same sum from Clips Funded's settings. "Next run: Claude Opus 5.5 · High".
  */
 export function nextRunLine(info: AiInfo, story: Pick<Story, "ai" | "effective">): string {
   // A model the studio knows cannot be used is skipped, as the remake menu does (§45.36 E12): the line names what runs.

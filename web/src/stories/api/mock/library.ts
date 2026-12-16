@@ -1,4 +1,4 @@
-// Lamo Stories mock: the library part (docs/CONTRACTS.md §45.12, §45.16.8). The Library lists the workspace's
+// Clips Funded mock: the library part (docs/CONTRACTS.md §45.12, §45.16.8). The Library lists the workspace's
 // ASSET# items, newest first, filtered by kind, story or character, with each item's story or character title.
 // Once every part has seeded, the stories that have a video and the characters get their files (whoever seeded
 // them), as the agent's jobs and the owner's uploads would have made them. In mock mode every file is a small

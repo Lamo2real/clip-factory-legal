@@ -1,4 +1,4 @@
-// Lamo Stories engine: the engine synth (CONTRACTS §45.54). One built-in engine of engineSounds.ts (or the owner's
+// Clips Funded engine: the engine synth (CONTRACTS §45.54). One built-in engine of engineSounds.ts (or the owner's
 // own recording), at a vehicle's idle, redline and pitch, following an rpm curve, turned into 48 kHz mono samples.
 // The agent's Python mixer (stories/agent/.../engine_sound.py) does exactly the same sums, so a video sounds like
 // the play button; fixtures/engine-golden.json pins both (web/test/storiesEngineSounds.test.ts writes it).

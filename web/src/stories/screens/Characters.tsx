@@ -1,4 +1,4 @@
-// Lamo Stories › Characters (docs/CONTRACTS.md §45.8, §45.16.5; spec §5.C). The cast gallery (each rig moving), New
+// Clips Funded › Characters (docs/CONTRACTS.md §45.8, §45.16.5; spec §5.C). The cast gallery (each rig moving), New
 // character (the five-part stepper with a live preview, and Design with AI: the character agent's first try from the
 // owner's words and/or a picture, which the owner changes and saves), and each character's own page: edit with its
 // version (a 409 means it changed elsewhere: a friendly Reload), Design with AI from words or its own pictures (a

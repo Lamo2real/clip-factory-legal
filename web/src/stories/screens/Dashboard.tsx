@@ -1,4 +1,4 @@
-// Lamo Stories › Dashboard (docs/CONTRACTS.md §45.16.3): the tiles in the contract's order: Needs you, animations
+// Clips Funded › Dashboard (docs/CONTRACTS.md §45.16.3): the tiles in the contract's order: Needs you, animations
 // made, waiting for review, published, being made now (each with its step), connected accounts (n of m with names
 // and statuses), performance (views, likes, comments, shares; "No numbers yet"; numbers until 7 days after each post)
 // and recent activity (the last 10). Polled every 15 s with the Needs you bar (one shared call, §45.16.4). Until the
@@ -494,7 +494,7 @@ function ContinueCard({ ws }: { ws: string }) {
   useEffect(() => {
     const c = currentChoice();
     const ref = c.lastProject;
-    // Another Lamo Stories workspace's project is not this one's.
+    // Another Clips Funded workspace's project is not this one's.
     if (!ref || (c.lastStoriesWorkspaceId !== null && c.lastStoriesWorkspaceId !== ws)) return;
     let live = true;
     openProject(storiesApi(), ws, ref)

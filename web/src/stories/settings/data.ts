@@ -1,4 +1,4 @@
-// Lamo Stories › Settings: loading and saving (docs/CONTRACTS.md §45.5, §45.25, §45.26, §45.29). Every change saves
+// Clips Funded › Settings: loading and saving (docs/CONTRACTS.md §45.5, §45.25, §45.26, §45.29). Every change saves
 // by itself, on top of the version it was given, one save at a time (changes made meanwhile go in the next save), so
 // a change made elsewhere is never overwritten: a stale version answers 409, the page says so and loads again. The
 // effective model and effort of each task come back from the API (the web only shows them, §45.25).
@@ -17,7 +17,7 @@ export type AiData = { ai: StoriesAiConfig; models: ModelInfo[]; agents: Agent[]
 export type AgentPatch = { instructions?: string; active?: boolean; model?: string | null; effort?: Effort | null; skillIds?: string[] };
 
 const { $comment: _comment, ...DEFAULT_CONFIG } = workspaceDefaults as typeof workspaceDefaults & { $comment: string };
-/** Lamo Stories' workspace defaults, from the one file the API's guard reads (stories/config/workspace-defaults.json). */
+/** Clips Funded's workspace defaults, from the one file the API's guard reads (stories/config/workspace-defaults.json). */
 export const DEFAULTS: StoriesConfig = DEFAULT_CONFIG as unknown as StoriesConfig;
 
 /** The stored settings with anything missing filled from the defaults (nested parts too). */

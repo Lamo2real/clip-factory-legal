@@ -1,4 +1,4 @@
-// Lamo Stories › Settings › Skills (docs/CONTRACTS.md §45.26, §45.29 Skills): Lamo Stories' own skills, never Clip
+// Clips Funded › Settings › Skills (docs/CONTRACTS.md §45.26, §45.29 Skills): Clips Funded's own skills, never Clip
 // Factory's. Upload a SKILL.md (up to 1 MB) or a .zip (up to 20 MB) with its progress, or write one here (a name,
 // when to use it, what to do); every save is a new version (the last 10 kept, any can be restored); switch a skill on
 // or off; give it to agents or take it off them; built-ins (stories/skills/) can be switched off and taken off agents,
@@ -40,7 +40,7 @@ export function sourceWords(s: Skill): string {
   return s.format === "zip" ? "Uploaded .zip" : "Uploaded file";
 }
 
-/** Uploads one file to Lamo Stories' own skill store, with its progress; a skillId makes it a new version. */
+/** Uploads one file to Clips Funded's own skill store, with its progress; a skillId makes it a new version. */
 function useSkillUpload(ws: string, done: (s: Skill) => void) {
   const toast = useToast();
   const [progress, setProgress] = useState<number | null>(null);

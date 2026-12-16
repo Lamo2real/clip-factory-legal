@@ -1,4 +1,4 @@
-// Lamo Stories engine: numbers, timing curves, seeded randomness and colours. Pure functions only (no Date, no
+// Clips Funded engine: numbers, timing curves, seeded randomness and colours. Pure functions only (no Date, no
 // Math.random): the same input always gives the same output in the browser and in Deno.
 
 export const TAU = Math.PI * 2;

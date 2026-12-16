@@ -1,4 +1,4 @@
-// Lamo Stories pages (docs/CONTRACTS.md §45.16.2). Every path under /stories is Lamo Stories; the main router
+// Clips Funded pages (docs/CONTRACTS.md §45.16.2). Every path under /stories is Clips Funded; the main router
 // (web/src/lib/router.ts) hands those paths to matchStories() and everything else stays Lamo Clips.
 import type { Platform } from "./api/types.ts";
 import type { ArtStyle, CharacterKind } from "./engine/types.ts";

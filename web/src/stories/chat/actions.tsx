@@ -1,10 +1,10 @@
 // The creative director's buttons (docs/CONTRACTS.md §45.27, ADR-78): what it cannot do itself (make a video,
 // remake a scene, look at a reference video, save a character or an idea, open a page) comes back as a button, and
-// nothing happens until the owner taps it. Each tap calls the normal Lamo Stories route, exactly as the owner's own
+// nothing happens until the owner taps it. Each tap calls the normal Clips Funded route, exactly as the owner's own
 // tap on that page would; "Make the video" only opens Production › New filled in (the video is made when the owner
 // taps Make the video there). A button whose details do not make sense says so instead of guessing.
 //
-// The payloads (what Lamo Stories' agent puts in `actions[].payload`, stories/agent/…/chat/tools.py):
+// The payloads (what Clips Funded's agent puts in `actions[].payload`, stories/agent/…/chat/tools.py):
 //   make_video        { story: StoryInput } (the agent's shape), or the same keys at the top level:
 //                     { ideaId?, brief?: { title, logline, category }, characterIds?, durationSec?, referenceIds? }
 //   remake_scene      { storyId, sceneIds: string[] (may be empty), note? }: a note, scene ids or both
@@ -268,7 +268,7 @@ export function ActionCard({
   ws: string;
   action: ChatAction;
   id: string;
-  /** Lamo Stories' models and tasks (the model menu on "Remake these scenes" and "Analyze this reference video") */
+  /** Clips Funded's models and tasks (the model menu on "Remake these scenes" and "Analyze this reference video") */
   info?: AiInfo;
   /** the "just this message" choice the message was sent with: the menu starts from it */
   once?: ModelOverride | null;
@@ -303,7 +303,7 @@ export function ActionCard({
       done.set(id, result);
       setState({ kind: "done", ...result });
       cheer(at);
-      // After the wait: never while Clip Factory is on screen (it happens once Lamo Stories is back, §45.35 D17).
+      // After the wait: never while Clip Factory is on screen (it happens once Clips Funded is back, §45.35 D17).
       if (result.go) storiesGoLater(result.href);
     } catch (err) {
       setState({ kind: "failed", text: sentence(err) });

@@ -1,4 +1,4 @@
-// Lamo Stories engine: where on-screen text goes and how it breaks into lines (captions, scene teaching text, the
+// Clips Funded engine: where on-screen text goes and how it breaks into lines (captions, scene teaching text, the
 // safety end card). Text is never cut: a caption that does not fit its lines at the smallest size gets one more line,
 // and the end card shortens the publishers' names before it would ever lose "Check your local road rules.".
 // Each shape has its own places (design px, frame.ts), all inside that shape's safe area.

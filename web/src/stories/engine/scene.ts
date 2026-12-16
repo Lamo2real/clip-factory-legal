@@ -1,4 +1,4 @@
-// Lamo Stories engine: one frame of one scene. Works out where every character and prop is, what the camera sees,
+// Clips Funded engine: one frame of one scene. Works out where every character and prop is, what the camera sees,
 // then draws the place, the props and characters in depth order, the weather and the bubbles. It works in the
 // frame's design px (frame.ts: the short side is 1080, positions 0..1 of the frame); the pen scales the result to
 // the script's own size. A car of the cast (§45.43) is a car prop with a castId, drawn as that car; a rider can get in

@@ -339,7 +339,7 @@
   border-radius: var(--r4);
   background: var(--st-sky);
 }
-/* Pick the account Lamo Stories posts to: glass rows (controls) with the account's picture. */
+/* Pick the account Clips Funded posts to: glass rows (controls) with the account's picture. */
 .st-choose {
   display: grid;
   gap: var(--s4);

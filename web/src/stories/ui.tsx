@@ -1,10 +1,10 @@
-// Lamo Stories building blocks (docs/CONTRACTS.md §45.16.2), styled by web/src/stories/styles/st-parts.css and
+// Clips Funded building blocks (docs/CONTRACTS.md §45.16.2), styled by web/src/stories/styles/st-parts.css and
 // st-controls.css on the liquid-glass recipe (styles/GLASS-CONTRACT.md): buttons, glass cards, chips, a pick-one bar on
-// <Glide>, the orange switch, the Lamo Stories icons, the character-shaped empty states, the star burst for a success,
+// <Glide>, the orange switch, the Clips Funded icons, the character-shaped empty states, the star burst for a success,
 // and the shared dashboard poll behind the Needs you bar. The shell builder owns this file; the screens use these
 // pieces and add screen-level ones in their own files. Click and deny sounds come from the app's global
 // click handler (web/src/lib/sound.ts): nothing here plays a tap sound itself. Every sound and calm-motion check here
-// follows Lamo Stories' own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
+// follows Clips Funded's own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
 import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
 import { Component, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
 import { friendlyMessage } from "./api/errors.ts";
@@ -101,7 +101,7 @@ export function StPageHead({ title, lede, actions }: { title: ReactNode; lede?: 
   );
 }
 
-// ---------- Icons (Lamo Stories' own: chunky, round strokes) ----------
+// ---------- Icons (Clips Funded's own: chunky, round strokes) ----------
 
 const PATHS = {
   home: "M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15V15H9v5.5H5.5A1.5 1.5 0 0 1 4 19z",
@@ -397,7 +397,7 @@ export function StError({ message, onRetry }: { message: string; onRetry?: () =>
   );
 }
 
-/** One broken Lamo Stories page never blanks the studio: a friendly card, Try again, the dashboard. */
+/** One broken Clips Funded page never blanks the studio: a friendly card, Try again, the dashboard. */
 export class StBoundary extends Component<{ resetKey: string; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError(): { failed: boolean } {
@@ -551,17 +551,17 @@ onForget(forgetDashboards);
 
 /**
  * The Social accounts page as Needs you sentences name it ("Clips Funded › Social accounts", or just "Social
- * accounts"). A sentence stored before a rename still says "Funded Clips › Social accounts", "Clip Factory Stories ›
- * Social accounts" or "Lamo Stories › Social accounts" and reads the same way.
+ * accounts"). A sentence stored before a rename still says "Clips Funded › Social accounts", "Clips Funded ›
+ * Social accounts" or "Clips Funded › Social accounts" and reads the same way.
  */
 const SOCIAL_PAGE = String.raw`(?:(?:(?:Clip(?: Factory)?|Lamo) Stories|Funded Clips|Clips Funded)\s*›\s*)?Social accounts`;
 
 /**
  * A Needs you sentence shown on the Social accounts page it sends the owner to, without the trip (§45.36 E17), in the
- * card's own button words: "… needs connecting again. Open Lamo Stories › Social accounts, then tap Try again." reads
+ * card's own button words: "… needs connecting again. Open Clips Funded › Social accounts, then tap Try again." reads
  * "… needs connecting again. Tap Connect again below. Then tap Try again on the video." (this page has no Try again:
  * that one is on the video); "Open Social accounts and tap Connect" reads "Tap Connect again below"; "Pick another in
- * Lamo Stories › Social accounts" reads "Pick another below". Anything else stays as the server said it.
+ * Clips Funded › Social accounts" reads "Pick another below". Anything else stays as the server said it.
  */
 export function socialHere(sentence: string): string {
   const here = sentence
@@ -653,7 +653,7 @@ function targetOn(item: StoriesDashboard["needsYou"][number]): HTMLElement | nul
 }
 
 /**
- * On every Lamo Stories page: the first thing that needs the owner, with its sentence and the way there. `here` is the
+ * On every Clips Funded page: the first thing that needs the owner, with its sentence and the way there. `here` is the
  * page on screen: on the page the item points to, the sentence does not send him there again, and Show me brings the
  * card to fix into view instead of opening the same page (§45.36 E17).
  */

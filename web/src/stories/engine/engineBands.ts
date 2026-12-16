@@ -1,4 +1,4 @@
-// Lamo Stories engine: the band sampler (CONTRACTS §45.54, round 2: the owner's own recordings). The agent's check
+// Clips Funded engine: the band sampler (CONTRACTS §45.54, round 2: the owner's own recordings). The agent's check
 // cuts an owner's recording into up to 6 steady loops, one per RPM band; this plays them like a racing game: every
 // band is resampled to the rpm of the moment, and the two nearest bands crossfade (equal power, on a log rpm scale).
 // The agent's Python mixer (stories/agent/.../engine_bands.py) does exactly the same sums, so a video sounds like the

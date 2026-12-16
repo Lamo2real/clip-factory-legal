@@ -1,4 +1,4 @@
-// Lamo Stories engine: the places (SetId). Side views are built from parallax layers (sky, far hills or skyline,
+// Clips Funded engine: the places (SetId). Side views are built from parallax layers (sky, far hills or skyline,
 // roadside things, the ground and road) so a camera move or a driving scene feels deep; top views show a road from
 // above for explaining how a car moves. Everything is flat-shaded with the studio's palette.
 //

@@ -1,9 +1,9 @@
-// Lamo Stories mock: the dashboard part (docs/CONTRACTS.md §45.16.3, §45.16.8). Worked out from the store on every
+// Clips Funded mock: the dashboard part (docs/CONTRACTS.md §45.16.3, §45.16.8). Worked out from the store on every
 // call, the way the API reads its items: so whatever another part changes (a story made, approved or posted, an
 // account connected) shows on the dashboard and in the Needs you bar at the next poll. A post that stopped on an
-// account problem (its sentence names Lamo Stories › Social accounts) has Fix it go to Social accounts, as the API's
+// account problem (its sentence names Clips Funded › Social accounts) has Fix it go to Social accounts, as the API's
 // _post_href does (§45.35 D11, §45.36 E9), on that platform's own page; an account is named by its place first ("this
-// TikTok account (Lamo Stories)"), so the line reads right when the account is itself called Lamo Stories (§45.36
+// TikTok account (Clips Funded)"), so the line reads right when the account is itself called Clips Funded (§45.36
 // E13). A platform the owner skipped in the setup (and has not connected) is left out of the accounts and of Needs
 // you, as the API does: it shows only on Social accounts and in the setup. §96, as the API: rows that share one fix
 // (one platform's page on Social accounts) are one row with `waiting`, and design jobs that wait on the owner (ready

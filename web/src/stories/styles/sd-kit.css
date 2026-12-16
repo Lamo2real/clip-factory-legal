@@ -1,4 +1,4 @@
-/* Clip Factory Stories · the studio kit (Ideas, Characters, Production and Review: docs/CONTRACTS.md §45.16.2,
+/* Clips Funded · the studio kit (Ideas, Characters, Production and Review: docs/CONTRACTS.md §45.16.2,
    §45.16.5, §45.16.6), on the warm liquid glass (styles/GLASS-CONTRACT.md). Every selector starts with .st- or sits
    under .stories-app, so nothing here reaches a Clip Factory screen. It uses the contract's tokens and never sets one
    (one-offs keep this file's own --st-s- prefix, on .st-studio). The owner's rules hold: the cursor never changes

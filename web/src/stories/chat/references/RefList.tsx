@@ -118,7 +118,7 @@ export function RefList({ ws }: { ws: string }) {
       const ref = u.reference;
       setList((prev) => [ref, ...(prev ?? []).filter((r) => r.refId !== ref.refId)]);
       cheer(undefined);
-      // After the wait (the upload): never while Clip Factory is on screen; it opens once Lamo Stories is back (§45.35 D17).
+      // After the wait (the upload): never while Clip Factory is on screen; it opens once Clips Funded is back (§45.35 D17).
       storiesGoLater(storiesHref({ name: "reference", refId: ref.refId }));
       return;
     }

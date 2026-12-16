@@ -1,4 +1,4 @@
-// The HTTP client for Lamo Stories (docs/CONTRACTS.md §45.5): every StoriesApi method against
+// The HTTP client for Clips Funded (docs/CONTRACTS.md §45.5): every StoriesApi method against
 // `${apiUrl}/v1/workspaces/...`, with the same sign-in as Lamo Clips (one Cognito session, one API): the owner's
 // access token on every call, one forced refresh after a 401, the contract's error envelope as an ApiError with a
 // plain sentence, and a sign-in that is really gone announced once. Lamo Clips' own client (web/src/api/http.ts)
@@ -56,7 +56,7 @@ import { makerModelsIn } from "./types.ts";
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /**
- * Lamo Stories' ApiError: the shared one (web/src/api/errors.ts, unchanged) plus the account a publishing 409 names
+ * Clips Funded's ApiError: the shared one (web/src/api/errors.ts, unchanged) plus the account a publishing 409 names
  * (`error.account`, CONTRACTS §45.34), so the publish sheet and Posts' Try again can ask "Post to {name}?".
  */
 export class StoriesApiError extends ApiError {

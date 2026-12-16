@@ -1,4 +1,4 @@
-// Lamo Stories › Settings › Agents (docs/CONTRACTS.md §45.26, §45.29 Agents): Lamo Stories' own five agents, never
+// Clips Funded › Settings › Agents (docs/CONTRACTS.md §45.26, §45.29 Agents): Clips Funded's own five agents, never
 // Clip Factory's. Pick one on the bar, then: switch it on or off (the quality agent's fact check still runs for every
 // driving-safety video), its model and effort ("Workspace default" otherwise), its instructions (edit, Save, Reset to
 // the original words) and its skills (add, take off, and the order it reads them in).

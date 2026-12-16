@@ -1,7 +1,7 @@
-// Lamo Stories › Settings › AI (docs/CONTRACTS.md §45.25, §45.29 AI): the owner's own control over the reasoning
+// Clips Funded › Settings › AI (docs/CONTRACTS.md §45.25, §45.29 AI): the owner's own control over the reasoning
 // models. The default model (each with its provider and the result of its last real call) and the default effort
 // (only the levels the picked model offers; "This model has no effort setting" where it has none), Check models (one
-// tiny real call per model, through Lamo Stories' agent), each agent's and each task's model and effort ("Workspace
+// tiny real call per model, through Clips Funded's agent), each agent's and each task's model and effort ("Workspace
 // default" otherwise, the suggested effort as a hint, what it uses now as the API worked it out), usage and cost for
 // 30 days, prices for models with no known price, the providers with their state and keys, and the owner's own Bedrock
 // models (Add a model, §45.34). Picking the default model or effort here says so to the API (`picked`, which ticks

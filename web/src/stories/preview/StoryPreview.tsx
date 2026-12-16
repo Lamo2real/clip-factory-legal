@@ -36,7 +36,7 @@ export function StoryPreview({ script, sceneId, width, playing = true, loop = tr
     onTimeRef.current = onTime;
   }, [onTime]);
   const text = useMemo(() => textTrack(script), [script]);
-  // Lamo Stories kept hidden behind Clip Factory: no painting at all (the last frame stays), again once it is back.
+  // Clips Funded kept hidden behind Clip Factory: no painting at all (the last frame stays), again once it is back.
   const active = useAppActive();
   useEffect(() => {
     const canvas = ref.current;

@@ -1,4 +1,4 @@
-// Lamo Stories › Settings › Video › Add a picture, video or sound model (docs/CONTRACTS.md §45.37 G2; request 2 §3
+// Clips Funded › Settings › Video › Add a picture, video or sound model (docs/CONTRACTS.md §45.37 G2; request 2 §3
 // "support adding new models and providers without rebuilding the application", §5 "Image-generation models.
 // Video-generation models. Audio-generation models … allow me to select these providers and models independently").
 // Like Settings › AI's own models (OwnModels): the owner's maker models are listed with an "Added by you" mark, can

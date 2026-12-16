@@ -1,5 +1,5 @@
 // Clips Funded › Settings building blocks (docs/CONTRACTS.md §45.16.2, §45.29), styled by
-// web/src/stories/styles/settings.css with Clips Funded' own tokens: a card per setting, a pick-one bar on <Glide>
+// web/src/stories/styles/settings.css with Clips Funded's own tokens: a card per setting, a pick-one bar on <Glide>
 // (the owner's sliding highlight), a switch, a plain select, notes and chips, the star burst for a success, and the
 // words and number formats the sections share. Builder F2 owns this folder. Click and deny sounds come from the app's
 // global click handler (web/src/lib/sound.ts): a control that cannot be used is aria-disabled (it plays the deny
@@ -14,7 +14,7 @@ import type { Effort, ModelInfo, ProviderStatus } from "../api/types.ts";
 import { EFFORT_LABEL, HOST_LABEL, MODEL_STATUS_WORDS, hostIdOf } from "../api/types.ts";
 import { starBurst } from "../starBurst.ts";
 
-// ---------- Icons: Clips Funded' chunky round strokes (no generic AI sparkle anywhere) ----------
+// ---------- Icons: Clips Funded's chunky round strokes (no generic AI sparkle anywhere) ----------
 
 const PATHS = {
   chip: "M8 4.5h8A3.5 3.5 0 0 1 19.5 8v8a3.5 3.5 0 0 1-3.5 3.5H8A3.5 3.5 0 0 1 4.5 16V8A3.5 3.5 0 0 1 8 4.5zM9.5 9.5h5v5h-5zM9 2v2.5M15 2v2.5M9 19.5V22M15 19.5V22M2 9h2.5M2 15h2.5M19.5 9H22M19.5 15H22",
@@ -517,8 +517,8 @@ export function onThisPage(text: string, page: SettingsPageName | null, from: st
   const names = Object.keys(named).map(escape).join("|");
   // Only a part's own name is taken after the page, never the rest of the sentence ("› Picture maker to use it").
   const part = names ? `(?:\\s*›\\s*(${names})(?![A-Za-z]))?` : "()";
-  // The app's name before Settings is today's "Clips Funded", or "Funded Clips", "Clip Stories", "Clip Factory Stories"
-  // or "Lamo Stories" in a sentence saved before a rename (22 and 23 Nov 2026).
+  // The app's name before Settings is today's "Clips Funded", or "Clips Funded", "Clips Funded", "Clips Funded"
+  // or "Clips Funded" in a sentence saved before a rename (22 and 23 Nov 2026).
   const re = new RegExp(`(\\bits row)?\\s+(?:in|on)\\s+(?:(?:(?:Clip(?: Factory)?|Lamo) Stories|Funded Clips|Clips Funded)\\s*›\\s*)?Settings\\s*›\\s*${PAGE_WORDS[page]}(?![A-Za-z])${part}`, "g");
   const order = CARDS[page] ?? [];
   const place = (card: string | null) => (card === ITS_ROW ? order.indexOf("Add a model") : card ? order.indexOf(card) : -1);

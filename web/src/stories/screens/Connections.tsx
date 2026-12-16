@@ -1,4 +1,4 @@
-// Clips Funded › Social accounts (docs/CONTRACTS.md §45.13, §45.16.7, §45.30, §45.33): Clips Funded' own social
+// Clips Funded › Social accounts (docs/CONTRACTS.md §45.13, §45.16.7, §45.30, §45.33): Clips Funded's own social
 // accounts, separate from Clip Factory's. The page is organized like Clip Factory's Set up posting (the owner, 24 Nov):
 // a header card, a progress card and one row per platform (SocialRows.tsx), each opening the platform's own page
 // (/stories/connections/<p>, SocialPlatform.tsx) with its card below. One card per platform (YouTube, TikTok,
@@ -21,9 +21,9 @@
 // Clip Factory connects it later, and the card says why.
 //
 // Before the first Connect each card asks which developer app Clips Funded uses (§45.30): a separate app of its own
-// (its keys pasted here, with Check it and Clips Funded' own redirect URI to copy) or, for YouTube, TikTok and X only,
+// (its keys pasted here, with Check it and Clips Funded's own redirect URI to copy) or, for YouTube, TikTok and X only,
 // Clip Factory's app on purpose ("Share Clip Factory's app": Clip Factory's posts always go first, §45.37 G6; still
-// with a different account). Facebook and Instagram always use Clips Funded' own Meta app, whose keys are entered
+// with a different account). Facebook and Instagram always use Clips Funded's own Meta app, whose keys are entered
 // once for both. Nothing is ever chosen silently, and the keys never come back from the server (masked hints only).
 // Disconnect never revokes anything at the platform (§45.13.6): the page says where to remove the app by hand, in
 // words that follow the app chosen (§45.34). Both Meta cards show both redirect URIs (Instagram's and Facebook's),
@@ -82,7 +82,7 @@ export function beforeConnect(p: Platform, choice: SocialAccount["app"]["choice"
     case "x":
       return "First sign in to your Clips Funded account on x.com in this browser.";
     default:
-      // Facebook and Instagram always go through Clips Funded' own Meta app (§45.30), whatever `choice` says.
+      // Facebook and Instagram always go through Clips Funded's own Meta app (§45.30), whatever `choice` says.
       void choice;
       return "Facebook will ask which Pages this app may use. Tick only your Clips Funded Page.";
   }
@@ -122,7 +122,7 @@ export function sameAsClipsLine(a: Pick<SocialAccount, "reason"> & { warning?: s
 /** After a Disconnect with Clip Factory's app (shared on purpose): removing that app would touch Clip Factory too. */
 export const AFTER_DISCONNECT =
   "Disconnected. The account may still list Clip Factory's app, which Clips Funded borrows. Only remove that app in the account's own settings if Clip Factory does not use this account.";
-/** After a Disconnect with Clips Funded' own developer app (always for Facebook and Instagram, §45.34). */
+/** After a Disconnect with Clips Funded's own developer app (always for Facebook and Instagram, §45.34). */
 export const AFTER_DISCONNECT_OWN =
   "To remove Clips Funded completely, remove your Clips Funded app in the account's own settings. Clip Factory is not affected.";
 
@@ -262,7 +262,7 @@ export function safeAuthorizeUrl(url: string): "away" | "here" | null {
   return null;
 }
 
-/** Clips Funded' own callback, the redirect URI its own developer apps register (§45.13.3, §45.30). */
+/** Clips Funded's own callback, the redirect URI its own developer apps register (§45.13.3, §45.30). */
 export function storiesRedirectUri(p: Platform, apiUrl = config().apiUrl): string {
   return `${apiUrl.replace(/\/+$/, "")}/v1/stories-oauth/${p}/callback`;
 }
@@ -986,7 +986,7 @@ export function PlatformCard({
                       toast.error(SAME_AS_CLIPS_LINE);
                       return;
                     }
-                    // One toast per pick (§45.35 D21): Clips Funded' own is asked "Is this your Clips Funded {place}?"
+                    // One toast per pick (§45.35 D21): Clips Funded's own is asked "Is this your Clips Funded {place}?"
                     // next, whose Yes cheers and says it once.
                     void run("choose", () => storiesApi().chooseSocial(ws, p, c.id)).then((ok) => {
                       if (ok) setPicked(true);

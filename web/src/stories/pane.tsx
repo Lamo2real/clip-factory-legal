@@ -1,22 +1,22 @@
 // The shell between the two apps (docs/CONTRACTS.md §45.34, request 2 §2: "When I return to Clip Factory, I should
-// see the existing application exactly as I left it"; "Switching should be immediate"). Only used while Lamo Stories
+// see the existing application exactly as I left it"; "Switching should be immediate"). Only used while Clips Funded
 // is switched on: then each app, once it has been shown, stays mounted, and the one not on screen is `hidden` and
 // `inert`, so its pages, filters, loaded lists, open panels and typing are all there again at once. The `active`
-// flag the panes give (true when Lamo Stories is off, and everywhere outside the panes) keeps the hidden app's title,
+// flag the panes give (true when Clips Funded is off, and everywhere outside the panes) keeps the hidden app's title,
 // focus moves and measuring quiet; while Clip Factory is hidden its window key handlers (Jobs' Escape) hear nothing.
 // An app is not kept when it is hidden with one of its dialogs open, or on a page that asks "Leave without saving?"
 // (the contract never keeps open sheets or unsaved drafts across a switch): it opens fresh the next time.
 //
 // Lamo Clips' main bundle imports this file (the shell: App.tsx and its workspace switch, app/WorkspaceDock.tsx): it
-// carries no Lamo Stories screen, style or engine code. StoriesApp itself loads in its own chunk (loadStoriesApp),
+// carries no Clips Funded screen, style or engine code. StoriesApp itself loads in its own chunk (loadStoriesApp),
 // fetched while the browser is idle once the switch is on screen, and at once when the pointer or the keyboard comes
-// to its Lamo Stories choice (prefetchStoriesApp, preloadStoriesApp), so the first switch does not wait for it.
+// to its Clips Funded choice (prefetchStoriesApp, preloadStoriesApp), so the first switch does not wait for it.
 //
 // Round 4 (§45.35 D16, D17, D18): each pane has its own error boundary, so one app breaking never takes the other
-// with it (Lamo Stories' own card is StoriesPaneBoundary below; Clip Factory's pane keeps Clip Factory's own
+// with it (Clips Funded's own card is StoriesPaneBoundary below; Clip Factory's pane keeps Clip Factory's own
 // boundary and fallback, App.tsx); a pane that is hidden has every playing video and sound in it paused; Clip
 // Factory's pane carries the search of its kept route (useKeptSearch), so Home opened for a campaign is kept across a
-// round trip; and a Lamo Stories redirect to another site that comes after a wait (Connect) waits while Clip Factory
+// round trip; and a Clips Funded redirect to another site that comes after a wait (Connect) waits while Clip Factory
 // is on screen.
 //
 // The sliding window (the owner, 23 Nov: "id like the transission between clip factory and clips funded to be like a
@@ -40,12 +40,12 @@ import { isStoriesPath } from "./routes.ts";
 import { saveClipsScroll, saveStoriesScroll, takeClipsScroll, takeStoriesScroll } from "./workspace.ts";
 
 // The pane's context, which app is on screen and Clip Factory's kept search are the shell's own (app/shell.ts, which
-// both apps import); they are named here too for Lamo Stories' screens and the tests that read them from this file.
+// both apps import); they are named here too for Clips Funded's screens and the tests that read them from this file.
 export { KeptSearchProvider, PaneContext, storiesOnScreen, useAppActive, useAppPane, useKeptSearch, type AppName, type AppPane } from "../app/shell.ts";
 
 /**
- * Lamo Stories is switched on and Clip Factory is on screen. Lamo Stories' pages kept behind it stay quiet then: no
- * sound, no confetti, no page change of their own (never false alarms while Lamo Stories is switched off).
+ * Clips Funded is switched on and Clip Factory is on screen. Clips Funded's pages kept behind it stay quiet then: no
+ * sound, no confetti, no page change of their own (never false alarms while Clips Funded is switched off).
  */
 export function storiesBehind(): boolean {
   return storiesEnabled() && typeof location !== "undefined" && !isStoriesPath(location.pathname);
@@ -54,8 +54,8 @@ export function storiesBehind(): boolean {
 let parked: string | null = null;
 
 /**
- * A Lamo Stories page change that comes after a wait (a save that answered, a timer), not with the owner's own tap.
- * While Clip Factory is on screen it waits and happens the moment Lamo Stories is back (StoriesApp), so the owner is
+ * A Clips Funded page change that comes after a wait (a save that answered, a timer), not with the owner's own tap.
+ * While Clip Factory is on screen it waits and happens the moment Clips Funded is back (StoriesApp), so the owner is
  * never moved out of Clip Factory and Clip Factory's history entry stays his.
  */
 export function storiesGoLater(to: string, opts: { replace?: boolean; force?: boolean } = {}): void {
@@ -90,8 +90,8 @@ export function takeParkedStoriesForce(): boolean {
 let parkedAway: { url: string; expiresAt: string | null } | null = null;
 
 /**
- * A Lamo Stories move to another site that comes after a wait (Connect's sign-in page, once the server gave its
- * address): while Clip Factory is on screen it waits, and goes the moment Lamo Stories is back (StoriesApp), so the
+ * A Clips Funded move to another site that comes after a wait (Connect's sign-in page, once the server gave its
+ * address): while Clip Factory is on screen it waits, and goes the moment Clips Funded is back (StoriesApp), so the
  * owner is never taken out of Clip Factory. `expiresAt` is when the address stops working (Connect's sign-in state is
  * good for 10 minutes, §45.13.2): one that ran out while it waited is never opened.
  */
@@ -113,7 +113,7 @@ export function takeParkedStoriesAway(now: number = Date.now()): { url: string; 
   return { url: held.url, expired: Number.isFinite(until) && now >= until };
 }
 
-/** What Lamo Stories says when a held sign-in page ran out before it was back on screen. */
+/** What Clips Funded says when a held sign-in page ran out before it was back on screen. */
 export const AWAY_RAN_OUT = "That sign-in link ran out. Tap Connect again.";
 
 // ---------- StoriesApp's own chunk ----------
@@ -141,7 +141,7 @@ export function storiesModule(): StoriesModule | null {
 
 let prefetching = false;
 
-/** Fetches StoriesApp's chunk while the browser is idle (once per visit; only while Lamo Stories is switched on). */
+/** Fetches StoriesApp's chunk while the browser is idle (once per visit; only while Clips Funded is switched on). */
 export function prefetchStoriesApp(): void {
   if (prefetching || loaded || !storiesEnabled() || typeof window === "undefined") return;
   prefetching = true;
@@ -156,7 +156,7 @@ export function prefetchStoriesApp(): void {
 }
 
 /**
- * Fetches StoriesApp's chunk now: the pointer or the keyboard came to the switch's Lamo Stories choice, so the tap that
+ * Fetches StoriesApp's chunk now: the pointer or the keyboard came to the switch's Clips Funded choice, so the tap that
  * follows finds it here (nothing is parsed during the switch's slide). Quiet when it cannot load (offline: the switch
  * itself loads it again).
  */
@@ -500,7 +500,7 @@ export function AppPanes({
   }, [on]);
 
   // Clip Factory hidden: a key press stops at the document, so Clip Factory's window key handlers (Jobs' Escape, which
-  // ends Select) hear nothing from Lamo Stories. React's own handlers and every capture listener still get it.
+  // ends Select) hear nothing from Clips Funded. React's own handlers and every capture listener still get it.
   const clipsHidden = shown.clips && on !== "clips";
   useEffect(() => {
     if (!clipsHidden) return;
@@ -532,7 +532,7 @@ export function AppPanes({
   );
 }
 
-// ---------- Lamo Stories' own error boundary (§45.35 D16) ----------
+// ---------- Clips Funded's own error boundary (§45.35 D16) ----------
 
 interface StoriesBoundaryProps {
   children: ReactNode;
@@ -541,10 +541,10 @@ interface StoriesBoundaryProps {
 }
 
 /**
- * Around Lamo Stories' pane: a render error anywhere in Lamo Stories (its shell, its navigation, its chunk that did
- * not load) shows Lamo Stories' own card, "Lamo Stories had a problem.", and never reaches Clip Factory. Try again
- * mounts Lamo Stories afresh (a new lazy app, so a chunk that failed is fetched again); Go to Clip Factory opens Clip
- * Factory's last page. Lamo Stories' styles may not have loaded, so the card is drawn with Clip Factory's own parts.
+ * Around Clips Funded's pane: a render error anywhere in Clips Funded (its shell, its navigation, its chunk that did
+ * not load) shows Clips Funded's own card, "Clips Funded had a problem.", and never reaches Clip Factory. Try again
+ * mounts Clips Funded afresh (a new lazy app, so a chunk that failed is fetched again); Go to Clip Factory opens Clip
+ * Factory's last page. Clips Funded's styles may not have loaded, so the card is drawn with Clip Factory's own parts.
  */
 export class StoriesPaneBoundary extends Component<StoriesBoundaryProps, { failed: boolean; attempt: number }> {
   override state = { failed: false, attempt: 0 };
@@ -566,7 +566,7 @@ export class StoriesPaneBoundary extends Component<StoriesBoundaryProps, { faile
 /** Centred in the window, as Clip Factory's start-up card is (its own box, so nothing waits for a "boot" to end). */
 const PROBLEM_BOX: CSSProperties = { display: "grid", placeItems: "center", minHeight: "100dvh", padding: "var(--s11)" };
 
-/** Lamo Stories' own card when it broke (the page's main landmark only while its pane is on screen). */
+/** Clips Funded's own card when it broke (the page's main landmark only while its pane is on screen). */
 function StoriesProblem({ onRetry, onClips }: { onRetry: () => void; onClips: () => void }) {
   const active = useAppActive();
   return (

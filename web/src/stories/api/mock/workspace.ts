@@ -1,5 +1,5 @@
-// Lamo Stories mock: the workspace part (docs/CONTRACTS.md §45.16.8): the workspace list (Lamo Clips built in, then
-// "Lamo Stories", made on first use like the API), its settings with a version check, the providers' states and the
+// Clips Funded mock: the workspace part (docs/CONTRACTS.md §45.16.8): the workspace list (Lamo Clips built in, then
+// "Clips Funded", made on first use like the API), its settings with a version check, the providers' states and the
 // checked driving-safety guidance (stories/config/guidance.json, the same file the agent and the API bundle). The
 // defaults are stories/config/workspace-defaults.json, the one file the API's guard reads too (§45.33).
 // §45.37: the makers of the lead's one set (pictures builtin-rig, stability, own-images and the ended nova-canvas;
@@ -55,7 +55,7 @@ export function seed(store: MockStore): void {
       updatedAt: ago(2 * DAY),
     },
   ];
-  // Test knob: moreStudios (a number, 1 to 8) adds that many more Lamo Stories workspaces after the first, so the
+  // Test knob: moreStudios (a number, 1 to 8) adds that many more Clips Funded workspaces after the first, so the
   // switchers show their short list (more than two workspaces).
   const more = typeof store.knobs.moreStudios === "number" ? Math.min(8, Math.max(0, Math.floor(store.knobs.moreStudios))) : 0;
   for (let i = 1; i <= more; i++)
@@ -73,7 +73,7 @@ export function seed(store: MockStore): void {
   store.knobs.stability = store.knobs.stability ?? null;
 }
 
-/** The workspace, or the API's 404 / 409 for an id that is not one or not a Lamo Stories workspace. */
+/** The workspace, or the API's 404 / 409 for an id that is not one or not a Clips Funded workspace. */
 export function storiesWorkspace(store: MockStore, ws: string): Workspace & { configuration: StoriesConfig } {
   const found = store.workspaces.find((w) => w.workspaceId === ws);
   if (!found) throw new ApiError(404, "not_found", "We could not find that workspace.");
