@@ -449,7 +449,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
             </nav>
           ) : null}
 
-          <div className="perf__total glass glass--green">
+          <div className="perf__total glass glass--lead">
             <p className="perf__views">
               <span className="perf__views-num" aria-hidden="true" data-metric="total">
                 <Roll n={perf.totals.views} text={compact(perf.totals.views)} pop />
@@ -487,7 +487,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
             ) : null}
             <button
               type="button"
-              className={`star-btn glass glass--green${perf.bestThisWeek ? " is-on" : ""}`}
+              className={`star-btn glass glass--lead${perf.bestThisWeek ? " is-on" : ""}`}
               aria-pressed={perf.bestThisWeek}
               aria-busy={starBusy || undefined}
               data-help="best-star"

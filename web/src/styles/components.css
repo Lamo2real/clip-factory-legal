@@ -111,7 +111,7 @@
   background: var(--fill-hover);
   box-shadow: var(--glass-shadow-raise-hover);
 }
-/* Inside a blurred surface the surface's blur is the backdrop: a blur of its own only adds a compositing layer. */
+/* Inside a glass surface the surface already filters the backdrop: a filter of its own only adds a compositing layer. */
 :where(.glass, .page-head__text, .dash-head__text, .dropdown__list, .ws-menu) .btn--glass {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -485,12 +485,12 @@ html.reduce-motion .icon-btn:hover > svg {
 }
 .field__optional {
   font-weight: 500;
-  color: var(--ink-2);
+  color: var(--ink);
   margin-left: var(--s7);
 }
 .field__hint {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .field__status {
   display: flex;
@@ -498,7 +498,7 @@ html.reduce-motion .icon-btn:hover > svg {
   gap: var(--s6);
   min-height: 1.5em;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .field__status .icon {
   margin-top: 1px;
@@ -604,7 +604,7 @@ html.reduce-motion .icon-btn:hover > svg {
 .counter {
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .counter.is-over {
   color: var(--vermilion-ink);
@@ -659,7 +659,7 @@ html.reduce-motion .icon-btn:hover > svg {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  color: var(--ink-2);
+  color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm);
   transition: transform var(--dur-3) var(--ease-move), background-color var(--dur-2);
@@ -670,7 +670,7 @@ html.reduce-motion .icon-btn:hover > svg {
   animation: pop var(--dur-lift) var(--ease-move);
 }
 .linkbox__mark.is-youtube {
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-on-fill);
 }
 /* A badge, a node or a mark arriving: it fades in and grows from 0.9, slow in and slow out, never past its size. */
 @keyframes pop {
@@ -732,7 +732,7 @@ html.reduce-motion .icon-btn:hover > svg {
   display: grid;
   gap: var(--s8);
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* Only where a mouse can drag a file in; phones only tap. */
 .dropzone__or-drop {
@@ -836,7 +836,7 @@ html.reduce-motion .icon-btn:hover > svg {
 }
 .toggle-row__desc {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 .segmented {
@@ -859,7 +859,7 @@ html.reduce-motion .icon-btn:hover > svg {
   border-radius: var(--r4);
   font-weight: 600;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   text-align: center;
   transition:
     background-color var(--dur-2) var(--ease-out),
@@ -1078,7 +1078,7 @@ html.reduce-motion .icon-btn:hover > svg {
 }
 .pill--neutral {
   background: var(--fill);
-  color: var(--ink-2);
+  color: var(--ink);
   box-shadow: var(--light-rim-sm);
 }
 .pill--success {
@@ -1213,7 +1213,7 @@ html.reduce-motion .icon-btn:hover > svg {
 }
 .empty__text {
   max-width: 46ch;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .empty__action {
   display: flex;
@@ -1359,7 +1359,7 @@ html.reduce-motion .icon-btn:hover > svg {
   border-radius: var(--r4);
   font-weight: 600;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   transition:
     background-color var(--dur-2) var(--ease-out),
     color var(--dur-2),
@@ -1381,19 +1381,9 @@ html.reduce-motion .icon-btn:hover > svg {
 .tab:focus-visible {
   border-radius: var(--r4);
 }
-/* A caption longer than its platform allows: a red dot on its tab, seen even when that tab is not open. */
+/* A caption longer than its platform allows: its tab's words turn vermilion, seen even when that tab is not open. */
 .tab {
   position: relative;
-}
-.tab__over {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--vermilion);
-  box-shadow: none;
 }
 .tab.is-over {
   color: var(--vermilion-ink);
@@ -1498,7 +1488,7 @@ html.reduce-motion .icon-btn:hover > svg {
   border-color: transparent;
 }
 .is-skipped .timeline__node {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .is-running .timeline__node {
   border-color: transparent;
@@ -1526,12 +1516,12 @@ html.reduce-motion .icon-btn:hover > svg {
   font-weight: 600;
 }
 .is-pending .timeline__label {
-  color: var(--ink-3);
+  color: var(--ink);
   font-weight: 500;
 }
 .timeline__msg {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .is-failed .timeline__msg {
   color: var(--vermilion-ink);
@@ -1651,7 +1641,7 @@ html.reduce-motion .icon-btn:hover > svg {
   min-height: var(--h7);
   padding: var(--s7) 11px var(--s7) 9px;
   border-radius: var(--r4);
-  color: var(--ink-2);
+  color: var(--ink);
   /* The switch's own Inter (--font-shell), in the sidebar and the top bar too, so it is the same chip with Clips
      Funded switched on or off (§45.38, §59). */
   font-family: var(--font-shell);
@@ -1747,7 +1737,7 @@ html.reduce-motion .icon-btn:hover > svg {
   align-items: center;
   gap: var(--s6);
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   font-weight: 650;
 }
@@ -1791,8 +1781,8 @@ html.reduce-motion .icon-btn:hover > svg {
   overflow: hidden;
   /* Concentric with its row: R8 − S4 (the row's padding) = 4. */
   border-radius: calc(var(--r8) - var(--s4));
-  /* Lit from above (ADR-87): the lighter green at the top. */
-  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
+  /* Lit from above (ADR-87): the lighter grey at the top. */
+  background: var(--cover-empty);
 }
 .similar__cover img {
   display: block;
@@ -1816,7 +1806,7 @@ html.reduce-motion .icon-btn:hover > svg {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s8) var(--s4);
-  color: var(--ink-3);
+  color: var(--ink);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -1824,7 +1814,7 @@ html.reduce-motion .icon-btn:hover > svg {
   display: inline-flex;
   align-items: center;
   gap: var(--s7);
-  color: var(--ink-2);
+  color: var(--ink);
   font-weight: 600;
 }
 .similar-anchor {
@@ -1852,7 +1842,7 @@ html.reduce-motion .icon-btn:hover > svg {
 }
 .mac-wait__hint {
   font-weight: 500;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 /* Calm motion: the hovers that lift or grow (light, never a shape: owner, 2026-11-30) keep their light and drop the

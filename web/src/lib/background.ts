@@ -242,7 +242,7 @@ export function rowOver(under: Rgb, lift: number = GLASS_ROW_LIFT): Rgb {
 
 /** `saturate()` in every glass's backdrop-filter (`--glass-saturate` in tokens.css). */
 export const GLASS_SATURATE = 1.6;
-/** The largest `saturate()` anywhere in the CSS (the refracting panels, `.refract .glass--refract`). */
+/** The largest `saturate()` anywhere in the CSS (the refracting panels, `html.refract .lg-on`). */
 export const GLASS_SATURATE_MAX = 1.75;
 /**
  * Every way the backdrop can be seen under words: as it is (the scrims under loose words have no filter), and through

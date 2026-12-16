@@ -297,7 +297,7 @@ export function SetupTodo() {
         {doneMode === "pill" ? bar : null}
         <aside
           ref={card}
-          className={`setup-todo setup-todo--done glass glass--green${phase === "leaving" ? " is-leaving" : ""}${settled}`}
+          className={`setup-todo setup-todo--done glass glass--lead${phase === "leaving" ? " is-leaving" : ""}${settled}`}
           data-mode={doneMode}
           aria-label="Set up posting"
           role="status"
@@ -342,7 +342,7 @@ export function SetupTodo() {
   if (rail) {
     return (
       <>
-        <aside ref={card} className={`setup-todo setup-todo--rail glass glass--refract${settled}`} data-mode="rail" aria-labelledby="setup-todo-title">
+        <aside ref={card} className={`setup-todo setup-todo--rail glass${settled}`} data-mode="rail" aria-labelledby="setup-todo-title">
           <TodoHead finished={finished} total={total} titleId="setup-todo-title">
             <button type="button" className="icon-btn setup-todo__fold" aria-label="Make the setup list small" onClick={() => toggleCollapsed(true)}>
               <Icon name="minus" size={20} />

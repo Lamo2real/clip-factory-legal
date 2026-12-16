@@ -76,7 +76,7 @@ describe("docs/UX_DESIGN_SYSTEM.md matches tokens.css", () => {
     for (const [, text] of all) for (const m of text.matchAll(/(--[a-z0-9-]+)\s*:/g)) defined.add(m[1]!);
     // Clips Funded's own tokens (§101) are defined in its own styles.
     for (const text of stAll) for (const m of text.matchAll(/(--st-[a-z0-9-]+)\s*:/g)) defined.add(m[1]!);
-    // `.glass--green` style modifiers are class names, not tokens.
+    // `.glass--lead` style modifiers are class names, not tokens.
     const named = [...DOC.matchAll(/(?<![\w-])`(--[a-z][a-z0-9-]*)`/g)].map((m) => m[1]!);
     expect([...new Set(named)].filter((n) => !defined.has(n))).toEqual([]);
   });

@@ -69,7 +69,7 @@
   flex: 1 1 100%;
   font-weight: 600;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .panel__note .icon {
   flex: none;
@@ -78,7 +78,7 @@
 
 /* ---------- Undo toasts ---------- */
 .toast--undo > .icon {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .toast--undo {
   position: relative;
@@ -233,7 +233,7 @@ h1.getapp__title {
   font-style: normal;
 }
 .getapp__lede {
-  color: var(--ink-2);
+  color: var(--ink);
   max-width: 56ch;
 }
 .getapp__plan {
@@ -255,7 +255,7 @@ h1.getapp__title {
 }
 .getapp__meta {
   font-size: var(--fs-small);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .getapp__hint,
 .getapp__safari {
@@ -267,7 +267,7 @@ h1.getapp__title {
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .getapp__hint .icon,
 .getapp__safari .icon {
@@ -301,7 +301,7 @@ h1.getapp__title {
 .getapp__other-label {
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .getapp__chips {
   display: flex;
@@ -372,14 +372,14 @@ h1.getapp__title {
 }
 .step__desc {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 .art {
   display: flex;
   align-items: center;
   gap: var(--s3);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .art--bar {
   width: min(78%, 190px);
@@ -634,7 +634,7 @@ h1.getapp__title {
 .update-bar__pct {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .update-bar__areas {
   display: flex;

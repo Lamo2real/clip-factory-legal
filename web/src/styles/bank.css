@@ -218,7 +218,7 @@
 }
 .bank-link__small {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .bank-link__error {
   font-size: var(--fs-small);
@@ -258,7 +258,7 @@
   font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 1.05;
-  color: var(--ink-2);
+  color: var(--ink);
   text-align: center;
 }
 /* The Your bank card's small ring: "143" over "days" (the unit stays at the smallest size, --fs-xs). */
@@ -302,7 +302,7 @@
 .bank-ask__where,
 .bank-ask__line {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .bank-ask__title {
   font-size: var(--fs-h3);
@@ -329,7 +329,7 @@
 }
 .bank-asks__more {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-weight: 650;
 }
 .bank-asks__unsure {
@@ -386,7 +386,7 @@
 .bank-reached__note,
 .bank-reached__small {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .bank-reached__total {
   display: grid;
@@ -433,7 +433,7 @@
 .bank-row__where,
 .bank-row__how {
   grid-column: 1;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .bank-row__not {
   grid-column: 2;
@@ -498,7 +498,7 @@
 }
 .bank-picker__small {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .bank-pick {
   display: flex;
@@ -535,7 +535,7 @@
 }
 .bank-pick__again {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 /* ---------- The Your bank card, a place page's line, Money's block ---------- */

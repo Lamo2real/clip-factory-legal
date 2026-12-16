@@ -231,7 +231,7 @@ main[tabindex="-1"]:focus-visible {
 }
 
 .muted {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .small {
   font-size: var(--fs-small);

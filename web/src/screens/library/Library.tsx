@@ -364,7 +364,7 @@ export function Learnings({ learnings }: { learnings: Learning[] }) {
   const shown = open ? learnings : learnings.slice(0, 1);
   const hasMore = learnings.length > 1 || (learnings[0]?.text.length ?? 0) > 110;
   return (
-    <div className="learnings glass glass--green">
+    <div className="learnings glass glass--lead">
       <h2 className="display-3" id="learn-title">
         What&rsquo;s <em>working</em>
       </h2>

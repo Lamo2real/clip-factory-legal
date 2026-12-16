@@ -135,7 +135,7 @@ export function Home() {
       <GetAppBanner />
       {/* The lead pane (§100.4). Phones, in this order: the title and the form (Make clips, the one accent), the setup
           slate, the next clip, Working now. Wider: the form beside the next clip, then Working now beside the slate. */}
-      <section className={`hero glass glass--green glass--refract${bare ? " hero--bare" : ""}`} aria-labelledby="hero-title">
+      <section className={`hero glass glass--lead${bare ? " hero--bare" : ""}`} aria-labelledby="hero-title">
         <div className="hero__main">
           <h1 className="hero__title" id="hero-title">
             Clips worth posting

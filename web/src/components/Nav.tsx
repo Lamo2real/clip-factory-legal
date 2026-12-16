@@ -157,7 +157,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
   return (
     <nav
       ref={nav}
-      className={`sidebar glass glass--refract${sidebarCollapsed ? " is-collapsed" : ""}${fade ? ` is-${fade}` : ""}`}
+      className={`sidebar glass${sidebarCollapsed ? " is-collapsed" : ""}${fade ? ` is-${fade}` : ""}`}
       aria-label="Main"
     >
       <div className="sidebar__top">
@@ -278,7 +278,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
   };
   const moreLabel = running > 0 ? `More: Jobs, ${plural(running, "job")} working, and Settings` : "More: Jobs and Settings";
   return (
-    <nav className="tabbar glass glass--refract" aria-label="Main" data-bottom-bar="">
+    <nav className="tabbar glass" aria-label="Main" data-bottom-bar="">
       <ul className="tabbar__list">
         <Glide active=".tabbar__item.is-active" className="glide--tabbar" as="li" />
         {TABS.map((key) => {

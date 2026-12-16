@@ -248,7 +248,7 @@ function KpiCard({
   const titleId = useId();
   const covered = Math.min(...currencies.map((c) => c.coveredDays));
   return (
-    <section className={`dash-kpi dash-kpi--${kind} glass${main ? " dash-kpi--main glass--green" : ""}`} aria-labelledby={titleId} data-kpi={kind} data-help={help}>
+    <section className={`dash-kpi dash-kpi--${kind} glass${main ? " dash-kpi--main glass--lead" : ""}`} aria-labelledby={titleId} data-kpi={kind} data-help={help}>
       <div className="dash-kpi__head">
         <h2 className="dash-kpi__label" id={titleId}>
           {t.label}
@@ -348,7 +348,7 @@ function NoMoneyYet({ extra }: { extra?: string | null }) {
   const { data } = useLoad<MoneyView>(loadMoney, "", "money");
   const near = data ? nearestGoal(data.platforms) : null;
   return (
-    <section className="dash-kpi dash-kpi--main dash-kpi--empty glass glass--green" data-kpi="empty" data-help="money-dash-monthly">
+    <section className="dash-kpi dash-kpi--main dash-kpi--empty glass glass--lead" data-kpi="empty" data-help="money-dash-monthly">
       <h2 className="dash-kpi__label">Money each month</h2>
       <p className="dash-empty__title">{extra ? "No app money yet." : "No money yet."}</p>
       {extra ? <p className="dash-kpi__sub dash-kpi__apps">{extra}</p> : null}
@@ -382,7 +382,7 @@ function NoMoneyYet({ extra }: { extra?: string | null }) {
 /** The filter is only apps that never share money: one card saying where to look instead. */
 function OnlyNotShared({ excluded, extra }: { excluded: MoneyExcluded[]; extra?: string | null }) {
   return (
-    <section className="dash-kpi dash-kpi--main dash-kpi--empty glass glass--green" data-kpi="not-shared" data-help="money-dash-monthly">
+    <section className="dash-kpi dash-kpi--main dash-kpi--empty glass glass--lead" data-kpi="not-shared" data-help="money-dash-monthly">
       <h2 className="dash-kpi__label">Money each month</h2>
       {extra ? <p className="dash-kpi__sub dash-kpi__apps">{extra}</p> : null}
       {excluded.map((e) => (
@@ -446,7 +446,7 @@ function PeriodPick({ value, onChange }: { value: DashChoice["period"]; onChange
 
 function Controls({ choice, set, dock }: { choice: DashChoice; set: (c: Partial<DashChoice>) => void; dock: boolean }) {
   return (
-    <div className={dock ? "money-dock glass glass--refract" : "dash-toolbar"} data-help-dodge="" role="group" aria-label="Choose apps and days">
+    <div className={dock ? "money-dock glass" : "dash-toolbar"} data-help-dodge="" role="group" aria-label="Choose apps and days">
       <AppsFilter apps={choice.apps} onChange={(apps) => set({ apps })} />
       <PeriodPick value={choice.period} onChange={(period) => set({ period })} />
     </div>
@@ -590,7 +590,7 @@ export function MoneyDashboard() {
       {dock ? (
         <Controls choice={choice} set={set} dock />
       ) : (
-        <div className="dash-band glass glass--refract">
+        <div className="dash-band glass">
           <Controls choice={choice} set={set} dock={false} />
         </div>
       )}
