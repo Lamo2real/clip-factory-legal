@@ -324,6 +324,8 @@ def test_every_contract_route_is_registered() -> None:
         # §17.6: Post the waiting clips
         ("GET", "/v1/setup/youtube/waiting"),
         ("POST", "/v1/setup/youtube/waiting"),
+        # §94: edit your take
+        ("PATCH", "/v1/clips/X/take"),
     }
     for method, path in expected:
         assert any(r.method == method and r.pattern.match(path) for r in ROUTES), (method, path)

@@ -1310,8 +1310,8 @@ function ReviewCard({
       }
       if (out.kind === "uploading") {
         setSheet(false);
-        // The win (§79 R1): played at the tap after a wait; right now after Try again.
-        if (!waited) celebrate();
+        // The win (§79 R1): played at the tap after a real wait; right now otherwise (Try again, or no wait at all).
+        if (!realWait) celebrate();
         toast.success(uploadedMessage(out.posts));
         if (tiktok && chosen.includes("tiktok")) toast.info(TIKTOK_PROCESSING);
         onKept(out.clip, out.posts);
