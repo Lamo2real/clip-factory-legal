@@ -416,7 +416,7 @@ jobs:
 
   # The web upload and the smoke test in one job, so a release waits for one runner fewer. The API checks need only
   # infra's outputs, so they start first and run in the background while the web app uploads. Each prints its result
-  # in its own step below, in the old order, and a failed one still skips the steps after it. The app check runs after
+  # in its own step below, in a fixed order, and a failed one still skips the steps after it. The app check runs after
   # the upload, and Clips Funded's check reports last, so a Clips Funded failure never hides a Clip Factory check.
   smoke:
     name: web and smoke
@@ -445,60 +445,77 @@ jobs:
         run: |
           dir="${RUNNER_TEMP}/api-checks"
           mkdir -p "$dir"
-          # Each check is what its own step ran before. Those steps ran under GitHub's default shell, bash -e (no
-          # pipefail, since no step names a shell); here each check runs with -e and pipefail too, which is stricter.
-          # Their only pipes, tr into awk in the two CORS checks, read a header file that is made empty before curl
-          # runs, so they cannot fail on their own and a retry is never cut short. Its `exit` ends only that check.
+          # Each check runs with -e and pipefail; its `exit` ends only that check. The CORS checks' only pipes (tr into
+          # awk) read a header file that is emptied before curl runs, so they cannot fail on their own.
+          # retry <tries> <seconds> <command...>: runs the command until it passes, waiting between tries (never after
+          # the last one). Each try prints what it got.
+          retry() {
+            local tries="$1" delay="$2" attempt
+            shift 2
+            for ((attempt = 1; attempt <= tries; attempt++)); do
+              if "$@"; then
+                return 0
+              fi
+              if [ "$attempt" -lt "$tries" ]; then
+                echo "Attempt ${attempt} of ${tries} failed; retrying in ${delay} s."
+                sleep "$delay"
+              fi
+            done
+            return 1
+          }
+          # preflight <url> <headers file>: what every browser sends before a signed-in call, OPTIONS with no token.
+          # It passes when the answer is 2xx and allows the app's origin and the authorization header.
+          preflight() {
+            local origin="${APP_URL%/}" status allow_origin allow_headers
+            : > "$2" # fresh each time: no answer leaves it empty, never the last try's headers
+            status="$(curl -sS --max-time 15 -o /dev/null -D "$2" -w '%{http_code}' -X OPTIONS "$1" \
+              -H "Origin: ${origin}" -H "Access-Control-Request-Method: GET" \
+              -H "Access-Control-Request-Headers: authorization" || echo 000)"
+            allow_origin="$(tr -d '\r' < "$2" | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2}')"
+            allow_headers="$(tr -d '\r' < "$2" | awk -F': ' 'tolower($1)=="access-control-allow-headers"{print tolower($2)}')"
+            if [[ "$status" == 2?? ]] && [ "$allow_origin" = "$origin" ] && [[ ",${allow_headers// /}," == *",authorization,"* ]]; then
+              echo "CORS preflight passed for ${1}: ${status}, allow-origin ${allow_origin}, allow-headers ${allow_headers}."
+              return 0
+            fi
+            echo "Preflight to ${1} got ${status}, allow-origin '${allow_origin}', allow-headers '${allow_headers}'."
+            return 1
+          }
+          health_once() {
+            local body
+            if body="$(curl -fsS --max-time 15 "$1")" && jq -e '.ok == true' <<<"$body" >/dev/null; then
+              echo "Health check passed: ${body}"
+              return 0
+            fi
+            echo "${1} is not healthy yet."
+            return 1
+          }
           health() {
             url="${API_URL%/}/v1/health"
             # Retries cover a cold Lambda and API Gateway settling after the first deploy.
-            for attempt in 1 2 3 4 5 6 7 8 9 10; do
-              if body="$(curl -fsS --max-time 15 "$url")" && jq -e '.ok == true' <<<"$body" >/dev/null; then
-                echo "Health check passed: ${body}"
-                exit 0
-              fi
-              echo "Attempt ${attempt}: ${url} is not healthy yet; retrying in 10 s."
-              sleep 10
-            done
+            retry 10 10 health_once "$url" && exit 0
             echo "::error::${url} did not return ok."
             exit 1
           }
           cors() {
-            # What every browser sends before a signed-in call: OPTIONS with no token. It must be 2xx and allow the
-            # app's origin and the authorization header, or the app says it cannot reach Clip Factory (CONTRACTS §5).
+            # Without it the app says it cannot reach Clip Factory (CONTRACTS §5).
             url="${API_URL%/}/v1/jobs"
-            origin="${APP_URL%/}"
-            headers="${RUNNER_TEMP}/preflight-headers.txt"
-            for attempt in 1 2 3 4 5 6 7 8 9 10; do
-              : > "$headers" # fresh each time: no answer leaves it empty, never the last attempt's headers
-              status="$(curl -sS --max-time 15 -o /dev/null -D "$headers" -w '%{http_code}' -X OPTIONS "$url" \
-                -H "Origin: ${origin}" -H "Access-Control-Request-Method: GET" \
-                -H "Access-Control-Request-Headers: authorization" || echo 000)"
-              allow_origin="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2}')"
-              allow_headers="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="access-control-allow-headers"{print tolower($2)}')"
-              if [[ "$status" == 2?? ]] && [ "$allow_origin" = "$origin" ] && [[ ",${allow_headers// /}," == *",authorization,"* ]]; then
-                echo "CORS preflight passed: ${status}, allow-origin ${allow_origin}, allow-headers ${allow_headers}."
-                exit 0
-              fi
-              echo "Attempt ${attempt}: preflight got ${status}, allow-origin '${allow_origin}', allow-headers '${allow_headers}'; retrying in 10 s."
-              sleep 10
-            done
-            echo "::error::The browser's CORS preflight to ${url} from ${origin} is refused, so the web app cannot sign in in any browser."
+            retry 10 10 preflight "$url" "${RUNNER_TEMP}/preflight-headers.txt" && exit 0
+            echo "::error::The browser's CORS preflight to ${url} from ${APP_URL%/} is refused, so the web app cannot sign in in any browser."
             exit 1
           }
+          hooks_once() {
+            local body="${RUNNER_TEMP}/hooks-body.json" status
+            status="$(curl -sS --max-time 15 -o "$body" -w '%{http_code}' "$1" || echo 000)"
+            if [ "$status" = "403" ] && jq -e '.error.code == "forbidden"' "$body" >/dev/null 2>&1; then
+              echo "Webhooks check passed: 403 forbidden without the verify token."
+              return 0
+            fi
+            echo "Expected 403 forbidden, got ${status}."
+            return 1
+          }
           hooks() {
-            url="${HOOKS_URL%/}/hooks/instagram?hub.mode=subscribe&hub.challenge=cf-smoke"
-            body="${RUNNER_TEMP}/hooks-body.json"
             # 403 forbidden proves the stage, the Lambda and its SSM read work; it must never echo the challenge.
-            for attempt in 1 2 3 4 5 6 7 8 9 10; do
-              status="$(curl -sS --max-time 15 -o "$body" -w '%{http_code}' "$url" || echo 000)"
-              if [ "$status" = "403" ] && jq -e '.error.code == "forbidden"' "$body" >/dev/null 2>&1; then
-                echo "Webhooks check passed: 403 forbidden without the verify token."
-                exit 0
-              fi
-              echo "Attempt ${attempt}: expected 403 forbidden, got ${status}; retrying in 10 s."
-              sleep 10
-            done
+            retry 10 10 hooks_once "${HOOKS_URL%/}/hooks/instagram?hub.mode=subscribe&hub.challenge=cf-smoke" && exit 0
             echo "::error::${HOOKS_URL%/}/hooks/instagram did not answer 403 forbidden without the verify token."
             exit 1
           }
@@ -518,24 +535,24 @@ jobs:
                   print(tls.recv(4096).split(b"\r\n", 1)[0].split()[1].decode())
           PY
             }
+            refused() {
+              local status
+              status="$(handshake "$1" 2>/dev/null || echo error)"
+              if [ "$status" = "401" ]; then
+                echo "WebSocket check passed (${2}): 401."
+                return 0
+              fi
+              echo "Expected 401 (${2}), got ${status}."
+              return 1
+            }
             url="${WS_URL%/}"
             # No token: API Gateway rejects it (401) before the authorizer runs. A bad token: the authorizer Lambda
             # runs and rejects it (401); a broken authorizer would answer 500 instead.
             for case in "no token|${url}" "bad token|${url}?token=not-a-real-token"; do
               label="${case%%|*}"
               target="${case#*|}"
-              passed=false
-              for attempt in 1 2 3 4 5 6 7 8 9 10; do
-                status="$(handshake "$target" 2>/dev/null || echo error)"
-                if [ "$status" = "401" ]; then
-                  echo "WebSocket check passed (${label}): 401."
-                  passed=true
-                  break
-                fi
-                echo "Attempt ${attempt} (${label}): expected 401, got ${status}; retrying in 10 s."
-                sleep 10
-              done
-              [ "$passed" = true ] || { echo "::error::${url} did not refuse a connection with ${label} (expected 401)."; exit 1; }
+              retry 10 10 refused "$target" "$label" \
+                || { echo "::error::${url} did not refuse a connection with ${label} (expected 401)."; exit 1; }
             done
           }
           # docs/CONTRACTS.md §28.5 and ADR-53: the deployed Ask model must read a tiny red picture and say "red". It
@@ -553,16 +570,17 @@ jobs:
             fi
             [ -n "$fn" ] || { echo "::error::Terraform output ask_function_name is missing."; exit 1; }
             out="${RUNNER_TEMP}/ask-smoke.json"
-            for attempt in 1 2 3; do
+            ask_once() {
               if aws lambda invoke --function-name "$fn" --cli-binary-format raw-in-base64-out \
                   --cli-read-timeout 120 --payload '{"smoke":"ask"}' "$out" >/dev/null \
                 && jq -e '.outcome == "smoke_ok"' "$out" >/dev/null; then
                 echo "Ask check passed: $(jq -c '{model, answer, stop}' "$out")"
-                exit 0
+                return 0
               fi
-              echo "Attempt ${attempt}: $(jq -c '{outcome, reason, status, error, answer}' "$out" 2>/dev/null || echo 'no answer')"
-              sleep 15
-            done
+              echo "$(jq -c '{outcome, reason, status, error, answer}' "$out" 2>/dev/null || echo 'no answer')"
+              return 1
+            }
+            retry 3 15 ask_once && exit 0
             reason="$(jq -r '.reason // "unknown"' "$out" 2>/dev/null || echo unknown)"
             if [ "$reason" = "access" ]; then
               echo "::warning title=Ask model access::Bedrock refused the Ask model. In the Amazon Bedrock console (eu-north-1): Model catalog, Claude Opus 5.5, submit the Anthropic use-case form if asked, then send one message in the playground. The next deploy checks again."
@@ -579,27 +597,10 @@ jobs:
           # cf-prod-stories-api) are more specific than /v1/{proxy+}, so their public OPTIONS twins must answer the
           # browser's token-less preflight; a deep path (the dashboard) proves the {proxy+} one.
           stories() {
-            origin="${APP_URL%/}"
-            headers="${RUNNER_TEMP}/stories-preflight-headers.txt"
             for path in /v1/workspaces /v1/workspaces/stories/dashboard; do
               url="${API_URL%/}${path}"
-              passed=false
-              for attempt in 1 2 3 4 5 6 7 8 9 10; do
-                : > "$headers" # fresh each time: no answer leaves it empty, never the last path's headers
-                status="$(curl -sS --max-time 15 -o /dev/null -D "$headers" -w '%{http_code}' -X OPTIONS "$url" \
-                  -H "Origin: ${origin}" -H "Access-Control-Request-Method: GET" \
-                  -H "Access-Control-Request-Headers: authorization" || echo 000)"
-                allow_origin="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2}')"
-                allow_headers="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="access-control-allow-headers"{print tolower($2)}')"
-                if [[ "$status" == 2?? ]] && [ "$allow_origin" = "$origin" ] && [[ ",${allow_headers// /}," == *",authorization,"* ]]; then
-                  echo "Clips Funded CORS preflight passed for ${path}: ${status}, allow-origin ${allow_origin}, allow-headers ${allow_headers}."
-                  passed=true
-                  break
-                fi
-                echo "Attempt ${attempt} (${path}): preflight got ${status}, allow-origin '${allow_origin}', allow-headers '${allow_headers}'; retrying in 10 s."
-                sleep 10
-              done
-              [ "$passed" = true ] || { echo "::error::The browser's CORS preflight to ${url} from ${origin} is refused, so Clips Funded cannot load in any browser (Clip Factory is not affected)."; exit 1; }
+              retry 10 10 preflight "$url" "${RUNNER_TEMP}/stories-preflight-headers.txt" \
+                || { echo "::error::The browser's CORS preflight to ${url} from ${APP_URL%/} is refused, so Clips Funded cannot load in any browser (Clip Factory is not affected)."; exit 1; }
             done
           }
           # start <check>: runs it in the background, with its output in <check>.log, its exit code in <check>.rc and

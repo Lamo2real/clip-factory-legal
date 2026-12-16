@@ -30,7 +30,7 @@
 #     stories/** and web/src/stories/engine/**), shown with Clip Factory's unchanged one in the summary; it is built
 #     before the plan and one that does not build keeps the live tag; the Clip Factory check
 #     (scripts/check-plan-clips-unchanged.sh) runs on the saved plan after the delete gate and before the apply, with
-#     the history fetched, and passes its own sample plans; the smoke job preflights the /v1/workspaces routes last.
+#     the history fetched; the smoke job preflights the /v1/workspaces routes last.
 # Run: bash scripts/test-deploy-workflow.sh   (ci.yml runs it on every push)
 set -euo pipefail
 
@@ -608,12 +608,8 @@ else
   not_ok "deploy.yml must fetch the history and run scripts/check-plan-clips-unchanged.sh on the plan after check-plan-deletes.sh and before the drain and the apply"
 fi
 
-# 18. The Clip Factory check passes its own sample plans (its unit test; the scripts job of ci.yml runs this file).
-if out="$(bash "${root}/scripts/test-check-plan-clips-unchanged.sh" 2>&1)"; then
-  ok "the Clip Factory check passes its sample plans ($(tail -1 <<<"$out"))"
-else
-  not_ok "scripts/test-check-plan-clips-unchanged.sh failed:"$'\n'"${out}"
-fi
+# 18. (The Clip Factory check's own sample plans are scripts/test-check-plan-clips-unchanged.sh, which the scripts job
+#     of ci.yml runs with every other scripts/test-*.sh.)
 
 # 19. The smoke job also sends the browser's preflight to Clips Funded's routes (/v1/workspaces and a deep
 #     /v1/workspaces/stories/dashboard path) and checks the CORS answer, as its last step, so a Clips Funded failure
@@ -621,13 +617,42 @@ fi
 last_smoke_step="$(grep '^      - name: ' <<<"$smoke" | tail -1)"
 # shellcheck disable=SC2016  # the literal ${API_URL%/} text is what the workflow must contain
 if grep -Fq 'for path in /v1/workspaces /v1/workspaces/stories/dashboard; do' <<<"$smoke" \
-  && grep -A12 'for path in /v1/workspaces /v1/workspaces/stories/dashboard; do' <<<"$smoke" | grep -q -- '-X OPTIONS' \
-  && grep -A20 'for path in /v1/workspaces /v1/workspaces/stories/dashboard; do' <<<"$smoke" | grep -q 'access-control-allow-origin' \
+  && grep -A4 'for path in /v1/workspaces /v1/workspaces/stories/dashboard; do' <<<"$smoke" | grep -q 'retry 10 10 preflight "$url"' \
+  && grep -A6 '^          preflight() {$' <<<"$smoke" | grep -q -- '-X OPTIONS' \
+  && grep -A10 '^          preflight() {$' <<<"$smoke" | grep -q 'access-control-allow-origin' \
   && grep -q 'url="${API_URL%/}/v1/jobs"' <<<"$smoke" \
   && [ "$last_smoke_step" = "      - name: the Clips Funded routes let the app's browsers in (CORS preflight)" ]; then
   ok "the smoke job preflights /v1/workspaces and /v1/workspaces/stories/dashboard last (and still /v1/jobs)"
 else
   not_ok "the smoke job must send a CORS preflight to /v1/workspaces and /v1/workspaces/stories/dashboard as its last step (last: ${last_smoke_step})"
+fi
+
+# 20. The web upload never deletes old hashed assets: a tab still on the last release's index.html loads its lazy
+#     chunks from there, and a missing one breaks that screen until a reload.
+upload_web="${root}/scripts/upload-web.sh"
+delete_sync="$(grep -A1 -- '--delete' "$upload_web" | tr -d '\\\n')"
+# shellcheck disable=SC2016  # the literal "${keep_assets[@]}" text is what the script must contain
+if grep -Fq 'keep_assets=(--exclude "assets/*")' "$upload_web" && grep -Fq '"${keep_assets[@]}"' <<<"$delete_sync"; then
+  ok "upload-web.sh keeps the last release's hashed assets"
+else
+  not_ok "upload-web.sh's --delete sync must exclude assets/* so open tabs keep their lazy chunks"
+fi
+
+# 21. One uv and one Terraform version everywhere they are pinned (ci.yml, deploy.yml and both agent Dockerfiles).
+uv_pins="$(
+  {
+    grep -hE '^  UV_VERSION: "[^"]+"$' "$ci" "$deploy" | sed -E 's/.*"([^"]+)"/\1/'
+    grep -hE '^COPY --from=ghcr.io/astral-sh/uv:' "${root}/agent/Dockerfile" "${root}/stories/agent/Dockerfile" \
+      | sed -E 's#.*astral-sh/uv:([^ ]+) .*#\1#'
+  } | sort -u
+)"
+tf_pins="$(grep -hE '^  TERRAFORM_VERSION: "[^"]+"$' "$ci" "$deploy" | sed -E 's/.*"([^"]+)"/\1/' | sort -u)"
+uv_count="$(awk '/^  UV_VERSION: "/ { n++ } END { print n + 0 }' "$ci" "$deploy")"
+if [ "$(wc -l <<<"$uv_pins")" -eq 1 ] && [ -n "$uv_pins" ] && [ "$uv_count" -eq 2 ] \
+  && [ "$(wc -l <<<"$tf_pins")" -eq 1 ] && [ -n "$tf_pins" ]; then
+  ok "uv ${uv_pins} and Terraform ${tf_pins} are pinned to one version each"
+else
+  not_ok "UV_VERSION (ci.yml, deploy.yml, both agent Dockerfiles) and TERRAFORM_VERSION (ci.yml, deploy.yml) must agree: uv '${uv_pins//$'\n'/, }', Terraform '${tf_pins//$'\n'/, }'"
 fi
 
 echo "${passed} passed, ${failed} failed"

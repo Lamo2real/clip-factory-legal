@@ -1076,3 +1076,20 @@ def test_handler_routes_the_smoke_event(make: Any, monkeypatch: pytest.MonkeyPat
     deps.mantle = lambda: _SmokeClient("red")
     monkeypatch.setattr(worker, "_deps", deps)
     assert worker.handler({"smoke": "ask"})["outcome"] == "smoke_ok"
+
+
+def test_a_refused_web_pdf_is_swapped_for_a_plain_note_once() -> None:
+    """After Bedrock's 400 on a web PDF, the turn is sent once more with the documents replaced by an error note."""
+    from clipfactory_api.ask.worker import _drop_tool_docs
+
+    pdf = {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": "JVBERi0="}}
+    text = {"type": "tool_result", "tool_use_id": "t2", "content": [{"type": "text", "text": "plain page"}]}
+    messages: list[Any] = [
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": [pdf]}, text]}
+    ]
+    assert _drop_tool_docs(messages) is True
+    first, second = messages[-1]["content"]
+    assert (first["content"], first["is_error"]) == ("I can't read PDFs from the web yet", True)
+    assert second == text  # a result with no document is left alone
+    assert _drop_tool_docs(messages) is False  # nothing left to drop: the retry happens at most once
+    assert _drop_tool_docs([{"role": "assistant", "content": []}]) is False

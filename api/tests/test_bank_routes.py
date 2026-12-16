@@ -125,7 +125,7 @@ def test_without_the_oauth_env(call: Call, app: App, bank: FakeBank) -> None:
     app.oauth = None
     for method, path, payload in [("GET", "/v1/getpaid/bank", None), *EVERY_OTHER]:
         status, body = call(method, path, payload)
-        assert (status, body["error"]["message"]) == (503, "Coming soon."), path  # the bank page's own words
+        assert (status, body["error"]["message"]) == (503, "Posting setup is not switched on for this app yet."), path
 
 
 def test_get_registers_the_owner_for_the_daily_run(call: Call, app: App, bank: FakeBank) -> None:

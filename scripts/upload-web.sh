@@ -12,10 +12,10 @@
 #   downloads/manifest.json            no-cache; uploaded when DIST_DIR has one, else an empty one is created
 #                                      when the bucket has none yet (deploy.yml's desktop jobs rewrite it)
 #   everything else (icons, ...)       one hour: not hashed, but rarely changes
-# New files go up before the entry points that reference them; stale files are deleted last. The downloads/
-# prefix (desktop installers, built by deploy.yml's desktop jobs) and the TikTok URL-verification files
-# (tiktok*.txt at the bucket root, uploaded from the app's Set up posting, docs/CONTRACTS.md §17.3) are never
-# deleted here.
+# New files go up before the entry points that reference them; stale files are deleted last. Never deleted here:
+# assets/ (an open tab still on the last release's index.html loads its hashed chunks lazily, so they must stay),
+# the downloads/ prefix (desktop installers, built by deploy.yml's desktop jobs) and the TikTok URL-verification
+# files (tiktok*.txt at the bucket root, uploaded from the app's Set up posting, docs/CONTRACTS.md §17.3).
 set -euo pipefail
 : "${WEB_BUCKET:?WEB_BUCKET must be set}" "${DISTRIBUTION_ID:?DISTRIBUTION_ID must be set}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -81,8 +81,11 @@ else
   echo "upload-web: ${DIST_DIR}/version.json not found; open apps will not offer this release" >&2
 fi
 
-# Every file was just uploaded, so --size-only finds nothing to copy and only removes stale objects.
-aws s3 sync "$DIST_DIR" "$DEST" --delete --size-only "${keep_downloads[@]}" "${keep_verification[@]}" --only-show-errors
+# Every file was just uploaded, so --size-only finds nothing to copy and only removes stale objects. Old hashed
+# assets stay: a tab opened before this release still asks for them.
+keep_assets=(--exclude "assets/*")
+aws s3 sync "$DIST_DIR" "$DEST" --delete --size-only "${keep_assets[@]}" "${keep_downloads[@]}" "${keep_verification[@]}" \
+  --only-show-errors
 
 invalidation_id="$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" \
   --paths "/*" --query Invalidation.Id --output text)"

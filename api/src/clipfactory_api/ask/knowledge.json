@@ -1,5 +1,5 @@
 {
- "version": "174cf49aed3d",
+ "version": "3c7159229338",
  "parts": [
   {
    "id": "app-map",
@@ -267,7 +267,7 @@
    "id": "contracts-40",
    "title": "CONTRACTS: 40. Get paid: set up payouts, see if you can get paid, and what reached your bank (owner request, 2026-11-21)",
    "line": "The owner's words: \"Does the application",
-   "chars": 225933
+   "chars": 226015
   },
   {
    "id": "contracts-41",

@@ -60,7 +60,7 @@ def _on(app: App) -> None:
 
 def _env(app: App) -> BankEnv:
     if app.oauth is None:
-        raise ApiError(503, "unavailable", COMING_SOON)
+        raise ApiError(503, "unavailable", "Posting setup is not switched on for this app yet.")  # §40.5 says so
     return eb.from_oauth(app.oauth, getattr(app, "bank_http", None), getattr(app, "bank_monotonic", None))
 
 
