@@ -1,5 +1,5 @@
 {
- "version": "174cf49aed3d",
+ "version": "7fcb7039bf51",
  "parts": [
   {
    "id": "app-map",
@@ -610,6 +610,12 @@
    "title": "CONTRACTS: 97. The requirements say what was built, the diagram shows both apps, old setup steps warn (owner request, 2026-12-14)",
    "line": "The owner (14 Dec): \"use all other skills ... fulfill the business requirements ... and then finish the project\".",
    "chars": 2776
+  },
+  {
+   "id": "contracts-99",
+   "title": "CONTRACTS: 99. Clips Funded: the reel look's tokens and parts (owner request 2026-12-16)",
+   "line": "The owner, 2026-12-16: \"make sure to use the same UI and UX and animations as the video but make sure its tailored",
+   "chars": 7313
   },
   {
    "id": "adr-01",
@@ -1572,6 +1578,12 @@
    "chars": 884
   },
   {
+   "id": "adr-166",
+   "title": "DECISIONS: ADR-166 Clips Funded's reel parts are its own twins, on its own tokens and accent",
+   "line": "The owner asked on 2026-12-16 for the reel's UI, UX and motion across the app (§98, §99). Clips Funded",
+   "chars": 1408
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1857,7 +1869,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 4949
+   "chars": 7790
   },
   {
    "id": "ux-sounds",

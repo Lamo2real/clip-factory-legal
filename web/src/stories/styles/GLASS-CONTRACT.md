@@ -506,6 +506,43 @@ glass-figures.css (the figures' own classes; screens place and size them, never 
   (`lib/liquidGlass.ts`) `lensPixel`, `lensPixels`, `lensMapUrl`, `lensScale`, `lensFilterMarkup`, `pickLiquid`,
   `tokenShape`, `LENS_FOLD`.
 
+## The reel parts (`import { … } from "../glass/reel/index.ts"`, CONTRACTS §99, ADR-166)
+
+Clips Funded's twins of Clip Factory's reel parts, on the tokens of section 14 of `glass-tokens.css` and the accent.
+Their CSS is `st-reel.css` (every class `st-reel-*`, every keyframes `st-reel-*`). They import nothing of Clip
+Factory's. No edge at rest, no blur, the plain arrow; only transform, opacity, colour and stroke-dashoffset move; both
+calm switches give the end state at once. Figures are `--st-font-num` with `--st-num-figures`; titles and body text
+never are.
+
+- `StepDots({ steps; at /* from 1; past the last = all done */; label /* the step's name */; of?; failed?; small?; className? })`,
+  plus `stepDotsLabel(...)`. `role="img"`, "Setup, step 3 of 11: Connect Instagram".
+- `SlateHeader({ steps; at; title; stepName?; of?; caption?; icon?; failed?; level?: 2 | 3; row?; status?; centre?; build?; className? })`,
+  plus `two(n)` ("03"). The number is `aria-hidden` (the dots read it); the light ink in a picture or the window.
+- `CountStat({ label; value; format?(n); spoken?; change?: { text; dir?: "up" | "down" }; id?; className? })`. Counts
+  once a session per stat (`useReelCount`, `seenStat`, `markStatSeen`, `easeCount`, `REEL_COUNT_MS` 750). Reuse
+  `glass/Count.tsx` for figures that keep the old 600 ms count.
+- `IconTile({ children /* an svg */; size?: 28 | 40 | 44 | 56 | 96; pop?; label?; className? })`: hidden unless named.
+- `Tag({ children; accent?; pop?; className? })`: a span, never a button.
+- `Stamp({ word: "POSTED" | "MADE"; onDone?(); className? })`: `aria-hidden`, gone after `STAMP_MS` (1400).
+- `BuildIn({ children /* keyed */; play?: boolean; pace?: "list" | "hero" | "recap"; as?: "div" | "ul" | "ol"; className? })`,
+  `BUILD_CAP` 8.
+- `PickOne({ options: { value; label; children; disabled? }[]; label; value; onChange; mode?: "one" | "any"; className? })`:
+  mark each card's picture `.st-reel-pick__cover` so only that dims.
+- `IsoSlab({ state?: "empty" | "loading" | "done"; label?; className? })`.
+
+Extend notes (design:design-system):
+
+| Part | Problem it solves | Existing part | Why that is not enough |
+|---|---|---|---|
+| StepDots, SlateHeader | Steps shown as a gauge with a knob ("2 of 11") or not at all | `ArcDial` | A dial reads as a setting, not a sequence; it has no per-step state |
+| CountStat | Stats that jump in and use two faces with no tabular figures | `StatNumeral`, `Count` | No mono figure, no once-a-session count, no change line |
+| IconTile | Round discs of different sizes and fills | `RoundGlassButton` | A button, not a still mark; round only |
+| Tag | Words in ad-hoc chips | `st-chip--*` | Tinted per status; the reel has one neutral and one accent |
+| Stamp | A win with only a toast | the celebration | Adds the one-word mark beside it, no edge |
+| BuildIn | Lists that pop in at once, or replay on every page | `FlipList` | FLIP closes gaps; it does not stage an arrival |
+| PickOne | Card picks that only change a ring or a fill | `GlassPill` in a radiogroup | Pills, not cards; no dimming of the others, no flash |
+| IsoSlab | Empty and starting productions with no picture | the empty states | No loading state that is live only while it loads |
+
 ## The background (look.ts, foundation)
 
 `useStoriesBackground(root, active)` is StoriesApp's one call. Stories' own setting in `cf.stories.prefs` (`more`):

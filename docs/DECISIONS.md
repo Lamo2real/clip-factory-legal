@@ -3850,3 +3850,18 @@ likes, comments and shares; views are their own two choices.
   **Why 90 days.** About one season: Meta, Google, TikTok and X change these screens a few times a year.
 - **Consequences.** Every CI run from 18 Feb 2027 shows the warning on its summary until the guides are walked again
   and their dates moved.
+
+## ADR-166 Clips Funded's reel parts are its own twins, on its own tokens and accent
+
+- **Context.** The owner asked on 2026-12-16 for the reel's UI, UX and motion across the app (§98, §99). Clips Funded
+  is its own application (ADR-76) with its own tokens (`--st-*`), its own accent `#FF8A3D` and its own calm check.
+- **Decision.** Clips Funded gets its own copies of the reel parts (StepDots, SlateHeader, CountStat, IconTile, Tag,
+  Stamp, BuildIn, PickOne, IsoSlab) in `web/src/stories/glass/reel/`, on `--st-` twins of Clip Factory's reel tokens
+  (the same names with `--st-` in front) and on its own accent. They share no file with Clip Factory's parts. The
+  shell and nav packages that follow use the same anatomy as Clip Factory's in Clips Funded's accent, with the
+  phone tabs Home, Ideas, Make, Review and More (Characters inside More).
+- **Why not share one set of parts.** One set would read Clip Factory's tokens inside Clips Funded's screens, and a
+  change for one app would move the other. Two small twins keep the apps apart at the cost of some repeated CSS.
+- **Consequences.** Radii stay on Clips Funded's own scale (a 12 px tile becomes `--st-r-inner` 10 px); its caption
+  floor stays 13 px (`--st-fs-min`); the existing `--st-glow-amber` (a stage light colour) is untouched, and the
+  pick's flash is the new `--st-glow-pick`. A change to a reel part is made in both apps' copies.

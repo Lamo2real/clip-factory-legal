@@ -523,6 +523,69 @@
   /* The app's focus ring and the platform marks' cut-outs, in the Stories colours (the shell's names). */
   --focus: 0 0 0 4px rgb(var(--st-cream-rgb) / 0.42);
   --mark-cut: var(--st-base);
+
+  /* ========== 14. The reel look (docs/CONTRACTS.md §99): the --st- twins of Clip Factory's reel tokens ==========
+     The same names as Clip Factory's (§98) with --st- in front, on Clips Funded's own accent (ADR-76): nothing here
+     reads a Clip Factory token. Used by styles/st-reel.css and the parts in stories/glass/reel/. */
+  /* Figures only: counts, step numbers, timecodes, scores, tags, tab labels and tiny captions, never titles or body
+     text. JetBrains Mono (OFL, the shell's font, loaded once by the app entry), then the faces Clips Funded already
+     has. Every use sets --st-num-figures, so a figure that ticks never changes width. */
+  --st-font-num: "JetBrains Mono Variable", "JetBrains Mono", "Fraunces", "Iowan Old Style", Georgia, serif;
+  --st-num-figures: tabular-nums lining-nums;
+  /* Sizes. The caption is Clips Funded's own floor (--st-fs-min, 13 px), never smaller. */
+  --st-fs-tab: var(--st-fs-min); /* tab and rail labels */
+  --st-fs-cap: var(--st-fs-min); /* captions, tags, counts, timecodes */
+  --st-fs-meta: 0.875rem; /* 14 px: figures inside rows, 03/05 in rows */
+  --st-fs-title: 1.375rem; /* 22 px (24 on a computer): card and sheet titles */
+  --st-fs-stat: 3rem; /* 48 px (56 on a computer): a CountStat figure */
+  --st-fs-slate: 2.5rem; /* 40 px (56 on a computer): the slate's step number, in the accent */
+  --st-fs-stamp: 1.375rem; /* 22 px (28 on a computer): the stamp's word */
+  /* Colours. Dots and the plate are fills, never words; the accent's words are --st-accent-light on the plate. */
+  --st-dot-off: rgb(var(--st-cream-rgb) / 0.4); /* a step not reached: a faint fill, never a ring (3:1 on the glass) */
+  --st-dot-done: var(--st-text); /* a step done */
+  --st-dot-now: var(--st-accent); /* the current step */
+  --st-dot-fail: var(--st-coral); /* a failed step: always with its error line and its fix */
+  --st-accent-plate: rgb(46 22 6 / 0.92); /* under the accent tag and the stamp */
+  --st-accent-light: #ffb27a; /* the accent as words, small, on the plate (and on the glass) */
+  --st-glow-pick: 0 0 18px rgb(var(--st-accent-rgb) / 0.45); /* the only reel glow: a fixed size, its opacity flashes once */
+  --st-slab-top: rgb(var(--st-cream-rgb) / 0.1); /* the IsoSlab's faces: glass greys on the stage, never an edge */
+  --st-slab-side: rgb(var(--st-cream-rgb) / 0.05);
+  --st-slab-front: rgb(var(--st-cream-rgb) / 0.03);
+  --st-slab-lit: rgb(var(--st-accent-rgb) / 0.9); /* its top layer while a video is being made */
+  --st-slab-sweep: rgb(255 255 255 / 0.22); /* the light that sweeps across it, only while loading */
+  /* The 4 px grid for everything new (the old --st-space-* stay for old files). */
+  --st-g1: 4px;
+  --st-g2: 8px;
+  --st-g3: 12px;
+  --st-g4: 16px;
+  --st-g5: 20px;
+  --st-g6: 24px;
+  --st-g7: 28px;
+  --st-g8: 32px;
+  --st-g9: 36px;
+  --st-g10: 40px;
+  --st-g12: 48px;
+  --st-g16: 64px;
+  /* Motion: transform, opacity, colour and stroke-dashoffset only (§79 M3). Calm motion sets every one to 0. */
+  --st-dur-pop: 140ms; /* a tile, tag or stamp pops; a dot becomes current */
+  --st-dur-arrive: 200ms; /* text and cards arrive */
+  --st-dur-count: 750ms; /* a CountStat's first count */
+  --st-dur-flash-hold: 400ms; /* a pick's glow holds */
+  --st-dur-fade: 360ms; /* then fades */
+  --st-dur-sweep: 1200ms; /* the IsoSlab's light, only while loading */
+  --st-stagger-list: 60ms; /* build-in lists */
+  --st-stagger-hero: 120ms; /* up to 4 hero items */
+  --st-ease-count: cubic-bezier(0.25, 1, 0.5, 1); /* ease-out quart: the reel's counter curve */
+}
+
+/* The reel sizes a step up on a computer (1024 px and wider). */
+@media (min-width: 1024px) {
+  .stories-app {
+    --st-fs-title: 1.5rem;
+    --st-fs-stat: 3.5rem;
+    --st-fs-slate: 3.5rem;
+    --st-fs-stamp: 1.75rem;
+  }
 }
 
 /* Clips Funded' toasts (docs/CONTRACTS.md §45.38): the shell draws every toast in its own .toasts box, outside
@@ -673,7 +736,26 @@
     --st-dur-look: 0ms;
     --st-dur-celebrate: 0ms;
     --st-dur-wiggle: 0ms;
+    --st-dur-pop: 0ms;
+    --st-dur-arrive: 0ms;
+    --st-dur-count: 0ms;
+    --st-dur-flash-hold: 0ms;
+    --st-dur-fade: 0ms;
+    --st-dur-sweep: 0ms;
+    --st-stagger-list: 0ms;
+    --st-stagger-hero: 0ms;
   }
+}
+/* Clips Funded's own Motion switch (html.reduce-motion while one of its pages is on screen): the reel's end state at once. */
+.reduce-motion .stories-app {
+  --st-dur-pop: 0ms;
+  --st-dur-arrive: 0ms;
+  --st-dur-count: 0ms;
+  --st-dur-flash-hold: 0ms;
+  --st-dur-fade: 0ms;
+  --st-dur-sweep: 0ms;
+  --st-stagger-list: 0ms;
+  --st-stagger-hero: 0ms;
 }
 
 /* The app's see-through window (§60 L10, §63): nothing can bend the desktop, so no web filter is drawn. The closest

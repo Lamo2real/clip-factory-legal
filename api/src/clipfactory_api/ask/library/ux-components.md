@@ -30,3 +30,40 @@ Every shared part and its look.
 | Ask launcher | green glass pill "Ask" with a sparkle (desktop) or a 56 px icon-only circle (phones). Never vermilion. See [Ask Clip Factory](#ask-clip-factory). |
 | Ask panel | Glass, non-modal dialog; answers with numbered steps and up to two buttons. See [Ask Clip Factory](#ask-clip-factory). |
 | Spotlight ring | bone ring with a soft vermilion glow around the control a help button points at; fades over 2.4 s; a still ring with reduced motion. |
+
+### Clips Funded's reel parts (CONTRACTS §99, ADR-166)
+
+The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clips Funded's own tokens
+(`stories/styles/glass-tokens.css` section 14) and its own accent `--st-accent` `#FF8A3D`.
+
+| Token | Value | Use |
+|---|---|---|
+| `--st-font-num` | "JetBrains Mono Variable", "JetBrains Mono", then the Fraunces stack | figures, step numbers, counts, timecodes, scores, tags, tab labels, tiny captions; never titles or body |
+| `--st-num-figures` | `tabular-nums lining-nums` | on every mono use |
+| `--st-fs-tab`, `--st-fs-cap` | `--st-fs-min` (13 px) | tab labels; captions, tags, counts |
+| `--st-fs-meta` | 14 px | figures in rows, `03/05` in rows |
+| `--st-fs-title` | 22 / 24 px | card and sheet titles (Fraunces 600) |
+| `--st-fs-stat` | 48 / 56 px | a CountStat figure (mono 600) |
+| `--st-fs-slate` | 40 / 56 px | the slate's step number (mono 800, the accent) |
+| `--st-fs-stamp` | 22 / 28 px | the stamp's word (mono 800) |
+| `--st-dot-off` / `-done` / `-now` / `-fail` | cream 0.4 / the light ink / the accent / coral | step dots (a fill, never a ring) |
+| `--st-accent-plate` | `rgb(46 22 6 / 0.92)` | under the accent tag and the stamp |
+| `--st-accent-light` | `#FFB27A` | the accent's small words |
+| `--st-glow-pick` | `0 0 18px rgb(var(--st-accent-rgb) / 0.45)` | the pick's one flash (opacity only) |
+| `--st-slab-top` / `-side` / `-front` / `-lit` / `-sweep` | cream 0.10 / 0.05 / 0.03, accent 0.9, white 0.22 | the IsoSlab's faces and its light |
+| `--st-g1` … `--st-g16` | 4 … 64 px | the 4 px grid for new parts |
+| `--st-dur-pop` / `-arrive` / `-count` / `-flash-hold` / `-fade` / `-sweep` | 140 / 200 / 750 / 400 / 360 / 1200 ms | the reel's moves (0 in calm motion) |
+| `--st-stagger-list` / `-hero` | 60 / 120 ms | build-in waves (0 in calm motion) |
+| `--st-ease-count` | `cubic-bezier(0.25, 1, 0.5, 1)` | the count-up |
+
+| Part | Notes |
+|---|---|
+| StepDots | One dot a step, `role="img"` with "Step 3 of 11: …"; the figure or the step's name always beside it. |
+| SlateHeader | Dots, the accent step number (hidden from readers), the icon tile, the title, one caption; a row form. |
+| CountStat | Counts up once a session per stat (750 ms), the moving figure hidden, one line with the final value. |
+| IconTile | 28 / 40 / 44 / 56 / 96, the glass row step, no edge. |
+| Tag | Mono, never a button; one accent tag a view. |
+| Stamp | `POSTED` or `MADE`, a plate and its word, no border, hidden from readers, gone after 1.4 s. |
+| BuildIn | Arrives only with data, capped at 8, never on a page change; same items, nothing moves. |
+| PickOne | Pick one (radiogroup) or pick any (checkboxes); the chosen lifts with an accent dot and one flash; only the others' covers dim. |
+| IsoSlab | Empty, loading (the only loop, while loading) and done (a tick). |
