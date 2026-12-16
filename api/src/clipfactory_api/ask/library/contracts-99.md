@@ -143,3 +143,35 @@ glass hold.
     `e2e/stories-social-glass.spec.ts` (the setup head) and `e2e/stat-one-line.spec.ts` (the counts) changed on
     purpose to the new parts (same checks); `storiesSetup*`, `storiesStudioScreens`, `storiesJobPercent`,
     `storiesKidProofG5`/`G6`, `storiesSeparateAccounts` and `storiesTikTokMac` unchanged.
+- **S15. Picks and Review** (`screens/Ideas.tsx`, `Characters.tsx`, `Cars.tsx`, `Review.tsx`, `studio/CastPicker.tsx`,
+  `studio/PublishSheet.tsx`; `sd-ideas.css`, `sd-cast.css`, `sd-review.css`). The reel parts on Clips Funded's pick
+  and review pages. Nothing about which account posts where changes, every flow stays (Vehicles, every car flow, the
+  series, Edit, Delete with Undo, the folds), and no stored shape or route changes.
+  - **Ideas.** The board is a BuildIn list (S8): the first load in order, then a new idea alone, never on a filter.
+    Each card keeps **Make the video** as its one main button and everything else in its More fold; its kind and its
+    state are mono tags (S6), and only "Needs checked advice" keeps its warning colour. "What kind of video?" (New
+    idea, Edit) and "What kind?" (Ask for ideas) are pick-one cards (S9): a radiogroup of radio buttons, each an icon
+    tile (the cover that dims to 0.6 while another is chosen), the kind's name and its one line. One Tab stop, the
+    arrows move and choose. Small bars (Show, How it feels) keep Glide.
+  - **Who is in it** (the cast picker on Production and Series). Pick any: each tile is a checkbox (`aria-checked`),
+    each row (People, Vehicles) one Tab stop with the arrow keys, Home and End. A picked tile lifts to the lighter
+    grey glass with the accent dot where the old tick was, and its glow flashes once; nothing dims. A tile with no
+    room is held (`aria-disabled`, skipped by the arrows) and its reason shows in words under the row, not only in a
+    tip. A tile is read by its name (and a vehicle's kind: "Rosso, Car"). The row names (People, Vehicles) are tiny mono
+    captions in sentence case. Main character and Villain stay pick-one bars.
+  - **Characters and Vehicles.** The galleries' tags (the kind, "In 3 videos") are mono tags. The cards keep their
+    own lift (`studio/arrive.ts`), which goes on the glass card itself: a build-in wrapper would cut its see-through
+    glass.
+  - **Review.** The queue card shows the 9:16 cover (a plain glass step while there is none), its status, its title
+    and one mono tag row: the kind and the length as a timecode (`0:45`, read as "45 seconds"). The Post it panel
+    names the account it posts from in a mono caption, the connected handles once each (`@clips.funded`). When every
+    place in the sent sheet is up, or a post goes up while the page is open, Clips Funded's own `celebrate()` (or star
+    burst) plays, then the `POSTED` stamp (S7): beside the tick in the sheet, at the Post it panel's top corner on the
+    page, never over the button that caused it, at most one a view, gone with the celebration. The toasts keep their
+    words ("Posted to TikTok!").
+  - **Checks:** new `web/test/storiesReelPicks.test.ts` (the timecode, the handles) and a new `storiesCasting` case
+    (one Tab stop a row, the arrows skip a held tile, the reason in words, the dot); `storiesCasting`, `storiesSeries`, `storiesStudioScreens`, `storiesKidProofG6`, `storiesCars`,
+    `storiesStudioRound3`, `storiesStudioRound4`, `storiesVideoDrafts`, `storiesOwnScript` and the e2e specs
+    `stories-characters-sounds-cars`, `stories-drafts-vehicles`, `stories-reuse`, `stories-own-script` and
+    `stories-studio` changed on purpose: the same checks, on `aria-checked`, the kind cards' radios and the mono tags.
+    `storiesSeparateAccounts`, `storiesTikTokMac` and `e2e/stories-tiktok-mac.spec.ts` unchanged.

@@ -391,3 +391,49 @@
 .st-s-idea__advicefold {
   justify-self: start;
 }
+
+/* ---------- §99 S15: "What kind of video?" as pick cards (glass/reel PickOne) ---------- */
+/* Two across from 360 px, one under it; every card the same height in its row. The icon tile is the card's cover: it
+   dims to 0.6 while another kind is chosen, the words never do (AA over any backdrop). */
+.st-s-kinds__grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--st-g2);
+}
+
+.st-s-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--st-g3);
+  min-height: 64px;
+  padding: var(--st-g3) var(--st-g8) var(--st-g3) var(--st-g3);
+}
+
+.st-s-kind__text {
+  display: grid;
+  gap: var(--st-g1);
+  min-width: 0;
+}
+
+.st-s-kind__name {
+  color: var(--st-text-strong);
+  font: 600 var(--st-fs-body) / 1.25 var(--st-font);
+}
+
+.st-s-kind__line {
+  color: var(--st-text-soft);
+  font-size: var(--st-fs-min);
+  line-height: 1.3;
+}
+
+/* The board's wrapper only holds the list (the flip reads the list inside it). */
+.st-s-boardwrap {
+  min-width: 0;
+}
+
+/* The idea's tags sit on the card's own line height: the mono tags are 28 tall, the warning tag keeps its size. */
+.st-s-idea__tags .st-reel-tag,
+.st-s-draft .st-reel-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

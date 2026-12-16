@@ -178,10 +178,9 @@
   box-shadow: var(--st-depth-1);
 }
 
+/* No cover yet: the plain glass row step in the cover's 9:16 place (§99 S15: no colour wash). */
 .st-s-qcard__cover.is-blank {
-  background:
-    radial-gradient(70% 45% at 70% 20%, rgb(var(--st-amber-rgb) / 0.45), transparent 70%),
-    linear-gradient(160deg, var(--st-base-2), var(--st-base-3));
+  background: var(--st-fill-control);
 }
 
 .st-s-qcard__text {
@@ -549,4 +548,45 @@
 
 .reduce-motion .st-s-arriving :is(.st-s-review__player > .st-s-player, .st-s-review__side > *, .st-s-review ~ .st-s-panel) {
   animation: none;
+}
+
+/* ---------- §99 S15: Review in the reel look ---------- */
+/* The queue card's kind and length: mono tags on one wrapping line. */
+.st-s-qcard__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-g2);
+  min-width: 0;
+}
+
+/* Which account posts: the connected handles in a mono caption under the Post it line. */
+.st-s-postfrom {
+  margin: 0;
+  color: var(--st-text-soft);
+  font-size: var(--st-fs-min);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.st-s-postfrom__who {
+  color: var(--st-text);
+  font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+}
+
+/* The POSTED stamp: beside the celebration, never over the button that caused it. On the Post it panel it sits at
+   the panel's top right, above the hint lines and clear of Post it; in the sent sheet it stands beside the tick. */
+.st-s-decide:has(.st-postit) {
+  position: relative;
+}
+
+.st-s-postit__stamp {
+  position: absolute;
+  top: calc(var(--st-g3) * -1);
+  right: var(--st-g4);
+  pointer-events: none;
+}
+
+.st-s-posted__stamp {
+  justify-self: start;
 }

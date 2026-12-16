@@ -17,7 +17,7 @@
 // one is connected. While My Mac posts TikTok is on (§47.10) TikTok's part is one read-only line (the Mac posts it for
 // everyone, with the AI label; Comments, Duet and Stitch on): no Who can see it and no Commercial content, and Upload
 // never waits for TikTok's choices (still asked, for Posting as and the length limit).
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Dropdown } from "../../components/Dropdown.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A } from "../../components/ui.tsx";
@@ -43,6 +43,7 @@ import { STORIES_PLATFORMS, type ErrorAccount, type Platform, type PublishOption
 import { socialHref } from "../skips.ts";
 import { Busy, celebrate, Notice, Pick, StSheet, Switch, TechDetails } from "./kit.tsx";
 import { DrawTick } from "./tick.tsx";
+import { Stamp } from "../glass/reel/index.ts";
 import { MAC_TIKTOK_OPTIONS, macSetUp } from "./macRow.ts";
 import * as MW from "./macWords.ts";
 import { MAC_CARD_HREF, PostRow, SocialAccountsLink, waitingLine, type PostMacProps } from "./PostsPanel.tsx";
@@ -699,11 +700,16 @@ export function claimPostCheer(publishingJobId: string): boolean {
 function SentSheet({ sent, onClose, onRetry, mac }: { sent: PublishingJob[]; onClose: () => void; onRetry: (job: PublishingJob) => void; mac?: PostMacProps }) {
   const done = sent.length > 0 && sent.every((j) => j.publishingStatus === "posted");
   const states = sent.map((j) => `${j.publishingJobId}:${j.publishingStatus}`).join(",");
+  /** The POSTED stamp: a count, so each celebration plays it once; 0 is none. */
+  const [stamp, setStamp] = useState(0);
+  const unstamp = useCallback(() => setStamp(0), []);
   useEffect(() => {
     const up = sent.filter((j) => j.publishingStatus === "posted" && claimPostCheer(j.publishingJobId));
     if (!up.length) return;
     // The same as Approve: Lamo Stories' own star burst from the sheet's title, and the success cheer.
     celebrate(document.querySelector(".st-s-posted-sheet .st-s-sheet__title"), 150);
+    // Then the POSTED stamp beside the tick, once every place is up (§99 S7, S15; never over Done).
+    if (sent.every((j) => j.publishingStatus === "posted")) setStamp((n) => n + 1);
     // Only when a place's state changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [states]);
@@ -721,6 +727,7 @@ function SentSheet({ sent, onClose, onRetry, mac }: { sent: PublishingJob[]; onC
     >
       {/* Posted: the tick draws itself in (strokes, then the star burst's sparkle around the title). */}
       {done ? <DrawTick ring size={36} className="st-s-posted__tick" /> : null}
+      {done && stamp ? <Stamp key={stamp} word="POSTED" className="st-s-posted__stamp" onDone={unstamp} /> : null}
       <p className="st-s-field__hint">
         {done
           ? "Your video is up. The numbers come in over the next 7 days."
