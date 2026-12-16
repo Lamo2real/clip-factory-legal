@@ -1,41 +1,44 @@
 import { expect, test, type Page } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
-// Both apps' marks are the real logo wherever the shell draws them (the owner, 22-23 Nov: "the same logo as clip
-// factory but with the colors in clip factory stories"; components/WorkspaceMark.tsx, styles/ws-mark.css). The Clips
-// Funded mark is in Clips Funded's own warm colours everywhere it stands for Clips Funded: on Clip Factory's round toggle
-// that goes to Clips Funded (a phone's top bar, and the computer's dock beside a folded sidebar), on the start-up card
-// while Clips Funded's code loads, and in Clips Funded's own rail and top bar. Inside Clips Funded the toggle back to
-// Clip Factory shows Clip Factory's real mark: its italic serif "C" on its bone tile with the vermilion dot, computed
-// exactly as Clip Factory's own .brand__mark and .brand__dot. Clip Factory's own brand mark stays exactly as it was.
+// Both apps' marks are the real logo wherever the shell draws them: the cut frame (CONTRACTS §102, ClipMark.tsx), the
+// 9:16 frame cut open into a C with its corner lifted out as the record light, and Clips Funded's logo is that very mark
+// in its own colours (the owner, 22-23 Nov: "the same logo as clip factory but with the colors in clip factory stories";
+// components/WorkspaceMark.tsx, styles/ws-mark.css). The Clips Funded mark is in Clips Funded's own warm colours
+// everywhere it stands for Clips Funded: on Clip Factory's round toggle that goes to Clips Funded (a phone's top bar, and
+// the computer's dock beside a folded sidebar), on the start-up card while Clips Funded's code loads, and in Clips
+// Funded's own rail and top bar. Inside Clips Funded the toggle back to Clip Factory shows Clip Factory's real mark: its
+// green frame on its bone tile with the vermilion light, computed exactly as Clip Factory's own .brand__mark.
 
 test.use({ reducedMotion: "reduce" });
 
-/** Clips Funded's warm logo (glass-tokens.css §13): the cream tile, the espresso "C", the orange dot. */
-const WARM = { tile: "linear-gradient(150deg, rgb(255, 243, 228), rgb(242, 220, 194))", letter: "rgb(42, 22, 11)", dot: "rgb(255, 138, 61)" };
-/** Clip Factory's own mark (layout.css .brand__mark, .brand__dot; tokens.css), as it always was. */
-const CLIPS = { tile: "rgba(239, 231, 218, 0.92)", letter: "rgb(15, 55, 43)", dot: "rgb(232, 57, 43)", style: "italic" };
+/** Clips Funded's warm logo (glass-tokens.css §13): the flat cream tile, the espresso frame, the orange light. */
+const WARM = { tile: "rgb(255, 243, 228)", letter: "rgb(42, 22, 11)", dot: "rgb(255, 138, 61)" };
+/** Clip Factory's own mark (layout.css .brand__mark; tokens.css). */
+const CLIPS = { tile: "rgba(239, 231, 218, 0.92)", letter: "rgb(15, 55, 43)", dot: "rgb(232, 57, 43)" };
+/** The cut frame's drawing (ClipMark.tsx MARK_FRAME). */
+const FRAME = "M386 224H578V320H482V704H710V800H386Z";
 
-type Mark = { tag: string; cls: string; text: string; tile: string; tileImage: string; letter: string; dot: string | null; font: string; style: string; svg: number } | null;
+type Mark = { tag: string; cls: string; text: string; tile: string; tileImage: string; frame: string | null; dot: string | null; d: string | null; svg: number } | null;
 
-/** A mark as drawn: its tile (colour and picture), its "C", its dot, its type. */
+/** A mark as drawn: its tile (colour and picture), its frame (colour and shape), its light. */
 async function markOf(page: Page, selector: string): Promise<Mark> {
   return page.evaluate((sel) => {
     const el = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => e.checkVisibility());
     if (!el) return null;
     const cs = getComputedStyle(el);
-    const dot = el.querySelector<HTMLElement>(".brand__dot, .ws-mark__dot");
+    const frame = el.querySelector<SVGPathElement>(".mark-glyph__frame");
+    const dot = el.querySelector<SVGPathElement>(".mark-glyph__light");
     return {
       tag: el.tagName,
       cls: el.className,
-      text: el.textContent ?? "",
+      text: (el.textContent ?? "").trim(),
       tile: cs.backgroundColor,
       tileImage: cs.backgroundImage,
-      letter: cs.color,
-      dot: dot ? getComputedStyle(dot).backgroundColor : null,
-      font: cs.fontFamily,
-      style: cs.fontStyle,
-      svg: el.querySelectorAll("svg").length + (el.closest("svg") ? 1 : 0),
+      frame: frame ? getComputedStyle(frame).fill : null,
+      dot: dot ? getComputedStyle(dot).fill : null,
+      d: frame?.getAttribute("d") ?? null,
+      svg: el.querySelectorAll("svg").length,
     };
   }, selector);
 }
@@ -43,11 +46,13 @@ async function markOf(page: Page, selector: string): Promise<Mark> {
 function expectWarm(m: Mark, why: string) {
   expect(m, why).not.toBeNull();
   expect(m!.cls, why).toContain("ws-mark");
-  expect(m!.text, why).toBe("C");
-  expect(m!.tileImage, `${why}: the cream tile`).toBe(WARM.tile);
-  expect(m!.letter, `${why}: the espresso C`).toBe(WARM.letter);
-  expect(m!.dot, `${why}: the orange dot`).toBe(WARM.dot);
-  expect(m!.style, why).toBe("italic");
+  expect(m!.text, `${why}: a drawing, no letter`).toBe("");
+  expect(m!.svg, why).toBe(1);
+  expect(m!.d, `${why}: the cut frame`).toBe(FRAME);
+  expect(m!.tile, `${why}: the cream tile`).toBe(WARM.tile);
+  expect(m!.tileImage, `${why}: one flat colour`).toBe("none");
+  expect(m!.frame, `${why}: the espresso frame`).toBe(WARM.letter);
+  expect(m!.dot, `${why}: the orange light`).toBe(WARM.dot);
 }
 
 async function on(page: Page) {
@@ -64,35 +69,33 @@ async function storiesReady(page: Page) {
   await page.waitForTimeout(400);
 }
 
-/** Clip Factory's own brand mark, as it always was: the same tile, "C", dot and type, untouched by either toggle. */
+/** Clip Factory's own brand mark: the cut frame on its tile, untouched by either toggle. */
 async function clipsBrand(page: Page) {
   const brand = await markOf(page, "[data-app-pane]:not([hidden]) .brand__mark:not(.ws-mark), .app .brand__mark:not(.ws-mark)");
   expect(brand, "Clip Factory's own brand mark").not.toBeNull();
   expect(brand!.cls).toBe("brand__mark");
-  expect(brand!.text).toBe("C");
+  expect(brand!.text).toBe("");
+  expect(brand!.svg).toBe(1);
+  expect(brand!.d, "the cut frame").toBe(FRAME);
   expect(brand!.tile, "its bone tile").toBe(CLIPS.tile);
   expect(brand!.tileImage).toBe("none");
-  expect(brand!.letter, "its green C").toBe(CLIPS.letter);
-  expect(brand!.dot, "its vermilion dot").toBe(CLIPS.dot);
-  expect(brand!.style).toBe(CLIPS.style);
-  expect(brand!.font).toMatch(/^"Times New Roman"/);
+  expect(brand!.frame, "its green frame").toBe(CLIPS.letter);
+  expect(brand!.dot, "its vermilion light").toBe(CLIPS.dot);
   return brand!;
 }
 
 /** Inside Clips Funded, the toggle back to Clip Factory: Clip Factory's real mark, as its .brand__mark draws it. */
 function expectClipsMark(m: Mark, brand: NonNullable<Mark>, why: string) {
   expect(m, why).not.toBeNull();
-  expect(m!.tag, `${why}: the mark itself, no picture of a C`).toBe("SPAN");
-  expect(m!.svg, why).toBe(0);
+  expect(m!.tag, `${why}: the mark's own tile`).toBe("SPAN");
+  expect(m!.svg, why).toBe(1);
   expect(m!.cls, why).toContain("ws-clipmark");
   expect(m!.cls.split(" "), why).not.toContain("ws-mark");
-  expect(m!.text, why).toBe("C");
-  expect(m!.font, `${why}: the serif of .brand__mark`).toBe(brand.font);
-  expect(m!.style, `${why}: in italic, as .brand__mark`).toBe(brand.style);
+  expect(m!.d, `${why}: the cut frame`).toBe(brand.d);
   expect(m!.tile, `${why}: Clip Factory's tile`).toBe(brand.tile);
   expect(m!.tileImage, why).toBe("none");
-  expect(m!.letter, `${why}: Clip Factory's C`).toBe(brand.letter);
-  expect(m!.dot, `${why}: Clip Factory's dot`).toBe(brand.dot);
+  expect(m!.frame, `${why}: Clip Factory's frame`).toBe(brand.frame);
+  expect(m!.dot, `${why}: Clip Factory's light`).toBe(brand.dot);
 }
 
 test("a phone (375 x 812): the Clips Funded mark on Clip Factory's toggle is warm; in Clips Funded the way back is Clip Factory's real mark", async ({ page }) => {
@@ -122,7 +125,7 @@ test("a phone (375 x 812): the Clips Funded mark on Clip Factory's toggle is war
 
 /**
  * The dock's toggle stays mounted through a switch and swaps its mark by its class. Each swap is read the moment it
- * happens: how many fades (of its tile, its "C" or its dot) it started. A fade there showed a bare "C" with no tile
+ * happens: how many fades (of its tile, its frame or its light) it started. A fade there showed a bare mark with no tile
  * until a frame was drawn (base.css gives everything a 1 ms transition with less motion), which CI's slow frames held
  * past every check.
  */
@@ -200,14 +203,19 @@ for (const size of [
     const m = await page.evaluate(() => {
       const el = document.querySelector<HTMLElement>('.boot[aria-label="Loading Clips Funded"] .brand__mark')!;
       const cs = getComputedStyle(el);
-      return { cls: el.className, text: el.textContent ?? "", tileImage: cs.backgroundImage, letter: cs.color, dot: getComputedStyle(el.querySelector(".brand__dot")!).backgroundColor, inStories: !!el.closest(".stories-app") };
+      return {
+        cls: el.className,
+        tile: cs.backgroundColor,
+        frame: getComputedStyle(el.querySelector(".mark-glyph__frame")!).fill,
+        dot: getComputedStyle(el.querySelector(".mark-glyph__light")!).fill,
+        inStories: !!el.closest(".stories-app"),
+      };
     });
     expect(m.inStories, "outside Clips Funded's own app").toBe(false);
     expect(m.cls).toContain("ws-mark");
-    expect(m.text).toBe("C");
-    expect(m.tileImage, "the cream tile").toBe(WARM.tile);
-    expect(m.letter, "the espresso C").toBe(WARM.letter);
-    expect(m.dot, "the orange dot").toBe(WARM.dot);
+    expect(m.tile, "the cream tile").toBe(WARM.tile);
+    expect(m.frame, "the espresso frame").toBe(WARM.letter);
+    expect(m.dot, "the orange light").toBe(WARM.dot);
     release();
     await storiesReady(page);
   });

@@ -463,7 +463,7 @@
      large text: headings and titles, hero and big stat numerals, section names, anything about 20 px or larger.
      --st-font, Fraunces (opsz 9-144, wght 100-900; SOFT and WONK pinned at 0 in the files), for the smaller text:
      body, labels, buttons, chips, pills, captions, inputs, hints and toasts. --st-font-caps is the same family (the
-     caps captions keep their caps and tracking). The "C" keeps --st-font-mark.
+     caps captions keep their caps and tracking). The wordmark keeps --st-font-mark.
      THE TEXT FLOOR: nothing below 0.8125rem (13 px; the test's hard floor is 0.78rem). */
   --st-font-display: "Fugaz One", "Arial Black", "Helvetica Neue", system-ui, sans-serif;
   --st-font: "Fraunces", "Iowan Old Style", Georgia, serif;
@@ -514,14 +514,14 @@
   --st-z-float: 60;
   --st-z-burst: 70;
 
-  /* ========== 13. The logo: Clip Factory's own "C" mark with its dot, in the Stories colours ==========
+  /* ========== 13. The logo: Clip Factory's own mark (the cut frame, CONTRACTS §102), in the Stories colours ==========
      The mark is a shell element (the rename branch: components/WorkspaceMark.tsx and styles/ws-mark.css, in Clip
      Factory's main bundle, where no --st- name may appear), coloured by the shell's four names. Stories sets them
      here, on .stories-app, with the warm palette; ws-mark.css's fallbacks are the very same colours written out, so
      the mark is warm outside .stories-app too (test/workspaceMark.test.tsx keeps the two the same). */
-  --ws-mark-tile: linear-gradient(150deg, #fff3e4, #f2dcc2); /* the cream tile */
-  --ws-mark-letter: rgb(42 22 11); /* the espresso "C" on the cream tile (14.6:1) */
-  --ws-mark-dot: #ff8a3d; /* the orange dot */
+  --ws-mark-tile: #fff3e4; /* the cream tile, one flat colour (the logo has no gradient, §102) */
+  --ws-mark-letter: rgb(42 22 11); /* the espresso frame on the cream tile (14.6:1) */
+  --ws-mark-dot: #ff8a3d; /* the orange record light */
   --ws-wordmark: #fff6ea; /* the wordmark in cream */
 
   /* The app's focus ring and the platform marks' cut-outs, in the Stories colours (the shell's names). */

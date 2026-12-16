@@ -363,7 +363,7 @@ emphasised word in a heading (`<em>`) is set upright. The logo keeps Times.
 | Review hook | `--font-display` | `--fs-hook` = `clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem)` | 400, upright |
 | Big numbers (stats, AI cost, a panel's %) | `--font-display` | `--fs-stat` = `clamp(2.4rem, 30cqi, 4.6rem)`, `--fs-stat-wide` = `clamp(2.4rem, 16cqi, 5rem)`, `--fs-number` = `clamp(2rem, 8vw, 2.75rem)` | 400, upright |
 | Numbers (stats) | `--font-ui`, `font-variant-numeric: tabular-nums` (Fraunces has no tabular figures, so digits keep their own widths) | per component | 600–750 |
-| Logo ("C" mark, "Clip *Factory*", "Clips *Funded*") | `--font-mark`: Times New Roman, Tinos | per component | 400, italic "C" and second word |
+| Logo wordmarks ("Clip *Factory*", "Clips *Funded*"; the mark itself is the drawn cut frame, CONTRACTS §102, no type) | `--font-mark`: Times New Roman, Tinos | per component | 400, italic second word |
 | The workspace switch and its Live chip | `--font-shell`: Inter Variable | per component | as §45.38: the same in both apps |
 | Mono figures, steps, tags, tab labels, tiny captions (§100.1) | `--font-num`: JetBrains Mono (`@fontsource-variable/jetbrains-mono`), then the system monospaces, with `--num-figures` | per component | 500 labels, 600 figures, 700 the slate number and stamp |
 | Tab and rail labels (mono) | `--font-num` | `--fs-tab` = `var(--fs-xs)` (the floor) | 500 |

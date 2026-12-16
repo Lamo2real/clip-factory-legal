@@ -227,7 +227,7 @@
      CONTRACTS §59, ADR-116; the faces are fonts.css). --font-display, Fugaz One (one upright weight), for large text:
      page titles, headings, hero and big numbers, card titles and hooks. --font-ui, Fraunces (opsz 9-144, wght
      100-900), for the smaller text: body, labels, buttons, chips, captions, inputs, hints and toasts. --font-mark keeps
-     the logo's "C" and the wordmarks in Times (as Clips Funded's own mark font), and --font-shell keeps the workspace
+     the logo's wordmarks in Times (as Clips Funded's own mark font), and --font-shell keeps the workspace
      switch and its Live chip in Inter, the same in both apps (§45.38). Both faces are roman only: no italic. */
   --font-display: "Fugaz One", "Arial Black", "Helvetica Neue", system-ui, sans-serif;
   --font-ui: "Fraunces", "Iowan Old Style", Georgia, serif;
