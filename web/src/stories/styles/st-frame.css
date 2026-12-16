@@ -243,11 +243,11 @@
   place-items: center;
   min-width: 0;
 }
-/* A tab: a 48 px circle in the middle of its cell, its icon in the middle of that. */
+/* A tab: a 48 px circle in the middle of its cell, its icon in the middle of that (Chat's circle is shown by the
+   tab bar's own rule below, never here: the rail and the sidebar have no Chat circle). */
 .st-tabbar__item,
 .st-circle {
   position: relative;
-  display: grid;
   place-items: center;
   padding: 0;
   color: var(--st-text-soft);
@@ -257,6 +257,7 @@
     transform var(--st-dur-tap) var(--ease-move);
 }
 .st-tabbar__item {
+  display: grid;
   width: var(--st-nav-lens-w);
   max-width: 100%;
   height: var(--st-nav-lens-h);

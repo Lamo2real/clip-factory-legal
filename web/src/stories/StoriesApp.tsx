@@ -879,7 +879,15 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           <Brand />
           <TopBarSwitch />
         </header>
-        <main className="st-main" id={active ? "main" : undefined} ref={main} tabIndex={-1} onClickCapture={waiting ? holdTap : undefined}>
+        <main
+          className="st-main"
+          id={active ? "main" : undefined}
+          ref={main}
+          tabIndex={-1}
+          onClickCapture={waiting ? holdTap : undefined}
+          // The page drawn now (a frame or two after the address on a tap): what checks wait for.
+          data-st-page={storiesHref(drawn)}
+        >
           {/* The Dashboard shows Needs you as its own first tile, so the bar is not on it a second time (§96). */}
           {ws && !solo && drawn.name !== "dashboard" ? <NeedsYouBar ws={ws} here={storiesHref(drawn)} /> : null}
           {problem ? (
