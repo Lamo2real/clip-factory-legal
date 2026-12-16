@@ -1,7 +1,8 @@
 // Review › one clip › where it goes (docs/CONTRACTS.md §33): the "Upload to" chips (only places that are set up, any
 // number on). There are no other choices here: each place uses its own saved setup. The "Set up X" hint never names a
-// skipped place.
-import { useId, useState } from "react";
+// skipped place. The reel look (§98.6): the chips stay pick-any, a pick flashes the accent once and nothing dims; under
+// them one mono caption says which account each chosen place posts to (which account is never cut, the kid-proof rule).
+import { Fragment, useEffect, useId, useState } from "react";
 import type { Platform } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
 import { DrawIcon, Icon } from "../../components/Icon.tsx";
@@ -11,6 +12,8 @@ import { CR_SETTINGS } from "../../setup/contentrewards.ts";
 import { GreenButton, OpenButton } from "../campaigns/bits.tsx";
 import { PLATFORM_LABEL, PLATFORM_ORDER } from "../../lib/format.ts";
 import { useAction } from "../../lib/motion.ts";
+import { pixelCalm } from "../../lib/pixel.ts";
+import { Caption } from "../../components/reel/Tag.tsx";
 import { withoutSkipped } from "../../lib/setupTodo.ts";
 
 /** "X", "X and TikTok", "X, TikTok and Facebook". */
@@ -32,6 +35,19 @@ export function notReadyLine(ready: readonly Platform[], skipped: readonly Platf
 
 const NO_SKIPS: readonly Platform[] = [];
 
+/** "TikTok @lamo.clips · Instagram @lamo.clips": the account each chosen place posts to, in the places' order. A place
+ *  whose account name is not known yet is left out (its row and its setup page still say it); none known gives null. */
+export function accountLine(chosen: readonly Platform[], accounts: Partial<Record<Platform, string>> | undefined): string | null {
+  const parts = accountParts(chosen, accounts);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** The same, one part per place ("TikTok @lamo.clips"): each part stays on one line, the line breaks between them. */
+export function accountParts(chosen: readonly Platform[], accounts: Partial<Record<Platform, string>> | undefined): string[] {
+  if (!accounts) return [];
+  return PLATFORM_ORDER.filter((p) => chosen.includes(p) && accounts[p]).map((p) => `${PLATFORM_LABEL[p]} ${accounts[p]}`);
+}
+
 /**
  * One soft-fill toggle chip per place that is set up, in STATS_ORDER. Any number can be on (so not a Glide bar); a
  * chip that is on shows a check mark and has aria-pressed. Places not set up get no chip, only the quiet line below.
@@ -41,10 +57,13 @@ export function UploadToChips({
   chosen,
   onToggle,
   campaign,
+  accounts,
 }: {
   ready: readonly Platform[];
   chosen: readonly Platform[];
   onToggle: (p: Platform) => void;
+  /** Each set-up place's account ("@lamo.clips"), from the setup check: the caption under the chips. */
+  accounts?: Partial<Record<Platform, string>>;
   /**
    * A campaign clip (§38.5): only the places it pays for (`ready` is already limited to them), its lines, and the
    * places Content Rewards refused as not added there, with "I added it".
@@ -56,6 +75,7 @@ export function UploadToChips({
   const skips = useSession().me?.settings.setupSkipped ?? NO_SKIPS;
   const line = campaign ? null : notReadyLine(ready, skips);
   const firstMissing = missingPlaces(ready, skips)[0];
+  const whose = accountParts(chosen, accounts);
   if (!ready.length && campaign)
     return (
       <div className="upload-to upload-to--none" data-help="upload-to">
@@ -88,6 +108,20 @@ export function UploadToChips({
           <UploadChip key={p} platform={p} on={chosen.includes(p)} onToggle={() => onToggle(p)} />
         ))}
       </div>
+      {whose.length ? (
+        <Caption className="upload-to__accounts">
+          {whose.map((w, i) => (
+            <Fragment key={w}>
+              {i ? " " : null}
+              <span className="upload-to__account">
+                {i ? <span aria-hidden="true">{"· "}</span> : null}
+                {w}
+                {i < whose.length - 1 ? <span className="sr-only">,</span> : null}
+              </span>
+            </Fragment>
+          ))}
+        </Caption>
+      ) : null}
       {line && firstMissing ? (
         <A href={`/settings/posting/setup/${firstMissing}`} className="text-link small upload-to__hint">
           {line}
@@ -124,15 +158,24 @@ function CampaignLines({ campaign }: { campaign: NonNullable<Parameters<typeof U
 
 /** A chip's check draws its line (180 ms) when his tap turns it on; a chip that starts on simply shows it. */
 const CHIP_TICK_MS = 180;
+/** The pick's one accent flash (§98.2 PickOne): 140 ms in, a 400 ms hold, then it fades out on --t-move. */
+export const CHIP_FLASH_MS = 140 + 400;
 
 function UploadChip({ platform, on, onToggle }: { platform: Platform; on: boolean; onToggle: () => void }) {
   const tick = useAction("tick");
   // How many times his tap turned it on: each one mounts a fresh check that draws itself.
   const [drawn, setDrawn] = useState(0);
+  // The accent flash of a pick (pick-any: nothing else dims). Only a tap that turns it on; never under calm motion.
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(false), CHIP_FLASH_MS);
+    return () => clearTimeout(t);
+  }, [flash]);
   return (
     <button
       type="button"
-      className={`check-chip upload-chip${on ? " is-on" : ""}`}
+      className={`check-chip upload-chip${on ? " is-on" : ""}${flash ? " is-flash" : ""}`}
       aria-pressed={on}
       data-act="tick"
       onClick={() => {
@@ -140,6 +183,7 @@ function UploadChip({ platform, on, onToggle }: { platform: Platform; on: boolea
         if (!on) {
           tick.play();
           setDrawn((n) => n + 1);
+          if (!pixelCalm()) setFlash(true);
         }
       }}
     >

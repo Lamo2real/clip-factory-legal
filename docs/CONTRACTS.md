@@ -25209,3 +25209,39 @@ sort, the posting rows, TikTok's own row (§47.4), Content Rewards lines and Lik
   yet", one line and one button. While clips wait in Review the line says how many and the button is **Go to Review**;
   with nothing in Review it is **Make clips** (Home), so the one next step never leads to an empty page. In a window
   700 px or less tall the slab is left out, so the button stays in view above the tab bar.
+
+### 98.6 Review
+
+The reel's clip card, made Review's own. Nothing here changes what is posted, where, or when: the posting defaults,
+TikTok's own sheet and rows (`TikTokSheet.tsx`, `TikTokPrivacy.tsx`, `TikTokCommercial.tsx`, §17.8) and auto-posting
+are untouched.
+
+* **V1. The card.** Over the name, a mono caption "Clip 1 of 7" (its place in the list). Under the name, one row of
+  mono tags (`<Tag>`, never tappable): the score `9/10`, the length `0:39`, the moment (Chaos), the layout (Facecam on
+  top), and Like your hit when it follows a hit. The top card's score is the screen's one accent tag
+  (`--vermilion-light` on `--accent-plate`); the cards below keep it neutral. Screen readers hear "Score 9/10" and
+  "Length 0:39". The 9:16 cover, Your take, the summary, Why and the source line stay as they were. The count line
+  ("5 clips waiting") and Checks before posting's "4 of 5 passed" are mono.
+* **V2. One main action.** Use my settings stays the main (vermilion) button until it is tapped, then Upload is; the
+  order of the card's parts is unchanged, so TikTok's lines stay right above Upload (§17.8). Only places that are set
+  up get a chip (§33).
+* **V3. Upload to stays pick-any.** A tap that turns a chip on flashes the accent once (a fixed 18 px glow on its
+  `::after`, 140 ms in, 400 ms held, 360 ms out); nothing dims and nothing else changes. The chip's check is a small
+  square tile (radius 6), bone with a dark tick when on, instead of the round disc. Calm motion: no flash.
+* **V4. Which account.** Under the chips, one mono caption names the account each chosen place posts to, in the
+  places' order: "TikTok @lamo.clips · Instagram @lamo.clips" (from the setup check's `account.handle`). A place whose
+  account name is not known is left out of the line; none known shows no line.
+* **V5. Place rows.** Each row's mark sits in a 40 px IconTile (PlatformMark `tile`), one glass step brighter than the
+  row. PlatformMark's other users keep their own wrappers until their own packages move them to the tile.
+* **V6. Upload's win.** Kept in full: the crop marks close in on Upload, then its confetti; then the stamp `UPLOADED`
+  (`<Stamp>`, no "!", aria-hidden, no taps) beside the button, 16 px over it (or under it when the button is near the
+  top of the screen), never on it, in its own layer so it stays while the card leaves. At most one on the page: a new
+  upload replaces it. It leaves with the celebration (1.4 s). The toast keeps its words and its "!" ("Uploading to 2
+  places!", §79 M14.5). Calm motion: no stamp; the toast at once.
+* **V7. The recap.** When the last clip is done (All done!), above it: the tiles (IconTile 96, 64 on a phone) of every
+  place this visit's uploads went to, all at once (0 ms stagger), and one mono line "4 places · 7 clips". A clip only
+  saved for setup, or a failed post, is not counted.
+* **V8. Sizes.** A phone keeps one column; the decision row (Throw away, Upload) stays pinned 8 px over the tab bar
+  (§98.3 N1) and now takes the card's whole width, since Ask's circle sits on the bar's own row. With the update bar it
+  sits over that. From a 560 px wide card (a tablet with the rail) the clip and its places sit side by side, the clip's
+  column 180 to 220 px; from 820 px as before (§94).

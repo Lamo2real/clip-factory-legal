@@ -1,5 +1,5 @@
 {
-  "version": "d6f1a30e0237",
+  "version": "8d3bd9a229c6",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -86,6 +86,7 @@
     "src/screens/review/TikTokPrivacy.tsx",
     "src/screens/review/TikTokSheet.tsx",
     "src/screens/review/UploadTo.tsx",
+    "src/screens/review/reviewReel.tsx",
     "src/screens/settings/AutoPostBranch.tsx",
     "src/screens/settings/FollowBranch.tsx",
     "src/screens/settings/MoneyBranch.tsx",
