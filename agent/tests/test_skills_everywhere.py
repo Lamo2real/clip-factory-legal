@@ -412,6 +412,9 @@ async def test_analyze_builds_the_block_and_counts_skipped_skills(tmp_path: Path
         async def get_json(self, key: str) -> Any:
             return [-40.0] * 10
 
+        async def get_json_or_none(self, key: str) -> Any:
+            return [-40.0] * 10
+
         async def skill_rows(self, user_id: str) -> list[dict[str, Any]]:
             return [
                 {"skillId": "1", "name": "mine", "type": "skill", "key": "k1", "enabled": False},

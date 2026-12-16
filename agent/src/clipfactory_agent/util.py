@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -105,3 +106,16 @@ async def gather_all[T](*aws: Awaitable[T]) -> list[T]:
         if exc is not None:
             raise exc
     return [t.result() for t in tasks]
+
+
+async def stop_task(task: asyncio.Future[Any]) -> None:
+    """Cancels ``task`` and waits for it to end. Its own cancel or error is dropped; a cancel sent to the caller
+    meanwhile is not."""
+    task.cancel()
+    try:
+        with contextlib.suppress(Exception):
+            await task
+    except asyncio.CancelledError:
+        cur = asyncio.current_task()
+        if cur is not None and cur.cancelling():
+            raise

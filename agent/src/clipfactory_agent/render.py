@@ -966,7 +966,8 @@ async def render_clip(
         frame_h = even(1280 * info.height / max(1, info.width))
         try:
             layout = await detect_layout(frame.read_bytes(), 1280, frame_h)
-        except Exception:
+        except Exception as e:  # no split screen for this clip; the clip itself is still cut
+            log("warn", "render.layout_failed", start=m.start, error=type(e).__name__, detail=str(e)[:200])
             layout = FrameLayout(None, "other")
     layout = layout or FrameLayout(None, "other")
     fc = layout.facecam if layout.scene != "camera_only" and not rs.fill else None

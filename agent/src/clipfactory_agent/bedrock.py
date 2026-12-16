@@ -22,8 +22,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from . import livestatus
@@ -34,9 +36,11 @@ from .skills import SkillsBlock, compose_system
 from .util import TransientError, UserFacingError, log
 
 MODEL_THREADS = 16
-# The longest one Converse try may take before it is given up and tried again: far above a slow answer (a long
-# structured answer with adaptive thinking takes a few minutes), below botocore's own retries of its 600 s read time.
+# The longest one Converse try may take: far above a slow answer (a long structured answer with adaptive thinking
+# takes a few minutes). botocore makes one attempt (the retries are ours) and gives up READ_MARGIN seconds earlier, so
+# its pool thread is free before ``wait_for`` gives up and the retry tries again.
 CALL_SECONDS = 12 * 60
+READ_MARGIN = 30
 _POOL = ThreadPoolExecutor(MODEL_THREADS, thread_name_prefix="cf-model")
 
 
@@ -69,12 +73,26 @@ _UNAVAILABLE_WORDS = (
 )
 
 
-# What the owner reads when Bedrock refuses the model because it is not turned on for the account (Bedrock model
-# access, not the video's fault): the exact place to turn it on, then Try again.
-MODEL_ACCESS_MESSAGE = (
-    "Claude is not turned on for your AWS account yet. In AWS, open Amazon Bedrock in Stockholm (eu-north-1), "
-    "go to Model catalog, open Claude Opus 5.5 and Claude Opus 4.8, and turn on access. Then tap Try again."
-)
+# The model the owner picked, named the way the app names it, for a refusal whose model is not known.
+CHOSEN_MODEL = "the Claude model chosen in Settings, Clip making, AI model"
+_REGION_NAMES = {"eu-north-1": "Stockholm"}
+
+
+def model_access_message(label: str = CHOSEN_MODEL, region: str | None = None) -> str:
+    """What the owner reads when Bedrock refuses the model because it is not turned on for the account (Bedrock
+    model access, not the video's fault): the exact model and place to turn it on, then Try again."""
+    where = f" in {_REGION_NAMES[region]} ({region})" if region in _REGION_NAMES else f" in {region}" if region else ""
+    who = "Claude" if label.startswith(("Claude", "the Claude")) else label
+    return (
+        f"{who} is not turned on for your AWS account yet. In AWS, open Amazon Bedrock{where}, go to Model catalog, "
+        f"open {label}, and turn on access. Then tap Try again."
+    )
+
+
+class ModelAccessError(Exception):
+    """Bedrock refused the model as not turned on for this account; the message names the model and the region and
+    is what the owner reads (jobs.failure_message). Not a UserFacingError: the steps that skip one clip on those must
+    end the job on this one."""
 
 
 _MODEL_OPERATIONS = frozenset({"Converse", "ConverseStream", "InvokeModel", "InvokeModelWithResponseStream"})
@@ -83,6 +101,8 @@ _MODEL_OPERATIONS = frozenset({"Converse", "ConverseStream", "InvokeModel", "Inv
 def model_unavailable(e: BaseException) -> bool:
     """True when Bedrock refused a call because the model cannot be used here (access, existence or offer), not
     because the request or the moment was wrong (docs/DECISIONS.md ADR-42)."""
+    if isinstance(e, ModelAccessError):
+        return True
     response = getattr(e, "response", None)
     if not isinstance(response, dict):
         return False
@@ -164,6 +184,7 @@ def facecam_from_box(r: dict[str, Any], width: int, height: int) -> FrameLayout:
 class Bedrock:
     def __init__(self, model_id: str, region: str, client: Any = None, *, cache_points: bool = True) -> None:
         self.model_id = model_id
+        self.region = region
         if client is None:
             import boto3
             from botocore.config import Config
@@ -172,7 +193,9 @@ class Bedrock:
                 "bedrock-runtime",
                 region_name=region,
                 config=Config(
-                    connect_timeout=10, read_timeout=CALL_SECONDS, retries={"max_attempts": 1, "mode": "adaptive"}
+                    connect_timeout=10,
+                    read_timeout=CALL_SECONDS - READ_MARGIN,
+                    retries={"max_attempts": 1, "mode": "adaptive"},
                 ),
             )
         self.client = client
@@ -194,11 +217,23 @@ class Bedrock:
         model that is not turned on (``model_unavailable``) is not tried again."""
         loop = asyncio.get_running_loop()
         with livestatus.thinking(self.model_id):  # "Claude Opus 5.5 · thinking" on the live line (§31)
-            return await retry(
-                lambda: asyncio.wait_for(loop.run_in_executor(_POOL, self._converse, kwargs), CALL_SECONDS),
-                what="bedrock.converse",
-                attempts=4,
-            )
+            try:
+                return await retry(
+                    lambda: asyncio.wait_for(loop.run_in_executor(_POOL, self._converse, kwargs), CALL_SECONDS),
+                    what="bedrock.converse",
+                    attempts=4,
+                )
+            except Exception as e:
+                if model_unavailable(e) and not isinstance(e, ModelAccessError):
+                    raise ModelAccessError(model_access_message(self.label(), self.region)) from e
+                raise
+
+    def label(self) -> str:
+        """The model's name as Settings shows it (config/models.json), or CHOSEN_MODEL for an id it does not list."""
+        meter = usage_mod.current()
+        prices = meter.prices if meter else usage_mod.Prices.load(Path(os.environ.get("CF_CONFIG_DIR", "/app/config")))
+        _, label = prices.resolve(self.model_id)
+        return label if label != self.model_id else CHOSEN_MODEL
 
     def _log_usage(self, tool: str, r: dict[str, Any]) -> None:
         usage = r.get("usage") or {}

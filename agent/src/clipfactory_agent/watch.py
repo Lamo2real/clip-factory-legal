@@ -493,7 +493,10 @@ async def run_track(
         if load is not None:
             try:
                 saved = await load(u)
-            except Exception:
+            except (JobCanceled, asyncio.CancelledError):
+                raise
+            except Exception as e:  # watched again, as if it had no checkpoint
+                log("warn", f"{name}.checkpoint_unreadable", i=u.i, error=type(e).__name__)
                 saved = None
             if saved and saved.get("ok"):
                 res.done[u.i] = saved

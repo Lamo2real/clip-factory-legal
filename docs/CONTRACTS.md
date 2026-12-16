@@ -7000,8 +7000,10 @@ The PO token sidecar starts the first time a YouTube call needs it, never at app
   "<Step> stopped moving. Tap Try again to pick up where it left off." and `pickUp`, so the heartbeat can never keep a
   stuck job "working".
 * A model Bedrock refuses as not turned on (`model_unavailable`) ends the job at once with "Claude is not turned on
-  for your AWS account yet. In AWS, open Amazon Bedrock in Stockholm (eu-north-1), go to Model catalog, open Claude
-  Opus 5.5 and Claude Opus 4.8, and turn on access. Then tap Try again." It is never tried again.
+  for your AWS account yet. In AWS, open Amazon Bedrock in Stockholm (eu-north-1), go to Model catalog, open <the
+  refused model, e.g. Claude Fable 5.1>, and turn on access. Then tap Try again." (`bedrock.ModelAccessError`, the
+  label from config/models.json; with no model known it names "the Claude model chosen in Settings, Clip making, AI
+  model"). It is never tried again.
 * Logs: `job.step_start`, `job.step_done` (seconds), `job.step_note`, `job.step_stalled`, `checklist.clip_checked`
   (index, outcome, seconds, fixes), `checklist.clip_timed_out`, `checklist.saved`, `checklist.reused`,
   `finalize.clip_saved`.

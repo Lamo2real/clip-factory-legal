@@ -75,6 +75,7 @@ from .moments import Moment, clean_style, length_target
 from .reference import ReferenceFactory, thumb_key
 from .remake import CANT_COPY, VIDEO_GONE, Remake, cant_earn, saved_index, saved_moment
 from .render import Gameplay, Marks, RenderResult, prepare_logo, render_clip
+from .retry import retry
 from .skills import SkillsBlock, SkillSet, prepare_skills, skills_block, with_section
 from .store import (
     CHANNEL_KEYS,
@@ -99,6 +100,7 @@ from .util import (
     hms,
     log,
     now_iso,
+    stop_task,
     ulid,
 )
 from .voice import Spoken, TakeVoice
@@ -655,8 +657,9 @@ class Pipeline:
         await self._clear_previous_clips(st)
         if st.campaign is not None:
             await self._campaign_logo(st)
-        if await self.store.exists(st.key("meta.json")):
-            st.meta = await self.store.get_json(st.key("meta.json"))
+        saved_meta = await self.store.get_json_or_none(st.key("meta.json"))
+        if saved_meta is not None:
+            st.meta = saved_meta
         if st.source.get("type") == "upload":
             await self._resolve_upload(st)
         else:
@@ -955,7 +958,7 @@ class Pipeline:
     async def _saved_json(self, key: str) -> Any:
         """A JSON file of an earlier run, or None; a failure to read it is the same as not having it."""
         try:
-            return await self.store.get_json(key) if await self.store.exists(key) else None
+            return await self.store.get_json_or_none(key)
         except Exception as e:
             log("warn", "deep.read_failed", key=key, error=type(e).__name__)
             return None
@@ -1003,9 +1006,7 @@ class Pipeline:
                 f.unlink(missing_ok=True)  # the downloaded source (and yt-dlp's .part files): the parts are enough
 
     def _drop_picture_files(self, st: JobState) -> None:
-        shutil.rmtree(st.workdir / "picture", ignore_errors=True)
-        for f in (st.workdir / "source").glob("picture.*"):
-            f.unlink(missing_ok=True)
+        shutil.rmtree(st.workdir / "picture", ignore_errors=True)  # source/picture.* goes in _prepare_picture's finally
 
     async def _make_picture(self, st: JobState, seconds: float) -> picture_mod.Picture:
         chosen = dict(st.meta.get("picture") or {})
@@ -1014,7 +1015,7 @@ class Pipeline:
         capped = bool(total and total > cap)
         local = st.workdir / "picture"
         if chosen.get("upload"):
-            src = self.store.presign(st.key("video.mp4"), 6 * 3600)
+            src = self.store.presign(st.video_key, 6 * 3600)
             keyframes = False
             if picture_mod.keyframes_only(int(chosen.get("height") or 0), seconds):
                 # A tall, long upload: every frame only when two CPUs can decode it in time (measured, not guessed).
@@ -1066,6 +1067,8 @@ class Pipeline:
         yt-dlp or ffmpeg is killed by ``proc.run``). Called by the server in its ``finally``."""
         for task in (st.picture_task, st.chat_task):
             if task is not None and not task.done():
+                # Cleanup runs in the run's ``finally``, often while that run is being canceled: every task is
+                # stopped and the files dropped whatever happens, so this one does not pass a cancel on.
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await task
@@ -1124,9 +1127,7 @@ class Pipeline:
             while not task.done():
                 await tr.check_cancel()
                 if loop.time() - st.chat_started > limit:
-                    task.cancel()
-                    with contextlib.suppress(asyncio.CancelledError, Exception):
-                        await task
+                    await stop_task(task)
                     log("warn", "chat.deadline", job=st.job_id)
                     return
                 await asyncio.wait({task}, timeout=2.0)
@@ -1602,9 +1603,7 @@ class Pipeline:
             await tr.check_cancel()
             waited = loop.time() - st.picture_started
             if waited > limit:
-                task.cancel()
-                with contextlib.suppress(asyncio.CancelledError, Exception):
-                    await task
+                await stop_task(task)
                 log("warn", "picture.prep_failed", job=st.job_id, error="deadline", detail=f"over {limit:.0f} s")
                 self._deep(st, "prep", "skipped", "deadline")
                 return None
@@ -1641,9 +1640,7 @@ class Pipeline:
             fable, second = await self._watchers(st, tr, pic, frames, found)
         except BaseException:
             if speed_task is not None:
-                speed_task.cancel()
-                with contextlib.suppress(asyncio.CancelledError, Exception):
-                    await speed_task
+                await stop_task(speed_task)
             raise
         if speed_task is not None and found is not None:
             await self._screen_chat(st, found, speed_task, fable.ok)
@@ -2358,8 +2355,6 @@ class Pipeline:
         take = m.take if st.take_on else ""
 
         async def fetch(a: float, b: float, dest: Path) -> Path:
-            from .retry import retry
-
             return await retry(lambda: self._fetch_section(st, a, b, dest), what="section", attempts=3)
 
         r = await render_clip(
