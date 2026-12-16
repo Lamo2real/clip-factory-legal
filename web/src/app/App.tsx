@@ -410,7 +410,12 @@ function Shell({ held }: { held?: Route }) {
   const [, codeArrived] = useReducer((n: number) => n + 1, 0);
   if (!code || code.now() || failedFor.current === wantedKey) shown.current = next;
   useEffect(() => {
-    if (!code || code.now()) return;
+    if (!code) return;
+    if (code.now()) {
+      // Its code came between this draw and now (the idle prefetch, or an earlier load): draw the page it was waiting for.
+      if (JSON.stringify(shown.current) !== wantedKey) codeArrived();
+      return;
+    }
     let alive = true;
     code.load().then(
       () => alive && codeArrived(),
