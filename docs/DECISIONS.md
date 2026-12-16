@@ -3672,12 +3672,12 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
   owner's setup is finished, so his top bar is unchanged.
 
-## ADR-150 Status marks are icons, the words stay the same
+## ADR-158 Status marks are icons, the words stay the same
 
 - **Context.** Status lines used the font glyphs ✓ and ✗ (Auto-posting's Recent, Content Rewards' post lines, Get
   paid's pills). They change shape from device to device and sit beside the app's own drawn icons. The same words
   come from the API, are quoted in tests and are kept in stored runs.
-- **Decision.** Draw the marks at render time (`components/Marked.tsx`, §85 K12): each ✓ or ✗ becomes the app's check
+- **Decision.** Draw the marks at render time (`components/Marked.tsx`, §93 K12): each ✓ or ✗ becomes the app's check
   or cross icon, and the glyph stays in the text as screen-reader-only. Where the line already has its own status
   icon (a pill, the bank's done fold), the glyph is only hidden.
 - **Why not change the words.** The API sends the same lines, runs keep them, and many contract lines quote them.

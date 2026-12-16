@@ -20243,7 +20243,7 @@ toast "Saved.":
 9. A fold **Test it first** (closed to start): the switch **Practice** (`autoPost.practice`, "Sends nothing. The
    clips stay in Review."), **Practice run now** and **Private test run** (glass buttons; the second's one line: "Posts the
    next clip so only you see it. It leaves Review.", and under it the fold "Where does it go?": "YouTube: Only me.
-   Facebook: a draft. Instagram: not published." (§85)). After a tap the page reads the status again
+   Facebook: a draft. Instagram: not published." (§93)). After a tap the page reads the status again
    every 3 s for 30 s; the run shows in Recent.
 
 The page reads `GET /v1/autopost` on open, on focus, every 60 s while open, and after every change. Clip changes reach
@@ -24497,7 +24497,7 @@ use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's
   bar's soft edge, now at 800 px). See
   [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).
 
-## 85. Kid-proof words and marks across Clip Factory's screens (2026-12-14)
+## 93. Kid-proof words and marks across Clip Factory's screens (2026-12-14)
 
 Under the owner's request to finish the project and meet the business requirements (the kid-proof rule in CLAUDE.md:
 less text, one voice, nothing that prevents a mistake dropped). Clip Factory's screens only; Clips Funded is
@@ -24540,4 +24540,4 @@ untouched. Where this § and an older line disagree, this § wins.
 - **K13. Icon sizes.** 15 px icons are 16 and 26 px icons are 28 on Clip Factory's screens (buttons, Library's
   numbers, the earn card's tick, the platform stack, Settings, Get paid and the logo box).
 - Tests: `web/test/copyKidproof.test.tsx`; the e2e lines that quote these words follow them. See
-  [ADR-150](DECISIONS.md#adr-150-status-marks-are-icons-the-words-stay-the-same).
+  [ADR-158](DECISIONS.md#adr-158-status-marks-are-icons-the-words-stay-the-same).
