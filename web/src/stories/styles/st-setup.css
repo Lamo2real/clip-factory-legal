@@ -1,5 +1,5 @@
 /* Clip Factory Stories › the setup (Setup.tsx) on the liquid glass (styles/GLASS-CONTRACT.md): a hero glass head with
-   the ArcDial (an orange arc with its white knob and a big light numeral), the step list on glass with a cream
+   the slate (CONTRACTS §99 S14: one step dot a step, so many done, and 02/11 in the mono figures; the ArcDial before), the step list on glass with a cream
    highlight that slides, the step itself on a glass panel, and What is left as glass pills. Colours from glass-tokens.css;
    lengths from the dimension codes (styles/dimensions.css, Clips Funded's own values on .stories-app), concentric: the
    step list's glass R5 padded S6, so its rows and the cream highlight are R6 (R5 − B − S6); R3 the tiles, R4 the dots;
@@ -11,7 +11,7 @@
    draws its glyph each time a step opens, and a step done while the page is open draws its tick (Setup.tsx). Calm
    motion shows everything at rest at once.
    Words: --st-text* and the tone inks on glass, --st-text-muted only in a well, --st-on-cream* on the cream highlight;
-   the bright --st-accent is only a shape here (the dial, the current step's dot, icons). The layout follows the
+   the bright --st-accent is only a shape here (the current step dot). The layout follows the
    setup's own width (a container), so the shell's rail and the page's width never squeeze it. */
 
 /* ---------- The progress ring (ui.tsx StRing: the dashboard's setup card; the setup's own ring is the ArcDial) ---------- */
@@ -64,38 +64,47 @@
   gap: var(--st-gap);
 }
 
-/* The hero: the dial, the title, what it means, Do this later. On a phone the dial sits beside the title. */
+/* The hero: the slate, the title, what it means, Do this later. On a phone the title has its own line under the slate. */
 .st-setup__head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    "dial title"
-    "lede lede"
-    "later later";
+    "slate"
+    "title"
+    "lede"
+    "later";
   align-items: center;
   gap: var(--s2) var(--s9);
-  /* Never thinner than the liquid rim's band, so a bending rim never reaches the dial or the words. */
+  /* Never thinner than the liquid rim's band, so a bending rim never reaches the slate or the words. */
   padding: max(var(--s1), var(--st-lens-band));
 }
-.st-setup__dial.st-dial {
-  grid-area: dial;
-  width: 96px;
+/* The slate (§99 S14): the step dots over 02/11. The dots keep the ring's name (.st-ring, tests read it), so its
+   centring is put back to a row here. */
+.st-setup__slate {
+  grid-area: slate;
+  display: grid;
+  justify-items: start;
+  gap: var(--st-g3);
+  min-width: 0;
 }
-.st-setup__dial-num {
+.st-setup__dots.st-ring {
+  display: flex;
+  flex-wrap: wrap;
+  place-items: initial;
+  align-items: center;
+}
+.st-setup__num {
   color: var(--st-text-strong);
-  font-family: var(--st-font-display);
-  font-size: 2rem;
-  font-weight: 400;
-  font-variation-settings: normal;
-  line-height: 1;
+  font: 700 var(--st-fs-slate) / 1 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
   letter-spacing: 0;
 }
-.st-setup__dial-of {
-  color: var(--st-text-soft);
-  font-size: var(--st-fs-min);
-  font-weight: var(--st-weight-ui);
-  line-height: 1.2;
-  white-space: nowrap;
+.st-setup__of {
+  margin-inline-start: var(--st-g1);
+  color: var(--st-text);
+  font-size: var(--st-fs-meta);
+  font-weight: 500;
+  vertical-align: 0.9em;
 }
 .st-setup .st-setup__heading {
   grid-area: title;
@@ -205,23 +214,25 @@
   flex: none;
   width: var(--z7);
   height: var(--z7);
-  border-radius: var(--r4);
+  border-radius: var(--st-r-tiny);
   background: var(--st-fill-well);
   color: var(--st-text);
-  font-size: var(--st-fs-chip);
-  font-weight: var(--st-weight-ui);
-  font-variant-numeric: lining-nums tabular-nums;
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-cap);
+  font-weight: 500;
+  font-variant-numeric: var(--st-num-figures);
 }
 .st-steps__item.is-done .st-steps__mark {
   background: var(--st-mint);
   color: var(--st-on-accent);
   text-shadow: none;
 }
+/* The step open now: the light ink, no glow (§99 S14: the step's main button is the one orange thing at rest). */
 .st-steps__item.is-on .st-steps__mark {
-  background: var(--st-accent);
+  background: var(--st-text-strong);
   color: var(--st-on-accent);
   text-shadow: none;
-  box-shadow: var(--st-glow-accent);
+  box-shadow: none;
 }
 .st-steps__item.is-on.is-done .st-steps__mark {
   background: var(--st-mint);
@@ -282,17 +293,15 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* The step's icon in a round glass puck, its glyph the orange accent (a shape). */
+/* The step's icon tile (IconTile 44, §99 S14): its glyph in the light ink, no edge, no shadow. */
 .st-setup__title-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--t1);
-  height: var(--t1);
-  border-radius: var(--r4);
-  background: var(--st-fill-control);
-  box-shadow: var(--st-sheen-control);
-  color: var(--st-accent);
+  color: var(--st-text-strong);
+}
+/* "Step 3 of 11": a mono caption in sentence case (no capitals, no tracking, §99 S14). */
+.st-setup__stepno {
+  color: var(--st-text);
+  font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
 }
 .st-setup__lede {
   color: var(--st-text-soft);
@@ -440,17 +449,12 @@
    widest column at every width. */
 @container st-setup (min-width: 640px) {
   .st-setup__head {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "dial title later"
-      "dial lede later";
+      "slate later"
+      "title later"
+      "lede later";
     row-gap: var(--s4);
-  }
-  .st-setup__dial.st-dial {
-    width: 132px;
-  }
-  .st-setup__dial-num {
-    font-size: 2.75rem;
   }
   .st-setup .st-setup__heading {
     align-self: end;
@@ -472,14 +476,6 @@
 @container st-setup (min-width: 900px) {
   .st-setup__grid {
     grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
-  }
-}
-@container st-setup (min-width: 1100px) {
-  .st-setup__dial.st-dial {
-    width: 152px;
-  }
-  .st-setup__dial-num {
-    font-size: 3.25rem;
   }
 }
 

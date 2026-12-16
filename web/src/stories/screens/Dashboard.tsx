@@ -6,7 +6,12 @@
 // "Continue: {name}" opens the idea, video, character or reference video the owner had open last (§45.34, request 2
 // §2 "Each application should remember its own ... Open projects"), hidden once it is gone.
 //
-// The look (styles/st-dashboard.css, the liquid-glass contract styles/GLASS-CONTRACT.md): the page head on its backing
+// The reel look (CONTRACTS §99 S14): the counts are CountStats of unequal widths (the views figure wide, the others
+// compact), each Needs you row is one line (an icon tile, a short title, the account in a mono caption, one button) with
+// its long words in a fold, the setup card is the slate (step dots, the step number in Clips Funded's accent, the next
+// step's tile and one solid Carry on with no glow), and the videos being made are slate rows (dots, 04/08, the step).
+//
+// The look before it (styles/st-dashboard.css, the liquid-glass contract styles/GLASS-CONTRACT.md): the page head on its backing
 // plate (rule 6), every tile a smoky glass card (.st-glass), the counts as big light numerals with a small unit
 // (StatNumeral), one solid cream card among them with an orange toggle (the next video's music, saved in the
 // workspace's settings like Settings › Video does), the videos being made as media rows, the setup's progress on an
@@ -20,10 +25,15 @@ import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
 import { staggerStyle } from "../../lib/drawIn.tsx";
+import { useFitLine } from "../../lib/fitLine.ts";
 import { count, relative } from "../../lib/format.ts";
 import { storiesApi } from "../api/client.ts";
 import { STEP_LABEL, type ErrorAccount, type Onboarding, type ProjectRef, type StoriesApi, type StoriesDashboard, type StoryStatus } from "../api/types.ts";
-import { ArcDial, Count, CreamCard, GlassToggle, MediaRow, StatNumeral } from "../glass/index.ts";
+import { CreamCard, GlassToggle, StatNumeral } from "../glass/index.ts";
+import { CountStat, IconTile, StepDots, two } from "../glass/reel/index.ts";
+import { STEP_ORDER } from "../api/types.ts";
+import { StepsDone } from "../studio/StepTrack.tsx";
+import { SETUP_ICON } from "./Setup.tsx";
 import { useWorkspaceConfig } from "../settings/data.ts";
 import { isSocialHref, leftOf } from "../skips.ts";
 import { postToTitle, postYes } from "../studio/PublishSheet.tsx";
@@ -82,28 +92,26 @@ export function videosUnit(n: number): string {
   return unit ? `${unit} ${word}` : word;
 }
 
-/** `i`: the tile's place in the arrival order (it lifts in after the ones before it, .lift-stagger in st-dashboard.css). */
-function Stat({ value, label, tone, icon, href, i }: { value: number; label: string; tone: StTone; icon: StIconName; href?: string; i: number }) {
-  const n = splitCount(value);
+/**
+ * A count's tile (§99 S14): a CountStat (a mono label, the figure that counts up the first time it is seen, one caption
+ * line), the whole tile the way in when it opens a page. `wide`: the views figure, the row's lead. `i`: the tile's
+ * place in the arrival order (it lifts in after the ones before it, .lift-stagger in st-dashboard.css).
+ */
+function Stat({ id, value, label, caption, href, wide, i }: { id: string; value: number; label: string; caption: string; href?: string; wide?: boolean; i: number }) {
+  const cls = `st-tile st-glass st-dash-stat${wide ? " st-dash-stat--wide" : ""}${href ? " st-dash-stat--link" : ""}`;
+  // The figure stays on one line inside its tile at any length (lib/fitLine.ts: it shrinks only when it must).
+  const fit = useFitLine<HTMLElement>();
   const body = (
-    <>
-      <span className={`st-round-btn st-dash-stat__icon st-dash-stat__icon--${tone}`} aria-hidden="true">
-        <StIcon name={icon} size={22} />
-      </span>
-      <StatNumeral value={n.num} unit={videosUnit(value)} label={label} className="st-dash-stat__figure" />
-      {href ? (
-        <span className="st-round-btn st-dash-stat__go" aria-hidden="true">
-          <StIcon name="chevron" size={18} />
-        </span>
-      ) : null}
-    </>
+    <span className="st-dash-stat__fit" ref={(el) => fit(el?.querySelector<HTMLElement>(".st-reel-stat__fig") ?? null)}>
+      <CountStat id={`dash-${id}`} label={label} value={value} format={count} change={{ text: caption }} className="st-dash-stat__figure" />
+    </span>
   );
   return href ? (
-    <A href={href} className={`st-tile st-glass st-dash-stat st-dash-stat--${tone} st-dash-stat--link`} style={staggerStyle(i)}>
+    <A href={href} className={cls} style={staggerStyle(i)} data-stat={id}>
       {body}
     </A>
   ) : (
-    <div className={`st-tile st-glass st-dash-stat st-dash-stat--${tone}`} style={staggerStyle(i)}>
+    <div className={cls} style={staggerStyle(i)} data-stat={id}>
       {body}
     </div>
   );
@@ -123,7 +131,34 @@ export function rowIcon(n: Pick<StoriesDashboard["needsYou"][number], "draftKind
   return n.draftKind === "person" ? "face" : n.draftKind === "car" ? "car" : "screen";
 }
 
-function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needsYou"]; i: number }) {
+type NeedRow = StoriesDashboard["needsYou"][number];
+type AccountRow = StoriesDashboard["accounts"][number];
+
+/** A Needs you row's short title (§99 S14): what to do, in 1 to 3 words; the long sentence waits in the row's fold. */
+export function needTitle(n: Pick<NeedRow, "href" | "storyId" | "platform" | "title">, accounts: readonly AccountRow[]): string {
+  if (n.platform && !n.storyId && isSocialHref(n.href)) {
+    const name = PLATFORM_NAME[n.platform];
+    const status = accounts.find((a) => a.platform === n.platform)?.status;
+    return status === "needs_reconnect" ? `Reconnect ${name}` : status === "same_as_clips" ? `Change the ${name} account` : status === "choose_account" ? `Pick the ${name} account` : `Check ${name}`;
+  }
+  return n.title;
+}
+
+/**
+ * The row's mono caption: the account it is about wherever posting or reconnecting is offered (naming it prevents a
+ * mistake, hard rule 1), else what kind of thing waits.
+ */
+export function needCaption(n: Pick<NeedRow, "storyId" | "platform" | "draftKind" | "waiting">, accounts: readonly AccountRow[]): string {
+  if (n.platform) {
+    const who = accounts.find((a) => a.platform === n.platform)?.accountName ?? "no account yet";
+    const waits = n.waiting ? ` · ${n.waiting} ${n.waiting === 1 ? "post waits" : "posts wait"}` : "";
+    return n.storyId ? `${PLATFORM_NAME[n.platform]} · ${who}` : `${who}${waits}`;
+  }
+  if (n.draftKind) return n.draftKind === "person" ? "Character design" : "Vehicle design";
+  return n.storyId ? "Needs a check" : "";
+}
+
+function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashboard["needsYou"]; accounts: readonly AccountRow[]; i: number }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   // The API asks before a post goes to another account than before (error.account, §45.34): yes or not now, here.
@@ -154,9 +189,8 @@ function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needs
   return (
     <section className="st-tile st-glass st-tile--wide st-tile--needs" aria-labelledby="st-dash-needs" style={staggerStyle(i)}>
       <h2 className="st-tile__title st-display" id="st-dash-needs">
-        <StIcon name="alert" size={22} />
         Needs you
-        {items.length ? <span className="st-tile__count">{items.length}</span> : null}
+        {items.length ? <span className="st-tile__count st-reel-num">{items.length}</span> : null}
       </h2>
       {items.length === 0 ? (
         <div className="st-calm">
@@ -167,25 +201,25 @@ function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needs
         <ul className="st-needs-list">
           {items.map((n, i) => (
             <li key={`${n.href}-${n.publishingJobId ?? n.storyId ?? n.platform ?? i}-${i}`} className="st-needs-list__item">
-              {n.platform ? (
-                <span className="st-round-btn st-needs-list__mark" title={PLATFORM_NAME[n.platform]}>
-                  <PlatformMark platform={n.platform} size={20} />
-                </span>
-              ) : (
-                <span className="st-round-btn st-needs-list__mark" aria-hidden="true">
-                  <StIcon name={rowIcon(n)} size={20} />
-                </span>
-              )}
+              <span className="st-needs-list__mark" title={n.platform ? PLATFORM_NAME[n.platform] : undefined} aria-hidden="true">
+                <IconTile size={40}>{n.platform ? <PlatformMark platform={n.platform} size={20} /> : <StIcon name={rowIcon(n)} size={20} />}</IconTile>
+              </span>
               <p className="st-needs-list__text">
-                {n.storyId && n.platform ? <strong>{n.title} · {PLATFORM_NAME[n.platform]}: </strong> : n.draftKind ? <strong>{n.title}: </strong> : null}
-                {n.sentence}
+                <strong className="st-needs-list__title">{needTitle(n, accounts)}</strong>
+                {needCaption(n, accounts) ? <span className="st-reel-cap st-needs-list__who">{needCaption(n, accounts)}</span> : null}
               </p>
-              {/* One order on every row (§96): Open first, then Try again, and the main fix (Fix it) on the right. */}
+              {/* One order on every row (§96): Open first, then Try again, and the main fix (Fix it) on the right. The
+                  row's one main way is the last; the others are quiet (§99 S14). */}
               <div className="st-needs-list__actions">
-                {isSocialHref(n.href) ? null : <StLinkButton href={n.href}>Open</StLinkButton>}
+                {isSocialHref(n.href) ? null : (
+                  <StLinkButton href={n.href} className={n.publishingJobId && !(n.publishingStatus === "mac" && n.mac?.pressedAt) ? "st-btn--quiet" : undefined}>
+                    Open
+                  </StLinkButton>
+                )}
                 {/* A Mac post that pressed Post may be on TikTok: only Open (its Review page) for it, never Try again. */}
                 {n.publishingJobId && !(n.publishingStatus === "mac" && n.mac?.pressedAt) ? (
                   <StButton
+                    quiet={isSocialHref(n.href)}
                     aria-disabled={busy === n.publishingJobId || undefined}
                     onClick={(e) => {
                       // Kid-proof: never disabled; a second tap while it is trying says no (the deny sound).
@@ -199,10 +233,18 @@ function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needs
                 {/* An account problem is fixed on Social accounts first: its way there, on the right. */}
                 {isSocialHref(n.href) ? <StLinkButton href={n.href}>Fix it</StLinkButton> : null}
               </div>
+              {/* The long words (the server's sentence: what stopped and how to fix it) in the row's one fold. */}
+              <details className="st-needs-list__more">
+                <summary className="st-needs-list__sum">
+                  More
+                  <StIcon name="chevron" size={16} />
+                </summary>
+                <p className="st-needs-list__why">{n.sentence}</p>
+              </details>
               {/* The API asks first when the post would go to another account: the question under the row, full width. */}
               {ask && n.publishingJobId === ask.id && n.platform ? (
                 <div className="st-needs-list__ask" role="group" aria-label={postToTitle(n.platform, ask.account)} style={{ flexBasis: "100%" }}>
-                  <p className="st-needs-list__text">
+                  <p className="st-needs-list__why">
                     <strong>{postToTitle(n.platform, ask.account)}</strong> {ask.message}
                   </p>
                   <div className="st-needs-list__actions">
@@ -221,13 +263,15 @@ function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needs
   );
 }
 
+/** A video's place in the eight steps, from 1 ("04/08"). */
+export const stepNumber = (step: StoriesDashboard["producing"][number]["step"]): number => Math.max(0, STEP_ORDER.indexOf(step)) + 1;
+
 function Producing({ items, i }: { items: StoriesDashboard["producing"]; i: number }) {
   return (
     <section className="st-tile st-glass st-tile--wide" aria-labelledby="st-dash-making" style={staggerStyle(i)}>
       <h2 className="st-tile__title st-display" id="st-dash-making">
-        <StIcon name="clapper" size={22} />
         Being made now
-        <span className="st-tile__count">{items.length}</span>
+        <span className="st-tile__count st-reel-num">{items.length}</span>
       </h2>
       {items.length === 0 ? (
         <div className="st-calm">
@@ -236,28 +280,30 @@ function Producing({ items, i }: { items: StoriesDashboard["producing"]; i: numb
         </div>
       ) : (
         <ul className="st-making">
-          {items.map((p) => (
-            <li key={p.storyId}>
-              <A href={`/stories/production/${encodeURIComponent(p.storyId)}`} className="st-making__row">
-                <MediaRow
-                  thumb={
-                    // §79 C9: Pip at work on it (thinking), not a plain clapper.
-                    <span className="st-making__thumb">
-                      <StMascot mood="think" tone="sun" size={40} />
+          {items.map((p) => {
+            const at = stepNumber(p.step);
+            return (
+              <li key={p.storyId}>
+                {/* The slate's row form (§99 S14): Pip at work, the title, the eight dots with 04/08 and the step. */}
+                <A href={`/stories/production/${encodeURIComponent(p.storyId)}`} className="st-making__row">
+                  {/* §79 C9: Pip at work on it (thinking), not a plain clapper. */}
+                  <span className="st-making__thumb" aria-hidden="true">
+                    <StMascot mood="think" tone="sun" size={40} />
+                  </span>
+                  <span className="st-making__body">
+                    <span className="st-making__title">{p.title}</span>
+                    <span className="st-making__line">
+                      <StepDots steps={STEP_ORDER.length} at={at} label={STEP_LABEL[p.step]} of={p.title} small />
+                      <span className="st-making__step" aria-hidden="true">
+                        {two(at)}/{two(STEP_ORDER.length)} · {STEP_LABEL[p.step]}
+                      </span>
                     </span>
-                  }
-                  title={<span className="st-making__title">{p.title}</span>}
-                  meta={<span className="st-making__step">{STEP_LABEL[p.step]}</span>}
-                  progress={p.progress}
-                  progressLabel={`${p.title}: ${STEP_LABEL[p.step]}`}
-                  progressText={`${Math.round(p.progress * 100)}%`}
-                />
-                <span className="st-round-btn st-making__go" aria-hidden="true">
-                  <StIcon name="chevron" size={18} />
-                </span>
-              </A>
-            </li>
-          ))}
+                  </span>
+                  <span className="st-making__word">Working</span>
+                </A>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
@@ -270,7 +316,6 @@ function Accounts({ items, i }: { items: StoriesDashboard["accounts"]; i: number
   return (
     <section className="st-tile st-glass" aria-labelledby="st-dash-accounts" style={staggerStyle(i)}>
       <h2 className="st-tile__title st-display" id="st-dash-accounts">
-        <StIcon name="plug" size={22} />
         Connected accounts
       </h2>
       {items.length ? (
@@ -283,9 +328,9 @@ function Accounts({ items, i }: { items: StoriesDashboard["accounts"]; i: number
       <ul className="st-accounts">
         {items.map((a) => (
           <li key={a.platform} className="st-accounts__row">
-            <span className="st-round-btn st-accounts__mark">
+            <IconTile size={40} className="st-accounts__mark">
               <PlatformMark platform={a.platform} size={20} />
-            </span>
+            </IconTile>
             <span className="st-accounts__name">
               <span className="sr-only">{PLATFORM_NAME[a.platform]}: </span>
               {a.accountName ?? PLATFORM_NAME[a.platform]}
@@ -301,8 +346,8 @@ function Accounts({ items, i }: { items: StoriesDashboard["accounts"]; i: number
 
 function Performance({ perf, i }: { perf: StoriesDashboard["performance"]; i: number }) {
   const none = perf.posts === 0 || perf.checkedAt === null;
+  // The views are the stats row's wide figure (§99 S14): here the other three, so no number shows twice.
   const nums: { icon: StIconName; label: string; value: number }[] = [
-    { icon: "eye", label: "Views", value: perf.views },
     { icon: "heart", label: "Likes", value: perf.likes },
     { icon: "comment", label: "Comments", value: perf.comments },
     { icon: "share", label: "Shares", value: perf.shares },
@@ -310,7 +355,6 @@ function Performance({ perf, i }: { perf: StoriesDashboard["performance"]; i: nu
   return (
     <section className="st-tile st-glass" aria-labelledby="st-dash-perf" style={staggerStyle(i)}>
       <h2 className="st-tile__title st-display" id="st-dash-perf">
-        <StIcon name="star" size={22} />
         How the videos do
       </h2>
       {none ? (
@@ -321,9 +365,9 @@ function Performance({ perf, i }: { perf: StoriesDashboard["performance"]; i: nu
             const v = splitCount(n.value);
             return (
               <li key={n.label} className="st-perf__item">
-                <span className="st-round-btn st-perf__icon" aria-hidden="true">
-                  <StIcon name={n.icon} size={18} />
-                </span>
+                <IconTile size={28} className="st-perf__icon">
+                  <StIcon name={n.icon} size={16} />
+                </IconTile>
                 <StatNumeral value={v.num} unit={v.unit} label={n.label} className="st-perf__figure" />
               </li>
             );
@@ -359,7 +403,6 @@ function Activity({ items, i }: { items: StoriesDashboard["activity"]; i: number
     <section className="st-tile st-glass st-tile--wide" aria-labelledby="st-dash-activity" style={staggerStyle(i)}>
       <div className="st-tile__head">
         <h2 className="st-tile__title st-display" id="st-dash-activity">
-          <StIcon name="clock" size={22} />
           What happened lately
         </h2>
         {pills.length ? (
@@ -375,14 +418,14 @@ function Activity({ items, i }: { items: StoriesDashboard["activity"]; i: number
           {shown.map((a, i) => (
             <li key={`${a.at}-${a.storyId}-${a.kind}-${i}`}>
               <A href={`/stories/review/${encodeURIComponent(a.storyId)}`} className={`st-activity__row st-activity__row--${a.kind}`}>
-                <span className={ACTIVITY[a.kind].status ? `st-activity__icon st-activity__icon--${ACTIVITY[a.kind].status}` : "st-round-btn st-activity__icon"} aria-hidden="true">
+                <IconTile size={40} className={`st-activity__icon${ACTIVITY[a.kind].status ? ` st-activity__icon--${ACTIVITY[a.kind].status}` : ""}`}>
                   <StIcon name={ACTIVITY[a.kind].icon} size={18} />
-                </span>
+                </IconTile>
                 <span className="st-activity__text">
                   <strong>{ACTIVITY[a.kind].words}</strong> {a.title}
                   {a.platform ? ` on ${PLATFORM_NAME[a.platform]}` : ""}
                 </span>
-                <span className="st-activity__when">{relative(a.at)}</span>
+                <span className="st-activity__when st-reel-cap">{relative(a.at)}</span>
               </A>
             </li>
           ))}
@@ -540,27 +583,27 @@ function SetupLeft({ left }: { left: { step: string; label: string }[] }) {
   );
 }
 
-/** The setup card's one line (§96): the next step, else that Finish closes it. */
-export function setupLine(left: readonly { label: string }[]): string {
-  return left[0] ? `Next: ${left[0].label}` : "All set. Tap Finish.";
-}
-
-/** How long the setup dial takes to fill (--st-dur-celebrate). */
-const SETUP_FILL_MS = 1400;
-
-/** The setup is still open: its big card shows, and its way on is the screen's one orange action. */
+/** The setup is still open: its big card shows, and its way on is the screen's one main action. */
 function setupOpen(o: Onboarding | null): boolean {
   return !!o && !o.finishedAt;
 }
 
+/** The slate's title and caption (§99 S14): the next step's name, and a platform step's own account. */
+export function setupSlate(left: readonly { step: string; label: string }[]): { title: string; caption: string } {
+  const next = left[0];
+  if (!next) return { title: "All set", caption: "Tap Finish" };
+  const platform = ["instagram", "tiktok", "youtube", "facebook", "x"].includes(next.step);
+  return { title: next.label, caption: platform ? "Clips Funded's own account" : "Set up Clips Funded" };
+}
+
 /**
- * The setup's card (§45.29): shown until the setup is finished, with the ring and the first things left. After Finish
- * with steps skipped, a small card keeps listing them (§45.36 E15).
+ * The setup's card (§45.29), the slate (§99 S14): the step dots (one a step, so many done), how many are done in Clips
+ * Funded's accent (02/11, as the setup's own head), its icon tile, its name and one short caption, and one solid Carry on with no glow. Shown until
+ * the setup is finished. After Finish with steps skipped, a small card keeps listing them (§45.36 E15).
  */
 function SetupCard({ data }: { data: Onboarding | null }) {
-  // The dial fills slowly (st-dashboard.css: the celebration's length) and its number counts up with it; a step done
-  // while the card is on screen (the fresh answer after the kept one) ends in a star burst from the dial (§79 C10).
-  // Not a tap of the owner's, so no cheer.
+  // A step done while the card is on screen (the fresh answer after the kept one) ends in a star burst from the dots
+  // (§79 C10). Not a tap of the owner's, so no cheer.
   const card = useRef<HTMLElement>(null);
   const was = useRef<number | null>(null);
   const done = data?.done ?? null;
@@ -568,35 +611,45 @@ function SetupCard({ data }: { data: Onboarding | null }) {
     const before = was.current;
     was.current = done;
     if (before === null || done === null || done <= before) return;
-    const t = setTimeout(() => celebrate(centerOf(card.current?.querySelector(".st-setupcard__dial")), false), SETUP_FILL_MS);
-    return () => clearTimeout(t);
+    celebrate(centerOf(card.current?.querySelector(".st-setupcard__dots")), false);
   }, [done]);
   if (!data) return null;
   const left = leftOf(data);
   if (data.finishedAt) return left.length ? <SetupLeft left={left} /> : null;
+  const total = Math.max(1, data.total);
+  const words = setupSlate(left);
+  const next = left[0]?.step as keyof typeof SETUP_ICON | undefined;
+  const platform = next && (["instagram", "tiktok", "youtube", "facebook", "x"] as const).find((p) => p === next);
   return (
     <section ref={card} className="st-setupcard st-glass st-glass--hero st-lens lift-in" aria-labelledby="st-setupcard-title">
-      <ArcDial value={data.done} max={Math.max(1, data.total)} label="Setup" valueText={`${data.done} of ${data.total} done`} className="st-setupcard__dial">
-        <span className="st-dial__value">
-          <Count value={data.done} ms={SETUP_FILL_MS} />
+      <StepsDone done={data.done} total={total} className="st-setupcard__dots" />
+      <div className="st-setupcard__body">
+        <span className="st-setupcard__num" aria-hidden="true">
+          {two(Math.min(total, data.done))}
+          <span className="st-setupcard__of">/{two(total)}</span>
         </span>
-        <span className="st-setupcard__of">
-          of {data.total}
-        </span>
-      </ArcDial>
-      <div className="st-setupcard__text">
-        {/* §96: a short title and one line, the next step (the dial already says how many are done). */}
-        <h2 className="st-setupcard__title st-display" id="st-setupcard-title">
-          Set up Clips Funded
-        </h2>
-        <p className="st-setupcard__left">{setupLine(left)}</p>
+        <IconTile size={44} className="st-setupcard__tile">
+          {platform ? <PlatformMark platform={platform} size={22} /> : <StIcon name={next ? SETUP_ICON[next] : "check"} size={22} />}
+        </IconTile>
+        {/* §96: a short title and one line: the next step, and whose account (Clips Funded's own) for a platform. */}
+        <div className="st-setupcard__text">
+          <h2 className="st-setupcard__title" id="st-setupcard-title">
+            {words.title}
+          </h2>
+          <p className="st-setupcard__left st-reel-cap">{words.caption}</p>
+        </div>
       </div>
       <StLinkButton href="/stories/setup" main className="st-setupcard__go">
         {data.done === 0 ? "Start the setup" : left.length ? "Carry on" : "Finish"}
-        <StIcon name="chevron" size={18} />
       </StLinkButton>
     </section>
   );
+}
+
+/** The views figure's one caption: how many posts it is from, or that there are no numbers yet. */
+export function viewsCaption(perf: Pick<StoriesDashboard["performance"], "posts" | "checkedAt">): string {
+  if (perf.posts === 0 || perf.checkedAt === null) return "No numbers yet";
+  return `from ${perf.posts} ${perf.posts === 1 ? "post" : "posts"}`;
 }
 
 export function DashboardScreen({ ws }: StoriesScreenProps) {
@@ -612,7 +665,6 @@ export function DashboardScreen({ ws }: StoriesScreenProps) {
           a picture or the desktop. */}
       <StPageHead
         title="Dashboard"
-        lede="What's happening in your studio."
         actions={
           <>
             <StLinkButton href="/stories/ideas?new=1">
@@ -646,15 +698,18 @@ export function DashboardScreen({ ws }: StoriesScreenProps) {
         // The tiles lift in reading order: i is fixed per tile, so a card that loads late never shifts the others
         // (the cream card, which takes no style, has its place in st-dashboard.css).
         <div className="st-tiles lift-stagger">
-          <NeedsYou ws={ws} items={data.needsYou} i={0} />
-          <Stat value={data.counts.made} label="Animations made" tone="mint" icon="film" href="/stories/library?kind=videos" i={1} />
-          <Stat value={data.counts.review + data.counts.needsCheck} label="Waiting for review" tone="sun" icon="screen" href="/stories/review" i={2} />
-          <Stat value={data.counts.published} label="Published" tone="sky" icon="share" href="/stories/library" i={3} />
+          <NeedsYou ws={ws} items={data.needsYou} accounts={data.accounts} i={0} />
+          {/* §99 S14: four counts of unequal widths, the views wide (the performance's lead figure), the three counts of
+              videos compact; each says what it counts in one caption. */}
+          <Stat id="views" value={data.performance.views} label="Views" caption={viewsCaption(data.performance)} wide i={1} />
+          <Stat id="made" value={data.counts.made} label="Made" caption={videosUnit(data.counts.made)} href="/stories/library?kind=videos" i={2} />
+          <Stat id="review" value={data.counts.review + data.counts.needsCheck} label="To review" caption={videosUnit(data.counts.review + data.counts.needsCheck)} href="/stories/review" i={3} />
+          <Stat id="posted" value={data.counts.published} label="Posted" caption={videosUnit(data.counts.published)} href="/stories/library" i={4} />
           <NextVideo ws={ws} />
-          <Producing items={data.producing} i={5} />
-          <Accounts items={data.accounts} i={6} />
-          <Performance perf={data.performance} i={7} />
-          <Activity items={data.activity} i={8} />
+          <Producing items={data.producing} i={6} />
+          <Accounts items={data.accounts} i={7} />
+          <Performance perf={data.performance} i={8} />
+          <Activity items={data.activity} i={9} />
         </div>
       )}
       {error && data ? (

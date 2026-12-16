@@ -56,7 +56,9 @@ test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Facto
   expect(theirs.family).toMatch(/^"?Fraunces"?, "Iowan Old Style", Georgia, serif$/);
 });
 
-test("every number that ticks keeps one width in Fugaz One and Fraunces: its box holds its widest value", async ({ page }) => {
+// §99 S14: the Dashboard's counts became CountStats in the one mono face (JetBrains Mono, §99 S1): the numbers
+// measured here keep their faces, and the one-width check stays as it was.
+test("every number that ticks keeps one width in its face (mono after §99 S1, or Fugaz One and Fraunces): its box holds its widest value", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/stories");

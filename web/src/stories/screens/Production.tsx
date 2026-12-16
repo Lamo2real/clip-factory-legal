@@ -7,7 +7,8 @@
 // own "just this one" model and effort), "Next run: {model} · {effort}", and the production details with the model and
 // effort that made each step. A running job is checked every 2 seconds. On the warm liquid glass
 // (styles/GLASS-CONTRACT.md): the words loose on the page sit on a .st-plate, every panel and row is .st-glass, and a
-// video's page opens with its preview, hero glass holding the ArcDial (the render progress) and the video's MediaRow.
+// video's page opens with its preview, hero glass holding the slate (§99 S14: the step dots and 04/08 in Clips Funded's
+// accent) and the video's MediaRow.
 // A cast may be people and up to 2 vehicles (§45.43, §45.47: CastPicker's "Who is in it", the main character first, an
 // optional villain, then the vehicles), and a video can be filed in a series (§45.44): the list shows one series or
 // all (`?series=`), a new video picks its series and starts with its cast. Drafts (§45.47): Save draft keeps the form on
@@ -57,7 +58,7 @@ import { AUTOSAVE_MS, DraftRow, DraftsFold, draftScript, scriptOfDraft, useDraft
 import { ReuseButton, useReuse } from "../studio/Reuse.tsx";
 import { Filmstrip } from "../studio/Filmstrip.tsx";
 import { filterOf, MoveToSeries, SeriesField, seriesQuery, SeriesSwitch, useSeriesList, type SeriesFilter } from "../studio/SeriesSwitch.tsx";
-import { ArcDial, FlipList, GlassPill, MediaRow, StatNumeral } from "../glass/index.ts";
+import { FlipList, GlassPill, MediaRow } from "../glass/index.ts";
 import { SIcon } from "../settings/bits.tsx";
 import { usePaged, useReferenceList, useSameScript, useWorkspace } from "../studio/hooks.ts";
 import { formatOf, formatWords, sameFormat, ShapePicker } from "../studio/shape.tsx";
@@ -68,7 +69,8 @@ import { useLeaveGuard } from "../studio/leaveGuard.tsx";
 import { newCharacter } from "../studio/looks.ts";
 import { defaultLength, draftFromIdea, emptyDraft, fitTarget, hasCaption, lengthRange, namesIn, saysCar, scriptProblem, stepLabel, toOwnScript, written, type ScriptDraft } from "../studio/ownScript.ts";
 import { ChangeScriptSheet, fixId, focusField, ScriptEditor } from "../studio/ScriptEditor.tsx";
-import { currentStep, nowLine, StepTrack, stepsOf } from "../studio/StepTrack.tsx";
+import { currentStep, nowLine, stepAt, StepTrack, stepsOf } from "../studio/StepTrack.tsx";
+import { StepDots, two } from "../glass/reel/index.ts";
 import { ago, CATEGORY_LABEL, DRAFT_WORDS, helpersLine, isConflict, NO_GUIDANCE, notMadeYet, say, seconds, STATUS_TONE, statusLabel, STORAGE_WORDS } from "../studio/words.ts";
 import { KIND_OPTIONS } from "./Ideas.tsx";
 import type { StoriesScreenProps } from "./types.ts";
@@ -285,7 +287,9 @@ function RunRow({ ws, story, job, onMoved, onDelete, pick, reuse, i = 0, arrivin
         <span className="st-s-run__meta">
           {CATEGORY_LABEL[story.category]} · {seconds(story.actualDurationSec ?? story.durationSec)} · {ago(story.updatedAt)}
         </span>
-        <StepTrack job={isLive(job) || story.status === "failed" ? job : null} story={story} compact label={`Making ${story.title}`} />
+        {/* The slate's row form (§99 S14): the dots and 04/08; the eased bar only while it is being made or stopped (a
+            made video's dots already say 08/08). */}
+        <StepTrack job={isLive(job) || story.status === "failed" ? job : null} story={story} compact slate bar={isLive(job) || story.status === "failed"} label={`Making ${story.title}`} />
       </span>
       <span className="st-s-run__go">
         <MoveToSeries ws={ws} kind="story" id={story.storyId} title={story.title} current={story.seriesId ?? null} onMoved={onMoved} />
@@ -1483,8 +1487,8 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
 }
 
 /**
- * The video's preview (hero glass): the render progress as the ArcDial (a big light numeral and the step it is on, or
- * the video's status), beside the video's MediaRow: its cover, what is happening now and the video's kind and length,
+ * The video's preview (hero glass): the slate (§99 S14: one dot a step, the step it is on as 04/08 in Clips Funded's
+ * accent, and the step's name or the video's status), beside the video's MediaRow: its cover, what is happening now and the video's kind and length,
  * a bar (the step working through its scenes, else the whole video) with its percent, and the page's actions in the
  * row's controls (Watch it in Review, Cancel, Try again with its model and effort). A problem with them shows under the
  * row. The step track under the preview shows the steps only.
@@ -1494,6 +1498,8 @@ function Preview({ story, job, actions, notice }: { story: Story; job: Productio
   const progress = job ? job.progress : steps.filter((s) => s.status === "done" || s.status === "skipped").length / steps.length;
   const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
   const now = currentStep(steps);
+  const at = stepAt(steps);
+  const allDone = steps.every((s) => s.status === "done" || s.status === "skipped");
   const line = nowLine(job, steps, story.status, !!story.ownScript);
   const cover = story.coverUrl ?? story.scenes.find((sc) => sc.stillUrl)?.stillUrl ?? null;
   // The step working through the scenes ("scene 3 of 6") has its own bar in the row; otherwise the row's bar is the video's.
@@ -1501,9 +1507,16 @@ function Preview({ story, job, actions, notice }: { story: Story; job: Productio
   const bar = sceneBar ?? Math.max(0, Math.min(1, progress));
   return (
     <div className={`st-s-preview st-glass st-glass--hero st-lens${job?.status === "failed" ? " is-bad" : ""}`}>
-      <ArcDial value={progress} label={`Making ${story.title}`} valueText={`${pct}% done`} className="st-s-preview__dial">
-        <StatNumeral value={pct} unit="%" label={now ? now.label : statusLabel(story)} />
-      </ArcDial>
+      {/* The slate (§99 S14): one dot a step, the step it is on in Clips Funded's accent (04/08) and that step's name. The
+          percent stays on the row's bar beside it. */}
+      <div className="st-s-preview__slate" data-pct={pct}>
+        <StepDots steps={steps.length} at={allDone ? steps.length + 1 : at} label={now ? now.label : statusLabel(story)} of={`Making ${story.title}`} failed={now?.status === "failed"} />
+        <span className="st-s-preview__num" aria-hidden="true">
+          {two(at)}
+          <span className="st-s-preview__of">/{two(steps.length)}</span>
+        </span>
+        <span className="st-reel-cap st-s-preview__step">{now ? now.label : statusLabel(story)}</span>
+      </div>
       <div className="st-s-preview__main">
         <MediaRow
           className="st-s-preview__row"
