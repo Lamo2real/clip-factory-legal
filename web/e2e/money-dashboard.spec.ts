@@ -549,10 +549,12 @@ test.describe("flows", () => {
 
 test.describe("desktop sidebar", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-  test("Money sits between Library and Settings and shows as active", async ({ page }) => {
+  // §98.3 N5 moved Jobs after Library (Home, Review, Library, Jobs, Money, Settings); Money still sits right before
+  // Settings and still shows as active.
+  test("Money sits between Jobs and Settings and shows as active", async ({ page }) => {
     await open(page);
     const items = page.locator(".sidebar__item:not(.sidebar__getapp)");
-    await expect(items).toHaveText([/Home/, /Jobs/, /Review/, /Library/, /Money/, /Settings/]);
+    await expect(items).toHaveText([/Home/, /Review/, /Library/, /Jobs/, /Money/, /Settings/]);
     await expect(page.locator(".sidebar__item[aria-current='page']")).toContainText("Money");
   });
 });

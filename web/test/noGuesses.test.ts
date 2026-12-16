@@ -37,8 +37,9 @@ describe("no money guesses (§25, ADR-47)", () => {
   // §27.9 (the money dashboard): money is worked out only on the server. The web only formats it. The one exception is
   // the mock's copy of the server's numbers, checked against the shared golden cases (test/moneyDash.test.ts).
   const MOCK_NUMBERS = "api/mock/moneySummary.ts";
-  // Drawing only: the Settings money card's sparkline scales each day's height to its card (never a shown amount).
-  const DRAWING = new Map([["components/MoneyCard.tsx", 1]]);
+  // Drawing only. The Settings money card's sparkline, the one drawing that scaled an amount, moved into the money
+  // dashboard's chart (§98.7), which draws from lib/moneyDash.ts' barHeights; so no screen file is allowed one now.
+  const DRAWING = new Map<string, number>();
   const code = (f: string) =>
     read(f)
       .split("\n")

@@ -25,7 +25,7 @@ import {
 import { AskMark } from "../../components/AskMark.tsx";
 import { liveConnection } from "../../lib/live.ts";
 import { defaultAskApi, type AskApi } from "./askApi.ts";
-import { AnswerBody, CopyButton, FileTile, Sources, StatusLine, unreadNote, UploadRing } from "./AskBits.tsx";
+import { AnswerBody, CopyButton, FileTile, Sources, StatusLine, unreadNote, UploadRing, useTypedOnce } from "./AskBits.tsx";
 import { runAsk, type AskConnection, type Running, type RunEnd, type UploadFile } from "./askStream.ts";
 import { addedText, carriedFiles, classify, COUNTER_FROM as ASK_COUNTER_FROM, FILE_TEXT, FILES_MAX, BYTES_PER_FILE, IMAGES_MAX, formatLabel, pastedTextFile, QUESTION_CHARS, type AskFile } from "./files.ts";
 import { MarkupEditor, type MarkupResult } from "./MarkupEditor.tsx";
@@ -958,6 +958,8 @@ export function HelpPanel({
   // Send turns into Stop once the paper plane has flown (§20.6 keeps its fade even with less motion).
   const askOff = !streaming && ((!text.trim() && tray.length === 0) || processing || state.thinking || blocked);
   const maxChars = smart ? QUESTION_CHARS : QUESTION_MAX;
+  // §98.7: the placeholder types itself in once, the first time Ask opens this session (calm motion: at once).
+  const placeholder = useTypedOnce(smart ? (tray.length ? FILES_PLACEHOLDER : ASK_PLACEHOLDER) : tray.length ? PICTURE_PLACEHOLDER : "Ask me how to do something");
   const counterFrom = smart ? ASK_COUNTER_FROM : COUNTER_FROM;
   const lastUserFiles = (() => {
     for (let i = state.entries.length - 1; i >= 0; i--) {
@@ -1410,7 +1412,7 @@ export function HelpPanel({
             className="input help-panel__input"
             rows={1}
             maxLength={maxChars}
-            placeholder={smart ? (tray.length ? FILES_PLACEHOLDER : ASK_PLACEHOLDER) : tray.length ? PICTURE_PLACEHOLDER : "Ask me how to do something"}
+            placeholder={placeholder}
             enterKeyHint="send"
             value={text}
             onChange={(e) => setText(e.target.value)}

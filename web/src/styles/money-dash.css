@@ -386,6 +386,12 @@ a.dash-shared:hover {
   font-size: var(--fs-xs);
   font-weight: 500;
 }
+/* The period under a card's name ("Last 30 days") is a tiny caption, so it is mono (§98.7); a sentence never is. */
+.dash-kpi__sub:not(.dash-kpi__apps) {
+  font-family: var(--font-num);
+  font-size: var(--fs-cap);
+  font-variant-numeric: var(--num-figures);
+}
 .dash-kpi__lines {
   display: grid;
   gap: var(--s4);
@@ -404,25 +410,28 @@ a.dash-shared:hover {
   gap: var(--s7) var(--s3);
   min-width: 0;
 }
+/* Money figures are the mono face (§98.7, §98.1 T1): 600, tabular lining figures, so a rolling digit never moves
+   its neighbours. */
 .dash-num {
-  font-family: var(--font-display);
+  font-family: var(--font-num);
+  font-weight: 600;
   font-size: var(--fs-h2);
   line-height: 1.02;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  font-variant-numeric: var(--num-figures);
   /* One line, never split: a total too wide for its card is shrunk to fit (lib/fitLine.ts). */
   max-width: 100%;
   min-width: 0;
   white-space: nowrap;
 }
 .dash-kpi--main .dash-num {
-  font-size: var(--fs-display);
+  /* The one count stat: 48 on a phone, 56 from 1024 (--fs-figure, §98.7). */
+  font-size: var(--fs-figure);
 }
 @container (max-width: 149px) {
   .dash-num {
     font-size: var(--fs-h3);
-    font-family: var(--font-ui);
-    font-weight: 750;
+    letter-spacing: 0;
   }
   /* The words carry the change (never colour alone): in a narrow card they wrap rather than get cut. */
   .dash-chip .pill {
@@ -466,6 +475,22 @@ a.dash-shared:hover {
 }
 .dash-kpi--empty {
   gap: var(--s2);
+}
+/* The nearest goal as a fill grid (§98.7, §98.2 P8): cells, never a track. It runs across the card's width, so a
+   120-cell goal is a few rows, not a tall column. */
+.money-bar.money-bar--grid {
+  height: auto;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.money-bar--grid .fill-grid {
+  grid-template-columns: repeat(auto-fill, 10px);
+}
+@media (min-width: 768px) {
+  .money-bar--grid .fill-grid {
+    grid-template-columns: repeat(auto-fill, 12px);
+  }
 }
 .dash-empty__link {
   align-self: flex-end;
@@ -568,9 +593,10 @@ a.dash-shared:hover {
 }
 .dash-chart__max {
   color: var(--ink-2);
-  font-size: var(--fs-xs);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-num);
+  font-size: var(--fs-cap);
+  font-weight: 500;
+  font-variant-numeric: var(--num-figures);
 }
 /* "Top day" (or "Top week") says what the number over the chart is; the amount itself is in the words' ink. */
 .dash-chart__max-num {
@@ -589,30 +615,30 @@ a.dash-shared:hover {
   display: block;
   overflow: visible;
 }
-/* One thing leads: the baseline grows out from the left first, then the bars grow up from it in date order (each
-   8 ms after the one before, the last never later than 240 ms). Bars are fills, so they grow; nothing here draws.
-   Both move with --ease-move (slow start, slow end) and only by transform. */
+/* The beat-bar look (CONTRACTS §98.7): the baseline grows out from the left first, then the bars rise from it in
+   date order as a wave (--stagger-bar 30 ms apart, the last never later than 600 ms), each in --t-quick on
+   --ease-move. Bars are fills, so they grow; nothing here draws. Only by transform. */
 .dash-chart__base {
-  fill: color-mix(in srgb, var(--ink) 14%, transparent);
+  fill: rgb(var(--bone-rgb) / 0.1);
   transform-box: fill-box;
   transform-origin: left center;
   animation: dash-base var(--dur-lift) var(--ease-move) backwards;
 }
-/* YouTube's bars are the words' ink (bone, always light: §63 G14, one grey glass), declared on the bar itself. */
+/* YouTube's bars in a stack are the words' ink (bone, always light: §63 G14, one grey glass), declared on the bar. */
 .money-dash .dash-bar {
   --dash-yt: color-mix(in srgb, var(--ink) 90%, transparent);
 }
 .dash-bar {
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: dash-grow var(--dur-3) var(--ease-move) backwards;
-  animation-delay: calc(var(--dur-lift) * 0.5 + min(var(--i, 0) * 8ms, 240ms));
+  animation: dash-grow var(--t-quick) var(--ease-move) backwards;
+  animation-delay: calc(var(--dur-lift) * 0.5 + min(var(--i, 0) * var(--stagger-bar), 600ms));
 }
 .dash-bar-stack {
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: dash-grow var(--dur-3) var(--ease-move) backwards;
-  animation-delay: calc(var(--dur-lift) * 0.5 + min(var(--i, 0) * 8ms, 240ms));
+  animation: dash-grow var(--t-quick) var(--ease-move) backwards;
+  animation-delay: calc(var(--dur-lift) * 0.5 + min(var(--i, 0) * var(--stagger-bar), 600ms));
 }
 .dash-bar-stack .dash-bar {
   animation: none;
@@ -669,12 +695,22 @@ a.dash-shared:hover {
 }
 .dash-chart__under {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s4);
+  gap: var(--g2) var(--g4);
+}
+/* At most three mono dates: the first, the middle and the last (§98.2 P10). */
+.dash-chart__ticks {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: space-between;
+  gap: var(--g4);
   color: var(--ink-2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
+  font-family: var(--font-num);
+  font-size: var(--fs-cap);
+  font-weight: 500;
+  font-variant-numeric: var(--num-figures);
 }
 .dash-legend {
   display: inline-flex;

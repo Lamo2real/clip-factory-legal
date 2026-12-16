@@ -257,3 +257,44 @@ are untouched.
   (§98.3 N1) and now takes the card's whole width, since Ask's circle sits on the bar's own row. With the update bar it
   sits over that. From a 560 px wide card (a tablet with the rail) the clip and its places sit side by side, the clip's
   column 180 to 220 px; from 820 px as before (§94).
+
+### 98.7 Money, Settings and Ask
+
+The reel look on the money dashboard (`/money`), the Settings money card, Settings' group and section cards, and Ask's
+field. Nothing here changes a number, a money rule (§25, §27, §39), the posting defaults or auto-posting. §98.7 wins
+over the lines it names: §27.4's chart colours (one app's money coloured by that app) and its 180 / 240 / 280 heights,
+and §25.7's "with a 30-day sparkline" on the Settings money card.
+
+* **M1. Money figures are mono.** Every KPI amount (`.dash-num`) and the Settings money card's "This month" figure use
+  `--font-num` at 600 with tabular lining figures (`--num-figures`), −0.02em. Monthly, the one count stat, is
+  `--fs-figure` (48 on a phone, 56 from 1024) and still the biggest of the KPI figures; while All your money is on the
+  page it stays one size smaller than All your money's total (§39.2 wins, so there it is `--fs-h1`). It still counts up
+  once from 0, now on the count stat's curve (750 ms, `--ease-count`); calm motion shows the final amount at once. The
+  period under each card's name ("Last 30 days") is a mono caption (`--fs-cap`); a sentence ("Apps only. …") never is.
+* **M2. The chart is beat bars.** 96 tall on a phone, 160 from 768. One app's money is one neutral series
+  (`--bar-off`) with the latest day, today, in vermilion (`--vermilion`, `.is-beat`); a today with no money draws no
+  accent. Two or more apps' money stays stacked in their two tones with the legend (identity is data, never the accent).
+  Gaps 4 on a phone and up to 10 wider (never more than 40 % of a slot), so the marks stay thin. A 1 px baseline at
+  bone 0.10, no gridlines, at most three mono dates under it (the first, the middle and the last). The bars rise as a
+  wave, 30 ms apart (`--stagger-bar`, the last by 600 ms), each in `--t-quick`; calm motion draws them at once.
+  "Top day", the tip, the arrow keys, the live line and "Show as a list" are unchanged.
+* **M3. The nearest goal fills cell by cell.** "No money yet" shows the nearest goal as a `<FillGrid>` (one cell per
+  unit up to 120, else 1/120 each, the first time it is seen this session), running across the card's width in 10 px
+  cells (12 from 768) rather than rows of 6, so a 120-cell goal is a few rows, not a tall column. The words above it
+  ("X: 120 / 500 verified followers") say the number, and the `progressbar` around it keeps its name and value. No
+  cell is the accent here: nothing was just added.
+* **M4. No sparkline on the Settings money card.** Each card is the label, the mono figure and the platform's estimate
+  tag; the last 30 days are in the money dashboard's one chart. The data and the "2–3 days behind · checked 2 h ago"
+  line stay.
+* **M5. Settings cards use icon tiles.** A group's icon sits on a 56 tile and a section's on a 44 tile (§98.2 P4: the
+  row glass, no edge, no shadow), replacing the lit discs. The folder panel marks where you are with a 6 px bone dot
+  (the main menu's mark, §98.3), so the screen's one accent thing stays the shell's.
+* **M6. Ask's placeholder types once.** The first time Ask opens in a session its placeholder types itself in, 40 ms
+  a character, then rests; every later open, and calm motion, show the whole words at once. If the words change while
+  it types (the full assistant switching on, a picture added), the new words carry on from the part they share. The
+  words are the ones §28 pins ("Ask me anything", "Ask me how to do something", "Ask about your picture", "Ask about
+  your files"); the field's name never changes, so nothing is announced while it types. The AskMark is unchanged.
+* **M7. Not yet** (each lives in a file this part may not touch): the `SAVED` stamp on the Ask key, notifications and
+  sound (`AskBranch.tsx`, `NotifyBranch.tsx`, `SoundsBranch.tsx`); folding "not available" places into one quiet line
+  on Settings › Money (`MoneyBranch.tsx`, which still shows several vermilion buttons); All your money's total in the
+  mono face (`contentrewards.css`).
