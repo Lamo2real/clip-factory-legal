@@ -1,7 +1,8 @@
 """Lambda ``cf-prod-learn``: learn from the owner's "Best this week" picks (docs/CONTRACTS.md §16.6), and once a
 day from the clips that did far better than normal 7 days after posting (``daily.py``, §16.12).
 
-A scheduled EventBridge event (``source == "aws.events"``) runs the daily learning; ``{"action": "viral", "userId"}``
+A scheduled EventBridge event (``source == "aws.events"``) writes the numbers over time (``numbers.py``, §91) and
+runs the daily learning; ``{"action": "viral", "userId"}``
 (from cf-prod-stats when an early number froze, §77) judges that owner's new early numbers and moves the hits on
 (``viral.run_action``); anything else is a weekly event.
 
@@ -27,7 +28,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import daily, db, learn, s3, skill_prompt, viral, weeks
+from . import daily, db, learn, numbers, s3, skill_prompt, viral, weeks
 from .clock import Clock, iso, parse, utcnow
 from .flow_client import FlowClient
 from .ids import ulid
@@ -188,8 +189,14 @@ def _fail(deps: WeeklyDeps, user_id: str, week: str, revision: int) -> dict[str,
 def handle(event: Any, deps: WeeklyDeps) -> dict[str, Any]:
     if isinstance(event, dict) and event.get("source") == "aws.events":
         # The daily 05:00 UTC rule (§16.12): learn from day-7 numbers. Checked before the weekly fields, which a
-        # scheduled event never has.
-        return daily.run(
+        # scheduled event never has. First the numbers over time (§91: best hour, weekly totals), which are quick and
+        # never stop the learning when they fail.
+        try:
+            counted = numbers.run(deps.store, daily.owners(deps.store), deps.clock())
+        except Exception as e:
+            log("error", "numbers.failed", error=type(e).__name__)
+            counted = {"owners": 0, "weeks": 0, "failed": 1}
+        out = daily.run(
             daily.DailyDeps(
                 store=deps.store,
                 bedrock=deps.daily_bedrock if deps.daily_bedrock is not None else deps.bedrock,
@@ -202,6 +209,7 @@ def handle(event: Any, deps: WeeklyDeps) -> dict[str, Any]:
                 tokens=deps.tokens,
             )
         )
+        return {**out, "numbers": counted}
     if isinstance(event, dict) and event.get("action") == "viral":
         return _viral(event, deps)
     if not isinstance(event, dict):

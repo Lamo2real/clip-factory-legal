@@ -191,6 +191,7 @@ def test_every_contract_route_is_registered() -> None:
         ("GET", "/v1/clips/X/performance"),
         ("POST", "/v1/clips/X/stats/refresh"),
         ("GET", "/v1/weeks/2026-W46"),
+        ("GET", "/v1/numbers"),  # §82
         ("PUT", "/v1/weeks/2026-W46/best"),
         # §17.4: the posting setup
         ("GET", "/v1/setup"),

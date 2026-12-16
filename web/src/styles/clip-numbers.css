@@ -1,0 +1,181 @@
+/* Clip page › Best time to post, Your weeks and Compare (docs/CONTRACTS.md §91). Glass comes from .glass; no blur, no
+   tint, no edges at rest. */
+.perf-num {
+  display: grid;
+  gap: var(--s2);
+  width: min(100%, var(--w4));
+  margin-inline: auto;
+  padding: clamp(14px, 2vw, 22px);
+  border-radius: var(--r5);
+  min-width: 0;
+}
+.perf-num__title {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+.perf-num__list {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.perf-num__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+.perf-num__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.perf-num__hour {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.perf-num__fine {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+/* Your weeks: one bar per week, oldest on the left, the tallest week full height. A narrow card (a phone) shows the
+   newest 5, so every number and date fits its column. */
+.perf-num:has(> .perf-weeks) {
+  container: perf-weeks / inline-size;
+}
+@container perf-weeks (max-width: 520px) {
+  .perf-weeks__week:nth-last-child(n + 6) {
+    display: none;
+  }
+}
+.perf-weeks {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.perf-weeks__week {
+  display: grid;
+  grid-template-rows: auto 112px auto;
+  justify-items: center;
+  gap: var(--s7);
+  min-width: 0;
+}
+.perf-weeks__num {
+  font-size: var(--fs-small);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.perf-weeks__track {
+  display: flex;
+  align-items: flex-end;
+  inline-size: min(100%, 28px);
+  block-size: 100%;
+  border-radius: var(--r8);
+  background: var(--fill-sunk);
+  overflow: hidden;
+}
+.perf-weeks__bar {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--r8) var(--r8) 0 0;
+  background: var(--bone);
+  transition: block-size 600ms var(--ease-out);
+}
+/* This week is not over yet: a lighter bar. */
+.perf-weeks__week.is-now .perf-weeks__bar {
+  opacity: 0.55;
+}
+.perf-weeks__label {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+/* Compare */
+.perf-cmp__choices {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.perf-cmp__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: var(--s6);
+  border: 0;
+  border-radius: var(--r3);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: var(--fill);
+  box-shadow: var(--light-rim-sm);
+}
+.perf-cmp__choice:hover {
+  background: var(--fill-ghost);
+}
+.perf-cmp__choice:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: var(--focus);
+}
+.perf-cmp__cover {
+  flex: none;
+  inline-size: 36px;
+  block-size: 64px;
+  border-radius: var(--r9);
+  object-fit: cover;
+  background: var(--fill-sunk);
+}
+.perf-cmp__hook {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.perf-cmp__result {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+.perf-cmp__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.perf-cmp__table th,
+.perf-cmp__table td {
+  padding: var(--s6) var(--s4);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.perf-cmp__table th:first-child {
+  text-align: start;
+}
+.perf-cmp__table thead th {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 650;
+}
+.perf-cmp__table td.is-more {
+  font-weight: 750;
+}
+.perf-cmp__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .perf-weeks__bar {
+    transition: none;
+  }
+}
+html.reduce-motion .perf-weeks__bar {
+  transition: none;
+}

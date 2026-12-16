@@ -3759,3 +3759,15 @@ likes, comments and shares; views are their own two choices.
   without Upload or auto-posting, and auto-posting's schedule is the owner's. The tap is the Upload.
 - **Consequences.** No new item, field or infra. When the answer time runs out, the card still shows the rest and
   the owner taps again.
+
+## ADR-156 Best hour and weekly totals are written by the daily learn run, not read from snapshots on request
+
+- **Context.** The owner's numbers needed a best hour to post per app and a history longer than the 90-day STAT#
+  snapshots (§91). Hourly snapshots of every post are far too many to read on each page view.
+- **Decision.** `cf-prod-learn`'s daily run writes one `BESTTIME` item and one `TOTALWEEK#{week}` item per week (no
+  `ttl`), and `GET /v1/numbers` reads only those. The best hour uses the frozen day-7 views, which are already picked
+  from the snapshots, so the run reads only the owner's posts. A week stops being rewritten 31 days after it ends.
+- **Why not the stats poller.** It runs every few minutes with a tight time budget; a daily total needs one pass a day.
+  **Why not a new Lambda or rule.** The daily run already finds the owners and has the table rights; no infra changes.
+- **Consequences.** The numbers are up to a day old. A post's day-7 number counts from the day after it freezes. The
+  best hour is advice only; auto-posting never reads it.

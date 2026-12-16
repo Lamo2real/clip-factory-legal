@@ -19,6 +19,7 @@ from . import (
     logos,
     macfetch,
     money,
+    numbers,
     performance,
     push,
     refvideos,
@@ -174,6 +175,8 @@ ROUTES: list[Route] = [
     route("GET", "/v1/getpaid/{place}", getpaid.get_place),
     # §43: follower counts, read from the snapshots the daily money run already stores.
     route("GET", "/v1/followers", followers.get_followers),
+    # §82: the best hour per app and the weekly totals, written by the daily run.
+    route("GET", "/v1/numbers", numbers.get_numbers),
     route("GET", "/v1/weeks/{week}", weeks.get_week),
     route("PUT", "/v1/weeks/{week}/best", weeks.put_best),
     # §46: Auto-posting. Its status, and a Practice or Private test run now (inline, at most one a minute).
