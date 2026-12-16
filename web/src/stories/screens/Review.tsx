@@ -147,7 +147,6 @@ function ReviewQueue({ ws, series }: { ws: string; series: SeriesFilter }) {
       <header className="st-s-head">
         <div className="st-plate">
           <h1 className="st-s-head__title">Review</h1>
-          <p className="st-s-head__lede">Watch each new video, then approve it or fix it.</p>
         </div>
         <div className="st-s-head__actions">
           <SeriesSwitch ws={ws} value={series} onChange={(v) => navigate(storiesHref({ name: "review", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
@@ -217,7 +216,7 @@ function QueueGroup({ ws, group, series }: { ws: string; group: (typeof QUEUE)[n
                 <A href={storiesHref({ name: "review_story", storyId: s.storyId })} className={`st-s-qcard st-glass${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
                   {s.coverUrl ? <img className="st-s-qcard__cover" src={s.coverUrl} alt="" width={90} height={160} /> : <span className="st-s-qcard__cover is-blank" aria-hidden="true" />}
                   <span className="st-s-qcard__text">
-                    <Tag tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Tag>
+                    <Tag tone={STATUS_TONE[s.status]} reel>{STATUS_LABEL[s.status]}</Tag>
                     <span className="st-s-qcard__title">{s.title}</span>
                     {/* §99 S6, S15: the kind and the length as mono tags (the length as a timecode, read in words). */}
                     <span className="st-s-qcard__tags">
@@ -622,7 +621,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
           </A>
           <h1 className="st-s-head__title">{story.title}</h1>
           <p className="st-s-head__lede">
-            <Tag tone={STATUS_TONE[story.status]}>{STATUS_LABEL[story.status]}</Tag> {CATEGORY_LABEL[story.category]} · {seconds(story.actualDurationSec ?? story.durationSec)}
+            <Tag tone={STATUS_TONE[story.status]} reel>{STATUS_LABEL[story.status]}</Tag> {CATEGORY_LABEL[story.category]} · {seconds(story.actualDurationSec ?? story.durationSec)}
           </p>
           <SeriesChip ws={ws} story={story} onMoved={(seriesId) => setStory({ ...story, seriesId: seriesId ?? undefined, version: story.version + 1 })} />
           {story.ownScript ? <OwnChip /> : null}

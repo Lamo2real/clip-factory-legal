@@ -531,12 +531,19 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const moreButton = useRef<HTMLButtonElement>(null);
-  // Which nav this window gets (the shell's choice, stories/nav.ts), and whether the left column is folded: always on
-  // the rail, and on a computer by the same remembered choice as Clip Factory's sidebar, because the shell's switch is
-  // drawn over both and follows that one choice (app/WorkspaceDock.tsx).
+  // Which nav this window gets (the shell's choice, stories/nav.ts), and whether the left column is folded: by the one
+  // remembered choice Clip Factory's sidebar reads too (prefs.sidebarCollapsed), because the shell's switch is drawn
+  // over both and follows that one value (app/WorkspaceDock.tsx), so it is the same size over both columns (§45.38 S1,
+  // S2). Until the owner folds or opens it himself it follows the window as Clip Factory's does (components/Nav.tsx,
+  // §98.3 N4): folded on the rail, open on a computer. Before paint, so it never shows the other.
   const nav = useStNav();
-  const { sidebarCollapsed } = usePrefs();
-  const folded = nav === "rail" || (nav === "sidebar" && sidebarCollapsed);
+  const { sidebarCollapsed, sidebarChosen } = usePrefs();
+  useLayoutEffect(() => {
+    if (sidebarChosen || nav === "tabbar") return;
+    const fold = nav === "rail";
+    if (fold !== sidebarCollapsed) setPrefs({ sidebarCollapsed: fold });
+  }, [nav, sidebarChosen, sidebarCollapsed]);
+  const folded = nav !== "tabbar" && sidebarCollapsed;
   const [railSheet, setRailSheet] = useState(false);
   const foldButton = useRef<HTMLButtonElement>(null);
   /** The setup opened by itself: it shows on its own until the owner leaves it. */
@@ -681,8 +688,8 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   // The window turned or was resized into another nav: a sheet of the old one closes.
   useEffect(() => {
     if (nav !== "tabbar") setMore(false);
-    if (nav !== "rail") setRailSheet(false);
-  }, [nav]);
+    if (nav !== "rail" || !folded) setRailSheet(false);
+  }, [nav, folded]);
 
   // Clicks follow Lamo Stories' own sound setting while it is on screen.
   useEffect(() => (active ? followStoriesClicks() : undefined), [active]);
@@ -765,10 +772,13 @@ function StoriesShell({ page }: { page: StoriesPage }) {
     };
   }, [page.name, solo, nav, folded]);
 
-  const foldLabel = nav === "rail" ? "Show menu" : folded ? "Show menu" : "Hide menu";
+  // The folded rail on a tablet opens as a sheet over the page; anywhere else the button folds or opens the column, the
+  // owner's own choice from then on (as Clip Factory's sidebar remembers it).
+  const sheet = nav === "rail" && folded;
+  const foldLabel = folded ? "Show menu" : "Hide menu";
   const fold = () => {
-    if (nav === "rail") setRailSheet(true);
-    else setPrefs({ sidebarCollapsed: !sidebarCollapsed });
+    if (sheet) setRailSheet(true);
+    else setPrefs({ sidebarCollapsed: !sidebarCollapsed, sidebarChosen: true });
   };
 
   return (
@@ -785,8 +795,8 @@ function StoriesShell({ page }: { page: StoriesPage }) {
               ref={foldButton}
               className="st-rail__fold"
               aria-label={foldLabel}
-              aria-expanded={nav === "rail" ? railSheet : !folded}
-              aria-controls={nav === "rail" ? undefined : "st-rail-list"}
+              aria-expanded={sheet ? railSheet : !folded}
+              aria-controls={sheet ? undefined : "st-rail-list"}
               data-tip={foldLabel}
               onClick={fold}
             >

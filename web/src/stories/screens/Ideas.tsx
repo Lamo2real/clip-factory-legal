@@ -320,7 +320,6 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           <h1 className="st-s-head__title">Ideas</h1>
-          <p className="st-s-head__lede">Save ideas here. Make one into a video.</p>
         </div>
         <div className="st-s-head__actions">
           <SeriesSwitch ws={ws} value={seriesFilter} onChange={(v) => navigate(storiesHref({ name: "ideas", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
@@ -436,6 +435,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
               i={i}
               arriving={arriving}
               leaving={leaving(idea.ideaId)}
+              savedShown={filter === "saved"}
               ws={ws}
               info={info}
               idea={idea}
@@ -820,9 +820,12 @@ function IdeaCard({
   onDelete,
   onDrafts,
   leaving = false,
+  savedShown = false,
   className,
   style,
 }: {
+  /** the Saved filter is on, so the card's own "Saved" tag would only repeat it */
+  savedShown?: boolean;
   /** given by the board's BuildIn while the card arrives (its class and its place in the wave) */
   className?: string;
   style?: CSSProperties;
@@ -931,18 +934,15 @@ function IdeaCard({
   return (
     <li ref={cardRef} className={cx("st-glass st-lens", hero && "st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, hero && "is-hero", className, leaving && "st-leave")} style={style} data-idea={idea.ideaId} data-st-flip={idea.ideaId}>
       <div className="st-s-idea__main">
+        {/* The title first, its Edit, Delete and Move as small icon tiles at its right (their names stay for readers and
+            in their tips), then the quiet tags (the reel look's card anatomy). */}
         <div className="st-s-idea__top">
-          <span className="st-s-idea__tags">
-            {/* §99 S6, S15: the kind and the state as quiet mono tags; only "Needs checked advice" keeps its warning colour. */}
-            <ReelTag>{CATEGORY_LABEL[idea.category]}</ReelTag>
-            <ReelTag>{idea.status === "used" ? (idea.storyIds.length === 1 ? "In 1 video" : `In ${idea.storyIds.length} videos`) : "Saved"}</ReelTag>
-            {blocked ? <Tag tone="coral">Needs checked advice</Tag> : null}
-          </span>
+          <h2 className="st-s-idea__title">{idea.title}</h2>
           <span className="st-s-idea__tools">
-            <GlassPill icon={<MakeIcon name="edit" size={18} drawAt={drawAt} />} aria-label={`Edit ${idea.title}`} aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
+            <GlassPill icon={<MakeIcon name="edit" size={18} drawAt={drawAt} />} aria-label={`Edit ${idea.title}`} data-tip="Edit" aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
               Edit
             </GlassPill>
-            <GlassPill icon={<MakeIcon name="delete" size={18} drawAt={drawAt == null ? undefined : drawAt + DRAW_TOKENS["--stagger-draw"]} />} aria-label={`Delete ${idea.title}`} onClick={onDelete}>
+            <GlassPill icon={<MakeIcon name="delete" size={18} drawAt={drawAt == null ? undefined : drawAt + DRAW_TOKENS["--stagger-draw"]} />} aria-label={`Delete ${idea.title}`} data-tip="Delete" onClick={onDelete}>
               Delete
             </GlassPill>
             <MoveToSeries
@@ -955,7 +955,13 @@ function IdeaCard({
             />
           </span>
         </div>
-        <h2 className="st-s-idea__title">{idea.title}</h2>
+        <span className="st-s-idea__tags">
+          {/* §99 S6, S15: the kind and the state as quiet mono tags; only "Needs checked advice" keeps its warning colour.
+              "Saved" is left out while the Saved filter already says it. */}
+          <ReelTag>{CATEGORY_LABEL[idea.category]}</ReelTag>
+          {idea.status === "used" ? <ReelTag>{idea.storyIds.length === 1 ? "In 1 video" : `In ${idea.storyIds.length} videos`}</ReelTag> : savedShown ? null : <ReelTag>Saved</ReelTag>}
+          {blocked ? <Tag tone="coral">Needs checked advice</Tag> : null}
+        </span>
         <p className="st-s-idea__line">{idea.logline}</p>
         {/* §79 C8: the checked advice is one tap away, behind a one-word fold (the card keeps one clear main button). */}
         {advice ? (
@@ -978,10 +984,11 @@ function IdeaCard({
         <TaskLine info={info} kind="variations" run={varying} expected={merged(info, moreUsual, morePick)} />
 
         <span className="st-s-idea__actions">
-          {/* A blocked idea has no orange button: it cannot become a video, and a tap says what to do instead. */}
+          {/* Each card's main way by its place and weight; the screen's one orange thing is New idea (ADR-164). A blocked
+              idea cannot become a video, and a tap says what to do instead. */}
           <button
             type="button"
-            className={cx("st-btn", !blocked && "st-btn--main")}
+            className={cx("st-btn", "st-s-idea__make", blocked && "is-blocked")}
             aria-disabled={blocked || undefined}
             onClick={() => {
               if (blocked) setProblem(BLOCKED_NEXT);

@@ -83,12 +83,18 @@
   gap: var(--s2);
 }
 
+/* The card's head: its title first, its Edit, Delete and Move as small icon tiles at its right. */
 .st-s-idea__top {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s4);
+}
+.st-s-idea__top > .st-s-idea__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Its first line sits level with the tiles' middle. */
+  padding-top: var(--s7);
 }
 
 .st-s-idea__tags,
@@ -99,24 +105,34 @@
   gap: var(--s7) var(--s4);
 }
 
+/* Under the title, in the card's column: as tall as its tags. */
 .st-s-idea__tags {
-  flex: 1 1 12rem;
+  flex: none;
   align-items: center;
   min-width: 0;
-  min-height: var(--t1);
 }
 
-/* Edit and Delete: glass pills with their words and a small icon at the card's top right (under the tags when the
-   card is narrow). */
+/* Edit, Delete and Move: 44 px icon tiles, their words for readers only (their names are their aria labels; Edit and
+   Delete show a tip on hover). They wrap under one another on a narrow card rather than squeeze the title. */
 .st-s-idea__tools {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
-  /* Edit, Delete and Move (§45.44) wrap inside the card on a small phone instead of running off it. */
-  max-width: 100%;
-  gap: var(--s4);
-  margin-inline-start: auto;
+  max-width: calc(3 * var(--t1) + 2 * var(--s7));
+  gap: var(--s7);
+}
+.st-s-idea__tools > :is(.st-pill, .st-series-move) {
+  width: var(--t1);
+  min-width: var(--t1);
+  min-height: var(--t1);
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+}
+/* Each card's Make the video: its main way by place and weight, in the plain glass (New idea is the one orange thing). */
+.st-s-idea__make {
+  font-weight: 650;
 }
 
 .st-s-idea__title,

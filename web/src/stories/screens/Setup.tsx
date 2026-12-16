@@ -831,15 +831,16 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
 
   return (
     <section className="st-page st-setup" data-step={step}>
-      {/* The hero (§99 S14): the setup's step dots (one a step, so many done; it keeps the name st-ring, the setup's
-          ring before, and its words "2 of 11 done"), how many are done as the slate's figure (02/11) in the light ink (the
+      {/* The hero (§99 S14): the setup's step dots (one a step, each its own state; it keeps the name st-ring, the setup's
+          ring before, and its words "2 of 11 done"), the open step's number as the slate's figure (03/11) in the light ink (the
           step's own main button below is the screen's one orange thing), the title and what it means. */}
       <header className="st-setup__head st-glass st-glass--hero st-lens lift-in">
         <div className="st-setup__slate">
-          <StepsDone done={data.done} total={data.total} className="st-ring st-setup__dots" />
+          {/* The dots and the figure tell the open step, as its "Step 3 of 11" below does. */}
+          <StepsDone done={data.done} total={data.total} steps={data.steps} at={data.steps.findIndex((s) => s.step === step)} className="st-ring st-setup__dots" />
           <span className="st-setup__num" aria-hidden="true">
-            {two(data.done)}
-            <span className="st-setup__of">/{two(data.total)}</span>
+            {two(i + 1)}
+            <span className="st-setup__of">/{two(SETUP_ORDER.length)}</span>
           </span>
         </div>
         <h1 className="st-head__title st-setup__heading st-display">Set up Clips Funded</h1>

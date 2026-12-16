@@ -105,7 +105,6 @@ function Gallery({ ws }: { ws: string }) {
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           <h1 className="st-s-head__title">Characters</h1>
-          <p className="st-s-head__lede">Your cast. They look the same in every video.</p>
         </div>
         <div className="st-s-head__actions">
           <A href={`${storiesHref({ name: "character_new" })}#design`} className="st-btn">

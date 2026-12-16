@@ -56,18 +56,40 @@ export function stepAt(steps: StoryStep[]): number {
 }
 
 /**
- * The setup's progress as step dots (CONTRACTS §99 S14): one dot a step, the done ones in the light ink, the next one in
- * Clips Funded's accent, the rest a faint fill. A progress bar for readers ("2 of 11 done"); the dots are its picture.
+ * The setup's progress as step dots (CONTRACTS §99 S14): one dot a step, the done ones in the light ink, the shown step
+ * in Clips Funded's accent, the rest (a skipped one too) a faint fill. With `steps` each dot is that step's own state
+ * and `at` (from 0) is the step shown beside them, so the dots, the figure and the title tell the same step; without,
+ * the first `done` dots are done and the next one is lit. A progress bar for readers ("2 of 11 done"); the dots are
+ * its picture.
  */
-export function StepsDone({ done, total, className }: { done: number; total: number; className?: string }) {
+export function StepsDone({
+  done,
+  total,
+  steps,
+  at,
+  className,
+}: {
+  done: number;
+  total: number;
+  steps?: readonly { state: "done" | "skipped" | "todo" }[];
+  at?: number;
+  className?: string;
+}) {
   const n = Math.max(1, Math.round(total));
   const d = Math.max(0, Math.min(n, Math.round(done)));
   const words = `${d} of ${n} done`;
+  const state = (i: number): "done" | "now" | "skipped" | "off" => {
+    if (!steps) return i < d ? "done" : i === d ? "now" : "off";
+    if (i === at) return "now";
+    const s = steps[i]!.state;
+    return s === "done" ? "done" : s === "skipped" ? "skipped" : "off";
+  };
   return (
     <span className={`st-reel-dots st-steps-done${className ? ` ${className}` : ""}`} role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={d} aria-valuetext={words} aria-label={words}>
-      {Array.from({ length: n }, (_, i) => (
-        <i key={i} className={`st-reel-dot${i < d ? " st-reel-dot--done" : i === d ? " st-reel-dot--now" : ""}`} data-state={i < d ? "done" : i === d ? "now" : "off"} />
-      ))}
+      {Array.from({ length: steps ? steps.length : n }, (_, i) => {
+        const st = state(i);
+        return <i key={i} className={`st-reel-dot${st === "done" ? " st-reel-dot--done" : st === "now" ? " st-reel-dot--now" : ""}`} data-state={st} />;
+      })}
     </span>
   );
 }

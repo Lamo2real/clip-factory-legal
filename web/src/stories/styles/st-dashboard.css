@@ -185,21 +185,20 @@
   gap: 0 0.08em;
   margin: 0;
   color: var(--st-on-cream);
-  font-family: var(--st-font-display);
-  font-size: var(--st-fs-num);
-  font-weight: 400;
+  /* The page's one number face (§99 S4): the mono figures, as the counts beside it. */
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-stat);
+  font-weight: 600;
   font-variation-settings: normal;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: var(--st-num-figures);
   line-height: 1;
   letter-spacing: 0;
 }
 .st-dash-next__unit {
   color: var(--st-on-cream-soft);
-  font-family: var(--st-font);
-  font-size: var(--st-fs-unit);
-  font-weight: var(--st-weight-body);
-  font-optical-sizing: auto;
-  font-variation-settings: "SOFT" 0, "WONK" 0;
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-cap);
+  font-weight: 500;
   letter-spacing: 0;
 }
 .st-dash-next__music {
@@ -230,7 +229,7 @@
   grid-column: span 12;
 }
 
-/* ---------- Needs you: one line a row, its sentence in a fold (§99 S14) ---------- */
+/* ---------- Needs you: a short title, the account, and the error with its fix on the row (§99 S14) ---------- */
 
 .st-needs-list {
   display: grid;
@@ -273,6 +272,13 @@
   line-height: 1.25;
 }
 .st-needs-list__who {
+  overflow-wrap: anywhere;
+}
+/* The server's sentence (what stopped and how to fix it): always on a post's or an account's row, never folded. */
+.st-needs-list__line {
+  color: var(--st-text);
+  font-size: var(--st-fs-small);
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .st-needs-list__actions {
@@ -406,6 +412,21 @@
   font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
   font-variant-numeric: var(--st-num-figures);
 }
+.st-making__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--st-g2);
+  min-width: 0;
+}
+.st-making__bar > .st-s-progress {
+  flex: 1 1 auto;
+}
+.st-making__pct {
+  flex: none;
+  color: var(--st-text);
+  font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+}
 .st-making__word {
   flex: none;
   color: var(--st-text);
@@ -465,7 +486,8 @@
   box-shadow: var(--st-sheen-control);
 }
 /* Sized only: four numerals share a half tile. */
-.st-perf__figure .st-stat__value {
+/* The page's one number face (§99 S4): each a count stat, sized to its third of the row. */
+.st-perf__figure .st-reel-stat__fig {
   font-size: var(--st-fs-h1);
 }
 

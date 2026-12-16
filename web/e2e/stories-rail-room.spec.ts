@@ -6,9 +6,10 @@ import { asMacWindow } from "./desktopWindow.ts";
 // their box (--ws-dock-room) at every size and scrolls when it needs more room. Wherever its twelve pages fit at 40 px
 // (524 px of the list's own room: from 846 px high in a browser, from 822 px in the Mac app) they all show with no
 // scrolling; in a shorter window the list scrolls, the chosen page is scrolled into view, and every page can be
-// scrolled to and clicked, never the switch in its place. A row is never lower than 40 px. §99.9 (2026-12-16): the
-// sidebar's pages stand in sections (Make, Check, Talk), so all twelve fit with no scrolling from 578 px of room
-// (1440 × 900) at 40 px, and rows are 44 px from 670 px of room; this file checks those numbers.
+// scrolled to and clicked, never the switch in its place. A row is never lower than 40 px, and from 894 px high in a
+// browser (so at 1440 × 900) it is a 44 px target. §99.9 (2026-12-16): the sidebar's pages stand in sections (Make,
+// Check, Talk); where their names no longer fit (under 670 px of room) the sections keep only their air, so the rows
+// stay 44 px down to 566 px of room; this file checks those numbers.
 
 async function on(page: Page) {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
@@ -41,10 +42,10 @@ async function room(page: Page) {
 }
 
 /** The rows' height in this much of the list's own room (§99.9, the sidebar's sections): 44 px where the twelve and
- * their sections fit at 44 (670 px), else 40 px, never lower (st-frame.css). At 40 px all twelve fit in 578 px. */
-const rowFor = (room: number) => (room >= 670 ? 44 : 40);
-/** The least room in which all twelve pages and their sections show with no scrolling (40 px rows). */
-const FITS = 578;
+ * their sections' air fit at 44 (12 × 44 + 4 × 2 + 15 × 2 = 566 px), else 40 px, never lower (st-frame.css). */
+const rowFor = (room: number) => (room >= 566 ? 44 : 40);
+/** The least room in which all twelve pages and their sections' air show with no scrolling (40 px rows: 518 px). */
+const FITS = 518;
 /** Between two pages: the 2 px gap (--s8), or across a section its name (at most 32 px) and the gap either side. */
 const gapOk = (g: number) => g === 2 || (g >= 6 && g <= 36);
 
@@ -96,11 +97,11 @@ for (const [w, h] of [
       // window has that room from 846 px high (Series and Cars made the rail 12 pages; shorter windows scroll the list)
       if (r.room >= FITS) expect(r.scrolls, `${path}: all the pages fit in ${r.room} px of room`).toBe(false);
       if (h >= 846) expect(r.room, `${path}: room for all the pages from 846 px high`).toBeGreaterThanOrEqual(524);
-      // §99.9: 44 px rows wherever the twelve and their sections fit at 44 (670 px of room), the lower 40 px only where
-      // not (so at 1440 × 900 all twelve show at 40), and from 1000 px high they are 44 px targets
+      // §99.9: 44 px rows wherever the twelve and their sections' air fit at 44 (566 px of room), the lower 40 px only
+      // where not, and from 894 px high (so at 900) they are still 44 px targets
       expect(r.row, `${path}: rows of ${r.row} px in ${r.room} px of room`).toBe(rowFor(r.room));
       expect(r.row, `${path}: never under 40 px`).toBeGreaterThanOrEqual(40);
-      if (h >= 1000) expect(r.row, `${path}: 44 px targets from 1000 px high`).toBeGreaterThanOrEqual(44);
+      if (h >= 894) expect(r.row, `${path}: 44 px targets from 894 px high`).toBeGreaterThanOrEqual(44);
       // The pages packed under the head, 2 px apart in a section, never spread down the rail's room.
       expect(r.gap, `${path}: the rows' gap`).toBe(2);
       expect(r.gaps.filter((g) => !gapOk(g)), `${path}: the room between the pages`).toEqual([]);
@@ -146,3 +147,33 @@ for (const [w, h] of [
       expect(await reachable(page), `${path}: every page can be reached`).toEqual([]);
     }
   });
+
+// §45.38 S1 and S2 with §99.9: the shell's switch follows the one fold both apps read (prefs.sidebarCollapsed). On a
+// tablet the column starts folded (the 80 px rail), so the switch is the folded one, inside the rail, over no page.
+test("820x1180 (a tablet): the shell's switch fits inside the folded rail", async ({ page }) => {
+  await on(page);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await open(page, "/stories");
+  await expect(page.locator(".st-rail")).toHaveClass(/is-folded/);
+  const fit = await page.evaluate(() => {
+    const rail = document.querySelector(".st-rail")!.getBoundingClientRect();
+    const sw = document.querySelector(".ws-dock .ws-switch-host--dock")!.getBoundingClientRect();
+    return { rail: [rail.left, rail.right], sw: [sw.left, sw.right], inside: sw.left >= rail.left - 0.5 && sw.right <= rail.right + 0.5 && sw.width > 0 };
+  });
+  expect(fit.inside, `the switch ${JSON.stringify(fit.sw)} inside the rail ${JSON.stringify(fit.rail)}`).toBe(true);
+});
+
+// An iPhone 17 on its side (874 x 402, a finger): Clips Funded keeps the phone's bars, and its switch is the one in its
+// top bar, on screen, never the dock's under the screen's bottom edge.
+test.describe("a phone on its side", () => {
+  test.use({ viewport: { width: 874, height: 402 }, hasTouch: true, isMobile: true });
+  test("874x402: the workspace switch is in the top bar, on screen", async ({ page }) => {
+    await on(page);
+    await page.goto("/stories");
+    await page.locator(".st-tabbar").waitFor({ timeout: 15_000 });
+    await expect(page.locator(".ws-dock")).toBeHidden();
+    const sw = page.locator(".st-top .ws-switch-host--topbar");
+    await expect(sw).toBeVisible();
+    await expect(sw).toBeInViewport();
+  });
+});

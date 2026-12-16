@@ -116,8 +116,10 @@ describe("the Dashboard's glass", () => {
     for (const s of stats.slice(1)) expect(s.querySelector(".st-reel-stat__chg")?.textContent).toMatch(/^videos?$/);
     expect(stats[0]!.querySelector(".st-reel-stat__chg")?.textContent).toMatch(/^(No numbers yet|from \d+ posts?)$/);
     // The views are the row's wide figure, so How the videos do shows the other three (no number twice).
-    expect($$(".st-perf__item .st-stat__label").map((e) => e.textContent)).toEqual(["Likes", "Comments", "Shares"]);
-    expect($(".st-tile .st-tile__big")?.textContent).toMatch(/^\d+ of 5$/);
+    // §99 S4 (one number face a page, changed on purpose): the three are count stats, as is Connected accounts' "1 of 5".
+    expect($$(".st-perf__item .st-reel-stat__label").map((e) => e.textContent)).toEqual(["Likes", "Comments", "Shares"]);
+    expect($(".st-tile .st-tile__big .st-reel-stat__fig")?.textContent).toMatch(/^\d+$/);
+    expect($(".st-tile .st-tile__big .st-reel-stat__chg")?.textContent).toBe("of 5");
   });
 
   it("has one cream card, the next video, whose orange toggle saves its music in the workspace", async () => {
@@ -128,6 +130,8 @@ describe("the Dashboard's glass", () => {
     expect(card.querySelector("h2")?.textContent).toBe("Next video");
     const before = (await api.getWorkspace("stories")).configuration.defaultDurationSec;
     expect(card.querySelector(".st-dash-next__num")?.textContent).toBe(String(before));
+    // The page's one number face (§99 S4): the mono figures.
+    expect(card.querySelector(".st-dash-next__len")).not.toBeNull();
     const music = card.querySelector<HTMLButtonElement>('[role="switch"]')!;
     expect(music.getAttribute("aria-label")).toBe("Music");
     const was = music.getAttribute("aria-checked") === "true";
@@ -163,11 +167,17 @@ describe("the Dashboard's glass", () => {
     expect(dots.querySelectorAll(".st-reel-dot--done")).toHaveLength(o.done);
     expect(dots.getAttribute("aria-valuetext")).toBe(`${o.done} of ${o.total} done`);
     expect(dots.getAttribute("aria-valuenow")).toBe(String(o.done));
-    // The slate's figure says the same (02/11), for sight only.
-    expect($(".st-setupcard__num")?.textContent).toBe(`${String(o.done).padStart(2, "0")}/${String(o.total).padStart(2, "0")}`);
     // §96: the title is short: the next step, with one caption; the done count is the dots' own words (above).
     const left = o.steps.filter((s) => s.state !== "done" && s.step !== "done");
     expect($(".st-setupcard h2")?.textContent).toBe(left[0]!.label);
+    // Changed on purpose (the craft review): the dots, the figure and the title tell one step. Each dot is its own
+    // step's state, the next step is the lit one, and the figure is its own number (03/11), for sight only.
+    const counted = o.steps.filter((s) => !(s.state === "skipped" && ["instagram", "tiktok", "youtube", "facebook", "x"].includes(s.step)));
+    const at = counted.findIndex((s) => s.step === left[0]!.step);
+    expect(Array.from(dots.querySelectorAll(".st-reel-dot")).map((d) => d.getAttribute("data-state"))).toEqual(
+      counted.map((s, i) => (i === at ? "now" : s.state === "done" ? "done" : s.state === "skipped" ? "skipped" : "off")),
+    );
+    expect($(".st-setupcard__num")?.textContent).toBe(`${String(at + 1).padStart(2, "0")}/${String(o.total).padStart(2, "0")}`);
     // Carry on is the one main action, a solid fill (st-dashboard.css: no glow).
     expect($(".st-setupcard .st-btn--main")?.textContent).toBe("Carry on");
   });
@@ -200,12 +210,13 @@ describe("the Dashboard's glass", () => {
 
   it("counts only the platforms not skipped: X skipped is gone from the tile, its line and the setup's list (the owner, 24 Nov)", async () => {
     const before = await accountsTile();
-    expect(before.querySelector(".st-tile__big")?.textContent).toMatch(/^\d+ of 5$/);
+    expect(before.querySelector(".st-tile__big .st-reel-stat__chg")?.textContent).toBe("of 5");
     expect($$(".st-accounts__row")).toHaveLength(5);
     await api.patchOnboarding("stories", { step: "x", skipped: true });
     const tile = await accountsTile();
     const connected = (await api.social("stories")).accounts.filter((a) => a.connectionStatus === "connected" && !a.skipped).length;
-    expect(tile.querySelector(".st-tile__big")?.textContent).toBe(`${connected} of 4`);
+    expect(tile.querySelector(".st-tile__big .st-reel-stat__fig")?.textContent).toBe(String(connected));
+    expect(tile.querySelector(".st-tile__big .st-reel-stat__chg")?.textContent).toBe("of 4");
     expect($$(".st-accounts__row")).toHaveLength(4);
     expect($$(".st-accounts__row .sr-only").map((n) => n.textContent)).toEqual(["YouTube: ", "TikTok: ", "Instagram: ", "Facebook: "]);
     // Nothing on the dashboard asks for X any more: not Needs you, not the setup card's "Still to do".
@@ -245,12 +256,15 @@ describe("the Dashboard's glass", () => {
     expect(row?.querySelector(".st-making__step")?.textContent).toMatch(/^0\d\/08 · /);
   });
 
-  it("names the account on every Needs you row that offers posting or reconnecting, its sentence in the row's fold", () => {
+  // Changed on purpose (the review: never drop which account, an error or its fix): a post's or an account's sentence is
+  // on the row itself, never in a fold; the same check that every such row names its account and says what to do.
+  it("names the account on every Needs you row that offers posting or reconnecting, its sentence on the row", () => {
     const rows = $$(".st-needs-list__item").filter((r) => r.querySelector(".st-needs-list__mark[title]"));
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
       expect(r.querySelector(".st-needs-list__who")?.textContent?.length).toBeGreaterThan(0);
-      expect(r.querySelector("details.st-needs-list__more .st-needs-list__why")?.textContent?.length).toBeGreaterThan(0);
+      expect(r.querySelector(".st-needs-list__text .st-needs-list__line")?.textContent?.length).toBeGreaterThan(0);
+      expect(r.querySelector("details.st-needs-list__more")).toBeNull();
     }
   });
 });

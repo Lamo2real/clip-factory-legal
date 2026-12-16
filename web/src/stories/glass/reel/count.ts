@@ -44,6 +44,11 @@ export function useReelCount<T extends HTMLElement>(value: number, id: string): 
   const [going, setGoing] = useState(first);
   const at = useRef(first ? 0 : value);
   const raf = useRef(0);
+  // The newest value, and whether the first sight is still to come: a value that arrives before the figure is seen
+  // waits for it, and the first sight counts to the newest one (never back to the first render's).
+  const latest = useRef(value);
+  latest.current = value;
+  const unseen = useRef(first);
 
   const run = (from: number, to: number) => {
     cancelAnimationFrame(raf.current);
@@ -73,7 +78,8 @@ export function useReelCount<T extends HTMLElement>(value: number, id: string): 
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
       markStatSeen(id);
-      run(0, value);
+      unseen.current = false;
+      run(0, latest.current);
     });
     io.observe(el);
     return () => {
@@ -89,6 +95,7 @@ export function useReelCount<T extends HTMLElement>(value: number, id: string): 
   useEffect(() => {
     if (last.current === value) return;
     last.current = value;
+    if (unseen.current) return;
     run(at.current, value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);

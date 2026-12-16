@@ -173,7 +173,6 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
       <header className="st-s-head">
         <div className="st-plate">
           <h1 className="st-s-head__title">Production</h1>
-          <p className="st-s-head__lede">Every video you make shows up here.</p>
         </div>
         <SeriesSwitch ws={ws} value={filter} onChange={(v) => navigate(storiesHref({ name: "production", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
         {list.data && all.length ? (
@@ -282,7 +281,7 @@ function RunRow({ ws, story, job, onMoved, onDelete, pick, reuse, i = 0, arrivin
           <A href={href} className="st-s-run__title">
             {story.title}
           </A>
-          <Tag tone={STATUS_TONE[story.status]}>{statusLabel(story)}</Tag>
+          <Tag tone={STATUS_TONE[story.status]} reel>{statusLabel(story)}</Tag>
         </span>
         <span className="st-s-run__meta">
           {CATEGORY_LABEL[story.category]} · {seconds(story.actualDurationSec ?? story.durationSec)} · {ago(story.updatedAt)}
@@ -1302,7 +1301,7 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
           <h1 className="st-s-head__title">{story.title}</h1>
           {/* The kind and length are in the preview row just below, so only the status chip here. */}
           <p className="st-s-head__lede">
-            <Tag tone={STATUS_TONE[story.status]}>{statusLabel(story)}</Tag>
+            <Tag tone={STATUS_TONE[story.status]} reel>{statusLabel(story)}</Tag>
           </p>
         </div>
         <GlassPill icon={<SIcon name="trash" size={18} />} onClick={() => del.ask([story])}>

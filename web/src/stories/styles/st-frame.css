@@ -742,19 +742,23 @@
   top: 2px;
   right: 2px;
 }
-/* A short room: as soon as every page no longer fits at 44 px (12 × 44 + the gaps and the sections: 670 px of the
-   list's own room), the rows are 40 (a pointer's target, never lower) and the sections' names sit closer: so all
-   twelve still fit at 1440 × 900 (590 px). Below that the list scrolls and the chosen page is scrolled into view
-   (StoriesApp). Folded, 64 px rows become 54 (all twelve fit at 768 × 1024), then 48 in a short window, where the list scrolls. */
+/* A short room: as soon as every page and its sections' names no longer fit at 44 px (670 px of the list's own room),
+   the sections keep only their air (6 px between two sections: the 2 px gap, 2 px of air, the 2 px gap), and the rows
+   stay 44 px targets (12 × 44 + 4 × 2 + 15 × 2 = 566 px: all twelve still fit at 1440 × 900, 578 px of room). Only
+   below that are the rows 40 (a pointer's target, never lower), and below that again the list scrolls and the chosen
+   page is scrolled into view (StoriesApp). Folded, 64 px rows become 54 (all twelve fit at 768 × 1024), then 48 in a
+   short window, where the list scrolls. */
 @container st-rail-list (height < 670px) {
+  .st-rail:not(.is-folded) .st-rail__group {
+    height: var(--s8);
+    padding: 0;
+    font-size: 0;
+    visibility: hidden;
+  }
+}
+@container st-rail-list (height < 566px) {
   .st-rail .st-rail__item {
     min-height: var(--z8);
-  }
-  .st-rail .st-rail__group:not(:empty) {
-    padding: var(--s7) var(--s9) 0;
-  }
-  .st-rail:not(.is-folded) .st-rail__group:empty {
-    height: var(--s6);
   }
 }
 @container st-rail-list (height < 920px) {
@@ -789,8 +793,9 @@
   box-shadow: var(--st-focus-ring);
 }
 
-/* §96: on a phone the Needs you bar is one line: what is wrong and Fix it beside it. The how and the count of the rest
-   wait on the page Fix it opens (and on the Dashboard's Needs you tile), so the bar never pushes the page down. */
+/* §96: on a phone the Needs you bar is short: its title and account, what is wrong (an account's own row: its title
+   says it), and Fix it beside them. The how and the count of the rest wait on the page Fix it opens (and on the
+   Dashboard's Needs you tile), so the bar never pushes the page down. */
 @media (max-width: 767px) {
   .st-main > .st-needs {
     flex-wrap: nowrap;
@@ -803,7 +808,8 @@
     display: none;
   }
   .st-main > .st-needs .st-needs__how,
-  .st-main > .st-needs .st-needs__more {
+  .st-main > .st-needs .st-needs__more,
+  .st-main > .st-needs.is-account .st-needs__lead {
     display: none;
   }
   .st-main > .st-needs .st-needs__text {

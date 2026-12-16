@@ -279,8 +279,12 @@ describe("Ideas: a driving idea that needs checked advice", () => {
     // The way forward: Edit it opens the edit form.
     await click(button("Edit it", card("Overtaking a tractor")));
     expect(document.querySelector('form[aria-label="Edit Overtaking a tractor"]')).not.toBeNull();
-    // A card that can become a video keeps its orange button.
-    expect(button("Make the video", card("A deer on the road")).classList.contains("st-btn--main")).toBe(true);
+    // A card that can become a video keeps its one main button, and it works (changed on purpose, ADR-164: by its place
+    // and weight in the plain glass, since New idea is the page's one orange thing). The blocked one says no.
+    const deer = button("Make the video", card("A deer on the road"));
+    expect(deer.classList.contains("st-s-idea__make")).toBe(true);
+    expect(deer.getAttribute("aria-disabled")).toBeNull();
+    expect(make.classList.contains("is-blocked")).toBe(true);
   });
 
   it("a draft the task says needs checked advice is tagged before Save", () => {

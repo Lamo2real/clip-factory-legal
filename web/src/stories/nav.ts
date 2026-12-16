@@ -2,14 +2,15 @@
 // the same name. Clip Factory's shell writes its choice on <html data-nav="tabbar | rail | sidebar"> (§98, made from
 // the window's size and pointer); Clips Funded reads that one choice, never a media query of its own, so the two apps
 // always draw the same nav and the shell's workspace switch is in the same place in both (§45.38 S1, S2). Until the
-// shell writes it (an older shell, a test), the shell dock's own rule decides: the left column from 768 px, else the
-// phone's bars.
+// shell writes it (an older shell, a test), the shell's own rule decides (lib/navClass.ts: size and pointer, so a phone
+// on its side keeps the phone's bars).
 import { useSyncExternalStore } from "react";
+import { navClassFor } from "../lib/navClass.ts";
 
 export type StNav = "tabbar" | "rail" | "sidebar";
 
-/** The width from which the shell's dock draws the switch over the left column (app/WorkspaceDock.tsx WIDE). */
-const WIDE = "(min-width: 768px)";
+/** A finger, not a mouse (lib/navClass.ts). */
+const COARSE = "(pointer: coarse)";
 
 function isNav(v: string | undefined): v is StNav {
   return v === "tabbar" || v === "rail" || v === "sidebar";
@@ -20,18 +21,22 @@ export function stNav(): StNav {
   if (typeof document === "undefined") return "tabbar";
   const set = document.documentElement.dataset.nav;
   if (isNav(set)) return set;
-  return typeof matchMedia === "function" && matchMedia(WIDE).matches ? "sidebar" : "tabbar";
+  if (typeof window === "undefined") return "tabbar";
+  const coarse = typeof matchMedia === "function" && matchMedia(COARSE).matches;
+  return navClassFor({ width: window.innerWidth, height: window.innerHeight, coarse });
 }
 
 function subscribe(fn: () => void): () => void {
   if (typeof document === "undefined") return () => {};
   const mo = typeof MutationObserver === "function" ? new MutationObserver(fn) : null;
   mo?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-nav"] });
-  const mq = typeof matchMedia === "function" ? matchMedia(WIDE) : null;
+  const mq = typeof matchMedia === "function" ? matchMedia(COARSE) : null;
   mq?.addEventListener?.("change", fn);
+  window.addEventListener("resize", fn);
   return () => {
     mo?.disconnect();
     mq?.removeEventListener?.("change", fn);
+    window.removeEventListener("resize", fn);
   };
 }
 

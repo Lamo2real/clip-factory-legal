@@ -32,12 +32,24 @@ describe("which nav (stories/nav.ts)", () => {
     }
   });
 
-  it("without one, follows the shell dock's rule: the left column from 768 px, else the phone's bars", () => {
-    wide(true);
+  // Changed on purpose (§99.9 N-fallback): without the shell's choice it follows the shell's own rule (lib/navClass.ts,
+  // size and pointer), so a phone on its side keeps the phone's bars instead of the 768 px column.
+  const size = (width: number, height: number, coarse: boolean) => {
+    vi.stubGlobal("innerWidth", width);
+    vi.stubGlobal("innerHeight", height);
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: coarse && q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {} }));
+  };
+  it("without one, follows the shell's rule: size and pointer", () => {
+    size(1440, 900, false);
     expect(stNav()).toBe("sidebar");
-    wide(false);
+    size(820, 1180, true);
+    expect(stNav()).toBe("rail");
+    size(402, 874, true);
+    expect(stNav()).toBe("tabbar");
+    size(874, 402, true);
     expect(stNav()).toBe("tabbar");
     document.documentElement.dataset.nav = "something-else";
+    size(402, 874, true);
     expect(stNav()).toBe("tabbar");
   });
 });

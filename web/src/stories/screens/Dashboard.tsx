@@ -7,8 +7,8 @@
 // §2 "Each application should remember its own ... Open projects"), hidden once it is gone.
 //
 // The reel look (CONTRACTS §99 S14): the counts are CountStats of unequal widths (the views figure wide, the others
-// compact), each Needs you row is one line (an icon tile, a short title, the account in a mono caption, one button) with
-// its long words in a fold, the setup card is the slate (step dots, the step number in Clips Funded's accent, the next
+// compact), each Needs you row is short (an icon tile, a short title, the account in a mono caption, and a post's or an
+// account's error with its fix on one line under them; a check's words in a fold), the setup card is the slate (step dots, the step number in Clips Funded's accent, the next
 // step's tile and one solid Carry on with no glow), and the videos being made are slate rows (dots, 04/08, the step).
 //
 // The look before it (styles/st-dashboard.css, the liquid-glass contract styles/GLASS-CONTRACT.md): the page head on its backing
@@ -29,21 +29,26 @@ import { useFitLine } from "../../lib/fitLine.ts";
 import { count, relative } from "../../lib/format.ts";
 import { storiesApi } from "../api/client.ts";
 import { STEP_LABEL, type ErrorAccount, type Onboarding, type ProjectRef, type StoriesApi, type StoriesDashboard, type StoryStatus } from "../api/types.ts";
-import { CreamCard, GlassToggle, StatNumeral } from "../glass/index.ts";
+import { CreamCard, GlassToggle } from "../glass/index.ts";
 import { CountStat, IconTile, StepDots, two } from "../glass/reel/index.ts";
 import { STEP_ORDER } from "../api/types.ts";
 import { StepsDone } from "../studio/StepTrack.tsx";
+import { ProgressBar } from "../studio/kit.tsx";
 import { SETUP_ICON } from "./Setup.tsx";
 import { useWorkspaceConfig } from "../settings/data.ts";
-import { isSocialHref, leftOf } from "../skips.ts";
+import { isSkippedPlatform, isSocialHref, leftOf } from "../skips.ts";
 import { postToTitle, postYes } from "../studio/PublishSheet.tsx";
 import { accountOf } from "../studio/words.ts";
 import { currentChoice, rememberProject } from "../workspace.ts";
 import {
   celebrate,
   centerOf,
+  needCaption,
+  needTitle,
   PLATFORM_NAME,
   refreshDashboard,
+  rowIcon,
+  sentenceShown,
   StButton,
   StEmpty,
   StError,
@@ -126,37 +131,10 @@ export function stillStuck(job: { publishingStatus: string; error?: string | und
   return job.error?.trim() || "It is still stuck. Tap Open to see what to fix, then tap Try again.";
 }
 
-/** A row's round mark when it names no platform: a design job's person or vehicle, else the video's screen. */
-export function rowIcon(n: Pick<StoriesDashboard["needsYou"][number], "draftKind">): StIconName {
-  return n.draftKind === "person" ? "face" : n.draftKind === "car" ? "car" : "screen";
-}
+// The Needs you row's words (§99 S14) live with the shell's bar, which says them too (ui.tsx).
+export { needCaption, needTitle, rowIcon, sentenceShown } from "../ui.tsx";
 
-type NeedRow = StoriesDashboard["needsYou"][number];
 type AccountRow = StoriesDashboard["accounts"][number];
-
-/** A Needs you row's short title (§99 S14): what to do, in 1 to 3 words; the long sentence waits in the row's fold. */
-export function needTitle(n: Pick<NeedRow, "href" | "storyId" | "platform" | "title">, accounts: readonly AccountRow[]): string {
-  if (n.platform && !n.storyId && isSocialHref(n.href)) {
-    const name = PLATFORM_NAME[n.platform];
-    const status = accounts.find((a) => a.platform === n.platform)?.status;
-    return status === "needs_reconnect" ? `Reconnect ${name}` : status === "same_as_clips" ? `Change the ${name} account` : status === "choose_account" ? `Pick the ${name} account` : `Check ${name}`;
-  }
-  return n.title;
-}
-
-/**
- * The row's mono caption: the account it is about wherever posting or reconnecting is offered (naming it prevents a
- * mistake, hard rule 1), else what kind of thing waits.
- */
-export function needCaption(n: Pick<NeedRow, "storyId" | "platform" | "draftKind" | "waiting">, accounts: readonly AccountRow[]): string {
-  if (n.platform) {
-    const who = accounts.find((a) => a.platform === n.platform)?.accountName ?? "no account yet";
-    const waits = n.waiting ? ` · ${n.waiting} ${n.waiting === 1 ? "post waits" : "posts wait"}` : "";
-    return n.storyId ? `${PLATFORM_NAME[n.platform]} · ${who}` : `${who}${waits}`;
-  }
-  if (n.draftKind) return n.draftKind === "person" ? "Character design" : "Vehicle design";
-  return n.storyId ? "Needs a check" : "";
-}
 
 function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashboard["needsYou"]; accounts: readonly AccountRow[]; i: number }) {
   const toast = useToast();
@@ -207,6 +185,7 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
               <p className="st-needs-list__text">
                 <strong className="st-needs-list__title">{needTitle(n, accounts)}</strong>
                 {needCaption(n, accounts) ? <span className="st-reel-cap st-needs-list__who">{needCaption(n, accounts)}</span> : null}
+                {sentenceShown(n) ? <span className="st-needs-list__line">{n.sentence}</span> : null}
               </p>
               {/* One order on every row (§96): Open first, then Try again, and the main fix (Fix it) on the right. The
                   row's one main way is the last; the others are quiet (§99 S14). */}
@@ -233,14 +212,16 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
                 {/* An account problem is fixed on Social accounts first: its way there, on the right. */}
                 {isSocialHref(n.href) ? <StLinkButton href={n.href}>Fix it</StLinkButton> : null}
               </div>
-              {/* The long words (the server's sentence: what stopped and how to fix it) in the row's one fold. */}
-              <details className="st-needs-list__more">
-                <summary className="st-needs-list__sum">
-                  More
-                  <StIcon name="chevron" size={16} />
-                </summary>
-                <p className="st-needs-list__why">{n.sentence}</p>
-              </details>
+              {/* A check or a design job keeps its sentence in the row's one fold; a post's or an account's is on the row. */}
+              {sentenceShown(n) ? null : (
+                <details className="st-needs-list__more">
+                  <summary className="st-needs-list__sum">
+                    More
+                    <StIcon name="chevron" size={16} />
+                  </summary>
+                  <p className="st-needs-list__why">{n.sentence}</p>
+                </details>
+              )}
               {/* The API asks first when the post would go to another account: the question under the row, full width. */}
               {ask && n.publishingJobId === ask.id && n.platform ? (
                 <div className="st-needs-list__ask" role="group" aria-label={postToTitle(n.platform, ask.account)} style={{ flexBasis: "100%" }}>
@@ -262,6 +243,9 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
     </section>
   );
 }
+
+/** A 0-to-1 progress as a whole percent, clamped. */
+const pct = (v: number): number => Math.round(Math.max(0, Math.min(1, v)) * 100);
 
 /** A video's place in the eight steps, from 1 ("04/08"). */
 export const stepNumber = (step: StoriesDashboard["producing"][number]["step"]): number => Math.max(0, STEP_ORDER.indexOf(step)) + 1;
@@ -298,6 +282,13 @@ function Producing({ items, i }: { items: StoriesDashboard["producing"]; i: numb
                         {two(at)}/{two(STEP_ORDER.length)} · {STEP_LABEL[p.step]}
                       </span>
                     </span>
+                    {/* The eased bar (slow start and end) and its percent, as Production's rows have them. */}
+                    <span className="st-making__bar">
+                      <ProgressBar value={p.progress} label={`${p.title}: ${STEP_LABEL[p.step]}, ${pct(p.progress)}% done`} />
+                      <span className="st-making__pct" aria-hidden="true">
+                        {pct(p.progress)}%
+                      </span>
+                    </span>
                   </span>
                   <span className="st-making__word">Working</span>
                 </A>
@@ -319,9 +310,8 @@ function Accounts({ items, i }: { items: StoriesDashboard["accounts"]; i: number
         Connected accounts
       </h2>
       {items.length ? (
-        <p className="st-tile__big st-stat__value">
-          <span className="st-stat__num">{connected}</span> <span className="st-stat__unit">of {items.length}</span>
-        </p>
+        // The page's one number face (§99 S4): a count stat, "1" with its "of 5".
+        <CountStat id="dash-accounts" label="Connected" value={connected} spoken={`${connected} of ${items.length}`} change={{ text: `of ${items.length}` }} className="st-tile__big" />
       ) : (
         <p className="st-tile__note">Nothing to connect.</p>
       )}
@@ -362,13 +352,12 @@ function Performance({ perf, i }: { perf: StoriesDashboard["performance"]; i: nu
       ) : (
         <ul className="st-perf">
           {nums.map((n) => {
-            const v = splitCount(n.value);
             return (
               <li key={n.label} className="st-perf__item">
                 <IconTile size={28} className="st-perf__icon">
                   <StIcon name={n.icon} size={16} />
                 </IconTile>
-                <StatNumeral value={v.num} unit={v.unit} label={n.label} className="st-perf__figure" />
+                <CountStat id={`dash-${n.label}`} label={n.label} value={n.value} format={count} className="st-perf__figure" />
               </li>
             );
           })}
@@ -620,13 +609,17 @@ function SetupCard({ data }: { data: Onboarding | null }) {
   const words = setupSlate(left);
   const next = left[0]?.step as keyof typeof SETUP_ICON | undefined;
   const platform = next && (["instagram", "tiktok", "youtube", "facebook", "x"] as const).find((p) => p === next);
+  // The steps counted (a skipped platform is not): one dot each, the next one lit, and its own number as the figure.
+  const counted = data.steps.filter((s) => !isSkippedPlatform(s));
+  const at = next ? counted.findIndex((s) => s.step === next) : -1;
   return (
     <section ref={card} className="st-setupcard st-glass st-glass--hero st-lens lift-in" aria-labelledby="st-setupcard-title">
-      <StepsDone done={data.done} total={total} className="st-setupcard__dots" />
+      {/* The dots, the figure and the title tell one step: the next one (its own number, as the setup's "Step 3 of 11"). */}
+      <StepsDone done={data.done} total={total} steps={counted} at={at} className="st-setupcard__dots" />
       <div className="st-setupcard__body">
         <span className="st-setupcard__num" aria-hidden="true">
-          {two(Math.min(total, data.done))}
-          <span className="st-setupcard__of">/{two(total)}</span>
+          {two(at >= 0 ? at + 1 : counted.length)}
+          <span className="st-setupcard__of">/{two(counted.length)}</span>
         </span>
         <IconTile size={44} className="st-setupcard__tile">
           {platform ? <PlatformMark platform={platform} size={22} /> : <StIcon name={next ? SETUP_ICON[next] : "check"} size={22} />}

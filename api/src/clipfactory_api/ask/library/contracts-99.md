@@ -76,7 +76,7 @@ glass hold.
   Spec sheet: `docs/design/reel/clips-funded-parts.html`.
 - **S13. The navigation per device** (`StoriesApp.tsx`, `stories/nav.ts`, `st-frame.css`; ADR-167). The same three
   navs as Clip Factory's (§98), by the shell's one choice on `<html data-nav>` (`tabbar`, `rail`, `sidebar`; with
-  none, the dock's own rule: the left column from 768 px). Clips Funded never measures the window itself, so the two
+  none, the shell's own rule from `lib/navClass.ts`: size and pointer, so a phone on its side keeps the phone's bars). Clips Funded never measures the window itself, so the two
   apps draw the same nav and the workspace switch stays where §45.38 S1 to S5 put it.
   - **Phone (`tabbar`).** A floating glass bar 62 tall (`--st-r-round`, no blur, no tint),
     `bottom: max(8px, safe-area-bottom − 10px)` (its top at 788 on an iPhone 17), sides 16 or the safe area, ending
@@ -89,15 +89,20 @@ glass hold.
     over its icon. Under 360 px the button is 56 and the words a touch tighter; they never go. On its side (a phone 500
     px tall or less) the bar is 48 tall with the icon left of its word. The page keeps `--st-bar-room` under its end,
     and every control in it that much scroll margin. The phone top bar is unchanged: the brand, the switch, no band;
-    its plate shows only over a picture or the desktop, where its words need one.
+    its plate shows only over a picture or the desktop, where its words need one. On its side (an iPhone 17 at 874 ×
+    402, `tabbar` though 768 or wider) the switch stays in that top bar and the shell's dock gives way
+    (`WorkspaceDock.tsx`), so the switch is always on screen.
   - **Tablet (`rail`).** The 80 px rail: a 28 icon tile with its word under it (rows 64, then 54 and 48 in shorter
     windows, where the list scrolls with its fade), short words where the name has no room (Home, Cast, Make, Refs,
-    Social; read as "Home, Dashboard" and so on, and the full name in the tip). The fold button opens the whole
-    sidebar over the page as a modal sheet with a shade.
+    Social; read as "Home, Dashboard" and so on, and the full name in the tip). It starts folded, by the one remembered
+    fold both apps read (`prefs.sidebarCollapsed`, as Clip Factory's §98.3 N4), so the shell's switch over it is the
+    folded one and fits inside the rail (§45.38 S1, S2). Folded, the fold button opens the whole sidebar over the page
+    as a modal sheet with a shade; once the owner opens or folds the column himself, his choice holds.
   - **Computer (`sidebar`).** The 252 px sidebar: the fold button where Clip Factory's is, the brand, then the pages
     in sections: Dashboard, **Make** (Ideas, Characters, Vehicles, Production, Series), **Check** (Review, Library),
-    **Talk** (Chat, References), then Social accounts and Settings. Rows 44 (a 28 tile, the word in Fraunces), 40 in a
-    short window so all twelve still show at 1440 × 900. It folds to the 80 px rail with Clip Factory's own remembered
+    **Talk** (Chat, References), then Social accounts and Settings. Rows 44 (a 28 tile, the word in Fraunces). Where the
+    sections' names no longer fit (under 670 px of the list's room) the sections keep only their air, so the rows stay
+    44 px targets down to 566 px of room (all twelve at 1440 × 900); only below that are they 40. It folds to the 80 px rail with Clip Factory's own remembered
     fold, because the shell's switch over both columns follows that one choice. The chosen page: the lens and the 6 px
     accent dot left of its tile (it replaces the dot at the row's right).
   - Every one of the twelve pages stays one or two taps away in every nav. Page changes stay still; the lens is the
@@ -114,21 +119,29 @@ glass hold.
     ("videos", "from 3 posts" or "No numbers yet"); the figures count up the first time they are seen (calm: at once)
     and stay on one line in their tile at any length. Made, To review and Posted open their pages as before. How the
     videos do shows likes, comments and shares in one row, its note kept (the views are the wide count, so no number
-    shows twice). Each **Needs you** row is one line: a 40 icon tile (the platform's mark), a short title ("Reconnect
-    TikTok", "Change the X account", the video's title), the account it is about in a mono caption wherever posting or
-    reconnecting is offered ("Clips Funded · 1 post waits", "YouTube · Clips Funded"), and its way on; the server's
-    sentence (what stopped and how to fix it) is in the row's **More** fold. The §96 order stays (Open, Try again,
-    Fix it on the right); the row's main way is a glass button and the others are quiet. Needs you's count is a
-    neutral chip (no orange, no glow). The setup card is the **slate**: one dot a step (so many done, a progress bar
-    read "2 of 11 done"), `02/11` in Clips Funded's accent (the light ink over a picture or the desktop), the next
+    shows twice). Each **Needs you** row is short: a 40 icon tile (the platform's mark), a short title ("Reconnect
+    TikTok", "Change the X account" on an account's row and on a video's post that an account stops, Clip Factory's
+    own or one to connect again; else the video's title), the account it is about in a mono caption wherever posting
+    or reconnecting is offered ("Clips Funded · 1 post waits", "YouTube · Clips Funded"; "no account yet" only when
+    there is no such account), and its way on. The server's sentence (what stopped and how to fix it) is **always on
+    the row** of a post or an account, never folded (CLAUDE.md: never drop which account, an error or its fix; hard
+    rule 1); only a check's or a design job's words wait in the row's **More** fold. The §96 order stays (Open, Try
+    again, Fix it on the right); the row's main way is a glass button and the others are quiet. The shell's Needs you
+    bar on every other page has the same anatomy: the icon tile, the title and caption, what is wrong on its own line
+    and the how in its How fold (on a phone the how waits on the page Fix it opens). Needs you's count is a
+    neutral chip (no orange, no glow). The setup card is the **slate**: one dot a step counted (each its own state, done in the
+    light ink, the next step lit; a progress bar read "2 of 11 done"), the next step's own number (`03/11`, as the
+    setup's "Step 3 of 11") in Clips Funded's accent (the light ink over a picture or the desktop), the next
     step's 44 tile (a platform step shows its mark), its name as the title, one mono caption ("Clips Funded's own
     account" on a platform step, else "Set up Clips Funded"), and **Carry on** (Start the setup, Finish) as a solid
     fill in the light ink with espresso words and no glow. A step done while it is on screen still bursts from the
     dots (§79 C10). **Being made now**: a slate row per video (Pip at work, the title, the eight step dots read "its
-    title, step 4 of 8: Animate", `04/08 · Animate`, one word "Working"). Tile titles have no icons. The page head has
+    title, step 4 of 8: Animate", `04/08 · Animate`, the eased progress bar with its percent as before, one word
+    "Working"). Connected accounts, How the videos do and Next video use the same mono figures as the counts (one
+    number face a page). Tile titles have no icons. The page head has
     no lede.
-  - **Setup.** The head's ArcDial becomes the step dots (one a step; it keeps `.st-ring` and its words "2 of 11
-    done") over `02/11` in the mono figures and the light ink (the step's own main button is the one orange thing),
+  - **Setup.** The head's ArcDial becomes the step dots (one a step, each its own state, the open step lit; it keeps
+    `.st-ring` and its words "2 of 11 done") over the open step's number (`03/11`, the same as "Step 3 of 11") in the mono figures and the light ink (the step's own main button is the one orange thing),
     then **Set up Clips Funded** on its own line, its line and Do this later. The step's icon is a 44 icon tile;
     "Step 3 of 11" is a mono caption in sentence case; the step list's numbers are mono, and the open step's mark is
     the light ink with no glow.
@@ -148,8 +161,11 @@ glass hold.
   and review pages. Nothing about which account posts where changes, every flow stays (Vehicles, every car flow, the
   series, Edit, Delete with Undo, the folds), and no stored shape or route changes.
   - **Ideas.** The board is a BuildIn list (S8): the first load in order, then a new idea alone, never on a filter.
-    Each card keeps **Make the video** as its one main button and everything else in its More fold; its kind and its
-    state are mono tags (S6), and only "Needs checked advice" keeps its warning colour. "What kind of video?" (New
+    Each card opens on its title, with Edit, Delete and Move as small 44 icon tiles at its right (their names for
+    readers and in tips), then its kind and its state as mono tags (S6; "Saved" left out while the Saved filter says
+    it), and only "Needs checked advice" keeps its warning colour. **Make the video** stays each card's one main
+    button by its place and weight, in the plain glass: New idea is the page's one orange thing (ADR-164). Everything
+    else waits in its More fold. The page head has no lede (nor have Review, Production and Characters). "What kind of video?" (New
     idea, Edit) and "What kind?" (Ask for ideas) are pick-one cards (S9): a radiogroup of radio buttons, each an icon
     tile (the cover that dims to 0.6 while another is chosen), the kind's name and its one line. One Tab stop, the
     arrows move and choose. Small bars (Show, How it feels) keep Glide.
@@ -162,6 +178,8 @@ glass hold.
   - **Characters and Vehicles.** The galleries' tags (the kind, "In 3 videos") are mono tags. The cards keep their
     own lift (`studio/arrive.ts`), which goes on the glass card itself: a build-in wrapper would cut its see-through
     glass.
+  - **Status tags.** A story's status (Review, Production) is the reel's neutral mono tag; only Needs a check and
+    Stopped keep coral (one accent tag a view, its meaning in its words).
   - **Review.** The queue card shows the 9:16 cover (a plain glass step while there is none), its status, its title
     and one mono tag row: the kind and the length as a timecode (`0:45`, read as "45 seconds"). The Post it panel
     names the account it posts from in a mono caption, the connected handles once each (`@clips.funded`). When every

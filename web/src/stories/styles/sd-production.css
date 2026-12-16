@@ -96,9 +96,15 @@
   font-size: var(--st-fs-small);
 }
 
+/* Open, Move and Delete in one row with air between them, on one line (they wrap, never touch or overlap). */
 .st-s-run__go {
   grid-column: 1 / -1;
   justify-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s4);
 }
 
 @media (min-width: 720px) {

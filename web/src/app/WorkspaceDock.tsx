@@ -23,6 +23,7 @@ import { Glide, GLIDE_ANIMATION_ID, GlideCalm } from "../components/Glide.tsx";
 import { LiveDot } from "../components/LiveDot.tsx";
 import { useFootRows } from "../components/Nav.tsx";
 import { WorkspaceMark } from "../components/WorkspaceMark.tsx";
+import { useNavClass } from "../lib/navClass.ts";
 import { prefersReducedMotion, usePrefs } from "../lib/prefs.ts";
 import { leaveGuarded, navigate, useHash, useRoute } from "../lib/router.ts";
 import type { Workspace } from "../stories/api/types.ts";
@@ -638,6 +639,10 @@ export function WorkspaceDock() {
   const route = useRoute();
   const hash = useHash();
   const { sidebarCollapsed: folded } = usePrefs();
+  // Clips Funded draws the phone's bars on a phone on its side too (an iPhone 17 at 874 x 402 is data-nav="tabbar",
+  // §98.3, §99.9): its switch is then the one in its top bar (TopBarSwitch), never this dock below the screen's edge.
+  const navClass = useNavClass();
+  const phoneBars = route.name === "stories" && navClass === "tabbar";
   // The rows of Clip Factory's foot under the dock (Get the app, the jobs line) as they were when Clip Factory was last
   // on screen: while Lamo Stories is, a Clip Factory job starting or ending, or the app being installed, never moves
   // the switch there (the owner cannot see why it would). They are followed until the session's first answer is in.
@@ -683,7 +688,7 @@ export function WorkspaceDock() {
     if (!el || !row) return;
     let frameId = 0;
     const measure = () => {
-      if (!wide()) {
+      if (!wide() || phoneBars) {
         setLayout((l) => (l.mode === "none" ? l : NO_LAYOUT));
         return;
       }
@@ -737,7 +742,7 @@ export function WorkspaceDock() {
       window.removeEventListener("resize", soon);
       fonts?.removeEventListener?.("loadingdone", soon);
     };
-  }, [folded, getApp, jobs, list.length, stacked]);
+  }, [folded, getApp, jobs, list.length, stacked, phoneBars]);
 
   // Two names that do not fit side by side (a longer workspace name) stand one above the other; they go back side by
   // side once they fit again. Each name's own width (its words, unwrapped) against half the bar.
@@ -831,7 +836,7 @@ export function WorkspaceDock() {
       ref={frame}
       className={`ws-dock${folded ? " is-folded" : ""}${unfolding ? " is-unfolding" : ""}${under === "over" ? " is-under" : ""}`}
       data-ws-dock={mode}
-      hidden={alone}
+      hidden={alone || phoneBars}
       inert={under !== "no"}
       onAnimationEnd={(e) => {
         if (e.animationName === "ws-dock-unfold") setUnfolding(false);
