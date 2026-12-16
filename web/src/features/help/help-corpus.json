@@ -1,5 +1,5 @@
 {
-  "version": "013d209f343f",
+  "version": "d6f1a30e0237",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -4823,13 +4823,13 @@
         "loading",
         "progress",
         "source",
+        "moments",
         "delete",
         "stop",
         "new",
         "use",
         "video",
-        "file",
-        "check"
+        "file"
       ],
       "answer": "A job's page shows each step as your clips are made. Tap a job in Jobs to open it.",
       "steps": [
@@ -4927,6 +4927,7 @@
         "delete",
         "keep",
         "review",
+        "make",
         "show",
         "views",
         "sort",
@@ -4934,8 +4935,7 @@
         "mac",
         "paste",
         "save",
-        "yes",
-        "tiktok"
+        "yes"
       ],
       "answer": "Library has every clip you uploaded.",
       "steps": [

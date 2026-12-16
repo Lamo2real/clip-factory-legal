@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../api/index.ts";
 import { Cover } from "../../components/Cover.tsx";
 import type { Campaign } from "../../api/types.ts";
@@ -20,7 +20,8 @@ import { gameLabel } from "../../lib/splitScreen.ts";
 import { A, Button, Empty, ErrorPanel, LinkButton, Pill, Progress, Skeleton, type Tone } from "../../components/ui.tsx";
 import { clipModelLabel } from "../../lib/models.ts";
 import { useAction } from "../../lib/motion.ts";
-import { MOMENT_LABEL, plural, relative, timecode } from "../../lib/format.ts";
+import { duration, MOMENT_LABEL, plural, relative, timecode } from "../../lib/format.ts";
+import { BeatBars, IsoSlab, type Beat } from "../../components/reel/index.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents, useLivePoll } from "../../lib/live.ts";
 import { applyClipEvent, byRank, withMedia } from "../../lib/liveCache.ts";
@@ -222,6 +223,9 @@ export function JobDetail({ jobId }: { jobId: string }) {
         </div>
       </header>
 
+      {/* §98.5 J2: the job's page opens on its moments along the video, once it has any. */}
+      <JobMoments job={job} clips={data.clips} arriving={arriving} />
+
       <div className="detail-grid">
         <section ref={progress} className={`panel glass${lift(arriving)}`} style={liftAt(1)} aria-labelledby="progress-title">
           <div className="panel__head">
@@ -352,7 +356,13 @@ export function JobDetail({ jobId }: { jobId: string }) {
         <h2 className="display-3" id="clips-title">
           Clips <em>from this job</em>
         </h2>
-        {data.clips.length === 0 ? (
+        {data.clips.length === 0 && working ? (
+          // §98.5 J3: a job still making its first clip: the slab's top layer lights and sweeps while it works.
+          <div className="clips-wait" aria-busy="true">
+            <IsoSlab state="loading" />
+            <p className="muted">{emptyClipsText(job.status)}</p>
+          </div>
+        ) : data.clips.length === 0 ? (
           <p className="muted">
             {emptyClipsText(job.status)}
           </p>
@@ -368,6 +378,107 @@ export function JobDetail({ jobId }: { jobId: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+/** How many bars before the panel is measured (they fit a 320 px phone at 6 + 4 px), and the most ever. */
+export const MAX_MOMENT_BARS = 32;
+export const MOST_MOMENT_BARS = 60;
+
+/** How many bars fit a width: 6 + 4 px a bar under 768 px wide, 10 + 6 from 768 (jobs-lib.css J2). */
+export function barsThatFit(width: number, wide: boolean): number {
+  const pitch = wide ? 16 : 10;
+  const gap = wide ? 6 : 4;
+  return Math.max(8, Math.min(MOST_MOMENT_BARS, Math.floor((width + gap) / pitch)));
+}
+
+export interface MomentBars {
+  bars: Beat[];
+  /** The clip each bar opens (its best one), null for a bar with none to open. */
+  open: (Clip | null)[];
+  /** Seconds of the video each bar covers: 30, or a multiple of 30 for a long video. */
+  step: number;
+  ticks: string[];
+  /** One row per clip, in the video's order: its time and its score. */
+  rows: [string, string][];
+  /** How long the video is. */
+  seconds: number;
+}
+
+/**
+ * The job's moments along its video (§98.5 J2), from its clips only: one bar per 30 s (more seconds a bar on a long
+ * video, so they fit the panel's width), its height the best score of a clip that starts there. A bar with a clip to open
+ * (waiting in Review or kept) is a beat: vermilion, with a ring on the timeline. A thrown-away clip's bar stays neutral.
+ * No clips with a place in the video, or no length: null (nothing is made up).
+ */
+export function momentBars(videoSec: number | undefined, clips: readonly Clip[], most = MAX_MOMENT_BARS): MomentBars | null {
+  const placed = clips.filter((c) => Number.isFinite(c.sourceStart) && c.sourceStart >= 0);
+  const seconds = Math.max(videoSec ?? 0, ...placed.map((c) => (Number.isFinite(c.sourceEnd) ? c.sourceEnd : c.sourceStart)));
+  if (!placed.length || !(seconds > 0)) return null;
+  const step = 30 * Math.max(1, Math.ceil(seconds / 30 / Math.max(1, most)));
+  const n = Math.max(1, Math.ceil(seconds / step));
+  const best: (Clip | null)[] = Array.from({ length: n }, () => null);
+  const open: (Clip | null)[] = Array.from({ length: n }, () => null);
+  for (const c of placed) {
+    const i = Math.min(n - 1, Math.floor(c.sourceStart / step));
+    if (!best[i] || c.score > best[i]!.score) best[i] = c;
+    if (clipTileHref(c) && (!open[i] || c.score > open[i]!.score)) open[i] = c;
+  }
+  const bars: Beat[] = best.map((c, i) => {
+    const at = timecode(i * step);
+    const top = open[i] ?? c;
+    return { value: top ? Math.max(0, top.score) : 0, beat: !!open[i], tip: top ? `${at} · score ${top.score}` : `${at} · no clip` };
+  });
+  const rows = [...placed]
+    .sort((a, b) => a.sourceStart - b.sourceStart)
+    .map((c): [string, string] => [timecode(c.sourceStart), `${c.score} of 10${clipTileHref(c) ? "" : ", thrown away"}`]);
+  return { bars, open, step, ticks: ["0:00", timecode(seconds / 2), timecode(seconds)], rows, seconds };
+}
+
+/** The moments panel: the beat bars, "• 6 moments found", and the timeline whose rings open each clip. */
+export function JobMoments({ job, clips, arriving = false }: { job: Job; clips: readonly Clip[]; arriving?: boolean }) {
+  // As many bars as the panel has room for, measured before the first paint and again when it changes size, so the
+  // chart fills its panel with no dead gap and never runs past it.
+  const box = useRef<HTMLElement>(null);
+  const [most, setMost] = useState(MAX_MOMENT_BARS);
+  const m = momentBars(job.source.durationSec, clips, most);
+  const shown = m !== null;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft || "0") - parseFloat(getComputedStyle(el).paddingRight || "0");
+      if (w > 0) setMost(barsThatFit(w, window.matchMedia("(min-width: 768px)").matches));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [shown]);
+  if (!m) return null;
+  const found = clips.filter((c) => Number.isFinite(c.sourceStart) && c.sourceStart >= 0).length;
+  const toOpen = m.open.filter(Boolean).length;
+  return (
+    <section ref={box} className={`panel glass job-moments${lift(arriving)}`} style={liftAt(1)} aria-labelledby="moments-title">
+      <h2 className="panel__title" id="moments-title">
+        Moments
+      </h2>
+      <BeatBars
+        bars={m.bars}
+        summary={`${plural(found, "moment")} along the ${duration(m.seconds)} video`}
+        ticks={m.ticks}
+        caption={`${plural(found, "moment")} found`}
+        table={{ head: ["Time", "Score"], rows: m.rows }}
+        onOpen={toOpen ? (i) => {
+          const c = m.open[i];
+          const href = c ? clipTileHref(c) : null;
+          if (href) navigate(href);
+        } : undefined}
+        ringLabel={(i) => `Open the clip at ${timecode(m.open[i]?.sourceStart ?? i * m.step)}`}
+        seenKey={`moments-${job.jobId}`}
+      />
+    </section>
   );
 }
 

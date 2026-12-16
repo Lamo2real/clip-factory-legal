@@ -22,7 +22,9 @@ import { A, Button, Empty, ErrorPanel, LinkButton, PageHeader, Pill, Segmented, 
 import { compact, postNumbersNote, postStatusLabel, STATUS_LABEL } from "../../lib/metrics.ts";
 import { autoPostLabel } from "../../lib/autopost.ts";
 import { WeekView } from "./WeekView.tsx";
-import { byPlatformOrder, count, MOMENT_LABEL, PLATFORM_LABEL, plural, relative } from "../../lib/format.ts";
+import { byPlatformOrder, count, MOMENT_LABEL, PLATFORM_LABEL, plural, relative, timecode } from "../../lib/format.ts";
+import { IsoSlab, Tag } from "../../components/reel/index.ts";
+import { useSessionIfAny } from "../../app/session.tsx";
 import { useHeld, useLoad } from "../../lib/hooks.ts";
 import { settingsPath } from "../../lib/settingsTree.ts";
 import { navigate } from "../../lib/router.ts";
@@ -131,7 +133,7 @@ export function Library({ view = "all", week = null }: { view?: "all" | "week"; 
       <PageHeader
         title={
           <>
-            What went <em>out</em>, and how it did.
+            What went <em>out</em>, and how it did
           </>
         }
         lede={
@@ -402,36 +404,50 @@ export function Learnings({ learnings }: { learnings: Learning[] }) {
  * What an empty list says depends on why it is empty: nothing kept at all (go keep some), every kept clip already
  * posted ("Not posted yet" is empty), or nothing out yet ("Posted" is empty while kept clips are on their way).
  */
-export function libraryEmptyCopy(filter: Filter, anyKept: boolean): { title: string; body: string; action: "review" | "all" | null } {
+export function libraryEmptyCopy(
+  filter: Filter,
+  anyKept: boolean,
+  inReview = 0,
+): { title: string; body: string; action: "review" | "make" | "all" | null } {
   if (!anyKept) {
-    return {
-      title: "Nothing uploaded yet",
-      body: "Go to Review and tap Upload on the clips you like.",
-      action: "review",
-    };
+    // §98.5 L3: nothing uploaded yet. Clips waiting in Review: the next step is Review. None: Make clips on Home.
+    return inReview > 0
+      ? { title: "No clips yet", body: `${plural(inReview, "clip")} ${inReview === 1 ? "waits" : "wait"} in Review. Tap Upload on the ones you like.`, action: "review" }
+      : { title: "No clips yet", body: "Paste a video link on Home to make some.", action: "make" };
   }
   if (filter === "waiting") return { title: "Everything is posted!", body: "Every clip is out. Nice!", action: "all" };
   return { title: "Nothing posted yet", body: "Your clips are on their way. Tap Show all to see them.", action: "all" };
 }
 
 function LibraryEmpty({ filter, anyKept, onShowAll }: { filter: Filter; anyKept: boolean; onShowAll: () => void }) {
-  const copy = libraryEmptyCopy(filter, anyKept);
+  const inReview = useSessionIfAny()?.me?.counts.review ?? 0;
+  const copy = libraryEmptyCopy(filter, anyKept, inReview);
+  const action =
+    copy.action === "review" ? (
+      <LinkButton href="/review" variant="primary" icon="review" iconAfter="chevronRight">
+        Go to Review
+      </LinkButton>
+    ) : copy.action === "make" ? (
+      <LinkButton href="/" variant="primary" icon="scissors">
+        Make clips
+      </LinkButton>
+    ) : copy.action === "all" ? (
+      <Button variant="primary" icon="library" onClick={onShowAll}>
+        Show all
+      </Button>
+    ) : undefined;
+  // Nothing kept at all: the iso slab (video, moments, clips) at rest, one line and one button (§98.5 L3).
+  if (!anyKept)
+    return (
+      <div className="empty glass lib-empty">
+        <IsoSlab state="empty" className="lib-empty__slab" />
+        <h3 className="empty__title">{copy.title}</h3>
+        <p className="empty__text">{copy.body}</p>
+        <div className="empty__action">{action}</div>
+      </div>
+    );
   return (
-    <Empty
-      icon="library"
-      title={copy.title}
-      action={
-        copy.action === "review" ? (
-          <LinkButton href="/review" variant="primary" icon="review" iconAfter="chevronRight">
-            Go to Review
-          </LinkButton>
-        ) : copy.action === "all" ? (
-          <Button variant="primary" icon="library" onClick={onShowAll}>
-            Show all
-          </Button>
-        ) : undefined
-      }
-    >
+    <Empty icon="library" title={copy.title} action={action}>
       {copy.body}
     </Empty>
   );
@@ -578,7 +594,14 @@ function LibraryCard({
               </>
             ) : null}
           </span>
-          {pill ? <Pill tone={pill.tone}>{pill.label}</Pill> : <ClipStatusPill status={clip.status} />}
+          {/* §98.5 L1: the clip's length as a mono tag, beside its state. */}
+          <span className="lib-card__tags">
+            <Tag>
+              <span className="sr-only">Length </span>
+              {timecode(clip.durationSec)}
+            </Tag>
+            {pill ? <Pill tone={pill.tone}>{pill.label}</Pill> : <ClipStatusPill status={clip.status} />}
+          </span>
           {/* A clip made the campaign way wears a small "Campaign" chip (§39.1); a normal clip carries no label. */}
           {clip.campaignId ? (
             <span className="lib-card__campaign" data-cr="campaign-chip">

@@ -60,18 +60,21 @@ for (const size of [
   { width: 390, height: 844 },
   { width: 320, height: 640 },
 ]) {
-  test(`a new owner's empty Library starts with its one next step, Go to Review, at ${size.width}px`, async ({ page }) => {
+  // §98.5 L3 (updated on purpose): a new owner has nothing in Review either, so the one next step is Make clips on Home
+  // (Go to Review while clips wait there, test/libraryAudit.test.ts).
+  test(`a new owner's empty Library starts with its one next step, Make clips, at ${size.width}px`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.addInitScript(() => sessionStorage.setItem("cf-mock-empty", "1"));
     await page.goto("/library");
     await settle(page);
-    const go = page.getByRole("link", { name: "Go to Review" });
+    await expect(page.getByRole("heading", { name: "No clips yet" })).toBeVisible();
+    const go = page.getByRole("main").getByRole("link", { name: "Make clips" });
     await expect(go).toBeInViewport();
     // No zero totals and no filter above it.
     await expect(page.locator(".totals")).toHaveCount(0);
     await expect(page.getByRole("radiogroup", { name: "Show" })).toHaveCount(0);
     await go.click();
-    await expect(page).toHaveURL(/\/review/);
+    await expect(page).toHaveURL(/\/$/);
   });
 }
 
