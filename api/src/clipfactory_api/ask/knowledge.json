@@ -1,5 +1,5 @@
 {
- "version": "e6c54025f375",
+ "version": "c9e2f7281e04",
  "parts": [
   {
    "id": "app-map",
@@ -646,6 +646,12 @@
    "title": "CONTRACTS: 103. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
    "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
    "chars": 6558
+  },
+  {
+   "id": "contracts-105",
+   "title": "CONTRACTS: 105. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)",
+   "line": "The same owner request as §103, now for Clips Funded's own phone pages (web/src/stories/), so both apps match: \"the",
+   "chars": 4037
   },
   {
    "id": "adr-01",
@@ -1668,6 +1674,12 @@
    "chars": 1125
   },
   {
+   "id": "adr-173",
+   "title": "DECISIONS: ADR-173 Clips Funded's phone tab bar shows icons only, and its More is a small menu",
+   "line": "§101 S13 gave Clips Funded's tabs a mono word each and More a sheet of seven tiles that filled half the",
+   "chars": 1214
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1953,7 +1965,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 9105
+   "chars": 9285
   },
   {
    "id": "ux-sounds",

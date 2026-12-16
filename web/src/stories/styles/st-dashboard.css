@@ -243,7 +243,8 @@
 .st-needs-list__item {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* The icon tile on the title's line, never in the middle of the row's words (§105). */
+  align-items: flex-start;
   gap: var(--st-g2) var(--st-g3);
   padding: var(--st-g3);
   border-radius: var(--r3);
@@ -260,9 +261,11 @@
 .st-needs-list__text {
   display: grid;
   gap: var(--st-g1);
-  flex: 1 1 160px;
+  /* The rest of the tile's line, so the How fold and the buttons always take the line under the words. */
+  flex: 1 1 calc(100% - 40px - var(--st-g3));
   min-width: 0;
   margin: 0;
+  padding-top: var(--s4); /* the title's line (21 px) centred on the 40 px tile */
   overflow-wrap: anywhere;
 }
 .st-needs-list__title {
@@ -274,7 +277,8 @@
 .st-needs-list__who {
   overflow-wrap: anywhere;
 }
-/* The server's sentence (what stopped and how to fix it): always on a post's or an account's row, never folded. */
+/* The server's first sentence (what stopped, which account): always on a post's or an account's row; the how is in
+   the row's How fold (§105). */
 .st-needs-list__line {
   color: var(--st-text);
   font-size: var(--st-fs-small);
@@ -303,6 +307,15 @@
 }
 .st-needs-list__actions {
   order: 4;
+  align-self: center;
+}
+/* The fold starts on the words' own left edge, under the title, on every row. */
+.st-needs-list__more {
+  align-self: center;
+  margin-inline-start: calc(40px + var(--st-g3));
+}
+.st-needs-list__more[open] {
+  flex-basis: calc(100% - 40px - var(--st-g3));
 }
 .st-needs-list__ask {
   order: 5;

@@ -696,3 +696,9 @@ div.st-needs__text {
     opacity: 0;
   }
 }
+
+/* A meta line's parts (ui.tsx MetaParts, §105): it only ever wraps between its parts, each with the dot after it, so a
+   dot or half a date never stands on a line of its own. */
+.st-meta-part {
+  white-space: nowrap;
+}

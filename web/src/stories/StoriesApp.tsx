@@ -13,7 +13,7 @@
 // (stories/prefs.ts).
 import "./styles/stories.css";
 import { flushSync } from "react-dom";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ApiError } from "../api/errors.ts";
 import { appSwitched, onDockRoom, setStoriesWorkspaceShown, setSwitchBare } from "../app/shell.ts";
 import { TopBarSwitch } from "../app/WorkspaceDock.tsx";
@@ -22,7 +22,7 @@ import { useToast } from "../components/Toasts.tsx";
 import { Glide } from "../components/Glide.tsx";
 import { A } from "../components/ui.tsx";
 import { STORIES_BRAND, WorkspaceMark, WorkspaceWordmark } from "../components/WorkspaceMark.tsx";
-import { navigate, useHash } from "../lib/router.ts";
+import { holdPageTop, navigate, takePageTop, useHash } from "../lib/router.ts";
 import { loadStoriesApi, setStoriesApi, storiesApiLoaded } from "./api/client.ts";
 import { GlideCalm } from "../components/Glide.tsx";
 import { AWAY_RAN_OUT, takeParkedStoriesAway, takeParkedStoriesForce, takeParkedStoriesGo, useAppPane } from "./pane.tsx";
@@ -109,8 +109,10 @@ export function shortName(word: string, label: string): string | undefined {
 }
 
 /**
- * The phone's tabs (§101 S13, ADR-169): Home, Ideas, Make, Review and More, each with its word. Chat is the round button
- * beside the bar (where Clip Factory has Ask), and More holds every other page, so all twelve stay one or two taps away.
+ * The phone's tabs (§101 S13, ADR-169; icons only since §105): Home, Ideas, Make, Review and More. No word is drawn (the
+ * owner, 2026-12-16: "remove the text on the navigation bar completely"); each word stays as the tab's name for screen
+ * readers and voice control (its aria-label). Chat is the round button beside the bar (where Clip Factory has Ask), and
+ * More holds every other page, so all twelve stay one or two taps away.
  */
 const TABS: { item: NavItem; word: string }[] = [
   { item: byName("dashboard"), word: "Home" },
@@ -121,12 +123,23 @@ const TABS: { item: NavItem; word: string }[] = [
 const CIRCLE = byName("chat");
 const MORE = NAV.filter((n) => n !== CIRCLE && !TABS.some((t) => t.item === n));
 
+/** A tab's name for screen readers: its word first (so saying "Home" works), then the page's full name. */
+export const tabName = (word: string, label: string) => shortName(word, label) ?? label;
+
+/** A More tile's word: the whole name, or the rail's short word where the whole one would need two lines. */
+export const tileWord = (item: { label: string; short?: string }) => (item.label.length > 11 && item.short ? item.short : item.label);
+
+/** How long the rail's and the tab bar's highlight takes from the old page to the new one, slow in, slow out (as Clip
+ * Factory's menu, components/Nav.tsx NAV_GLIDE_MS, §103). */
+export const ST_NAV_GLIDE_MS = 300;
+
 /** Where every page is in each nav (for the checks, test/storiesReelNav.test.ts). */
 export const NAV_PLAN = {
   sidebar: NAV.map((n) => ({ label: n.label, group: n.group, rail: n.short ?? n.label })),
   tabs: [...TABS.map((t) => t.word), "More"],
   circle: CIRCLE.label,
   more: MORE.map((n) => n.label),
+  tiles: MORE.map((n) => tileWord(n)),
 } as const;
 
 /**
@@ -352,9 +365,10 @@ function useToastLift(root: { current: HTMLElement | null }, active: boolean): v
 }
 
 /**
- * More (phones): the other pages in a sheet that acts as a modal dialog (§96): focus moves to its first page, Tab stays
- * inside, Escape closes it and gives focus back to the More button (`back`). A tap on the shade closes it too. The
- * pages are a grid of icon tiles with their word under each (§101 S13), all there at once (no stagger, as a recap row).
+ * More (phones, §105): the other pages in a small menu standing just above the tab bar's row, sized to its seven tiles
+ * (two rows of four), never a half-screen sheet. It acts as a modal dialog (§96): focus moves to its first page, Tab
+ * stays inside, Escape closes it and gives focus back to the More button (`back`). A tap on the shade closes it too.
+ * Each page is an icon tile with its word under it on one line, all there at once (no stagger, as a recap row).
  */
 function MoreSheet({ on, onClose }: { on: (item: NavItem) => boolean; onClose: (back: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -383,11 +397,16 @@ function MoreSheet({ on, onClose }: { on: (item: NavItem) => boolean; onClose: (
       <ul className="st-more__sheet st-glass st-glass--float lift-in seq-surface">
         {MORE.map((item) => (
           <li key={item.label}>
-            <A href={storiesHref(item.page)} className={`st-more__item${on(item) ? " is-active" : ""}`} aria-current={on(item) ? "page" : undefined}>
-              <IconTile size={44}>
+            <A
+              href={storiesHref(item.page)}
+              className={`st-more__item${on(item) ? " is-active" : ""}`}
+              aria-current={on(item) ? "page" : undefined}
+              aria-label={tileWord(item) === item.label ? undefined : item.label}
+            >
+              <IconTile size={40}>
                 <StIcon name={item.icon} size={22} />
               </IconTile>
-              <span className="st-more__label">{item.label}</span>
+              <span className="st-more__label">{tileWord(item)}</span>
             </A>
           </li>
         ))}
@@ -414,7 +433,7 @@ function NavList({ full, on, ws, listRef, id, tabAfter }: { full: boolean; on: (
   return (
     // For the keyboard the shell's switch comes right after the rail's list, where it is drawn (data-ws-tab-after).
     <ul className="st-rail__list" id={id} data-ws-tab-after={tabAfter ? "" : undefined} ref={listRef}>
-      <Glide active=".st-rail__item.is-active" className="glide--st-rail" as="li" />
+      <Glide active=".st-rail__item.is-active" className="glide--st-rail" as="li" ms={ST_NAV_GLIDE_MS} />
       {NAV.map((item, i) => {
         const group = item.group !== NAV[i - 1]?.group ? item.group : null;
         const word = !full && item.short ? item.short : item.label;
@@ -487,6 +506,12 @@ function RailSheet({ on, ws, onClose }: { on: (item: NavItem) => boolean; ws: st
   );
 }
 
+/** A tap on the old page while the new one is on its way does nothing. */
+function holdTap(e: ReactMouseEvent) {
+  e.preventDefault();
+  e.stopPropagation();
+}
+
 /** The workspace the switcher's list already names (null until the server answered this visit). */
 function quickWorkspace(fromAddress: string | null): string | null {
   const list = serverWorkspaces();
@@ -555,6 +580,43 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   const hash = useHash();
   const toast = useToast();
   const pageKey = JSON.stringify(page);
+  // The tap draws first, the page second (§105, as Clip Factory's shell, §103; the owner, 16 Dec: "too laggy... I want
+  // it to be smooth"): the rail's or the tab bar's highlight changes in a light render of its own and starts its slide
+  // on the next frame, and only then is the new page drawn, two frames on (or 150 ms on, for a window that draws no
+  // frames). The old page stays whole on screen until then and takes no taps, so there is never an empty frame or a
+  // jump between the two. Hidden behind Clip Factory it keeps up at once.
+  const [drawnKey, setDrawnKey] = useState(pageKey);
+  useLayoutEffect(() => {
+    if (drawnKey === pageKey) return;
+    if (!active || typeof requestAnimationFrame !== "function") {
+      setDrawnKey(pageKey);
+      return;
+    }
+    const go = () => setDrawnKey(pageKey);
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(go);
+    });
+    const late = setTimeout(go, 150);
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(late);
+    };
+  }, [pageKey, drawnKey, active]);
+  const drawn = drawnKey === pageKey ? page : (JSON.parse(drawnKey) as StoriesPage);
+  const waiting = drawnKey !== pageKey;
+  // A page change's jump to the top waits for the new page (lib/router.ts holdPageTop), so the old page never jumps up a
+  // frame before the new one replaces it.
+  useLayoutEffect(() => {
+    if (!active) return;
+    holdPageTop(true);
+    return () => {
+      holdPageTop(false);
+      if (takePageTop()) window.scrollTo({ top: 0 });
+    };
+  }, [active]);
+  useLayoutEffect(() => {
+    if (active && !waiting && takePageTop()) window.scrollTo({ top: 0 });
+  });
   // The background behind the glass (Stories › Settings › Look, the glass contract): data-look and the veils on the root.
   useStoriesBackground(root, active);
 
@@ -817,19 +879,19 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           <Brand />
           <TopBarSwitch />
         </header>
-        <main className="st-main" id={active ? "main" : undefined} ref={main} tabIndex={-1}>
+        <main className="st-main" id={active ? "main" : undefined} ref={main} tabIndex={-1} onClickCapture={waiting ? holdTap : undefined}>
           {/* The Dashboard shows Needs you as its own first tile, so the bar is not on it a second time (§96). */}
-          {ws && !solo && page.name !== "dashboard" ? <NeedsYouBar ws={ws} here={storiesHref(page)} /> : null}
+          {ws && !solo && drawn.name !== "dashboard" ? <NeedsYouBar ws={ws} here={storiesHref(drawn)} /> : null}
           {problem ? (
             <section className="st-page">
               <h1 className="sr-only">Clips Funded</h1>
               <StError message={problem} onRetry={() => location.reload()} />
             </section>
           ) : ws ? (
-            <StBoundary resetKey={pageKey}>
+            <StBoundary resetKey={drawnKey}>
               {/* Every preview on the page draws in this workspace's drawing style (§45.45). */}
               <WorkspaceArt key={ws} ws={ws}>
-                <Screen key={ws} ws={ws} page={page} />
+                <Screen key={ws} ws={ws} page={drawn} />
               </WorkspaceArt>
             </StBoundary>
           ) : (
@@ -843,20 +905,19 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       {solo ? null : (
         <nav className="st-tabbar st-glass st-glass--bar" aria-label="Clips Funded" data-bottom-bar="">
           <ul className="st-tabbar__list">
-            {/* The lens slides between the tabs (the figure's orb, 52 × 54 inside each 62 px tab). */}
-            <Glide active=".st-tabbar__item.is-active > .st-tabbar__lens" className="glide--st-tab" as="li" />
+            {/* The lens slides between the tabs: each tab's own 48 px circle, 4 px inside the 56 px bar (§105). */}
+            <Glide active=".st-tabbar__item.is-active > .st-tabbar__lens" className="glide--st-tab" as="li" ms={ST_NAV_GLIDE_MS} />
             {TABS.map(({ item, word }) => (
               <li key={item.label} className="st-tabbar__cell">
                 <A
                   href={storiesHref(item.page)}
                   className={`st-tabbar__item${on(item) ? " is-active" : ""}`}
                   aria-current={on(item) ? "page" : undefined}
-                  aria-label={shortName(word, item.label)}
+                  aria-label={tabName(word, item.label)}
                 >
                   <span className="st-tabbar__lens" aria-hidden="true" />
                   <span className="st-tabbar__dot" aria-hidden="true" />
                   <StIcon name={item.icon} size={24} />
-                  <span className="st-tabbar__label">{word}</span>
                   {item.label === "Review" ? <ReviewCount ws={ws} /> : null}
                 </A>
               </li>
@@ -874,7 +935,6 @@ function StoriesShell({ page }: { page: StoriesPage }) {
                 <span className="st-tabbar__lens" aria-hidden="true" />
                 <span className="st-tabbar__dot" aria-hidden="true" />
                 <StIcon name="more" size={24} />
-                <span className="st-tabbar__label">More</span>
               </button>
             </li>
           </ul>
@@ -886,10 +946,10 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           href={storiesHref(CIRCLE.page)}
           className={`st-circle st-glass st-glass--bar${on(CIRCLE) ? " is-active" : ""}`}
           aria-current={on(CIRCLE) ? "page" : undefined}
+          aria-label={CIRCLE.label}
         >
           <span className="st-tabbar__dot" aria-hidden="true" />
           <StIcon name={CIRCLE.icon} size={24} />
-          <span className="st-tabbar__label">{CIRCLE.label}</span>
         </A>
       )}
       {more ? (

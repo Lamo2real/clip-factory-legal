@@ -4001,3 +4001,18 @@ likes, comments and shares; views are their own two choices.
   starts on; waiting two frames lets the slide start on the compositor first.
 - **Consequences.** A page change shows its new page about two frames (about 33 ms) later than before, the old page
   staying in place meanwhile; the highlight starts moving at once.
+
+## ADR-173 Clips Funded's phone tab bar shows icons only, and its More is a small menu
+
+- **Context.** §101 S13 gave Clips Funded's tabs a mono word each and More a sheet of seven tiles that filled half the
+  screen. The owner asked for both apps: "remove the text on the navigation bar completely", and the More pop-up was
+  "too large". Clip Factory changed in §103 (ADR-171, ADR-172).
+- **Decision.** Clips Funded's bar takes Clip Factory's boxes (56 tall, 48 px round tabs, the lens that circle, the dot
+  inside it), with no words drawn and each tab named by its `aria-label` (§105 F2). More is a small menu over the bar's
+  row, two rows of four tiles (§105 F3). A page change draws the tap first and the page two frames later, and the
+  count is in the shell's sans face, as ADR-172 and §103.1.
+- **Why not Clip Factory's popover above the More tab.** It holds two or three tiles; Clips Funded's More holds seven,
+  which do not fit the width of a tab, so the menu takes the row's width and only the height it needs.
+- **Consequences.** The page room under the bar follows (`--st-bar-room`, 32 px of air). The rail and the sidebar keep
+  their words. Specs that read a tab's words read its accessible name.
+

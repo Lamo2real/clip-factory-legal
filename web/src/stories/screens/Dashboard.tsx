@@ -48,6 +48,8 @@ import {
   refreshDashboard,
   rowIcon,
   sentenceShown,
+  splitLead,
+  MetaParts,
   StButton,
   StEmpty,
   StError,
@@ -162,15 +164,23 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
         </div>
       ) : (
         <ul className="st-needs-list">
-          {items.map((n, i) => (
+          {items.map((n, i) => {
+            // One short line per row (§105, the Less text rule, as the shell's bar, §79 C7): what is wrong and which
+            // account stay on the row; how to fix it waits in its one How fold, next to the button that does it.
+            const { lead, rest } = sentenceShown(n) ? splitLead(n.sentence) : { lead: "", rest: "" };
+            return (
             <li key={`${n.href}-${n.publishingJobId ?? n.storyId ?? n.platform ?? i}-${i}`} className="st-needs-list__item">
               <span className="st-needs-list__mark" title={n.platform ? PLATFORM_NAME[n.platform] : undefined} aria-hidden="true">
                 <IconTile size={40}>{n.platform ? <PlatformMark platform={n.platform} size={20} /> : <StIcon name={rowIcon(n)} size={20} />}</IconTile>
               </span>
               <p className="st-needs-list__text">
                 <strong className="st-needs-list__title">{needTitle(n, accounts)}</strong>
-                {needCaption(n, accounts) ? <span className="st-reel-cap st-needs-list__who">{needCaption(n, accounts)}</span> : null}
-                {sentenceShown(n) ? <span className="st-needs-list__line">{n.sentence}</span> : null}
+                {needCaption(n, accounts) ? (
+                  <span className="st-reel-cap st-needs-list__who">
+                    <MetaParts text={needCaption(n, accounts)} />
+                  </span>
+                ) : null}
+                {sentenceShown(n) ? <span className="st-needs-list__line">{lead}</span> : null}
               </p>
               {/* One order on every row (§96): Open first, then Try again, and the main fix (Fix it) on the right. The
                   row's one main way is the last; the others are quiet (§101 S14). */}
@@ -197,8 +207,19 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
                 {/* An account problem is fixed on Social accounts first: its way there, on the right. */}
                 {isSocialHref(n.href) ? <StLinkButton href={n.href}>Fix it</StLinkButton> : null}
               </div>
-              {/* A check or a design job keeps its sentence in the row's one fold; a post's or an account's is on the row. */}
-              {sentenceShown(n) ? null : (
+              {/* A check or a design job keeps its sentence in the row's one fold; a post's or an account's first sentence is
+                  on the row, and the rest of it (the how) in a How fold. */}
+              {sentenceShown(n) ? (
+                rest ? (
+                  <details className="st-needs-list__more st-needs-list__how">
+                    <summary className="st-needs-list__sum">
+                      How
+                      <StIcon name="chevron" size={16} />
+                    </summary>
+                    <p className="st-needs-list__why">{rest}</p>
+                  </details>
+                ) : null
+              ) : (
                 <details className="st-needs-list__more">
                   <summary className="st-needs-list__sum">
                     More
@@ -222,7 +243,8 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
                 </div>
               ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </section>

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { stNav } from "../src/stories/nav.ts";
 
 vi.mock("../src/stories/screens/Dashboard.tsx", () => ({ DashboardScreen: () => null }));
-const { NAV_PLAN, shortName } = await import("../src/stories/StoriesApp.tsx");
+const { NAV_PLAN, shortName, tabName } = await import("../src/stories/StoriesApp.tsx");
 
 const FRAME = readFileSync(join(import.meta.dirname, "..", "src", "stories", "styles", "st-frame.css"), "utf8");
 const TOKENS = readFileSync(join(import.meta.dirname, "..", "src", "stories", "styles", "glass-tokens.css"), "utf8");
@@ -62,8 +62,14 @@ describe("every page, in every nav", () => {
     expect(NAV_PLAN.sidebar.map((p) => p.group)).toEqual(["top", "make", "make", "make", "make", "make", "check", "check", "talk", "talk", "own", "own"]);
   });
 
-  it("the phone: Home, Ideas, Make, Review and More with their words, Chat in the round button, the rest in More", () => {
+  // Changed on purpose (§105): the words are the tabs' names for screen readers now, none is drawn on the bar.
+  it("the phone: Home, Ideas, Make, Review and More by name, Chat in the round button, the rest in More", () => {
     expect(NAV_PLAN.tabs).toEqual(["Home", "Ideas", "Make", "Review", "More"]);
+    expect(tabName("Home", "Dashboard")).toBe("Home, Dashboard");
+    expect(tabName("Ideas", "Ideas")).toBe("Ideas");
+    expect(tabName("Make", "Production")).toBe("Make, Production");
+    // More's tiles: one line each, the rail's short word only where the whole name would need two.
+    expect(NAV_PLAN.tiles).toEqual(["Characters", "Vehicles", "Series", "Library", "References", "Social", "Settings"]);
     expect(NAV_PLAN.circle).toBe("Chat");
     expect(NAV_PLAN.more).toEqual(["Characters", "Vehicles", "Series", "Library", "References", "Social accounts", "Settings"]);
     // Dashboard, Ideas, Production and Review are tabs: with Chat and More's seven, nothing is left out.
@@ -80,8 +86,12 @@ describe("every page, in every nav", () => {
 });
 
 describe("the boxes (st-frame.css, glass-tokens.css)", () => {
-  it("the phone bar is 62 tall, 24 px up on an iPhone 17 (its 34 px home bar less 10), 8 px left of Chat's 62 circle", () => {
-    expect(TOKENS).toContain("--st-nav-bar-h: 62px;");
+  // Changed on purpose (§105): icons only, so the bar is Clip Factory's 56 (§103), each tab a 48 px circle 4 px inside it.
+  it("the phone bar is 56 tall, 24 px up on an iPhone 17 (its 34 px home bar less 10), 8 px left of Chat's 56 circle", () => {
+    expect(TOKENS).toContain("--st-nav-bar-h: 56px;");
+    expect(TOKENS).toContain("--st-nav-lens-w: 48px;");
+    expect(TOKENS).toContain("--st-nav-lens-h: 48px;");
+    expect(TOKENS).toContain("--st-bar-room: calc(var(--st-nav-bar-h) + var(--st-nav-bar-bottom) + 32px);");
     expect(TOKENS).toContain("--st-nav-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px));");
     expect(TOKENS).toContain("--st-nav-bar-gap: 8px;");
     const bar = rule(FRAME, '.stories-app[data-st-nav="tabbar"] .st-tabbar');
@@ -98,10 +108,14 @@ describe("the boxes (st-frame.css, glass-tokens.css)", () => {
     expect(FRAME).toMatch(/\.stories-app:where\(:not\(\[data-st-nav="tabbar"\]\)\) :is\(\.st-top, \.st-more\) \{\s*display: none;/);
   });
 
-  it("the tab and rail words are the figures' face at Clips Funded's floor; the dot is the accent, a shape", () => {
-    expect(rule(FRAME, ".st-tabbar__label")).toContain("font-size: var(--st-fs-tab);");
-    expect(rule(FRAME, ".st-tabbar__label")).toContain("font-family: var(--st-font-num);");
+  // Changed on purpose (§105, the owner, 2026-12-16: "remove the text on the navigation bar completely"): the tab bar
+  // draws no words at all; each tab is read by its aria-label. The dots stay the accent.
+  it("the tab bar draws no words; the dot is the accent, a shape; the count is tight sans figures", () => {
+    expect(FRAME).not.toContain(".st-tabbar__label");
+    expect(readFileSync(join(import.meta.dirname, "..", "src", "stories", "StoriesApp.tsx"), "utf8")).not.toContain("st-tabbar__label");
     expect(rule(FRAME, ".st-tabbar__dot")).toContain("background: var(--st-accent);");
+    expect(rule(FRAME, ".st-count")).toContain("font-family: var(--font-shell);");
+    expect(rule(FRAME, ".st-count")).toContain("letter-spacing: 0;");
     expect(rule(FRAME, ".st-rail__dot")).toContain("background: var(--st-accent);");
   });
 });

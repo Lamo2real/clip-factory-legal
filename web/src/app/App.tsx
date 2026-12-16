@@ -460,7 +460,7 @@ function Shell({ held }: { held?: Route }) {
     };
   }, [active]);
   useLayoutEffect(() => {
-    if (!waiting && takePageTop()) window.scrollTo({ top: 0 });
+    if (active && !waiting && takePageTop()) window.scrollTo({ top: 0 });
   });
 
   // Old one-page Settings links (`/settings#skills`, the hooks API's `?account=…`) go to their branch (§15.1).

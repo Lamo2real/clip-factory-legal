@@ -6,7 +6,7 @@
 // click handler (web/src/lib/sound.ts): nothing here plays a tap sound itself. Every sound and calm-motion check here
 // follows Clips Funded's own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
 import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
-import { Component, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
+import { Component, Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
 import { friendlyMessage } from "./api/errors.ts";
 import { A } from "../components/ui.tsx";
 import { Glide } from "../components/Glide.tsx";
@@ -145,6 +145,26 @@ const PATHS = {
 } as const;
 
 export type StIconName = keyof typeof PATHS;
+
+/**
+ * A line of parts joined by " · " ("Clips Funded · @funded.clips", "Pip, Dash · 30 s · Script 1 · 11 Dec") that only
+ * ever wraps between its parts (§105): each part, with the dot after it, holds together, so a narrow phone never shows
+ * a dot or half a date on a line of its own.
+ */
+export function MetaParts({ text }: { text: string }) {
+  const parts = text.split(" · ");
+  if (parts.length < 2) return <>{text}</>;
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          <span className="st-meta-part">{i < parts.length - 1 ? `${part} ·` : part}</span>
+          {i < parts.length - 1 ? " " : null}
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 export function StIcon({ name, size = 22, className = "" }: { name: StIconName; size?: number; className?: string }) {
   return (
@@ -701,7 +721,11 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
             <span className="sr-only">Needs you: </span>
             {needTitle(first, accounts)}
           </strong>
-          {caption ? <span className="st-reel-cap st-needs__who">{caption}</span> : null}
+          {caption ? (
+            <span className="st-reel-cap st-needs__who">
+              <MetaParts text={caption} />
+            </span>
+          ) : null}
         </p>
         {folded ? (
           <>
