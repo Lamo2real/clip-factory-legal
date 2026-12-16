@@ -891,7 +891,7 @@ export function HelpPanel({
 
   /** Copies the help code; false when the clipboard said no (the toast then shows the code instead). */
   async function copyCode(code: string): Promise<boolean> {
-    if (await copyText(code)) {
+    if (await copyText(code, { apiOnly: true })) {
       toast.success(COPIED_TEXT);
       return true;
     }

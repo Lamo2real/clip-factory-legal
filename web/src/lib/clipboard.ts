@@ -7,16 +7,21 @@ import { useAction } from "./motion.ts";
 /** How long "Copied!" (or "Selected: copy it") shows before the button says Copy again. */
 export const COPIED_MS = 2400;
 
-/** Copies text. Tries the Clipboard API, then a hidden select-all + copy, which needs no permission. */
-export async function copyText(text: string): Promise<boolean> {
+/**
+ * Copies text. Tries the Clipboard API, then (unless `apiOnly`) a hidden select-all + copy, which needs no permission.
+ * Ask and Help use `apiOnly`: when the clipboard says no they show the words instead, which reads better than a copy
+ * the owner cannot see happen.
+ */
+export async function copyText(text: string, { apiOnly = false }: { apiOnly?: boolean } = {}): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
       return true;
     }
   } catch {
-    /* fall through to the old way */
+    if (apiOnly) return false;
   }
+  if (apiOnly) return false;
   try {
     const area = document.createElement("textarea");
     area.value = text;

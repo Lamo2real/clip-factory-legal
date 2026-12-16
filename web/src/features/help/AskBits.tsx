@@ -97,7 +97,7 @@ export function CopyButton({ text, label, className = "" }: { text: string; labe
       data-act="copy"
       onClick={() => {
         act.play();
-        watchResult(copyText(text), () => act.fail({ sound: false }));
+        watchResult(copyText(text, { apiOnly: true }), () => act.fail({ sound: false }));
       }}
     >
       <ActGlyph act={act}>
