@@ -82,7 +82,8 @@ async function checkLine(page: Page, route: string) {
   };
   if (t.sidebar !== null) near(t.sidebar, t.line, "menu");
   if (t.topbar !== null) near(t.topbar, t.line + t.todoTop, "top bar");
-  near(t.todo, t.line, "setup list");
+  // On Home the list is the slate card in the page's own flow (§100.4), not a column up at the top line.
+  if (t.mode !== "slate") near(t.todo, t.line, "setup list");
   // The page (and the folders beside it) start on the line, or one pill strip below it while the pill shows.
   const pageLine = t.mode === "pill" ? t.line + t.todoTop : t.line;
   if (t.topbar === null) near(t.first, pageLine, "page");

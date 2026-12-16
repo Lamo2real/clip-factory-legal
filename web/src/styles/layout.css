@@ -246,6 +246,8 @@ html[data-titlebar="overlay"] .titlebar-drag {
   position: relative;
   display: grid;
   place-items: center;
+  /* Wide enough for Review's count at the icon's corner, so nothing pokes out of the box (the fit checks). */
+  min-width: 36px;
 }
 /* The tab's word: the mono face on the text floor, sentence case. It may run a little into the cell's air at 320 px,
    never cut ("Library" is about 50 px). */
@@ -291,7 +293,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
 }
 .tabbar__item .badge {
   top: -6px;
-  right: -12px;
+  right: 0;
   font-family: var(--font-num);
 }
 .tabbar__item:focus-visible {

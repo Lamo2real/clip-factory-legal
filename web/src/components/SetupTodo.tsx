@@ -501,13 +501,13 @@ function SetupSlate({ next, finished, total, onSkip, children }: { next: TodoRow
   const [now, of] = stepPair(step, total).split("/");
   return (
     <>
-      {/* Its label counts as words for Ask's launcher, so the launcher never rests on "Set up posting" (it fades in
-          place, §19.8); at 1440 × 900 the slate's top sits right at the launcher's home spot. */}
-      <div className="setup-slate__top" data-help-dodge-text="">
-        <StepDots total={total} step={finished + 1} name={name ? `Set up ${name}` : undefined} />
+      {/* The label leads and the dots follow, so the right end of the top row is empty and Ask's launcher (at 1440 x 900
+          the slate's top sits right at its home spot) never rests on words or a control. */}
+      <div className="setup-slate__top">
         <h2 className="setup-slate__label" id="setup-slate-title">
           Set up posting
         </h2>
+        <StepDots total={total} step={finished + 1} name={name ? `Set up ${name}` : undefined} />
       </div>
       <div className="setup-slate__head">
         <span className="setup-slate__num" aria-hidden="true">

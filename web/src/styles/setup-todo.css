@@ -705,7 +705,7 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-slate__top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--g3);
 }
 .setup-slate__label,

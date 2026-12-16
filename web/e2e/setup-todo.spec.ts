@@ -62,6 +62,9 @@ async function coveredControls(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const todo = document.querySelector<HTMLElement>(".setup-todo");
     if (!todo || Number(getComputedStyle(todo).opacity) === 0) return [];
+    // Home's slate card is a card in the page's own flow (§100.4): it scrolls with the page, so it covers nothing the
+    // page has not placed (Ask's launcher floats over any page's content and dodges by its own rules, §19.8).
+    if (todo.dataset.mode === "slate") return [];
     const bar = document.querySelector<HTMLElement>(".setup-todo-bar");
     if (bar?.classList.contains("is-scrolled")) return [];
     // At the top of the page the strip's bar is clear and takes no taps (from 940 px the page's first row shares it
