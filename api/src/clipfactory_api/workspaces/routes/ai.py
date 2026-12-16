@@ -1,9 +1,9 @@
-"""Lamo Stories' AI configuration, agents, skills, chat, memory, references, onboarding, usage, provider keys and
+"""Clips Funded's AI configuration, agents, skills, chat, memory, references, onboarding, usage, provider keys and
 storage routes (docs/CONTRACTS.md §45.5, §45.25–§45.31, §45.33).
 
 Every route is marked **S**: a ``clips`` id answers 409 and an id that is not the caller's answers 404, before the
 body is read. Keys are built from the JWT's ``sub`` and the path's workspace id only; every item read is checked
-again with ``guard.owned``. Served only by Lamo Stories' own Lambda (``workspaces/http.py``); nothing here imports
+again with ``guard.owned``. Served only by Clips Funded's own Lambda (``workspaces/http.py``); nothing here imports
 Clip Factory's route modules, calls Clip Factory's agent runtime or reads Clip Factory's models, skills, conversations
 or tokens.
 """

@@ -2,7 +2,7 @@
 §6F: "Media storage. Reference-video storage. Asset retention.").
 
 ``POST /v1/workspaces/{ws}/storage/cleanup`` → ``{ removed: { files, bytes } }`` applies the workspace's keep
-settings at once (Lamo Stories' agent applies them after each job too):
+settings at once (Clips Funded's agent applies them after each job too):
 
 * ``production.keepReferences``: ``all`` keeps everything; ``study_only`` deletes a reference video's file and its
   frames once its study is written and keeps the study; ``days_30`` / ``days_90`` delete the file and frames of a
@@ -42,7 +42,7 @@ MAX_FILES: Final = 200  # S3 deletes and ASSET# row deletes per call: well insid
 DAYS: Final = {"days_30": 30, "days_90": 90}
 STORY_KINDS: Final = ("storyboard", "scene_still", "scene_clip", "audio", "captions", "final_video", "cover", "video")
 CLEARABLE_REFS: Final = ("ready", "analyzed", "failed")
-# A reference video whose file was cleared (§45.34, §45.35 D9). Lamo Stories' agent writes ``fileRemovedAt`` and
+# A reference video whose file was cleared (§45.34, §45.35 D9). Clips Funded's agent writes ``fileRemovedAt`` and
 # ``note`` after each job; this module writes the same. ``sourceRemovedAt`` (the API's earlier name) is still read.
 REMOVED_MARK: Final = "fileRemovedAt"
 REMOVED_MARKS: Final = (REMOVED_MARK, "sourceRemovedAt")
@@ -73,7 +73,7 @@ def inside(user_id: str, workspace_id: str, key: Any) -> bool:
 
 
 def file_removed(item: Mapping[str, Any]) -> bool:
-    """Whether a reference video's file was cleared by a keep setting (by this API or by Lamo Stories' agent)."""
+    """Whether a reference video's file was cleared by a keep setting (by this API or by Clips Funded's agent)."""
     return any(item.get(mark) for mark in REMOVED_MARKS)
 
 

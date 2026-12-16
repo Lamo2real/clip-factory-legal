@@ -1,6 +1,6 @@
-"""Lamo Stories' own configuration files (``stories/config``), never Clip Factory's ``config/`` (CONTRACTS §45.24).
+"""Clips Funded's own configuration files (``stories/config``), never Clip Factory's ``config/`` (CONTRACTS §45.24).
 
-In the Lambda zip they are package data (``clipfactory_api/stories_config/`` and the built-in Lamo Stories skills in
+In the Lambda zip they are package data (``clipfactory_api/stories_config/`` and the built-in Clips Funded skills in
 ``clipfactory_api/stories_skills/``, bundled and validated by ``build_lambda.py``); in the repository and in tests they
 are read from ``stories/config`` and ``stories/skills``.
 """
@@ -27,7 +27,7 @@ def config_dir() -> Path:
 
 
 def skills_dir() -> Path:
-    """The built-in Lamo Stories skills (``stories/skills/<name>/SKILL.md``); Clip Factory's ``skills/`` never."""
+    """The built-in Clips Funded skills (``stories/skills/<name>/SKILL.md``); Clip Factory's ``skills/`` never."""
     return _PACKAGED_SKILLS if _PACKAGED_SKILLS.is_dir() else _REPO_SKILLS
 
 
@@ -48,7 +48,7 @@ def workspace_defaults() -> dict[str, Any]:
 
 
 def models() -> list[dict[str, Any]]:
-    """The reasoning models Lamo Stories may use (``stories/config/models.json``)."""
+    """The reasoning models Clips Funded may use (``stories/config/models.json``)."""
     return [dict(m) for m in load("models.json").get("models") or [] if isinstance(m, dict)]
 
 

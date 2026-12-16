@@ -29,7 +29,7 @@ model to null. The agent reads the workspace's pick per job (never a cached proc
 **The owner's own maker models** (G2): ``MAKERDEF#{key}`` items, ``PUT`` / ``DELETE
 /v1/workspaces/{ws}/makers/models/{key}``: a key ``^custom-[a-z0-9-]{1,40}$`` (never a bundled key, never an added
 reasoning model's key), at most ``MAX_PER_KIND`` per kind, ``409`` on delete while Settings › Video picks it. Where
-it runs (G4), and only what Lamo Stories' agent can call is accepted: pictures on ``bedrock`` (a ``stability.*`` or
+it runs (G4), and only what Clips Funded's agent can call is accepted: pictures on ``bedrock`` (a ``stability.*`` or
 ``amazon.titan-image*`` model, also as a cross-Region profile id or an ARN) or ``openai_compatible`` (``POST
 {baseUrl}/images/generations``); video on ``bedrock`` only (a ``luma.*`` model); sound on ``elevenlabs`` only, and
 only its sound-effect (``eleven_text_to_sound*``) and music (``music_*``) models, never its text-to-speech. Amazon
@@ -76,7 +76,7 @@ MAKERS: Final = {
 # The one-tap replacement of an ended maker (G7): never switched to by itself.
 REPLACEMENT: Final = {"nova-canvas": "stability", "nova-reel": "luma-ray"}
 # Where a maker model of each kind may run (G4). Anthropic's API makes text only; an OpenAI-compatible sound API
-# speaks words, which Lamo Stories never adds (G3); video makers are Bedrock only.
+# speaks words, which Clips Funded never adds (G3); video makers are Bedrock only.
 KIND_HOSTS: Final = {
     "image": (hosts.BEDROCK, hosts.OPENAI_COMPATIBLE),
     "video": (hosts.BEDROCK,),
@@ -89,7 +89,7 @@ BEDROCK_PICTURE: Final = re.compile(r"^(?:stability\.|amazon\.titan-image)")
 BEDROCK_VIDEO: Final = re.compile(r"^luma\.")
 # Model families Amazon ended (G7): never added as an own model, whatever version or spelling.
 ENDED_FAMILIES: Final = re.compile(r"^amazon\.nova-(?:canvas|reel)")
-# ElevenLabs makes sound effects and music for Lamo Stories, never a voice (G3, G7).
+# ElevenLabs makes sound effects and music for Clips Funded, never a voice (G3, G7).
 ELEVENLABS_SOUND: Final = re.compile(r"^(?:eleven_text_to_sound|music_)")
 KIND_WORD: Final = {"image": "picture", "video": "video", "audio": "sound"}
 MAX_PER_KIND: Final = 20
@@ -245,7 +245,7 @@ def ended_line(m: Mapping[str, Any]) -> str:
 
 def ended_sentence(m: Mapping[str, Any]) -> str:
     """What a pick of an ended model or maker is refused with, before any call (G7): "Amazon Nova Canvas was ended by
-    Amazon on 30 Sep 2026. Pick another picture maker in Lamo Stories › Settings › Video." """
+    Amazon on 30 Sep 2026. Pick another picture maker in Clips Funded › Settings › Video." """
     word = KIND_WORD.get(str(m.get("kind")), "picture")
     return (
         f"{m.get('label')} was ended by {m.get('provider') or 'its maker'} on {ended_day(m.get('ended'))}. "

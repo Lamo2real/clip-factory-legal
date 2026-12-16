@@ -51,7 +51,7 @@ export type Route =
   | { name: "get_app" }
   /** Mock (e2e) mode only: one button per action motion kind (docs/CONTRACTS.md §20.10). Never in a real build. */
   | { name: "motion_gallery" }
-  /** Lamo Stories (docs/CONTRACTS.md §45.16): every /stories path, only while Lamo Stories is switched on. */
+  /** Clips Funded (docs/CONTRACTS.md §45.16): every /stories path, only while Clips Funded is switched on. */
   | { name: "stories"; page: StoriesPage }
   | { name: "not_found" };
 

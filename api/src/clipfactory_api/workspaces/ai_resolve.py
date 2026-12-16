@@ -1,4 +1,4 @@
-"""Which model and reasoning effort a Lamo Stories call uses (docs/CONTRACTS.md §45.25, ADR-77).
+"""Which model and reasoning effort a Clips Funded call uses (docs/CONTRACTS.md §45.25, ADR-77).
 
 The API's copy of the one resolver: the agent's ``lamostories_agent.models.resolve`` implements the same rules and
 both pass every case of ``stories/config/resolve-cases.json``. Precedence, strongest first, with model and effort
@@ -170,7 +170,7 @@ def bundled_keys() -> set[str]:
 
 
 def models() -> list[dict[str, Any]]:
-    """The reasoning models Lamo Stories may use: the file's, in its order, then the workspace's added ones (a key
+    """The reasoning models Clips Funded may use: the file's, in its order, then the workspace's added ones (a key
     the file has already is never replaced)."""
     listed = bundled_models()
     keys = {str(m.get("key")) for m in listed}

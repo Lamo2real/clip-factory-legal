@@ -1,5 +1,5 @@
 """``/v1/workspaces`` routes (docs/CONTRACTS.md §45.5): core (builder A), series (§45.44), video drafts (§45.47), vehicle drafts, engine sounds (§45.54), AI and the creative tools
-(builder A2), social and publishing (builder B), and My Mac posts TikTok (§47.10). Served only by Lamo Stories' own
+(builder A2), social and publishing (builder B), and My Mac posts TikTok (§47.10). Served only by Clips Funded's own
 Lambda (``workspaces/http.py``). This package lives outside Clip Factory's ``routes`` package, so importing it never
 loads Clip Factory's route table.
 """

@@ -49,29 +49,14 @@ import { ProgressRing } from "./ProgressRing.tsx";
 import { trapTab } from "./Sheet.tsx";
 import { SkipConfirm } from "./SkipConfirm.tsx";
 import { Button, LinkButton } from "./ui.tsx";
+import { local } from "../lib/storage.ts";
 
 /** How long the "All set!" card takes to slide away. */
 const LEAVE_MS = 520;
 /** The "All set!" card is half lifted when its tick starts to draw (the confetti follows the tick). */
 const DONE_TICK_AT = DRAW_TOKENS["--dur-lift"] * 0.5;
 
-const store = {
-  get(key: string): string | null {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key: string, value: string | null) {
-    try {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    } catch {
-      /* private mode: this device forgets */
-    }
-  },
-};
+const store = local;
 
 type Phase = "list" | "celebrate" | "leaving" | "gone";
 

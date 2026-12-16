@@ -1,4 +1,4 @@
-"""Lamo Stories' first-time setup (docs/CONTRACTS.md §45.3 ``ONBOARD``, §45.5, §45.6 ``Onboarding``, §45.29,
+"""Clips Funded's first-time setup (docs/CONTRACTS.md §45.3 ``ONBOARD``, §45.5, §45.6 ``Onboarding``, §45.29,
 §45.33, §45.34).
 
 Eleven steps; any can be skipped and done later, and making videos never waits for them. Done states come from the
@@ -12,7 +12,7 @@ real state and cannot be ticked by hand (§45.34 "Setup steps 1–3", "Onboardin
 * step 4 when ``PATCH …/workspaces/{ws}`` saved ``configuration.providers`` (``providersPickedAt``, even unchanged:
   keeping the built-in animator is a pick too) or a maker other than the built-in default is picked; a picture or
   video maker Amazon ended (Nova Canvas, Nova Reel, §45.37 G7) is never a pick and makes the step one to do again;
-* steps 6–10 when that platform's own Lamo Stories account is ``connected`` as the Social accounts page shows it
+* steps 6–10 when that platform's own Clips Funded account is ``connected`` as the Social accounts page shows it
   (``social.accounts_shown``, settled the same way, round 5 E3): Clip Factory's own account (``same_as_clips``) is
   not, since nothing can be posted there, so the step stays to do with a line saying why; an account whose chosen
   app's keys changed (``needs_reconnect``) is not either. A stored ``connected`` whose account is Clip Factory's own

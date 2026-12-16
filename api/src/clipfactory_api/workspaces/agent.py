@@ -1,4 +1,4 @@
-"""Starts, cancels and stops work on **Lamo Stories' own** AgentCore runtime (docs/CONTRACTS.md §45.5, §45.11.1).
+"""Starts, cancels and stops work on **Clips Funded's own** AgentCore runtime (docs/CONTRACTS.md §45.5, §45.11.1).
 
 Only ``cf_prod_story_agent`` is ever called: its ARN comes from ``STORIES_AGENT_RUNTIME_ARN`` (never Clip Factory's
 ``AGENT_RUNTIME_ARN``), and this module does not import Clip Factory's ``agent_client`` (which stays byte-identical),
@@ -306,7 +306,7 @@ def _read(stream: Any) -> bytes:
 
 
 def from_env() -> StoryAgent | None:
-    """None (Lamo Stories' agent is not switched on) until ``STORIES_AGENT_RUNTIME_ARN`` is set; the client is made
+    """None (Clips Funded's agent is not switched on) until ``STORIES_AGENT_RUNTIME_ARN`` is set; the client is made
     on first use."""
     arn = os.environ.get(ENV_ARN, "")
     if not arn:

@@ -53,7 +53,7 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   const [client, setClient] = useState<HelpClient | null>(given ?? null);
   // The conversation and the open panel live in Ask's memory (askMemory.tsx), in memory only (§19.2, §19.8), so
   // closing the panel (on phones, an answer button closes it) and opening it again shows the last answer, and so
-  // does switching to Lamo Stories and back (§45.16.1). Start over clears it; nothing is ever stored.
+  // does switching to Clips Funded and back (§45.16.1). Start over clears it; nothing is ever stored.
   const { chat, dispatch, generation, open, setOpen } = useAskMemory();
   const [panel, setPanel] = useState<PanelModule | null>(() => panelHere);
   useEffect(() => {

@@ -1,4 +1,4 @@
-"""Lamo Stories' own skills (docs/CONTRACTS.md §45.3 ``SKILL#``, §45.4, §45.5, §45.6 ``Skill``, §45.26, ADR-78).
+"""Clips Funded's own skills (docs/CONTRACTS.md §45.3 ``SKILL#``, §45.4, §45.5, §45.6 ``Skill``, §45.26, ADR-78).
 
 Two kinds:
 

@@ -1,6 +1,6 @@
-"""Lamo Stories' own social connections (docs/CONTRACTS.md §45.13, §45.30, ADR-72, ADR-79).
+"""Clips Funded's own social connections (docs/CONTRACTS.md §45.13, §45.30, ADR-72, ADR-79).
 
-* The **developer app** per platform is the owner's explicit choice (``workspaces.apps``): Lamo Stories' own
+* The **developer app** per platform is the owner's explicit choice (``workspaces.apps``): Clips Funded's own
   (always for Facebook and Instagram) or, for YouTube, TikTok and X, Clip Factory's. The choice, the masked hints of
   own keys and the last Check it live on ``SOCIAL#{platform}`` as ``app``; own keys only in
   ``cf-prod/workspaces/{ws}/{platform}/app``. Connect refuses with a plain sentence until a choice is made and its
@@ -9,9 +9,9 @@
 * The **workspace state** ``w1.{workspaceId}.{nonce}.{exp}.{sig}`` with ``sig = b64url(HMAC_SHA256(stateKey, "w1|" +
   platform + "|" + workspaceId + "|" + nonce + "|" + exp))``: the same key and 10 minutes as Clip Factory's ``v1.``
   states (§17.4), PKCE from the nonce as today. ``oauth.state.verify`` rejects it. Its item is
-  ``OAUTH#ws.{nonce}``/``STATE`` (Lamo Stories' own key prefix) with the user, workspace, account, the app choice and
+  ``OAUTH#ws.{nonce}``/``STATE`` (Clips Funded's own key prefix) with the user, workspace, account, the app choice and
   the redirect URI of that choice (Clip Factory's app: its registered hooks URI, whose callback forwards ``w1.``
-  states to Lamo Stories' own; Lamo Stories' own app: ``{STORIES_OAUTH_CALLBACK}/{platform}/callback``).
+  states to Clips Funded's own; Clips Funded's own app: ``{STORIES_OAUTH_CALLBACK}/{platform}/callback``).
 * ``SOCIAL#{platform}`` in the workspace partition holds only the public identity, the status, the scopes, the app
   choice and ``lastCheckedAt`` (set when a connect finishes and by Check); the token is
   ``cf-prod/workspaces/{workspaceId}/{platform}/token`` (``workspaces.secrets``).
@@ -20,14 +20,14 @@
   the platform gives matches Clip Factory's ``ACCOUNT#{platform}`` (``same_account``): YouTube the channel id,
   Facebook the Page id, Instagram the account id or the username, TikTok the open id (equal only on the shared app)
   or the username, X the user id or the handle. It is refused at connect (``same_as_clips``, "This is Clip Factory's
-  own account. …") and before every upload; when Clip Factory connects it later, Lamo Stories' connection is blocked
+  own account. …") and before every upload; when Clip Factory connects it later, Clips Funded's connection is blocked
   from posting (``clips_now``, "This is Clip Factory's account now. …"). Both are **sticky**: the identities found
-  to be Clip Factory's are kept on Lamo Stories' own ``SOCIAL#`` (``clipsMatched``, ids and usernames, kept across
+  to be Clip Factory's are kept on Clips Funded's own ``SOCIAL#`` (``clipsMatched``, ids and usernames, kept across
   connects and disconnects) and refused from then on, also once Clip Factory disconnects that account or its app keys
   change (its ``ACCOUNT#`` then reads ``not_connected`` with no id); only a connect of a different account clears the
   status. A connect that turns out to be Clip Factory's account stores no token at all (the old one is deleted too).
   There is no way to share an account: a stored ``sharedWithClips`` from before is ignored and cleared. TikTok gives each developer app its own ``open_id``,
-  so with Lamo Stories' own TikTok app only the username can match: when either side has none, the account says so
+  so with Clips Funded's own TikTok app only the username can match: when either side has none, the account says so
   (``clips_unknown``) and its first post waits for the owner's word that it is a different account.
 * One own Meta app serves Instagram and Facebook: its keys are saved, changed and deleted for both at once.
 * Nothing here writes ``ACCOUNT#``, ``SETUP#`` or a ``cf-prod/platforms/*`` secret, reads a Clip Factory token,
@@ -84,7 +84,7 @@ TIKTOK_UNSURE: Final = (
     "Clips Funded cannot tell if this is Clip Factory's TikTok, because TikTok gives each app its own id. "
     "Before the first post, Clips Funded shows you the account to check."
 )
-# The only attributes of Clip Factory's ACCOUNT# items Lamo Stories may read (§45.15, §45.37 G8 b: an
+# The only attributes of Clip Factory's ACCOUNT# items Clips Funded may read (§45.15, §45.37 G8 b: an
 # attribute-limited GetItem). ``accountId`` is the channel, Page, Instagram, TikTok (open id) or X user id;
 # ``handle`` the username ("@name") where the platform has one.
 CLIPS_ACCOUNT_ATTRIBUTES: Final = ("pk", "sk", "platform", "status", "accountId", "handle")
@@ -103,7 +103,7 @@ SAME_AT_CONNECT: Final = (
 SAME_LATER: Final = "This is Clip Factory's account now. Connect a different account made for Clips Funded."
 OWN_ACCOUNT: Final = "Use a new account made for Clips Funded, not Clip Factory's."
 SHARED_APP_FIRST: Final = "Clip Factory's posts always go first. Clips Funded uses what's left."
-# Identities once found to be Clip Factory's own, on Lamo Stories' own SOCIAL# (§45.37 G8, sticky): never
+# Identities once found to be Clip Factory's own, on Clips Funded's own SOCIAL# (§45.37 G8, sticky): never
 # Clip Factory's item, never cleared by a read, kept across connects and disconnects (at most MATCHED_MAX of each).
 MATCHED: Final = "clipsMatched"
 MATCHED_MAX: Final = 20
@@ -155,7 +155,7 @@ def same_account(platform: str, account: Mapping[str, Any], clips: ClipsAccount 
 
 
 def remembered(item: Mapping[str, Any] | None) -> tuple[list[str], list[str]]:
-    """The ids and usernames Lamo Stories' ``SOCIAL#`` remembers as Clip Factory's own (``clipsMatched``)."""
+    """The ids and usernames Clips Funded's ``SOCIAL#`` remembers as Clip Factory's own (``clipsMatched``)."""
     raw = (item or {}).get(MATCHED)
     if not isinstance(raw, Mapping):
         return [], []
@@ -165,7 +165,7 @@ def remembered(item: Mapping[str, Any] | None) -> tuple[list[str], list[str]]:
 
 
 def known_clips(platform: str, account: Mapping[str, Any], item: Mapping[str, Any] | None) -> bool:
-    """True when an identity of ``account`` is one ``item`` (Lamo Stories' own ``SOCIAL#``) remembers as Clip
+    """True when an identity of ``account`` is one ``item`` (Clips Funded's own ``SOCIAL#``) remembers as Clip
     Factory's: refused even when Clip Factory's ``ACCOUNT#`` no longer names it (§45.37 G8, sticky)."""
     ids, names = remembered(item)
     if not ids and not names:
@@ -217,8 +217,8 @@ def keys_changed_sentence(platform: str) -> str:
 
 
 def clips_unknown(platform: str, account: Mapping[str, Any], choice: str | None, clips: ClipsAccount | str) -> bool:
-    """True while Lamo Stories cannot tell if this account is Clip Factory's own (§45.13.4, §45.37 G8 b). TikTok
-    gives every developer app its own ``open_id`` for the same person, so with Lamo Stories' own TikTok app the ids
+    """True while Clips Funded cannot tell if this account is Clip Factory's own (§45.13.4, §45.37 G8 b). TikTok
+    gives every developer app its own ``open_id`` for the same person, so with Clips Funded's own TikTok app the ids
     never match, even for Clip Factory's own account; the usernames then decide. Only when either side has no
     username, while Clip Factory has a TikTok, the owner says once, on the publish sheet, that this is a different
     account (``confirmAccount``, stored as ``notClipsConfirmed`` with the identity it was said for; every connect
@@ -385,7 +385,7 @@ def account_item(store: db.Store, user_id: str, workspace_id: str, platform: str
 
 def clips_account(store: db.Store, user_id: str, platform: str) -> Item | None:
     """Clip Factory's ``ACCOUNT#{platform}``: read only, and only its six comparable attributes (an
-    attribute-limited GetItem, the one read of a Clip Factory item that Lamo Stories' roles allow, §45.15, §45.37
+    attribute-limited GetItem, the one read of a Clip Factory item that Clips Funded's roles allow, §45.15, §45.37
     G8 b)."""
     names = {f"#a{i}": name for i, name in enumerate(CLIPS_ACCOUNT_ATTRIBUTES)}
     table: Any = store._table
@@ -533,7 +533,7 @@ def record_result(
 
 @dataclass(frozen=True)
 class Scope:
-    """One owner's one Lamo Stories workspace: every key and secret name below is built from these checked ids."""
+    """One owner's one Clips Funded workspace: every key and secret name below is built from these checked ids."""
 
     store: db.Store
     secrets: WorkspaceSecrets
@@ -618,8 +618,8 @@ def public_account(
     with other keys is ``needs_reconnect``, its ``warning`` "The {Platform} app keys changed. Connect again.".
     ``clips`` is Clip Factory's account on this platform when the caller read it: an account that is Clip Factory's
     own, now or as remembered (``clipsMatched``), is ``same_as_clips`` (``SAME_AT_CONNECT``; ``clips_now`` and
-    ``SAME_LATER`` when Clip Factory connected it after Lamo Stories did). That is sticky: a stored ``same_as_clips``
-    never turns back into ``connected`` here, whatever Clip Factory's ``ACCOUNT#`` says now. A TikTok that Lamo Stories cannot tell apart from it (``clips_unknown``) has
+    ``SAME_LATER`` when Clip Factory connected it after Clips Funded did). That is sticky: a stored ``same_as_clips``
+    never turns back into ``connected`` here, whatever Clip Factory's ``ACCOUNT#`` says now. A TikTok that Clips Funded cannot tell apart from it (``clips_unknown``) has
     ``reason`` ``clips_unknown`` and the ``TIKTOK_UNSURE`` warning. ``sharedWithClips`` is always false (§45.37 G8)."""
     if isinstance(clips, str):
         clips = ClipsAccount(account_id=clips)
@@ -693,7 +693,7 @@ def _text(value: Any) -> str | None:
 
 def clips_destinations(store: db.Store, user_id: str) -> list[Item]:
     """Clip Factory's destination per platform: whether it has one, never ids or tokens (``ClipsDestination``).
-    ``name`` stays null: the one read of ``ACCOUNT#`` Lamo Stories may make has no name in it (§45.15)."""
+    ``name`` stays null: the one read of ``ACCOUNT#`` Clips Funded may make has no name in it (§45.15)."""
     out: list[Item] = []
     for platform in ws.PLATFORMS:
         found = clips_account(store, user_id, platform) or {}
@@ -1015,7 +1015,7 @@ def save_connected(scope: Scope, platform: str, linked: Linked, *, app_client_id
     """The workspace token secret first, then ``SOCIAL#{platform}``: ``connected``, or ``same_as_clips`` when any of
     its identities (the account's and the username inside its token) is Clip Factory's own, now or as remembered
     (§45.37 G8: it can never post). Clip Factory's account gets **no** token here: the workspace token secret is
-    deleted instead (Lamo Stories' own, never Clip Factory's), and its identities are remembered (``clipsMatched``).
+    deleted instead (Clips Funded's own, never Clip Factory's), and its identities are remembered (``clipsMatched``).
     Clears ``sharedWithClips`` and ``sharedExternalAccountId`` (every connect and choose does) and sets
     ``lastCheckedAt``."""
     identity = str(linked.account.get("accountId") or "")
@@ -1306,7 +1306,7 @@ def _save_own(
 
 
 def delete_app(scope: Scope, platform: str, now: datetime) -> None:
-    """``DELETE …/social/{platform}/app``: Lamo Stories' own app keys only (Clip Factory's are never touched). When
+    """``DELETE …/social/{platform}/app``: Clips Funded's own app keys only (Clip Factory's are never touched). When
     they were the chosen app, the account is disconnected first and no app is chosen any more. The own Meta app is
     one app: deleting it on Instagram or Facebook deletes it for both (``app_platforms``)."""
     for each in app_platforms(platform):
@@ -1325,7 +1325,7 @@ def delete_app(scope: Scope, platform: str, now: datetime) -> None:
 
 
 def check_app(scope: Scope, env: OAuthEnv, platform: str, now: datetime, *, base: str | None = None) -> Item:
-    """``POST …/social/{platform}/app/check``: Check it (§17.4's checks) on Lamo Stories' own app keys, with its own
+    """``POST …/social/{platform}/app/check``: Check it (§17.4's checks) on Clips Funded's own app keys, with its own
     redirect URI: the keys first, then, when the account is connected with this app, its token (``check``: the same
     live profile call as Check now, which also sets ``lastCheckedAt``), as ``KeyCheck.account`` (``ok`` | ``dead`` |
     ``none``). The result is kept on ``SOCIAL#.app.check``."""
@@ -1352,7 +1352,7 @@ def check_app(scope: Scope, env: OAuthEnv, platform: str, now: datetime, *, base
 def _check_own_account(
     scope: Scope, env: OAuthEnv, platform: str, *, client_id: str, item: Mapping[str, Any], now: datetime
 ) -> Item:
-    """§17.4's account part of Check it, for the account connected with Lamo Stories' own app."""
+    """§17.4's account part of Check it, for the account connected with Clips Funded's own app."""
     dead: Item = {"ok": False, "code": "token_dead", "account": "dead"}
     if item.get("appClientId") != client_id:  # connected with other keys: they can never post again
         scope.mark(platform, now, connectionStatus="needs_reconnect", reason="keys_changed")

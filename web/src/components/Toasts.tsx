@@ -521,7 +521,7 @@ function useHost(): ToastHost {
 }
 
 /**
- * One app's toasts while the shell hosts two (Clip Factory and Lamo Stories, docs/CONTRACTS.md §45.38): a toast its
+ * One app's toasts while the shell hosts two (Clip Factory and Clips Funded, docs/CONTRACTS.md §45.38): a toast its
  * app raises while it is hidden (a request that finished behind the other app) waits until that app is on screen
  * again, and is dropped when it is older by then than its own time on screen; the app's own error sound plays instead
  * of the shell's. A toast of its own still up when the app goes behind the other one leaves the screen with it, and
@@ -602,7 +602,7 @@ export function ToastScope({
 /**
  * A toaster for an app's code that sits outside its pane (Clip Factory's session, above both apps): while
  * `onScreen()` is false its toasts wait, as a ToastScope's do, and show once that app's scope is on screen again.
- * While `onScreen()` is true (always, while Lamo Stories is switched off) it is exactly useToast().
+ * While `onScreen()` is true (always, while Clips Funded is switched off) it is exactly useToast().
  */
 export function useToastWhen(onScreen: () => boolean): Toaster {
   const root = useToast();

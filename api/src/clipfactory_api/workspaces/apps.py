@@ -1,15 +1,15 @@
-"""Which developer app (OAuth client) Lamo Stories uses on each platform (docs/CONTRACTS.md §45.30, ADR-79).
+"""Which developer app (OAuth client) Clips Funded uses on each platform (docs/CONTRACTS.md §45.30, ADR-79).
 
 The owner picks, per platform and before the first Connect, and the choice is stored on ``SOCIAL#{platform}`` as
 ``app.choice``:
 
-* ``own``: Lamo Stories' own developer app, its keys in ``cf-prod/workspaces/{ws}/{platform}/app`` (always for
+* ``own``: Clips Funded's own developer app, its keys in ``cf-prod/workspaces/{ws}/{platform}/app`` (always for
   Facebook and Instagram: re-authorizing Clip Factory's Meta app would change Clip Factory's grant). Its redirect URI
-  is Lamo Stories' own callback, ``{STORIES_OAUTH_CALLBACK}/{platform}/callback``, and its quotas are its own: the
+  is Clips Funded's own callback, ``{STORIES_OAUTH_CALLBACK}/{platform}/callback``, and its quotas are its own: the
   rate counters ``RATE#WS#{ws}#{platform}`` and the workspace's ``xMonthlyLimitUsd``;
 * ``clips`` (YouTube, TikTok and X only): Clip Factory's app, ``cf-prod/platforms/{platform}/app``, read only, with
   its registered redirect URI (Clip Factory's callback forwards the ``w1.`` state, §45.13.3). Its limits are shared,
-  protected (§45.37 G6): Clip Factory's posts always go first, and Lamo Stories counts only in its own items and uses
+  protected (§45.37 G6): Clip Factory's posts always go first, and Clips Funded counts only in its own items and uses
   only what Clip Factory's reserve leaves (``workspaces.shared_room``), never writing ``RATE#{platform}``. Lamo
   Stories still gets its own authorization and tokens, for a different account than Clip Factory's (G8).
 
@@ -39,11 +39,11 @@ Item = dict[str, Any]
 
 OWN: Final = "own"
 CLIPS: Final = "clips"
-CALLBACK_ENV: Final = "STORIES_OAUTH_CALLBACK"  # Lamo Stories' callback base: {apiUrl}/v1/stories-oauth
+CALLBACK_ENV: Final = "STORIES_OAUTH_CALLBACK"  # Clips Funded's callback base: {apiUrl}/v1/stories-oauth
 
 
 def choices(platform: str) -> tuple[str, ...]:
-    """The choices a platform offers: Facebook and Instagram only ever Lamo Stories' own app."""
+    """The choices a platform offers: Facebook and Instagram only ever Clips Funded's own app."""
     return (OWN, CLIPS) if platform in ws.SHARED_APP_PLATFORMS else (OWN,)
 
 
@@ -154,14 +154,14 @@ def app_keys(
 
 
 def callback_base() -> str:
-    """Lamo Stories' own callback base (``STORIES_OAUTH_CALLBACK``, https only), or "" when it is not configured."""
+    """Clips Funded's own callback base (``STORIES_OAUTH_CALLBACK``, https only), or "" when it is not configured."""
     value = os.environ.get(CALLBACK_ENV, "").strip().rstrip("/")
     return value if value.startswith("https://") else ""
 
 
 @dataclass
 class StoriesRedirectEnv(OAuthEnv):
-    """``OAuthEnv`` whose redirect URI is Lamo Stories' own callback (an own developer app registers that one), so
+    """``OAuthEnv`` whose redirect URI is Clips Funded's own callback (an own developer app registers that one), so
     ``oauth.providers`` (unchanged) builds the authorize URL, Check it and the exchange with it."""
 
     stories_callback: str = ""
@@ -171,12 +171,12 @@ class StoriesRedirectEnv(OAuthEnv):
 
 
 class CallbackOff(Exception):
-    """An own app needs Lamo Stories' callback base, and it is not configured."""
+    """An own app needs Clips Funded's callback base, and it is not configured."""
 
 
 def oauth_env_for(env: OAuthEnv, choice: str, base: str | None = None) -> OAuthEnv:
     """The OAuth environment of a choice: Clip Factory's app keeps its registered ``{hooks}/oauth/{p}/callback``;
-    Lamo Stories' own app uses ``{storiesCallbackBase}/{p}/callback``."""
+    Clips Funded's own app uses ``{storiesCallbackBase}/{p}/callback``."""
     if choice == CLIPS:
         return env
     found = callback_base() if base is None else base
@@ -205,7 +205,7 @@ def redirect_uri(env: OAuthEnv, choice: str, platform: str, base: str | None = N
 
 
 class OwnRates:
-    """What ``stats.budget`` reads and writes, moved to Lamo Stories' own counters: ``RATE#{platform}`` becomes
+    """What ``stats.budget`` reads and writes, moved to Clips Funded's own counters: ``RATE#{platform}`` becomes
     ``RATE#WS#{ws}#{platform}``. Only ``get`` and ``update_expr`` of that one item exist here (all ``budget`` uses);
     any other key is refused, so a mistake never touches Clip Factory's shared counters."""
 
@@ -236,9 +236,9 @@ class OwnRates:
 
 
 def rate_store(store: db.Store, choice: str, workspace_id: str, platform: str) -> db.Store:
-    """The store ``stats.budget`` gets with Lamo Stories' own app: its own counters. For Clip Factory's app this
+    """The store ``stats.budget`` gets with Clips Funded's own app: its own counters. For Clip Factory's app this
     returns the plain store, but the story flow never asks (its ``rates`` refuses the shared choice):
-    ``workspaces.shared_room`` counts in Lamo Stories' own items and never writes Clip Factory's (§45.37 G6)."""
+    ``workspaces.shared_room`` counts in Clips Funded's own items and never writes Clip Factory's (§45.37 G6)."""
     if choice == CLIPS:
         return store
     return cast(db.Store, OwnRates(store, workspace_id, platform))
@@ -247,7 +247,7 @@ def rate_store(store: db.Store, choice: str, workspace_id: str, platform: str) -
 def rates_config(
     cfg: stats_config.PlatformsConfig, choice: str, workspace: Mapping[str, Any] | None
 ) -> stats_config.PlatformsConfig:
-    """The budget configuration of a choice. With Lamo Stories' own X app the monthly X limit is the workspace's
+    """The budget configuration of a choice. With Clips Funded's own X app the monthly X limit is the workspace's
     ``xMonthlyLimitUsd`` (when not set: the same default as Clip Factory's, ``platforms.json``)."""
     if choice == CLIPS:
         return cfg

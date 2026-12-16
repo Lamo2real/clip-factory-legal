@@ -1,5 +1,5 @@
-"""Lamo Stories social accounts, developer apps, publish and publishing jobs, and its own OAuth callback
-(docs/CONTRACTS.md §45.5, §45.13, §45.14, §45.30). Served only by Lamo Stories' own Lambda (``workspaces/http.py``).
+"""Clips Funded social accounts, developer apps, publish and publishing jobs, and its own OAuth callback
+(docs/CONTRACTS.md §45.5, §45.13, §45.14, §45.30). Served only by Clips Funded's own Lambda (``workspaces/http.py``).
 
 Every ``/v1/workspaces`` route here is **S** (a ``stories`` workspace; Lamo Clips' id is a 409) and builds every key
 from the JWT's ``sub`` and the path's workspace id (``workspaces.guard``). Tokens and app secrets never leave
@@ -194,11 +194,11 @@ def delete_publishing(app: App, req: Request) -> Response:
     return no_content()
 
 
-# --- Lamo Stories' own OAuth callback (§45.13.3) -----------------------------------------------------------------
+# --- Clips Funded's own OAuth callback (§45.13.3) -----------------------------------------------------------------
 
 
 def oauth_callback(app: App, req: Request) -> Response:
-    """Public: the signed single-use ``w1.`` state is the only authorization. Always ``302`` to Lamo Stories'
+    """Public: the signed single-use ``w1.`` state is the only authorization. Always ``302`` to Clips Funded's
     Social accounts page with a listed code; nothing from the request is reflected."""
     platform = str(req.params.get("platform") or "")
     env = app.oauth

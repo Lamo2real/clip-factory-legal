@@ -139,11 +139,11 @@
 }
 
 /* The workspace switch and the Live chip under it (docs/CONTRACTS.md §45.16.1, §45.38): one element of the app's
-   shell, only while Lamo Stories is switched on, at the same place, size and look in both apps. On a computer it is
+   shell, only while Clips Funded is switched on, at the same place, size and look in both apps. On a computer it is
    the dock (app/WorkspaceDock.tsx): fixed over the left column, where Clip Factory's sidebar foot has it (the switch,
    then the Live chip, above Get the app and the jobs line), placed in numbers worked out from Clip Factory's sidebar,
    so nothing in either app moves and it covers nothing. On a phone it is the round toggle with the Live chip at the
-   right end of each app's own top bar. Its words and fills are the shell's in both apps (Lamo Stories' styles never
+   right end of each app's own top bar. Its words and fills are the shell's in both apps (Clips Funded's styles never
    reach it), and nothing of it paints outside its own box (the before/after pixel check, §45.19). */
 .ws-switch-host {
   position: relative;
@@ -212,7 +212,7 @@
     justify-content: center;
     padding-inline: 0;
   }
-  /* A dialog is open and the dock is drawn over its dim (Lamo Stories' sheets dim inside its own app): the dock dims
+  /* A dialog is open and the dock is drawn over its dim (Clips Funded's sheets dim inside its own app): the dock dims
      with the page under it (opacity only, as the dim fades in), takes no tap (it goes to the dim) and no key (it is
      inert, WorkspaceDock.tsx). Under Clip Factory's sheets and lists the dim is over the dock already.
      The switch dims itself, never its host: a host with an opacity under 1 (or a clip, below) is the Backdrop Root of
@@ -285,7 +285,7 @@ html[data-nav="tabbar"] [data-app-pane="stories"] .ws-switch-host--topbar {
   display: flex;
 }
 /* The smallest phones (320 px): the brand keeps its mark and drops its name, so the toggle stays where it is in both
-   apps (§45.36 E16). Only while the switch asks for it; with Lamo Stories off it is never there. */
+   apps (§45.36 E16). Only while the switch asks for it; with Clips Funded off it is never there. */
 .topbar:has(> .ws-switch-host--topbar[data-ws-squeeze]) .brand__name {
   display: none;
 }

@@ -1,7 +1,7 @@
-"""Lamo Stories' own OAuth callback (docs/CONTRACTS.md §45.13.3, ADR-72, ADR-79).
+"""Clips Funded's own OAuth callback (docs/CONTRACTS.md §45.13.3, ADR-72, ADR-79).
 
 Public ``GET /v1/stories-oauth/{platform}/callback`` on ``cf-prod-stories-api`` (``workspaces/routes/social.py``).
-Lamo Stories' own developer apps register this URI; Clip Factory's apps keep their hooks URI, and Clip Factory's
+Clips Funded's own developer apps register this URI; Clip Factory's apps keep their hooks URI, and Clip Factory's
 callback only forwards a ``w1.`` state here with the query unchanged (``hooks.py``). The owner always lands on
 ``{APP_URL}/stories/connections?platform={p}&result={code}`` (``landing``; ``&ws={id}`` only after the signature
 checked out), a code from ``WS_RESULTS``: nothing else from the request is reflected. Wrapped whole in try/except →
@@ -38,12 +38,12 @@ from . import apps, guard, social
 from . import types as ws
 from .secrets import WorkspaceSecrets
 
-# §17.5's codes plus Lamo Stories' own one: the identity is Clip Factory's own destination (§45.13.4).
+# §17.5's codes plus Clips Funded's own one: the identity is Clip Factory's own destination (§45.13.4).
 WS_RESULTS: Final = (*RESULTS, "same_as_clips")
 
 
 def landing(app_url: str, platform: str, result: str, workspace_id: str | None = None) -> str:
-    """``/stories/connections`` with a listed code only; ``&ws={id}`` only for a checked Lamo Stories id."""
+    """``/stories/connections`` with a listed code only; ``&ws={id}`` only for a checked Clips Funded id."""
     code = result if result in WS_RESULTS else "error"
     url = f"{app_url.rstrip('/')}/stories/connections?platform={platform if platform in ws.PLATFORMS else ''}"
     url += f"&result={code}"
@@ -53,7 +53,7 @@ def landing(app_url: str, platform: str, result: str, workspace_id: str | None =
 
 
 def consume(store: db.Store, nonce: str) -> dict[str, Any] | None:
-    """Deletes Lamo Stories' state item ``OAUTH#ws.{nonce}`` once; the second caller gets None."""
+    """Deletes Clips Funded's state item ``OAUTH#ws.{nonce}`` once; the second caller gets None."""
     return store.delete_once(ws.oauth_pk(nonce), setup.OAUTH_SK)
 
 
@@ -101,7 +101,7 @@ def handle(
             return "error", workspace_id
         scope = social.Scope(store, secrets, user_id, workspace_id)
         result = _result(platform, query, scope, env, saved, nonce=nonce, key=key, base=base)
-    except Exception as e:  # the owner always lands on Lamo Stories' Social accounts page with a plain sentence
+    except Exception as e:  # the owner always lands on Clips Funded's Social accounts page with a plain sentence
         log("error", "ws_callback.failed", platform=platform, error=type(e).__name__)
         return "error", workspace_id
     log("info", "ws_callback", platform=platform, result=result)

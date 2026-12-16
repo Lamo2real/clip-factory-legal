@@ -1,7 +1,7 @@
 """Ideas: the owner's own, and the drafts of AI ideas, Expand and Variations (docs/CONTRACTS.md §45.7, ADR-74).
 
 The API runs no model. AI ideas, Expand and Variations are tasks (``TASK#``) of the ``creative_director`` agent in
-Lamo Stories' own runtime (``workspaces/tasks.py``); this module checks what the owner sends and the drafts a finished
+Clips Funded's own runtime (``workspaces/tasks.py``); this module checks what the owner sends and the drafts a finished
 task returns, and does the topic matching, which happens once, here in the API: when a draft is saved as an idea, when
 an expanded concept is put on an idea, and when a story is created.
 """

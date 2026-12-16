@@ -60,8 +60,8 @@ import { TopBarSwitch, WorkspaceDock } from "./WorkspaceDock.tsx";
  */
 const MotionGallery = import.meta.env.VITE_MOCK === "1" ? lazy(() => import("../dev/MotionGallery.tsx").then((m) => ({ default: m.MotionGallery }))) : null;
 
-// Opening the app at "/" when Lamo Stories was the last choice goes to the last Lamo Stories page (§45.16.1), before
-// the first screen draws. Nothing happens while Lamo Stories is switched off.
+// Opening the app at "/" when Clips Funded was the last choice goes to the last Clips Funded page (§45.16.1), before
+// the first screen draws. Nothing happens while Clips Funded is switched off.
 redirectAtStart();
 
 type Boot = { state: "loading" } | { state: "signed_out"; note: string | null } | { state: "ready" } | { state: "broken" };
@@ -188,7 +188,7 @@ export function App() {
     [],
   );
 
-  // Calm motion (Settings › Look & feel). While a Lamo Stories page is on screen, Lamo Stories' own switch (§45.34).
+  // Calm motion (Settings › Look & feel). While a Clips Funded page is on screen, Clips Funded's own switch (§45.34).
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-motion", calmPage(prefs.reduceMotion));
   }, [prefs.reduceMotion]);
@@ -213,7 +213,7 @@ export function App() {
 
   return (
     <ToastProvider onError={() => (storiesOnScreen() ? storiesDeniedSound() : sounds.play("deny"))}>
-      {/* Clip Factory's own backdrop: only while Clip Factory is on screen (always, while Lamo Stories is off). */}
+      {/* Clip Factory's own backdrop: only while Clip Factory is on screen (always, while Clips Funded is off). */}
       <ClipsBackdrop />
       {/* The desktop window's title bar band (macOS, §11.1): invisible, and only there when look.ts set
           data-titlebar="overlay". Pressing it moves the window, and a double click zooms it, like a title bar. */}
@@ -235,7 +235,7 @@ export function App() {
         <SignIn note={boot.note} onDone={signedIn} />
       ) : (
         <SessionProvider onSignOut={signOut}>
-          {/* Ask's conversation sits above the Clip Factory / Lamo Stories branch, so a switch keeps it (§45.16.1). */}
+          {/* Ask's conversation sits above the Clip Factory / Clips Funded branch, so a switch keeps it (§45.16.1). */}
           <AskMemoryProvider>{storiesEnabled() ? <BothApps /> : <Shell />}</AskMemoryProvider>
         </SessionProvider>
       )}
@@ -256,13 +256,13 @@ function OldStatusBarHint() {
 }
 
 /**
- * Lamo Stories switched on (docs/CONTRACTS.md §45.16.2, §45.34, §45.35, §45.38): Clip Factory's Shell for every
- * Lamo Clips route and Lamo Stories' own shell for /stories. Each, once shown, stays mounted while the other is on
+ * Clips Funded switched on (docs/CONTRACTS.md §45.16.2, §45.34, §45.35, §45.38): Clip Factory's Shell for every
+ * Lamo Clips route and Clips Funded's own shell for /stories. Each, once shown, stays mounted while the other is on
  * screen (hidden and inert), so coming back shows it exactly as it was left. Home opened for a campaign
  * (`/?campaign=…`) is kept too: Clip Factory's pane carries the search of its kept page (useKeptSearch), so Home still
- * reads its own way while Lamo Stories' address is shown. Only the skill editor opens fresh (it asks "Leave without
+ * reads its own way while Clips Funded's address is shown. Only the skill editor opens fresh (it asks "Leave without
  * saving?", and unsaved typing is never carried across a switch). Each pane has its own error boundary: Clip Factory's
- * own (its fallback as it always was) and Lamo Stories' card, so one app breaking never takes the other with it, and
+ * own (its fallback as it always was) and Clips Funded's card, so one app breaking never takes the other with it, and
  * its own toasts (a toast its app raises while hidden waits for it to be back). The shell itself draws what both share,
  * once, outside both panes: the workspace switch with the Live chip (WorkspaceDock), the app badge and the Mac download
  * host. The panes tell the shell which app is on screen (app/shell.ts): Clip Factory's own backdrop is drawn only while
@@ -287,7 +287,7 @@ function BothApps() {
   }
   const held = lastClips.current;
   const fresh = held.name === "skill" && held.mode !== "read" ? "clips" : null;
-  // The calm-motion class follows the app on screen (Lamo Stories' own switch, Clip Factory's otherwise).
+  // The calm-motion class follows the app on screen (Clips Funded's own switch, Clip Factory's otherwise).
   useLayoutEffect(() => followStoriesMotion(clipsCalm), [inStories]);
   return (
     <>
@@ -345,8 +345,8 @@ function openingPages(): { stories: StoriesPage; clips: Route; clipsSearch: stri
 }
 
 /**
- * Lamo Stories' shell, from its own chunk: at once when the idle prefetch already brought it, else after it loads.
- * Each mount makes its own lazy app, so Try again on Lamo Stories' error card fetches a chunk that failed once more.
+ * Clips Funded's shell, from its own chunk: at once when the idle prefetch already brought it, else after it loads.
+ * Each mount makes its own lazy app, so Try again on Clips Funded's error card fetches a chunk that failed once more.
  */
 function StoriesHost({ page }: { page: StoriesPage }) {
   const [Stories] = useState<ComponentType<{ page: StoriesPage }>>(() => storiesModule()?.StoriesApp ?? lazy(() => loadStoriesApp().then((m) => ({ default: m.StoriesApp }))));
@@ -364,14 +364,14 @@ function StoriesHost({ page }: { page: StoriesPage }) {
 }
 
 /**
- * Clip Factory's shell. `held` is the page it keeps next to Lamo Stories (BothApps): mounted before it is on screen (a
- * slide to it, or Lamo Stories opened first), it opens there, never at Lamo Stories' address.
+ * Clip Factory's shell. `held` is the page it keeps next to Clips Funded (BothApps): mounted before it is on screen (a
+ * slide to it, or Clips Funded opened first), it opens there, never at Clips Funded's address.
  */
 function Shell({ held }: { held?: Route }) {
-  // On screen (always, while Lamo Stories is switched off). Hidden behind Lamo Stories, it keeps its last page and
+  // On screen (always, while Clips Funded is switched off). Hidden behind Clips Funded, it keeps its last page and
   // stays quiet: no title, no focus move, no redirect.
   const active = useAppActive();
-  // Next to Lamo Stories: the shell draws the switch and the Live chip, the app badge and the Mac download host.
+  // Next to Clips Funded: the shell draws the switch and the Live chip, the app badge and the Mac download host.
   const hosted = useShellHosted();
   const live = useRoute();
   const kept = useRef(active || !held ? live : held);
@@ -423,7 +423,7 @@ function Shell({ held }: { held?: Route }) {
     if (to) navigate(to, { replace: true });
   }, [page, hash, active]);
 
-  // After a page change (or coming back from Lamo Stories), move focus to the page so screen readers start at its
+  // After a page change (or coming back from Clips Funded), move focus to the page so screen readers start at its
   // heading.
   useEffect(() => {
     if (!active) return;
@@ -437,7 +437,7 @@ function Shell({ held }: { held?: Route }) {
     main.current?.focus({ preventScroll: true });
   }, [page, active]);
 
-  // Back on screen next to Lamo Stories: a page change that waited while Lamo Stories was shown happens now (a
+  // Back on screen next to Clips Funded: a page change that waited while Clips Funded was shown happens now (a
   // campaign added, a skill saved: clipsGoLater, §45.38), else the page opens where the owner left it (its lists may
   // still be loading, so it waits for the page to grow, and lets go as soon as the owner scrolls himself, §45.36 E1).
   useEffect(() => {
