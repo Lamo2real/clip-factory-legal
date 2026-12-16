@@ -1152,9 +1152,9 @@
 2	[chromium] › review-audit.spec.ts › at 375px › the source line keeps its link icon beside the words (F035)
 2.1	[chromium] › review-audit.spec.ts › at 375px › throwing away the last card moves the focus to the card before it (F031)
 2.1	[chromium] › review-audit.spec.ts › at 960px all five place rows are in sight and the actions line up (F021, F028, F034, §36)
-2.9	[chromium] › review-audit.spec.ts › review at 1000x650: the video is never sticky; beside the words it is centred in its card
-3.7	[chromium] › review-audit.spec.ts › review at 1440x900: the video is never sticky; beside the words it is centred in its card
-3.9	[chromium] › review-audit.spec.ts › review at 1700x1000: the video is never sticky; beside the words it is centred in its card
+2.9	[chromium] › review-audit.spec.ts › review at 1000x650: beside the words the video stays in the middle of the screen through its card
+3.7	[chromium] › review-audit.spec.ts › review at 1440x900: beside the words the video stays in the middle of the screen through its card
+3.9	[chromium] › review-audit.spec.ts › review at 1700x1000: beside the words the video stays in the middle of the screen through its card
 1.8	[chromium] › review-audit.spec.ts › review at 390x844: the video stays at the top of the card, under its title
 3.4	[chromium] › review-audit.spec.ts › the shared confirm sheet dims the whole screen, not just the form (F002)
 6.3	[chromium] › review-card.spec.ts › Ask never covers Upload at 1000x650
