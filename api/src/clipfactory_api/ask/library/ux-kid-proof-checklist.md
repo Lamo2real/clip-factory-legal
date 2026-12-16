@@ -56,4 +56,9 @@ changes one is checked against this list.
 - [ ] Success is celebrated (confetti, sparkle, a friendly toast), within the [delight moments](#motion-and-delight).
 - [ ] Every "done" ends in the same drawn tick (`<DoneTick>`): a child learns once that this tick means done. It is
   never used for anything else, and it always comes with words ("Started!", "Uploaded").
+- [ ] Steps show as the slate: the dots never alone, always with `03/05` or the step's name (§100.2).
+- [ ] A number that counts up shows its final value at once under calm motion, and a screen reader hears only the
+  final value.
+- [ ] Mono is only for figures, steps, tags and tiny captions; titles and sentences stay Fugaz One and Fraunces.
+- [ ] A stamp never stands in for words: the toast still says what happened.
 - [ ] Sounds and motion are never the only feedback; every state also has words.

@@ -494,6 +494,7 @@ describe("the stylesheets and the text colour list stay in step", () => {
     "var(--act-tint)": "a button's glyph, for a blink of its action",
     "var(--green-leaf)": "a button's glyph, for a blink of its action",
     "var(--vermilion-light)": "the error toast's icon, a mark rather than words",
+    "var(--vermilion)": "the reel slate's step number (§100.2), large text only and only as the screen's one accent thing: 3.68:1 over the stage, and bone over a picture (test/glassInk.test.ts)",
     "rgb(255 255 255 / 0.7)": "a CTA that is off: on its own thin vermilion over deep green (checked below)",
     "var(--ws-mark-letter, #2a160b)": "the Clips Funded mark's espresso C, on the cream tile of its own (checked below)",
     "var(--green)": "Clip Factory's logo C (.brand__mark, .ws-clipmark): the brand green stays on the logo only, on its own bone tile (checked below)",

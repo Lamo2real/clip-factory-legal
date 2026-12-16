@@ -49,9 +49,9 @@ async function storiesReady(page: Page, path: string) {
 }
 
 for (const width of [375, 320] as const) {
-  test(`at ${width}x812 the switch host has the same box on / and /stories, with the Set up posting pill in the row`, async ({ browser }) => {
+  test(`at ${width}x812 the switch host has the same box on / and /stories, with the Set up posting pill in the row (Library)`, async ({ browser }) => {
     const page = await phone(browser, width);
-    await clipsReady(page, "/");
+    await clipsReady(page, "/library"); // Home holds the list as its slate card (§100.4), so the pill is on any other page
     const clips = (await hostBox(page))!;
     expect(clips, "Clip Factory's switch host").not.toBeNull();
 
@@ -80,7 +80,7 @@ for (const width of [375, 320] as const) {
 
 test("on a phone no glass band lies across the top once the page scrolls; the pill stays on screen by itself", async ({ browser }) => {
   const page = await phone(browser, 375);
-  await clipsReady(page, "/");
+  await clipsReady(page, "/library"); // Home holds the list as its slate card (§100.4), so the pill is on any other page
   for (const y of [0, 400, 99_999]) {
     await page.evaluate((to) => window.scrollTo(0, to), y);
     await page.waitForFunction((to) => (to === 0 ? window.scrollY === 0 : window.scrollY > 0), y);

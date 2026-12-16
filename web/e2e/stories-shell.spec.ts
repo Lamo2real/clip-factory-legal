@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { asMacWindow } from "./desktopWindow.ts";
 import { visibleEdges } from "./edges.ts";
 import { findOverflow, settle, WIDTHS } from "./helpers.ts";
@@ -406,7 +406,25 @@ type FaultWindow = Window & { __cfMockFaults?: { jobsPageSize?: number } };
 /** The shell's switch (§45.38), the same in both apps: to Lamo Stories, and to Clip Factory. */
 const toStories = (page: Page) => page.locator(".ws-dock").getByRole("link", { name: /^(Go to )?Clips Funded$/ }).click();
 /** The shell's switch to Clip Factory (§45.38): the bar's choice, or the toggle that goes there in a short window. */
-const toClips = (page: Page) => page.locator(".ws-dock").getByRole("link", { name: /^(Go to )?Clip Factory$/ }).click();
+/**
+ * Hovers a control and waits for its box to hold still, then clicks it. A folded rail (the default for a short or narrow
+ * window, §100.3) unfolds its switch under the pointer, so a press that lands in the same instant as the move can
+ * meet the old link and release on the new one; a person's hover always lasts longer than that.
+ */
+async function pressWhenStill(target: Locator) {
+  await target.hover();
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await target.boundingBox());
+      const still = now === last;
+      last = now;
+      return still;
+    })
+    .toBe(true);
+  await target.click();
+}
+const toClips = (page: Page) => pressWhenStill(page.locator(".ws-dock").getByRole("link", { name: /^(Go to )?Clip Factory$/ }));
 
 test.describe("each app stays exactly as it was left (§45.34)", () => {
   test("Clip Factory's Library keeps its filter and its scroll across a round trip", async ({ page }) => {
@@ -1267,6 +1285,17 @@ test.describe("round 4: the two apps stay apart and quiet (§45.35)", () => {
       await expect(page.locator(".st-rail .st-brand")).toBeInViewport();
       expect(await page.locator(".st-rail").evaluate((el) => el.scrollTop)).toBe(0);
       // A real click at that spot, with nothing scrolled first: Clip Factory.
+      // A short or narrow window opens on the folded rail (§100.3): hover first and let its box hold still.
+      await opt.hover();
+      let last = "";
+      await expect
+        .poll(async () => {
+          const now = JSON.stringify(await opt.boundingBox());
+          const still = now === last;
+          last = now;
+          return still;
+        })
+        .toBe(true);
       const box = (await opt.boundingBox())!;
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await expect(page).not.toHaveURL(/\/stories/);

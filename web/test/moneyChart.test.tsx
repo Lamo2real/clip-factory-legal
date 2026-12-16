@@ -1,11 +1,12 @@
-// The money chart (screens/money/MoneyChart.tsx, docs/CONTRACTS.md §27.4 and the package-14 §): a chart with one
-// app's money is coloured by the app that really has it, stacked bars keep the "partial" look and round only their
-// top, the tip and the list give each app's part, and the highest amount says "Top day".
+// The money chart (screens/money/MoneyChart.tsx, docs/CONTRACTS.md §27.4 and the package-14 §, in the beat-bar look
+// of §100.7): one app's money is one neutral series with the latest day (today) in vermilion, stacked bars keep their
+// two tones, the "partial" look and round only their top, the tip and the list give each app's part, the highest
+// amount says "Top day", and at most three dates sit under it.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { MoneyChartPoint, MoneyCurrencySummary, MoneySummary, Platform } from "../src/api/types.ts";
-import { MoneyChart, splitText } from "../src/screens/money/MoneyChart.tsx";
+import { BAR_BEAT, BAR_OFF, chartTicks, MoneyChart, splitText } from "../src/screens/money/MoneyChart.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -51,15 +52,28 @@ const draw = (e: MoneyCurrencySummary) => act(() => root.render(<MoneyChart summ
 const fills = () => [...host.querySelectorAll<SVGElement>(".dash-bar")].map((b) => b.style.fill);
 
 describe("MoneyChart", () => {
-  it("colours a one-app chart by the app that has the money (YouTube and Facebook picked, only Facebook earned)", () => {
+  // §100.7 changed this on purpose: a one-app chart was coloured by its app; it is now one neutral series (the app is
+  // in the tip, the list and the tag), and only today, the latest day, is the accent. Still checked per bar.
+  it("draws a one-app chart as one neutral series; a today with no money draws no accent bar", () => {
     draw(entryOf(["youtube", "facebook"], [day("2026-11-01", { facebook: 2_000_000 }), day("2026-11-02", { facebook: 1_000_000 }), day("2026-11-03", {})]));
-    expect(fills()).toEqual(["var(--dash-fb)", "var(--dash-fb)"]);
+    expect(fills()).toEqual([BAR_OFF, BAR_OFF]);
+    expect(host.querySelectorAll(".dash-bar.is-beat")).toHaveLength(0);
     expect(host.querySelector(".dash-legend")).toBeNull();
   });
 
-  it("keeps YouTube's colour when YouTube alone has the money", () => {
-    draw(entryOf(["youtube", "facebook"], [day("2026-11-01", { youtube: 2_000_000 })]));
-    expect(fills()).toEqual(["var(--dash-yt)"]);
+  it("lights only today, the latest day, in the accent", () => {
+    draw(entryOf(["youtube", "facebook"], [day("2026-11-01", { youtube: 2_000_000 }), day("2026-11-02", { youtube: 500_000 })]));
+    expect(fills()).toEqual([BAR_OFF, BAR_BEAT]);
+    expect(host.querySelectorAll(".dash-bar.is-beat")).toHaveLength(1);
+  });
+
+  it("puts at most three dates under the chart: the first, the middle and the last", () => {
+    const days = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"].map((d) => day(d, { youtube: 1 }));
+    expect(chartTicks(days)).toHaveLength(3);
+    expect(chartTicks(days.slice(0, 2))).toHaveLength(2);
+    expect(chartTicks([])).toEqual([]);
+    draw(entryOf(["youtube"], days));
+    expect(host.querySelectorAll(".dash-chart__ticks > span")).toHaveLength(3);
   });
 
   it("stacks two apps: partial days stay faint, only the top piece is rounded, each app's part in the list", () => {

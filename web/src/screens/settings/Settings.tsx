@@ -4,6 +4,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AskMark } from "../../components/AskMark.tsx";
 import { Icon } from "../../components/Icon.tsx";
+import { IconTile } from "../../components/reel/index.ts";
 import { A, ActGlyph, LinkButton, PageHeader } from "../../components/ui.tsx";
 import { useAction } from "../../lib/motion.ts";
 import { plural } from "../../lib/format.ts";
@@ -165,7 +166,7 @@ function FieldPage({ trees, installed }: { trees: Tree[]; installed: boolean }) 
       <PageHeader
         title={
           <>
-            Make it <em>yours</em>.
+            Make it <em>yours</em>
           </>
         }
         lede="How your clips are made, where they go, and how the app looks and sounds."
@@ -175,9 +176,10 @@ function FieldPage({ trees, installed }: { trees: Tree[]; installed: boolean }) 
         {trees.map((t) => (
           <li key={t.slug}>
             <A href={settingsPath(t.slug)} className="tree-card glass">
-              <span className="tree-card__icon" aria-hidden="true">
-                <Icon name={t.icon} size={28} />
-              </span>
+              {/* §100.7: each group's icon sits on an icon tile (the row glass, no edge), not a lit disc. */}
+              <IconTile size={56} className="tree-card__icon">
+                <Icon name={t.icon} size={26} />
+              </IconTile>
               <span className="tree-card__text">
                 <span className="tree-card__name">{t.name}</span>
                 <span className="tree-card__line">{t.line}</span>
@@ -357,9 +359,9 @@ function TreePage({ tree }: { tree: Tree }) {
         {tree.branches.map((b) => (
           <li key={b.slug}>
             <A href={settingsPath(tree.slug, b.slug)} className="branch-card glass">
-              <span className="branch-card__icon" aria-hidden="true">
+              <IconTile size={44} className="branch-card__icon">
                 <Icon name={b.icon} size={22} />
-              </span>
+              </IconTile>
               <span className="branch-card__text">
                 <span className="branch-card__name">{b.name}</span>
                 <span className="branch-card__line">{b.line}</span>

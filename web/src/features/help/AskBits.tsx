@@ -1,6 +1,6 @@
 // The pieces of Ask as a full assistant (docs/CONTRACTS.md §28.7, §28.9): file tiles (tray and sent), a streamed
 // answer (safe markdown, tables, code with Copy, [n] source chips, live links only when allowed) and its sources.
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AskMark } from "../../components/AskMark.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { ProgressRing } from "../../components/ProgressRing.tsx";
@@ -10,6 +10,43 @@ import { useAction, watchResult } from "../../lib/motion.ts";
 import { liveLink, type AskSource, type StreamAnswer } from "./askStream.ts";
 import { fileIcon, sizeLabel, WHY_TEXT, type AskKind } from "./files.ts";
 import { settledMarkdown } from "./settle.ts";
+import { markStatSeen, statSeen } from "../../lib/seenStat.ts";
+import { pixelCalm } from "../../lib/pixel.ts";
+
+/** How fast Ask's placeholder types itself in, a character at a time (§100.7, the reel's terminal). */
+export const TYPE_MS = 40;
+const TYPED_KEY = "ask-placeholder";
+
+/**
+ * Ask's placeholder types itself in once (§100.7): the first time the field is shown this session, 40 ms a character,
+ * then it rests. Every later open and calm motion show the whole words at once. If the words change while it types
+ * (Ask's full assistant switching on, a picture added), the new words type from where the old ones still match.
+ * Only the placeholder moves; the field's name ("Your question") never does, so nothing is announced while it types.
+ */
+export function useTypedOnce(full: string): string {
+  const [play] = useState(() => !statSeen(TYPED_KEY) && !pixelCalm());
+  const [n, setN] = useState(0);
+  const [done, setDone] = useState(!play);
+  const [last, setLast] = useState(full);
+  // New words while typing: keep the part they share with the old ones (React's derive-from-render pattern).
+  if (last !== full) {
+    setLast(full);
+    let k = 0;
+    while (k < Math.min(n, full.length) && last[k] === full[k]) k++;
+    setN(k);
+  }
+  useEffect(() => markStatSeen(TYPED_KEY), []);
+  useEffect(() => {
+    if (done) return;
+    if (n >= full.length) {
+      setDone(true);
+      return;
+    }
+    const t = setTimeout(() => setN((k) => k + 1), TYPE_MS);
+    return () => clearTimeout(t);
+  }, [done, n, full]);
+  return done || pixelCalm() ? full : full.slice(0, n);
+}
 
 export interface TileFile {
   id: number;

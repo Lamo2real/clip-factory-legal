@@ -1,5 +1,5 @@
-import { useRef, useState, type CSSProperties } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { useSession } from "../app/session.tsx";
 import { useShellHosted } from "../app/shell.ts";
 import { Glide } from "./Glide.tsx";
@@ -15,6 +15,9 @@ import { LiveDot } from "./LiveDot.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { A } from "./ui.tsx";
 import { calmNow, EASE_MOVE } from "../lib/drawIn.tsx";
+import { useNavClass } from "../lib/navClass.ts";
+import { IconTile } from "./reel/IconTile.tsx";
+import { trapTab } from "./Sheet.tsx";
 
 interface Item {
   key: "home" | "jobs" | "review" | "library" | "money" | "settings";
@@ -23,14 +26,20 @@ interface Item {
   icon: IconName;
 }
 
+// The menu's order (CONTRACTS §100.3): the way a clip goes (make it, check it, find it), then the jobs behind it, the
+// money and the settings. The phone's tab bar shows the first three and Money, and keeps Jobs and Settings in More.
 const ITEMS: Item[] = [
   { key: "home", href: "/", label: "Home", icon: "home" },
-  { key: "jobs", href: "/jobs", label: "Jobs", icon: "layers" },
   { key: "review", href: "/review", label: "Review", icon: "review" },
   { key: "library", href: "/library", label: "Library", icon: "library" },
+  { key: "jobs", href: "/jobs", label: "Jobs", icon: "layers" },
   { key: "money", href: "/money", label: "Money", icon: "coin" },
   { key: "settings", href: "/settings", label: "Settings", icon: "settings" },
 ];
+/** The phone's four tabs before More (the owner's answer, 2026-12-16). */
+const TABS: Item["key"][] = ["home", "review", "library", "money"];
+/** What More holds on a phone, then Get the app while the app is not installed. */
+const MORE: Item["key"][] = ["jobs", "settings"];
 
 /**
  * `at`: the page the nav lights (Clip Factory's shell gives its kept page: while it is not on screen next to Clips
@@ -96,8 +105,17 @@ function followPage(nav: HTMLElement | null, change: () => void) {
 /** Larger screens: a glass sidebar that folds down to icons. The choice is remembered on this device. */
 export function Sidebar({ route }: { route?: Route } = {}) {
   const { active, review, running, accessible } = useNavState(route);
-  const { sidebarCollapsed } = usePrefs();
+  const { sidebarCollapsed, sidebarChosen } = usePrefs();
   const nav = useRef<HTMLElement>(null);
+  // Until the owner folds or opens the menu himself, it follows the window (§100.3, ADR-167): the folded rail with its
+  // words on a tablet or a short window, the open sidebar on a computer. Before paint, so it never shows the other.
+  const navClass = useNavClass();
+  useLayoutEffect(() => {
+    if (sidebarChosen) return;
+    // Anything but a full computer window folds: a phone on its side (wider than 767) shows the rail, not the open menu.
+    const fold = navClass !== "sidebar";
+    if (fold !== sidebarCollapsed) setPrefs({ sidebarCollapsed: fold });
+  }, [navClass, sidebarChosen, sidebarCollapsed]);
   // "folding": the words fade out, then the rail folds. "opening": the rail is open, its words still at 0, about to fade in.
   const [fade, setFade] = useState<"" | "folding" | "opening">("");
   // After a tap the toggle's tip rests until the pointer leaves it, so it never sits over the page it just moved (S2).
@@ -106,7 +124,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
     if (fade === "folding") return;
     setTipRest(true);
     if (calmNow()) {
-      followPage(nav.current, () => flushSync(() => setPrefs({ sidebarCollapsed: !sidebarCollapsed })));
+      followPage(nav.current, () => flushSync(() => setPrefs({ sidebarCollapsed: !sidebarCollapsed, sidebarChosen: true })));
       return;
     }
     if (!sidebarCollapsed) {
@@ -114,7 +132,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
       setTimeout(() => {
         followPage(nav.current, () =>
           flushSync(() => {
-            setPrefs({ sidebarCollapsed: true });
+            setPrefs({ sidebarCollapsed: true, sidebarChosen: true });
             setFade("");
           }),
         );
@@ -124,7 +142,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
     followPage(nav.current, () =>
       flushSync(() => {
         setFade("opening");
-        setPrefs({ sidebarCollapsed: false });
+        setPrefs({ sidebarCollapsed: false, sidebarChosen: true });
       }),
     );
     // Drawn once at 0, then the words fade in on their own transition.
@@ -188,7 +206,9 @@ export function Sidebar({ route }: { route?: Route } = {}) {
               data-tip={sidebarCollapsed ? item.label : undefined}
             >
               <span className="sidebar__icon">
-                <Icon name={item.icon} />
+                <IconTile size={28}>
+                  <Icon name={item.icon} />
+                </IconTile>
                 {sidebarCollapsed && item.key === "review" ? <Badge n={review} /> : null}
               </span>
               <span className="sidebar__label">{item.label}</span>
@@ -219,9 +239,14 @@ export function Sidebar({ route }: { route?: Route } = {}) {
             data-tip={sidebarCollapsed ? "Get the app" : undefined}
           >
             <span className="sidebar__icon">
-              <Icon name="download" />
+              <IconTile size={28}>
+                <Icon name="download" />
+              </IconTile>
             </span>
-            <span className="sidebar__label">Get the app</span>
+            <span className="sidebar__label">
+              {/* The rail's words are short: "Get app" fits its 80 px; the full name is the tip and the label. */}
+              {sidebarCollapsed ? "Get app" : "Get the app"}
+            </span>
           </A>
         ) : null}
         {running > 0 ? (
@@ -235,30 +260,132 @@ export function Sidebar({ route }: { route?: Route } = {}) {
   );
 }
 
-/** Phones: a floating glass tab bar with icons only. Names are announced to screen readers and shown on hover. */
+/**
+ * Phones: the floating glass tab bar (CONTRACTS §100.3): Home, Review, Library and Money, each an icon with its word
+ * under it, then More, which opens a sheet with Jobs, Settings and Get the app. Ask is its own glass circle beside the
+ * bar (features/help/HelpLauncher.tsx, help.css).
+ */
 export function TabBar({ route }: { route?: Route } = {}) {
-  const { active, review, accessible } = useNavState(route);
+  const { active, review, running, accessible } = useNavState(route);
+  const { installed } = useInstall();
+  const [more, setMore] = useState(false);
+  const moreBtn = useRef<HTMLButtonElement>(null);
+  // More is lit while one of its pages is open, so the bar always says where the owner is.
+  const inMore = active === "get_app" || MORE.includes(active as Item["key"]);
+  const close = () => {
+    setMore(false);
+    requestAnimationFrame(() => moreBtn.current?.focus({ preventScroll: true }));
+  };
+  const moreLabel = running > 0 ? `More: Jobs, ${plural(running, "job")} working, and Settings` : "More: Jobs and Settings";
   return (
     <nav className="tabbar glass glass--refract" aria-label="Main" data-bottom-bar="">
       <ul className="tabbar__list">
         <Glide active=".tabbar__item.is-active" className="glide--tabbar" as="li" />
-        {ITEMS.map((item) => (
-          <li key={item.key} className="tabbar__cell">
-            <A
-              href={item.href}
-              className={`tabbar__item${active === item.key ? " is-active" : ""}`}
-              data-help={`nav-${item.key}`}
-              aria-current={active === item.key ? "page" : undefined}
-              aria-label={accessible(item)}
-              title={item.label}
-            >
-              <Icon name={item.icon} size={24} />
-              {item.key === "review" ? <Badge n={review} /> : null}
-            </A>
-          </li>
-        ))}
+        {TABS.map((key) => {
+          const item = ITEMS.find((i) => i.key === key)!;
+          return (
+            <li key={item.key} className="tabbar__cell">
+              <A
+                href={item.href}
+                className={`tabbar__item${active === item.key ? " is-active" : ""}`}
+                data-help={`nav-${item.key}`}
+                aria-current={active === item.key ? "page" : undefined}
+                aria-label={accessible(item)}
+              >
+                <span className="tabbar__icon">
+                  <Icon name={item.icon} size={24} />
+                  {item.key === "review" ? <Badge n={review} /> : null}
+                </span>
+                <span className="tabbar__label" aria-hidden="true">
+                  {item.label}
+                </span>
+              </A>
+            </li>
+          );
+        })}
+        <li className="tabbar__cell">
+          <button
+            ref={moreBtn}
+            type="button"
+            className={`tabbar__item tabbar__more${inMore ? " is-active" : ""}`}
+            data-help="nav-more"
+            aria-haspopup="dialog"
+            aria-expanded={more}
+            aria-label={moreLabel}
+            onClick={() => setMore((m) => !m)}
+          >
+            <span className="tabbar__icon">
+              <Icon name="more" size={24} />
+            </span>
+            <span className="tabbar__label" aria-hidden="true">
+              More
+            </span>
+          </button>
+        </li>
       </ul>
+      {more ? <MoreSheet active={active} running={running} getApp={!installed} onClose={close} /> : null}
     </nav>
+  );
+}
+
+/**
+ * The phone's More sheet: a bottom sheet with a tile and a word for each page the bar has no room for (Jobs,
+ * Settings), then Get the app while the app is not installed. A real dialog: focus goes in, Tab stays inside, Escape,
+ * a tap outside or a choice closes it, and focus comes back to More.
+ */
+function MoreSheet({ active, running, getApp, onClose }: { active: ReturnType<typeof section>; running: number; getApp: boolean; onClose: () => void }) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>(".more-sheet__item")?.focus({ preventScroll: true });
+  }, []);
+  const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    trapTab(e, box.current);
+  };
+  const rows: { key: string; href: string; label: string; icon: IconName; note?: string }[] = [
+    ...MORE.map((key) => {
+      const item = ITEMS.find((i) => i.key === key)!;
+      return { ...item, note: key === "jobs" && running > 0 ? `${running} working` : undefined };
+    }),
+    ...(getApp ? [{ key: "get_app", href: "/get-app", label: "Get the app", icon: "download" as IconName }] : []),
+  ];
+  return createPortal(
+    <div className="sheet-scrim more-scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={box} className="sheet more-sheet glass" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} onKeyDown={keys}>
+        <h2 className="more-sheet__title" id={`${id}-t`}>
+          More
+        </h2>
+        <ul className="more-sheet__grid">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <A
+                href={r.href}
+                className={`more-sheet__item${active === r.key ? " is-active" : ""}`}
+                aria-current={active === r.key ? "page" : undefined}
+                aria-label={r.note ? `${r.label}, ${r.note}` : undefined}
+                onClick={onClose}
+              >
+                <IconTile size={44}>
+                  <Icon name={r.icon} />
+                </IconTile>
+                <span className="more-sheet__label">{r.label}</span>
+                {r.note ? (
+                  <span className="more-sheet__note" aria-hidden="true">
+                    {r.note}
+                  </span>
+                ) : null}
+              </A>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

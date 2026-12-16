@@ -1,9 +1,10 @@
-// The money dashboard's chart (docs/CONTRACTS.md §27.4): reported money per day (or per week for a year), drawn by
-// hand in SVG. No gridlines, axis lines or borders: one soft baseline band, the highest value on top ("Top day") and
-// the first and last dates underneath. Bars stand on the baseline: only their top corners are rounded. A tap, a
-// pointer or the arrow keys show one bar's day, amount, each app's part and the tag in a small glass tip, mirrored
-// in a polite live line; "Show as a list" lists every value with the same parts. A chart with one app's money is
-// coloured by the app that really has it (never simply the first app picked).
+// The money dashboard's chart (docs/CONTRACTS.md §27.4, in the beat-bar look of §100.7): reported money per day (or
+// per week for a year), drawn by hand in SVG. No gridlines, axis lines or borders: one soft baseline, the highest
+// value on top ("Top day") and at most three mono dates underneath. Bars stand on the baseline: only their top
+// corners are rounded. One app's money is one neutral series with the latest day (today) in vermilion, the screen's
+// one chart; two apps' money stays stacked in their own two tones with a legend. A tap, a pointer or the arrow keys
+// show one bar's day, amount, each app's part and the tag in a small glass tip, mirrored in a polite live line;
+// "Show as a list" lists every value with the same parts.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { MoneyChartPoint, MoneyCurrencySummary, MoneySummary, Platform } from "../../api/types.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
@@ -14,6 +15,19 @@ import { appsWithMoney, barHeights, barLayout, nearestBar, plainDay, plainShort,
 
 const TOP_PAD = 6;
 const FILL: Partial<Record<Platform, string>> = { youtube: "var(--dash-yt)", facebook: "var(--dash-fb)" };
+/** One series (§100.7): neutral bars, and the latest day, the beat, in the accent. */
+export const BAR_OFF = "var(--bar-off)";
+export const BAR_BEAT = "var(--vermilion)";
+
+/** At most three dates under the chart: the first, the middle and the last (§100.2 P10). */
+export function chartTicks(points: readonly MoneyChartPoint[]): string[] {
+  if (!points.length) return [];
+  const first = plainShort(points[0]!.start);
+  const last = plainShort(points.at(-1)!.end);
+  if (points.length < 3) return first === last ? [first] : [first, last];
+  const mid = points[Math.floor((points.length - 1) / 2)]!;
+  return [first, plainShort(mid.start === mid.end ? mid.end : mid.start), last];
+}
 
 function pointLabel(p: MoneyChartPoint, bucket: "day" | "week"): string {
   if (bucket === "day") return plainDay(p.end);
@@ -27,9 +41,9 @@ export function splitText(p: MoneyChartPoint, apps: readonly Platform[], currenc
 
 export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: MoneyCurrencySummary }) {
   const { chart, currency, tag } = entry;
-  const wide = useMedia("(min-width: 1280px)");
+  // §100.7: 96 tall on a phone, 160 from 768 (the beat bars' heights).
   const mid = useMedia("(min-width: 768px)");
-  const height = wide ? 280 : mid ? 240 : 180;
+  const height = mid ? 160 : 96;
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState<number | null>(null);
@@ -38,8 +52,7 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
   const points = chart.points;
   const stacked = appsWithMoney(entry.platforms, points);
   const split = stacked.length >= 2;
-  // One app's money: that app's colour, even when another app is picked too (it simply has none here).
-  const solo = FILL[stacked[0] ?? entry.platforms[0]!] ?? "var(--dash-yt)";
+  const lastAt = points.length - 1;
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -55,7 +68,8 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
   useEffect(() => setAt(null), [chart.period, currency, summary.through]);
 
   const plotH = height - TOP_PAD;
-  const bars = barLayout(points.length, width, 2);
+  // Thin marks (§100.7): the beat bars' gaps, 4 on a phone and up to 10 wider (never more than 40 % of a slot).
+  const bars = barLayout(points.length, width, mid ? 10 : 4);
   const totals = barHeights(
     points.map((p) => p.amountMicros),
     plotH,
@@ -111,7 +125,7 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
         }}
       >
         <svg width="100%" height={height} viewBox={`0 0 ${Math.max(1, width)} ${height}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <rect className="dash-chart__base" x={0} y={height - 3} width={Math.max(1, width)} height={3} rx={1.5} />
+          <rect className="dash-chart__base" x={0} y={height - 1} width={Math.max(1, width)} height={1} />
           {width > 0
             ? points.map((p, i) => {
                 const b = bars[i]!;
@@ -121,9 +135,9 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
                   return h > 0 ? (
                     <path
                       key={p.start}
-                      className={`dash-bar${at === i ? " is-on" : ""}${p.partial ? " is-partial" : ""}`}
+                      className={`dash-bar${at === i ? " is-on" : ""}${p.partial ? " is-partial" : ""}${i === lastAt ? " is-beat" : ""}`}
                       d={topRoundedBar(b.x, height - h, b.w, h, r)}
-                      style={{ fill: solo, ["--i" as string]: i }}
+                      style={{ fill: i === lastAt ? BAR_BEAT : BAR_OFF, ["--i" as string]: i }}
                     />
                   ) : null;
                 }
@@ -157,7 +171,11 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
         {tip}
       </p>
       <div className="dash-chart__under">
-        <span>{points[0] ? plainShort(points[0].start) : ""}</span>
+        <span className="dash-chart__ticks" aria-hidden="true">
+          {chartTicks(points).map((t, i) => (
+            <span key={`${i}-${t}`}>{t}</span>
+          ))}
+        </span>
         {split ? (
           <span className="dash-legend" role="group" aria-label="Colours">
             {stacked.map((s) => (
@@ -168,7 +186,6 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
             ))}
           </span>
         ) : null}
-        <span>{points.at(-1) ? plainShort(points.at(-1)!.end) : ""}</span>
       </div>
       <button type="button" className="text-link dash-chart__list-toggle" aria-expanded={list} aria-controls={listId} onClick={() => setList((l) => !l)}>
         {list ? "Hide the list" : "Show as a list"}

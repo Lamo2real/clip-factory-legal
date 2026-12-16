@@ -113,7 +113,7 @@ test.describe("glide", () => {
       await landsOn(bar, ".segmented__opt.is-on");
     });
 
-    test("the menu highlight and its vermilion bar follow the page", async ({ page }) => {
+    test("the menu highlight and its accent dot follow the page", async ({ page }) => {
       await page.goto("/");
       await settle(page);
       const list = page.locator(".sidebar__list");
@@ -121,7 +121,12 @@ test.describe("glide", () => {
       await list.locator(".sidebar__item", { hasText: "Library" }).click();
       await expect(page).toHaveURL(/\/library/);
       await landsOn(list, ".sidebar__item.is-active");
-      expect(await list.locator(".glide").evaluate((el) => getComputedStyle(el, "::before").backgroundColor)).toBe("rgb(232, 57, 43)");
+      // The 6 px accent dot left of the tile (§100.3), riding along with the highlight.
+      const dot = await list.locator(".glide").evaluate((el) => {
+        const cs = getComputedStyle(el, "::before");
+        return { bg: cs.backgroundColor, w: cs.width, h: cs.height };
+      });
+      expect(dot).toEqual({ bg: "rgb(232, 57, 43)", w: "6px", h: "6px" });
       // A resize moves it instantly (no slide), and it stays on the chosen item.
       await page.setViewportSize({ width: 1024, height: 800 });
       await landsOn(list, ".sidebar__item.is-active");
@@ -193,7 +198,8 @@ test.describe("glide", () => {
       await settle(page);
       const list = page.locator(".tabbar__list");
       await landsOn(list, ".tabbar__item.is-active");
-      await list.locator(".tabbar__item").nth(3).click();
+      // Home, Review, Library, Money, More (§100.3): Library is the third tab.
+      await list.locator(".tabbar__item").nth(2).click();
       await expect(page).toHaveURL(/\/library/);
       await landsOn(list, ".tabbar__item.is-active");
       expect(await cursors(page)).toEqual([]);
@@ -205,7 +211,8 @@ test.describe("glide", () => {
       const list = page.locator(".tabbar__list");
       await landsOn(list, ".tabbar__item.is-active");
       // Every pair of tabs, both ways, pressed like a finger (down, hold, up) so the press shrink is in play.
-      const order = [1, 4, 0, 3, 2, 4, 1, 0, 2, 3, 0];
+      // The four page tabs (More opens its sheet, §100.3): all twelve ordered pairs.
+      const order = [1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3, 0];
       for (const to of order) {
         const item = list.locator(".tabbar__item").nth(to);
         const b = (await item.boundingBox())!;

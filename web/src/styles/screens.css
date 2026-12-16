@@ -101,50 +101,167 @@
   font-size: var(--fs-h3);
   color: var(--ink-2);
 }
-@media (min-width: 1100px) {
-  .hero {
-    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+/* The lead pane's parts (§100.4). Phones, in the page's order: the title and the form, the setup slate, the next clip,
+   Working now. From 600 px of Home: the form beside the next clip, then Working now beside the slate. Nothing made yet
+   (no cover, or Home could not load): one column. The slot takes no room once setup is done. */
+.home-setup:empty,
+.hero__side:empty {
+  display: none;
+}
+@container home (min-width: 600px) {
+  .hero:not(.hero--bare) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr);
+    grid-template-areas:
+      "main side"
+      "work setup";
     align-items: start;
+  }
+  .hero:not(.hero--bare) > .hero__main {
+    grid-area: main;
+  }
+  .hero:not(.hero--bare) > .hero__side {
+    grid-area: side;
+    /* The side runs the form's whole height, so the hero holds no empty block under the next clip. */
+    align-self: stretch;
+  }
+  .hero:not(.hero--bare) > .working {
+    grid-area: work;
+  }
+  .hero:not(.hero--bare) > .home-setup {
+    grid-area: setup;
+  }
+  /* Setup is done: Working now takes the whole width. */
+  .hero:not(.hero--bare):not(:has(> .home-setup > *)) > .working {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1100px) {
+  .hero:not(.hero--bare) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
   }
 }
 
 .hero__side {
   display: grid;
-  gap: var(--s12);
-  align-content: start;
 }
-/* The setup list's pill sits on the hero's top right when it shares the top line (--todo-room, setup-todo.css): the
-   side column starts below it. */
-@media (min-width: 1100px) {
-  html:has(.setup-todo[data-mode="pill"]) .hero__side {
-    padding-top: min(var(--todo-room, 0px), var(--s2));
+/* The next clip: a raised card on the lead pane (as the form is), the 9:16 frame beside its words on a phone, above
+   them in a narrow column, and the fan over them on a computer. */
+.next-clip {
+  display: grid;
+  grid-template-columns: minmax(104px, 0.8fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--g4);
+  padding: var(--g5);
+  border-radius: var(--r5);
+  background:
+    linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / 0) 48px),
+    rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)));
+  box-shadow: var(--glass-shadow-raise);
+}
+@container home (min-width: 600px) {
+  .next-clip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    justify-items: start;
+    height: 100%;
   }
+  /* The frame sits in the middle of the room the form leaves; the words and Check it sit at the card's foot, on the
+     same line as Make clips. */
+  .next-clip > .cover-stack {
+    align-self: center;
+  }
+  .next-clip > .cover-stack {
+    justify-self: center;
+    width: min(100%, 168px);
+  }
+}
+.next-clip__text {
+  display: grid;
+  gap: var(--g3);
+  justify-items: start;
+  min-width: 0;
+  width: 100%;
+}
+.next-clip__label {
+  margin: 0;
+}
+.next-clip__hook {
+  margin: 0;
+  font: 600 var(--fs-title) / 1.2 var(--font-ui);
+  color: var(--ink);
+}
+/* A count stat sizes its figure by its own width: it takes the column's. */
+.next-clip__score {
+  justify-self: stretch;
+}
+.next-clip__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g2);
+}
+.next-clip__go {
+  margin-top: var(--g1);
 }
 .cover-stack {
-  display: none;
+  position: relative;
+  display: block;
+  width: 100%;
 }
-@media (min-width: 1100px) {
-  /* The side column runs the hero's whole height: Working now on top, the fanned covers (their own 330 px, which is
-     also what fans them out on hover) centred in the room under it, so the hero holds no empty block under them. */
-  .hero__side {
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
+/* Below a computer the frame stands alone: only the next clip's cover. */
+@media (max-width: 1099.98px) {
+  .cover-stack__item:not(.is-front) {
+    display: none;
   }
-  .cover-stack {
+  .cover-stack__item.is-front {
     position: relative;
     display: block;
-    flex: none;
-    height: 330px;
-    margin-block: auto;
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: var(--r3);
   }
-  /* No covers to fan (nothing made yet, or Home could not load): Working now goes under the form, the whole width,
-     instead of a short card at the top of an empty column. */
-  .hero--bare {
-    grid-template-columns: minmax(0, 1fr);
+  .cover-stack__item.is-front img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+/* The crop marks: four drawn corner ticks, 14 by 1.5 px, bone. They are the frame (§100.4), never an edge. */
+.clip-frame__marks {
+  position: absolute;
+  inset: var(--g2);
+  pointer-events: none;
+  --tick: 14px;
+  --line: 1.5px;
+  background:
+    linear-gradient(var(--ink) 0 0) left top / var(--tick) var(--line),
+    linear-gradient(var(--ink) 0 0) left top / var(--line) var(--tick),
+    linear-gradient(var(--ink) 0 0) right top / var(--tick) var(--line),
+    linear-gradient(var(--ink) 0 0) right top / var(--line) var(--tick),
+    linear-gradient(var(--ink) 0 0) left bottom / var(--tick) var(--line),
+    linear-gradient(var(--ink) 0 0) left bottom / var(--line) var(--tick),
+    linear-gradient(var(--ink) 0 0) right bottom / var(--tick) var(--line),
+    linear-gradient(var(--ink) 0 0) right bottom / var(--line) var(--tick);
+  background-repeat: no-repeat;
+}
+/* Where the clip starts in the video, on its own dark plate so it reads over any picture. */
+.clip-frame__time.tag-num {
+  position: absolute;
+  left: var(--g3);
+  bottom: var(--g3);
+  height: 24px;
+  padding: 0 var(--g2);
+  background: rgb(var(--smoke-rgb) / 0.88);
+}
+@media (min-width: 1100px) {
+  /* The fan: the next clip in front, the two newest after it either side, their own 330 px (which is also what fans
+     them out on hover), over the card's words. */
+  .next-clip > .cover-stack {
+    width: 100%;
+    height: 330px;
   }
   .cover-stack__item {
     position: absolute;
+    display: block;
     left: 50%;
     top: 12px;
     width: clamp(120px, 10vw, 160px);
@@ -548,8 +665,12 @@
   gap: var(--s2);
 }
 .working__title {
+  margin-right: auto;
   font-size: var(--fs-body);
-  font-weight: 700;
+  font-weight: 600;
+}
+.working__count {
+  flex: none;
 }
 .working__list {
   display: grid;
@@ -566,18 +687,30 @@
   min-height: var(--tc);
   text-decoration: none;
 }
+/* The source's mark on its icon tile (IconTile 40, §100.2). */
 .working__mark {
-  display: grid;
-  place-items: center;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r8);
-  background: var(--fill);
 }
 .working__text {
   display: grid;
+  gap: var(--g1);
   flex: 1;
+  min-width: 0;
+}
+/* The slate's row form (§100.4): a dot per step of the pipeline and the mono step pair. */
+.working__slate {
+  display: flex;
+  align-items: center;
+  gap: var(--g2);
+}
+.working__pair {
+  font-family: var(--font-num);
+  font-variant-numeric: var(--num-figures);
+  font-feature-settings: "zero" 0;
+  font-size: var(--fs-cap);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ink);
 }
 .working__name {
   font-weight: 600;
@@ -588,8 +721,11 @@
   color: var(--ink-3);
 }
 .working__pct {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  flex: none;
+  font-family: var(--font-num);
+  font-variant-numeric: var(--num-figures);
+  font-feature-settings: "zero" 0;
+  font-weight: 600;
   color: var(--ink);
 }
 /* A job that just finished here (§79 H3): the drawn tick takes the percent's place in leaf, its line says Done, and
@@ -1726,14 +1862,15 @@
   justify-items: start;
   align-content: start;
 }
+/* A card title, not a page title: Fraunces 600 at the card size (the display face is for page titles and the hero).
+   Whole words move to the next line (the clamp's anywhere-break split "Speedrunners" mid-word). */
 .lib-card__hook {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-style: normal;
-  font-weight: 400;
-  font-size: var(--fs-h2);
-  /* Fugaz One's line box needs 1.35 lines' room (its ascent and descent come to about 1.46 em; at 1.35 the last line
-     sits inside the clamp's box): tighter, the clamp cut the last line's tails (§59). */
-  line-height: 1.35;
+  font-weight: 600;
+  font-size: var(--fs-h3);
+  line-height: 1.2;
+  overflow-wrap: break-word;
 }
 .posts {
   display: grid;
@@ -3268,4 +3405,59 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .reduce-motion .home .cr-row-chip.is-nudging {
   animation: none;
+}
+
+/* ---------- Home › the reel look (docs/CONTRACTS.md §100.4) ----------
+   Make clips is Home's one vermilion thing (ADR-166), a flat fill (--cta-flat) with no glow at rest. Paste is the
+   secondary glass button beside the link, one step brighter than the box it sits in. */
+.home .newjob .btn.btn--primary {
+  --cta-glow: 0 0 0 transparent;
+  background: var(--cta-flat);
+}
+.home .newjob .btn.btn--primary:hover:not([aria-disabled="true"]) {
+  background: var(--cta-flat-hover);
+}
+.home .newjob .btn.btn--primary:active:not([aria-disabled="true"]) {
+  background: var(--cta-pressed);
+}
+.home .linkbox__paste {
+  color: var(--ink);
+  background: var(--fill);
+  text-shadow: none;
+  box-shadow: var(--glass-shadow-raise);
+}
+.home .linkbox__paste:hover {
+  background: var(--fill-hover);
+  box-shadow: var(--glass-shadow-raise-hover);
+}
+.home .linkbox__paste:active {
+  background: var(--fill-press);
+  box-shadow: var(--glass-shadow-press);
+}
+/* Figures on Home are the mono face (§100.0): the views total, a cover's length and score, a follower count. */
+.home :is(.stat__value, .teaser__meta, .followers-tile__num, .followers-tile__change, .hits-tile__num, .working__pct, .count-stat__fig) {
+  /* The mono face is tabular on its own: each rolling digit's box is its 0.6 em, not Fraunces's 0.74 (roll.css). */
+  --digit-w: 0.6em;
+  font-family: var(--font-num);
+  font-variant-numeric: var(--num-figures);
+  font-feature-settings: "zero" 0;
+}
+/* Get the app's banner on Home: Show me is a quiet raised button there, so Make clips stays the screen's one vermilion
+   thing (§100.4 H3, ADR-166). The banner's words and its Not now are unchanged. */
+.home > .getapp-banner .btn.btn--action {
+  --cta-glow: 0 0 0 transparent;
+  color: var(--ink);
+  text-shadow: none;
+  background: var(--fill);
+  box-shadow: var(--glass-shadow-raise);
+}
+.home > .getapp-banner .btn.btn--action:hover:not([aria-disabled="true"]) {
+  background: var(--fill-hover);
+  box-shadow: var(--glass-shadow-raise-hover);
+}
+.home > .getapp-banner .btn.btn--action:active:not([aria-disabled="true"]) {
+  background: var(--fill-press);
+}
+.home > .getapp-banner .btn.btn--action::before {
+  content: none;
 }

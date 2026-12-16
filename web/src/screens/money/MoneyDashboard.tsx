@@ -17,6 +17,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { api, friendlyMessage } from "../../api/index.ts";
 import type { MoneyChange, MoneyCurrencySummary, MoneyExcluded, MoneySummary, MoneyView, Platform } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
+import { FillGrid } from "../../components/reel/index.ts";
 import { CountFixed, Roll } from "../../components/Roll.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { A, ErrorPanel, LinkButton, Pill, Segmented, Skeleton } from "../../components/ui.tsx";
@@ -124,11 +125,11 @@ export function useSummary(apps: Platform[], period: DashChoice["period"]) {
 }
 
 /**
- * The KPI's number counts up once from 0 (dopamine): the shared count-up (lib/countUp.ts, --t-long on --ease-move,
- * §79 M4). Never under reduced motion: the final number is on first paint.
+ * The KPI's number counts up once from 0 (dopamine): the shared count-up on the count stat's curve (lib/countUp.ts,
+ * 750 ms on --ease-count, §100.7 and §100.2 P3). Never under reduced motion: the final number is on first paint.
  */
 function useCountUpOnce(target: number, run: boolean): number {
-  return Math.round(useCountUp(target, run ? { from: 0 } : {}));
+  return Math.round(useCountUp(target, run ? { from: 0, ease: "count" } : { ease: "count" }));
 }
 
 function ChangeChip({ change, days }: { change: MoneyChange; days: number }) {
@@ -360,8 +361,13 @@ function NoMoneyYet({ extra }: { extra?: string | null }) {
               <strong>{PLATFORM_LABEL[near.platform]}:</strong> {goalText(near.goal)}
             </span>
           </p>
-          <span className="money-bar" role="progressbar" aria-label={goalText(near.goal)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction(near.goal) * 100)}>
-            <span className="money-bar__fill" style={{ inlineSize: `${Math.round(fraction(near.goal) * 100)}%` }} />
+          {/* §100.7: the goal fills cell by cell (one cell per unit up to 120, else 1/120 each); the words above say it. */}
+          <span className={`money-bar${near.goal.current !== null && near.goal.goal ? " money-bar--grid" : ""}`} role="progressbar" aria-label={goalText(near.goal)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction(near.goal) * 100)}>
+            {near.goal.current !== null && near.goal.goal ? (
+              <FillGrid value={near.goal.current} goal={near.goal.goal} seenKey={`money-near-${near.platform}-${near.goal.key}`} />
+            ) : (
+              <span className="money-bar__fill" style={{ inlineSize: `${Math.round(fraction(near.goal) * 100)}%` }} />
+            )}
           </span>
         </div>
       ) : null}
@@ -551,7 +557,7 @@ export function MoneyDashboard() {
     >
       <header className="dash-head">
         <div className="dash-head__text">
-          <h1 className="page-head__title">Money.</h1>
+          <h1 className="page-head__title">Money</h1>
           <p className="dash-grey dash-through">
             {data?.through ? (
               <>

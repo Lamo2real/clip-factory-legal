@@ -47,7 +47,8 @@ test.describe("on a phone", () => {
     expect(await log(page)).toEqual([]);
 
     // A tap on an enabled control.
-    const tab = page.locator("nav.tabbar").getByRole("link", { name: "Jobs" });
+    // (Library: Jobs lives in More on a phone, §100.3)
+    const tab = page.locator("nav.tabbar").getByRole("link", { name: "Library" });
     await tab.tap();
     await expect.poll(() => log(page)).toEqual(["tap"]);
   });

@@ -6,6 +6,7 @@ import { initApi } from "../api/index.ts";
 import { auth, onSignedOut } from "../lib/auth.ts";
 import { startConfig } from "../lib/config.ts";
 import { getPrefs, usePrefs } from "../lib/prefs.ts";
+import { useNavClass } from "../lib/navClass.ts";
 import { match, navigate, useHash, useRoute, type Route } from "../lib/router.ts";
 import { findBranch, findTree, legacySettingsRedirect } from "../lib/settingsTree.ts";
 import { forgetLoaded } from "../lib/hooks.ts";
@@ -124,6 +125,12 @@ export function App() {
   const [bankDone] = useState(() => typeof location !== "undefined" && isBankDone(location.pathname));
   const prefs = usePrefs();
   useLiquidGlass();
+  // Which navigation the window gets (CONTRACTS §100.3, ADR-167), from its size and its pointer, on <html data-nav>
+  // for every stylesheet of both apps: the tab bar, the rail or the sidebar. Before paint, again on every resize.
+  const navClass = useNavClass();
+  useLayoutEffect(() => {
+    document.documentElement.dataset.nav = navClass;
+  }, [navClass]);
 
   const start = useCallback(async () => {
     try {

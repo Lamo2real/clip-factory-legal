@@ -114,7 +114,8 @@ for (const [width, height] of SIZES) {
     await page.goto("/");
     await settle(page);
     const m = await measure(page);
-    if (width >= 1440) expect(m.todo, "the setup list's column is open").toBe("rail");
+    // Home holds the setup list as its own slate card at every width (§100.4), never the column.
+    expect(m.todo, "the setup list is Home's slate card").toBe("slate");
 
     const loose = m.boxes.filter((b) => b.spareBottom > SPARE || b.spareTop > SPARE).map((b) => `${b.name}: ${b.spareTop} px over, ${b.spareBottom} px under`);
     expect(loose, loose.join("\n")).toEqual([]);
@@ -134,7 +135,7 @@ for (const [width, height] of SIZES) {
     expect(m.narrowest).toBeGreaterThanOrEqual(130);
     expect(m.widest).toBeLessThanOrEqual(240);
 
-    // Side by side, the hero's right column runs its whole height (the fanned covers take the room under Working now).
+    // Side by side, the hero's right column runs the form's whole height (§100.4: the next clip beside the form).
     if (m.twoColumnHero) expect(Math.abs(m.heroGap)).toBeLessThanOrEqual(1);
   });
 }

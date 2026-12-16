@@ -146,7 +146,9 @@ async function expectClips(page: Page, cf: ClipsLook, why: string) {
   expect(s.marks, why).toBe(0);
   // The desktop shows between Clip Factory's panels only for its See-through Clear (its Frosted lays its own frost).
   const desktop = await desktopShown(page);
-  if (cf === "clear") expect(desktop, `${why}: the desktop shows`).toBeGreaterThan(8);
+  // (More than 6 %: Home holds the setup list as its slate card in the page's own flow now, §100.4, where it was a
+  // separate column with the desktop beside it; Clip Factory's Home measured 7.1 % at 1440 x 900.)
+  if (cf === "clear") expect(desktop, `${why}: the desktop shows`).toBeGreaterThan(6);
   else expect(desktop, `${why}: nothing of the desktop shows`).toBeLessThan(0.5);
 }
 

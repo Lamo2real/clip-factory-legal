@@ -93,32 +93,35 @@
   box-shadow: none;
 }
 
-/* The menu: the grey glass pill, with the vermilion bar riding along on its left edge. */
+/* The menu: the grey glass pill, with the accent dot riding along left of the tile. */
 .glide--menu {
   border-radius: var(--r3);
   background: var(--selected);
   box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
 }
+/* The 6 px accent dot left of the tile rides along with it (§100.3); on the rail it sits at the tile's top right. */
 .glide--menu::before {
   content: "";
   position: absolute;
-  left: 2px;
+  left: 3px;
   top: 50%;
-  width: 4px;
-  height: 18px;
-  margin-top: -9px;
-  border-radius: 4px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
   background: var(--vermilion);
   box-shadow: none;
 }
 .sidebar.is-collapsed .glide--menu::before {
-  left: 1px;
+  left: calc(50% + 11px);
+  top: 3px;
+  margin-top: 0;
 }
 
-/* Phone tab bar: the grey glass tile, with the vermilion dot riding along under the icon. */
+/* Phone tab bar: the lighter glass lens (52 by 54, a pill concentric with the bar), with the accent dot riding along
+   4 px above the icon (§100.3). */
 .glide--tabbar {
-  /* Concentric with the tab bar (R5 glass, inset S6): R6 = R5 − B − S6 = 19, as .tabbar__item (TOKENS-SPEC corner fix 3). */
-  border-radius: var(--r6);
+  border-radius: var(--r4);
   background: var(--selected);
   box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
 }
@@ -126,10 +129,10 @@
   content: "";
   position: absolute;
   left: 50%;
-  bottom: 5px;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
   border-radius: 50%;
   background: var(--vermilion);
   box-shadow: none;

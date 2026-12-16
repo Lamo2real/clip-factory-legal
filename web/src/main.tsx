@@ -1,5 +1,7 @@
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/tinos/400.css";
+// The one mono face for figures, steps, counts, tags and tiny captions only (CONTRACTS §100.1, ADR-165; OFL).
+import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource/tinos/400-italic.css";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
@@ -14,6 +16,8 @@ import "./styles/motion.css";
 import "./styles/draw.css";
 // Pixel moments and the shared press, leave, pop and tip classes (§79): right after draw.css, whose lift it extends.
 import "./styles/pixel.css";
+// The reel look's shared parts (§100.2): step dots, the slate, count stats, tiles, tags, stamps, bars and grids.
+import "./styles/reel.css";
 import "./styles/layout.css";
 import "./styles/screens.css";
 import "./styles/system.css";
