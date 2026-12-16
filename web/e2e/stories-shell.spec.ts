@@ -789,7 +789,7 @@ test.describe("Lamo Stories kept behind Clip Factory stays quiet (§45.34)", () 
     const form = page.getByRole("form", { name: "New idea" });
     await form.getByLabel("Title").fill("Pip and the icy hill");
     await form.getByLabel("What happens, in one line").fill("Pip slides down an icy hill and stops just in time.");
-    await form.locator(".st-s-pick__opt").first().click();
+    await form.locator(".st-reel-pick__opt").first().click(); // the kinds are pick cards (CONTRACTS §101 S15)
     await form.getByRole("button", { name: "Save idea" }).click();
     await expect.poll(() => shows(page)).toContain("confetti");
 
