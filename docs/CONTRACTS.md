@@ -24496,7 +24496,7 @@ use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's
   bar's soft edge, now at 800 px). See
   [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).
 
-## 85. Post the waiting clips (ROADMAP phase 2 item 1, P2-1, 2026-12-14)
+## 90. Post the waiting clips (ROADMAP phase 2 item 1, P2-1, 2026-12-14)
 
 Under the owner's request to "fulfill the business requirements ... and then finish the project". Connecting a place
 already sends the clips that wait for it (the release of §17.6). It stops when the answer's time runs out
@@ -24530,4 +24530,4 @@ pressed Try again on each one. Now one tap sends them all.
 - Tests: `api/tests/test_waiting.py` (the count, newest first, auto-posting items unchanged, the account check at the
   tap and before each clip, TikTok without a choice, the body), `api/tests/test_http.py` (route table), and
   `web/test/waitingClips.test.tsx` (the row, the tap, the error, the words, the mock). See
-  [ADR-150](DECISIONS.md#adr-150-post-the-waiting-clips-reuses-the-release-newest-first-with-an-account-stand-in).
+  [ADR-155](DECISIONS.md#adr-155-post-the-waiting-clips-reuses-the-release-newest-first-with-an-account-stand-in).

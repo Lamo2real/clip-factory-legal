@@ -3672,12 +3672,12 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
   owner's setup is finished, so his top bar is unchanged.
 
-## ADR-150 Post the waiting clips reuses the release, newest first, with an account stand-in
+## ADR-155 Post the waiting clips reuses the release, newest first, with an account stand-in
 
 - **Context.** Clips kept before a place was connected wait there. The release on connect (§17.6) sends only what
   fits in one answer, so some can be left behind, and the only way to send them was Try again on each clip (ROADMAP
   phase 2 item 1).
-- **Decision.** One tap on the platform's When it's done card runs the same release, newest first (§85). The page
+- **Decision.** One tap on the platform's When it's done card runs the same release, newest first (§90). The page
   sends back a short hash of the connected account it was shown. The API checks it at the tap and before each clip.
 - **Why the release and not a new path.** Try again's steps already handle runs, races and repeats safely. A second
   path could post a clip twice. **Why a hash.** `accountId` is internal (§17.4). A hash proves the page saw the same
