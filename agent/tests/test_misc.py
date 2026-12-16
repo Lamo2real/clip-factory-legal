@@ -109,6 +109,14 @@ def test_platforms_and_links() -> None:
     assert sources.platform_of("https://youtu.be/abc") == "youtube"
     assert sources.platform_of("https://www.twitch.tv/videos/123") == "twitch"
     assert sources.platform_of("https://kick.com/x/videos/1") == "kick"
+    assert sources.platform_of("https://x.com/someone/status/1234567890") == "x"
+    assert sources.platform_of("https://twitter.com/someone/status/1234567890") == "x"
+    assert sources.platform_of("https://mobile.twitter.com/someone/status/1") == "x"
+    assert sources.platform_of("https://www.instagram.com/reel/Cabc123/") == "instagram"
+    assert sources.platform_of("https://www.tiktok.com/@someone/video/7300000000000000000") == "tiktok"
+    assert sources.platform_of("https://vm.tiktok.com/ZMabc123/") == "tiktok"
+    assert sources.platform_of("https://notx.com/a/status/1") is None
+    assert sources.platform_of("https://instagram.com.evil.io/reel/1") is None
     assert sources.platform_of("https://evil-youtube.com/x") is None
     assert sources.platform_of("file:///etc/passwd") is None
     with pytest.raises(UserFacingError):
@@ -137,6 +145,29 @@ def test_explain_ytdlp_errors() -> None:
     assert "private" in str(sources.explain(e("ERROR: Private video"), "youtube", False))
     assert isinstance(sources.explain(e("HTTP Error 503: Service Unavailable"), "twitch", False), UserFacingError)
     assert isinstance(sources.explain(e("Read timed out"), "twitch", False), TransientError)
+
+
+def test_explain_says_plainly_when_a_social_site_wants_a_sign_in() -> None:
+    def e(tail: str) -> CommandError:
+        return CommandError("yt-dlp", 1, tail)
+
+    wall = "ERROR: [Instagram] C1: Requested content is not available, rate-limit reached or login required."
+    got = sources.explain(e(wall), "instagram", False)
+    assert str(got) == (
+        "Instagram only shows this video to people who are signed in. Save it to your device, then tap Use a video file."
+    )
+    assert sources.kind_of(got) == "blocked"
+    assert str(sources.explain(e("Your IP address is blocked from accessing this post"), "tiktok", False)).startswith(
+        "TikTok only shows"
+    )
+    assert "X post has no video" in str(sources.explain(e("ERROR: [twitter] No video could be found"), "x", False))
+    # the same words from YouTube keep YouTube's own handling, and a social site never asks for the owner's Mac
+    assert "signed in" not in str(sources.explain(e("login required"), "youtube", False))
+    assert sources.mac_can_help(got, "instagram") is False
+    # an unknown failure names the site in its own spelling
+    assert "from X." in str(sources.explain(e("ERROR: something odd"), "x", False))
+    with pytest.raises(UserFacingError, match="TikTok, Instagram or X"):
+        sources.check_link("https://vimeo.com/123")
 
 
 def test_source_fields_and_heatmap() -> None:

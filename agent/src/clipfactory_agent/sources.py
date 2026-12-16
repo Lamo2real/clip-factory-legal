@@ -21,7 +21,22 @@ _HOSTS: dict[str, re.Pattern[str]] = {
     "youtube": re.compile(r"(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$"),
     "twitch": re.compile(r"(^|\.)twitch\.tv$"),
     "kick": re.compile(r"(^|\.)kick\.com$"),
+    # More sources (ROADMAP Later): one video post on X, Instagram or TikTok, read by yt-dlp's own extractors. Keep in
+    # step with the API's jobs._HOSTS and web/src/lib/links.ts.
+    "x": re.compile(r"(^|\.)(x\.com|twitter\.com)$"),
+    "instagram": re.compile(r"(^|\.)instagram\.com$"),
+    "tiktok": re.compile(r"(^|\.)tiktok\.com$"),
 }
+# Sites that keep some videos behind a sign-in: the cloud has none, so those say "Use a video file" plainly.
+SOCIAL = ("x", "instagram", "tiktok")
+_SIGN_IN_WALL = (
+    "login required",
+    "log in",
+    "requires authentication",
+    "rate-limit reached",
+    "ip address is blocked",
+    "sensitive content",
+)
 _PROGRESS = re.compile(r"\[download\]\s+(\d+(?:\.\d+)?)%")
 _COMMON = [
     "--no-playlist",
@@ -60,7 +75,9 @@ def platform_of(url: str) -> str | None:
 def check_link(url: str) -> str:
     platform = platform_of(url)
     if not platform:
-        raise UserFacingError("That link is not a YouTube, Twitch or Kick video. Paste the link of one video.")
+        raise UserFacingError(
+            "That link is not a video from YouTube, Twitch, Kick, TikTok, Instagram or X. Paste the link of one video."
+        )
     return platform
 
 
@@ -70,6 +87,7 @@ PLATFORM_NAMES = {
     "kick": "Kick",
     "tiktok": "TikTok",
     "instagram": "Instagram",
+    "x": "X",
 }
 
 
@@ -128,6 +146,19 @@ def explain(e: proc.CommandError, platform: str, has_cookies: bool, *, section: 
     if bot:
         log("warn", "download.blocked", platform=platform, cookies=has_cookies, detail=e.tail[:500])
         return _kinded(UserFacingError(BLOCKED_WITH_COOKIES if has_cookies else BLOCKED_NO_COOKIES), "blocked")
+    if platform in SOCIAL and any(s in t for s in _SIGN_IN_WALL):
+        log("warn", "download.sign_in_wall", platform=platform, detail=e.tail[:500])
+        return _kinded(
+            UserFacingError(
+                f"{platform_name(platform)} only shows this video to people who are signed in. "
+                "Save it to your device, then tap Use a video file."
+            ),
+            "blocked",
+        )
+    if platform == "x" and "no video could be found" in t:
+        return _kinded(
+            UserFacingError("That X post has no video in it. Paste the link of a post with a video."), "gone"
+        )
     if "private video" in t or "members-only" in t or "join this channel" in t:
         return _kinded(UserFacingError("This video is private or members-only, so it can't be downloaded."), "gone")
     if "unavailable" in t or "removed" in t or "does not exist" in t or "404" in t:
