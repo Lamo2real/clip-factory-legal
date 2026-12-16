@@ -349,6 +349,22 @@ def test_files_are_deleted_when_the_invoke_fails(
     assert _gone(s3_client)
 
 
+def test_a_failed_invoke_gives_the_asks_back(
+    call: Call, ask_on: App, store: db.Store, lambda_client: FakeLambda
+) -> None:
+    assert call("POST", "/v1/help/asks", start_body())[0] == 202
+    counted = store.get(db.user_pk(USER), "HELP#RATE")
+    assert counted is not None
+    lambda_client.fail = True
+    assert call("POST", "/v1/help/asks", start_body())[0] == 503
+    after = store.get(db.user_pk(USER), "HELP#RATE")
+    assert after is not None
+    # Only the answered question still counts: the failed one's minute, hour and daily slots are back.
+    for name in ("minuteCount", "hourCount", "askDayCount"):
+        assert int(after[name]) == int(counted[name]) == 1, name
+    assert int(after["version"]) == int(counted["version"]) + 2
+
+
 def test_files_are_deleted_when_ask_is_off(call: Call, ask_on: App, s3_client: FakeS3, store: db.Store) -> None:
     store.put({"pk": "HELP", "sk": "SWITCH", "assistant": False})
     status, _ = call("POST", "/v1/help/asks", start_body(files=_with_files(s3_client)))

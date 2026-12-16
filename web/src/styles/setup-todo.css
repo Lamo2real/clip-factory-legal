@@ -394,7 +394,7 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-todo__foot {
   font-size: var(--fs-small);
   line-height: 1.4;
-  color: var(--ink-2);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .setup-todo__foot {
@@ -430,7 +430,7 @@ html:has(.setup-todo[data-mode="pill"]) {
 /* The shared round icon button (.icon-btn, 44 px), with a light tile so it reads as a button before it is hovered. */
 .setup-todo__fold,
 .setup-todo__close {
-  color: var(--ink-2);
+  color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
 }
@@ -472,7 +472,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   background: var(--fill-ghost);
 }
 .todo-row.is-skipped .todo-row__name {
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .todo-row__mark {
   position: relative;
@@ -485,7 +485,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-on-fill);
 }
 /* The green tick of a ready row sits in the mark's corner, inside its box (nothing pokes out of the row). */
 .todo-row__tick {
@@ -519,7 +519,7 @@ html:has(.setup-todo[data-mode="pill"]) {
 .todo-row__state {
   font-size: var(--fs-small);
   line-height: 1.3;
-  color: var(--ink-2);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .todo-row.is-needs_you .todo-row__state {

@@ -1,5 +1,5 @@
 // Ask Clip Factory's memory (docs/CONTRACTS.md §45.16.1, §19.8): the open conversation and whether the panel is
-// open, kept by one provider mounted above the Clip Factory / Lamo Stories branch. Switching to Lamo Stories and
+// open, kept by one provider mounted above the Clip Factory / Clips Funded branch. Switching to Clips Funded and
 // back then finds Ask as it was: the conversation, an answer still streaming in (its stream keeps writing here while
 // Ask is off screen), and the panel open or closed. Ask's look and behaviour do not change: the launcher only reads
 // its state from here instead of holding it itself. Memory only, never stored; sign-out unmounts the provider, which
@@ -27,7 +27,7 @@ function useAskState(): AskMemory {
   return useMemo(() => ({ chat, dispatch, generation, open, setOpen }), [chat, open]);
 }
 
-/** Mounted once in the signed-in app, above the Clip Factory / Lamo Stories branch (App.tsx). */
+/** Mounted once in the signed-in app, above the Clip Factory / Clips Funded branch (App.tsx). */
 export function AskMemoryProvider({ children }: { children: ReactNode }) {
   const memory = useAskState();
   return <AskMemoryContext.Provider value={memory}>{children}</AskMemoryContext.Provider>;

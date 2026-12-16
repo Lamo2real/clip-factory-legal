@@ -1,4 +1,4 @@
-"""``cf-prod-story-flow`` (durable, alias ``live``): sends one approved Lamo Stories video to the workspace's own
+"""``cf-prod-story-flow`` (durable, alias ``live``): sends one approved Clips Funded video to the workspace's own
 social accounts, checking every destination before every platform call (docs/CONTRACTS.md §45.14, ADR-73).
 
 Started by the publish and retry routes (``story-{storyId}-{run}``) with ``{userId, workspaceId, storyId,
@@ -26,11 +26,11 @@ jobs (``workspaces.publish.settle_stuck``).
 longer checks out stops that job (``needs_attention``, a plain sentence) and nothing is sent. The publishers are Lamo
 Clips' (``platforms.publishers``, unchanged) with the PublishJob of §45.14: ``settings = {}`` (Lamo Clips' settings
 and preset never apply), the allow-listed options only, the credentials from ``WorkspaceTokenProvider``; a story
-with realistic AI footage (``nova-reel``) goes through Lamo Stories' own labelling wrappers
-(``workspaces.publish.publisher``). Limits follow the developer app (§45.30, §45.37 G6): with Lamo Stories' own app
+with realistic AI footage (``nova-reel``) goes through Clips Funded's own labelling wrappers
+(``workspaces.publish.publisher``). Limits follow the developer app (§45.30, §45.37 G6): with Clips Funded's own app
 the first X start is charged with ``budget.charge_post`` on its own counters ``RATE#WS#{ws}#{platform}`` (its
 ``xMonthlyLimitUsd``), and every numbers read checks ``blocked_until``, ``reserve``s and ``record``s there. With Clip
-Factory's app (**shared, protected**: Clip Factory's posts always go first) Lamo Stories counts only in its own
+Factory's app (**shared, protected**: Clip Factory's posts always go first) Clips Funded counts only in its own
 ``SHAREUSE#{platform}#{window}`` items and uses only what Clip Factory's reserve leaves (``workspaces.shared_room``):
 it never writes Clip Factory's ``RATE#`` counters. Before ``publish-{platform}`` a ``room-{platform}-{n}`` step looks
 for room; with none the job keeps ``queued`` with ``waitUntil`` and the line "Waiting: Clip Factory's posts go first.
@@ -39,7 +39,7 @@ platform call that finds no room at its own count (``…-w{k}``) waits the same 
 
 Steps are at-least-once: a step reads its job first and never sends one that is no longer ``queued`` or
 ``publishing`` or belongs to another run, and every write is conditional, so a replayed step changes nothing twice.
-Sentences are Lamo Stories' own (``workspaces.sentences``): nothing stored names Lamo Clips' Settings.
+Sentences are Clips Funded's own (``workspaces.sentences``): nothing stored names Lamo Clips' Settings.
 """
 
 from __future__ import annotations
@@ -94,11 +94,11 @@ MAX_JOBS = 5
 
 
 class XCapReached(PublishError):
-    """The monthly X limit of Lamo Stories' own X app is used up: nothing goes to X."""
+    """The monthly X limit of Clips Funded's own X app is used up: nothing goes to X."""
 
 
 class SharedWait(Exception):
-    """No room for Lamo Stories on Clip Factory's shared app right now (§45.37 G6): the job waits until ``until``."""
+    """No room for Clips Funded on Clip Factory's shared app right now (§45.37 G6): the job waits until ``until``."""
 
     def __init__(self, room: shared_room.Room) -> None:
         super().__init__(room.reason)
@@ -281,7 +281,7 @@ def _activity(target: Target, job: Mapping[str, Any], kind: str, *, at: str, tit
 
 
 def end_job(deps: StoryFlowDeps, target: Target, job_id: str, kind: str) -> dict[str, str]:
-    """Stops one job with Lamo Stories' sentence: ``needs_attention`` when the owner has to fix something, else
+    """Stops one job with Clips Funded's sentence: ``needs_attention`` when the owner has to fix something, else
     ``failed``; with its ``ACT#`` item in the same transaction (a replay writes neither twice)."""
     job = _job(deps, target, job_id)
     if job is None or job.get("publishingStatus") not in IN_FLIGHT or not _mine(job, target):
@@ -616,7 +616,7 @@ def publish_step(deps: StoryFlowDeps, target: Target, job_id: str, phase: str) -
             creds=creds,
             video=video,  # type: ignore[arg-type]
             options=flow_options(platform, job.get("postOptions")),
-            settings={},  # Lamo Clips' settings and preset never apply to Lamo Stories posts
+            settings={},  # Lamo Clips' settings and preset never apply to Clips Funded posts
             http=deps.http,
             config=deps.config.platform(platform).publish_settings,
             save=_save_handle(deps, target, job_id),
@@ -661,7 +661,7 @@ def publish_step(deps: StoryFlowDeps, target: Target, job_id: str, phase: str) -
 
 def _problem(deps: StoryFlowDeps, target: Target, job_id: str, kind: str, *, waits: bool) -> dict[str, Any]:
     """A platform's refusal. On Clip Factory's shared app (``waits``: the first call, nothing posted yet) a daily
-    limit or a slow-down means the app is at its limit: Lamo Stories steps back (its own counter only) and the post
+    limit or a slow-down means the app is at its limit: Clips Funded steps back (its own counter only) and the post
     waits, so Clip Factory's next post still has its share (G6). Anything else ends the job with its sentence."""
     job = _job(deps, target, job_id) or {}
     platform = str(job.get("platform") or "")
@@ -675,9 +675,9 @@ def _problem(deps: StoryFlowDeps, target: Target, job_id: str, kind: str, *, wai
 
 
 def rates(deps: StoryFlowDeps, destination: Destination) -> tuple[db.Store, config.PlatformsConfig]:
-    """The rate counters and budget configuration of Lamo Stories' own developer app (§45.30): its own
+    """The rate counters and budget configuration of Clips Funded's own developer app (§45.30): its own
     ``RATE#WS#{ws}#{platform}`` and ``xMonthlyLimitUsd``. With Clip Factory's shared app the flow never calls this:
-    ``shared_room`` counts in Lamo Stories' own items and never writes Clip Factory's counters (§45.37 G6)."""
+    ``shared_room`` counts in Clips Funded's own items and never writes Clip Factory's counters (§45.37 G6)."""
     choice = destination.app.choice
     workspace_id = str(destination.workspace.get("workspaceId") or "")
     if shared_room.is_shared(choice, destination.platform):
@@ -691,7 +691,7 @@ def _shared(destination: Destination) -> bool:
 
 
 def _take_shared(deps: StoryFlowDeps, destination: Destination, **amount: Any) -> None:
-    """Counts one platform call of Lamo Stories on Clip Factory's shared app in its own counters, or raises
+    """Counts one platform call of Clips Funded on Clip Factory's shared app in its own counters, or raises
     ``SharedWait`` when Clip Factory's reserve leaves no room (nothing is sent then)."""
     scope = shared_room.Scope(deps.store, str(destination.workspace.get("userId") or ""), _ws_id(destination))
     found = _guard(lambda: shared_room.take(scope, destination.platform, deps.clock(), cfg=deps.config, **amount))
@@ -982,7 +982,7 @@ def numbers_step(deps: StoryFlowDeps, target: Target, job_ids: list[str], k: int
 
 
 def _shared_blocked(deps: StoryFlowDeps, target: Target, platform: str, now: datetime) -> datetime | None:
-    """Clip Factory's own block on its shared app, or Lamo Stories' own (G6): either one stops a numbers read."""
+    """Clip Factory's own block on its shared app, or Clips Funded's own (G6): either one stops a numbers read."""
     own: Item = _guard(lambda: shared_room.used(_share_scope(deps, target), platform, now))
     return shared_room.clips_blocked(deps.store, platform, now) or budget.blocked_until(own, now)
 
@@ -1012,7 +1012,7 @@ def _read_numbers(deps: StoryFlowDeps, target: Target, job: Item, destination: D
     tokens = deps.tokens(target)
     adapter = deps.adapters(platform, tokens, deps.graph_api_version)
     cost = numbers_cost(platform, [row], cfg, now)
-    if shared:  # Lamo Stories' own counters, inside what Clip Factory's reserve leaves (G6)
+    if shared:  # Clips Funded's own counters, inside what Clip Factory's reserve leaves (G6)
         amount: dict[str, Any] = (
             {"units": cost}
             if platform == "youtube"
@@ -1033,7 +1033,7 @@ def _read_numbers(deps: StoryFlowDeps, target: Target, job: Item, destination: D
         log("warning", "story_flow.numbers_unread", platform=platform, error=type(e).__name__)
         return False
     if platform in META and batch.meta.error_code == "190":
-        tokens.mark_dead(platform)  # a dead Meta token: Lamo Stories' Connections shows Connect again
+        tokens.mark_dead(platform)  # a dead Meta token: Clips Funded's Connections shows Connect again
         return False
     if shared:
         _note_shared(deps, target, platform, batch.meta, now)
@@ -1063,8 +1063,8 @@ def _read_numbers(deps: StoryFlowDeps, target: Target, job: Item, destination: D
 
 
 def _note_shared(deps: StoryFlowDeps, target: Target, platform: str, meta: Any, now: datetime) -> None:
-    """What a numbers read on Clip Factory's shared app said about the app's limits, kept in Lamo Stories' own
-    counter only: a throttle or a quota answer stops Lamo Stories' own reads there (never Clip Factory's)."""
+    """What a numbers read on Clip Factory's shared app said about the app's limits, kept in Clips Funded's own
+    counter only: a throttle or a quota answer stops Clips Funded's own reads there (never Clip Factory's)."""
     status = int(getattr(meta, "status", 0) or 0)
     code = str(getattr(meta, "error_code", "") or "")
     if platform == "youtube" and status == 403 and code in ("quotaExceeded", "rateLimitExceeded"):

@@ -1,15 +1,15 @@
-"""Lamo Stories' secrets (docs/CONTRACTS.md §45.13.1, §45.30, ADR-72, ADR-73, ADR-79).
+"""Clips Funded's secrets (docs/CONTRACTS.md §45.13.1, §45.30, ADR-72, ADR-73, ADR-79).
 
 Two things, and only these two:
 
-* the workspace's own secrets, ``cf-prod/workspaces/{workspaceId}/{platform}/{app|token|pending}``: Lamo Stories' own
+* the workspace's own secrets, ``cf-prod/workspaces/{workspaceId}/{platform}/{app|token|pending}``: Clips Funded's own
   developer app keys (``app``, §45.30), its tokens (``token``) and Meta's list of Pages (``pending``): read, written
   and deleted here. The name is always built by ``workspaces.types.secret_name`` from ids the caller already checked
   against the workspace partition, never from an item or a request. New secrets are created with the tags
   ``app=cf-prod``, ``workspace={workspaceId}`` and ``platform``; every other read and put goes through
   ``oauth.secrets.Secrets`` with the workspace prefix;
 * Clip Factory's app keys, ``cf-prod/platforms/{youtube|tiktok|x}/app``, **read only**, and only for the platforms
-  whose shared-app choice exists (§45.30: Facebook and Instagram always use Lamo Stories' own Meta app). Nothing here
+  whose shared-app choice exists (§45.30: Facebook and Instagram always use Clips Funded's own Meta app). Nothing here
   can name, read or write a ``cf-prod/platforms/*/token`` or ``pending`` secret, or Clip Factory's Meta app keys.
 
 Reads are never cached: a reconnect or a new key must never leave an old value in a warm container. A secret that
@@ -98,14 +98,14 @@ class WorkspaceSecrets:
                 raise
 
     def own_app_keys(self, workspace_id: str, platform: str) -> AppKeys | None:
-        """Lamo Stories' own developer app keys (``cf-prod/workspaces/{ws}/{platform}/app``, §45.30)."""
+        """Clips Funded's own developer app keys (``cf-prod/workspaces/{ws}/{platform}/app``, §45.30)."""
         return AppKeys.from_secret(self.read(workspace_id, platform, "app"))
 
     # --- Clip Factory's app keys, read only (YouTube, TikTok and X) -------------------------------------------
 
     def clips_app_keys(self, platform: str) -> AppKeys | None:
         """Clip Factory's developer app keys (``cf-prod/platforms/{platform}/app``), read only, for the shared-app
-        choice. Facebook and Instagram never: their app is always Lamo Stories' own (§45.30)."""
+        choice. Facebook and Instagram never: their app is always Clips Funded's own (§45.30)."""
         if platform not in ws.SHARED_APP_PLATFORMS:
             raise ValueError(f"{platform} never uses Clip Factory's app")
         name = self._app.name(platform, "app")

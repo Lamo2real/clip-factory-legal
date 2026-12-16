@@ -141,7 +141,7 @@ def test_one_meta_payout_tick_is_never_you_said_done() -> None:
 def test_nothing_at_all_is_not_connected_or_not_started() -> None:
     out = card("tiktok: not connected and nothing ticked: Clip Factory can't check")
     assert (out["status"], out["pill"]) == ("not_connected", "Clip Factory can't check")
-    assert out["line"] == "Clip Factory can't check anything for TikTok. You can still do the steps."
+    assert out["line"] == "You can still do the steps."
     started = card("youtube: connected, nothing ticked is not started")
     assert (started["status"], started["pill"]) == ("not_started", "Not started")
 

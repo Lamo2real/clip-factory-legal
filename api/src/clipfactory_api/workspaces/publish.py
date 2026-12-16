@@ -4,7 +4,7 @@
   ``PUBJOB#`` per target with the identity at the moment of the tap (``externalAccountId``), raises ``run`` on the
   story in the same transaction, and starts ``cf-prod-story-flow`` once (``story-{storyId}-{run}``).
 * Options are flat and allow-listed per platform (the keys the publishers read, §17.6, §17.8): ``campaign`` and any
-  unknown key are refused, ``madeForKids`` is never accepted (Lamo Stories posts are never "made for kids"), YouTube's
+  unknown key are refused, ``madeForKids`` is never accepted (Clips Funded posts are never "made for kids"), YouTube's
   ``category`` and ``privacy`` default to the workspace's ``StoriesConfig``. TikTok has no defaults at all: its
   privacy and all five switches (comments, Duet, Stitch and the two brand ones) are the owner's own picks. The one
   exception is the Mac path below: its options are fixed.
@@ -19,11 +19,11 @@
   target's current account (``accountName``, ``handle``, ``externalAccountId``: the identity it goes to), so the web
   shows exactly where it went; a target may carry ``confirmAccount`` (the ``externalAccountId`` the owner saw on the
   sheet), and when the account changed since, nothing is written and the ``409`` names the new account. With Lamo
-  Stories' own TikTok app, Lamo Stories cannot tell its TikTok from Lamo Clips' (TikTok gives each app its own id):
+  Stories' own TikTok app, Clips Funded cannot tell its TikTok from Lamo Clips' (TikTok gives each app its own id):
   while Lamo Clips has a TikTok, the first post there answers ``409`` naming the account until the owner confirms it
   (``confirmAccount``), and that "yes" is stored with the jobs (``notClipsConfirmed``, §45.13.4).
 * A story whose production used a realistic generator (``nova-reel``, in any of its jobs' ``meta.providers``) is
-  posted only through Lamo Stories' own thin publisher wrappers that set the platforms' AI labels (YouTube's
+  posted only through Clips Funded's own thin publisher wrappers that set the platforms' AI labels (YouTube's
   ``containsSyntheticMedia``, TikTok's ``is_aigc``; the shared publishers unchanged); Instagram, Facebook and X, where
   no label can be set through their APIs, refuse it with a plain sentence.
 * Retry raises ``run`` again, re-runs the check and, when the account's identity changed, answers ``409`` naming
@@ -542,7 +542,7 @@ def _story(store: db.Store, user_id: str, workspace_id: str, story_id: str) -> I
 
 
 def _unsure_account(platform: str, problem: DestinationProblem) -> ApiError:
-    """``409``: Lamo Stories cannot tell this TikTok from Clip Factory's own; it names the account ("this {Platform}
+    """``409``: Clips Funded cannot tell this TikTok from Clip Factory's own; it names the account ("this {Platform}
     account ({name})", round 5 E13) for the owner's Yes, the publish sheet's own button. A raw open_id never goes in
     the sentence (E14: "this {Platform} account" when it has no name or handle); it stays in ``error.account``."""
     account = problem.account or {}

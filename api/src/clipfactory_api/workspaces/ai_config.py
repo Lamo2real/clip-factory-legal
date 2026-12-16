@@ -1,4 +1,4 @@
-"""Lamo Stories' AI configuration: default model and effort, per-task choices, prices, model status and Check models
+"""Clips Funded's AI configuration: default model and effort, per-task choices, prices, model status and Check models
 (docs/CONTRACTS.md §45.3 ``AICONFIG``, ``MODELSTATUS#``, ``TASK#``; §45.5; §45.6; §45.25; ADR-77).
 
 The configuration is the item ``AICONFIG`` of the workspace partition, made by the first PUT with a conditional put
@@ -6,7 +6,7 @@ and updated only on its ``version``; until then the defaults of ``stories/config
 validated against that file (never Clip Factory's ``config/models.json``): an unknown model, an effort the model does
 not offer or an unknown task is a 400 with the owner's sentence. ``MODELSTATUS#`` items are written only by Lamo
 Stories' agent after a real call; a model is never shown as available because it is listed. **Check models** writes a
-``TASK#`` of kind ``check_models`` and asks Lamo Stories' own runtime (never Clip Factory's) to make one tiny call per
+``TASK#`` of kind ``check_models`` and asks Clips Funded's own runtime (never Clip Factory's) to make one tiny call per
 model.
 
 ``configSavedAt`` is set only by a save of the configuration itself (PUT ``…/ai``), never by a price alone. The
@@ -15,7 +15,7 @@ setup's steps 1–3 (§45.34) tick from ``pickedAt`` (``{environment?, model?, e
 so no step goes backwards. Both stay inside (never returned).
 
 The runtime helpers at the end (``runtime``, ``new_session``, ``stop_quietly``, ``stops_last``) are shared by the chat
-and the reference analysis; they reach Lamo Stories' runtime only through ``workspaces.deps.of(app).agent``. A
+and the reference analysis; they reach Clips Funded's runtime only through ``workspaces.deps.of(app).agent``. A
 best-effort stop (the item's new ``sessionId`` already fences the old run) is made once, and only while one more call
 still ends inside the request's 29 s; a route that starts work makes its stops after the start (``stops_last``).
 """
@@ -574,7 +574,7 @@ def model_status_items(store: db.Store, user_id: str, workspace_id: str) -> dict
     return out
 
 
-# Who runs Lamo Stories' models (§45.35 D8): every one of them is called on Amazon Bedrock.
+# Who runs Clips Funded's models (§45.35 D8): every one of them is called on Amazon Bedrock.
 HOST: Final = "Amazon Bedrock"
 # The maker of a bundled model whose file entry still names the host as its provider, by its Bedrock id's first part.
 MAKERS: Final = {"anthropic": "Anthropic", "amazon": "Amazon", "meta": "Meta", "mistral": "Mistral"}
@@ -697,7 +697,7 @@ def story_effective_for(
     return effective
 
 
-# --- Check models (a TASK# for Lamo Stories' runtime) ---------------------------------------------------------
+# --- Check models (a TASK# for Clips Funded's runtime) ---------------------------------------------------------
 
 
 def public_task(item: Mapping[str, Any]) -> dict[str, Any]:
@@ -786,13 +786,13 @@ def _fail_task(store: db.Store, item: Mapping[str, Any], message: str, now: date
         return store.get(str(item["pk"]), str(item["sk"])) or dict(item)
 
 
-# --- Lamo Stories' runtime (never Clip Factory's) -------------------------------------------------------------
+# --- Clips Funded's runtime (never Clip Factory's) -------------------------------------------------------------
 
 SESSION_PREFIX: Final = "cfstory-"
 
 
 def runtime(app: Any) -> Any:
-    """Lamo Stories' own runtime client (``workspaces.agent.StoryAgent``), or None while it is not switched on."""
+    """Clips Funded's own runtime client (``workspaces.agent.StoryAgent``), or None while it is not switched on."""
     return deps.of(app).agent
 
 

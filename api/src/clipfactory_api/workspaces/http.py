@@ -1,4 +1,4 @@
-"""``cf-prod-stories-api``: Lamo Stories' own Lambda (docs/CONTRACTS.md §45.5, §45.24, ADR-76).
+"""``cf-prod-stories-api``: Clips Funded's own Lambda (docs/CONTRACTS.md §45.5, §45.24, ADR-76).
 
 API Gateway sends ``ANY /v1/workspaces``, ``ANY /v1/workspaces/{proxy+}`` and the public
 ``GET /v1/stories-oauth/{platform}/callback`` (§45.13.3) here; every other path still goes to ``cf-prod-api``, whose

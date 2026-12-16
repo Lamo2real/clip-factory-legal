@@ -35,7 +35,7 @@
   font-variant-numeric: tabular-nums;
 }
 .perf-num__fine {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 
@@ -91,7 +91,7 @@
   opacity: 0.55;
 }
 .perf-weeks__label {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
   white-space: nowrap;
 }
@@ -158,7 +158,7 @@
   text-align: start;
 }
 .perf-cmp__table thead th {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   font-weight: 650;
 }

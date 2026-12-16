@@ -1,4 +1,4 @@
-"""``validate_destination``: the one check before every Lamo Stories publishing operation (docs/CONTRACTS.md §45.14,
+"""``validate_destination``: the one check before every Clips Funded publishing operation (docs/CONTRACTS.md §45.14,
 ADR-73).
 
 Run by the API at the tap (publish, retry) and by the story flow **inside the body of every step that calls a
@@ -9,7 +9,7 @@ platform** (publish, check, finish, numbers). All five rules hold, or nothing is
    ``published``, and it has a final video (under its own ``ws/`` prefix) and ``actualDurationSec``;
 3. the social account is in the same workspace partition, its ``socialAccountId`` is ``{workspaceId}.{platform}``
    (and the job's), its platform is the job's, its status ``connected``, its ``appClientId`` equals the client id of
-   the developer app the owner chose (``workspaces.apps.app_keys``, §45.30: Lamo Stories' own, or Clip Factory's on
+   the developer app the owner chose (``workspaces.apps.app_keys``, §45.30: Clips Funded's own, or Clip Factory's on
    purpose; none chosen is "not set up"), and its ``externalAccountId`` equals the one the job recorded;
 4. the credentials are read from ``cf-prod/workspaces/{workspaceId}/{platform}/token`` only (built from the checked
    ids by ``workspaces.types.secret_name``), and the identity **inside the secret** equals the job's and the
@@ -17,16 +17,16 @@ platform** (publish, check, finish, numbers). All five rules hold, or nothing is
 5. the account is never Clip Factory's own, with no exception (§45.37 G8, the owner's hard rule): **any** identity
    the platform gives (``social.same_account``: the id and, where the platform has one, the username, from the
    account and from the token secret) matching Clip Factory's ``ACCOUNT#{platform}`` (``accountId``, ``handle``,
-   read only) stops the post, also when Clip Factory connected that account after Lamo Stories did, and so does any
-   identity Lamo Stories' own ``SOCIAL#`` remembers as Clip Factory's (``clipsMatched``: sticky, so Clip Factory
+   read only) stops the post, also when Clip Factory connected that account after Clips Funded did, and so does any
+   identity Clips Funded's own ``SOCIAL#`` remembers as Clip Factory's (``clipsMatched``: sticky, so Clip Factory
    disconnecting that account, or its app keys changing, never makes it postable here). A match found here is
-   remembered too (``social.note_clips_now``, best effort). A stored ``sharedWithClips`` from before is ignored. With Lamo Stories' own TikTok app the open ids can never match (TikTok
+   remembered too (``social.note_clips_now``, best effort). A stored ``sharedWithClips`` from before is ignored. With Clips Funded's own TikTok app the open ids can never match (TikTok
    gives each app its own ``open_id``), so the usernames decide; when either side has none
    (``social.clips_unknown``) the owner must have said once that this account is a different one (``confirmAccount``
    at the tap, then ``notClipsConfirmed`` on ``SOCIAL#tiktok``), or nothing is sent.
 
 There is no default account: no target, no post. A failure raises ``DestinationProblem`` with its kind and a plain
-Lamo Stories sentence; the caller stops that job (``needs_attention``) and sends nothing.
+Clips Funded sentence; the caller stops that job (``needs_attention``) and sends nothing.
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ class Destination:
     token: Item
     app_client_id: str
     app: apps.ChosenApp  # the developer app: its keys, and whose limits apply (shared only with Clip Factory's)
-    # at the tap: the owner just said this TikTok is Lamo Stories' own (``clips_unknown``); the caller stores it
+    # at the tap: the owner just said this TikTok is Clips Funded's own (``clips_unknown``); the caller stores it
     confirms_not_clips: bool = False
 
     @property
@@ -200,7 +200,7 @@ def _rule_5(
     confirm: str | None,
     now: datetime | None = None,
 ) -> bool:
-    """Rule 5; True when it passed only because the owner just confirmed a TikTok Lamo Stories cannot compare."""
+    """Rule 5; True when it passed only because the owner just confirmed a TikTok Clips Funded cannot compare."""
     platform = chosen.platform
     name = str(account.get("accountName")) if account.get("accountName") else None
     clips = social.clips_identity(store, user_id, platform)
@@ -224,7 +224,7 @@ def _handle(account: Mapping[str, Any]) -> str | None:
 
 def confirm_not_clips_update(destination: Destination, now: datetime) -> dict[str, Any]:
     """The conditional UpdateItem (for the publish or retry transaction) that stores the owner's "this TikTok is
-    Lamo Stories' own" for exactly the identity they saw: only while the account still is that connected one."""
+    Clips Funded's own" for exactly the identity they saw: only while the account still is that connected one."""
     account = destination.account
     return db.update_request(
         str(account["pk"]),

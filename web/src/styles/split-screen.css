@@ -102,7 +102,7 @@
 }
 .split__what {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 @container (max-width: 250px) {

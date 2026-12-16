@@ -311,7 +311,7 @@ function LearnLine({ week, current }: { week: Week; current: boolean }) {
     );
   if (week.learnState === "done" && week.learning)
     return (
-      <figure className="week__quote glass glass--green" role="status">
+      <figure className="week__quote glass glass--lead" role="status">
         <figcaption className="week__quote-label">
           <Icon name="bulb" size={18} />
           Best of week
@@ -417,7 +417,7 @@ function WeekCard({
       </div>
       <button
         type="button"
-        className={`star-btn star-btn--card glass glass--green${on ? " is-on" : ""}`}
+        className={`star-btn star-btn--card glass glass--lead${on ? " is-on" : ""}`}
         aria-pressed={on}
         aria-label="Best this week"
         aria-describedby={id}

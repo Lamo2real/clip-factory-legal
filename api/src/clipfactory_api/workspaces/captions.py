@@ -1,5 +1,5 @@
 """A story's six post captions (``Captions``, docs/CONTRACTS.md §45.6): the same shape and limits as Lamo Clips'
-(§5, §17.6) so the shared platform publishers take them as they are, kept here so Lamo Stories never depends on
+(§5, §17.6) so the shared platform publishers take them as they are, kept here so Clips Funded never depends on
 Clip Factory's clip code.
 """
 

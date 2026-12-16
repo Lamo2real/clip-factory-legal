@@ -29,7 +29,7 @@
 }
 /* "Made with …": a quiet scissors, not a sparkle (§79 L8). */
 .panel__note.job-model .job-model__icon {
-  color: var(--ink-3);
+  color: var(--ink);
 }
 /* The "what is running" line, folded: a small quiet question under the live line. */
 .live-line__fold {
@@ -42,7 +42,7 @@
   min-height: var(--h3);
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
   list-style: none;
   transition: color var(--t-tap) var(--ease-settle);
 }
@@ -181,7 +181,7 @@
   font-size: var(--fs-cap);
   font-weight: 500;
   line-height: 16px;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* J2. The moments panel: the beat bars at the full width of the panel's column; 10 wide and 160 tall from 768 (the
    shared part switches at 1024, the job's page has the room sooner). */

@@ -1,7 +1,7 @@
 """AI tasks (``TASK#{taskId}``, docs/CONTRACTS.md §45.3, §45.5, §45.7, §45.9.1): AI work the API never does itself.
 
 The API writes the task (``queued``, ``sessionId``, ``heartbeatAt = createdAt``, the owner's ``override`` for this
-request only, ``ttl`` 30 days) and asks **Lamo Stories' own runtime** to do it (``run_task``, or ``check_models``); the
+request only, ``ttl`` 30 days) and asks **Clips Funded's own runtime** to do it (``run_task``, or ``check_models``); the
 web polls ``GET …/tasks/{taskId}`` every second while it is ``queued`` or ``running``. The agent resolves the model and
 effort (§45.25), heartbeats, and writes ``status``, ``model``, ``effort``, ``effortApplied``, ``result`` and ``error``,
 every write conditional on the task's ``sessionId``; a task left without a heartbeat is failed by
@@ -173,7 +173,7 @@ def start(
     started: float | None = None,
     stop: Callable[[str], None] | None = None,
 ) -> Item:
-    """Writes the task and asks Lamo Stories' runtime to do it. A refused or impossible start fails the task at once
+    """Writes the task and asks Clips Funded's runtime to do it. A refused or impossible start fails the task at once
     with a plain sentence (and ends a session the refusal may have opened, while the request still has time)."""
     store.put(task, if_absent=True)
     if agent is None or not getattr(agent, "ready", False):

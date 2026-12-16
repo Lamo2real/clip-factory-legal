@@ -35,13 +35,6 @@ export function notReadyLine(ready: readonly Platform[], skipped: readonly Platf
 
 const NO_SKIPS: readonly Platform[] = [];
 
-/** "TikTok @lamo.clips · Instagram @lamo.clips": the account each chosen place posts to, in the places' order. A place
- *  whose account name is not known yet is left out (its row and its setup page still say it); none known gives null. */
-export function accountLine(chosen: readonly Platform[], accounts: Partial<Record<Platform, string>> | undefined): string | null {
-  const parts = accountParts(chosen, accounts);
-  return parts.length ? parts.join(" · ") : null;
-}
-
 /** The same, one part per place ("TikTok @lamo.clips"): each part stays on one line, the line breaks between them. */
 export function accountParts(chosen: readonly Platform[], accounts: Partial<Record<Platform, string>> | undefined): string[] {
   if (!accounts) return [];

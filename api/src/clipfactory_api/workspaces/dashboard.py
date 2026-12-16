@@ -1,4 +1,4 @@
-"""The Lamo Stories dashboard (docs/CONTRACTS.md §45.16.3): counts, Needs you, what is being made, the accounts,
+"""The Clips Funded dashboard (docs/CONTRACTS.md §45.16.3): counts, Needs you, what is being made, the accounts,
 the numbers and recent activity, all from this workspace's partition.
 
 ``SOCIAL#`` and ``PUBJOB#`` items are builder B's and are only read here. The accounts are the public ones the Social

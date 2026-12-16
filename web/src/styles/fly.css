@@ -126,10 +126,8 @@
   /* The glyph flies out past the button's edge. */
   overflow: visible;
 }
-.fly-btn::before {
-  border-radius: inherit;
-}
-/* The flight is the tap's feedback: no ripple spilling out of the circle. */
+/* The flight is the tap's feedback: no shine or ripple, which the visible overflow would let spill out of the circle. */
+.fly-btn::before,
 .fly-btn::after {
   display: none;
 }

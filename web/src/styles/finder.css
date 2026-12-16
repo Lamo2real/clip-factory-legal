@@ -57,7 +57,7 @@
   font-weight: 600;
 }
 .finder-looked__limit {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 /* A state of the page: one sentence that says what to do next. */
@@ -82,7 +82,7 @@
 }
 .finder-state__sub {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .finder-state__main,
 .finder-in__main,
@@ -120,7 +120,7 @@
 }
 .finder-in__sub {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .finder-in__text {
@@ -162,7 +162,7 @@
 }
 .finder-want__summary {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -181,7 +181,7 @@
 .finder-want__line {
   font-weight: 500;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .finder-want .segmented {
   background: var(--fill);
@@ -235,7 +235,7 @@
 .finder-want__note {
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .finder-want__more {
   font-weight: 650;
@@ -254,7 +254,7 @@
 }
 .finder-want__skip {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .finder-want__noplace {
   font-weight: 650;
@@ -287,7 +287,7 @@
   margin: 0;
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .finder-match {
   display: grid;
@@ -325,7 +325,7 @@
 }
 .finder-match__brand {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .finder-match__chips {
@@ -361,7 +361,7 @@
 }
 .finder-match__tag {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .finder-match__why {
   display: grid;
@@ -424,7 +424,7 @@
 .finder-quiet {
   display: grid;
   gap: var(--s4);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .finder-quiet > p {
   margin: 0;
@@ -467,9 +467,6 @@
 }
 .finder-ask .cr-fold {
   width: 100%;
-}
-.finder-ask__what {
-  font-weight: 700;
 }
 .finder-ask__msg {
   margin: 0;

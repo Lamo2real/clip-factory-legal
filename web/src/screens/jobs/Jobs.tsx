@@ -8,12 +8,13 @@ import { A, Button, Empty, ErrorPanel, LinkButton, PageHeader, Progress, Skeleto
 import { Icon } from "../../components/Icon.tsx";
 import { useSession } from "../../app/session.tsx";
 import { deleteWithUndo, onJobsBack, useDeletedJobs } from "../../lib/jobDeletes.ts";
-import { DeleteJobsSheet, isWorking } from "./DeleteJobsSheet.tsx";
+import { DeleteJobsSheet } from "./DeleteJobsSheet.tsx";
+import { isJobWorking } from "../../lib/jobs.ts";
 import { useAction } from "../../lib/motion.ts";
 import { aiCostOf, listCost } from "../../lib/aiCost.ts";
 import { plural, relative } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
-import { loadJobs } from "../loaders.ts";
+import { JOBS_PAGE, loadJobs } from "../loaders.ts";
 import { useLiveEvents, useLivePoll } from "../../lib/live.ts";
 import { applyJobEvent } from "../../lib/liveCache.ts";
 import { LiveLine } from "./LiveLine.tsx";
@@ -52,7 +53,7 @@ export function Jobs() {
 
   // A deleted job leaves at once (Undo brings it back), wherever the news came from.
   const jobs = (data?.jobs ?? []).filter((j) => !deleted.jobs.has(j.jobId));
-  const active = jobs.some(isWorking);
+  const active = jobs.some(isJobWorking);
   const failed = jobs.filter((j) => j.status === "failed");
   const chosen = jobs.filter((j) => picked.has(j.jobId));
   // The rows lift in one after another the first time the list shows (not on a live update or in Select).
@@ -64,7 +65,9 @@ export function Jobs() {
   useListRise(list, ids.join(" "));
   const arrived = useLiveArrival(ids, !!data);
   const returning = useReturning(list);
-  useEffect(() => onJobsBack(returning));
+  const onBack = useRef(returning);
+  onBack.current = returning;
+  useEffect(() => onJobsBack((ids) => onBack.current(ids)), []);
   const ready = useJustReady();
 
   function stopSelecting() {
@@ -110,7 +113,7 @@ export function Jobs() {
     // The rows crumble where they were (pixel moments, §79 L2) while they leave at the tap and Undo comes up.
     crumble(list.map((j) => riseOf(document, j.jobId)));
     deleteWithUndo(
-      list.map((j) => ({ jobId: j.jobId, working: isWorking(j), reviewClips: review[j.jobId] ?? 0 })),
+      list.map((j) => ({ jobId: j.jobId, working: isJobWorking(j), reviewClips: review[j.jobId] ?? 0 })),
       clips,
       toast,
       { onDeleted: () => refresh() },
@@ -153,7 +156,7 @@ export function Jobs() {
     if (!data?.nextCursor) return;
     setMore(true);
     try {
-      const page = await api().listJobs({ limit: 20, cursor: data.nextCursor });
+      const page = await api().listJobs({ limit: JOBS_PAGE, cursor: data.nextCursor });
       setData((d) => (d ? { jobs: [...d.jobs, ...page.jobs], nextCursor: page.nextCursor } : page));
     } catch (e) {
       older.fail({ sound: false });
@@ -331,7 +334,7 @@ function JobRow({ job, arriving = false, extra = "", done = null }: { job: Job; 
 }
 
 function RowParts({ job, done = null }: { job: Job; done?: "on" | "fading" | null }) {
-  const working = isWorking(job);
+  const working = isJobWorking(job);
   const step = job.steps.find((s) => s.status === "running");
   const bar = useRef<HTMLSpanElement>(null);
   useDoneBar(bar, !!done);

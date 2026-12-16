@@ -41,6 +41,8 @@ export function SetupList() {
   return (
     <>
       {failed ? null : (
+        // One card for the count: the ring, and the floating list's state as its one short line. #setup-todo stays an
+        // anchor here, so search, Ask and the settings tree still land on the list's state.
         <Panel className="setup-summary">
           <Apple
             id="setup-posting"
@@ -53,22 +55,14 @@ export function SetupList() {
                 </ProgressRing>
               )
             }
-          />
-        </Panel>
-      )}
-      {failed ? null : (
-        <Panel className="setup-todo-apple">
-          <Apple
-            id="setup-todo"
-            wide
-            title={
-              !rows || !count
-                ? "Checking…"
-                : todoVisible(rows)
-                  ? `On your screen: ${count.ready} of ${count.total} done`
-                  : "All done: the list is gone"
-            }
-          />
+          >
+            {rows ? (
+              <p className="setup-summary__list" id="setup-todo" data-help="setup-todo" tabIndex={-1}>
+                <Icon name={todoVisible(rows) ? "monitor" : "checkCircle"} size={18} />
+                <span>{todoVisible(rows) ? "On your screen" : "The list is gone"}</span>
+              </p>
+            ) : null}
+          </Apple>
         </Panel>
       )}
       {failed && error ? <ErrorPanel message={error} onRetry={() => void reload()} /> : null}

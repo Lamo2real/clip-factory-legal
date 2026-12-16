@@ -1,9 +1,9 @@
-"""``WorkspaceTokenProvider``: a Lamo Stories workspace's tokens for the publishers and stats adapters
+"""``WorkspaceTokenProvider``: a Clips Funded workspace's tokens for the publishers and stats adapters
 (docs/CONTRACTS.md §45.14, ADR-73).
 
 Its own class, bound to one user and one workspace (the secret names are built from those checked ids only):
 
-* the app keys of the developer app the owner chose (``workspaces.apps.app_keys``, §45.30): Lamo Stories' own
+* the app keys of the developer app the owner chose (``workspaces.apps.app_keys``, §45.30): Clips Funded's own
   (``cf-prod/workspaces/{workspaceId}/{platform}/app``) or, for YouTube, TikTok and X, Clip Factory's (read only);
   none chosen, or its keys missing, is "not connected";
 * the token from ``cf-prod/workspaces/{workspaceId}/{platform}/token`` only (``workspaces.secrets``);
@@ -15,7 +15,7 @@ Its own class, bound to one user and one workspace (the secret names are built f
   token living < 7 days sets ``reason: expires_soon`` and ``reconnectBy`` on ``SOCIAL#tiktok``.
 
 It writes only under ``USER#{userId}#WS#{workspaceId}`` and ``cf-prod/workspaces/{workspaceId}/``: never ``ACCOUNT#``
-or ``SETUP#``, never a ``cf-prod/platforms/*`` secret. Sentences are Lamo Stories' own (``workspaces.sentences``).
+or ``SETUP#``, never a ``cf-prod/platforms/*`` secret. Sentences are Clips Funded's own (``workspaces.sentences``).
 """
 
 from __future__ import annotations

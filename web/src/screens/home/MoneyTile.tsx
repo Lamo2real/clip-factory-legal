@@ -15,6 +15,7 @@ import { DASH_PATH } from "../../lib/moneyDash.ts";
 import { useMoney } from "../../lib/useMoney.ts";
 import { lift, useArrival } from "../../lib/arrival.ts";
 import { MonthLines } from "../settings/MoneyBranch.tsx";
+import { session } from "../../lib/storage.ts";
 
 /**
  * What the tile says under its title, for the tests. null: nothing is connected and every app is skipped, so the
@@ -35,12 +36,9 @@ export const MONEY_GREW_KEY = "cf.moneyGrew";
 export const GOAL_CROSSED_MS = 2400;
 
 function growsNow(): boolean {
-  try {
-    if (sessionStorage.getItem(MONEY_GREW_KEY)) return false;
-    sessionStorage.setItem(MONEY_GREW_KEY, "1");
-  } catch {
-    // No storage (a private window): it grows each time, as before.
-  }
+  // No storage (a private window): it grows each time, as before.
+  if (session.get(MONEY_GREW_KEY)) return false;
+  session.set(MONEY_GREW_KEY, "1");
   return true;
 }
 

@@ -4,7 +4,7 @@
 // (not with reduced motion) and fades after 1.6 s. The layer never takes the pointer, and is hidden from screen
 // readers: they hear the refusal from the status line that is always there.
 //
-// The layout and motion are styles/drop.css; the look is the app's own glass: Clip Factory's green glass
+// The layout and motion are styles/drop.css; the look is the app's own glass: Clip Factory's grey glass
 // (drop-layer--clips, drop.css), or Clips Funded's (st-drop, stories/styles/st-drop.css). An element zone gets the
 // class `drop-host` (position: relative) and has this inside it; a page zone's layer is portalled to `host`.
 import { useEffect, useState, type ReactNode } from "react";

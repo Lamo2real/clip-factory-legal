@@ -49,7 +49,7 @@
   padding-inline: var(--s7);
 }
 .dash-grey {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   padding-inline: var(--loose-x);
 }
@@ -396,7 +396,7 @@ a.dash-shared:hover {
 }
 .dash-kpi__sub,
 .dash-kpi__extra {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
   font-weight: 500;
 }
@@ -471,7 +471,7 @@ a.dash-shared:hover {
 }
 .dash-why__text {
   flex-basis: 100%;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 .dash-chip .pill {
@@ -607,7 +607,7 @@ a.dash-shared:hover {
   min-width: 0;
 }
 .dash-chart__max {
-  color: var(--ink-2);
+  color: var(--ink);
   font-family: var(--font-num);
   letter-spacing: var(--num-track);
   font-size: var(--fs-cap);
@@ -722,7 +722,7 @@ a.dash-shared:hover {
   flex: 1 1 100%;
   justify-content: space-between;
   gap: var(--g4);
-  color: var(--ink-2);
+  color: var(--ink);
   font-family: var(--font-num);
   letter-spacing: var(--num-track);
   font-size: var(--fs-cap);
@@ -774,7 +774,7 @@ a.dash-shared:hover {
 /* Each app's part of the day, on its own line under the total. */
 .dash-chart__split {
   flex-basis: 100%;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
 }
 .dash-chart__list li:nth-child(odd) {
@@ -878,13 +878,13 @@ a.dash-shared:hover {
   flex: none;
 }
 .mclip__none {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   font-weight: 500;
 }
 .mclip__views,
 .mclip__per {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
 }
 .mclip__total {
@@ -913,7 +913,7 @@ a.dash-shared:hover {
 .dash-empty-list {
   padding: var(--s9);
   border-radius: var(--r3);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .dash-more {
   display: flex;
@@ -977,7 +977,7 @@ a.dash-shared:hover {
   }
   .mclip__app-views {
     display: block;
-    color: var(--ink-2);
+    color: var(--ink);
     font-size: var(--fs-xs);
     white-space: nowrap;
   }
@@ -1112,7 +1112,7 @@ a.dash-shared:hover {
   min-width: 0;
 }
 .earn-goal__missing {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   font-weight: 600;
 }
@@ -1171,12 +1171,12 @@ a.dash-shared:hover {
   gap: var(--s7);
   margin: 0;
   padding-inline-start: var(--s10);
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 .earn-card__fine {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 .earn-card__sources {
@@ -1256,7 +1256,7 @@ html:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"]) .mone
 
 /* The change chip's "vs last 30 days": what the percent is against, in the quiet ink beside the pill. */
 .dash-chip__vs {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
   font-weight: 600;
 }

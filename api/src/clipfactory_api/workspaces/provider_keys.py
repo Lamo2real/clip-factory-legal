@@ -8,8 +8,8 @@ anywhere else.
 
 **The keyed hosts** (§45.37 G4, G7): ``anthropic`` (the Anthropic API), ``openai_compatible`` (an OpenAI-compatible
 API the owner names in Add a model) and ``elevenlabs`` (sound effects and music only) take the owner's key, stored as
-JSON ``{"key"}`` and read by Lamo Stories' agent on every call (its runtime role reads only
-``cf-prod/workspaces/*/providers/*``). Everything else Lamo Stories calls uses the app's own AWS access (Amazon
+JSON ``{"key"}`` and read by Clips Funded's agent on every call (its runtime role reads only
+``cf-prod/workspaces/*/providers/*``). Everything else Clips Funded calls uses the app's own AWS access (Amazon
 Bedrock, Amazon Polly; the built-in animator, rig and synth need nothing), so a key is never asked for. A provider is
 shown ``on`` only after a real call (its ``PROVIDER#`` item) or the model's own check, never because a key was saved:
 a keyed host's row reads the newest check, made since the key was saved, of the models the owner added there

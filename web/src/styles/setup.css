@@ -82,6 +82,15 @@
 .setup-summary__ring {
   margin-left: auto;
 }
+/* The floating setup list's state (§17.13), the card's one short line under the leaf. */
+.setup-summary__list {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink);
+}
 .setup-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--w7)), 1fr));
@@ -131,7 +140,7 @@
   padding: var(--s4) var(--s3) var(--s3) var(--s9);
   border-top: var(--bw) solid transparent;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .setup-card__skip > span {
   flex: 1 1 140px;
@@ -148,7 +157,7 @@
   color: var(--ink);
   background: var(--fill);
   box-shadow: var(--light-rim-sm), var(--light-shade-2), var(--light-shadow-2);
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-on-fill);
 }
 /* The card's mark sits in its corner, 16 in from the glass's edge: its corner follows the card's (R5 - B - S9). */
 .setup-card__mark {
@@ -167,7 +176,7 @@
 .setup-card__state {
   font-weight: 650;
   font-size: var(--fs-body);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .setup-card.is-ready .setup-card__state {
   color: var(--green-ink);
@@ -175,11 +184,11 @@
 .setup-card__time {
   font-size: var(--fs-xs);
   font-weight: 600;
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .setup-card__go {
   flex: none;
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .setup-card__go--word {
   display: inline-flex;
@@ -284,7 +293,7 @@
 }
 .setup-head__meta {
   font-weight: 650;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .setup-head__checked {
   display: flex;
@@ -314,7 +323,7 @@
 .setup-part__note {
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
   max-width: 70ch;
 }
 
@@ -390,7 +399,7 @@
   overflow-wrap: anywhere;
 }
 .gstep.is-done .gstep__title {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .gstep__optional {
   display: inline-block;
@@ -400,12 +409,12 @@
   background: var(--fill);
   font-size: var(--fs-xs);
   font-weight: 700;
-  color: var(--ink-3);
+  color: var(--ink);
   vertical-align: 2px;
 }
 .gstep__chev {
   flex: none;
-  color: var(--ink-3);
+  color: var(--ink);
   transition: transform var(--dur-2) var(--ease-move);
 }
 .gstep.is-open .gstep__chev {
@@ -504,7 +513,7 @@
   gap: var(--s6);
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .gstep__note.is-ok {
   color: var(--green-ink);
@@ -589,7 +598,7 @@
 .copy-chip__label {
   font-size: var(--fs-xs);
   font-weight: 700;
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .copy-chip__value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -690,7 +699,7 @@
 }
 .key-form__hint {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .key-saved {
   display: grid;
@@ -767,7 +776,7 @@
 }
 .upload-box__text {
   font-weight: 650;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .upload-box__files {
   display: grid;
@@ -803,7 +812,7 @@
   width: var(--z2);
   height: var(--z2);
   border-radius: 50%;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 /* ---------- Results, Choose, When it's done ---------- */
@@ -867,7 +876,7 @@
   line-height: 1.1;
 }
 .choose__lede {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .choose__list {
   display: grid;
@@ -982,7 +991,7 @@
 }
 .consent__text,
 .consent__app {
-  color: var(--ink-2);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .consent__actions {
@@ -1112,7 +1121,7 @@
 .tt-sheet__tag {
   font-size: var(--fs-xs);
   font-weight: 600;
-  color: var(--ink-3);
+  color: var(--ink);
 }
 /* On a ticked chip's bone fill the tag takes the chip's own ink, softened (about 4.9:1), never the glass's light ink.
    The opacity lifts the tag above the chip's see-through checkbox, so taps pass through it to the checkbox. */
@@ -1123,7 +1132,7 @@
 }
 .tt-sheet__legal {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .tt-sheet__legal a {
   color: var(--ink);
@@ -1137,7 +1146,7 @@
 }
 .tt-sheet__why {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   text-align: right;
 }
 

@@ -30,7 +30,7 @@
 }
 .gp-pill--neutral {
   background: var(--fill);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .gp-pill--warn {
   background: var(--tint-amber);
@@ -84,7 +84,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-card__line {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .gp-card__warning {
@@ -151,7 +151,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 .gp-status__next {
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .gp-status__next {
   font-weight: 750;
@@ -275,7 +275,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 .gp-whop__soon,
 .gp-whop__lede {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .gp-whop__key {
   display: grid;
@@ -331,7 +331,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 }
 .gp-sent__small {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .gp-sent .money-tag {
   justify-self: start;
@@ -368,7 +368,7 @@ html:is(.see-through, [data-backdrop]) .gp-summary {
 .gp-sent__words,
 .gp-sent__arrive {
   grid-column: 1 / -1;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .gp-bank-line {
   display: flex;
@@ -428,7 +428,7 @@ html:has(.gp-page.has-pin) {
 .gp-money__line {
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* One row per place: a single column on phones, side by side on wide screens (the card stays short). */
 .gp-money__rows {
@@ -498,7 +498,7 @@ html:has(.gp-page.has-pin) {
 .cr-all__sent {
   margin: var(--s8) 0 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .cr-all__sentsofar {
   display: grid;

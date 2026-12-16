@@ -52,7 +52,7 @@ def default_stories_config() -> dict[str, Any]:
 
 
 def ensure_first_stories(store: db.Store, user_id: str, now: datetime) -> dict[str, Any]:
-    """Creates the first Lamo Stories workspace (``stories``) once: a conditional put, so two calls at once make one."""
+    """Creates the first Clips Funded workspace (``stories``) once: a conditional put, so two calls at once make one."""
     item = {
         "pk": ws.registry_pk(user_id),
         "sk": ws.workspace_sk(ws.FIRST_STORIES_ID),
@@ -76,7 +76,7 @@ def require_workspace(
     store: db.Store, user_id: str, workspace_id: str, *, stories: bool = True, now: datetime | None = None
 ) -> dict[str, Any]:
     """The caller's workspace, else 404; with ``stories`` (the routes marked **S**), a Lamo Clips id is a 409.
-    The first Lamo Stories workspace (``stories``) is made on first use when ``now`` is given (§45.3).
+    The first Clips Funded workspace (``stories``) is made on first use when ``now`` is given (§45.3).
 
     It also binds this request's models to this workspace: the models the owner added here (``MODELDEF#``) join the
     resolver's list for this request only, and nothing of another workspace's ever does (§45.34)."""

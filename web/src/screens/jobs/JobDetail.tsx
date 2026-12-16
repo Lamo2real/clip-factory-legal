@@ -5,7 +5,8 @@ import type { Campaign } from "../../api/types.ts";
 import { CrPostLines } from "../../components/CrPostLine.tsx";
 import { campaignPath, useCr, useSubmissions } from "../../lib/contentRewards.ts";
 import { friendlyMessage } from "../../api/errors.ts";
-import type { Clip, ClipStatus, Job } from "../../api/types.ts";
+import type { Clip, Job } from "../../api/types.ts";
+import { ClipStatusPill } from "../../components/clip/ClipStatusPill.tsx";
 import { useSession } from "../../app/session.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { AiCostBlock } from "./AiCost.tsx";
@@ -17,14 +18,16 @@ import { NotifyCard } from "../settings/NotifyBranch.tsx";
 import { JobStatusPill, jobTitle, sourceMeta, SourceThumb, StepTimeline } from "../../components/JobBits.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { gameLabel } from "../../lib/splitScreen.ts";
-import { A, Button, Empty, ErrorPanel, LinkButton, Pill, Progress, Skeleton, type Tone } from "../../components/ui.tsx";
+import { A, Button, Empty, ErrorPanel, LinkButton, Pill, Progress, Skeleton } from "../../components/ui.tsx";
 import { clipModelLabel } from "../../lib/models.ts";
 import { useAction } from "../../lib/motion.ts";
 import { duration, MOMENT_LABEL, plural, relative, timecode } from "../../lib/format.ts";
 import { BeatBars, IsoSlab, type Beat } from "../../components/reel/index.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents, useLivePoll } from "../../lib/live.ts";
-import { applyClipEvent, byRank, withMedia } from "../../lib/liveCache.ts";
+import { byRank } from "../../lib/liveCache.ts";
+import { useClipEvents } from "../../lib/liveClips.ts";
+import { isJobWorking } from "../../lib/jobs.ts";
 import { stopWithUndo, useStopping } from "./pendingStops.ts";
 import { DeleteJobsSheet } from "./DeleteJobsSheet.tsx";
 import { deleteWithUndo, onJobsBack, useDeletedJobs } from "../../lib/jobDeletes.ts";
@@ -34,20 +37,6 @@ import { LIFT_ITEMS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
 import { Roll } from "../../components/Roll.tsx";
 import { readyBurst, useDoneBar, useJustReady } from "./jobMotion.ts";
 import "../../styles/jobs-lib.css";
-
-const CLIP_STATUS: Record<ClipStatus, { label: string; tone: Tone }> = {
-  review: { label: "Needs a look", tone: "vermilion" },
-  confirmed: { label: "Uploading", tone: "success" },
-  publishing: { label: "Uploading", tone: "success" },
-  posted: { label: "Posted", tone: "bone" },
-  declined: { label: "Thrown away", tone: "neutral" },
-  failed: { label: "Post failed", tone: "warn" },
-};
-
-export function ClipStatusPill({ status }: { status: ClipStatus }) {
-  const s = CLIP_STATUS[status];
-  return <Pill tone={s.tone}>{s.label}</Pill>;
-}
 
 export function JobDetail({ jobId }: { jobId: string }) {
   const { data, error, missing, reload, setData } = useLoad(() => api().getJob(jobId), jobId);
@@ -70,7 +59,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
   const deleted = useDeletedJobs().jobs.has(jobId);
 
   const job = data?.job;
-  const working = job?.status === "running" || job?.status === "queued";
+  const working = !!job && isJobWorking(job);
   // §79 L1/L5: the job turned Ready while this page was open: the bar shows done, the tag's tick and the step ticks
   // draw in order, and the pixel win goes off from the bar. A job already Ready when the page opened stays at rest.
   const ready = useJustReady();
@@ -86,7 +75,8 @@ export function JobDetail({ jobId }: { jobId: string }) {
     navigate("/jobs");
   }
   // Deleted on this device but the page is still open (Back, or a second tab): show it gone; Undo shows it again.
-  useEffect(() => onJobsBack((ids) => ids.includes(jobId) && void refetch().catch(() => undefined)));
+  const refetchRef = useRef<() => Promise<void>>(async () => undefined);
+  useEffect(() => onJobsBack((ids) => ids.includes(jobId) && void refetchRef.current().catch(() => undefined)), [jobId]);
 
   /** The job just finished: a small celebration, once. */
   function celebrate(next: Job) {
@@ -104,6 +94,12 @@ export function JobDetail({ jobId }: { jobId: string }) {
     celebrate(next.job);
     setData(() => next);
   };
+  refetchRef.current = refetch;
+  const onClipEvent = useClipEvents(
+    setData,
+    (d) => d.clips,
+    (d, clips) => ({ ...d, clips }),
+  );
 
   // Live: this job's progress and its clips as they are made. The poll is the fallback (every 30 s while live).
   useLiveEvents(
@@ -118,13 +114,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
         if (e.item && e.item.jobId !== jobId) return;
         // Every clip of this job stays listed, whatever its status; a deleted one leaves.
         const keep = (c: Clip) => c.jobId === jobId;
-        const missing = data ? applyClipEvent(data.clips, e, keep, byRank).needMedia : [];
-        setData((d) => (d ? { ...d, clips: applyClipEvent(d.clips, e, keep, byRank).clips } : d));
-        for (const clipId of missing)
-          void api()
-            .getClip(clipId)
-            .then((fresh) => setData((d) => (d ? { ...d, clips: withMedia(d.clips, fresh) } : d)))
-            .catch(() => undefined);
+        onClipEvent(e, keep, byRank);
       }
     },
     () => void refetch().catch(() => undefined),

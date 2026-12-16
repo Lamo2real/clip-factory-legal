@@ -24,7 +24,7 @@
   padding-bottom: var(--s7);
 }
 .signin__lede {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .signin__note {
   display: flex;
@@ -99,7 +99,7 @@
 .hero__lede {
   max-width: 54ch;
   font-size: var(--fs-h3);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* The lead pane's parts (§100.4). Phones, in the page's order: the title and the form, the setup slate, the next clip,
    Working now. From 600 px of Home: the form beside the next clip, then Working now beside the slate. Nothing made yet
@@ -444,7 +444,7 @@
 }
 .newjob__hint {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   flex: 1 1 180px;
 }
 
@@ -564,7 +564,7 @@
 .notes-attach__hint {
   flex: 1 1 200px;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .attach-chips {
   display: grid;
@@ -601,7 +601,7 @@
   /* Concentric with the chip (R3 less its 6 px inset). */
   border-radius: var(--r10);
   background: var(--fill-sunk);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .attach-chip__pic img {
   width: 100%;
@@ -623,7 +623,7 @@
 }
 .attach-chip__line {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .attach-chip__line.is-bad {
   color: var(--vermilion-ink);
@@ -719,7 +719,7 @@
 }
 .working__step {
   font-size: var(--fs-xs);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .working__pct {
   flex: none;
@@ -774,7 +774,7 @@
   }
 }
 .working__idle {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 
@@ -947,7 +947,7 @@
   justify-content: space-between;
   gap: var(--s4);
   font-size: var(--fs-xs);
-  color: var(--ink-3);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .teaser__score {
@@ -960,7 +960,7 @@
   justify-content: center;
   gap: var(--s3);
   padding: var(--s10) var(--s1);
-  color: var(--ink-2);
+  color: var(--ink);
   font-weight: 600;
 }
 /* Nothing to review: the one "All done here." card spans the row instead of sitting in a third of it. So does the
@@ -1040,7 +1040,7 @@
 }
 /* The 5 dots are the last 5 posts (§86): bright did well, a faded dot did not. No colour of its own and no ring (no visible edges). */
 .stat__dots span.is-dim {
-  background: var(--ink-3);
+  background: var(--ink);
   opacity: 0.45;
 }
 .stat__label {
@@ -1048,7 +1048,7 @@
 }
 .stat__sub {
   font-size: var(--fs-small);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 
 /* ---------- Jobs ---------- */
@@ -1109,7 +1109,7 @@
   gap: 0.3em;
   min-width: 0;
   font-size: var(--fs-small);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .job-row__source {
   min-width: 0;
@@ -1129,7 +1129,7 @@
 .job-row__step {
   font-size: var(--fs-xs);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* The whole error shows: its last sentence says how to fix it. */
 .job-row__error {
@@ -1148,7 +1148,7 @@
 .job-row__count {
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 @media (min-width: 640px) {
   .job-row {
@@ -1200,7 +1200,7 @@
   position: absolute;
   right: 8px;
   bottom: 8px;
-  color: var(--ink-3);
+  color: var(--ink);
 }
 /* Hover shows the bin in its warning colour alone: no shape grows round it on the glass. */
 .job-item__delete:hover,
@@ -1337,7 +1337,7 @@
 .delete-sheet__facts .icon {
   flex: none;
   margin-top: var(--s8);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .delete-sheet__clips {
   margin-top: var(--s6);
@@ -1345,7 +1345,7 @@
 .delete-sheet__undo {
   margin-top: var(--s6);
   font-size: var(--fs-small);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 
 .thumb {
@@ -1354,7 +1354,7 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--r3);
-  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
+  background: var(--cover-empty);
 }
 .thumb img {
   width: 100%;
@@ -1468,8 +1468,8 @@
   aspect-ratio: 9 / 13;
   overflow: hidden;
   border-radius: var(--r6);
-  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
-  color: var(--ink-2);
+  background: var(--cover-empty);
+  color: var(--ink);
 }
 .clip-tile__media img {
   position: absolute;
@@ -1502,7 +1502,7 @@
 }
 .clip-tile__meta {
   font-size: var(--fs-xs);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 
 /* ---------- Review ---------- */
@@ -1512,7 +1512,7 @@
 }
 .review-count {
   font-weight: 650;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .review-list {
   display: grid;
@@ -1625,20 +1625,20 @@
   letter-spacing: -0.01em;
 }
 .review-card__summary {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* Why this clip was picked: one small glass line under the summary. It wraps on a narrow card, never clips. */
 /* Your take: one quiet read-only line under the hook. No box of its own, so the hook stays the brightest. */
 .review-card__take {
   min-width: 0;
   max-width: 100%;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
 .review-card__take-label {
   margin-right: var(--s7);
-  color: var(--ink-3);
+  color: var(--ink);
   font-size: var(--fs-xs);
   font-weight: 650;
   letter-spacing: 0.02em;
@@ -1650,12 +1650,12 @@
   border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   font-weight: 600;
 }
 .review-card__why-label {
-  color: var(--ink-3);
+  color: var(--ink);
   font-weight: 650;
 }
 .review-card__source {
@@ -1702,7 +1702,7 @@
 .save-state {
   min-height: 1.3em;
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .save-state.is-saved {
   color: var(--green-ink);
@@ -1773,7 +1773,7 @@
 .checklist__note {
   display: block;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .checklist__fixes {
   display: grid;
@@ -1822,7 +1822,7 @@
 }
 .learnings__meta {
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .totals {
   display: grid;
@@ -1846,7 +1846,7 @@
 }
 .mini-stat__label {
   font-size: var(--fs-small);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .toolbar {
   display: flex;
@@ -1875,7 +1875,7 @@
   aspect-ratio: 9 / 14;
   overflow: hidden;
   border-radius: var(--r8);
-  background: linear-gradient(180deg, #3a3a3a, #2a2a2a);
+  background: var(--cover-empty);
 }
 .lib-card__cover img {
   width: 100%;
@@ -1983,7 +1983,7 @@
    reads as the same button (§47.4). On the window look it keeps only a panel's tint behind its words (glass.css's
    --fill-control is the filled buttons'), so they stay readable. Its question's Not now looks the same. */
 .btn.post__again {
-  color: var(--ink-2);
+  color: var(--ink);
   background: transparent;
   box-shadow: none;
   -webkit-backdrop-filter: none;
@@ -2063,7 +2063,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .post__status {
   font-size: var(--fs-xs);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .post.is-failed .post__status {
   color: var(--vermilion-ink);
@@ -2156,43 +2156,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   min-width: 0;
 }
 
-/* ---------- Settings: accounts, background (layout and skills live in settings.css) ---------- */
-.account-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  gap: var(--s3);
-}
-.account {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s3) var(--s2);
-  padding: var(--s2);
-  border-radius: var(--r5);
-}
-.account__mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--t1);
-  height: var(--t1);
-  border-radius: var(--r8);
-  background: var(--fill);
-  box-shadow: none;
-  --mark-cut: #262626;
-}
-.account__text {
-  display: grid;
-  flex: 1 1 90px;
-}
-.account__name {
-  font-weight: 700;
-}
-.account__status {
-  font-size: var(--fs-xs);
-  color: var(--ink-3);
-}
-
+/* ---------- Settings: background (layout and skills live in settings.css) ---------- */
 .check-chips {
   display: flex;
   flex-wrap: wrap;
@@ -2211,7 +2175,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-weight: 600;
   font-size: var(--fs-small);
   transition: background-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-move);
-  --mark-cut: #262626;
+  --mark-cut: var(--mark-cut-on-fill);
 }
 .check-chip input {
   position: absolute;
@@ -2266,7 +2230,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   min-width: 0;
   padding: var(--s4) var(--s6) var(--s3);
   border-radius: var(--r3);
-  color: var(--ink-2);
+  color: var(--ink);
   font-weight: 600;
   font-size: var(--fs-small);
   line-height: 1.2;
@@ -2346,7 +2310,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   min-height: var(--h3);
   padding: var(--s4) var(--s2);
   border-radius: var(--r3);
-  color: var(--ink-2);
+  color: var(--ink);
   transition:
     color var(--t-quick) var(--ease-settle),
     background-color var(--dur-2) var(--ease-out),
@@ -2409,7 +2373,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: calc(var(--r3) - var(--s3)); /* concentric with .bg-mode (R3) at its 10 px inset */
-  color: var(--ink-2);
+  color: var(--ink);
   background:
     radial-gradient(circle at 20% 15%, rgb(42 92 74 / 0.9) 0, transparent 60%),
     radial-gradient(circle at 85% 55%, rgb(var(--vermilion-rgb) / 0.55) 0, transparent 55%),
@@ -2440,7 +2404,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   gap: var(--s4);
   max-width: 60ch;
   margin: var(--s2) 0 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   line-height: 1.45;
 }
@@ -2617,7 +2581,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .keep-again__note {
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .keep-again__note:empty {
   margin-top: calc(-1 * var(--s3));
@@ -2711,7 +2675,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-weight: 700;
 }
 .streamer-chip__meta {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
 }
 .streamer-chip.is-live .streamer-chip__meta {
@@ -2720,7 +2684,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .streamer-chip__watching {
   margin-top: calc(-1 * var(--s7));
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
 }
 
@@ -2764,12 +2728,12 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .live-line__detail {
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .live-line__tech {
   font: 600 var(--fs-xs) / 1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .live-line--compact .live-line__text {
   font: inherit;
@@ -2827,7 +2791,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .upload-chip__check.is-on {
   background: rgb(var(--smoke-deep-rgb) / 0.6);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .upload-to__hint {
   justify-self: start;
@@ -2844,7 +2808,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   margin: 0;
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
   text-align: right;
 }
 .upload-going.is-none {
@@ -2870,7 +2834,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .my-settings__note {
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .place-rows {
   display: grid;
@@ -2913,11 +2877,11 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .place-row__what {
   font-weight: 500;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .place-row__now {
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .place-row__over {
   font-size: var(--fs-xs);
@@ -2944,28 +2908,19 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   gap: var(--s2);
   padding: var(--s8) var(--s5) var(--s5);
 }
-.place-row__facts {
-  display: grid;
-  gap: var(--s8);
-  margin: 0;
-  padding-left: var(--s10);
-  list-style: disc;
-  font-size: var(--fs-small);
-  color: var(--ink-2);
-}
 .place-row__loading {
   display: flex;
   align-items: center;
   gap: var(--s4);
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* TikTok's Music Usage Confirmation, right above Upload whenever TikTok is ticked. */
 .tt-legal {
   margin: 0;
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
   text-align: right;
 }
 .tt-legal a {
@@ -3016,7 +2971,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   box-shadow: var(--focus), var(--glass-shadow-raise);
 }
 .dropdown__value.is-empty {
-  color: var(--ink-2);
+  color: var(--ink);
   font-weight: 600;
 }
 .dropdown__chev {
@@ -3116,7 +3071,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .dropdown--sort .dropdown__cap {
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .dropdown--sort .dropdown__value {
   font-weight: 700;
@@ -3237,7 +3192,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 /* What a job's AI cost (docs/CONTRACTS.md §51). */
 .job-row__cost {
   font-size: var(--fs-small);
-  color: var(--ink-3);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .ai-cost {
@@ -3258,11 +3213,11 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .ai-cost__about {
   font-size: var(--fs-body);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .ai-cost__tokens {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .ai-cost__fold {
@@ -3293,13 +3248,13 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .ai-cost__small {
   grid-column: 1 / -1;
   font-size: var(--fs-small);
-  color: var(--ink-3);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .ai-cost__note {
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-3);
+  color: var(--ink);
 }
 
 /* Home › A hit! (docs/CONTRACTS.md §77): up to 3 hits, each a cover, its views, one word of status, one line and at
@@ -3364,7 +3319,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .hits-tile__line,
 .hits-tile__why {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   margin: 0;
 }
@@ -3439,7 +3394,6 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
    Make clips is Home's one vermilion thing (ADR-166), a flat fill (--cta-flat) with no glow at rest. Paste is the
    secondary glass button beside the link, one step brighter than the box it sits in. */
 .home .newjob .btn.btn--primary {
-  --cta-glow: 0 0 0 transparent;
   background: var(--cta-flat);
 }
 .home .newjob .btn.btn--primary:hover:not([aria-disabled="true"]) {
@@ -3472,7 +3426,6 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 /* Get the app's banner on Home: Show me is a quiet raised button there, so Make clips stays the screen's one vermilion
    thing (§100.4 H3, ADR-166). The banner's words and its Not now are unchanged. */
 .home > .getapp-banner .btn.btn--action {
-  --cta-glow: 0 0 0 transparent;
   color: var(--ink);
   text-shadow: none;
   background: var(--fill);

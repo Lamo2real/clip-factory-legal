@@ -15,6 +15,7 @@
 // it just takes space and is unncessary"): what scrolls up to the clock fades into each app's own backdrop, drawn once
 // more over the page in the status bar alone (Clip Factory's .backdrop-cover, Clips Funded's .st-cover).
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { local } from "../lib/storage.ts";
 
 type Rgb = readonly [number, number, number];
 
@@ -135,12 +136,8 @@ export function useOldStatusBarHint(say: (text: string) => void) {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (!oldBarNow()) return;
-      try {
-        if (localStorage.getItem(OLD_BAR_SEEN)) return;
-        localStorage.setItem(OLD_BAR_SEEN, "1");
-      } catch {
-        return;
-      }
+      // Said once on this device; with no storage to remember it in, it is not said at all.
+      if (local.get(OLD_BAR_SEEN) || !local.set(OLD_BAR_SEEN, "1")) return;
       say(OLD_BAR_HINT);
     }, OLD_BAR_DELAY);
     return () => clearTimeout(timer);

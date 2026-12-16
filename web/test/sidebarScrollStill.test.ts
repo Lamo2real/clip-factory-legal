@@ -40,7 +40,7 @@ describe("the sidebar in the desktop window draws no backdrop-filter", () => {
     const layout = read("styles", "layout.css");
     expect(layout).not.toMatch(/\.sidebar[^{]*\{[^}]*backdrop-filter/);
     const nav = readFileSync(join(import.meta.dirname, "..", "src", "components", "Nav.tsx"), "utf8");
-    expect(nav).toContain("sidebar glass glass--refract");
+    expect(nav).toContain("sidebar glass");
   });
 
   it("Clips Funded's rail: none in the window look only", () => {

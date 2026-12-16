@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { GetPaidPlace, Platform } from "../api/types.ts";
 import { isMock } from "./config.ts";
+import { ID_PATTERN } from "./ids.ts";
 import { findBranch, findTree } from "./settingsTree.ts";
 import { storiesEnabled } from "../stories/flag.ts";
 import { isStoriesPath, matchStories, type StoriesPage } from "../stories/routes.ts";
@@ -50,7 +51,7 @@ export type Route =
   | { name: "get_app" }
   /** Mock (e2e) mode only: one button per action motion kind (docs/CONTRACTS.md §20.10). Never in a real build. */
   | { name: "motion_gallery" }
-  /** Lamo Stories (docs/CONTRACTS.md §45.16): every /stories path, only while Lamo Stories is switched on. */
+  /** Clips Funded (docs/CONTRACTS.md §45.16): every /stories path, only while Clips Funded is switched on. */
   | { name: "stories"; page: StoriesPage }
   | { name: "not_found" };
 
@@ -60,12 +61,15 @@ export const MOTION_GALLERY_PATH = "/__motion";
 /** The pretend Content Rewards sign-in page (mock mode only, §38.18). */
 export const MOCK_CR_CONSENT_PATH = "/mock-cr-consent";
 
+const JOB_PATH = new RegExp(`^/jobs/(${ID_PATTERN})$`);
+const CLIP_PATH = new RegExp(`^/clips/(${ID_PATTERN})$`);
+
 export function match(pathname: string, search = ""): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
   const query = new URLSearchParams(search);
   if (path === "/") return { name: "home" };
   if (path === "/jobs") return { name: "jobs" };
-  const job = /^\/jobs\/([A-Za-z0-9_-]{1,64})$/.exec(path);
+  const job = JOB_PATH.exec(path);
   if (job) return { name: "job", jobId: job[1]! };
   if (path === "/review") return { name: "review", jobId: query.get("job") };
   if (path === "/library") {
@@ -79,7 +83,7 @@ export function match(pathname: string, search = ""): Route {
   if (path === "/campaigns/find") return { name: "campaigns_find" };
   const campaign = /^\/campaigns\/([0-9A-Za-z-]{1,64})$/.exec(path);
   if (campaign) return { name: "campaign", campaignId: campaign[1]!.toLowerCase() };
-  const clip = /^\/clips\/([A-Za-z0-9_-]{1,64})$/.exec(path);
+  const clip = CLIP_PATH.exec(path);
   if (clip) return { name: "clip", clipId: clip[1]! };
   const skill = /^\/settings\/clip-making\/skills\/(.+)$/.exec(path);
   if (skill) return skillRoute(skill[1]!);

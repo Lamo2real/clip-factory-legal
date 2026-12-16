@@ -38,7 +38,7 @@ import { useLiveEvents } from "../../lib/live.ts";
 import { postError } from "../../lib/tiktokYourself.ts";
 import { settingsPath } from "../../lib/settingsTree.ts";
 import { onClipBack, throwAwayWithUndo, useThrownAway } from "../../lib/throwAways.ts";
-import { UploadAgain } from "../library/Library.tsx";
+import { UploadAgain } from "../../components/clip/UploadAgain.tsx";
 import { Apple, AppleSwitch, Panel } from "./parts.tsx";
 import { MAC_WHERE_LINE, macOn } from "../../lib/tiktokMac.ts";
 import { Roll } from "../../components/Roll.tsx";

@@ -1,6 +1,6 @@
 // The CR switch of a Review card (docs/CONTRACTS.md §53 C1, C5): CR inactive (the default) or CR active. Inactive, the
 // card is exactly as before. Active, "Edit for campaign" opens the editor; while the edit is made the card says so and
-// asks the clip again every 2 seconds; when it is ready the clip plays the edited file. Reset puts the original back.
+// asks the clip again (2 s, then backing off to 30 s, and giving up after 10 minutes); when it is ready the clip plays the edited file. Reset puts the original back.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
@@ -10,7 +10,7 @@ import { useToast } from "../../components/Toasts.tsx";
 import { Button, Pill, Segmented } from "../../components/ui.tsx";
 import { burst, centerOf } from "../../lib/confetti.ts";
 import { pictureCount } from "../../lib/crLayers.ts";
-import { FAILED_LINE, isCrActive, OVERLAY_POLL_MS, W } from "../../lib/crOverlay.ts";
+import { FAILED_LINE, isCrActive, OVERLAY_GIVE_UP_MS, OVERLAY_POLL_MAX_MS, OVERLAY_POLL_MS, W } from "../../lib/crOverlay.ts";
 import { CampaignEdit } from "./CampaignEdit.tsx";
 
 type Choice = "inactive" | "active";
@@ -21,9 +21,12 @@ export function CrSwitch({ clip, onClip }: { clip: Clip; onClip: (c: Clip) => vo
   const [want, setWant] = useState<boolean | null>(null);
   const [editing, setEditing] = useState(false);
   const [resetting, setResetting] = useState(false);
+  // The edit stayed "working" past OVERLAY_GIVE_UP_MS: the card treats it as failed so the owner can try again.
+  const [gaveUp, setGaveUp] = useState(false);
   const active = want ?? isCrActive(clip);
   const overlay = clip.overlay;
-  const status = overlay?.status;
+  const serverStatus = overlay?.status;
+  const status = gaveUp && serverStatus === "working" ? "failed" : serverStatus;
   // One or more pictures (a §53 edit has one `logo`, a §54 edit has `logos`).
   const pictures = pictureCount(overlay);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -37,21 +40,41 @@ export function CrSwitch({ clip, onClip }: { clip: Clip; onClip: (c: Clip) => vo
     };
   }, []);
 
-  // While the edit is made: ask the clip again every 2 seconds, until it is ready or has not worked.
+  // While the edit is made: ask the clip again, one request at a time, backing off, skipping while the tab is hidden,
+  // and giving up after OVERLAY_GIVE_UP_MS. A failed ask is retried on the next tick; the live news may answer first.
   useEffect(() => {
-    if (status !== "working") return;
+    if (serverStatus !== "working") {
+      setGaveUp(false);
+      return;
+    }
     let live = true;
-    const timer = setInterval(() => {
-      api()
-        .getClip(clip.clipId)
-        .then((fresh) => live && onClipRef.current(fresh))
-        .catch(() => undefined);
-    }, OVERLAY_POLL_MS);
+    let timer: ReturnType<typeof setTimeout>;
+    let wait = OVERLAY_POLL_MS;
+    const deadline = Date.now() + OVERLAY_GIVE_UP_MS;
+    const tick = async () => {
+      if (!live) return;
+      if (Date.now() >= deadline) {
+        setGaveUp(true);
+        return;
+      }
+      if (!document.hidden) {
+        try {
+          const fresh = await api().getClip(clip.clipId);
+          if (live) onClipRef.current(fresh);
+        } catch {
+          // Asked again on the next tick.
+        }
+      }
+      if (!live) return;
+      wait = Math.min(wait * 2, OVERLAY_POLL_MAX_MS);
+      timer = setTimeout(() => void tick(), wait);
+    };
+    timer = setTimeout(() => void tick(), wait);
     return () => {
       live = false;
-      clearInterval(timer);
+      clearTimeout(timer);
     };
-  }, [status, clip.clipId]);
+  }, [serverStatus, clip.clipId]);
 
   // A moment of joy when the edit this card was waiting for is ready (and a note when it did not work).
   const was = useRef(status);

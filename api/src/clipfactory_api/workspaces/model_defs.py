@@ -6,7 +6,7 @@ Settings › AI › "Add a model": ``PUT /v1/workspaces/{ws}/ai/models/{key}`` w
 Amazon Bedrock: who makes it, its Bedrock model id, inference profile id or ARN, its Region, the efforts it takes,
 pictures or not, its longest answer and a price) → ``{ model: ModelInfo }``; ``DELETE`` → ``204``, or ``409`` naming
 the setting while any saved setting still picks it. Stored as ``MODELDEF#{key}`` in the workspace partition only; the
-API's resolver (``ai_resolve``, bound per request by ``guard.require_workspace``) and Lamo Stories' agent (per call)
+API's resolver (``ai_resolve``, bound per request by ``guard.require_workspace``) and Clips Funded's agent (per call)
 merge them after ``stories/config/models.json``. A key matches ``^custom-[a-z0-9-]{1,40}$`` and never shadows a
 bundled key; at most 20 per workspace. Adding a model never makes it look available: its ``ModelInfo.status`` is
 ``not_checked`` until Check models (or a real call) answers.

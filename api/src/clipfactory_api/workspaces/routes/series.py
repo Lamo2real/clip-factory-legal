@@ -3,7 +3,7 @@
 Every route reads the workspace first (``core._ctx``: another owner's workspace is a 404, Lamo Clips a 409), builds
 keys from the JWT's ``sub`` and the path's workspace id only, and checks each item again with ``guard.owned``. A series
 never deletes a video: deleting one moves its ideas and videos to No series. The story so far is written by the
-``series_recap`` task in Lamo Stories' own runtime, started best effort after an approval (``after_approve``); the API
+``series_recap`` task in Clips Funded's own runtime, started best effort after an approval (``after_approve``); the API
 runs no model.
 """
 

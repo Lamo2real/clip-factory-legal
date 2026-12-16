@@ -368,11 +368,12 @@ def _start_parsed(app: App, req: Request, record: dict[str, LogValue], switch: A
     if not conn:
         record["outcome"] = "ask_not_live"
         raise ApiError(409, "not_live", NOT_LIVE)
+    asked_at = app.clock()
     try:
         reserved = guard.reserve_question(
             app.store,
             req.user_id,
-            app.clock(),
+            asked_at,
             per_minute=app.help.rate_per_minute,
             per_hour=app.help.rate_per_hour,
             asks_per_day=app.ask.asks_per_day,
@@ -405,6 +406,9 @@ def _start_parsed(app: App, req: Request, record: dict[str, LogValue], switch: A
     except Exception as e:
         record["outcome"] = "ask_error"
         log("error", "help.ask_invoke_failed", error=type(e).__name__)
+        # The question never reached the worker: its minute, hour and daily slots are given back, so Try again
+        # during an outage does not use up the owner's asks.
+        guard.release_question(app.store, req.user_id, asked_at, asks_per_day=True)
         raise _unavailable() from None
     record["outcome"] = "ask_started"
     return ok({"askId": body["askId"]}, 202)

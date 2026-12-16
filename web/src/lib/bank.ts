@@ -208,11 +208,6 @@ export function asItWas(ask: BankAsk): BankAsk {
   return { ...ask, suggested: was.suggested, title: was.title, line: was.line, ...(was.yesLabel ? { yesLabel: was.yesLabel } : {}) };
 }
 
-/** Every bank this view knows of (not stopped), for "Already here" and the reconnect. */
-export function liveLinks(view: BankView): BankView["links"] {
-  return view.links.filter((l) => l.status !== "stopped");
-}
-
 // ---------- Changes that wait for an Undo (Stop reading, Forget my bank, an answer's "Saved. Undo") ----------
 
 export interface Held {

@@ -13,7 +13,7 @@ import { useAction } from "../../../lib/motion.ts";
 import { usePickAction } from "../parts.tsx";
 import { PLATFORM_LABEL } from "../../../lib/format.ts";
 import { keyNames, keyProblem, keysBody, keysReady, KEY_LABEL, parseGoogleClientJson } from "../../../lib/keyFormats.ts";
-import { readClipboard } from "./bits.tsx";
+import { readClipboard } from "../../../lib/clipboard.ts";
 
 type Values = Partial<Record<KeyName, string>>;
 

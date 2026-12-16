@@ -104,8 +104,3 @@ export function warmTabs(from: Route): void {
     for (const call of calls) void call();
   });
 }
-
-/** Tests only. */
-export function resetWarm(): void {
-  aheadDone = false;
-}

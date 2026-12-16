@@ -1,16 +1,8 @@
 /* Content Rewards campaigns (docs/CONTRACTS.md §38): soft fills only, no edges, no cursor rules, the §17.1 step
    cards reused. Phones keep each card's next-step button at the bottom right while the card is on screen (§27.4). */
 
-/* The green answer button ("I did this", "I sent it", "It says Submit clip"). */
-.btn.btn--leaf {
-  /* §63 G14: a secondary glass button is the one grey, never green; its words say what it does */
-  color: var(--ink);
-  background: var(--fill);
-}
-.btn.btn--leaf:hover:not([aria-disabled="true"]) {
-  /* More leaf over bottle green (never deep green): brighter, not darker (ADR-87). */
-  background: var(--fill-hover);
-}
+/* .btn--leaf marks a step's answer button ("I did this", "I sent it", "It says Submit clip") for the tests. It has no
+   look of its own: since §63 G14 it is a plain glass button, the one grey, and its words say what it does. */
 .cr-more {
   margin-inline-start: var(--s6);
   font: inherit;
@@ -422,7 +414,7 @@
 .cr-quiet {
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .cr-sub {
@@ -506,7 +498,7 @@
 }
 /* "If you see …:" is quiet; only the other site's labels inside it are bold. */
 .gstep__hint-see {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* On Campaigns the paste box's Paste is glass: the screen's one vermilion is the step or Add campaign. */
 .cr-paste .linkbox__paste {
@@ -582,7 +574,7 @@
   color: var(--green-ink);
 }
 .cr-ticks.is-unsure > li > .icon {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .cr-todo,
 .cr-unsure {
@@ -1059,7 +1051,7 @@
 .cr-way__rules {
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .cr-way__below {
   display: grid;
@@ -1279,7 +1271,7 @@
 .cr-all__period {
   margin: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .cr-all__rows {
   display: grid;
@@ -1331,7 +1323,7 @@
   font-size: var(--fs-small);
   font-weight: 500;
   line-height: 1.4;
-  color: var(--ink-2);
+  color: var(--ink);
   text-wrap: pretty;
 }
 /* A place's how and where words (§79 M5): a quiet fold under its status, never a second button beside the row's one.
@@ -1344,7 +1336,7 @@
   gap: var(--s6);
   min-height: var(--t1);
   padding: 0;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
   font-weight: 600;
 }
@@ -1367,7 +1359,7 @@
 .cr-all__where,
 .cr-all__total-where {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .cr-all__total-where,
 .cr-all__why,

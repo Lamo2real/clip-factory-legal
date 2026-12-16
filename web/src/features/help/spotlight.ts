@@ -35,8 +35,8 @@ export function findTarget(ids: readonly string[], root: ParentNode = document):
 
 /** A short name for the announcement: the element's label, its heading, or its words. */
 export function nameOf(el: HTMLElement): string {
-  // A settings apple with its own heading carries its real name as a tag ("Click sound"); an account row its name.
-  const heading = el.querySelector(".apple__tag") ?? el.querySelector(".account__name, .apple__name, h2, h3");
+  // A settings apple with its own heading carries its real name as a tag ("Click sound"); else its heading.
+  const heading = el.querySelector(".apple__tag") ?? el.querySelector(".apple__name, h2, h3");
   const text = el.getAttribute("aria-label") || heading?.textContent || wordsOf(el);
   return text.replace(/\s+/g, " ").trim().slice(0, 40);
 }

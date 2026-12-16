@@ -370,7 +370,7 @@ test.describe("the floating setup list at 1440 px", () => {
     await expect(page.locator(".setup-todo")).toHaveCount(0);
     await page.goto("/settings/posting/setup");
     await settle(page);
-    await expect(page.locator("#setup-todo")).toContainText("All done: the list is gone");
+    await expect(page.locator("#setup-todo")).toContainText("The list is gone");
     await expect(page.locator("[data-skipped]")).toHaveCount(2);
 
     // YouTube loses its connection: the list comes back with that row.
@@ -450,7 +450,8 @@ test.describe("the floating setup list at 1440 px", () => {
     await expect(page.locator(".setup-card[data-platform='tiktok'] .setup-card__state")).toHaveText("Skipped");
     // Skipped ones are not counted: 0 of the 4 left.
     await expect(page.locator("#setup-posting")).toContainText("0 of 4 ready");
-    await expect(page.locator("#setup-todo")).toContainText("On your screen: 0 of 4 done");
+    await expect(page.locator("#setup-todo")).toContainText("On your screen");
+    await expect(page.locator("#setup-posting-name")).toContainText("0 of 4 ready");
     await expect.poll(() => savedSkips(page)).toEqual(["tiktok"]);
     // Ready platforms have nothing to skip.
     await finish(page, ["youtube"]);

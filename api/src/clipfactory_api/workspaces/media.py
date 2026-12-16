@@ -1,4 +1,4 @@
-"""Download links for finished Lamo Stories videos (docs/CONTRACTS.md §45.4).
+"""Download links for finished Clips Funded videos (docs/CONTRACTS.md §45.4).
 
 ``s3.Media`` has no presign with ``ResponseContentDisposition`` and stays unchanged, so this helper signs one with
 an S3 client made exactly like ``s3.make_client`` (tests pass a fake through ``WsDeps.s3``).

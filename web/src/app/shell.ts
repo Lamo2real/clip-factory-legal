@@ -1,14 +1,14 @@
 // The application shell's own bridge between the two apps (docs/CONTRACTS.md §45.38; request 2: "The only shared
 // element should be the application shell", "These two applications must not depend on each other's internal
-// functionality"). Clip Factory's files and Lamo Stories' files both import this small module; neither imports the
+// functionality"). Clip Factory's files and Clips Funded's files both import this small module; neither imports the
 // other's code for these. It holds:
 //
 //   - the pane each app sits in (AppPanes, stories/pane.tsx): whether this app is the one on screen (`active`), and
 //     whether the shell hosts it next to the other app (`hosted`: the shell then draws the workspace switch and the
 //     Live chip for both, app/WorkspaceDock.tsx, and each app leaves their place free);
-//   - which app is on screen right now (by the address: every /stories page is Lamo Stories);
-//   - Clip Factory's page changes that come after a wait (a request that answered): while Lamo Stories is on screen
-//     they wait, and happen the moment Clip Factory is back (clipsGoLater), the mirror of Lamo Stories' storiesGoLater;
+//   - which app is on screen right now (by the address: every /stories page is Clips Funded);
+//   - Clip Factory's page changes that come after a wait (a request that answered): while Clips Funded is on screen
+//     they wait, and happen the moment Clip Factory is back (clipsGoLater), the mirror of Clips Funded's storiesGoLater;
 //   - the search of Clip Factory's kept page while it is hidden (useKeptSearch, §45.35 D18);
 //   - the page's own glass: which app the shell shows (AppPanes says), and html.see-through, which only the shell
 //     writes, from the wish of the app on screen (each app states its own with setPageGlass, never the other's);
@@ -18,7 +18,7 @@
 //   - the phone's status bar both apps run under, edge to edge (app/statusBar.ts, passed on here): how tall it is, the
 //     shade under its clock and the owner's picture's own pixels there.
 //
-// Everything here is a no-op while Lamo Stories is switched off: no pane is around anything, `active` is always true,
+// Everything here is a no-op while Clips Funded is switched off: no pane is around anything, `active` is always true,
 // `hosted` always false, Clip Factory is always on screen, clipsGoLater is exactly navigate and html.see-through is
 // exactly Clip Factory's own wish.
 import { createContext, useContext, useSyncExternalStore } from "react";
@@ -31,7 +31,7 @@ export type AppName = "clips" | "stories";
 export { statusShade, usePictureTop, useStatusBar } from "./statusBar.ts";
 
 export interface AppPane {
-  /** This app is the one on screen (always true while Lamo Stories is switched off). */
+  /** This app is the one on screen (always true while Clips Funded is switched off). */
   active: boolean;
   /** Clip Factory's shell is mounted too. */
   clipsMounted: boolean;
@@ -41,14 +41,14 @@ export interface AppPane {
 
 const OFF: AppPane = { active: true, clipsMounted: false, hosted: false };
 
-/** Given by AppPanes around each app's pane; outside a pane (always, while Lamo Stories is off) it is OFF. */
+/** Given by AppPanes around each app's pane; outside a pane (always, while Clips Funded is off) it is OFF. */
 export const PaneContext = createContext<AppPane>(OFF);
 
 export function useAppPane(): AppPane {
   return useContext(PaneContext);
 }
 
-/** Whether the app this component belongs to is on screen. True whenever Lamo Stories is switched off. */
+/** Whether the app this component belongs to is on screen. True whenever Clips Funded is switched off. */
 export function useAppActive(): boolean {
   return useContext(PaneContext).active;
 }
@@ -63,14 +63,14 @@ export function storiesAddress(to: string): boolean {
   return isStoriesPath(to.split(/[?#]/)[0] ?? "");
 }
 
-/** A Lamo Stories page is on screen (never while Lamo Stories is switched off). */
+/** A Clips Funded page is on screen (never while Clips Funded is switched off). */
 export function storiesOnScreen(): boolean {
   return typeof location !== "undefined" && isStoriesPath(location.pathname) && storiesEnabled();
 }
 
 /**
- * Clip Factory is not the app on screen (a Lamo Stories page is). Clip Factory's pages kept behind Lamo Stories stay
- * quiet then: no page change, no toast, no sound, no confetti of their own. Always false while Lamo Stories is off.
+ * Clip Factory is not the app on screen (a Clips Funded page is). Clip Factory's pages kept behind Clips Funded stay
+ * quiet then: no page change, no toast, no sound, no confetti of their own. Always false while Clips Funded is off.
  */
 export function clipsHidden(): boolean {
   return storiesOnScreen();
@@ -81,9 +81,9 @@ let parkedClips: ParkedGo | null = null;
 
 /**
  * A Clip Factory page change that comes after a wait (a campaign added, a skill saved), not with the owner's own tap.
- * While Lamo Stories is on screen it waits, and happens the moment Clip Factory is back on screen (App.tsx), so the
- * owner is never moved out of Lamo Stories, the stored workspace choice stays his, and Lamo Stories' own history entry
- * and its "Leave without saving?" are never touched. Otherwise (and always while Lamo Stories is off) exactly
+ * While Clips Funded is on screen it waits, and happens the moment Clip Factory is back on screen (App.tsx), so the
+ * owner is never moved out of Clips Funded, the stored workspace choice stays his, and Clips Funded's own history entry
+ * and its "Leave without saving?" are never touched. Otherwise (and always while Clips Funded is off) exactly
  * navigate(to, opts).
  */
 export function clipsGoLater(to: string, opts: { replace?: boolean; force?: boolean } = {}): void {
@@ -91,26 +91,26 @@ export function clipsGoLater(to: string, opts: { replace?: boolean; force?: bool
   else navigate(to, opts);
 }
 
-/** The Clip Factory page change that waited while Lamo Stories was on screen (once: forgotten as it is read). */
+/** The Clip Factory page change that waited while Clips Funded was on screen (once: forgotten as it is read). */
 export function takeParkedClipsGo(): ParkedGo | null {
   const held = parkedClips;
   parkedClips = null;
   return held;
 }
 
-// ---------- The Lamo Stories workspace on screen (the shell's switch marks it) ----------
+// ---------- The Clips Funded workspace on screen (the shell's switch marks it) ----------
 
 let storiesWs: string | null = null;
 const wsListeners = new Set<() => void>();
 
-/** StoriesApp says which of the owner's Lamo Stories workspaces it shows (while it is on screen). */
+/** StoriesApp says which of the owner's Clips Funded workspaces it shows (while it is on screen). */
 export function setStoriesWorkspaceShown(ws: string | null): void {
   if (ws === storiesWs) return;
   storiesWs = ws;
   for (const fn of wsListeners) fn();
 }
 
-/** The Lamo Stories workspace StoriesApp shows (null until it has picked one this visit). */
+/** The Clips Funded workspace StoriesApp shows (null until it has picked one this visit). */
 export function useStoriesWorkspaceShown(): string | null {
   return useSyncExternalStore(
     (fn) => {
@@ -158,13 +158,13 @@ export function onDockRoom(fn: () => void): () => void {
 /** The search of Clip Factory's kept route, given by the shell around Clip Factory's pane (null: no pane around). */
 const KeptSearch = createContext<string | null>(null);
 
-/** Gives Clip Factory's pane the search of the page it keeps (App.tsx, only while Lamo Stories is switched on). */
+/** Gives Clip Factory's pane the search of the page it keeps (App.tsx, only while Clips Funded is switched on). */
 export const KeptSearchProvider = KeptSearch.Provider;
 
 /**
  * The address's search for a Clip Factory screen: exactly `window.location.search` when no pane is around it (always,
- * while Lamo Stories is switched off), and the search of Clip Factory's own kept page inside its pane, so a page kept
- * behind Lamo Stories still reads its own address, not Lamo Stories'.
+ * while Clips Funded is switched off), and the search of Clip Factory's own kept page inside its pane, so a page kept
+ * behind Clips Funded still reads its own address, not Clips Funded's.
  */
 export function useKeptSearch(): string {
   const kept = useContext(KeptSearch);
@@ -174,7 +174,7 @@ export function useKeptSearch(): string {
 
 // ---------- The page's own glass: html.see-through, the shell's (from the wish of the app on screen) ----------
 
-/** The app the shell shows: AppPanes says, as it switches (always Clip Factory while Lamo Stories is switched off). */
+/** The app the shell shows: AppPanes says, as it switches (always Clip Factory while Clips Funded is switched off). */
 let onScreen: AppName = "clips";
 const screenListeners = new Set<() => void>();
 /** What each app wants while it is on screen: the page itself transparent (the desktop window's glass shows). */
@@ -186,10 +186,10 @@ function writePageGlass(root: HTMLElement | null = typeof document === "undefine
 
 /**
  * An app says whether it wants the page itself transparent while it is on screen (html.see-through: the desktop
- * window's own glass shows the desktop): Clip Factory from its Look (lib/look.ts applyLook), Lamo Stories from its own
+ * window's own glass shows the desktop): Clip Factory from its Look (lib/look.ts applyLook), Clips Funded from its own
  * (stories/look.ts). Only the shell writes the class, from the wish of the app on screen, so neither app ever reads,
  * keeps or takes away the other's: a wish stated while the other app is on screen waits, and is the page's the moment
- * its app is back. While Lamo Stories is switched off this is exactly Clip Factory's own toggle.
+ * its app is back. While Clips Funded is switched off this is exactly Clip Factory's own toggle.
  */
 export function setPageGlass(app: AppName, on: boolean, root?: HTMLElement): void {
   pageGlass[app] = on;
@@ -204,7 +204,7 @@ export function setAppOnScreen(app: AppName): void {
   if (changed) for (const fn of screenListeners) fn();
 }
 
-/** The app the shell shows now (always "clips" while Lamo Stories is switched off). */
+/** The app the shell shows now (always "clips" while Clips Funded is switched off). */
 export function appOnScreen(): AppName {
   return onScreen;
 }
@@ -293,14 +293,14 @@ export function setAppSlider(s: AppSlider): () => void {
   };
 }
 
-/** Mounts `to`'s pane ahead of a tap (nothing while Lamo Stories is switched off, or for the app on screen). */
+/** Mounts `to`'s pane ahead of a tap (nothing while Clips Funded is switched off, or for the app on screen). */
 export function prepareAppSlide(to: AppName): void {
   appSlideEase();
   slider?.prepare(to);
 }
 
 /**
- * Slides the whole app to `to` (whose page will be `path`), from this tap. Null when nothing slides: Lamo Stories is
+ * Slides the whole app to `to` (whose page will be `path`), from this tap. Null when nothing slides: Clips Funded is
  * switched off, `to` is on screen already, a slide is under way, the window is hidden, or the browser has no Web
  * Animations. The caller decides calm motion and "Leave without saving?" before (neither ever slides).
  */

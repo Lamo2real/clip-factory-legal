@@ -1,5 +1,5 @@
 {
-  "version": "fd4d9ce48877",
+  "version": "d1db5cff9963",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -23,6 +23,8 @@
     "src/components/Sheet.tsx",
     "src/components/SimilarClips.tsx",
     "src/components/SkipConfirm.tsx",
+    "src/components/clip/ClipStatusPill.tsx",
+    "src/components/clip/UploadAgain.tsx",
     "src/components/reel/BeatBars.tsx",
     "src/components/reel/BuildIn.tsx",
     "src/components/reel/CountStat.tsx",
@@ -101,7 +103,6 @@
   "routes": [
     "/",
     "/jobs",
-    "/jobs/{jobId}",
     "/review",
     "/library",
     "/library?view=week",
@@ -109,7 +110,6 @@
     "/campaigns",
     "/campaigns/find",
     "/campaigns/{campaignId}",
-    "/clips/{clipId}",
     "/settings/posting/setup/contentrewards",
     "/settings/posting/getpaid/bank",
     "/settings",

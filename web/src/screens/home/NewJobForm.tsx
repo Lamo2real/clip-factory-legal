@@ -38,6 +38,7 @@ import { anyAttachable, attachmentsPayload, dragHasVideo, failedChips, failedLin
 import { NotesAttach, useAttachments } from "./NotesAttach.tsx";
 import { SplitScreenPick } from "./SplitScreenPick.tsx";
 import { SPLIT_OFF, splitMissing, splitPayload, type SplitState } from "../../lib/splitScreen.ts";
+import { CAMPAIGN_ID_RE, JOB_ID_RE } from "../../lib/ids.ts";
 
 const MAX_UPLOAD = 5 * 1024 ** 3;
 /** Paste and Clear take turns in one spot: a tap this soon after they swapped is the second half of a double tap. */
@@ -65,22 +66,25 @@ export type Draft = {
   /** Split screen's tick and game (its video is picked again). */
   split?: Pick<SplitState, "on" | "game" | "gameName">;
 };
+/** An untouched form: what the form starts with, and what a draft equal to it is (then nothing is kept). */
+const DEFAULT_DRAFT = { link: "", notes: "", count: "range", exact: 6 } as const satisfies Draft;
 let draftKept: Draft | null = null;
 
+/** A copy that shares no attachment or split object with `d` (only files that are all up are kept, §52 F7). */
+function cloneDraft(d: Draft): Draft {
+  const { attachments, split, ...rest } = d;
+  return { ...rest, ...(attachments?.length ? { attachments: attachments.map((a) => ({ ...a })) } : {}), ...(split?.on ? { split: { ...split } } : {}) };
+}
+
 export function readDraft(): Draft | null {
-  if (!draftKept) return null;
-  const { attachments, split, ...rest } = draftKept;
-  return { ...rest, ...(attachments ? { attachments: attachments.map((a) => ({ ...a })) } : {}), ...(split ? { split: { ...split } } : {}) };
+  return draftKept ? cloneDraft(draftKept) : null;
 }
 
 /** Keeps the draft (an untouched form keeps nothing). */
 export function saveDraft(d: Draft): void {
-  const empty = !d.link.trim() && !d.notes.trim() && d.count === "range" && d.exact === 6 && !d.attachments?.length && !d.split?.on;
-  const { attachments, split, ...rest } = d;
-  // Only files that are all up are kept (as {key, name, type, size}, §52 F7).
-  draftKept = empty
-    ? null
-    : { ...rest, ...(attachments?.length ? { attachments: attachments.map((a) => ({ ...a })) } : {}), ...(split?.on ? { split: { ...split } } : {}) };
+  const empty =
+    !d.link.trim() && !d.notes.trim() && d.count === DEFAULT_DRAFT.count && d.exact === DEFAULT_DRAFT.exact && !d.attachments?.length && !d.split?.on;
+  draftKept = empty ? null : cloneDraft(d);
 }
 
 export function clearDraft(): void {
@@ -98,7 +102,7 @@ export function campaignStart(search: string): { campaignId: string | null; link
   const q = new URLSearchParams(search);
   const id = q.get("campaign");
   const link = q.get("link");
-  return { campaignId: id && /^[0-9a-f-]{36}$/i.test(id) ? id.toLowerCase() : null, link: link && /^https:\/\//.test(link) ? link : null };
+  return { campaignId: id && CAMPAIGN_ID_RE.test(id) ? id.toLowerCase() : null, link: link && /^https:\/\//.test(link) ? link : null };
 }
 
 /** Use a video file on a failed link job (docs/CONTRACTS.md §29.7) opens Home at `/?file=1&from={jobId}`: the form
@@ -106,7 +110,7 @@ export function campaignStart(search: string): { campaignId: string | null; link
 export function fileStart(search: string): { file: boolean; from: string | null } {
   const q = new URLSearchParams(search);
   const from = q.get("from");
-  return { file: q.get("file") === "1", from: from && /^[A-Za-z0-9_-]{1,64}$/.test(from) ? from : null };
+  return { file: q.get("file") === "1", from: from && JOB_ID_RE.test(from) ? from : null };
 }
 
 /** After a video file replaced a link job: this computer stops getting that job's video, but only when the job is
@@ -162,8 +166,8 @@ function JobForm() {
   const [touched, setTouched] = useState(!!draft?.link);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [count, setCount] = useState<Count>(draft?.count ?? "range");
-  const [exact, setExact] = useState(draft?.exact ?? 6);
+  const [count, setCount] = useState<Count>(draft?.count ?? DEFAULT_DRAFT.count);
+  const [exact, setExact] = useState<number>(draft?.exact ?? DEFAULT_DRAFT.exact);
   const [notes, setNotes] = useState(draft?.notes ?? "");
   const phone = useMedia("(max-width: 767px)");
   // Split screen (owner request, 2026-12-13): off unless ticked; ticked, a game and its video are needed.

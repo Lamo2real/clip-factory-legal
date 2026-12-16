@@ -12,7 +12,6 @@ export const BANK_DONE_PATH = "/bank-done";
 /** "22 Nov 2026" */
 export const BANK_CHECKED = "22 Nov 2026";
 export const BANK_TIME = "About 25 minutes · Free";
-export const BANK_NAME = "Your bank";
 
 export type BankAction = "make_bank_key" | "save_app_id" | "check_app" | "connect_bank";
 /** The server's STEPS role: the optional email first, then the seven the ring counts. */
@@ -292,8 +291,6 @@ export function findAppId(text: string): string | null {
   return APP_ID.exec(text)?.[0].toLowerCase() ?? null;
 }
 export const NO_APP_ID = "Clip Factory can't find an app ID in that. Copy the whole **New application … has been added.** message again.";
-/** The .pem file's own name holds the app ID ("{uuid}.pem", or "{uuid} (1).pem" for a second download). */
-export const PEM_NAME = /^([0-9a-fA-F-]{36})(?: \(\d+\))?\.pem$/;
 export const PEM_SAVED = "Saved. Clip Factory keeps it locked away. Now delete the .pem file from Downloads.";
 export const PEM_MAX_BYTES = 8 * 1024;
 
@@ -485,5 +482,3 @@ export function tryAgainAt(retryAt: string | undefined): string {
   if (Number.isNaN(d.getTime())) return "";
   return `Try again at ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`;
 }
-
-export const isBankError = (e: unknown): e is BankError => e instanceof ApiError;

@@ -32,7 +32,8 @@ import {
 import { finderHref, useFinderSummary } from "../lib/finder.ts";
 import { PLATFORM_LABEL } from "../lib/format.ts";
 import { CR_DISCOVER } from "../setup/contentrewards.ts";
-import { copyText, Rich } from "../screens/settings/setup/bits.tsx";
+import { Rich } from "../screens/settings/setup/bits.tsx";
+import { copyText } from "../lib/clipboard.ts";
 import { Marked } from "./Marked.tsx";
 import { Fold, GreenButton, Hints, Lines, OpenButton } from "../screens/campaigns/bits.tsx";
 import { Icon } from "./Icon.tsx";
