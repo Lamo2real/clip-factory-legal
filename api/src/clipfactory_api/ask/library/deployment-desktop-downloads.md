@@ -4,7 +4,7 @@ The Mac `.dmg`, Windows `.exe` and Linux `.AppImage` offered by **Get the app** 
 [desktop.yml](../.github/workflows/desktop.yml) ([CONTRACTS.md §12.3](CONTRACTS.md#123-desktop-wrapper-desktop-tauri-v2),
 [ARCHITECTURE.md flow 12](ARCHITECTURE.md#12-get-the-app-and-the-desktop-wrapper)).
 
-| | Mac | Windows | Linux ([CONTRACTS.md §85](CONTRACTS.md)) |
+| | Mac | Windows | Linux ([CONTRACTS.md §87](CONTRACTS.md)) |
 |---|---|---|---|
 | Runner | `macos-latest` | `windows-latest` | `ubuntu-22.04` (the oldest Ubuntu with WebKitGTK 4.1, so the AppImage also runs on older distributions) |
 | Build | Tauri v2, target `universal-apple-darwin` (Apple silicon and Intel in one file) | Tauri v2, NSIS installer (installs for the current user, no admin prompt; fetches WebView2 if the PC lacks it) | Tauri v2, `--bundles appimage` (x86_64; one file, nothing to install) |

@@ -172,7 +172,7 @@ def insights(app: App, req: Request) -> Response:
 
 
 def recent(app: App, req: Request) -> Response:
-    """``GET /v1/insights/recent``: Home's views in the last 48 hours (§70), and the last 5 posts' dots (§82)."""
+    """``GET /v1/insights/recent``: Home's views in the last 48 hours (§70), and the last 5 posts' dots (§86)."""
     now = app.clock()
     began = time.perf_counter()
     found = recent_views.post_items(app.store, req.user_id, now)

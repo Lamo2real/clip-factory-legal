@@ -59,7 +59,7 @@ POST_FIELDS = (
     "viewsSeenText",
     "viewsSeen",
     "viewsSeenCount",
-    # For the 5 dots (§82, ``last_five``): small values only, never the whole ``postOptions`` map.
+    # For the 5 dots (§86, ``last_five``): small values only, never the whole ``postOptions`` map.
     "clipId",
     "status",
     "postOptions.test",

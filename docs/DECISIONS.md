@@ -3726,7 +3726,7 @@ likes, comments and shares; views are their own two choices.
   only when a post or a number read needed one, so a quiet stretch ended in "Connect again", and setting up a
   platform again is long manual work only the owner can do.
 - **Decision.** The daily `cf-prod-learn` run refreshes each connected YouTube, TikTok and X token not refreshed for
-  30 days, or whose refresh token ends within 30 days (§82). It uses the existing refresh path and lease, and gets
+  30 days, or whose refresh token ends within 30 days (§88). It uses the existing refresh path and lease, and gets
   `cf-prod-stats`' exact secret grants. A refused refresh only marks the Account; no secret is deleted.
 - **Why not the stats tick.** It runs every few minutes and would need its own once-a-day bookkeeping. The daily
   run already exists, retries once and is idempotent. **Why not refresh every day.** Rotating tokens (TikTok, X)

@@ -177,7 +177,7 @@ ROUTES: list[Route] = [
     route("GET", "/v1/getpaid/{place}", getpaid.get_place),
     # §43: follower counts, read from the snapshots the daily money run already stores.
     route("GET", "/v1/followers", followers.get_followers),
-    # §82: the best hour per app and the weekly totals, written by the daily run.
+    # §91: the best hour per app and the weekly totals, written by the daily run.
     route("GET", "/v1/numbers", numbers.get_numbers),
     route("GET", "/v1/weeks/{week}", weeks.get_week),
     route("PUT", "/v1/weeks/{week}/best", weeks.put_best),

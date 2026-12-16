@@ -92,7 +92,7 @@ def test_the_route(call: Call, store: db.Store) -> None:
     post(store, "new", posted=3, read=1, views=42)
     status, body = call("GET", "/v1/insights/recent")
     assert status == 200
-    # Not posted (no status) and no clip: no dots (§82).
+    # Not posted (no status) and no clip: no dots (§86).
     assert body == {"hours": 48, "since": ago(48), "views": 42, "posts": 1, "lastFive": []}
 
 

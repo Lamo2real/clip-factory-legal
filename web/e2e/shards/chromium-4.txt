@@ -1,150 +1,140 @@
-# chromium shard 4 of 7: about 50.4 core, 58.8 style, 62.2 full worker-minutes (148 lines).
+# chromium shard 4 of 7: about 50.4 core, 58.8 style, 62.1 full worker-minutes (138 lines).
 # Written by: node scripts/e2e-shards.mjs build (from timings.tsv). The last shard runs every test in no list.
-[chromium] › audit-shell.spec.ts
+[chromium] › ai-model.spec.ts
 [chromium] › background.spec.ts
+[chromium] › bank.spec.ts › axe AA contrast, dark: desktop 1440x900
 [chromium] › bank.spec.ts › axe AA contrast, dark: phone 375x812
-[chromium] › bank.spec.ts › desktop screens › no sideways scroll, no edges, big targets, the arrow cursor, one vermilion at most
-[chromium] › bank.spec.ts › desktop › the pretend YouTube page: Google's payment says when it reached the bank
-[chromium] › bank.spec.ts › kid-proof Your bank › step 6 done: step 5 folds and no longer says Next: step 6; the focus stays on the steps
-[chromium] › bank.spec.ts › nothing to tap under Ask at 320 px: the question cards and Money's bank block
-[chromium] › bank.spec.ts › nothing to tap under Ask at 390 px: the question cards and Money's bank block
-[chromium] › bank.spec.ts › phone screens › the main button sits at the bottom right from page open, and Ask is never over it
+[chromium] › bank.spec.ts › no sideways scroll at 1920 px on Your bank's screens
 [chromium] › bank.spec.ts › phone › the reconnect at 9 days: the status block's vermilion (pinned on phones), the link card's glass
-[chromium] › contrast.spec.ts › text on / is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /about.html is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /campaigns is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /library is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /settings is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /settings/app/account is readable at 375 and 1440 px, light
-[chromium] › contrast.spec.ts › text on /settings/look-and-feel is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /settings/look-and-feel is readable at 375 and 1440 px, light
-[chromium] › contrast.spec.ts › text on /settings/look-and-feel/background is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /settings/look-and-feel/sounds is readable at 375 and 1440 px, light
-[chromium] › contrast.spec.ts › text on /settings/posting/auto is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /settings/posting/auto is readable at 375 and 1440 px, light
-[chromium] › contrast.spec.ts › text on /settings/posting/setup/x is readable at 320 px light, and at 320, 375 and 1440 px dark
-[chromium] › contrast.spec.ts › text on /settings/posting/setup/x is readable at 375 and 1440 px, light
-[chromium] › contrast.spec.ts › the setup list is readable as the open column, folded and under the skip question at 1440 px (dark)
-[chromium] › contrast.spec.ts › the setup list is readable as the pill, the sheet and under the skip question at 320 px (light)
-[chromium] › contrast.spec.ts › window look (blur): text on /jobs is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (blur): text on /nope is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (blur): text on /settings/app/get-the-app is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (blur): text on /settings/clip-making/clips is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (blur): text on /settings/clip-making/skills/new is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (blur): text on /settings/look-and-feel is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (blur): text on /settings/posting/setup is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (blur): text on /settings/posting/setup/facebook is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (liquid): text on /get-app is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (liquid): text on /library?view=week&week=2026-W30 is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (liquid): text on /settings/clip-making is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (liquid): text on /settings/clip-making/clips is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (liquid): text on /settings/clip-making/skills/01JZ8S00000000000000000001/edit is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (liquid): text on /settings/posting/my-settings is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (vibrancy): text on / is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (vibrancy): text on /library?view=week is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (vibrancy): text on /settings/app/account is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (vibrancy): text on /settings/clip-making/skills/new is readable over every stand-in for the glass, at 320, 375 and 1440 px
-[chromium] › contrast.spec.ts › window look (vibrancy): text on /settings/posting/money is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › Ask's file tiles, status line and sources are readable at 375 and 1440 px (light)
+[chromium] › contrast.spec.ts › text on /campaigns/a1cefc3b-4533-438f-8e70-a7299550f1cf is readable at 320 px light, and at 320, 375 and 1440 px dark
+[chromium] › contrast.spec.ts › text on /legal/terms.html is readable at 375 and 1440 px, light
+[chromium] › contrast.spec.ts › text on /settings/app is readable at 320 px light, and at 320, 375 and 1440 px dark
+[chromium] › contrast.spec.ts › text on /settings/app/ask is readable at 320 px light, and at 320, 375 and 1440 px dark
+[chromium] › contrast.spec.ts › text on /settings/app/updates is readable at 375 and 1440 px, light
+[chromium] › contrast.spec.ts › text on /settings/clip-making/clips is readable at 375 and 1440 px, light
+[chromium] › contrast.spec.ts › text on /settings/clip-making/skills is readable at 375 and 1440 px, light
+[chromium] › contrast.spec.ts › text on /settings/clip-making/youtube is readable at 375 and 1440 px, light
+[chromium] › contrast.spec.ts › text on /settings/look-and-feel/sounds is readable at 320 px light, and at 320, 375 and 1440 px dark
+[chromium] › contrast.spec.ts › text on /settings/posting/my-settings is readable at 320 px light, and at 320, 375 and 1440 px dark
+[chromium] › contrast.spec.ts › text on /settings/posting/setup/instagram is readable at 375 and 1440 px, light
+[chromium] › contrast.spec.ts › text on /settings/posting/setup/tiktok is readable at 320 px light, and at 320, 375 and 1440 px dark
+[chromium] › contrast.spec.ts › window look (blur): text on /library is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (blur): text on /mock-oauth/youtube is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (blur): text on /settings/app/ask is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (blur): text on /settings/clip-making/skills is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (blur): text on /settings/clip-making/skills/01JZ8S00000000000000000001 is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (blur): text on /settings/posting is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (blur): text on /settings/posting/setup/tiktok is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (liquid): text on /jobs/:running is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (liquid): text on /settings/app/notifications is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (liquid): text on /settings/clip-making/skills/new is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (liquid): text on /settings/clip-making/skills/nope is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (liquid): text on /settings/posting/setup/x is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (liquid): text on /settings/posting/tiktok-mac is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (liquid): the setup list is readable and on a tint as the pill, the sheet, the column, under the skip question and as "All set!"
+[chromium] › contrast.spec.ts › window look (vibrancy): text on /jobs/:running is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (vibrancy): text on /library?view=week&week=2026-W30 is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (vibrancy): text on /settings/clip-making/skills/01JZ8S00000000000000000001 is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (vibrancy): text on /settings/clip-making/skills/01JZ8S00000000000000000001/edit is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (vibrancy): text on /settings/clip-making/youtube is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (vibrancy): text on /settings/look-and-feel/sounds is readable over every stand-in for the glass, at 320, 375 and 1440 px
+[chromium] › contrast.spec.ts › window look (vibrancy): text on /settings/posting/getpaid is readable over every stand-in for the glass, at 320, 375 and 1440 px
 [chromium] › cr-fit.spec.ts
-[chromium] › delete-jobs.spec.ts
-[chromium] › getpaid.spec.ts › axe AA contrast, dark, owner: desktop 1440x900
-[chromium] › getpaid.spec.ts › no sideways scroll at 1920 px on every Get paid screen (owner) desktop
-[chromium] › getpaid.spec.ts › no sideways scroll at 390 px on every Get paid screen (owner)
-[chromium] › getpaid.spec.ts › no sideways scroll at 768 px on every Get paid screen (owner)
+[chromium] › cr-overlay.spec.ts
+[chromium] › getpaid.spec.ts › desktop › Content Rewards: 5 taps without Finance, 3 with it; §38.7's words and ticks
+[chromium] › getpaid.spec.ts › desktop › never Live on a Get paid screen: the app's realtime chip steps aside there, and only there
+[chromium] › getpaid.spec.ts › no sideways scroll at 1024 px on every Get paid screen (owner) desktop
+[chromium] › getpaid.spec.ts › no sideways scroll at 320 px on every Get paid screen (unread)
+[chromium] › getpaid.spec.ts › no sideways scroll at 768 px on every Get paid screen (unread)
 [chromium] › getpaid.spec.ts › phone › YouTube: Clip Factory's taps are 15 (Partner Program, the reading step, five payout steps)
-[chromium] › getpaid.spec.ts › phone › never Live on a Get paid screen: the app's realtime chip steps aside there, and only there
-[chromium] › glide.spec.ts
-[chromium] › help.spec.ts › Ask Clip Factory at 1440x900 › #503 answers from the local notes with a help code to copy
+[chromium] › getpaid.spec.ts › phone › the list, the place pages and Money's card: no sideways scroll, no edges, big targets, arrow cursor, one vermilion at most
+[chromium] › help.spec.ts › Ask Clip Factory at 1440x900 › Tab stays where it can be seen
 [chromium] › help.spec.ts › Ask Clip Factory at 1440x900 › after its panel closes from a tap it still keeps clear of a control under its spot
-[chromium] › help.spec.ts › Ask Clip Factory at 1440x900 › fills the best clip's views from the owner's own data
+[chromium] › help.spec.ts › Ask Clip Factory at 1440x900 › the launcher never sits on Keep on Review, even before any scroll
+[chromium] › help.spec.ts › Ask Clip Factory at 1440x900 › with reduced motion nothing in the panel animates
+[chromium] › help.spec.ts › Ask Clip Factory at 375x812 › after its panel closes from a tap it still keeps clear of a control under its spot
 [chromium] › help.spec.ts › Ask Clip Factory at 375x812 › an answer button shows the control it lights up, and the chat is still there after
-[chromium] › help.spec.ts › Ask Clip Factory launcher at 430 px › covers no control on any page with the update bar
-[chromium] › help.spec.ts › Ask Clip Factory launcher home spot at 320 px › is always at its home spot
-[chromium] › help.spec.ts › Ask Clip Factory launcher is mostly there on a phone › does not blink while the owner scrolls in short steps at reading pace
-[chromium] › help.spec.ts › Ask Clip Factory launcher is mostly there on a phone › on /settings/look-and-feel/sounds
-[chromium] › home-fan.spec.ts
-[chromium] › light.spec.ts › Frosted at 390 › Library: a card, its post row and the row's mark each climb one level of light
+[chromium] › help.spec.ts › Ask Clip Factory at 375x812 › fills the best clip's views from the owner's own data
+[chromium] › help.spec.ts › Ask Clip Factory guides for posting setup and skills › "#503 connect youtube" opens Set up YouTube and lights it up
+[chromium] › help.spec.ts › Ask Clip Factory guides for posting setup and skills › "connect tiktok" opens Open Set up posting and lights it up
+[chromium] › help.spec.ts › Ask Clip Factory launcher at 1440 px › covers no control on any page with the update bar and other fonts
+[chromium] › help.spec.ts › Ask Clip Factory launcher at 320 px › covers no control on any page with the update bar and other fonts
+[chromium] › library-audit.spec.ts
+[chromium] › light.spec.ts › Frosted at 1440 › Home: the new-clip card is one level of light above the hero
+[chromium] › light.spec.ts › Frosted at 390 › Home: the new-clip card is one level of light above the hero
 [chromium] › light.spec.ts › Picture (white) at 1440 › Home: the new-clip card is one level of light above the hero
-[chromium] › money-dashboard.spec.ts › fits, no edges, readable, big targets, arrow cursor: 1024x768 touch
-[chromium] › money-dashboard.spec.ts › fits, no edges, readable, big targets, arrow cursor: 1200x820
-[chromium] › money-dashboard.spec.ts › fits, no edges, readable, big targets, arrow cursor: 768x1024 touch
-[chromium] › money-dashboard.spec.ts › flows › Home's See money and the tab bar go to Money, and Money shows as the active tab
+[chromium] › light.spec.ts › Picture (white) at 390 › Home: the new-clip card is one level of light above the hero
+[chromium] › money-dashboard.spec.ts › fits, no edges, readable, big targets, arrow cursor: 1024x768
 [chromium] › money-dashboard.spec.ts › flows › TikTok only: one card says where to look, the clips sort by views with a note
-[chromium] › money-dashboard.spec.ts › no words under Ask, at rest anywhere on the page: 320x568 touch dark
-[chromium] › money-dashboard.spec.ts › no words under Ask, at rest anywhere on the page: 375x812 touch light
-[chromium] › money-dashboard.spec.ts › toolbar top right, stays in view after scrolling: 1200x820
-[chromium] › money-dashboard.spec.ts › toolbar top right, stays in view after scrolling: 1440x900
-[chromium] › overflow.spec.ts › clip pages and This week fit at 768px
-[chromium] › overflow.spec.ts › no overflow on any screen at 320px
-[chromium] › overflow.spec.ts › no overflow on any screen at 360px
-[chromium] › overflow.spec.ts › no overflow on any screen at 430px
-[chromium] › overflow.spec.ts › the Ask Clip Factory panel fits at 1440px
-[chromium] › overflow.spec.ts › the posting setup and the Review place rows fit at 360px
+[chromium] › money-dashboard.spec.ts › no words under Ask, at rest anywhere on the page: 390x844 touch dark
+[chromium] › money-dashboard.spec.ts › thumb zone: controls bottom right, nothing tappable top left: 320x568 touch
+[chromium] › money-dashboard.spec.ts › toolbar top right, stays in view after scrolling: 1024x768
+[chromium] › motion-home-jobs-review.spec.ts
+[chromium] › overflow.spec.ts › clip pages and This week fit at 1024px
+[chromium] › overflow.spec.ts › clip pages and This week fit at 320px
+[chromium] › overflow.spec.ts › no overflow on any screen at 375px
+[chromium] › overflow.spec.ts › no overflow on any screen at 414px
+[chromium] › overflow.spec.ts › no overflow on any screen at 768px
+[chromium] › overflow.spec.ts › skills pages fit at 375px
+[chromium] › overflow.spec.ts › the Ask Clip Factory panel fits at 1920px
+[chromium] › overflow.spec.ts › the posting setup and the Review place rows fit at 1280px
+[chromium] › overflow.spec.ts › the posting setup and the Review place rows fit at 1440px
+[chromium] › overflow.spec.ts › the posting setup and the Review place rows fit at 414px
+[chromium] › overflow.spec.ts › the posting setup and the Review place rows fit at 430px
 [chromium] › page-still.spec.ts
 [chromium] › phone-edge-to-edge.spec.ts
-[chromium] › see-through-still.spec.ts
-[chromium] › setup-todo.spec.ts › never covers a control and nothing overflows at 1024 px (dark)
-[chromium] › setup-todo.spec.ts › never covers a control and nothing overflows at 320 px (dark)
-[chromium] › setup-todo.spec.ts › never covers a control and nothing overflows at 375 px (light)
-[chromium] › setup-todo.spec.ts › never covers a control and nothing overflows at 768 px (dark)
-[chromium] › setup-todo.spec.ts › the floating setup list at 1440 px › Set up opens the right platform's page
-[chromium] › setup-todo.spec.ts › the floating setup list at 1440 px › a clip's page keeps its whole width: there the list is the pill on its bar, and the lines still fan out
-[chromium] › setup-todo.spec.ts › the floating setup list at 1440 px › ready and skipped: it celebrates, slides away, stays gone, and comes back when a platform needs you
-[chromium] › setup-todo.spec.ts › the floating setup list on a phone › the last skip from the panel keeps the keyboard on the page
-[chromium] › setup.spec.ts › a stale consent page answers expired, and Connect needs keys first
-[chromium] › setup.spec.ts › kid-proof setup on a phone › TikTok's done line agrees with its card: posts stay private, and the way to Your Mac posts TikTok
-[chromium] › setup.spec.ts › setup at 1440x900 › TikTok: every step, keys, Check it, Connect, reconnect and Disconnect
-[chromium] › setup.spec.ts › setup at 1440x900 › X: every step, keys, Check it, Connect, reconnect and Disconnect
-[chromium] › setup.spec.ts › setup at 1440x900 › a skip takes the platform off the floating list and its count; Settings keeps it, Skipped, with Un-skip
-[chromium] › stories-light.spec.ts
-[chromium] › stories-own-script.spec.ts
-[chromium] › stories-reuse.spec.ts
-[chromium] › stories-shell-glass.spec.ts
-[chromium] › stories-shell.spec.ts › Lamo Stories kept behind Clip Factory stays quiet (§45.34) › Clip Factory's Home: another campaign picked in Which campaign is where switching back lands (§45.35 D18)
-[chromium] › stories-shell.spec.ts › Lamo Stories' own sounds and motion (cf.stories.prefs, §45.34) › unset, Lamo Stories plays its own usual sounds (never Clip Factory's choice); set, its own wins and Clip Factory's choice never changes it
+[chromium] › setup-todo.spec.ts › never covers a control and nothing overflows at 320 px (light)
+[chromium] › setup-todo.spec.ts › the Ask pill keeps its corner under the open list at every scroll position
+[chromium] › setup-todo.spec.ts › the floating setup list on a phone › skip with the confirm on a phone, and it lasts after a reload
+[chromium] › setup.spec.ts › a fresh page stays at the top; a started one reopens at its step
+[chromium] › setup.spec.ts › kid-proof setup on a phone › TikTok's file saved twice by the browser is still taken, under TikTok's name
+[chromium] › setup.spec.ts › setup tap targets are at least 44 px at 1920x1080
+[chromium] › setup.spec.ts › setup tap targets are at least 44 px at 768x1024
+[chromium] › skill-section-offer.spec.ts
+[chromium] › skipped-platform.spec.ts
+[chromium] › stories-connections.spec.ts
+[chromium] › stories-engine.spec.ts
+[chromium] › stories-shell.spec.ts › Lamo Stories kept behind Clip Factory stays quiet (§45.34) › a chat's Undo that ends behind Clip Factory never moves the owner out of it
+[chromium] › stories-shell.spec.ts › Lamo Stories kept behind Clip Factory stays quiet (§45.34) › a video that finishes while Clip Factory is on screen celebrates only once Lamo Stories is back
 [chromium] › stories-shell.spec.ts › every page keeps the owner's rules › /stories/setup: no overflow from 320 to 1920 px
-[chromium] › stories-shell.spec.ts › round 4: the two apps stay apart and quiet (§45.35) › E16: in a short window every page of the rail can still be reached (the list scrolls inside the rail)
-[chromium] › stories-shell.spec.ts › switching › E16: from 340 px up the brand keeps its name, and every phone width has a toggle of 44 px or more both ways
-[chromium] › stories-studio.spec.ts › Ask for ideas runs as a task whose line names the model and effort; the model menu fits on a phone and a desktop
-[chromium] › stories-studio.spec.ts › round 3, Post to {name}?: the publish sheet and Posts' Try again ask about the account the API names
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: A car at 1920x1080
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: A series at 390x844
+[chromium] › stories-shell.spec.ts › round 4: the two apps stay apart and quiet (§45.35) › D16: Lamo Stories breaking shows its own card; Clip Factory stays as it was; Try again brings Lamo Stories back
+[chromium] › stories-shell.spec.ts › round 4: the two apps stay apart and quiet (§45.35) › D19: in a short window with the sidebar folded, the slim toggle beside the fold button switches in one click
+[chromium] › stories-shell.spec.ts › switching › E1: on a phone, reading at the top of Clip Factory's Library for a while keeps the top on the way back
+[chromium] › stories-shell.spec.ts › switching › coming back to Clip Factory opens its page where it was scrolled to
+[chromium] › stories-shell.spec.ts › the pages › the dashboard shows every tile in the contract's order
+[chromium] › stories-shell.spec.ts › the pages › the setup opens by itself the first time, on its own; every step can be skipped and done later
+[chromium] › stories-studio.spec.ts › round 4: the timeline chip shows the short name, and a one-line idea is never cut in the idea picker
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: A series at 1920x1080
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: A stopped video at 1920x1080
 [chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Characters at 1024x768
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Characters at 390x844
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: New car at 320x640
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: New character at 1920x1080
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: New video at 1920x1080
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Production at 1024x768
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Production at 320x640
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review at 1024x768
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review at 320x640
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review: facts to check at 1024x768
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review: facts to check at 1920x1080
-[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review: facts to check at 390x844
-[screenshots] › screenshots.spec.ts › campaign finder phone 375x812 › screenshot campaign finder
-[screenshots] › screenshots.spec.ts › content rewards loose ends desktop 1440x900 › screenshot money dock with the cards
-[screenshots] › screenshots.spec.ts › content rewards loose ends desktop 1440x900 › screenshot your money is on whop
-[screenshots] › screenshots.spec.ts › desktop 1440x900 light › screenshot clip performance light
-[screenshots] › screenshots.spec.ts › desktop 1440x900 light › screenshot this week light
-[screenshots] › screenshots.spec.ts › desktop 1440x900 › screenshot home
-[screenshots] › screenshots.spec.ts › desktop 1440x900 › screenshot settings
-[screenshots] › screenshots.spec.ts › get paid phone 375x812 › screenshot get paid
-[screenshots] › screenshots.spec.ts › money desktop 1440x900 › screenshot money earning
-[screenshots] › screenshots.spec.ts › money phone 390x844 › screenshot home money tile not_yet
-[screenshots] › screenshots.spec.ts › money phone 390x844 › screenshot money in_program
-[screenshots] › screenshots.spec.ts › money phone 390x844 › screenshot money youtube card open
-[screenshots] › screenshots.spec.ts › motion 1440 light › screenshot action motions mid-way 1440 light
-[screenshots] › screenshots.spec.ts › motion 375 dark › screenshot action motions mid-way 375 dark
-[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_many 1024x768 dark
-[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_many 1440x900 dark
-[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_many 1440x900 light
-[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_many 375x812 light
-[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_many 430x932 light
-[screenshots] › screenshots.spec.ts › setup todo phone 375x812 dark › screenshot setup todo dark
-[screenshots] › screenshots.spec.ts › setup todo tablet 1024x768 dark › screenshot setup todo dark
-[screenshots] › screenshots.spec.ts › setup todo tablet 1024x768 light › screenshot setup todo light
-[screenshots] › screenshots.spec.ts › skills desktop 1440x900 light › screenshot settings-skill-edit light
-[screenshots] › screenshots.spec.ts › skills desktop 1440x900 light › screenshot settings-skill-new light
-[screenshots] › screenshots.spec.ts › skills phone 375x812 dark › screenshot settings-skill dark
-[screenshots] › screenshots.spec.ts › skills phone 375x812 dark › screenshot settings-skill-new dark
-[screenshots] › screenshots.spec.ts › skills phone 375x812 light › screenshot settings-skills light
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Ideas at 320x640
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: New car at 1024x768
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: New character: Design with AI at 320x640
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: New character: a car at 390x844
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: New video from the chat at 390x844
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review: approved at 320x640
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review: approved at 390x844
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review: facts to check at 320x640
+[chromium] › stories-studio.spec.ts › studio page fits and follows the rules: Review: ready to watch at 1024x768
+[chromium] › stories-tiktok-mac.spec.ts
+[screenshots] › screenshots.spec.ts › content rewards loose ends desktop 1440x900 › screenshot you're in toast above the main button
+[screenshots] › screenshots.spec.ts › content rewards loose ends phone 390x844 › screenshot money dock with the cards
+[screenshots] › screenshots.spec.ts › desktop 1440x900 › screenshot settings-look-and-feel
+[screenshots] › screenshots.spec.ts › money phone 390x844 › screenshot home money tile earning
+[screenshots] › screenshots.spec.ts › money phone 390x844 › screenshot money earning
+[screenshots] › screenshots.spec.ts › phone 390x844 dark › screenshot this week dark
+[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_error 1440x900 light
+[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_many 390x844 dark
+[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_many 430x932 dark
+[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_many 768x1024 light
+[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_nothing 1440x900 dark
+[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_two_currencies 375x812 dark
+[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_youtube_only 1440x900 dark
+[screenshots] › screenshots.spec.ts › screenshot money dashboard dash_youtube_only 375x812 light
+[screenshots] › screenshots.spec.ts › skills desktop 1440x900 dark › screenshot settings-skill-new dark
+[screenshots] › screenshots.spec.ts › skills desktop 1440x900 dark › screenshot settings-streamers dark
+[screenshots] › screenshots.spec.ts › skills desktop 1440x900 light › screenshot settings-streamers light
+[screenshots] › screenshots.spec.ts › skills phone 375x812 dark › screenshot settings-learned dark
+[screenshots] › screenshots.spec.ts › skills phone 375x812 light › screenshot settings-skill-edit light
+[screenshots] › tiktok-mac-screenshots.spec.ts

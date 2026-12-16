@@ -282,7 +282,7 @@ def test_recent_views_reads_side_by_side_bounded_and_only_what_it_sums(
         set(kw["ExpressionAttributeNames"].values()) == set(reads[0]["ExpressionAttributeNames"].values())
         for kw in reads
     )
-    # Three paths into metrics, not the whole map (§81), and one into postOptions for the dots (§82).
+    # Three paths into metrics, not the whole map (§81), and one into postOptions for the dots (§86).
     assert reads[0]["ProjectionExpression"].count(".") == 4
     assert set(reads[0]["ExpressionAttributeNames"].values()) == {
         "postId",
