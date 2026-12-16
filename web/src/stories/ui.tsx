@@ -185,7 +185,7 @@ export function StPick<T extends string>({
   stack?: boolean;
   disabled?: boolean;
 }) {
-  // One Tab stop (the chosen option), the arrow keys move and choose (CONTRACTS §84).
+  // One Tab stop (the chosen option), the arrow keys move and choose (CONTRACTS §95).
   const roving = useRoving(
     options.map((o) => o.value),
     value,

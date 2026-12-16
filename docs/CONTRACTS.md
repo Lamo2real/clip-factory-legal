@@ -24463,7 +24463,7 @@ platform" and "Nothing else runs inline". Everything else of §14.3 stays.
   replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
   acted on). See [ADR-148](DECISIONS.md#adr-148-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).
 
-## 84. Clips Funded: keyboard use and controls (2026-12-14)
+## 95. Clips Funded: keyboard use and controls (2026-12-14)
 
 Under the owner's request to "fulfill the business requirements ... and then finish the project" (work package 16,
 Clips Funded files only). The look, the mascot, the Glide highlight and the celebrations stay as they are.
@@ -24500,4 +24500,4 @@ Clips Funded files only). The look, the mascot, the Glide highlight and the cele
 - Tests: `web/test/storiesKeyboard.test.tsx` (one Tab stop, arrows, Home and End, a switched-off bar, the video's
   name); `storiesSettings.test.tsx` (words on screen, exact tokens folded); `storiesConnections.test.tsx` and the
   `stories-shell` and `stories-connections` specs (the new Disconnect line). See
-  [ADR-149](DECISIONS.md#adr-149-clips-funded-focus-rules-keep-a-transparent-outline).
+  [ADR-160](DECISIONS.md#adr-160-clips-funded-focus-rules-keep-a-transparent-outline).

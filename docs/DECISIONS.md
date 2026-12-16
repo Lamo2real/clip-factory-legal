@@ -3657,11 +3657,11 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** X needs its consumer secret saved as `consumerSecret` before its events and CRC work; Setup does
   not ask for it yet. Meta webhooks must be sent by the same Meta app whose keys are saved, or they are refused (401).
 
-## ADR-149 Clips Funded focus rules keep a transparent outline
+## ADR-160 Clips Funded focus rules keep a transparent outline
 
 - **Context.** The owner's rule is no borders or outlines: the focus ring is a light shadow. Windows' high-contrast
   mode does not draw shadows, so with `outline: none` a keyboard user there saw no focus at all.
-- **Decision.** Clips Funded's `:focus-visible` rules set `outline: 2px solid transparent` (§84 K4). It paints nothing
+- **Decision.** Clips Funded's `:focus-visible` rules set `outline: 2px solid transparent` (§95 K4). It paints nothing
   in every normal mode, so nothing shows at rest or in focus beyond the existing ring. The style tests accept exactly
   that value on `:focus-visible` rules and nothing else.
 - **Why not `forced-colors` media rules.** One value in the existing rules does the same with no second rule set to
