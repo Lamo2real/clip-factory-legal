@@ -1,5 +1,5 @@
 {
- "version": "605742ef2a7f",
+ "version": "b80aafacb70a",
  "parts": [
   {
    "id": "app-map",
@@ -616,6 +616,12 @@
    "title": "CONTRACTS: 98. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)",
    "line": "Owner request: \"use all other skills ... fulfill the business requirements ... and then finish the project\". This",
    "chars": 4708
+  },
+  {
+   "id": "contracts-99",
+   "title": "CONTRACTS: 99. Clips Funded vehicles: a single design at its most real, saved the moment it ends (2026-12-15)",
+   "line": "ROADMAP Later, \"Vehicles from photos only, the rest\" and \"Realistic vehicles, the rest\". ADR-164. Kind car only;",
+   "chars": 4012
   },
   {
    "id": "adr-01",
@@ -1582,6 +1588,12 @@
    "title": "DECISIONS: ADR-163 The shortfall is a job field, voices are picked by language, and new sources are yt-dlp hosts",
    "line": "BR-04 AC2 asks a job that found fewer clips than the minimum to say so plainly. P2-8 asks the take's",
    "chars": 1590
+  },
+  {
+   "id": "adr-164",
+   "title": "DECISIONS: ADR-164 A finished design tells Clips Funded's own API, which settles it",
+   "line": "A vehicle from photos only saves itself on the first read that finds its design ready (§67 V4). With",
+   "chars": 1255
   },
   {
    "id": "architecture-overview",
