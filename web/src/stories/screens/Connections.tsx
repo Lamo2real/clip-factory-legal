@@ -1,4 +1,4 @@
-// Lamo Stories › Social accounts (docs/CONTRACTS.md §45.13, §45.16.7, §45.30, §45.33): Lamo Stories' own social
+// Clips Funded › Social accounts (docs/CONTRACTS.md §45.13, §45.16.7, §45.30, §45.33): Clips Funded' own social
 // accounts, separate from Clip Factory's. The page is organized like Clip Factory's Set up posting (the owner, 24 Nov):
 // a header card, a progress card and one row per platform (SocialRows.tsx), each opening the platform's own page
 // (/stories/connections/<p>, SocialPlatform.tsx) with its card below. One card per platform (YouTube, TikTok,
@@ -20,15 +20,15 @@
 // that is Clip Factory's own (any stable identity matches) is refused at connect and before every upload, also when
 // Clip Factory connects it later, and the card says why.
 //
-// Before the first Connect each card asks which developer app Lamo Stories uses (§45.30): a separate app of its own
-// (its keys pasted here, with Check it and Lamo Stories' own redirect URI to copy) or, for YouTube, TikTok and X only,
+// Before the first Connect each card asks which developer app Clips Funded uses (§45.30): a separate app of its own
+// (its keys pasted here, with Check it and Clips Funded' own redirect URI to copy) or, for YouTube, TikTok and X only,
 // Clip Factory's app on purpose ("Share Clip Factory's app": Clip Factory's posts always go first, §45.37 G6; still
-// with a different account). Facebook and Instagram always use Lamo Stories' own Meta app, whose keys are entered
+// with a different account). Facebook and Instagram always use Clips Funded' own Meta app, whose keys are entered
 // once for both. Nothing is ever chosen silently, and the keys never come back from the server (masked hints only).
 // Disconnect never revokes anything at the platform (§45.13.6): the page says where to remove the app by hand, in
 // words that follow the app chosen (§45.34). Both Meta cards show both redirect URIs (Instagram's and Facebook's),
 // also once the keys are saved. After a connect the page says "Connected as {name} ({handle})" and the card asks "Is
-// this your Lamo Stories {place}?" (Yes, or Pick another). An account's reason is a code (SocialReason), said in words.
+// this your Clips Funded {place}?" (Yes, or Pick another). An account's reason is a code (SocialReason), said in words.
 import "../styles/social.css";
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { friendlyMessage } from "../api/errors.ts";
@@ -43,7 +43,7 @@ import { navigate } from "../../lib/router.ts";
 import { storiesAwayLater, storiesGoLater } from "../pane.tsx";
 import { storiesApi } from "../api/client.ts";
 import { SHARED_APP_PLATFORMS, type ClipsDestination, type KeyCheck, type Platform, type SocialAccount } from "../api/types.ts";
-import { ArcDial } from "../glass/index.ts";
+import { StepDots, two } from "../glass/reel/index.ts";
 import { TikTokMac } from "../studio/TikTokMac.tsx";
 import {
   celebrate,
@@ -83,7 +83,7 @@ export function beforeConnect(p: Platform, choice: SocialAccount["app"]["choice"
     case "x":
       return "First sign in to your Clips Funded account on x.com in this browser.";
     default:
-      // Facebook and Instagram always go through Lamo Stories' own Meta app (§45.30), whatever `choice` says.
+      // Facebook and Instagram always go through Clips Funded' own Meta app (§45.30), whatever `choice` says.
       void choice;
       return "Facebook will ask which Pages this app may use. Tick only your Clips Funded Page.";
   }
@@ -123,7 +123,7 @@ export function sameAsClipsLine(a: Pick<SocialAccount, "reason"> & { warning?: s
 /** After a Disconnect with Clip Factory's app (shared on purpose): removing that app would touch Clip Factory too. */
 export const AFTER_DISCONNECT =
   "Disconnected. The account may still list Clip Factory's app, which Clips Funded borrows. Only remove that app in the account's own settings if Clip Factory does not use this account.";
-/** After a Disconnect with Lamo Stories' own developer app (always for Facebook and Instagram, §45.34). */
+/** After a Disconnect with Clips Funded' own developer app (always for Facebook and Instagram, §45.34). */
 export const AFTER_DISCONNECT_OWN =
   "To remove Clips Funded completely, remove your Clips Funded app in the account's own settings. Clip Factory is not affected.";
 
@@ -133,15 +133,15 @@ export function afterDisconnect(choice: SocialAccount["app"]["choice"]): string 
 }
 
 /**
- * "this Facebook Page (Lamo Stories)": the place named by its platform, with its own name after it, so a sentence
- * reads right even when the account itself is called "Lamo Stories" (§45.36 E13).
+ * "this Facebook Page (Clips Funded)": the place named by its platform, with its own name after it, so a sentence
+ * reads right even when the account itself is called "Clips Funded" (§45.36 E13).
  */
 export function thisPlace(a: Pick<SocialAccount, "platform" | "accountName" | "handle">): string {
   const name = a.accountName ?? a.handle;
   return `this ${PLATFORM_NAME[a.platform]} ${PLACE[a.platform]}${name ? ` (${name})` : ""}`;
 }
 
-/** "Connected as Lamo Stories (@lamo.stories)": the account's name, and its handle when it says more. */
+/** "Connected as Clips Funded (@lamo.stories)": the account's name, and its handle when it says more. */
 export function connectedAsSentence(a: Pick<SocialAccount, "accountName" | "handle">): string {
   const name = a.accountName ?? a.handle ?? "your account";
   return a.handle && a.handle !== name ? `Connected as ${name} (${a.handle})` : `Connected as ${name}`;
@@ -263,7 +263,7 @@ export function safeAuthorizeUrl(url: string): "away" | "here" | null {
   return null;
 }
 
-/** Lamo Stories' own callback, the redirect URI its own developer apps register (§45.13.3, §45.30). */
+/** Clips Funded' own callback, the redirect URI its own developer apps register (§45.13.3, §45.30). */
 export function storiesRedirectUri(p: Platform, apiUrl = config().apiUrl): string {
   return `${apiUrl.replace(/\/+$/, "")}/v1/stories-oauth/${p}/callback`;
 }
@@ -737,7 +737,7 @@ function AppPart({
 
 type Ask = { kind: "disconnect" } | null;
 
-/** After a connect: "Is this your Lamo Stories {place}?" with Yes and Pick another (§45.34). */
+/** After a connect: "Is this your Clips Funded {place}?" with Yes and Pick another (§45.34). */
 function IntendedAsk({ a, busy, onYes, onAnother }: { a: SocialAccount; busy: boolean; onYes: (el: HTMLElement) => void; onAnother: () => void }) {
   const place = PLACE[a.platform];
   return (
@@ -795,7 +795,7 @@ export function PlatformCard({
   const toast = useToast();
   const [busy, setBusy] = useState<Busy>(null);
   const [ask, setAsk] = useState<Ask>(null);
-  // Connected by picking from the list: the same "Is this your Lamo Stories {place}?" as after a sign-in (§45.34).
+  // Connected by picking from the list: the same "Is this your Clips Funded {place}?" as after a sign-in (§45.34).
   const [picked, setPicked] = useState(false);
   const p = a.platform;
   const name = PLATFORM_NAME[p];
@@ -988,7 +988,7 @@ export function PlatformCard({
                       toast.error(SAME_AS_CLIPS_LINE);
                       return;
                     }
-                    // One toast per pick (§45.35 D21): Lamo Stories' own is asked "Is this your Lamo Stories {place}?"
+                    // One toast per pick (§45.35 D21): Clips Funded' own is asked "Is this your Clips Funded {place}?"
                     // next, whose Yes cheers and says it once.
                     void run("choose", () => storiesApi().chooseSocial(ws, p, c.id)).then((ok) => {
                       if (ok) setPicked(true);
@@ -1195,11 +1195,16 @@ export function SetupBack({ ws }: { ws: string }) {
   if (!data || data.finishedAt) return null;
   return (
     <aside className="st-setupback st-glass st-glass--hero st-lens lift-in" aria-label="Setting up Clips Funded">
-      <ArcDial className="st-setupback__dial" value={data.done} max={data.total} label={`${data.done} of ${data.total} done`} valueText={`${data.done} of ${data.total} done`}>
-        <span className="st-setupback__num st-num">{data.done}</span>
-        <span className="st-setupback__of">of {data.total}</span>
-      </ArcDial>
-      {/* The dial beside it says how far: the words do not say it again. */}
+      {/* The setup's slate in its row form (§R.12, the dial before): the step dots and 02/11 in mono. The dots read the
+          step ("Setup, step 3 of 11: Connect Instagram"); the figure is for sight. Small, with no accent dot: on this page
+          the accent belongs to the page's own thing. */}
+      <span className="st-setupback__count">
+        <span className="st-setupback__fig st-reel-num" aria-hidden="true">
+          {two(data.done)}/{two(data.total)}
+        </span>
+        <StepDots small steps={data.total} at={data.done + 1} of="Setup" label={data.steps.find((x) => x.state === "todo")?.label ?? "Finish"} className="st-setupback__dots" />
+      </span>
+      {/* The dots beside it say how far: the words do not say it again. */}
       <p className="st-setupback__text">
         <strong>Setting up Clips Funded</strong>
       </p>

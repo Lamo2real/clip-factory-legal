@@ -1,4 +1,4 @@
-// Lamo Stories › Settings (docs/CONTRACTS.md §45.29, §45.16.7): Lamo Stories' own setup, apart from Clip Factory's
+// Clips Funded › Settings (docs/CONTRACTS.md §45.29, §45.16.7): Clips Funded' own setup, apart from Clip Factory's
 // (which stays in Clip Factory's Settings, unchanged). One page per section, `/stories/settings/{section}`: AI (models,
 // effort, each agent and task, Check models, usage and cost, prices, providers and keys), Agents, Skills, Memory,
 // Video, Storage and production, and Look (what is behind the glass on this device: See-through, Picture or Colours,
@@ -54,7 +54,7 @@ function SetupAgain({ ws }: { ws: string }) {
         <StIcon name="rocket" size={18} />
         Open setup again
       </A>
-      {left ? <span className="st-stg-head__setup-left">{left === 1 ? "1 step left" : `${left} steps left`}</span> : null}
+      {left ? <span className="st-stg-head__setup-left st-reel-num">{left === 1 ? "1 step left" : `${left} steps left`}</span> : null}
     </p>
   );
 }

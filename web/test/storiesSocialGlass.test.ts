@@ -88,10 +88,15 @@ describe("the social screens' styles keep the contract", () => {
       if (c !== undefined && !inks.test(c)) off.push(`${r.selector} { color: ${c} }`);
     }
     expect(off).toEqual([]);
-    // The done disc is the accent with an espresso glyph; the way in turns the lighter grey with light words on a hover.
+    // Updated on purpose for CONTRACTS §R.12 (the reel look): the done mark is a small tile of the glass row step with
+    // the mint check, no accent fill and no glow (one accent thing a screen at rest), never a disc; the to-do tile is
+    // the well. The way in turns the lighter grey with light words on a hover.
     const done = rules(css["st-social-rows.css"]).find((r) => r.selector === ".st-social-row__done")!;
-    expect(decl(done.body, "background")).toBe("var(--st-accent)");
-    expect(decl(done.body, "color")).toBe("var(--st-on-accent)");
+    expect(decl(done.body, "background")).toBe("var(--st-fill-control)");
+    expect(decl(done.body, "color")).toBe("var(--st-mint-ink)");
+    expect(decl(done.body, "box-shadow")).toBeUndefined();
+    const tiles = rules(css["st-social-rows.css"]).find((r) => r.selector === ".st-social-row__done,\n.st-social-row__todo")!;
+    expect(decl(tiles.body, "border-radius")).toBe("var(--r8)");
     const go = rules(css["st-social-rows.css"]).find((r) => r.selector === ".st-social-row:hover .st-social-row__go")!;
     expect([decl(go.body, "background"), decl(go.body, "color")]).toEqual(["var(--st-cream)", "var(--st-on-cream)"]);
     // Two rows a line at most (each at least half the line), one on a phone; the radii by kind: surface, control, inner.

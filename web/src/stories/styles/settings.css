@@ -82,10 +82,11 @@
 .st-stg-head__setup-go:hover .st-icon {
   color: var(--st-text-strong);
 }
+/* "3 steps left": a mono count caption (§R.12), the light ink (the accent is not spent on a count). */
 .st-stg-head__setup-left {
-  color: var(--st-text-amber);
-  font-size: var(--st-fs-small);
-  font-weight: var(--st-weight-ui);
+  color: var(--st-text);
+  font-size: var(--st-fs-cap);
+  font-weight: 500;
 }
 
 /* The section bar: links on <Glide>, each the shared .st-pill (glass, the chosen one solid cream with espresso words;
@@ -274,33 +275,21 @@
   align-items: flex-start;
   gap: var(--s2) var(--s9);
 }
-/* The card's mark: a round glass puck with the icon in amber, or in a tone's ink on that tone. */
+/* The card's mark (CONTRACTS §R.12): the reel's icon tile, 44 (st-reel.css .st-reel-tile--44), a rounded square of
+   the glass row step with no edge and no shadow, never a disc. One grey glass for every card: a card's kind is its
+   icon, never a tinted tile (§63 G14). The icon is the light ink; a coral, mint or sky card has the tone on the icon
+   alone (a card's kind, not a state). */
 .st-stg-card__mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--h4);
-  height: var(--h4);
-  border-radius: var(--r4);
-  background: var(--st-fill-control);
-  box-shadow: var(--st-sheen-control), var(--st-depth-1);
-  color: var(--st-text-amber);
-}
-.st-stg-card__mark--sun {
-  background: var(--st-fill-control); /* one grey glass: a card's kind is its icon, never a tinted disc (§63 G14) */
+  color: var(--st-text);
 }
 .st-stg-card__mark--coral {
   color: var(--st-coral-ink);
-  background: var(--st-fill-control);
 }
-/* (a card's kind, not a state: the tile is the neutral well, the mint is on the icon alone) */
 .st-stg-card__mark--mint {
   color: var(--st-mint-ink);
-  background: var(--st-fill-control);
 }
 .st-stg-card__mark--sky {
   color: var(--st-sky-ink);
-  background: var(--st-fill-control);
 }
 .st-stg-card__titles {
   display: grid;
@@ -1281,17 +1270,19 @@
 .st-stg-skilllist__row:hover {
   box-shadow: var(--st-sheen-control), var(--st-depth-1);
 }
+/* The skill's number (CONTRACTS §R.12): a mono figure on a small tile of the glass row step, never a cream disc. */
 .st-stg-skilllist__n {
   display: grid;
   place-items: center;
   width: var(--z7);
   height: var(--z7);
-  border-radius: var(--r4);
-  color: var(--st-on-cream);
-  background: var(--st-cream);
-  box-shadow: var(--st-depth-1);
-  font-weight: var(--st-weight-ui);
-  font-variant-numeric: lining-nums tabular-nums;
+  border-radius: var(--r8);
+  color: var(--st-text-strong);
+  background: var(--st-fill-control);
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-meta);
+  font-weight: 500;
+  font-variant-numeric: var(--st-num-figures);
 }
 .st-stg-skilllist__text {
   display: grid;

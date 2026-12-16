@@ -25163,3 +25163,29 @@ glass hold.
     `stories-characters-sounds-cars`, `stories-drafts-vehicles`, `stories-reuse`, `stories-own-script` and
     `stories-studio` changed on purpose: the same checks, on `aria-checked`, the kind cards' radios and the mono tags.
     `storiesSeparateAccounts`, `storiesTikTokMac` and `e2e/stories-tiktok-mac.spec.ts` unchanged.
+- **S16. Clips Funded's other pages** (plan §R.12: Series, Library, References, Chat, Social accounts, Settings;
+  `SocialRows.tsx`, `Connections.tsx`, `settings/bits.tsx` and their CSS). The reel look on the pages the earlier
+  packages did not take, as a polish pass: icon tiles in place of discs, mono counts, the light ink where the orange
+  was spent on decoration, and the folds kept. Nothing about which account posts where changes (Hard rule 1).
+  - **Icon tiles, never discs.** A settings card's mark, the platform's logo on its card, the Library's "How it was
+    made" clock, References' drop icon and a shot's number sit on a rounded square of the glass row step (`--r8`,
+    10 px; no edge, no shadow). A settings card's icon is the light ink (its kind's tone on the icon alone). An empty
+    Series shows its folder on the 96 tile, its outline still drawing in once.
+  - **Social accounts.** The header's plug is a 56 tile. The progress card's ring is the reel's step dots under its title
+    and line; the title says "1 of 5 ready", so the dots are hidden from readers and no figure repeats it. The page
+    has no main button, so the next dot is its one accent thing. A ready row's done mark is the mint check on a small
+    tile (no orange fill, no glow); a row still to do has the empty tile. **Every row names its account**: a ready row
+    in its line, the others in a mono caption (the account's name and handle, or "No account yet"), said once.
+  - **The way back to the setup** (Social accounts and each platform's page) is the setup's row slate: `02/11` in mono
+    over 11 small dots, read as "Setup, step 3 of 11: …". Its current dot is the done ink: the page's own button (or the
+    progress card's dot) keeps the accent.
+  - **Counts in mono.** Settings' "3 steps left", a skill's number, a Series folder's "3 videos" and a Library file's
+    version, size and date use `--st-font-num` with tabular figures, at Clips Funded's floor. Titles and body text keep
+    Fugaz One and Fraunces.
+  - **Kept.** Every status word (Ready, Needs you, In progress, Not started, Skipped) stays as Clip Factory's Set up
+    posting says it, because Social accounts is laid out like it at the owner's request (§45.16.7). Skip and Un-skip,
+    the Skip question, every fold, Disconnect's question and the developer-app choice are unchanged.
+  - **Checks:** `storiesSocialRows.test.tsx` (the account on every row, the dots), `storiesSocialGlass.test.ts` (the
+    done tile) and `e2e/stories-social-glass.spec.ts` (the dots, the tiles, the way back's slate) changed on purpose,
+    the same checks on the new look; `storiesSeparateAccounts.test.tsx`, `storiesStyles.test.ts` and
+    `styleFloors.test.ts` unchanged.

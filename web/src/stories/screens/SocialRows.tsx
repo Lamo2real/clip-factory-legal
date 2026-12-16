@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent
 import { A } from "../../components/ui.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import type { Platform, SocialAccount } from "../api/types.ts";
-import { ArcDial } from "../glass/index.ts";
+import { IconTile, StepDots } from "../glass/reel/index.ts";
 import { storiesDeniedSound } from "../prefs.ts";
 import { skipQuestion, socialHref } from "../skips.ts";
 import { PLATFORM_NAME, StButton, StIcon, type StTone } from "../ui.tsx";
@@ -64,6 +64,15 @@ function whoLine(a: Pick<SocialAccount, "accountName" | "handle">): string {
   return name ?? a.handle ?? "Connected";
 }
 
+/**
+ * The account a row is about, named on every row (CONTRACTS §R.12: which account posts where is never left to guess):
+ * the name and handle once the platform knows them, "No account yet" before. A ready row's line already says it.
+ */
+export function rowAccount(a: Pick<SocialAccount, "accountName" | "handle" | "connectionStatus">): string | null {
+  if (a.accountName || a.handle) return whoLine(a);
+  return a.connectionStatus === "connected" ? null : "No account yet";
+}
+
 /** A platform's row (the first rule that matches wins). */
 export function rowOf(a: SocialAccount): SocialRow {
   const row = (state: RowState, chip: string, tone: StTone | null, line: string): SocialRow => ({ platform: a.platform, state, chip, tone, line });
@@ -107,13 +116,13 @@ export function socialProgress(accounts: readonly SocialAccount[]): { ready: num
   return { ready, total, title, line: "Tap one to set it up." };
 }
 
-/** The list page's header card: a round glass puck with the plug, the title and one line. */
+/** The list page's header card: the plug on an icon tile (§R.12, never a disc), the title and one line. */
 export function SocialHead() {
   return (
     <header className="st-social-head st-glass st-glass--hero st-lens lift-in">
-      <span className="st-round-btn st-round-btn--lg st-social-head__puck" aria-hidden="true">
+      <IconTile size={56} className="st-social-head__tile">
         <StIcon name="plug" size={26} />
-      </span>
+      </IconTile>
       <div className="st-social-head__text">
         <h1 className="st-social-head__title st-display">Social accounts</h1>
         <p className="st-social-head__lede">Clips Funded's own accounts. Clip Factory's stay as they are.</p>
@@ -122,23 +131,26 @@ export function SocialHead() {
   );
 }
 
-/** "3 of 4 ready" with its ring and one line (the places skipped are not counted). */
+/**
+ * "3 of 4 ready", one line, and the reel's step dots under them (§R.12: the dots in place of the ring; the places
+ * skipped are not counted). The title says the count, so the dots are hidden from readers and no figure repeats it
+ * (said once). The next dot is in the accent: this page has no main button, so it is the one accent thing.
+ */
 export function SocialProgress({ accounts }: { accounts: readonly SocialAccount[] }) {
   const id = useId();
   const pr = socialProgress(accounts);
   return (
     <section className="st-social-progress st-glass lift-in" aria-labelledby={id} data-ready={pr.ready} data-total={pr.total}>
-      {pr.total > 0 ? (
-        <ArcDial className="st-social-progress__dial" value={pr.ready} max={Math.max(1, pr.total)} label={pr.title} valueText={pr.title}>
-          <span className="st-social-progress__num st-num">{pr.ready}</span>
-          <span className="st-social-progress__of">of {pr.total}</span>
-        </ArcDial>
-      ) : null}
       <div className="st-social-progress__text">
         <h2 className="st-social-progress__title st-display" id={id}>
           {pr.title}
         </h2>
         <p className="st-social-progress__line">{pr.line}</p>
+        {pr.total > 0 ? (
+          <span className="st-social-progress__count" aria-hidden="true">
+            <StepDots steps={pr.total} at={pr.ready + 1} label={pr.title} className="st-social-progress__dots" />
+          </span>
+        ) : null}
       </div>
     </section>
   );
@@ -177,6 +189,7 @@ function RowItem({
   const p = a.platform;
   const name = PLATFORM_NAME[p];
   const row = rowOf(a);
+  const acct = rowAccount(a);
   const question = skipQuestion(p);
   const [asking, setAsking] = useState(false);
   const sure = useRef<HTMLDivElement>(null);
@@ -214,6 +227,8 @@ function RowItem({
             <span className={`st-chip${row.tone ? ` st-chip--${row.tone}` : ""}`}>{row.chip}</span>
           </span>
           <span className="st-social-row__line">{row.line}</span>
+          {/* The account, on every row (§R.12), said once: a ready row's line usually names it already. */}
+          {acct && acct !== row.line ? <span className="st-social-row__acct st-reel-cap">{acct}</span> : null}
         </span>
         {row.state === "ready" ? (
           <span className="st-social-row__done" aria-hidden="true">
