@@ -24463,7 +24463,7 @@ platform" and "Nothing else runs inline". Everything else of §14.3 stays.
   replayed TikTok stamp, the CRC reply, each effect, other accounts untouched, no secret → unverified and nothing
   acted on). See [ADR-148](DECISIONS.md#adr-148-webhooks-are-checked-with-the-saved-app-keys-and-acted-on-inline).
 
-## 84. Platform sign-ins are kept alive every day (2026-12-14)
+## 88. Platform sign-ins are kept alive every day (2026-12-14)
 
 From the build plan "finish the project" (phase 2, item 3 in ROADMAP). Google drops a refresh token that is not used
 for 6 months, and TikTok's refresh token lives 365 days. Before this, a token was refreshed only when a post or a
@@ -24497,4 +24497,4 @@ number read needed it, so a quiet stretch could end in "Connect again".
 - Tests: `api/tests/test_token_keepalive.py` (a fake clock: refreshed, skipped and failed tokens, a year of daily
   runs, the lease, the owner lists) and `infra/modules/stats/tests/stats.tftest.hcl` (the learn role's exact secret
   statements and env). See
-  [ADR-149](DECISIONS.md#adr-149-platform-sign-ins-are-kept-alive-by-the-daily-run-every-30-days).
+  [ADR-153](DECISIONS.md#adr-153-platform-sign-ins-are-kept-alive-by-the-daily-run-every-30-days).

@@ -113,7 +113,7 @@ CRMONEY_SK = "CRMONEY"
 CAMPAIGN_PREFIX = "CAMPAIGN#"
 CRSUB_PREFIX = "CRSUB#"
 CROWNERS_PK = "CROWNERS"
-# §84: the daily token keep-alive's owner list (``TOKENOWNERS`` / ``USER#{userId}``), found with one Query.
+# §88: the daily token keep-alive's owner list (``TOKENOWNERS`` / ``USER#{userId}``), found with one Query.
 TOKENOWNERS_PK = "TOKENOWNERS"
 
 

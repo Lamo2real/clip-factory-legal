@@ -82,7 +82,7 @@ locals {
         VECTOR_INDEX   = var.vector_index
         # §77: the kill switch of follow-up jobs. Off: hits are judged and recorded, none starts.
         VIRAL_FOLLOW_UP = var.viral_follow_up_enabled ? "on" : "off"
-        # §84: the daily run keeps the YouTube, TikTok and X sign-ins alive (the same tokens cf-prod-stats reads).
+        # §88: the daily run keeps the YouTube, TikTok and X sign-ins alive (the same tokens cf-prod-stats reads).
         SECRET_PREFIX = var.secret_prefix
       }, var.job_flow_alias_arn == "" ? {} : { JOB_FLOW_ARN = var.job_flow_alias_arn })
       # learn_week is idempotent per WEEK revision (a superseded run writes nothing) and the daily run is idempotent
@@ -139,7 +139,7 @@ locals {
       { Sid = "Vectors", Action = ["s3vectors:GetVectors", "s3vectors:PutVectors"], Resource = [var.vector_index_arn] },
       # Read the owner's skills for the weekly learning call (§18.6): keys come from the table, so no s3:ListBucket.
       { Sid = "Skills", Action = ["s3:GetObject"], Resource = ["${var.media_bucket_arn}/skills/*"] },
-      # §84 keep-alive: read the app keys and tokens, write a refreshed token back, only to {platform}/token (the
+      # §88 keep-alive: read the app keys and tokens, write a refreshed token back, only to {platform}/token (the
       # same two grants as cf-prod-stats). Never create or delete a secret; a refused refresh only marks the Account.
       { Sid = "PlatformSecretsRead", Action = ["secretsmanager:GetSecretValue"], Resource = [var.platform_secrets_arn] },
       { Sid = "PlatformTokens", Action = ["secretsmanager:PutSecretValue"], Resource = [var.platform_token_secrets_arn] },

@@ -3657,7 +3657,7 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** X needs its consumer secret saved as `consumerSecret` before its events and CRC work; Setup does
   not ask for it yet. Meta webhooks must be sent by the same Meta app whose keys are saved, or they are refused (401).
 
-## ADR-149 Platform sign-ins are kept alive by the daily run, every 30 days
+## ADR-153 Platform sign-ins are kept alive by the daily run, every 30 days
 
 - **Context.** Google drops a refresh token unused for 6 months and TikTok's lives 365 days. Tokens were refreshed
   only when a post or a number read needed one, so a quiet stretch ended in "Connect again", and setting up a

@@ -15,7 +15,7 @@ An EventBridge rule invokes ``cf-prod-learn`` once a day at 05:00 UTC (``source 
    right after step 1); the new day-7 winners with enough views are hits too; early numbers not judged yet are judged
    (the safety net when the stats kick was lost); then hits move on and follow-ups start (when ``flows`` is set). Each
    of these is logged (``viral.owner_failed``) and never stops the lessons.
-7. **Keep sign-ins alive** (§84, first, before any model call): for each platform whose refresh token can go stale
+7. **Keep sign-ins alive** (§88, first, before any model call): for each platform whose refresh token can go stale
    (YouTube, TikTok, X), the connected Account's token is refreshed when it was not refreshed for 30 days or its
    refresh token ends within 30 days (``SecretsTokenProvider.keep_alive``). A refused refresh marks the Account
    ``needs_reconnect``; no secret is ever deleted. Owners come from the ``TOKENOWNERS`` list plus every other owner
@@ -74,7 +74,7 @@ class DailyDeps:
     builtins: Callable[[], Sequence[BuiltinSkill]] = field(default=load_builtins)
     budget_seconds: float = DAILY_BUDGET_SECONDS
     flows: FlowClient | None = None  # §77: starts the follow-up jobs of hits (None: hits are recorded, none starts)
-    tokens: SecretsTokenProvider | None = None  # §84: keeps sign-ins alive (None: no SECRET_PREFIX, nothing refreshed)
+    tokens: SecretsTokenProvider | None = None  # §88: keeps sign-ins alive (None: no SECRET_PREFIX, nothing refreshed)
 
 
 @dataclass
@@ -89,7 +89,7 @@ class Report:
     capped: int = 0
     failed: list[str] = field(default_factory=list)
     deferred: int = 0
-    tokens: dict[str, str] = field(default_factory=dict)  # §84: platform → keep-alive outcome
+    tokens: dict[str, str] = field(default_factory=dict)  # §88: platform → keep-alive outcome
 
     def out(self) -> dict[str, Any]:
         return {
@@ -115,7 +115,7 @@ def owners(store: db.Store) -> list[str]:
 
 
 def token_owners(store: db.Store) -> list[str]:
-    """§84: every owner on any owner list (one Query each, never a Scan), each added to ``TOKENOWNERS``."""
+    """§88: every owner on any owner list (one Query each, never a Scan), each added to ``TOKENOWNERS``."""
 
     def listed(pk: str) -> set[str]:
         return {str(i["userId"]) for i in store.query_all(pk, "USER#") if isinstance(i.get("userId"), str)}
@@ -134,7 +134,7 @@ def token_owners(store: db.Store) -> list[str]:
 
 
 def keep_tokens_alive(deps: DailyDeps, report: Report) -> None:
-    """§84: one look per platform (the token secrets are app-wide), at the first owner whose Account is connected."""
+    """§88: one look per platform (the token secrets are app-wide), at the first owner whose Account is connected."""
     if deps.tokens is None:
         return
     for user_id in token_owners(deps.store):
