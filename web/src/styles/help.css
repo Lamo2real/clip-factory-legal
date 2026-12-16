@@ -50,8 +50,8 @@
     box-shadow var(--dur-2) var(--ease-out);
 }
 /* It floats over the page, so a white thumbnail can be right under it: the floating layers' tint and light
-   (FLOAT_VEIL, which plans for white, never a panel's). Three classes, so it wins over `.glass--green` in every look. */
-.help-launcher.glass.glass--green {
+   (FLOAT_VEIL, which plans for white, never a panel's). Three classes, so it wins over `.glass--lead` in every look. */
+.help-launcher.glass.glass--lead {
   --glass-tint: var(--glass-tint-float);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (FLOAT_VEIL) */
   --glass-light: var(--glass-light-float);
@@ -59,7 +59,7 @@
 .help-launcher:hover {
   box-shadow: var(--light-rim-3), var(--light-shade-1), var(--light-shadow-1-hover), var(--light-shadow-3);
 }
-.help-launcher.glass.glass--green:hover {
+.help-launcher.glass.glass--lead:hover {
   --glass-light: var(--glass-light-float-hover);
 }
 .help-launcher:active {
@@ -312,7 +312,7 @@
 }
 .help-answer__note {
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .help-steps {
   display: grid;
@@ -385,7 +385,7 @@
   justify-self: start;
   align-self: flex-start;
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .help-dots {
   display: inline-flex;
@@ -455,7 +455,7 @@
   padding-right: var(--s4);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 /* ---------- Spotlight ---------- */
@@ -553,7 +553,7 @@
 }
 .find__ask-q {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 

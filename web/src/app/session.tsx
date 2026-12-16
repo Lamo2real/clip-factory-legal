@@ -79,7 +79,7 @@ function before<T extends object>(now: T, patch: Partial<T>): Partial<T> {
   return out;
 }
 
-/** Clip Factory is on screen (always, while Lamo Stories is switched off). */
+/** Clip Factory is on screen (always, while Clips Funded is switched off). */
 const clipsShown = () => !clipsHidden();
 
 export function SessionProvider({ children, onSignOut }: { children: ReactNode; onSignOut: () => void }) {
@@ -93,7 +93,7 @@ export function SessionProvider({ children, onSignOut }: { children: ReactNode; 
     if (me) keepWrite("me", me);
   }, [me]);
   // Clip Factory's session sits above both apps: its toasts (a /me that failed, a settings save that did not go
-  // through) wait while Lamo Stories is on screen and show once Clip Factory is back (§45.38).
+  // through) wait while Clips Funded is on screen and show once Clip Factory is back (§45.38).
   const toast = useToastWhen(clipsShown);
   // The settings on screen right now, kept in step synchronously so two quick saves each see the one before.
   const shown = useRef<Settings | null>(null);

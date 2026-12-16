@@ -3,6 +3,7 @@
 // toasts or busy states. Files go straight to S3 with the presigned PUT (signed type and length).
 import { announceSignedOut, auth, type AuthClient } from "../../lib/auth.ts";
 import { config } from "../../lib/config.ts";
+import { envelopeOf, jsonTransport, type JsonHttp } from "./helpHttp.ts";
 import type { HelpContext } from "./types.ts";
 
 export const HISTORY_CHARS = 90_000;
@@ -67,11 +68,7 @@ export interface AskApi {
 }
 
 /** One exchange: status, Retry-After and the parsed body. */
-export interface AskHttp {
-  status: number;
-  retryAfter: number | null;
-  body: unknown;
-}
+export type AskHttp = JsonHttp;
 export type AskTransport = (method: "POST" | "PUT" | "DELETE", path: string, body: unknown, token: string | null) => Promise<AskHttp>;
 export type Uploader = (file: PresignedFile, blob: Blob, onProgress: (fraction: number) => void, signal: AbortSignal) => Promise<boolean>;
 
@@ -92,24 +89,9 @@ export function trimHistory(turns: readonly AskTurn[]): AskTurn[] {
   return cut;
 }
 
-function errorOf(body: unknown): { code: string; message: string; retryAfter: number | null } {
-  const e = (body as { error?: { code?: unknown; message?: unknown; retryAfter?: unknown } } | null)?.error;
-  return {
-    code: typeof e?.code === "string" ? e.code : "",
-    message: typeof e?.message === "string" ? e.message : "",
-    retryAfter: typeof e?.retryAfter === "number" ? e.retryAfter : null,
-  };
-}
-
-export function fetchAskTransport(baseUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)): AskTransport {
-  return async (method, path, body, token) => {
-    const headers: Record<string, string> = {};
-    if (token) headers.authorization = `Bearer ${token}`;
-    if (body !== undefined) headers["content-type"] = "application/json";
-    const res = await fetcher(`${baseUrl}/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
-    const retry = Number(res.headers.get("retry-after"));
-    return { status: res.status, retryAfter: Number.isFinite(retry) && retry > 0 ? retry : null, body: await res.json().catch(() => null) };
-  };
+export function fetchAskTransport(baseUrl: string, fetcher?: typeof fetch): AskTransport {
+  const send = jsonTransport(baseUrl, fetcher);
+  return (method, path, body, token) => send(method, path, body, token);
 }
 
 /** The presigned PUT with upload progress (XMLHttpRequest: fetch has no upload progress). */
@@ -146,7 +128,7 @@ export function askApi({ transport, upload, auth: authClient }: { transport: Ask
       if (!res) return { kind: "error" };
       const b = res.body as { files?: unknown } | null;
       if (res.status === 200 && Array.isArray(b?.files) && b.files.length === files.length) return { kind: "ok", files: b.files as PresignedFile[] };
-      const err = errorOf(res.body);
+      const err = envelopeOf(res.body);
       if (res.status === 400) return { kind: "bad_request", message: err.message || "That file can't be added." };
       if (res.status === 429) return { kind: "rate_limited", retryAfter: Math.ceil(res.retryAfter ?? err.retryAfter ?? 60) };
       return { kind: "error" };
@@ -158,7 +140,7 @@ export function askApi({ transport, upload, auth: authClient }: { transport: Ask
     async start(body) {
       const res = await call("POST", "/help/asks", { ...body, history: body.history?.length ? trimHistory(body.history) : undefined });
       if (!res) return { kind: "error" };
-      const err = errorOf(res.body);
+      const err = envelopeOf(res.body);
       const b = res.body as { refused?: unknown; text?: unknown } | null;
       if (res.status === 202) return { kind: "started" };
       if (res.status === 200 && b?.refused === true && typeof b.text === "string") return { kind: "refused", text: b.text };

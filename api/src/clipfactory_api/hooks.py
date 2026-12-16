@@ -17,8 +17,8 @@
   this callback only, never on ``/hooks/whop``), each to its fixed Get paid page. So does Your bank (§40.5.5):
   ``bank``, served on this callback only, always to the public page ``{APP_URL}/bank-done?result={code}``.
   On ``connected`` the clips waiting for that place go out (``release``, §17.6): it starts the clip flow on the alias
-  in ``CLIP_FLOW_ARN``. A Lamo Stories state (``w1.``, §45.13.3) is not handled here: it is forwarded, before
-  anything else, with ``302`` to Lamo Stories' own callback (``STORIES_OAUTH_CALLBACK``, from configuration) with the
+  in ``CLIP_FLOW_ARN``. A Clips Funded state (``w1.``, §45.13.3) is not handled here: it is forwarded, before
+  anything else, with ``302`` to Clips Funded's own callback (``STORIES_OAUTH_CALLBACK``, from configuration) with the
   query passed on unchanged.
 
 Query strings (OAuth ``code``/``state``, Meta's verify token) and bodies are never logged.
@@ -64,7 +64,7 @@ FOLLOW_HOOKS = ("twitch", "kick")
 # §40.6: Connect Whop comes back on the OAuth callback only; Whop never sends webhooks here (/hooks/whop is a 404).
 # §40.5.5: so does Your bank's BankID return (/oauth/bank/callback → /bank-done; /hooks/bank is a 404).
 CALLBACK_ONLY = ("whop", "bank")
-STORIES_STATE = "w1."  # §45.13.3: a Lamo Stories OAuth state; its callback is Lamo Stories' own
+STORIES_STATE = "w1."  # §45.13.3: a Clips Funded OAuth state; its callback is Clips Funded's own
 HOOK_PLATFORMS: tuple[str, ...] = PLATFORMS + FOLLOW_HOOKS + CALLBACK_ONLY
 KEPT_HEADERS = (
     "content-type",
@@ -181,7 +181,7 @@ class HooksDeps:
     follow: FollowEnv | None = None  # §24: Twitch's EventSub secret; None: every Twitch delivery is a 401
     kick_keys: KickKeys | None = None  # §24: Kick's public key; None: every Kick delivery is a 401
     flows: ClipFlowStarter | None = None  # §17.6: starts the clip flow for posts released on connect; None: none
-    # §45.13.3: Lamo Stories' callback base (STORIES_OAUTH_CALLBACK); a w1. state is only forwarded there
+    # §45.13.3: Clips Funded's callback base (STORIES_OAUTH_CALLBACK); a w1. state is only forwarded there
     stories_oauth_callback: str = ""
     # §40.5.5: Enable Banking's transport for the bank callback (None: urllib) and the clock of its 25 s deadline
     bank_http: Callable[..., Any] | None = None
@@ -301,9 +301,9 @@ def _oauth_callback(platform: str, event: Mapping[str, Any], deps: HooksDeps) ->
 
 
 def _forward_to_stories(platform: str, event: Mapping[str, Any], deps: HooksDeps) -> dict[str, Any]:
-    """§45.13.3: a ``w1.`` state is Lamo Stories': ``302`` to ``{STORIES_OAUTH_CALLBACK}/{platform}/callback`` with
+    """§45.13.3: a ``w1.`` state is Clips Funded': ``302`` to ``{STORIES_OAUTH_CALLBACK}/{platform}/callback`` with
     every query parameter passed on as it came (the target is configuration, never the request). Nothing is read or
-    written here; without a configured target the owner lands on Lamo Stories' Connections page."""
+    written here; without a configured target the owner lands on Clips Funded's Connections page."""
     base = deps.stories_oauth_callback.rstrip("/")
     if base.startswith("https://"):
         raw = event.get("multiValueQueryStringParameters")

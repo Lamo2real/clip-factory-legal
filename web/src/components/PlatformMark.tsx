@@ -3,7 +3,6 @@
 // no shadow, the mark keeping its own colour inside it.
 import type { ReactNode } from "react";
 import type { Platform, SourcePlatform } from "../api/types.ts";
-import { PLATFORM_LABEL } from "../lib/format.ts";
 import { Icon } from "./Icon.tsx";
 import { IconTile, type TileSize } from "./reel/IconTile.tsx";
 
@@ -80,8 +79,4 @@ export function PlatformMark({ platform, size = 22, title, tile }: { platform: M
       {SHAPES[platform]}
     </svg>
   );
-}
-
-export function platformName(p: Mark): string {
-  return PLATFORM_LABEL[p];
 }

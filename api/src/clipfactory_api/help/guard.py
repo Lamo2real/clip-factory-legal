@@ -198,6 +198,52 @@ def reserve_question(
     return Reserved(1)
 
 
+def release_question(store: db.Store, user_id: str, now: datetime, *, asks_per_day: bool = False) -> bool:
+    """Gives back the slots ``reserve_question`` counted at ``now`` (the minute, the hour and, with ``asks_per_day``,
+    today's ask), for a question that never reached the model. The same compare-and-swap on ``version``; a slot from a
+    minute, hour or day that is already over is left as it is. Best effort: ``False`` when it could not be written."""
+    pk = db.user_pk(user_id)
+    mkey, hkey, dkey = minute_key(now), hour_key(now), day_key(now)
+    for _ in range(CAS_ATTEMPTS):
+        try:
+            item = store.get(pk, RATE_SK)
+        except Exception as e:
+            log("warning", "help.rate_release_failed", error=type(e).__name__)
+            return False
+        if not item or "version" not in item:
+            return False
+        sets: list[str] = []
+        values: dict[str, object] = {":expected": int(item["version"]), ":v": int(item["version"]) + 1}
+        for key_name, count_name, key, token in (
+            ("minuteKey", "minuteCount", mkey, ":mc"),
+            ("hourKey", "hourCount", hkey, ":hc"),
+            *((("askDayKey", "askDayCount", dkey, ":ac"),) if asks_per_day else ()),
+        ):
+            count = int(item.get(count_name) or 0)
+            if item.get(key_name) == key and count > 0:
+                sets.append(f"{count_name} = {token}")
+                values[token] = count - 1
+        if not sets:
+            return True
+        try:
+            store.update_expr(
+                pk,
+                RATE_SK,
+                "SET " + ", ".join([*sets, "#ver = :v"]),
+                condition="#ver = :expected",
+                names={"#ver": "version"},
+                values=values,
+            )
+        except db.ConditionFailed:
+            continue
+        except Exception as e:
+            log("warning", "help.rate_release_failed", error=type(e).__name__)
+            return False
+        return True
+    log("warning", "help.rate_contended")
+    return False
+
+
 def _seconds_to_next_day(now: datetime) -> int:
     utc = now.astimezone(UTC)
     nxt = utc.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)

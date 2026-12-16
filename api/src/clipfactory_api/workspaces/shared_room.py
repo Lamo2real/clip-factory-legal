@@ -1,18 +1,18 @@
 """Sharing Clip Factory's developer app, protected (docs/CONTRACTS.md §45.37 G6; the owner: "Keep it, protect CF").
 
-With the shared-app choice (``SOCIAL#{platform}.app.choice = "clips"``, YouTube, TikTok and X only) Lamo Stories uses
-Clip Factory's OAuth client, so it shares that app's quotas. **Clip Factory's posts always come first; Lamo Stories
+With the shared-app choice (``SOCIAL#{platform}.app.choice = "clips"``, YouTube, TikTok and X only) Clips Funded uses
+Clip Factory's OAuth client, so it shares that app's quotas. **Clip Factory's posts always come first; Clips Funded
 gets only what is left:**
 
-* **Own counters** (a): Lamo Stories counts what it uses in its own items, ``SHAREUSE#{platform}#{window}``
+* **Own counters** (a): Clips Funded counts what it uses in its own items, ``SHAREUSE#{platform}#{window}``
   (``type = "ws_shareuse"``; ``posts``, ``units``, ``usd``, ``minuteKey`` / ``requestsThisMinute``, ``dayKey`` /
   ``dayPostIds``, ``blockedUntil``, ``version``, ``ttl``, and ``byWorkspace``, what each ``{userId}#{workspaceId}``
   used). There is
-  **one** such counter for all of Lamo Stories, every owner and every stories workspace together, in its own
+  **one** such counter for all of Clips Funded, every owner and every stories workspace together, in its own
   partition ``RATE#WS#~shared#{platform}`` (``types.shared_rate_pk``; "~" is in no workspace id): the app's quotas
   are one per app, as Clip Factory's own ``RATE#{platform}`` counters are, so ten workspaces that all share Clip
   Factory's app still get one share between them. The reserve keeps the auto-posting schedule of every owner whose
-  Lamo Stories counted there this window (``cfAuto``; Clip Factory is run for one owner today). It never writes
+  Clips Funded counted there this window (``cfAuto``; Clip Factory is run for one owner today). It never writes
   Clip Factory's ``RATE#{platform}`` counters, its configuration or its X budget; it **reads** Clip Factory's
   ``RATE#{platform}`` (the story flow's read-only access to ``RATE#*``) and the ``autoPost`` attribute of Clip
   Factory's settings item (an attribute-limited GetItem, the separation test's one new allowed read) to work out the
@@ -20,37 +20,37 @@ gets only what is left:**
 * **Clip Factory's share is reserved** (b): what Clip Factory needs for the window, its auto-posting schedule
   (``ceil(perRun * 24 / everyHours)`` posts a day while auto-posting is on) plus headroom for its manual posts
   (``HEADROOM_POSTS``: 10 YouTube uploads and 2 X posts a day) where the app's quota is counted in posts or dollars.
-  Lamo Stories may use only the rest:
+  Clips Funded may use only the rest:
 
   - **YouTube**, per Google quota day (midnight Pacific): ``videos.insert`` has its own bucket of 100 uploads a day
-    per Google project (developers.google.com/youtube/v3/determine_quota_cost, checked 2026-11-22); Lamo Stories may
+    per Google project (developers.google.com/youtube/v3/determine_quota_cost, checked 2026-11-22); Clips Funded may
     upload ``100 - (auto + 10)`` a day. Its numbers reads use the 10,000-unit pool: Clip Factory keeps its own
     reserve (``reserveUnits``), at least ``CF_UNITS_SHARE`` units and always ``CF_UNITS_HEADROOM`` above what it has
     used today.
   - **X**, per month (UTC): the owner's one monthly X limit (Clip Factory's ``monthlyUsd``) minus what Clip Factory
     spent this month (its ``RATE#x`` ``monthUsd``) minus Clip Factory's reserve for the rest of the month (the days
     left, today included, times the larger of its average daily spend so far and its schedule's daily cost: auto +
-    2 manual posts a day, each ``usdPerPost`` plus 4 reads); Lamo Stories' own posts and reads count against what
+    2 manual posts a day, each ``usdPerPost`` plus 4 reads); Clips Funded's own posts and reads count against what
     is left. Its 15-minute request window: at most ``X_WINDOW_SHARE`` requests. Clip Factory's own X charge
     (``stats.budget.charge_post``, untouched) counts only its own spend, so it may still use every dollar of the
-    limit: when it posts more than its reserve, the month's total can go past the limit by what Lamo Stories spent
+    limit: when it posts more than its reserve, the month's total can go past the limit by what Clips Funded spent
     (``X_OVER_LIMIT``, on the card; §45.37 G6).
   - **TikTok**, the app's per-app limits: the app's requests per minute (``requestsPerMinute`` 600): Clip Factory
-    keeps its ``useAtMost`` (300) plus ``TIKTOK_HEADROOM`` (100), so Lamo Stories makes at most 200 TikTok calls a
-    minute. TikTok's daily post caps are per creator account, and Lamo Stories' accounts are never Clip Factory's
+    keeps its ``useAtMost`` (300) plus ``TIKTOK_HEADROOM`` (100), so Clips Funded makes at most 200 TikTok calls a
+    minute. TikTok's daily post caps are per creator account, and Clips Funded's accounts are never Clip Factory's
     (§45.37 G8), so they never use Clip Factory's; the app's own daily caps (an unaudited app's daily active users,
     ``reached_active_user_cap``) are not published as numbers, so when TikTok says the app's daily limit is reached,
-    Lamo Stories stops posting there until the next UTC day (``block``), and Clip Factory's next post is not
+    Clips Funded stops posting there until the next UTC day (``block``), and Clip Factory's next post is not
     fighting it.
 
   On every platform, while Clip Factory's own counter is blocked (``blockedUntil``: the platform throttled the app),
-  Lamo Stories waits too.
+  Clips Funded waits too.
 * **No room: the post waits** (c): ``take`` answers ``Room(ok=False, until=…)``; the story flow writes
   ``waitUntil`` and the plain line ``waiting_line`` on the publishing job ("Waiting: Clip Factory's posts go first.
   Posts at …"), waits (no compute) until then and goes out by itself, never failing silently and never taking
   Clip Factory's share.
 
-With Lamo Stories' own developer app nothing here applies (its own ``RATE#WS#{ws}#{platform}``, §45.30).
+With Clips Funded's own developer app nothing here applies (its own ``RATE#WS#{ws}#{platform}``, §45.30).
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ CF_UNITS_HEADROOM: Final = 1000
 X_READS_PER_POST: Final = 4  # each post's numbers are read at 1 h, 24 h, 72 h and 7 days
 X_WINDOW_SHARE: Final = 1000  # of X's 15-minute app window (3,500), next to Clip Factory's own useAtMost (1,000)
 TIKTOK_HEADROOM: Final = 100  # TikTok calls a minute kept free for Clip Factory's own posting, above its useAtMost
-DAILY_KINDS: Final = ("daily",)  # a platform's "daily limit reached": Lamo Stories stops for the rest of the window
+DAILY_KINDS: Final = ("daily",)  # a platform's "daily limit reached": Clips Funded stops for the rest of the window
 RATE_KINDS: Final = ("rate",)
 MONTHS: Final = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 WAITING: Final = "Waiting: Clip Factory's posts go first."
@@ -93,7 +93,7 @@ X_OVER_LIMIT: Final = (
 
 @dataclass(frozen=True)
 class Room:
-    """Whether Lamo Stories may use this much now; when not, ``until`` is when to look again (never in the past)."""
+    """Whether Clips Funded may use this much now; when not, ``until`` is when to look again (never in the past)."""
 
     platform: str
     ok: bool
@@ -104,14 +104,14 @@ class Room:
 @dataclass(frozen=True)
 class Scope:
     """Who is about to use the shared app (``user_id`` for Clip Factory's auto-posting schedule, ``workspace_id`` for
-    ``byWorkspace``). The counter itself is the one of all of Lamo Stories (``pk``)."""
+    ``byWorkspace``). The counter itself is the one of all of Clips Funded (``pk``)."""
 
     store: db.Store
     user_id: str
     workspace_id: str
 
     def pk(self, platform: str) -> str:
-        ws.workspace_pk(self.user_id, self.workspace_id)  # a Lamo Stories workspace, never Clip Factory's
+        ws.workspace_pk(self.user_id, self.workspace_id)  # a Clips Funded workspace, never Clip Factory's
         return ws.shared_rate_pk(platform)
 
 
@@ -168,7 +168,7 @@ AUTO_POST_ATTRIBUTES: Final = ("pk", "sk", "autoPost")
 
 
 def clips_usage(store: db.Store, platform: str) -> dict[str, Any]:
-    """Clip Factory's ``RATE#{platform}`` counters (read only; Lamo Stories never writes them)."""
+    """Clip Factory's ``RATE#{platform}`` counters (read only; Clips Funded never writes them)."""
     return budget.get_budget(store, platform)
 
 
@@ -207,12 +207,12 @@ def clips_blocked(store: db.Store, platform: str, now: datetime) -> datetime | N
     return budget.blocked_until(clips_usage(store, platform), now)
 
 
-# --- what Lamo Stories may use ---------------------------------------------------------------------------------
+# --- what Clips Funded may use ---------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class Allowance:
-    """Lamo Stories' share of one window: ``posts`` (YouTube uploads a day), ``units`` (YouTube read units a day),
+    """Clips Funded's share of one window: ``posts`` (YouTube uploads a day), ``units`` (YouTube read units a day),
     ``usd`` (X dollars this month), ``requests`` (TikTok calls a minute, X calls per 15 minutes)."""
 
     posts: int | None = None
@@ -222,7 +222,7 @@ class Allowance:
 
 
 def seen_auto(item: Mapping[str, Any], user_id: str, auto: int) -> dict[str, int]:
-    """Clip Factory's auto-posting schedule of every owner whose Lamo Stories counted on this window's counter
+    """Clip Factory's auto-posting schedule of every owner whose Clips Funded counted on this window's counter
     (``cfAuto``), this owner's as just read: the app is one for all of them, so all of their schedules are kept."""
     raw = item.get("cfAuto")
     found = {str(k): int(v) for k, v in raw.items() if isinstance(v, int | float)} if isinstance(raw, Mapping) else {}
@@ -239,7 +239,7 @@ def allowance(
     *,
     auto: int | None = None,
 ) -> Allowance:
-    """Lamo Stories' share (all of it, every workspace together). ``auto`` is Clip Factory's auto-posting in posts a
+    """Clips Funded's share (all of it, every workspace together). ``auto`` is Clip Factory's auto-posting in posts a
     day to keep free (default: this owner's schedule; ``take`` passes the sum of every owner's it has seen)."""
     auto = clips_auto_per_day(store, user_id) if auto is None else auto
     budget_cfg = cfg.platform(platform).budget
@@ -264,7 +264,7 @@ def x_daily_need(auto: int, cfg: stats_config.PlatformsConfig) -> float:
 
 
 def x_allowance(used: Mapping[str, Any], auto: int, cfg: stats_config.PlatformsConfig, now: datetime) -> float:
-    """The dollars Lamo Stories may spend on X this month, all told (its own spend is counted against it)."""
+    """The dollars Clips Funded may spend on X this month, all told (its own spend is counted against it)."""
     utc = now.astimezone(UTC)
     month = utc.strftime("%Y-%m")
     spent = float(used.get("monthUsd") or 0) if used.get("monthKey") == month else 0.0
@@ -289,7 +289,7 @@ def x_next_room(
     return reset
 
 
-# --- Lamo Stories' own counters (SHAREUSE#) -------------------------------------------------------------------
+# --- Clips Funded's own counters (SHAREUSE#) -------------------------------------------------------------------
 
 
 def _item(scope: Scope, platform: str, key: str) -> dict[str, Any]:
@@ -341,7 +341,7 @@ def _write(
 
 
 def used(scope: Scope, platform: str, now: datetime) -> dict[str, Any]:
-    """Lamo Stories' own counters of the current window, all workspaces together (empty when it used nothing yet)."""
+    """Clips Funded's own counters of the current window, all workspaces together (empty when it used nothing yet)."""
     return _item(scope, platform, window_key(platform, now))
 
 
@@ -357,7 +357,7 @@ def take(
     requests: int = 0,
     read_ids: Iterable[str] = (),
 ) -> Room:
-    """Counts what Lamo Stories is about to use (compare-and-swap on its own counter's ``version``) when it fits in
+    """Counts what Clips Funded is about to use (compare-and-swap on its own counter's ``version``) when it fits in
     its share; ``Room(ok=False, until=…)`` otherwise, and nothing is counted. X reads (``read_ids``) cost
     ``usdPerPostRead`` once per post a UTC day, as Clip Factory's own reads do."""
     if platform not in SHARED:
@@ -407,7 +407,7 @@ def take(
         try:
             _write(scope, platform, key, item, fields, now=now)
         except db.ConditionFailed:
-            continue  # another Lamo Stories step (of any workspace) counted meanwhile: read again
+            continue  # another Clips Funded step (of any workspace) counted meanwhile: read again
         return Room(platform, True)
     log("warning", "ws_share.contended", platform=platform)
     return Room(platform, False, now + timedelta(minutes=1), "busy")
@@ -426,7 +426,7 @@ def _x_charge(
     auto: int,
 ) -> Room | None:
     """The X dollars of one take into ``fields`` (reads cost ``usdPerPostRead`` once per post a UTC day); the
-    refusal when they do not fit in Lamo Stories' share."""
+    refusal when they do not fit in Clips Funded's share."""
     day = now.astimezone(UTC).date().isoformat()
     seen = set(item.get("dayPostIds") or []) if item.get("dayKey") == day else set()
     fresh = {str(i) for i in read_ids} - seen
@@ -472,7 +472,7 @@ def room(scope: Scope, platform: str, now: datetime, *, cfg: stats_config.Platfo
 
 
 def block(scope: Scope, platform: str, until: datetime, reason: str, now: datetime) -> None:
-    """Stops Lamo Stories (only) on this platform until ``until``: the platform said the app is throttled or its
+    """Stops Clips Funded (only) on this platform until ``until``: the platform said the app is throttled or its
     daily limit is reached. Clip Factory's counters are never written."""
     key = window_key(platform, now)
     for _ in range(CAS_ATTEMPTS):
@@ -486,7 +486,7 @@ def block(scope: Scope, platform: str, until: datetime, reason: str, now: dateti
 
 
 def block_after(platform: str, kind: str, now: datetime) -> datetime | None:
-    """How long Lamo Stories stops after the platform's own refusal on the shared app: a daily limit until the
+    """How long Clips Funded stops after the platform's own refusal on the shared app: a daily limit until the
     window resets, a slow-down for a minute; None for anything else."""
     if kind in DAILY_KINDS:
         return budget.youtube_next_reset(now) if platform == "youtube" else next_utc_day(now)

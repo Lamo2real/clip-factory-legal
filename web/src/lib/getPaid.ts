@@ -9,6 +9,7 @@ import type { IconName } from "../components/Icon.tsx";
 import { useCr } from "./contentRewards.ts";
 import { currentOs } from "./device.ts";
 import { onLiveSignal } from "./live.ts";
+import { takeResultParam } from "./backLink.ts";
 
 /** How long live news waits before GET /v1/getpaid is read again (several items change together). */
 export const LIVE_DEBOUNCE_MS = 1000;
@@ -114,9 +115,6 @@ export function resetGetPaid(): void {
   snapshot = { state: "loading", data: null };
   for (const fn of listeners) fn();
 }
-
-/** The server's answer count, for screens that read more when it changes. */
-export const getPaidVersion = () => version;
 
 /**
  * GET /v1/getpaid, shared by every Get paid screen, read again on live `getpaid`, `setup` and `contentrewards` news
@@ -224,9 +222,6 @@ export const PILL_WORDS: Record<GetPaidStatus, RegExp> = {
   not_started: /^Not started$/,
 };
 
-/** Words never on a Get paid screen (§40.1): Clip Factory can't tell, so it never says them. */
-export const NEVER_WORDS = /\b(Live|Active|Verified ✓|Not connected|disconnected|KYC|EFT|OAuth|token|scope|API|Client ID|tax treaty)\b/;
-
 /** The Money card's one glass button per row (§40.1 item 3). */
 export function rowButton(status: GetPaidStatus): "See steps" | "See why" | "See more" {
   if (status === "not_allowed" || status === "checking") return "See why";
@@ -261,19 +256,8 @@ export function whopSentence(result: WhopResult, name: string | undefined): stri
 }
 
 /** Reads `?result=` once and takes it out of the address (a reload does not say it again). Anything unknown is null. */
-export function takeGetPaidResult(): PaymentsResult | WhopResult | null {
-  if (typeof location === "undefined") return null;
-  const q = new URLSearchParams(location.search);
-  if (!q.has("result")) return null;
-  const code = q.get("result") ?? "";
-  q.delete("result");
-  const rest = q.toString();
-  history.replaceState(history.state, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`);
-  return code in PAYMENTS_RESULTS || code in WHOP_RESULTS ? (code as PaymentsResult | WhopResult) : null;
-}
-
-/** "Stopping payment reading… Undo" waits this long before it really stops (§40.6). */
-export const STOP_UNDO_MS = 8000;
+export const takeGetPaidResult = () =>
+  takeResultParam<PaymentsResult | WhopResult, null>((code) => code in PAYMENTS_RESULTS || code in WHOP_RESULTS, null);
 
 /** A phone, where a `phone` step's Open opens the app (on a computer it says to use the phone, and has no Open). */
 export function onPhone(): boolean {

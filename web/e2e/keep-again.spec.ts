@@ -11,11 +11,11 @@ type FaultWindow = Window & { __cfMockFaults?: Faults };
 test("library: an uploaded clip that never started posting gets a Try again button", async ({ page }) => {
   await page.goto("/library");
   await settle(page);
-  const stuck = page.locator(".lib-card", { hasText: "This clip has not started uploading yet." });
+  const stuck = page.locator(".lib-card", { hasText: "Posting hasn't started yet." });
   await expect(stuck).toHaveCount(1);
   const hook = await stuck.locator(".lib-card__hook").innerText();
   const card = page.locator(".lib-card", { has: page.locator(".lib-card__hook", { hasText: hook }) });
-  // Its pill says it has not started (never a green "Uploading" over "has not started uploading yet").
+  // Its pill says it has not started (never a green "Uploading" over "Posting hasn't started yet").
   await expect(card.locator(".lib-card__head .pill")).toHaveText("Not started");
   await card.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByText(/Saved! It uploads as soon as your accounts are set up/)).toBeVisible();
@@ -31,7 +31,7 @@ test("library: Try again too soon says it is still working", async ({ page }) =>
   await page.evaluate(() => {
     (window as FaultWindow).__cfMockFaults!.resumeAfterMs = 10 * 365 * 24 * 3600 * 1000;
   });
-  const card = page.locator(".lib-card", { hasText: "This clip has not started uploading yet." });
+  const card = page.locator(".lib-card", { hasText: "Posting hasn't started yet." });
   await card.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(card.getByRole("status")).toHaveText("Still working on it. Try again in a minute.");
   await expect(card.getByRole("button", { name: "Try again", exact: true })).toBeVisible();

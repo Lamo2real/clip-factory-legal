@@ -9,8 +9,7 @@ import { Icon, type IconName } from "../../components/Icon.tsx";
 import { Sheet } from "../../components/Sheet.tsx";
 import { Button, Toggle } from "../../components/ui.tsx";
 import { plural } from "../../lib/format.ts";
-
-export const isWorking = (j: Pick<Job, "status">) => j.status === "running" || j.status === "queued";
+import { isJobWorking } from "../../lib/jobs.ts";
 
 /** The sheet's words, worked out apart from the sheet so the tests can read each case. */
 export function deleteWords(count: number, working: number, review: number, clipsToo: boolean) {
@@ -75,7 +74,7 @@ export function DeleteJobsSheet({
   );
   const [clipsToo, setClipsToo] = useState(false);
   const review = counts ? jobs.reduce((n, j) => n + (counts[j.jobId] ?? 0), 0) : 0;
-  const words = deleteWords(jobs.length, jobs.filter(isWorking).length, review, clipsToo);
+  const words = deleteWords(jobs.length, jobs.filter(isJobWorking).length, review, clipsToo);
   return (
     <Sheet
       title={words.title}

@@ -457,7 +457,7 @@ def analyze(
     app: Any, user_id: str, workspace_id: str, ref_id: str, body: Mapping[str, Any], *, now: datetime
 ) -> dict[str, Any]:
     """Starts a ``reference_analysis`` job: the job and the reference change in one transaction (only from
-    ``ready``, ``analyzed`` or ``failed`` with no job running), then Lamo Stories' runtime is asked to run it. The
+    ``ready``, ``analyzed`` or ``failed`` with no job running), then Clips Funded's runtime is asked to run it. The
     stop of a stale run it fences waits until the start is done."""
     with cfg.stops_last(app):
         return _analyze(app, user_id, workspace_id, ref_id, body, now=now)

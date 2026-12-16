@@ -19,10 +19,15 @@ export interface HomeData {
   lastFive: LastFive[];
 }
 
+/** How many jobs Home lists (its live list and its poll keep to the same number). */
+export const HOME_JOBS = 6;
+/** One page of the Jobs list. */
+export const JOBS_PAGE = 20;
+
 /** Home's lists: jobs and clips must load for Home to show. */
 export function loadHomeLists(): Promise<Pick<HomeData, "jobs" | "review">> {
   return shared("home-lists", async () => {
-    const [jobs, review] = await Promise.all([api().listJobs({ limit: 6 }), reviewClips(null)]);
+    const [jobs, review] = await Promise.all([api().listJobs({ limit: HOME_JOBS }), reviewClips(null)]);
     return { jobs: jobs.jobs, review };
   });
 }
@@ -64,7 +69,7 @@ export function loadViral(): Promise<ViralList> {
 
 /** The Jobs page's list. */
 export function loadJobs(): ReturnType<Api["listJobs"]> {
-  return shared("jobs-20", () => api().listJobs({ limit: 20 }));
+  return shared(`jobs-${JOBS_PAGE}`, () => api().listJobs({ limit: JOBS_PAGE }));
 }
 
 /** The money view (§25.7): Home's money tile, the Money page's earn cards and goals. */

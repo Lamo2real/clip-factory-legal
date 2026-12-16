@@ -5,19 +5,15 @@ Sizes are the codes of the drawing sheets.
 - Lengths come from `web/src/styles/dimensions.css`: the same codes as the drawing sheets in `docs/design/drawings`
   (S spacing, H heights, Z squares, B border, W widths, R radii, T touch, V1 viewport margin). Clips Funded's own values
   sit on `.stories-app`. The older names below are aliases of those codes.
-- Spacing scale (px): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 48, 64 (`--s1` … `--s16`). The older `--space-1` …
-  `--space-8` (4 to 64) are aliases.
+- Spacing scale (px): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 48, 64 (`--s1` … `--s16`).
 - Radii come from the scale below. Every `border-radius` uses a token (or `calc()` on one for the inner corner of a
   padded box); only hairline bars and tiny thumbs under 8 px, circles (`50%`) and `inherit` stay literal.
   `web/test/designTokens.test.ts` fails on any other hard-coded radius.
 
 | Token | Value | Use |
 |---|---|---|
-| `--r-xs` | `10px` | Small chips, thumbs and inputs inside rows |
 | `--r-sm` | `var(--r8)` | 12 px. Inputs, buttons inside cards, small tiles |
-| `--r-md` | `var(--r3)` | 18 px. Cards, chat bubbles, list rows |
 | `--r-lg` | `var(--r5)` | 26 px. Panels and glass surfaces (the `.glass` default) |
-| `--r-xl` | `var(--r1)` | 34 px. Hero cards and the clip page's big panels |
 | `--r-pill` | `var(--r4)` | 999 px. Pills, chips and pill buttons |
 
 - Content max width 1240 px (W6; Clips Funded 1180), centred. Page gutter `--gutter`: `clamp(16px, 3.2vw, 36px)`.

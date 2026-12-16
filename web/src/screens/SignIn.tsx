@@ -62,7 +62,7 @@ export function SignIn({ onDone, note }: { onDone: () => void; note?: string | n
 
   return (
     <main className="signin" id="main">
-      <section className="signin__card glass glass--green glass--refract" aria-labelledby={`${id}-t`}>
+      <section className="signin__card glass glass--lead" aria-labelledby={`${id}-t`}>
         <div className="brand brand--large" aria-hidden="true">
           <ClipMark />
           <span className="brand__name">

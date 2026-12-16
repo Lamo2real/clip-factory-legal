@@ -1,10 +1,10 @@
 """Workspaces, dashboard, ideas, characters, stories, tasks, library, providers and guidance (docs/CONTRACTS.md §45.5).
 
-Served only by Lamo Stories' own Lambda (``workspaces/http.py``). Every key is built from the JWT's ``sub`` and the
-path's workspace id (``guard.require_workspace``: another owner's workspace is a 404, Lamo Clips on a Lamo Stories page
+Served only by Clips Funded's own Lambda (``workspaces/http.py``). Every key is built from the JWT's ``sub`` and the
+path's workspace id (``guard.require_workspace``: another owner's workspace is a 404, Lamo Clips on a Clips Funded page
 a 409), and every item read is checked again with ``guard.owned``. Nothing here reads or writes ``USER#{userId}``
 (Lamo Clips' partition) or a Lamo Clips S3 prefix, and nothing here calls a model: AI work is a task or a job of
-Lamo Stories' own runtime (``workspaces/agent.py``).
+Clips Funded's own runtime (``workspaces/agent.py``).
 """
 
 from __future__ import annotations
@@ -213,7 +213,7 @@ def _with_first(app: App, user_id: str, now: datetime) -> list[Item]:
     items = _registry(app, user_id)
     if not any(i["workspaceId"] == ws.FIRST_STORIES_ID for i in items):
         items.append(guard.ensure_first_stories(app.store, user_id, now))
-    # By createdAt; on a tie (made in the same millisecond) the first Lamo Stories workspace comes first.
+    # By createdAt; on a tie (made in the same millisecond) the first Clips Funded workspace comes first.
     return sorted(
         items,
         key=lambda i: (str(i.get("createdAt") or ""), i["workspaceId"] != ws.FIRST_STORIES_ID, str(i["workspaceId"])),
@@ -539,7 +539,7 @@ def _task_reply(
     *,
     project: Any = None,
 ) -> Response:
-    """Writes the task and asks Lamo Stories' runtime to do it: ``202 { task }`` (a refused start is a failed task).
+    """Writes the task and asks Clips Funded's runtime to do it: ``202 { task }`` (a refused start is a failed task).
     ``project``: the video's own setting, for a story's task (§45.25 level 2)."""
     tasks.refuse_if_off(ctx.store, ctx.user_id, ctx.ws_id, kind)
     _refuse_unusable(ctx, project=project, request=override, field="override", kinds=(kind,))
@@ -2106,7 +2106,7 @@ def _check_job(ctx: Ctx, found: list[Item], provider_id: str) -> Item | None:
 def check_provider(app: App, req: Request) -> Response:
     """``POST …/providers/{luma-ray|own-video}/check`` → ``202 { job }`` (§45.35 D2, §45.37 G7: "Try it" in Settings
     › Video; your own video model writes to the same off-by-default bucket, so it is tried the same way): a
-    one-step ``provider_check`` job; Lamo Stories' agent makes one 5-second test shot (Amazon bills it), proves
+    one-step ``provider_check`` job; Clips Funded's agent makes one 5-second test shot (Amazon bills it), proves
     ``PROVIDER#animation#luma-ray`` or records Bedrock's sentence, and deletes the test file. Never behind the
     not-ready guard (that is how the maker becomes ready), and one at a time. Amazon Nova Reel's old "Try it" is
     refused with its ended sentence: it is never called again."""

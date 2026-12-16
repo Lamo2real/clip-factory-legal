@@ -151,7 +151,7 @@ test("library: Try again on a failed clip whose TikTok post needs new choices op
   const { clipId, postId } = await page.evaluate(() => (window as MockWindow).__cfMock!.posting.failTikTok());
   const card = page.locator(`.lib-card[aria-labelledby="lib-${clipId}"]`);
   await expect(card.getByText("Pick who can see it on TikTok again, then press Try again.")).toBeVisible();
-  await expect(card.getByText("Uploading did not work. Tap Try again.")).toBeVisible();
+  await expect(card.getByText("Posting didn't work. Tap Try again.")).toBeVisible();
 
   const opener = card.getByRole("button", { name: "Try again", exact: true });
   await opener.click();

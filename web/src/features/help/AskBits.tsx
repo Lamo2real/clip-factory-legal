@@ -12,6 +12,7 @@ import { fileIcon, sizeLabel, WHY_TEXT, type AskKind } from "./files.ts";
 import { settledMarkdown } from "./settle.ts";
 import { markStatSeen, statSeen } from "../../lib/seenStat.ts";
 import { pixelCalm } from "../../lib/pixel.ts";
+import { copyText } from "../../lib/clipboard.ts";
 
 /** How fast Ask's placeholder types itself in, a character at a time (§100.7, the reel's terminal). */
 export const TYPE_MS = 40;
@@ -87,16 +88,6 @@ export function UploadRing({ value, name }: { value: number | undefined; name: s
   );
 }
 
-/** Copies text; resolves false when the clipboard said no. */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function CopyButton({ text, label, className = "" }: { text: string; label: string; className?: string }) {
   const act = useAction("copy");
   return (
@@ -106,7 +97,7 @@ export function CopyButton({ text, label, className = "" }: { text: string; labe
       data-act="copy"
       onClick={() => {
         act.play();
-        watchResult(copyText(text), () => act.fail({ sound: false }));
+        watchResult(copyText(text, { apiOnly: true }), () => act.fail({ sound: false }));
       }}
     >
       <ActGlyph act={act}>

@@ -461,7 +461,7 @@ function platformCard(place: Platform, i: Inputs): GetPaidCard {
   }
   // 8. Clip Factory can't check: not connected, nothing ticked, no payment reading.
   else if (!i.connected(place) && !ticked && !(yt && s.adsense.status !== "not_connected"))
-    shape = { status: "not_connected", pill: "Clip Factory can't check", tone: "neutral", knownBy: "clipfactory", known: "Clip Factory", line: `Clip Factory can't check anything for ${name}. You can still do the steps.`, next: nextStep };
+    shape = { status: "not_connected", pill: "Clip Factory can't check", tone: "neutral", knownBy: "clipfactory", known: "Clip Factory can't check", line: "You can still do the steps.", next: nextStep };
   // 9. Not started.
   else {
     const onlyPayout = payout.some((x) => done(x.id)) && !earn.some((x) => done(x.id));
@@ -630,7 +630,7 @@ function crCard(i: Inputs): GetPaidCard {
   else if (finance !== undefined && !firstNotDone)
     shape = { status: "you_said_done", pill: "Can get paid (you said it's done)", tone: "success", knownBy: "you", known: "You said it's done", line: "You said every step is done. Content Rewards doesn't tell Clip Factory, so it can't check.", next: null };
   else if (!connected && !ticks.length)
-    shape = { status: "not_connected", pill: "Clip Factory can't check", tone: "neutral", knownBy: "clipfactory", known: "Clip Factory", line: "Clip Factory can't check anything for Content Rewards. You can still do the steps.", next: nextStep };
+    shape = { status: "not_connected", pill: "Clip Factory can't check", tone: "neutral", knownBy: "clipfactory", known: "Clip Factory can't check", line: "You can still do the steps.", next: nextStep };
   else
     shape = { status: "not_started", pill: "Not started", tone: "neutral", knownBy: "you", known: "Your steps", line: "Do the steps so Content Rewards can pay you. Already did them? Tap I did this on each step.", next: nextStep };
   if (!shape.next && s.whopOn && w.status === "needs_reconnect") shape.next = { stepId: null, label: "Connect Whop", href: "#whop", external: false, vermilion: true };

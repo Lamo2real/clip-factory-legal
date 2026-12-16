@@ -1,8 +1,8 @@
-"""Lamo Stories' creative chat: conversations, messages, pictures and Stop (docs/CONTRACTS.md §45.3 ``CONV#``,
+"""Clips Funded's creative chat: conversations, messages, pictures and Stop (docs/CONTRACTS.md §45.3 ``CONV#``,
 ``MSG#``; §45.4 ``chat/``; §45.5; §45.6 ``Conversation``, ``Message``; §45.9.1 tail; §45.25; §45.27; ADR-78).
 
 Sending writes the owner's message and a ``pending`` answer (with its own ``sessionId``, ``heartbeatAt`` and, as
-``requested``, the "Just for this message" override, which is never saved as a setting), then asks **Lamo Stories'
+``requested``, the "Just for this message" override, which is never saved as a setting), then asks **Clips Funded's
 own runtime** to answer (``chat_turn``); the agent streams the text into the answer and the web polls. A second
 message while the last answer is ``pending`` or ``streaming`` is a 409, also when two arrive at once: the send's
 transaction is conditional on the conversation's ``rev`` as read, so the second one re-reads, finds the first one's

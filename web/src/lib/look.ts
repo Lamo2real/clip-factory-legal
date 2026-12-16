@@ -1,7 +1,7 @@
 // Puts the background choice (§22) on the page: which backdrop to draw, and the <html> class and veil strength the
 // CSS reads. Runs once before the first paint (main.tsx) and again whenever the choice or the system scheme changes.
 import { useSyncExternalStore } from "react";
-import { cantSelfUpdate, glassOf, isOldDesktopApp, lightPay, readDesktopVersion, readNativeGlass, resolveLook, statusBarUnder, statusScrim, type Look, type NativeGlass, type Rgb, type Scheme } from "./background.ts";
+import { cantSelfUpdate, glassOf, isOldDesktopApp, lightPay, readNativeGlass, resolveLook, statusBarUnder, statusScrim, type Look, type NativeGlass, type Rgb, type Scheme } from "./background.ts";
 import { getPrefs, usePrefs, type Prefs } from "./prefs.ts";
 import { setPageGlass } from "../app/shell.ts";
 import { statusShade } from "../app/statusBar.ts";
@@ -30,11 +30,6 @@ export function oldDesktopApp(): boolean {
 /** A desktop app that cannot update itself (no version named, §12.6): the page offers the new installer instead. */
 export function desktopAppCantUpdate(): boolean {
   return typeof window !== "undefined" && cantSelfUpdate(window as DesktopWindow);
-}
-
-/** The desktop app's version (`1.<n>.0`), from apps that update themselves; null in a browser or an older app. */
-export function desktopAppVersion(): string | null {
-  return typeof window === "undefined" ? null : readDesktopVersion(window as DesktopWindow);
 }
 
 const DARK = "(prefers-color-scheme: dark)";

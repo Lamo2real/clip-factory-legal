@@ -4,7 +4,7 @@ models and providers without rebuilding the application").
 A model the owner adds, a reasoning model (``MODELDEF#``, Settings › AI › Add a model) or a picture, video or sound
 model (``MAKERDEF#``, Settings › Video), names its **host**:
 
-* ``bedrock``: Amazon Bedrock on Lamo Stories' own AWS access (no key; a model id, inference profile id or ARN and its
+* ``bedrock``: Amazon Bedrock on Clips Funded's own AWS access (no key; a model id, inference profile id or ARN and its
   Region), as every added model was before hosts;
 * ``anthropic``: the Anthropic API (reasoning models only), with the owner's Anthropic key;
 * ``openai_compatible``: any public ``https`` address that speaks the OpenAI chat-completions API (``baseUrl``), with

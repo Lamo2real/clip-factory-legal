@@ -200,3 +200,39 @@ export function macTikTokChoices(saved: TikTokPreset, now: TikTokChoices = NO_TI
   };
 }
 
+
+/** Why Upload waits while TikTok's API needs his own tap (§17.8). */
+export const USE_MINE_FIRST = "Tap Use my settings first. TikTok needs your tap.";
+
+/** What a Review card knows about its TikTok row, for tiktokBlockReason. */
+export interface TikTokBlockFacts {
+  /** TikTok is ticked for this clip. */
+  on: boolean;
+  /** Ready to upload: TikTok answered, a privacy is picked, the clip fits, and a campaign's rules are met. */
+  ready: boolean;
+  /** TikTok's creator info failed (API path only). */
+  error: boolean;
+  /** TikTok's creator info is being asked (API path only). */
+  asking: boolean;
+  /** TikTok's creator info is in (or the Mac answers for it). */
+  answered: boolean;
+  tooLong: boolean;
+  privacy: string;
+  /** A campaign clip's TikTok problem in words, or null. */
+  campaignProblem: string | null;
+  /** Commercial content is on but says neither Your brand nor Branded content. */
+  noWhose: boolean;
+}
+
+/** Why Upload is off because of TikTok, in plain words, checked in this order; null when TikTok is ready or not ticked. */
+export function tiktokBlockReason(f: TikTokBlockFacts): string | null {
+  if (!f.on || f.ready) return null;
+  if (f.error) return "TikTok did not answer. Tap Ask TikTok again, or untick TikTok.";
+  if (f.asking) return "Asking TikTok…";
+  if (!f.answered) return USE_MINE_FIRST;
+  if (f.tooLong) return "This clip is too long for TikTok. Untick TikTok to upload it to the rest.";
+  if (!f.privacy) return "Pick who can see it on TikTok first.";
+  if (f.campaignProblem) return f.campaignProblem;
+  if (f.noWhose) return `${PICK_WHOSE} Pick Your brand or Branded content on TikTok first.`;
+  return brandedBlocked(f.privacy) ?? "Pick Your brand or Branded content on TikTok first.";
+}

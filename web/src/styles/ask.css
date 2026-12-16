@@ -153,7 +153,7 @@
 }
 .ask-file__size {
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
   opacity: 0.86;
 }
 .help-pic.is-file .help-pic__remove {
@@ -171,7 +171,7 @@
   font-size: var(--fs-small);
 }
 .ask-carry__label {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .ask-carry__list {
   display: flex;
@@ -311,7 +311,7 @@
   gap: var(--s4);
   padding: var(--s7) var(--s6) 0 var(--s5);
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .ask-code .md__pre {
   border-radius: 0;
@@ -377,7 +377,7 @@
   align-items: center;
   gap: var(--s4);
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .ask-status__mark {
   display: grid;
@@ -438,7 +438,7 @@
 .ask-source__where {
   overflow: hidden;
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -572,7 +572,7 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
   flex: 1;
   min-width: 0;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .mk__close {
   flex: none;

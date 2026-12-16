@@ -110,3 +110,35 @@ export function withBack(setupHref: string, from: string): string {
 export function herePath(): string {
   return typeof location === "undefined" ? "/" : `${location.pathname}${location.search}`;
 }
+
+/**
+ * `?back=` for a page whose place's own sign-in leaves the app (a setup page, a Get paid page, Your bank): kept for
+ * this tab under `key`, so the page still knows the way back when the place sends him here again with `?result=`.
+ */
+export function takeBackFor(key: string): BackLink | null {
+  if (typeof location === "undefined") return null;
+  const here = backLink(location.search);
+  try {
+    if (here) sessionStorage.setItem(key, here.href);
+    else if (new URLSearchParams(location.search).has("result")) return parseBack(sessionStorage.getItem(key) ?? "");
+    else sessionStorage.removeItem(key);
+  } catch {
+    /* no storage: the way back holds for this visit only */
+  }
+  return here;
+}
+
+/**
+ * Reads `?result=` once and takes it out of the address, so a reload does not say it again. A code `isKnown` does not
+ * know reads as `fallback`; no `?result=` at all is null.
+ */
+export function takeResultParam<T extends string, F>(isKnown: (code: string) => boolean, fallback: F): T | F | null {
+  if (typeof location === "undefined") return null;
+  const q = new URLSearchParams(location.search);
+  if (!q.has("result")) return null;
+  const code = q.get("result") ?? "";
+  q.delete("result");
+  const rest = q.toString();
+  history.replaceState(history.state, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`);
+  return isKnown(code) ? (code as T) : fallback;
+}

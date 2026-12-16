@@ -28,7 +28,8 @@ import { useListRise } from "../../lib/listRise.ts";
 import { pixelDissolve, pixelReturn } from "../../lib/pixel.ts";
 import { useLiveEvents } from "../../lib/live.ts";
 import { sounds } from "../../lib/sounds.ts";
-import { CopyChip, copyText } from "./setup/bits.tsx";
+import { CopyChip } from "./setup/bits.tsx";
+import { copyText } from "../../lib/clipboard.ts";
 import { Apple, Panel } from "./parts.tsx";
 
 export const FOLLOW_LABEL: Record<FollowPlatform, string> = { youtube: "YouTube", twitch: "Twitch", kick: "Kick" };

@@ -2,6 +2,7 @@
 // the shared api() client, so a question never touches live caches, toasts, busy states or page refetches.
 import { announceSignedOut, auth, type AuthClient } from "../../lib/auth.ts";
 import { config } from "../../lib/config.ts";
+import { envelopeOf, jsonTransport, type JsonHttp } from "./helpHttp.ts";
 import {
   HISTORY_MAX,
   PICTURES_MAX,
@@ -23,12 +24,8 @@ export const PICTURE_UPLOAD_MS = 10_000;
 
 export type HelpPath = "/help" | "/help/answers";
 
-export interface HelpHttp {
-  status: number;
-  /** Seconds from the Retry-After header, when there is one. */
-  retryAfter: number | null;
-  body: unknown;
-}
+/** One exchange: status, Retry-After (seconds) and the parsed body. */
+export type HelpHttp = JsonHttp;
 
 /** One HTTP exchange; throws on a network failure or when `signal` aborts. */
 export type HelpTransport = (method: "GET" | "POST", path: HelpPath, body: unknown, token: string | null, signal: AbortSignal) => Promise<HelpHttp>;
@@ -58,23 +55,9 @@ export interface HelpClient {
 }
 
 /** The real transport: fetch against the API with the bearer token. No keepalive, no cache. */
-export function fetchTransport(baseUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)): HelpTransport {
-  return async (method, path, body, token, signal) => {
-    const headers: Record<string, string> = {};
-    if (token) headers.authorization = `Bearer ${token}`;
-    if (body !== undefined) headers["content-type"] = "application/json";
-    const res = await fetcher(`${baseUrl}/v1${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      cache: "no-store",
-      keepalive: false,
-      signal,
-    });
-    const retry = Number(res.headers.get("retry-after"));
-    const parsed: unknown = await res.json().catch(() => null);
-    return { status: res.status, retryAfter: Number.isFinite(retry) && retry > 0 ? retry : null, body: parsed };
-  };
+export function fetchTransport(baseUrl: string, fetcher?: typeof fetch): HelpTransport {
+  const send = jsonTransport(baseUrl, fetcher);
+  return (method, path, body, token, signal) => send(method, path, body, token, signal);
 }
 
 export const clientRequestId = (now = Date.now()) => `c-${now}`;
@@ -98,18 +81,6 @@ export function pictureResult(raw: unknown): HelpPictureResult | undefined {
   if (p.read === true && typeof p.seen === "string") return { read: true, seen: p.seen.slice(0, SEEN_MAX) };
   if (p.read === false && (p.why === "off" || p.why === "limit" || p.why === "trouble")) return { read: false, why: p.why };
   return undefined;
-}
-
-function errorOf(body: unknown): { code: string; message: string; requestId: string | null; retryAfter: number | null } {
-  const e = (body as { error?: { code?: unknown; message?: unknown; requestId?: unknown; retryAfter?: unknown } } | null)?.error;
-  const top = (body as { requestId?: unknown } | null)?.requestId;
-  const requestId = typeof e?.requestId === "string" ? e.requestId : typeof top === "string" ? top : null;
-  return {
-    code: typeof e?.code === "string" ? e.code : "",
-    message: typeof e?.message === "string" ? e.message : "",
-    requestId,
-    retryAfter: typeof e?.retryAfter === "number" && e.retryAfter > 0 ? e.retryAfter : null,
-  };
 }
 
 /** The `assistant` field of GET /v1/help (§28.6); off when absent or malformed. */
@@ -169,7 +140,7 @@ export function helpClient({
             },
           };
         }
-        if (res.status === 403 && errorOf(res.body).code === "help_off") return { kind: "ok", status: { enabled: false, mode: "off", corpusVersion: "", pictures: false } };
+        if (res.status === 403 && envelopeOf(res.body).code === "help_off") return { kind: "ok", status: { enabled: false, mode: "off", corpusVersion: "", pictures: false } };
         return { kind: "error" };
       } catch {
         return { kind: "error" };
@@ -187,7 +158,7 @@ export function helpClient({
         const timedOut = (e as { name?: string } | null)?.name === "TimeoutError" || now() - started >= limitMs;
         return { kind: "fallback", reason: timedOut ? "timeout" : "network", status: 0, requestId: clientRequestId(started) };
       }
-      const err = errorOf(res.body);
+      const err = envelopeOf(res.body);
       const requestId = err.requestId ?? clientRequestId(started);
       if (res.status === 200) {
         const b = res.body as { answer?: unknown; mode?: unknown; requestId?: unknown; picture?: unknown } | null;

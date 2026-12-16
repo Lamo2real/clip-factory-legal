@@ -156,7 +156,7 @@ export async function findOverflow(page: Page): Promise<{ page: number; viewport
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
       // The paper plane in flight leaves its button on purpose (it lands back inside), and so does any action motion
       // while it plays (§20: a glyph mid-pop or mid-shake). At rest (.is-idle) an .act is measured like anything else.
-      if (el.closest(".sr-only, svg, .backdrop, .confetti, .glass-defs, .fly.is-flying, .act:not(.is-idle)")) continue;
+      if (el.closest(".sr-only, svg, .backdrop, .confetti, .fly.is-flying, .act:not(.is-idle)")) continue;
       if (["INPUT", "TEXTAREA", "SELECT", "OPTION", "SCRIPT", "STYLE", "CANVAS", "VIDEO"].includes(el.tagName)) continue;
       const s = getComputedStyle(el);
       if (s.display === "inline" || s.display === "none" || s.visibility === "hidden" || s.position === "fixed") continue;
@@ -821,7 +821,7 @@ export async function looseText(page: Page, minAlpha?: number): Promise<string[]
       const text = t.textContent?.trim();
       const el = t.parentElement;
       if (!text || !el) continue;
-      if (el.closest(".sr-only, [aria-hidden='true'], script, style, svg, .glass-defs")) continue;
+      if (el.closest(".sr-only, [aria-hidden='true'], script, style, svg")) continue;
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || s.visibility === "hidden" || Number(s.opacity) === 0) continue;

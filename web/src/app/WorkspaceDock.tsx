@@ -1,14 +1,14 @@
 // The workspace switch and the Live chip under it: ONE element of the application shell that both apps show, at
 // exactly the same place, size and look whichever app is open (docs/CONTRACTS.md §45.38; the owner, 22 Nov: "keep
-// that for both when I switch to Lamo Stories and back to Clip Factory", "That should be in the same place no matter
-// what"). Only while Lamo Stories is switched on (App.tsx's BothApps renders it); while it is off Clip Factory draws
+// that for both when I switch to Clips Funded and back to Clip Factory", "That should be in the same place no matter
+// what"). Only while Clips Funded is switched on (App.tsx's BothApps renders it); while it is off Clip Factory draws
 // its own Live chip exactly as before and there is no switch at all.
 //
 // On a computer it is WorkspaceDock: rendered by the shell outside both panes, laid over the left column, where it has
 // always been in Clip Factory (the sidebar's foot: the switch, then the Live chip, with Get the app and the jobs line
 // under them). Its place is worked out from the window and from Clip Factory's sidebar (dockLayout below), never from
 // whichever app happens to be on screen, so the two apps always agree; Clip Factory's sidebar leaves those rows where
-// they are, and Lamo Stories' rail and its pages leave that box free (stories.css reads --ws-dock-room). It stays
+// they are, and Clips Funded's rail and its pages leave that box free (stories.css reads --ws-dock-room). It stays
 // mounted across the workspace change, so the bar's highlight slides from one choice to the other: the slide starts
 // on the tap's own frame, and the page changes once it has landed (no layout work, no new page, during the slide).
 //
@@ -119,7 +119,7 @@ export interface DockLayout {
   sw: DockBox | null;
   /** The Live chip's row in the column. */
   live: { top: number; left: number; width: number };
-  /** How far up from the window's bottom the dock reaches in the foot, with 4 px of air: Lamo Stories' rail leaves it free. */
+  /** How far up from the window's bottom the dock reaches in the foot, with 4 px of air: Clips Funded's rail leaves it free. */
   room: number;
 }
 
@@ -191,7 +191,7 @@ export function dockLayout(i: DockInput): DockLayout {
 
 let listAsked = false;
 
-/** The server's workspace list, asked once per visit (it also makes the first Lamo Stories workspace). */
+/** The server's workspace list, asked once per visit (it also makes the first Clips Funded workspace). */
 function askWorkspaces(): void {
   if (listAsked) return;
   listAsked = true;
@@ -211,7 +211,7 @@ function useWorkspaces(): Workspace[] {
 
 const here = () => location.pathname + location.search + location.hash;
 
-/** The workspace on screen: Clip Factory, or the Lamo Stories workspace StoriesApp shows (else the one it will open). */
+/** The workspace on screen: Clip Factory, or the Clips Funded workspace StoriesApp shows (else the one it will open). */
 function useCurrent(list: Workspace[]): string {
   const route = useRoute();
   const shown = useStoriesWorkspaceShown();
@@ -252,7 +252,7 @@ function leaving(phone: boolean): Leaving {
 
 /**
  * The switch itself: the page being left is remembered (Clip Factory's at its scroll position, kept for the way back;
- * Lamo Stories' own, which StoriesApp puts back), then the other app's last page opens. The choice is recorded only
+ * Clips Funded's own, which StoriesApp puts back), then the other app's last page opens. The choice is recorded only
  * once the page really changed: a page with unsaved typing may be asking "Leave without saving?", and when the owner
  * stays the stored choice must still say where he is.
  */
@@ -267,7 +267,7 @@ function switchTo(w: Workspace, at: Leaving): void {
   else held = { w, to };
 }
 
-/** Calm motion of the app on screen: Lamo Stories' own switch on its pages, Clip Factory's everywhere else. */
+/** Calm motion of the app on screen: Clips Funded's own switch on its pages, Clip Factory's everywhere else. */
 function dockCalm(): boolean {
   return storiesOnScreen() ? storiesReduceMotion() : prefersReducedMotion();
 }
@@ -276,7 +276,7 @@ function dockCalm(): boolean {
 const appOf = (w: Pick<Workspace, "workspaceType">): AppName => (w.workspaceType === "clips" ? "clips" : "stories");
 
 /**
- * The pointer or the keyboard came to a way to `w`: Lamo Stories' chunk is fetched now, and the other app's pane is
+ * The pointer or the keyboard came to a way to `w`: Clips Funded's chunk is fetched now, and the other app's pane is
  * mounted (hidden) at the page the tap will open, so the slide that follows finds it ready (nothing for the app on
  * screen).
  */
@@ -530,7 +530,7 @@ function Bar({ list, current, stacked, barRef }: { list: Workspace[]; current: s
 /**
  * A dialog of either app is open (outside the dock): the dock takes no tap and no key, as the page under the dialog.
  * "covered": the dialog's dim is drawn over the dock already (Clip Factory's sheets and lists, on the page itself);
- * "over": the dock is drawn over it (Lamo Stories' sheets dim inside its own app's box), so the dock dims with them
+ * "over": the dock is drawn over it (Clips Funded's sheets dim inside its own app's box), so the dock dims with them
  * (glide.css .is-under) and lets taps through to the dim, which closes the sheet as it does everywhere else.
  */
 function useUnderDialog(frame: { current: HTMLDivElement | null }): "no" | "covered" | "over" {
@@ -576,10 +576,10 @@ function tabStops(root: ParentNode): HTMLElement[] {
 
 /**
  * For the keyboard the dock comes where it is drawn, not after both apps (where the page has it): right after the
- * app's menu (Clip Factory's sidebar list, Lamo Stories' rail list: each marks it data-ws-tab-after), before what is
+ * app's menu (Clip Factory's sidebar list, Clips Funded's rail list: each marks it data-ws-tab-after), before what is
  * under it (Get the app, the jobs line, the page). Tab from the menu's last item goes to the switch, Tab from the
  * switch to what follows the menu, and Shift+Tab back the same way; anywhere else Tab goes past the dock. A page with
- * no mark (Lamo Stories' first Setup, on its own) keeps the page's own order.
+ * no mark (Clips Funded's first Setup, on its own) keeps the page's own order.
  */
 function useDockTabPlace(frame: { current: HTMLDivElement | null }): void {
   useEffect(() => {
@@ -630,7 +630,7 @@ function px(v: string): number {
 /**
  * The shell's dock (computers): the switch and the Live chip, fixed over the left column in both apps. It also keeps
  * the device's memory of the switch (every Clip Factory page is where switching back lands; a switch "Leave without
- * saving?" held is recorded once it went through), asks for the workspace list and fetches Lamo Stories' chunk while
+ * saving?" held is recorded once it went through), asks for the workspace list and fetches Clips Funded's chunk while
  * the browser is idle, once per visit.
  */
 export function WorkspaceDock() {
@@ -644,7 +644,7 @@ export function WorkspaceDock() {
   const navClass = useNavClass();
   const phoneBars = route.name === "stories" && navClass === "tabbar";
   // The rows of Clip Factory's foot under the dock (Get the app, the jobs line) as they were when Clip Factory was last
-  // on screen: while Lamo Stories is, a Clip Factory job starting or ending, or the app being installed, never moves
+  // on screen: while Clips Funded is, a Clip Factory job starting or ending, or the app being installed, never moves
   // the switch there (the owner cannot see why it would). They are followed until the session's first answer is in.
   const rows = useFootRows();
   const kept = useRef(rows);
@@ -776,15 +776,15 @@ export function WorkspaceDock() {
     };
   }, [layout.mode, layout.sw?.width, stacked, names, list.length]);
 
-  // Lamo Stories' rail and its pages leave the dock's box free (stories.css reads these).
+  // Clips Funded's rail and its pages leave the dock's box free (stories.css reads these).
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.wsDock = layout.mode;
     root.style.setProperty("--ws-dock-room", `${layout.room}px`);
-    // Beside the fold button (a folded sidebar in a short window) it is over the brand's name in Lamo Stories' rail.
+    // Beside the fold button (a folded sidebar in a short window) it is over the brand's name in Clips Funded's rail.
     if (layout.mode === "top") root.style.setProperty("--ws-dock-name", "hidden");
     else root.style.removeProperty("--ws-dock-name");
-    // Lamo Stories' rail follows its new room in this same task (its chosen page stays in view; shell.ts onDockRoom).
+    // Clips Funded's rail follows its new room in this same task (its chosen page stays in view; shell.ts onDockRoom).
     dockRoomChanged();
   }, [layout.mode, layout.room]);
   useEffect(
@@ -866,7 +866,7 @@ export function WorkspaceDock() {
 
 /**
  * The phone's switch (below 768 px): the round toggle and the Live chip beside it with 4 px of air, at the right end of
- * the app's own top bar. Each app puts this one component in its top bar (Clip Factory's in App.tsx, Lamo Stories' in
+ * the app's own top bar. Each app puts this one component in its top bar (Clip Factory's in App.tsx, Clips Funded's in
  * StoriesApp.tsx); both bars are 48 px tall with the same side padding, so it is the same box in both. The toggle is
  * 48 px round (44 by 48 below 360 px), whichever app is open; an app's brand drops its name only when it would come
  * closer than 4 px to it (the smallest phones, §45.36 E16).

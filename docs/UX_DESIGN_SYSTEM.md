@@ -32,10 +32,8 @@ exception (white on a vermilion fill, `--on-bone` on a bone fill, Safari's blue 
 | `--green` | `#0f372b` | Bottle green: the brand mark (logo) and the AA maths' reference; never on glass since §63 G11 (glass is `--smoke-rgb`) |
 | `--green-deep` | `#0a2820` | Deeper green: code blocks, wells under words, sheet scrims, words on a leaf fill |
 | `--green-2` | `#1b4a3b` | Raised green: cover and avatar placeholders (bone on it 8.19:1) |
-| `--green-3` | `#2a5c4a` | Mesh highlight green: backdrop blobs, placeholders (bone on it 6.27:1) |
 | `--green-leaf` | `#5fa585` | Success fills: done ticks, ring progress, the success tint, the toast timer |
 | `--bone` | `#efe7da` | Bone: the words, the selected pill, the tooltip, the control fill's lift |
-| `--bone-deep` | `#d9cdb8` | Pressed bone fills |
 | `--vermilion` | `#e8392b` | Accent dots, progress fills, the Ask mark's dot, the Glide bar and dot, the swash, the best chart line |
 | `--vermilion-deep` | `#c42a1e` | Badges and counts (white on it 5.68:1), the outer focus ring |
 | `--vermilion-light` | `#f07a6c` | Progress gradient ends, glow tops, the error toast icon |
@@ -47,9 +45,9 @@ exception (white on a vermilion fill, `--on-bone` on a bone fill, Safari's blue 
 | `--green-text` | `#e4f2da` | Words on the success tint (the apple tag, the sound number tiles) |
 | `--on-bone` | `#1c1c1c` | Words on a bone fill: the selected pill, inverted chips, the tooltip (near black, about 14:1 on solid bone) |
 
-`--smoke-rgb` (44 44 44) and `--smoke-deep-rgb` (32 32 32) are the neutral smoke every glass tint, fill, well and hover is built from (owner, 2026-11-30: no green on glass; luminance-matched to the old bottle green, so every veil keeps AA). `--green-rgb`, `--green-deep-rgb`, `--green-leaf-rgb`, `--bone-rgb` and `--vermilion-rgb` hold the same colours as
-space-separated channels so CSS can add alpha: `rgb(var(--green-rgb) / 0.3)`. `--shadow-rgb` is the base of every
-drop shadow and `--line-rgb` (bone) of the few marks that are not box edges (scrollbars, link underlines, ring
+`--smoke-rgb` (44 44 44) and `--smoke-deep-rgb` (32 32 32) are the neutral smoke every glass tint, fill, well and hover is built from (owner, 2026-11-30: no green on glass; luminance-matched to the old bottle green, so every veil keeps AA). `--green-leaf-rgb`, `--bone-rgb` and `--vermilion-rgb` hold the same colours as
+space-separated channels so CSS can add alpha: `rgb(var(--bone-rgb) / 0.3)`. `--shadow-rgb` is the base of every
+drop shadow and `--bone-rgb` of the few marks that are not box edges (scrollbars, link underlines, ring
 tracks). Shared fills: `--cta` (the CTA gradient), `--fill`, `--fill-hover`, `--fill-press` and `--fill-ghost` (a
 raised thing under words, one step brighter than what it sits on: [the logic of light](#the-logic-of-light)),
 `--tint-leaf`, `--tint-vermilion` and `--tint-amber` (tints laid over bottle green 0.35, so the colour reads and the
@@ -405,19 +403,15 @@ Sizes are the codes of the drawing sheets.
 - Lengths come from `web/src/styles/dimensions.css`: the same codes as the drawing sheets in `docs/design/drawings`
   (S spacing, H heights, Z squares, B border, W widths, R radii, T touch, V1 viewport margin). Clips Funded's own values
   sit on `.stories-app`. The older names below are aliases of those codes.
-- Spacing scale (px): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 48, 64 (`--s1` … `--s16`). The older `--space-1` …
-  `--space-8` (4 to 64) are aliases.
+- Spacing scale (px): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 48, 64 (`--s1` … `--s16`).
 - Radii come from the scale below. Every `border-radius` uses a token (or `calc()` on one for the inner corner of a
   padded box); only hairline bars and tiny thumbs under 8 px, circles (`50%`) and `inherit` stay literal.
   `web/test/designTokens.test.ts` fails on any other hard-coded radius.
 
 | Token | Value | Use |
 |---|---|---|
-| `--r-xs` | `10px` | Small chips, thumbs and inputs inside rows |
 | `--r-sm` | `var(--r8)` | 12 px. Inputs, buttons inside cards, small tiles |
-| `--r-md` | `var(--r3)` | 18 px. Cards, chat bubbles, list rows |
 | `--r-lg` | `var(--r5)` | 26 px. Panels and glass surfaces (the `.glass` default) |
-| `--r-xl` | `var(--r1)` | 34 px. Hero cards and the clip page's big panels |
 | `--r-pill` | `var(--r4)` | 999 px. Pills, chips and pill buttons |
 
 - Content max width 1240 px (W6; Clips Funded 1180), centred. Page gutter `--gutter`: `clamp(16px, 3.2vw, 36px)`.
@@ -594,7 +588,7 @@ Every shared part and its look.
 | Button (primary) | Vermilion glass pill, icon + white text, 48 px tall minimum. One per screen. (The update bar's Reload is the app's own primary choice and is colourless: a liquid-glass lens, below.) |
 | Button (secondary) | Glass pill with a bone outline and bone text (the reference's outlined circle-arrow). |
 | Button (quiet) | Text only with an underline on hover. |
-| Card | Glass, `--r-md`, padding 16–24 px, `min-width: 0` so children can shrink. |
+| Card | Glass, `--r3`, padding 16–24 px, `min-width: 0` so children can shrink. |
 | Hero card | green glass, display headline with swash, primary CTA. |
 | Stat block | Three numbers with labels, tabular figures. |
 | Link input | Large pill input, shows the detected platform icon (YouTube, Twitch, Kick) as you type. |
@@ -879,7 +873,7 @@ breakpoints stay as they are.
 
 ### A platform stack
 
-A `<section aria-labelledby>` glass card (`--r-md`, padding 16 px, `min-width: 0`), read top to bottom:
+A `<section aria-labelledby>` glass card (`--r3`, padding 16 px, `min-width: 0`), read top to bottom:
 
 1. The platform mark and name; on the best platform a small crown with visually hidden "Best".
 2. A status chip: Posted, Posted privately, Waiting for connection, Posting, Failed, Not posted.

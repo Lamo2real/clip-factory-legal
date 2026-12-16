@@ -108,7 +108,7 @@ breakpoints stay as they are.
 
 ### A platform stack
 
-A `<section aria-labelledby>` glass card (`--r-md`, padding 16 px, `min-width: 0`), read top to bottom:
+A `<section aria-labelledby>` glass card (`--r3`, padding 16 px, `min-width: 0`), read top to bottom:
 
 1. The platform mark and name; on the best platform a small crown with visually hidden "Best".
 2. A status chip: Posted, Posted privately, Waiting for connection, Posting, Failed, Not posted.

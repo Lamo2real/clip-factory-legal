@@ -74,9 +74,18 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     }
   }
 
-  async function call<T>(method: Method, path: string, body?: unknown, keep = false): Promise<T> {
+  /**
+   * One call: the owner's token, one forced refresh on a 401 (it may have expired between Amplify's check and the
+   * request), a 204 as undefined, and a refusal as `toError` shapes it (a 401 that is still a 401 signs him out).
+   */
+  async function request<T>(
+    method: Method,
+    path: string,
+    body: unknown,
+    keep: boolean,
+    toError: (status: number, body: unknown) => ApiError,
+  ): Promise<T> {
     let res = await send(method, path, await auth.accessToken(), body, keep);
-    // One forced refresh covers a token that expired between Amplify's check and the request.
     if (res.status === 401) {
       const fresh = await auth.accessToken(true);
       if (fresh) res = await send(method, path, fresh, body, keep);
@@ -84,7 +93,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     if (res.status === 204) return undefined as T;
     const parsed: unknown = await res.json().catch(() => null);
     if (!res.ok) {
-      const err = errorFromResponse(res.status, parsed);
+      const err = toError(res.status, parsed);
       if (err.status === 401) announceSignedOut();
       throw err;
     }
@@ -92,26 +101,13 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     return parsed as T;
   }
 
+  const call = <T>(method: Method, path: string, body?: unknown, keep = false) => request<T>(method, path, body, keep, errorFromResponse);
+
   /**
    * Your bank's routes (§40.5.10): like `call`, but a refusal keeps the bank's own code (`no_country`,
    * `country_not_linked`, `rate_limited`, …) and `retryAt`, which the screens need. A 202 answers with the view.
    */
-  async function bankCall<T>(method: Method, path: string, body?: unknown, keep = false): Promise<T> {
-    let res = await send(method, path, await auth.accessToken(), body, keep);
-    if (res.status === 401) {
-      const fresh = await auth.accessToken(true);
-      if (fresh) res = await send(method, path, fresh, body, keep);
-    }
-    if (res.status === 204) return undefined as T;
-    const parsed: unknown = await res.json().catch(() => null);
-    if (!res.ok) {
-      const err = bankError(res.status, parsed);
-      if (err.status === 401) announceSignedOut();
-      throw err;
-    }
-    if (parsed === null) throw new ApiError(res.status, "internal", "The server sent an empty answer. Try again.");
-    return parsed as T;
-  }
+  const bankCall = <T>(method: Method, path: string, body?: unknown, keep = false) => request<T>(method, path, body, keep, bankError);
 
   const q = (params: Record<string, string | number | null | undefined>) => {
     const s = new URLSearchParams();

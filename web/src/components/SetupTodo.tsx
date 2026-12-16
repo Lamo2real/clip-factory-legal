@@ -49,29 +49,14 @@ import { ProgressRing } from "./ProgressRing.tsx";
 import { trapTab } from "./Sheet.tsx";
 import { SkipConfirm } from "./SkipConfirm.tsx";
 import { Button, LinkButton } from "./ui.tsx";
+import { local } from "../lib/storage.ts";
 
 /** How long the "All set!" card takes to slide away. */
 const LEAVE_MS = 520;
 /** The "All set!" card is half lifted when its tick starts to draw (the confetti follows the tick). */
 const DONE_TICK_AT = DRAW_TOKENS["--dur-lift"] * 0.5;
 
-const store = {
-  get(key: string): string | null {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key: string, value: string | null) {
-    try {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    } catch {
-      /* private mode: this device forgets */
-    }
-  },
-};
+const store = local;
 
 type Phase = "list" | "celebrate" | "leaving" | "gone";
 
@@ -297,7 +282,7 @@ export function SetupTodo() {
         {doneMode === "pill" ? bar : null}
         <aside
           ref={card}
-          className={`setup-todo setup-todo--done glass glass--green${phase === "leaving" ? " is-leaving" : ""}${settled}`}
+          className={`setup-todo setup-todo--done glass glass--lead${phase === "leaving" ? " is-leaving" : ""}${settled}`}
           data-mode={doneMode}
           aria-label="Set up posting"
           role="status"
@@ -342,7 +327,7 @@ export function SetupTodo() {
   if (rail) {
     return (
       <>
-        <aside ref={card} className={`setup-todo setup-todo--rail glass glass--refract${settled}`} data-mode="rail" aria-labelledby="setup-todo-title">
+        <aside ref={card} className={`setup-todo setup-todo--rail glass${settled}`} data-mode="rail" aria-labelledby="setup-todo-title">
           <TodoHead finished={finished} total={total} titleId="setup-todo-title">
             <button type="button" className="icon-btn setup-todo__fold" aria-label="Make the setup list small" onClick={() => toggleCollapsed(true)}>
               <Icon name="minus" size={20} />

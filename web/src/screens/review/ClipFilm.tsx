@@ -10,26 +10,20 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Icon } from "../../components/Icon.tsx";
 import { calmNow, DRAW_TOKENS, watchDrawDone } from "../../lib/drawIn.tsx";
+import { local } from "../../lib/storage.ts";
 
 const KEY = "cf.review.clipFilmSeen";
 const STEP = DRAW_TOKENS["--stagger-draw"];
 
 function readSeen(): boolean {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
+  return local.get(KEY) === "1";
 }
 let seen = readSeen();
 const listeners = new Set<() => void>();
 function markSeen() {
   seen = true;
-  try {
-    localStorage.setItem(KEY, "1");
-  } catch {
-    // No storage (a private window): it plays once per visit instead.
-  }
+  // No storage (a private window): it plays once per visit instead.
+  local.set(KEY, "1");
   for (const l of listeners) l();
 }
 function subscribe(l: () => void) {

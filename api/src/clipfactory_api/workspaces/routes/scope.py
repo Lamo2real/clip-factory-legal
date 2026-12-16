@@ -1,7 +1,7 @@
 """One request, one resolver scope (docs/CONTRACTS.md §45.34 "Adding models without a release").
 
 ``guard.require_workspace`` binds the caller's workspace (its ``MODELDEF#`` models) to ``ai_resolve`` for the rest of
-the request. A warm Lambda serves one call after another on the same thread, so every Lamo Stories route is wrapped:
+the request. A warm Lambda serves one call after another on the same thread, so every Clips Funded route is wrapped:
 the scope is cleared before the handler runs and again when it ends, whatever happens, and a route that names no
 workspace (the workspace list, the OAuth callback) only ever sees the bundled models.
 """

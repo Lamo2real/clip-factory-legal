@@ -283,7 +283,7 @@ yet." and no total (never $0).
 
 | State | When | The row says |
 |---|---|---|
-| `number` | the place has a reported row in the period (YouTube; Facebook once `moneyVerified`; a reported $0 day counts as reported, §27.2), or Content Rewards' paid payouts by day were read to the end | "YouTube says" · "$12.40" · "YouTube's estimate" (Facebook: "Meta says" · "Meta's estimate"; Content Rewards: "Content Rewards says" · "$8.00" · "reached your balance in these 30 days · Content Rewards' numbers"). With `lastError`: + "Couldn't check today. Showing money up to Thu 14 Nov." |
+| `number` | the place has a reported row in the period (YouTube; Facebook once `moneyVerified`; a reported $0 day counts as reported, §27.2), or Content Rewards' paid payouts by day were read to the end | "YouTube says" · "$12.40" · "YouTube's estimate" (Facebook: "Meta says" · "Meta's estimate"; Content Rewards: "Content Rewards says" · "$8.00" · "Last 30 days"). With `lastError`: + "Couldn't check today. Showing money up to Thu 14 Nov." |
 | `not_available` | Instagram, TikTok and X, always (connected or not) | "Not available from TikTok" · "TikTok doesn't tell apps what you earn." · the where line (below). Never a number, never $0 |
 | `coming_soon` | Facebook while `moneyVerified` is `false` | "Coming soon" · "Clip Factory can't show Facebook money yet." · the where line |
 | `not_set_up` | YouTube (or a verified Facebook) not connected; Content Rewards `not_connected` | "Not set up yet" · "Connect YouTube to see its money." + glass "Set up YouTube" (→ `/settings/posting/setup/youtube?back=/money`); Content Rewards: "Connect Content Rewards to see its money." + glass "Set up Content Rewards" (→ `/settings/posting/setup/contentrewards?back=/money`) |

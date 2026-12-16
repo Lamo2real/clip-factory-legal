@@ -8,6 +8,7 @@ import { api } from "../api/index.ts";
 import type { PushSubscriptionBody } from "../api/types.ts";
 import { currentOs, installedHere, type DeviceOs } from "./device.ts";
 import { swRegistration } from "./pwa.ts";
+import { local } from "./storage.ts";
 
 export type PushState =
   /** This browser has no Web Push (an old browser, or the Mac app before it learns notifications, §32.7). */
@@ -266,17 +267,10 @@ export async function turnOff(): Promise<void> {
 const CARD_KEY = "cf.notifyCard";
 
 export function notifyCardHidden(): boolean {
-  try {
-    return localStorage.getItem(CARD_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return local.get(CARD_KEY) === "1";
 }
 
 export function hideNotifyCard() {
-  try {
-    localStorage.setItem(CARD_KEY, "1");
-  } catch {
-    // Nothing to remember it in: it comes back next visit, which is fine.
-  }
+  // Nothing to remember it in: it comes back next visit, which is fine.
+  local.set(CARD_KEY, "1");
 }

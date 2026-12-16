@@ -1,6 +1,7 @@
-/* Design tokens. Palette (docs/CONTRACTS.md §11, docs/DECISIONS.md ADR-43, ADR-45, ADR-87): Bottle Green is the
-   surface, Bone is the words, Vermilion is every call to action. The glass is see-through bottle-green glass with bone
-   text and no drawn edges: a pane shows by its blur, tint, soft light from above and shadow, a control by its fill. */
+/* Design tokens. Palette (docs/CONTRACTS.md §11, docs/DECISIONS.md ADR-43, ADR-45, ADR-87): Bone is the words,
+   Vermilion is every call to action, and bottle green is kept for the logo and the backdrop. The glass is one grey
+   smoke (CONTRACTS §63 G14) with bone text and no drawn edges: a clear magnifier lens with no blur and no tint of its
+   own, shown by its smoke, soft light from above and shadow; a control by its fill. */
 /* The one smoke is a registered number, so a hover can ease it (components.css, CONTRACTS §65). */
 @property --glass-smoke {
   syntax: "<number>";
@@ -9,9 +10,7 @@
 }
 :root {
   --green: #0f372b;
-  --green-rgb: 15 55 43;
   --green-deep: #0a2820;
-  --green-deep-rgb: 10 40 32;
   /* Smoked neutral glass (owner, 2026-11-30: "remove the green part ... I just said glassy"): every glass tint, fill,
      well and hover is built from these, never from the brand green (kept for the logo mark and the backdrop only).
      Grey 44 is luminance-matched to bottle green over white (sRGB compositing is per channel), a touch darker, so every
@@ -38,12 +37,10 @@
   --glass-smoke-over: 0.88;
   --glass-one-over: linear-gradient(rgb(var(--smoke-rgb) / var(--glass-smoke-over)), rgb(var(--smoke-rgb) / var(--glass-smoke-over)));
   --green-2: #1b4a3b; /* raised green: avatar and cover placeholders (bone on it 8.19:1) */
-  --green-3: #2a5c4a; /* mesh highlight green: backdrop blobs (bone on it 6.27:1) */
   --green-leaf: #5fa585; /* success fill: done ticks, ring progress, the success tint */
   --green-leaf-rgb: 95 165 133;
   --bone: #efe7da;
   --bone-rgb: 239 231 218;
-  --bone-deep: #d9cdb8; /* pressed bone fills (green on it 8.35:1) */
   --vermilion: #e8392b;
   --vermilion-rgb: 232 57 43;
   --vermilion-deep: #c42a1e; /* badge and count fill (white on it 5.68:1), the outer focus ring */
@@ -59,10 +56,11 @@
      grey glass's family (§63 G14), never green or bone. */
   --scrollbar-thumb: rgb(255 255 255 / 0.24);
   --scrollbar-thumb-hover: rgb(255 255 255 / 0.38);
-  --line-rgb: 239 231 218; /* bone, for the few marks that are not box edges: scrollbars, link underlines, ring tracks */
 
   /* Words. All text is light: the hierarchy comes from size, weight and tracking, not from dimmer colour. */
   --ink: #efe7da;
+  /* Deprecated: the same bone as --ink (no colour hierarchy, see above). Kept only for the window-look and contrast
+     tests that read the full text set; new rules use --ink. */
   --ink-2: #efe7da;
   --ink-3: #efe7da;
   --placeholder: #adadad; /* hint text in empty fields: a muted neutral grey, clearly fainter than typed words (1.8:1 under bone), and AA (4.5:1) on the lightest glass field over a white picture (with --fill-field at 0.6) */
@@ -73,6 +71,10 @@
   --green-ink: #e4f2da; /* success words and icons */
   --green-text: #e4f2da; /* words on the success tint */
   --on-bone: #1c1c1c; /* words on a real bone fill (the logo tile, a light swatch, a done node): never on glass */
+  /* A platform mark's cut-outs (the play triangle) when the mark sits on a raised fill, not straight on glass. */
+  --mark-cut-on-fill: #262626;
+  /* A cover or thumb with no picture yet: the grey smoke, lit from above (ADR-87). */
+  --cover-empty: linear-gradient(180deg, #3a3a3a, #2a2a2a);
 
   /* Fills under words (ADR-87, the logic of light). A raised thing is one step BRIGHTER than what it sits on: a lift
      of bone paid for with a step of green under it (lib/background.ts works out every number; test/background.test.ts
@@ -252,16 +254,7 @@
   --fs-stat-wide: clamp(2.4rem, 16cqi, 5rem);
   --fs-number: clamp(2rem, 8vw, 2.75rem);
 
-  /* Lengths live in dimensions.css (the drawing codes S, R, T ...). These older names stay as aliases of them, so a
-     file that still writes them gets the same value; new rules write the codes. */
-  --space-1: var(--s7); /* 4 */
-  --space-2: var(--s4); /* 8 */
-  --space-3: var(--s2); /* 12 */
-  --space-4: var(--s9); /* 16 */
-  --space-5: var(--s11); /* 24 */
-  --space-6: var(--s13); /* 32 */
-  --space-7: var(--s14); /* 48 */
-  --space-8: var(--s15); /* 64 */
+  /* Lengths live in dimensions.css (the drawing codes S, R, T ...); rules write the codes. */
   --gutter: clamp(16px, 3.2vw, 36px);
   /* Where words start inside a panel: its side padding. Panels use it, and words that sit loose on the page (page
      titles, breadcrumbs, lines between panels) start the same distance in, plus the panel's 1 px rim (--loose-x), so
@@ -269,13 +262,10 @@
   --inset: var(--s1); /* Clip Factory's S1: clamp(16px, 2.6vw, 24px), worked out here on :root */
   --loose-x: calc(var(--inset) + var(--bw));
 
-  /* Worked out here on :root, so an old name keeps Clip Factory's value even inside Clips Funded; the codes (--r1 ...)
-     take Clips Funded's own values there. --r-xs stays 10 until its file moves to --r8 (12, a +2 snap). */
-  --r-xs: 10px; /* small chips, thumbs and inputs inside rows */
+  /* The three old radius names still read (each has one reader), worked out here on :root so they keep Clip Factory's
+     value even inside Clips Funded; the codes (--r1 ...) take Clips Funded's own values there. */
   --r-sm: var(--r8); /* 12 */
-  --r-md: var(--r3); /* 18 */
   --r-lg: var(--r5); /* 26 */
-  --r-xl: var(--r1); /* 34 */
   --r-pill: var(--r4); /* 999 */
 
   --tap: 44px;

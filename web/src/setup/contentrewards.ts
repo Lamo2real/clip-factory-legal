@@ -4,16 +4,13 @@
 // joins the "2 of 5 ready" ring and never shows on the floating setup list (§17.13).
 import type { CrGuide, CrStep } from "./types.ts";
 
-export const CR_HOME = "https://contentrewards.com";
 export const CR_SIGNUP = "https://contentrewards.com/login?intent=signup";
-export const CR_LOGIN = "https://contentrewards.com/login";
 export const CR_SETTINGS = "https://contentrewards.com/c/settings";
 export const CR_DISCOVER = "https://contentrewards.com/c/discover";
 export const CR_SUBMISSIONS = "https://contentrewards.com/c/submissions";
 export const CR_EARNINGS = "https://contentrewards.com/c/earnings";
 export const CR_APP_HOME = "https://contentrewards.com/c/home";
 export const WHOP = "https://whop.com/";
-export const YOUTUBE_STUDIO = "https://studio.youtube.com/";
 
 /** The pilot email (§38.3): written for Content Rewards' support team, so it is only ever under Show more. */
 export const CR_PILOT_EMAIL = {
@@ -400,7 +397,6 @@ export const CR_GUIDE: CrGuide = {
 };
 
 export const CR_TIKTOK_ADD = CR_TIKTOK_LINE;
-export const CR_SOCIALS_LAST = CR_SOCIALS_LAST_LINE;
 
 /** The shortcut above the steps, while steps 1 and 2 are both not done (§39.1 item 0). */
 export const CR_SHORTCUT = { question: "Already use Content Rewards, with {places} added there?", none: "Already use Content Rewards, with your accounts added?", yes: "Yes" } as const;

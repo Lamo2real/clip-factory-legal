@@ -1,6 +1,7 @@
 // Make more like a hit (docs/CONTRACTS.md §77): the words of Home's hits tile, one word of status, one short line and
 // at most one button per hit, and the memory of which hits already had their celebration. Pure, so it is unit tested.
 import type { ViralHit, ViralState } from "../api/types.ts";
+import { local } from "./storage.ts";
 
 export interface TileButton {
   label: string;
@@ -106,9 +107,6 @@ export function seenHit(clipId: string): boolean {
 export function markHit(clipId: string): void {
   const list = readSeen().filter((x) => x !== clipId);
   list.push(clipId);
-  try {
-    localStorage.setItem(CELEBRATED_KEY, JSON.stringify(list.slice(-CELEBRATED_MAX)));
-  } catch {
-    /* no storage: it may play again, never an error */
-  }
+  // No storage: it may play again, never an error.
+  local.set(CELEBRATED_KEY, JSON.stringify(list.slice(-CELEBRATED_MAX)));
 }

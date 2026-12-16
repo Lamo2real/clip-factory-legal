@@ -611,9 +611,9 @@ describe("the stylesheets and the text colour list stay in step", () => {
     const glass = rules("glass.css");
     // As light as `.glass` itself (:where), so `.toast`, `.sheet.glass`, `.help-panel` and `.star-btn.is-on` keep theirs.
     // The lead panel keeps its own step there too (:where(), so the exclusion weighs nothing).
-    expect(glass).toMatch(/:where\(html\.see-through\) :is\(\.glass, \.glass--clear\):where\(:not\(\.glass--green\)\) \{\s*--glass-tint: var\(--glass-tint-panel\);/);
+    expect(glass).toMatch(/:where\(html\.see-through\) :is\(\.glass, \.glass--clear\):where\(:not\(\.glass--lead\)\) \{\s*--glass-tint: var\(--glass-tint-panel\);/);
     expect(glass).not.toMatch(/html\.see-through \.glass[\s,{]/);
-    expect(glass).not.toMatch(/html\.see-through \.glass--green/);
+    expect(glass).not.toMatch(/html\.see-through \.glass--lead/);
     // Every surface with a green tint of its own is at least as strong as the most any glass needs for AA (Clear over
     // white), or is lifted to the panel tint by its own window-look rule. Surfaces that take --panel-veil follow it.
     const lifted: string[] = [];
@@ -1193,7 +1193,7 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     // B: a 1 px clear border (BW), which takes layout space (the formula's B = 1 in Clip Factory).
     expect(block(glass, ".glass")).toContain("border: var(--bw) solid transparent;");
     expect([px("var(--bw)"), px("var(--bw)", "cs"), dim("--b")]).toEqual([1, 1, 1]);
-    const lead = declared(block(glass, ".glass--green"));
+    const lead = declared(block(glass, ".glass--lead"));
     expect([lead.get("--glass-tint"), lead.get("--glass-light")]).toEqual(["var(--glass-tint-lead)", "var(--glass-light-lead)"]);
     // Two flat stops of the one grey (§63 G14; the tests read their alphas): every level the same smoke.
     const flat = (alpha: string) => `linear-gradient(rgb(var(--smoke-rgb) / ${alpha}), rgb(var(--smoke-rgb) / ${alpha}))`;

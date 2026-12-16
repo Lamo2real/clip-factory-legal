@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { watchLiquidGlass } from "../lib/liquidGlass.ts";
 import { readPageBackdrop } from "../lib/glassMirror.ts";
-import { gpuGlass, knownGpu, watchMirrorGlass, whenGpuKnown } from "../lib/mirrorGlass.ts";
+import { knownGpu, watchMirrorGlass, whenGpuKnown } from "../lib/mirrorGlass.ts";
 import { decideLens, lensPart } from "../lib/lensReady.ts";
 
 /**
@@ -96,21 +96,11 @@ export const MIRROR_SKIP = [
  * the one grey smoke of every glass, no colour, never a box per line (owner, 2026-11-30, §63 G10, G14). */
 export const MIRROR_PLATES = ".page-head__text, .dash-head__text, .home-row__intro, .week__head, .week__learn, .week__money, .review-count, .setup-part__title, .earn__title, .perf__head, .skill-meta, .crumbs__list, .back-link, .topbar .brand__name, .setup-part__note, .dash-head__link, .dash-grey, .gp-summary, .perf__updated > span";
 
-/**
- * The shell's switch and Live chip: white words on the same grey glass as the sidebar under them (§45.38, §63 G14).
- * Their words never change colour.
- */
-export const SWITCH_WORDS = ".ws-dock .ws-switch__opt, .ws-dock > .ws-dock__live > .live-dot";
-
 /** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-122). */
 export function mirrorBudget(): { budget: number; maxArea: number } {
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   return coarse ? { budget: 16, maxArea: 4 } : { budget: 24, maxArea: 8 };
 }
-
-/** Where WebGL runs, every pane on the backdrop bends a copy of it on the GPU, in every browser (lib/mirrorGlass.ts):
- * clear magnifying glass under the one grey smoke of every glass (--glass-smoke, §63 G14). */
-export const canMirror = gpuGlass;
 
 const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
 

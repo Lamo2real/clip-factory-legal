@@ -386,7 +386,7 @@ button.cr-logo__pick:hover {
   max-width: 100%;
   font-size: var(--fs-xs);
   line-height: 1.25;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 /* ---------- The chips under the preview (§54 L2): one per picture, then the words ---------- */
@@ -441,7 +441,7 @@ button.cr-logo__pick:hover {
   border-radius: var(--r4);
   font-weight: 650;
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   transition: color var(--dur-2) var(--ease-out);
 }
 .cr-chip.is-on .cr-chip__pick {
@@ -468,7 +468,7 @@ button.cr-logo__pick:hover {
   padding-right: var(--s6);
   border-radius: var(--r4);
   background-clip: content-box;
-  color: var(--ink-2);
+  color: var(--ink);
   transition:
     background-color var(--dur-1) var(--ease-out),
     color var(--dur-1) var(--ease-out);
@@ -512,7 +512,7 @@ button.cr-logo__pick:hover {
   margin: 0;
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .cr-logos__cap--none {
   margin-top: calc(-1 * var(--s4));

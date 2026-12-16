@@ -64,11 +64,11 @@
   background: var(--tint-leaf);
 }
 .perf-eng__line {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 .perf-eng__fine {
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 .perf-eng__parts {
@@ -93,7 +93,7 @@
   gap: var(--s3);
   padding: var(--s10) var(--s5);
   border-radius: var(--r3);
-  color: var(--ink-2);
+  color: var(--ink);
   background: var(--fill-ghost);
 }
 
@@ -110,7 +110,7 @@
   flex-direction: column;
   justify-content: space-between;
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -191,7 +191,7 @@
   display: flex;
   justify-content: space-between;
   font-size: var(--fs-xs);
-  color: var(--ink-2);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .perf-eng__vline {
