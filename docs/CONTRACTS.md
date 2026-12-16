@@ -25128,3 +25128,37 @@ The owner: "add a navbar if its for iphone 17 and other monitors should use side
 * **N8. Not yet** (each needs `app/WorkspaceDock.tsx`, which this section may not touch): a phone on its side wider
   than 767 px (an iPhone 17 at 874 × 402) is `data-nav="tabbar"` but still shows the rail or sidebar, because the dock
   places the switch by width alone; the rail opening as a sheet with a scrim on a tablet; 44 px sidebar rows.
+
+### 98.5 Jobs and Library
+
+The reel's slate, beat bars and iso slab on Jobs, a job's page and the Library. Nothing here changes what a job, a
+clip or a post does: Select, Delete with Undo, Stop, Try again, Use a video file, the live updates, the filters, the
+sort, the posting rows, TikTok's own row (§47.4), Content Rewards lines and Like clips that did well all stay.
+
+* **J1. A job's row is a compact slate.** Over its title: five step dots and the mono `03/05`. The ten pipeline steps
+  group into five phases: *Get the video* (resolve, download), *Find moments* (transcribe, analyze, watch, select),
+  *Cut* (render, checklist), *Captions* (captions), *Finish* (finalize); a step added later takes the phase of the
+  step before it (`lib/jobProgress.ts` `jobPhase`, pinned in `test/jobProgress.test.ts`). The phase is that of the
+  first step not done or skipped; a ready job shows every dot done (`05/05`); a failed job's dot is the fail mark,
+  always beside its error line. The current dot is vermilion only while the job is working (a live thing), bone
+  otherwise, so a list at rest keeps one accent thing, Make clips. The status word, the bar, the live line, the clip
+  count and the cost stay; counts and the cost are mono. Done (§79 L1) is unchanged: the bar turns leaf, the tick
+  draws and the bar leaves.
+* **J2. A job's page opens on its moments**, once it has clips with a place in the video: a Moments panel with the
+  beat bars, then `• N moments found`, then the timeline with a ring under each clip that can be opened. The data is
+  the job's clips only: one bar per 30 s of the video (a multiple of 30 s on a long video, so the bars fit the
+  panel's measured width: 6 + 4 px a bar under 768 px, 10 + 6 px and 160 tall from 768, at most 60), its height the
+  best score of a clip starting there; empty stretches are zero bars. A bar with a clip waiting in Review or kept is
+  vermilion and its ring opens that clip (§16.8's place for it); a thrown-away clip's bar is neutral, with no ring.
+  Three ticks (start, middle, end). `role="img"` with "N moments along the 4 h 40 min video", and a hidden table
+  with every clip's time and score. It plays once a session per job; calm motion shows it at once.
+* **J3. A job making its first clip** shows the iso slab, loading (the top layer sweeps while it works, M8), over the
+  Clips section's line, with `aria-busy`.
+* **L1. Library cards.** The cover is 9:16 (96 wide on a phone, 112 from 768). Under the hook: the clip's length as a
+  mono tag (`0:39`, read as "Length 0:39") beside its state, which is mono too. Totals keep rolling (`Roll`) in mono.
+  One card a row on a phone: two across would cut the posting rows short (TikTok's row is never cut, §47.4).
+* **L2. Filters and sort are unchanged** (Glide, `listRise`'s close-the-gap slide). Cards lift in only on arrival.
+* **L3. Nothing uploaded yet** (wins over §11's "Nothing kept yet + Go to Review"): the iso slab at rest, "No clips
+  yet", one line and one button. While clips wait in Review the line says how many and the button is **Go to Review**;
+  with nothing in Review it is **Make clips** (Home), so the one next step never leads to an empty page. In a window
+  700 px or less tall the slab is left out, so the button stays in view above the tab bar.

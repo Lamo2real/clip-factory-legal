@@ -1,5 +1,5 @@
 {
-  "version": "1e505c7a2557",
+  "version": "45d66ed4b12b",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -20,6 +20,18 @@
     "src/components/Roll.tsx",
     "src/components/Sheet.tsx",
     "src/components/SimilarClips.tsx",
+    "src/components/reel/BeatBars.tsx",
+    "src/components/reel/BuildIn.tsx",
+    "src/components/reel/CountStat.tsx",
+    "src/components/reel/FillGrid.tsx",
+    "src/components/reel/IconTile.tsx",
+    "src/components/reel/IsoSlab.tsx",
+    "src/components/reel/PickOne.tsx",
+    "src/components/reel/SlateHeader.tsx",
+    "src/components/reel/Stamp.tsx",
+    "src/components/reel/StepDots.tsx",
+    "src/components/reel/Tag.tsx",
+    "src/components/reel/index.ts",
     "src/features/help/helpKb.json",
     "src/lib/router.ts",
     "src/lib/settingsTree.ts",
@@ -4808,13 +4820,13 @@
         "loading",
         "progress",
         "source",
+        "moments",
         "delete",
         "stop",
         "new",
         "use",
         "video",
-        "file",
-        "check"
+        "file"
       ],
       "answer": "A job's page shows each step as your clips are made. Tap a job in Jobs to open it.",
       "steps": [
@@ -4912,6 +4924,7 @@
         "delete",
         "keep",
         "review",
+        "make",
         "show",
         "views",
         "sort",
@@ -4919,8 +4932,7 @@
         "mac",
         "paste",
         "save",
-        "yes",
-        "tiktok"
+        "yes"
       ],
       "answer": "Library has every clip you uploaded.",
       "steps": [
