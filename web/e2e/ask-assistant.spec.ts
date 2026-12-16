@@ -282,7 +282,7 @@ test.describe("Ask as a full assistant", () => {
     await open(page);
     await ask(page, "What do I do now? #503");
     const notice = panel(page).locator(".help-msg--notice").last();
-    await expect(notice).toContainText("Press Try again.");
+    await expect(notice).toContainText("Tap Try again.");
     await expect(notice.getByRole("button", { name: "Try again" })).toBeVisible();
     await expect(panel(page).locator(".help-msg--bot")).toHaveCount(0);
   });

@@ -6,7 +6,7 @@
 // the built-in makers, Claude, Stability AI, Luma AI, Amazon Polly and the ended Nova makers use Lamo Stories' own AWS
 // access). Since §45.37 G4 the keyed hosts take one: the Anthropic API, an OpenAI-compatible API and ElevenLabs.
 import { useState } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { storiesApi } from "../api/client.ts";
 import type { ProviderStatus } from "../api/types.ts";

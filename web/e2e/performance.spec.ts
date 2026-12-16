@@ -88,7 +88,7 @@ test.describe("on a Monday morning", () => {
 test("a place that didn't work: Try again in its own stack sends it there again", async ({ page }) => {
   await openClip(page, CLIPS.mixed);
   await stack(page, "facebook").getByRole("button", { name: "Try again, Facebook" }).click();
-  await expect(page.getByText("Trying Facebook again!")).toBeVisible();
+  await expect(page.getByText("Trying Facebook again.")).toBeVisible();
   await expect(stack(page, "facebook").getByRole("button", { name: "Try again, Facebook" })).toHaveCount(0);
   await expect(stack(page, "facebook")).not.toContainText("too long for a Reel");
 });

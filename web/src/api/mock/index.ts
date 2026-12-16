@@ -7,6 +7,7 @@ import { TIKTOK_PICK_AGAIN } from "../../lib/upload.ts";
 import { videoFileName } from "../../lib/tiktokYourself.ts";
 import { PLATFORM_LABEL, PLATFORM_ORDER } from "../../lib/format.ts";
 import { recentViews } from "../../lib/viewsLately.ts";
+import { lastFive } from "../../lib/lastFive.ts";
 import { MOMENTS, PLATFORMS, STEP_KEYS, coverArt, seed, stepsAt, thumbArt, ulid, type Store } from "./fixtures.ts";
 import { installMockLiveControls, mockLive } from "./live.ts";
 import { lineFor, sampleLine, SCRIPT } from "./jobLive.ts";
@@ -16,6 +17,7 @@ import { savedSkillCopy, skillsApi, type MockSkillControls } from "./skills.ts";
 import { lessonsApi, type LessonsFault } from "./lessons.ts";
 import { followsApi } from "./follows.ts";
 import { followersApi } from "./followers.ts";
+import { mockNumbers } from "./numbers.ts";
 import { followUpPickedFor, viralMockApi, VIRAL_UNKNOWN } from "./viral.ts";
 import { dashData, mockMoneyGrant, moneyApi } from "./money.ts";
 import { pushApi } from "./push.ts";
@@ -135,6 +137,8 @@ export interface MockFaults extends StatsFaults {
   setupFails?: number;
   /** Every answer takes this long (ms), like a slow connection to the cloud (a page change must not blink meanwhile). */
   latencyMs?: number;
+  /** Upload's Undo wait on Review (§94), in ms. Unset: 0, so a flow that only needs an upload does not wait 8 s. */
+  uploadUndoMs?: number;
   /** While true, a video's upload address (createUpload) is not given yet: the upload stays at "Uploading… 0%" until a
    * test lets it go, however slow the machine (a fixed latency let it finish while a test was still busy). */
   holdUploads?: boolean;
@@ -142,7 +146,7 @@ export interface MockFaults extends StatsFaults {
   lessons?: LessonsFault;
 }
 
-const serverDown = () => new ApiError(503, "internal", "Something went wrong on our side. Try again in a moment.");
+const serverDown = () => new ApiError(503, "internal", "Something went wrong in Clip Factory. Try again in a moment.");
 
 /** How often each API method was called (window.__cfMockCalls), so tests can tell a poll from a live update. */
 export type MockCalls = Record<string, number>;
@@ -319,6 +323,22 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     }
   }
 
+  /**
+   * Post the waiting clips (§17.6): the uploaded clips whose post for a connected place still waits, newest first,
+   * like the API's release.waiting_clips (no campaign post, TikTok only with the owner's choice).
+   */
+  function waitingFor(platform: Platform): Clip[] {
+    if (!setup.connected().includes(platform)) return [];
+    return store.clips
+      .filter((c) => (c.status === "posted" || c.status === "confirmed" || c.status === "failed") && !c.campaignId)
+      .filter((c) =>
+        store.posts.some(
+          (p) => p.clipId === c.clipId && p.platform === platform && p.status === "pending_integration" && !p.campaignId && (platform !== "tiktok" || !!postOptions.get(p.postId)?.privacyLevel),
+        ),
+      )
+      .sort((a, b) => (a.clipId < b.clipId ? 1 : -1));
+  }
+
   /** Test knob (window.__cfMock.posting): a kept clip whose TikTok post failed because its privacy choice is gone. */
   const posting = {
     failTikTok(): { clipId: string; postId: string; hook: string } {
@@ -379,6 +399,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       // A campaign clip has no Your take.
       delete c.take;
       delete c.takeSpoken;
+      delete c.takeShown;
       publishClip(c);
       return c.clipId;
     },
@@ -432,7 +453,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
         hook: m.hook,
         // Your take: never on a campaign clip, and only while it is on; spoken only with Say it out loud.
         ...(m.take && !campaign && !job.campaignId && store.settings.takeOn !== false
-          ? { take: m.take, ...(store.settings.takeVoice !== false ? { takeSpoken: true } : {}) }
+          ? { take: m.take, ...(store.settings.takeVoice !== false ? { takeSpoken: true } : { takeShown: { startSec: 0.4, endSec: 4.4, bottom: 1168 } }) }
           : {}),
         summary: m.summary,
         durationSec: 20 + i * 3,
@@ -677,6 +698,8 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       // A campaign copy has no Your take: its layout is the campaign's.
       take: undefined,
       takeSpoken: undefined,
+      takeShown: undefined,
+      takeEdit: undefined,
       remakes: undefined,
       uploadTo: undefined,
       decidedAt: undefined,
@@ -1163,7 +1186,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       const now = new Date().toISOString();
       const isLink = body.source.type === "link";
       const url = isLink ? (body.source as { url: string }).url : undefined;
-      const platform = !isLink ? "upload" : /twitch\.tv/.test(url!) ? "twitch" : /kick\.com/.test(url!) ? "kick" : "youtube";
+      const platform = !isLink ? "upload" : mockLinkPlatform(url!);
       const filename = body.source.type === "upload" ? body.source.filename : undefined;
       // A campaign job's video, as yt-dlp would read it: from the campaign's own channel (the fit's source check).
       const channel = body.campaignId && isLink ? cr.served().find((x) => x.campaignId === body.campaignId)?.rules?.allowedSources.channels[0]?.name : undefined;
@@ -1663,6 +1686,19 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       await delay(300, 600);
       return setup.check(platform);
     },
+    async waitingClips(platform) {
+      await delay();
+      const connected = setup.connected().includes(platform);
+      return connected ? { platform, clips: waitingFor(platform).length, account: `mock-${platform}` } : { platform, clips: 0 };
+    },
+    async postWaitingClips(platform, account) {
+      await delay(200, 400);
+      if (!setup.connected().includes(platform)) throw new ApiError(409, "conflict", `${PLATFORM_LABEL[platform]} is not connected. Press Connect again.`);
+      if (account !== `mock-${platform}`) throw new ApiError(409, "conflict", "The connected account changed. Look at the page again.");
+      const going = waitingFor(platform);
+      for (const c of going) tryAgain(c, undefined, [platform]);
+      return { platform, sent: going.length, left: 0 };
+    },
     async uploadVerificationFile(filename, content) {
       await delay();
       return setup.uploadFile(filename, content);
@@ -1681,7 +1717,8 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     },
     async recentViews() {
       await delay();
-      return recentViews(store.posts, store.snapshots, Date.now());
+      const now = Date.now();
+      return { ...recentViews(store.posts, store.snapshots, now), lastFive: lastFive(store.posts, now) };
     },
     async similarClips(clipId) {
       await delay();
@@ -1696,6 +1733,10 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     async refreshStats(clipId, platforms) {
       await delay(120, 260);
       return stats.refresh(clipId, platforms);
+    },
+    async getNumbers() {
+      await delay();
+      return mockNumbers();
     },
     async getWeek(week, from, to) {
       await delay();
@@ -1791,3 +1832,13 @@ export function similar(store: Store, self: Clip): SimilarClip[] {
     .slice(0, 5);
 }
 
+
+/** The source platform of a link job, as the API's jobs._HOSTS reads it (the mock only tells them apart). */
+function mockLinkPlatform(url: string): "youtube" | "twitch" | "kick" | "x" | "instagram" | "tiktok" {
+  if (/twitch\.tv/.test(url)) return "twitch";
+  if (/kick\.com/.test(url)) return "kick";
+  if (/(^|[/.])(x|twitter)\.com\//.test(url)) return "x";
+  if (/instagram\.com/.test(url)) return "instagram";
+  if (/tiktok\.com/.test(url)) return "tiktok";
+  return "youtube";
+}

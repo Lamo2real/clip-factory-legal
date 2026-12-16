@@ -114,11 +114,60 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* Each label is centred on its value: "100%" on the top edge, "0%" on the bottom one (half a line over each edge). */
+.perf-eng__yaxis > span {
+  line-height: 1.2;
+}
+.perf-eng__yaxis > span:first-child {
+  margin-top: -0.6em;
+}
+.perf-eng__yaxis > span:last-child {
+  margin-bottom: -0.6em;
+}
 .perf-eng__plot {
   position: relative;
   min-width: 0;
   border-radius: var(--r8);
   background: var(--fill-sunk);
+  touch-action: pan-y;
+}
+.perf-eng__plot:focus-visible {
+  box-shadow: var(--focus);
+}
+/* The crosshair: a thin line in the words' ink, the point on the curve and a small glass tip above the plot. */
+.perf-eng__cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+  pointer-events: none;
+}
+.perf-eng__dot.is-cross {
+  background: var(--ink);
+  pointer-events: none;
+}
+.perf-eng__tip {
+  position: absolute;
+  top: -6px;
+  translate: -50% -100%;
+  padding: var(--s6) var(--s3);
+  border-radius: var(--r8);
+  background: var(--glass-light-menu), rgb(var(--smoke-rgb) / 0.94);
+  box-shadow: var(--light-rim-sm), var(--light-shadow-3);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+.perf-eng__tip[data-align="start"] {
+  translate: -12px -100%;
+}
+.perf-eng__tip[data-align="end"] {
+  translate: calc(-100% + 12px) -100%;
 }
 .perf-eng__svg {
   position: absolute;

@@ -4,11 +4,11 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="hdr" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b&gt;Clip Factory Cloud on AWS. Repo &lt;code&gt;Lamo2real/clip-factory-legal&lt;/code&gt;, branch &lt;code&gt;main&lt;/code&gt;, one AWS account, one environment (&lt;code&gt;prod&lt;/code&gt;, prefix &lt;code&gt;cf-prod&lt;/code&gt;), region &lt;code&gt;eu-north-1&lt;/code&gt;. Backend: Python 3.13. Infrastructure: Terraform in &lt;code&gt;infra/&lt;/code&gt;.&lt;/b&gt;&lt;br&gt;Serverless only: 1 CloudFront distribution &amp;#183; 2 S3 buckets (web, media) &amp;#183; 1 S3 Vectors bucket + index &amp;#183; 1 DynamoDB table + Streams &amp;#183; 3 API Gateway APIs (HTTP, WebSocket, REST) &amp;#183; 15 Lambdas (2 durable functions) · EventBridge rules (stats every 15 min, auto-posting every hour on the hour) &amp;#183; 1 AgentCore runtime &amp;#183; Bedrock (Claude Fable 5.1, Amazon Nova 2 Lite EU profile for watching the video, Claude Haiku 5.5 EU profile for help, Titan Embeddings V2) &amp;#183; Transcribe &amp;#183; Cognito &amp;#183; SSM Parameter Store &amp;#183; Secrets Manager (platform keys and tokens) &amp;#183; Content Rewards outside AWS (13, switched off until every part has merged) &amp;#183; CloudWatch + SNS &amp;#183; no servers, no containers to run, no VPC &amp;#183; every push to &lt;code&gt;main&lt;/code&gt; deploys through GitHub OIDC" vertex="1">
+        <mxCell id="hdr" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b&gt;Clip Factory Cloud on AWS. Repo &lt;code&gt;Lamo2real/clip-factory-legal&lt;/code&gt;, branch &lt;code&gt;main&lt;/code&gt;, one AWS account, one environment (&lt;code&gt;prod&lt;/code&gt;, prefix &lt;code&gt;cf-prod&lt;/code&gt;), region &lt;code&gt;eu-north-1&lt;/code&gt;. Backend: Python 3.13. Infrastructure: Terraform in &lt;code&gt;infra/&lt;/code&gt;.&lt;/b&gt;&lt;br&gt;Serverless only: 1 CloudFront distribution &amp;#183; 2 S3 buckets (web, media) &amp;#183; 1 S3 Vectors bucket + index &amp;#183; 1 DynamoDB table + Streams &amp;#183; 3 API Gateway APIs (HTTP, WebSocket, REST) &amp;#183; 17 Lambdas (3 durable functions) · 5 EventBridge rules (stats every 15 min, follow creators every 5 min, learning at 05:00 UTC, money at 06:00 UTC, auto-posting every hour on the hour) &amp;#183; 2 AgentCore runtimes (Clip Factory&#x27;s and Clips Funded&#x27;s, each with its own ECR image repository and role) &amp;#183; Bedrock (Claude Fable 5.1, Amazon Nova 2 Lite EU profile for watching the video, Claude Haiku 5.5 EU profile for help, Titan Embeddings V2) &amp;#183; Transcribe &amp;#183; Cognito &amp;#183; SSM Parameter Store &amp;#183; Secrets Manager (platform keys and tokens) &amp;#183; Content Rewards outside AWS (13) &amp;#183; CloudWatch + SNS &amp;#183; no servers, no containers to run, no VPC &amp;#183; every push to &lt;code&gt;main&lt;/code&gt; deploys through GitHub OIDC" vertex="1">
           <mxGeometry x="0" y="-76" width="2760" height="60" as="geometry" />
         </mxCell>
         <mxCell id="frame" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;arcSize=2;fontSize=11;verticalAlign=middle;align=center;" value="" vertex="1">
-          <mxGeometry x="0" y="0" width="2760" height="1920" as="geometry" />
+          <mxGeometry x="0" y="0" width="2760" height="2420" as="geometry" />
         </mxCell>
         <mxCell id="frame_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=16;fontStyle=1;fontColor=#0050EF;" value="Clip Factory Cloud - paste a link, the agent cuts 5-10 vertical clips, live updates over WebSocket, nothing is posted without the owner's Keep (or auto-posting, once he turns it on), a guided setup connects YouTube, TikTok, Instagram, Facebook and X, numbers refresh every 15-30 min, the owner stars the best of each week, Ask Clip Factory answers how-to questions and shows the button" vertex="1">
           <mxGeometry x="20" y="6" width="2700" height="34" as="geometry" />
@@ -124,7 +124,7 @@
         <mxCell id="rt" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock_agentcore;fillColor=#01A88D;" value=" " vertex="1">
           <mxGeometry x="2030" y="400" width="80" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="rt_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;AgentCore Runtime cf_prod_clip_agent&lt;/b&gt;&lt;br&gt;ARM64 container: Claude Agent SDK, yt-dlp, ffmpeg; one session per job; skills + 10 learnings + what worked before; &lt;b&gt;watches the whole picture before picking&lt;/b&gt; (ADR-40: 2 fps parts, motion scores, Fable + Nova); heartbeats the job flow" vertex="1">
+        <mxCell id="rt_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;AgentCore Runtime cf_prod_clip_agent&lt;/b&gt;&lt;br&gt;ARM64 container: Claude Agent SDK, yt-dlp, ffmpeg; one session per job; skills + 10 learnings + what worked before; &lt;b&gt;watches the whole picture before picking&lt;/b&gt; (ADR-40: 2 fps parts, motion scores, Fable + Nova); heartbeats the job flow every 2 min (the flow&#x27;s heartbeat timeout is 6 min)" vertex="1">
           <mxGeometry x="2118" y="440" width="270" height="100" as="geometry" />
         </mxCell>
         <mxCell id="media" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;fillColor=#7AA116;" value=" " vertex="1">
@@ -232,7 +232,7 @@
             <mxPoint x="0" y="-16" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e3b" edge="1" parent="1" source="rt" target="jf" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;dashed=1;exitX=0;exitY=0.45;exitDx=0;exitDy=0;entryX=1;entryY=0.64;entryDx=0;entryDy=0;" value="&lt;b&gt;3&lt;/b&gt; callback: heartbeat (&amp;#8804; 5 min),&lt;br&gt;success / failure">
+        <mxCell id="e3b" edge="1" parent="1" source="rt" target="jf" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;dashed=1;exitX=0;exitY=0.45;exitDx=0;exitDy=0;entryX=1;entryY=0.64;entryDx=0;entryDy=0;" value="&lt;b&gt;3&lt;/b&gt; callback: heartbeat every 2 min (6 min timeout),&lt;br&gt;success / failure">
           <mxGeometry x="0.3" y="0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1720" y="436" />
@@ -384,49 +384,49 @@
           <mxGeometry x="-0.6" y="0" relative="1" as="geometry" />
         </mxCell>
         <mxCell id="frame2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;arcSize=2;fontSize=11;verticalAlign=middle;align=center;" value="" vertex="1">
-          <mxGeometry x="0" y="2000" width="2760" height="280" as="geometry" />
+          <mxGeometry x="0" y="2500" width="2760" height="280" as="geometry" />
         </mxCell>
         <mxCell id="frame2_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=16;fontStyle=1;fontColor=#0050EF;" value="Delivery, security and operations - GitHub OIDC (no long-lived AWS keys); one account, one environment" vertex="1">
-          <mxGeometry x="20" y="2006" width="2700" height="30" as="geometry" />
+          <mxGeometry x="20" y="2506" width="2700" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="gha" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=none;" value="&lt;b&gt;GitHub Actions&lt;/b&gt;&lt;br&gt;&lt;code&gt;ci.yml&lt;/code&gt;: every push and PR (pytest, ruff, mypy, web tests, terraform validate + test)&lt;br&gt;&lt;code&gt;deploy.yml&lt;/code&gt;: push to &lt;code&gt;main&lt;/code&gt;: Lambda zip (boto3 + durable SDK), agent image, plan + apply, web + &lt;code&gt;config.json&lt;/code&gt; (wsUrl), &lt;code&gt;version.json&lt;/code&gt;; desktop job on macOS + Windows runners" vertex="1">
-          <mxGeometry x="24" y="2050" width="490" height="150" as="geometry" />
+        <mxCell id="gha" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=none;" value="&lt;b&gt;GitHub Actions&lt;/b&gt;&lt;br&gt;&lt;code&gt;ci.yml&lt;/code&gt;: every PR and push to &lt;code&gt;main&lt;/code&gt; checks the parts that changed (pytest, ruff, mypy, web tests, terraform validate + test); the full run nightly at 02:17 UTC&lt;br&gt;&lt;code&gt;deploy.yml&lt;/code&gt;: push to &lt;code&gt;main&lt;/code&gt;: Lambda zip (boto3 + durable SDK), agent image, plan + apply, web + &lt;code&gt;config.json&lt;/code&gt; (wsUrl), &lt;code&gt;version.json&lt;/code&gt;&lt;br&gt;&lt;code&gt;desktop.yml&lt;/code&gt;: after each good deploy, the Mac (.dmg) and Windows (.exe) apps on macOS + Windows runners" vertex="1">
+          <mxGeometry x="24" y="2550" width="490" height="150" as="geometry" />
         </mxCell>
         <mxCell id="oidc" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;fillColor=#DD344C;" value=" " vertex="1">
-          <mxGeometry x="700" y="2082" width="56" height="56" as="geometry" />
+          <mxGeometry x="700" y="2582" width="56" height="56" as="geometry" />
         </mxCell>
         <mxCell id="oidc_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;Deploy role (IAM, GitHub OIDC)&lt;/b&gt;&lt;br&gt;trusts only &lt;code&gt;main&lt;/code&gt; of the repo; &lt;code&gt;CF_DEPLOY_ROLE_ARN&lt;/code&gt;; optional &lt;code&gt;infra/bootstrap&lt;/code&gt;" vertex="1">
-          <mxGeometry x="640" y="2142" width="200" height="100" as="geometry" />
+          <mxGeometry x="640" y="2642" width="200" height="100" as="geometry" />
         </mxCell>
         <mxCell id="tfstate" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;fillColor=#7AA116;" value=" " vertex="1">
-          <mxGeometry x="930" y="2082" width="56" height="56" as="geometry" />
+          <mxGeometry x="930" y="2582" width="56" height="56" as="geometry" />
         </mxCell>
         <mxCell id="tfstate_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;Terraform state (S3)&lt;/b&gt;&lt;br&gt;&lt;code&gt;clip-factory/prod/terraform.tfstate&lt;/code&gt;, lockfile" vertex="1">
-          <mxGeometry x="870" y="2142" width="200" height="90" as="geometry" />
+          <mxGeometry x="870" y="2642" width="200" height="90" as="geometry" />
         </mxCell>
         <mxCell id="roles" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;fillColor=#DD344C;" value=" " vertex="1">
-          <mxGeometry x="1160" y="2082" width="56" height="56" as="geometry" />
+          <mxGeometry x="1160" y="2582" width="56" height="56" as="geometry" />
         </mxCell>
-        <mxCell id="roles_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;Runtime IAM roles&lt;/b&gt;&lt;br&gt;one per Lambda + the agent runtime; least privilege; api, hooks, clip-flow, stats and money reach &lt;code&gt;cf-prod/platforms/*&lt;/code&gt;; &lt;code&gt;cf-prod-campaigns&lt;/code&gt; and &lt;code&gt;cf-prod-autopost&lt;/code&gt; have no secret access" vertex="1">
-          <mxGeometry x="1080" y="2142" width="240" height="100" as="geometry" />
+        <mxCell id="roles_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;Runtime IAM roles&lt;/b&gt;&lt;br&gt;one per Lambda + each agent runtime (Clips Funded&#x27;s are its own, 16); least privilege; api, hooks, clip-flow, stats and money reach &lt;code&gt;cf-prod/platforms/*&lt;/code&gt;; &lt;code&gt;cf-prod-campaigns&lt;/code&gt; and &lt;code&gt;cf-prod-autopost&lt;/code&gt; have no secret access" vertex="1">
+          <mxGeometry x="1080" y="2642" width="240" height="100" as="geometry" />
         </mxCell>
         <mxCell id="apigwrole" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;fillColor=#DD344C;" value=" " vertex="1">
-          <mxGeometry x="1460" y="2082" width="56" height="56" as="geometry" />
+          <mxGeometry x="1460" y="2582" width="56" height="56" as="geometry" />
         </mxCell>
         <mxCell id="apigwrole_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-apigw-cloudwatch&lt;/b&gt;&lt;br&gt;account-level API Gateway log role (REST + WebSocket logs); &lt;code&gt;manage_api_gateway_account&lt;/code&gt;" vertex="1">
-          <mxGeometry x="1380" y="2142" width="240" height="100" as="geometry" />
+          <mxGeometry x="1380" y="2642" width="240" height="100" as="geometry" />
         </mxCell>
         <mxCell id="cw" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch_2;fillColor=#E7157B;" value=" " vertex="1">
-          <mxGeometry x="1780" y="2082" width="56" height="56" as="geometry" />
+          <mxGeometry x="1780" y="2582" width="56" height="56" as="geometry" />
         </mxCell>
         <mxCell id="cw_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;CloudWatch&lt;/b&gt;&lt;br&gt;JSON logs + X-Ray; alarms: Lambda errors, &lt;code&gt;DurableExecutionFailed&lt;/code&gt; / &lt;code&gt;TimedOut&lt;/code&gt;, broadcast iterator age, REST 5xx, help model failures (&lt;code&gt;cf-prod-help-model-failures&lt;/code&gt;)" vertex="1">
-          <mxGeometry x="1680" y="2142" width="280" height="110" as="geometry" />
+          <mxGeometry x="1680" y="2642" width="280" height="110" as="geometry" />
         </mxCell>
         <mxCell id="sns" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sns;fillColor=#E7157B;" value=" " vertex="1">
-          <mxGeometry x="2140" y="2082" width="56" height="56" as="geometry" />
+          <mxGeometry x="2140" y="2582" width="56" height="56" as="geometry" />
         </mxCell>
         <mxCell id="sns_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-alarms (SNS)&lt;/b&gt;&lt;br&gt;emails &lt;code&gt;alarm_email&lt;/code&gt;" vertex="1">
-          <mxGeometry x="2060" y="2142" width="240" height="60" as="geometry" />
+          <mxGeometry x="2060" y="2642" width="240" height="60" as="geometry" />
         </mxCell>
         <mxCell id="e_gha" edge="1" parent="1" source="gha" target="oidc" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=1;exitY=0.4;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="AssumeRole-&lt;br&gt;WithWebIdentity">
           <mxGeometry relative="1" as="geometry" />
@@ -440,9 +440,9 @@
         <mxCell id="e_push" edge="1" parent="1" source="gha" target="ecr" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;dashed=1;exitX=1;exitY=0.85;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="docker push (agent image)">
           <mxGeometry x="-0.3" y="0" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="540" y="2175" />
-              <mxPoint x="540" y="2262" />
-              <mxPoint x="2745" y="2262" />
+              <mxPoint x="540" y="2675" />
+              <mxPoint x="540" y="2762" />
+              <mxPoint x="2745" y="2762" />
               <mxPoint x="2745" y="80" />
               <mxPoint x="2470" y="80" />
             </Array>
@@ -763,6 +763,128 @@
         </mxCell>
         <mxCell id="hw14" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;rounded=0;fontSize=11;" value="&lt;b&gt;14. Auto-posting.&lt;/b&gt; Off until the owner turns it on in Settings › Posting › Auto-posting. An EventBridge rule ticks every hour on the hour; &lt;code&gt;cf-prod-autopost&lt;/code&gt; runs only when his X hours are up, takes the oldest clips in Review (1 to 5 each time), claims the run in one transaction (a retry resumes it, never a second pick) and sends each clip through Upload's own code, so the clip flow posts it to every ready place except TikTok. The test buttons, Practice run now and Private test run, work inline in &lt;code&gt;cf-prod-api&lt;/code&gt; with nothing public." vertex="1">
           <mxGeometry x="2820" y="1470" width="520" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ldr" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.eventbridge;fillColor=#E7157B;" value=" " vertex="1">
+          <mxGeometry x="1930" y="1640" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ldr_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-learn-daily rule (EventBridge)&lt;/b&gt;&lt;br&gt;&lt;code&gt;cron(0 5 * * ? *)&lt;/code&gt;: 05:00 UTC; freezes day-7 numbers and learns from clips that did far better than normal" vertex="1">
+          <mxGeometry x="1840" y="1700" width="240" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e15a" edge="1" parent="1" source="ldr" target="learn" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="&lt;b&gt;15&lt;/b&gt; daily">
+          <mxGeometry x="0" y="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="flr" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.eventbridge;fillColor=#E7157B;" value=" " vertex="1">
+          <mxGeometry x="100" y="1960" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="flr_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-follow-tick rule (EventBridge)&lt;/b&gt;&lt;br&gt;&lt;code&gt;rate(5 minutes)&lt;/code&gt;; never retried (the next tick is 5 min later)" vertex="1">
+          <mxGeometry x="20" y="2020" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="fl" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;fillColor=#ED7100;" value=" " vertex="1">
+          <mxGeometry x="442" y="1960" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="fl_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-follow-tick (Lambda)&lt;/b&gt;&lt;br&gt;&lt;b&gt;15&lt;/b&gt; Follow creators: who is live, names and pictures, webhook subscriptions, finished streams and new uploads (FOLLOW#)" vertex="1">
+          <mxGeometry x="320" y="2020" width="300" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e15b" edge="1" parent="1" source="flr" target="fl" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="&lt;b&gt;15&lt;/b&gt; every 5 min">
+          <mxGeometry x="0" y="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="mnr" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.eventbridge;fillColor=#E7157B;" value=" " vertex="1">
+          <mxGeometry x="842" y="1960" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="mnr_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-money-daily rule (EventBridge)&lt;/b&gt;&lt;br&gt;&lt;code&gt;cron(0 6 * * ? *)&lt;/code&gt;: 06:00 UTC, after the learning run" vertex="1">
+          <mxGeometry x="740" y="2020" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mn" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;fillColor=#ED7100;" value=" " vertex="1">
+          <mxGeometry x="1242" y="1960" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="mn_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-money (Lambda)&lt;/b&gt;&lt;br&gt;&lt;b&gt;15&lt;/b&gt; once a day: each platform&#x27;s account numbers and the money it reports; Get paid and Your bank read-only; never moves money" vertex="1">
+          <mxGeometry x="1130" y="2020" width="270" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e15c" edge="1" parent="1" source="mnr" target="mn" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="&lt;b&gt;15&lt;/b&gt; daily">
+          <mxGeometry x="0" y="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e15d" edge="1" parent="1" source="mn" target="statapis" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" value="&lt;b&gt;15&lt;/b&gt; account numbers + money (read only)">
+          <mxGeometry x="-0.3" y="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2512" y="1988" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cfu" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;arcSize=2;fontSize=11;dashed=1;strokeColor=#6D8764;" value="" vertex="1">
+          <mxGeometry x="16" y="2140" width="2728" height="262" as="geometry" />
+        </mxCell>
+        <mxCell id="cfu_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;rounded=0;fontSize=12;" value="&lt;b&gt;16 Clips Funded&lt;/b&gt;, the second workspace: its own API Lambda, agent runtime, image, durable flow and roles (ADR-76). It posts only to its own accounts, never to Clip Factory&#x27;s. Internal names stay &lt;code&gt;stories&lt;/code&gt; (ADR-85)." vertex="1">
+          <mxGeometry x="330" y="2148" width="2000" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="sapi" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;fillColor=#ED7100;" value=" " vertex="1">
+          <mxGeometry x="442" y="2210" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="sapi_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-stories-api (Lambda)&lt;/b&gt;&lt;br&gt;same zip as cf-prod-api, its own handler and role (&lt;code&gt;cf-prod-fn-stories-api&lt;/code&gt;); the HTTP API sends it &lt;code&gt;/v1/workspaces/*&lt;/code&gt; and &lt;code&gt;/v1/stories-oauth/{platform}/callback&lt;/code&gt;" vertex="1">
+          <mxGeometry x="320" y="2272" width="300" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="srt" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock_agentcore;fillColor=#01A88D;" value=" " vertex="1">
+          <mxGeometry x="830" y="2206" width="80" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="srt_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;AgentCore Runtime cf_prod_story_agent&lt;/b&gt;&lt;br&gt;ARM64 container: writes, draws and renders each story; its own role names only Clips Funded&#x27;s keys, prefix and secrets" vertex="1">
+          <mxGeometry x="740" y="2294" width="270" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="secr" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecr;fillColor=#ED7100;" value=" " vertex="1">
+          <mxGeometry x="1242" y="2210" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="secr_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;stories agent image (ECR)&lt;/b&gt;&lt;br&gt;&lt;code&gt;cf-prod-stories-agent&lt;/code&gt;, built from &lt;code&gt;stories/agent/&lt;/code&gt;" vertex="1">
+          <mxGeometry x="1140" y="2272" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sfl" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;fillColor=#ED7100;" value=" " vertex="1">
+          <mxGeometry x="2042" y="2210" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="sfl_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;cf-prod-story-flow (Lambda DURABLE, alias live)&lt;/b&gt;&lt;br&gt;sends one approved story video to the workspace&#x27;s own accounts; numbers at 1 h, 24 h, 72 h, 7 days; waits when Clip Factory&#x27;s posts need the shared app&#x27;s room" vertex="1">
+          <mxGeometry x="1920" y="2272" width="300" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="srol" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;fillColor=#DD344C;" value=" " vertex="1">
+          <mxGeometry x="1642" y="2210" width="56" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="srol_t" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=top;rounded=0;fontSize=10;" value="&lt;b style=&quot;font-size:11px&quot;&gt;Clips Funded&#x27;s roles (IAM)&lt;/b&gt;&lt;br&gt;its own role per Lambda and runtime; tokens under the workspace&#x27;s own secret prefix" vertex="1">
+          <mxGeometry x="1540" y="2272" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ssoc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=none;" value="&lt;b&gt;Clips Funded&#x27;s own accounts&lt;/b&gt;&lt;br&gt;TikTok @clips.funded (through the Mac) and its own Instagram, Facebook Page and YouTube channel&lt;br&gt;the same-account check runs at connect and before every upload" vertex="1">
+          <mxGeometry x="2442" y="2198" width="290" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="e16a" edge="1" parent="1" source="http" target="sapi" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="&lt;b&gt;16&lt;/b&gt; &lt;code&gt;/v1/workspaces/*&lt;/code&gt;">
+          <mxGeometry x="0.6" y="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="720" y="442" />
+              <mxPoint x="720" y="1935" />
+              <mxPoint x="300" y="1935" />
+              <mxPoint x="300" y="2238" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e16b" edge="1" parent="1" source="sapi" target="srt" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="&lt;b&gt;16&lt;/b&gt; InvokeAgentRuntime">
+          <mxGeometry x="0" y="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e16c" edge="1" parent="1" source="secr" target="srt" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="image">
+          <mxGeometry x="0" y="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e16d" edge="1" parent="1" source="sapi" target="sfl" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="&lt;b&gt;16&lt;/b&gt; start story flow: async, alias &lt;i&gt;live&lt;/i&gt;">
+          <mxGeometry x="0.3" y="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="470" y="2188" />
+              <mxPoint x="2070" y="2188" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e16e" edge="1" parent="1" source="sfl" target="ssoc" style="endArrow=classic;html=1;rounded=0;fontSize=10;labelBackgroundColor=default;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.36;entryDx=0;entryDy=0;" value="&lt;b&gt;16&lt;/b&gt; publish (own tokens only)">
+          <mxGeometry x="0" y="0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2300" y="2238" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="hw15" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;rounded=0;fontSize=11;" value="&lt;b&gt;15. The other schedules.&lt;/b&gt; Beside the stats tick (8) and auto-posting (14), three more EventBridge rules run: &lt;code&gt;cf-prod-follow-tick&lt;/code&gt; every 5 minutes (followed creators), &lt;code&gt;cf-prod-learn-daily&lt;/code&gt; at 05:00 UTC (day-7 numbers into learnings) and &lt;code&gt;cf-prod-money-daily&lt;/code&gt; at 06:00 UTC (each platform&#x27;s reported money). Five rules in all." vertex="1">
+          <mxGeometry x="2820" y="1610" width="520" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="hw16" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;rounded=0;fontSize=11;" value="&lt;b&gt;16. Clips Funded.&lt;/b&gt; The second workspace makes short animated stories. The same HTTP API sends its routes to &lt;code&gt;cf-prod-stories-api&lt;/code&gt;, which starts its own AgentCore runtime and its own durable story flow. Nothing is shared with Clip Factory&#x27;s agent: not the repository, image, role, runtime or sessions. It posts only to its own accounts." vertex="1">
+          <mxGeometry x="2820" y="1730" width="520" height="104" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

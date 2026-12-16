@@ -24,7 +24,7 @@ locals {
   runtime_name = "${replace(var.name, "-", "_")}_story_agent"
   repo_root    = abspath("${path.module}/../../..")
 
-  # §85: Clips Funded's own API Lambda (modules/stories_api names it "<name>-stories-api"). Built from the name, not
+  # §99: Clips Funded's own API Lambda (modules/stories_api names it "<name>-stories-api"). Built from the name, not
   # read from that module, which already reads this one's runtime ARN.
   stories_api_function = "${var.name}-stories-api"
   stories_api_arn      = "arn:aws:lambda:${var.region}:${var.account_id}:function:${local.stories_api_function}"
@@ -269,7 +269,7 @@ resource "aws_iam_role_policy" "agent" {
         Resource  = "*"
         Condition = { StringEquals = { "aws:RequestedRegion" = "eu-west-1" } }
       },
-      # §85: a design task that is done tells Clips Funded's own API Lambda (an asynchronous invoke), so a vehicle that
+      # §99: a design task that is done tells Clips Funded's own API Lambda (an asynchronous invoke), so a vehicle that
       # saves itself is saved at once. That one function only: never Clip Factory's Lambdas or any other.
       { Sid = "SettleDesigns", Action = ["lambda:InvokeFunction"], Resource = [local.stories_api_arn] },
     ], local.video_permissions, local.west_video_permissions) : merge({ Effect = "Allow" }, p)]

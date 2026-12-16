@@ -431,6 +431,7 @@ async def test_a_cut_with_a_take_and_no_voice_changes_only_the_subtitles(
     r = await cut("take", tease=False, take=TAKE)
     assert r.take == TAKE and not r.take_spoken
     assert ",Take,," in cut.ass and "0:00:00.40,0:00:04.40" in cut.ass
+    assert r.take_at == (0.4, 4.4, R.TAKE_BOTTOM) and plain.take_at is None
     assert [a for a in cut.encodes[-1] if "take" not in a] == plain_args  # the same inputs, graph and encode
 
 
@@ -500,9 +501,11 @@ class StubVoice(TakeVoice):
     def __init__(self, tmp: Path, *, works: bool = True, language: str = "en") -> None:
         super().__init__(VoiceConfig("polly", "neural", "Matthew", "eu-west-1", language), client=object())
         self.tmp, self.works, self.said = tmp, works, []
+        self.languages: list[str | None] = []
 
-    async def say(self, text: str, dest: Path) -> Spoken | None:
+    async def say(self, text: str, dest: Path, language: str | None = None) -> Spoken | None:
         self.said.append(text)
+        self.languages.append(language)
         if not self.works:
             return None
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -549,6 +552,7 @@ def take_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, voice: StubVoice
             disclosure=bool(marks and marks.disclosure),
             take=take,
             take_spoken=voice is not None,
+            take_at=(0.4, 4.4, R.TAKE_BOTTOM) if take else None,
         )
 
     w.store.get_settings = get_settings
@@ -585,12 +589,16 @@ async def test_every_clip_gets_its_take_on_screen_out_loud_and_on_the_clip_item(
     assert first["take"] == TAKE and first["voice"].duration == 2.5
     assert sorted(set(voice.said)) == sorted({TAKE, "Watch his left hand the whole time."})
     assert len(voice.said) == 2  # once per take, however often a clip is cut
+    assert set(voice.languages) == {"en-US"}  # the clip's language goes along, so it picks the voice
     by_start = {c["sourceStart"]: c for c in w.store.clips}
     assert by_start[100]["take"] == TAKE and by_start[100]["takeSpoken"] is True
     assert by_start[300]["take"] == "Watch his left hand the whole time."
     # what was cut is kept with the clip, so a run picking up knows it too
     done = w.store.json("render/00/done.json")
     assert done["take"] == TAKE and done["takeSpoken"] is True and done["moment"]["take"] == TAKE
+    # where and when the take is drawn (§94), so Review can draw the owner's own words exactly over it
+    assert by_start[100]["takeShown"] == {"startSec": 0.4, "endSec": 4.4, "bottom": R.TAKE_BOTTOM}
+    assert done["takeAt"] == [0.4, 4.4, R.TAKE_BOTTOM]
 
 
 async def test_the_voice_off_setting_keeps_the_take_as_text(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -608,7 +616,7 @@ async def test_take_off_means_no_take_drawn_spoken_or_stored(tmp_path: Path, mon
     status, _, _ = await w.run()
     assert status == "ready" and w.briefs[0].take is False and voice.said == []
     assert all(c["take"] == "" and c["voice"] is None for c in w.cuts)
-    assert all("take" not in c and "takeSpoken" not in c for c in w.store.clips)
+    assert all("take" not in c and "takeSpoken" not in c and "takeShown" not in c for c in w.store.clips)
 
 
 async def test_a_take_the_model_wrote_is_not_used_when_takes_are_off(

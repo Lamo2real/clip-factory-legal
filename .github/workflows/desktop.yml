@@ -1,8 +1,8 @@
-# Builds and publishes the Mac (.dmg) and Windows (.exe) desktop apps (desktop/, Tauri) and the desktop app's pinned
-# tools after every successful run of deploy.yml on main, and on demand. These were the last jobs of deploy.yml; they
-# are a workflow of their own so a desktop build (slow macOS and Windows runners) never holds deploy.yml's deploy-prod
-# lock: the next merge's release starts as soon as the previous one's smoke test is done. docs/DEPLOYMENT.md, Desktop
-# downloads.
+# Builds and publishes the Mac (.dmg), Windows (.exe) and Linux (.AppImage) desktop apps (desktop/, Tauri) and the
+# desktop app's pinned tools after every successful run of deploy.yml on main, and on demand. These were the last jobs
+# of deploy.yml; they are a workflow of their own so a desktop build (slow macOS and Windows runners) never holds
+# deploy.yml's deploy-prod lock: the next merge's release starts as soon as the previous one's smoke test is done.
+# docs/DEPLOYMENT.md, Desktop downloads.
 #
 # Which deploy: the deploy.yml run that triggered this one (workflow_run, only when it succeeded), or, run by hand
 #   (Actions, desktop, Run workflow, from main), the newest successful deploy of main. Everything is built from that
@@ -40,8 +40,8 @@
 #               fail the run. One job (it was resolve, then desktop-plan), so a release that changes nothing is one
 #               runner wait. Every other job needs desktop-plan and runs only when it enabled the build
 #               (scripts/test-deploy-workflow.sh checks).
-#   desktop, desktop-upload, desktop-manifest - the Mac and Windows apps are rebuilt only when what they are built
-#               from changed or the file is missing, both together. The build job has no OIDC token (it runs npm and
+#   desktop, desktop-upload, desktop-manifest - the Mac, Windows and Linux apps are rebuilt only when what they are
+#               built from changed or the file is missing, all together. The build job has no OIDC token (it runs npm and
 #               cargo) and is the only job given the updater signing key; desktop-upload copies the installer and the
 #               signed update bundle to the web bucket under downloads/, and desktop-manifest rewrites
 #               downloads/manifest.json and downloads/latest.json (what installed apps update from, §12.6). It runs
@@ -93,7 +93,8 @@ jobs:
   # address did); no file or no hash means it was never built or the last build failed. With the signing key set, a
   # target whose update pointer (downloads/updates/<target>.json) is missing is stale too. When any target is stale,
   # every target is rebuilt, so all of them carry the same version (latest.json has one version for every platform);
-  # otherwise none is.
+  # otherwise none is. A target whose last build of this same source failed (desktop-upload's
+  # downloads/updates/<target>.failed mark) is not stale: one failing leg never rebuilds the others on every deploy.
   desktop-plan:
     # Never a fork's pull request (see the top): only a successful push or run by hand of deploy in this repository.
     if: >-
@@ -315,8 +316,10 @@ jobs:
           # The deploy run's number, never this workflow's (see the top): goes up on every deploy, and a re-run keeps
           # it, so a re-built leg matches the others. NSIS needs every part at or below 65535.
           version="1.${RUN_NUMBER}.0"
-          # update: what the build calls the updater bundle (mac) or the signed installer itself (windows), and the
-          # name it gets in the bucket under downloads/updates/<version>/.
+          # update: what the build calls the updater bundle (mac) or the signed installer itself (windows, and the
+          # AppImage on linux), and the name it gets in the bucket under downloads/updates/<version>/.
+          # linux is built on the oldest Ubuntu runner with WebKitGTK 4.1, so the AppImage also runs on older
+          # distributions (an AppImage needs a glibc at least as new as the one it was built with).
           targets='[
             {"target": "mac", "os": "macos-latest", "rust_targets": "aarch64-apple-darwin,x86_64-apple-darwin",
              "args": "--target universal-apple-darwin --bundles app,dmg",
@@ -331,11 +334,18 @@ jobs:
              "update": "src-tauri/target/release/bundle/nsis/*-setup.exe",
              "update_name": "Clip-Factory-Setup.exe", "update_type": "application/vnd.microsoft.portable-executable",
              "platforms": "windows-x86_64",
-             "key": "downloads/Clip-Factory-Setup.exe", "content_type": "application/vnd.microsoft.portable-executable"}
+             "key": "downloads/Clip-Factory-Setup.exe", "content_type": "application/vnd.microsoft.portable-executable"},
+            {"target": "linux", "os": "ubuntu-22.04", "rust_targets": "",
+             "args": "--bundles appimage",
+             "bundle": "src-tauri/target/release/bundle/appimage/*.AppImage",
+             "update": "src-tauri/target/release/bundle/appimage/*.AppImage",
+             "update_name": "Clip-Factory.AppImage", "update_type": "application/vnd.appimage",
+             "platforms": "linux-x86_64",
+             "key": "downloads/Clip-Factory.AppImage", "content_type": "application/vnd.appimage"}
           ]'
           stale=false
           summary=()
-          for i in 0 1; do
+          for i in $(seq 0 $(( $(jq length <<<"$targets") - 1 ))); do
             entry="$(jq -c ".[$i]" <<<"$targets")"
             key="$(jq -r .key <<<"$entry")"
             target="$(jq -r .target <<<"$entry")"
@@ -343,7 +353,17 @@ jobs:
             live="$(jq -r '(. // {})."source-hash" // "missing"' <<<"$meta")"
             # updater=true: this installer was built with the signing key, so its update bundle was already tried.
             tried="$(jq -r '(. // {}).updater // "false"' <<<"$meta")"
-            if [ "$live" != "$source_hash" ]; then
+            # desktop-upload marks a target whose build or upload failed (downloads/updates/<target>.failed, with the
+            # source-hash it tried). Building that same source again would fail the same way and, worse, give every
+            # other app a new version with nothing changed after every deploy: so it is not rebuilt, and says so
+            # loudly (the next change to desktop/, the icon or the address tries again).
+            failed_meta="$(aws s3api head-object --bucket "$WEB_BUCKET" --key "downloads/updates/${target}.failed" \
+              --query Metadata --output json 2>/dev/null || echo null)"
+            failed_try="$(jq -r '(. // {})."source-hash" // "none"' <<<"$failed_meta")"
+            if [ "$live" != "$source_hash" ] && [ "$failed_try" = "$source_hash" ]; then
+              echo "::error::${key} failed to build from this source last time; not rebuilt until desktop/ changes."
+              summary+=("- ${key}: build failed last time, not rebuilt")
+            elif [ "$live" != "$source_hash" ]; then
               stale=true
               if [ "$live" = "missing" ]; then
                 summary+=("- ${key}: not in the bucket yet")
@@ -381,8 +401,9 @@ jobs:
           # "inputs"); the same function is in both jobs (scripts/test-deploy-workflow.sh checks).
           manifest_inputs() {
             local key
-            for key in downloads/Clip-Factory.dmg downloads/Clip-Factory-Setup.exe downloads/updates/mac.json \
-              downloads/updates/windows.json downloads/latest.json; do
+            for key in downloads/Clip-Factory.dmg downloads/Clip-Factory-Setup.exe downloads/Clip-Factory.AppImage \
+              downloads/updates/mac.json downloads/updates/windows.json downloads/updates/linux.json \
+              downloads/latest.json; do
               printf '%s %s\n' "$key" "$(aws s3api head-object --bucket "$WEB_BUCKET" --key "$key" \
                 --query ETag --output text 2>/dev/null || echo missing)"
             done | sha256sum | cut -c1-32
@@ -456,6 +477,16 @@ jobs:
         with:
           workspaces: desktop/src-tauri -> target
           key: ${{ matrix.target }}
+      # Tauri's Linux build needs the web view and GTK libraries (the same list as ci.yml's desktop job), plus
+      # file and xdg-utils for the AppImage bundler. Mac and Windows skip this step.
+      - name: Tauri's Linux build dependencies (web view, GTK)
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev \
+            libjavascriptcoregtk-4.1-dev build-essential pkg-config file xdg-utils
       - run: npm ci
       - name: icons from the web app icon
         run: bash scripts/make-icons.sh
@@ -470,6 +501,8 @@ jobs:
           VERSION: ${{ needs.desktop-plan.outputs.version }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # The AppImage bundler's own tools (linuxdeploy) are AppImages, and the runners have no FUSE.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
           [[ "$VERSION" =~ ^1\.[0-9]+\.0$ ]] || { echo "::error::Unexpected version '${VERSION}'."; exit 1; }
           updater=false
@@ -606,6 +639,25 @@ jobs:
             --metadata "source-hash=${SOURCE_HASH},updater=${UPDATER:-false}" \
             --only-show-errors
           echo "Uploaded ${KEY}."
+      # A build or upload that failed: mark the source it tried (desktop-plan reads the mark), so the next deploy does
+      # not rebuild every app for it. The previous installer stays in place.
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+        if: failure()
+        with:
+          role-to-assume: ${{ vars.CF_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: mark the failed try
+        if: failure()
+        env:
+          WEB_BUCKET: ${{ needs.desktop-plan.outputs.web_bucket }}
+          TARGET: ${{ matrix.target }}
+          SOURCE_HASH: ${{ needs.desktop-plan.outputs.source_hash }}
+        run: |
+          [[ "$SOURCE_HASH" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::Unexpected source hash."; exit 1; }
+          printf '%s\n' "$SOURCE_HASH" | aws s3 cp - "s3://${WEB_BUCKET}/downloads/updates/${TARGET}.failed" \
+            --cache-control "no-cache" --content-type "text/plain" \
+            --metadata "source-hash=${SOURCE_HASH}" --only-show-errors
+          echo "::error::The ${TARGET} build failed; marked, so it is not rebuilt until desktop/ changes."
 
   # The pinned tools of Mac fetches it (docs/CONTRACTS.md §35.4). This job has no OIDC token: it downloads from
   # GitHub releases (never runs what it downloads), checks every sum, and signs the manifest; desktop-tools-upload
@@ -745,8 +797,9 @@ jobs:
           # "inputs"); the same function is in both jobs (scripts/test-deploy-workflow.sh checks).
           manifest_inputs() {
             local key
-            for key in downloads/Clip-Factory.dmg downloads/Clip-Factory-Setup.exe downloads/updates/mac.json \
-              downloads/updates/windows.json downloads/latest.json; do
+            for key in downloads/Clip-Factory.dmg downloads/Clip-Factory-Setup.exe downloads/Clip-Factory.AppImage \
+              downloads/updates/mac.json downloads/updates/windows.json downloads/updates/linux.json \
+              downloads/latest.json; do
               printf '%s %s\n' "$key" "$(aws s3api head-object --bucket "$WEB_BUCKET" --key "$key" \
                 --query ETag --output text 2>/dev/null || echo missing)"
             done | sha256sum | cut -c1-32
@@ -754,7 +807,7 @@ jobs:
           # latest.json: the newest version any target has, with only the targets that have that version (a target
           # whose build failed this time is left out, so it is never offered another target's version).
           pointers='[]'
-          for target in mac windows; do
+          for target in mac windows linux; do
             if pointer="$(aws s3 cp "s3://${WEB_BUCKET}/downloads/updates/${target}.json" - 2>/dev/null)" \
               && jq -e '(.version | test("^1\\.[0-9]+\\.0$")) and (.url | type == "string") and (.signature | length > 0)' \
                 <<<"$pointer" >/dev/null; then
@@ -776,7 +829,8 @@ jobs:
           fi
           version="${latest:-$(jq -r '.version' desktop/src-tauri/tauri.conf.json)}"
           manifest="$(jq -n --arg version "$version" '{version: $version, files: {}}')"
-          for entry in "mac downloads/Clip-Factory.dmg" "windows downloads/Clip-Factory-Setup.exe"; do
+          for entry in "mac downloads/Clip-Factory.dmg" "windows downloads/Clip-Factory-Setup.exe" \
+            "linux downloads/Clip-Factory.AppImage"; do
             read -r name key <<<"$entry"
             size="$(aws s3api head-object --bucket "$WEB_BUCKET" --key "$key" \
               --query ContentLength --output text 2>/dev/null || true)"

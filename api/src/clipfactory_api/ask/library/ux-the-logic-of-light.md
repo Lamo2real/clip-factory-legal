@@ -49,6 +49,7 @@ every lit surface, so one name is right on the page and inside a pane):
 | `--fill-sunk` | `rgb(var(--smoke-deep-rgb) / 0.3)` | The few true wells that are not fields: progress tracks, drop targets |
 | `--tint-leaf` | `linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--smoke-rgb) / 0.35)` | The success tint: leaf over smoke 0.35 (`CHIP_UNDER`) |
 | `--tint-vermilion` | `linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--smoke-rgb) / 0.35)` | The vermilion tint (pills, callouts, the error sound) over smoke 0.35 |
+| `--amber` | `#f6c945` | Warn marks: the days-left ring at 14 days or less (with `--amber-rgb` `246 201 69`) |
 | `--tint-amber` | `linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--smoke-rgb) / 0.35)` | The amber (warn) tint over smoke 0.35 |
 | `--selected` | `rgb(110.63 107.9 103.45 / 0.439)` | The selected pill and the glide: the lighter grey glass (row smoke 0.34 under bone 0.15), light words (§63 G14) |
 | `--fill-field` | `rgb(var(--smoke-deep-rgb) / 0.6)` | Text fields and the link box: a well, one step below its parent |

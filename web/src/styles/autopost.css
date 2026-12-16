@@ -151,6 +151,14 @@
   display: grid;
   gap: var(--s6);
 }
+/* The Private test's "Where does it go?": a quiet text button under its one line; its chevron turns when open. */
+.autopost__private-where {
+  justify-self: start;
+  font-size: var(--fs-small);
+}
+.autopost__private-where[aria-expanded="true"] .act-turn {
+  transform: rotate(180deg);
+}
 /* Review's one quiet line above its actions (§46.2) and Home's hint keep the card's own small type. */
 .autopost-line {
   margin: 0;

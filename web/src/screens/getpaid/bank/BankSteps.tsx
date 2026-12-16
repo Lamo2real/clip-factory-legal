@@ -6,6 +6,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BankStepId, BankView } from "../../../api/types.ts";
 import { Icon } from "../../../components/Icon.tsx";
+import { Marked } from "../../../components/Marked.tsx";
 import { Button } from "../../../components/ui.tsx";
 import { ActGlyph } from "../../../components/ui.tsx";
 import { BANK_GUIDE, EACH_TIME_BEFORE, EACH_TIME_LOOK, bankStepNumber, copyValue, countryName, eachTimeEvery, firstLine, mailtoOf, type BankCopy, type BankStep } from "../../../getpaid/bank.ts";
@@ -339,7 +340,9 @@ export function BankSteps({
           <span className="gstep__num" aria-hidden="true">
             <Icon name="check" size={22} />
           </span>
-          <span className="bank-fold__words">{view.fold}</span>
+          <span className="bank-fold__words">
+            <Marked text={view.fold} bare />
+          </span>
           <Icon name="chevronDown" size={20} className="icon act-turn" />
         </button>
       ) : null}

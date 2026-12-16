@@ -116,6 +116,22 @@ describe("planFor", () => {
     });
   });
 
+  it("offers the AppImage on Linux once the manifest lists it, with the allow-to-run hint", () => {
+    const withLinux = parseManifest({
+      version: "1.42.0",
+      files: { linux: { path: "/downloads/Clip-Factory.AppImage", size: 98_000_000 } },
+    });
+    expect(planFor("linux", withLinux, true, UA.linux)).toMatchObject({
+      kind: "download",
+      os: "linux",
+      label: "Download for Linux",
+      file: { path: "/downloads/Clip-Factory.AppImage", size: 98_000_000 },
+      firstOpenHint: expect.stringContaining("allow it to run as a program"),
+    });
+    // ChromeOS also reports Linux-like agents but never gets the AppImage.
+    expect(planFor("chromeos", withLinux, false, UA.linux)).toEqual({ kind: "browser-steps", os: "chromeos" });
+  });
+
   it("falls back to the browser install when the file is missing (never a dead link)", () => {
     expect(planFor("linux", manifest, true, UA.linux)).toEqual({ kind: "prompt", os: "linux" });
     expect(planFor("mac", { files: {} }, false, UA.mac)).toEqual({ kind: "browser-steps", os: "mac" });

@@ -179,12 +179,15 @@ slowly if the read-back is off. The video goes into TikTok's upload box by its p
 ## Setup (the owner's own steps, on his command)
 
 ```
+cd ~/projects/clip-factory/mac/tiktok-helper
 ./install.sh --no-start
 node "$HOME/Library/Application Support/Clip Factory TikTok/app/src/cli.js" setup
 ./install.sh
 ```
 
-Clip Factory's Settings › Posting › Your Mac posts TikTok shows these same three steps while the Mac has never
+(The `cd` line assumes the repo sits in `~/projects/clip-factory`; anywhere else, type `cd ` and drag the
+`tiktok-helper` folder onto Terminal.) Clip Factory's Settings › Posting › Your Mac posts TikTok shows these same four
+steps, each with its own Copy button, while the Mac has never
 checked in (`MAC_SETUP_STEPS` in `web/src/screens/settings/TikTokMacBranch.tsx`), so that page is never a dead end.
 Change both together.
 

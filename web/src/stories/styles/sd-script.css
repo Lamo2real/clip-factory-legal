@@ -133,7 +133,7 @@
 
 .st-sc-where:focus-visible,
 .st-sc-ask .st-pill:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -219,7 +219,7 @@
 }
 
 .st-sc-tile:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -293,7 +293,7 @@
 }
 
 .st-sc-sofar__sum:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
   border-radius: var(--r7);
 }

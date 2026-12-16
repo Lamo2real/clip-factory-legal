@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
@@ -42,11 +43,21 @@ BAD_SIZE = "Pick a size."
 TOO_MANY = "Up to 4 pictures."
 BAD_LAYER_ID = "Each picture needs its own short id."
 ONE_KIND = "Send the pictures as one list."
+# Your take, edited in Review (§94): the same limits as the model's own take (§55 T1).
+TAKE_WORDS = (4, 16)
+TAKE_MAX = 90
+BAD_TAKE = "Write 4 to 16 words, up to 90 letters, with no # or @."
+TAKE_CAPS = "Write it without all capital letters."
+TAKE_FIXED = "This clip's take can't be changed."
+TAKE_SPOKEN = "A voice already says this take, so it stays as it is."
 
 INTERNAL_OVERLAY_FIELDS = ("startedAt",)
 _SPACES = re.compile(r"\s+")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _LAYER_ID = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
+# The agent's own cleaning of a take (``moments.clean_take``): emoji, their joiners and every control character go.
+_DROP_CATEGORIES = {"So", "Cc", "Cf", "Cs", "Co", "Cn"}
+_EMOJI_PARTS = re.compile("[\ufe00-\ufe0f\u20e3\U0001f3fb-\U0001f3ff\U000e0020-\U000e007f]")
 
 
 def overlay_of(item: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -176,6 +187,64 @@ def timing_part(raw: Any, duration: Any) -> dict[str, float]:
     return {"startSec": start, "endSec": end}
 
 
+# --- Your take, edited in Review (§94) ------------------------------------------------------------------------------
+
+
+def clean_take(text: str) -> str:
+    """A take as it may be drawn: mojibake repaired, no emoji, no control characters, single spaces."""
+    spaced = "".join(" " if c in "\n\r\t" else c for c in _EMOJI_PARTS.sub("", repair(text)))
+    return " ".join("".join(c for c in spaced if unicodedata.category(c) not in _DROP_CATEGORIES).split())
+
+
+def take_text(raw: Any) -> str:
+    """The owner's new take, cleaned and checked with §55 T1's limits: 4 to 16 words, 90 characters at most, no ``#``
+    or ``@``, not all capitals (400 with one plain sentence otherwise)."""
+    if not isinstance(raw, str):
+        raise bad_request(BAD_TAKE)
+    take = clean_take(raw)
+    lo, hi = TAKE_WORDS
+    if not lo <= len(take.split()) <= hi or len(take) > TAKE_MAX or "#" in take or "@" in take:
+        raise bad_request(BAD_TAKE)
+    letters = [c for c in take if c.isalpha()]
+    if len(letters) >= 4 and all(c.isupper() for c in letters):
+        raise bad_request(TAKE_CAPS)
+    return take
+
+
+def take_shown(item: Mapping[str, Any]) -> dict[str, float] | None:
+    """Where and when the clip's own take is drawn (``takeShown``, written by the agent with the clip): ``{startSec,
+    endSec, bottom}``, or None for a clip made before it was kept (its take can't be drawn over)."""
+    raw = item.get("takeShown")
+    if not isinstance(raw, Mapping):
+        return None
+    out: dict[str, float] = {}
+    for name in ("startSec", "endSec", "bottom"):
+        value = raw.get(name)
+        if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) or value < 0:
+            return None
+        out[name] = float(value)
+    return out if out["endSec"] > out["startSec"] else None
+
+
+def take_part(original: str, shown: Mapping[str, float], text: str) -> Item:
+    """``overlay.take``: the new words, the words already in the picture (``was``, which the agent covers exactly) and
+    where and when they show."""
+    return {"text": text, "was": original, **shown}
+
+
+def carried(overlay: Mapping[str, Any]) -> tuple[list[Item] | None, Item | None, Item | None]:
+    """The pictures, text and text timing of the clip's current edit, so a take edit keeps them on (and a §53 single
+    ``logo`` becomes its one layer)."""
+    layers = overlay.get("logos")
+    logos = [dict(x) for x in layers if isinstance(x, Mapping)] if isinstance(layers, list) else None
+    timing = overlay.get("timing") if isinstance(overlay.get("timing"), Mapping) else None
+    single = overlay.get("logo")
+    if not logos and isinstance(single, Mapping):
+        logos = [one_layer(dict(single), dict(timing) if timing else None)]
+    text = overlay.get("text") if isinstance(overlay.get("text"), Mapping) else None
+    return logos or None, dict(text) if text else None, dict(timing) if timing else None
+
+
 # --- what is written -------------------------------------------------------------------------------------------------
 
 
@@ -193,11 +262,12 @@ def working(
     logos: list[Item] | None = None,
     text: Item | None,
     timing: Item | None,
+    take: Item | None = None,
 ) -> Item:
     """The new ``overlay``: the next ``rev``, ``working``, no old error. New edits write ``logos`` only (§54 L3);
-    ``timing`` is the text's time."""
+    ``timing`` is the text's time; ``take`` is the owner's own take drawn over the clip's (§94)."""
     out: Item = {"rev": next_rev(item), "status": "working", "startedAt": now_iso}
-    for name, part in (("logos", logos or None), ("text", text), ("timing", timing)):
+    for name, part in (("logos", logos or None), ("text", text), ("timing", timing), ("take", take)):
         if part is not None:
             out[name] = part
     return out
@@ -217,9 +287,10 @@ def same_overlay(item: Mapping[str, Any]) -> tuple[list[str], db.Condition | Non
 
 def reset_writes(item: Mapping[str, Any]) -> tuple[dict[str, Any], list[str], str | None]:
     """What putting the original back writes: ``(fields to set, fields to remove, the edited file to delete)``.
-    ``videoKey`` goes back to ``origVideoKey``; ``overlay``, ``editKey`` and ``origVideoKey`` are removed."""
+    ``videoKey`` goes back to ``origVideoKey``; ``overlay``, ``editKey``, ``origVideoKey`` and an edited take
+    (``takeEdit``, §94: the original file shows the clip's own take again) are removed."""
     set_fields: dict[str, Any] = {}
-    remove = [name for name in ("overlay", "editKey", "origVideoKey") if name in item]
+    remove = [name for name in ("overlay", "editKey", "origVideoKey", "takeEdit") if name in item]
     original = item.get("origVideoKey")
     if isinstance(original, str) and original:
         set_fields["videoKey"] = original

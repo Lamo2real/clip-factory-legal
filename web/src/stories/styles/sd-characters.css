@@ -39,7 +39,7 @@
 }
 
 .st-s-cast__card:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -423,7 +423,7 @@
 /* "Add a picture" is a label for a hidden file input: the label wears the ring while its input has the keyboard. */
 .st-s-refs__add:has(input:focus-visible) label,
 .st-s-design__pics:has(#st-design-file:focus-visible) label[for="st-design-file"] {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 

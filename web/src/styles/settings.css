@@ -61,7 +61,7 @@
   border-radius: var(--r8);
   color: var(--ink-2);
   font-weight: 600;
-  font-size: 0.94rem;
+  font-size: var(--fs-body);
   text-align: left;
   text-decoration: none;
   transition:
@@ -140,8 +140,8 @@
   display: none;
 }
 .folders__branch {
-  font-weight: 550;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: var(--fs-small);
 }
 
 /* ---------- Breadcrumb and Back ---------- */
@@ -307,7 +307,7 @@
 }
 .find__label {
   font-weight: 700;
-  font-size: 1.02rem;
+  font-size: var(--fs-body);
 }
 .find__box {
   display: flex;
@@ -642,17 +642,17 @@
 }
 .tree-card__name {
   font-family: var(--font-display);
-  font-size: clamp(1.45rem, 1.25rem + 0.8vw, 1.8rem);
+  font-size: var(--fs-h2);
   line-height: 1.08;
 }
 .branch-card__name {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
 }
 .tree-card__line,
 .branch-card__line {
   color: var(--ink-2);
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   /* No single word left alone on the last line: balanced lines (pretty alone still left "background." alone at
      1440 px). These are spans, so base.css's p rule does not reach them. */
   text-wrap: balance;
@@ -714,7 +714,7 @@
   gap: var(--s6) var(--s3);
 }
 .apple__name {
-  font-size: 1.08rem;
+  font-size: var(--fs-h3);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -933,7 +933,7 @@
 .sound-group .apple__name {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(1.45rem, 1.25rem + 0.8vw, 1.85rem);
+  font-size: var(--fs-h2);
   line-height: 1.1;
 }
 .sound-grid {
@@ -1003,7 +1003,7 @@
   overflow-wrap: anywhere;
 }
 .sound-card__feel {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
@@ -1221,7 +1221,7 @@
   min-width: 0;
 }
 .skill-row__title {
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .skill-row__desc {
@@ -1299,17 +1299,17 @@
   min-width: 0;
 }
 .skill-offer__title {
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 .skill-offer.is-small .skill-offer__title {
-  font-size: 0.98rem;
+  font-size: var(--fs-body);
 }
 .skill-offer__meanwhile,
 .skill-offer__label {
   color: var(--ink-3);
-  font-size: 0.92rem;
+  font-size: var(--fs-small);
 }
 .skill-offer__actions {
   display: flex;
@@ -1332,10 +1332,10 @@
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   color: var(--ink-3);
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
 }
 .skill-offer__md :is(h2, h3, h4, h5, h6) {
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .skill-offer__new {
@@ -1352,7 +1352,7 @@
   border-radius: var(--r4);
   background: var(--fill);
   color: var(--green-text);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 .skill-offer__md {
@@ -1412,7 +1412,7 @@
   max-width: 720px;
 }
 .skill-when__title {
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   font-weight: 700;
 }
 .skill-files__list {
@@ -1467,7 +1467,7 @@
 .md__h4,
 .md__h5,
 .md__h6 {
-  font-size: 1rem;
+  font-size: var(--fs-body);
 }
 .md__list {
   display: grid;
@@ -1510,7 +1510,7 @@ ol.md__list {
   border-radius: var(--r3);
   background: rgb(var(--smoke-deep-rgb) / 0.86);
   color: var(--ink);
-  font: 0.82rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font: var(--fs-xs)/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1552,7 +1552,7 @@ ol.md__list {
   display: inline-flex;
   align-items: center;
   gap: var(--s3);
-  font-size: 1.02rem;
+  font-size: var(--fs-body);
 }
 .skill-form__num {
   display: grid;
@@ -1563,8 +1563,8 @@ ol.md__list {
   border-radius: 50%;
   color: var(--ink);
   background: var(--selected);
-  font-size: 0.85rem;
-  font-weight: 800;
+  font-size: var(--fs-small);
+  font-weight: 750;
 }
 .skill-form__long {
   min-height: calc(10 * 1.45em + 24px);
@@ -1653,7 +1653,7 @@ ol.md__list {
   border-radius: var(--r1);
 }
 .sheet__title {
-  font-size: 1.2rem;
+  font-size: var(--fs-h3);
   font-weight: 750;
   line-height: 1.3;
 }
@@ -1768,7 +1768,7 @@ ol.md__list {
   font-size: var(--fs-small);
 }
 .money-card__line {
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   font-weight: 600;
 }
 .money-card__fine,
@@ -1825,9 +1825,7 @@ ol.md__list {
   background: var(--fill);
   color: var(--ink-2);
   font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 650;
 }
 .money-goal__line {
   display: flex;
@@ -1995,7 +1993,7 @@ ol.md__list {
   display: grid;
   align-content: center;
   gap: var(--s3);
-  padding: clamp(14px, 2vw, 22px);
+  padding: var(--s1);
   border-radius: var(--r5);
   min-width: 0;
 }
@@ -2045,7 +2043,7 @@ ol.md__list {
   color: var(--ink-2);
 }
 .lesson__text {
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -2165,7 +2163,7 @@ ol.md__list {
   flex: 1 1 220px;
   min-width: 0;
   min-height: 52px;
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
 }
 .follow-add__row > .btn {
   min-height: 52px;
@@ -2177,7 +2175,7 @@ ol.md__list {
 }
 .follow-which__q {
   font-weight: 650;
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   overflow-wrap: anywhere;
 }
 .follow-which__buttons {
@@ -2199,7 +2197,7 @@ ol.md__list {
   color: var(--ink);
   font: inherit;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   transition:
     transform var(--dur-2) var(--ease-move),
     background var(--dur-2),
@@ -2290,7 +2288,7 @@ ol.md__list {
 }
 .follow-ask__q {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   overflow-wrap: anywhere;
 }
 .follow-ask__more {
@@ -2363,7 +2361,7 @@ ol.md__list {
   border-radius: var(--r3);
   background: var(--fill);
   box-shadow: none;
-  font-size: 1rem;
+  font-size: var(--fs-body);
   overflow-wrap: anywhere;
 }
 
@@ -2395,7 +2393,7 @@ ol.md__list {
 }
 .follow-row__name {
   color: var(--ink);
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   font-weight: 750;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -2423,8 +2421,8 @@ ol.md__list {
   min-height: var(--tc);
 }
 .follow-live .pill--vermilion {
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  font-weight: 750;
+  letter-spacing: 0;
 }
 
 .follow-auto {
@@ -2610,7 +2608,7 @@ ol.md__list {
   display: grid;
   align-content: center;
   gap: var(--s2);
-  padding: clamp(14px, 2vw, 22px);
+  padding: var(--s1);
   border-radius: var(--r5);
   min-width: 0;
 }

@@ -3,13 +3,16 @@
 // own steps) is warn, never red; "Can get paid (you said it's done)" has an outline icon and no ✓.
 import type { GetPaidCard } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
+import { Marked } from "../../components/Marked.tsx";
 import { STATUS_ICON } from "../../lib/getPaid.ts";
 
 export function StatusPill({ card }: { card: Pick<GetPaidCard, "status" | "tone" | "pill"> }) {
   return (
     <span className={`gp-pill gp-pill--${card.tone}`} data-status={card.status} data-tone={card.tone}>
       <Icon name={STATUS_ICON[card.status]} size={16} />
-      <span className="gp-pill__text">{card.pill}</span>
+      <span className="gp-pill__text">
+        <Marked text={card.pill} bare />
+      </span>
     </span>
   );
 }

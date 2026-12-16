@@ -164,7 +164,9 @@ describe("the shell", () => {
       "Social accounts",
       "Settings",
     ]);
-    expect(host.querySelector(".st-needs")?.textContent).toContain("Clips Funded's TikTok needs connecting again.");
+    // §96: on the Dashboard Needs you is its first tile, and the shell's bar is not shown a second time.
+    expect(host.querySelector("aside.st-needs")).toBeNull();
+    expect(host.querySelector(".st-tile--needs")?.textContent).toContain("Clips Funded's TikTok needs connecting again.");
     // Vehicles (§45.47): the rail opens the Vehicles address; the phone's tab bar keeps its five pages (Vehicles is in More).
     expect([...host.querySelectorAll<HTMLAnchorElement>(".st-rail a")].find((a) => a.textContent?.includes("Vehicles"))?.getAttribute("href")).toBe("/stories/vehicles");
     expect([...host.querySelectorAll(".st-tabbar .st-tabbar__label, .st-tabbar a")].some((e) => e.textContent?.includes("Vehicles"))).toBe(false);
@@ -237,6 +239,45 @@ describe("the shell", () => {
     fake.listWorkspaces = vi.fn(async () => [CLIPS]);
     await mount();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("Clips Funded is not ready yet");
+  });
+
+  it("shows the Needs you bar on the other pages, never on the Dashboard (§96)", async () => {
+    await act(async () =>
+      root.render(
+        <ToastProvider>
+          <StoriesApp page={{ name: "ideas" }} />
+        </ToastProvider>,
+      ),
+    );
+    await flush();
+    await flush();
+    expect(host.querySelector("aside.st-needs")?.textContent).toContain("Clips Funded's TikTok needs connecting again.");
+  });
+
+  it("More is a modal sheet: focus goes in, Tab stays inside, Escape closes it and focus goes back (§96)", async () => {
+    await mount();
+    const more = host.querySelector<HTMLButtonElement>('.st-tabbar button[aria-label="More pages"]')!;
+    await act(async () => more.click());
+    const sheet = host.querySelector<HTMLElement>("#st-more")!;
+    expect(sheet.getAttribute("role")).toBe("dialog");
+    expect(sheet.getAttribute("aria-modal")).toBe("true");
+    const items = [...sheet.querySelectorAll<HTMLElement>(".st-more__item")];
+    expect(items.length).toBeGreaterThan(1);
+    expect(document.activeElement).toBe(items[0]);
+    // jsdom draws no boxes: trapTab keeps the one that has focus, so make every row count as shown.
+    for (const el of items) el.getClientRects = () => [{}] as unknown as DOMRectList;
+    items.at(-1)!.focus();
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => {
+      items.at(-1)!.dispatchEvent(tab);
+    });
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(items[0]);
+    act(() => {
+      items[0]!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    expect(host.querySelector("#st-more")).toBeNull();
+    expect(document.activeElement).toBe(more);
   });
 
   it("gives the page title and the theme colour back to Lamo Clips when it leaves", async () => {

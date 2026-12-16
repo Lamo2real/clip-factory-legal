@@ -60,7 +60,7 @@
 }
 
 .st-ref-link__input:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   background: var(--st-fill-well-hover);
   box-shadow: var(--st-focus-ring);
 }

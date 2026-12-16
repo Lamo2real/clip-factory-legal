@@ -122,8 +122,12 @@
   box-shadow: var(--st-depth-1), var(--st-glow-behind);
 }
 
-:is(.st-pick__opt, .st-tabs__tab):focus-visible {
-  outline: none;
+/* The keyboard ring, on the chosen option too: the has-glide rules above take the chosen one's own shadow away (the
+   glide is its cream), so the ring names the chosen state as well, or a Tab onto it would show nothing. The
+   transparent outline shows in high-contrast mode, where shadows are not drawn. */
+:is(.st-pick__opt, .st-tabs__tab):focus-visible,
+.has-glide > :is(.st-pick__opt, .st-tabs__tab).is-on:focus-visible {
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 

@@ -77,8 +77,9 @@
   stroke: var(--ink);
   stroke-width: 1.5;
 }
+/* Where every line starts: the lines' own ink (one colour for the lines and their start, no extra green). */
 .perf-dot--origin {
-  fill: var(--green-leaf);
+  fill: var(--line);
 }
 
 /* Draw-in, once per visit (§16.8, MOTION-SPEC): the lines lead. Each grows from the video, 80 ms after the one before

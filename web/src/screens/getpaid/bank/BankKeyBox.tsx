@@ -190,7 +190,7 @@ export function BankKeyBox({
               onDragLeave={() => setOver(false)}
               onDrop={drop}
             >
-              <Icon name="upload" size={26} />
+              <Icon name="upload" size={28} />
               <p className="upload-box__text">{upload.label}</p>
               <input
                 ref={file}

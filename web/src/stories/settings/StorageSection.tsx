@@ -8,7 +8,7 @@
 // old versions are kept, Clean up now (applies those choices at once), how YouTube posts are filed (§45.16.7), and
 // this device's own sounds and motion for Lamo Stories (cf.stories.prefs, apart from Clip Factory's).
 import { useEffect, useState } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { useLoad } from "../../lib/hooks.ts";
 import { SoundEngine } from "../../lib/sound.ts";

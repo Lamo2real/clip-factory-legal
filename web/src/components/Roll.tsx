@@ -2,7 +2,7 @@
 // (the number grew) or down (it shrank) to its new value. The first number is just shown, never rolled. Under
 // reduced motion (the setting or the system) the number is swapped with no roll. At rest the markup is the plain
 // text alone; while rolling, screen readers get only the final number (the digits are aria-hidden).
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { prefersReducedMotion } from "../lib/prefs.ts";
 
 /** One roll, start to end. `--roll-dur` in styles/roll.css says the same (test/roll.test.tsx). */
@@ -12,13 +12,59 @@ export const ROLL_POP_MS = 240;
 
 export type RollDir = "up" | "down";
 
+const isDigit = (c: string | undefined): c is string => c !== undefined && c >= "0" && c <= "9";
+
+/**
+ * Tabular digits by box (styles/roll.css): the owner's faces (Fugaz One, Fraunces) have no tabular figures, so
+ * `tabular-nums` does nothing in them. Each digit sits in its own box `--digit-w` wide (the widest digit of the face),
+ * centred, so "1" and "8" take the same room and a number that changes never nudges what is beside it. The text
+ * itself is unchanged (textContent is still "26.8K").
+ */
+export function boxDigits(text: string): ReactNode[] {
+  return [...text].map((c, i) => (isDigit(c) ? <span key={i} className="dg">{c}</span> : c));
+}
+
+/**
+ * What a counting number lacks to be as wide as where it ends: the missing digits (boxes) and the missing other
+ * characters (the "," of "1,234"), drawn as empty space after it. No text of their own: textContent stays the number.
+ */
+export function ghostsFor(now: string, final: string): { digits: number; chars: string[] } {
+  const digitsIn = (s: string) => [...s].filter(isDigit).length;
+  const left = [...now].filter((c) => !isDigit(c));
+  const chars: string[] = [];
+  for (const c of [...final].filter((c) => !isDigit(c))) {
+    const k = left.indexOf(c);
+    if (k >= 0) left.splice(k, 1);
+    else chars.push(c);
+  }
+  return { digits: Math.max(0, digitsIn(final) - digitsIn(now)), chars };
+}
+
+/** A count-up (lib/countUp.ts) held at its final width from the first frame: boxed digits, then the ghosts. */
+export function CountFixed({ now, final }: { now: string; final: string }) {
+  const g = ghostsFor(now, final);
+  return (
+    <span className="count-fixed">
+      {boxDigits(now)}
+      {g.digits || g.chars.length ? (
+        <span className="count-fixed__ghost" aria-hidden="true">
+          {Array.from({ length: g.digits }, (_, i) => (
+            <span key={`d${i}`} className="dg" data-c="0" />
+          ))}
+          {g.chars.map((c, i) => (
+            <span key={`c${i}`} data-c={c} />
+          ))}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export type RollCell =
   /** A character that stays put: a digit that did not change, or ".", ",", "K", "$". */
   | { kind: "still"; char: string }
   /** A digit on the move: `digits` is the strip from top to bottom, and it ends on the new digit. */
   | { kind: "roll"; digits: string[] };
-
-const isDigit = (c: string | undefined): c is string => c !== undefined && c >= "0" && c <= "9";
 
 /**
  * The cells of one roll, lined up from the right (so "9.9K" to "10K" keeps the K still). A digit rolls through
@@ -79,7 +125,7 @@ export function Roll({ n, text, pop = false }: { n: number | null | undefined; t
   }, [popping]);
 
   const popClass = popping ? " roll--pop" : "";
-  if (!rolling) return <span className={`roll${popClass}`}>{text}</span>;
+  if (!rolling) return <span className={`roll${popClass}`}>{boxDigits(text)}</span>;
 
   return (
     <span className={`roll is-rolling${popClass}`} data-roll={rolling.dir}>
@@ -87,7 +133,9 @@ export function Roll({ n, text, pop = false }: { n: number | null | undefined; t
       <span className="roll__row" aria-hidden="true">
         {rollCells(rolling.from, text, rolling.dir).map((cell, i) =>
           cell.kind === "still" ? (
-            <span key={i}>{cell.char}</span>
+            <span key={i} className={isDigit(cell.char) ? "dg" : undefined}>
+              {cell.char}
+            </span>
           ) : (
             <span key={`${rolling.id}-${i}`} className="roll__col">
               <span className="roll__strip" style={{ "--roll-end": `${(-100 * (cell.digits.length - 1)) / cell.digits.length}%` } as CSSProperties}>

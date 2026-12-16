@@ -402,7 +402,7 @@ describe("round 3 on the Social accounts page (§45.34)", () => {
     expect(note()).toBe("");
     await click(button(await cardOf("youtube"), "Disconnect"));
     await click(button(card("youtube"), "Yes, disconnect"));
-    expect(note()).toContain("To remove Clip Factory from this account completely, remove the app in the account's own settings.");
+    expect(note()).toContain("The account may still list Clip Factory's app, which Clips Funded borrows.");
   });
 
   it("says a reason code in words on a connected account too, when the server sent no warning", async () => {

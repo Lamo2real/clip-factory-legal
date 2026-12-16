@@ -19,6 +19,7 @@ from . import (
     logos,
     macfetch,
     money,
+    numbers,
     performance,
     push,
     refvideos,
@@ -27,6 +28,7 @@ from . import (
     system,
     tiktok_mac,
     viral,
+    waiting,
     weeks,
 )
 
@@ -54,6 +56,8 @@ ROUTES: list[Route] = [
     route("PUT", "/v1/clips/{clipId}/cr", clips.put_cr),
     route("PUT", "/v1/clips/{clipId}/overlay", clips.put_overlay),
     route("DELETE", "/v1/clips/{clipId}/overlay", clips.delete_overlay),
+    # §94: the owner's own words for the clip's take, drawn over the clip's own.
+    route("PATCH", "/v1/clips/{clipId}/take", clips.patch_take),
     route("GET", "/v1/clips/{clipId}/similar", clips.similar),
     route("POST", "/v1/clips/{clipId}/confirm", clips.confirm),
     route("POST", "/v1/clips/{clipId}/decline", clips.decline),
@@ -118,6 +122,9 @@ ROUTES: list[Route] = [
     route("PUT", "/v1/setup/{platform}/keys", setup.put_keys),
     route("DELETE", "/v1/setup/{platform}/keys", setup.delete_keys),
     route("POST", "/v1/setup/{platform}/check", setup.check),
+    # §17.6 P2-1: Post the waiting clips (the tap on the platform's When it's done card).
+    route("GET", "/v1/setup/{platform}/waiting", waiting.get_waiting),
+    route("POST", "/v1/setup/{platform}/waiting", waiting.post_waiting),
     route("GET", "/v1/posts", system.list_posts),
     route("GET", "/v1/insights", system.insights),
     route("GET", "/v1/insights/recent", system.recent),
@@ -170,6 +177,8 @@ ROUTES: list[Route] = [
     route("GET", "/v1/getpaid/{place}", getpaid.get_place),
     # §43: follower counts, read from the snapshots the daily money run already stores.
     route("GET", "/v1/followers", followers.get_followers),
+    # §91: the best hour per app and the weekly totals, written by the daily run.
+    route("GET", "/v1/numbers", numbers.get_numbers),
     route("GET", "/v1/weeks/{week}", weeks.get_week),
     route("PUT", "/v1/weeks/{week}/best", weeks.put_best),
     # §46: Auto-posting. Its status, and a Practice or Private test run now (inline, at most one a minute).

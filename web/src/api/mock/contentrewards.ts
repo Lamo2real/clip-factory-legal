@@ -1198,7 +1198,7 @@ export function crMockApi({ store, setup, publish, finder, catalog, macOn }: CrM
     async crOverview() {
       await wait();
       guard();
-      if (readFlag("cf-mock-cr-overview") === "500") throw new ApiError(500, "internal", "Something went wrong on our side. Try again in a moment.");
+      if (readFlag("cf-mock-cr-overview") === "500") throw new ApiError(500, "internal", "Something went wrong in Clip Factory. Try again in a moment.");
       return overview();
     },
     async crConnect(port) {

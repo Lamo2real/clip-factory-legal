@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent } fro
 import { api } from "../../api/index.ts";
 import { Cover } from "../../components/Cover.tsx";
 import { MEDIA_FRESH_MS } from "../../lib/media.ts";
-import type { Clip, Job, Platform } from "../../api/types.ts";
+import type { Clip, Job, LastFive, Platform } from "../../api/types.ts";
+import { LastFiveDots } from "../../components/LastFiveDots.tsx";
 import { useSessionIfAny } from "../../app/session.tsx";
 import { DrawIcon } from "../../components/Icon.tsx";
 import { Roll } from "../../components/Roll.tsx";
@@ -71,7 +72,12 @@ export function Home() {
   // worked out again at most every 30 seconds, and once more after the last of a burst (§78).
   const reloadViews = useThrottled(() => void numbers.reload(), VIEWS_EVERY_MS);
   const data: HomeData | null = lists.data
-    ? { ...lists.data, views: numbers.data?.views ?? null, postsChecked: numbers.data?.postsChecked ?? 0 }
+    ? {
+        ...lists.data,
+        views: numbers.data?.views ?? null,
+        postsChecked: numbers.data?.postsChecked ?? 0,
+        lastFive: numbers.data?.lastFive ?? [],
+      }
     : null;
   // Back to the app after a long while: the cover links (an hour) have expired, so load Home again (§71).
   useEffect(() => {
@@ -193,6 +199,7 @@ export function Home() {
         <Stat
           views={numbers.data?.views ?? null}
           posts={numbers.data?.postsChecked ?? 0}
+          dots={numbers.data?.lastFive ?? []}
           unavailable={numbers.data !== null && numbers.data.views === null}
           waiting={numbers.data === null}
         />
@@ -431,18 +438,26 @@ function ClipTeaser({ clip, arriving = false, fresh = "", i = 0 }: { clip: Clip;
   );
 }
 
-function Stat({ views, posts, unavailable, waiting }: { views: number | null; posts: number; unavailable: boolean; waiting: boolean }) {
+function Stat({
+  views,
+  posts,
+  dots,
+  unavailable,
+  waiting,
+}: {
+  views: number | null;
+  posts: number;
+  dots: LastFive[];
+  unavailable: boolean;
+  waiting: boolean;
+}) {
   const fit = useFitLine<HTMLSpanElement>();
   return (
     <div className="stat glass">
       <span className="stat__value" ref={fit}>
         <Roll n={views} text={views === null ? "–" : count(views)} />
       </span>
-      <span className="stat__dots" aria-hidden="true">
-        {Array.from({ length: 5 }, (_, i) => (
-          <span key={i} />
-        ))}
-      </span>
+      <LastFiveDots dots={dots} />
       <span className="stat__label">views in the last 48 hours</span>
       <span className="stat__sub">
         {waiting ? (

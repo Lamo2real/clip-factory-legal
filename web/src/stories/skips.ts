@@ -5,7 +5,7 @@
 // in the setup, which Clips Funded's nav counts as Settings. Connected wins: the API drops the skip on its next read.
 // Clip Factory's skips (its Settings.setupSkipped) are its own: nothing here reads or writes them.
 import { useRef, useState } from "react";
-import { friendlyMessage } from "../api/errors.ts";
+import { friendlyMessage } from "./api/errors.ts";
 import { useToast } from "../components/Toasts.tsx";
 import { storiesApi } from "./api/client.ts";
 import type { Onboarding, OnboardStep, Platform } from "./api/types.ts";

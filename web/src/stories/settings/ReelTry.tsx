@@ -7,7 +7,7 @@
 // then shows how it went: it worked (ready for cut-aways), or Amazon Bedrock's own sentence, or what is still missing
 // (the storage in the US, Oregon). Nothing switches to another maker.
 import { useEffect, useRef, useState } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { usePoll } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";

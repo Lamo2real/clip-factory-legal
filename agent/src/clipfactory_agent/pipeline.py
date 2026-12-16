@@ -288,6 +288,20 @@ def count(n: int, word: str) -> str:
     return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
+def shortfall(found: int, target: tuple[int, int]) -> int | None:
+    """BR-04 AC2: a job that found fewer clips than the owner's minimum says so plainly. The job's public
+    ``shortOf``: how many clips short of the minimum (found 3 of 5 is ``2``, the number the web's ``JobShortNote``
+    reads, CONTRACTS §85 T6), or None when the job made at least the minimum (or nothing at all: a job with no clips
+    fails with its own sentence)."""
+    wanted = target[0]
+    return wanted - found if 0 < found < wanted else None
+
+
+def short_line(found: int) -> str:
+    """The plain sentence the select and finalize steps add when a video had fewer good moments than wanted."""
+    return f"This video only had {count(found, 'good moment')}."
+
+
 def prep_deadline(seconds: float) -> float:
     """How long the watch step waits for the picture, counted from when its preparation started: the same limit the
     decode itself has (picture.time_limit), so neither cuts the other short."""
@@ -1885,7 +1899,7 @@ class Pipeline:
             st.chosen, st.spares = saved
             st.moments_reused = True
             log("info", "select.reused", job=st.job_id, chosen=len(st.chosen), spares=len(st.spares))
-            return f"Used the {count(len(st.chosen), 'moment')} picked last time."
+            return self._with_shortfall(st, f"Used the {count(len(st.chosen), 'moment')} picked last time.")
         if st.remake is not None:
             return await self._select_copy(st)
         # The check that used to end the transcribe step: almost no words is only the end when the picture has
@@ -1911,7 +1925,20 @@ class Pipeline:
             return await self._select_follow_up(st)
         await self._after_select(st)
         log("info", "select.picked", job=st.job_id, chosen=len(st.chosen), spares=len(st.spares))
+        if self._short_of(st, len(st.chosen)) is not None:
+            return short_line(len(st.chosen))
         return f"Picked {count(len(st.chosen), 'moment')}."
+
+    def _short_of(self, st: JobState, found: int) -> int | None:
+        """``shortfall`` for a normal job. A campaign copy and a follow-up make the one clip they were asked for, so
+        they are never short."""
+        if st.remake is not None or st.follow_up is not None:
+            return None
+        return shortfall(found, st.clip_target)
+
+    def _with_shortfall(self, st: JobState, line: str, found: int | None = None) -> str:
+        n = len(st.chosen) if found is None else found
+        return f"{line} {short_line(n)}" if self._short_of(st, n) is not None else line
 
     async def _select_follow_up(self, st: JobState) -> str:
         """A follow-up of a hit (§77): one new moment like the hit that reuses no part already cut; when none is good
@@ -2403,7 +2430,7 @@ class Pipeline:
         else:
             name = hashlib.sha256(take.encode()).hexdigest()[:16]
             try:
-                spoken = await self.voice.say(take, st.workdir / "voice" / f"{name}.mp3")
+                spoken = await self.voice.say(take, st.workdir / "voice" / f"{name}.mp3", language=str(language))
             except (JobCanceled, asyncio.CancelledError):
                 raise
             except Exception as e:  # ``say`` never raises; this is the belt to its braces
@@ -2435,6 +2462,7 @@ class Pipeline:
                 **({"disclosure": True} if r.disclosure else {}),
                 **({"take": r.take} if r.take else {}),
                 **({"takeSpoken": True} if r.take_spoken else {}),
+                **({"takeAt": list(r.take_at)} if r.take_at else {}),
                 **({"split": True} if r.split else {}),
             }
             await self.store.upload(r.video, self._render_key(st, c.index, "clip.mp4", folder), "video/mp4")
@@ -2475,6 +2503,7 @@ class Pipeline:
                 disclosure=bool(done.get("disclosure")),
                 take=str(done.get("take") or ""),
                 take_spoken=bool(done.get("takeSpoken")),
+                take_at=_take_at(done.get("takeAt")),
                 split=bool(done.get("split")),
             )
         except (JobCanceled, asyncio.CancelledError):
@@ -3140,7 +3169,30 @@ class Pipeline:
                 raise
             log("info", "finalize.clip_saved", job=st.job_id, index=c.index)
             tr.report(k / len(pairs))
-        return f"{count(len(st.candidates), 'clip')} ready for review."
+        found = len(st.candidates)
+        await self._save_shortfall(st, found)
+        return self._with_shortfall(st, f"{count(found, 'clip')} ready for review.", found)
+
+    async def _save_shortfall(self, st: JobState, found: int) -> None:
+        """BR-04 AC2: the job's public ``shortOf`` says plainly that the video had fewer good moments than wanted (a
+        new field, only added). A run that is no longer short drops what an earlier run wrote. The note is an extra:
+        a failed write is logged and the clips stand (only a newer run owning the job stops this one)."""
+        short = self._short_of(st, found)
+        if short is None and "shortOf" not in st.job:
+            return
+        try:
+            await self.store.update_job(
+                st.user_id,
+                st.job_id,
+                {"shortOf": short} if short is not None else {},
+                unless_canceled=True,
+                session_id=st.session_id,
+                remove=() if short is not None else ("shortOf",),
+            )
+        except JobSuperseded:
+            raise
+        except Exception as e:
+            log("warn", "finalize.shortfall_failed", job=st.job_id, error=type(e).__name__)
 
     async def _put_vectors(self, st: JobState, items: list[dict[str, Any]]) -> None:
         """One PutVectors for the new clips (status ``review``), before any of their Clip items exists. A failure is
@@ -3196,6 +3248,15 @@ def spoken_fields(captions: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _take_at(raw: Any) -> tuple[float, float, int] | None:
+    """A saved clip's ``takeAt`` ``[start, end, bottom]`` (§94), or None (none saved, or not three numbers)."""
+    if not isinstance(raw, list | tuple) or len(raw) != 3:
+        return None
+    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in raw):
+        return None
+    return float(raw[0]), float(raw[1]), int(raw[2])
+
+
 def clip_item(
     st: JobState, c: Candidate, clip_id: str, rank: int, prefix: str, platform: str, url: str
 ) -> dict[str, Any]:
@@ -3233,6 +3294,10 @@ def clip_item(
         item["take"] = r.take
         if r.take_spoken:
             item["takeSpoken"] = True
+        if r.take_at:
+            # Where and when the take is drawn (§94): Review draws the owner's own words exactly over it.
+            start, end, bottom = r.take_at
+            item["takeShown"] = {"startSec": start, "endSec": end, "bottom": bottom}
     if r.split:
         item["splitScreen"] = True  # public: the clip was cut as split screen (§75)
     if m.picked_for:

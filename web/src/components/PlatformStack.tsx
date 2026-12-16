@@ -182,7 +182,7 @@ export function PlatformStack({
           {perf.url ? (
             <a className="pstack__open text-link" href={perf.url} target="_blank" rel="noopener noreferrer">
               Open on {name}
-              <Icon name="external" size={15} />
+              <Icon name="external" size={16} />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           ) : null}

@@ -195,7 +195,7 @@
   box-shadow: var(--st-sheen-cream), var(--st-depth-1);
 }
 .st-steps__item:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 /* The step's dot: its number in a well, a mint tick when done, the orange dot on the current one. */
@@ -258,7 +258,7 @@
   padding: var(--s1);
 }
 .st-setup__panel:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring), var(--st-sheen), var(--st-depth-1);
 }
 .st-setup__count {

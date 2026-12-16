@@ -29,7 +29,7 @@ export type Route =
   | { name: "settings"; tree: string | null; branch: string | null; platform?: Platform }
   /**
    * A skill under Settings › Clip making › Skills (§18.7): writing a new one, reading one, or changing one.
-   * `skillId` null with mode "read" is an address that cannot be a skill ("We could not find that skill").
+   * `skillId` null with mode "read" is an address that cannot be a skill ("That skill isn't here").
    */
   | { name: "skill"; mode: "new" | "read" | "edit"; skillId: string | null }
   /** Mock mode only: the pretend consent page Connect goes to (§17.10). */

@@ -66,12 +66,23 @@ _HOSTS = {
     "clips.twitch.tv": "twitch",
     "kick.com": "kick",
     "m.kick.com": "kick",
+    # More sources (ROADMAP Later): one video post on X, Instagram or TikTok; the agent reads it with yt-dlp.
+    "x.com": "x",
+    "mobile.x.com": "x",
+    "twitter.com": "x",
+    "mobile.twitter.com": "x",
+    "instagram.com": "instagram",
+    "tiktok.com": "tiktok",
+    "m.tiktok.com": "tiktok",
+    "vm.tiktok.com": "tiktok",
+    "vt.tiktok.com": "tiktok",
 }
 MAX_URL = 2048
 
 
 def link_platform(url: str) -> tuple[str, str]:
-    """Returns (platform, normalised https URL) for a YouTube, Twitch or Kick link, or raises ``bad_request``."""
+    """Returns (platform, normalised https URL) for a YouTube, Twitch, Kick, X, Instagram or TikTok link, or raises
+    ``bad_request``."""
     if len(url) > MAX_URL:
         raise bad_request("That link is too long.")
     candidate = url.strip()
@@ -88,7 +99,7 @@ def link_platform(url: str) -> tuple[str, str]:
     bare = host.removeprefix("www.")
     platform = _HOSTS.get(bare)
     if platform is None:
-        raise bad_request("Paste a YouTube, Twitch or Kick link.")
+        raise bad_request("Paste a YouTube, Twitch, Kick, TikTok, Instagram or X link.")
     if parts.path.strip("/") == "" and not parts.query:
         raise bad_request("That link does not point to a video or channel.")
     return platform, urlunsplit(("https", host, parts.path, parts.query, ""))

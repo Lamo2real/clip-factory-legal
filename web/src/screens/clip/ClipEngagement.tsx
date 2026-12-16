@@ -8,7 +8,7 @@ import { Roll } from "../../components/Roll.tsx";
 import { Segmented } from "../../components/ui.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { compact, full } from "../../lib/metrics.ts";
-import { engagedPlatforms, engagement, formatRate, mss, statusWord, watchView, type EngFilter, type EngParts, type WatchView } from "../../lib/engagement.ts";
+import { engagedPlatforms, engagement, formatRate, mss, nearestPoint, statusWord, watchView, type EngFilter, type EngParts, type WatchView } from "../../lib/engagement.ts";
 import { calmNow, DRAW_TOKENS, useDrawIn } from "../../lib/drawIn.tsx";
 import { prefersReducedMotion, usePrefs } from "../../lib/prefs.ts";
 
@@ -143,6 +143,17 @@ function WatchPlot({ watch, durationSec, animate }: { watch: WatchView; duration
   const top = (v: number) => `${(y(v) / H) * 100}%`;
   const drop = watch.drop;
   const markers = watch.markers;
+  // The crosshair (a pointer, a tap or the arrow keys): one point of the curve, its time and how many still watch.
+  const [at, setAt] = useState<number | null>(null);
+  const pts = watch.curve;
+  const hit = at !== null ? pts[at] : undefined;
+  const tip = hit ? `${mss((hit[0] / 100) * durationSec)} · ${Math.round(hit[1])}% still watching` : "";
+  function pick(clientX: number) {
+    const el = box.current?.querySelector<HTMLElement>(".perf-eng__plot");
+    if (!el || !pts.length) return;
+    const r = el.getBoundingClientRect();
+    setAt(nearestPoint(pts, ((clientX - r.left) / Math.max(1, r.width)) * 100));
+  }
   return (
     <>
       <div ref={box} className={`perf-eng__graph${draw ? " is-draw" : ""}`}>
@@ -151,7 +162,28 @@ function WatchPlot({ watch, durationSec, animate }: { watch: WatchView; duration
           <span>{Math.round(H / 2)}%</span>
           <span>0%</span>
         </div>
-        <div className="perf-eng__plot">
+        <div
+          className="perf-eng__plot"
+          tabIndex={pts.length ? 0 : undefined}
+          role="group"
+          aria-label="How long people watch. Use the left and right arrow keys to read each point."
+          onPointerMove={(e) => pick(e.clientX)}
+          onPointerDown={(e) => pick(e.clientX)}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") setAt(null);
+          }}
+          onBlur={() => setAt(null)}
+          onKeyDown={(e) => {
+            if (!pts.length) return;
+            const last = pts.length - 1;
+            const now = at ?? 0;
+            const next =
+              e.key === "ArrowLeft" ? Math.max(0, now - (at === null ? 0 : 1)) : e.key === "ArrowRight" ? Math.min(last, now + (at === null ? 0 : 1)) : e.key === "Home" ? 0 : e.key === "End" ? last : null;
+            if (next === null) return;
+            e.preventDefault();
+            setAt(next);
+          }}
+        >
           <svg ref={svg} className="perf-eng__svg" viewBox={`0 0 ${W} ${PH}`} preserveAspectRatio="none" role="img" aria-label={watch.summary || "How long people watch"}>
             {area ? <path className="perf-eng__area" d={area} /> : null}
             {line ? <path className="perf-eng__line-path" d={line} vectorEffect={size ? undefined : "non-scaling-stroke"} /> : null}
@@ -171,12 +203,24 @@ function WatchPlot({ watch, durationSec, animate }: { watch: WatchView; duration
               </span>
             </>
           ) : null}
+          {hit ? (
+            <>
+              <span className="perf-eng__cross" style={{ left: inside(hit[0], 1) }} aria-hidden="true" />
+              <span className="perf-eng__dot is-cross" style={{ left: inside(hit[0], 5), top: top(hit[1]) }} aria-hidden="true" />
+              <span className="perf-eng__tip" data-align={hit[0] < 30 ? "start" : hit[0] > 70 ? "end" : "mid"} style={{ left: inside(hit[0], 1) }} aria-hidden="true">
+                {tip}
+              </span>
+            </>
+          ) : null}
         </div>
         <div className="perf-eng__xaxis" aria-hidden="true">
           <span>0:00</span>
           <span>{mss(durationSec)}</span>
         </div>
       </div>
+      <p className="sr-only" aria-live="polite">
+        {tip}
+      </p>
       {markers.length ? (
         <ul className="perf-eng__keys" aria-label="What each app shares">
           {markers.map((mk, i) => (

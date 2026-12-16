@@ -1,4 +1,4 @@
-"""§85: when a design task is done, Clips Funded's agent tells its own API Lambda, and the job is settled at once.
+"""§99: when a design task is done, Clips Funded's agent tells its own API Lambda, and the job is settled at once.
 
 ``{"settleDesign": {userId, workspaceId, taskId}}`` straight to ``cf-prod-stories-api`` (never through API Gateway):
 the draft on that task is settled exactly as a read settles it, so a vehicle from photos only is saved the moment its

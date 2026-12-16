@@ -5,11 +5,14 @@
 // _post_href does (§45.35 D11, §45.36 E9), on that platform's own page; an account is named by its place first ("this
 // TikTok account (Lamo Stories)"), so the line reads right when the account is itself called Lamo Stories (§45.36
 // E13). A platform the owner skipped in the setup (and has not connected) is left out of the accounts and of Needs
-// you, as the API does: it shows only on Social accounts and in the setup.
+// you, as the API does: it shows only on Social accounts and in the setup. §96, as the API: rows that share one fix
+// (one platform's page on Social accounts) are one row with `waiting`, and design jobs that wait on the owner (ready
+// and not saved, or stopped by themselves) are rows too, with `draftId` and `draftKind`.
 import { ApiError } from "../../../api/errors.ts";
 import { STORIES_PLATFORMS, STEP_ORDER, type Platform, type StepKey, type StoriesApi, type StoriesDashboard } from "../types.ts";
 import { markSkips, PLATFORM_NAME } from "./social.ts";
-import { DAY, delay, type MockStore } from "./store.ts";
+import { DAY, delay, type MockStore, type StoredVehicleDraft } from "./store.ts";
+import { CANCELLED, settleDraft } from "./vehicleDrafts.ts";
 import { storiesWorkspace } from "./workspace.ts";
 
 export const KEYS = ["dashboard"] as const;
@@ -40,6 +43,62 @@ export function postSentence(error: string | null | undefined, platform: Platfor
   return error ?? `Posting “${title}” to ${PLATFORM_NAME[platform]} stopped. Tap Try again.`;
 }
 
+type Row = StoriesDashboard["needsYou"][number];
+
+const isSocial = (href: string) => href === "/stories/connections" || href.startsWith("/stories/connections/");
+const waitWords = (n: number) => (n === 1 ? "1 post waits for it." : `${n} posts wait for it.`);
+
+/** Rows that share one fix become one, in the first one's place (the API's group_fixes). */
+export function groupFixes(rows: readonly Row[]): Row[] {
+  const groups = new Map<string, Row[]>();
+  for (const r of rows) if (isSocial(r.href)) groups.set(r.href, [...(groups.get(r.href) ?? []), r]);
+  const out: Row[] = [];
+  const done = new Set<string>();
+  for (const r of rows) {
+    const group = groups.get(r.href);
+    if (!group || group.length === 1) {
+      out.push(r);
+      continue;
+    }
+    if (done.has(r.href)) continue;
+    done.add(r.href);
+    const jobs = group.filter((g) => g.publishingJobId);
+    const posts = jobs.length;
+    const lead = group.find((g) => !g.publishingJobId) ?? group[0]!;
+    const sentence = posts ? `${lead.sentence} ${waitWords(posts)}` : lead.sentence;
+    // One post waiting keeps its Try again; with more, the account is fixed first.
+    const publishingJobId = posts === 1 ? jobs[0]!.publishingJobId : null;
+    out.push(
+      lead.publishingJobId
+        ? { ...lead, publishingJobId, storyId: null, title: lead.platform ? PLATFORM_NAME[lead.platform] : "", sentence, waiting: posts }
+        : { ...lead, publishingJobId, sentence, waiting: posts },
+    );
+  }
+  return out;
+}
+
+/** Design jobs that wait on the owner, newest first (the API's draft_rows). */
+export function draftRows(drafts: readonly StoredVehicleDraft[]): Row[] {
+  const out: Row[] = [];
+  for (const d of [...drafts].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    let sentence: string;
+    if (d.status === "ready") {
+      if (d.savedCharacterId || !d.options.length) continue;
+      sentence = d.saveProblem?.trim() || (d.options.length > 1 ? "Ready. Open it and pick one." : "Ready. Open it and save it.");
+    } else if (d.status === "failed") {
+      const m = d.message?.trim() ?? "";
+      if (m === CANCELLED || m === "Deleted.") continue;
+      sentence = m || "The helper stopped. Tap Try again.";
+    } else continue;
+    const kind = d.kind === "person" ? "person" : "car";
+    const href = d.characterId
+      ? `/stories/${kind === "person" ? "characters" : "vehicles"}/${encodeURIComponent(d.characterId)}?draft=${encodeURIComponent(d.draftId)}`
+      : `/stories/vehicles/draft/${encodeURIComponent(d.draftId)}`;
+    out.push({ publishingJobId: null, storyId: null, title: d.name.trim() || (kind === "person" ? "New character" : "New vehicle"), platform: null, sentence, href, draftId: d.draftId, draftKind: kind });
+  }
+  return out;
+}
+
 /** The dashboard of workspace `ws`, as GET …/dashboard answers it. */
 export function dashboardOf(store: MockStore, ws: string): StoriesDashboard {
   const stories = store.stories.filter((s) => s.workspaceId === ws);
@@ -53,7 +112,7 @@ export function dashboardOf(store: MockStore, ws: string): StoriesDashboard {
   const accounts = every.filter((a) => !a.skipped);
   const title = (id: string) => stories.find((s) => s.storyId === id)?.title ?? "A story";
 
-  const needsYou: StoriesDashboard["needsYou"] = [];
+  let needsYou: StoriesDashboard["needsYou"] = [];
   // A stuck post counts until a later post of the same story on the same app went through.
   for (const j of jobs) {
     if (j.publishingStatus !== "needs_attention" && j.publishingStatus !== "failed") continue;
@@ -80,6 +139,7 @@ export function dashboardOf(store: MockStore, ws: string): StoriesDashboard {
         : a.warning?.trim() || null;
     if (sentence) needsYou.push({ publishingJobId: null, storyId: null, title: name, platform: a.platform as Platform, sentence, href: socialPage(a.platform as Platform) });
   }
+  needsYou = groupFixes(needsYou);
   for (const s of stories)
     if (s.status === "needs_check")
       needsYou.push({
@@ -90,6 +150,10 @@ export function dashboardOf(store: MockStore, ws: string): StoriesDashboard {
         sentence: `“${s.title}” needs a check before you can approve it.`,
         href: `/stories/review/${encodeURIComponent(s.storyId)}`,
       });
+  // Each job settled first, as the API's read does, so one that finished with no screen open shows.
+  const drafts = store.vehicleDrafts.filter((d) => d.workspaceId === ws);
+  for (const d of drafts) settleDraft(store, d);
+  needsYou.push(...draftRows(drafts));
 
   const producing = stories
     .filter((s) => s.status === "producing")

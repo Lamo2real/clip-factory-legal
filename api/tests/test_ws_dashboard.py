@@ -393,3 +393,93 @@ def test_a_job_the_api_fails_itself_shows_in_recent_activity(
     assert [i for i in store.query_all(pk(), "ACT#") if i.get("kind") == "failed"] == [
         i for i in store.query_all(pk(), "ACT#") if i.get("userId") == USER and i.get("kind") == "failed"
     ]
+
+
+# ---------- §96: one row per fix, and the design jobs that wait on the owner ----------
+
+
+def _stopped_post(store: db.Store, n: int, story: dict[str, Any], platform: str, sentence: str) -> None:
+    seed_item(store, f"PUBJOB#01J000000000000000000PJG{n}", "ws_pubjob", publishingJobId=f"01J000000000000000000PJG{n}",
+              contentId=story["storyId"], platform=platform, publishingStatus="needs_attention", error=sentence,
+              createdAt=f"2026-11-15T10:2{n}:00.000Z")  # fmt: skip
+
+
+def test_rows_that_share_one_reconnect_are_one_row(call: Call, store: db.Store, s3_client: FakeS3) -> None:
+    """Facebook needs connecting again and two posts stopped on it: one row, the account's, saying 2 posts wait (no
+    Try again until it is connected). A post on another platform's problem stays its own row."""
+    a = seed_story(store, s3_client, status="approved", title="One")
+    b = seed_story(store, s3_client, status="approved", title="Two")
+    reconnect = sentences.story_sentence("facebook", "reconnect", "Lamo Page")
+    _stopped_post(store, 1, a, "facebook", reconnect)
+    _stopped_post(store, 2, b, "facebook", reconnect)
+    _stopped_post(store, 3, a, "tiktok", sentences.story_sentence("tiktok", "reconnect", "Lamo Stories"))
+    seed_item(store, "SOCIAL#facebook", "ws_social", platform="facebook", connectionStatus="needs_reconnect",
+              accountName="Lamo Page")  # fmt: skip
+    d = call("GET", f"{BASE}/dashboard")[1]["dashboard"]
+    you = d["needsYou"]
+    # newest first: the TikTok post, then Facebook's row in its newest post's place
+    assert [(n["platform"], n["href"]) for n in you] == [
+        ("tiktok", "/stories/connections/tiktok"),
+        ("facebook", "/stories/connections/facebook"),
+    ]
+    assert you[1]["publishingJobId"] is None
+    assert you[1]["waiting"] == 2
+    assert you[1]["sentence"] == (
+        "This Facebook account (Lamo Page) needs connecting again. Open Social accounts and tap Connect again."
+        " 2 posts wait for it."
+    )
+    assert "waiting" not in you[0]
+    assert you[0]["publishingJobId"] == "01J000000000000000000PJG3"
+    assert d["counts"]["needsYou"] == 2
+
+
+def test_posts_alone_on_one_fix_are_one_row_named_by_the_platform(
+    call: Call, store: db.Store, s3_client: FakeS3
+) -> None:
+    a = seed_story(store, s3_client, status="approved", title="One")
+    b = seed_story(store, s3_client, status="approved", title="Two")
+    sentence = sentences.story_sentence("tiktok", "reconnect", "Lamo Stories")
+    _stopped_post(store, 1, a, "tiktok", sentence)
+    _stopped_post(store, 2, b, "tiktok", sentence)
+    (row,) = call("GET", f"{BASE}/dashboard")[1]["dashboard"]["needsYou"]
+    assert row["href"] == "/stories/connections/tiktok"
+    assert (row["title"], row["storyId"], row["publishingJobId"], row["waiting"]) == ("TikTok", None, None, 2)
+    assert row["sentence"] == f"{sentence} 2 posts wait for it."
+
+
+def _job(store: db.Store, n: int, **fields: Any) -> None:
+    draft_id = f"01J00000000000000000000VD{n}"
+    base: dict[str, Any] = {"draftId": draft_id, "name": "", "kind": "car", "status": "ready", "options": [],
+                            "taskId": f"01J00000000000000000000TK{n}", "createdAt": f"2026-11-15T10:0{n}:00.000Z",
+                            "version": 1}  # fmt: skip
+    base.update(fields)
+    seed_item(store, f"VDESIGN#{draft_id}", "ws_vehicle_draft", **base)
+
+
+def test_design_jobs_that_wait_on_the_owner_are_in_needs_you(call: Call, store: db.Store) -> None:
+    option = {"name": "Bolt", "kind": "car"}
+    _job(store, 1, name="Bolt", options=[option, option])  # ready: pick one
+    _job(store, 2, kind="person", options=[option])  # ready, one option: check and save it
+    _job(store, 3, status="failed", message="The helper stopped. Tap Try again.")  # stopped by itself
+    _job(store, 4, status="failed", message="Stopped. Tap Try again.")  # the owner's Cancel: not shown
+    _job(store, 5, options=[option], autoSave=True, savedCharacterId="01J00000000000000000000CH1")  # saved: not shown
+    _job(store, 6, kind="person", characterId="01J00000000000000000000CH2", options=[option, option])  # a redesign
+    _job(store, 7, options=[option], saveProblem="That name is taken. Tap Keep it.")
+    you = call("GET", f"{BASE}/dashboard")[1]["dashboard"]["needsYou"]
+    rows = [(n["title"], n["sentence"], n["href"], n["draftKind"]) for n in you]
+    assert rows == [
+        ("New vehicle", "That name is taken. Tap Keep it.", "/stories/vehicles/draft/01J00000000000000000000VD7", "car"),
+        ("New character", "Ready. Open it and pick one.",
+         "/stories/characters/01J00000000000000000000CH2?draft=01J00000000000000000000VD6", "person"),
+        ("New vehicle", "The helper stopped. Tap Try again.", "/stories/vehicles/draft/01J00000000000000000000VD3", "car"),
+        ("New character", "Ready. Open it and save it.", "/stories/vehicles/draft/01J00000000000000000000VD2", "person"),
+        ("Bolt", "Ready. Open it and pick one.", "/stories/vehicles/draft/01J00000000000000000000VD1", "car"),
+    ]  # fmt: skip
+    assert all(n["publishingJobId"] is None and n["platform"] is None for n in you)
+    assert you[-1]["draftId"] == "01J00000000000000000000VD1"
+
+
+def test_another_owners_design_jobs_never_show(call: Call, store: db.Store) -> None:
+    seed_item(store, "VDESIGN#01J00000000000000000000VD9", "ws_vehicle_draft", user=OTHER, draftId="01J00000000000000000000VD9",
+              status="failed", message="The helper stopped. Tap Try again.", options=[])  # fmt: skip
+    assert call("GET", f"{BASE}/dashboard")[1]["dashboard"]["needsYou"] == []

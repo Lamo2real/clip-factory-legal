@@ -466,7 +466,7 @@ export const MEMBERSHIP_TEXT = {
   left: "Content Rewards doesn't show this campaign for you any more. Open it to check: you may have left, or the brand removed you.",
   not_accepted: "The brand said no to this one. That's OK! Pick another campaign.",
   manual: "You're in. After each post, I'll remind you to send it to Content Rewards yourself.",
-  rulesPaste: "Open the campaign. Copy everything under **Brief** and **Content requirements**. Paste it below, then tap Read these rules.",
+  rulesPaste: "Open the campaign. Copy everything under **Brief** and **Content requirements**. Paste it below, then tap **Read these rules**.",
   canSendNow: "Clip Factory can send these clips by itself now.",
   stillWaiting: "Still waiting? Tap Check now.",
   cantConnect: "Open the campaign. Does it say **Submit clip**? Then you're in.",

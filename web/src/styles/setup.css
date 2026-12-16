@@ -45,7 +45,7 @@
   display: grid;
   place-items: center;
   font-weight: 750;
-  font-size: 0.86rem;
+  font-size: var(--fs-small);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -68,7 +68,7 @@
 .setup-summary .apple__name {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.2rem);
+  font-size: var(--fs-h2);
   line-height: 1.05;
 }
 /* The ring sits at the card's right edge at every width, in line with the platform cards below: the words column
@@ -162,11 +162,11 @@
 }
 .setup-card__name {
   font-weight: 750;
-  font-size: 1.08rem;
+  font-size: var(--fs-h3);
 }
 .setup-card__state {
   font-weight: 650;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   color: var(--ink-2);
 }
 .setup-card.is-ready .setup-card__state {
@@ -357,8 +357,8 @@
   border-radius: 50%;
   background: var(--fill-control);
   box-shadow: var(--light-rim-sm), var(--light-shade-2);
-  font-weight: 800;
-  font-size: 1.05rem;
+  font-weight: 750;
+  font-size: var(--fs-h3);
   font-variant-numeric: tabular-nums;
 }
 .gstep.is-current .gstep__num {
@@ -385,7 +385,7 @@
   flex: 1;
   min-width: 0;
   font-weight: 750;
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -429,7 +429,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 1.04rem;
+  font-size: var(--fs-h3);
   line-height: 1.5;
 }
 .gstep__say li {
@@ -449,7 +449,7 @@
 }
 .gstep__say strong,
 .gstep__hint strong {
-  font-weight: 800;
+  font-weight: 750;
 }
 .gstep__actions {
   display: flex;
@@ -477,7 +477,7 @@
   border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   overflow-wrap: anywhere;
 }
 .gstep__hint .icon {
@@ -547,7 +547,7 @@
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
   font-weight: 650;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
 }
 .gate-line .icon {
   flex: none;
@@ -593,7 +593,7 @@
 }
 .copy-chip__value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -730,7 +730,7 @@
   align-items: flex-start;
   gap: var(--s4);
   font-weight: 650;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
 }
 .check-it__result .icon {
   flex: none;
@@ -938,7 +938,7 @@
 }
 .done-panel__name {
   font-weight: 750;
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   /* A long @handle ends in "…" (the full name is its title) instead of breaking in the middle of a word. */
   overflow: hidden;
   text-overflow: ellipsis;

@@ -1,44 +1,38 @@
-## 85. Clips Funded vehicles: a single design at its most real, saved the moment it ends (2026-12-15)
+## 85. Toasts wait while you read them, sounds wait for the first tap, big files and short jobs say so (2026-12-14)
 
-ROADMAP Later, "Vehicles from photos only, the rest" and "Realistic vehicles, the rest". ADR-150. Kind `car` only;
-people do not change. All additive: no stored shape changes, no internal rename (ADR-85), nothing replaced or
-destroyed. One IAM statement and one runtime setting are added to the story agent.
+Under the owner's request to "fulfill the business requirements ... and then finish the project" (finish plan,
+package 13). Every part keeps what was there; nothing owner-requested is taken away. Click sounds stay on taps only
+and every celebration stays.
 
-**Wins over:**
-
-- **§67 V4** ("There is no hook when a task finishes, so with the app closed the save happens on the next read"):
-  a design task that ends tells the API at once (S1 to S3). Every read still settles and saves as before, so nothing
-  depends on the new call.
-- **§67 V14** ("Option 1 stays `toon` 30") for a single new design (T1).
-- **§45.15** ("no Lambda callbacks") for exactly one call: the story agent may invoke Clips Funded's own API Lambda
-  (S3). Clip Factory's Lambdas, roles and agent are not touched.
-
-- **T1. A single design at `toon` 0.** A new vehicle designed with one option (`count` 1, no `avoid`, no
-  `characterId`: the photos-only design that saves itself, §67 V2) gets `car.detail.toon` 0, the most real
-  proportions, on a car, pickup, van or bus (a motorbike, plane or boat has no `toon`, §45.48). Code sets it on the
-  checked option before the engine's own check; the brief still says 30, 60, 0 word for word. Several options, Make
-  more (`avoid`) and a redesign keep option 1 at 30, then 60, then 0. A saved look is never redrawn.
-- **S1. The agent tells the API.** When a `character_design` task ends `done` (after the fenced write), the agent
-  invokes `CF_STORIES_API_FUNCTION` asynchronously (`InvocationType: Event`) with
-  `{"settleDesign": {userId, workspaceId, taskId}}`. Best effort: a failed or missing call is logged at info
-  (`stories.tell_api_failed`) and never changes the task. A failed task, or any other kind, sends nothing.
-- **S2. The API settles that job.** `cf-prod-stories-api` takes an event with `settleDesign` and no `requestContext`
-  (API Gateway's events always carry one, so no web request can pose as it). It checks the ids (a user id of
-  letters, digits and dashes, a Clips Funded workspace of that user, a ULID task that is a done `character_design` of
-  that workspace), then settles every owned draft on that task with the same `settle` a read uses. So a vehicle from
-  photos only is saved the moment its design ends, once, with §67 V3's transaction and §68 P4's picture. Anything
-  wrong is refused quietly (`stories.settle_for_task_refused`) and the next read saves it as before. It never raises
-  and answers `{"settled": n}`.
-- **S3. Terraform.** `module.stories_agent` adds one policy statement, `SettleDesigns`: `lambda:InvokeFunction` on
-  `arn:aws:lambda:{region}:{account}:function:{name}-stories-api` only, and one runtime environment variable,
-  `CF_STORIES_API_FUNCTION = "{name}-stories-api"` (built from the name, so the module reads nothing from
-  `module.stories_api`). Both are in-place updates of the role policy and the runtime. The module test pins the one
-  Lambda statement to that ARN.
-- **Not in this §.** A measured outline for the motorbike, plane and boat, riders seen head on, and a second look
-  (§45.48 Later) change how vehicles are drawn or add a paid model call per design; they stay in ROADMAP Later.
-- **Tests.** `stories/agent/tests/test_tasks_design_single.py` (toon 0 for one option only, the engine checks the
-  drawn look, Make more and a redesign keep 30, a boat or a plain look get none; the API told once after done, never
-  after a failure or for another kind, a failing call never changes the task, the asynchronous invoke),
-  `test_tasks_design_cars.py` (a single design's detail at toon 0), `api/tests/test_ws_vehicle_drafts_settle_now.py`
-  (saved with no read and once only, a running task or wrong ids settle nothing, an API Gateway event is never taken
-  for it), `infra/modules/stories_agent/tests/stories_agent.tftest.hcl` (the one Lambda statement and the setting).
+- **T1. A toast holds its time while you read it.** While the mouse is on a toast (a real move onto it, not a toast
+  that slid in under a pointer standing still) or the keyboard is in it (Tab to Undo or the close X), its time stands
+  still. That includes an Undo toast's commit timer and its countdown bar along the bottom edge (`.is-paused`,
+  `animation-play-state: paused`). When both have left it goes on with the time it had left. A finger never holds a
+  toast. Closing the page inside the Undo window still carries out the action (unchanged). `ToastClock` in
+  `Toasts.tsx`.
+- **T2. No audio before the first tap.** The sound engine builds its `AudioContext` only once the page has had a tap
+  or a key press (`navigator.userActivation.hasBeenActive`; browsers without it behave as before). A sound asked for
+  before that (an error toast while a screen loads) is silent, so Chrome no longer warns "The AudioContext was not
+  allowed to start". The phone buzz on Android waits for the first tap the same way.
+- **T3. Home's hit cheer only after a tap.** The success sound for a hit seen for the first time (Home's "A hit!"
+  tile) played as Home loaded, the one sound that played on page load. Before the page's first tap it now stays
+  silent: the confetti still bursts at once. A cheer saved for the next tap would land on top of whatever that tap
+  does (two sounds for one tap), so it is not saved. A hit that arrives after a tap cheers at once, as before.
+- **T4. With Sounds off, a card tap still picks (UX-15 AC6).** Tapping a sound card in Settings › Look & feel ›
+  Sounds while Sounds is off picks it silently: the **Picked** badge moves to it and draws its tick, `aria-pressed`
+  follows, and the pick saves. Nothing plays and the number sends out no rings. The "Sounds are off" note and its
+  **Turn sounds on** button stay. The toast "Sounds are off. Turn them on to hear it first." is gone (the note already
+  says it). This matches §15.3 (previews stay silent while Sounds is off) and UX_DESIGN_SYSTEM.md.
+- **T5. Too big to read (BR-33 AC4).** A chip for a picture over 3.75 MB (3,932,160 bytes) or a PDF over 4.5 MB
+  (4,718,592 bytes) says "Too big to read, saved" after its size. These are the model's own limits that the agent
+  already skips at (`agent/src/clipfactory_agent/attachments.py`). `canRead(type, size)` and `unreadLine` in
+  `web/src/lib/attachments.ts`. Other kinds keep "Saved, but Clip Factory can't read this kind of file." (§52 F6).
+- **T6. A short job says so (BR-04 AC2, web part).** A finished job with `job.shortOf` set (a number above 0: how many
+  clips short of its minimum; the agent's part adds the field) shows one plain note under its steps: "This video only
+  had 3 good moments." (1: "only had 1 good moment"; 0: "had no good moments"). Without the field (an agent from
+  before it, or enough clips) nothing shows. `JobShortNote` in `JobNote.tsx`. Stored shapes: `shortOf` is a new
+  optional field only.
+- Tests: `web/test/toastPause.test.tsx`, `web/test/sound.test.ts` (no context before the first tap),
+  `web/test/attachments.test.tsx` (the limits), `web/test/jobNote.test.tsx` (`JobShortNote`) and
+  `web/e2e/settings-tree.spec.ts` (a card tap with Sounds off picks silently). See
+  [ADR-150](DECISIONS.md#adr-150-toasts-pause-while-read-audio-waits-for-the-first-tap).

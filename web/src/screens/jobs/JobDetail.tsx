@@ -9,6 +9,7 @@ import type { Clip, ClipStatus, Job } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { AiCostBlock } from "./AiCost.tsx";
+import { JobShortNote } from "./JobNote.tsx";
 import { LiveLine } from "./LiveLine.tsx";
 import { MacWait } from "./MacWait.tsx";
 import { wantsMac } from "../../lib/macFetch.ts";
@@ -267,6 +268,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
               </span>
             </p>
           ) : null}
+          <JobShortNote job={job} />
           <div className="panel__actions">
             {/* First, so the job's own next step (Try again, Check these clips) keeps the thumb's corner. */}
             <Button variant="ghost" icon="trash" className="job-delete" data-help="delete-job" onClick={() => setAsking(true)}>

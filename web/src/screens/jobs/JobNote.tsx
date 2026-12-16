@@ -12,3 +12,24 @@ export function JobNote({ job }: { job: Pick<Job, "status" | "note"> }) {
     </p>
   );
 }
+
+/** The one plain sentence for a job that found fewer good moments than its minimum (BR-04 AC2). */
+export function shortLine(found: number): string {
+  if (found <= 0) return "This video had no good moments.";
+  return found === 1 ? "This video only had 1 good moment." : `This video only had ${found} good moments.`;
+}
+
+/**
+ * A finished job that made fewer clips than its minimum because the video had fewer good moments says so, once, in
+ * plain words (BR-04 AC2). Nothing when `shortOf` is absent (enough clips, or an agent from before the field).
+ */
+export function JobShortNote({ job }: { job: Pick<Job, "status" | "clipCount"> & { shortOf?: unknown } }) {
+  const short = typeof job.shortOf === "number" ? job.shortOf > 0 : job.shortOf === true;
+  if (!short || job.status !== "ready") return null;
+  return (
+    <p className="panel__note job-short" role="note">
+      <Icon name="info" size={18} />
+      <span>{shortLine(job.clipCount)}</span>
+    </p>
+  );
+}

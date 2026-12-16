@@ -38,6 +38,8 @@ import { failedForPublicAccount, postError, tiktokAudited } from "../../lib/tikt
 import { rowNeedsMac, tiktokFacts, tiktokRow, type TikTokRow, type TikTokRowContext } from "../../lib/tiktokMac.ts";
 import { TikTokRowAction, useTikTokRowContext } from "./MacButtons.tsx";
 import { DeleteClipButton } from "./DeleteClip.tsx";
+import { LastFiveDots } from "../../components/LastFiveDots.tsx";
+import { lastFive } from "../../lib/lastFive.ts";
 import { uploadAgeColor } from "../../lib/uploadAge.ts";
 import { onClipsBack, useDeletedClips } from "../../lib/clipDeletes.ts";
 
@@ -243,6 +245,8 @@ function AllClips() {
   const arrived = useLiveArrival((data?.clips ?? []).map((c) => c.clipId), !!data);
   const returning = useReturning(grid);
   useEffect(() => onClipsBack(returning));
+  // The 5 dots (§86): the last 5 posted clips, the same rule as Home's, leaving out deleted clips like the totals.
+  const dots = lastFive(data?.posts ?? [], Date.now(), deletedClips);
   const totals = (data?.posts ?? []).filter((p) => !deletedClips.has(p.clipId)).reduce(
     (t, p) => {
       if (!p.metrics) return t;
@@ -281,11 +285,7 @@ function AllClips() {
                 <>
                   <div className="stat glass">
                     <ViewsValue views={totals.views} />
-                    <span className="stat__dots" aria-hidden="true">
-                      {Array.from({ length: 5 }, (_, i) => (
-                        <span key={i} />
-                      ))}
-                    </span>
+                    <LastFiveDots dots={dots} />
                     <span className="stat__label">views across every app</span>
                   </div>
                   <div className="mini-stats">
@@ -529,15 +529,15 @@ function LibraryCard({
             {`${p.metrics.views ?? "no"} views, ${p.metrics.likes ?? "no"} likes, ${p.metrics.comments ?? "no"} comments`}
           </span>
           <span aria-hidden="true">
-            <Icon name="eye" size={15} />
+            <Icon name="eye" size={16} />
             <Roll n={p.metrics.views} text={compact(p.metrics.views)} />
           </span>
           <span aria-hidden="true">
-            <Icon name="heart" size={15} />
+            <Icon name="heart" size={16} />
             <Roll n={p.metrics.likes} text={compact(p.metrics.likes)} />
           </span>
           <span aria-hidden="true">
-            <Icon name="comment" size={15} />
+            <Icon name="comment" size={16} />
             <Roll n={p.metrics.comments} text={compact(p.metrics.comments)} />
           </span>
         </span>
@@ -689,9 +689,9 @@ export function UploadAgain({
             platform
               ? now
                 ? `Posting to ${PLATFORM_LABEL[platform]}!`
-                : `Trying ${PLATFORM_LABEL[platform]} again!`
+                : `Trying ${PLATFORM_LABEL[platform]} again.`
               : failed || !going.length
-                ? "Trying again! Uploading now."
+                ? "Trying again. Uploading now."
                 : uploadedMessage(going),
           );
         }

@@ -168,7 +168,7 @@ for (const [name, use] of [
       await box.fill("https://contentrewards.com/c/invite/abc123");
       await expect(page.locator(".newjob")).toContainText("That's an invite link. Open it, join, then copy the campaign's own link");
       await box.fill(`${CR_URL(IDS.group)}?group=1`);
-      await expect(page.locator(".newjob")).toContainText("That's a Content Rewards campaign!");
+      await expect(page.locator(".newjob")).toContainText("That's a Content Rewards campaign.");
       await page.getByRole("button", { name: "Add campaign" }).click();
       await expect(page.getByText("This link is a group of campaigns. Tap the one you want.")).toBeVisible();
       await expect(page.locator(".cr-choice")).toHaveCount(2);
@@ -592,7 +592,7 @@ test.describe("desktop journeys", () => {
     await logo.getByLabel("Or type the logo's link").press("Enter");
     await expect(logo).toContainText("That's a folder. Open the logo file in it, then copy that link.");
     await logo.locator("input[type=file]").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]) });
-    await expect(logo).toContainText("Logo added ✓");
+    await expect(logo).toContainText("Logo added");
     await expect(tomatoes(page)).toHaveText(/Make clips for this campaign/);
   });
 

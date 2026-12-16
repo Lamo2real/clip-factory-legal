@@ -218,7 +218,7 @@ not, so the page said "This computer can't show see-through" on macOS 27 with Li
     Upload sends only the captions changed on the card.
   * Before Upload, a card whose TikTok goes through the Mac says what the Mac is doing (`macUploadLine`: not set up,
     needs you, paused, or not checked in since a time) with that row's one button. After Upload, a clip where every
-    place waits for setup reads "Saved, waiting for set up" with one **Set up posting** link.
+    place waits for setup reads "Saved · Needs setup" with one **Set up posting** link.
   * A job's Review with nothing left: other clips wait → "This job is done!" / "N more clips are waiting." with **Show
     every job**; an unknown job id → "This job isn't here" with the same button; only when nothing waits anywhere
     "All done!" with Make clips.

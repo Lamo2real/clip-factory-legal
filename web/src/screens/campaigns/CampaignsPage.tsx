@@ -25,6 +25,13 @@ import { FinderEntry } from "./FinderEntry.tsx";
 import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useLiftOrder } from "./liftOrder.ts";
 
+/** The one heading style (Home, Jobs, Review, Library): a short phrase, one word in the display face, a full stop. */
+const YOUR_TITLE = (
+  <>
+    Your <em>campaigns</em>.
+  </>
+);
+
 /** "Your YouTube link" chips for the application questions, from GET /v1/setup's connected accounts (§38.4). */
 export function accountLinks(platforms: { platform: string; account: { status: string; handle?: string } }[] | undefined): { label: string; value: string }[] {
   const out: { label: string; value: string }[] = [];
@@ -99,14 +106,14 @@ export function CampaignsPage() {
   if (cr.state === "missing")
     return (
       <div className="page page--narrow">
-        <PageHeader title="Your campaigns" />
+        <PageHeader title={YOUR_TITLE} />
         <Note>Content Rewards isn&apos;t in this version of Clip Factory yet.</Note>
       </div>
     );
   if (cr.state === "soon")
     return (
       <div className="page page--narrow">
-        <PageHeader title="Your campaigns" />
+        <PageHeader title={YOUR_TITLE} />
         <Note>{COMING_SOON}</Note>
       </div>
     );
@@ -120,7 +127,7 @@ export function CampaignsPage() {
   const another = finderHref(CR_DISCOVER, !!finder);
   return (
     <div className="page page--narrow cr-campaigns">
-      <PageHeader title="Your campaigns" lede="Join a campaign on Content Rewards. Paste its link here." />
+      <PageHeader title={YOUR_TITLE} lede="Join a campaign on Content Rewards. Paste its link here." />
       {finder ? <FinderEntry summary={finder} primary={findFirst} /> : null}
       {/* None yet: the three join steps come first, so step 1's Open Content Rewards is on the first screen. */}
       {setupFirst ? (

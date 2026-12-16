@@ -114,7 +114,7 @@ export function LogoBox({
       onCampaign(next);
       setChanging(false);
       void reloadCr();
-      toast.success("Logo added ✓");
+      toast.success("Logo added");
       return true;
     } catch (e) {
       setError(friendlyMessage(e));
@@ -189,7 +189,7 @@ export function LogoBox({
           {logo.url ? <img className="cr-logo__tile" src={logo.url} alt="The campaign's logo" /> : null}
           <p className="gstep__note is-ok">
             <Icon name="checkCircle" size={18} />
-            Logo added ✓
+            Logo added
           </p>
           <div className="cr-logo__actions">
             <Button variant="glass" icon="edit" onClick={() => setChanging(true)}>
@@ -224,7 +224,7 @@ export function LogoBox({
             onDragLeave={() => setOver(false)}
             onDrop={drop}
           >
-            <Icon name="image" size={26} />
+            <Icon name="image" size={28} />
             <span className="dropzone__text cr-semibold">Drop the logo here, or paste a Google Drive or Dropbox link.</span>
             <input
               ref={input}

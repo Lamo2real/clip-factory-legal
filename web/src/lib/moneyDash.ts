@@ -162,6 +162,14 @@ export function chipFor(change: MoneyChange): Chip | null {
   }
 }
 
+/**
+ * The chip's few words of what it compares with ("vs last 30 days"), shown beside it (§27.4, package 14): an "Up 12%"
+ * on its own never says against what. Nothing for New (it says it all) or for no chip.
+ */
+export function chipVs(change: MoneyChange, days: number): string | null {
+  return change.direction === "up" || change.direction === "down" || change.direction === "same" ? `vs last ${days} days` : null;
+}
+
 /** The sentence a screen reader hears for the chip ("Up 12% on the 30 days before"). */
 export function chipSentence(change: MoneyChange, days: number): string | null {
   const chip = chipFor(change);
@@ -183,6 +191,26 @@ export function barHeights(values: readonly number[], height: number): number[] 
 export function stackShares(parts: readonly number[], height: number): number[] {
   const whole = parts.reduce((a, v) => a + Math.max(0, v), 0);
   return parts.map((v) => (whole > 0 && v > 0 ? (v / whole) * height : 0));
+}
+
+/**
+ * A bar's outline with only its top corners rounded (`r`, never more than half the width or the height): a bar
+ * stands on the baseline, so its foot is square. SVG path data, in the chart's own pixels.
+ */
+export function topRoundedBar(x: number, y: number, w: number, h: number, r: number): string {
+  const n = (v: number) => Math.round(v * 100) / 100;
+  if (!(w > 0) || !(h > 0)) return "";
+  const k = Math.max(0, Math.min(r, w / 2, h));
+  if (k === 0) return `M${n(x)} ${n(y + h)}V${n(y)}H${n(x + w)}V${n(y + h)}Z`;
+  return (
+    `M${n(x)} ${n(y + h)}V${n(y + k)}A${n(k)} ${n(k)} 0 0 1 ${n(x + k)} ${n(y)}` +
+    `H${n(x + w - k)}A${n(k)} ${n(k)} 0 0 1 ${n(x + w)} ${n(y + k)}V${n(y + h)}Z`
+  );
+}
+
+/** The apps that really have money in these points, in the order given (the one-app chart's colour, the stack). */
+export function appsWithMoney<P extends string>(platforms: readonly P[], points: readonly { byPlatform: Partial<Record<P, number>> }[]): P[] {
+  return platforms.filter((p) => points.some((pt) => (pt.byPlatform[p] ?? 0) > 0));
 }
 
 /** Where each bar sits: `count` bars across `width` with `gap` between them (bars never narrower than 1 px). */

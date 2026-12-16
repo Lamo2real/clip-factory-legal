@@ -156,6 +156,45 @@ def has_tiktok_choice(post: Mapping[str, Any]) -> bool:
     return isinstance(options, Mapping) and isinstance(options.get("privacyLevel"), str)
 
 
+def _plan(
+    rows: Iterable[Mapping[str, Any]], platform: str
+) -> tuple[dict[str, list[Item]], dict[str, list[Item]], set[str]]:
+    """The owner's posts (as read) sorted for a release of ``platform``: every clip's posts, the waiting posts that may
+    go by themselves (``pending_integration``, no campaign, §39.3; TikTok only with the owner's choice, §17.8) and the
+    clips with a ``queued`` post of that place (an earlier start that may not have gone through)."""
+    by_clip: dict[str, list[Item]] = {}
+    waiting: dict[str, list[Item]] = {}
+    unstarted: set[str] = set()
+    for p in rows:
+        if p.get("type") != "post" or not p.get("clipId"):
+            continue
+        clip_id = str(p["clipId"])
+        by_clip.setdefault(clip_id, []).append(dict(p))
+        if p.get("platform") != platform:
+            continue
+        if (
+            p.get("status") == "pending_integration"
+            and not p.get("campaignId")  # §39.3: a campaign post waits for Post now, which runs the fit check
+            and (platform != "tiktok" or has_tiktok_choice(p))
+        ):
+            waiting.setdefault(clip_id, []).append(dict(p))
+        elif p.get("status") == "queued":
+            unstarted.add(clip_id)
+    return by_clip, waiting, unstarted
+
+
+def waiting_clips(store: db.Store, user_id: str, platform: str) -> list[str]:
+    """The clips (ids, newest first) whose ``platform`` post a release would send now: a waiting post of a clip that
+    is ``posted``, ``confirmed`` or ``failed`` (§17.6). Strongly consistent, like the release it counts for."""
+    rows = store.query_all(db.user_pk(user_id), "POST#", consistent=True)
+    _, waiting, _ = _plan(rows, platform)
+    if not waiting:
+        return []
+    found = store.batch_get((db.user_pk(user_id), db.clip_sk(c)) for c in waiting)
+    ready = {str(c.get("clipId")) for c in found if c.get("type") == "clip" and c.get("status") in RELEASABLE}
+    return sorted((c for c in waiting if c in ready), reverse=True)
+
+
 def release_waiting(
     store: db.Store,
     flows: ClipFlowStarter,
@@ -164,13 +203,17 @@ def release_waiting(
     *,
     deadline: float | None = None,
     clock: Callable[[], float] = time.monotonic,
+    newest_first: bool = False,
+    still_same: Callable[[], bool] | None = None,
 ) -> int:
     """Releases every ``pending_integration`` post of ``platform`` (but a campaign post, §39.3) whose clip is
     ``posted``, ``confirmed`` or ``failed``, when that platform's Account is ``connected``; returns how many clips started a new run. A clip of
     this platform whose earlier start did not go through (a ``queued`` post, ``publishState: pending``) gets its start
     finished. ``deadline`` (on ``clock``) is when the caller must answer, by default ``ANSWER_SECONDS`` from now: a
     clip only starts while ``CLIP_SECONDS`` are left. Never raises: a clip that fails is logged and skipped (the next
-    release or Post now does it)."""
+    release or Post now does it). ``newest_first`` sends the newest clips first (Post the waiting clips, §17.6 P2-1;
+    clip ids are ULIDs); ``still_same`` is asked before each clip and stops the release when it answers False (the
+    account the owner saw is no longer the connected one)."""
     if deadline is None:
         deadline = clock() + ANSWER_SECONDS
     try:
@@ -181,31 +224,17 @@ def release_waiting(
     except Exception as e:
         log("error", "release.read_failed", platform=platform, error=type(e).__name__)
         return 0
-    by_clip: dict[str, list[Item]] = {}
-    waiting: dict[str, list[Item]] = {}
-    unstarted: set[str] = set()
-    for p in rows:
-        if p.get("type") != "post" or not p.get("clipId"):
-            continue
-        clip_id = str(p["clipId"])
-        by_clip.setdefault(clip_id, []).append(p)
-        if p.get("platform") != platform:
-            continue
-        if (
-            p.get("status") == "pending_integration"
-            and not p.get("campaignId")  # §39.3: a campaign post waits for Post now, which runs the fit check
-            and (platform != "tiktok" or has_tiktok_choice(p))
-        ):
-            waiting.setdefault(clip_id, []).append(p)
-        elif p.get("status") == "queued":
-            unstarted.add(clip_id)
-    pending = sorted(set(waiting) | unstarted)
+    by_clip, waiting, unstarted = _plan(rows, platform)
+    pending = sorted(set(waiting) | unstarted, reverse=newest_first)
     released = 0
     for n, clip_id in enumerate(pending):
         if clock() + CLIP_SECONDS > deadline:
             log("warning", "release.out_of_time", platform=platform, left=len(pending) - n)
             break
         try:
+            if still_same is not None and not still_same():
+                log("warning", "release.account_changed", platform=platform, left=len(pending) - n)
+                break
             clip = store.get(db.user_pk(user_id), db.clip_sk(clip_id))
             if clip is None or clip.get("status") not in RELEASABLE:
                 continue

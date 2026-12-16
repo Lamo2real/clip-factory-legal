@@ -1,6 +1,8 @@
 export type ErrorCode =
   | "bad_request"
   | "unauthorized"
+  /** Signed in, but this account may not do that (403). */
+  | "forbidden"
   | "not_found"
   | "conflict"
   | "too_large"
@@ -33,13 +35,14 @@ export class ApiError extends Error {
 }
 
 const FALLBACK: Record<ErrorCode, string> = {
-  bad_request: "Something in that request was not right. Check it and try again.",
+  bad_request: "Clip Factory couldn't use that. Check what you typed and try again.",
   unauthorized: "Your sign-in has ended. Sign in again to continue.",
-  not_found: "That item no longer exists. It may have been removed.",
+  forbidden: "This account can't do that. Sign in with the right account.",
+  not_found: "That isn't here anymore. Go back and pick it again.",
   conflict: "That changed while you were looking. Pull down or reload the page, then try again.",
-  too_large: "That file is too big. Pick a smaller one and try again.",
+  too_large: "That file is too big. Pick a smaller one.",
   not_implemented: "That is not ready yet. It arrives in a later update.",
-  internal: "Something went wrong on our side. Try again in a moment.",
+  internal: "Something went wrong in Clip Factory. Try again in a moment.",
   network: "Clip Factory cannot be reached. Check your connection and try again.",
   upload_failed: "The upload stopped before it finished. Try again.",
   unavailable: "That is not switched on for this app yet.",
@@ -49,7 +52,8 @@ const FALLBACK: Record<ErrorCode, string> = {
 const KNOWN = new Set<string>(Object.keys(FALLBACK));
 
 function codeForStatus(status: number): ErrorCode {
-  if (status === 401 || status === 403) return "unauthorized";
+  if (status === 401) return "unauthorized";
+  if (status === 403) return "forbidden";
   if (status === 404) return "not_found";
   if (status === 409) return "conflict";
   if (status === 413) return "too_large";

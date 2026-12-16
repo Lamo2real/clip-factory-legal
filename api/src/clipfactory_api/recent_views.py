@@ -59,6 +59,10 @@ POST_FIELDS = (
     "viewsSeenText",
     "viewsSeen",
     "viewsSeenCount",
+    # For the 5 dots (§86, ``last_five``): small values only, never the whole ``postOptions`` map.
+    "clipId",
+    "status",
+    "postOptions.test",
 )
 SNAP_FIELDS = ("views",)
 # ``viewsSeen``: the readings newer than ``SEEN_KEEP`` before the write, plus always the newest one older than that, and
