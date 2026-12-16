@@ -32,7 +32,7 @@ import {
   type TikTokRowContext,
 } from "../../lib/tiktokMac.ts";
 import { looksLikeTikTokLink } from "../../lib/tiktokYourself.ts";
-import { readClipboard } from "../settings/setup/bits.tsx";
+import { readClipboard } from "../../lib/clipboard.ts";
 import { macChanged, useTikTokMac } from "../settings/TikTokMacBranch.tsx";
 
 type Kept = (clip: Clip, posts: Post[]) => void;

@@ -9,6 +9,7 @@ import type { IconName } from "../components/Icon.tsx";
 import { useCr } from "./contentRewards.ts";
 import { currentOs } from "./device.ts";
 import { onLiveSignal } from "./live.ts";
+import { takeResultParam } from "./backLink.ts";
 
 /** How long live news waits before GET /v1/getpaid is read again (several items change together). */
 export const LIVE_DEBOUNCE_MS = 1000;
@@ -261,16 +262,8 @@ export function whopSentence(result: WhopResult, name: string | undefined): stri
 }
 
 /** Reads `?result=` once and takes it out of the address (a reload does not say it again). Anything unknown is null. */
-export function takeGetPaidResult(): PaymentsResult | WhopResult | null {
-  if (typeof location === "undefined") return null;
-  const q = new URLSearchParams(location.search);
-  if (!q.has("result")) return null;
-  const code = q.get("result") ?? "";
-  q.delete("result");
-  const rest = q.toString();
-  history.replaceState(history.state, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`);
-  return code in PAYMENTS_RESULTS || code in WHOP_RESULTS ? (code as PaymentsResult | WhopResult) : null;
-}
+export const takeGetPaidResult = () =>
+  takeResultParam<PaymentsResult | WhopResult, null>((code) => code in PAYMENTS_RESULTS || code in WHOP_RESULTS, null);
 
 /** "Stopping payment reading… Undo" waits this long before it really stops (§40.6). */
 export const STOP_UNDO_MS = 8000;

@@ -3,16 +3,19 @@
 // upload boxes (step 5), "If you see" hints and the green answer. A step Clip Factory can see ticks itself and says
 // how ("Enable Banking knows your app"). Only while all seven are done do they fold to one green row, which unfolds
 // again as soon as one stops being done. Each-time lines sit under the numbered ones.
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import type { BankStepId, BankView } from "../../../api/types.ts";
 import { Icon } from "../../../components/Icon.tsx";
 import { Marked } from "../../../components/Marked.tsx";
 import { Button } from "../../../components/ui.tsx";
 import { ActGlyph } from "../../../components/ui.tsx";
 import { BANK_GUIDE, EACH_TIME_BEFORE, EACH_TIME_LOOK, bankStepNumber, copyValue, countryName, eachTimeEvery, firstLine, mailtoOf, type BankCopy, type BankStep } from "../../../getpaid/bank.ts";
-import { useAction } from "../../../lib/motion.ts";
-import { Rich, copyText } from "../../settings/setup/bits.tsx";
+import { Rich } from "../../settings/setup/bits.tsx";
+import { useCopy } from "../../../lib/clipboard.ts";
 import { StepTick } from "../GetPaidStep.tsx";
+
+/** A short chip's Copy when the clipboard said no (its words are only the first line, so nothing is selected). */
+export const COPY_FAILED = "Couldn't copy. Try again";
 
 /** The bank key's two parts come from step 2: until it is done, their chips say so (never "Loading…" for ever). */
 export const KEY_FIRST = "Do step 2 first";
@@ -22,35 +25,27 @@ const KEY_PARTS: readonly BankCopy["from"][] = ["publicKeyPem", "certificatePem"
 export function BankCopyChip({ copy, view }: { copy: BankCopy; view: Pick<BankView, "values" | "key"> }) {
   const value = copyValue(copy.from, view);
   const keyPart = KEY_PARTS.includes(copy.from);
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const act = useAction("copy");
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // A short chip shows only the value's first line: selecting it would not be the whole value, so it is not selected.
+  const valueRef = useRef<HTMLElement>(null);
+  const { state, act, copy: go } = useCopy(copy.short ? undefined : valueRef);
   const name = copy.label.replace(/\*\*/g, "");
   // A key made from his own .pem file has no part to copy here (Enable Banking already has it): no chip at all.
   if (value === null && keyPart && view.key.made) return null;
-  async function go() {
-    if (value === null) return;
-    act.play();
-    const ok = await copyText(value);
-    if (!ok) act.fail();
-    setState(ok ? "copied" : "failed");
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setState("idle"), 2400);
-  }
   return (
     <div className={`copy-chip is-quiet${state === "copied" ? " is-copied" : ""}`} data-copy={copy.from}>
       <span className="copy-chip__text">
         <span className="copy-chip__label">
           <Rich text={copy.label} />
         </span>
-        <code className="copy-chip__value">{value === null ? (keyPart ? KEY_FIRST : "Loading…") : copy.short ? firstLine(value) : value}</code>
+        <code className="copy-chip__value" ref={valueRef}>
+          {value === null ? (keyPart ? KEY_FIRST : "Loading…") : copy.short ? firstLine(value) : value}
+        </code>
       </span>
-      <button type="button" className="copy-chip__btn" onClick={() => void go()} aria-disabled={value === null || undefined} aria-label={state === "copied" ? `${name} copied` : `Copy ${name}`} data-act="copy">
+      <button type="button" className="copy-chip__btn" onClick={() => void go(value)} aria-disabled={value === null || undefined} aria-label={state === "copied" ? `${name} copied` : `Copy ${name}`} data-act="copy">
         <ActGlyph act={act}>
           <Icon name={state === "copied" ? "check" : "copy"} size={18} />
         </ActGlyph>
-        <span aria-live="polite">{state === "copied" ? "Copied!" : state === "failed" ? "Selected: copy it" : "Copy"}</span>
+        <span aria-live="polite">{state === "copied" ? "Copied!" : state === "failed" ? (copy.short ? COPY_FAILED : "Selected: copy it") : "Copy"}</span>
       </button>
     </div>
   );

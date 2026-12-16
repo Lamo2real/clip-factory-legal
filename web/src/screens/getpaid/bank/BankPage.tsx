@@ -37,7 +37,7 @@ import {
   type BankStep,
 } from "../../../getpaid/bank.ts";
 import { GETPAID_PATH } from "../../../getpaid/index.ts";
-import { backLabel, backLink, parseBack, type BackLink } from "../../../lib/backLink.ts";
+import { backLabel, parseBack, takeBackFor, takeResultParam } from "../../../lib/backLink.ts";
 import { clearConnectSent, connectSent, markConnectSent, putBank, reloadBank, sendFirstRead, useBank, useHeld } from "../../../lib/bank.ts";
 import { BANK_TEXT } from "../../../lib/getPaid.ts";
 import { burst } from "../../../lib/confetti.ts";
@@ -60,31 +60,10 @@ const FRESH_MS = 15 * 60_000;
 const HOUR = 3_600_000;
 
 /** Reads `?result=` once and takes it out of the address (a reload does not say it again). Unknown reads as an error. */
-export function takeBankResult(): BankResult | null {
-  if (typeof location === "undefined") return null;
-  const q = new URLSearchParams(location.search);
-  if (!q.has("result")) return null;
-  const code = q.get("result") ?? "";
-  q.delete("result");
-  const rest = q.toString();
-  history.replaceState(history.state, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`);
-  return isBankResult(code) ? code : "bank_error";
-}
+export const takeBankResult = () => takeResultParam<BankResult, "bank_error">(isBankResult, "bank_error");
 
 /** `?back=`, kept for this tab while Enable Banking's and the bank's pages run, so the way back survives `?result=`. */
-function takeBack(): BackLink | null {
-  if (typeof location === "undefined") return null;
-  const key = "cf-getpaid-back:bank";
-  const here = backLink(location.search);
-  try {
-    if (here) sessionStorage.setItem(key, here.href);
-    else if (new URLSearchParams(location.search).has("result")) return parseBack(sessionStorage.getItem(key) ?? "");
-    else sessionStorage.removeItem(key);
-  } catch {
-    /* no storage: the way back holds for this visit only */
-  }
-  return here;
-}
+const takeBack = () => takeBackFor("cf-getpaid-back:bank");
 
 export function BankPage() {
   const [back] = useState(() => takeBack());

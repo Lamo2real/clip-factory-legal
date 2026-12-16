@@ -19,7 +19,7 @@ import { useToast } from "../../components/Toasts.tsx";
 import { Button, Empty, ErrorPanel, LinkButton, Segmented, Skeleton } from "../../components/ui.tsx";
 import { CR_GETPAID, drawnSteps, factGroups, factsFor, GETPAID_CHECKED, getPaidDone, GETPAID_GUIDES, GETPAID_PATH, getPaidPath, getPaidTime, placeName, rulesLabel, stepNumber } from "../../getpaid/index.ts";
 import type { GetPaidStep as Step } from "../../getpaid/types.ts";
-import { backLabel, backLink, parseBack, type BackLink } from "../../lib/backLink.ts";
+import { backLabel, parseBack, takeBackFor } from "../../lib/backLink.ts";
 import { burst } from "../../lib/confetti.ts";
 import { patchCr, reloadCr, useCr } from "../../lib/contentRewards.ts";
 import { usePinMain } from "../../lib/contentRewards.ts";
@@ -56,19 +56,7 @@ export const READING_GONE = "Clip Factory can't see YouTube payments anymore. Ta
 export const SET_UP_YOUTUBE = `/settings/posting/setup/youtube?back=${GETPAID_PATH}/youtube`;
 
 /** `?back=` (§39.1), kept for this tab while Google's or Whop's own page runs, so the way back survives `?result=`. */
-function takeBack(place: GetPaidPlace): BackLink | null {
-  if (typeof location === "undefined") return null;
-  const key = `cf-getpaid-back:${place}`;
-  const here = backLink(location.search);
-  try {
-    if (here) sessionStorage.setItem(key, here.href);
-    else if (new URLSearchParams(location.search).has("result")) return parseBack(sessionStorage.getItem(key) ?? "");
-    else sessionStorage.removeItem(key);
-  } catch {
-    /* no storage: the way back holds for this visit only */
-  }
-  return here;
-}
+const takeBack = (place: GetPaidPlace) => takeBackFor(`cf-getpaid-back:${place}`);
 
 /** The step a next names, on this page (a platform guide's step, or one of §38.7's money steps). */
 function nextStepOf(place: GetPaidPlace, next: GetPaidNext | null, crSteps: readonly CrStep[]): Step | CrStep | null {

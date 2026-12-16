@@ -53,6 +53,7 @@ import { spotlight } from "./spotlight.ts";
 import { assistantStatus, checkHelpStatus, helpSwitch, picturesOn, useAssistant, usePicturesOn } from "./status.ts";
 import { QUESTION_MAX, type HelpAction, type HelpAnswer, type HelpPictureResult } from "./types.ts";
 import { hasUnsaved } from "./unsaved.ts";
+import { copyText } from "../../lib/clipboard.ts";
 
 export const COUNTER_FROM = 250;
 export const STILL_LOOKING_MS = 6000;
@@ -890,14 +891,12 @@ export function HelpPanel({
 
   /** Copies the help code; false when the clipboard said no (the toast then shows the code instead). */
   async function copyCode(code: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(code);
+    if (await copyText(code)) {
       toast.success(COPIED_TEXT);
       return true;
-    } catch {
-      toast.info(`Your help code is ${code}. Send it to whoever helps you with Clip Factory.`);
-      return false;
     }
+    toast.info(`Your help code is ${code}. Send it to whoever helps you with Clip Factory.`);
+    return false;
   }
 
   function go(action: HelpAction) {
