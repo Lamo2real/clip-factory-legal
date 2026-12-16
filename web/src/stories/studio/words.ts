@@ -1,6 +1,7 @@
-// The plain words the Lamo Stories studio screens show (docs/CONTRACTS.md §45.16.5, §45.16.6). Kid-proof: short
+// The plain words the Clips Funded studio screens show (docs/CONTRACTS.md §45.16.5, §45.16.6). Kid-proof: short
 // sentences, everyday words, one name for each thing.
 import { ApiError } from "../../api/errors.ts";
+import { errorSentence } from "../api/errors.ts";
 import type { ErrorAccount, IdeaCategory, Platform, PublishingJob, StepKey, Story, StoryStatus, VehicleType, VideoConcept } from "../api/types.ts";
 
 export const CATEGORY_LABEL: Record<IdeaCategory, string> = {
@@ -116,9 +117,7 @@ export const NO_GUIDANCE =
 
 /** A failed call as one sentence the owner can read. */
 export function say(e: unknown, fallback = "Something went wrong. Try again in a moment."): string {
-  if (e instanceof ApiError) return e.message;
-  if (e instanceof Error && e.message) return e.message;
-  return fallback;
+  return errorSentence(e, fallback);
 }
 
 /** True when the server said the thing changed meanwhile (409). */
@@ -127,8 +126,8 @@ export function isConflict(e: unknown): boolean {
 }
 
 /**
- * The account a publishing 409 names (`error.account`, CONTRACTS §45.34: the account changed, or Lamo Stories cannot
- * tell this TikTok from Clip Factory's own), which Lamo Stories' client keeps on its ApiError; null for any other error.
+ * The account a publishing 409 names (`error.account`, CONTRACTS §45.34: the account changed, or Clips Funded cannot
+ * tell this TikTok from Clip Factory's own), which Clips Funded's client keeps on its ApiError; null for any other error.
  */
 export function accountOf(e: unknown): ErrorAccount | null {
   if (!(e instanceof ApiError) || e.code !== "conflict") return null;
@@ -138,8 +137,8 @@ export function accountOf(e: unknown): ErrorAccount | null {
 }
 
 /**
- * "this TikTok account (Lamo Stories)": an account named by its place first, so a sentence still reads right when the
- * account itself is called "Lamo Stories" (§45.36 E13); "this TikTok account" when it has no name.
+ * "this TikTok account (Clips Funded)": an account named by its place first, so a sentence still reads right when the
+ * account itself is called "Clips Funded" (§45.36 E13); "this TikTok account" when it has no name.
  */
 export function thisAccount(platform: Platform, name: string | null | undefined): string {
   const n = (name ?? "").trim();
@@ -159,7 +158,7 @@ export function accountProblem(job: Pick<PublishingJob, "publishingStatus" | "er
 }
 
 /**
- * "Lamo Stories (@lamo.stories)": an account's name and handle, as the owner reads them; null for an account with
+ * "Clips Funded (@lamo.stories)": an account's name and handle, as the owner reads them; null for an account with
  * neither, so a raw platform id is never a first line (§45.36 E14: it stays behind "Technical details").
  */
 export function accountShown(a: Pick<ErrorAccount, "accountName" | "handle">): string | null {
@@ -169,7 +168,7 @@ export function accountShown(a: Pick<ErrorAccount, "accountName" | "handle">): s
   return `${name}${handle}`;
 }
 
-/** "Lamo Stories (@lamo.stories)", else the account's id (for a place that must say which one it is). */
+/** "Clips Funded (@lamo.stories)", else the account's id (for a place that must say which one it is). */
 export function accountWords(a: Pick<ErrorAccount, "accountName" | "handle" | "externalAccountId">): string {
   return accountShown(a) ?? a.externalAccountId;
 }

@@ -7,7 +7,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad, usePoll } from "../../lib/hooks.ts";
+import { usePoll } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { clockWords } from "../../lib/tiktokMac.ts";
 import { storiesApi } from "../api/client.ts";
 import type { SocialAccount, WsMacHelper, WsMacStatus } from "../api/types.ts";
@@ -28,7 +29,7 @@ export const MAC_CARD_ID = "tiktok-mac";
  * and the card share it (one cache name).
  */
 export function useMacStatus(ws: string, on: boolean, every = 60_000) {
-  const status = useLoad<WsMacStatus | null>(() => (on ? storiesApi().macStatus(ws) : Promise.resolve(null)), `${ws}:${on ? "on" : "off"}`, "st-mac-status");
+  const status = useStoriesLoad<WsMacStatus | null>(() => (on ? storiesApi().macStatus(ws) : Promise.resolve(null)), `${ws}:${on ? "on" : "off"}`, "st-mac-status");
   const active = useAppActive();
   usePoll(() => status.reload(), on && active, every);
   return status;

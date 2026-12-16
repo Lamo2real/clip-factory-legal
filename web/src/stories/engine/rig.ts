@@ -1,4 +1,4 @@
-// Lamo Stories engine: the character rig (CONTRACTS §45.8). A character is a small set of look choices; this file
+// Clips Funded engine: the character rig (CONTRACTS §45.8). A character is a small set of look choices; this file
 // turns them into the same shapes every time, so a character looks identical in every video by construction.
 // Local units: about 90 tall, feet at (0, 0), facing +x (the caller mirrors for facing left), y down.
 

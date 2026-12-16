@@ -1,4 +1,4 @@
-// Lamo Stories engine: the text track (captions, bubble symbols, the safety end card) and the audio track (every
+// Clips Funded engine: the text track (captions, bubble symbols, the safety end card) and the audio track (every
 // effect of the scenes' lists and every character noise at its absolute time). The text layout is text.ts; each
 // shape has its own places, and the track is in output pixels of the script's size.
 

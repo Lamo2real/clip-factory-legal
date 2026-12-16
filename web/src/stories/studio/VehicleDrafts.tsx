@@ -30,6 +30,7 @@ import { celebrate, ProgressBar, StSheet, Tag } from "./kit.tsx";
 import type { Photo } from "./Photos.tsx";
 import { VEHICLE_KINDS } from "./VehicleKind.tsx";
 import { say } from "./words.ts";
+import { settleAtMost } from "./pool.ts";
 
 /** How often the draft list is read while any draft is designing, and when none is. */
 export const POLL_FAST_MS = 2000;
@@ -569,82 +570,6 @@ export function ConfirmDelete({ draft, onKeep, onDelete }: { draft: VehicleDraft
   );
 }
 
-/** One draft on the Vehicles list: the kind, the first photos, one word of status and what goes with it. */
-export function VehicleDraftCard({
-  draft,
-  i = 0,
-  arriving = false,
-  info,
-  celebrateNow,
-  onTryAgain,
-  onDelete,
-}: {
-  draft: VehicleDraft;
-  /** its place on the list, and whether the list is arriving (it then lifts in at that place: arrive.ts) */
-  i?: number;
-  arriving?: boolean;
-  info: AiInfo;
-  /** it turned ready while the owner was watching: a small celebration, once */
-  celebrateNow: boolean;
-  onTryAgain: () => void;
-  onDelete: () => void;
-}) {
-  const box = useRef<HTMLLIElement>(null);
-  const done = useRef(false);
-  const designing = draft.status === "designing";
-  const now = useNow(designing);
-  const seconds = secondsSince(draft.startedAt, now);
-  useEffect(() => {
-    if (!celebrateNow || done.current) return;
-    done.current = true;
-    celebrate(box.current, 70);
-  }, [celebrateNow]);
-  const href = storiesHref({ name: "car_draft", draftId: draft.draftId });
-  const photos = useMemo(() => draft.photos.slice(0, 3), [draft.photos]);
-  const lift = arrive(i, arriving);
-  return (
-    <li ref={box} className={cx("st-glass st-lens st-vdc", `st-vdc--${draft.status}`, lift.className)} style={lift.style} data-status={draft.status}>
-      <A href={href} className="st-vdc__main" aria-label={`${draftTitle(draft)}. ${STATUS_WORD[draft.status]}.`}>
-        <span className="st-vdc__photos" aria-hidden="true">
-          {photos.length ? photos.map((p) => <img key={p.assetId} src={p.url} alt="" width={56} height={56} />) : <span className="st-vdc__blank" />}
-        </span>
-        <span className="st-vdc__body">
-          <span className="st-vdc__name">{draftTitle(draft)}</span>
-          <span className="st-vdc__tags">
-            <Tag tone="coral">{jobKindWord(draft)}</Tag>
-            <Tag tone={draft.status === "ready" ? "mint" : draft.status === "failed" ? "sun" : "sky"}>{STATUS_WORD[draft.status]}</Tag>
-          </span>
-          {designing ? (
-            <span className="st-vdc__wait">
-              <ProgressBar value={easedProgress(seconds)} label="Designing your vehicle" />
-              <span className="st-vdc__line">
-                <span className="st-s-ai-secs" style={{ minWidth: `calc(${String(seconds).length}ch + 0.75em)` }}>
-                  {seconds} s
-                </span>{" "}
-                · {cardLine(info, draft)}
-              </span>
-            </span>
-          ) : draft.status === "ready" ? (
-            <span className="st-vdc__line">Pick one.</span>
-          ) : (
-            <span className="st-vdc__line st-vdc__line--bad">{draft.message || "The helper stopped."}</span>
-          )}
-        </span>
-      </A>
-      <span className="st-vdc__actions">
-        {draft.status === "failed" ? (
-          <button type="button" className="st-btn st-btn--main" onClick={onTryAgain}>
-            Try again
-          </button>
-        ) : null}
-        <button type="button" className="st-btn" aria-label={`Delete ${draftTitle(draft)}`} onClick={onDelete}>
-          Delete
-        </button>
-      </span>
-    </li>
-  );
-}
-
 /**
  * Where a job's card goes (§66): a new design to its own draft page (persons too); a redesign to its character's own
  * page with `?draft=` (a vehicle's page for a vehicle); a job saved as a vehicle by itself (§67) to that vehicle, but
@@ -806,23 +731,29 @@ export function withOwnerWords<T extends OwnerWords>(draftId: string, c: T): T {
   return { ...c, ...(w.description ? { description: w.description } : {}), ...(w.personality ? { personality: w.personality } : {}), ...(w.traits.length ? { traits: w.traits } : {}) };
 }
 
+/** How many draft photos are read again at once. */
+const PHOTO_READS_AT_ONCE = 3;
+
 /**
  * The photos to keep with a saved vehicle: the files this tab still holds, else each draft photo read again from its
- * address (best effort: one that cannot be read is left out, and Save says how many did not stay).
+ * address (best effort: one that cannot be read, or whose address no longer gives a picture, is left out, and Save
+ * says how many did not stay).
  */
 export async function photosToKeep(draft: VehicleDraft): Promise<{ photos: Photo[]; missed: number }> {
   const held = recallPhotos(draft.draftId);
   if (held.length) return { photos: held, missed: Math.max(0, draft.photos.length - held.length) };
+  const read = await settleAtMost(draft.photos, PHOTO_READS_AT_ONCE, async (p) => {
+    const res = await fetch(p.url);
+    const blob = await res.blob();
+    // An expired address answers with an error page, never a picture: that one did not stay.
+    if (!res.ok || !blob.type.startsWith("image/")) throw new Error("not a picture");
+    return { p, blob };
+  });
   const photos: Photo[] = [];
-  let missed = 0;
-  for (const p of draft.photos) {
-    try {
-      const blob = await (await fetch(p.url)).blob();
-      const type = blob.type || "image/jpeg";
-      photos.push({ key: `kept-${p.assetId}`, assetId: p.assetId, url: p.url, state: "ready", file: new File([blob], `photo-${photos.length + 1}.${type.split("/")[1] ?? "jpg"}`, { type }), ...(p.side === "inside" ? { side: "inside" as const } : {}) });
-    } catch {
-      missed += 1;
-    }
+  for (const r of read) {
+    if (r.status !== "fulfilled") continue;
+    const { p, blob } = r.value;
+    photos.push({ key: `kept-${p.assetId}`, assetId: p.assetId, url: p.url, state: "ready", file: new File([blob], `photo-${photos.length + 1}.${blob.type.split("/")[1]}`, { type: blob.type }), ...(p.side === "inside" ? { side: "inside" as const } : {}) });
   }
-  return { photos, missed };
+  return { photos, missed: draft.photos.length - photos.length };
 }

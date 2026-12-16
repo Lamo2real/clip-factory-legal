@@ -1,4 +1,4 @@
-// Lamo Stories › Settings: loading and saving (docs/CONTRACTS.md §45.5, §45.25, §45.26, §45.29). Every change saves
+// Clips Funded › Settings: loading and saving (docs/CONTRACTS.md §45.5, §45.25, §45.26, §45.29). Every change saves
 // by itself, on top of the version it was given, one save at a time (changes made meanwhile go in the next save), so
 // a change made elsewhere is never overwritten: a stale version answers 409, the page says so and loads again. The
 // effective model and effort of each task come back from the API (the web only shows them, §45.25).
@@ -6,7 +6,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/errors.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad, type Loaded } from "../../lib/hooks.ts";
+import type { Loaded } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Agent, AgentId, AiPicked, Effort, ModelInfo, StoriesAiConfig, StoriesConfig, StoriesConfigPatch, TaskInfo, Workspace } from "../api/types.ts";
 import workspaceDefaults from "../../../../stories/config/workspace-defaults.json";
@@ -16,7 +17,7 @@ export type AiData = { ai: StoriesAiConfig; models: ModelInfo[]; agents: Agent[]
 export type AgentPatch = { instructions?: string; active?: boolean; model?: string | null; effort?: Effort | null; skillIds?: string[] };
 
 const { $comment: _comment, ...DEFAULT_CONFIG } = workspaceDefaults as typeof workspaceDefaults & { $comment: string };
-/** Lamo Stories' workspace defaults, from the one file the API's guard reads (stories/config/workspace-defaults.json). */
+/** Clips Funded's workspace defaults, from the one file the API's guard reads (stories/config/workspace-defaults.json). */
 export const DEFAULTS: StoriesConfig = DEFAULT_CONFIG as unknown as StoriesConfig;
 
 /** The stored settings with anything missing filled from the defaults (nested parts too). */
@@ -75,7 +76,7 @@ export function useAi(ws: string): Loaded<AiData> & {
   saveAgent: (agentId: AgentId, patch: AgentPatch | { reset: true }) => Promise<Agent | null>;
   busy: boolean;
 } {
-  const loaded = useLoad(() => storiesApi().getAi(ws), ws, "st-settings-ai");
+  const loaded = useStoriesLoad(() => storiesApi().getAi(ws), ws, "st-settings-ai");
   const toast = useToast();
   const { setData, reload: loadAgain } = loaded;
   const aiVersion = useRef<number | null>(null);
@@ -231,7 +232,7 @@ export function useWorkspaceConfig(ws: string): {
   saved: number;
   busy: boolean;
 } {
-  const workspace = useLoad(() => storiesApi().getWorkspace(ws), ws, "st-settings-ws");
+  const workspace = useStoriesLoad(() => storiesApi().getWorkspace(ws), ws, "st-settings-ws");
   const toast = useToast();
   const { setData, reload } = workspace;
   const version = useRef<number | null>(null);

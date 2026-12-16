@@ -21,8 +21,24 @@ export function storiesNetworkError(): ApiError {
   return new ApiError(0, "network", STORIES_FALLBACK.network);
 }
 
+/** A sentence the app wrote itself is short and ends like one; a developer message ("Failed to fetch") does not. */
+const OWN_SENTENCE_MAX = 240;
+
+/**
+ * Any thrown value as one sentence the owner can read, on every Clips Funded screen alike: the server's own sentence;
+ * a sentence the app throws on purpose (a plain Error, short and ending in . ! or ?); else `fallback`. A browser or
+ * runtime error (TypeError, DOMException) never reaches the owner.
+ */
+export function errorSentence(e: unknown, fallback: string): string {
+  if (e instanceof ApiError) return e.message;
+  if (e instanceof Error && Object.getPrototypeOf(e) === Error.prototype) {
+    const m = e.message.trim();
+    if (m && m.length < OWN_SENTENCE_MAX && /[.!?]$/.test(m)) return m;
+  }
+  return fallback;
+}
+
 /** Any thrown value, as one sentence for a toast on a Clips Funded screen. */
 export function friendlyMessage(e: unknown): string {
-  if (e instanceof ApiError) return e.message;
-  return STORIES_FALLBACK.internal;
+  return errorSentence(e, STORIES_FALLBACK.internal);
 }

@@ -565,7 +565,7 @@ export function MoneyDashboard() {
                 {data.lagNote ? <span> · {data.lagNote}</span> : null}
               </>
             ) : data ? (
-              "Money the apps report shows here."
+              "What your clips earned."
             ) : (
               " "
             )}

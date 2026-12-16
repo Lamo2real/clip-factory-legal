@@ -1,4 +1,4 @@
-// Lamo Stories › Review (docs/CONTRACTS.md §45.9, §45.14, §45.16.6; spec §5.E). Its own queue (videos to watch and
+// Clips Funded › Review (docs/CONTRACTS.md §45.9, §45.14, §45.16.6; spec §5.E). Its own queue (videos to watch and
 // videos whose facts need checking; never Lamo Clips' Review), and each video's review page: the player (the MP4, else
 // the live preview), Approve (only when the approve rule holds; the fact problems and the sources shown), Reject, Ask
 // for changes, Remake this scene, Remake the whole video, Remake and Check again (each with the "Model and effort for
@@ -20,7 +20,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { A } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { useAppActive } from "../pane.tsx";
-import { useLoad, usePoll } from "../../lib/hooks.ts";
+import { usePoll } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesSound } from "../prefs.ts";
 import { stLeaveEl } from "../motion.ts";
 import { starBurst, StTech } from "../ui.tsx";
@@ -48,8 +49,9 @@ import { SfxEditor } from "../studio/SfxEditor.tsx";
 import { sceneOfProblem } from "../studio/ownScript.ts";
 import { ChangeScriptSheet, OwnChip, ScriptPanel } from "../studio/ScriptEditor.tsx";
 import { StepTrack } from "../studio/StepTrack.tsx";
-import { accountOf, CATEGORY_LABEL, isConflict, PLATFORM_LABEL, say, seconds, STATUS_LABEL, STATUS_TONE, thisAccount } from "../studio/words.ts";
+import { CATEGORY_LABEL, isConflict, PLATFORM_LABEL, say, seconds, STATUS_LABEL, STATUS_TONE, thisAccount } from "../studio/words.ts";
 import type { StoriesScreenProps } from "./types.ts";
+import { retryPost, stillStuck } from "../studio/retryPost.ts";
 
 export function ReviewScreen({ ws, page }: StoriesScreenProps) {
   if (page.name === "review_story") return <ReviewStory ws={ws} storyId={page.storyId} />;
@@ -107,16 +109,6 @@ export function fieldToFix(box: ParentNode, problems: string[]): HTMLInputElemen
   const fields = Array.from(box.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input.st-s-input, textarea.st-s-input"));
   const quoted = (v: string) => v.trim().length > 0 && problems.some((p) => p.includes(`“${v.trim()}”`) || p.includes(v.trim()));
   return fields.find((f) => quoted(f.value)) ?? fields[0] ?? null;
-}
-
-/**
- * True when a publishing 409 is about the account (it now sends to another one, or Lamo Stories cannot tell it from
- * Clip Factory's own): the server's sentence names the account, so the owner is asked before it is sent there. Every
- * other 409 (already retried, not stuck, the story changed) is only shown.
- */
-export function accountQuestion(sentence: string, account: SocialAccount): boolean {
-  const names = [account.accountName, account.handle, account.externalAccountId].filter((n): n is string => !!n && n.length > 1);
-  return names.some((n) => sentence.includes(n)) || /different account|cannot tell if/i.test(sentence);
 }
 
 // ---------- The queue ----------
@@ -295,8 +287,8 @@ async function copiesOf(ws: string, storyId: string): Promise<DownloadFormat[]> 
 function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   const toast = useToast();
   const reuse = useReuse(ws);
-  const loaded = useLoad(() => storiesApi().getStory(ws, storyId), `${ws}:${storyId}`);
-  const pubs = useLoad(() => storiesApi().listPublishing(ws, storyId), `${ws}:${storyId}:pubs`);
+  const loaded = useStoriesLoad(() => storiesApi().getStory(ws, storyId), `${ws}:${storyId}`);
+  const pubs = useStoriesLoad(() => storiesApi().listPublishing(ws, storyId), `${ws}:${storyId}:pubs`);
   const workspace = useWorkspace(ws);
   const cfg = (workspace?.configuration ?? {}) as Partial<StoriesConfig>;
   const [form, setForm] = useState<"none" | "reject" | "changes">("none");
@@ -339,15 +331,15 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   const approvedNow = story?.status === "approved" || story?.status === "published";
   // The copies the video has besides its MP4 (read once it can be downloaded, again after a new version).
   // The accounts Clips Funded posts from, named on the Post it panel ("@clips.funded", §101 S15).
-  const social = useLoad(async () => (approvedNow ? (await storiesApi().social(ws)).accounts : []), `${ws}:social:${approvedNow ? "on" : "off"}`);
+  const social = useStoriesLoad(async () => (approvedNow ? (await storiesApi().social(ws)).accounts : []), `${ws}:social:${approvedNow ? "on" : "off"}`);
   /** The POSTED stamp: a count, so each celebration plays it once; 0 is none. */
   const [stamped, setStamped] = useState(0);
   const unstamp = useCallback(() => setStamped(0), []);
-  const copies = useLoad(async () => (approvedNow ? await copiesOf(ws, storyId) : []), `${ws}:${storyId}:copies:${approvedNow ? (story?.scriptVersion ?? 0) : "no"}`);
+  const copies = useStoriesLoad(async () => (approvedNow ? await copiesOf(ws, storyId) : []), `${ws}:${storyId}:copies:${approvedNow ? (story?.scriptVersion ?? 0) : "no"}`);
   const job = loaded.data?.job ?? null;
   // Every run of this video, read again whenever the latest one changes: "How it was made" names the model of each
   // step as it is in the video now, even after a later run of only some steps.
-  const runs = useLoad(() => storiesApi().storyJobs(ws, storyId), `${ws}:${storyId}:runs:${job?.jobId ?? ""}:${job?.status ?? ""}`);
+  const runs = useStoriesLoad(() => storiesApi().storyJobs(ws, storyId), `${ws}:${storyId}:runs:${job?.jobId ?? ""}:${job?.status ?? ""}`);
   const script = useSameScript(loaded.data?.script ?? null);
   const live = (!!job && (job.status === "queued" || job.status === "running")) || story?.status === "producing";
   const inFlight = (pubs.data ?? []).some((j) => j.publishingStatus === "queued" || j.publishingStatus === "publishing" || macInFlight(j));
@@ -481,39 +473,18 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
 
   async function retry(j: PublishingJob, confirmAccount?: string, notOnTikTok?: boolean) {
     setRetrying(j.publishingJobId);
-    try {
-      // A Mac post waits for the Mac again (§47.10); any other post is sent again.
-      const mac = j.publishingStatus === "mac";
-      const next = mac
-        ? await storiesApi().macRetry(ws, j.publishingJobId, { ...(notOnTikTok ? { notOnTikTok: true as const } : {}), ...(confirmAccount ? { confirmAccount } : {}) })
-        : await storiesApi().retryPublishing(ws, j.publishingJobId, confirmAccount ? { confirmAccount } : undefined);
-      pubs.setData((list) => (list ? list.map((x) => (x.publishingJobId === next.publishingJobId ? next : x)) : [next]));
-      setConfirm(null);
-      if (mac) void macStatus.reload();
-    } catch (e) {
-      // The API names the account it would send to now (error.account, §45.34): ask before sending there.
-      const named = accountOf(e);
-      if (named && named.externalAccountId !== confirmAccount) {
-        setConfirm({ job: j, account: named, message: say(e), notOnTikTok });
-        return;
-      }
-      if (isConflict(e) && !confirmAccount) {
-        // An answer without the account: the account is read here, and asked about only when the sentence names it.
-        try {
-          const { accounts } = await storiesApi().social(ws);
-          const account = accounts.find((a) => a.platform === j.platform);
-          if (account && account.connectionStatus === "connected" && account.externalAccountId && accountQuestion(say(e), account)) {
-            setConfirm({ job: j, account: { externalAccountId: account.externalAccountId, accountName: account.accountName, handle: account.handle }, message: say(e), notOnTikTok });
-            return;
-          }
-        } catch {
-          // fall through to the server's own sentence
-        }
-      }
-      toast.error(say(e));
-    } finally {
-      setRetrying(null);
-    }
+    const mac = j.publishingStatus === "mac";
+    const r = await retryPost(ws, { publishingJobId: j.publishingJobId, platform: j.platform, mac }, { confirmAccount, notOnTikTok });
+    setRetrying(null);
+    if (r.kind === "ask") return setConfirm({ job: j, account: r.account, message: r.message, notOnTikTok });
+    if (r.kind === "error") return toast.error(r.message);
+    const next = r.job;
+    pubs.setData((list) => (list ? list.map((x) => (x.publishingJobId === next.publishingJobId ? next : x)) : [next]));
+    setConfirm(null);
+    if (mac) void macStatus.reload();
+    // Still stuck: its reason (its row shows what to fix).
+    const stuck = stillStuck(next, "It is still stuck. Its row says what to fix.");
+    if (stuck) toast.error(stuck);
   }
 
   /** It's on TikTok on a Mac post (§47.10): its link, or none. Answers the problem to show, or null once saved. */

@@ -681,7 +681,8 @@ describe("Review follows the Mac", () => {
     const old = vi.spyOn(api, "retryPublishing");
     await show(<ReviewScreen ws="stories" page={{ name: "review_story", storyId: S.approved }} />, 500);
     await click(control("Try again", tiktokRow()), 300);
-    expect(retry).toHaveBeenCalledWith("stories", j.publishingJobId, {});
+    // One retry path on every screen (studio/retryPost.ts): a plain Mac retry sends no body, as the Dashboard's does.
+    expect(retry).toHaveBeenCalledWith("stories", j.publishingJobId);
     expect(old).not.toHaveBeenCalled();
     expect(text(tiktokRow())).toContain("Waiting for your Mac");
   });

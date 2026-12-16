@@ -1,13 +1,13 @@
 // Which workspace the owner is in, on this device (docs/CONTRACTS.md §45.16.1). The choice lives in localStorage
 // `cf.workspace` as { workspaceId, lastStoriesWorkspaceId, lastClipsPath, lastStoriesPath, lastConversationId,
-// lastProject }, and the address carries it too: every /stories page is Lamo Stories, every other page is Clip
+// lastProject }, and the address carries it too: every /stories page is Clips Funded, every other page is Clip
 // Factory. Switching goes back to the exact page the owner left in the other app (Clip Factory's at its scroll
-// position, kept in sessionStorage), and opening the app at "/" when the last choice was Lamo Stories goes to the
-// last Lamo Stories page. Lamo Stories' own device preferences live apart, in `cf.stories.prefs` (never in Clip
+// position, kept in sessionStorage), and opening the app at "/" when the last choice was Clips Funded goes to the
+// last Clips Funded page. Clips Funded's own device preferences live apart, in `cf.stories.prefs` (never in Clip
 // Factory's `cf.prefs`).
 //
 // This file is small and has no React and no API code on purpose: Lamo Clips' shell imports it (the switcher, the
-// redirect at app start) and nothing of Lamo Stories' screens comes with it.
+// redirect at app start) and nothing of Clips Funded's screens comes with it.
 import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
 import { navigate } from "../lib/router.ts";
 import { storiesEnabled } from "./flag.ts";
@@ -17,15 +17,15 @@ import { CLIPS_WORKSPACE_ID, FIRST_STORIES_WORKSPACE_ID, type ProjectRef, type W
 export const WORKSPACE_KEY = "cf.workspace";
 
 export interface WorkspaceChoice {
-  /** "clips", or the id of the Lamo Stories workspace the owner was in last. */
+  /** "clips", or the id of the Clips Funded workspace the owner was in last. */
   workspaceId: string;
-  /** The Lamo Stories workspace to open (checked against the server's list by StoriesApp). */
+  /** The Clips Funded workspace to open (checked against the server's list by StoriesApp). */
   lastStoriesWorkspaceId: string | null;
   lastClipsPath: string;
   lastStoriesPath: string;
-  /** The Lamo Stories chat conversation open last (its Chat page opens it again). */
+  /** The Clips Funded chat conversation open last (its Chat page opens it again). */
   lastConversationId: string | null;
-  /** The Lamo Stories project open last: an idea, a story, a character or a reference video. */
+  /** The Clips Funded project open last: an idea, a story, a character or a reference video. */
   lastProject: ProjectRef | null;
 }
 
@@ -39,7 +39,7 @@ export const DEFAULT_CHOICE: WorkspaceChoice = {
 };
 
 const WS_ID = /^(clips|stories|[0-9A-HJKMNP-TV-Z]{26})$/;
-/** The ids the Lamo Stories router accepts (routes.ts). */
+/** The ids the Clips Funded router accepts (routes.ts). */
 const ITEM_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const PROJECT_KINDS: ProjectRef["kind"][] = ["idea", "story", "character", "reference"];
 
@@ -116,7 +116,7 @@ export function currentChoice(): WorkspaceChoice {
   return (cached ??= readChoice());
 }
 
-/** Calls `fn` when the workspace or the Lamo Stories workspace to open changes. */
+/** Calls `fn` when the workspace or the Clips Funded workspace to open changes. */
 export function onChoiceChange(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -132,7 +132,7 @@ export function rememberClipsPath(path: string): void {
   write({ ...c, workspaceId: CLIPS_WORKSPACE_ID, lastClipsPath: clean });
 }
 
-/** The conversation or project a Lamo Stories page is about (its address says it), else null. */
+/** The conversation or project a Clips Funded page is about (its address says it), else null. */
 export function openedOn(page: StoriesPage): { conversation: string | null; project: ProjectRef | null } {
   switch (page.name) {
     case "chat_conv":
@@ -152,7 +152,7 @@ export function openedOn(page: StoriesPage): { conversation: string | null; proj
   }
 }
 
-/** The owner is on a Lamo Stories page of workspace `ws` (its conversation or project, if any, is remembered too). */
+/** The owner is on a Clips Funded page of workspace `ws` (its conversation or project, if any, is remembered too). */
 export function rememberStoriesPath(path: string, ws: string | null): void {
   if (!appPath(path) || !isStoriesPath(pathOf(path))) return;
   const c = currentChoice();
@@ -161,7 +161,7 @@ export function rememberStoriesPath(path: string, ws: string | null): void {
   const clean = cleanPath(path);
   const [pathname = "/", search = ""] = clean.split("#")[0]!.split("?");
   const opened = openedOn(matchStories(pathname, search ? `?${search}` : ""));
-  // Another Lamo Stories workspace has its own conversations and projects: they are not carried over.
+  // Another Clips Funded workspace has its own conversations and projects: they are not carried over.
   const sameWs = c.lastStoriesWorkspaceId === null || c.lastStoriesWorkspaceId === id;
   const lastConversationId = opened.conversation ?? (sameWs ? c.lastConversationId : null);
   const lastProject = opened.project ?? (sameWs ? c.lastProject : null);
@@ -176,14 +176,14 @@ export function rememberStoriesPath(path: string, ws: string | null): void {
   write({ ...c, workspaceId: id, lastStoriesWorkspaceId: id, lastStoriesPath: clean, lastConversationId, lastProject });
 }
 
-/** For Lamo Stories screens: the conversation open last (null after it was deleted: pass `forget`). */
+/** For Clips Funded screens: the conversation open last (null after it was deleted: pass `forget`). */
 export function rememberConversation(convId: string | null): void {
   const c = currentChoice();
   const next = convId && ITEM_ID.test(convId) ? convId : null;
   if (c.lastConversationId !== next) write({ ...c, lastConversationId: next });
 }
 
-/** For Lamo Stories screens: the project open last (null to forget it). */
+/** For Clips Funded screens: the project open last (null to forget it). */
 export function rememberProject(ref: ProjectRef | null): void {
   const c = currentChoice();
   const next = projectRef(ref);
@@ -191,15 +191,15 @@ export function rememberProject(ref: ProjectRef | null): void {
 }
 
 /**
- * The Lamo Stories workspace a tap in the switcher is on its way to (this visit only, never stored). The choice is
+ * The Clips Funded workspace a tap in the switcher is on its way to (this visit only, never stored). The choice is
  * written to `cf.workspace` only once the page really changed: a page with unsaved typing can ask "Leave without
  * saving?", and when the owner stays, the stored choice must still say where he is. StoriesApp opens this one.
  */
 let pendingStories: string | null = null;
 
 /**
- * Where a tap on a workspace in the switcher goes: Lamo Clips' last page, or the last Lamo Stories page (the
- * dashboard of a different Lamo Stories workspace, whose pages are its own). Writes nothing: settleSwitch() does,
+ * Where a tap on a workspace in the switcher goes: Lamo Clips' last page, or the last Clips Funded page (the
+ * dashboard of a different Clips Funded workspace, whose pages are its own). Writes nothing: settleSwitch() does,
  * once the page changed.
  */
 export function switchTarget(ws: Pick<Workspace, "workspaceId" | "workspaceType">): string {
@@ -234,8 +234,8 @@ export function settleSwitch(ws: Pick<Workspace, "workspaceId" | "workspaceType"
 }
 
 /**
- * Back to Clip Factory without the switcher (Lamo Stories' error card, §45.35 D16): the stored choice says Clip
- * Factory at once (a reload then opens Clip Factory, never the Lamo Stories page that broke), and the page to open is
+ * Back to Clip Factory without the switcher (Clips Funded's error card, §45.35 D16): the stored choice says Clip
+ * Factory at once (a reload then opens Clip Factory, never the Clips Funded page that broke), and the page to open is
  * Clip Factory's last one.
  */
 export function chooseClips(): string {
@@ -245,17 +245,14 @@ export function chooseClips(): string {
   return c.lastClipsPath;
 }
 
-/** The Lamo Stories workspace StoriesApp should open: the one a switch is on its way to, else the last one used. */
+/** The Clips Funded workspace StoriesApp should open: the one a switch is on its way to, else the last one used. */
 export function wantedStoriesWorkspace(): string | null {
   return pendingStories ?? currentChoice().lastStoriesWorkspaceId;
 }
 
 /** The first Stories workspace's first default name (until 22 Nov 2026). */
 export const OLD_STORIES_NAME = "Lamo Stories";
-/**
- * Every earlier default name of the first Stories workspace: "Lamo Stories", then "Clip Factory Stories", "Clip
- * Stories" and "Funded Clips" (22-23 Nov 2026).
- */
+/** Every earlier default name of the first Stories workspace, in order (until 23 Nov 2026): stored names still use them. */
 export const OLD_STORIES_NAMES: readonly string[] = [OLD_STORIES_NAME, "Clip Factory Stories", "Clip Stories", "Funded Clips"];
 /** Today's: the app's name, "Clips Funded" (its YouTube channel's name, 23 Nov 2026). */
 export const STORIES_NAME = "Clips Funded";
@@ -361,18 +358,18 @@ export function followReading(path: () => string, topZone: () => number = () => 
   };
 }
 
-// ---------- Lamo Stories' scroll position across a switch (this visit only) ----------
+// ---------- Clips Funded's scroll position across a switch (this visit only) ----------
 
-/** Lamo Stories' pages stay mounted behind Clip Factory (stories/pane.tsx); only where the window was is kept here. */
+/** Clips Funded's pages stay mounted behind Clip Factory (stories/pane.tsx); only where the window was is kept here. */
 let storiesScroll: { path: string; y: number } | null = null;
 
-/** Kept when the owner switches away from a Lamo Stories page; read once when that page is back on screen. */
+/** Kept when the owner switches away from a Clips Funded page; read once when that page is back on screen. */
 export function saveStoriesScroll(path: string, y: number): void {
   if (!appPath(path) || !isStoriesPath(pathOf(path)) || !Number.isFinite(y)) return;
   storiesScroll = { path: cleanPath(path), y: Math.max(0, Math.round(y)) };
 }
 
-/** The scroll position kept for the Lamo Stories page `path` (once: it is forgotten as it is read), else null. */
+/** The scroll position kept for the Clips Funded page `path` (once: it is forgotten as it is read), else null. */
 export function takeStoriesScroll(path: string): number | null {
   const kept = storiesScroll;
   storiesScroll = null;
@@ -413,15 +410,15 @@ export function restoreScroll(y: number, ms = 4000): () => void {
   return stop;
 }
 
-// ---------- Lamo Stories' own device preferences (localStorage cf.stories.prefs) ----------
+// ---------- Clips Funded's own device preferences (localStorage cf.stories.prefs) ----------
 
 export const STORIES_PREFS_KEY = "cf.stories.prefs";
 
 export interface StoriesPrefs {
-  /** Lamo Stories workspaces whose first-time setup already opened by itself on this device. */
+  /** Clips Funded workspaces whose first-time setup already opened by itself on this device. */
   setupShown: string[];
   /**
-   * Any Lamo Stories screen's own device preference, by its own key ("chat.enterSends", …): JSON values only, at
+   * Any Clips Funded screen's own device preference, by its own key ("chat.enterSends", …): JSON values only, at
    * most 4 KB in all. Read with storiesPref(), written with setStoriesPref().
    */
   more: Record<string, unknown>;
@@ -484,8 +481,8 @@ export function onStoriesPrefs(fn: () => void): () => void {
 }
 
 /**
- * The redirect when the app opens (§45.16.1): at "/" (nothing else in the address) with Lamo Stories as the last
- * choice, the last Lamo Stories page. Null: stay where the address says.
+ * The redirect when the app opens (§45.16.1): at "/" (nothing else in the address) with Clips Funded as the last
+ * choice, the last Clips Funded page. Null: stay where the address says.
  */
 export function startPath(pathname: string, search: string, hash: string, enabled = storiesEnabled()): string | null {
   if (!enabled || pathname !== "/" || search || hash) return null;
@@ -505,7 +502,7 @@ export function redirectAtStart(): void {
 
 // ---------- The workspace list (shared by every switcher on the page) ----------
 
-/** What the switcher shows before the server answers: Lamo Clips and the first Lamo Stories workspace. */
+/** What the switcher shows before the server answers: Lamo Clips and the first Clips Funded workspace. */
 export const DEFAULT_WORKSPACES: Workspace[] = [
   { workspaceId: CLIPS_WORKSPACE_ID, workspaceName: "Clip Factory", workspaceType: "clips", builtin: true, configuration: {}, version: 0 },
   { workspaceId: FIRST_STORIES_WORKSPACE_ID, workspaceName: STORIES_NAME, workspaceType: "stories", builtin: false, configuration: {}, version: 0 },
@@ -535,7 +532,7 @@ export function setKnownWorkspaces(list: Workspace[]): void {
   keepWrite("workspaces", list);
   const clips = list.filter((w) => w.workspaceType === "clips");
   const stories = list.filter((w) => w.workspaceType === "stories");
-  // Lamo Clips first (the API's order too), never a second one, and at least one Lamo Stories workspace to go to.
+  // Lamo Clips first (the API's order too), never a second one, and at least one Clips Funded workspace to go to.
   const next = [clips[0] ?? DEFAULT_WORKSPACES[0]!, ...(stories.length ? stories : [DEFAULT_WORKSPACES[1]!])];
   if (known && JSON.stringify(known.map(slim)) === JSON.stringify(next.map(slim))) return;
   known = next;
@@ -594,7 +591,7 @@ const TITLES: Record<StoriesPage["name"], string> = {
   not_found: "Not found",
 };
 
-/** The tab title of a Lamo Stories page ("Ideas · Clips Funded"). */
+/** The tab title of a Clips Funded page ("Ideas · Clips Funded"). */
 export function storiesTitle(page: StoriesPage): string {
   return `${TITLES[page.name]} · ${STORIES_NAME}`;
 }

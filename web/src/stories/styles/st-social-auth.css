@@ -173,7 +173,7 @@
   box-shadow: inset 0 2px 8px -3px rgb(var(--st-shadow-rgb) / 0.6);
   color: var(--st-text-strong);
   font: inherit;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--st-font-num);
   font-size: var(--st-fs-small);
   caret-color: var(--st-accent);
   transition:
@@ -195,32 +195,14 @@
   font-size: var(--st-fs-small);
 }
 /* The way back to the setup while it is not finished: Social accounts' hero glass (its rim may bend) with the setup's
-   dial, big enough for its white knob to read as a knob, and "N of 11" in it like the setup's own. The padding is never
-   thinner than the liquid rim's band, so a bending rim never reaches the dial or the words. */
+   step dots (st-connections.css). The padding is never thinner than the liquid rim's band, so a bending rim never
+   reaches the dots or the words. */
 .st-setupback {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2) var(--s9);
   padding: max(var(--s9), var(--st-lens-band));
-}
-.st-setupback__dial.st-dial {
-  width: 84px;
-}
-.st-setupback__num {
-  color: var(--st-text-strong);
-  font-family: var(--st-font-display);
-  font-size: 1.625rem;
-  font-weight: 400;
-  font-variation-settings: normal;
-  line-height: 1;
-}
-.st-setupback__of {
-  color: var(--st-text-soft);
-  font-size: var(--st-fs-min);
-  font-weight: var(--st-weight-ui);
-  line-height: 1.2;
-  white-space: nowrap;
 }
 .st-setupback__text {
   flex: 1 1 180px;

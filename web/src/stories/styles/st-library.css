@@ -707,7 +707,7 @@ a.st-file__title:hover {
   overflow-wrap: anywhere;
 }
 .st-facts__code {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--st-font-num);
   font-size: var(--st-fs-min);
   overflow-wrap: anywhere;
 }

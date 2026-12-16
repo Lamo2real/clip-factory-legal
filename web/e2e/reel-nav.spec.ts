@@ -2,37 +2,49 @@ import { expect, test } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
 // The navigation per device (docs/CONTRACTS.md §100.3, ADR-167): <html data-nav> from the window's size and pointer;
-// on a phone the floating tab bar with a word on every tab and Ask's circle beside it, on a tablet the folded rail with
+// on a phone the floating icon-only tab bar (§103: no words on it, each tab named for screen readers) and Ask's circle
+// beside it, on a tablet the folded rail with
 // its words, on a computer the sidebar. Playwright does not emulate the safe areas, so the bar floats its 8 px floor.
 
 test.describe("iPhone 17 (402 x 874)", () => {
   test.use({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true });
 
-  test("the tab bar floats 8 px off the bottom, 62 tall, and Ask's circle shares its bottom line", async ({ page }) => {
+  test("the tab bar floats 8 px off the bottom, 56 tall, and Ask's circle shares its bottom line", async ({ page }) => {
     await page.goto("/");
     await settle(page);
     expect(await page.evaluate(() => document.documentElement.dataset.nav)).toBe("tabbar");
     const bar = (await page.locator("nav.tabbar").boundingBox())!;
-    expect(bar.height).toBeCloseTo(62, 0);
+    expect(bar.height).toBeCloseTo(56, 0);
     expect(bar.y + bar.height).toBeCloseTo(874 - 8, 0);
     expect(bar.x).toBeCloseTo(16, 0);
     const ask = (await page.getByRole("button", { name: "Ask Clip Factory" }).boundingBox())!;
-    expect(ask.width).toBeCloseTo(62, 0);
-    expect(ask.height).toBeCloseTo(62, 0);
+    expect(ask.width).toBeCloseTo(56, 0);
+    expect(ask.height).toBeCloseTo(56, 0);
     expect(Math.abs(ask.y + ask.height - (bar.y + bar.height))).toBeLessThanOrEqual(1);
     expect(ask.x - (bar.x + bar.width)).toBeCloseTo(8, 0);
     expect(402 - (ask.x + ask.width)).toBeCloseTo(16, 0);
-    await expect(page.getByRole("button", { name: "Ask Clip Factory" })).toContainText("Ask");
+    // The Ask circle shows its mark alone, like the tabs (§103).
+    await expect(page.locator(".help-launcher__word")).toBeHidden();
     // No sidebar, and no plate on the top bar (no band across the top, ever).
     await expect(page.locator("nav.sidebar")).toBeHidden();
-    // Five tabs of at least 48 by 48, each with its word.
+    // Five tabs, each a round 48 by 48 hit area with its icon centred in it, no visible word, and its name for screen
+    // readers.
     const tabs = page.locator("nav.tabbar .tabbar__item");
     await expect(tabs).toHaveCount(5);
-    for (const t of await tabs.all()) {
+    const names = [/^Home$/, /^Review/, /^Library$/, /^Money$/, /^More/];
+    for (const [i, t] of (await tabs.all()).entries()) {
       const b = (await t.boundingBox())!;
       expect(b.width).toBeGreaterThanOrEqual(48);
       expect(b.height).toBeGreaterThanOrEqual(48);
-      await expect(t.locator(".tabbar__label")).toBeVisible();
+      expect(Math.abs(b.width - b.height)).toBeLessThanOrEqual(1);
+      await expect(t).toHaveAccessibleName(names[i]!);
+      expect((await t.innerText()).replace(/\d+/g, "").trim()).toBe("");
+      const icon = (await t.locator("svg").first().boundingBox())!;
+      expect(Math.abs(icon.x + icon.width / 2 - (b.x + b.width / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(icon.y + icon.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(1);
+      // Inside the bar, never past its edge.
+      expect(b.y).toBeGreaterThanOrEqual(bar.y);
+      expect(b.y + b.height).toBeLessThanOrEqual(bar.y + bar.height);
     }
   });
 
@@ -47,6 +59,16 @@ test.describe("iPhone 17 (402 x 874)", () => {
     await more.click();
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet).toBeVisible();
+    // A small menu sized to its tiles, standing just above the bar with its right edge on the bar's (§103 P7), never a
+    // half-screen sheet; its tiles all the same height.
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const menu = (await sheet.boundingBox())!;
+    const barBox = (await bar.boundingBox())!;
+    expect(menu.height).toBeLessThanOrEqual(140);
+    expect(menu.y + menu.height).toBeLessThanOrEqual(barBox.y - 4);
+    expect(Math.abs(menu.x + menu.width - (barBox.x + barBox.width))).toBeLessThanOrEqual(1);
+    const heights = await sheet.locator(".more-sheet__item").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(new Set(heights).size).toBe(1);
     await expect(sheet.getByRole("link", { name: /^Jobs/ })).toBeFocused();
     await expect(sheet.getByRole("link", { name: "Settings" })).toBeVisible();
     // Tab goes round inside the sheet, never out to the page.

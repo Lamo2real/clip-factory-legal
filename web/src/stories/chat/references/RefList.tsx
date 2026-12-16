@@ -22,20 +22,9 @@ import { videoProblem } from "../upload.ts";
 import { RefLinkBox, usePagePaste, useRefLink } from "./RefLinkBox.tsx";
 import { dismissUpload, retryUpload, startUpload, stopUpload, useUploads, type UploadJob } from "./uploads.ts";
 
-export const REF_STATUS: Record<ReferenceVideo["status"], { text: string; tone: "sun" | "coral" | "mint" | "sky" }> = {
-  uploading: { text: "Uploading", tone: "sky" },
-  fetching: { text: "Getting it…", tone: "sky" },
-  fetch_failed: { text: "Didn't arrive", tone: "coral" },
-  ready: { text: "Ready to analyze", tone: "sun" },
-  analyzing: { text: "Analyzing…", tone: "sky" },
-  analyzed: { text: "Analyzed", tone: "mint" },
-  failed: { text: "Needs another try", tone: "coral" },
-};
+import { statusOf } from "./refStatus.ts";
 
-/** A status's chip; one this bundle does not know (a newer API, a cached old bundle) shows as `failed`, never a crash. */
-export function statusOf(status: string): { text: string; tone: "sun" | "coral" | "mint" | "sky" } {
-  return REF_STATUS[status as ReferenceVideo["status"]] ?? REF_STATUS.failed;
-}
+export { REF_STATUS, statusOf } from "./refStatus.ts";
 
 /** "From TikTok" for a reference made from a link, else null. */
 export /** Card `i`'s wait before it lifts (reading order, capped: draw.css --stagger, --stagger-max). */
@@ -129,7 +118,7 @@ export function RefList({ ws }: { ws: string }) {
       const ref = u.reference;
       setList((prev) => [ref, ...(prev ?? []).filter((r) => r.refId !== ref.refId)]);
       cheer(undefined);
-      // After the wait (the upload): never while Clip Factory is on screen; it opens once Lamo Stories is back (§45.35 D17).
+      // After the wait (the upload): never while Clip Factory is on screen; it opens once Clips Funded is back (§45.35 D17).
       storiesGoLater(storiesHref({ name: "reference", refId: ref.refId }));
       return;
     }

@@ -7,7 +7,7 @@
 // latest one. So the page draws each step's own state and progress (Look at it, Listen, Write it up) and, when a run
 // stops, the job's own reason ("{Model} isn't available right now: …"), after a reload too. Without a job in the
 // answer (an older API): `failed` is a failure, and a video that goes back to `analyzed` with the very same analysis
-// as before was a re-run that did not finish (Lamo Stories' agent keeps the last analysis then).
+// as before was a re-run that did not finish (Clips Funded's agent keeps the last analysis then).
 //
 // A video whose file was cleared to save space (§45.34 "Keeping and clearing files", §45.35 D9: the API says
 // `fileRemoved`, and leaves `url` out) says "The video was removed to save space. Its study stays." when its study is
@@ -48,9 +48,6 @@ import { RefPlayer } from "./Player.tsx";
 import { videoProblem } from "../upload.ts";
 import { statusOf } from "./RefList.tsx";
 import { localVideo, startUpload } from "./uploads.ts";
-
-/** The analysis job's own steps (§45.28, §45.34), used when the server's job is not in the answer. */
-export const REF_STEP_LABELS = REF_STEP_ORDER.map((k) => REF_STEP_LABEL[k]);
 
 type RefData = { reference: ReferenceVideo; analysis: ReferenceAnalysis | null; job?: ProductionJob | null; fetchJob?: ProductionJob | null };
 
@@ -329,7 +326,7 @@ export function RefPage({ ws, refId }: { ws: string; refId: string }) {
     try {
       const c = await storiesApi().createConversation(ws, { title: `About ${ref.title}`.slice(0, 80), projectRef: { kind: "reference", id: ref.refId } });
       rememberConversation(c.convId);
-      // After the wait: never while Clip Factory is on screen (it happens once Lamo Stories is back, §45.35 D17).
+      // After the wait: never while Clip Factory is on screen (it happens once Clips Funded is back, §45.35 D17).
       storiesGoLater(storiesHref({ name: "chat_conv", convId: c.convId }));
     } catch (e) {
       setActionProblem(sentence(e, "The chat did not start. Try again."));

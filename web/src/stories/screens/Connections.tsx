@@ -1,4 +1,4 @@
-// Clips Funded › Social accounts (docs/CONTRACTS.md §45.13, §45.16.7, §45.30, §45.33): Clips Funded' own social
+// Clips Funded › Social accounts (docs/CONTRACTS.md §45.13, §45.16.7, §45.30, §45.33): Clips Funded's own social
 // accounts, separate from Clip Factory's. The page is organized like Clip Factory's Set up posting (the owner, 24 Nov):
 // a header card, a progress card and one row per platform (SocialRows.tsx), each opening the platform's own page
 // (/stories/connections/<p>, SocialPlatform.tsx) with its card below. One card per platform (YouTube, TikTok,
@@ -21,9 +21,9 @@
 // Clip Factory connects it later, and the card says why.
 //
 // Before the first Connect each card asks which developer app Clips Funded uses (§45.30): a separate app of its own
-// (its keys pasted here, with Check it and Clips Funded' own redirect URI to copy) or, for YouTube, TikTok and X only,
+// (its keys pasted here, with Check it and Clips Funded's own redirect URI to copy) or, for YouTube, TikTok and X only,
 // Clip Factory's app on purpose ("Share Clip Factory's app": Clip Factory's posts always go first, §45.37 G6; still
-// with a different account). Facebook and Instagram always use Clips Funded' own Meta app, whose keys are entered
+// with a different account). Facebook and Instagram always use Clips Funded's own Meta app, whose keys are entered
 // once for both. Nothing is ever chosen silently, and the keys never come back from the server (masked hints only).
 // Disconnect never revokes anything at the platform (§45.13.6): the page says where to remove the app by hand, in
 // words that follow the app chosen (§45.34). Both Meta cards show both redirect URIs (Instagram's and Facebook's),
@@ -37,7 +37,7 @@ import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { config } from "../../lib/config.ts";
 import { relative, shortDate } from "../../lib/format.ts";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { KEY_LABEL, keyNames, keyProblem, normaliseKey } from "../../lib/keyFormats.ts";
 import { navigate } from "../../lib/router.ts";
 import { storiesAwayLater, storiesGoLater } from "../pane.tsx";
@@ -46,11 +46,10 @@ import { SHARED_APP_PLATFORMS, type ClipsDestination, type KeyCheck, type Platfo
 import { StepDots, two } from "../glass/reel/index.ts";
 import { TikTokMac } from "../studio/TikTokMac.tsx";
 import {
+  afterChange,
   celebrate,
   centerOf,
   PLATFORM_NAME,
-  refreshDashboard,
-  refreshOnboarding,
   StButton,
   StError,
   StIcon,
@@ -83,7 +82,7 @@ export function beforeConnect(p: Platform, choice: SocialAccount["app"]["choice"
     case "x":
       return "First sign in to your Clips Funded account on x.com in this browser.";
     default:
-      // Facebook and Instagram always go through Clips Funded' own Meta app (§45.30), whatever `choice` says.
+      // Facebook and Instagram always go through Clips Funded's own Meta app (§45.30), whatever `choice` says.
       void choice;
       return "Facebook will ask which Pages this app may use. Tick only your Clips Funded Page.";
   }
@@ -123,7 +122,7 @@ export function sameAsClipsLine(a: Pick<SocialAccount, "reason"> & { warning?: s
 /** After a Disconnect with Clip Factory's app (shared on purpose): removing that app would touch Clip Factory too. */
 export const AFTER_DISCONNECT =
   "Disconnected. The account may still list Clip Factory's app, which Clips Funded borrows. Only remove that app in the account's own settings if Clip Factory does not use this account.";
-/** After a Disconnect with Clips Funded' own developer app (always for Facebook and Instagram, §45.34). */
+/** After a Disconnect with Clips Funded's own developer app (always for Facebook and Instagram, §45.34). */
 export const AFTER_DISCONNECT_OWN =
   "To remove Clips Funded completely, remove your Clips Funded app in the account's own settings. Clip Factory is not affected.";
 
@@ -263,7 +262,7 @@ export function safeAuthorizeUrl(url: string): "away" | "here" | null {
   return null;
 }
 
-/** Clips Funded' own callback, the redirect URI its own developer apps register (§45.13.3, §45.30). */
+/** Clips Funded's own callback, the redirect URI its own developer apps register (§45.13.3, §45.30). */
 export function storiesRedirectUri(p: Platform, apiUrl = config().apiUrl): string {
   return `${apiUrl.replace(/\/+$/, "")}/v1/stories-oauth/${p}/callback`;
 }
@@ -807,8 +806,7 @@ export function PlatformCard({
     try {
       await fn();
       await onChanged();
-      void refreshDashboard(ws).catch(() => undefined);
-      void refreshOnboarding(ws).catch(() => undefined);
+      afterChange(ws);
       if (done) {
         if (done.cheer !== undefined) celebrate(centerOf(done.cheer));
         toast.success(done.text);
@@ -988,7 +986,7 @@ export function PlatformCard({
                       toast.error(SAME_AS_CLIPS_LINE);
                       return;
                     }
-                    // One toast per pick (§45.35 D21): Clips Funded' own is asked "Is this your Clips Funded {place}?"
+                    // One toast per pick (§45.35 D21): Clips Funded's own is asked "Is this your Clips Funded {place}?"
                     // next, whose Yes cheers and says it once.
                     void run("choose", () => storiesApi().chooseSocial(ws, p, c.id)).then((ok) => {
                       if (ok) setPicked(true);
@@ -1193,18 +1191,27 @@ function Limits({ name, limits }: { name: string; limits: string[] }) {
 export function SetupBack({ ws }: { ws: string }) {
   const { data } = useOnboarding(ws);
   if (!data || data.finishedAt) return null;
+  // The steps can be done in any order, so the lit dot is the first step still to do, and each dot shows its own step.
+  const next = data.steps.findIndex((x) => x.state === "todo");
   return (
     <aside className="st-setupback st-glass st-glass--hero st-lens lift-in" aria-label="Setting up Clips Funded">
-      {/* The setup's slate in its row form (§R.12, the dial before): the step dots and 02/11 in mono. The dots read the
-          step ("Setup, step 3 of 11: Connect Instagram"); the figure is for sight. Small, with no accent dot: on this page
-          the accent belongs to the page's own thing. */}
+      {/* The setup's slate in its row form (§R.12): how many steps are done (02/11) in mono over the small step dots.
+          The dots are read as the next step ("Setup, step 3 of 11: Connect Instagram"). No accent dot: on this page the
+          accent belongs to the page's own button. */}
       <span className="st-setupback__count">
         <span className="st-setupback__fig st-reel-num" aria-hidden="true">
           {two(data.done)}/{two(data.total)}
         </span>
-        <StepDots small steps={data.total} at={data.done + 1} of="Setup" label={data.steps.find((x) => x.state === "todo")?.label ?? "Finish"} className="st-setupback__dots" />
+        <StepDots
+          small
+          steps={data.steps.length}
+          at={next >= 0 ? next + 1 : data.steps.length + 1}
+          done={data.steps.map((x) => x.state === "done")}
+          of="Setup"
+          label={next >= 0 ? data.steps[next]!.label : "Finish"}
+          className="st-setupback__dots"
+        />
       </span>
-      {/* The dots beside it say how far: the words do not say it again. */}
       <p className="st-setupback__text">
         <strong>Setting up Clips Funded</strong>
       </p>
@@ -1310,7 +1317,7 @@ export function pickColumns(heightsAt: (columns: number) => number[], most: numb
 
 /** The five cards and what they need, shared by this page and the setup's connect steps. */
 export function useSocial(ws: string) {
-  return useLoad(() => storiesApi().social(ws), ws, "st-social");
+  return useStoriesLoad(() => storiesApi().social(ws), ws, "st-social");
 }
 
 /**

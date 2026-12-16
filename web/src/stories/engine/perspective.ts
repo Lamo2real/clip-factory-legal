@@ -1,4 +1,4 @@
-// Lamo Stories engine: the shots' perspective (CONTRACTS §45.45 §8.1). A shot looks along the road from inside the
+// Clips Funded engine: the shots' perspective (CONTRACTS §45.45 §8.1). A shot looks along the road from inside the
 // driver's car, from behind it or from the roadside: a point X metres across (the own lane's centre is 0, the other
 // lane is on its left), Y up and Z ahead lands at x = vpX + f·(X − camX)/Z, y = horizon + f·(camH − Y)/Z. The lane
 // dashes, posts and lamps stream by with the road's metres (light.ts), so the streaming matches the side view's speed

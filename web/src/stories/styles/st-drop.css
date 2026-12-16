@@ -29,7 +29,7 @@
   font-family: var(--st-font);
   font-optical-sizing: auto;
   font-weight: var(--st-weight-ui);
-  font-size: 1.15rem;
+  font-size: var(--st-fs-lead);
   color: var(--st-text-strong);
 }
 .st-drop.is-busy .drop-layer__icon {
@@ -44,7 +44,7 @@
   color: var(--st-coral);
 }
 .st-drop.is-refused .drop-layer__words {
-  font-size: 1rem;
+  font-size: var(--st-fs-body);
 }
 
 /* A skill's upload button is too small to hold the pill: the button glows, and the pill floats just above it, lined
@@ -73,7 +73,7 @@
   height: var(--z5);
 }
 .st-stg-file > .st-drop .drop-layer__words {
-  font-size: 1rem;
+  font-size: var(--st-fs-body);
 }
 
 /* Reduced transparency: the same glass, solid, nothing filtered. */

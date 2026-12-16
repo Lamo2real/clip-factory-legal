@@ -1,4 +1,4 @@
-// Lamo Stories mock: the references part (docs/CONTRACTS.md §45.16.8, §45.28). Reference videos in the shared store:
+// Clips Funded mock: the references part (docs/CONTRACTS.md §45.16.8, §45.28). Reference videos in the shared store:
 // a multipart upload with mock:// part addresses (the web pretends to send each part and gets an ETag back), and a
 // pretend analysis by the video analysis agent that walks its three steps (Look at it, Listen, Write it up) in about
 // 5 seconds and writes a ReferenceAnalysis. The model and effort follow the API's rules (§45.25: per-run override >
@@ -6,7 +6,7 @@
 //
 // GET …/references/{refId} answers the contract's { reference, analysis, job } (§45.34): the last stored analysis,
 // whatever the status (as the API reads analysis.json), and the analysis job of currentJobId, else the latest one (null
-// before the first analysis), so the page shows each step and the failure's own reason. Like Lamo Stories' agent, a
+// before the first analysis), so the page shows each step and the failure's own reason. Like Clips Funded's agent, a
 // failed re-run puts an analyzed video back to `analyzed` (the last analysis kept) and only the job says it failed.
 // PATCH takes { title?, ai? } (ai: the video's own model and effort, "Keep with this video"), checked like the API.
 //

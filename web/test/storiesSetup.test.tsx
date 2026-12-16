@@ -214,7 +214,9 @@ describe("step 4 and the connect steps", () => {
     await click($$("[role=radio]").find((r) => r.textContent?.includes("Luma AI Ray2"))!);
     // Every create, remake and change stops while it is not ready (§45.34 "A provider that is not ready"), whatever the scenes.
     expect(document.body.textContent).toContain("Until then, new videos, remakes and changes stop. Nothing switches by itself.");
-    expect(document.body.textContent).toContain("Pick Built-in animation above to keep making videos.");
+    // One line, then the way out: Built-in animation is one tap, and how to make Luma ready is folded away.
+    expect(Array.from(document.querySelectorAll("button")).some((b) => b.textContent === "Use Built-in animation")).toBe(true);
+    expect(Array.from(document.querySelectorAll("a")).some((a) => a.textContent?.trim() === "Set up Luma" && a.getAttribute("href") === "/stories/settings/video")).toBe(true);
     expect(document.body.textContent).not.toMatch(/a scene without characters stops/);
     expect(document.body.textContent).not.toMatch(/keep using the built-in animation/);
   });

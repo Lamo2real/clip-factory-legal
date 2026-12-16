@@ -13,7 +13,7 @@ import { storiesApi } from "../api/client.ts";
 import type { Platform, SocialAccount } from "../api/types.ts";
 import { storiesDeniedSound, storiesSound } from "../prefs.ts";
 import { socialHref, useSkip } from "../skips.ts";
-import { celebrate, PLATFORM_NAME, refreshDashboard, refreshOnboarding, StButton, StError, StIcon, StLoading } from "../ui.tsx";
+import { afterChange, celebrate, PLATFORM_NAME, StButton, StError, StIcon, StLoading } from "../ui.tsx";
 import { connectedAsSentence, DisconnectedNote, isPlatform, PlatformCard, resultSentence, SetupBack, useSocial } from "./Connections.tsx";
 import type { StoriesScreenProps } from "./types.ts";
 
@@ -90,8 +90,7 @@ function PlatformPage({ ws, platform, result }: { ws: string; platform: Platform
           void reload();
         });
     }
-    void refreshDashboard(ws).catch(() => undefined);
-    void refreshOnboarding(ws).catch(() => undefined);
+    afterChange(ws);
     navigate(socialHref(platform), { replace: true });
   }, [result, platform, toast, reload, setData, ws]);
 

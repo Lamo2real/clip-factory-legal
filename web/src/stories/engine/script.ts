@@ -1,4 +1,4 @@
-// Lamo Stories engine: the story script's rules (CONTRACTS §45.10). validateScript explains every problem in a
+// Clips Funded engine: the story script's rules (CONTRACTS §45.10). validateScript explains every problem in a
 // sentence the writer can act on; normalizeScript moves beat effects into the scene lists and fills seeds;
 // fitDuration lands the story on its target length without breaking any scene rule; repairScript swaps a face or
 // drops a noise a character does not have, after the writer's last try (CONTRACTS §45.34). A car of the cast

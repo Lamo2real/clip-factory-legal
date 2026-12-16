@@ -221,6 +221,23 @@ function transition(update: () => void) {
   update();
 }
 
+/** Set while Clip Factory's shell is on screen: it draws a new page a moment after the tap, and scrolls to its top then. */
+let topHeld = false;
+/** A page change asked for the top of the page, and the shell has yet to draw the new page. */
+let topWanted = false;
+
+/** The shell holds a page change's jump to the top until its new page is drawn (app/App.tsx Shell). */
+export function holdPageTop(on: boolean): void {
+  topHeld = on;
+}
+
+/** True once per page change that wants the top of the page; the shell then scrolls there with the new page. */
+export function takePageTop(): boolean {
+  const wanted = topWanted;
+  topWanted = false;
+  return wanted;
+}
+
 export function navigate(to: string, { replace = false, force = false } = {}) {
   if (to === here()) return;
   if (!force && guard && !samePage(to, here())) {
@@ -230,8 +247,9 @@ export function navigate(to: string, { replace = false, force = false } = {}) {
   transition(() => {
     if (replace) history.replaceState({ cfDepth: depth() }, "", to);
     else history.pushState({ cfDepth: depth() + 1 }, "", to);
+    if (topHeld) topWanted = true;
     emit();
-    window.scrollTo({ top: 0 });
+    if (!topHeld) window.scrollTo({ top: 0 });
   });
 }
 

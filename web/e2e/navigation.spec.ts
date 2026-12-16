@@ -2,9 +2,10 @@ import { expect, test } from "@playwright/test";
 import { SETTINGS_ROUTES, settle } from "./helpers.ts";
 
 test.describe("phones", () => {
-  // CONTRACTS §100.3: five tabs, each an icon and its word (every icon has a word), More holding Jobs and Settings.
+  // CONTRACTS §103: five tabs, icons only (the owner: "remove the text on the navigation bar completely"), each named
+  // for screen readers, More holding Jobs and Settings.
   for (const width of [320, 360, 375, 402]) {
-    test(`bottom bar shows an icon and a word on every tab at ${width}px`, async ({ page }) => {
+    test(`bottom bar shows an icon on every tab, and its name to screen readers, at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
       await settle(page);
@@ -14,21 +15,19 @@ test.describe("phones", () => {
       const items = bar.locator(".tabbar__item");
       // Home, Review, Library, Money, More.
       await expect(items).toHaveCount(5);
-      const words = ["Home", "Review", "Library", "Money", "More"];
+      const words = [/^Home$/, /^Review/, /^Library$/, /^Money$/, /^More/];
+      const b = (await bar.boundingBox())!;
       for (const [i, item] of (await items.all()).entries()) {
-        // Its word shows under its icon, and its name is there for screen readers.
-        await expect(item.locator(".tabbar__label")).toHaveText(words[i]!);
-        await expect(item.locator(".tabbar__label")).toBeVisible();
-        await expect(item).toHaveAttribute("aria-label", /\w+/);
+        // No word on the bar: its icon alone, and its name for screen readers.
+        await expect(item).toHaveAccessibleName(words[i]!);
+        expect((await item.innerText()).replace(/\d+/g, "").trim()).toBe("");
         await expect(item.locator("svg").first()).toBeVisible();
-        const box = await item.boundingBox();
-        expect(box!.width).toBeGreaterThanOrEqual(48);
-        expect(box!.height).toBeGreaterThanOrEqual(48);
-        // Its word is never cut: it fits the cell, or runs a little into the bar's air, never past the bar.
-        const label = (await item.locator(".tabbar__label").boundingBox())!;
-        const b = (await bar.boundingBox())!;
-        expect(label.x).toBeGreaterThanOrEqual(b.x);
-        expect(label.x + label.width).toBeLessThanOrEqual(b.x + b.width);
+        const box = (await item.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(48);
+        expect(box.height).toBeGreaterThanOrEqual(48);
+        // Inside the bar, never past its edge.
+        expect(box.x).toBeGreaterThanOrEqual(b.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(b.x + b.width);
       }
       await bar.getByRole("link", { name: /^Review/ }).click();
       await expect(page).toHaveURL(/\/review$/);

@@ -1,6 +1,6 @@
-// The reasoning models Lamo Stories may use, as the chat and the reference page show them (docs/CONTRACTS.md §45.25,
+// The reasoning models Clips Funded may use, as the chat and the reference page show them (docs/CONTRACTS.md §45.25,
 // §45.27, §45.28). The server's list (GET …/ai: ModelInfo with each model's status) is the one that counts; the names,
-// the efforts each model offers and its one plain line also come from stories/config/models.json (Lamo Stories' own
+// the efforts each model offers and its one plain line also come from stories/config/models.json (Clips Funded's own
 // list, never Clip Factory's config/models.json), so the chat can still name the model while that list loads or when
 // it fails (then every status reads "Not checked yet" and the page says the list did not load).
 import { useCallback, useEffect, useState } from "react";
@@ -45,7 +45,7 @@ const FILE_MODELS = (config.models as FileModel[]).map((m) => ({
   defaultEffort: (EFFORTS as string[]).includes(m.defaultEffort ?? "") ? (m.defaultEffort as Effort) : null,
 }));
 
-/** Lamo Stories' own defaults when no AI configuration was saved yet (stories/config/models.json). */
+/** Clips Funded's own defaults when no AI configuration was saved yet (stories/config/models.json). */
 export const FILE_DEFAULT: { model: string; effort: Effort } = {
   model: config.defaultModel,
   effort: (EFFORTS as string[]).includes(config.defaultEffort) ? (config.defaultEffort as Effort) : "high",
@@ -75,7 +75,7 @@ export function withLines(models: ModelInfo[]): ModelView[] {
   return models.map((m) => ({ ...m, line: FILE_MODELS.find((f) => f.key === m.key)?.line ?? "" }));
 }
 
-/** Where every Lamo Stories model runs today (§45.35 D8): a model with no `host` of its own runs there. */
+/** Where every Clips Funded model runs today (§45.35 D8): a model with no `host` of its own runs there. */
 export const DEFAULT_HOST = "Amazon Bedrock";
 
 /**

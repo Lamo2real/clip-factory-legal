@@ -1,6 +1,6 @@
-// Lamo Stories mock: the ai part (docs/CONTRACTS.md §45.16.8, §45.25, §45.26, §45.29, §45.31, §45.34). Builders F2
+// Clips Funded mock: the ai part (docs/CONTRACTS.md §45.16.8, §45.25, §45.26, §45.29, §45.31, §45.34). Builders F2
 // and W3c. The AI configuration (AICONFIG, with what the owner picked on purpose for setup steps 1 to 3), the model
-// list from Lamo Stories' own stories/config/models.json (never Clip Factory's config/models.json) plus the models the
+// list from Clips Funded's own stories/config/models.json (never Clip Factory's config/models.json) plus the models the
 // owner added (MODELDEF#, Bedrock models, at most 20, never shadowing a bundled key), each model's last call result
 // (MODELSTATUS#, one model denied), Check models as a task that walks queued → running → done, the owner's prices
 // (per million tokens for models; per picture or second for the picture and video makers), 30 days of usage per
@@ -96,7 +96,7 @@ interface ModelEntry {
   custom?: { region: string; maxOutputTokens: number; hostId: ModelHost; baseUrl: string | null } & ModelCalling;
 }
 
-/** Who runs Lamo Stories' models (§45.35 D8): the bundled ones are called on Amazon Bedrock. */
+/** Who runs Clips Funded's models (§45.35 D8): the bundled ones are called on Amazon Bedrock. */
 export const MODEL_HOST = "Amazon Bedrock";
 
 /**
@@ -115,7 +115,7 @@ export function hostWord(host: ModelHost | undefined | null, baseUrl?: string | 
 }
 
 /**
- * The models Lamo Stories may use: stories/config/models.json, plus one mock-only entry that shows the two rarer
+ * The models Clips Funded may use: stories/config/models.json, plus one mock-only entry that shows the two rarer
  * cases on screen: a model with no effort setting and no known price (the architecture takes any Bedrock model as
  * one entry, §45.25).
  */
@@ -365,7 +365,7 @@ function conflict(message = "That changed while you were looking. Reload the pag
   return new ApiError(409, "conflict", message);
 }
 
-/** The API's workspace rules: Lamo Clips' id is not a Lamo Stories page; an unknown id is not found. */
+/** The API's workspace rules: Lamo Clips' id is not a Clips Funded page; an unknown id is not found. */
 export function guardStories(store: MockStore, ws: string): void {
   if (ws === "clips") throw new ApiError(409, "conflict", "That is a Clips Funded page. Switch to Clips Funded first.");
   const known = store.workspaces.length ? store.workspaces.some((w) => w.workspaceId === ws && w.workspaceType === "stories") : ws === "stories";
@@ -460,7 +460,7 @@ function makerCost(store: MockStore, provider: string, units: number): { cost: n
   return { cost: Math.round(units * p.perUnit * 10_000) / 10_000, currency: p.currency };
 }
 
-/** The built-in makers run on Lamo Stories' own computer: priced 0 with no currency (§45.34). */
+/** The built-in makers run on Clips Funded's own computer: priced 0 with no currency (§45.34). */
 const FREE_MAKERS = ["builtin-rig", "builtin-2d", "builtin-synth"];
 
 function taskInfos(store: MockStore): TaskInfo[] {
@@ -498,7 +498,7 @@ function modelEntryIn(models: readonly ModelEntry[], key: string | null | undefi
 
 const TASK_KINDS = TASKS.map((t) => t.kind) as string[];
 
-/** The providers that use Lamo Stories' own AWS access, so a key is never asked for (as the API's NO_KEY). */
+/** The providers that use Clips Funded's own AWS access, so a key is never asked for (as the API's NO_KEY). */
 const NO_KEY: Record<string, string> = {
   "bedrock-claude": "Claude on Amazon Bedrock",
   "nova-canvas": "Amazon Nova Canvas",
@@ -961,7 +961,7 @@ export function makerRowModels(store: MockStore, maker: string): MakerModelInfo[
     .map((m) => makerInfo(store, m));
 }
 
-/** "Amazon Nova Canvas was ended by Amazon on 30 Sep 2026. Pick another picture maker in Lamo Stories › Settings › Video." */
+/** "Amazon Nova Canvas was ended by Amazon on 30 Sep 2026. Pick another picture maker in Clips Funded › Settings › Video." */
 export function endedSentence(m: { label: string; kind: MakerKind }): string {
   return `${m.label} was ended by Amazon on 30 Sep 2026. Pick another ${MAKER_KIND[m.kind].noun} maker in Clips Funded › Settings › Video.`;
 }
@@ -1091,7 +1091,7 @@ function makerCheck(store: MockStore, m: MakerEntry, when: string): AiState["mak
     return id === "bedrock"
       ? { status: "not_found", line: `Amazon Bedrock said: The provided model identifier is invalid (${m.modelId} in ${m.region}). Check the model ID and its Region, then tap Check models.`, checkedAt: when }
       : { status: "not_found", line: `${HOST_WORDS[id]![0]!.toUpperCase()}${HOST_WORDS[id]!.slice(1)} has no model called ${m.modelId}. Check its name, then tap Check models.`, checkedAt: when };
-  // Amazon Polly answers DescribeVoices with its neural voices (Lamo Stories' own AWS access, no key).
+  // Amazon Polly answers DescribeVoices with its neural voices (Clips Funded's own AWS access, no key).
   if (m.maker === "polly") return { status: "ok", line: `Amazon Polly has its neural voices for this account in ${m.region}.`, checkedAt: when };
   return { status: "ok", line: id === "bedrock" ? "Amazon Bedrock says this account may use it." : `${m.modelId} is in the list ${HOST_WORDS[id] ?? m.host} gives this key.`, checkedAt: when };
 }
@@ -1407,7 +1407,7 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       guardStories(store, ws);
       const bytes: StorageSummary["bytes"] = { videos: 0, scenes: 0, audio: 0, references: 0, skills: 0, other: 0 };
       let files = 0;
-      // The mock holds one Lamo Stories workspace's files (the API sums this workspace's ASSET# and REFVID# sizes);
+      // The mock holds one Clips Funded workspace's files (the API sums this workspace's ASSET# and REFVID# sizes);
       // storyboards and captions count under scenes (§45.34).
       for (const a of store.assets) {
         bytes[STORAGE_KIND[a.kind] ?? "other"] += a.bytes;

@@ -1,4 +1,4 @@
-// Lamo Stories engine: the sounds a place needs for a whole scene (the place's wind, rain or traffic, weather props,
+// Clips Funded engine: the sounds a place needs for a whole scene (the place's wind, rain or traffic, weather props,
 // and an engine hum while someone drives). normalizeScript writes them into a new scene's effects list with ids
 // "{sceneId}.amb{k}", so the owner sees each one in Review and can move or remove it (CONTRACTS §45.6 SceneEdit,
 // §45.16.6); audioTrack plays only what the lists hold.

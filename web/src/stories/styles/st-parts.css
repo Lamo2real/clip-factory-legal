@@ -1,4 +1,4 @@
-/* Clip Factory Stories · the shared page parts (the shell builder's file): page heads, cards, buttons, chips, links,
+/* Clips Funded · the shared page parts (the shell builder's file): page heads, cards, buttons, chips, links,
    the empty, waiting and broken states with their character, and the Needs you bar. On the glass recipe
    (styles/GLASS-CONTRACT.md): glass surfaces at the surface radius, controls at the control radius, cream solids with
    espresso words, orange only for shapes. Words loose on the page sit on a backing plate (.st-plate) in Picture and
@@ -125,7 +125,6 @@
 /* Hover is light only: the words brighten, no shape grows on the glass. */
 .st-btn--quiet:hover {
   color: var(--st-text);
-  text-shadow: 0 0 14px rgb(var(--st-cream-rgb) / 0.35);
 }
 /* Over a picture or the desktop a quiet button can sit straight on anything: it carries a card's veil there. */
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-btn--quiet {
@@ -140,7 +139,7 @@
   color: var(--st-on-accent);
   text-shadow: none;
   background-color: var(--st-coral);
-  box-shadow: var(--st-sheen-control), 0 14px 30px -14px rgb(var(--st-coral-rgb) / 0.6);
+  box-shadow: var(--st-sheen-control), var(--st-glow-coral);
 }
 .st-btn--coral:hover {
   background-color: color-mix(in srgb, var(--st-coral) 82%, var(--st-paint-cream));

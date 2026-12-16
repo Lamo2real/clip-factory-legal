@@ -1,4 +1,4 @@
-// Lamo Stories animation engine (docs/CONTRACTS.md §45.10): story script → draw lists, text and sound timelines.
+// Clips Funded animation engine (docs/CONTRACTS.md §45.10): story script → draw lists, text and sound timelines.
 // One file set, two places: the browser draws it on a canvas for live previews, and the agent runs it with Deno
 // (cli.ts) and rasterizes the draw lists into the final frames. Pure and deterministic: no DOM, no Date, no
 // Math.random (the seeded PRNG only), relative ".ts" imports only. engine/README.md describes the prims.

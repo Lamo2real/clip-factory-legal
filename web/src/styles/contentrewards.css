@@ -1289,11 +1289,13 @@
   list-style: none;
 }
 .cr-all__row {
+  /* Every place is the same row (§103 P3): the mark, then one column of words (name, status, fold, button), all on
+     its left edge; the same padding and gaps in every row, on the 4 px grid. */
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   gap: var(--s7) var(--s2);
   align-items: start;
-  padding: var(--s3) var(--s2);
+  padding: var(--s2);
   border-radius: var(--r3);
   background: var(--fill);
   box-shadow: var(--glass-shadow-raise);
@@ -1309,18 +1311,28 @@
 }
 .cr-all__words {
   display: grid;
-  gap: var(--s8);
+  gap: var(--s7);
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .cr-all__words p {
   margin: 0;
 }
-.cr-all__name {
+/* The name stands on the mark's own line (36 px, centred on it); the status is one short grey line right under it. */
+.cr-all__words > .cr-all__name {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  margin-bottom: calc(-1 * var(--s7));
   font-weight: 600;
+  line-height: 1.25;
 }
 .cr-all__headline {
+  font-size: var(--fs-small);
   font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-2);
+  text-wrap: pretty;
 }
 /* A place's how and where words (§79 M5): a quiet fold under its status, never a second button beside the row's one.
    No fill or shadow of its own: just the small grey question with its chevron (still 44 px tall to tap). */
@@ -1379,36 +1391,6 @@
 .cr-all__button:empty {
   display: none;
 }
-/* A place that reports nothing (not available, coming soon) and sent nothing: one quiet line under the cards, no fill
-   of its own; its "How" fold and its one button stay. */
-.cr-all__row.is-quiet {
-  padding-block: var(--s8);
-  background: none;
-  box-shadow: none;
-  align-items: center;
-}
-.cr-all__row.is-quiet .cr-all__mark {
-  width: 28px;
-  height: 28px;
-}
-.cr-all__row.is-quiet .cr-all__words {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--s4);
-  align-items: baseline;
-}
-.cr-all__row.is-quiet .cr-all__words > :not(.cr-all__name, .cr-all__headline) {
-  grid-column: 1 / -1;
-}
-.cr-all__row.is-quiet .cr-all__name {
-  font-weight: 600;
-}
-.cr-all__row.is-quiet .cr-all__headline {
-  font-weight: 500;
-  color: var(--ink-2);
-}
-.cr-all__row.is-quiet + .cr-all__row.is-quiet {
-  margin-top: calc(-1 * var(--s4));
-}
 .cr-all__total {
   display: grid;
   gap: var(--s6);
@@ -1440,7 +1422,11 @@
 .cr-all__nothing {
   font-family: var(--font-ui);
   font-weight: 600;
-  font-size: var(--fs-h3);
+  font-size: var(--fs-body);
+}
+/* What the total leaves out: the same quiet fold as a row's. */
+.cr-all__left-out {
+  margin-top: calc(-1 * var(--s7));
 }
 /* With All your money on the page, the Monthly number is one size smaller (it keeps its card and words). */
 .money-dash.has-all-money .dash-kpi--main .dash-num {
@@ -1448,10 +1434,12 @@
 }
 @media (max-width: 479px) {
   .cr-all__row {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 36px minmax(0, 1fr);
   }
+  /* Under the words, on their left edge (never a centred button floating in the row). */
   .cr-all__button {
-    grid-column: 1 / -1;
+    grid-column: 2;
+    justify-content: flex-end;
   }
 }
 /* The long tags of All your money wrap (a pill tag that never pushes the page sideways). */
@@ -1462,8 +1450,8 @@
   overflow-wrap: anywhere;
   border-radius: var(--r3);
 }
-/* Phones and touch tablets with the money dock (§27.4): Ask's home spot sits at the card's right end, above the dock,
-   so the card keeps that column clear: its words and buttons never come under Ask, and Ask stays shown. */
+/* With the money dock (§27.4): Ask's circle sits over the card's right end as it scrolls, so the card keeps that
+   column clear: its words and buttons never come under Ask, and Ask stays shown. */
 .money-dash.is-dock .cr-all__row,
 .money-dash.is-dock .cr-all__head,
 .money-dash.is-dock .cr-all__total {

@@ -7,7 +7,7 @@
 // On the warm liquid glass (styles/GLASS-CONTRACT.md): scene rows and tiles are controls (--st-r-control), chips round.
 import { useEffect, useId, useRef, useState } from "react";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import { isCar, type Character, type OwnScript, type ProductionJob, type Story, type StoryScript } from "../api/types.ts";
 import { storiesReduceMotion } from "../prefs.ts";
@@ -540,7 +540,7 @@ export function OwnChip() {
 
 /** Review's "Your script" panel: the owner's scenes as written, with who, where and what the agent said about them. */
 export function ScriptPanel({ ws, own, script }: { ws: string; own: OwnScript; script: StoryScript | null }) {
-  const chars = useLoad(() => storiesApi().listCharacters(ws), `${ws}:own-script-names`);
+  const chars = useStoriesLoad(() => storiesApi().listCharacters(ws), `${ws}:own-script-names`);
   const name = (id: string) => chars.data?.find((c) => c.characterId === id)?.name ?? script?.cast[keyOf(script, id) ?? ""]?.name ?? null;
   return (
     <section className="st-s-panel st-glass st-sc-panel" aria-labelledby="st-own-title">
@@ -574,7 +574,7 @@ export function ScriptPanel({ ws, own, script }: { ws: string; own: OwnScript; s
  */
 export function ChangeScriptSheet({ ws, story, focus, why, onClose, onStarted }: { ws: string; story: Story; focus?: number | null; why?: string[]; onClose: () => void; onStarted: (r: { story: Story; job: ProductionJob }) => void }) {
   const toast = useToast();
-  const chars = useLoad(() => storiesApi().listCharacters(ws), `${ws}:own-script-cast`);
+  const chars = useStoriesLoad(() => storiesApi().listCharacters(ws), `${ws}:own-script-cast`);
   const characters = chars.data ?? null;
   const [draft, setDraft] = useState<ScriptDraft | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

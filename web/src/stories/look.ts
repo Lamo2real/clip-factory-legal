@@ -1,4 +1,4 @@
-// Clip Factory Stories' own background (Stories › Settings › Look): the same three choices as Clip Factory's
+// Clips Funded's own background (Stories › Settings › Look): the same three choices as Clip Factory's
 // (BackgroundBranch, CONTRACTS §22.5) with Stories' own colours, numbers and prefs. Never Clip Factory's: the choice
 // lives in Stories' own cf.stories.prefs (`look.*` under `more`) and the picture in its own localStorage entry
 // (cf.stories.picture), and nothing here writes Clip Factory's settings.

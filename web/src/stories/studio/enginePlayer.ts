@@ -1,14 +1,15 @@
 // The engine sounds' play buttons (docs/CONTRACTS.md §45.54): one rev (idle, up to the redline, hold, back down) made
 // here by the engine synth (engine/engineSynth.ts, the same sums the videos' mixer does) into a 48 kHz AudioBuffer and
-// played through one AudioContext of this file's own, made and resumed inside the tap (iOS needs that). The owner's
-// own recordings are fetched from their link (or read from the file just sent), decoded and resampled to 48 kHz once.
-// One rev plays at a time; a second tap on the same button stops it. Clips Funded's Sounds switch turns it off, and
-// none plays while Clip Factory is on screen (the same rules as samples.ts, whose sample it stops first).
-// Round 2: an own sound the agent's check made ready has steady loops per RPM band; every band is fetched, decoded
-// and resampled to 48 kHz once, and the rev is made by the band sampler (engine/engineBands.ts, as the videos are).
-// Round 3 (§45.56): "Hear a launch" plays the drive's launch (engine/drive.ts launchDemo: idle, launch, three
-// upshifts, brake to a stop) with the car's engine, RPMs, pitch and gearbox instead of the plain rev. A built-in
-// engine the owner replaced is played by the caller passing the replacement (EngineSoundLib heardEngine).
+// played through the studio's one AudioContext (audio.ts), made and resumed inside the tap (iOS needs that). The
+// owner's own recordings are fetched from their link (or read from the file just sent), decoded and resampled to 48 kHz
+// once. One sound plays at a time across the studio's players (a rev stops a sample, and a sample a rev); a second tap
+// on the same button stops it. Clips Funded's Sounds switch turns it off, and none plays while Clip Factory is on
+// screen (the same rules as samples.ts).
+// An own sound the agent's check made ready has steady loops per RPM band; every band is fetched, decoded and
+// resampled to 48 kHz once, and the rev is made by the band sampler (engine/engineBands.ts, as the videos are).
+// "Hear a launch" (§45.56) plays the drive's launch (engine/drive.ts launchDemo: idle, launch, three upshifts, brake to
+// a stop) with the car's engine, RPMs, pitch and gearbox instead of the plain rev. A built-in engine the owner
+// replaced is played by the caller passing the replacement (EngineSoundLib heardEngine).
 import { useEffect, useSyncExternalStore } from "react";
 import { isMock } from "../../lib/config.ts";
 import { launchDemo } from "../engine/drive.ts";
@@ -18,7 +19,8 @@ import { renderEngine, SR, type DriveSound, type OwnEngineSamples } from "../eng
 import type { VehicleEngine } from "../engine/types.ts";
 import { useAppActive } from "../pane.tsx";
 import { useStoriesDevicePrefs } from "../prefs.ts";
-import { hearState, stopSample, type HearState } from "./samples.ts";
+import { addPlayer, resetAudioForTests, stopAllPlayers, studioAudioContext } from "./audio.ts";
+import { hearState, type HearState } from "./samples.ts";
 
 /** An own sound the player can load: its id, its link (ready ones) and the RPM it was recorded at. */
 export interface OwnSoundRef {
@@ -61,11 +63,9 @@ interface Now {
   source: AudioBufferSourceNode | null;
 }
 
-let ctx: AudioContext | null = null;
 let now: Now | null = null;
 let failed: string | null = null;
 let tokens = 0;
-let watching = false;
 const listeners = new Set<() => void>();
 /** decoded own sounds by id (48 kHz mono) */
 const owns = new Map<string, Promise<OwnEngineSamples>>();
@@ -76,30 +76,6 @@ const localFiles = new Map<string, Blob>();
 
 function emit(): void {
   for (const fn of listeners) fn();
-}
-
-function context(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-  try {
-    ctx ??= new Ctor();
-    if (ctx.state !== "running" && ctx.state !== "closed") {
-      const resumed: Promise<void> | undefined = ctx.resume();
-      resumed?.catch(() => undefined);
-    }
-    return ctx;
-  } catch {
-    return null;
-  }
-}
-
-function watchPage(): void {
-  if (watching || typeof document === "undefined") return;
-  watching = true;
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") stopEngine();
-  });
 }
 
 /** Keeps the file the owner just sent, so its play button plays it at once. */
@@ -211,6 +187,7 @@ export function stopEngine(): void {
   log(key, "stop");
   emit();
 }
+addPlayer(stopEngine);
 
 /** What one play button plays: the 4 s rev, or the drive's launch. */
 export type EngineTake = "rev" | "launch";
@@ -247,12 +224,10 @@ export function playEngine(key: string, spec: VehicleEngine, own?: OwnSoundRef |
     log(key, "off");
     return false;
   }
-  stopEngine();
-  stopSample();
-  watchPage();
+  stopAllPlayers();
   failed = null;
   const token = ++tokens;
-  const c = context();
+  const c = studioAudioContext();
   now = { key, token, source: null };
   log(key, "play");
   emit();
@@ -361,5 +336,5 @@ export function resetEngineForTests(): void {
   owns.clear();
   bandSets.clear();
   localFiles.clear();
-  ctx = null;
+  resetAudioForTests();
 }

@@ -1,4 +1,4 @@
-// Lamo Stories engine: the video's size and shape (CONTRACTS §45.34). A script is one of six sizes: 9:16, 1:1 or
+// Clips Funded engine: the video's size and shape (CONTRACTS §45.34). A script is one of six sizes: 9:16, 1:1 or
 // 16:9, each at 1080 or 720 on its short side. The engine lays every frame out in design pixels, where the short side
 // is always 1080 (1080 × 1920, 1080 × 1080 or 1920 × 1080), so a character, a car, a line or a letter is the same size
 // against the short side in every shape. The pen then scales the draw list to the script's own size (2/3 for the 720

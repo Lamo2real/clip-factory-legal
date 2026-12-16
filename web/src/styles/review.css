@@ -440,7 +440,7 @@
   }
 }
 
-/* ---------- Beside the words, the clip follows you (owner request, 2026-12-16, §103) ----------
+/* ---------- Beside the words, the clip follows you (owner request, 2026-12-16, §104) ----------
    In both two-column layouts (tablet and computer) the clip stays in the middle of the screen while you read its card:
    from the card's top it is held on the screen's centre line, and when the card's end reaches it, it leaves with its
    card, never over the next one. The next card's clip does the same. Pure CSS (position: sticky in the full-height

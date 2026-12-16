@@ -1,11 +1,12 @@
 // The character editor's sound samples (docs/CONTRACTS.md §45.41, ADR-90): every effect and every character noise,
 // in both voices at every pitch stop, rendered ahead of time by the agent's own synth (stories/agent/.../samples.py)
 // into the small MP3 files under web/public/sounds/stories/<recipe>/. What the owner hears here is the sound the videos
-// use. They play through one AudioContext of this file's own, made and resumed inside the tap (iOS needs that), so they
-// follow the iPhone's silent switch as the click sounds do. One sample plays at a time; a second tap on it stops it.
+// use. They play through the studio's one AudioContext (audio.ts), made and resumed inside the tap (iOS needs that), so
+// they follow the iPhone's silent switch as the click sounds do. One sound plays at a time across the studio's players;
+// a second tap on it stops it.
 // Clips Funded's Sounds switch turns them off, and none plays while Clip Factory is on screen. Nothing of Clip
 // Factory's main bundle imports this file.
-// Round 3 (§45.56): an effect the owner replaced with their own file plays that file (setSfxFiles, kept from the
+// An effect the owner replaced (§45.56) with their own file plays that file (setSfxFiles, kept from the
 // engine library), still under the built-in's address so every button knows what plays; its log entry names the file.
 // When the file fails, the built-in one plays. A "file" ref plays one own sound effect from its link.
 import { useEffect, useSyncExternalStore } from "react";
@@ -13,6 +14,7 @@ import { isMock } from "../../lib/config.ts";
 import type { NoiseId, SfxId } from "../engine/types.ts";
 import { useAppActive } from "../pane.tsx";
 import { storiesBehind, storiesSoundOn, useStoriesDevicePrefs } from "../prefs.ts";
+import { addPlayer, resetAudioForTests, stopAllPlayers, studioAudioContext } from "./audio.ts";
 import { SAMPLE_PITCHES, SAMPLE_ROOT } from "./samplesRoot.ts";
 
 export type SampleRef = { kind: "sfx"; id: SfxId } | { kind: "noise"; id: NoiseId; voice: "babble" | "hum"; pitch: number } | { kind: "file"; id: string; url: string };
@@ -85,11 +87,9 @@ interface Now {
   source: AudioBufferSourceNode | null;
 }
 
-let ctx: AudioContext | null = null;
 let now: Now | null = null;
 let failed: string | null = null;
 let tokens = 0;
-let watching = false;
 const listeners = new Set<() => void>();
 const buffers = new Map<string, Promise<AudioBuffer>>();
 const KEEP = 48;
@@ -101,31 +101,8 @@ export function setSfxFiles(files: Partial<Record<SfxId, string>>): void {
   sfxFiles = { ...files };
 }
 
-/** The owner's own file that plays in place of this effect, or null. */
-export function sfxFileOf(id: SfxId): string | null {
-  return sfxFiles[id] ?? null;
-}
-
 function emit(): void {
   for (const fn of listeners) fn();
-}
-
-/** Called inside the tap: making or resuming the context there is what lets iOS play it. */
-function context(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-  try {
-    ctx ??= new Ctor();
-    // Not only "suspended": WebKit also has "interrupted" (a call, Siri, another app's audio).
-    if (ctx.state !== "running" && ctx.state !== "closed") {
-      const resumed: Promise<void> | undefined = ctx.resume();
-      resumed?.catch(() => undefined);
-    }
-    return ctx;
-  } catch {
-    return null;
-  }
 }
 
 /** A decoded file, cached by its address (the newest KEEP kept). A failed one is forgotten, so a tap tries again. */
@@ -148,14 +125,6 @@ function buffer(c: AudioContext, url: string): Promise<AudioBuffer> {
   return made;
 }
 
-function watchPage(): void {
-  if (watching || typeof document === "undefined") return;
-  watching = true;
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") stopSample();
-  });
-}
-
 /** Stops the sample that plays (nothing when none does). */
 export function stopSample(): void {
   if (!now) return;
@@ -169,6 +138,7 @@ export function stopSample(): void {
   log(url, "stop");
   emit();
 }
+addPlayer(stopSample);
 
 /**
  * Plays one sample in place of the one that plays. False when it cannot play now (Sounds off, or Clip Factory on
@@ -181,11 +151,10 @@ export function playSample(r: SampleRef): boolean {
     log(url, "off");
     return false;
   }
-  stopSample();
-  watchPage();
+  stopAllPlayers();
   failed = null;
   const token = ++tokens;
-  const c = context();
+  const c = studioAudioContext();
   now = { url, token, source: null };
   log(url, "play", file);
   emit();
@@ -264,5 +233,5 @@ export function resetSamplesForTests(): void {
   failed = null;
   buffers.clear();
   sfxFiles = {};
-  ctx = null;
+  resetAudioForTests();
 }

@@ -373,7 +373,7 @@ for (const size of SIZES) {
         // Safari tints its own bar from theme-color: the backdrop's own colour (Clip Factory's top edge, close to its
         // average; Clips Funded's stage colour, its base).
         const theme = await page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);
-        expect(theme).toBe(stories ? "#1C130E" : "#13483C");
+        expect(theme).toBe(stories ? "#1C130E" : "#154A3D");
         if (stories) expect(await page.evaluate(() => getComputedStyle(document.querySelector(".stories-app")!).getPropertyValue("--st-stage-c1").trim())).toBe(theme.toLowerCase());
         else {
           const rgb = [1, 3, 5].map((i) => parseInt(theme.slice(i, i + 2), 16));

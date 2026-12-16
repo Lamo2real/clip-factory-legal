@@ -56,6 +56,3 @@ export function forgetVisit(): void {
   visit = undefined;
   shell?.resetWorkspaceMemory?.();
 }
-
-/** Test hook: whether the shell's own workspace module is the one in use. */
-export const usesShell = shell !== null;
