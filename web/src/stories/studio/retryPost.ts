@@ -41,8 +41,9 @@ export async function retryPost(
   { confirmAccount, notOnTikTok }: { confirmAccount?: string | undefined; notOnTikTok?: boolean | undefined } = {},
 ): Promise<RetryOutcome> {
   try {
+    const macBody = { ...(notOnTikTok ? { notOnTikTok: true as const } : {}), ...(confirmAccount ? { confirmAccount } : {}) };
     const job = post.mac
-      ? await storiesApi().macRetry(ws, post.publishingJobId, { ...(notOnTikTok ? { notOnTikTok: true as const } : {}), ...(confirmAccount ? { confirmAccount } : {}) })
+      ? await (Object.keys(macBody).length ? storiesApi().macRetry(ws, post.publishingJobId, macBody) : storiesApi().macRetry(ws, post.publishingJobId))
       : await storiesApi().retryPublishing(ws, post.publishingJobId, confirmAccount ? { confirmAccount } : undefined);
     return { kind: "sent", job };
   } catch (e) {
