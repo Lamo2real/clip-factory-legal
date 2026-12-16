@@ -284,7 +284,6 @@ def make_run(
             # The heartbeat runs on its own thread and beats only while this loop ticks (heartbeat.py, §30.3). The
             # ticks come from a task of their own, never from the Job item's writes: a slow write is not a dead loop.
             liveness = Liveness()
-            ticker = asyncio.create_task(keep_ticking(liveness), name=f"tick-{job_id}")
             tracker = make_tracker(store, user_id, job_id, session_id=session_id, resume=job)
             # What this job's AI costs (§51): every model answer, Transcribe's minutes and the embeddings of this run
             # (and of earlier runs of the same job, from the saved ``aiCost``) land in one meter.
@@ -294,6 +293,7 @@ def make_run(
             )
             usage_mod.bind(meter)
             tracker.cost = meter.summary
+            ticker = asyncio.create_task(keep_ticking(liveness), name=f"tick-{job_id}")
             if cb:
                 cb.start_heartbeat(liveness)
             try:

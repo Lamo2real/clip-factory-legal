@@ -147,6 +147,9 @@ class MemStore:
     async def get_json(self, key: str) -> Any:
         return json.loads(self.files[key])
 
+    async def get_json_or_none(self, key: str) -> Any:
+        return json.loads(self.files[key]) if key in self.files else None
+
     async def put_json(self, key: str, value: Any) -> None:
         if self.fail_put and self.fail_put in key:
             raise OSError("S3 is down")

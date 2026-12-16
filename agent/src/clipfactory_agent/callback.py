@@ -161,9 +161,6 @@ class DurableCallback:
             self._thread.start()
         return self._thread
 
-    def beat(self) -> None:
-        """Kept for callers of the old loop heartbeat: the thread beats now."""
-
     async def _stop_beat(self) -> None:
         thread, self._thread = self._thread, None
         if thread is not None:

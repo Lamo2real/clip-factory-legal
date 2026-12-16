@@ -636,7 +636,9 @@ async def find_moments(
                 ),
                 sdk_timeout(b),
             )
-        except (Exception, TimeoutError) as e:
+        except JobCanceled:
+            raise
+        except Exception as e:
             moments = list(tools.moments)  # whatever it submitted before failing still counts
             log("warn", "agent.sdk_failed", error=type(e).__name__, detail=str(e)[:800], kept=len(moments))
         # Whether the run failed, ran out of time or simply decided it was done, the windows it never read are

@@ -181,6 +181,62 @@ class RenderResult:
     take_at: tuple[float, float, int] | None = None
     split: bool = False  # split screen (§75): the owner's game video fills the bottom
 
+    def checkpoint(self) -> dict[str, Any]:
+        """What ``render/NN/done.json`` keeps of the clip (§30.6), beside its version and moment; the optional
+        fields only when set. ``from_checkpoint`` reads it back."""
+        fl = self.frame_layout
+        return {
+            "duration": self.duration,
+            "segments": [list(x) for x in self.segments],
+            "captions": self.captions,
+            "layout": self.layout,
+            "tease": self.tease,
+            "frameLayout": {"scene": fl.scene, "facecam": vars(fl.facecam) if fl.facecam else None} if fl else None,
+            "extra": self.extra,
+            **({"logo": True} if self.logo else {}),
+            **({"disclosure": True} if self.disclosure else {}),
+            **({"take": self.take} if self.take else {}),
+            **({"takeSpoken": True} if self.take_spoken else {}),
+            **({"takeAt": list(self.take_at)} if self.take_at else {}),
+            **({"split": True} if self.split else {}),
+        }
+
+    @classmethod
+    def from_checkpoint(cls, d: dict[str, Any], video: Path, cover: Path) -> RenderResult:
+        return cls(
+            video=video,
+            cover=cover,
+            duration=float(d["duration"]),
+            segments=[(float(a), float(b)) for a, b in d.get("segments") or []],
+            captions=list(d.get("captions") or []),
+            layout=str(d.get("layout") or "blur_fill"),
+            tease=bool(d.get("tease")),
+            frame_layout=frame_layout(d.get("frameLayout")),
+            extra=dict(d.get("extra") or {}),
+            logo=bool(d.get("logo")),
+            disclosure=bool(d.get("disclosure")),
+            take=str(d.get("take") or ""),
+            take_spoken=bool(d.get("takeSpoken")),
+            take_at=_take_at(d.get("takeAt")),
+            split=bool(d.get("split")),
+        )
+
+
+def frame_layout(fl: Any) -> FrameLayout | None:
+    """A saved ``done.json``'s ``frameLayout`` back as a FrameLayout (None when it has none)."""
+    if not isinstance(fl, dict):
+        return None
+    return FrameLayout(Facecam(**fl["facecam"]) if fl.get("facecam") else None, str(fl.get("scene") or "other"))
+
+
+def _take_at(raw: Any) -> tuple[float, float, int] | None:
+    """A saved clip's ``takeAt`` ``[start, end, bottom]`` (§94), or None (none saved, or not three numbers)."""
+    if not isinstance(raw, list | tuple) or len(raw) != 3:
+        return None
+    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in raw):
+        return None
+    return float(raw[0]), float(raw[1]), int(raw[2])
+
 
 @dataclass(frozen=True)
 class Gameplay:
@@ -966,7 +1022,8 @@ async def render_clip(
         frame_h = even(1280 * info.height / max(1, info.width))
         try:
             layout = await detect_layout(frame.read_bytes(), 1280, frame_h)
-        except Exception:
+        except Exception as e:  # no split screen for this clip; the clip itself is still cut
+            log("warn", "render.layout_failed", start=m.start, error=type(e).__name__, detail=str(e)[:200])
             layout = FrameLayout(None, "other")
     layout = layout or FrameLayout(None, "other")
     fc = layout.facecam if layout.scene != "camera_only" and not rs.fill else None
