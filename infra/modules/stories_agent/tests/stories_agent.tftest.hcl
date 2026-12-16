@@ -117,6 +117,7 @@ run "its_own_repository_image_and_runtime" {
       CF_IMAGE_MODEL_ID       = "amazon.nova-canvas-v1:0"
       CF_IMAGE_REGION         = "eu-west-1"
       CF_PROVIDER_KEYS_PREFIX = "cf-test/workspaces/"
+      CF_STORIES_API_FUNCTION = "cf-test-stories-api"
       AWS_REGION              = "eu-north-1"
     })
     error_message = "The runtime gets §45.11.4's settings and the workspaces' secret prefix (§45.37 G4); CF_VIDEO_BUCKET and CF_VIDEO_WEST_BUCKET only while their buckets exist."
@@ -162,6 +163,7 @@ run "role_matches_the_contract" {
       "secretsmanager:GetSecretValue",
       "bedrock:GetFoundationModel", "bedrock:GetFoundationModelAvailability",
       "polly:SynthesizeSpeech", "polly:DescribeVoices",
+      "lambda:InvokeFunction",
     ])
     error_message = "The story agent's actions must match docs/CONTRACTS.md §45.15 (no Transcribe, no async video jobs while the switch is off)."
   }
@@ -169,10 +171,19 @@ run "role_matches_the_contract" {
   assert {
     condition = alltrue([
       for s in jsondecode(aws_iam_role_policy.agent.policy).Statement : s.Effect == "Allow" && alltrue([
-        for a in flatten([s.Action]) : a != "*" && !endswith(a, ":*") && !startswith(a, "transcribe:") && !startswith(a, "s3vectors:") && !startswith(a, "lambda:")
+        for a in flatten([s.Action]) : a != "*" && !endswith(a, ":*") && !startswith(a, "transcribe:") && !startswith(a, "s3vectors:") && (!startswith(a, "lambda:") || s.Sid == "SettleDesigns")
       ])
     ])
-    error_message = "No wildcard action, no Transcribe, no clip vectors and no Lambda callbacks (those are Clip Factory's agent's)."
+    error_message = "No wildcard action, no Transcribe, no clip vectors and no Lambda callbacks (those are Clip Factory's agent's), except §99's one call to Clips Funded's own API."
+  }
+
+  # §99: the one Lambda action is an invoke of Clips Funded's own API function, by its full ARN, and nothing else.
+  assert {
+    condition = [
+      for s in jsondecode(aws_iam_role_policy.agent.policy).Statement : [s.Sid, s.Action, s.Resource]
+      if anytrue([for a in flatten([s.Action]) : startswith(a, "lambda:")])
+    ] == [["SettleDesigns", ["lambda:InvokeFunction"], ["arn:aws:lambda:eu-north-1:123456789012:function:cf-test-stories-api"]]]
+    error_message = "The story agent may invoke only cf-<env>-stories-api (§99), never Clip Factory's Lambdas or any other."
   }
 
   # DynamoDB: every statement is on the table only (no index), limited to Lamo Stories' partitions.
@@ -546,7 +557,7 @@ run "nova_reel_bucket_switch_on" {
     condition = toset([for s in jsondecode(aws_iam_role_policy.agent.policy).Statement : s.Sid if !startswith(s.Sid, "Video")]) == toset([
       "PullImage", "EcrToken", "Logs", "LogGroups", "Tracing", "Metrics", "WorkloadIdentity", "StoryWrites", "StoryReads",
       "StoryFiles", "StoryFilesList", "StoryModels", "ImageModel", "ProviderKeys", "MakerCheckModel", "MakerCheckAccess",
-      "SpokenVoice",
+      "SpokenVoice", "SettleDesigns",
     ])
     error_message = "The switch adds only the Video statements."
   }
@@ -673,7 +684,7 @@ run "luma_bucket_switch_on" {
     condition = toset([for s in jsondecode(aws_iam_role_policy.agent.policy).Statement : s.Sid if !startswith(s.Sid, "WestVideo")]) == toset([
       "PullImage", "EcrToken", "Logs", "LogGroups", "Tracing", "Metrics", "WorkloadIdentity", "StoryWrites", "StoryReads",
       "StoryFiles", "StoryFilesList", "StoryModels", "ImageModel", "ProviderKeys", "MakerCheckModel", "MakerCheckAccess",
-      "SpokenVoice",
+      "SpokenVoice", "SettleDesigns",
     ])
     error_message = "The switch adds only the WestVideo statements."
   }

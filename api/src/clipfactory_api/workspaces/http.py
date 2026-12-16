@@ -5,6 +5,10 @@ API Gateway sends ``ANY /v1/workspaces``, ``ANY /v1/workspaces/{proxy+}`` and th
 route table (``routes.ROUTES``) does not include these routes. The callback is in ``routes.social.CALLBACK_ROUTES``,
 kept apart from the JWT table ``routes.ROUTES``. The request handling, JWT claims
 and error envelopes are the shared ``http.dispatch`` (used read-only).
+
+One more event comes straight from Clips Funded's agent (§99), never through API Gateway: ``{"settleDesign": {userId,
+workspaceId, taskId}}`` when a design task is done, so its job is settled (and a vehicle that saves itself saved) at
+once.
 """
 
 from __future__ import annotations
@@ -27,6 +31,12 @@ def _get_app() -> App:
 
 
 def handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
+    if "settleDesign" in event and "requestContext" not in event:
+        # §99: Clips Funded's agent says a design task is done (an IAM-only direct invoke, never API Gateway, whose
+        # events always carry requestContext): the job is settled now, so a vehicle that saves itself is saved.
+        from .routes.vehicle_drafts import settle_for_task
+
+        return settle_for_task(_get_app(), event["settleDesign"])
     from .routes import ROUTES
     from .routes.social import CALLBACK_ROUTES
 
