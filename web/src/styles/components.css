@@ -1282,7 +1282,8 @@ html.reduce-motion .icon-btn:hover > svg {
   z-index: 60;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px);
+  /* 34 = the 24 px of air it always had plus the 10 px the bar lost with its words: toasts stay where they were. */
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 34px);
   width: min(460px, calc(100vw - 32px));
   display: grid;
   gap: var(--s4);
