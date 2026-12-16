@@ -90,6 +90,9 @@ function field(label: string | RegExp): HTMLInputElement | HTMLTextAreaElement {
   return el;
 }
 async function pick(group: string, option: string) {
+  // §101 S15: Ideas' kinds are pick cards (a radiogroup named by aria-label, a radio button per kind).
+  const card = document.querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${group}"] [role="radio"][aria-label="${option}"]`);
+  if (card) return click(card);
   const g = $$('[role="radiogroup"]').find((r) => document.getElementById(r.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() === group);
   const opt = g && $$("label", g).find((l) => l.querySelector(".st-s-pick__label")?.textContent?.trim() === option);
   if (!opt) throw new Error(`no option ${option} in ${group}`);
@@ -276,8 +279,12 @@ describe("Ideas: a driving idea that needs checked advice", () => {
     // The way forward: Edit it opens the edit form.
     await click(button("Edit it", card("Overtaking a tractor")));
     expect(document.querySelector('form[aria-label="Edit Overtaking a tractor"]')).not.toBeNull();
-    // A card that can become a video keeps its orange button.
-    expect(button("Make the video", card("A deer on the road")).classList.contains("st-btn--main")).toBe(true);
+    // A card that can become a video keeps its one main button, and it works (changed on purpose, ADR-164: by its place
+    // and weight in the plain glass, since New idea is the page's one orange thing). The blocked one says no.
+    const deer = button("Make the video", card("A deer on the road"));
+    expect(deer.classList.contains("st-s-idea__make")).toBe(true);
+    expect(deer.getAttribute("aria-disabled")).toBeNull();
+    expect(make.classList.contains("is-blocked")).toBe(true);
   });
 
   it("a draft the task says needs checked advice is tagged before Save", () => {

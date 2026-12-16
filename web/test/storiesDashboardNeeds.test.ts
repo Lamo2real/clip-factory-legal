@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { draftRows, groupFixes } from "../src/stories/api/mock/dashboard.ts";
 import type { StoredVehicleDraft } from "../src/stories/api/mock/store.ts";
 import type { StoriesDashboard } from "../src/stories/api/types.ts";
-import { rowIcon, setupLine } from "../src/stories/screens/Dashboard.tsx";
+import { needCaption, needTitle, rowIcon, sentenceShown, setupSlate } from "../src/stories/screens/Dashboard.tsx";
 
 type Row = StoriesDashboard["needsYou"][number];
 const post = (id: string, platform: Row["platform"], href: string, sentence = "It needs connecting again."): Row => ({ publishingJobId: id, storyId: `s-${id}`, title: `Video ${id}`, platform, sentence, href });
@@ -59,9 +59,49 @@ describe("design jobs in Needs you", () => {
   });
 });
 
+// §101 S14 (the reel look): the setup card is the slate, so its one line became the slate's title (the next step) and one
+// short caption (a platform step names whose account); the same check: the next step, or that Finish closes it.
 describe("the setup card", () => {
-  it("says the next step in one line, or that Finish closes it", () => {
-    expect(setupLine([{ label: "Connect TikTok" }, { label: "Connect X" }])).toBe("Next: Connect TikTok");
-    expect(setupLine([])).toBe("All set. Tap Finish.");
+  it("says the next step as the slate's title, or that Finish closes it", () => {
+    expect(setupSlate([{ step: "tiktok", label: "Connect TikTok" }, { step: "x", label: "Connect X" }])).toEqual({ title: "Connect TikTok", caption: "Clips Funded's own account" });
+    expect(setupSlate([{ step: "model", label: "Pick the default model" }])).toEqual({ title: "Pick the default model", caption: "Set up Clips Funded" });
+    expect(setupSlate([])).toEqual({ title: "All set", caption: "Tap Finish" });
+  });
+});
+
+describe("a Needs you row's one line (§101 S14)", () => {
+  const accounts: StoriesDashboard["accounts"] = [
+    { platform: "tiktok", status: "needs_reconnect", accountName: "@clips.funded" },
+    { platform: "youtube", status: "connected", accountName: "Clips Funded" },
+  ];
+  it("an account row says what to do with the platform, and names the account and how many posts wait", () => {
+    const row = { href: "/stories/connections/tiktok", storyId: null, platform: "tiktok" as const, title: "TikTok", waiting: 2 };
+    expect(needTitle(row, accounts)).toBe("Reconnect TikTok");
+    expect(needCaption(row, accounts)).toBe("@clips.funded · 2 posts wait");
+    expect(needTitle({ ...row, href: "/stories/connections/youtube", platform: "youtube" }, accounts)).toBe("Check YouTube");
+  });
+  it("a stopped post keeps its video's title and names where it was going, and to which account", () => {
+    const row = { href: "/stories/review/s1", storyId: "s1", platform: "youtube" as const, title: "The sandwich tower" };
+    expect(needTitle(row, accounts)).toBe("The sandwich tower");
+    expect(needCaption(row, accounts)).toBe("YouTube · Clips Funded");
+    expect(needCaption({ ...row, platform: "instagram" }, accounts)).toBe("Instagram · no account yet");
+  });
+  // The review (never drop which account, an error or its fix): a post an account stops names the fix; the caption
+  // says "no account yet" only when there truly is none; and a post's or an account's sentence is on the row.
+  it("a post an account stops is titled by the fix, and its sentence is always on the row", () => {
+    const more: StoriesDashboard["accounts"] = [...accounts, { platform: "x", status: "same_as_clips", accountName: "Clip Factory" }, { platform: "facebook", status: "connected", accountName: null }];
+    const post = { href: "/stories/connections/x", storyId: "s9", platform: "x" as const, title: "Bolt ties his shoes" };
+    expect(needTitle(post, more)).toBe("Change the X account");
+    expect(needCaption(post, more)).toBe("X · Clip Factory");
+    expect(needTitle({ ...post, platform: "tiktok", href: "/stories/connections/tiktok" }, more)).toBe("Reconnect TikTok");
+    expect(needCaption({ storyId: "s3", platform: "facebook" }, more)).toBe("Facebook");
+    expect(needCaption({ storyId: null, platform: "facebook" }, more)).toBe("Facebook");
+    expect(sentenceShown({ platform: "x", publishingJobId: "p1" })).toBe(true);
+    expect(sentenceShown({ platform: "tiktok", publishingJobId: null })).toBe(true);
+    expect(sentenceShown({ platform: null, publishingJobId: null })).toBe(false);
+  });
+  it("a video to check and a design job say what they are", () => {
+    expect(needCaption({ storyId: "s2", platform: null }, accounts)).toBe("Needs a check");
+    expect(needCaption({ storyId: null, platform: null, draftKind: "car" }, accounts)).toBe("Vehicle design");
   });
 });

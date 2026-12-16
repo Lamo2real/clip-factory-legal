@@ -59,13 +59,13 @@ for (const [w, h, touch] of [
     for (let i = 0; i < n; i++) expect((await what.nth(i).inputValue()).trim().length).toBeGreaterThan(0);
     for (const id of before.characterIds) {
       const name = await page.evaluate((cid) => (window as unknown as { __cfStoriesMock: { store: { characters: { characterId: string; name: string }[] } } }).__cfStoriesMock.store.characters.find((c) => c.characterId === cid)?.name, id);
-      await expect(page.locator('.st-s-casttile[aria-pressed="true"]', { hasText: name! }).first()).toBeVisible();
+      await expect(page.locator('.st-s-casttile[aria-checked="true"]', { hasText: name! }).first()).toBeVisible();
     }
 
     // 3. Change the script a little and bring a vehicle in.
     await what.first().fill("Pip and Dash drive Rosso to the sandwich shop.");
     await page.locator(".st-cast__cars .st-s-casttile", { hasText: "Rosso" }).click();
-    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-pressed="true"]', { hasText: "Rosso" })).toHaveCount(1);
+    await expect(page.locator('.st-cast__cars .st-s-casttile[aria-checked="true"]', { hasText: "Rosso" })).toHaveCount(1);
 
     // 4. Make it, approve it, post it.
     await page.locator(".st-make").click();

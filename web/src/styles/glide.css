@@ -279,6 +279,11 @@
     display: none;
   }
 }
+/* Clips Funded on a phone on its side (874 x 402, data-nav="tabbar", §101 S13) keeps its phone top bar, so the switch
+   stays in it there; the dock gives way (WorkspaceDock.tsx phoneBars). */
+html[data-nav="tabbar"] [data-app-pane="stories"] .ws-switch-host--topbar {
+  display: flex;
+}
 /* The smallest phones (320 px): the brand keeps its mark and drops its name, so the toggle stays where it is in both
    apps (§45.36 E16). Only while the switch asks for it; with Lamo Stories off it is never there. */
 .topbar:has(> .ws-switch-host--topbar[data-ws-squeeze]) .brand__name {

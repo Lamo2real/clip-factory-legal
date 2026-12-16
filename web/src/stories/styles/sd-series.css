@@ -233,15 +233,22 @@
   text-align: center;
 }
 
+/* The folder on the reel's 96 icon tile (§R.12, st-reel.css .st-reel-tile--96): its outline still draws itself in once. */
 .st-series-empty__mark {
-  display: grid;
+  display: inline-grid;
   place-items: center;
 }
 
-.st-series-empty .st-icon {
-  width: var(--z4);
-  height: var(--z4);
-  color: var(--st-text-soft);
+.st-series-empty .st-series-empty__mark > .st-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--st-text);
+}
+
+/* A folder's count ("3 videos") in the mono caption face, its figures one width. */
+.st-series-card__count.st-reel-num {
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-cap);
 }
 
 .st-series-empty p {

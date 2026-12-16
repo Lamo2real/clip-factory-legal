@@ -67,7 +67,7 @@ test("Write it myself: three scenes, Who is Max?, a caption, made, reviewed with
   await captionBox(page, 2).fill("Ta-da! 🎉");
 
   // Dash came into the cast from the words; Max is asked about, once.
-  await expect(page.locator('.st-s-casttile[aria-pressed="true"]', { hasText: "Dash" })).toHaveCount(1);
+  await expect(page.locator('.st-s-casttile[aria-checked="true"]', { hasText: "Dash" })).toHaveCount(1);
   const ask = page.getByRole("group", { name: "Who is Max?" });
   await expect(ask).toBeVisible();
   await ask.getByRole("button", { name: "It's Dash", exact: true }).click();
@@ -183,8 +183,8 @@ for (const [answer, w, h] of [
     await ask.getByRole("button", { name: answer, exact: true }).click();
     await expect(ask).toHaveCount(0);
     const cast = answer === "Make Zara" ? ["Dash", "Zara"] : ["Dash"];
-    for (const name of cast) await expect(page.locator('.st-s-casttile[aria-pressed="true"]', { hasText: name })).toHaveCount(1);
-    await expect(page.locator('.st-s-casttile[aria-pressed="true"]')).toHaveCount(cast.length);
+    for (const name of cast) await expect(page.locator('.st-s-casttile[aria-checked="true"]', { hasText: name })).toHaveCount(1);
+    await expect(page.locator('.st-s-casttile[aria-checked="true"]')).toHaveCount(cast.length);
     await expect(whatBox(page, 0)).toHaveValue("Dash meets his best friend Zara.");
     await page.locator(".st-make").click();
     await expect(page).toHaveURL(/\/stories\/production\/[0-9A-Z]{26}$/);

@@ -1,0 +1,472 @@
+/* Clips Funded's reel parts (docs/CONTRACTS.md §101, styles/GLASS-CONTRACT.md "The reel parts"): the step dots, the
+   slate, the count stat, the icon tile, the tag, the stamp, the build-in, the pick and the iso slab, on Clips Funded's
+   own tokens (glass-tokens.css section 14) and its own accent. The twins of Clip Factory's reel parts, sharing no
+   file with them (ADR-76). No edge at rest, no blur, the plain arrow; only transform, opacity and colour move, and
+   calm motion shows the end state at once (the durations are 0 there and st-end.css stops every animation). */
+
+/* ---------- Figures: the one mono face, tabular lining figures ---------- */
+.st-reel-num {
+  font-family: var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  letter-spacing: 0;
+}
+
+/* ---------- Arriving: text, cards and pops (only when data arrives, never on a page change) ---------- */
+@keyframes st-reel-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes st-reel-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+.st-reel-arrive {
+  animation: st-reel-rise var(--st-dur-arrive) var(--st-ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 7) * var(--st-stagger, var(--st-stagger-list)) + var(--st-delay, 0ms));
+}
+.st-reel-pop {
+  animation: st-reel-pop var(--st-dur-pop) var(--st-ease-out) both;
+  animation-delay: var(--st-delay, 0ms);
+}
+
+/* ---------- StepDots ---------- */
+.st-reel-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.st-reel-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-dot-off);
+  transition: background-color var(--st-dur-pop) var(--st-ease-out);
+}
+.st-reel-dot--done {
+  background: var(--st-dot-done);
+}
+.st-reel-dot--now {
+  background: var(--st-dot-now);
+  animation: st-reel-dot-now var(--st-dur-pop) var(--st-ease-out) both;
+  animation-delay: var(--st-delay, 0ms);
+}
+.st-reel-dot--fail {
+  background: var(--st-dot-fail);
+}
+@keyframes st-reel-dot-now {
+  from {
+    opacity: 0.5;
+    transform: scale(0.7);
+  }
+}
+.st-reel-dots--sm {
+  gap: 4px;
+}
+.st-reel-dots--sm .st-reel-dot {
+  width: 6px;
+  height: 6px;
+}
+@media (min-width: 1024px) {
+  .st-reel-dots:not(.st-reel-dots--sm) {
+    gap: 8px;
+  }
+  .st-reel-dots:not(.st-reel-dots--sm) .st-reel-dot {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+/* ---------- SlateHeader: dots, the step number in the accent, the tile, the title, one caption ---------- */
+.st-reel-slate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--st-g9);
+  min-width: 0;
+}
+.st-reel-slate__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--st-g5);
+  min-width: 0;
+}
+.st-reel-slate__num {
+  font: 800 var(--st-fs-slate) / 1 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  letter-spacing: -0.02em;
+  color: var(--st-accent);
+}
+.st-reel-slate__of {
+  margin-inline-start: var(--st-g1);
+  font-size: var(--st-fs-meta);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--st-text);
+  vertical-align: 0.9em;
+}
+.st-reel-slate__id {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--st-g4);
+  min-width: 0;
+}
+.st-reel-slate__txt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-g2);
+  min-width: 0;
+}
+.st-reel-slate__title {
+  margin: 0;
+  font: 600 var(--st-fs-title) / 1.2 var(--st-font);
+  color: var(--st-text-strong);
+}
+.st-reel-cap {
+  font: 500 var(--st-fs-cap) / 1.25 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  color: var(--st-text);
+}
+.st-reel-slate--center,
+.st-reel-slate--center :is(.st-reel-slate__body, .st-reel-slate__id) {
+  align-items: center;
+  text-align: center;
+}
+/* In a picture or the see-through window the accent number falls back to the light ink (the current dot keeps it). */
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-reel-slate__num {
+  color: var(--st-text-strong);
+}
+/* The row form: dots and 03/05 on one line, then the title and one status word. */
+.st-reel-slate.st-reel-slate--row {
+  gap: var(--st-g2);
+}
+.st-reel-slate__line {
+  display: flex;
+  align-items: center;
+  gap: var(--st-g2);
+}
+.st-reel-slate__step {
+  font: 500 var(--st-fs-meta) / 1.4 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  color: var(--st-text);
+}
+@media (min-width: 1024px) {
+  .st-reel-slate {
+    gap: var(--st-g10);
+  }
+  .st-reel-slate__body {
+    gap: var(--st-g6);
+  }
+  .st-reel-slate__id {
+    gap: var(--st-g5);
+  }
+}
+/* The slate builds: dots and number at once, the tile +120, the title +200, the caption +260 ms. */
+.st-reel-slate--build .st-reel-tile {
+  --st-delay: var(--st-stagger-hero);
+}
+.st-reel-slate--build .st-reel-slate__title {
+  --st-delay: calc(var(--st-dur-arrive));
+}
+.st-reel-slate--build .st-reel-slate__txt .st-reel-cap {
+  --st-delay: calc(var(--st-dur-arrive) + var(--st-stagger-list));
+}
+
+/* ---------- CountStat ---------- */
+.st-reel-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-g2);
+  min-width: 0;
+}
+.st-reel-stat__label {
+  font: 500 var(--st-fs-cap) / 1.25 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  color: var(--st-text);
+}
+.st-reel-stat__fig {
+  font: 600 var(--st-fs-stat) / 1 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  letter-spacing: -0.02em;
+  color: var(--st-text-strong);
+  white-space: nowrap;
+  transition: opacity var(--st-dur-count) var(--st-ease-count);
+}
+.st-reel-stat__fig--from {
+  opacity: 0.45;
+}
+.st-reel-stat__chg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 var(--st-fs-cap) / 1.25 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  color: var(--st-text);
+}
+.st-reel-stat__mark--up {
+  color: var(--st-mint);
+}
+.st-reel-stat__mark--down {
+  color: var(--st-accent-light);
+}
+
+/* ---------- IconTile: the glass row step, no edge, no shadow ---------- */
+.st-reel-tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--st-r-inner);
+  background: var(--st-fill-control);
+  color: var(--st-text);
+  transition: transform var(--st-dur-pop) var(--st-ease-out);
+}
+.st-reel-tile > svg {
+  width: 20px;
+  height: 20px;
+}
+.st-reel-tile--28 {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--st-r-tiny);
+}
+.st-reel-tile--28 > svg {
+  width: 16px;
+  height: 16px;
+}
+.st-reel-tile--44 {
+  width: 44px;
+  height: 44px;
+}
+.st-reel-tile--44 > svg {
+  width: 22px;
+  height: 22px;
+}
+.st-reel-tile--56 {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--st-r-control);
+}
+.st-reel-tile--56 > svg {
+  width: 26px;
+  height: 26px;
+}
+.st-reel-tile--96 {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--st-r-surface);
+}
+.st-reel-tile--96 > svg {
+  width: 40px;
+  height: 40px;
+}
+.stories-app button:active > .st-reel-tile,
+.stories-app a:active > .st-reel-tile {
+  transform: scale(0.97);
+}
+/* The slate's tile is 44 on a phone and 56 on a computer. */
+@media (min-width: 1024px) {
+  .st-reel-slate .st-reel-tile--44 {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--st-r-control);
+  }
+  .st-reel-slate .st-reel-tile--44 > svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* ---------- Tag: never a button ---------- */
+.st-reel-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--st-r-round);
+  background: var(--st-fill-control);
+  color: var(--st-text);
+  font: 500 var(--st-fs-cap) / 1 var(--st-font-num);
+  font-variant-numeric: var(--st-num-figures);
+  white-space: nowrap;
+}
+.st-reel-tag--accent {
+  background: var(--st-accent-plate);
+  color: var(--st-accent-light);
+}
+
+/* ---------- Stamp: a plate and its word, no edge (§101 S6), beside the celebration ---------- */
+@keyframes st-reel-stamp-in {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(0.92);
+  }
+}
+@keyframes st-reel-stamp-out {
+  to {
+    opacity: 0;
+    transform: rotate(-8deg);
+  }
+}
+.st-reel-stamp {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: var(--st-r-tiny);
+  background: var(--st-accent-plate);
+  color: var(--st-accent-light);
+  font: 800 var(--st-fs-stamp) / 1 var(--st-font-num);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  animation:
+    st-reel-stamp-in var(--st-dur-pop) var(--st-ease-out) var(--st-dur-arrive) both,
+    st-reel-stamp-out var(--st-dur-arrive) var(--st-ease-out) calc(var(--st-dur-celebrate) - var(--st-dur-arrive)) forwards;
+}
+
+/* ---------- PickOne / pick-any: the others dim (their cover only, so the words keep AA), the chosen lifts ---------- */
+.st-reel-pick {
+  display: grid;
+  gap: var(--st-g3);
+}
+.st-reel-pick__opt {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--st-r-surface);
+  background: var(--st-fill-control);
+  color: var(--st-text);
+  font: inherit;
+  text-align: start;
+  transition: background-color var(--st-dur-pop) var(--st-ease-out);
+}
+.st-reel-pick__opt:hover {
+  background: var(--st-fill-control-hover);
+}
+.st-reel-pick__opt:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: var(--st-focus-ring);
+}
+.st-reel-pick__opt[aria-checked="true"] {
+  background: var(--st-selected);
+}
+.st-reel-pick__cover {
+  transition: opacity var(--st-dur-pop) var(--st-ease-out);
+}
+.st-reel-pick--picked .st-reel-pick__opt[aria-checked="false"] .st-reel-pick__cover {
+  opacity: 0.6;
+}
+.st-reel-pick__dot {
+  position: absolute;
+  top: var(--st-g3);
+  right: var(--st-g3);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-dot-now);
+  pointer-events: none;
+}
+@keyframes st-reel-flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.st-reel-pick__flash {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--st-glow-pick);
+  opacity: 0;
+  pointer-events: none;
+  animation: st-reel-flash calc(var(--st-dur-pop) + var(--st-dur-flash-hold) + var(--st-dur-fade)) linear both;
+}
+
+/* ---------- IsoSlab: three isometric layers; the light sweeps only while loading ---------- */
+.st-reel-slab {
+  display: block;
+  width: 120px;
+  height: auto;
+  color: var(--st-text);
+}
+@media (min-width: 1024px) {
+  .st-reel-slab {
+    width: 160px;
+  }
+}
+.st-reel-slab__top {
+  fill: var(--st-slab-top);
+  transition: fill var(--st-dur-fade) var(--st-ease-out);
+}
+.st-reel-slab__side {
+  fill: var(--st-slab-side);
+}
+.st-reel-slab__front {
+  fill: var(--st-slab-front);
+}
+.st-reel-slab--loading .st-reel-slab__layer {
+  animation: st-reel-pop var(--st-dur-arrive) var(--st-ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--st-stagger-hero));
+}
+.st-reel-slab--loading .st-reel-slab__layer--top .st-reel-slab__top {
+  fill: var(--st-slab-lit);
+}
+@keyframes st-reel-sweep {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(120px);
+  }
+}
+.st-reel-slab__sweep {
+  fill: var(--st-slab-sweep);
+  opacity: 0;
+}
+.st-reel-slab--loading .st-reel-slab__sweep {
+  opacity: 1;
+  animation: st-reel-sweep var(--st-dur-sweep) linear infinite;
+}
+/* Calm motion: a still lit layer, no sweep. */
+.reduce-motion .stories-app .st-reel-slab__sweep {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-reel-slab__sweep {
+    opacity: 0;
+  }
+}
+.st-reel-slab__tick {
+  fill: none;
+  stroke: var(--st-mint);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  animation: st-reel-tick var(--st-dur-fade) var(--st-ease-out) both;
+}
+@keyframes st-reel-tick {
+  from {
+    stroke-dashoffset: 40;
+  }
+}

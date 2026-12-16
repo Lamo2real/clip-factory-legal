@@ -100,7 +100,8 @@ async function audit(page: Page, label: string, phone: boolean): Promise<string[
       const cursor = getComputedStyle(e).cursor;
       if (cursor !== "default" && cursor !== "auto") found.push(`"${name}" changes the cursor (${cursor})`);
     }
-    for (const bar of document.querySelectorAll(".st-studio [role=radiogroup]")) if (!bar.querySelector(":scope > .glide")) found.push(`a pick-one bar without its sliding highlight: ${bar.textContent?.slice(0, 40)}`);
+    // The reel's pick cards (CONTRACTS §101 S9) are a set of cards, not a bar: the chosen card lifts, nothing slides.
+    for (const bar of document.querySelectorAll(".st-studio [role=radiogroup]:not(.st-reel-pick)")) if (!bar.querySelector(":scope > .glide")) found.push(`a pick-one bar without its sliding highlight: ${bar.textContent?.slice(0, 40)}`);
     return found;
   }, phone ? 48 : 44);
   for (const b of bad) out.push(`${label}: ${b}`);
@@ -273,7 +274,8 @@ test("the whole flow: idea, character, production, review, approve and the publi
   await page.getByRole("button", { name: "New idea" }).click();
   await page.getByLabel("Title").fill("Zed and the giant snowball");
   await page.getByLabel("What happens, in one line").fill("Zed rolls a snowball so big it rolls him.");
-  await page.locator(".st-s-pick__opt", { hasText: "Funny" }).click();
+  // §101 S15: Ideas' kinds are pick cards (a radio each).
+  await page.getByRole("radio", { name: "Funny", exact: true }).click();
   await page.getByRole("button", { name: "Save idea" }).click();
   const card = page.locator(".st-s-idea", { hasText: "Zed and the giant snowball" });
   await expect(card).toBeVisible();
@@ -370,7 +372,7 @@ test("round 3, Production › New: the hand-over keys, the idea's own length, an
     const ctx = await context(browser, w, h, touch);
     const page = await ctx.newPage();
     await open(page, `/stories/production/new?idea=${I.sandwich}&ref=${REF.analyzed}&cast=${C.pip}&cast=${C.bolt}&sec=40`);
-    await expect(page.locator('.st-s-casttile[aria-pressed="true"]')).toHaveCount(2);
+    await expect(page.locator('.st-s-casttile[aria-checked="true"]')).toHaveCount(2);
     // §45.47: panel 2 is "Who is in it"; the first person from the address is the main character, no villain yet;
     // Save draft sits by Make the video
     await expect(page.locator("#st-nv-2")).toHaveText("2 Who is in it");

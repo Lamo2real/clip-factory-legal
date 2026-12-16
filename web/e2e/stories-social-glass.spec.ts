@@ -170,16 +170,21 @@ async function lowContrast(page: Page, scope: string): Promise<string[]> {
   );
 }
 
-test("the setup: the ArcDial in a hero glass head, the steps on glass with a lighter grey current step, and why a step is left on glass", async ({ page }) => {
+// §101 S14 (the reel look): the setup's ArcDial became the slate's step dots (one a step, so many done) with 02/11 beside
+// them; the same checks: a progress bar in the hero glass head, its words, one mark a step, and its figure.
+test("the setup: the step dots in a hero glass head, the steps on glass with a lighter grey current step, and why a step is left on glass", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, "/stories/setup", "ember");
-  const dial = page.locator(".st-setup__head.st-glass--hero .st-dial.st-ring");
+  const dial = page.locator(".st-setup__head.st-glass--hero .st-reel-dots.st-ring");
   await expect(dial).toHaveAttribute("role", "progressbar");
   await expect(dial).toHaveAttribute("aria-valuemax", "11");
   const done = await dial.getAttribute("aria-valuenow");
   await expect(dial).toHaveAttribute("aria-label", `${done} of 11 done`);
-  await expect(dial.locator(".st-dial__knob")).toHaveCount(1);
-  await expect(dial.locator(".st-setup__dial-num")).toHaveText(done!);
+  await expect(dial.locator(".st-reel-dot")).toHaveCount(11);
+  await expect(dial.locator(".st-reel-dot--done")).toHaveCount(Number(done));
+  // Changed on purpose (the reel look): the big figure is the open step's own number, the one "Step N of 11" says.
+  const at = await page.getByText(/^Step \d+ of 11$/).first().textContent();
+  await expect(page.locator(".st-setup__head .st-setup__num")).toHaveText(`${at!.match(/\d+/)![0].padStart(2, "0")}/11`);
   const list = page.locator(".st-steps__list.st-glass");
   await expect(list).toBeVisible();
   // The current step's highlight is the lighter grey glass with light words (one grey glass, CONTRACTS §63 G14).
@@ -216,10 +221,10 @@ test("the setup: the ArcDial in a hero glass head, the steps on glass with a lig
   await expect(card).toHaveCSS("padding-left", "0px");
 });
 
-test("the setup keeps its steps beside the step from a 900 px window, with what is left under them", async ({ page }) => {
+test("the setup keeps its steps beside the step from a 768 px window, with what is left under them", async ({ page }) => {
   for (const [width, beside] of [
     [375, false],
-    [768, false],
+    [768, true], // changed on purpose (the reel look): the setup's own width decides (560 px and up), not the window's
     [900, true],
     [1024, true],
     [1280, true],
@@ -250,7 +255,7 @@ async function rowBoxes(page: Page) {
 
 const PLATFORMS = ["youtube", "tiktok", "instagram", "facebook", "x"] as const;
 
-test("Social accounts: a hero glass header, a glass progress card, five glass rows two a line, the setup's way back with its small dial", async ({ page }) => {
+test("Social accounts: a hero glass header, a glass progress card, five glass rows two a line, the setup's way back with its step dots", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/stories/connections", "ember");
   await expect(page.locator(".st-social-rows > .st-social-row-wrap.st-glass")).toHaveCount(5);
@@ -273,9 +278,14 @@ test("Social accounts: a hero glass header, a glass progress card, five glass ro
   await expect(page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__mark')).toHaveCSS("border-top-left-radius", "2px");
   expect(await page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__name').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Fugaz One/);
   expect(await page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__line').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Fraunces/);
-  // The ready one has the orange disc; the others an empty ring of light.
-  await expect(page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__done')).toHaveCSS("background-color", "rgb(255, 138, 61)");
+  // Updated on purpose for CONTRACTS §R.12: the ready one has the mint check on a small tile (no orange fill, no glow,
+  // a 10 px corner, never a disc); the others an empty tile. Every row not ready names its account in the mono caption.
+  const done = page.locator('.st-social-row-wrap[data-platform="youtube"] .st-social-row__done');
+  await expect(done).not.toHaveCSS("background-color", "rgb(255, 138, 61)");
+  await expect(done).toHaveCSS("box-shadow", "none");
+  await expect(done).toHaveCSS("border-top-left-radius", "10px");
   await expect(page.locator(".st-social-row__todo")).toHaveCount(4);
+  await expect(page.locator(".st-social-row-wrap:not([data-state=ready]) .st-social-row__acct")).toHaveCount(4);
   // The glass never moves on hover: only the link's fill changes.
   const wrap = page.locator('.st-social-row-wrap[data-platform="tiktok"]');
   const still = await wrap.boundingBox();
@@ -283,13 +293,15 @@ test("Social accounts: a hero glass header, a glass progress card, five glass ro
   await page.waitForTimeout(300);
   expect(await wrap.boundingBox()).toEqual(still);
   await expect(wrap).toHaveCSS("transform", "none");
-  // The header is hero glass (its rim may bend), padded past the rim's band; the progress card is glass with the dial.
+  // The header is hero glass (its rim may bend), padded past the rim's band; the progress card is glass with the step
+  // dots (§R.12, the ring before), the title saying the count in words.
   const head = page.locator("header.st-social-head.st-glass.st-glass--hero.st-lens");
   await expect(head).toBeVisible();
   expect(parseFloat(await head.evaluate((e) => getComputedStyle(e).paddingTop))).toBeGreaterThanOrEqual(26);
   const progress = page.locator(".st-social-progress.st-glass");
-  await expect(progress.locator(".st-dial")).toHaveAttribute("role", "progressbar");
-  await expect(progress.locator(".st-dial")).toHaveAttribute("aria-label", /^\d of \d ready$/);
+  await expect(progress.locator("h2")).toHaveText(/^\d of \d ready$/);
+  await expect(progress.locator(".st-social-progress__count")).toHaveAttribute("aria-hidden", "true");
+  await expect(progress.locator(".st-reel-dot")).toHaveCount(Number(await progress.getAttribute("data-total")));
   // One a line on a phone, and nothing goes sideways.
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -307,13 +319,14 @@ test("Social accounts: a hero glass header, a glass progress card, five glass ro
   const bar = page.locator(".st-setupback.st-glass.st-glass--hero.st-lens");
   await expect(bar).toBeVisible();
   expect(parseFloat(await bar.evaluate((e) => getComputedStyle(e).paddingTop))).toBeGreaterThanOrEqual(26);
-  const back = bar.locator(".st-dial");
-  await expect(back).toHaveAttribute("role", "progressbar");
-  await expect(back).toHaveAttribute("aria-label", /^\d+ of 11 done$/);
-  // Its dial: "N of 11" as before, big enough for the white knob to read as a knob.
-  await expect(back.locator(".st-dial__centre")).toHaveText(/^\d+of 11$/);
-  expect((await back.boundingBox())!.width).toBeGreaterThanOrEqual(80);
-  expect((await back.locator(".st-dial__knob").boundingBox())!.width).toBeGreaterThanOrEqual(9);
+  // Updated on purpose for CONTRACTS §R.12: its dial became the setup's step dots (11, read as the step) with the
+  // mono figure "NN/11", big enough to read at a glance.
+  const back = bar.locator(".st-setupback__dots");
+  await expect(back).toHaveAttribute("role", "img");
+  await expect(back).toHaveAttribute("aria-label", /^Setup(, step \d+ of 11: .+|: every step done)$/);
+  await expect(back.locator(".st-reel-dot")).toHaveCount(11);
+  await expect(bar.locator(".st-setupback__fig")).toHaveText(/^\d\d\/11$/);
+  expect((await bar.locator(".st-setupback__fig").boundingBox())!.height).toBeGreaterThanOrEqual(20);
   // Each platform's card, on its own page: glass, and hero glass too when it needs the owner; the others are plain
   // glass. One column, the breadcrumb on its plate above it, and the setup's way back kept (the owner may come back
   // from OAuth there).

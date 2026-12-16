@@ -21,6 +21,20 @@ function rootTokens(): Map<string, string> {
   return out;
 }
 
+// Clips Funded's own tokens (--st-*, CONTRACTS §101): the doc's Clips Funded table is held to
+// web/src/stories/styles the same way, each --st- name against the top-level .stories-app block that declares it.
+const ST_STYLES = join(import.meta.dirname, "..", "src", "stories", "styles");
+const stAll = readdirSync(ST_STYLES)
+  .filter((f) => f.endsWith(".css"))
+  .map((f) => readFileSync(join(ST_STYLES, f), "utf8"));
+function stTokens(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const text of stAll)
+    for (const block of text.matchAll(/(?:^|\n)\.stories-app\s*\{([^}]*)\}/g))
+      for (const m of block[1]!.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--st-[a-z0-9-]+):\s*([^;]+);/g)) if (!out.has(m[1]!)) out.set(m[1]!, m[2]!.trim());
+  return out;
+}
+
 /** Rows `| \`--token\` | \`value\` | ...` of the doc's token tables. */
 function docRows(): Map<string, string> {
   const out = new Map<string, string>();
@@ -32,6 +46,7 @@ const norm = (v: string) => v.toLowerCase().replace(/\s+/g, " ");
 
 describe("docs/UX_DESIGN_SYSTEM.md matches tokens.css", () => {
   const tokens = rootTokens();
+  const st = stTokens();
   const rows = docRows();
 
   it("finds the doc's token tables", () => {
@@ -41,8 +56,8 @@ describe("docs/UX_DESIGN_SYSTEM.md matches tokens.css", () => {
   it("every token in a doc table exists with the same value", () => {
     const wrong: string[] = [];
     for (const [name, value] of rows) {
-      const real = tokens.get(name);
-      if (real === undefined) wrong.push(`${name}: in the doc but not in web/src/styles`);
+      const real = name.startsWith("--st-") ? st.get(name) : tokens.get(name);
+      if (real === undefined) wrong.push(`${name}: in the doc but not in ${name.startsWith("--st-") ? "web/src/stories/styles" : "web/src/styles"}`);
       else if (norm(real) !== norm(value)) wrong.push(`${name}: doc ${value}, css ${real}`);
     }
     expect(wrong).toEqual([]);
@@ -59,6 +74,8 @@ describe("docs/UX_DESIGN_SYSTEM.md matches tokens.css", () => {
   it("every --token the doc's prose names exists in the CSS", () => {
     const defined = new Set<string>();
     for (const [, text] of all) for (const m of text.matchAll(/(--[a-z0-9-]+)\s*:/g)) defined.add(m[1]!);
+    // Clips Funded's own tokens (§101) are defined in its own styles.
+    for (const text of stAll) for (const m of text.matchAll(/(--st-[a-z0-9-]+)\s*:/g)) defined.add(m[1]!);
     // `.glass--green` style modifiers are class names, not tokens.
     const named = [...DOC.matchAll(/(?<![\w-])`(--[a-z][a-z0-9-]*)`/g)].map((m) => m[1]!);
     expect([...new Set(named)].filter((n) => !defined.has(n))).toEqual([]);

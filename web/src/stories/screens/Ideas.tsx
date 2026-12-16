@@ -10,7 +10,7 @@
 // series' ideas (the address holds it, `?series=`); inside a series New idea and Ask for ideas file the result there
 // with the series' cast, `?ask=1` opens Ask for ideas at once, and each card can Move to another series.
 import "../styles/studio.css";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "../../components/Toasts.tsx";
 import { DRAW_TOKENS, staggerStyle, useDrawIn } from "../../lib/drawIn.tsx";
 import { useLoad } from "../../lib/hooks.ts";
@@ -21,10 +21,11 @@ import { cx, Glass, GlassPill, Stepper } from "../glass/index.ts";
 import { useStFlip, useStLeave } from "../motion.ts";
 import { storiesReduceMotion } from "../prefs.ts";
 import { isStoriesPath, storiesHref } from "../routes.ts";
-import { StTech } from "../ui.tsx";
+import { StIcon, StTech, type StIconName } from "../ui.tsx";
+import { BuildIn, IconTile, PickOne, Tag as ReelTag } from "../glass/reel/index.ts";
 import { useAppActive } from "../pane.tsx";
 import { merged, ModelMenu, sendPick, TaskLine, useAiInfo, useAiTask, usualFor, type AiInfo } from "../studio/ai.tsx";
-import { arrive, makeCalm, useArrival } from "../studio/arrive.ts";
+import { makeCalm, useArrival } from "../studio/arrive.ts";
 import { useWorkspace } from "../studio/hooks.ts";
 import { Busy, celebrate, Notice, Pick, StSheet, Tag, TextField } from "../studio/kit.tsx";
 import { filterOf, inFilter, MoveToSeries, SeriesSwitch, seriesQuery, useSeriesList } from "../studio/SeriesSwitch.tsx";
@@ -34,15 +35,52 @@ import type { StoriesScreenProps } from "./types.ts";
 type Filter = "all" | "saved" | "used";
 type Kind = IdeaCategory | "any";
 
-const CATEGORY_TONE: Record<IdeaCategory, "sun" | "coral" | "mint" | "sky"> = {
-  driving_safety: "coral",
-  everyday_skills: "mint",
-  comedy: "sun",
-  explainer: "sky",
-};
-
 /** The four kinds as big buttons. */
 export const KIND_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c], line: CATEGORY_LINE[c] }));
+
+/** Each kind's icon on its pick card (the card's cover: the part that dims while another kind is picked, §101 S15). */
+const KIND_ICON: Record<IdeaCategory | "any", StIconName> = {
+  any: "board",
+  driving_safety: "car",
+  everyday_skills: "check",
+  comedy: "face",
+  explainer: "bulb",
+};
+
+/**
+ * "What kind of video?" as pick cards (CONTRACTS §101 S9, S15): a radiogroup of the kinds, each an icon tile, its name
+ * and its one line. One Tab stop, the arrow keys move and choose; the chosen card lifts and keeps its accent dot.
+ */
+export function KindPick<T extends IdeaCategory | "any">({ label, value, options, onChange }: { label: string; value: T | ""; options: { value: T; label: string; line?: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="st-s-field st-s-kinds">
+      <span className="st-s-field__label" aria-hidden="true">
+        {label}
+      </span>
+      <PickOne
+        label={label}
+        value={value === "" ? null : value}
+        onChange={onChange}
+        className="st-s-kinds__grid"
+        options={options.map((o) => ({
+          value: o.value,
+          label: o.label,
+          children: (
+            <span className="st-s-kind">
+              <IconTile size={40} className="st-reel-pick__cover">
+                <StIcon name={KIND_ICON[o.value]} size={20} />
+              </IconTile>
+              <span className="st-s-kind__text">
+                <span className="st-s-kind__name">{o.label}</span>
+                {o.line ? <span className="st-s-kind__line">{o.line}</span> : null}
+              </span>
+            </span>
+          ),
+        }))}
+      />
+    </div>
+  );
+}
 
 /** An offered draft: the idea it saves as, and whether a driving one would need checked advice once saved. */
 export interface Offered {
@@ -221,7 +259,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
     [ideas.data, hidden, filter, seriesFilter, seriesList],
   );
   const all = (ideas.data ?? []).filter((i) => !hidden.has(i.ideaId) && inFilter(i, seriesFilter, seriesList));
-  // The board's cards lift in, in order, when it first shows (studio/arrive.ts).
+  // True while the board first arrives: its BuildIn plays then, and the cards' Edit and Delete icons draw in after it.
   const arriving = useArrival(!!ideas.data);
   // A deleted idea leaves (it fades and rises a touch), then the cards after it slide into its place (§79 C2).
   const board = useRef<HTMLUListElement>(null);
@@ -282,7 +320,6 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           <h1 className="st-s-head__title">Ideas</h1>
-          <p className="st-s-head__lede">Save ideas here. Make one into a video.</p>
         </div>
         <div className="st-s-head__actions">
           <SeriesSwitch ws={ws} value={seriesFilter} onChange={(v) => navigate(storiesHref({ name: "ideas", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
@@ -344,7 +381,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
           <ul className="st-s-drafts__list lift-stagger">
             {drafts.drafts.map((d, k) => (
               <li key={k} className={cx("st-s-draft", d.saved && "is-saved")} style={staggerStyle(k)} data-draft={k}>
-                <Tag tone={CATEGORY_TONE[d.input.category]}>{CATEGORY_LABEL[d.input.category]}</Tag>
+                <ReelTag>{CATEGORY_LABEL[d.input.category]}</ReelTag>
                 {d.needsAdvice ? <Tag tone="coral">Needs checked advice</Tag> : null}
                 <h3 className="st-s-draft__title">{d.input.title}</h3>
                 <p className="st-s-draft__line">{d.input.logline}</p>
@@ -383,13 +420,22 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
           <p className="st-s-empty__text">Tap New idea, or Ask for ideas.</p>
         </Glass>
       ) : (
-        <ul className="st-s-board" ref={board}>
+        // The board builds in as its ideas arrive (BuildIn, §101 S8): the first load in order, then each new idea alone;
+        // never on a filter. The flip (a deleted idea's neighbours sliding up) reads the board list inside the wrapper.
+        <div
+          className="st-s-boardwrap"
+          ref={(el) => {
+            board.current = el?.querySelector<HTMLUListElement>(":scope > ul") ?? null;
+          }}
+        >
+        <BuildIn as="ul" className="st-s-board" play={arriving}>
           {shown.map((idea, i) => (
             <IdeaCard
               key={idea.ideaId}
               i={i}
               arriving={arriving}
               leaving={leaving(idea.ideaId)}
+              savedShown={filter === "saved"}
               ws={ws}
               info={info}
               idea={idea}
@@ -401,7 +447,8 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
               onDrafts={(list) => showDrafts({ from: `More like “${idea.title}”`, drafts: list.map((o) => ({ ...o, saved: false, saving: false })) })}
             />
           ))}
-        </ul>
+        </BuildIn>
+        </div>
       )}
 
       {question?.kind === "close" ? (
@@ -510,7 +557,7 @@ function NewIdeaForm({ series, draft, onDraft, onSave, onCancel }: { series: Ser
       {series ? <p className="st-s-field__hint">For {series.name}</p> : null}
       <TextField label="Title" value={title} onChange={setTitle} max={80} placeholder="For example: Pip and the icy hill" />
       <TextField label="What happens, in one line" value={logline} onChange={setLogline} max={280} multiline rows={2} placeholder="For example: Pip's car slides on ice and Pip stays calm." />
-      <Pick label="What kind of video?" big value={category} options={KIND_OPTIONS} onChange={setCategory} />
+      <KindPick label="What kind of video?" value={category} options={KIND_OPTIONS} onChange={setCategory} />
       {category === "driving_safety" ? <p className="st-s-field__hint">Driving-safety videos only use checked advice from road authorities.</p> : null}
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       <div className="st-s-actionbar">
@@ -653,7 +700,7 @@ function EditIdeaForm({ idea, onSave, onCancel, onChanged }: { idea: Idea; onSav
       <div className="st-s-ideaedit__basics">
         <TextField label="Title" value={title} onChange={setTitle} max={80} />
         <TextField label="What happens, in one line" value={logline} onChange={setLogline} max={280} multiline rows={2} />
-        <Pick label="What kind of video?" big value={category} options={KIND_OPTIONS} onChange={setCategory} />
+        <KindPick label="What kind of video?" value={category} options={KIND_OPTIONS} onChange={setCategory} />
         {category === "driving_safety" ? <p className="st-s-field__hint">Driving-safety videos only use checked advice from road authorities.</p> : null}
       </div>
       {concept ? (
@@ -743,7 +790,7 @@ function AskForIdeas({
       <h2 className="st-s-panel__title">Ask for ideas</h2>
       {series ? <p className="st-s-field__hint">For {series.name}</p> : null}
       <TextField label="What about? (you can leave this empty)" value={topic} onChange={setTopic} max={200} placeholder="For example: a snowy day" />
-      <Pick label="What kind?" big value={kind} options={[{ value: "any", label: "Any kind", line: "A mix of everything" }, ...KIND_OPTIONS]} onChange={setKind} />
+      <KindPick label="What kind?" value={kind} options={[{ value: "any" as const, label: "Any kind", line: "A mix of everything" }, ...KIND_OPTIONS]} onChange={setKind} />
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       <div className="st-s-actionbar">
         <button type="button" className="st-btn" onClick={onCancel}>
@@ -773,7 +820,15 @@ function IdeaCard({
   onDelete,
   onDrafts,
   leaving = false,
+  savedShown = false,
+  className,
+  style,
 }: {
+  /** the Saved filter is on, so the card's own "Saved" tag would only repeat it */
+  savedShown?: boolean;
+  /** given by the board's BuildIn while the card arrives (its class and its place in the wave) */
+  className?: string;
+  style?: CSSProperties;
   /** its place on the board, and whether the board is arriving (it then lifts in at that place: studio/arrive.ts) */
   i: number;
   arriving: boolean;
@@ -854,7 +909,7 @@ function IdeaCard({
 
   if (editing)
     return (
-      <li ref={cardRef} className={cx("st-glass st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, "is-hero is-editing")} data-idea={idea.ideaId} data-st-flip={idea.ideaId}>
+      <li ref={cardRef} className={cx("st-glass st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, "is-hero is-editing", className)} style={style} data-idea={idea.ideaId} data-st-flip={idea.ideaId}>
         <h2 className="st-s-idea__title">Edit “{idea.title}”</h2>
         <EditIdeaForm
           idea={idea}
@@ -875,22 +930,19 @@ function IdeaCard({
     );
   // Every card may bend its rim (.st-lens): the lens code gives it to the first three on screen that are small enough.
   // While the board arrives the card lifts in at its place, then its Edit and Delete icons draw themselves.
-  const lift = arrive(i, arriving);
   const drawAt = arriving ? Math.min(i * DRAW_TOKENS["--stagger"], DRAW_TOKENS["--stagger-max"]) + DRAW_TOKENS["--dur-lift"] * 0.75 : undefined;
   return (
-    <li ref={cardRef} className={cx("st-glass st-lens", hero && "st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, hero && "is-hero", lift.className, leaving && "st-leave")} style={lift.style} data-idea={idea.ideaId} data-st-flip={idea.ideaId}>
+    <li ref={cardRef} className={cx("st-glass st-lens", hero && "st-glass--hero", "st-s-idea", `st-s-idea--${idea.category}`, hero && "is-hero", className, leaving && "st-leave")} style={style} data-idea={idea.ideaId} data-st-flip={idea.ideaId}>
       <div className="st-s-idea__main">
+        {/* The title first, its Edit, Delete and Move as small icon tiles at its right (their names stay for readers and
+            in their tips), then the quiet tags (the reel look's card anatomy). */}
         <div className="st-s-idea__top">
-          <span className="st-s-idea__tags">
-            <Tag tone={CATEGORY_TONE[idea.category]}>{CATEGORY_LABEL[idea.category]}</Tag>
-            {idea.status === "used" ? <Tag tone="mint">In {idea.storyIds.length === 1 ? "1 video" : `${idea.storyIds.length} videos`}</Tag> : <Tag>Saved</Tag>}
-            {blocked ? <Tag tone="coral">Needs checked advice</Tag> : null}
-          </span>
+          <h2 className="st-s-idea__title">{idea.title}</h2>
           <span className="st-s-idea__tools">
-            <GlassPill icon={<MakeIcon name="edit" size={18} drawAt={drawAt} />} aria-label={`Edit ${idea.title}`} aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
+            <GlassPill icon={<MakeIcon name="edit" size={18} drawAt={drawAt} />} aria-label={`Edit ${idea.title}`} data-tip="Edit" aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
               Edit
             </GlassPill>
-            <GlassPill icon={<MakeIcon name="delete" size={18} drawAt={drawAt == null ? undefined : drawAt + DRAW_TOKENS["--stagger-draw"]} />} aria-label={`Delete ${idea.title}`} onClick={onDelete}>
+            <GlassPill icon={<MakeIcon name="delete" size={18} drawAt={drawAt == null ? undefined : drawAt + DRAW_TOKENS["--stagger-draw"]} />} aria-label={`Delete ${idea.title}`} data-tip="Delete" onClick={onDelete}>
               Delete
             </GlassPill>
             <MoveToSeries
@@ -903,7 +955,13 @@ function IdeaCard({
             />
           </span>
         </div>
-        <h2 className="st-s-idea__title">{idea.title}</h2>
+        <span className="st-s-idea__tags">
+          {/* §101 S6, S15: the kind and the state as quiet mono tags; only "Needs checked advice" keeps its warning colour.
+              "Saved" is left out while the Saved filter already says it. */}
+          <ReelTag>{CATEGORY_LABEL[idea.category]}</ReelTag>
+          {idea.status === "used" ? <ReelTag>{idea.storyIds.length === 1 ? "In 1 video" : `In ${idea.storyIds.length} videos`}</ReelTag> : savedShown ? null : <ReelTag>Saved</ReelTag>}
+          {blocked ? <Tag tone="coral">Needs checked advice</Tag> : null}
+        </span>
         <p className="st-s-idea__line">{idea.logline}</p>
         {/* §79 C8: the checked advice is one tap away, behind a one-word fold (the card keeps one clear main button). */}
         {advice ? (
@@ -926,10 +984,11 @@ function IdeaCard({
         <TaskLine info={info} kind="variations" run={varying} expected={merged(info, moreUsual, morePick)} />
 
         <span className="st-s-idea__actions">
-          {/* A blocked idea has no orange button: it cannot become a video, and a tap says what to do instead. */}
+          {/* Each card's main way by its place and weight; the screen's one orange thing is New idea (ADR-164). A blocked
+              idea cannot become a video, and a tap says what to do instead. */}
           <button
             type="button"
-            className={cx("st-btn", !blocked && "st-btn--main")}
+            className={cx("st-btn", "st-s-idea__make", blocked && "is-blocked")}
             aria-disabled={blocked || undefined}
             onClick={() => {
               if (blocked) setProblem(BLOCKED_NEXT);

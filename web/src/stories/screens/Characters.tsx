@@ -41,13 +41,14 @@ import { arrive, useArrival } from "../studio/arrive.ts";
 import { CharacterEditor } from "../studio/CharacterEditor.tsx";
 import { CarDesign, DesignPanel, RedesignCompare } from "../studio/Design.tsx";
 import { useWorkspace } from "../studio/hooks.ts";
-import { Busy, celebrate, Notice, StSheet, Tag } from "../studio/kit.tsx";
+import { Busy, celebrate, Notice, StSheet } from "../studio/kit.tsx";
 import { CAR_MOVE_LINE, CHAR_LIMITS, DEFAULT_LOOK, inputOf, MOVE_LINE, newCharacter } from "../studio/looks.ts";
 import type { Photo } from "../studio/Photos.tsx";
 import { Portrait, References } from "../studio/References.tsx";
 import { ConfirmDelete, DesignJobCard, holdStopped, POLL_FAST_MS, retryAsMore, useCastReload, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
 import { count, isConflict, say } from "../studio/words.ts";
 import { StIcon } from "../ui.tsx";
+import { Tag as ReelTag } from "../glass/reel/index.ts";
 import { MakeIcon } from "./Ideas.tsx";
 import { NewVehicle } from "./NewVehicle.tsx";
 import type { StoriesScreenProps } from "./types.ts";
@@ -104,7 +105,6 @@ function Gallery({ ws }: { ws: string }) {
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           <h1 className="st-s-head__title">Characters</h1>
-          <p className="st-s-head__lede">Your cast. They look the same in every video.</p>
         </div>
         <div className="st-s-head__actions">
           <A href={`${storiesHref({ name: "character_new" })}#design`} className="st-btn">
@@ -176,8 +176,9 @@ function Gallery({ ws }: { ws: string }) {
                 <span className="st-s-cast__name">{c.name}</span>
                 <span className="st-s-cast__line">{c.personality || (isCar(c) ? c.description || CAR_MOVE_LINE[c.movementStyle] : MOVE_LINE[c.movementStyle])}</span>
                 <span className="st-s-cast__tags">
-                  {isCar(c) ? <Tag tone="coral">Vehicle</Tag> : <Tag tone="sky">{CATALOG.movementStyles.find((m) => m.id === c.movementStyle)?.label ?? c.movementStyle}</Tag>}
-                  <Tag>In {count(c.storyCount, "video")}</Tag>
+                  {/* §101 S6, S15: the kind and the count as quiet mono tags. */}
+                  <ReelTag>{isCar(c) ? "Vehicle" : (CATALOG.movementStyles.find((m) => m.id === c.movementStyle)?.label ?? c.movementStyle)}</ReelTag>
+                  <ReelTag>In {count(c.storyCount, "video")}</ReelTag>
                 </span>
               </CastCard>
             </li>
