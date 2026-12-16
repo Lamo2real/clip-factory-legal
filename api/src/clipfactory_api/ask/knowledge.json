@@ -1,5 +1,5 @@
 {
- "version": "46978342ee0e",
+ "version": "05b820a5b046",
  "parts": [
   {
    "id": "app-map",
@@ -628,6 +628,12 @@
    "title": "CONTRACTS: 100. The reel look, made the app's own (owner request, 2026-12-16)",
    "line": "The owner (16 Dec): \"make sure to use the same UI and UX and animations as the video but make sure its tailored",
    "chars": 29716
+  },
+  {
+   "id": "contracts-101",
+   "title": "CONTRACTS: 101. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
+   "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
+   "chars": 4003
   },
   {
    "id": "adr-01",
@@ -1618,6 +1624,12 @@
    "title": "DECISIONS: ADR-167 The nav is chosen by size and pointer",
    "line": "The owner asked for a bottom navbar on the iPhone 17 and a sidebar or a top bar on other screens.",
    "chars": 1050
+  },
+  {
+   "id": "adr-168",
+   "title": "DECISIONS: ADR-168 The phone tab bar shows icons only",
+   "line": "§100.3 gave every tab its word (the kid-proof rule \"every icon has a word\"). On the owner's iPhone the",
+   "chars": 900
   },
   {
    "id": "architecture-overview",

@@ -118,10 +118,10 @@
   margin-top: 0;
 }
 
-/* Phone tab bar: the lighter glass lens (52 by 54, a pill concentric with the bar), with the accent dot riding along
-   4 px above the icon (§100.3). */
+/* Phone tab bar: the lighter glass lens, the tab's own 48 px circle (4 px inside the bar all round), with the 4 px
+   accent dot riding along inside it under the icon (§101). */
 .glide--tabbar {
-  border-radius: var(--r4);
+  border-radius: 50%;
   background: var(--selected);
   box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
 }
@@ -129,10 +129,10 @@
   content: "";
   position: absolute;
   left: 50%;
-  top: -2px;
-  width: 6px;
-  height: 6px;
-  margin-left: -3px;
+  bottom: var(--s6);
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
   border-radius: 50%;
   background: var(--vermilion);
   box-shadow: none;

@@ -1169,6 +1169,19 @@
 .job-item > .job-row {
   padding-right: 60px;
 }
+/* Phones (§101 P8): a small thumb, so the title and its line get the card's width; only the row with the tag keeps
+   room for the bin at the bottom right. */
+@media (max-width: 639.98px) {
+  .job-row__thumb {
+    width: 64px;
+  }
+  .job-item > .job-row {
+    padding-right: var(--s1);
+  }
+  .job-item > .job-row .job-row__side {
+    padding-right: var(--s14);
+  }
+}
 .job-item__delete {
   position: absolute;
   right: 8px;
@@ -1785,10 +1798,9 @@
   gap: var(--s5);
 }
 .learnings__list li {
+  /* On the card's one left edge with its title (§101 P8): no quote indent. */
   display: grid;
   gap: var(--s7);
-  padding-left: var(--s9);
-  border-left: var(--bw) solid transparent;
 }
 .learnings__list p {
   font-size: var(--fs-h3);

@@ -201,14 +201,16 @@ for (const size of SIZES) {
       expect(barNow.height).toBeGreaterThan(0);
       expect(b.x + b.width).toBeLessThanOrEqual(size.width - 15);
       if (size.phone) {
-        // §100.3: on a phone it is the Ask circle beside the tab bar, on the bar's bottom line, 8 px after it, with its
-        // word; the update bar sits above them both and never touches it.
+        // §101: on a phone it is the Ask circle beside the tab bar, on the bar's bottom line, 8 px after it, its mark
+        // alone (no word on the navigation bar; its name is its aria-label); the update bar sits above them both and
+        // never touches it.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
         expect(b.y).toBeGreaterThanOrEqual(barNow.y + barNow.height + 8);
         expect(Math.abs(b.y + b.height - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
         expect(b.x).toBeGreaterThanOrEqual(tabs.x + tabs.width + 8 - 1);
-        expect(b.width).toBe(62);
-        await expect(btn.locator(".help-launcher__word")).toBeVisible();
+        expect(b.width).toBe(56);
+        await expect(btn.locator(".help-launcher__word")).toBeHidden();
+        await expect(btn).toHaveAccessibleName(/^Ask/);
       } else {
         expect(b.y + b.height).toBeLessThanOrEqual(barNow.y - 11);
         await expect(btn).toContainText("Ask");

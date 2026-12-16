@@ -107,10 +107,10 @@ describe("the installed phone app runs edge to edge", () => {
     // Under black-translucent iOS fills nothing in an installed app, so theme-color never paints its status bar; it
     // tints only what Safari and Android draw outside the page, where no page can show its backdrop.
     expect(html.match(/<meta name="theme-color"/g)).toHaveLength(1);
-    expect(html).toMatch(/<meta name="theme-color" content="#13483C" \/>/);
+    expect(html).toMatch(/<meta name="theme-color" content="#154A3D" \/>/);
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { display: string; theme_color: string };
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#13483C");
+    expect(manifest.theme_color).toBe("#154A3D");
   });
 
   it("keeps the status bar's height in one token, read only through tokens.css", () => {
@@ -123,7 +123,14 @@ describe("the installed phone app runs edge to edge", () => {
 
   it("paints no solid green band behind the page: the body under the backdrop is the backdrop's own top edge", () => {
     const base = read("src", "styles", "base.css");
-    expect(rule(base, "body")).toMatch(/background: #0f3d31;/);
+    // The backdrop's top row as it is drawn (its field with the teal glow over it), which iPhone Safari tints the strip
+    // behind its clock from; the darker field base (#0f3d31) read as a band there (§101 P1). One colour for every bar
+    // a phone fills: the body, theme-color and the manifest.
+    expect(rule(base, "body")).toMatch(/background: #154a3d;/);
+    const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { theme_color: string; background_color: string };
+    expect(manifest.background_color).toBe("#154A3D");
+    // Clips Funded on a phone: the ground is its own stage colour, never Clip Factory's green.
+    expect(base).toMatch(/body:has\(> #root \[data-app-pane="stories"\]:not\(\[hidden\]\)\) \{\s*background: #1c130e;/);
     expect(read("src", "styles", "glass.css")).toContain("linear-gradient(160deg, #0f3d31 0%, #08221b 50%, #0f3d31 100%)");
   });
 });

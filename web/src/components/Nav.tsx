@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useSession } from "../app/session.tsx";
 import { useShellHosted } from "../app/shell.ts";
@@ -261,15 +261,17 @@ export function Sidebar({ route }: { route?: Route } = {}) {
 }
 
 /**
- * Phones: the floating glass tab bar (CONTRACTS §100.3): Home, Review, Library and Money, each an icon with its word
- * under it, then More, which opens a sheet with Jobs, Settings and Get the app. Ask is its own glass circle beside the
- * bar (features/help/HelpLauncher.tsx, help.css).
+ * Phones: the floating glass tab bar (CONTRACTS §101): Home, Review, Library and Money, icons only (the owner,
+ * 2026-12-16: "remove the text on the navigation bar completely"; each tab keeps its name for screen readers in its
+ * aria-label), then More, which opens a small menu above it with Jobs, Settings and Get the app. Ask is its own glass
+ * circle beside the bar (features/help/HelpLauncher.tsx, help.css).
  */
 export function TabBar({ route }: { route?: Route } = {}) {
   const { active, review, running, accessible } = useNavState(route);
   const { installed } = useInstall();
   const [more, setMore] = useState(false);
   const moreBtn = useRef<HTMLButtonElement>(null);
+  const bar = useRef<HTMLElement>(null);
   // More is lit while one of its pages is open, so the bar always says where the owner is.
   const inMore = active === "get_app" || MORE.includes(active as Item["key"]);
   const close = () => {
@@ -278,7 +280,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
   };
   const moreLabel = running > 0 ? `More: Jobs, ${plural(running, "job")} working, and Settings` : "More: Jobs and Settings";
   return (
-    <nav className="tabbar glass glass--refract" aria-label="Main" data-bottom-bar="">
+    <nav ref={bar} className="tabbar glass glass--refract" aria-label="Main" data-bottom-bar="">
       <ul className="tabbar__list">
         <Glide active=".tabbar__item.is-active" className="glide--tabbar" as="li" />
         {TABS.map((key) => {
@@ -295,9 +297,6 @@ export function TabBar({ route }: { route?: Route } = {}) {
                 <span className="tabbar__icon">
                   <Icon name={item.icon} size={24} />
                   {item.key === "review" ? <Badge n={review} /> : null}
-                </span>
-                <span className="tabbar__label" aria-hidden="true">
-                  {item.label}
                 </span>
               </A>
             </li>
@@ -317,25 +316,48 @@ export function TabBar({ route }: { route?: Route } = {}) {
             <span className="tabbar__icon">
               <Icon name="more" size={24} />
             </span>
-            <span className="tabbar__label" aria-hidden="true">
-              More
-            </span>
           </button>
         </li>
       </ul>
-      {more ? <MoreSheet active={active} running={running} getApp={!installed} onClose={close} /> : null}
+      {more ? <MoreSheet active={active} running={running} getApp={!installed} anchor={bar.current} onClose={close} /> : null}
     </nav>
   );
 }
 
+/** Where More's menu stands: 8 px above the tab bar, its right edge on the bar's. */
+function placeMore(bar: HTMLElement | null): CSSProperties {
+  const r = bar?.getBoundingClientRect();
+  if (!r) return { right: 16, bottom: 96 };
+  return { right: Math.max(8, document.documentElement.clientWidth - r.right), bottom: Math.max(8, window.innerHeight - r.top + 8) };
+}
+
 /**
- * The phone's More sheet: a bottom sheet with a tile and a word for each page the bar has no room for (Jobs,
- * Settings), then Get the app while the app is not installed. A real dialog: focus goes in, Tab stays inside, Escape,
- * a tap outside or a choice closes it, and focus comes back to More.
+ * The phone's More menu (§101): a small glass menu standing just above the More tab, sized to its tiles (Jobs,
+ * Settings, then Get the app while the app is not installed), its right edge on the bar's. A real dialog: focus goes
+ * in, Tab stays inside, Escape, a tap outside or a choice closes it, and focus comes back to More.
  */
-function MoreSheet({ active, running, getApp, onClose }: { active: ReturnType<typeof section>; running: number; getApp: boolean; onClose: () => void }) {
-  const id = useId();
+function MoreSheet({
+  active,
+  running,
+  getApp,
+  anchor,
+  onClose,
+}: {
+  active: ReturnType<typeof section>;
+  running: number;
+  getApp: boolean;
+  /** The tab bar it stands over. */
+  anchor: HTMLElement | null;
+  onClose: () => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
+  // Placed from the bar's own box from its first frame: 8 px above it, its right edge on the bar's.
+  const [at, setAt] = useState<CSSProperties>(() => placeMore(anchor));
+  useLayoutEffect(() => {
+    const place = () => setAt(placeMore(anchor));
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [anchor]);
   useEffect(() => {
     box.current?.querySelector<HTMLElement>(".more-sheet__item")?.focus({ preventScroll: true });
   }, []);
@@ -356,10 +378,7 @@ function MoreSheet({ active, running, getApp, onClose }: { active: ReturnType<ty
   ];
   return createPortal(
     <div className="sheet-scrim more-scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="sheet more-sheet glass" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} onKeyDown={keys}>
-        <h2 className="more-sheet__title" id={`${id}-t`}>
-          More
-        </h2>
+      <div ref={box} className="sheet more-sheet glass" role="dialog" aria-modal="true" aria-label="More" style={at} onKeyDown={keys}>
         <ul className="more-sheet__grid">
           {rows.map((r) => (
             <li key={r.key}>

@@ -56,6 +56,10 @@
 .dash-through {
   padding-inline: 0;
 }
+/* Inside a card the grey line starts on the card's own left edge with its title and rows (§101 P8). */
+:is(.cr-money, .cr-all) .dash-grey {
+  padding-inline: 0;
+}
 .dash-body > .dash-head__link {
   margin-top: calc(-1 * var(--s6));
 }

@@ -3921,3 +3921,15 @@ likes, comments and shares; views are their own two choices.
   its side is still a phone held in two hands.
 - **Consequences.** One attribute drives every nav rule in both apps; the switch and the Live chip keep their exact
   boxes in every class.
+
+## ADR-168 The phone tab bar shows icons only
+
+- **Context.** §100.3 gave every tab its word (the kid-proof rule "every icon has a word"). On the owner's iPhone the
+  words and the 52 × 54 lens fought: the lens covered part of a word, and the bar read as clutter. The owner:
+  "I want you to remove the text on the navigation bar completely."
+- **Decision.** The phone tab bar and Ask's circle beside it show icons alone (§101 P2). Each tab keeps its name as
+  its accessible name; the lens is the tab's own 48 px circle.
+- **Why not shorter words.** Any word under a 24 px icon in a 60 px cell crowds the lens; the owner asked for none.
+  **Why it stays kid-proof.** Five familiar icons, one lit at a time, every tap 48 px; More opens a menu with words.
+- **Consequences.** The bar is 56 tall instead of 62; page room, Ask's circle and the specs follow. The sidebar and
+  the rail keep their words.
