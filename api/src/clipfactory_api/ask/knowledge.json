@@ -1,5 +1,5 @@
 {
- "version": "174cf49aed3d",
+ "version": "aa4ef7badb61",
  "parts": [
   {
    "id": "app-map",
@@ -610,6 +610,12 @@
    "title": "CONTRACTS: 97. The requirements say what was built, the diagram shows both apps, old setup steps warn (owner request, 2026-12-14)",
    "line": "The owner (14 Dec): \"use all other skills ... fulfill the business requirements ... and then finish the project\".",
    "chars": 2776
+  },
+  {
+   "id": "contracts-98",
+   "title": "CONTRACTS: 98. The reel look, made the app's own (owner request, 2026-12-16)",
+   "line": "The owner (16 Dec): \"make sure to use the same UI and UX and animations as the video but make sure its tailored",
+   "chars": 9557
   },
   {
    "id": "adr-01",
@@ -1572,6 +1578,24 @@
    "chars": 884
   },
   {
+   "id": "adr-163",
+   "title": "DECISIONS: ADR-163 One mono face, only for numbers, steps, tags and tiny captions",
+   "line": "The reel the owner asked to follow sets every label and figure in a mono face. The app's type pair is",
+   "chars": 1205
+  },
+  {
+   "id": "adr-164",
+   "title": "DECISIONS: ADR-164 One accent thing at rest per screen; glow only as a fixed flash",
+   "line": "The reel lights one thing at a time. The app had many vermilion marks and glows used as state.",
+   "chars": 819
+  },
+  {
+   "id": "adr-165",
+   "title": "DECISIONS: ADR-165 The nav is chosen by size and pointer",
+   "line": "The owner asked for a bottom navbar on the iPhone 17 and a sidebar or a top bar on other screens.",
+   "chars": 1049
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1833,7 +1857,7 @@
    "id": "ux-typography",
    "title": "UX_DESIGN_SYSTEM: Typography",
    "line": "Sizes are the tokens in web/src/styles/tokens.css; refer to them by name, never by a copied number.",
-   "chars": 4351
+   "chars": 5519
   },
   {
    "id": "ux-layout-and-spacing",
@@ -1956,10 +1980,16 @@
    "chars": 6862
   },
   {
+   "id": "ux-the-reel-look-contracts-98",
+   "title": "UX_DESIGN_SYSTEM: The reel look (CONTRACTS §98)",
+   "line": "The owner's redesign (16 Dec 2026): the reel's UI, UX and motion, made the app's own. The edit bay at night: build",
+   "chars": 8469
+  },
+  {
    "id": "ux-kid-proof-checklist",
    "title": "UX_DESIGN_SYSTEM: Kid-proof checklist",
    "line": "The owner's bar: \"even a 6-year-old should be able to use it, or an 8-year-old\"",
-   "chars": 3233
+   "chars": 3653
   },
   {
    "id": "help-assistant-how-it-works",
