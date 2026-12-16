@@ -105,3 +105,41 @@ glass hold.
   - **Checks:** `web/test/storiesReelNav.test.ts`; `storiesLight.test.ts`, `storiesShellRound5.test.tsx`,
     `storiesLooseWords.test.ts`, `e2e/stories-shell.spec.ts` and `e2e/stories-rail-room.spec.ts` changed on purpose
     to the new rules (same checks, the new rows, sections and tabs).
+- **S14. Dashboard, Setup and Production** (`screens/Dashboard.tsx`, `Setup.tsx`, `Production.tsx`,
+  `studio/StepTrack.tsx`; `st-dashboard.css`, `st-setup.css`, `sd-production.css`). The reel parts (S2 to S6) on the
+  three pages where Clips Funded has steps. Every tile, row, fold and button these pages had stays (§45.16.3,
+  §45.16.5, §45.29, §45.34, §96); only how they look changes.
+  - **Dashboard.** The four counts are count stats of unequal widths: **Views** wide (it leads the row: half of it
+    from 640 px, the whole row on a phone), then **Made**, **To review** and **Posted** compact, each with one caption
+    ("videos", "from 3 posts" or "No numbers yet"); the figures count up the first time they are seen (calm: at once)
+    and stay on one line in their tile at any length. Made, To review and Posted open their pages as before. How the
+    videos do shows likes, comments and shares in one row, its note kept (the views are the wide count, so no number
+    shows twice). Each **Needs you** row is one line: a 40 icon tile (the platform's mark), a short title ("Reconnect
+    TikTok", "Change the X account", the video's title), the account it is about in a mono caption wherever posting or
+    reconnecting is offered ("Clips Funded · 1 post waits", "YouTube · Clips Funded"), and its way on; the server's
+    sentence (what stopped and how to fix it) is in the row's **More** fold. The §96 order stays (Open, Try again,
+    Fix it on the right); the row's main way is a glass button and the others are quiet. Needs you's count is a
+    neutral chip (no orange, no glow). The setup card is the **slate**: one dot a step (so many done, a progress bar
+    read "2 of 11 done"), `02/11` in Clips Funded's accent (the light ink over a picture or the desktop), the next
+    step's 44 tile (a platform step shows its mark), its name as the title, one mono caption ("Clips Funded's own
+    account" on a platform step, else "Set up Clips Funded"), and **Carry on** (Start the setup, Finish) as a solid
+    fill in the light ink with espresso words and no glow. A step done while it is on screen still bursts from the
+    dots (§79 C10). **Being made now**: a slate row per video (Pip at work, the title, the eight step dots read "its
+    title, step 4 of 8: Animate", `04/08 · Animate`, one word "Working"). Tile titles have no icons. The page head has
+    no lede.
+  - **Setup.** The head's ArcDial becomes the step dots (one a step; it keeps `.st-ring` and its words "2 of 11
+    done") over `02/11` in the mono figures and the light ink (the step's own main button is the one orange thing),
+    then **Set up Clips Funded** on its own line, its line and Do this later. The step's icon is a 44 icon tile;
+    "Step 3 of 11" is a mono caption in sentence case; the step list's numbers are mono, and the open step's mark is
+    the light ink with no glow.
+  - **Production.** A video's page opens on the slate instead of the ArcDial: the eight step dots (the working one
+    in the accent, a stopped one coral), `04/08` (the step it is on; in the accent only while no orange main button
+    shows beside it) and the step's name; the media row keeps its bar and percent and every action. Each video in the
+    list shows the slate's row form: the eight dots and `04/08` (StepTrack `slate`), the eased bar and the now line
+    only while it is being made or stopped. Every step's name and state stays for readers. Pip at work stays.
+  - Conflict kept, not changed: the contract's eight production steps stay (the direction drew six); the setup's
+    eleven steps stay. ArcDial stays in `glass/` for Chat and Social accounts.
+  - **Checks:** `storiesDashboardGlass.test.tsx`, `storiesDashboardNeeds.test.ts`, `e2e/stories-shell.spec.ts`,
+    `e2e/stories-social-glass.spec.ts` (the setup head) and `e2e/stat-one-line.spec.ts` (the counts) changed on
+    purpose to the new parts (same checks); `storiesSetup*`, `storiesStudioScreens`, `storiesJobPercent`,
+    `storiesKidProofG5`/`G6`, `storiesSeparateAccounts` and `storiesTikTokMac` unchanged.

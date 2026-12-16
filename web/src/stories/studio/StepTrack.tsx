@@ -3,7 +3,12 @@
 // waiting, skipped or stopped, with "Scene 3 of 6" while a step works through the scenes, and the eased progress bar.
 // A video made from the owner's own script (§45.46) says "Your script" and "Add your words" (the job's own labels, as
 // the API gives them) and "Setting up your scenes…" while it runs.
+//
+// The reel look (CONTRACTS §99 S14): the compact track is the slate's row form, one step dot a step and the step number
+// beside it in the mono figures ("04/08"), so a video's place reads at a glance. StepsDone is the setup's twin: a dot a
+// step, so many done, read as "2 of 11 done".
 import { useState } from "react";
+import { two } from "../glass/reel/index.ts";
 import { STEP_ORDER, type ProductionJob, type StepKey, type Story, type StoryStatus, type StoryStep } from "../api/types.ts";
 import { ProgressBar } from "./kit.tsx";
 import { stepLabel } from "./ownScript.ts";
@@ -42,6 +47,31 @@ export function nowLine(job: ProductionJob | null, steps: StoryStep[], status?: 
   return now.n && now.n > 1 ? `${word}: scene ${Math.min(now.n, (now.i ?? 0) + 1)} of ${now.n}` : `${word}…`;
 }
 
+/** The step a video is on, from 1 ("04" of "08"): the one working or stopped, else the first not done, else the last. */
+export function stepAt(steps: StoryStep[]): number {
+  const now = currentStep(steps);
+  if (now) return steps.indexOf(now) + 1;
+  const next = steps.findIndex((s) => s.status === "pending");
+  return next >= 0 ? next + 1 : steps.length;
+}
+
+/**
+ * The setup's progress as step dots (CONTRACTS §99 S14): one dot a step, the done ones in the light ink, the next one in
+ * Clips Funded's accent, the rest a faint fill. A progress bar for readers ("2 of 11 done"); the dots are its picture.
+ */
+export function StepsDone({ done, total, className }: { done: number; total: number; className?: string }) {
+  const n = Math.max(1, Math.round(total));
+  const d = Math.max(0, Math.min(n, Math.round(done)));
+  const words = `${d} of ${n} done`;
+  return (
+    <span className={`st-reel-dots st-steps-done${className ? ` ${className}` : ""}`} role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={d} aria-valuetext={words} aria-label={words}>
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} className={`st-reel-dot${i < d ? " st-reel-dot--done" : i === d ? " st-reel-dot--now" : ""}`} data-state={i < d ? "done" : i === d ? "now" : "off"} />
+      ))}
+    </span>
+  );
+}
+
 // A done step shows a tick (drawn, below); the rest a mark or the step's number.
 const MARK: Record<StoryStep["status"], string> = { done: "", running: "", pending: "", failed: "!", skipped: "–" };
 
@@ -52,6 +82,7 @@ export function StepTrack({
   label = "Making the video",
   bar = true,
   line = true,
+  slate = false,
 }: {
   job: ProductionJob | null;
   story: Pick<Story, "stale" | "status" | "ownScript"> | null;
@@ -61,6 +92,8 @@ export function StepTrack({
   bar?: boolean;
   /** the "what is happening now" line (off where the preview says it) */
   line?: boolean;
+  /** the slate's figure beside the dots ("04/08"), in the mono figures (the compact rows) */
+  slate?: boolean;
 }) {
   const steps = stepsOf(job, story);
   // The steps already done when the track first showed: their ticks are there at once. A step that finishes while it
@@ -69,12 +102,17 @@ export function StepTrack({
   const live = job && (job.status === "queued" || job.status === "running");
   const progress = job ? job.progress : steps.filter((s) => s.status === "done" || s.status === "skipped").length / steps.length;
   return (
-    <div className={`st-s-track${compact ? " st-s-track--compact" : ""}${live ? " is-live" : ""}`}>
+    <div className={`st-s-track${compact ? " st-s-track--compact" : ""}${slate ? " st-s-track--slate" : ""}${live ? " is-live" : ""}`}>
+      {slate ? (
+        <span className="st-s-track__slate" aria-hidden="true">
+          {two(stepAt(steps))}/{two(steps.length)}
+        </span>
+      ) : null}
       <ol className="st-s-track__steps" aria-label={label}>
         {steps.map((s, i) => (
           <li key={s.key} className={`st-s-track__step is-${s.status}`} aria-current={s.status === "running" ? "step" : undefined}>
             <span className="st-s-track__dot" aria-hidden="true">
-              {s.status === "running" ? <span className="st-s-track__spin" /> : s.status === "done" ? <DrawTick size={compact ? 13 : 16} draw={!doneAtStart.has(s.key)} /> : MARK[s.status] || i + 1}
+              {slate ? null : s.status === "running" ? <span className="st-s-track__spin" /> : s.status === "done" ? <DrawTick size={compact ? 13 : 16} draw={!doneAtStart.has(s.key)} /> : MARK[s.status] || i + 1}
             </span>
             <span className={compact ? "st-s-sr" : "st-track__label"}>
               {s.label}

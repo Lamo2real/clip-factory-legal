@@ -26,7 +26,8 @@ import { storiesApi } from "../api/client.ts";
 import { EFFORT_LABEL, type Effort, type ModelInfo, type Onboarding, type OnboardStep, type Platform, type SocialAccount, type StoriesAiConfig, type StoriesConfig } from "../api/types.ts";
 import { madeBy, MODEL_STATUS } from "../settings/bits.tsx";
 import { aiBody } from "../settings/data.ts";
-import { ArcDial } from "../glass/index.ts";
+import { IconTile, two } from "../glass/reel/index.ts";
+import { StepsDone } from "../studio/StepTrack.tsx";
 import {
   celebrate,
   centerOf,
@@ -54,7 +55,8 @@ export { leftOf };
 
 export const SETUP_ORDER: OnboardStep[] = ["ai", "model", "effort", "video", "agents", "instagram", "tiktok", "youtube", "facebook", "x", "done"];
 
-const ICON: Record<OnboardStep, StIconName> = {
+/** Each step's icon (the setup's list, its panel and the Dashboard's slate tile). */
+export const SETUP_ICON: Record<OnboardStep, StIconName> = {
   ai: "bulb",
   model: "star",
   effort: "sliders",
@@ -829,13 +831,17 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
 
   return (
     <section className="st-page st-setup" data-step={step}>
-      {/* The hero: the setup's ring (the ArcDial: an orange arc, its white knob, a big light numeral), the title and
-          what it means. It keeps the name st-ring, the setup's ring as before. */}
+      {/* The hero (§99 S14): the setup's step dots (one a step, so many done; it keeps the name st-ring, the setup's
+          ring before, and its words "2 of 11 done"), how many are done as the slate's figure (02/11) in the light ink (the
+          step's own main button below is the screen's one orange thing), the title and what it means. */}
       <header className="st-setup__head st-glass st-glass--hero st-lens lift-in">
-        <ArcDial className="st-ring st-setup__dial" value={data.done} max={data.total} label={`${data.done} of ${data.total} done`} valueText={`${data.done} of ${data.total} done`}>
-          <span className="st-setup__dial-num st-num">{data.done}</span>
-          <span className="st-setup__dial-of">of {data.total}</span>
-        </ArcDial>
+        <div className="st-setup__slate">
+          <StepsDone done={data.done} total={data.total} className="st-ring st-setup__dots" />
+          <span className="st-setup__num" aria-hidden="true">
+            {two(data.done)}
+            <span className="st-setup__of">/{two(data.total)}</span>
+          </span>
+        </div>
         <h1 className="st-head__title st-setup__heading st-display">Set up Clips Funded</h1>
         <p className="st-head__lede st-setup__intro">
           {data.done} of {data.total} done. Skip any step: videos never wait for it.
@@ -871,7 +877,7 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
 
         <div className="st-setup__panel st-glass lift-in" ref={panel} tabIndex={-1} aria-labelledby="st-setup-step">
           <p className="st-setup__count">
-            <span className="st-caps">
+            <span className="st-setup__stepno">
               Step {i + 1} of {SETUP_ORDER.length}
             </span>
             {state === "done" ? (
@@ -883,10 +889,10 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
             ) : null}
           </p>
           <h2 className="st-setup__title" id="st-setup-step">
-            <span className="st-setup__title-icon" aria-hidden="true">
-              {/* A new step, a new moment: its glyph draws itself in each time a step opens. */}
-              <DrawGlyph key={step} name={ICON[step]} size={22} />
-            </span>
+            {/* The step's icon tile (§99 S14). A new step, a new moment: its glyph draws itself in each time a step opens. */}
+            <IconTile size={44} className="st-setup__title-icon">
+              <DrawGlyph key={step} name={SETUP_ICON[step]} size={22} />
+            </IconTile>
             <span className="st-display">{WORDS[step].title}</span>
           </h2>
           <p className="st-setup__lede">{WORDS[step].lede}</p>

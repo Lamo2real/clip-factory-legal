@@ -1,3 +1,7 @@
+// §99 S14 (the reel look, 2026-12-16): the counts are CountStats of unequal widths (views wide, then Made, To review
+// and Posted), the setup's progress is the slate's step dots (a progress bar with its words), the videos being made
+// are slate rows (the eight dots with their words). The checks below are the same, against the new parts.
+//
 // The Dashboard on the liquid-glass contract (web/src/stories/styles/GLASS-CONTRACT.md): the counts are big light
 // numerals with a small unit (StatNumeral), one solid cream card sits among the glass tiles (the next video, with an
 // orange toggle that saves its music in the workspace's settings), the setup's progress is an arc with a knob
@@ -87,11 +91,12 @@ describe("the Dashboard's glass", () => {
 
   it("keeps the tiles in the contract's order, each a glass card; the counts are big numerals", () => {
     const tiles = $$(".st-tiles > .st-tile");
-    expect(tiles.map((e) => (e.querySelector(".st-tile__title, .st-stat__label")?.textContent ?? "").replace(/\d+$/, "").trim())).toEqual([
+    expect(tiles.map((e) => (e.querySelector(".st-tile__title, .st-reel-stat__label")?.textContent ?? "").replace(/\d+$/, "").trim())).toEqual([
       "Needs you",
-      "Animations made",
-      "Waiting for review",
-      "Published",
+      "Views",
+      "Made",
+      "To review",
+      "Posted",
       "Being made now",
       "Connected accounts",
       "How the videos do",
@@ -99,14 +104,19 @@ describe("the Dashboard's glass", () => {
     ]);
     for (const t of tiles) expect(t.classList.contains("st-glass"), t.className).toBe(true);
     const stats = $$(".st-dash-stat");
-    expect(stats).toHaveLength(3);
+    expect(stats).toHaveLength(4);
+    // §99 S14: the views lead the row, wide; the three counts of videos are compact.
+    expect(stats.map((s) => s.classList.contains("st-dash-stat--wide"))).toEqual([true, false, false, false]);
     for (const s of stats) {
-      expect(s.querySelector(".st-stat__num")?.textContent).toMatch(/^\d/);
-      // The big numeral's small unit, and a round glass mark (never a status colour) for what it counts.
-      expect(s.querySelector(".st-stat__unit")?.textContent).toMatch(/^(\S+ )?videos?$/);
-      expect(s.querySelector(".st-dash-stat__icon")?.classList.contains("st-round-btn")).toBe(true);
+      expect(s.querySelector(".st-reel-stat__fig")?.textContent).toMatch(/^\d/);
+      // Readers hear the count once with what it is; no icon fills the tile (a CountStat is a label, a figure, a line).
+      expect(s.querySelector(".sr-only")?.textContent).toMatch(/^(Views|Made|To review|Posted): \d/);
+      expect(s.querySelector("svg, .st-round-btn")).toBeNull();
     }
-    expect($$(".st-perf__item .st-stat__label").map((e) => e.textContent)).toEqual(["Views", "Likes", "Comments", "Shares"]);
+    for (const s of stats.slice(1)) expect(s.querySelector(".st-reel-stat__chg")?.textContent).toMatch(/^videos?$/);
+    expect(stats[0]!.querySelector(".st-reel-stat__chg")?.textContent).toMatch(/^(No numbers yet|from \d+ posts?)$/);
+    // The views are the row's wide figure, so How the videos do shows the other three (no number twice).
+    expect($$(".st-perf__item .st-stat__label").map((e) => e.textContent)).toEqual(["Likes", "Comments", "Shares"]);
     expect($(".st-tile .st-tile__big")?.textContent).toMatch(/^\d+ of 5$/);
   });
 
@@ -145,14 +155,21 @@ describe("the Dashboard's glass", () => {
     expect($$(".st-needs-list .st-btn--main")).toEqual([]);
   });
 
-  it("shows the setup's progress on the arc: a progress bar with its words", async () => {
+  it("shows the setup's progress on the slate's step dots: a progress bar with its words", async () => {
     const o = await api.getOnboarding("stories");
-    const dial = $('.st-setupcard [role="progressbar"]')!;
-    expect(dial.classList.contains("st-dial")).toBe(true);
-    expect(dial.getAttribute("aria-valuetext")).toBe(`${o.done} of ${o.total} done`);
-    expect(dial.getAttribute("aria-valuenow")).toBe(String(o.done));
-    // §96: the title is short; the done count is the dial's own words (above).
-    expect($(".st-setupcard h2")?.textContent).toBe("Set up Clips Funded");
+    const dots = $('.st-setupcard [role="progressbar"]')!;
+    expect(dots.classList.contains("st-reel-dots")).toBe(true);
+    expect(dots.querySelectorAll(".st-reel-dot")).toHaveLength(o.total);
+    expect(dots.querySelectorAll(".st-reel-dot--done")).toHaveLength(o.done);
+    expect(dots.getAttribute("aria-valuetext")).toBe(`${o.done} of ${o.total} done`);
+    expect(dots.getAttribute("aria-valuenow")).toBe(String(o.done));
+    // The slate's figure says the same (02/11), for sight only.
+    expect($(".st-setupcard__num")?.textContent).toBe(`${String(o.done).padStart(2, "0")}/${String(o.total).padStart(2, "0")}`);
+    // §96: the title is short: the next step, with one caption; the done count is the dots' own words (above).
+    const left = o.steps.filter((s) => s.state !== "done" && s.step !== "done");
+    expect($(".st-setupcard h2")?.textContent).toBe(left[0]!.label);
+    // Carry on is the one main action, a solid fill (st-dashboard.css: no glow).
+    expect($(".st-setupcard .st-btn--main")?.textContent).toBe("Carry on");
   });
 
   it("picks what happened lately with pills: one tap shows only that kind, All shows everything again", async () => {
@@ -198,10 +215,10 @@ describe("the Dashboard's glass", () => {
     const left = o.steps.filter((s) => s.state !== "done" && s.step !== "done" && s.step !== "x");
     expect(o.steps.find((s) => s.step === "x")?.state).toBe("skipped");
     expect(left.length).toBeGreaterThan(3);
-    // §96: one line, the next step (never a skipped one); the dial says how many are done.
-    expect($(".st-setupcard__left")?.textContent).toBe(`Next: ${left[0]!.label}`);
+    // §96: the next step as the slate's title (never a skipped one); the dots say how many are done.
+    expect($(".st-setupcard h2")?.textContent).toBe(left[0]!.label);
     expect(o.total).toBe(10);
-    expect($(".st-setupcard h2")?.textContent).toBe("Set up Clips Funded");
+    expect($$(".st-setupcard .st-reel-dot")).toHaveLength(10);
     expect($('.st-setupcard [role="progressbar"]')?.getAttribute("aria-valuetext")).toBe(`${o.done} of 10 done`);
   });
 
@@ -217,11 +234,24 @@ describe("the Dashboard's glass", () => {
     expect(tile.textContent).not.toMatch(/of 0|of 5/);
   });
 
-  it("is kid-proof: nothing on it is ever disabled, and the videos being made are media rows that open the studio", () => {
+  it("is kid-proof: nothing on it is ever disabled, and the videos being made are slate rows that open the studio", () => {
     expect($$(".st-dash button:disabled, .st-dash [disabled]")).toEqual([]);
     const row = $<HTMLAnchorElement>("a.st-making__row");
     expect(row?.getAttribute("href")).toMatch(/^\/stories\/production\//);
-    expect(row?.querySelector(".st-media [role='progressbar']")?.getAttribute("aria-label")).toMatch(/: /);
+    // The eight step dots, read as the video and its step ("Its title, step 4 of 8: Animate"), and 04/08 beside them.
+    const dots = row?.querySelector(".st-reel-dots[role='img']");
+    expect(dots?.querySelectorAll(".st-reel-dot")).toHaveLength(8);
+    expect(dots?.getAttribute("aria-label")).toMatch(/, step \d of 8: /);
+    expect(row?.querySelector(".st-making__step")?.textContent).toMatch(/^0\d\/08 · /);
+  });
+
+  it("names the account on every Needs you row that offers posting or reconnecting, its sentence in the row's fold", () => {
+    const rows = $$(".st-needs-list__item").filter((r) => r.querySelector(".st-needs-list__mark[title]"));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(r.querySelector(".st-needs-list__who")?.textContent?.length).toBeGreaterThan(0);
+      expect(r.querySelector("details.st-needs-list__more .st-needs-list__why")?.textContent?.length).toBeGreaterThan(0);
+    }
   });
 });
 

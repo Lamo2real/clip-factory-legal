@@ -170,16 +170,19 @@ async function lowContrast(page: Page, scope: string): Promise<string[]> {
   );
 }
 
-test("the setup: the ArcDial in a hero glass head, the steps on glass with a lighter grey current step, and why a step is left on glass", async ({ page }) => {
+// §99 S14 (the reel look): the setup's ArcDial became the slate's step dots (one a step, so many done) with 02/11 beside
+// them; the same checks: a progress bar in the hero glass head, its words, one mark a step, and its figure.
+test("the setup: the step dots in a hero glass head, the steps on glass with a lighter grey current step, and why a step is left on glass", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, "/stories/setup", "ember");
-  const dial = page.locator(".st-setup__head.st-glass--hero .st-dial.st-ring");
+  const dial = page.locator(".st-setup__head.st-glass--hero .st-reel-dots.st-ring");
   await expect(dial).toHaveAttribute("role", "progressbar");
   await expect(dial).toHaveAttribute("aria-valuemax", "11");
   const done = await dial.getAttribute("aria-valuenow");
   await expect(dial).toHaveAttribute("aria-label", `${done} of 11 done`);
-  await expect(dial.locator(".st-dial__knob")).toHaveCount(1);
-  await expect(dial.locator(".st-setup__dial-num")).toHaveText(done!);
+  await expect(dial.locator(".st-reel-dot")).toHaveCount(11);
+  await expect(dial.locator(".st-reel-dot--done")).toHaveCount(Number(done));
+  await expect(page.locator(".st-setup__head .st-setup__num")).toHaveText(`${done!.padStart(2, "0")}/11`);
   const list = page.locator(".st-steps__list.st-glass");
   await expect(list).toBeVisible();
   // The current step's highlight is the lighter grey glass with light words (one grey glass, CONTRACTS §63 G14).
