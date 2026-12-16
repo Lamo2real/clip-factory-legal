@@ -1,7 +1,7 @@
 import "../styles/contentrewards.css";
 import "../styles/finder.css";
 import "../styles/app-slide.css";
-import { lazy, memo, startTransition, Suspense, use, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ComponentType, type MouseEvent as ReactMouseEvent } from "react";
+import { lazy, memo, Suspense, use, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ComponentType, type MouseEvent as ReactMouseEvent } from "react";
 import { initApi } from "../api/index.ts";
 import { auth, onSignedOut } from "../lib/auth.ts";
 import { startConfig } from "../lib/config.ts";
@@ -381,7 +381,7 @@ function Shell({ held }: { held?: Route }) {
   const tappedKey = JSON.stringify(wanted);
   // The tap draws first, the page second (the owner, 16 Dec: "too laggy"): the menu's highlight and the tab bar change
   // in a render of their own, light enough to show on the very next frame, and the highlight's slide starts on the
-  // frame after (components/Glide.tsx). Only then is the new page drawn, as a transition: the slide already runs on
+  // frame after (components/Glide.tsx). Only then is the new page drawn (not as a React transition: a busy window can starve one): the slide already runs on
   // the compositor, so drawing the page never holds it up, and the page on screen stays, whole, until the new one is
   // ready (no empty frame between them). Hidden behind Clips Funded, the shell keeps up at once.
   const [nextKey, setNextKey] = useState(tappedKey);
@@ -391,7 +391,7 @@ function Shell({ held }: { held?: Route }) {
       setNextKey(tappedKey);
       return;
     }
-    const go = () => startTransition(() => setNextKey(tappedKey));
+    const go = () => setNextKey(tappedKey);
     let id = requestAnimationFrame(() => {
       id = requestAnimationFrame(go);
     });
@@ -525,7 +525,7 @@ function Shell({ held }: { held?: Route }) {
             {/* Only when the shell could not wait (the very first frame): a screen whose code is still on its way shows the
                 page's skeleton meanwhile (§73). */}
             <Suspense fallback={<ScreenLoading />}>
-              <PageScreen route={route} />
+              <PageScreen route={route} search={typeof location === "undefined" ? "" : location.search} />
             </Suspense>
           </ErrorBoundary>
         </main>
@@ -550,9 +550,10 @@ function holdTap(e: ReactMouseEvent) {
 }
 
 /** The page itself, drawn again only when its page changes (the tap's own light render passes it by). */
-const PageScreen = memo(Screen, (a, b) => JSON.stringify(a.route) === JSON.stringify(b.route));
+const PageScreen = memo(Screen, (a, b) => a.search === b.search && JSON.stringify(a.route) === JSON.stringify(b.route));
 
-function Screen({ route }: { route: Route }) {
+// (`search` is only there so a page that reads its own address, as the Library does, is drawn again when it changes.)
+function Screen({ route }: { route: Route; search?: string }) {
   switch (route.name) {
     case "home":
       return <Home />;
