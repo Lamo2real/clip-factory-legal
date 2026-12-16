@@ -230,7 +230,7 @@
   transform: none;
 }
 
-/* ---------- Phones: the clip is never taller than the screen, and the decision stays in reach (§82 U6) ----------
+/* ---------- Phones: the clip is never taller than the screen, and the decision stays in reach (§94 U6) ----------
    The video is at most min(62dvh, 560px) tall (its width follows its 9:16 shape), so the words and buttons below it
    show on the first screen. The decision row (Throw away, Upload) stays pinned just above the tab bar while its card
    is on screen, like the Content Rewards pin: no band of its own, the buttons' own glass and a soft shadow. On phones
@@ -288,7 +288,7 @@
   }
 }
 
-/* ---------- Your take, edited (§82 T5): the quiet line, its small Edit, and one short field ---------- */
+/* ---------- Your take, edited (§94 T5): the quiet line, its small Edit, and one short field ---------- */
 .take-edit.is-shut {
   display: flex;
   flex-wrap: wrap;
@@ -327,7 +327,7 @@
   font-size: var(--fs-xs);
 }
 
-/* A clip's video that could not load even with fresh links (§82 C1): one line and a real Try again, under the player. */
+/* A clip's video that could not load even with fresh links (§94 C1): one line and a real Try again, under the player. */
 .review-card__media-bad {
   display: flex;
   flex-wrap: wrap;

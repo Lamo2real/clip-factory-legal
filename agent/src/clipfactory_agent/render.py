@@ -177,7 +177,7 @@ class RenderResult:
     take: str = ""  # "Your take" as it shows on screen; empty when the clip has none
     take_spoken: bool = False  # a voice reads the take out loud
     # Where and when the take is drawn (start, end, the box's bottom edge), so Review can draw the owner's own words
-    # exactly over it (§82). None when the clip has no take.
+    # exactly over it (§94). None when the clip has no take.
     take_at: tuple[float, float, int] | None = None
     split: bool = False  # split screen (§75): the owner's game video fills the bottom
 

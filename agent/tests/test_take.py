@@ -593,7 +593,7 @@ async def test_every_clip_gets_its_take_on_screen_out_loud_and_on_the_clip_item(
     # what was cut is kept with the clip, so a run picking up knows it too
     done = w.store.json("render/00/done.json")
     assert done["take"] == TAKE and done["takeSpoken"] is True and done["moment"]["take"] == TAKE
-    # where and when the take is drawn (§82), so Review can draw the owner's own words exactly over it
+    # where and when the take is drawn (§94), so Review can draw the owner's own words exactly over it
     assert by_start[100]["takeShown"] == {"startSec": 0.4, "endSec": 4.4, "bottom": R.TAKE_BOTTOM}
     assert done["takeAt"] == [0.4, 4.4, R.TAKE_BOTTOM]
 

@@ -148,7 +148,7 @@ function makeClip(job: Job, rank: number, m: (typeof MOMENTS)[number], status: C
     status,
     momentType: m.type,
     hook: m.hook,
-    // Every other take is text only and drawn where Review can put the owner's own words (§82).
+    // Every other take is text only and drawn where Review can put the owner's own words (§94).
     ...(m.take ? { take: m.take, ...(seed % 2 ? { takeSpoken: true } : { takeShown: { startSec: 0.4, endSec: 4.4, bottom: 1168 } }) } : {}),
     summary: m.summary,
     durationSec: duration,

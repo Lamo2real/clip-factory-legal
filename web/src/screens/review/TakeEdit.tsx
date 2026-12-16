@@ -1,4 +1,4 @@
-// Your take, edited in Review (docs/CONTRACTS.md §82 T1 to T6): the card's quiet "Your take" line gets a small Edit
+// Your take, edited in Review (docs/CONTRACTS.md §94 T1 to T6): the card's quiet "Your take" line gets a small Edit
 // button when the owner can put their own words in its place (the clip knows where its take is drawn, and no voice says
 // it). Edit opens one short field with Save and Cancel; Save sends the words, and the clip is drawn again with them, like
 // a campaign edit (the card's CR switch asks the clip again while it is made and says when it is ready). A take a voice

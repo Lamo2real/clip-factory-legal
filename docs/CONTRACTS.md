@@ -24382,7 +24382,7 @@ the watch graph (`retention`, a list of numbers) and `extra`, parsed for ~445 po
   `api/tests/test_speed.py`: three paths into `metrics`. The test fake projects a path as DynamoDB does. See
   [ADR-146](DECISIONS.md#adr-146-homes-48-hour-views-read-three-values-of-metrics-not-the-whole-map).
 
-## 82. Review: Undo after Upload, edit your take, the decision in reach on a phone (owner request, 2026-12-14)
+## 94. Review: Undo after Upload, edit your take, the decision in reach on a phone (owner request, 2026-12-14)
 
 From the finish plan's Review package (ROADMAP phase 2, items 6 and 8). It wins over §55 T8 ("read-only") for takes
 that can be drawn again.
@@ -24432,4 +24432,4 @@ that can be drawn again.
 - **C3.** A clip kept for a platform not set up yet: "Saved · Needs setup".
 - Tests: `api/tests/test_clips_take.py`, `agent/tests/test_overlay.py`, `agent/tests/test_take.py`,
   `web/test/uploadUndo.test.tsx`, `web/test/takeEdit.test.tsx`, `web/e2e/review-undo-take.spec.ts`. See
-  [ADR-147](DECISIONS.md#adr-147-upload-waits-8-s-behind-undo-and-an-edited-take-is-drawn-over-the-old-one).
+  [ADR-159](DECISIONS.md#adr-159-upload-waits-8-s-behind-undo-and-an-edited-take-is-drawn-over-the-old-one).

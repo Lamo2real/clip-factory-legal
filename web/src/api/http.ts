@@ -146,7 +146,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
         ...(tiktok && tiktokMac ? { tiktokMac: true } : {}),
         ...(platforms ? { platforms } : {}),
         ...(options && Object.keys(options).length ? { options } : {}),
-        // keepalive: an Upload whose Undo runs out as the page closes still reaches the server (§82).
+        // keepalive: an Upload whose Undo runs out as the page closes still reaches the server (§94).
       }, true),
     declineClip: async (clipId) => (await call<{ clip: Clip }>("POST", `/clips/${id(clipId)}/decline`)).clip,
     deleteClip: (clipId) => call<void>("DELETE", `/clips/${id(clipId)}`, undefined, true),

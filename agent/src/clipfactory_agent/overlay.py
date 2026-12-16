@@ -83,7 +83,7 @@ class TextSpec:
 
 @dataclass(frozen=True)
 class TakeSpec:
-    """The owner's own take (§82): ``text`` drawn over the clip's own take ``was``, in the same place (the box standing
+    """The owner's own take (§94): ``text`` drawn over the clip's own take ``was``, in the same place (the box standing
     on ``bottom``) and at the same times (clip seconds) the clip was made with."""
 
     text: str
@@ -193,7 +193,7 @@ def _take(raw: Any) -> TakeSpec | None:
 
 
 def take_ass(take: TakeSpec, duration: float) -> str:
-    """The subtitle file that redraws the take (§82), in the clip render's own frame (libass scales it to the video):
+    """The subtitle file that redraws the take (§94), in the clip render's own frame (libass scales it to the video):
     first the clip's own words again in a solid black box with see-through letters, which covers exactly the box that
     is in the picture (the same style, words and size give libass the same box), then the owner's words in the Take
     style on top, at the same times. The cover fades out with the new take, never in, so the old words never show."""
@@ -295,7 +295,7 @@ def overlay_graph(
     """The filter graph: ``[0:v]`` is the clip, ``[1:v]`` to ``[n:v]`` the pictures (one input per visible layer, in list
     order). Each picture is scaled to its fraction of the width (never larger than the frame), centred on its point and
     pulled in so it stays inside the frame, over the whole clip or between its own start and end; later layers go on top.
-    The edited take (§82, ``take_file``) comes next and the text last, each from its ASS file (their own times)."""
+    The edited take (§94, ``take_file``) comes next and the text last, each from its ASS file (their own times)."""
     chains: list[str] = []
     cur = "[0:v]"
     for i, (lg, start, end) in enumerate(visible_layers(spec, duration), 1):

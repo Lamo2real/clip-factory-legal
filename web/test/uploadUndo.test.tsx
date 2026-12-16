@@ -1,4 +1,4 @@
-// Upload waits behind Undo (docs/CONTRACTS.md §82 U1 to U5), rendered on the mock API: the tap shows "Uploading your
+// Upload waits behind Undo (docs/CONTRACTS.md §94 U1 to U5), rendered on the mock API: the tap shows "Uploading your
 // clip." with Undo, the card leaves, and nothing is sent until the time is up. Undo brings the card back and sends
 // nothing; leaving Review still sends it when the time is up; closing the page sends it at once, exactly once.
 import { act, useState } from "react";

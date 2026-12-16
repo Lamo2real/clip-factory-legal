@@ -104,7 +104,7 @@ export function withOverlay<T extends Clip>(clips: T[], fresh: Clip): T[] {
       ...rest,
       ...(fresh.cr ? { cr: fresh.cr } : {}),
       ...(fresh.overlay ? { overlay: fresh.overlay } : {}),
-      // The owner's own take (§82) is part of the edit: Reset or the clip's own words take it away.
+      // The owner's own take (§94) is part of the edit: Reset or the clip's own words take it away.
       ...(fresh.takeEdit ? { takeEdit: fresh.takeEdit } : {}),
       videoUrl: fresh.videoUrl ?? c.videoUrl,
       coverUrl: fresh.coverUrl ?? c.coverUrl,

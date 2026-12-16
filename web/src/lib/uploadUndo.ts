@@ -1,4 +1,4 @@
-// Upload on Review waits 8 seconds behind an Undo toast before it is sent (§82 U1 to U5). Like throwAways.ts, this store
+// Upload on Review waits 8 seconds behind an Undo toast before it is sent (§94 U1 to U5). Like throwAways.ts, this store
 // outlives the Review screen: the toast lives on above every page, so leaving Review inside the 8 seconds still uploads
 // the clip once the time is up, and Undo brings the card back on whichever Review is on screen by then. Closing the page
 // sends it at once (the toast host commits every Undo on `pagehide`, and Upload's request goes with keepalive), so a

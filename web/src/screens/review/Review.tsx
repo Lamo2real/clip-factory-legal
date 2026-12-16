@@ -79,7 +79,7 @@ interface CardStash {
   ttWanted: boolean;
   /** Mac mode: TikTok's row holds the owner's own choices for this clip (not My settings). */
   macOwn: boolean;
-  /** Upload did not go through after its Undo wait (§82): the card comes back with Try again, as it would have. */
+  /** Upload did not go through after its Undo wait (§94): the card comes back with Try again, as it would have. */
   failed?: { sent: boolean; note: string; tiktok: TikTokPostOptions | undefined };
 }
 const stashed = new Map<string, CardStash>();
@@ -191,7 +191,7 @@ export function Review({ jobId }: { jobId: string | null }) {
   const thrownPending = useThrownPending();
   // Clips of a job deleted with its Review clips leave the same way (§34.5).
   const goneJobs = useDeletedJobs().reviewJobs;
-  // Uploaded, Undo still counting down (or sent): left out too, and back on Undo (§82).
+  // Uploaded, Undo still counting down (or sent): left out too, and back on Undo (§94).
   const uploadsWaiting = useUploadsWaiting();
   const visible = data
     ? copiesAfterOriginals(data.filter((c) => !thrown.has(c.clipId) && !uploadsWaiting.has(c.clipId) && !goneJobs.has(c.jobId)))
@@ -668,13 +668,13 @@ function riseIntoPlace(list: HTMLElement | null, from: Map<string, number>) {
 /** A part of the top card arriving at `at` ms, quickly (--dur-fade), so the whole arrival is over in under 0.5 s. */
 const partStyle = (at: number): CSSProperties => ({ ["--lift-delay" as string]: `${at}ms`, ["--lift-dur" as string]: "var(--dur-fade)" });
 
-/** Review's Uploaded just now, a clip Upload only saved: every place waits for set up (§33.1, §82 C3). */
+/** Review's Uploaded just now, a clip Upload only saved: every place waits for set up (§33.1, §94 C3). */
 export const SAVED_FOR_SETUP = "Saved · Needs setup";
 
-/** A clip's video that could not load, even with fresh links (§82 C1): the toast, then the line by its Try again. */
+/** A clip's video that could not load, even with fresh links (§94 C1): the toast, then the line by its Try again. */
 export const VIDEO_FAILED = "This clip's video could not load. Tap Try again.";
 const VIDEO_FAILED_LINE = "The video could not load.";
-/** After an Upload to TikTok (§82 C2). */
+/** After an Upload to TikTok (§94 C2). */
 export const TIKTOK_PROCESSING = "TikTok can take a few minutes to show your clip.";
 
 /** Why Clip Factory picked this moment, in a few plain words; nothing at all when nothing stood out (§5 pickedFor). */
@@ -689,7 +689,7 @@ export function WhyPicked({ text }: { text: string | undefined }) {
 
 /**
  * Your take (owner request, 2026-11-27): the clip's one short comment that is the channel's own, as it is drawn on the
- * clip. This line is read-only; TakeEdit adds Edit when the owner can put their own words in its place (§82). A clip
+ * clip. This line is read-only; TakeEdit adds Edit when the owner can put their own words in its place (§94). A clip
  * without one (an old clip, a campaign clip, Your take off) shows nothing.
  */
 export function YourTake({ text }: { text: string | undefined }) {
@@ -1065,7 +1065,7 @@ function ReviewCard({
   const videoUrl = media && media.was === clip.videoUrl ? media.videoUrl : clip.videoUrl;
   const coverUrl = media && media.was === clip.videoUrl ? media.coverUrl : clip.coverUrl;
 
-  // The fresh links could not be read either: the player says so, with a real Try again (§82 C1).
+  // The fresh links could not be read either: the player says so, with a real Try again (§94 C1).
   const [mediaFailed, setMediaFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -1254,7 +1254,7 @@ function ReviewCard({
     clearTimeout(timer.current);
     settled.current = true;
     onSettling(clip.clipId, true);
-    // §82: a first Upload waits 8 s behind Undo (never Try again: that Upload may already be on the server). The win
+    // §94: a first Upload waits 8 s behind Undo (never Try again: that Upload may already be on the server). The win
     // plays at the tap, the card leaves, and Undo brings it back exactly as it was. Leaving Review meanwhile still
     // uploads it when the time is up.
     const waited = !keepFailed;

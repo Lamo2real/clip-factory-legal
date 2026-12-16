@@ -3199,7 +3199,7 @@ def spoken_fields(captions: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _take_at(raw: Any) -> tuple[float, float, int] | None:
-    """A saved clip's ``takeAt`` ``[start, end, bottom]`` (§82), or None (none saved, or not three numbers)."""
+    """A saved clip's ``takeAt`` ``[start, end, bottom]`` (§94), or None (none saved, or not three numbers)."""
     if not isinstance(raw, list | tuple) or len(raw) != 3:
         return None
     if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in raw):
@@ -3245,7 +3245,7 @@ def clip_item(
         if r.take_spoken:
             item["takeSpoken"] = True
         if r.take_at:
-            # Where and when the take is drawn (§82): Review draws the owner's own words exactly over it.
+            # Where and when the take is drawn (§94): Review draws the owner's own words exactly over it.
             start, end, bottom = r.take_at
             item["takeShown"] = {"startSec": start, "endSec": end, "bottom": bottom}
     if r.split:

@@ -43,7 +43,7 @@ BAD_SIZE = "Pick a size."
 TOO_MANY = "Up to 4 pictures."
 BAD_LAYER_ID = "Each picture needs its own short id."
 ONE_KIND = "Send the pictures as one list."
-# Your take, edited in Review (§82): the same limits as the model's own take (§55 T1).
+# Your take, edited in Review (§94): the same limits as the model's own take (§55 T1).
 TAKE_WORDS = (4, 16)
 TAKE_MAX = 90
 BAD_TAKE = "Write 4 to 16 words, up to 90 letters, with no # or @."
@@ -187,7 +187,7 @@ def timing_part(raw: Any, duration: Any) -> dict[str, float]:
     return {"startSec": start, "endSec": end}
 
 
-# --- Your take, edited in Review (§82) ------------------------------------------------------------------------------
+# --- Your take, edited in Review (§94) ------------------------------------------------------------------------------
 
 
 def clean_take(text: str) -> str:
@@ -265,7 +265,7 @@ def working(
     take: Item | None = None,
 ) -> Item:
     """The new ``overlay``: the next ``rev``, ``working``, no old error. New edits write ``logos`` only (§54 L3);
-    ``timing`` is the text's time; ``take`` is the owner's own take drawn over the clip's (§82)."""
+    ``timing`` is the text's time; ``take`` is the owner's own take drawn over the clip's (§94)."""
     out: Item = {"rev": next_rev(item), "status": "working", "startedAt": now_iso}
     for name, part in (("logos", logos or None), ("text", text), ("timing", timing), ("take", take)):
         if part is not None:
@@ -288,7 +288,7 @@ def same_overlay(item: Mapping[str, Any]) -> tuple[list[str], db.Condition | Non
 def reset_writes(item: Mapping[str, Any]) -> tuple[dict[str, Any], list[str], str | None]:
     """What putting the original back writes: ``(fields to set, fields to remove, the edited file to delete)``.
     ``videoKey`` goes back to ``origVideoKey``; ``overlay``, ``editKey``, ``origVideoKey`` and an edited take
-    (``takeEdit``, §82: the original file shows the clip's own take again) are removed."""
+    (``takeEdit``, §94: the original file shows the clip's own take again) are removed."""
     set_fields: dict[str, Any] = {}
     remove = [name for name in ("overlay", "editKey", "origVideoKey", "takeEdit") if name in item]
     original = item.get("origVideoKey")

@@ -835,7 +835,7 @@ def put_overlay(app: App, req: Request) -> Response:
     def build(current: dict[str, Any]) -> tuple[dict[str, Any], list[str], str | None]:
         if not (current.get("cr") or {}).get("active"):
             raise conflict(clip_overlay.TURN_ON)
-        # An edited take (§82) stays drawn on: the new edit carries it.
+        # An edited take (§94) stays drawn on: the new edit carries it.
         take = clip_overlay.overlay_of(current).get("take")
         fresh = clip_overlay.working(
             current,
@@ -865,7 +865,7 @@ def _start_edit(app: App, req: Request, updated: dict[str, Any]) -> dict[str, An
 
 
 def patch_take(app: App, req: Request) -> Response:
-    """``PATCH /v1/clips/{clipId}/take`` ``{take}`` → ``{clip}`` (§82): the owner's own words for the clip's take, only
+    """``PATCH /v1/clips/{clipId}/take`` ``{take}`` → ``{clip}`` (§94): the owner's own words for the clip's take, only
     while it is in Review. They are stored as the new field ``takeEdit`` (``take``, the words the clip was made with,
     never changes) and drawn over the clip's own take by the agent, as an edit (``overlay.take``, ``working``) on the
     original file, keeping any logo and text edit on. The clip's own words again put the original back (or keep only

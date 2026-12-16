@@ -9,7 +9,7 @@ export function tidyTakeStyle(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-// ---------- Your take, edited in Review (§82): the API's rules (§55 T1), so a slip is said at once ----------
+// ---------- Your take, edited in Review (§94): the API's rules (§55 T1), so a slip is said at once ----------
 
 /** The most letters a take can hold. */
 export const TAKE_MAX = 90;

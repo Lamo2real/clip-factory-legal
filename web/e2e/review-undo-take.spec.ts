@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
-// Review (docs/CONTRACTS.md §82): Upload waits 8 s behind Undo, the owner's own take can be edited on the card, and on
+// Review (docs/CONTRACTS.md §94): Upload waits 8 s behind Undo, the owner's own take can be edited on the card, and on
 // a phone the decision row (Throw away, Upload) is in reach on the first screen, above the tab bar.
 
 type MockWindow = Window & {

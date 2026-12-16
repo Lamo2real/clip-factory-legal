@@ -54,7 +54,7 @@ ROUTES: list[Route] = [
     route("PUT", "/v1/clips/{clipId}/cr", clips.put_cr),
     route("PUT", "/v1/clips/{clipId}/overlay", clips.put_overlay),
     route("DELETE", "/v1/clips/{clipId}/overlay", clips.delete_overlay),
-    # §82: the owner's own words for the clip's take, drawn over the clip's own.
+    # §94: the owner's own words for the clip's take, drawn over the clip's own.
     route("PATCH", "/v1/clips/{clipId}/take", clips.patch_take),
     route("GET", "/v1/clips/{clipId}/similar", clips.similar),
     route("POST", "/v1/clips/{clipId}/confirm", clips.confirm),

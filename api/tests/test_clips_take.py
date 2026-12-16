@@ -1,4 +1,4 @@
-"""Edit your take in Review (docs/CONTRACTS.md §82): ``PATCH /v1/clips/{clipId}/take`` stores the owner's words as the
+"""Edit your take in Review (docs/CONTRACTS.md §94): ``PATCH /v1/clips/{clipId}/take`` stores the owner's words as the
 new field ``takeEdit`` (``take`` never changes) and asks the agent to draw them over the clip's own take, keeping any
 logo and text edit on. In-memory items, the fake bucket and the fake agent runtime only."""
 

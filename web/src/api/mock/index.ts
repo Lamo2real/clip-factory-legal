@@ -135,7 +135,7 @@ export interface MockFaults extends StatsFaults {
   setupFails?: number;
   /** Every answer takes this long (ms), like a slow connection to the cloud (a page change must not blink meanwhile). */
   latencyMs?: number;
-  /** Upload's Undo wait on Review (§82), in ms. Unset: 0, so a flow that only needs an upload does not wait 8 s. */
+  /** Upload's Undo wait on Review (§94), in ms. Unset: 0, so a flow that only needs an upload does not wait 8 s. */
   uploadUndoMs?: number;
   /** While true, a video's upload address (createUpload) is not given yet: the upload stays at "Uploading… 0%" until a
    * test lets it go, however slow the machine (a fixed latency let it finish while a test was still busy). */

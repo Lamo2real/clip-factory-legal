@@ -178,7 +178,7 @@ export function crOverlayApi({ delay, clip, publishClip, campaign }: Deps): { ap
       }, MOCK_RENDER_MS);
       return structuredClone(c);
     },
-    // §82: the owner's own take, drawn over the clip's like an edit (any logo and text edit stays on).
+    // §94: the owner's own take, drawn over the clip's like an edit (any logo and text edit stays on).
     async editTake(clipId, raw) {
       await delay(100, 240);
       const c = clip(clipId);

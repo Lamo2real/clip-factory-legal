@@ -1,4 +1,4 @@
-// Your take, edited in Review (docs/CONTRACTS.md §82 T1 to T6): Edit on a take the owner can change, one short field
+// Your take, edited in Review (docs/CONTRACTS.md §94 T1 to T6): Edit on a take the owner can change, one short field
 // with the API's own rules, Save sends the words and the card holds the fresh clip; a take a voice says, or one made
 // before its place was kept, stays the plain read-only line.
 import { act } from "react";

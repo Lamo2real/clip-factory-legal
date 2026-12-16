@@ -851,7 +851,7 @@ async def test_a_real_two_layer_render_shows_each_picture_in_its_own_window(tmp_
     assert red(2.5, 67, 120) < 150 and red(2.5, 202, 360) > 150  # the second only
 
 
-# --- the owner's own take (§82) ----------------------------------------------------------------------------------
+# --- the owner's own take (§94) ----------------------------------------------------------------------------------
 
 OWN_TAKE = {
     "text": "Nobody saw that coming, not even him",

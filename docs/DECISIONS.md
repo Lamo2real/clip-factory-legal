@@ -3627,15 +3627,15 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
 
-## ADR-147 Upload waits 8 s behind Undo, and an edited take is drawn over the old one
+## ADR-159 Upload waits 8 s behind Undo, and an edited take is drawn over the old one
 
 - **Context.** The owner asked for a way to take back an Upload, and to change the take on a clip in Review (ROADMAP
   phase 2, items 6 and 8). The take is burned into the clip's picture when it is cut, and there is no copy of the
   clip without it.
 - **Decision.** Upload holds its confirm call behind an 8 s Undo toast, in a store that outlives the page, with the
-  clip held from auto-posting meanwhile; the toast sends on `pagehide` with `keepalive` (§82 U1 to U5). An edited
+  clip held from auto-posting meanwhile; the toast sends on `pagehide` with `keepalive` (§94 U1 to U5). An edited
   take is stored as `takeEdit`, and the agent covers the old words with the same box and draws the new ones in it,
-  through the §53 edit path (§82 T3, T4). The agent now keeps where and when it drew the take (`takeShown`).
+  through the §53 edit path (§94 T3, T4). The agent now keeps where and when it drew the take (`takeShown`).
 - **Why not cut the clip again.** That costs a full render and can change the cut. **Why not a server-side delay.**
   The confirm would need a timer, a cancel route and a second state; the page already has Throw away's pattern.
 - **Consequences.** Older clips and spoken takes cannot be edited (the voice would say the old words). The covered
