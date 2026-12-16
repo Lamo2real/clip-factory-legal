@@ -1,5 +1,5 @@
-// The Lamo Stories shell (docs/CONTRACTS.md §45.16.2): its own navigation and look ("an animation studio"), the
-// workspace check, the Needs you bar, then the page. Only reached while Lamo Stories is switched on
+// The Clips Funded shell (docs/CONTRACTS.md §45.16.2): its own navigation and look ("an animation studio"), the
+// workspace check, the Needs you bar, then the page. Only reached while Clips Funded is switched on
 // (web/src/stories/flag.ts); Lamo Clips keeps its own Shell, untouched. The first time a studio opens, its setup
 // (/stories/setup, §45.29) opens by itself, on its own without the navigation; after that it is one page among the
 // others, reached from the dashboard's card until it is finished. Nothing of Clip Factory's own is shown here (its
@@ -9,7 +9,7 @@
 // colour go back to Lamo Clips' when this is hidden or unmounts. With Clip Factory on screen it stays mounted behind it, hidden and inert
 // (stories/pane.tsx, §45.34), so coming back shows the page exactly as it was; meanwhile it is quiet (no title, no
 // focus move, no workspace check, no dashboard poll). Its workspace is picked at once from the list the switcher
-// already read, and checked again in the background. Clicks and sounds follow Lamo Stories' own sound setting
+// already read, and checked again in the background. Clicks and sounds follow Clips Funded's own sound setting
 // (stories/prefs.ts).
 import "./styles/stories.css";
 import { flushSync } from "react-dom";
@@ -156,7 +156,7 @@ export function pickWorkspace(list: Workspace[], wanted: string | null): string 
 }
 
 /**
- * The workspace to open (§45.16.2): the callback's `?ws=` when it is one of the owner's Lamo Stories workspaces, else
+ * The workspace to open (§45.16.2): the callback's `?ws=` when it is one of the owner's Clips Funded workspaces, else
  * the last one used on this device when it still is one, else the first.
  */
 export function chooseWorkspace(list: Workspace[], fromAddress: string | null, last: string | null, skip: readonly string[] = []): string | null {
@@ -283,7 +283,7 @@ function ReviewCountFor({ ws }: { ws: string }) {
 
 /** Below this width the sheets sit at the bottom of the screen, where the toasts are too. */
 const PHONE_MAX = 767;
-/** The action bars of Lamo Stories' sheets (the studio's and the chat's). */
+/** The action bars of Clips Funded's sheets (the studio's and the chat's). */
 const SHEET_BARS = ".st-s-sheet__actions, .st-chat-sheet__actions";
 
 /**
@@ -314,9 +314,9 @@ function landedTop(el: Pick<HTMLElement, "getBoundingClientRect">, top: number):
 }
 
 /**
- * While Lamo Stories is on screen: the page's toasts (global, Clip Factory's own stack) are lifted above an open
+ * While Clips Funded is on screen: the page's toasts (global, Clip Factory's own stack) are lifted above an open
  * sheet's action bar on phones. It sets `st-toasts-up` and `--st-toast-lift` on the page's body, which only Lamo
- * Stories' own stylesheet reads, and takes both away when the sheet closes or Lamo Stories is hidden.
+ * Stories' own stylesheet reads, and takes both away when the sheet closes or Clips Funded is hidden.
  */
 function useToastLift(root: { current: HTMLElement | null }, active: boolean): void {
   useEffect(() => {
@@ -494,7 +494,7 @@ function quickWorkspace(fromAddress: string | null): string | null {
 }
 
 export function StoriesApp({ page }: { page: StoriesPage }) {
-  // Its sliding highlights follow Lamo Stories' own calm-motion switch, never Clip Factory's once it has its own.
+  // Its sliding highlights follow Clips Funded's own calm-motion switch, never Clip Factory's once it has its own.
   return (
     <GlideCalm.Provider value={storiesReduceMotion}>
       <StoriesShell page={page} />
@@ -570,7 +570,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
 
   // The workspace check (§45.16.2, §45.34): at once from the list the switcher already read, then the server's list
   // again in the background, which wins when it disagrees (before the first screen when there is no list yet).
-  // listWorkspaces also makes "Lamo Stories" on first use. While Clip Factory is on screen it rests; coming back
+  // listWorkspaces also makes "Clips Funded" on first use. While Clip Factory is on screen it rests; coming back
   // checks again.
   useEffect(() => {
     if (!active) return;
@@ -592,7 +592,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
         .catch(() => live && !quick && setProblem("Clips Funded could not load. Check that you are online, then try again."));
     };
     run();
-    // The switcher picked another Lamo Stories workspace: check again.
+    // The switcher picked another Clips Funded workspace: check again.
     const off = onChoiceChange(run);
     return () => {
       live = false;
@@ -624,7 +624,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
     };
   }, [check]);
 
-  // Every Lamo Stories page is where switching back lands, and the shell's switch marks the workspace shown.
+  // Every Clips Funded page is where switching back lands, and the shell's switch marks the workspace shown.
   useEffect(() => {
     if (active && ws) rememberStoriesPath(location.pathname + location.search + location.hash, ws);
   }, [ws, pageKey, hash, active]);
@@ -664,7 +664,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
     };
   }, [active]);
 
-  // The tab title names the page ("Ideas · Lamo Stories · Clip Factory", as App.tsx's titleFor does).
+  // The tab title names the page ("Ideas · Clips Funded · Clip Factory", as App.tsx's titleFor does).
   useEffect(() => {
     if (active) document.title = `${storiesTitle(JSON.parse(pageKey) as StoriesPage)} · Clip Factory`;
   }, [pageKey, active]);
@@ -691,7 +691,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
     if (nav !== "rail" || !folded) setRailSheet(false);
   }, [nav, folded]);
 
-  // Clicks follow Lamo Stories' own sound setting while it is on screen.
+  // Clicks follow Clips Funded's own sound setting while it is on screen.
   useEffect(() => (active ? followStoriesClicks() : undefined), [active]);
 
   // Back on screen: a move to another site that waited while Clip Factory was shown goes now (Connect's sign-in page,

@@ -1,4 +1,4 @@
-// Lamo Stories engine: the shots inside a scene (CONTRACTS §45.45 §8). A scene's `cuts` cut its picture to another
+// Clips Funded engine: the shots inside a scene (CONTRACTS §45.45 §8). A scene's `cuts` cut its picture to another
 // shot while its action, beats and sound go on: the driver's eyes through the windscreen, the face up close from the
 // dashboard, the side window, the rear-view mirror, the speed dial, the feet on the pedals, behind the car and down the
 // road. Every shot reads the same scene state as the side view (scene.ts passes it in): where each car is along the

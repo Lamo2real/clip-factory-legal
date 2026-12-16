@@ -1,5 +1,5 @@
 // The Posts panel of an approved or posted video (docs/CONTRACTS.md §45.14, §45.16.6, §45.34): each publishing job with
-// its place, the exact Lamo Stories account it went to (its name and handle; the account id is behind "Technical
+// its place, the exact Clips Funded account it went to (its name and handle; the account id is behind "Technical
 // details", §45.36 E14), its status, the link, the numbers (read 1 hour, 1 day, 3 days and 7 days after posting) and,
 // when it stopped, its plain sentence and Try again; a post that stopped on an account problem also has "Open Social
 // accounts" (§45.36 E9). On Clip Factory's shared developer app a post with no room left waits for the window to reset

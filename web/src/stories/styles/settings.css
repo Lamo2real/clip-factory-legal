@@ -1,4 +1,4 @@
-/* Clip Factory Stories › Settings (docs/CONTRACTS.md §45.29), builder F2, on the liquid-glass contract
+/* Clips Funded › Settings (docs/CONTRACTS.md §45.29), builder F2, on the liquid-glass contract
    (styles/GLASS-CONTRACT.md): the owner's warm reference of 22 Nov. The page head and the section pills sit on the
    page's one hero surface (.st-glass--hero with .st-lens: the brighter edge and sheen, real liquid glass where it can), the
    pills being the shared .st-pill (glass, the chosen one solid cream with espresso words, the glide sliding the cream
@@ -805,6 +805,8 @@
   font-family: var(--st-font-caps);
   font-size: var(--st-fs-caps);
   font-weight: 500;
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 0, "WONK" 0;
   letter-spacing: var(--st-track-caps);
   text-transform: uppercase;
 }
@@ -913,6 +915,8 @@
     font-family: var(--st-font-caps);
     font-size: var(--st-fs-caps);
     font-weight: 500;
+    font-optical-sizing: auto;
+    font-variation-settings: "SOFT" 0, "WONK" 0;
     letter-spacing: var(--st-track-caps);
     text-transform: uppercase;
   }
@@ -1408,7 +1412,7 @@
   color: var(--st-text);
   background: var(--st-fill-well);
   box-shadow: inset 0 2px 8px -4px rgb(var(--st-shadow-rgb) / 0.55);
-  font: 500 0.9rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  font: 500 0.9rem/1.5 var(--st-font-num);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1512,6 +1516,8 @@
   font-family: var(--st-font-caps);
   font-size: var(--st-fs-caps);
   font-weight: 500;
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 0, "WONK" 0;
   letter-spacing: var(--st-track-caps);
   text-transform: uppercase;
 }
@@ -1815,7 +1821,7 @@
   animation: none;
 }
 
-/* ---------- Round 3 (builder W3c): Add a model, makers' use, storage, sounds and motion ---------- */
+/* ---------- Round 3: Add a model, makers' use, storage, sounds and motion ---------- */
 
 /* Effort levels a model accepts: pills (.st-pill from the figures: glass, the chosen ones solid cream), more than one
    can be on, never a pick-one bar. */
@@ -1910,12 +1916,12 @@
 }
 .st-stg-code {
   color: var(--st-sky-ink);
-  font-size: 0.88rem;
+  font-size: var(--st-fs-chip);
   overflow-wrap: anywhere;
 }
 .st-stg-input--code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.95rem;
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-small);
 }
 .st-stg-suggest {
   display: grid;

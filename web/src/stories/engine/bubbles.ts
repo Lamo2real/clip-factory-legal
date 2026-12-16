@@ -1,4 +1,4 @@
-// Lamo Stories engine: speech and thought bubbles. They hold symbols only, never words (no voice-over, no spoken
+// Clips Funded engine: speech and thought bubbles. They hold symbols only, never words (no voice-over, no spoken
 // lines). The balloon is drawn in the frames; the symbol inside it is a TextEvent (textTrack), placed at the same
 // screen spot, so the balloon and its symbol always line up. Bubbles are fixed to the screen while they show.
 

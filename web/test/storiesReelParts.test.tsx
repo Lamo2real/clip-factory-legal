@@ -44,6 +44,13 @@ describe("StepDots", () => {
     expect($$(".st-reel-dot").map((d) => d.getAttribute("data-state"))).toEqual(["done", "done", "now", ...Array(8).fill("off")]);
   });
 
+  it("shows each step's own state when the steps were done out of order (steps 5 and 8 done, step 1 next)", () => {
+    const done = Array.from({ length: 11 }, (_, i) => i === 4 || i === 7);
+    render(<StepDots steps={11} at={1} done={done} label="Set up the AI" of="Setup" />);
+    expect($(".st-reel-dots")!.getAttribute("aria-label")).toBe("Setup, step 1 of 11: Set up the AI");
+    expect($$(".st-reel-dot").map((d) => d.getAttribute("data-state"))).toEqual(["now", "off", "off", "off", "done", "off", "off", "done", "off", "off", "off"]);
+  });
+
   it("says when every step is done and when one stopped", () => {
     expect(stepDotsLabel(6, 7, "Post", "Making")).toBe("Making: every step done");
     render(<StepDots steps={6} at={4} label="Animate" failed />);

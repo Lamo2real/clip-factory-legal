@@ -29,8 +29,9 @@ html[data-titlebar="overlay"] .titlebar-drag {
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
   padding-top: var(--top-line);
-  /* Phones: room for the tab bar and, above it, Ask's launcher (Z3), so the page's last control never sits under it. */
-  padding-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 36px + var(--z3));
+  /* Phones: room for the tab bar (Ask's circle sits beside it), its float off the bottom and 32 px of air, so the
+     page's last control always scrolls clear of it (§103 P4). */
+  padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s13));
 }
 /* Phones: Tab, or a link to a part, never leaves a focused field under the tab bar (§100.3). */
 @media (max-width: 767.98px) {
@@ -169,22 +170,26 @@ html[data-titlebar="overlay"] .titlebar-drag {
   }
 }
 
-/* ---------- Phone tab bar (CONTRACTS §100.3) ----------
-   The iOS 26 form: a floating glass bar 62 tall with five tabs, each an icon and its word (every icon has a word, the
-   kid-proof rule), and Ask as its own glass circle beside it (help.css). It sits 10 px into the home indicator's room,
-   never less than 8 px off the bottom: on an iPhone 17 (inset 34) its top is at 874 - 24 - 62 = 788. */
+/* ---------- Phone tab bar (CONTRACTS §103, was §100.3) ----------
+   Icons only (the owner, 2026-12-16: "I want you to remove the text on the navigation bar completely"): a floating
+   glass pill 56 tall with five tabs, each a 24 px icon in its own round 48 px hit area, and Ask as its own glass circle
+   of the same height beside it (help.css). Each tab's name stays for screen readers (aria-label). The chosen tab's
+   lens is that same 48 px circle, 4 px inside the bar all round, so it surrounds the icon evenly and never clips or
+   half-covers anything. It sits 10 px into the home indicator's room, never less than 8 px off the bottom: on an
+   iPhone 17 (inset 34) its top is at 874 - 24 - 56 = 794. */
 :root {
   /* The bar's own height and how far it floats off the bottom (the Ask circle shares both). */
-  --tab-bar-h: 62px;
+  --tab-bar-h: 56px;
   --tab-bar-bottom: max(var(--s4), calc(env(safe-area-inset-bottom) - 10px));
   --tab-bar-side: var(--s9);
-  --ask-circle: 62px;
+  --ask-circle: 56px;
+  /* One tab's round hit area and lens: the bar less its 4 px inset top and bottom. */
+  --tab-hit: calc(var(--tab-bar-h) - 2 * var(--s7));
 }
 @media (max-width: 359.98px) {
   :root {
-    /* 4 px sides so five tabs stay 48 wide at 320 (§100.3 N1). */
+    /* 4 px sides so five tabs stay 48 wide at 320. */
     --tab-bar-side: var(--s7);
-    --ask-circle: 52px;
   }
 }
 .tabbar {
@@ -194,8 +199,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   right: max(var(--tab-bar-side), env(safe-area-inset-right));
   bottom: var(--tab-bar-bottom);
   height: var(--tab-bar-h);
-  /* 4 px inside the bar's outer edge: the glass's own 1 px edge counts, so the five cells are whole pixels wide at the
-     common phone widths (the lens lands on the tab to the pixel). */
+  /* 4 px inside the bar's outer edge: the glass's own 1 px edge counts. */
   padding: calc(var(--s7) - 1px);
   border-radius: var(--r4);
   /* A floating shell piece (ADR-87): flat green planned for white under it (TABBAR_VEIL + TABBAR_EXTRA_VEIL), a soft
@@ -204,6 +208,15 @@ html[data-titlebar="overlay"] .titlebar-drag {
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (TABBAR_VEIL) */
   --glass-light: var(--glass-light-tabbar);
   box-shadow: var(--glass-shadow-float);
+}
+/* Under the bar's own smoke layers (glass.css), one more even grey of the same smoke: words scrolling under it never
+   read through (WebKit let them show at about 15 % through the layered smoke alone: the owner's "text everywhere"). */
+nav.tabbar.glass {
+  background-color: rgb(var(--smoke-rgb) / 0.65);
+}
+/* The Set up posting pill has the same density, so words scrolling under it never read through either. */
+.setup-todo[data-mode="pill"] .setup-todo__pill.glass {
+  background-color: rgb(var(--smoke-rgb) / 0.65);
 }
 /* Ask's circle stands at the bar's right end, 8 px after it, on the same bottom line. */
 .app:has(> .help-launcher) .tabbar {
@@ -223,16 +236,14 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .tabbar__item {
   position: relative;
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: var(--s7);
-  /* The Glide lens's box: 52 by 54, inside the bar's 4 px inset, so the lens runs concentric with the bar. */
-  width: 52px;
+  place-items: center;
+  /* A circle: the Glide lens's box, concentric with the bar's round ends. */
+  width: var(--tab-hit);
   max-width: 100%;
-  height: 100%;
+  height: var(--tab-hit);
   padding: 0;
   border: 0;
-  border-radius: var(--r4);
+  border-radius: 50%;
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -243,33 +254,30 @@ html[data-titlebar="overlay"] .titlebar-drag {
     color var(--dur-2),
     transform var(--dur-2) var(--ease-move);
 }
+/* Exactly the icon's box, so Review's count sits on the icon's own top right corner. */
 .tabbar__icon {
   position: relative;
   display: grid;
   place-items: center;
-  /* Wide enough for Review's count at the icon's corner, so nothing pokes out of the box (the fit checks). */
-  min-width: 36px;
+  width: 24px;
+  height: 24px;
 }
-/* The tab's word: the mono face on the text floor, sentence case. It may run a little into the cell's air at 320 px,
-   never cut ("Library" is about 50 px). */
-.tabbar__label {
-  font-family: var(--font-num);
-  font-size: var(--fs-tab);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.tabbar__item.is-active .tabbar__label {
-  font-weight: 600;
+.tabbar__icon > svg {
+  width: 24px;
+  height: 24px;
 }
 .tabbar__item:active {
   transform: scale(0.92);
 }
+/* The More tab shows pressed while its menu is open. */
+.tabbar .tabbar__item[aria-expanded="true"]:not(.is-active) {
+  background: linear-gradient(rgb(var(--bone-rgb) / 0.05), rgb(var(--bone-rgb) / 0.05));
+  box-shadow: var(--light-rim-sm);
+}
 /* Hover adds light, never shade: a little bone over the bar, with no green under it (a raised fill's green would read
    darker than the bar over a white thumbnail), and a small top light. The icons keep 3:1 over white
    (test/background.test.ts). Heavier than glide.css's shared hover, which loads later. The chosen tab keeps its bone
-   pill. */
+   lens. */
 .tabbar .tabbar__item:not(.is-active):hover {
   background: linear-gradient(rgb(var(--bone-rgb) / 0.05), rgb(var(--bone-rgb) / 0.05)); /* TABBAR_HOVER_LIFT */
   box-shadow: var(--light-rim-sm);
@@ -279,89 +287,101 @@ html[data-titlebar="overlay"] .titlebar-drag {
   background: var(--selected);
   box-shadow: 0 6px 14px -8px rgb(var(--shadow-rgb) / 0.83);
 }
-/* The 6 px accent dot above the chosen icon, on the lens's top edge: one mark in both apps (§100.3). */
+/* The accent dot of the chosen tab: 4 px, inside the lens under its icon, so the lens stays one clean circle. */
 .tabbar__item.is-active::after {
   content: "";
   position: absolute;
-  top: -2px;
+  bottom: var(--s6);
   left: 50%;
-  width: 6px;
-  height: 6px;
-  margin-left: -3px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
   border-radius: 50%;
   background: var(--vermilion);
   box-shadow: none;
 }
+/* Review's count: small, sans, on the icon's top right corner, inside the tab's own circle (never over a neighbour). */
 .tabbar__item .badge {
-  top: -6px;
-  right: 0;
-  font-family: var(--font-num);
+  top: 6px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--s7);
+  font-family: var(--font-shell);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 .tabbar__item:focus-visible {
-  border-radius: var(--r4);
+  border-radius: 50%;
 }
-/* A phone on its side (§100.3): the same bar in its compact height, the icon left of its word. */
+/* A phone on its side: the same bar in its compact height. */
 @media (max-width: 767.98px) and (max-height: 500px) {
   :root {
-    --tab-bar-h: var(--h3);
     --tab-bar-bottom: max(var(--s4), calc(env(safe-area-inset-bottom) - 12px));
-  }
-  .tabbar__item {
-    grid-auto-flow: column;
-    gap: var(--s4);
-    width: min(120px, 100%);
-  }
-  .tabbar__icon > svg {
-    width: 18px;
-    height: 18px;
-  }
-  .tabbar__item.is-active::after {
-    top: 50%;
-    left: 6px;
-    margin: -3px 0 0;
   }
 }
 
-/* ---------- The More sheet (phones, §100.3) ----------
-   A bottom sheet over the scrim (settings.css .sheet-scrim), round on top: a tile and a word for each page the bar has
-   no room for. Its items are simply there (0 ms build-in, like a recap row). */
+/* ---------- More (phones, §103) ----------
+   A small glass menu standing just above the More tab, sized to what it holds (Jobs, Settings, and Get the app while
+   the app is not installed): never a half-screen sheet. It is the top layer, so the brightest, and nearly solid, so
+   the page under it never reads through. A light scrim under it takes the tap that closes it. */
 .sheet-scrim.more-scrim {
   z-index: 70;
-  place-items: end stretch;
-  padding: var(--top-safe) 0 0;
+  display: block;
+  padding: 0;
+  background: rgb(var(--smoke-deep-rgb) / 0.32);
 }
-.sheet.more-sheet {
-  display: grid;
-  gap: var(--s9);
-  width: 100%;
-  max-width: none;
-  padding: var(--s11) var(--s9) calc(var(--s11) + env(safe-area-inset-bottom));
-  padding-left: max(var(--s9), env(safe-area-inset-left));
-  padding-right: max(var(--s9), env(safe-area-inset-right));
-  border-radius: var(--r1) var(--r1) 0 0;
+.sheet.more-sheet.glass {
+  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / 0.85), rgb(var(--smoke-rgb) / 0.85));
+  /* The same even grey under its smoke, so nothing of the page reads through (as the tab bar's). */
+  background-color: rgb(var(--smoke-rgb) / 0.8);
+  position: fixed;
+  display: block;
+  width: auto;
+  max-width: calc(100vw - 2 * var(--s9));
+  padding: var(--s4);
+  border-radius: var(--r5);
+  transform-origin: calc(100% - 30px) 100%;
+  animation: more-pop var(--dur-2) var(--ease-out) both;
 }
-.more-sheet__title {
-  padding-inline: var(--s6);
-  font-family: var(--font-num);
-  font-size: var(--fs-cap);
-  font-weight: 500;
-  color: var(--ink);
+@keyframes more-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet.more-sheet {
+    animation: none;
+  }
+}
+.reduce-motion .sheet.more-sheet {
+  animation: none;
 }
 .more-sheet__grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s4);
+  grid-auto-flow: column;
+  grid-auto-columns: 88px;
+  grid-auto-rows: 1fr;
+  gap: var(--s7);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.more-sheet__grid > li {
+  display: grid;
+}
+/* Every tile the same: its icon on one line across the menu, its word under it, Jobs' "2 working" under that. */
 .more-sheet__item {
   display: grid;
+  grid-template-rows: 44px auto auto;
   justify-items: center;
-  align-content: center;
+  align-content: start;
   gap: var(--s4);
   min-height: 88px;
-  padding: var(--s4) var(--s7);
+  padding: var(--s3) var(--s7);
   border-radius: var(--r3);
   color: var(--ink);
   text-decoration: none;
@@ -380,17 +400,20 @@ html[data-titlebar="overlay"] .titlebar-drag {
   background: var(--selected);
 }
 .more-sheet__label {
-  font-family: var(--font-num);
-  font-size: var(--fs-tab);
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
 }
 .more-sheet__note {
-  font-family: var(--font-num);
-  font-size: var(--fs-cap);
-  font-variant-numeric: var(--num-figures);
+  margin-top: calc(-1 * var(--s7));
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   line-height: 1;
+  white-space: nowrap;
 }
 
 /* ---------- Sidebar (768px and up) ---------- */
@@ -524,10 +547,12 @@ html[data-titlebar="overlay"] .titlebar-drag {
   color: #fff;
   /* Raised on its row: lit from above, shaded at the foot (soft, never a line). */
   box-shadow: var(--light-rim-sm), var(--light-shade-2);
-  font-family: var(--font-num);
-  font-variant-numeric: var(--num-figures);
+  /* The sans UI face, tabular and tight, as the phone tab's badge (roll.css: counts in a chip): one number, not "3 2". */
+  font-family: var(--font-shell);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--fs-xs);
   font-weight: 700;
+  line-height: 1;
 }
 /* Get the app (its fill is in system.css) is a raised row in the foot: the soft top light, bottom shade and drop, and a
    brighter step on hover. Chosen, it is the bone pill like any item. */

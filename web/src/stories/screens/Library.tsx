@@ -16,7 +16,7 @@ import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
 import { Glide } from "../../components/Glide.tsx";
 import { bytes, relative, shortDate } from "../../lib/format.ts";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { navigate } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
 import { useRoving } from "../roving.ts";
@@ -260,7 +260,7 @@ function useFiles(ws: string, kinds: AssetKind[], storyId: string | null, series
   const key = `${ws}|${kinds.join(",")}|${storyId ?? ""}${seriesId ? `|${seriesId}` : ""}`;
   // §45.44: one series' files only when the page shows one (the key is left out otherwise)
   const inSeries = seriesId ? { seriesId } : {};
-  const loaded = useLoad(
+  const loaded = useStoriesLoad(
     async () => {
       setExtra(null);
       const pages = await Promise.all(kinds.map((kind) => kindPage(ws, { kind, storyId: storyId ?? undefined, limit: 48, ...inSeries })));
@@ -284,7 +284,7 @@ function useFiles(ws: string, kinds: AssetKind[], storyId: string | null, series
 
 /** The pictures other files borrow as thumbnails: each story's cover, each scene's still. */
 function usePictures(ws: string, storyId: string | null, want: boolean) {
-  const loaded = useLoad(
+  const loaded = useStoriesLoad(
     async () => {
       if (!want) return [] as LibraryItem[];
       const [covers, stills] = await Promise.all([
@@ -459,13 +459,12 @@ const JOB_WORDS: Record<ProductionJob["status"], string> = {
   canceled: "Cancelled",
 };
 
-/** Clips Funded' own model names (GET …/ai), by key; a key it does not know shows as it is. */
 /**
- * The models by key: a model's name, and its label, maker and host, so a helper is named after the model that did
+ * The models by key (GET …/ai): a model's name, and its label, maker and host, so a helper is named after the model that did
  * the work (§45.36 E7).
  */
 function useModelNames(ws: string): { modelName: (key: string) => string; lookup: ModelLookup } {
-  const ai = useLoad(() => storiesApi().getAi(ws).catch(() => null), ws, "st-library-models");
+  const ai = useStoriesLoad(() => storiesApi().getAi(ws), ws, "st-library-models");
   const lookup: ModelLookup = (key) => ai.data?.models.find((m) => m.key === key) ?? null;
   return { modelName: (key) => lookup(key)?.label ?? key, lookup };
 }
@@ -477,12 +476,12 @@ const STEP_WORDS: Record<string, string> = { ...STEP_LABEL, portrait: "Draw the 
 
 /** The checked advice topics, for their titles (never their ids); null while unknown. */
 function useTopics(ws: string) {
-  const g = useLoad(() => storiesApi().guidance(ws).catch(() => null), ws, "st-library-guidance");
+  const g = useStoriesLoad(() => storiesApi().guidance(ws), ws, "st-library-guidance");
   return g.data?.topics ?? null;
 }
 
 function Details({ ws, story }: { ws: string; story: Story }) {
-  const jobs = useLoad(() => storiesApi().storyJobs(ws, story.storyId), `${ws}|${story.storyId}`, "st-library-jobs");
+  const jobs = useStoriesLoad(() => storiesApi().storyJobs(ws, story.storyId), `${ws}|${story.storyId}`, "st-library-jobs");
   const { modelName, lookup } = useModelNames(ws);
   const topics = useTopics(ws);
   return (
@@ -623,7 +622,7 @@ const GROUPS: { kinds: AssetKind[]; title: string }[] = [
 ];
 
 function Project({ ws, story, cast, stories }: { ws: string; story: Story; cast: Character[] | null; stories: Story[] | null }) {
-  const files = useLoad(
+  const files = useStoriesLoad(
     async () => {
       const out: LibraryItem[] = [];
       let cursor: string | undefined;
@@ -725,7 +724,7 @@ type StoryPages = ReturnType<typeof usePaged<Story>>;
 
 /** A project that is not in the pages loaded so far: it is fetched by itself before "could not find" (§45.34). */
 function ProjectById({ ws, storyId, cast, stories }: { ws: string; storyId: string; cast: Character[] | null; stories: Story[] }) {
-  const one = useLoad(async () => (await storiesApi().getStory(ws, storyId)).story, `${ws}|${storyId}`, "st-library-one");
+  const one = useStoriesLoad(async () => (await storiesApi().getStory(ws, storyId)).story, `${ws}|${storyId}`, "st-library-one");
   if (one.data) return <Project ws={ws} story={one.data} cast={cast} stories={[one.data, ...stories]} />;
   if (one.error && !one.missing) return <StError message={one.error} onRetry={() => void one.reload()} />;
   if (one.missing)
@@ -790,7 +789,7 @@ export function LibraryScreen({ ws, page }: StoriesScreenProps) {
     "st-library-story-pages",
     (s) => s.storyId,
   );
-  const cast = useLoad(() => storiesApi().listCharacters(ws), ws, "st-library-cast");
+  const cast = useStoriesLoad(() => storiesApi().listCharacters(ws), ws, "st-library-cast");
   const go = (next: LibraryTab, story: string | null = storyId) => {
     const q = new URLSearchParams();
     if (next !== "projects") q.set("kind", next);

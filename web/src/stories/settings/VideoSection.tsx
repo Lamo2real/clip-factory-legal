@@ -1,4 +1,4 @@
-// Lamo Stories › Settings › Video (docs/CONTRACTS.md §45.29 Video, §45.31, §45.34, §45.37): the makers, picked apart
+// Clips Funded › Settings › Video (docs/CONTRACTS.md §45.29 Video, §45.31, §45.34, §45.37): the makers, picked apart
 // from the AI models that write the stories (an LLM never "makes the video"): the video maker, the picture maker and
 // the sound maker, each with its own model picked from its list (G1, with who makes it, where it runs, its price and
 // its last check) and its real state (a maker that is not ready says what it needs; nothing switches to another one
@@ -10,7 +10,7 @@
 // usual length, the quality, the captions and music defaults, the use and costs, prices for the AI makers and
 // provider keys.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import { storiesReduceMotion } from "../prefs.ts";
 import {
@@ -422,8 +422,8 @@ export function LengthPicker({ value, onChange }: { value: number; onChange: (v:
 
 export function VideoSection({ ws }: { ws: string }) {
   const { workspace, config: c, save, saved: savedCount, busy } = useWorkspaceConfig(ws);
-  const providers = useLoad(() => storiesApi().providers(ws), ws, "st-settings-providers");
-  const usage = useLoad(() => storiesApi().usage(ws, 30), ws, "st-settings-usage");
+  const providers = useStoriesLoad(() => storiesApi().providers(ws), ws, "st-settings-providers");
+  const usage = useStoriesLoad(() => storiesApi().usage(ws, 30), ws, "st-settings-usage");
   const ai = useAi(ws);
   const { saved, flash } = useSaved();
   const [priceOpen, setPriceOpen] = useState<string | null>(null);

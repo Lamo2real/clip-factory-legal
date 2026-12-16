@@ -2,6 +2,7 @@ import { calmNow } from "../../lib/drawIn.tsx";
 import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent } from "react";
 import { api } from "../../api/index.ts";
 import { Cover } from "../../components/Cover.tsx";
+import { MEDIA_FRESH_MS } from "../../lib/media.ts";
 import type { Clip, Job, LastFive, Platform } from "../../api/types.ts";
 import { LastFiveDots } from "../../components/LastFiveDots.tsx";
 import { useSessionIfAny } from "../../app/session.tsx";
@@ -17,9 +18,7 @@ import { useLoad } from "../../lib/hooks.ts";
 import { useThrottled } from "../../lib/throttle.ts";
 import { useDeletedJobs } from "../../lib/jobDeletes.ts";
 import { useLiveEvents, useLivePoll } from "../../lib/live.ts";
-import { applyJobEvent } from "../../lib/liveCache.ts";
-import { useClipEvents, useReloadWhenStale } from "../../lib/liveClips.ts";
-import { isJobWorking } from "../../lib/jobs.ts";
+import { applyClipEvent, applyJobEvent, withMedia } from "../../lib/liveCache.ts";
 import { GetAppBanner } from "../../components/GetApp.tsx";
 import { NewJobForm } from "./NewJobForm.tsx";
 import { FollowersTile } from "./FollowersTile.tsx";
@@ -46,7 +45,7 @@ export const TEASERS_MAX = 6;
 
 export type { HomeData } from "../loaders.ts";
 export { loadHomeLists, loadViews } from "../loaders.ts";
-import { HOME_JOBS, loadHomeLists, loadViews, type HomeData } from "../loaders.ts";
+import { loadHomeLists, loadViews, type HomeData } from "../loaders.ts";
 
 /**
  * Everything Home shows. Home itself loads the lists and the views card apart (§72), so the slower numbers never hold
@@ -74,14 +73,22 @@ export function Home() {
   // New numbers come in bursts while the stats refresh (each post read is a live "post" event): the views card is
   // worked out again at most every 30 seconds, and once more after the last of a burst (§78).
   const reloadViews = useThrottled(() => void numbers.reload(), VIEWS_EVERY_MS);
-  const data = lists.data;
+  const data: HomeData | null = lists.data
+    ? {
+        ...lists.data,
+        views: numbers.data?.views ?? null,
+        postsChecked: numbers.data?.postsChecked ?? 0,
+        lastFive: numbers.data?.lastFive ?? [],
+      }
+    : null;
   // Back to the app after a long while: the cover links (an hour) have expired, so load Home again (§71).
-  useReloadWhenStale(loadedAt, reload);
-  const onClipEvent = useClipEvents(
-    setData,
-    (d) => d.review,
-    (d, review) => ({ ...d, review }),
-  );
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && loadedAt.current && Date.now() - loadedAt.current > MEDIA_FRESH_MS) void reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reload]);
   // The skipped places (Settings.setupSkipped): the money and followers tiles never remind him of them (rule S).
   const skipped = useSessionIfAny()?.me?.settings.setupSkipped ?? NO_SKIPS;
   // Nothing loaded and the last try failed: say so and offer Try again, instead of skeletons forever (§12.4).
@@ -91,7 +98,7 @@ export function Home() {
   const view = data
     ? { ...data, jobs: data.jobs.filter((j) => !gone.jobs.has(j.jobId)), review: data.review.filter((c) => !gone.reviewJobs.has(c.jobId)) }
     : data;
-  const working = view?.jobs.filter(isJobWorking) ?? [];
+  const working = view?.jobs.filter((j) => j.status === "running" || j.status === "queued") ?? [];
   // Nothing to fan beside Working now once Home knows (no cover yet, or it could not load): the hero is one column.
   const bare = failed !== null || (!!view && !view.review.some((c) => c.coverUrl));
   const inReview = (c: Clip) => c.status === "review";
@@ -113,9 +120,16 @@ export function Home() {
   }, [shownTeasers]);
   useLiveEvents(
     (e) => {
-      if (e.type === "job") setData((d) => (d ? { ...d, jobs: applyJobEvent(d.jobs, e, HOME_JOBS) } : d));
-      else if (e.type === "clip") onClipEvent(e, inReview);
-      else if (e.type === "post") reloadViews(); // New numbers: the views total is worked out again.
+      if (e.type === "job") setData((d) => (d ? { ...d, jobs: applyJobEvent(d.jobs, e, 6) } : d));
+      else if (e.type === "clip") {
+        const missing = data ? applyClipEvent(data.review, e, inReview).needMedia : [];
+        setData((d) => (d ? { ...d, review: applyClipEvent(d.review, e, inReview).clips } : d));
+        for (const clipId of missing)
+          void api()
+            .getClip(clipId)
+            .then((fresh) => setData((d) => (d ? { ...d, review: withMedia(d.review, fresh) } : d)))
+            .catch(() => undefined);
+      } else if (e.type === "post") reloadViews(); // New numbers: the views total is worked out again.
     },
     () => {
       void reload();
@@ -124,7 +138,7 @@ export function Home() {
   );
   useLivePoll(
     async () => {
-      const jobs = await api().listJobs({ limit: HOME_JOBS });
+      const jobs = await api().listJobs({ limit: 6 });
       setData((d) => (d ? { ...d, jobs: jobs.jobs } : d));
     },
     working.length > 0,
@@ -214,7 +228,7 @@ export const WORKING_DONE_MS = 900;
 function useFinishing(jobs: Job[] | null): ReadonlySet<string> {
   const was = useRef<ReadonlySet<string> | null>(null);
   const [finishing, setFinishing] = useState<ReadonlySet<string>>(() => new Set());
-  const ids = jobs?.filter(isJobWorking).map((j) => j.jobId) ?? null;
+  const ids = jobs?.filter((j) => j.status === "running" || j.status === "queued").map((j) => j.jobId) ?? null;
   const key = ids?.join(",") ?? null;
   const readyKey = jobs?.filter((j) => j.status === "ready").map((j) => j.jobId).join(",") ?? "";
   useEffect(() => {
@@ -272,7 +286,7 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const { leave, leavingClass } = useLeave<string>();
   const shown =
-    jobs?.filter((j) => isJobWorking(j) || (finishing.has(j.jobId) && !gone.has(j.jobId) && j.status === "ready")) ?? [];
+    jobs?.filter((j) => j.status === "running" || j.status === "queued" || (finishing.has(j.jobId) && !gone.has(j.jobId) && j.status === "ready")) ?? [];
   const working = shown.slice(0, 3);
   const arrived = useArrived(jobs === null ? null : working.map((j) => j.jobId));
   const latest = jobs?.find((j) => j.status === "ready");

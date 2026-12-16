@@ -1,4 +1,4 @@
-// Lamo Stories engine: cameras. A camera is a centre, a zoom, a little roll and a shake, applied as one transform to
+// Clips Funded engine: cameras. A camera is a centre, a zoom, a little roll and a shake, applied as one transform to
 // every prim of a layer. Layers further away (depth < 1) move and zoom less: light parallax. Everything is in the
 // frame's design px (frame.ts), so each shape frames its shots the same way: a close shot's face is about 40% of
 // the short side in every shape. The shots inside a scene (CONTRACTS §45.45 §8.2) have their own framing: the scene's

@@ -1,10 +1,10 @@
-// Lamo Stories building blocks (docs/CONTRACTS.md §45.16.2), styled by web/src/stories/styles/st-parts.css and
+// Clips Funded building blocks (docs/CONTRACTS.md §45.16.2), styled by web/src/stories/styles/st-parts.css and
 // st-controls.css on the liquid-glass recipe (styles/GLASS-CONTRACT.md): buttons, glass cards, chips, a pick-one bar on
-// <Glide>, the orange switch, the Lamo Stories icons, the character-shaped empty states, the star burst for a success,
+// <Glide>, the orange switch, the Clips Funded icons, the character-shaped empty states, the star burst for a success,
 // and the shared dashboard poll behind the Needs you bar. The shell builder owns this file; the screens use these
 // pieces and add screen-level ones in their own files. Click and deny sounds come from the app's global
 // click handler (web/src/lib/sound.ts): nothing here plays a tap sound itself. Every sound and calm-motion check here
-// follows Lamo Stories' own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
+// follows Clips Funded's own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
 import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
 import { Component, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
 import { friendlyMessage } from "./api/errors.ts";
@@ -16,11 +16,12 @@ import { storiesApi } from "./api/client.ts";
 import { Count, RoundGlassButton } from "./glass/index.ts";
 import { IconTile } from "./glass/reel/index.ts";
 import { PlatformMark } from "../components/PlatformMark.tsx";
-import { storiesBehind, useAppActive } from "./pane.tsx";
+import { useAppActive } from "./pane.tsx";
 import { useStLeave } from "./motion.ts";
 import { storiesReduceMotion, storiesSound } from "./prefs.ts";
 import { isSocialHref } from "./skips.ts";
 import { useRoving } from "./roving.ts";
+import { starBurst } from "./starBurst.ts";
 import type { Onboarding, Platform, StoriesDashboard, Story, StoryStatus } from "./api/types.ts";
 
 // ---------- Buttons, cards, chips ----------
@@ -55,10 +56,6 @@ export function StCard({ className = "", children }: { className?: string; child
 }
 
 export type StTone = "sun" | "coral" | "mint" | "sky";
-
-export function StChip({ children, tone }: { children: ReactNode; tone?: StTone }) {
-  return <span className={`st-chip${tone ? ` st-chip--${tone}` : ""}`}>{children}</span>;
-}
 
 /**
  * "Technical details" (§45.36 E14): developer-app words (redirect URIs, Login configuration, App Review, Sandbox,
@@ -104,7 +101,7 @@ export function StPageHead({ title, lede, actions }: { title: ReactNode; lede?: 
   );
 }
 
-// ---------- Icons (Lamo Stories' own: chunky, round strokes) ----------
+// ---------- Icons (Clips Funded's own: chunky, round strokes) ----------
 
 const PATHS = {
   home: "M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15V15H9v5.5H5.5A1.5 1.5 0 0 1 4 19z",
@@ -118,6 +115,7 @@ const PATHS = {
   more: "M6 12h.01M12 12h.01M18 12h.01",
   download: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14",
   play: "M8 5.5v13l10-6.5z",
+  pause: "M8.5 6v12M15.5 6v12",
   check: "M5 12.5 9.5 17 19 7.5",
   alert: "M12 8.5v4.5M12 16.5h.01M10.3 4.4 2.9 17.4A2 2 0 0 0 4.6 20.4h14.8a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0z",
   retry: "M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4.5v4h4",
@@ -399,7 +397,7 @@ export function StError({ message, onRetry }: { message: string; onRetry?: () =>
   );
 }
 
-/** One broken Lamo Stories page never blanks the studio: a friendly card, Try again, the dashboard. */
+/** One broken Clips Funded page never blanks the studio: a friendly card, Try again, the dashboard. */
 export class StBoundary extends Component<{ resetKey: string; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError(): { failed: boolean } {
@@ -439,71 +437,12 @@ export class StBoundary extends Component<{ resetKey: string; children: ReactNod
 
 // ---------- A success: a burst of stars, and the cheer ----------
 
-/** The burst in the warm palette: amber, the orange accent, cream, coral and mint. */
-const STAR_COLOURS = ["#FFB766", "#FF8A3D", "#FFF3E4", "#FF7F6A", "#FFD9A8", "#6FD9A4"];
+export { starBurst };
 
 /** A short star burst from a point (a Connect that worked, a saved setting), with the success cheer on a tap. */
 export function celebrate(origin?: { x: number; y: number }, cheer = true): void {
   if (cheer) storiesSound("success");
   starBurst(origin);
-}
-
-/**
- * Lamo Stories' confetti: `amount` stars from a point (the middle of the page's top third without one). It follows
- * Lamo Stories' own calm-motion switch (never Clip Factory's once it has its own), and draws nothing while Clip
- * Factory is on screen (a page kept behind it never celebrates over Clip Factory).
- */
-export function starBurst(origin?: { x: number; y: number }, amount = 46): void {
-  if (storiesBehind() || storiesReduceMotion() || typeof document === "undefined") return;
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  canvas.className = "confetti st-burst";
-  canvas.setAttribute("aria-hidden", "true");
-  document.body.appendChild(canvas);
-  ctx.scale(dpr, dpr);
-  const ox = origin?.x ?? W / 2;
-  const oy = origin?.y ?? H / 3;
-  const count = Math.max(1, Math.round(amount));
-  const stars = Array.from({ length: count }, (_, i) => {
-    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.3;
-    const speed = 3 + Math.random() * 6;
-    return { x: ox, y: oy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2, r: 4 + Math.random() * 5, spin: Math.random() * Math.PI, color: STAR_COLOURS[i % STAR_COLOURS.length]! };
-  });
-  const start = performance.now();
-  const LIFE = 1300;
-  const drawStar = (x: number, y: number, r: number, rot: number) => {
-    ctx.beginPath();
-    for (let k = 0; k < 10; k++) {
-      const rad = k % 2 === 0 ? r : r * 0.45;
-      const a = rot + (k * Math.PI) / 5;
-      ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
-    }
-    ctx.closePath();
-    ctx.fill();
-  };
-  const tick = (now: number) => {
-    const t = now - start;
-    ctx.clearRect(0, 0, W, H);
-    // Worked out from the time alone (the closed form of the 60 Hz steps it was tuned at), so the burst is the same on
-    // a 120 Hz screen and never slows down when a frame is dropped.
-    const n = Math.max(0, t / (1000 / 60));
-    for (const s of stars) {
-      const x = s.x + (s.vx * 0.985 * (1 - 0.985 ** n)) / (1 - 0.985);
-      const y = s.y + s.vy * n + (0.16 * n * (n + 1)) / 2;
-      ctx.globalAlpha = Math.max(0, 1 - t / LIFE);
-      ctx.fillStyle = s.color;
-      drawStar(x, y, s.r, s.spin + 0.08 * n);
-    }
-    if (t < LIFE) requestAnimationFrame(tick);
-    else canvas.remove();
-  };
-  requestAnimationFrame(tick);
 }
 
 export function centerOf(el: Element | null | undefined): { x: number; y: number } | undefined {
@@ -612,17 +551,17 @@ onForget(forgetDashboards);
 
 /**
  * The Social accounts page as Needs you sentences name it ("Clips Funded › Social accounts", or just "Social
- * accounts"). A sentence stored before a rename still says "Funded Clips › Social accounts", "Clip Factory Stories ›
- * Social accounts" or "Lamo Stories › Social accounts" and reads the same way.
+ * accounts"). A sentence stored before a rename still says "Clips Funded › Social accounts", "Clips Funded ›
+ * Social accounts" or "Clips Funded › Social accounts" and reads the same way.
  */
 const SOCIAL_PAGE = String.raw`(?:(?:(?:Clip(?: Factory)?|Lamo) Stories|Funded Clips|Clips Funded)\s*›\s*)?Social accounts`;
 
 /**
  * A Needs you sentence shown on the Social accounts page it sends the owner to, without the trip (§45.36 E17), in the
- * card's own button words: "… needs connecting again. Open Lamo Stories › Social accounts, then tap Try again." reads
+ * card's own button words: "… needs connecting again. Open Clips Funded › Social accounts, then tap Try again." reads
  * "… needs connecting again. Tap Connect again below. Then tap Try again on the video." (this page has no Try again:
  * that one is on the video); "Open Social accounts and tap Connect" reads "Tap Connect again below"; "Pick another in
- * Lamo Stories › Social accounts" reads "Pick another below". Anything else stays as the server said it.
+ * Clips Funded › Social accounts" reads "Pick another below". Anything else stays as the server said it.
  */
 export function socialHere(sentence: string): string {
   const here = sentence
@@ -714,7 +653,7 @@ function targetOn(item: StoriesDashboard["needsYou"][number]): HTMLElement | nul
 }
 
 /**
- * On every Lamo Stories page: the first thing that needs the owner, with its sentence and the way there. `here` is the
+ * On every Clips Funded page: the first thing that needs the owner, with its sentence and the way there. `here` is the
  * page on screen: on the page the item points to, the sentence does not send him there again, and Show me brings the
  * card to fix into view instead of opening the same page (§45.36 E17).
  */
@@ -837,6 +776,12 @@ export function refreshOnboarding(ws: string): Promise<Onboarding | null> {
   })();
   onboardFlight.set(ws, run);
   return run;
+}
+
+/** After a change the dashboard and the setup both show (an account connected or removed): both read again, quietly. */
+export function afterChange(ws: string): void {
+  void refreshDashboard(ws).catch(() => undefined);
+  void refreshOnboarding(ws).catch(() => undefined);
 }
 
 /** Puts the server's answer straight in (a PATCH answers with the whole onboarding). */

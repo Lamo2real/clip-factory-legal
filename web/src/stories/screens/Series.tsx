@@ -8,7 +8,8 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
 import { useDrawIn } from "../../lib/drawIn.tsx";
-import { useLoad, usePoll } from "../../lib/hooks.ts";
+import { usePoll } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { navigate } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Character, Idea, Series, Story } from "../api/types.ts";
@@ -80,7 +81,7 @@ function EmptyFolder() {
 // ---------- The folders ----------
 
 function Home({ ws }: { ws: string }) {
-  const list = useLoad(() => storiesApi().listSeries(ws), ws, "st-series");
+  const list = useStoriesLoad(() => storiesApi().listSeries(ws), ws, "st-series");
   const [making, setMaking] = useState(false);
   // The folders lift in, in order, when the list first shows (sd-series.css, draw.css).
   const arriving = useArrival(!!list.data);
@@ -142,7 +143,7 @@ function Home({ ws }: { ws: string }) {
 }
 
 function NewSeriesSheet({ ws, onClose, onMade }: { ws: string; onClose: () => void; onMade: (s: Series) => void }) {
-  const chars = useLoad(() => storiesApi().listCharacters(ws), ws, "st-series-chars");
+  const chars = useStoriesLoad(() => storiesApi().listCharacters(ws), ws, "st-series-chars");
   const [name, setName] = useState("");
   const [line, setLine] = useState("");
   const [cast, setCast] = useState<string[]>([]);
@@ -206,10 +207,10 @@ function NewSeriesSheet({ ws, onClose, onMade }: { ws: string; onClose: () => vo
 function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
   const toast = useToast();
   const active = useAppActive();
-  const series = useLoad(() => storiesApi().getSeries(ws, seriesId), `${ws}/${seriesId}`, "st-series-one");
-  const chars = useLoad(() => storiesApi().listCharacters(ws), ws, "st-series-chars");
-  const ideas = useLoad(() => storiesApi().listIdeas(ws, "saved"), ws, "st-series-ideas");
-  const stories = useLoad(() => storiesApi().listStories(ws, { seriesId, limit: 50 }), `${ws}/${seriesId}`, "st-series-stories");
+  const series = useStoriesLoad(() => storiesApi().getSeries(ws, seriesId), `${ws}/${seriesId}`, "st-series-one");
+  const chars = useStoriesLoad(() => storiesApi().listCharacters(ws), ws, "st-series-chars");
+  const ideas = useStoriesLoad(() => storiesApi().listIdeas(ws, "saved"), ws, "st-series-ideas");
+  const stories = useStoriesLoad(() => storiesApi().listStories(ws, { seriesId, limit: 50 }), `${ws}/${seriesId}`, "st-series-stories");
   const [sheet, setSheet] = useState<"none" | "menu" | "rename" | "cover" | "cast" | "delete">("none");
   const s = series.data;
   const writing = !!s?.recap && s.recap.status !== "failed";
@@ -481,7 +482,7 @@ function StorySoFar({ ws, series: s, onSaved, onRecap }: { ws: string; series: S
 
 /** Who is in the series (the main character first, at most one car): a new episode starts with them. */
 function CastSheet({ ws, series: s, onClose, onSaved }: { ws: string; series: Series; onClose: () => void; onSaved: (s: Series) => void }) {
-  const chars = useLoad(() => storiesApi().listCharacters(ws), ws, "st-series-chars");
+  const chars = useStoriesLoad(() => storiesApi().listCharacters(ws), ws, "st-series-chars");
   const [cast, setCast] = useState<string[]>(s.castIds);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

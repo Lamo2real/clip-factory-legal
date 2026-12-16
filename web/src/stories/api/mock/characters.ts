@@ -1,4 +1,4 @@
-// Lamo Stories mock: the characters part (docs/CONTRACTS.md §45.8, §45.16.8). Builder G.
+// Clips Funded mock: the characters part (docs/CONTRACTS.md §45.8, §45.16.8). Builder G.
 // Saved rigs with their faces, moves and sounds; edits carry a version (409 when it is stale); delete refuses while a
 // story with the character is being made; reference pictures go through a pretend presigned PUT (mock:// URLs, which
 // web/src/api/upload.ts plays out with progress); a portrait only when AI pictures are on in Settings; and "Design

@@ -1,16 +1,16 @@
-// Lamo Stories › Settings › Storage and production (docs/CONTRACTS.md §45.29, §45.34; request 2 §6F "Media storage.
+// Clips Funded › Settings › Storage and production (docs/CONTRACTS.md §45.29, §45.34; request 2 §6F "Media storage.
 // Reference-video storage. Output formats. Production settings. Rendering configuration. Asset retention." and §9):
-// where Lamo Stories keeps its files (its own folder in Clip Factory's media storage, apart from Clip Factory's) and
+// where Clips Funded keeps its files (its own folder in Clip Factory's media storage, apart from Clip Factory's) and
 // the space each kind uses (videos, scenes and storyboards, sounds, reference videos, skills; from its ASSET# and
 // REFVID# sizes), the finished file (MP4, H.264 and AAC, +faststart, always; WebM and MOV besides it if the owner
 // wants), captions burned into the picture or not (only the caption words are left out; the bubbles and the safety
 // end card always stay), how many scenes are drawn at a time (1 to 3), how long reference videos, chat pictures and
 // old versions are kept, Clean up now (applies those choices at once), how YouTube posts are filed (§45.16.7), and
-// this device's own sounds and motion for Lamo Stories (cf.stories.prefs, apart from Clip Factory's).
+// this device's own sounds and motion for Clips Funded (cf.stories.prefs, apart from Clip Factory's).
 import { useEffect, useState } from "react";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { SoundEngine } from "../../lib/sound.ts";
 import { CLICK_SOUNDS, ERROR_SOUNDS } from "../../lib/soundCatalog.ts";
 import { storiesApi } from "../api/client.ts";
@@ -200,9 +200,9 @@ function hear(kind: "tap" | "deny", id: number, target: EventTarget | null): voi
 }
 
 /**
- * Settings › Storage and production › Sounds and motion (§45.34, §45.38): this device's own choices for Lamo Stories,
- * read with the same readers Lamo Stories' sounds and motion use (stories/prefs.ts), so the card shows what really
- * applies. Unset, each is Lamo Stories' own usual choice; Clip Factory's settings never change them.
+ * Settings › Storage and production › Sounds and motion (§45.34, §45.38): this device's own choices for Clips Funded,
+ * read with the same readers Clips Funded's sounds and motion use (stories/prefs.ts), so the card shows what really
+ * applies. Unset, each is Clips Funded's own usual choice; Clip Factory's settings never change them.
  */
 function SoundsAndMotion() {
   useStoriesDevicePrefs();
@@ -286,7 +286,7 @@ function SoundsAndMotion() {
 
 export function StorageSection({ ws }: { ws: string }) {
   const { workspace, config: c, save, saved: savedCount, busy } = useWorkspaceConfig(ws);
-  const storage = useLoad(() => storiesApi().storage(ws), ws, "st-settings-storage");
+  const storage = useStoriesLoad(() => storiesApi().storage(ws), ws, "st-settings-storage");
   const { saved, flash } = useSaved();
   useEffect(() => {
     if (savedCount) flash();

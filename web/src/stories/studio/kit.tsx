@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { createPortal } from "react-dom";
 import { Glide } from "../../components/Glide.tsx";
 import { trapTab } from "../../components/Sheet.tsx";
-import { centerOf, starBurst } from "../ui.tsx";
+import { centerOf, starBurst, StIcon } from "../ui.tsx";
 import { storiesSound } from "../prefs.ts";
 import { Stepper } from "../glass/index.ts";
 import type { HearState } from "./samples.ts";
@@ -439,7 +439,7 @@ export function Chip({
       }}
     >
       <span className="st-s-chipbtn__tick" aria-hidden="true">
-        {on ? "✓" : "+"}
+        {on ? <StIcon name="check" size={14} /> : <StIcon name="plus" size={14} />}
       </span>
       {children}
     </button>
@@ -507,7 +507,7 @@ export function Notice({ tone = "info", children, action }: { tone?: "info" | "b
   );
 }
 
-/** Where a sheet is drawn: inside the Lamo Stories shell (its tokens and look), else on the page. */
+/** Where a sheet is drawn: inside the Clips Funded shell (its tokens and look), else on the page. */
 function sheetHost(): HTMLElement {
   return (document.querySelector(".stories-app") as HTMLElement | null) ?? document.body;
 }
@@ -612,7 +612,7 @@ export function TechDetails({ children, className = "", label = "Technical detai
   );
 }
 
-/** A celebration: Lamo Stories' confetti from the button and the success cheer (it answers the owner's own tap). */
+/** A celebration: Clips Funded's confetti from the button and the success cheer (it answers the owner's own tap). */
 export function celebrate(from?: Element | null, amount = 110): void {
   starBurst(centerOf(from ?? null), amount);
   storiesSound("success");

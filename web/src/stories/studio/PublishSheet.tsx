@@ -1,4 +1,4 @@
-// Post it (docs/CONTRACTS.md §45.14, §45.16.6, §17.8): the publish sheet of an approved Lamo Stories video. It lists
+// Post it (docs/CONTRACTS.md §45.14, §45.16.6, §17.8): the publish sheet of an approved Clips Funded video. It lists
 // ONLY this workspace's connected social accounts, each with its name; nothing is chosen until the owner taps it (there
 // is no default account). "Use my settings" applies the owner's preset in one tap (everyone can see it, comments, duets
 // and stitches on, never made for kids); More details opens every option. TikTok follows its rules: who can see it is
@@ -7,10 +7,10 @@
 // accounts. Each chosen place shows the exact account the video goes to (name, handle and id) with Check now
 // (a live check with the platform, §45.16.7); Upload checks every chosen account that was not checked in the sheet and
 // stops, saying what changed, when one is no longer connected or is now a different account. When the API answers 409
-// naming an account (it changed, or Lamo Stories cannot tell this TikTok from Clip Factory's own; `error.account`,
+// naming an account (it changed, or Clips Funded cannot tell this TikTok from Clip Factory's own; `error.account`,
 // §45.34), the sheet asks "Post to {name}?" with the account shown and, on Yes, sends the same request again with
 // `confirmAccount` for that place. After Upload, the sheet shows each publishing job's status, its sentence and Try
-// again, and "Posted!" gets Lamo Stories' star burst and success cheer, as Approve does (§45.36 E11). Account ids sit
+// again, and "Posted!" gets Clips Funded's star burst and success cheer, as Approve does (§45.36 E11). Account ids sit
 // behind "Technical details" (§45.36 E14); an account problem offers "Open Social accounts" (§45.36 E9); the other
 // app is always "Clip Factory" (§45.36 E13). Upload is the sheet's one main button: tapped before a place is picked, it
 // says which place to tap (by the buttons) and points at the places; "Use my settings" picks the place too when only
@@ -48,10 +48,11 @@ import { MAC_TIKTOK_OPTIONS, macSetUp } from "./macRow.ts";
 import * as MW from "./macWords.ts";
 import { MAC_CARD_HREF, PostRow, SocialAccountsLink, waitingLine, type PostMacProps } from "./PostsPanel.tsx";
 import { accountOf, accountProblem, accountShown, ago, PLATFORM_LABEL, say, thisAccount } from "./words.ts";
+import { StIcon } from "../ui.tsx";
 
 type YouTubeOptions = { privacy: "public" | "unlisted" | "private"; category: string; notifySubscribers: boolean };
 
-/** The owner's own post settings for Lamo Stories (his standing preferences; Clip Factory's preset never applies). */
+/** The owner's own post settings for Clips Funded (his standing preferences; Clip Factory's preset never applies). */
 export const MY_TIKTOK = { privacy: "PUBLIC_TO_EVERYONE", comments: true, duet: true, stitch: true };
 
 export const YOUTUBE_CATEGORIES: { id: StoriesConfig["youtubeCategory"]; label: string }[] = [
@@ -97,7 +98,7 @@ export function checkProblem(before: SocialAccount, after: SocialAccount): strin
     return `Clips Funded's ${place} ${state}. Fix it in Social accounts, or leave ${place} out.`;
   }
   if (before.externalAccountId && after.externalAccountId !== before.externalAccountId) {
-    // By its place first, so it reads right when the account is itself called Lamo Stories (§45.36 E13).
+    // By its place first, so it reads right when the account is itself called Clips Funded (§45.36 E13).
     const who = [after.accountName, after.handle].filter(Boolean).join(", ");
     return `Clips Funded's ${place} is now a different account: ${thisAccount(after.platform, who)}. Look at it below, then tap Upload again.`;
   }
@@ -118,7 +119,7 @@ export function placeOf(message: string, account: ErrorAccount, chosen: Platform
 
 /**
  * The account a post would go to, shown before the owner says yes (name and handle, §45.34; the id behind "Technical
- * details", §45.36 E14). Named by its place first, so it reads right when the account is itself "Lamo Stories".
+ * details", §45.36 E14). Named by its place first, so it reads right when the account is itself "Clips Funded".
  */
 export function AccountCard({ platform, account }: { platform: Platform; account: ErrorAccount }) {
   return (
@@ -130,8 +131,8 @@ export function AccountCard({ platform, account }: { platform: Platform; account
 }
 
 /**
- * "Goes to this TikTok account: Lamo Stories (@lamo.stories)": by its place first, so it reads right when the account
- * is itself called Lamo Stories (§45.36 E13); one with no name or handle is "the connected TikTok account", its id
+ * "Goes to this TikTok account: Clips Funded (@lamo.stories)": by its place first, so it reads right when the account
+ * is itself called Clips Funded (§45.36 E13); one with no name or handle is "the connected TikTok account", its id
  * only behind Technical details (§45.36 E14).
  */
 function DestWho({ platform, account }: { platform: Platform; account: Pick<ErrorAccount, "accountName" | "handle"> }) {
@@ -159,7 +160,7 @@ export function AccountId({ id }: { id: string | null | undefined }) {
   );
 }
 
-/** "Post to this TikTok account (Lamo Stories)?": the question before posting to an account the API named (§45.36 E13). */
+/** "Post to this TikTok account (Clips Funded)?": the question before posting to an account the API named (§45.36 E13). */
 export function postToTitle(platform: Platform, account: ErrorAccount): string {
   return `Post to ${thisAccount(platform, account.accountName || account.handle)}?`;
 }
@@ -234,6 +235,8 @@ export function PublishSheet({
   const [creatorProblem, setCreatorProblem] = useState<string | null>(null);
   const [asked, setAsked] = useState(0);
   const [mine, setMine] = useState(false);
+  const mineRef = useRef(mine);
+  mineRef.current = mine;
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [sentIds, setSentIds] = useState<string[] | null>(null);
@@ -289,15 +292,14 @@ export function PublishSheet({
       .then((c) => {
         if (!live) return;
         setCreator(c);
-        // "Use my settings" was tapped before TikTok's choices arrived: they are the owner's tap too.
-        if (mine) setTt((now) => myTikTokChoices(MY_TIKTOK, asClips(c), now));
+        // "Use my settings" was tapped before TikTok's choices arrived: they are the owner's tap too. Read when they
+        // arrive (the ref), not when the ask started.
+        if (mineRef.current) setTt((now) => myTikTokChoices(MY_TIKTOK, asClips(c), now));
       })
       .catch((e) => live && setCreatorProblem(say(e)));
     return () => {
       live = false;
     };
-    // `mine` is read once when the choices arrive.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tiktokOn, ws, asked]);
 
   function toggle(p: Platform) {
@@ -306,7 +308,7 @@ export function PublishSheet({
     setChosen((c) => (c.includes(p) ? c.filter((x) => x !== p) : [...c, p]));
   }
 
-  /** Asks the platform which account Lamo Stories' connection is now; returns the problem, or null when it is the same. */
+  /** Asks the platform which account Clips Funded's connection is now; returns the problem, or null when it is the same. */
   async function check(p: Platform): Promise<string | null> {
     const before = byPlatform.get(p);
     if (!before) return `${PLATFORM_LABEL[p]} is not connected.`;
@@ -470,7 +472,7 @@ export function PublishSheet({
                         {a.handle ? <span className="st-s-place__handle">{a.handle}</span> : null}
                       </span>
                       <span className="st-s-place__tick" aria-hidden="true">
-                        {on ? "✓" : "+"}
+                        {on ? <StIcon name="check" size={14} /> : <StIcon name="plus" size={14} />}
                       </span>
                     </button>
                     {on ? (
@@ -517,7 +519,14 @@ export function PublishSheet({
             <div className="st-s-presets">
               {/* Upload is the one main button: this one is plain. */}
               <button type="button" className="st-btn" onClick={useMine}>
-                {mine ? "✓ Using my settings" : "Use my settings"}
+                {mine ? (
+                  <>
+                    <StIcon name="check" size={18} />
+                    Using my settings
+                  </>
+                ) : (
+                  "Use my settings"
+                )}
               </button>
               <button type="button" className="st-btn" aria-expanded={more} aria-controls={`${id}-more`} onClick={() => setMore((m) => !m)}>
                 {more ? "Fewer details" : "More details"}
@@ -706,7 +715,7 @@ function SentSheet({ sent, onClose, onRetry, mac }: { sent: PublishingJob[]; onC
   useEffect(() => {
     const up = sent.filter((j) => j.publishingStatus === "posted" && claimPostCheer(j.publishingJobId));
     if (!up.length) return;
-    // The same as Approve: Lamo Stories' own star burst from the sheet's title, and the success cheer.
+    // The same as Approve: Clips Funded's own star burst from the sheet's title, and the success cheer.
     celebrate(document.querySelector(".st-s-posted-sheet .st-s-sheet__title"), 150);
     // Then the POSTED stamp beside the tick, once every place is up (§101 S7, S15; never over Done).
     if (sent.every((j) => j.publishingStatus === "posted")) setStamp((n) => n + 1);

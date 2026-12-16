@@ -618,6 +618,7 @@
 .tree-card__icon,
 .branch-card__icon {
   flex: none;
+  align-self: flex-start;
   color: var(--ink);
 }
 .tree-card__text,
@@ -649,7 +650,7 @@
 .tree-card__count {
   margin-top: var(--s7);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 400;
   color: var(--ink);
   text-wrap: balance;
 }

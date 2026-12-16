@@ -1,7 +1,7 @@
 // A character's reference pictures (docs/CONTRACTS.md §45.8, §45.5): up to 8 pictures of the look the owner is aiming
 // for, kept with the character and shown next to the rig (they never change the rig). Each goes straight to storage
 // with a presigned PUT and a progress bar; the server then checks its size and type. Also the AI picture button,
-// shown only when AI pictures are on in Lamo Stories › Settings › Video › Picture maker (§45.34). A picture dropped on
+// shown only when AI pictures are on in Clips Funded › Settings › Video › Picture maker (§45.34). A picture dropped on
 // the section is sent like a picked one (§45.40); while it is full or sending, a drop says why. A vehicle's pictures
 // come in two strips, Outside and Inside, and each keeps its side (§45.47). The AI picture has Remove (§62): after a
 // "Remove the AI picture?" sheet the character has none, until a new one is made.

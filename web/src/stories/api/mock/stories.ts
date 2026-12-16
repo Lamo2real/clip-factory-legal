@@ -1,4 +1,4 @@
-// Lamo Stories mock: the stories part (docs/CONTRACTS.md §45.9, §45.16.8). Builder G.
+// Clips Funded mock: the stories part (docs/CONTRACTS.md §45.9, §45.16.8). Builder G.
 // Stories in every status, a practice "writer" that makes real engine scripts (they pass validateScript), and
 // production jobs that walk their `configuration.run` steps in about 10 seconds (knobs: jobSeconds, failStep,
 // safetyProblems, deniedModels on window.__cfStoriesMock.store.knobs). The status table, the stale rules and the

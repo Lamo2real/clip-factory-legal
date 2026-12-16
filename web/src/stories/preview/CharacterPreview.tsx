@@ -26,7 +26,7 @@ export function CharacterPreview({ look, movementStyle, expression = "neutral", 
   const ref = useRef<HTMLCanvasElement | null>(null);
   const shared = useArt();
   const style = art ?? shared;
-  // Lamo Stories kept hidden behind Clip Factory: no painting at all (the last frame stays), again once it is back.
+  // Clips Funded kept hidden behind Clip Factory: no painting at all (the last frame stays), again once it is back.
   const active = useAppActive();
   useEffect(() => {
     const canvas = ref.current;

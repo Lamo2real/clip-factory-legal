@@ -3976,3 +3976,28 @@ likes, comments and shares; views are their own two choices.
   brand and the switch's toggle differ by colour only (bone and green against cream and espresso); a ready "F"
   version sits in `web/brand/clips-funded/` if the owner wants the letters apart. Changing the logo now means editing
   a master SVG and running `npm run icons` (and copying a new desktop set by hand).
+
+## ADR-171 The phone tab bar shows icons only
+
+- **Context.** §100.3 gave every tab its word (the kid-proof rule "every icon has a word"). On the owner's iPhone the
+  words and the 52 × 54 lens fought: the lens covered part of a word, and the bar read as clutter. The owner:
+  "I want you to remove the text on the navigation bar completely."
+- **Decision.** The phone tab bar and Ask's circle beside it show icons alone (§103 P2). Each tab keeps its name as
+  its accessible name; the lens is the tab's own 48 px circle.
+- **Why not shorter words.** Any word under a 24 px icon in a 60 px cell crowds the lens; the owner asked for none.
+  **Why it stays kid-proof.** Five familiar icons, one lit at a time, every tap 48 px; More opens a menu with words.
+- **Consequences.** The bar is 56 tall instead of 62; page room, Ask's circle and the specs follow. The sidebar and
+  the rail keep their words.
+
+## ADR-172 A page change lights the menu first and draws the page after
+
+- **Context.** A tap on the sidebar re-rendered the whole new page, its glass lens maps and an `inert` on the old page
+  in the same task as the menu's highlight, and the highlight's slide only starts two frames after its commit, so it
+  began 100 to 300 ms after the tap in WebKit (more on a slow machine). The owner: "it's just too laggy".
+- **Decision.** The shell keeps the page it draws apart from the page the address names: the menu and the tab bar
+  follow the address at once, and the page follows two frames later in a `startTransition` (§103.1 P9). The jump to the
+  top waits for the new page; taps on the old page are held by a click handler instead of `inert`.
+- **Why not `useDeferredValue`.** It draws the new page right after the menu's commit, on the very frames the slide
+  starts on; waiting two frames lets the slide start on the compositor first.
+- **Consequences.** A page change shows its new page about two frames (about 33 ms) later than before, the old page
+  staying in place meanwhile; the highlight starts moving at once.

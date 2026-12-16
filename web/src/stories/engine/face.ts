@@ -1,4 +1,4 @@
-// Lamo Stories engine: faces. Every Expression is a set of eye, brow and mouth choices plus a few extras (sweat drops,
+// Clips Funded engine: faces. Every Expression is a set of eye, brow and mouth choices plus a few extras (sweat drops,
 // dizzy stars, an angry mark), so a face reads clearly on a phone. Blinks are seeded per character.
 
 import { cel, grade, inkPx, lineUnits, ND, nightDrive } from "./art.ts";

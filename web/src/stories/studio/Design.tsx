@@ -1,6 +1,6 @@
 // "Design with AI" on the Characters page (docs/CONTRACTS.md §45.5, §45.8, §45.26): the owner says what a character is
 // like, adds a picture (sent straight to storage with a presigned PUT, kept as a design picture the Library never
-// lists, or one of the character's own pictures), or both; Lamo Stories' character agent suggests the whole rig, the
+// lists, or one of the character's own pictures), or both; Clips Funded's character agent suggests the whole rig, the
 // faces, the moves and the sounds. Nothing is saved until the owner taps Save. On a saved character's page it
 // redesigns that character (`characterId`, §45.34): the agent keeps its name and changes only what the owner asks, and
 // the page shows which parts changed (RedesignCompare) before "Use this" puts the new version in the editor. A picture

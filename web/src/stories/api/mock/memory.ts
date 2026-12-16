@@ -1,6 +1,6 @@
-// Lamo Stories mock: the memory part (docs/CONTRACTS.md §45.16.8, §45.27). Builder F2.
+// Clips Funded mock: the memory part (docs/CONTRACTS.md §45.16.8, §45.27). Builder F2.
 // What the creative director remembers (saved from the chat with `remember`) and what the owner added himself,
-// newest first; the owner adds, edits and deletes them in Lamo Stories › Settings › Memory. Clip Factory never sees it.
+// newest first; the owner adds, edits and deletes them in Clips Funded › Settings › Memory. Clip Factory never sees it.
 import { ApiError } from "../../../api/errors.ts";
 import type { MemoryItem, StoriesApi } from "../types.ts";
 import { guardStories } from "./ai.ts";

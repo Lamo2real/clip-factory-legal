@@ -139,10 +139,11 @@ export function patchLoaded<T>(cache: string, fn: (prev: T) => T): void {
 }
 
 /**
- * Loads once on mount (and when `key` changes). Errors become a sentence for the screen to show. With `cache`, the
+ * Loads once on mount (and when `key` changes). Errors become a sentence for the screen to show, by `message` (Clip
+ * Factory's words by default; Clips Funded passes its own, so its screens never name the other app). With `cache`, the
  * last result for the same name and key shows at once while the load runs again.
  */
-export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: string): Loaded<T> {
+export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: string, message: (e: unknown) => string = friendlyMessage): Loaded<T> {
   const slot = cache === undefined ? null : `${cache}\u0000${key}`;
   const slotRef = useRef(slot);
   slotRef.current = slot;
@@ -167,6 +168,8 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   const [loading, setLoading] = useState(true);
   const loadRef = useRef(load);
   loadRef.current = load;
+  const messageRef = useRef(message);
+  messageRef.current = message;
   const seq = useRef(0);
   /** The first load for this mount and key may take a call already on its way (§73); every later one asks anew. */
   const mayJoin = useRef(true);
@@ -191,7 +194,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
       }
     } catch (e) {
       if (mine === seq.current) {
-        setError(friendlyMessage(e));
+        setError(messageRef.current(e));
         setMissing(e instanceof ApiError && e.code === "not_found");
       }
     } finally {

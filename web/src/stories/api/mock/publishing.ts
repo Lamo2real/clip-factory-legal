@@ -1,13 +1,13 @@
-// Lamo Stories mock: the publishing part (docs/CONTRACTS.md §45.14, §45.16.8). The seed has a publishing job in every
+// Clips Funded mock: the publishing part (docs/CONTRACTS.md §45.14, §45.16.8). The seed has a publishing job in every
 // status (queued, publishing, posted with numbers, failed, needs_attention) on the stories that are approved or
 // published. Publish and Try again check the destination like validate_destination: only this workspace's connected
 // account, never a default; anything else stops the job with needs_attention and a plain sentence. Each job carries
-// the exact account (accountName, handle, externalAccountId). As in the API (§45.34), a TikTok Lamo Stories cannot tell
+// the exact account (accountName, handle, externalAccountId). As in the API (§45.34), a TikTok Clips Funded cannot tell
 // from Clip Factory's own (reason clips_unknown, or the knob tiktokUnsure) answers 409 naming the account until the owner
 // sends confirmAccount for it (asked once per identity), and Try again on a post whose account changed answers 409
 // naming the new account until confirmAccount matches it. The 409 carries `account` on its ApiError, like the client.
 // The sentences call the other app "Clip Factory" and name an account by its place first ("this TikTok account (Lamo
-// Stories)"), so they read right when the account is itself called Lamo Stories; a question says "Tap Yes", as its
+// Stories)"), so they read right when the account is itself called Clips Funded; a question says "Tap Yes", as its
 // button does (§45.36 E13). On Clip Factory's shared developer app, Clip Factory's posts always go first (§45.37 G6):
 // with no room left (knob `clipsFirst`) a post waits in its queue with `waitingUntil` (the window's reset) and the API's
 // line `waiting` (publish.public_job), and goes out by itself after it. Clip Factory's own account is refused before every post, also when Clip Factory connected it later.
@@ -85,7 +85,7 @@ export function afterSeed(store: MockStore): void {
   }
 }
 
-/** "This TikTok account (Lamo Stories)": an account by its place first (§45.36 E13). */
+/** "This TikTok account (Clips Funded)": an account by its place first (§45.36 E13). */
 function thisAccount(platform: Platform, name: string | null | undefined): string {
   return `this ${PLATFORM_NAME[platform]} account${name ? ` (${name})` : ""}`;
 }
@@ -204,7 +204,7 @@ function run(store: MockStore, id: string): void {
 
 const copy = <T>(v: T): T => structuredClone(v);
 
-/** The TikTok identities the owner said are Lamo Stories' own (SOCIAL#tiktok.notClipsConfirmed). */
+/** The TikTok identities the owner said are Clips Funded's own (SOCIAL#tiktok.notClipsConfirmed). */
 const confirmed = new WeakMap<MockStore, Set<string>>();
 function confirmedOf(store: MockStore): Set<string> {
   let c = confirmed.get(store);
@@ -215,13 +215,13 @@ function confirmedOf(store: MockStore): Set<string> {
   return c;
 }
 
-/** A 409 that names the account, as Lamo Stories' client hands it to the screens (`error.account`). */
+/** A 409 that names the account, as Clips Funded's client hands it to the screens (`error.account`). */
 function accountConflict(message: string, a: SocialAccount): ApiError {
   const account: ErrorAccount = { externalAccountId: a.externalAccountId ?? "", accountName: a.accountName, handle: a.handle };
   return Object.assign(new ApiError(409, "conflict", message), { account });
 }
 
-/** Rule 5's TikTok case: Lamo Stories cannot tell this account from Clip Factory's own until the owner says it once. */
+/** Rule 5's TikTok case: Clips Funded cannot tell this account from Clip Factory's own until the owner says it once. */
 function unsure(store: MockStore, a: SocialAccount | undefined, confirm: string | undefined): ApiError | null {
   if (!a || a.platform !== "tiktok" || a.connectionStatus !== "connected" || !a.externalAccountId) return null;
   if (a.reason !== "clips_unknown" && store.knobs.tiktokUnsure !== true) return null;

@@ -1,8 +1,8 @@
-// Lamo Stories mock: the social part (docs/CONTRACTS.md §45.13, §45.16.8). The seed has an account in every
+// Clips Funded mock: the social part (docs/CONTRACTS.md §45.13, §45.16.8). The seed has an account in every
 // connection state (connected, choose_account with Lamo Clips' own Page among the choices, needs_reconnect,
 // same_as_clips, not_connected) and one with the Meta check's warning, next to Lamo Clips' own destinations (names
-// only). Connect lands straight back on Lamo Stories › Social accounts with a result, as the real callback does.
-// Each platform's developer app is the owner's choice (§45.30): Lamo Stories' own keys (always for Facebook and
+// only). Connect lands straight back on Clips Funded › Social accounts with a result, as the real callback does.
+// Each platform's developer app is the owner's choice (§45.30): Clips Funded's own keys (always for Facebook and
 // Instagram, one Meta app) or Clip Factory's on purpose (YouTube, TikTok, X); never a silent default.
 // §45.37 G8 (the owner's hard rule): an account is never shared with Clip Factory. It is Clip Factory's own when any
 // stable identity matches Clip Factory's account there (YouTube the channel id, Facebook the Page id, Instagram the
@@ -22,7 +22,7 @@ export const PLATFORM_NAME: Record<Platform, string> = { youtube: "YouTube", tik
 
 /**
  * §45.13.5 in plain words: what each platform allows for a second account, with Clip Factory's app shared. Clip
- * Factory's posts always go first (§45.37 G6): Lamo Stories uses only what is left of the app's quotas.
+ * Factory's posts always go first (§45.37 G6): Clips Funded uses only what is left of the app's quotas.
  */
 export const LIMITS: Record<Platform, string[]> = {
   youtube: [
@@ -54,7 +54,7 @@ export const LIMITS: Record<Platform, string[]> = {
   ],
 };
 
-/** The same rules with Lamo Stories' own developer app (§45.30): quotas, credits and reviews are its own. */
+/** The same rules with Clips Funded's own developer app (§45.30): quotas, credits and reviews are its own. */
 export const LIMITS_OWN: Record<Platform, string[]> = {
   youtube: [
     "One Google sign-in can hold several channels.",
@@ -189,7 +189,7 @@ function avatar(_name: string, bg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-/** No developer app picked yet (Facebook and Instagram can only ever pick Lamo Stories' own). */
+/** No developer app picked yet (Facebook and Instagram can only ever pick Clips Funded's own). */
 const NO_APP: SocialAccount["app"] = { choice: null, saved: false };
 
 /** The masked hints of §17.4: clientId first 6 + "…" + last 4, secrets "••••" + last 4, configId last 4. */
@@ -255,7 +255,7 @@ const META_WARNING = (p: Platform) => `Clip Factory may have lost ${PLATFORM_NAM
 
 /** A Meta app's keys as the seed saved them (the same app for Instagram and Facebook). */
 const SEED_META = { clientId: "1234567890123456", clientSecret: "0123456789abcdef0123456789abcdef", configId: "9876543210987654" };
-/** Clip Factory's app on purpose (§45.30): no keys of Lamo Stories' own. */
+/** Clip Factory's app on purpose (§45.30): no keys of Clips Funded's own. */
 const CLIPS_APP: SocialAccount["app"] = { choice: "clips", saved: true };
 const META_APP: SocialAccount["app"] = { choice: "own", saved: true, hints: hintsOf(SEED_META) };
 
@@ -328,7 +328,7 @@ function replace(store: MockStore, next: SocialAccount): SocialAccount {
   return structuredClone(next);
 }
 
-/** Where the pretend platform sends the owner back: Lamo Stories › Social accounts, like the real callback (§45.13.3). */
+/** Where the pretend platform sends the owner back: Clips Funded › Social accounts, like the real callback (§45.13.3). */
 const landing = (platform: Platform, result: string, ws: string) =>
   `/stories/connections?platform=${platform}&result=${encodeURIComponent(result)}&ws=${encodeURIComponent(ws)}`;
 
@@ -478,7 +478,7 @@ export function api(store: MockStore): Pick<StoriesApi, (typeof KEYS)[number]> {
       await delay(220);
       const a = account(store, ws, platform);
       if (a.app.choice !== "own") throw new ApiError(409, "conflict", "Clips Funded has no keys of its own here.");
-      // Disconnects first; only Lamo Stories' own keys go (Clip Factory's are never touched). The own Meta app is one
+      // Disconnects first; only Clips Funded's own keys go (Clip Factory's are never touched). The own Meta app is one
       // app: its keys go for Instagram and Facebook together.
       for (const each of appPlatforms(platform)) {
         const b = account(store, ws, each);
