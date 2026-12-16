@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Clips Funded iOS icon, full bleed</title>
+  <rect width="1024" height="1024" fill="#1C130E"/>
+  <g transform="translate(512 512) scale(1.2) translate(-512 -512)">
+    <path d="M386 224 L578 224 L578 320 L482 320 L482 452 L578 452 L578 548 L482 548 L482 800 L386 800 Z" fill="#FFF6EA"/>
+    <path d="M614 224 L710 224 L710 320 L614 320 Z" fill="#FF8A3D"/>
+  </g>
+</svg>

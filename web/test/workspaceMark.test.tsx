@@ -13,7 +13,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ClipMark } from "../src/components/ClipMark.tsx";
+import { ClipMark, MARK_FRAME, MARK_LIGHT, MarkGlyph } from "../src/components/ClipMark.tsx";
 import { ToastProvider } from "../src/components/Toasts.tsx";
 import { WorkspaceMark, WorkspaceWordmark } from "../src/components/WorkspaceMark.tsx";
 import { setStoriesApi } from "../src/stories/api/client.ts";
@@ -59,11 +59,27 @@ const hex = (c: string) => {
   return rgb ? `#${rgb.slice(1).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}` : c.toLowerCase();
 };
 
-/** Clip Factory's mark exactly as App.tsx always drew it. */
-const CLIPS_MARK = '<span class="brand__mark" aria-hidden="true">C<span class="brand__dot"></span></span>';
+/** The cut frame (CONTRACTS §102): its drawing, and Clip Factory's mark on its tile as App.tsx draws it. */
+const GLYPH = renderToStaticMarkup(<MarkGlyph />);
+const CLIPS_MARK = `<span class="brand__mark" aria-hidden="true">${GLYPH}</span>`;
+
+describe("the logo is the cut frame (§102)", () => {
+  it("is one frame and one light on the 12-unit grid of a 1024 tile, no text, no gradient", () => {
+    // stroke 96 (8 units), the frame 324 x 576 (9:16), its top arm one stroke past the stem, the light one stroke clear
+    expect(MARK_FRAME).toBe("M386 224H578V320H482V704H710V800H386Z");
+    expect(MARK_LIGHT).toBe("M614 224H710V320H614Z");
+    expect(GLYPH).toContain('viewBox="0 0 1024 1024"');
+    expect(GLYPH.match(/<path /g)).toHaveLength(2);
+    expect(GLYPH).not.toMatch(/Gradient|<text|filter/);
+    expect(renderToStaticMarkup(<ClipMark />).replace(/<[^>]+>/g, "")).toBe("");
+    // the frame takes the tile's colour, the light its own
+    expect(layout).toMatch(/\.mark-glyph__frame \{\s*fill: currentColor;/);
+    expect(layout).toMatch(/\.mark-glyph__light \{\s*fill: var\(--mark-light, var\(--vermilion\)\);/);
+  });
+});
 
 describe("the Clips Funded mark is Clip Factory's own mark", () => {
-  it("uses the shared markup: the same C and dot, only with ws-mark added", () => {
+  it("uses the shared markup: the same frame and light, only with ws-mark added", () => {
     expect(renderToStaticMarkup(<ClipMark />)).toBe(CLIPS_MARK);
     expect(renderToStaticMarkup(<WorkspaceMark />)).toBe(CLIPS_MARK.replace('class="brand__mark"', 'class="brand__mark ws-mark"'));
     // The start-up card's big breathing one is Clip Factory's boot mark, in Clips Funded's colours.
@@ -71,10 +87,10 @@ describe("the Clips Funded mark is Clip Factory's own mark", () => {
   });
 
   it("is coloured only by the four tokens, Clips Funded's own warm colours as fallbacks, and defines none of them", () => {
-    // the warm logo (the owner, 23 Nov): the cream tile, the espresso "C", the orange dot, the cream words
-    expect(rule(".ws-mark.brand__mark")).toContain("background: var(--ws-mark-tile, linear-gradient(150deg, #fff3e4, #f2dcc2))");
+    // the warm logo (the owner, 23 Nov): the flat cream tile, the espresso frame, the orange light, the cream words
+    expect(rule(".ws-mark.brand__mark")).toContain("background: var(--ws-mark-tile, #fff3e4)");
     expect(rule(".ws-mark.brand__mark")).toContain("color: var(--ws-mark-letter, #2a160b)");
-    expect(rule(".ws-mark > .brand__dot")).toContain("background: var(--ws-mark-dot, #ff8a3d)");
+    expect(rule(".ws-mark.brand__mark")).toContain("--mark-light: var(--ws-mark-dot, #ff8a3d)");
     expect(rule(".ws-wordmark.ws-wordmark")).toContain("color: var(--ws-wordmark, #fff6ea)");
     // every fallback, on every rule, is exactly the colour Clips Funded's own stylesheet sets (glass-tokens.css §13)
     const fallbacks = [...css.matchAll(/var\((--ws-(?:mark-tile|mark-letter|mark-dot|wordmark)), ((?:[^()]|\([^()]*(?:\([^()]*\)[^()]*)*\))+)\)/g)];
@@ -132,48 +148,36 @@ describe("where Clips Funded shows its logo", () => {
       expect(brand, where).not.toBeNull();
       expect(brand!.getAttribute("aria-label")).toBe("Clips Funded dashboard");
       const mark = brand!.querySelector(".brand__mark.ws-mark.st-brand__mark");
-      expect(mark?.textContent, where).toBe("C");
-      expect(mark?.querySelectorAll(".brand__dot")).toHaveLength(1);
+      expect(mark?.innerHTML, where).toBe(GLYPH);
       expect(brand!.querySelector(".ws-wordmark.st-brand__name")?.textContent).toBe("Clips Funded");
-      expect(brand!.querySelector("svg"), where).toBeNull();
+      expect(brand!.querySelectorAll("svg"), where).toHaveLength(1);
     }
     expect(host.textContent).not.toMatch(/Lamo Stories|Clip Factory Stories|Clip Stories|Funded Clips/);
   });
 
-  it("the round toggle that goes to Clips Funded shows the same mark; the one back to Clip Factory keeps Clip Factory's C", async () => {
+  it("the round toggle that goes to Clips Funded shows the same mark; the one back to Clip Factory keeps Clip Factory's colours", async () => {
     await act(async () => root.render(<><ToggleMark type="stories" size={24} /><ToggleMark type="clips" size={24} /></>));
     const [stories, clips] = Array.from(host.children) as HTMLElement[];
     expect(stories!.matches(".ws-mark.ws-mark--sized.ws-round__mark")).toBe(true);
-    expect(stories!.textContent).toBe("C");
-    expect(stories!.querySelectorAll(".ws-mark__dot")).toHaveLength(1);
+    expect(stories!.innerHTML).toBe(GLYPH);
     expect(stories!.style.getPropertyValue("--ws-mark-size")).toBe("21px");
     // Never Clip Factory's own brand classes: Clip Factory's top bar, where this toggle sits, keeps one brand mark.
-    expect(stories!.matches(".brand__mark") || stories!.querySelector(".brand__dot") !== null).toBe(false);
-    expect(only(".ws-mark.ws-mark--sized")).toContain("background: var(--ws-mark-tile, linear-gradient(150deg, #fff3e4, #f2dcc2))");
+    expect(stories!.matches(".brand__mark")).toBe(false);
+    expect(only(".ws-mark.ws-mark--sized")).toContain("background: var(--ws-mark-tile, #fff3e4)");
     expect(only(".ws-mark.ws-mark--sized")).toContain("color: var(--ws-mark-letter, #2a160b)");
-    expect(only(".ws-mark.ws-mark--sized > .ws-mark__dot")).toContain("background: var(--ws-mark-dot, #ff8a3d)");
-    // The way back to Clip Factory: Clip Factory's real mark, the same small mark (its "C" and its dot, no picture of
-    // a C drawn in lines), in Clip Factory's own colours: exactly .brand__mark's and .brand__dot's.
+    expect(only(".ws-mark.ws-mark--sized")).toContain("--mark-light: var(--ws-mark-dot, #ff8a3d)");
+    // The way back to Clip Factory: Clip Factory's real mark, the same small cut frame, in Clip Factory's own colours:
+    // exactly .brand__mark's.
     expect(clips!.matches("span.ws-clipmark.ws-mark--sized.ws-round__mark")).toBe(true);
     expect(clips!.tagName).toBe("SPAN");
-    expect(host.querySelector("svg")).toBeNull();
-    expect(clips!.textContent).toBe("C");
-    expect(clips!.querySelectorAll(".ws-mark__dot")).toHaveLength(1);
+    expect(clips!.innerHTML).toBe(GLYPH);
     expect(clips!.style.getPropertyValue("--ws-mark-size")).toBe("21px");
-    expect(clips!.matches(".brand__mark") || clips!.querySelector(".brand__dot") !== null).toBe(false);
+    expect(clips!.matches(".brand__mark")).toBe(false);
     const brand = only(".brand__mark", layout);
-    const brandDot = only(".brand__dot", layout);
     const own = only(".ws-clipmark.ws-mark--sized");
-    for (const prop of ["color", "background"]) {
+    for (const prop of ["color", "background", "--mark-light"]) {
       const want = new RegExp(`(?:^|; |\\s)${prop}: ([^;]+);`).exec(brand)![1]!;
       expect(own, prop).toContain(`${prop}: ${want};`);
-    }
-    expect(only(".ws-clipmark.ws-mark--sized > .ws-mark__dot")).toContain(`background: ${/background: ([^;]+);/.exec(brandDot)![1]!};`);
-    // the same type as .brand__mark: the logo's Times (--font-mark), in italic (both small marks share the shape)
-    const shape = rule(".ws-clipmark.ws-mark--sized");
-    for (const decl of ["font-family: var(--font-mark);", "font-style: italic;"]) {
-      expect(brand, decl).toContain(decl);
-      expect(shape, decl).toContain(decl);
     }
     // Clip Factory's own C on the toggle never carries the Clips Funded mark's class (nor its colours).
     expect(clips!.matches(".ws-mark")).toBe(false);

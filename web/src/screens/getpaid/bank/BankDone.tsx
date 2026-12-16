@@ -8,6 +8,7 @@
 import "../../../styles/getpaid.css";
 import "../../../styles/bank.css";
 import { useEffect, useState } from "react";
+import { ClipMark } from "../../../components/ClipMark.tsx";
 import { DrawIcon, Icon } from "../../../components/Icon.tsx";
 import { Button } from "../../../components/ui.tsx";
 import { BANK_PATH, DONE_NOT, DONE_OK, isBankResult } from "../../../getpaid/bank.ts";
@@ -51,9 +52,7 @@ export function BankDone({ boot }: { boot: "loading" | "ready" | "signed_out" | 
   if (boot === "loading" || signedIn)
     return (
       <div className="boot" role="status" aria-label="Loading Clip Factory">
-        <span className="brand__mark brand__mark--boot" aria-hidden="true">
-          C<span className="brand__dot" />
-        </span>
+        <ClipMark className="brand__mark--boot" />
       </div>
     );
   return (

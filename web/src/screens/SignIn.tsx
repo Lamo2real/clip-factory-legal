@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { auth, authProblem, CHALLENGE_EXPIRED, challengeExpired, PASSWORD_RULES, passwordProblem } from "../lib/auth.ts";
+import { ClipMark } from "../components/ClipMark.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { ActGlyph, Button, Swash } from "../components/ui.tsx";
 import { useAction } from "../lib/motion.ts";
@@ -63,9 +64,7 @@ export function SignIn({ onDone, note }: { onDone: () => void; note?: string | n
     <main className="signin" id="main">
       <section className="signin__card glass glass--lead" aria-labelledby={`${id}-t`}>
         <div className="brand brand--large" aria-hidden="true">
-          <span className="brand__mark">
-            C<span className="brand__dot" />
-          </span>
+          <ClipMark />
           <span className="brand__name">
             Clip <em>Factory</em>
           </span>

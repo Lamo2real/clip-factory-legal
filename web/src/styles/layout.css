@@ -59,7 +59,6 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .brand__mark--boot {
   width: 72px;
   height: 72px;
-  font-size: 2.8rem;
   animation: breathe 1.6s var(--ease-move) infinite alternate;
 }
 @keyframes breathe {
@@ -103,26 +102,27 @@ html[data-titlebar="overlay"] .titlebar-drag {
   width: 38px;
   height: 38px;
   border-radius: var(--r-sm);
-  font-family: var(--font-mark);
-  font-style: italic;
-  font-size: 1.6rem;
-  line-height: 1;
-  padding-right: var(--s7);
-  /* The app icon in small: a bone tile, a green "C", the vermilion dot (the logo keeps the brand green: it is a
-     brand mark, never glass; words on bone elsewhere are neutral --on-bone). */
+  /* The cut frame (ClipMark.tsx, CONTRACTS §102): a bone tile, the frame in the brand green (currentColor), the record
+     light in vermilion (the logo keeps the brand green: it is a brand mark, never glass; words on bone elsewhere are
+     neutral --on-bone). The app icons draw the same mark the other way round, bone on green (web/brand/). */
   color: var(--green);
-  text-shadow: none;
+  --mark-light: var(--vermilion);
   background: var(--logo-tile);
   box-shadow: 0 4px 12px -6px rgb(var(--shadow-rgb) / 0.75);
 }
-.brand__dot {
+/* The mark's drawing fills its tile (the 1024 grid scales with it), so every size of tile draws it in proportion. */
+.mark-glyph {
   position: absolute;
-  top: 8px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--vermilion);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mark-glyph__frame {
+  fill: currentColor;
+}
+.mark-glyph__light {
+  fill: var(--mark-light, var(--vermilion));
 }
 .brand__name {
   font-family: var(--font-mark);
@@ -137,7 +137,6 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .brand--large .brand__mark {
   width: var(--z2);
   height: var(--z2);
-  font-size: 2rem;
 }
 .brand--large .brand__name {
   font-size: 1.7rem;

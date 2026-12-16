@@ -496,8 +496,8 @@ describe("the stylesheets and the text colour list stay in step", () => {
     "var(--vermilion-light)": "the error toast's icon, a mark rather than words",
     "var(--vermilion)": "the reel slate's step number (§100.2), large text only and only as the screen's one accent thing: 3.68:1 over the stage, and bone over a picture (test/glassInk.test.ts)",
     "rgb(255 255 255 / 0.7)": "a CTA that is off: on its own thin vermilion over deep green (checked below)",
-    "var(--ws-mark-letter, #2a160b)": "the Clips Funded mark's espresso C, on the cream tile of its own (checked below)",
-    "var(--green)": "Clip Factory's logo C (.brand__mark, .ws-clipmark): the brand green stays on the logo only, on its own bone tile (checked below)",
+    "var(--ws-mark-letter, #2a160b)": "the Clips Funded mark's espresso frame (the cut frame, §102), on the cream tile of its own (checked below)",
+    "var(--green)": "Clip Factory's logo, the cut frame (.brand__mark, .ws-clipmark, §102): the brand green stays on the logo only, on its own bone tile (checked below)",
     "var(--ws-wordmark, #fff6ea)": "the Clips Funded wordmark, only in Clips Funded's own rail and top bar, on its own dark stage (checked below)",
   };
 
@@ -513,7 +513,7 @@ describe("the stylesheets and the text colour list stay in step", () => {
     }
   });
 
-  it("Clip Factory's logo C keeps the brand green, on its own bone tile, at AA (the one green word left: a brand mark, never glass)", () => {
+  it("Clip Factory's logo keeps the brand green, on its own bone tile, at AA (the one green word left: a brand mark, never glass)", () => {
     for (const sheet of ["layout.css", "ws-mark.css"]) expect(rules(sheet)).toContain("color: var(--green);");
     // (the tile is --logo-tile: bone at SELECTED_ALPHA over whatever is behind; its worst is over white or black)
     expect(rules("tokens.css")).toContain(`--logo-tile: rgb(var(--bone-rgb) / ${SELECTED_ALPHA});`);
@@ -521,14 +521,14 @@ describe("the stylesheets and the text colour list stay in step", () => {
     for (const behind of [WHITE, [0, 0, 0] as Rgb]) expect(contrast(hexToRgb("#0f372b"), mix(BONE, behind, SELECTED_ALPHA))).toBeGreaterThanOrEqual(AA);
   });
 
-  it("the Clips Funded mark's C and wordmark pass AA on their own tile, stage and rail", () => {
-    // Clips Funded's warm logo everywhere (the owner, 23 Nov): the espresso C on the cream tile, at both ends of its
-    // gradient, and the cream wordmark.
+  it("the Clips Funded mark's frame and wordmark pass AA on their own tile, stage and rail", () => {
+    // Clips Funded's warm logo everywhere (the owner, 23 Nov): the espresso frame on the flat cream tile (the logo has
+    // no gradient, §102), and the cream wordmark.
     const mark = rules("ws-mark.css");
-    expect(mark).toContain("background: var(--ws-mark-tile, linear-gradient(150deg, #fff3e4, #f2dcc2))");
+    expect(mark).toContain("background: var(--ws-mark-tile, #fff3e4)");
     expect(mark).toContain("color: var(--ws-mark-letter, #2a160b)");
     expect(mark).toContain("color: var(--ws-wordmark, #fff6ea)");
-    for (const tile of ["#fff3e4", "#f2dcc2"]) expect(contrast(hexToRgb("#2a160b"), hexToRgb(tile)), tile).toBeGreaterThanOrEqual(AA);
+    for (const tile of ["#fff3e4"]) expect(contrast(hexToRgb("#2a160b"), hexToRgb(tile)), tile).toBeGreaterThanOrEqual(AA);
     // A dark stage (its top bar) and the lightest of a rail's fill, as before; and Clips Funded's espresso stage.
     for (const under of [hexToRgb("#1c1842"), [50, 42, 115] as Rgb, hexToRgb("#1c130e")]) expect(contrast(hexToRgb("#fff6ea"), under)).toBeGreaterThanOrEqual(AA);
   });
