@@ -253,8 +253,6 @@ html:has(.setup-todo[data-mode="pill"]) {
   font-size: 0.95rem;
   white-space: nowrap;
   box-shadow: var(--glass-shadow-float);
-  /* The same density as the tab bar, so words scrolling under it never read through. */
-  background-color: rgb(var(--smoke-rgb) / 0.65);
   transition:
     box-shadow var(--dur-2) var(--ease-out),
     scale var(--dur-1) var(--ease-move);
