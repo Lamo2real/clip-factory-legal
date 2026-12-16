@@ -28,7 +28,7 @@ export function FollowersTile({ skipped = NO_SKIPS }: { skipped?: readonly Platf
     <section className="home-row followers-tile" aria-labelledby="followers-title" data-help="home-followers">
       <div className="home-row__intro">
         <h2 className="display-2" id="followers-title">
-          Your <em>followers</em>.
+          Your followers
         </h2>
         <p className="muted">{followersTileLine(data.platforms)}</p>
         {shown.length === 0 ? (

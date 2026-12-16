@@ -140,3 +140,50 @@ The owner: "add a navbar if its for iphone 17 and other monitors should use side
 * **N8. Not yet** (each needs `app/WorkspaceDock.tsx`, which this section may not touch): a phone on its side wider
   than 767 px (an iPhone 17 at 874 × 402) is `data-nav="tabbar"` but still shows the rail or sidebar, because the dock
   places the switch by width alone; the rail opening as a sheet with a scrim on a tablet; 44 px sidebar rows.
+
+### 98.4 Home and the setup slate (Clip Factory)
+
+The owner's words above, on Home. Build from dark, one accent thing: **Make clips** is Home's one vermilion thing at
+rest (ADR-164). `screens/home/Home.tsx`, `components/SetupTodo.tsx`, `styles/screens.css` (Home), `styles/setup-todo.css`.
+
+* **H1. The lead pane** stays the one green glass pane (`.hero`, the magnifier, unchanged). Its title is "Clips worth
+  posting" in Fugaz with no full stop and no swash (the clip frame is the signature now); its line is "Paste a link.
+  You pick the best clips." Phones, in this order: the title, the form, the setup slate, the next clip, Working now.
+  From 600 px of Home (`@container home`): the form beside the next clip (the side runs the form's whole height),
+  then Working now beside the slate; with setup done Working now takes the whole width. Nothing made yet, or Home
+  could not load (`hero--bare`): one column, Working now under the form, as wide as it.
+* **H2. The next clip** (`.next-clip`, a raised card like the form): the newest clip in Review with a cover, in its
+  9:16 frame with the crop marks (four bone corner ticks, 14 × 1.5 px, drawn as backgrounds: the frame, never an
+  edge) and where it starts in the video on a dark plate (`at 1:12:43`, mono); then "Next to check" (mono, the card's
+  heading), its hook, its score as a CountStat ("9/10", counted up once a session, the final value at once under calm
+  motion), its length and kind as two neutral tags, and one glass **Check it** that opens it in Review. On a computer
+  (1100 px and up) the frame leads the owner's fan of the three newest covers (they still deal in and spring open
+  under the pointer, `home-fan.spec.ts`; the next clip is in the middle place, on top); below that the frame stands
+  alone. No cover yet: no card.
+* **H3. The form.** Every field and option stays. Make clips is a flat `--cta-flat` fill with no glow at rest (hover
+  `--cta-flat-hover`, press `--cta-pressed`). Paste is the secondary glass button (`--fill`, the raise), no longer
+  vermilion, and so is Get the app's **Show me** in its banner on Home (its words and Not now unchanged).
+* **H4. Working now.** Each job is the slate's row form: the source's IconTile 40, the title, the step dots (one per
+  step the job lists, the running one lit; waiting is step 0) with the mono pair (`07/10`), the live line, the mono
+  percent and the eased bar (kept: the owner's eased progress bars). The head shows the mono count ("2 jobs") and All
+  jobs. A job that comes in while the card is on screen rises in once (BuildIn's arrival); the jobs there when Home
+  opens stay still. A finished job keeps its tick, its small win and its lift away (§79 H3).
+* **H5. The setup slate.** On Home the setup list (§17.13) is one card in the pane's flow (`data-mode="slate"`), never
+  the column or the pill, so Home keeps all its width at every size: the step dots ("Step 3 of 5: Set up
+  Instagram") and its heading "Set up posting" (mono), the step number `03/05` (mono 700, bone: Make clips is the
+  accent, so the current dot carries the colour), the next place's IconTile 44 with "Set up Instagram" and its one
+  line, then one glass **Set up** and its **Skip**. Every place, each with its own Set up and Skip, is in the fold
+  "Every place" with the count (`2/5`). Skip asks first (Keep it first and focused), the celebration ("All set!", the
+  tick, confetti, the sound) and the slide-away are the same; the card lifts away upward, never sideways. A skip
+  from the card moves focus to the next place's Set up. Every other page keeps the column (1440 px and up) or the
+  chip (§98.3 N6). Home renders `<SetupSlot />`; the list draws into it while it is on screen.
+* **H6. Words and figures.** Home's titles have no full stop ("Ready for review", "Your money", "Your followers",
+  "Your streamers", "Your campaigns"; "A hit!" keeps its "!", a celebration word). Figures on Home are the mono face
+  with each rolling digit in a 0.6 em box (the views total, a cover's length and score, the percent, follower and
+  hit counts).
+* **H7. Kept as they were:** Get the app's banner, the live strip under the title on smaller screens, Ready for
+  review's row of 2 to 6 covers and its views total with the last five dots, A hit!, Your money (its goal bar),
+  Your followers, Your streamers and Your campaigns.
+* **Tests:** `e2e/setup-todo.spec.ts` (Home's slate card; the pill and column tests run on Library, where they
+  live now), `e2e/home-fit.spec.ts` (`data-mode` is `slate` at every width), `e2e/money.spec.ts` and
+  `e2e/followers.spec.ts` (titles without a full stop), `e2e/helpers.ts` `openTodo` (opens the slate's fold on Home).

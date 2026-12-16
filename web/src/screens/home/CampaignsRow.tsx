@@ -74,7 +74,7 @@ export function CampaignsRow() {
       <div className="home-row__intro">
         {/* No nowrap: the heading sits on top of its row at every width, and a narrow phone may wrap "campaigns." */}
         <h2 className="display-2" id="cr-row-title">
-          Your <em>campaigns</em>.
+          Your campaigns
         </h2>
         <p className="muted">
           {anyReady ? "Tap a campaign to make clips for it." : campaigns.length ? `${plural(campaigns.length, "campaign")} on Content Rewards.` : "Get paid by brands for your clips."}

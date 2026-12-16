@@ -36,10 +36,7 @@ export function StreamersRow() {
     <section className="home-row streamers-row" aria-labelledby="streamers-title">
       <div className="home-row__intro">
         <h2 className="display-2" id="streamers-title">
-          Your{" "}
-          <span className="nowrap">
-            <em>streamers</em>.
-          </span>
+          Your streamers
         </h2>
         <p className="muted">
           You follow {plural(data.length, "streamer")}. {liveSummary(data)}
