@@ -6,7 +6,7 @@ CURRENT, keeps its name (it is not in TAKEN) and changes only what the owner des
 
 The pictures (``ASSET#`` items of kind ``design_ref`` or ``character_ref`` in this workspace, up to 8 in
 ``references``, or the older single ``referenceAssetId``) are downloaded from the workspace's own prefix and go
-through builder E's picture helper before the model sees them, each labelled "Photo i of n". The answer is checked
+through the picture helper (``images.to_model_image``) before the model sees them, each labelled "Photo i of n". The answer is checked
 against the engine's catalog; nothing is saved (``result.character`` is a draft the owner saves, ``result.characters``
 every option).
 
@@ -53,7 +53,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from lamostories_agent import config, models
+from lamostories_agent import config, keys, models
 from lamostories_agent.engine import character_errors
 from lamostories_agent.images import jpeg_orientation, jpeg_size
 from lamostories_agent.vehicles import FAMILIES_BEFORE, PHOTO_SIDES, VEHICLE_OF, VEHICLE_TYPES, vehicle_of
@@ -209,12 +209,12 @@ def _catalog_data(cat: dict[str, Any]) -> dict[str, Any]:
 def _vision_ok(env: TaskEnv) -> str | None:
     """The sentence when the model the owner's settings pick for this task cannot see pictures."""
     try:
-        ai = env.svc.store.get(env.pk, "AICONFIG") or {}
-        agent = env.svc.store.get(env.pk, "AGENT#character") or {}
+        ai = env.svc.store.get(env.pk, keys.AICONFIG_SK) or {}
+        agent = env.svc.store.get(env.pk, keys.agent_sk("character")) or {}
         defs = [
             d
             for d in env.svc.store.query(env.pk, config.MODELDEF_PREFIX)
-            if d.get("userId") in (None, env.user_id) and d.get("workspaceId") in (None, env.workspace_id)
+            if keys.owned(d, env.user_id, env.workspace_id, allow_missing=True)
         ]
         catalog = config.merged_models(defs)  # the owner's own models too (§45.34)
         choice = models.resolve(task="character_design", agent=agent, ai=ai, override=env.override, catalog=catalog)

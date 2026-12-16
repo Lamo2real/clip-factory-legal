@@ -1,4 +1,4 @@
-"""Round 5 of Lamo Stories' agent (the final check's decisions, §45.36): the idea, expand and chat briefs follow the
+"""Clips Funded's agent items of the final check (§45.36): the idea, expand and chat briefs follow the
 video's shape (E5); Check models sends a tool-using model one tiny tool, and Bedrock's tool-use refusal has its own
 sentence in the check, the chat and the tasks (E6); ``meta.providers.writer`` names the model that really wrote
 (E7); the agent calls the other app Clip Factory (E13). Fakes only: no AWS, no network."""
@@ -446,7 +446,7 @@ def test_a_storyboard_written_by_a_meta_model_is_never_called_claude_in_this_job
 
 
 def test_a_job_that_does_not_write_and_has_no_recorded_writer_names_none(tmp_path: Path) -> None:
-    from test_stories_round4 import story_job
+    from test_stories_added_models_and_try_it import story_job
 
     job = story_job(tmp_path, FakeModels({}))
     job.todo, job.steps = ["assemble"], [{"key": "assemble", "status": "pending"}]
@@ -462,8 +462,8 @@ def test_a_job_that_does_not_write_and_has_no_recorded_writer_names_none(tmp_pat
 
 
 def test_a_writer_call_whose_script_was_never_saved_is_never_the_writer(tmp_path: Path) -> None:
+    from test_stories_added_models_and_try_it import story_job
     from test_stories_pipeline import answers
-    from test_stories_round4 import story_job
 
     # Claude wrote the storyboard on screen; the safety step's rewrite by the Llama answered but failed its checks
     job = story_job(tmp_path, Llama(answers()))
@@ -543,8 +543,8 @@ class Maker(FakeModels):
 def test_a_storyboard_saved_before_round_5_is_named_by_the_job_that_wrote_it(
     tmp_path: Path, calls: list[dict[str, Any]], named: str | None
 ) -> None:
+    from test_stories_added_models_and_try_it import story_job
     from test_stories_pipeline import PREFIX, job_item
-    from test_stories_round4 import story_job
 
     job = story_job(tmp_path, Maker({}))
     table, store = job.data.store.table, job.data.store  # type: ignore[attr-defined]

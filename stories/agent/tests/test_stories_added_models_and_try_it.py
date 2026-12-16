@@ -1,4 +1,4 @@
-"""Round 4 of Lamo Stories' agent (docs/CONTRACTS.md §45.35, the agent's items): each added model's request is built
+"""Clips Funded's agent items of docs/CONTRACTS.md §45.35: each added model's request is built
 from how it is called (D1), Nova Reel can be tried (D2), model records are exact (D5), Check models marks its status
 (D7), models name their maker and host (D8), a failed re-analysis keeps its study (D9), the IAM grant's ARNs are in
 infra's own test (D12), post captions follow the video's shape (D13), the ASS writer uses the engine's safe boxes

@@ -93,7 +93,7 @@ async def run_with_heartbeat[T](fence: Fence, every_s: float, work: Callable[[],
             try:
                 ok = await asyncio.to_thread(fence.try_write, {"heartbeatAt": now_iso()})
             except Exception as e:  # throttling or the network after boto's own retries: the next beat tries again
-                log("warning", "stories.heartbeat_failed", sk=fence.sk, error=type(e).__name__)
+                log("warn", "stories.heartbeat_failed", sk=fence.sk, error=type(e).__name__)
                 continue
             if not ok:
                 log("info", "stories.fence_lost", sk=fence.sk)

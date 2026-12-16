@@ -9,21 +9,12 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 from functools import cache
 from typing import Any
 
 from lamostories_agent import config
-
-
-def deno_bin() -> str:
-    try:
-        import deno  # the Deno binary from its PyPI wheel (§45.11.1)
-
-        return str(deno.find_deno_bin())
-    except Exception:
-        return shutil.which("deno") or "deno"
+from lamostories_agent.engine import deno_binary
 
 
 @cache
@@ -32,7 +23,7 @@ def engine_catalog() -> dict[str, Any]:
     cli = config.engine_dir() / "cli.ts"
     env = {**os.environ, "DENO_NO_UPDATE_CHECK": "1", "DENO_NO_PROMPT": "1"}
     done = subprocess.run(
-        [deno_bin(), "run", "--allow-read", str(cli), "catalog"],
+        [deno_binary(), "run", "--allow-read", str(cli), "catalog"],
         capture_output=True,
         text=True,
         timeout=60,

@@ -5,14 +5,14 @@ Exactly the settled steps, in ``study`` (code and the model; no table, no bucket
 (a) one ffmpeg pass at about 360 px with scene detection gives the cut times; code computes ``shots[]`` and
     ``cutsPer10s`` (the model never guesses them);
 (b) frames at most 512 px: each shot's start and middle plus a steady ``min(2, 600 / durationSec)`` per second, at
-    most 600, each through builder E's picture helper;
+    most 600, each through the picture helper;
 (c) batches of at most 20 pictures per call, each with its time (a batch Bedrock refuses for size is split);
 (d) a final call merges the batches' notes into one ``ReferenceAnalysis`` (for a video with many shots the merge
     writes the whole-video parts and code takes each shot's words from the batches, so the answer stays small);
 (e) sound notes come from the measured loudness and silences only, written by code; the analysis says the model
     cannot hear.
 
-In the full runtime builder E's ``ReferenceJob`` (``process_reference``) downloads and checks the file, fences and
+In the full runtime ``refjob.ReferenceJob`` (``process_reference``) downloads and checks the file, fences and
 heartbeats the ``PJOB#`` and writes ``analysis.json`` and ``REFVID#``; it awaits ``reference.analyze(run)``, which
 runs ``study`` through the job's steps and model calls (``RunIo``). ``run_reference`` is the same job on this
 package's own fence, used only when the server has no ``process_reference`` of its own (the scaffold): the analysis
@@ -24,7 +24,6 @@ about structure and timing only.
 from __future__ import annotations
 
 import asyncio
-import importlib
 import itertools
 import json
 import math
@@ -56,6 +55,7 @@ from lamostories_agent.tasks.fence import Fence, run_with_heartbeat
 from lamostories_agent.tasks.services import PICTURE_FAILED, Services, image_block, picture
 from lamostories_agent.tasks.store import Expr
 from lamostories_agent.tasks.work import agent_off, merge_override
+from lamostories_agent.util import UserFacingError
 
 from . import media
 
@@ -579,11 +579,11 @@ def study(
     return Studied(result, round(duration, 2), analysis.calls.replies)
 
 
-# --- builder E's ReferenceJob: ``reference.analyze(run)`` ------------------------------------------------------
+# --- refjob.ReferenceJob: ``reference.analyze(run)`` -----------------------------------------------------------
 
 
 class RunIo:
-    """Builder E's ``ReferenceRun`` (its job's steps, progress, model calls and picture helper), used from the worker
+    """The job's ``ReferenceRun`` (its job's steps, progress, model calls and picture helper), used from the worker
     thread ``study`` runs in: each call is handed to the event loop and waited for."""
 
     def __init__(self, run: Any, loop: asyncio.AbstractEventLoop) -> None:
@@ -611,7 +611,7 @@ class RunIo:
         except TaskFailed:
             raise
         except Exception as e:
-            log("warning", "stories.picture_failed", error=type(e).__name__)
+            log("warn", "stories.picture_failed", error=type(e).__name__)
             raise TaskFailed(PICTURE_FAILED) from e
 
     def start(self, key: str) -> None:
@@ -634,18 +634,12 @@ class RunIo:
 
 
 def _for_job(e: TaskFailed) -> Exception:
-    """Our plain sentence as builder E's ``UserFacingError`` (which its job shows as it is), when it has one."""
-    try:
-        cls = getattr(importlib.import_module("lamostories_agent.util"), "UserFacingError", None)
-    except ImportError:
-        cls = None
-    if isinstance(cls, type) and issubclass(cls, Exception):
-        return cls(str(e))
-    return e
+    """Our plain sentence as a ``UserFacingError``, which the job shows as it is."""
+    return UserFacingError(str(e))
 
 
 async def analyze(run: Any) -> dict[str, Any]:
-    """``reference.analyze``: builder E's ``ReferenceJob`` downloaded and checked ``run.source`` (``run.duration_sec``
+    """``reference.analyze``: ``refjob.ReferenceJob`` downloaded and checked ``run.source`` (``run.duration_sec``
     long) and gives its steps, progress and model calls; this returns the ``ReferenceAnalysis`` it writes. A failure
     raises the owner's sentence."""
     io = RunIo(run, asyncio.get_running_loop())

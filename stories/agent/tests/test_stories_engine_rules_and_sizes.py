@@ -1,4 +1,4 @@
-"""Round 3 of the story pipeline (docs/CONTRACTS.md §45.34, the agent items), on the engine's sample script with the
+"""The story pipeline's agent items of docs/CONTRACTS.md §45.34, on the engine's sample script with the
 REAL engine (Deno) and, where a video is made, the REAL ffmpeg: the writer and the fact checker get the engine's rules,
 a remade scene gets its seed after normalizing (and the place's sounds), each character keeps its own faces and noises,
 the music follows the story's own mood, a remake must name the asked scenes, a step that failed on its model is in

@@ -1,6 +1,6 @@
 """One structured model call, checked by code, asked once more when the answer breaks the rules (§45.7, §45.25).
 
-Every call goes through builder E's ``ModelClient.complete``: it picks the owner's model and effort, adds the agent's
+Every call goes through the shared model client's ``ModelClient.complete``: it picks the owner's model and effort, adds the agent's
 instructions, skills and memory as the system blocks, and records usage and model status. Callers here never pass a
 model or a system prompt; the per-request override (``TASK#.override``, a message's ``requested``, a job's) is passed
 as is. A model the owner picked that cannot be used stops the work with the client's own sentence: there is never a
@@ -15,49 +15,52 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from lamostories_agent import models
+from lamostories_agent.util import JobCanceled, UserFacingError
 
-from .common import TaskFailed, as_dict, log
+from .common import Superseded, TaskFailed, as_dict, log
 from .services import Services
 
 REFUSED = "The AI model said no to this request. Try other words."
-# The model client's own exceptions (builder E's ``models.py``), known by name so this package needs no more than the
-# ModelClient contract: each message is the owner's sentence, shown as it is and never retried.
-OWNER_ERRORS = frozenset({"ModelUnavailable", "EffortUnavailable", "AgentOff", "ModelRefused", "UserFacingError"})
+# The model client's own exceptions: each message is the owner's sentence, shown as it is and never retried.
+OWNER_ERRORS: tuple[type[BaseException], ...] = (
+    models.ModelUnavailable,
+    models.EffortUnavailable,
+    models.AgentOff,
+    models.ModelRefused,
+    UserFacingError,
+)
 # The ones a different model could fix ("Pick another model").
-MODEL_PROBLEMS = frozenset({"ModelUnavailable", "EffortUnavailable", "ModelRefused"})
-# A run that was stopped or taken over (ours, or builder E's job fence): it passes through untouched.
-STOPPED = frozenset({"Superseded", "JobSuperseded", "JobCanceled"})
+MODEL_PROBLEMS: tuple[type[BaseException], ...] = (
+    models.ModelUnavailable,
+    models.EffortUnavailable,
+    models.ModelRefused,
+)
+# A run that was stopped or taken over (ours, or the job fence's JobSuperseded, a JobCanceled): it passes through.
+STOPPED: tuple[type[BaseException], ...] = (Superseded, JobCanceled)
 RETRY = "Your last answer broke these rules. Answer again with the whole JSON and fix them: "
 
 Check = Callable[[Any, bool], tuple[Any, list[str]]]
 
 
-def named(e: BaseException, names: frozenset[str] | set[str] | tuple[str, ...]) -> bool:
-    """True when ``e`` is (a subclass of) an exception class with one of these names."""
-    return any(c.__name__ in names for c in type(e).__mro__)
+def _sentence_of(e: BaseException) -> str | None:
+    """The ``sentence`` a provider or link error carries for the owner (``ProviderError``, ``LinkRefused``)."""
+    found = getattr(e, "sentence", None)
+    return found.strip() if isinstance(found, str) and found.strip() else None
 
 
 def owner_sentence(e: BaseException) -> str | None:
     """The plain sentence an exception carries for the owner, if it is one of ours or the model client's."""
-    if isinstance(e, TaskFailed) or named(e, OWNER_ERRORS):
+    if isinstance(e, (TaskFailed, *OWNER_ERRORS)):
         return str(e).strip() or None
-    for name in ("owner_sentence", "sentence", "plain"):
-        found = getattr(e, name, None)
-        if isinstance(found, str) and found.strip():
-            return found.strip()
-    return None
+    return _sentence_of(e)
 
 
 def is_owner_error(e: BaseException) -> bool:
-    return (
-        isinstance(e, TaskFailed)
-        or named(e, OWNER_ERRORS)
-        or any(isinstance(getattr(e, n, None), str) for n in ("owner_sentence", "sentence", "plain"))
-    )
+    return isinstance(e, (TaskFailed, *OWNER_ERRORS)) or isinstance(getattr(e, "sentence", None), str)
 
 
 def is_model_problem(e: BaseException) -> bool:
-    return named(e, MODEL_PROBLEMS)
+    return isinstance(e, MODEL_PROBLEMS)
 
 
 def user(*blocks: str | dict[str, Any]) -> dict[str, Any]:
@@ -178,9 +181,9 @@ def ask_checked(
         try:
             reply = send(msgs)
         except Exception as e:
-            if is_owner_error(e) or named(e, STOPPED):
+            if is_owner_error(e) or isinstance(e, STOPPED):
                 raise
-            log("warning", "stories.model_call_failed", task=task, attempt=attempt + 1, error=type(e).__name__)
+            log("warn", "stories.model_call_failed", task=task, attempt=attempt + 1, error=type(e).__name__)
             raise TaskFailed(failure) from e
         if reply.stop_reason == "refusal":
             raise TaskFailed(REFUSED)

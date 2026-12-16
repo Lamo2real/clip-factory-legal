@@ -1,7 +1,7 @@
 """A conversation's messages as the model sees them, and compaction of long conversations (docs/CONTRACTS.md §45.27).
 
 The messages come from ``MSG#{convId}#…`` in order. Done (or stopped) answers and the owner's messages are kept;
-failed or empty ones are left out. Pictures are sent for the newest message of the owner only (through builder E's
+failed or empty ones are left out. Pictures are sent for the newest message of the owner only (through the
 picture helper); older ones are named in a line. A long conversation is compacted: the creative director writes a
 summary of the older part, kept on the conversation (``summary``, ``summaryUpToMsgId``) and sent as a note before the
 newer messages; every message stays readable in the app.

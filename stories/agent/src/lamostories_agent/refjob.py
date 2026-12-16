@@ -1,5 +1,5 @@
 """A reference video's analysis job (docs/CONTRACTS.md §45.28, §45.33): the runner and the fencing are here, the
-analysis itself is the ``reference`` package's (builder E2).
+analysis itself is the ``reference`` package's.
 
 The job is a ``PJOB#`` of type ``reference_analysis`` (``contentType = "reference"``, ``contentId = refId``) with its
 own step track ("Look at it", "Listen", "Write it up"; the API's step keys are used as they are). This module downloads

@@ -39,9 +39,9 @@ from lamostories_agent.providers import (
 from ls_fakes import ENGINE_DIR, USER, WS, needs_ffmpeg
 from test_hosts import FakeHttp, FakeKeys
 from test_makers import EVENTS, SCRIPT, FakeEngine, FakePolly, makerdef, sound_ctx, wav
+from test_stories_added_models_and_try_it import FakeUS, check_world, run_check
 from test_stories_pipeline import STORY, story_item, workspace, world
 from test_stories_providers import PNG, FakeCanvasClient, portrait_world, run_portrait
-from test_stories_round4 import FakeUS, check_world, run_check
 
 
 @pytest.fixture(autouse=True)

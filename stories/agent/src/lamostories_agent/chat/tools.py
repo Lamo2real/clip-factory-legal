@@ -24,6 +24,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from botocore.exceptions import ClientError
+
 from lamostories_agent import memory
 from lamostories_agent.tasks import guidance
 from lamostories_agent.tasks.characters import check_character
@@ -33,6 +35,7 @@ from lamostories_agent.tasks.common import (
     TaskFailed,
     clip,
     in_workspace,
+    log,
     now_iso,
     owned,
     public,
@@ -293,7 +296,10 @@ class Toolbox:
             return None
         try:
             return json.loads(self.svc.s3.get_object(Bucket=self.svc.bucket, Key=key)["Body"].read())
-        except Exception:
+        except Exception as e:  # missing, unreadable or not JSON: the assistant answers without it
+            code = e.response.get("Error", {}).get("Code") if isinstance(e, ClientError) else type(e).__name__
+            if code not in ("NoSuchKey", "404"):
+                log("warn", "stories.chat_s3_read_failed", key_kind=key.rsplit("/", 1)[-1], error=code)
             return None
 
     def offer(self, kind: str, label: str, payload: dict[str, Any]) -> dict[str, Any]:

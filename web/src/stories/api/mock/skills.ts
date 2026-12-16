@@ -98,10 +98,13 @@ description: How Clips Funded teaches driving safety honestly, only from the che
     skillId: "vertical-short-hooks",
     md: `---
 name: vertical-short-hooks
-description: Hooks, pacing and endings that keep vertical short videos watched to the end on TikTok, Reels, Shorts and X.
+description: Hooks, pacing and endings that keep short videos watched to the end on TikTok, Reels, Shorts and X, in whichever shape the owner picked.
 ---
 
-# Hooks and pacing for vertical shorts
+# Hooks and pacing for short videos
+
+**Every shape works.** These hooks are for the shape the owner picked: vertical 9:16, square 1:1 or wide 16:9. Plan
+each moment for the video's own frame (the brief says which).
 
 - **Hook in two seconds.** Start in the middle of the action or with the problem already happening (the car already
   sliding, the coffee already falling). No logos, no slow build-up.

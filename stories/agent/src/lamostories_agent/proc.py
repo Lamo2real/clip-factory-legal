@@ -12,7 +12,7 @@ import json
 import os
 import re
 import signal
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -22,6 +22,20 @@ from .util import redact_urls
 _INTERESTING = re.compile(r"error|unable|denied|not |fail|invalid", re.IGNORECASE)
 OOM_SCORE_FILE = Path("/proc/self/oom_score_adj")
 KILL_GRACE = 5.0
+
+
+async def reap(children: Iterable[asyncio.Future[Any]]) -> None:
+    """Waits until these (already cancelled) children have ended, without raising what they ended with.
+
+    Unlike ``suppress(BaseException): await child``, a cancel of the *current* task that arrives meanwhile still goes
+    through. A child that ended with an error has it marked as retrieved, so asyncio logs no warning about it."""
+    pending = set(children)
+    if not pending:
+        return
+    await asyncio.wait(pending)
+    for child in pending:
+        if not child.cancelled():
+            child.exception()
 
 
 class StalledError(TimeoutError):
@@ -154,15 +168,13 @@ async def run(
             done, _ = await asyncio.wait([io, watcher], return_when=asyncio.FIRST_COMPLETED)
             if watcher in done:
                 io.cancel()
-                with contextlib.suppress(BaseException):
-                    await io
+                await reap([io])
                 watcher.result()
             out, _, _ = io.result()
             return bytes(out)
         finally:
             watcher.cancel()
-            with contextlib.suppress(BaseException):
-                await watcher
+            await reap([watcher])
 
     try:
         out = await asyncio.wait_for(everything(), time_limit)

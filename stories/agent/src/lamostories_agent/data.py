@@ -241,8 +241,8 @@ class StoryData:
         """The second, independent ownership check (§45.3): the item's own ``userId`` and ``workspaceId``."""
         if item is None:
             return None
-        if item.get("userId") not in (None, user_id) or item.get("workspaceId") not in (None, workspace_id):
-            log("error", "story.foreign_item", sk=item.get("sk"))
+        if not keys.owned(item, user_id, workspace_id, allow_missing=True):
+            log("error", "stories.foreign_item", sk=item.get("sk"))
             return None
         return item
 
