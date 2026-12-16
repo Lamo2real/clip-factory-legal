@@ -25,7 +25,7 @@ export const TIKTOK_DEMO_SHOTS = [
   "11. Tick Branded content. Show \"Paid partnership\" and the Branded Content Policy line above Upload. Who can see it now says: \"Branded content can't be Only me. Turn off Branded content.\"",
   "12. Untick Branded content. Pick Only me by hand. Turn Commercial content off.",
   "13. Show the Music Usage Confirmation line right above Upload.",
-  "14. Press Upload. Show the note: \"TikTok can take a few minutes to process your clip.\"",
+  "14. Press Upload. Show the note: \"TikTok can take a few minutes to show your clip.\"",
   "15. Open Library. Show the clip on its way, then Posted.",
   "16. Open TikTok. Show the post: private (only you can see it), your caption as you changed it, your Comments, Duet and Stitch picks, and no watermark.",
   "17. Open Money. Show the TikTok part (it uses video.list and user.info.stats). If it asks for your OK, give it, so TikTok's screen shows user.info.stats.",

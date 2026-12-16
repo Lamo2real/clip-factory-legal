@@ -176,6 +176,9 @@ class RenderResult:
     disclosure: bool = False  # the on-screen disclosure shows at the start
     take: str = ""  # "Your take" as it shows on screen; empty when the clip has none
     take_spoken: bool = False  # a voice reads the take out loud
+    # Where and when the take is drawn (start, end, the box's bottom edge), so Review can draw the owner's own words
+    # exactly over it (§94). None when the clip has no take.
+    take_at: tuple[float, float, int] | None = None
     split: bool = False  # split screen (§75): the owner's game video fills the bottom
 
 
@@ -396,6 +399,13 @@ def take_event(take: TakeShown) -> str:
     )
 
 
+def take_bottom_of(style: RenderStyle | None, split: bool = False) -> int:
+    """Where the take's box stands: on TAKE_BOTTOM, or on CAP_BOTTOM when the captions are on the seam (split screen)
+    or in the middle."""
+    s = style or DEFAULT_STYLE
+    return CAP_BOTTOM if split or (s.caption_middle and s.captions) else TAKE_BOTTOM
+
+
 def take_style(bottom: int = TAKE_BOTTOM) -> str:
     """The Take style: Inter Bold, white, in an opaque box (BorderStyle 3, whose colour is the outline's) that reaches
     TAKE_PAD around the words. The margins keep the box between TAKE_LEFT and TAKE_RIGHT with its bottom on
@@ -433,7 +443,7 @@ def build_ass(
         f"{ml},{mr},0,1\n"
         if disclosure
         else ""
-    ) + (take_style(CAP_BOTTOM if split or (s.caption_middle and s.captions) else TAKE_BOTTOM) if take else "")
+    ) + (take_style(take_bottom_of(s, split)) if take else "")
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -999,6 +1009,7 @@ async def render_clip(
     window = take_window(total, tease_len, voice.duration if voice is not None else 0.0) if words_shown else None
     shown = TakeShown(words_shown, *window) if window is not None else None
     spoken = voice if shown is not None and voice is not None and shown.start + voice.duration <= shown.end else None
+    take_bottom = take_bottom_of(rs, split)
     ass_file = workdir / "captions.ass"
     if marked:
         ass = build_ass(m.hook, caps, total, hook_top=CAMPAIGN_HOOK_TOP, disclosure=disclosure, style=rs)
@@ -1114,5 +1125,6 @@ async def render_clip(
         disclosure=bool(disclosure),
         take=" ".join(take.split()) if shown is not None else "",
         take_spoken=spoken is not None,
+        take_at=(shown.start, shown.end, take_bottom) if shown is not None else None,
         split=split,
     )

@@ -849,3 +849,64 @@ async def test_a_real_two_layer_render_shows_each_picture_in_its_own_window(tmp_
     assert red(0.5, 67, 120) > 150 and red(0.5, 202, 360) < 150  # the first picture only
     assert red(1.5, 67, 120) < 150 and red(1.5, 202, 360) < 150  # neither
     assert red(2.5, 67, 120) < 150 and red(2.5, 202, 360) > 150  # the second only
+
+
+# --- the owner's own take (§94) ----------------------------------------------------------------------------------
+
+OWN_TAKE = {
+    "text": "Nobody saw that coming, not even him",
+    "was": "Honestly, the lookout had one job here.",
+    "startSec": 1.9,
+    "endSec": 5.9,
+    "bottom": render.TAKE_BOTTOM,
+}
+
+
+def test_parse_spec_reads_an_edited_take_alone_and_refuses_a_broken_one() -> None:
+    spec = ov.parse_spec({"rev": 1, "status": "working", "take": OWN_TAKE})
+    assert spec.logos == () and spec.text is None
+    assert spec.take == ov.TakeSpec(OWN_TAKE["text"], OWN_TAKE["was"], 1.9, 5.9, render.TAKE_BOTTOM)
+    for broken in ({**OWN_TAKE, "was": ""}, {**OWN_TAKE, "endSec": 1.0}, {**OWN_TAKE, "bottom": 5000}, "x"):
+        with pytest.raises(ov.OverlayFailed):
+            ov.parse_spec({"rev": 1, "status": "working", "take": broken})
+
+
+def test_the_take_file_covers_the_clips_own_box_exactly_and_draws_the_new_words_on_top() -> None:
+    spec = ov.parse_spec({"rev": 1, "status": "working", "take": OWN_TAKE})
+    assert spec.take is not None
+    ass = ov.take_ass(spec.take, 30.0)
+    style = render.take_style(render.TAKE_BOTTOM)
+    assert style in ass  # the Take style the clip was drawn with, the same margins and size
+    cover = next(line for line in ass.splitlines() if line.startswith("Style: TakeCover,"))
+    # the same style, but see-through letters in a solid black box
+    assert cover == style.strip().replace("Style: Take,", "Style: TakeCover,").replace(
+        "&H00FFFFFF,&H00FFFFFF,", "&HFF000000,&HFF000000,"
+    ).replace(f",{render.TAKE_BOX},", ",&H00000000,")
+    events = [line for line in ass.splitlines() if line.startswith("Dialogue:")]
+    assert events == [
+        f"Dialogue: 2,0:00:01.90,0:00:05.90,TakeCover,,0,0,0,,{{\\fad(0,200)}}{OWN_TAKE['was']}",
+        f"Dialogue: 3,0:00:01.90,0:00:05.90,Take,,0,0,0,,{{\\fad(150,200)}}{OWN_TAKE['text']}",
+    ]
+    # the frame of the clip render, which libass scales to the video
+    assert f"PlayResX: {render.W}" in ass and f"PlayResY: {render.H}" in ass
+
+
+def test_the_take_cannot_inject_ass_syntax() -> None:
+    spec = ov.parse_spec({"rev": 1, "status": "working", "take": {**OWN_TAKE, "text": "hi {\\pos(1,1)} there now"}})
+    assert spec.take is not None
+    assert "{\\pos" not in ov.take_ass(spec.take, 30.0)
+
+
+def test_graph_draws_the_take_after_the_pictures_and_before_the_text(tmp_path: Path) -> None:
+    spec = ov.parse_spec(overlay_map(take=OWN_TAKE))
+    graph = ov.overlay_graph(spec, 1080, 1920, tmp_path / "overlay.ass", 30.0, tmp_path / "take.ass")
+    assert graph.index("overlay=") < graph.index("take.ass") < graph.index("overlay.ass")
+
+
+async def test_an_edited_take_alone_renders_with_its_own_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    store, ff = FakeStore(clip_item(overlay={"rev": 3, "status": "working", "take": OWN_TAKE})), FakeFfmpeg(monkeypatch)
+    assert await ov.run_overlay(store, tmp_path, U, CLIP, JOB, 3) == "ready"
+    (cmd,) = ff.commands
+    graph = cmd[cmd.index("-filter_complex") + 1]
+    assert "take.ass" in graph and "overlay.ass" not in graph
+    assert store.finished and store.failed == []

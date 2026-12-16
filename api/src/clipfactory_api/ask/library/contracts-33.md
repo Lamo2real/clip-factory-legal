@@ -39,7 +39,7 @@ Try again. The X tab showed the X mark and the letter "X" ("X X").
   place, and the TikTok sheet when TikTok is one of the places and its choices are not already made on this card.
 * (Replaced by §36: "Use my settings" and each place's options in its own row.)
 * Toast after Upload: "Uploading to 4 places!" / "Uploading to YouTube!"; with TikTok, also "TikTok can take a few
-  minutes to process your clip."
+  minutes to show your clip."
 
 ### 33.3 API (additive)
 

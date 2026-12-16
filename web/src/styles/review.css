@@ -229,3 +229,111 @@
 .reduce-motion .review .upload-to .upload-chip:active {
   transform: none;
 }
+
+/* ---------- Phones: the clip is never taller than the screen, and the decision stays in reach (§94 U6) ----------
+   The video is at most min(62dvh, 560px) tall (its width follows its 9:16 shape), so the words and buttons below it
+   show on the first screen. The decision row (Throw away, Upload) stays pinned just above the tab bar while its card
+   is on screen, like the Content Rewards pin: no band of its own, the buttons' own glass and a soft shadow. On phones
+   the card is a flex column and its body's parts are the card's own (display: contents), because a sticky grid item
+   can't leave its row: the row then stays pinned from the card's top to its end, so it is in reach on the first
+   screen. */
+.review .player {
+  max-width: min(320px, 62vw, calc(min(62dvh, 560px) * 9 / 16));
+}
+@media (max-width: 767px) {
+  .review .review-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .review .review-card__body {
+    display: contents;
+  }
+  /* A bar the page scrolls under, like the tab bar and Jobs' select bar (glass.css): the lens's light, the bar shade and
+     the bar's own green, no blur, so the words under it never read through. Throw away is its bin alone here (its
+     name stays for screen readers), so Upload keeps its whole label on one line. */
+  .review .review-card__actions {
+    position: sticky;
+    /* Clear of the tab bar, which floats 10 px above the bottom edge (layout.css), with 12 px to spare. */
+    bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 10px + var(--s2));
+    z-index: 3;
+    flex-wrap: nowrap;
+    padding: var(--s6);
+    border-top: 0;
+    border-radius: var(--r5);
+    --glass-tint: var(--glass-tint-tabbar);
+    --glass-light: var(--glass-light-tabbar);
+    background: var(--glass-light), var(--bar-shade), var(--glass-tint);
+    -webkit-backdrop-filter: saturate(var(--glass-saturate)) brightness(1);
+    backdrop-filter: saturate(var(--glass-saturate)) brightness(1);
+    box-shadow: var(--glass-shadow-float);
+  }
+  .review .review-card__actions > .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+  .review .review-card__actions > .btn[data-help~="throw-away"] {
+    flex: 0 0 auto;
+    aspect-ratio: 1;
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .review .review-card__actions > .btn[data-help~="throw-away"] .btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Your take, edited (§94 T5): the quiet line, its small Edit, and one short field ---------- */
+.take-edit.is-shut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s7) var(--s5);
+}
+.take-edit__line {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+.take-edit:not(.is-shut) {
+  display: grid;
+  gap: var(--s6);
+}
+.take-edit__field {
+  width: 100%;
+}
+.take-edit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s5);
+}
+.take-edit__state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s6);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+.take-edit__why {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+  flex-basis: 100%;
+  color: var(--vermilion-ink);
+  font-size: var(--fs-xs);
+}
+
+/* A clip's video that could not load even with fresh links (§94 C1): one line and a real Try again, under the player. */
+.review-card__media-bad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s5);
+  margin-top: var(--s5);
+  color: var(--vermilion-ink);
+}

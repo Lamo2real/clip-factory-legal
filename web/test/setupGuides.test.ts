@@ -330,7 +330,7 @@ describe("the five setup guides (§17.2)", () => {
       "Pick Only me by hand",
       "Music Usage Confirmation line right above Upload",
       "Press Upload",
-      "TikTok can take a few minutes to process your clip.",
+      "TikTok can take a few minutes to show your clip.",
       "Library",
       "Open TikTok",
       "Money",

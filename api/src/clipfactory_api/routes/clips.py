@@ -835,18 +835,75 @@ def put_overlay(app: App, req: Request) -> Response:
     def build(current: dict[str, Any]) -> tuple[dict[str, Any], list[str], str | None]:
         if not (current.get("cr") or {}).get("active"):
             raise conflict(clip_overlay.TURN_ON)
-        fresh = clip_overlay.working(current, started, logos=layers, text=text, timing=timing)
+        # An edited take (§94) stays drawn on: the new edit carries it.
+        take = clip_overlay.overlay_of(current).get("take")
+        fresh = clip_overlay.working(
+            current,
+            started,
+            logos=layers,
+            text=text,
+            timing=timing,
+            take=dict(take) if isinstance(take, Mapping) else None,
+        )
         return {"overlay": fresh, "overlayRev": fresh["rev"]}, [], None
 
     updated, _before, _gone = _overlay_write(app, req, build)
+    updated = _start_edit(app, req, updated)
+    return ok({"clip": clips.public_clip(updated, app.media, now=app.clock())})
+
+
+def _start_edit(app: App, req: Request, updated: dict[str, Any]) -> dict[str, Any]:
+    """Asks the agent to draw the ``working`` edit just written; when it can't be reached, the clip says so."""
     rev = int(updated["overlay"]["rev"])
     try:
         app.agent.overlay(req.user_id, str(updated["clipId"]), str(updated["jobId"]), rev)
     except Exception as e:  # the agent could not be reached or refused: the clip says so, the owner taps Make it again
         log("error", "clip.overlay_start_failed", clipId=updated["clipId"], error=type(e).__name__)
-        updated = _overlay_failed(app, updated, clip_overlay.COULD_NOT_START)
-    else:
-        log("info", "clip.overlay_started", clipId=updated["clipId"], rev=rev)
+        return _overlay_failed(app, updated, clip_overlay.COULD_NOT_START)
+    log("info", "clip.overlay_started", clipId=updated["clipId"], rev=rev)
+    return updated
+
+
+def patch_take(app: App, req: Request) -> Response:
+    """``PATCH /v1/clips/{clipId}/take`` ``{take}`` → ``{clip}`` (§94): the owner's own words for the clip's take, only
+    while it is in Review. They are stored as the new field ``takeEdit`` (``take``, the words the clip was made with,
+    never changes) and drawn over the clip's own take by the agent, as an edit (``overlay.take``, ``working``) on the
+    original file, keeping any logo and text edit on. The clip's own words again put the original back (or keep only
+    the other edits). 409 when the take can't be drawn over (a clip made before ``takeShown`` was kept) or a voice
+    says it (``takeSpoken``)."""
+    body = req.json()
+    validate.only_keys(body, {"take"})
+    if "take" not in body:
+        raise bad_request("take is required.")
+    text = clip_overlay.take_text(body["take"])
+    item = _clip_or_404(app, req)
+    _require_review(item)
+    original = item.get("take")
+    shown = clip_overlay.take_shown(item)
+    if not isinstance(original, str) or not original or shown is None:
+        raise conflict(clip_overlay.TAKE_FIXED)
+    if item.get("takeSpoken"):
+        raise conflict(clip_overlay.TAKE_SPOKEN)
+    if text == (item.get("takeEdit") or original):
+        return ok({"clip": clips.public_clip(item, app.media, now=app.clock())})
+    started = iso(app.clock())
+
+    def build(current: dict[str, Any]) -> tuple[dict[str, Any], list[str], str | None]:
+        logos_on, text_on, timing = clip_overlay.carried(clip_overlay.overlay_of(current))
+        if text != original:
+            take = clip_overlay.take_part(original, shown, text)
+            fresh = clip_overlay.working(current, started, logos=logos_on, text=text_on, timing=timing, take=take)
+            return {"overlay": fresh, "overlayRev": fresh["rev"], "takeEdit": text}, [], None
+        if logos_on is None and text_on is None:  # only the take was edited: the original file comes back
+            return clip_overlay.reset_writes(current)
+        fresh = clip_overlay.working(current, started, logos=logos_on, text=text_on, timing=timing)
+        return {"overlay": fresh, "overlayRev": fresh["rev"]}, ["takeEdit"] if "takeEdit" in current else [], None
+
+    updated, _before, gone = _overlay_write(app, req, build)
+    _delete_edit(app, gone)
+    if clip_overlay.overlay_of(updated).get("status") == "working":
+        updated = _start_edit(app, req, updated)
+    log("info", "clip.take_edited", clipId=updated["clipId"], back=text == original)
     return ok({"clip": clips.public_clip(updated, app.media, now=app.clock())})
 
 

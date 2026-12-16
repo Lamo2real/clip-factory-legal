@@ -373,7 +373,7 @@ test.describe("the Review card keeps the child's work", () => {
     await page.locator(".review-card").first().getByRole("button", { name: UPLOAD }).click();
     await expect(page.getByText("Saved! It uploads as soon as your accounts are set up.")).toBeVisible();
     const kept = page.locator(".kept-now");
-    await expect(kept.locator(".kept-now__title")).toHaveText("Saved, waiting for set up");
+    await expect(kept.locator(".kept-now__title")).toHaveText("Saved · Needs setup");
     await expect(kept.getByRole("link", { name: "Set up posting" })).toHaveAttribute("href", "/settings/posting/setup");
     await expect(kept).not.toContainText("TikTok");
     await expect(kept.getByRole("link", { name: "Turn on" })).toHaveCount(0);

@@ -917,7 +917,7 @@ not, so the page said "This computer can't show see-through" on macOS 27 with Li
     Upload sends only the captions changed on the card.
   * Before Upload, a card whose TikTok goes through the Mac says what the Mac is doing (`macUploadLine`: not set up,
     needs you, paused, or not checked in since a time) with that row's one button. After Upload, a clip where every
-    place waits for setup reads "Saved, waiting for set up" with one **Set up posting** link.
+    place waits for setup reads "Saved · Needs setup" with one **Set up posting** link.
   * A job's Review with nothing left: other clips wait → "This job is done!" / "N more clips are waiting." with **Show
     every job**; an unknown job id → "This job isn't here" with the same button; only when nothing waits anywhere
     "All done!" with Make clips.
@@ -2342,7 +2342,7 @@ Connect:
 Go public (`gate: app_review`, `posting_audit`):
 | id | title | essentials |
 |---|---|---|
-| `public-demo` | Record the real demo video | On a computer, connected in the Sandbox with the TikTok account still private and **Your Mac posts TikTok** off (§47.9 item 2), address bar in sight. Copy chip **Shot list** (`TIKTOK_DEMO_SHOTS` in `tiktok.ts`, 18 numbered shots in order): About page with Privacy and Terms › **Connect TikTok** › TikTok's screen with every scope, **Continue** › connected › the clip's source › Review card preview (no watermark) › the **TikTok** row: "Asking TikTok…", "Posting as" + picture › edit the TikTok caption › Upload held ("Pick who can see it on TikTok first.") and **Who can see it** with nothing picked › Comments, Duet, Stitch all off (grey "Turned off in your TikTok settings." when the creator turned one off) › **Commercial content** on ("Pick Your brand, Branded content, or both." under it; pick **Only me**, Upload still held: "Pick Your brand or Branded content on TikTok first.") › **Your brand** (its "Promotional content" tag) › **Branded content** ("Paid partnership", Branded Content Policy line above Upload, Who can see it now says "Branded content can't be Only me. Turn off Branded content.") › untick it, pick **Only me** by hand, Commercial content off › Music Usage Confirmation line above **Upload** › **Upload** and "TikTok can take a few minutes to process your clip." › **Library**: on its way, then Posted › the private post on TikTok as picked › **Money** (video.list, user.info.stats) › last, on another clip with nothing on, **Use my settings** (the owner's own tap) and the TikTok row with every option. About 1 min, MP4, under 50 MB (up to 5 videos). Hints: a shot-list line you can't find → tap the **TikTok** row (every line is in there or right above **Upload**); a secret or code on screen → cut it out. The same video goes to App review and the audit form. |
+| `public-demo` | Record the real demo video | On a computer, connected in the Sandbox with the TikTok account still private and **Your Mac posts TikTok** off (§47.9 item 2), address bar in sight. Copy chip **Shot list** (`TIKTOK_DEMO_SHOTS` in `tiktok.ts`, 18 numbered shots in order): About page with Privacy and Terms › **Connect TikTok** › TikTok's screen with every scope, **Continue** › connected › the clip's source › Review card preview (no watermark) › the **TikTok** row: "Asking TikTok…", "Posting as" + picture › edit the TikTok caption › Upload held ("Pick who can see it on TikTok first.") and **Who can see it** with nothing picked › Comments, Duet, Stitch all off (grey "Turned off in your TikTok settings." when the creator turned one off) › **Commercial content** on ("Pick Your brand, Branded content, or both." under it; pick **Only me**, Upload still held: "Pick Your brand or Branded content on TikTok first.") › **Your brand** (its "Promotional content" tag) › **Branded content** ("Paid partnership", Branded Content Policy line above Upload, Who can see it now says "Branded content can't be Only me. Turn off Branded content.") › untick it, pick **Only me** by hand, Commercial content off › Music Usage Confirmation line above **Upload** › **Upload** and "TikTok can take a few minutes to show your clip." › **Library**: on its way, then Posted › the private post on TikTok as picked › **Money** (video.list, user.info.stats) › last, on another clip with nothing on, **Use my settings** (the owner's own tap) and the TikTok row with every option. About 1 min, MP4, under 50 MB (up to 5 videos). Hints: a shot-list line you can't find → tap the **TikTok** row (every line is in there or right above **Upload**); a secret or code on screen → cut it out. The same video goes to App review and the audit form. |
 | `public-review` | Ask TikTok to check the app | Switch to **Production**. **App review**: check `tiktokReviewText` is there (one line per scope), swap in the real demo video, **Save**, **Submit for review**. Then pick the status here: Draft / In review / Live / Not approved (`PATCH gate app_review`). Not approved: read **Review comments**, fix, submit again. |
 | `public-live-keys` | When it says Live | If the Production keys differ from the Sandbox ones, paste them and press **Connect again**. |
 | `public-audit` | Ask to post publicly | Only after **App review** says **Live**: **Production** › **Content Posting API** › **Apply** next to **Direct Post** (Open button: developers.tiktok.com/application/content-posting-api). The form has 4 pages (General Information, API client information, Supporting documents, Review) and does not save: paste each answer into the box with the same name. Copy chips: Organization name `appName`, Organization website `websiteUrl`, Organization description `TIKTOK_AUDIT_DESCRIPTION`, How you use Direct Post `TIKTOK_AUDIT_DIRECT_POST`, How you got the number `TIKTOK_AUDIT_USAGE` (pick the smallest users choice), Data you store `TIKTOK_AUDIT_DATA` (all literal strings in `tiktok.ts`; every one literally true today: one creator's own clipping tool, invite-only, one user, other creators' streams and paid clipping campaigns said plainly, "There is no company. Clip Factory is the name of my tool, and I am one person.", no wide audience; Data you store lists only what the api keeps: follower count, and from recent videos only a views total and a count of long videos). Upload the demo video, read and tick the 3 boxes, **Next**. "TikTok's rules ask for apps that many people can use. Clip Factory is only for you. If it says no, posts stay private but still post." Hints: **Your full name** → type your own; app ID → the number after /app/ in the app page's address bar; no **Apply** → wait for Live; spinner after **Next** → the video is uploading (up to 2 min); **Under review** → done for now, often 1 to 3 weeks; a no with empty **Review comments** → ask TikTok support first. Until it passes, every post is "Only me". |
@@ -2780,7 +2780,7 @@ Confirmation."), a video preview and the editable
 caption. Upload stays disabled until a privacy is chosen. Confirm body gains `"tiktok": { "privacyLevel", "disableComment",
 "disableDuet", "disableStitch", "brandContent", "brandOrganic" }` (validated; stored on the TikTok Post as internal
 `postOptions`); a `queued` TikTok post without it → 400 "Pick who can see it on TikTok.". After Upload the toast says
-"TikTok can take a few minutes to process your clip." **Try again** on a failed clip whose TikTok post failed with
+"TikTok can take a few minutes to show your clip." **Try again** on a failed clip whose TikTok post failed with
 "Pick who can see it on TikTok again, then press Try again." opens this sheet first, then sends `{ "tiktok": {...} }`
 in the confirm body; the API replaces that post's `postOptions` (mock `_try_again` does the same).
 
@@ -7307,7 +7307,7 @@ Try again. The X tab showed the X mark and the letter "X" ("X X").
   place, and the TikTok sheet when TikTok is one of the places and its choices are not already made on this card.
 * (Replaced by §36: "Use my settings" and each place's options in its own row.)
 * Toast after Upload: "Uploading to 4 places!" / "Uploading to YouTube!"; with TikTok, also "TikTok can take a few
-  minutes to process your clip."
+  minutes to show your clip."
 
 ### 33.3 API (additive)
 
@@ -24811,3 +24811,55 @@ untouched. Where this § and an older line disagree, this § wins.
   numbers, the earn card's tick, the platform stack, Settings, Get paid and the logo box).
 - Tests: `web/test/copyKidproof.test.tsx`; the e2e lines that quote these words follow them. See
   [ADR-158](DECISIONS.md#adr-158-status-marks-are-icons-the-words-stay-the-same).
+
+## 94. Review: Undo after Upload, edit your take, the decision in reach on a phone (owner request, 2026-12-14)
+
+From the finish plan's Review package (ROADMAP phase 2, items 6 and 8). It wins over §55 T8 ("read-only") for takes
+that can be drawn again.
+
+**Undo after Upload**
+
+- **U1. The wait.** Upload (or Upload to N) does not send at once. The card leaves with its celebration, and a toast
+  "Uploading your clip." with **Undo** shows for 8 s (`UPLOAD_UNDO_MS`, `web/src/lib/uploadUndo.ts`). The confirm
+  call goes out only when the 8 s are up.
+- **U2. Undo.** Undo inside the 8 s sends nothing. The card comes back where it was, with what was picked.
+- **U3. Leaving still uploads.** The wait lives outside the page (like Throw away's, `throwAways.ts`): going to
+  another page keeps it, and the clip still goes up when the 8 s are up. Closing or reloading the tab sends it at
+  once (the toasts commit on `pagehide`), with `keepalive`, exactly once: the toast commits a single time.
+- **U4. Auto-posting never waits on it.** During the wait the clip is held (`POST /hold`, §46.9) so auto-posting does
+  not pick it up as well. Undo lets go of the hold. Auto-posting itself has no wait and is not changed.
+- **U5. A failed upload** brings the card back with its note (the same words as before), so nothing is lost.
+- **U6. Tests.** The mock build sends at once unless a test sets `__cfMockFaults.uploadUndoMs`; the app (no mock)
+  always waits 8 s.
+
+**Edit your take**
+
+- **T1. Edit.** Under the hook, the "Your take" line has a small **Edit** button (`aria-label` "Edit your take"). It
+  opens one field with the words (up to 90 letters), **Save** and **Cancel**. Enter saves, Escape cancels.
+- **T2. The rules are §55 T1's:** 4 to 16 words, up to 90 letters, no # or @, not all capital letters. Emoji and
+  unseen characters are taken out. A slip is said under the field and nothing is sent.
+- **T3. The API.** `PATCH /v1/clips/{clipId}/take {take}` stores the new words in one new field, `takeEdit`. `take`
+  (what the agent wrote) is never changed. The same words change nothing. The original words again put the clip
+  back as it was.
+- **T4. Drawn again.** The take is in the clip's picture, so the edit is drawn by the agent like a §53 edit
+  (`overlay.take`, `overlay.status` working, then ready): the old words are covered by the same box and the new words
+  are drawn in it, over the same seconds. A logo or text edit and the take edit keep each other. The card says
+  "Drawing it…" and "Your edit is ready." when done. If the drawing fails, the line says so and the clip is unchanged.
+- **T5. Which takes.** Only a take whose place was kept (`takeShown`, written by the agent from this change on) can
+  be edited. A take a voice says (`takeSpoken`) stays as it is ("A voice already says this take, so it stays as it
+  is."), and so does a take on a clip made before this change. Those keep the read-only line of §55 T8.
+- **T6. Stored shapes add fields only:** `takeShown {startSec, endSec, bottom}`, `takeEdit` and `overlay.take`.
+
+**The decision in reach, and the copy**
+
+- **D1. Phones (under 768 px).** The decision row (Throw away, Upload) sticks above the tab bar while its card is on
+  screen, as a bar the page scrolls under (the tab bar's glass, no blur). Throw away is its bin icon there (its name
+  stays for screen readers), so Upload keeps its whole label. At 375x812 both are on the first screen.
+- **D2. The video** is at most `min(62dvh, 560px)` tall. "Use my settings" and More details stay as they are (§36).
+- **C1.** A clip whose video does not load says "The video could not load." with a **Try again** button, and the
+  toast says "This clip's video could not load. Tap Try again."
+- **C2.** TikTok's note: "TikTok can take a few minutes to show your clip."
+- **C3.** A clip kept for a platform not set up yet: "Saved · Needs setup".
+- Tests: `api/tests/test_clips_take.py`, `agent/tests/test_overlay.py`, `agent/tests/test_take.py`,
+  `web/test/uploadUndo.test.tsx`, `web/test/takeEdit.test.tsx`, `web/e2e/review-undo-take.spec.ts`. See
+  [ADR-159](DECISIONS.md#adr-159-upload-waits-8-s-behind-undo-and-an-edited-take-is-drawn-over-the-old-one).

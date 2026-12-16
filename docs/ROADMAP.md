@@ -151,11 +151,11 @@ Still open in phase 2:
    ([After setup](SETUP_POSTING.md#after-setup)). Next step: keep the user token long enough to call
    `DELETE /me/permissions` on Disconnect, if Meta's rules allow it.
 5. **Per-clip platform choice** at Keep (today: every platform enabled in Settings).
-6. **Undo window**: a short delay after Keep during which the owner can take it back.
+6. **Undo window**: done (CONTRACTS §94 U1 to U6): Upload waits 8 s behind Undo.
 7. **Re-check the setup steps** against the platforms every few months and update `checkedOn`
    ([how](SETUP_POSTING.md#for-maintainers-keeping-the-app-and-this-page-in-step)).
-8. **Edit your take per clip in Review** (CONTRACTS §55: today it is read-only), and a voice for clips that are not
-   in English.
+8. **Edit your take per clip in Review**: done for drawn takes (CONTRACTS §94 T1 to T6). Still open: spoken takes and
+   clips made before §94, and a voice for clips that are not in English.
 
 ## Later
 

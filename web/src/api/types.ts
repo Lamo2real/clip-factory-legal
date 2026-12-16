@@ -191,6 +191,13 @@ export interface Clip {
   take?: string;
   /** True only when a voice says the take in the clip. Absent otherwise. */
   takeSpoken?: boolean;
+  /**
+   * Where and when the take is drawn (§94): only on clips made since it was kept. With it, and no voice, the owner can
+   * put their own words in its place in Review.
+   */
+  takeShown?: { startSec: number; endSec: number; bottom: number };
+  /** The owner's own words for the take (§94), drawn over the clip's own. `take` stays the words it was made with. */
+  takeEdit?: string;
   summary: string;
   durationSec: number;
   sourceStart: number;
@@ -285,6 +292,8 @@ export interface OverlayBody {
 }
 /** The edit on a clip (§53 C5). The keys of the files stay on the server. */
 export interface ClipOverlay extends OverlayBody {
+  /** The owner's own take drawn over the clip's (§94): the new words and the words already in the picture. */
+  take?: { text: string; was: string; startSec: number; endSec: number; bottom: number };
   rev: number;
   status: "working" | "ready" | "failed";
   /** One plain sentence when `status` is "failed". */
@@ -2879,4 +2888,9 @@ export interface Api {
   makeOverlay(clipId: string, body: OverlayBody): Promise<Clip>;
   /** DELETE /v1/clips/{clipId}/overlay: Reset, the original back. */
   resetOverlay(clipId: string): Promise<Clip>;
+  /**
+   * PATCH /v1/clips/{clipId}/take `{ take }` (§94): the owner's own words for the take, drawn over the clip's (the clip
+   * comes back with `takeEdit` and `overlay.status` "working"). The clip's own words put the original back.
+   */
+  editTake(clipId: string, take: string): Promise<Clip>;
 }
