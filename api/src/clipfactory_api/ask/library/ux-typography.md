@@ -22,6 +22,15 @@ emphasised word in a heading (`<em>`) is set upright. The logo keeps Times.
 | Numbers (stats) | `--font-ui`, `font-variant-numeric: tabular-nums` (Fraunces has no tabular figures, so digits keep their own widths) | per component | 600–750 |
 | Logo ("C" mark, "Clip *Factory*", "Clips *Funded*") | `--font-mark`: Times New Roman, Tinos | per component | 400, italic "C" and second word |
 | The workspace switch and its Live chip | `--font-shell`: Inter Variable | per component | as §45.38: the same in both apps |
+| Mono figures, steps, tags, tab labels, tiny captions (§98.1) | `--font-num`: JetBrains Mono (`@fontsource-variable/jetbrains-mono`), then the system monospaces, with `--num-figures` | per component | 500 labels, 600 figures, 700 the slate number and stamp |
+| Tab and rail labels (mono) | `--font-num` | `--fs-tab` = `var(--fs-xs)` (the floor) | 500 |
+| Captions, tags, counts, timecodes (mono) | `--font-num` | `--fs-cap` = `var(--fs-xs)` (the floor) | 500 |
+| Figures inside rows, `03/05` in rows (mono) | `--font-num` | `--fs-meta` = `var(--fs-small)` (14 px) | 500 |
+| Card and sheet titles (the reel scale) | `--font-ui` | `--fs-title` = `1.375rem` (22 px phones, 24 from 1024) | 600 |
+| Page titles (the reel scale) | `--font-display` | `--fs-page` = `2rem` (32 px phones, 40 from 1024) | 400 |
+| A count stat's figure (mono) | `--font-num` | `--fs-figure` = `3rem` (48 px phones, 56 from 1024) | 600, tracking −0.02em |
+| The slate number (mono) | `--font-num` | `--fs-slate` = `2.5rem` (40 px phones, 56 from 1024) | 700, tracking −0.02em |
+| One hero figure per app (mono) | `--font-num` | `--fs-hero-figure` = `4.5rem` (72 px phones, 96 from 1024) | 700 |
 
 No stylesheet writes a literal font size: every size is one of the tokens above, a size in `em` relative to its
 parent, or `1rem` on an input (so iOS never zooms it). `web/test/typeTokens.test.ts` checks it in `screens.css`,

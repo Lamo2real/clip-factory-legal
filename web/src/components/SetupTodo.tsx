@@ -38,6 +38,7 @@ import { useSkips } from "../screens/settings/setup/useSkips.ts";
 import { DoneTick } from "./DoneTick.tsx";
 import { DrawIcon, Icon } from "./Icon.tsx";
 import { PlatformMark } from "./PlatformMark.tsx";
+import { StepDots } from "./reel/StepDots.tsx";
 import { ProgressRing } from "./ProgressRing.tsx";
 import { trapTab } from "./Sheet.tsx";
 import { SkipConfirm } from "./SkipConfirm.tsx";
@@ -301,8 +302,10 @@ export function SetupTodo() {
             setOpenOn((on) => (on === page ? null : page));
           }}
         >
+          {/* The setup chip (§98.3): a dot per platform, the done ones bone and the next one lit, then the words and the
+              mono count. The dots give way on a phone, where the words and the count say it in less room. */}
           <span aria-hidden="true" className="setup-todo__pill-ring">
-            <ProgressRing value={finished / Math.max(1, total)} size={30} stroke={4} label={`${finished} of ${total} done`} />
+            <StepDots total={total} step={finished + 1} size="sm" />
           </span>
           <span className="setup-todo__pill-word" aria-hidden="true">
             Set up posting

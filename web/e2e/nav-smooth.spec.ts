@@ -185,6 +185,6 @@ test.describe("the menu highlight slides smoothly", () => {
     await page.goto("/");
     await settle(page);
     await arrived(page);
-    await everySwitch(page, ".tabbar__list", (to) => `.tabbar__item[data-help="nav-${to}"]`, ["jobs", "library", "home", "review", "settings", "jobs"], 1);
+    await everySwitch(page, ".tabbar__list", (to) => `.tabbar__item[data-help="nav-${to}"]`, ["money", "library", "home", "review", "money", "home"], 1);
   });
 });

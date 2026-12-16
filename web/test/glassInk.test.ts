@@ -93,3 +93,37 @@ describe("AA over the brightest backdrop (pure white, text shadows left out)", (
     for (const hex of ["#adadad", INK_TOKENS["--st-text-muted"]!]) expect(contrast(hexToRgb(hex), field), hex).toBeGreaterThanOrEqual(AA);
   });
 });
+
+// The reel look (CONTRACTS §98.1): accent and dimmed marks measured over the app's own stage and over a white picture
+// through the one smoke (BUILD_PLAN P1 step 4). What fails falls back as the direction says.
+describe("the reel look's accent and faint marks", () => {
+  const STAGE = hexToRgb("#070a09");
+  const VERMILION = hexToRgb("#e8392b");
+  const tokens = read("styles", "tokens.css");
+  const reel = read("styles", "reel.css");
+  const alpha = (name: string) => Number(new RegExp(`${name}:\\s*rgb\\(var\\(--bone-rgb\\) / ([\\d.]+)\\);`).exec(tokens)?.[1]);
+  it("tokens.css has the stage and the plate this measures", () => {
+    expect(tokens).toMatch(/--stage:\s*#070a09;/);
+    expect(tokens).toMatch(/--accent-plate:\s*rgb\(42 14 8 \/ 0\.92\);/);
+  });
+  it("the vermilion slate number is large text at 3:1 over the stage, and goes bone over a picture (1.76:1 there)", () => {
+    expect(contrast(VERMILION, glassOver(STAGE))).toBeGreaterThanOrEqual(3);
+    expect(contrast(VERMILION, glassOver(WHITE))).toBeLessThan(3);
+    expect(reel).toMatch(/html:is\(\.see-through, \[data-backdrop="window"\], \[data-backdrop="picture"\], \[data-backdrop="colours"\]\) \.slate--accent \.slate__num \{\s*color: var\(--ink\);/);
+  });
+  it("--vermilion-light on the accent plate keeps AA over the stage and over white", () => {
+    for (const under of [STAGE, WHITE]) expect(contrast(hexToRgb("#f07a6c"), mix([42, 14, 8], glassOver(under), 0.92))).toBeGreaterThanOrEqual(AA);
+  });
+  it("bone at 0.6 (a dimmed pick) falls under AA over white, so only the cover dims, never the words", () => {
+    const pane = glassOver(WHITE);
+    expect(contrast(mix(BONE, pane, 0.6), mix(rowOver(WHITE), pane, 0.6))).toBeLessThan(AA);
+    expect(reel).toMatch(/\.pick-one__card\.is-dim \.pick-one__cover \{\s*opacity: 0\.6;/);
+  });
+  it("--dot-off and --bar-off are marks at 3:1 on a pane over the stage and over white (0.18 was 1.49:1)", () => {
+    for (const name of ["--dot-off", "--bar-off"]) {
+      const a = alpha(name);
+      for (const under of [STAGE, WHITE]) expect(contrast(mix(BONE, glassOver(under), a), glassOver(under)), `${name} ${a}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrast(mix(BONE, glassOver(WHITE), 0.18), glassOver(WHITE))).toBeLessThan(3);
+  });
+});

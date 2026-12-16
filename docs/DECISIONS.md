@@ -3851,6 +3851,45 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** Every CI run from 18 Feb 2027 shows the warning on its summary until the guides are walked again
   and their dates moved.
 
+## ADR-163 One mono face, only for numbers, steps, tags and tiny captions
+
+- **Context.** The reel the owner asked to follow sets every label and figure in a mono face. The app's type pair is
+  the owner's own (Fugaz One and Fraunces, §59, ADR-116), and Fraunces has no tabular figures, so a number that ticks
+  changes width.
+- **Decision.** JetBrains Mono (OFL) as `--font-num`, from the npm package `@fontsource-variable/jetbrains-mono`,
+  only for figures, step numbers, counts, timecodes, scores, tags, tab labels and tiny captions, with tabular lining
+  figures (§98.1 T1). Titles and body text stay Fugaz One and Fraunces. The owner said yes on 2026-12-16.
+- **Why not mono everywhere.** It would replace the owner's chosen pair. **Why not Fraunces numbers.** No tabular
+  figures and no "timecode" read. **Why the npm package.** One bundled file per subset with no download step, the
+  same way Inter and Tinos come in; its Latin file is precached by the service worker's existing rule.
+- **Consequences.** About 40 KB more for the first page that shows a figure (Latin subset). No preload yet: the
+  file name is hashed by the build; the swap keeps the system monospace's metrics until it lands.
+
+## ADR-164 One accent thing at rest per screen; glow only as a fixed flash
+
+- **Context.** The reel lights one thing at a time. The app had many vermilion marks and glows used as state.
+- **Decision.** At rest each screen has exactly one vermilion thing (the main button, or with no button the slate
+  number or the current dot). A chosen thing shows by the glass lift plus a dot. The only glow is `--accent-glow`, a
+  fixed 18 px shadow on a pseudo-element whose opacity flashes once (§98.2 P9), never a growing shadow (§79 M3).
+- **Why not keep glows as state.** They read as edges at rest (ADR-45) and fight the one accent. **Why a dot.** It
+  is the reel's selection mark and needs no ring.
+- **Consequences.** Each screen's part removes its old glow states as it moves; the meaningful glows §79 M14.6 kept
+  stay.
+
+## ADR-165 The nav is chosen by size and pointer
+
+- **Context.** The owner asked for a bottom navbar on the iPhone 17 and a sidebar or a top bar on other screens.
+  Width alone puts a phone on its side (874 wide) on a computer's layout, and a short laptop window gets a sidebar
+  whose items do not fit.
+- **Decision.** `useNavClass()` (§98.2 P12): the tab bar under 768 wide or on a coarse pointer 500 tall or less; the
+  rail from 768 to 1023, or 1024 and up but 560 tall or less; the sidebar from 1024 wide and 561 tall. The shell
+  writes it once on `<html data-nav>`. Computers get the sidebar or its rail, not a top bar.
+- **Why not a top bar on computers.** The owner's rule puts the workspace switch over the left column on a computer
+  (§45.38 S2), in the same place in both apps; a top bar would split the shell in two. **Why the pointer.** A phone on
+  its side is still a phone held in two hands.
+- **Consequences.** One attribute drives every nav rule in both apps; the switch and the Live chip keep their exact
+  boxes in every class.
+
 ## ADR-166 Clips Funded's reel parts are its own twins, on its own tokens and accent
 
 - **Context.** The owner asked on 2026-12-16 for the reel's UI, UX and motion across the app (§98, §99). Clips Funded

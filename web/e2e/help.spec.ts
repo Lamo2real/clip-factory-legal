@@ -185,7 +185,7 @@ for (const size of SIZES) {
       await expect(panel(page).getByText("What do you want to do?")).toBeVisible();
     });
 
-    test("the launcher is named, sits clear of the tab bar and the update bar", async ({ page }) => {
+    test("the launcher is named, sits beside the tab bar on a phone and clear of the update bar", async ({ page }) => {
       await page.goto("/?update=1");
       await settle(page);
       const btn = launcher(page);
@@ -199,14 +199,18 @@ for (const size of SIZES) {
       const b = await btn.evaluate(spot);
       const barNow = (await page.getByRole("region", { name: "New version" }).boundingBox())!;
       expect(barNow.height).toBeGreaterThan(0);
-      expect(b.y + b.height).toBeLessThanOrEqual(barNow.y - (size.phone ? 9 : 11));
       expect(b.x + b.width).toBeLessThanOrEqual(size.width - 15);
       if (size.phone) {
+        // §98.3: on a phone it is the Ask circle beside the tab bar, on the bar's bottom line, 8 px after it, with its
+        // word; the update bar sits above them both and never touches it.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
-        expect(b.y + b.height).toBeLessThanOrEqual(tabs.y);
-        expect(b.width).toBe(56);
-        await expect(btn.locator(".help-launcher__word")).toBeHidden();
+        expect(b.y).toBeGreaterThanOrEqual(barNow.y + barNow.height + 8);
+        expect(Math.abs(b.y + b.height - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
+        expect(b.x).toBeGreaterThanOrEqual(tabs.x + tabs.width + 8 - 1);
+        expect(b.width).toBe(62);
+        await expect(btn.locator(".help-launcher__word")).toBeVisible();
       } else {
+        expect(b.y + b.height).toBeLessThanOrEqual(barNow.y - 11);
         await expect(btn).toContainText("Ask");
       }
 
@@ -216,8 +220,10 @@ for (const size of SIZES) {
       await launcherSettled(page);
       const plain = await launcher(page).evaluate(spot);
       if (size.phone) {
+        // Beside the tab bar, never over it (§98.3).
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
-        expect(plain.y + plain.height).toBeLessThanOrEqual(tabs.y);
+        expect(plain.x).toBeGreaterThanOrEqual(tabs.x + tabs.width + 8 - 1);
+        expect(Math.abs(plain.y + plain.height - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
       } else {
         // Its home spot is 24 px off the bottom (it may nudge up a little from there, or fade out, over a control).
         const rest = await launcher(page).evaluate((el: HTMLElement) => innerHeight - (el.offsetTop + el.offsetHeight));
