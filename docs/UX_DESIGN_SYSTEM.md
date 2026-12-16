@@ -633,6 +633,14 @@ The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clip
 | `--st-dur-pop` / `-arrive` / `-count` / `-flash-hold` / `-fade` / `-sweep` | 140 / 200 / 750 / 400 / 360 / 1200 ms | the reel's moves (0 in calm motion) |
 | `--st-stagger-list` / `-hero` | 60 / 120 ms | build-in waves (0 in calm motion) |
 | `--st-ease-count` | `cubic-bezier(0.25, 1, 0.5, 1)` | the count-up |
+| `--st-nav-bar-h` | `62px` | the phone tab bar, and Chat's round button beside it |
+| `--st-nav-bar-bottom` | `max(8px, calc(env(safe-area-inset-bottom) - 10px))` | the bar's lift: 24 px on an iPhone 17 |
+| `--st-nav-bar-gap` | `8px` | between the bar and the round button |
+| `--st-nav-lens-w` / `-h` | 52 / 54 px | the sliding lens in a tab |
+| `--st-nav-dot` | `6px` | the accent dot over the chosen page |
+| `--st-nav-row` | `44px` | a sidebar row (40 in a short window) |
+| `--st-nav-rail-row` | `64px` | a rail row: its tile, then its word (54, then 48, in a short window) |
+| `--st-bar-room` | `calc(var(--st-nav-bar-h) + var(--st-nav-bar-bottom) + 24px)` | the page's room under its end on a phone |
 
 | Part | Notes |
 |---|---|
@@ -645,6 +653,13 @@ The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clip
 | BuildIn | Arrives only with data, capped at 8, never on a page change; same items, nothing moves. |
 | PickOne | Pick one (radiogroup) or pick any (checkboxes); the chosen lifts with an accent dot and one flash; only the others' covers dim. |
 | IsoSlab | Empty, loading (the only loop, while loading) and done (a tick). |
+
+Clips Funded's navigation per device (CONTRACTS §99 S13, ADR-167) is the same anatomy as Clip Factory's (§98) in its
+own accent, chosen by the shell's one `<html data-nav>`: on a phone the 62 px floating bar (Home, Ideas, Make, Review,
+More, each with its mono word) and Chat in the round button beside it, More a grid of 44 icon tiles; on a tablet the
+80 px rail (a 28 tile with its word under it, the fold opening the whole sidebar as a sheet); on a computer the 252 px
+sidebar in sections (Make, Check, Talk), folding with Clip Factory's own fold. The chosen page has the lens and a 6 px
+accent dot.
 
 ## Sounds
 

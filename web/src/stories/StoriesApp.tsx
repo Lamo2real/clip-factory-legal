@@ -12,7 +12,8 @@
 // already read, and checked again in the background. Clicks and sounds follow Lamo Stories' own sound setting
 // (stories/prefs.ts).
 import "./styles/stories.css";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "../api/errors.ts";
 import { appSwitched, onDockRoom, setStoriesWorkspaceShown, setSwitchBare } from "../app/shell.ts";
 import { TopBarSwitch } from "../app/WorkspaceDock.tsx";
@@ -20,14 +21,16 @@ import { trapTab } from "../components/Sheet.tsx";
 import { useToast } from "../components/Toasts.tsx";
 import { Glide } from "../components/Glide.tsx";
 import { A } from "../components/ui.tsx";
-import { staggerStyle } from "../lib/drawIn.tsx";
 import { STORIES_BRAND, WorkspaceMark, WorkspaceWordmark } from "../components/WorkspaceMark.tsx";
 import { navigate, useHash } from "../lib/router.ts";
 import { loadStoriesApi, setStoriesApi, storiesApiLoaded } from "./api/client.ts";
 import { GlideCalm } from "../components/Glide.tsx";
 import { AWAY_RAN_OUT, takeParkedStoriesAway, takeParkedStoriesForce, takeParkedStoriesGo, useAppPane } from "./pane.tsx";
 import { THEME_COLOUR, useStoriesBackground } from "./look.ts";
-import { Count, TAB_ORB } from "./glass/index.ts";
+import { Count } from "./glass/index.ts";
+import { IconTile } from "./glass/reel/index.ts";
+import { useStNav } from "./nav.ts";
+import { setPrefs, usePrefs } from "../lib/prefs.ts";
 import { followStoriesClicks, storiesReduceMotion } from "./prefs.ts";
 import type { StoriesApi, Workspace } from "./api/types.ts";
 import { storiesHref, type StoriesPage } from "./routes.ts";
@@ -61,74 +64,70 @@ import {
   wantedStoriesWorkspace,
 } from "./workspace.ts";
 
+/** Where a page sits in the sidebar (§99.9): Dashboard on top, then Make, Check and Talk, then the studio's own. */
+type NavGroup = "top" | "make" | "check" | "talk" | "own";
+
 interface NavItem {
   label: string;
+  /** A shorter word where the 80 px rail has no room for the whole name (its full name stays in its tip and label). */
+  short?: string;
   icon: StIconName;
   page: StoriesPage;
   match: StoriesPage["name"][];
+  group: NavGroup;
 }
 
 const NAV: NavItem[] = [
-  {
-    label: "Dashboard",
-    icon: "home",
-    page: { name: "dashboard" },
-    match: ["dashboard"],
-  },
-  { label: "Ideas", icon: "bulb", page: { name: "ideas" }, match: ["ideas"] },
-  {
-    label: "Characters",
-    icon: "face",
-    page: { name: "characters" },
-    match: ["characters", "character", "character_new"],
-  },
+  { label: "Dashboard", short: "Home", icon: "home", page: { name: "dashboard" }, match: ["dashboard"], group: "top" },
+  { label: "Ideas", icon: "bulb", page: { name: "ideas" }, match: ["ideas"], group: "make" },
+  { label: "Characters", short: "Cast", icon: "face", page: { name: "characters" }, match: ["characters", "character", "character_new"], group: "make" },
   // The vehicles' own place, right under Characters (§45.42.10, the owner: "where are cars? i need cars as well";
   // shown as Vehicles since §45.47, the page names stay).
-  { label: "Vehicles", icon: "car", page: { name: "cars" }, match: ["cars", "car_new", "car", "car_draft", "engine_sounds"] },
-  {
-    label: "Production",
-    icon: "clapper",
-    page: { name: "production" },
-    match: ["production", "production_new", "production_story"],
-  },
-  {
-    label: "Review",
-    icon: "screen",
-    page: { name: "review" },
-    match: ["review", "review_story"],
-  },
-  { label: "Series", icon: "folder", page: { name: "series" }, match: ["series", "series_one"] },
-  {
-    label: "Chat",
-    icon: "chat",
-    page: { name: "chat" },
-    match: ["chat", "chat_conv"],
-  },
-  {
-    label: "References",
-    icon: "film",
-    page: { name: "references" },
-    match: ["references", "reference"],
-  },
-  {
-    label: "Library",
-    icon: "boxes",
-    page: { name: "library", kind: null, storyId: null },
-    match: ["library"],
-  },
-  {
-    label: "Social accounts",
-    icon: "plug",
-    page: { name: "connections", platform: null, result: null, ws: null },
-    match: ["connections", "connection"],
-  },
-  {
-    label: "Settings",
-    icon: "sliders",
-    page: { name: "settings", section: "ai" },
-    match: ["settings", "setup"],
-  },
+  { label: "Vehicles", icon: "car", page: { name: "cars" }, match: ["cars", "car_new", "car", "car_draft", "engine_sounds"], group: "make" },
+  { label: "Production", short: "Make", icon: "clapper", page: { name: "production" }, match: ["production", "production_new", "production_story"], group: "make" },
+  { label: "Series", icon: "folder", page: { name: "series" }, match: ["series", "series_one"], group: "make" },
+  { label: "Review", icon: "screen", page: { name: "review" }, match: ["review", "review_story"], group: "check" },
+  { label: "Library", icon: "boxes", page: { name: "library", kind: null, storyId: null }, match: ["library"], group: "check" },
+  { label: "Chat", icon: "chat", page: { name: "chat" }, match: ["chat", "chat_conv"], group: "talk" },
+  { label: "References", short: "Refs", icon: "film", page: { name: "references" }, match: ["references", "reference"], group: "talk" },
+  { label: "Social accounts", short: "Social", icon: "plug", page: { name: "connections", platform: null, result: null, ws: null }, match: ["connections", "connection"], group: "own" },
+  { label: "Settings", icon: "sliders", page: { name: "settings", section: "ai" }, match: ["settings", "setup"], group: "own" },
 ];
+
+/** The sidebar's section names (mono captions, never read twice: each page says its own name). */
+const GROUP_NAME: Partial<Record<NavGroup, string>> = { make: "Make", check: "Check", talk: "Talk" };
+
+const byName = (name: StoriesPage["name"]) => NAV.find((n) => n.page.name === name)!;
+
+/**
+ * The name a page's link is read by when it shows a shorter word: it starts with the word on screen (WCAG 2.5.3, so
+ * saying "Home" works), then the page's full name. None when the word is the whole name.
+ */
+export function shortName(word: string, label: string): string | undefined {
+  if (word === label) return undefined;
+  return label.toLowerCase().startsWith(word.toLowerCase()) ? label : `${word}, ${label}`;
+}
+
+/**
+ * The phone's tabs (§99.9, ADR-167): Home, Ideas, Make, Review and More, each with its word. Chat is the round button
+ * beside the bar (where Clip Factory has Ask), and More holds every other page, so all twelve stay one or two taps away.
+ */
+const TABS: { item: NavItem; word: string }[] = [
+  { item: byName("dashboard"), word: "Home" },
+  { item: byName("ideas"), word: "Ideas" },
+  { item: byName("production"), word: "Make" },
+  { item: byName("review"), word: "Review" },
+];
+const CIRCLE = byName("chat");
+const MORE = NAV.filter((n) => n !== CIRCLE && !TABS.some((t) => t.item === n));
+
+/** Where every page is in each nav (for the checks, test/storiesReelNav.test.ts). */
+export const NAV_PLAN = {
+  sidebar: NAV.map((n) => ({ label: n.label, group: n.group, rail: n.short ?? n.label })),
+  tabs: [...TABS.map((t) => t.word), "More"],
+  circle: CIRCLE.label,
+  more: MORE.map((n) => n.label),
+} as const;
 
 /**
  * The first time (§45.29): a studio whose setup has not started (nothing done, nothing skipped, not finished) and
@@ -148,11 +147,6 @@ export function opensSetup(
   if (page.name !== "dashboard" || !o || o.finishedAt || shown.includes(ws)) return false;
   return o.done === 0 && o.steps.every((s) => s.state === "todo");
 }
-
-/** On phones the bar has room for five pages and More; More holds the rest (Vehicles first). By page name (§45.47). */
-const TABS = NAV.filter((n) => n.page.name !== "cars").slice(0, 5);
-const MORE = NAV.filter((n) => !TABS.includes(n));
-
 
 /** Picks the workspace to show: a checked id from the server's own list, never one taken from the address alone. */
 export function pickWorkspace(list: Workspace[], wanted: string | null): string | null {
@@ -359,7 +353,8 @@ function useToastLift(root: { current: HTMLElement | null }, active: boolean): v
 
 /**
  * More (phones): the other pages in a sheet that acts as a modal dialog (§96): focus moves to its first page, Tab stays
- * inside, Escape closes it and gives focus back to the More button (`back`). A tap on the shade closes it too.
+ * inside, Escape closes it and gives focus back to the More button (`back`). A tap on the shade closes it too. The
+ * pages are a grid of icon tiles with their word under each (§99.9), all there at once (no stagger, as a recap row).
  */
 function MoreSheet({ on, onClose }: { on: (item: NavItem) => boolean; onClose: (back: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -383,22 +378,111 @@ function MoreSheet({ on, onClose }: { on: (item: NavItem) => boolean; onClose: (
         trapTab(e, box.current);
       }}
     >
-      {/* A sheet's order (draw.css): the shade leads, then the sheet lifts into place, then its rows in order. */}
+      {/* A sheet's order (draw.css): the shade leads, then the sheet lifts into place, its pages with it. */}
       <button type="button" className="st-more__shade fade-in fade-in--scrim" aria-label="Close" tabIndex={-1} onClick={() => onClose(false)} />
-      <div className="st-more__sheet st-glass st-glass--float lift-in seq-surface lift-stagger">
-        {MORE.map((item, i) => (
-          <A
-            key={item.label}
-            href={storiesHref(item.page)}
-            className={`st-more__item seq-body${on(item) ? " is-active" : ""}`}
-            style={staggerStyle(i)}
-            aria-current={on(item) ? "page" : undefined}
-          >
-            <StIcon name={item.icon} size={24} />
-            {item.label}
-          </A>
+      <ul className="st-more__sheet st-glass st-glass--float lift-in seq-surface">
+        {MORE.map((item) => (
+          <li key={item.label}>
+            <A href={storiesHref(item.page)} className={`st-more__item${on(item) ? " is-active" : ""}`} aria-current={on(item) ? "page" : undefined}>
+              <IconTile size={44}>
+                <StIcon name={item.icon} size={22} />
+              </IconTile>
+              <span className="st-more__label">{item.label}</span>
+            </A>
+          </li>
         ))}
-      </div>
+      </ul>
+    </div>
+  );
+}
+
+/** The fold button's mark: a panel with its menu column (open) or three lines (folded), the shell's own two shapes. */
+function FoldMark({ open }: { open: boolean }) {
+  return (
+    <svg className="st-icon" width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={open ? "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16" : "M4 7h16M4 12h16M4 17h16"} />
+    </svg>
+  );
+}
+
+/**
+ * The pages of the sidebar and the rail (§99.9): one row per page, an icon tile, its word, Review's waiting count, and
+ * the accent dot left of the chosen page's tile, under the sliding lens. Open (252 px) the pages stand in their
+ * sections; folded (the 80 px rail) each word stands under its tile, a short one where the whole name has no room.
+ */
+function NavList({ full, on, ws, listRef, id, tabAfter }: { full: boolean; on: (item: NavItem) => boolean; ws: string | null; listRef?: { current: HTMLUListElement | null }; id: string; tabAfter?: boolean }) {
+  return (
+    // For the keyboard the shell's switch comes right after the rail's list, where it is drawn (data-ws-tab-after).
+    <ul className="st-rail__list" id={id} data-ws-tab-after={tabAfter ? "" : undefined} ref={listRef}>
+      <Glide active=".st-rail__item.is-active" className="glide--st-rail" as="li" />
+      {NAV.map((item, i) => {
+        const group = item.group !== NAV[i - 1]?.group ? item.group : null;
+        const word = !full && item.short ? item.short : item.label;
+        return (
+          <Fragment key={item.label}>
+            {group && i > 0 ? (
+              <li className="st-rail__group" aria-hidden="true">
+                {GROUP_NAME[group] ?? ""}
+              </li>
+            ) : null}
+            <li>
+              <A
+                href={storiesHref(item.page)}
+                className={`st-rail__item${on(item) ? " is-active" : ""}`}
+                aria-current={on(item) ? "page" : undefined}
+                aria-label={shortName(word, item.label)}
+                data-tip={word !== item.label ? item.label : undefined}
+              >
+                <span className="st-rail__dot" aria-hidden="true" />
+                <IconTile size={28}>
+                  <StIcon name={item.icon} size={16} />
+                </IconTile>
+                <span className="st-rail__label">{word}</span>
+                {item.label === "Review" ? <ReviewCount ws={ws} /> : null}
+              </A>
+            </li>
+          </Fragment>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * On a tablet the rail's fold button opens the whole sidebar over the page, as a sheet with a shade (§99.9): a modal
+ * dialog (focus inside, Escape or the shade closes it, focus goes back to the fold button). Picking a page closes it.
+ */
+function RailSheet({ on, ws, onClose }: { on: (item: NavItem) => boolean; ws: string | null; onClose: (back: boolean) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>(".st-rail__item.is-active, .st-rail__item")?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div
+      className="st-railsheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Clips Funded pages"
+      ref={box}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onClose(true);
+          return;
+        }
+        trapTab(e, box.current);
+      }}
+    >
+      <button type="button" className="st-railsheet__shade fade-in fade-in--scrim" aria-label="Close" tabIndex={-1} onClick={() => onClose(false)} />
+      <nav className="st-rail st-railsheet__panel st-glass st-glass--float lift-in seq-surface" aria-label="Clips Funded">
+        <div className="st-rail__top">
+          <button type="button" className="st-rail__fold" aria-label="Hide menu" aria-expanded="true" onClick={() => onClose(true)}>
+            <FoldMark open />
+          </button>
+          <Brand />
+        </div>
+        <NavList full on={on} ws={ws} id="st-railsheet-list" />
+      </nav>
     </div>
   );
 }
@@ -447,6 +531,14 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const moreButton = useRef<HTMLButtonElement>(null);
+  // Which nav this window gets (the shell's choice, stories/nav.ts), and whether the left column is folded: always on
+  // the rail, and on a computer by the same remembered choice as Clip Factory's sidebar, because the shell's switch is
+  // drawn over both and follows that one choice (app/WorkspaceDock.tsx).
+  const nav = useStNav();
+  const { sidebarCollapsed } = usePrefs();
+  const folded = nav === "rail" || (nav === "sidebar" && sidebarCollapsed);
+  const [railSheet, setRailSheet] = useState(false);
+  const foldButton = useRef<HTMLButtonElement>(null);
   /** The setup opened by itself: it shows on its own until the owner leaves it. */
   const [alone, setAlone] = useState(false);
   const tried = useRef<Set<string>>(new Set());
@@ -582,7 +674,15 @@ function StoriesShell({ page }: { page: StoriesPage }) {
     }
     main.current?.focus({ preventScroll: true });
   }, [pageKey, active]);
-  useEffect(() => setMore(false), [pageKey]);
+  useEffect(() => {
+    setMore(false);
+    setRailSheet(false);
+  }, [pageKey]);
+  // The window turned or was resized into another nav: a sheet of the old one closes.
+  useEffect(() => {
+    if (nav !== "tabbar") setMore(false);
+    if (nav !== "rail") setRailSheet(false);
+  }, [nav]);
 
   // Clicks follow Lamo Stories' own sound setting while it is on screen.
   useEffect(() => (active ? followStoriesClicks() : undefined), [active]);
@@ -663,36 +763,46 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       fonts?.removeEventListener?.("loadingdone", show);
       watch?.disconnect();
     };
-  }, [page.name, solo]);
+  }, [page.name, solo, nav, folded]);
+
+  const foldLabel = nav === "rail" ? "Show menu" : folded ? "Show menu" : "Hide menu";
+  const fold = () => {
+    if (nav === "rail") setRailSheet(true);
+    else setPrefs({ sidebarCollapsed: !sidebarCollapsed });
+  };
 
   return (
-    <div ref={root} className={`stories-app${solo ? " is-alone" : ""}`} data-ws={ws ?? undefined}>
+    <div ref={root} className={`stories-app${solo ? " is-alone" : ""}`} data-ws={ws ?? undefined} data-st-nav={nav} data-st-fold={folded ? "" : undefined}>
       <a className="st-skip" href="#main">
         Skip to content
       </a>
       {solo ? null : (
-        <nav className="st-rail st-glass" aria-label="Clips Funded">
-          <Brand />
-          {/* For the keyboard the shell's switch comes right after this list, where it is drawn (data-ws-tab-after). */}
-          <ul className="st-rail__list" data-ws-tab-after="" ref={railList}>
-            <Glide active=".st-rail__item.is-active" className="glide--st-rail" as="li" />
-            {NAV.map((item) => (
-              <li key={item.label}>
-                <A href={storiesHref(item.page)} className={`st-rail__item${on(item) ? " is-active" : ""}`} aria-current={on(item) ? "page" : undefined}>
-                  <StIcon name={item.icon} size={22} />
-                  <span className="st-rail__label">{item.label}</span>
-                  {item.label === "Review" ? <ReviewCount ws={ws} /> : null}
-                </A>
-              </li>
-            ))}
-          </ul>
+        <nav className={`st-rail st-glass${folded ? " is-folded" : ""}`} aria-label="Clips Funded">
+          <div className="st-rail__top">
+            {/* The same fold button in the same place as Clip Factory's sidebar: the shell's switch can sit beside it. */}
+            <button
+              type="button"
+              ref={foldButton}
+              className="st-rail__fold"
+              aria-label={foldLabel}
+              aria-expanded={nav === "rail" ? railSheet : !folded}
+              aria-controls={nav === "rail" ? undefined : "st-rail-list"}
+              data-tip={foldLabel}
+              onClick={fold}
+            >
+              <FoldMark open={!folded} />
+            </button>
+            <Brand />
+          </div>
+          <NavList full={!folded} on={on} ws={ws} listRef={railList} id="st-rail-list" tabAfter />
           {/* The shell's workspace switch and Live chip sit here, over the rail (app/WorkspaceDock.tsx): the list of
               pages stops above them. */}
           <div className="st-rail__foot" aria-hidden="true" />
         </nav>
       )}
       <div className="st-frame">
-        {/* The phone top bar is a backing plate for its words (nothing over Ember, glass over a picture or the desktop). */}
+        {/* The phone top bar: the brand at the left, the shell's switch at the right, on the stage with no band (a
+            backing plate for its words only over a picture or the desktop, where they need one). */}
         <header className="st-top st-plate">
           <Brand />
           <TopBarSwitch />
@@ -723,12 +833,20 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       {solo ? null : (
         <nav className="st-tabbar st-glass st-glass--bar" aria-label="Clips Funded" data-bottom-bar="">
           <ul className="st-tabbar__list">
-            {/* The active highlight (the figure's orb) slides between the tabs. */}
-            <Glide active=".st-tabbar__item.is-active" className={`glide--st-tab ${TAB_ORB}`} as="li" />
-            {TABS.map((item) => (
+            {/* The lens slides between the tabs (the figure's orb, 52 × 54 inside each 62 px tab). */}
+            <Glide active=".st-tabbar__item.is-active > .st-tabbar__lens" className="glide--st-tab" as="li" />
+            {TABS.map(({ item, word }) => (
               <li key={item.label} className="st-tabbar__cell">
-                <A href={storiesHref(item.page)} className={`st-tabbar__item${on(item) ? " is-active" : ""}`} aria-current={on(item) ? "page" : undefined} aria-label={item.label} title={item.label}>
+                <A
+                  href={storiesHref(item.page)}
+                  className={`st-tabbar__item${on(item) ? " is-active" : ""}`}
+                  aria-current={on(item) ? "page" : undefined}
+                  aria-label={shortName(word, item.label)}
+                >
+                  <span className="st-tabbar__lens" aria-hidden="true" />
+                  <span className="st-tabbar__dot" aria-hidden="true" />
                   <StIcon name={item.icon} size={24} />
+                  <span className="st-tabbar__label">{word}</span>
                   {item.label === "Review" ? <ReviewCount ws={ws} /> : null}
                 </A>
               </li>
@@ -739,16 +857,30 @@ function StoriesShell({ page }: { page: StoriesPage }) {
                 className={`st-tabbar__item${moreOn && !more ? " is-active" : ""}${more ? " is-open" : ""}`}
                 ref={moreButton}
                 aria-label="More pages"
-                title="More"
                 aria-expanded={more}
                 aria-controls="st-more"
                 onClick={() => setMore((m) => !m)}
               >
+                <span className="st-tabbar__lens" aria-hidden="true" />
+                <span className="st-tabbar__dot" aria-hidden="true" />
                 <StIcon name="more" size={24} />
+                <span className="st-tabbar__label">More</span>
               </button>
             </li>
           </ul>
         </nav>
+      )}
+      {/* Chat, Clips Funded's own helper, in the round button beside the bar: where Clip Factory has Ask (§99.9). */}
+      {solo ? null : (
+        <A
+          href={storiesHref(CIRCLE.page)}
+          className={`st-circle st-glass st-glass--bar${on(CIRCLE) ? " is-active" : ""}`}
+          aria-current={on(CIRCLE) ? "page" : undefined}
+        >
+          <span className="st-tabbar__dot" aria-hidden="true" />
+          <StIcon name={CIRCLE.icon} size={24} />
+          <span className="st-tabbar__label">{CIRCLE.label}</span>
+        </A>
       )}
       {more ? (
         <MoreSheet
@@ -756,6 +888,17 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           onClose={(back) => {
             setMore(false);
             if (back) moreButton.current?.focus({ preventScroll: true });
+          }}
+        />
+      ) : null}
+      {railSheet ? (
+        <RailSheet
+          on={on}
+          ws={ws}
+          onClose={(back) => {
+            // The rail under the sheet shows its words again once the sheet is gone, so the focus goes back after that.
+            flushSync(() => setRailSheet(false));
+            if (back) foldButton.current?.focus({ preventScroll: true });
           }}
         />
       ) : null}

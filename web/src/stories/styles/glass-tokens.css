@@ -576,6 +576,17 @@
   --st-stagger-list: 60ms; /* build-in lists */
   --st-stagger-hero: 120ms; /* up to 4 hero items */
   --st-ease-count: cubic-bezier(0.25, 1, 0.5, 1); /* ease-out quart: the reel's counter curve */
+  /* The navigation per device (§99.9): the phone's floating tab bar and its round Chat button, the rail and the
+     sidebar. The same boxes as Clip Factory's (§98), so the two apps' navs sit in the same place. */
+  --st-nav-bar-h: 62px; /* the phone tab bar, and the round button beside it */
+  --st-nav-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px)); /* 24 px up on an iPhone 17 */
+  --st-nav-bar-gap: 8px; /* between the bar and the round button */
+  --st-nav-lens-w: 52px; /* the sliding lens inside a tab */
+  --st-nav-lens-h: 54px;
+  --st-nav-dot: 6px; /* the accent dot over the chosen page */
+  --st-nav-row: 44px; /* a sidebar row (40 in a short window) */
+  --st-nav-rail-row: 64px; /* a rail row: its tile, then its word (56 in a short window) */
+  --st-bar-room: calc(var(--st-nav-bar-h) + var(--st-nav-bar-bottom) + 24px); /* the page's room under its end */
 }
 
 /* The reel sizes a step up on a computer (1024 px and wider). */

@@ -543,6 +543,16 @@ Extend notes (design:design-system):
 | PickOne | Card picks that only change a ring or a fill | `GlassPill` in a radiogroup | Pills, not cards; no dimming of the others, no flash |
 | IsoSlab | Empty and starting productions with no picture | the empty states | No loading state that is live only while it loads |
 
+## The navigation (CONTRACTS §99 S13, ADR-167)
+
+`StoriesApp.tsx` draws one nav, the shell's choice (`stories/nav.ts`, from `<html data-nav>`), and marks the root
+`data-st-nav="tabbar | rail | sidebar"` and `data-st-fold` (the 80 px rail). `st-frame.css` keys every nav rule on
+those, never on a width of its own. Phone: `.st-tabbar` (62 tall, `.st-tabbar__lens` is what the Glide slides to,
+`.st-tabbar__dot`, `.st-tabbar__label`) and `.st-circle` (Chat); `.st-more` a grid of `IconTile` 44. Tablet and
+computer: `.st-rail` with `.st-rail__top` (`.st-rail__fold`, the brand), `.st-rail__group` (a section's name),
+`.st-rail__item` (`.st-rail__dot`, an `IconTile` 28, `.st-rail__label`); `.st-rail.is-folded` is the rail;
+`.st-railsheet` the tablet's sheet. Sizes are the `--st-nav-*` tokens of section 14.
+
 ## The background (look.ts, foundation)
 
 `useStoriesBackground(root, active)` is StoriesApp's one call. Stories' own setting in `cf.stories.prefs` (`more`):

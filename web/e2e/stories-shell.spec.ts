@@ -91,7 +91,8 @@ test.describe("switching", () => {
     await storiesReady(page);
     await expect(page.locator(".ws-dock .ws-switch__opt")).toHaveText(["Clip Factory", "Clips Funded"]);
     await expect(page.locator(".ws-dock .ws-switch__opt.is-on")).toHaveText("Clips Funded");
-    await expect(page.locator(".st-rail .st-rail__label")).toHaveText(["Dashboard", "Ideas", "Characters", "Vehicles", "Production", "Review", "Series", "Chat", "References", "Library", "Social accounts", "Settings"]);
+    // §99.9: every page kept, in the sidebar's sections (Make, Check, Talk, then the studio's own).
+    await expect(page.locator(".st-rail .st-rail__label")).toHaveText(["Dashboard", "Ideas", "Characters", "Vehicles", "Production", "Series", "Review", "Library", "Chat", "References", "Social accounts", "Settings"]);
     await page.locator(".st-rail").getByRole("link", { name: "Social accounts" }).click();
     await expect(page).toHaveURL(/\/stories\/connections$/);
     await storiesReady(page);
@@ -210,7 +211,8 @@ test.describe("switching", () => {
     await expect(page).toHaveURL(/\/stories$/);
     await storiesReady(page);
     await page.locator(".st-tabbar").getByRole("button", { name: "More pages" }).click();
-    await expect(page.locator(".st-more .st-more__item")).toHaveText(["Vehicles", "Series", "Chat", "References", "Library", "Social accounts", "Settings"]);
+    // §99.9: the tabs are Home, Ideas, Make, Review and More, Chat is the round button beside them, and More holds the rest.
+    await expect(page.locator(".st-more .st-more__item")).toHaveText(["Characters", "Vehicles", "Series", "Library", "References", "Social accounts", "Settings"]);
     await page.locator(".st-more").getByRole("link", { name: "Social accounts" }).click();
     await expect(page).toHaveURL(/\/stories\/connections$/);
     await storiesReady(page);

@@ -3865,3 +3865,19 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** Radii stay on Clips Funded's own scale (a 12 px tile becomes `--st-r-inner` 10 px); its caption
   floor stays 13 px (`--st-fs-min`); the existing `--st-glow-amber` (a stage light colour) is untouched, and the
   pick's flash is the new `--st-glow-pick`. A change to a reel part is made in both apps' copies.
+
+## ADR-167 Clips Funded's nav follows the shell's one choice, with Chat beside the phone's tabs
+
+- **Context.** The owner asked on 2026-12-16 for a navbar on the iPhone 17 and a sidebar or top bar elsewhere (§99
+  S13). Clip Factory's shell picks the nav from size and pointer and writes it on `<html data-nav>` (§98, ADR-165).
+  The workspace switch is drawn by the shell over both apps' left columns (§45.38).
+- **Decision.** Clips Funded reads that one choice (`stories/nav.ts`) and draws the same anatomy in its own accent.
+  Its left column folds with Clip Factory's remembered fold, since the shell's switch follows that choice. On a phone
+  the round button beside the tabs is Chat, its own helper, not Clip Factory's Ask. The phone tabs are Home, Ideas,
+  Make, Review and More, with Characters inside More.
+- **Why not its own media queries or its own fold.** The switch would then sit in a column that is not there (a
+  phone on its side, a folded sidebar beside an open one). **Why not Ask.** Clip Factory's Ask is never shown in Clips
+  Funded (§45.16.2); the empty circle would break "the same box in both apps".
+- **Consequences.** With no `data-nav` (an older shell) the dock's rule applies (the column from 768 px). The rail
+  short words (Home, Cast, Make, Refs, Social) are read with the full names.
+

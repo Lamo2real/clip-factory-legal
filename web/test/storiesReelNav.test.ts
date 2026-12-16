@@ -1,0 +1,95 @@
+// Clips Funded's navigation per device (docs/CONTRACTS.md §99 S13, ADR-167): the shell's one nav choice read from
+// <html data-nav> (Clip Factory's shell writes it, §98), the phone's tabs with a word each and Chat beside them, every
+// page reachable in every nav, the short rail words read with their full names, and the bar's boxes in the CSS.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stNav } from "../src/stories/nav.ts";
+
+vi.mock("../src/stories/screens/Dashboard.tsx", () => ({ DashboardScreen: () => null }));
+const { NAV_PLAN, shortName } = await import("../src/stories/StoriesApp.tsx");
+
+const FRAME = readFileSync(join(import.meta.dirname, "..", "src", "stories", "styles", "st-frame.css"), "utf8");
+const TOKENS = readFileSync(join(import.meta.dirname, "..", "src", "stories", "styles", "glass-tokens.css"), "utf8");
+const rule = (css: string, sel: string) => {
+  const at = css.indexOf(`${sel} {`);
+  expect(at, sel).toBeGreaterThanOrEqual(0);
+  return css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at));
+};
+
+describe("which nav (stories/nav.ts)", () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.nav;
+    vi.unstubAllGlobals();
+  });
+  const wide = (on: boolean) => vi.stubGlobal("matchMedia", (q: string) => ({ matches: on && q.includes("768"), media: q, addEventListener() {}, removeEventListener() {} }));
+
+  it("takes the shell's own choice, whatever the width", () => {
+    wide(true);
+    for (const nav of ["tabbar", "rail", "sidebar"] as const) {
+      document.documentElement.dataset.nav = nav;
+      expect(stNav()).toBe(nav);
+    }
+  });
+
+  it("without one, follows the shell dock's rule: the left column from 768 px, else the phone's bars", () => {
+    wide(true);
+    expect(stNav()).toBe("sidebar");
+    wide(false);
+    expect(stNav()).toBe("tabbar");
+    document.documentElement.dataset.nav = "something-else";
+    expect(stNav()).toBe("tabbar");
+  });
+});
+
+describe("every page, in every nav", () => {
+  const all = NAV_PLAN.sidebar.map((p) => p.label);
+
+  it("the sidebar keeps all twelve, Dashboard on top, then Make, Check, Talk and the studio's own", () => {
+    expect(all).toEqual(["Dashboard", "Ideas", "Characters", "Vehicles", "Production", "Series", "Review", "Library", "Chat", "References", "Social accounts", "Settings"]);
+    expect(NAV_PLAN.sidebar.map((p) => p.group)).toEqual(["top", "make", "make", "make", "make", "make", "check", "check", "talk", "talk", "own", "own"]);
+  });
+
+  it("the phone: Home, Ideas, Make, Review and More with their words, Chat in the round button, the rest in More", () => {
+    expect(NAV_PLAN.tabs).toEqual(["Home", "Ideas", "Make", "Review", "More"]);
+    expect(NAV_PLAN.circle).toBe("Chat");
+    expect(NAV_PLAN.more).toEqual(["Characters", "Vehicles", "Series", "Library", "References", "Social accounts", "Settings"]);
+    // Dashboard, Ideas, Production and Review are tabs: with Chat and More's seven, nothing is left out.
+    expect(new Set([...NAV_PLAN.more, "Dashboard", "Ideas", "Production", "Review", "Chat"])).toEqual(new Set(all));
+  });
+
+  it("the rail's short words fit its 68 px (13 px mono, 7.8 px a letter) and are read with the full name", () => {
+    for (const p of NAV_PLAN.sidebar) expect(p.rail.length * 7.8, p.rail).toBeLessThanOrEqual(68);
+    expect(NAV_PLAN.sidebar.find((p) => p.label === "Social accounts")!.rail).toBe("Social");
+    expect(shortName("Social", "Social accounts")).toBe("Social accounts");
+    expect(shortName("Home", "Dashboard")).toBe("Home, Dashboard");
+    expect(shortName("Ideas", "Ideas")).toBeUndefined();
+  });
+});
+
+describe("the boxes (st-frame.css, glass-tokens.css)", () => {
+  it("the phone bar is 62 tall, 24 px up on an iPhone 17 (its 34 px home bar less 10), 8 px left of Chat's 62 circle", () => {
+    expect(TOKENS).toContain("--st-nav-bar-h: 62px;");
+    expect(TOKENS).toContain("--st-nav-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px));");
+    expect(TOKENS).toContain("--st-nav-bar-gap: 8px;");
+    const bar = rule(FRAME, '.stories-app[data-st-nav="tabbar"] .st-tabbar');
+    expect(bar).toContain("bottom: var(--st-nav-bar-bottom);");
+    expect(bar).toContain("height: var(--st-nav-bar-h);");
+    expect(bar).toContain("right: calc(max(var(--s9), env(safe-area-inset-right)) + var(--st-nav-bar-h) + var(--st-nav-bar-gap));");
+    const circle = rule(FRAME, '.stories-app[data-st-nav="tabbar"] .st-circle');
+    expect(circle).toContain("bottom: var(--st-nav-bar-bottom);");
+    expect(circle).toContain("width: var(--st-nav-bar-h);");
+  });
+
+  it("the nav is the shell's choice, never a width of its own", () => {
+    expect(FRAME).not.toMatch(/@media \(min-width: 768px\)/);
+    expect(FRAME).toMatch(/\.stories-app:where\(:not\(\[data-st-nav="tabbar"\]\)\) :is\(\.st-top, \.st-more\) \{\s*display: none;/);
+  });
+
+  it("the tab and rail words are the figures' face at Clips Funded's floor; the dot is the accent, a shape", () => {
+    expect(rule(FRAME, ".st-tabbar__label")).toContain("font-size: var(--st-fs-tab);");
+    expect(rule(FRAME, ".st-tabbar__label")).toContain("font-family: var(--st-font-num);");
+    expect(rule(FRAME, ".st-tabbar__dot")).toContain("background: var(--st-accent);");
+    expect(rule(FRAME, ".st-rail__dot")).toContain("background: var(--st-accent);");
+  });
+});

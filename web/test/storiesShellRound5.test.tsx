@@ -172,7 +172,9 @@ describe("the switchers stay in reach (§45.36 E16)", () => {
   it("the rail keeps its brand and switcher in view: only the list of pages scrolls", () => {
     const css = source("stories/styles/stories.css");
     const rail =
-      /@media \(min-width: 768px\) \{[\s\S]*?\.st-rail \{([\s\S]*?)\n {2}\}/.exec(
+      // §99.9: the column is drawn by the shell's nav choice (data-st-nav rail or sidebar, and the tablet's sheet), no
+      // longer under a 768 px media query; the same rule is read.
+      /\.st-railsheet \.st-rail \{([\s\S]*?)\n\}/.exec(
         css,
       )![1]!;
     expect(rail).toContain("overflow: hidden;");

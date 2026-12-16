@@ -1,5 +1,5 @@
 {
- "version": "7fcb7039bf51",
+ "version": "54e78cff1a39",
  "parts": [
   {
    "id": "app-map",
@@ -615,7 +615,7 @@
    "id": "contracts-99",
    "title": "CONTRACTS: 99. Clips Funded: the reel look's tokens and parts (owner request 2026-12-16)",
    "line": "The owner, 2026-12-16: \"make sure to use the same UI and UX and animations as the video but make sure its tailored",
-   "chars": 7313
+   "chars": 10613
   },
   {
    "id": "adr-01",
@@ -1584,6 +1584,12 @@
    "chars": 1408
   },
   {
+   "id": "adr-167",
+   "title": "DECISIONS: ADR-167 Clips Funded's nav follows the shell's one choice, with Chat beside the phone's tabs",
+   "line": "The owner asked on 2026-12-16 for a navbar on the iPhone 17 and a sidebar or top bar elsewhere (§99",
+   "chars": 1318
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1869,7 +1875,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 7790
+   "chars": 9103
   },
   {
    "id": "ux-sounds",

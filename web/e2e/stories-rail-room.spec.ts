@@ -6,8 +6,9 @@ import { asMacWindow } from "./desktopWindow.ts";
 // their box (--ws-dock-room) at every size and scrolls when it needs more room. Wherever its twelve pages fit at 40 px
 // (524 px of the list's own room: from 846 px high in a browser, from 822 px in the Mac app) they all show with no
 // scrolling; in a shorter window the list scrolls, the chosen page is scrolled into view, and every page can be
-// scrolled to and clicked, never the switch in its place. A row is never lower than 40 px: 48 px from 942 px high in a
-// browser (918 px in the Mac app), 44 px from 894 px (870 px), so a 900 px window keeps 44 px targets.
+// scrolled to and clicked, never the switch in its place. A row is never lower than 40 px. §99.9 (2026-12-16): the
+// sidebar's pages stand in sections (Make, Check, Talk), so all twelve fit with no scrolling from 578 px of room
+// (1440 × 900) at 40 px, and rows are 44 px from 670 px of room; this file checks those numbers.
 
 async function on(page: Page) {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
@@ -39,9 +40,13 @@ async function room(page: Page) {
   });
 }
 
-/** The rows' height in this much of the list's own room: 48 px where the twelve fit at 48 (12 × 48 + 11 × 4 = 620 px),
- * 44 px where they fit at 44 (572 px), else 40 px, never lower (st-frame.css). */
-const rowFor = (room: number) => (room >= 620 ? 48 : room >= 572 ? 44 : 40);
+/** The rows' height in this much of the list's own room (§99.9, the sidebar's sections): 44 px where the twelve and
+ * their sections fit at 44 (670 px), else 40 px, never lower (st-frame.css). At 40 px all twelve fit in 578 px. */
+const rowFor = (room: number) => (room >= 670 ? 44 : 40);
+/** The least room in which all twelve pages and their sections show with no scrolling (40 px rows). */
+const FITS = 578;
+/** Between two pages: the 2 px gap (--s8), or across a section its name (at most 32 px) and the gap either side. */
+const gapOk = (g: number) => g === 2 || (g >= 6 && g <= 36);
 
 /** Each page of the rail, scrolled into the list's view, is itself at its centre (nothing of the shell over it). */
 async function reachable(page: Page) {
@@ -89,16 +94,16 @@ for (const [w, h] of [
       expect(r.bottom, `${path}: the list ends above the switch`).toBeLessThanOrEqual(r.dockTop);
       // All twelve fit with no scrolling wherever 40 px rows can (12 × 40 + 11 × 4 = 524 px of room), and a browser
       // window has that room from 846 px high (Series and Cars made the rail 12 pages; shorter windows scroll the list)
-      if (r.room >= 524) expect(r.scrolls, `${path}: all the pages fit in ${r.room} px of room`).toBe(false);
+      if (r.room >= FITS) expect(r.scrolls, `${path}: all the pages fit in ${r.room} px of room`).toBe(false);
       if (h >= 846) expect(r.room, `${path}: room for all the pages from 846 px high`).toBeGreaterThanOrEqual(524);
-      // 48 px rows wherever the twelve fit at 48 (620 px of room), 44 px where they fit at 44 (572 px), the lower 40 px
-      // only where not, and from 894 px high (so at 900) they are still 44 px targets
+      // §99.9: 44 px rows wherever the twelve and their sections fit at 44 (670 px of room), the lower 40 px only where
+      // not (so at 1440 × 900 all twelve show at 40), and from 1000 px high they are 44 px targets
       expect(r.row, `${path}: rows of ${r.row} px in ${r.room} px of room`).toBe(rowFor(r.room));
       expect(r.row, `${path}: never under 40 px`).toBeGreaterThanOrEqual(40);
-      if (h >= 894) expect(r.row, `${path}: 44 px targets from 894 px high`).toBeGreaterThanOrEqual(44);
-      // The pages packed under the brand, 4 px apart, never spread down the rail's room.
-      expect(r.gap, `${path}: --st-gap-control`).toBe(4);
-      expect(r.gaps, `${path}: the room between the pages`).toEqual(r.gaps.map(() => 4));
+      if (h >= 1000) expect(r.row, `${path}: 44 px targets from 1000 px high`).toBeGreaterThanOrEqual(44);
+      // The pages packed under the head, 2 px apart in a section, never spread down the rail's room.
+      expect(r.gap, `${path}: the rows' gap`).toBe(2);
+      expect(r.gaps.filter((g) => !gapOk(g)), `${path}: the room between the pages`).toEqual([]);
       // The chosen page is wholly inside the list's view as the page opens, nothing scrolled by hand.
       const shown = await page.evaluate(() => {
         const list = document.querySelector<HTMLElement>(".st-rail .st-rail__list")!.getBoundingClientRect();
@@ -126,7 +131,7 @@ for (const [w, h] of [
   [1280, 866],
   [1440, 900],
 ] as const)
-  test(`the Mac app, ${w}x${h}: the rail's pages end above the switch, every one can be reached, at 48 px where they fit`, async ({ page }) => {
+  test(`the Mac app, ${w}x${h}: the rail's pages end above the switch, every one can be reached, at 44 px where they fit`, async ({ page }) => {
     await asMacWindow(page);
     await on(page);
     await page.setViewportSize({ width: w, height: h });
@@ -134,10 +139,10 @@ for (const [w, h] of [
       await open(page, path);
       const r = await room(page);
       expect(r.bottom, `${path}: the list ends above the switch`).toBeLessThanOrEqual(r.dockTop);
-      if (r.room >= 524) expect(r.scrolls, `${path}: all the pages fit in ${r.room} px of room`).toBe(false);
+      if (r.room >= FITS) expect(r.scrolls, `${path}: all the pages fit in ${r.room} px of room`).toBe(false);
       if (h >= 822) expect(r.room, `${path}: room for all the pages from 822 px high`).toBeGreaterThanOrEqual(524);
       expect(r.row, `${path}: rows of ${r.row} px in ${r.room} px of room`).toBe(rowFor(r.room));
-      expect(r.gaps, `${path}: the room between the pages`).toEqual(r.gaps.map(() => 4));
+      expect(r.gaps.filter((g) => !gapOk(g)), `${path}: the room between the pages`).toEqual([]);
       expect(await reachable(page), `${path}: every page can be reached`).toEqual([]);
     }
   });

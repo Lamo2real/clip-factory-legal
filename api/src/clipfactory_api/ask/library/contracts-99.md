@@ -74,3 +74,34 @@ glass hold.
   a session, the build-in's cap and stillness, the pick's keys, the measured contrast); `storiesStyles.test.ts`,
   `storiesGlass.test.tsx`, `storiesLens.test.ts`, `storiesMotion.test.tsx` and `shellApart.test.tsx` unchanged.
   Spec sheet: `docs/design/reel/clips-funded-parts.html`.
+- **S13. The navigation per device** (`StoriesApp.tsx`, `stories/nav.ts`, `st-frame.css`; ADR-167). The same three
+  navs as Clip Factory's (§98), by the shell's one choice on `<html data-nav>` (`tabbar`, `rail`, `sidebar`; with
+  none, the dock's own rule: the left column from 768 px). Clips Funded never measures the window itself, so the two
+  apps draw the same nav and the workspace switch stays where §45.38 S1 to S5 put it.
+  - **Phone (`tabbar`).** A floating glass bar 62 tall (`--st-r-round`, no blur, no tint),
+    `bottom: max(8px, safe-area-bottom − 10px)` (its top at 788 on an iPhone 17), sides 16 or the safe area, ending
+    8 px before a 62 px round glass button. Five tabs, each icon with its mono word (13 px, Clips Funded's floor):
+    **Home** (the Dashboard), **Ideas**, **Make** (Production; the page keeps its name), **Review** (its waiting count
+    kept) and **More**. The round button is **Chat**, Clips Funded's own helper, where Clip Factory has Ask (Clip
+    Factory's Ask is never shown here, §45.16.2). More is a modal sheet (focus inside, Escape and the shade close it,
+    focus back to More): a grid of three, a 44 icon tile with its word, Characters, Vehicles, Series, Library,
+    References, Social accounts and Settings. The chosen tab has the sliding lens (52 × 54) and a 6 px accent dot 4 px
+    over its icon. Under 360 px the button is 56 and the words a touch tighter; they never go. On its side (a phone 500
+    px tall or less) the bar is 48 tall with the icon left of its word. The page keeps `--st-bar-room` under its end,
+    and every control in it that much scroll margin. The phone top bar is unchanged: the brand, the switch, no band;
+    its plate shows only over a picture or the desktop, where its words need one.
+  - **Tablet (`rail`).** The 80 px rail: a 28 icon tile with its word under it (rows 64, then 54 and 48 in shorter
+    windows, where the list scrolls with its fade), short words where the name has no room (Home, Cast, Make, Refs,
+    Social; read as "Home, Dashboard" and so on, and the full name in the tip). The fold button opens the whole
+    sidebar over the page as a modal sheet with a shade.
+  - **Computer (`sidebar`).** The 252 px sidebar: the fold button where Clip Factory's is, the brand, then the pages
+    in sections: Dashboard, **Make** (Ideas, Characters, Vehicles, Production, Series), **Check** (Review, Library),
+    **Talk** (Chat, References), then Social accounts and Settings. Rows 44 (a 28 tile, the word in Fraunces), 40 in a
+    short window so all twelve still show at 1440 × 900. It folds to the 80 px rail with Clip Factory's own remembered
+    fold, because the shell's switch over both columns follows that one choice. The chosen page: the lens and the 6 px
+    accent dot left of its tile (it replaces the dot at the row's right).
+  - Every one of the twelve pages stays one or two taps away in every nav. Page changes stay still; the lens is the
+    only thing that moves (Glide, calm in calm motion).
+  - **Checks:** `web/test/storiesReelNav.test.ts`; `storiesLight.test.ts`, `storiesShellRound5.test.tsx`,
+    `storiesLooseWords.test.ts`, `e2e/stories-shell.spec.ts` and `e2e/stories-rail-room.spec.ts` changed on purpose
+    to the new rules (same checks, the new rows, sections and tabs).

@@ -101,7 +101,7 @@
 .st-frame {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: var(--top-line) max(var(--gutter), env(safe-area-inset-right)) calc(var(--h9) + env(safe-area-inset-bottom) + 36px) max(var(--gutter), env(safe-area-inset-left));
+  padding: var(--top-line) max(var(--gutter), env(safe-area-inset-right)) var(--st-bar-room) max(var(--gutter), env(safe-area-inset-left));
 }
 .st-main {
   width: 100%;
@@ -133,7 +133,7 @@
    which carries the measured veil over a picture or the desktop: their hover is a light glass there too, never a second
    veil (that would be a dark hole). Their words over a white picture: 5.9:1 or more
    (test/storiesShellGlass.test.tsx). */
-.stories-app:is([data-look="window"], [data-look="picture"]) .st-tabbar__item:not(.is-active):not(.is-open):hover {
+.stories-app:is([data-look="window"], [data-look="picture"]) .st-tabbar__item:not(.is-active):not(.is-open):hover > .st-tabbar__lens {
   background-color: var(--st-cream-hover);
 }
 /* (The rail's rows show the same light glass through their own hover layer, below.) */
@@ -159,9 +159,15 @@
   color: var(--st-text-amber);
 }
 
-/* The phone top bar: the brand at the left, the shell's switch at the right. It is a backing plate for its words
-   (.st-plate: nothing over Ember; a glass plate in Picture and See-through). The plate grows outwards by the
-   surface gap, so its content box, and the shell's switch in it, stay exactly where they always are. */
+/* ---------- The navigation per device (CONTRACTS §99.9, ADR-167) ----------
+   StoriesApp puts the shell's choice on the root (data-st-nav, stories/nav.ts): "tabbar" on a phone (portrait, and a
+   phone on its side), "rail" on a tablet or a short window, "sidebar" on a computer. data-st-fold marks the left column
+   folded to the 80 px rail (always on a tablet; on a computer by the same remembered choice as Clip Factory's sidebar).
+   One anatomy with Clip Factory's (§98): the same boxes, Clips Funded's own orange for the dot. */
+
+/* The phone top bar: the brand at the left, the shell's switch at the right, on the stage with no band. It is a
+   backing plate for its words only over a picture or the desktop (.st-plate: nothing over Ember), which grows outwards
+   by the surface gap, so its content box, and the shell's switch in it, stay exactly where they always are. */
 .st-top {
   /* Its own layer above the page (below the tab bar, the More sheet and the shell's dock): the shell's workspace menu
      opens from the switch in it, and the plate's backdrop filter makes the bar a stacking context, so without this the
@@ -191,113 +197,141 @@
   display: none;
 }
 
-.st-rail {
+/* What each nav hides (low weight, so the first setup's own rules, st-setup.css, still show its top bar). */
+.st-rail,
+.st-tabbar,
+.st-circle {
+  display: none;
+}
+.stories-app:where(:not([data-st-nav="tabbar"])) :is(.st-top, .st-more) {
   display: none;
 }
 
-/* The phone tab bar: one glass bar (.st-glass.st-glass--bar, heavy blur in every look) with tabs concentric with it;
-   the active highlight (.st-tab-orb on the bar's <Glide>) slides between them and the chosen icon gets an orange dot. */
-.st-tabbar {
+/* ---------- The phone: a floating glass tab bar with a word under every icon, and Chat in a round button beside it.
+   The bar's top is 874 − 24 − 62 = 788 on an iPhone 17 (its 34 px home bar), the bar and the button on one bottom
+   line. Glass with no blur and no tint (.st-glass--bar's own filter is a brightness only). ---------- */
+.stories-app[data-st-nav="tabbar"] .st-tabbar {
+  display: block;
   position: fixed;
   z-index: var(--st-z-nav);
-  left: max(var(--v1), env(safe-area-inset-left));
-  right: max(var(--v1), env(safe-area-inset-right));
-  bottom: calc(env(safe-area-inset-bottom) + 10px);
-  max-width: var(--w1);
-  height: var(--h9);
-  margin-inline: auto;
-  padding: var(--s6);
-  border-radius: var(--r1);
+  left: max(var(--s9), env(safe-area-inset-left));
+  right: calc(max(var(--s9), env(safe-area-inset-right)) + var(--st-nav-bar-h) + var(--st-nav-bar-gap));
+  bottom: var(--st-nav-bar-bottom);
+  height: var(--st-nav-bar-h);
+  padding: 0 var(--s7);
+  border-radius: var(--st-r-round);
   box-shadow: var(--st-sheen-raised), var(--st-depth-3), var(--st-glow-3); /* level 3, as .st-glass--bar */
-}
-@media (max-width: 359px) {
-  .st-tabbar {
-    padding-inline: var(--s8);
-  }
 }
 .st-tabbar__list {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   height: 100%;
 }
 .st-tabbar__cell {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
   min-width: 0;
 }
-.st-tabbar__item {
+/* A tab: its whole cell is the tap area (about 58 × 62), the icon 9 px from the top and its word 4 px under it. */
+.st-tabbar__item,
+.st-circle {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--h10);
-  max-width: 100%;
-  min-width: var(--t2);
-  aspect-ratio: 1;
-  /* R2 = R1 − B − S6 (20 − 0 − 6 = 14): concentric with the bar, which it hugs 6 px from its corners. A circle here
-     (27) was rounder than the bar around it. */
-  border-radius: var(--r2);
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s7);
+  min-width: 0;
+  padding-top: 9px;
   color: var(--st-text-soft);
   text-decoration: none;
   transition:
-    background-color var(--st-dur-hover) var(--st-ease-out),
     color var(--st-dur-hover) var(--st-ease-out),
     transform var(--st-dur-tap) var(--ease-move);
 }
-.st-tabbar__item:hover {
+.st-tabbar__item {
+  display: flex;
+  height: 100%;
+}
+.st-tabbar__item > *,
+.st-circle > * {
+  position: relative;
+}
+.st-tabbar__item:hover,
+.st-circle:hover {
   color: var(--st-text);
+}
+.st-tabbar__item:not(.is-active):not(.is-open):hover > .st-tabbar__lens {
   background-color: var(--st-fill-control);
 }
-.st-tabbar__item:active {
+.st-tabbar__item:active,
+.st-circle:active {
   transform: scale(0.97);
 }
 .st-tabbar__item.is-active,
-.st-tabbar__item.is-open {
+.st-tabbar__item.is-open,
+.st-circle.is-active {
   color: var(--st-text-strong);
-  background-color: var(--st-selected);
 }
-.has-glide .st-tabbar__item.is-active {
-  background-color: transparent;
+/* The word: the figures' face (JetBrains Mono), sentence case, a little bolder when chosen. */
+.st-tabbar__label {
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-tab);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
 }
-/* The orange active dot under the chosen icon (a shape, never words). */
-.st-tabbar__item::after {
-  content: "";
+.is-active > .st-tabbar__label,
+.is-open > .st-tabbar__label {
+  font-weight: 700;
+}
+/* The lens: 52 × 54, round, in the middle of the tab. It is what the sliding <Glide> measures; until the glide has
+   measured (or with none) the chosen tab paints it itself, so nothing is lost. */
+.st-tabbar__lens {
   position: absolute;
-  bottom: 6px;
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: var(--r4);
-  background: var(--st-accent);
-  box-shadow: var(--st-glow-accent);
-  opacity: 0;
-  transition: opacity var(--st-dur-hover) var(--st-ease-out);
+  top: 4px;
+  left: calc(50% - var(--st-nav-lens-w) / 2);
+  width: var(--st-nav-lens-w);
+  height: var(--st-nav-lens-h);
+  border-radius: var(--st-r-round);
+  pointer-events: none;
+  transition: background-color var(--st-dur-hover) var(--st-ease-out);
 }
-.st-tabbar__item.is-active::after,
-.st-tabbar__item.is-open::after {
-  opacity: 1;
-}
-.st-tabbar__item .st-icon {
-  transform: translateY(-2px);
-}
-.st-tabbar__item .st-count {
+.st-tabbar__item.is-active > .st-tabbar__lens,
+.st-tabbar__item.is-open > .st-tabbar__lens {
   position: absolute;
-  top: 1px;
-  right: 0;
+  background: var(--st-selected);
 }
-/* The highlight that slides (the figure .st-tab-orb; <Glide>'s own base paints the shell's colours, so its fill,
-   shape and light are said again here). It is the tab's own shape: concentric with the bar (R2). */
+.has-glide .st-tabbar__item.is-active > .st-tabbar__lens {
+  background: none;
+}
 .stories-app .glide--st-tab {
-  border-radius: var(--r2);
+  border-radius: var(--st-r-round);
   background: var(--st-selected);
   box-shadow: var(--st-sheen-control), var(--st-glow-behind);
 }
-
+/* The accent dot 4 px over the chosen icon: one mark in both apps, a shape (never words, so its colour can be the
+   orange). It shows at once, never a fade of its own: the lens slides to it. */
+.st-tabbar__dot {
+  position: absolute;
+  top: 3px;
+  left: calc(50% - var(--st-nav-dot) / 2);
+  width: var(--st-nav-dot);
+  height: var(--st-nav-dot);
+  border-radius: 50%;
+  background: var(--st-accent);
+  opacity: 0;
+}
+.st-tabbar__item > .st-tabbar__dot,
+.st-circle > .st-tabbar__dot {
+  position: absolute;
+}
+:is(.st-tabbar__item, .st-circle):is(.is-active, .is-open) > .st-tabbar__dot {
+  opacity: 1;
+}
+/* Review's waiting count: the figures' face on its own fill (a mark, its words 4.5:1 on it). */
 .st-count {
   display: inline-grid;
   place-items: center;
@@ -308,13 +342,105 @@
   background: var(--st-coral);
   color: var(--st-on-accent);
   text-shadow: none;
+  font-family: var(--st-font-num);
   font-size: var(--st-fs-min);
-  font-weight: var(--st-weight-ui);
-  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  font-variant-numeric: var(--st-num-figures);
   line-height: 1;
 }
+/* Review's waiting count at the icon's top right. */
+.st-tabbar__item > .st-count {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+}
+/* Chat: a round glass button the bar's height, 8 px right of it, on the same bottom line. */
+.stories-app[data-st-nav="tabbar"] .st-circle {
+  display: flex;
+  position: fixed;
+  z-index: var(--st-z-nav);
+  right: max(var(--s9), env(safe-area-inset-right));
+  bottom: var(--st-nav-bar-bottom);
+  width: var(--st-nav-bar-h);
+  height: var(--st-nav-bar-h);
+  border-radius: 50%;
+  box-shadow: var(--st-sheen-raised), var(--st-depth-3), var(--st-glow-3); /* the bar's level */
+}
+.stories-app[data-st-nav="tabbar"] .st-circle.is-active {
+  background: var(--st-selected);
+}
+/* The page's end and every field or button keep clear of the bar (a focused one never sits under it). */
+.stories-app[data-st-nav="tabbar"] .st-main a,
+.stories-app[data-st-nav="tabbar"] .st-main button,
+.stories-app[data-st-nav="tabbar"] .st-main input,
+.stories-app[data-st-nav="tabbar"] .st-main select,
+.stories-app[data-st-nav="tabbar"] .st-main textarea,
+.stories-app[data-st-nav="tabbar"] .st-main [tabindex] {
+  scroll-margin-bottom: var(--st-bar-room);
+}
+/* Small phones (under 360 px): the round button 56, its words a touch tighter; the words never go away. */
+@media (max-width: 359px) {
+  .stories-app[data-st-nav="tabbar"] {
+    --st-nav-bar-gap: 6px;
+  }
+  .stories-app[data-st-nav="tabbar"] .st-tabbar {
+    left: max(var(--s2), env(safe-area-inset-left));
+    right: calc(max(var(--s2), env(safe-area-inset-right)) + 56px + var(--st-nav-bar-gap));
+    padding: 0 var(--s8);
+  }
+  .stories-app[data-st-nav="tabbar"] .st-circle {
+    right: max(var(--s2), env(safe-area-inset-right));
+    width: 56px;
+    height: 56px;
+    bottom: calc(var(--st-nav-bar-bottom) + 3px);
+    padding-top: 6px;
+  }
+  .st-tabbar__label {
+    letter-spacing: -0.04em;
+  }
+}
+/* A phone on its side (874 × 402): the same bar, 48 tall, the icon left of its word. The sidebar is never used here,
+   so the switch, the Live chip and every page stay in reach. */
+@media (max-height: 500px) {
+  .stories-app[data-st-nav="tabbar"] {
+    --st-nav-bar-h: 48px;
+    --st-nav-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px));
+  }
+  .stories-app[data-st-nav="tabbar"] .st-tabbar {
+    right: calc(max(var(--s9), env(safe-area-inset-right)) + 112px + var(--st-nav-bar-gap));
+  }
+  .stories-app[data-st-nav="tabbar"] :is(.st-tabbar__item, .st-circle) {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--s4);
+    padding-top: 0;
+  }
+  .stories-app[data-st-nav="tabbar"] :is(.st-tabbar__item, .st-circle) > .st-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .stories-app[data-st-nav="tabbar"] .st-tabbar__lens {
+    top: 4px;
+    left: 4px;
+    width: calc(100% - 8px);
+    height: calc(100% - 8px);
+  }
+  .stories-app[data-st-nav="tabbar"] .st-tabbar__dot {
+    top: 2px;
+  }
+  .stories-app[data-st-nav="tabbar"] .st-circle {
+    width: 112px;
+    border-radius: var(--st-r-round);
+  }
+  /* Review's count follows its word on the one line. */
+  .stories-app[data-st-nav="tabbar"] .st-tabbar__item > .st-count {
+    position: relative;
+    top: auto;
+    left: auto;
+  }
+}
 
-/* More (phones): a floating glass sheet (.st-glass.st-glass--float) from the bottom with the other pages. */
+/* More (phones): a floating glass sheet over the bar, a grid of three: an icon tile 44 with its word under it. */
 .st-more {
   position: fixed;
   inset: 0;
@@ -328,160 +454,208 @@
 }
 .st-more__sheet {
   position: absolute;
-  left: max(var(--v1), env(safe-area-inset-left));
-  right: max(var(--v1), env(safe-area-inset-right));
-  bottom: calc(env(safe-area-inset-bottom) + var(--h9) + var(--s10));
+  left: max(var(--s9), env(safe-area-inset-left));
+  right: max(var(--s9), env(safe-area-inset-right));
+  bottom: calc(var(--st-nav-bar-bottom) + var(--st-nav-bar-h) + var(--s2));
   max-width: var(--w1);
   margin-inline: auto;
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s7);
-  padding: var(--s6);
-  /* Its entry is the sheet order of draw.css (StoriesApp: the shade fades, the sheet lifts, then its rows). */
+  padding: var(--s2);
+  /* Its entry is the sheet order of draw.css (StoriesApp: the shade fades, the sheet lifts with its pages in it). */
 }
 .st-more__item {
   position: relative;
   z-index: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--s5);
-  min-height: 52px;
-  padding: 0 var(--s9);
+  justify-content: center;
+  gap: var(--s4);
+  min-height: 88px;
+  padding: var(--s4) var(--s7);
   border-radius: var(--r3);
   color: var(--st-text);
-  font-size: var(--st-fs-body);
-  font-weight: var(--st-weight-ui);
+  text-align: center;
   text-decoration: none;
   transition:
     background-color var(--st-dur-hover) var(--st-ease-out),
-    color var(--st-dur-hover) var(--st-ease-out);
+    color var(--st-dur-hover) var(--st-ease-out),
+    transform var(--st-dur-tap) var(--ease-move);
 }
 .st-more__item:hover {
   background-color: var(--st-fill-control-hover);
 }
+.st-more__item:active {
+  transform: scale(0.97);
+}
 .st-more__item.is-active {
   background-color: var(--st-selected);
-  color: var(--st-on-cream);
+  color: var(--st-text-strong);
 }
-.st-more__item.is-active .st-icon {
-  color: var(--st-on-cream-orange);
+.st-more__label {
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-tab);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.st-more__item.is-active .st-more__label {
+  font-weight: 700;
 }
 
-@media (min-width: 768px) {
-  .st-top,
-  .st-tabbar,
-  .st-more {
-    display: none;
-  }
-  .st-frame {
-    padding: var(--top-line) max(var(--gutter), env(safe-area-inset-right)) var(--s14) calc(var(--w8) + var(--v1) + var(--gutter));
-  }
-  /* The rail: a glass surface (.st-glass with the rail's own veil). Its rows sit the surface gap from its sides, so
-     their control radius is concentric with its surface radius (20 - 6 = 14). */
-  .st-rail {
-    position: fixed;
-    z-index: var(--st-z-nav);
-    top: var(--top-line);
-    bottom: var(--v1);
-    left: max(var(--v1), env(safe-area-inset-left));
-    display: flex;
-    flex-direction: column;
-    gap: var(--s5);
-    width: var(--w8);
-    padding: var(--s5) var(--s6);
-    /* The brand and the switcher at its foot always stay in view; only the list of pages scrolls in a short window
-       (§45.36 E16), so going to Clip Factory is one click at every height. */
-    overflow: hidden;
-    border-radius: var(--r1);
-    background: var(--st-tint-rail); /* level 1: a page panel (glass-tokens.css 5a) */
-    box-shadow: var(--st-sheen-panel), var(--st-depth-2), var(--st-glow-1);
-  }
-  .st-rail .st-brand {
-    flex: none;
-    padding: 0 var(--s5);
-  }
-  .st-rail .st-rail__list {
-    /* It takes all the room between the brand and the foot, so its own height is that room (whatever the window's
-       title bar, the top line or the shell's switch take): the rows below ask it, not the window, whether they fit. */
-    flex: 1 1 0;
-    min-height: 0;
-    container: st-rail-list / size;
-    /* Its pages stay packed under the brand, 4 px apart (--st-gap-control), whatever room is left below them: a grid
-       taller than its rows would otherwise stretch each row and spread the pages down the whole rail. */
-    align-content: start;
-    /* Its scroll box reaches the rail's own edges, so the highlight's glow and focus rings are not cut short. */
-    margin: calc(-1 * var(--s6)) calc(-1 * var(--s6));
-    padding: var(--s6) var(--s6);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-  .st-rail .st-rail__foot {
-    flex: none;
-    /* The shell's workspace switch and Live chip are laid over the rail's foot (app/WorkspaceDock.tsx): the foot keeps
-       their box free, from the window's bottom up to the dock's top and 4 px of air (--ws-dock-room), less the rail's
-       own 14 px padding and its 14 px gap above the foot, less the 6 px the list's scroll box reaches past its own
-       margin. So the list of pages always stops above them. It follows that room at once, never in a transition: it
-       has none of its own, and calm motion adds none (base.css, CONTRACTS §20.6; a 1 ms one only started on the next
-       frame drawn: glide.css .ws-dock). */
-    height: max(0px, calc(var(--ws-dock-room, 0px) - 36px));
-  }
-  /* A short room: the rows are a little lower as soon as the twelve pages (StoriesApp's NAV) no longer fit at 48 px,
-     12 × 48 + 11 × 4 (--st-gap-control) = 620 px of the list's own room: 44 px (a touch target still) while twelve
-     fit at 44 (572 px of room, so a 900 px window keeps 44 px targets), else 40 px (a computer's pointer target, and
-     never lower). So all twelve fit above the switch wherever 40 px rows can (524 px of room), and at every height
-     where 48 px rows would not (a window's title bar, a stacked switch); below 524 px of room the list scrolls and
-     the chosen page is scrolled into view (StoriesApp). */
-  @container st-rail-list (height < 620px) {
-    .st-rail .st-rail__item {
-      min-height: var(--t1);
-      padding-block: var(--s6);
-    }
-  }
-  @container st-rail-list (height < 572px) {
-    .st-rail .st-rail__item {
-      min-height: var(--z8);
-      padding-block: var(--s7);
-    }
-  }
-  /* §96: while pages wait below the view (a short window), the list's foot fades out, so the owner sees there is more
-     to scroll to; the last page in view takes the fade away (StoriesApp toggles .has-more). A mask only: no blur, no
-     tint, no edge. */
-  .st-rail .st-rail__list.has-more {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--h3)), transparent);
-  }
-  /* A folded sidebar in a short window has the switch beside its fold button, over the brand's name here: the shell
-     says so with --ws-dock-name (hidden). */
-  .st-rail .st-brand__name {
-    visibility: var(--ws-dock-name, visible);
-  }
+/* ---------- Tablets and computers: the left column (the 252 px sidebar, folded to the 80 px rail) ---------- */
+.stories-app:where([data-st-nav="rail"], [data-st-nav="sidebar"]) .st-frame {
+  padding: var(--top-line) max(var(--gutter), env(safe-area-inset-right)) var(--s14) calc(var(--w8) + var(--v1) + var(--gutter));
+}
+.stories-app:where([data-st-fold]) .st-frame {
+  padding-left: calc(var(--w9) + var(--v1) + var(--gutter));
+}
+/* The column: a glass surface (.st-glass with the rail's own veil). Its rows sit the surface gap from its sides, so
+   their control radius is concentric with its surface radius (20 - 6 = 14). Its width changes in one frame when it
+   folds: the shell's switch over it takes its folded place in that same frame (app/WorkspaceDock.tsx). */
+.stories-app:is([data-st-nav="rail"], [data-st-nav="sidebar"]) .st-rail,
+.st-railsheet .st-rail {
+  position: fixed;
+  z-index: var(--st-z-nav);
+  top: var(--top-line);
+  bottom: var(--v1);
+  left: max(var(--v1), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  width: var(--w8);
+  padding: var(--s5) var(--s6);
+  /* The brand and the switcher at its foot always stay in view; only the list of pages scrolls in a short window
+     (§45.36 E16), so going to Clip Factory is one click at every height. */
+  overflow: hidden;
+  border-radius: var(--r1);
+  background: var(--st-tint-rail); /* level 1: a page panel (glass-tokens.css 5a) */
+  box-shadow: var(--st-sheen-panel), var(--st-depth-2), var(--st-glow-1);
+}
+.stories-app .st-rail.is-folded {
+  width: var(--w9);
+}
+/* Its head row: the fold button where Clip Factory's is (19 px in from the column's edge, 44 round), then the brand. */
+.st-rail__top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+  min-height: var(--t1);
+}
+.st-rail__fold {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--t1);
+  height: var(--t1);
+  margin-left: var(--s2);
+  border-radius: var(--r3);
+  color: var(--st-text-soft);
+  transition:
+    background-color var(--st-dur-hover) var(--st-ease-out),
+    color var(--st-dur-hover) var(--st-ease-out),
+    transform var(--st-dur-tap) var(--ease-move);
+}
+.st-rail__fold:hover {
+  color: var(--st-text);
+  background-color: var(--st-fill-control);
+}
+.st-rail__fold:active {
+  transform: scale(0.97);
+}
+.st-rail__top .st-brand {
+  min-width: 0;
+  overflow: hidden;
+}
+.st-rail.is-folded .st-rail__top .st-brand {
+  display: none;
+}
+/* A folded column in a short window has the switch beside its fold button, over the brand's name here: the shell
+   says so with --ws-dock-name (hidden). */
+.st-rail .st-brand__name {
+  visibility: var(--ws-dock-name, visible);
+}
+.st-rail .st-rail__list {
+  /* It takes all the room between the head and the foot, so its own height is that room (whatever the window's
+     title bar, the top line or the shell's switch take): the rows below ask it, not the window, whether they fit. */
+  flex: 1 1 0;
+  min-height: 0;
+  container: st-rail-list / size;
+  /* Its pages stay packed under the head, whatever room is left below them. */
+  align-content: start;
+  /* Its scroll box reaches the column's own edges, so the lens and focus rings are not cut short. */
+  margin: calc(-1 * var(--s6)) calc(-1 * var(--s6));
+  padding: var(--s6) var(--s6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.st-rail .st-rail__foot {
+  flex: none;
+  /* The shell's workspace switch and Live chip are laid over the column's foot (app/WorkspaceDock.tsx): the foot keeps
+     their box free, from the window's bottom up to the dock's top and 4 px of air (--ws-dock-room), less the column's
+     own 14 px padding and its 14 px gap above the foot, less the 6 px the list's scroll box reaches past its own
+     margin. So the list of pages always stops above them. It follows that room at once, never in a transition. */
+  height: max(0px, calc(var(--ws-dock-room, 0px) - 36px));
+}
+/* §96: while pages wait below the view (a short window), the list's foot fades out, so the owner sees there is more
+   to scroll to; the last page in view takes the fade away (StoriesApp toggles .has-more). A mask only: no blur, no
+   tint, no edge. */
+.st-rail .st-rail__list.has-more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--h3)), transparent);
 }
 
 .st-rail__list {
   position: relative;
   isolation: isolate;
   display: grid;
-  gap: var(--s7);
+  gap: var(--s8);
 }
 .st-rail__list > li:not(.glide) {
   position: relative;
   z-index: 1;
 }
+/* A section's name (Make, Check, Talk): the figures' face, sentence case, 12 over it and 4 under it. The last
+   section (Social accounts, Settings) has no name, only its air. Folded, the sections keep only their air. */
+.st-rail__group {
+  padding: var(--s2) var(--s9) var(--s7);
+  color: var(--st-text-soft);
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-cap);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.st-rail__group:empty {
+  height: var(--s4);
+  padding: 0;
+  font-size: 0;
+  visibility: hidden;
+}
+.st-rail.is-folded .st-rail__group {
+  height: var(--s7);
+  padding: 0;
+  font-size: 0;
+  visibility: hidden;
+}
+/* A row: 44 tall, the dot, a 28 icon tile, 12 px, the word in Fraunces, the count at the right. */
 .st-rail__item {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  min-height: var(--h3);
-  padding: var(--s4) var(--s5);
+  min-height: var(--st-nav-row);
+  padding: 0 var(--s2) 0 var(--s9);
   border-radius: var(--r3);
   color: var(--st-text-soft);
   font-size: var(--st-fs-body);
-  font-weight: var(--st-weight-ui);
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   /* The hover answers exactly as Clip Factory's sidebar (layout.css .sidebar__item: --dur-2, --ease-out), and the
      owner, 2026-11-29: "make it as performant as clip factory's". Its light is a layer of its own that only fades
-     (::before, opacity: the compositor's work), so a hover never repaints the rail's glass under it (its lit bevel,
-     sheen and glows are large soft shadows, and its lens): nothing but the words' colour is painted again. */
+     (::before, opacity: the compositor's work), so a hover never repaints the column's glass under it. */
   position: relative;
   isolation: isolate;
   transition:
@@ -508,29 +682,26 @@
 .st-rail__item:active {
   transform: scale(0.97);
 }
-/* The chosen page: the cream highlight with espresso words, its icon in the dark orange, and an orange dot. */
+/* The chosen page: the lighter glass lens with its strong words, and the orange dot left of its tile. */
 .st-rail__item.is-active {
-  color: var(--st-on-cream);
+  color: var(--st-text-strong);
+  font-weight: 650;
   background-color: var(--st-selected);
 }
 .has-glide .st-rail__item.is-active {
   background-color: transparent;
 }
-.st-rail__item.is-active .st-icon {
-  color: var(--st-on-cream-orange);
-}
-.st-rail__item::after {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--r4);
+.st-rail__dot {
+  position: absolute;
+  left: 5px;
+  top: calc(50% - var(--st-nav-dot) / 2);
+  width: var(--st-nav-dot);
+  height: var(--st-nav-dot);
+  border-radius: 50%;
   background: var(--st-accent);
-  box-shadow: var(--st-glow-accent);
   opacity: 0;
-  transition: opacity var(--st-dur-hover) var(--st-ease-out);
 }
-.st-rail__item.is-active::after {
+.st-rail__item.is-active > .st-rail__dot {
   opacity: 1;
 }
 .st-rail__label {
@@ -538,19 +709,82 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.st-rail__item > .st-count {
+  font-family: var(--st-font-num);
+}
 .stories-app .glide--st-rail {
   border-radius: var(--r3);
   background: var(--st-selected);
-  box-shadow: var(--st-sheen-cream), var(--st-depth-1), var(--st-glow-behind);
+  box-shadow: var(--st-sheen-control), var(--st-depth-1), var(--st-glow-behind);
 }
-.st-rail__foot {
-  margin-top: auto;
-  display: grid;
-  gap: var(--s6);
+/* Folded (the 80 px rail): each page is 64 tall, its tile in the middle and its word under it (words always show),
+   the dot at the row's top left, Review's count at its top right. */
+.st-rail.is-folded .st-rail__item {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s7);
+  min-height: var(--st-nav-rail-row);
+  padding: 0;
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-tab);
+  line-height: 1.2;
+}
+.st-rail.is-folded .st-rail__label {
+  flex: none;
+  max-width: 100%;
+}
+.st-rail.is-folded .st-rail__dot {
+  left: 12px;
+  top: 8px;
+}
+.st-rail.is-folded .st-rail__item > .st-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+/* A short room: as soon as every page no longer fits at 44 px (12 × 44 + the gaps and the sections: 670 px of the
+   list's own room), the rows are 40 (a pointer's target, never lower) and the sections' names sit closer: so all
+   twelve still fit at 1440 × 900 (590 px). Below that the list scrolls and the chosen page is scrolled into view
+   (StoriesApp). Folded, 64 px rows become 54 (all twelve fit at 768 × 1024), then 48 in a short window, where the list scrolls. */
+@container st-rail-list (height < 670px) {
+  .st-rail .st-rail__item {
+    min-height: var(--z8);
+  }
+  .st-rail .st-rail__group:not(:empty) {
+    padding: var(--s7) var(--s9) 0;
+  }
+  .st-rail:not(.is-folded) .st-rail__group:empty {
+    height: var(--s6);
+  }
+}
+@container st-rail-list (height < 920px) {
+  .st-rail.is-folded .st-rail__item {
+    min-height: 54px;
+  }
+}
+@container st-rail-list (height < 720px) {
+  .st-rail.is-folded .st-rail__item {
+    min-height: var(--t2);
+  }
 }
 
+/* On a tablet the rail's fold button opens the whole sidebar over the page, with a shade under it (a modal dialog). */
+.st-railsheet {
+  position: fixed;
+  inset: 0;
+  z-index: var(--st-z-float);
+}
+.st-railsheet__shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: rgb(var(--st-shadow-rgb) / 0.55);
+}
+.st-railsheet .st-railsheet__panel {
+  z-index: 1;
+}
 /* Keyboard focus on the frame's controls: the cream and orange ring (light, never an outline). */
-:is(.st-rail__item, .st-tabbar__item, .st-more__item, .st-brand, .st-skip):focus-visible {
+:is(.st-rail__item, .st-rail__fold, .st-tabbar__item, .st-circle, .st-more__item, .st-brand, .st-skip):focus-visible {
   outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
@@ -577,4 +811,9 @@
     padding-block: 0;
     padding-inline-start: var(--s2);
   }
+}
+
+/* While the tablet's sheet is open the rail under it shows only its glass: its words would read through the sheet. */
+.stories-app:has(> .st-railsheet) > .st-rail > :not(.st-rail__foot) {
+  visibility: hidden;
 }
