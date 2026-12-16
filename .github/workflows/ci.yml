@@ -581,7 +581,8 @@ jobs:
       - id: buildx
         continue-on-error: true
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
-      - if: steps.buildx.outcome != 'success'
+      - id: buildx_fallback
+        if: steps.buildx.outcome != 'success'
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         with:
           driver: docker
@@ -593,6 +594,8 @@ jobs:
           platforms: linux/arm64
           push: false
           provenance: false
+          # The failed docker-container builder can stay the current one, so name the builder to use.
+          builder: ${{ steps.buildx.outcome == 'success' && steps.buildx.outputs.name || steps.buildx_fallback.outputs.name }}
           cache-from: ${{ steps.buildx.outcome == 'success' && 'type=gha,scope=agent' || '' }}
           cache-to: ${{ steps.buildx.outcome == 'success' && github.event_name != 'pull_request' && 'type=gha,scope=agent,mode=max' || '' }}
 
@@ -643,7 +646,8 @@ jobs:
       - id: buildx_st
         continue-on-error: true
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
-      - if: steps.buildx_st.outcome != 'success'
+      - id: buildx_st_fallback
+        if: steps.buildx_st.outcome != 'success'
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         with:
           driver: docker
@@ -655,6 +659,8 @@ jobs:
           platforms: linux/arm64
           push: false
           provenance: false
+          # The failed docker-container builder can stay the current one, so name the builder to use.
+          builder: ${{ steps.buildx_st.outcome == 'success' && steps.buildx_st.outputs.name || steps.buildx_st_fallback.outputs.name }}
           cache-from: ${{ steps.buildx_st.outcome == 'success' && 'type=gha,scope=stories-agent' || '' }}
           cache-to: ${{ steps.buildx_st.outcome == 'success' && github.event_name != 'pull_request' && 'type=gha,scope=stories-agent,mode=max' || '' }}
 
