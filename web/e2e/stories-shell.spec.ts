@@ -1286,7 +1286,9 @@ test.describe("round 4: the two apps stay apart and quiet (§45.35)", () => {
       expect(hit.top).toBeGreaterThanOrEqual(0);
       expect(hit.bottom).toBeLessThanOrEqual(hit.inner);
       // The brand stays at the top too; only the list of pages scrolls, inside the rail.
-      await expect(page.locator(".st-rail .st-brand")).toBeInViewport();
+      // Changed on purpose (the reel look): a short window opens on the folded rail, which leaves its brand to the
+      // shell's switch, so the fold button is what stays at the top.
+      await expect(page.locator(".st-rail .st-rail__fold")).toBeInViewport();
       expect(await page.locator(".st-rail").evaluate((el) => el.scrollTop)).toBe(0);
       // A real click at that spot, with nothing scrolled first: Clip Factory.
       // A short or narrow window opens on the folded rail (§100.3): hover first and let its box hold still.

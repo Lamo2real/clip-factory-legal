@@ -221,7 +221,7 @@ test("the setup: the step dots in a hero glass head, the steps on glass with a l
   await expect(card).toHaveCSS("padding-left", "0px");
 });
 
-test("the setup keeps its steps beside the step from a 900 px window, with what is left under them", async ({ page }) => {
+test("the setup keeps its steps beside the step from a 768 px window, with what is left under them", async ({ page }) => {
   for (const [width, beside] of [
     [375, false],
     [768, true], // changed on purpose (the reel look): the setup's own width decides (560 px and up), not the window's
