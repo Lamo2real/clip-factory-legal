@@ -3627,12 +3627,12 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** DynamoDB still reads each item whole (capacity is unchanged), but only a few small values cross
   the wire and are parsed.
 
-## ADR-147 Old setup steps warn in CI and never fail
+## ADR-162 Old setup steps warn in CI and never fail
 
 - **Context.** The setup, Get paid and bank guides promise steps "as of" a checked date (BR-23). Platforms change
   their consoles, and nothing told anyone when a date grew old.
 - **Decision.** A vitest in `web/test/setup-docs.test.ts` prints a GitHub warning annotation for each guide whose
-  `checkedOn` is more than 90 days old (§82 R3). It passes either way.
+  `checkedOn` is more than 90 days old (§97 R3). It passes either way.
 - **Why not fail.** Walking a site is done by hand and some steps are the owner's. A red check would block every
   pull request on a chore unrelated to it, and the rules forbid skipping or weakening a test to get green.
   **Why 90 days.** About one season: Meta, Google, TikTok and X change these screens a few times a year.

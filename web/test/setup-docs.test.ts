@@ -81,7 +81,7 @@ describe.skipIf(!present)("docs/SETUP_POSTING.md matches the in-app steps", () =
 
 // BR-23: the steps follow each platform's site "as of" the date the guide shows (`checkedOn`). When a guide's date is
 // more than 90 days old, CI prints a warning (a GitHub annotation) so someone walks that site again. It never fails:
-// the walk is done by hand, and a red check on every PR would not make it happen sooner (CONTRACTS §82).
+// the walk is done by hand, and a red check on every PR would not make it happen sooner (CONTRACTS §97).
 
 const STALE_AFTER_DAYS = 90;
 

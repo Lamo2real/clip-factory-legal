@@ -24383,11 +24383,11 @@ the watch graph (`retention`, a list of numbers) and `extra`, parsed for ~445 po
   `api/tests/test_speed.py`: three paths into `metrics`. The test fake projects a path as DynamoDB does. See
   [ADR-146](DECISIONS.md#adr-146-homes-48-hour-views-read-three-values-of-metrics-not-the-whole-map).
 
-## 82. The requirements say what was built, the diagram shows both apps, old setup steps warn (owner request, 2026-12-14)
+## 97. The requirements say what was built, the diagram shows both apps, old setup steps warn (owner request, 2026-12-14)
 
 The owner (14 Dec): "use all other skills ... fulfill the business requirements ... and then finish the project".
 Where a requirement and a later contract disagreed, the contract won and the requirement now says what was built.
-Docs and one check only: no screen, font, setting or stored shape changes. ADR-147.
+Docs and one check only: no screen, font, setting or stored shape changes. ADR-162.
 
 * **R1. Requirements reworded** (`docs/BUSINESS_REQUIREMENTS.md`):
   BR-03 AC2 (the YouTube exception of §35: the job may wait for the owner's Mac or PC);

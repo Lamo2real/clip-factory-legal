@@ -342,7 +342,7 @@ service we use (Bedrock, AgentCore, whatever), when it is generating stuff or re
   ([CONTRACTS.md §17.13](CONTRACTS.md#1713-the-floating-setup-to-do-list-owner-request-2026-11-16)).
 - AC7: [SETUP_POSTING.md](SETUP_POSTING.md) has the same steps, numbers and titles as the app, checked by a test.
 - AC8: CI warns (never fails) when a setup, Get paid or bank guide's "checked on" date is more than 90 days old, so
-  someone walks that site again and moves the date (`web/test/setup-docs.test.ts`, CONTRACTS §82).
+  someone walks that site again and moves the date (`web/test/setup-docs.test.ts`, CONTRACTS §97).
 
 ### BR-24 Ask Clip Factory: answers that take you there
 The owner asked for the in-app assistant pattern, "tailored towards the Clip Factory app's use case", applied to the

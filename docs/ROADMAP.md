@@ -156,7 +156,7 @@ Still open in phase 2:
 6. **Undo window**: a short delay after Keep during which the owner can take it back.
 7. **Re-check the setup steps** against the platforms every few months and update `checkedOn`
    ([how](SETUP_POSTING.md#for-maintainers-keeping-the-app-and-this-page-in-step)). CI warns once a guide's date is
-   more than 90 days old (CONTRACTS §82 R3), first on 18 Feb 2027.
+   more than 90 days old (CONTRACTS §97 R3), first on 18 Feb 2027.
 8. **Edit your take per clip in Review** (CONTRACTS §55: today it is read-only), and a voice for clips that are not
    in English.
 
