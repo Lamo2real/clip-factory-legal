@@ -24382,7 +24382,7 @@ the watch graph (`retention`, a list of numbers) and `extra`, parsed for ~445 po
   `api/tests/test_speed.py`: three paths into `metrics`. The test fake projects a path as DynamoDB does. See
   [ADR-146](DECISIONS.md#adr-146-homes-48-hour-views-read-three-values-of-metrics-not-the-whole-map).
 
-## 82. Money chart and number displays read right (2026-12-14)
+## 92. Money chart and number displays read right (2026-12-14)
 
 From the design audit's dataviz findings (build plan package 14), under the owner's request to finish the project.
 Visual only: no stored shape, route or table changes. Wins over §27.4 and §79 where they differ.
@@ -24416,4 +24416,4 @@ Visual only: no stored shape, route or table changes. Wins over §27.4 and §79 
   tops, each app's part, Top day), `web/test/moneyDash.test.ts` (`chipVs`, `topRoundedBar`, `appsWithMoney`),
   `web/test/roll.test.tsx` (digit boxes, ghosts), `web/test/perfLines.test.ts` (sparklines from 0),
   `web/test/engagement.test.ts` (`nearestPoint`). See
-  [ADR-147](DECISIONS.md#adr-147-tabular-digits-by-box-because-the-owners-faces-have-no-tabular-figures).
+  [ADR-157](DECISIONS.md#adr-157-tabular-digits-by-box-because-the-owners-faces-have-no-tabular-figures).
