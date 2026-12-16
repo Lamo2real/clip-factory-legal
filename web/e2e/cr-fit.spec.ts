@@ -278,6 +278,8 @@ test.describe("the fit block on Review", () => {
     await knob(page, "setup", "finish", "instagram");
     // The count the strip names is the campaign's own rules, as its card lists them.
     await go(page, `/campaigns/${FAZE}`);
+    // The new page is drawn a frame or two after the address changes (CONTRACTS §103.1 P9): wait for its rules first.
+    await expect(page.locator("#rules [data-help='cr-rules'] .cr-ticks li").first()).toBeVisible();
     const rules = await page.locator("#rules [data-help='cr-rules'] .cr-ticks li").count();
     expect(rules).toBeGreaterThan(1);
     await go(page, `/?campaign=${FAZE}`);
