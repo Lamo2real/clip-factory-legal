@@ -254,7 +254,7 @@ box."; `blocked` "Content Rewards stopped Clip Factory for now. You send clips y
 
 **Paste anywhere it makes sense.** Home's paste box (`NewJobForm.tsx`) recognises a CR link as you type
 (`web/src/lib/links.ts` `campaignLink(url)`, the same shapes as the API's parser below): the line under it says
-"That's a Content Rewards campaign!" and the vermilion button becomes "Add campaign". The Campaigns page `/campaigns`
+"That's a Content Rewards campaign." and the vermilion button becomes "Add campaign". The Campaigns page `/campaigns`
 (route `{ name: "campaigns" }`; `{ name: "campaign", campaignId }` for `/campaigns/{uuid}`) has the same box at the
 top ("Paste a Content Rewards campaign link") with "Paste" and "Add campaign", and the owner's campaigns as cards
 (name, brand picture, one state chip, the next step in one line). Home shows a "Campaigns" row (like the streamers
@@ -326,7 +326,7 @@ top to bottom:
    file" (glass). "On the campaign page, open **Reference materials**. Tap the file with “logo” in its name. Download
    it." "Tap Choose a file. Pick it from Downloads." (the drop box line already names Google Drive and Dropbox) When the logo is the
    next step, the vermilion is the next step's "Add the logo" (it opens the file picker). Ready: the logo on a soft
-   tile, "Logo added ✓" and "Change" (glass). Errors: an SVG or other type → "Clip Factory needs a PNG, JPG or WebP
+   tile, "Logo added" (with its tick icon) and "Change" (glass). Errors: an SVG or other type → "Clip Factory needs a PNG, JPG or WebP
    picture. Save the logo as PNG and try again."; over 10 MB → "That picture is too big. Use one under 10 MB."; a
    folder link → "That's a folder. Open the logo file in it, then copy that link."; a private file (including a
    redirect to a sign-in page) → "That file isn't shared. In Google Drive tap Share, then Anyone with the link, then
@@ -367,7 +367,7 @@ changing only Clip Factory). "Open campaign" opens the CR page in a new tab. Qui
 
 * **`rules_paste`** (a `manual` campaign whose rules can't be read: `rulesState` `waiting_for_join`, or `ready` with no
   rule from the brief): chip unchanged; "Open the campaign. Copy everything under **Brief** and **Content
-  requirements**. Paste it below, then tap Read these rules." The box sits in the next step. While it is empty the
+  requirements**. Paste it below, then tap **Read these rules**." The box sits in the next step. While it is empty the
   vermilion is "Open campaign"; with text in it, "Read these rules". Then "Make clips for this campaign". Every quiet
   ask that leads to `manual` ("It says Submit clip", "I joined, but it still says not joined") opens this box at once
   when the rules can't be read, with the vermilion "I'm in. Read these rules" and a quiet "There are no rules to copy"

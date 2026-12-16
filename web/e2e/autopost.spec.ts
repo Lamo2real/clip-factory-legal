@@ -229,7 +229,7 @@ for (const size of SIZES) {
       await expect(page.locator(".branch-body").getByRole("button", { name: /yourself/i })).toHaveCount(0);
 
       await failed.getByRole("button", { name: "Try again, Facebook" }).click();
-      await expect(page.getByText("Trying Facebook again!")).toBeVisible();
+      await expect(page.getByText("Trying Facebook again.")).toBeVisible();
       await expect(page.locator("#auto-post-failed")).toHaveCount(0);
 
       // Library: an auto-posted post adds "· by auto-posting" after its state.
@@ -254,9 +254,10 @@ for (const size of SIZES) {
       await expect(toast(page, "A test run just started. Wait a minute.")).toBeVisible();
 
       await page.evaluate(() => (window as MockWindow).__cfMock!.autopost.advance(61_000));
-      await expect(page.locator("#auto-private-line")).toHaveText(
-        "Posts the next clip so only you see it: YouTube Only me, Facebook a draft, Instagram not published. It leaves Review.",
-      );
+      await expect(page.locator("#auto-private-line")).toHaveText("Posts the next clip so only you see it. It leaves Review.");
+      // Where it waits on each place is one tap away, in its fold.
+      await page.getByRole("button", { name: "Where does it go?" }).click();
+      await expect(page.locator("#auto-private-where")).toHaveText("YouTube: Only me. Facebook: a draft. Instagram: not published.");
       await page.getByRole("button", { name: "Private test run" }).click();
       await expect(recent.first().locator(".autopost__run-text")).toHaveText(
         `Private test · “${hook}”: YouTube (only you) · Facebook (draft) · Instagram (checked, not published)`,

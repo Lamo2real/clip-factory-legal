@@ -52,6 +52,12 @@ import { useLiftOrder } from "./liftOrder.ts";
 import { FinderWant as WantCard } from "./FinderWant.tsx";
 import { RULES_MAX, anywayCodes } from "./NextStep.tsx";
 
+/** The one heading style (Home, Jobs, Review, Library): a short phrase, one word in the display face, a full stop. */
+const FIND_TITLE = (
+  <>
+    Find <em>campaigns</em>.
+  </>
+);
 export const FIND_LEDE = "Campaigns on Content Rewards that pay what you want. I look 4 times a day.";
 export const LOAD_FAILED = "Couldn't load. Tap Try again.";
 export const READING = "Reading the rules… (about 30 seconds)";
@@ -308,7 +314,7 @@ export function FindPage() {
   if (f.state === "missing" || f.state === "soon")
     return (
       <div className="page page--narrow finder-page" data-help="cr-finder">
-        <PageHeader title="Find campaigns" />
+        <PageHeader title={FIND_TITLE} />
         <Note>{FINDER_SOON}</Note>
         <div className="cr-below">
           <LinkButton href={CAMPAIGNS_PATH} variant="glass" icon="layers">
@@ -320,7 +326,7 @@ export function FindPage() {
   if (!data)
     return (
       <div className="page page--narrow finder-page" data-help="cr-finder">
-        <PageHeader title="Find campaigns" lede={FIND_LEDE} />
+        <PageHeader title={FIND_TITLE} lede={FIND_LEDE} />
         {f.state === "error" ? (
           // The shared ErrorPanel's words, with "Try again" as this screen's one vermilion (§41.1's table).
           <div className="error-panel glass" role="alert">
@@ -518,7 +524,7 @@ export function FindPage() {
 
   const header = (
     <PageHeader
-      title="Find campaigns"
+      title={FIND_TITLE}
       lede={
         <>
           {FIND_LEDE}

@@ -4,7 +4,7 @@
 
 "You should also allow me to delete jobs as well." He has failed jobs (a YouTube one that stopped at Find the video)
 and finished ones he no longer needs to see. A job can be deleted from its row in Jobs, from its own page, and several
-at once (Select, with Pick all failed). Deleting a job never takes down what was posted (ADR-58).
+at once (Select, with Pick all that didn't work). Deleting a job never takes down what was posted (ADR-58).
 
 ### 34.2 What goes and what stays
 
@@ -66,7 +66,7 @@ cannot show one again. Why not a server-side soft delete: ADR-58.
   button and makes it fade (§19.8) and a page change from Jobs stays still (§20.16).
 * **Next to the sidebar** (768–959 px) a row keeps its phone layout, so its words keep their room. **Select** (next to Make clips) turns each row into one big tick box (`role="checkbox"`,
   Space or Enter toggles it) and shows a bar at the bottom of the screen: "N jobs picked" (or "Tap the jobs to
-  delete"), **Cancel**, **Pick all failed (N)** (the failed jobs on screen) and **Delete N** (danger, at the bottom
+  delete"), **Cancel**, **Pick all that didn't work (N)** (the failed jobs on screen) and **Delete N** (danger, at the bottom
   right). Escape leaves Select. While selecting, a second **Cancel** (×) sits where Select was (so Make clips never moves; a
   second tap within 400 ms of Select does nothing) and ends Select like the bar's Cancel, never reading like a confirm
   that would delete. After either Cancel, Escape or a delete the focus goes back to Select; Stop job moves the focus to its "Stopping…" note.
@@ -100,5 +100,5 @@ The help guide "Delete a job" (`helpKb.json`, highlights Select and the Jobs tab
 * `web/test/jobDeletes.test.ts`: the question's words, Undo sends nothing, one call or batches of 25 with the clip
   choice, a failed delete brings the job back, the two HTTP calls (`keepalive`).
 * `web/e2e/delete-jobs.spec.ts`: row Delete, the wording, Keep it focused and Escape, Undo, a working job, the Review
-  clips switch, the bin with the keyboard, bins always shown on touch and on the hovered row with a mouse, the job page and a clip's link to a deleted job, Select with Pick all failed and one call, a failed
+  clips switch, the bin with the keyboard, bins always shown on touch and on the hovered row with a mouse, the job page and a clip's link to a deleted job, Select with Pick all that didn't work and one call, a failed
   delete, and the fit at 1000×650 and 390×844 (no sideways scroll, a 44 px target, the bar on screen).

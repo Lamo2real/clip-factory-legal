@@ -184,7 +184,7 @@ test("library: Try again on a failed clip whose TikTok post needs new choices op
   await pick(sheet, "Friends");
   await again.click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByText("Trying again! Uploading now.")).toBeVisible();
+  await expect(page.getByText("Trying again. Uploading now.")).toBeVisible();
   await expect(card.getByRole("button", { name: "Try again", exact: true })).toHaveCount(0);
   // The new choices went with the confirm and replaced the TikTok post's options.
   const stored = await page.evaluate((id) => (window as MockWindow).__cfMock!.posting.options(id), postId);

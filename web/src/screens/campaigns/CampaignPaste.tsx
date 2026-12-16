@@ -188,7 +188,7 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
         ) : isLink ? (
           <>
             <Icon name="checkCircle" size={18} />
-            <span>That&apos;s a Content Rewards campaign!</span>
+            <span>That&apos;s a Content Rewards campaign.</span>
           </>
         ) : (
           <span>

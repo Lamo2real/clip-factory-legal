@@ -56,10 +56,10 @@ function Missing({ tree, branch }: Place) {
   return (
     <>
       <Trail tree={tree} branch={branch} extra={[{ name: "Not found" }]} />
-      <h1 className="sr-only">We could not find that skill</h1>
+      <h1 className="sr-only">That skill isn&apos;t here</h1>
       <Empty
         icon="info"
-        title="We could not find that skill"
+        title="That skill isn't here"
         action={
           <LinkButton href={SKILLS_PATH} variant="primary" icon="chevronLeft">
             Back to Skills

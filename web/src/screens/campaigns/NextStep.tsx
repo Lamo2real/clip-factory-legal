@@ -119,11 +119,11 @@ export function anywayCodes(campaign: Pick<Campaign, "stops" | "anyway">): StopC
 export const CHECK_YOURSELF_LEAD = "Content Rewards hasn't let Clip Factory look yet.";
 export const CHECK_YOURSELF_LINES = [
   "Tap Open campaign. Does it say **Submit clip**? Then you're in.",
-  "Copy everything under **Brief** and **Content requirements**. Paste it in the box. Tap I'm in. Read these rules.",
+  "Copy everything under **Brief** and **Content requirements**. Paste it in the box. Tap **I'm in. Read these rules**.",
 ] as const;
 export const RULES_PASTE_LINES = [
   "Tap Open campaign.",
-  "Copy everything under **Brief** and **Content requirements**. Paste it in the box. Tap Read these rules.",
+  "Copy everything under **Brief** and **Content requirements**. Paste it in the box. Tap **Read these rules**.",
 ] as const;
 /** A manual campaign while Content Rewards hasn't let Clip Factory send (a connect can't help yet). */
 export const MANUAL_REFUSED = "Content Rewards hasn't said yes to Clip Factory yet. You send each clip yourself. I'll remind you.";

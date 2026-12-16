@@ -3784,3 +3784,16 @@ likes, comments and shares; views are their own two choices.
   is exact for every digit, costs nothing and needs no layout read.
 - **Consequences.** Numbers in these faces are a touch looser around a "1". The text of every number is unchanged,
   so screen readers, tests and copy read the same.
+
+## ADR-158 Status marks are icons, the words stay the same
+
+- **Context.** Status lines used the font glyphs ✓ and ✗ (Auto-posting's Recent, Content Rewards' post lines, Get
+  paid's pills). They change shape from device to device and sit beside the app's own drawn icons. The same words
+  come from the API, are quoted in tests and are kept in stored runs.
+- **Decision.** Draw the marks at render time (`components/Marked.tsx`, §93 K12): each ✓ or ✗ becomes the app's check
+  or cross icon, and the glyph stays in the text as screen-reader-only. Where the line already has its own status
+  icon (a pill, the bank's done fold), the glyph is only hidden.
+- **Why not change the words.** The API sends the same lines, runs keep them, and many contract lines quote them.
+  Changing the text would touch the API, stored data and every quote for no gain to the owner.
+- **Consequences.** One small component at each render site. The text content is unchanged, so copying and screen
+  readers still get the mark.

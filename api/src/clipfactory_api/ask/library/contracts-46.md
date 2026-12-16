@@ -94,8 +94,9 @@ toast "Saved.":
    practice: "Sun 05:00 · Practice: would post “hook” to YouTube, Instagram and Facebook."; private test: "Private test
    · “hook”: YouTube (only you) · Facebook (draft) · Instagram (checked, not published)".
 9. A fold **Test it first** (closed to start): the switch **Practice** (`autoPost.practice`, "Sends nothing. The
-   clips stay in Review."), **Practice run now** and **Private test run** (glass buttons; the second's line: "Posts the
-   next clip so only you see it: YouTube Only me, Facebook a draft, Instagram not published. It leaves Review."). After a tap the page reads the status again
+   clips stay in Review."), **Practice run now** and **Private test run** (glass buttons; the second's one line: "Posts the
+   next clip so only you see it. It leaves Review.", and under it the fold "Where does it go?": "YouTube: Only me.
+   Facebook: a draft. Instagram: not published." (§85)). After a tap the page reads the status again
    every 3 s for 30 s; the run shows in Recent.
 
 The page reads `GET /v1/autopost` on open, on focus, every 60 s while open, and after every change. Clip changes reach

@@ -603,7 +603,7 @@ export function moneyApi(wait: () => Promise<void>, source: ClipSource = { clips
     async getMoneyClips(query) {
       await wait();
       const data = dashData(load().scenario);
-      if (data.clips.failPage2 && query.cursor) throw new ApiError(500, "internal", "Something went wrong on our side. Try again in a moment.");
+      if (data.clips.failPage2 && query.cursor) throw new ApiError(500, "internal", "Something went wrong in Clip Factory. Try again in a moment.");
       const summary = summarize({ today: todayUtc(), platforms: ["youtube"], chart: 7, rows: data.rows, status: data.status, facebookVerified: data.facebookVerified, where: WHERE });
       const { posts, cards } = pretendClipPosts(source.clips(), source.posts(), {
         extra: data.clips.extra,
