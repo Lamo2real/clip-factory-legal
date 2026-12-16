@@ -24495,7 +24495,7 @@ use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's
   and the `--focus` ring); `e2e/setup-todo.spec.ts`, `e2e/stories-switch-place.spec.ts`, `e2e/edges.spec.ts` (the
   bar's soft edge, now at 800 px). See
   [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).
-## 85. Clips Funded: the Dashboard's Needs you, its setup card, the rail and the More sheet (2026-12-14)
+## 96. Clips Funded: the Dashboard's Needs you, its setup card, the rail and the More sheet (2026-12-14)
 
 Under the owner's request to finish the project and fulfil the business requirements (the finish plan's package 17).
 Wins over §45.51 "Not done" (design jobs are in Needs you now) and over §45.16.3/§45.29 for the setup card's words.
@@ -24537,4 +24537,4 @@ Additive: no new route, item or AWS resource; the dashboard answer only gains fi
   `api/tests/test_ws_skips.py`; `web/test/storiesDashboardNeeds.test.ts`, `web/test/storiesApp.test.tsx` (the bar
   off the Dashboard, the More sheet's keys), `storiesDashboardGlass`, `storiesShellMock`, `storiesStudioRound5`; e2e
   `stories-shell-glass` (the bar measured on Ideas), `stories-shell`, `stories-connections`, `skipped-platform`,
-  `stories-studio`. See [ADR-150](DECISIONS.md#adr-150-needs-you-groups-rows-by-their-fix-in-the-api).
+  `stories-studio`. See [ADR-161](DECISIONS.md#adr-161-needs-you-groups-rows-by-their-fix-in-the-api).

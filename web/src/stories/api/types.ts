@@ -1651,9 +1651,9 @@ export interface StoriesDashboard {
     /** "mac" for a Mac post that stopped (§47.10), with its state */
     publishingStatus?: PublishingJob["publishingStatus"];
     mac?: PubJobMac;
-    /** §85: one row for one fix (an account to connect again): how many stopped posts wait on it */
+    /** §96: one row for one fix (an account to connect again): how many stopped posts wait on it */
     waiting?: number;
-    /** §85: a design job (§66) that waits on the owner: ready to pick or save, or stopped by itself */
+    /** §96: a design job (§66) that waits on the owner: ready to pick or save, or stopped by itself */
     draftId?: string | null;
     draftKind?: "person" | "car";
   }[];

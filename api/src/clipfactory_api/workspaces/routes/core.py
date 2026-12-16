@@ -2233,7 +2233,7 @@ def get_dashboard(app: App, req: Request) -> Response:
 
 
 def _design_jobs(ctx: Ctx) -> list[Item]:
-    """The workspace's design jobs for Needs you (§85), each settled as ``GET /vehicle-drafts`` does, so a job that
+    """The workspace's design jobs for Needs you (§96), each settled as ``GET /vehicle-drafts`` does, so a job that
     finished with no screen open shows. A settle that fails never breaks the dashboard: the jobs as stored are used."""
     from . import vehicle_drafts as design_jobs  # that module imports this one
 

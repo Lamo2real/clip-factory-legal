@@ -203,7 +203,7 @@ test("Clips Funded, the owner's case: X skipped in the setup leaves the dashboar
   await expect(accounts.locator(".st-tile__big")).toHaveText("4 of 5");
   await expect(page.locator(".st-tile--needs")).toContainText("This X account (Clips Funded) needs connecting again.");
   // Its account line, and a post that stopped on X: both were left out while it was skipped. They share one fix, so
-  // they are one row that says the post waits (§85).
+  // they are one row that says the post waits (§96).
   const xRow = page.locator(".st-needs-list__item", { has: page.locator(".st-needs-list__mark[title='X']") });
   await expect(xRow).toHaveCount(1);
   await expect(xRow).toContainText("1 post waits for it.");

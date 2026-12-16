@@ -3671,12 +3671,12 @@ likes, comments and shares; views are their own two choices.
   the page would still start lower than Clips Funded's.
 - **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
   owner's setup is finished, so his top bar is unchanged.
-## ADR-150 Needs you groups rows by their fix, in the API
+## ADR-161 Needs you groups rows by their fix, in the API
 
 - **Context.** One account that needed connecting again showed as its own row plus one row per post it stopped, each
   with the same fix. Design jobs waiting for a pick were nowhere on the Dashboard (§45.51 "Not done").
 - **Decision.** `dashboard.group_fixes` merges rows that send the owner to the same platform's page on Social
-  accounts, in the API (§85), so the count, the bar and the tile agree; the mock mirrors it. Design jobs are read and
+  accounts, in the API (§96), so the count, the bar and the tile agree; the mock mirrors it. Design jobs are read and
   settled by the dashboard route, as `GET /vehicle-drafts` does, and become rows.
 - **Why not in the web.** The Needs you count and the bar read the same answer; grouping there would make the count
   and the rows disagree. **Why keep Try again for one post.** One post is unambiguous; for several it would need a
