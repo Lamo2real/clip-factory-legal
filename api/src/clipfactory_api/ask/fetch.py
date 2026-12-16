@@ -30,7 +30,6 @@ FETCH_BUDGET_S = 10.0  # the most one whole fetch (DNS, redirects, reads) may ta
 DNS_TIMEOUT_S = 2.0
 READ_CHUNK = 64 * 1024
 MAX_BYTES = 2_000_000
-MAX_PDF_BYTES = 2_000_000
 MAX_REDIRECTS = 3
 MAX_TEXT = 40_000
 USER_AGENT = "Mozilla/5.0 (compatible; ClipFactoryAsk/1.0)"
@@ -165,32 +164,38 @@ def https_open(address: str, host: str, target: str, timeout: float) -> tuple[in
         return remaining
 
     context = ssl.create_default_context()
-    raw = socket.create_connection((address, 443), timeout=left())
-    try:
-        sock = context.wrap_socket(raw, server_hostname=host)
+    with (
+        socket.create_connection((address, 443), timeout=left()) as raw,
+        context.wrap_socket(raw, server_hostname=host) as sock,
+    ):
         conn = http.client.HTTPConnection(host, 443, timeout=left())
         conn.sock = sock
-        conn.request(
-            "GET",
-            target,
-            headers={"Host": host, "User-Agent": USER_AGENT, "Accept": ", ".join(TYPES), "Accept-Encoding": "identity"},
-        )
-        sock.settimeout(left())
-        response = conn.getresponse()
-        headers = {k.lower(): v for k, v in response.getheaders()}
-        chunks: list[bytes] = []
-        size = 0
-        while size <= MAX_BYTES:
+        try:
+            conn.request(
+                "GET",
+                target,
+                headers={
+                    "Host": host,
+                    "User-Agent": USER_AGENT,
+                    "Accept": ", ".join(TYPES),
+                    "Accept-Encoding": "identity",
+                },
+            )
             sock.settimeout(left())
-            chunk = response.read1(READ_CHUNK) if hasattr(response, "read1") else response.read(READ_CHUNK)
-            if not chunk:
-                break
-            chunks.append(chunk)
-            size += len(chunk)
-        conn.close()
-        return response.status, headers, b"".join(chunks)[: MAX_BYTES + 1]
-    finally:
-        raw.close()
+            response = conn.getresponse()
+            headers = {k.lower(): v for k, v in response.getheaders()}
+            chunks: list[bytes] = []
+            size = 0
+            while size <= MAX_BYTES:
+                sock.settimeout(left())
+                chunk = response.read1(READ_CHUNK)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                size += len(chunk)
+            return response.status, headers, b"".join(chunks)[: MAX_BYTES + 1]
+        finally:
+            conn.close()
 
 
 def fetch(

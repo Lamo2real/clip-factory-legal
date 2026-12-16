@@ -91,7 +91,7 @@ jobs:
         run: |
           if [ -n "$ROLE" ] && [ -n "$EMAIL" ]; then
             if [ -z "$BOUNDARY" ]; then
-              echo "::notice title=No role boundary::Set the variable CF_ROLE_BOUNDARY_ARN (see docs/DEPLOYMENT.md, section 2) so the deploy role cannot give itself more access."
+              echo "::warning title=No role boundary::Set the variable CF_ROLE_BOUNDARY_ARN (see docs/DEPLOYMENT.md, section 2) so the deploy role cannot give itself more access."
             fi
             echo "enabled=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -240,13 +240,8 @@ jobs:
             echo "::error::The downloaded lambda-zip (sha256 ${got}) is not the one build made (${WANT:-no digest}): nothing is deployed."
             exit 1
           fi
-      - name: who GitHub says this job is (what the deploy role's trust policy must match)
-        run: |
-          # Prints only the token's claims, never the token itself.
-          curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" \
-            | python3 -c 'import sys,json,base64; p=json.load(sys.stdin)["value"].split(".")[1]; c=json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4))); print(json.dumps({k:c.get(k) for k in ("sub","aud","repository","ref")}, indent=2))'
-      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
         with:
           role-to-assume: ${{ vars.CF_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -254,6 +249,13 @@ jobs:
           # Several outputs (bucket names, ARNs) contain the account id; a masked id would make GitHub
           # drop those job outputs.
           mask-aws-account-id: false
+      - name: who GitHub says this job is (what the deploy role's trust policy must match)
+        if: failure() && steps.aws.outcome == 'failure'
+        run: |
+          # Prints only the token's claims, never the token itself.
+          curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" \
+            | python3 -c 'import sys,json,base64; p=json.load(sys.stdin)["value"].split(".")[1]; c=json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4))); print(json.dumps({k:c.get(k) for k in ("sub","aud","repository","ref")}, indent=2))'
       - name: Terraform state bucket (created on the first run if missing)
         id: state
         env:
@@ -297,8 +299,10 @@ jobs:
         env:
           NEW_TAG: ${{ needs.build.outputs.stories_image_tag }}
         run: |
-          repo="$(terraform output -raw stories_ecr_repository_url 2>/dev/null || true)"
-          live="$(terraform output -raw stories_agent_image_tag 2>/dev/null || true)"
+          # A state that cannot be read fails this step (bash -e): only a state without the outputs means "no image yet".
+          outputs="$(terraform output -json)"
+          repo="$(jq -r '.stories_ecr_repository_url.value // empty' <<<"$outputs")"
+          live="$(jq -r '.stories_agent_image_tag.value // empty' <<<"$outputs")"
           if [ -z "$repo" ] || [ -z "$live" ]; then
             echo "Clips Funded's agent has no live image yet: the apply builds ${NEW_TAG}."
             echo "tag=${NEW_TAG}" >> "$GITHUB_OUTPUT"

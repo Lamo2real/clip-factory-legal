@@ -605,7 +605,7 @@ def _instagram(env: OAuthEnv, keys: AppKeys, code: str, redirect: str, now: date
     return Linked(
         "connected",
         token=_ig_token(choice["id"], page_ids[choice["id"]], tokens[choice["id"]], user_id, user_token),
-        account=_ig_account(choice, scopes),
+        account=_meta_account(choice, scopes),
     )
 
 
@@ -620,7 +620,8 @@ def _ig_token(ig_user_id: str, page_id: str, page_token: str, user_id: Any, user
     return _with_user_token(token, user_token)
 
 
-def _ig_account(choice: dict[str, Any], scopes: list[str]) -> dict[str, Any]:
+def _meta_account(choice: dict[str, Any], scopes: list[str]) -> dict[str, Any]:
+    """The stored account of one Instagram account or Facebook Page the owner picked."""
     return {
         "handle": choice["name"],
         "name": choice["name"],
@@ -671,17 +672,7 @@ def _facebook(env: OAuthEnv, keys: AppKeys, code: str, redirect: str) -> Linked:
         return Linked("choose", choices=choices, pending=pending)
     choice = choices[0]
     token = {"pageAccessToken": tokens[str(choice["id"])], "pageId": choice["id"], "userId": user_id}
-    return Linked("connected", token=_with_user_token(token, user_token), account=_page_account(choice, scopes))
-
-
-def _page_account(choice: dict[str, Any], scopes: list[str]) -> dict[str, Any]:
-    return {
-        "handle": choice["name"],
-        "name": choice["name"],
-        "avatarUrl": choice.get("avatarUrl"),
-        "accountId": choice["id"],
-        "scopes": scopes,
-    }
+    return Linked("connected", token=_with_user_token(token, user_token), account=_meta_account(choice, scopes))
 
 
 def chosen(platform: str, pending: dict[str, Any], choice_id: str, scopes: list[str]) -> Linked:
@@ -697,10 +688,10 @@ def chosen(platform: str, pending: dict[str, Any], choice_id: str, scopes: list[
         if not page_id:
             raise Fail("error")
         token = _ig_token(choice_id, str(page_id), str(page_token), pending.get("userId"), pending.get(USER_TOKEN))
-        return Linked("connected", token=token, account=_ig_account(choice, scopes))
+        return Linked("connected", token=token, account=_meta_account(choice, scopes))
     token = {"pageAccessToken": page_token, "pageId": choice_id, "userId": pending.get("userId")}
     token = _with_user_token(token, pending.get(USER_TOKEN))
-    return Linked("connected", token=token, account=_page_account(choice, scopes))
+    return Linked("connected", token=token, account=_meta_account(choice, scopes))
 
 
 def _x(env: OAuthEnv, keys: AppKeys, code: str, *, redirect: str, verifier: str | None, now: datetime) -> Linked:

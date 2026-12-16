@@ -192,7 +192,7 @@ FILE_CACHE = _FileCache()
 
 
 def _skippable(e: Exception) -> bool:
-    return s3._code(e) in SKIP_CODES or s3._status(e) in {403, 404}
+    return s3.aws_error_code(e) in SKIP_CODES or s3._status(e) in {403, 404}
 
 
 def owner_items(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:

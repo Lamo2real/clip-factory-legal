@@ -96,7 +96,7 @@ def put_best(app: App, req: Request) -> Response:
             raise InvokeError("the learn function is not configured")
         app.invoker.learn_week(req.user_id, week, revision)
     except InvokeError as e:
-        log("error", "weeks.learn_invoke_failed", week=week, error=str(e))
+        log("error", "weeks.learn_invoke_failed", week=week, error=type(e).__name__)
         try:
             new_item = app.store.update(
                 pk, db.week_sk(week), {"learnState": "failed"}, expect_in={"revision": [revision]}

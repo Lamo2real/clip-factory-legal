@@ -11,6 +11,7 @@ address, a user agent or a JWT. Nothing here accepts an amount, an account numbe
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -43,7 +44,7 @@ from ..bank import (
 )
 from ..bank.eb import BankEnv, Deadline
 from ..clock import iso, parse
-from ..errors import ApiError, bad_request, not_found
+from ..errors import ApiError, bad_request, not_found, rate_limited
 from ..http import Request, Response, no_content, ok
 from ..log import log
 
@@ -59,7 +60,7 @@ def _on(app: App) -> None:
 
 def _env(app: App) -> BankEnv:
     if app.oauth is None:
-        raise ApiError(503, "unavailable", "Posting setup is not switched on for this app yet.")
+        raise ApiError(503, "unavailable", COMING_SOON)
     return eb.from_oauth(app.oauth, getattr(app, "bank_http", None), getattr(app, "bank_monotonic", None))
 
 
@@ -240,6 +241,10 @@ def _claim_first(app: App, user_id: str, links: list[dict[str, Any]], now: datet
     return None
 
 
+def _rate_limited(allowed: datetime, now: datetime) -> ApiError:
+    return rate_limited(RATE_LIMITED, math.ceil((allowed - now).total_seconds()), extra={"retryAt": iso(allowed)})
+
+
 def _claim_manual(app: App, user_id: str, now: datetime) -> dict[str, Any]:
     """Once every 15 minutes and 12 times a UTC day (``BANKCONN.lastManualAt`` and ``manual {day, n}``). Returns the
     old values, to give the claim back when the invoke fails."""
@@ -247,7 +252,7 @@ def _claim_manual(app: App, user_id: str, now: datetime) -> dict[str, Any]:
     conn = app.store.get(pk, CONN_SK) or {}
     allowed = view.next_check_allowed(conn, now)
     if allowed is not None:
-        raise ApiError(429, "rate_limited", RATE_LIMITED, extra={"retryAt": iso(allowed)})
+        raise _rate_limited(allowed, now)
     today = now.date().isoformat()
     raw = conn.get("manual")
     manual: dict[str, Any] = raw if isinstance(raw, dict) else {}
@@ -265,7 +270,7 @@ def _claim_manual(app: App, user_id: str, now: datetime) -> dict[str, Any]:
         )
     except db.ConditionFailed as e:
         retry = now + timedelta(minutes=CHECK_EVERY_MINUTES)
-        raise ApiError(429, "rate_limited", RATE_LIMITED, extra={"retryAt": iso(retry)}) from e
+        raise _rate_limited(retry, now) from e
     return {k: conn[k] for k in ("lastManualAt", "manual") if k in conn}
 
 

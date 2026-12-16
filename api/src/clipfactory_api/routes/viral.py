@@ -75,7 +75,7 @@ def make(app: App, req: Request) -> Response:
         raise not_found(GONE) from e
     except viral.NoSource as e:
         raise conflict(NO_VIDEO) from e
-    except RuntimeError as e:  # another tap (or the learn run) started it a moment ago
+    except viral.AlreadyStarted as e:  # another tap (or the learn run) started it a moment ago
         raise conflict(ALREADY) from e
     log("info", "viral.made_by_owner", clipId=clip_id, jobId=job_id)
     return ok({"jobId": job_id}, 202)

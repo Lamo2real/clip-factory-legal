@@ -104,7 +104,7 @@ def patch_clip(app: App, req: Request) -> Response:
         )
     except db.ConditionFailed as e:
         raise conflict(ALREADY_DECIDED) from e
-    return ok({"clip": clips.public_clip(updated, app.media)})
+    return ok({"clip": clips.public_clip(updated, app.media, now=app.clock())})
 
 
 TIKTOK_PRIVACY = ("PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY")
@@ -408,7 +408,9 @@ def confirm(app: App, req: Request) -> Response:
             # Another Confirm (or a Decline, or an auto-posting run) won the race: carry on from the clip's state.
             item = _clip_or_404(app, req)
         else:
-            return ok({"clip": clips.public_clip(confirmed, app.media), "posts": created})
+            return ok(
+                {"clip": clips.public_clip(confirmed, app.media, posts=created, now=app.clock()), "posts": created}
+            )
     status = item.get("status")
     if status == "declined":
         raise conflict(ALREADY_DECLINED)
@@ -418,7 +420,8 @@ def confirm(app: App, req: Request) -> Response:
         item = _try_again(app, item, tiktok=options, platforms=chosen)
     elif status in {"confirmed", "publishing", "posted"} and item.get("publishState") == clips.PUBLISH_PENDING:
         item = _start_flow(app, item)  # an earlier Confirm, Try again or release stopped before its flow started
-    return ok({"clip": clips.public_clip(item, app.media), "posts": _posts(app, req.user_id, item["clipId"])})
+    rows = _posts(app, req.user_id, item["clipId"])
+    return ok({"clip": clips.public_clip(item, app.media, posts=rows, now=app.clock()), "posts": rows})
 
 
 def _posts(app: App, user_id: str, clip_id: str) -> list[dict[str, Any]]:
@@ -714,7 +717,7 @@ def decline(app: App, req: Request) -> Response:
     _delete_files(app, item)
     _delete_vector(app, req.user_id, item["clipId"])
     log("info", "clip.declined", clipId=item["clipId"])
-    return ok({"clip": clips.public_clip(updated, app.media)})
+    return ok({"clip": clips.public_clip(updated, app.media, now=app.clock())})
 
 
 # --- CR active: a logo and text on the clip (§53 C1, C5, C6) ---------------------------------------------------------
@@ -955,7 +958,7 @@ def hold(app: App, req: Request) -> Response:
         item = _clip_or_404(app, req)
         raise conflict(AUTO_SENT if item.get("autoRun") else ALREADY_DECIDED) from None
     log("info", "clip.held", clipId=item["clipId"])
-    return ok({"clip": clips.public_clip(updated, app.media)})
+    return ok({"clip": clips.public_clip(updated, app.media, now=app.clock())})
 
 
 def hold_undo(app: App, req: Request) -> Response:
@@ -1069,6 +1072,27 @@ def _clip_posts(app: App, user_id: str, clip_id: str) -> list[dict[str, Any]]:
     return list(found.values())
 
 
+def _delete_children(app: App, user_id: str, rows: list[dict[str, Any]]) -> None:
+    """Every ``POST#`` item and its ``STAT#`` snapshots, side by side. The clip is already gone, so a failed child is
+    logged and left (the owner's delete still worked); nothing reads a post whose clip is gone."""
+    pk = db.user_pk(user_id)
+    stats = together(
+        *(lambda r=row: app.store.query_all(pk, db.stat_prefix(str(r["postId"])), fields=("sk",)) for row in rows)
+    )
+    keys = [(str(r["pk"]), str(r["sk"])) for r in rows] + [(pk, str(s["sk"])) for found in stats for s in found]
+
+    def gone(key: tuple[str, str]) -> bool:
+        try:
+            app.store.delete(*key)
+        except Exception:  # counted and logged once below
+            return False
+        return True
+
+    failed = sum(1 for ok_ in together(*(lambda k=k: gone(k) for k in keys)) if not ok_)
+    if failed:
+        log("error", "clip.delete_children_failed", count=failed, of=len(keys))
+
+
 def delete_clip(app: App, req: Request) -> Response:
     """``DELETE /v1/clips/{clipId}`` → 204: deletes one of the caller's clips in any status, with its files, its
     vector, its ``POST#`` items and their ``STAT#`` snapshots. It only removes the clip from the app: nothing on a
@@ -1085,11 +1109,7 @@ def delete_clip(app: App, req: Request) -> Response:
     # and nothing can start a flow on it afterwards.
     if not app.store.delete_if(item["pk"], item["sk"], {"status": [item.get("status")]}):
         raise conflict(DELETE_CHANGED)
-    pk = db.user_pk(req.user_id)
-    for row in rows:
-        app.store.delete(str(row["pk"]), str(row["sk"]))
-        for stat in app.store.query_all(pk, db.stat_prefix(str(row["postId"]))):
-            app.store.delete(pk, str(stat["sk"]))
+    _delete_children(app, req.user_id, rows)
     _delete_files(app, item)
     _delete_vector(app, req.user_id, clip_id)
     log("info", "clip.deleted", clipId=clip_id, status=item.get("status"), posts=len(rows))

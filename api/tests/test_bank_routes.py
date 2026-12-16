@@ -125,7 +125,7 @@ def test_without_the_oauth_env(call: Call, app: App, bank: FakeBank) -> None:
     app.oauth = None
     for method, path, payload in [("GET", "/v1/getpaid/bank", None), *EVERY_OTHER]:
         status, body = call(method, path, payload)
-        assert (status, body["error"]["message"]) == (503, "Posting setup is not switched on for this app yet."), path
+        assert (status, body["error"]["message"]) == (503, "Coming soon."), path  # the bank page's own words
 
 
 def test_get_registers_the_owner_for_the_daily_run(call: Call, app: App, bank: FakeBank) -> None:
@@ -223,6 +223,7 @@ def test_check_now_once_every_15_minutes_and_12_a_day(
         "Clip Factory checked a moment ago.",
     )
     assert body["error"]["retryAt"] == "2026-11-15T12:15:00.000Z"
+    assert body["error"]["retryAfter"] == 60  # the same wait in seconds, as help and Ask send it
     for _ in range(11):
         clock.now += timedelta(minutes=15)
         assert check(app)[0] == 202

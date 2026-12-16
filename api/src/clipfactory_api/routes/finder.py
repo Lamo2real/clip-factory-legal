@@ -12,7 +12,7 @@ from typing import Any
 from .. import validate
 from ..app import App
 from ..http import Request, Response, ok
-from .contentrewards import _deps, _now
+from .contentrewards import _deps
 
 
 def _finder_deps(app: App, req: Request) -> Any:
@@ -27,7 +27,7 @@ def get_finder(app: App, req: Request) -> Response:
     from ..contentrewards import finderapi
 
     deps = _finder_deps(app, req)
-    now = _now(app)
+    now = app.clock()
     found = finderapi.Context(deps, req.user_id, now)
     if found.stale() and finderapi.start_look(deps, req.user_id, "want", now, idle_only=True):
         found.reload()
@@ -40,7 +40,7 @@ def patch_finder(app: App, req: Request) -> Response:
     deps = _finder_deps(app, req)
     body = req.json()
     validate.only_keys(body, {"want", "seenAll", "unhideAll"})
-    now = _now(app)
+    now = app.clock()
     finderapi.patch(deps, req.user_id, body, now)
     return ok({"finder": finderapi.Context(deps, req.user_id, now).view()})
 
@@ -49,7 +49,7 @@ def check(app: App, req: Request) -> Response:
     from ..contentrewards import finderapi
 
     deps = _finder_deps(app, req)
-    status, body = finderapi.check_now(deps, req.user_id, _now(app))
+    status, body = finderapi.check_now(deps, req.user_id, app.clock())
     return ok(body, status)
 
 
@@ -63,7 +63,7 @@ def patch_match(app: App, req: Request) -> Response:
         from ..errors import bad_request
 
         raise bad_request("Send said.", "said")
-    now = _now(app)
+    now = app.clock()
     finderapi.said(deps, req.user_id, req.params["campaignId"], body["said"], now)
     return ok({"finder": finderapi.Context(deps, req.user_id, now).view()})
 
@@ -72,7 +72,7 @@ def add_match(app: App, req: Request) -> Response:
     from ..contentrewards import finderapi
 
     deps = _finder_deps(app, req)
-    status, campaign = finderapi.add(deps, req.user_id, req.params["campaignId"], _now(app))
+    status, campaign = finderapi.add(deps, req.user_id, req.params["campaignId"], app.clock())
     return ok({"campaign": campaign}, status)
 
 
@@ -80,11 +80,11 @@ def joined(app: App, req: Request) -> Response:
     from ..contentrewards import finderapi
 
     deps = _finder_deps(app, req)
-    return ok({"added": finderapi.joined(deps, req.user_id, _now(app))})
+    return ok({"added": finderapi.joined(deps, req.user_id, app.clock())})
 
 
 def ask(app: App, req: Request) -> Response:
     from ..contentrewards import finderapi
 
     deps = _finder_deps(app, req)
-    return ok({"askedAt": finderapi.ask(deps, req.user_id, _now(app))})
+    return ok({"askedAt": finderapi.ask(deps, req.user_id, app.clock())})

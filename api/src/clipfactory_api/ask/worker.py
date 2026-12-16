@@ -15,7 +15,6 @@ history, answer, file names or contents, URLs, search queries or the search key.
 
 from __future__ import annotations
 
-import contextlib
 import os
 import re
 import struct
@@ -260,7 +259,8 @@ def _turns(history: Any) -> list[dict[str, Any]]:
 
 
 def _model_label(model: str) -> str:
-    return "opus-4-8" if "opus-4-8" in model else "opus-5-5"
+    """The short model name for logs (``opus-5-5``, ``fable-5-2``...), or ``unknown``."""
+    return next((frag for frag in prompt.MODEL_NAMES if frag in model), "unknown")
 
 
 def history_urls(history: list[Any]) -> list[str]:
@@ -415,7 +415,7 @@ def _run(
         *(str(t.get("text") or "") for t in history if isinstance(t, dict) and t.get("role") == "user"),
     ]
     sender.send({"type": "ask.status", "kind": "checking_app", "label": "Checking your setup…"})
-    reader = Reader(deps.store, deps.media, sub, deps.clock(), steps=knowledge.setup_steps)
+    reader = Reader(deps.store, sub, deps.clock(), steps=knowledge.setup_steps)
     raw_context = body.get("context")
     context: dict[str, Any] = raw_context if isinstance(raw_context, dict) else {}
     state = reader.app_state(
@@ -497,12 +497,9 @@ class _Loop:
         docs_retry = False
         self.model = self.model or deps.model_id
         self.effort = self.effort or deps.effort
-        try:
-            from anthropic import BetaFallbackState
+        from anthropic import BetaFallbackState  # imported here, like mantle(): the API Lambda imports this module
 
-            pin: Any = BetaFallbackState()  # one per answer: a fallback sticks for this answer's later iterations
-        except ImportError:
-            pin = contextlib.nullcontext()
+        pin = BetaFallbackState()  # one per answer: a fallback sticks for this answer's later iterations
         try:
             with pin:
                 while True:

@@ -104,19 +104,20 @@ def progress(app: App, req: Request) -> Response:
 
 def _stop(app: App, job: dict[str, Any], mac: dict[str, Any], words: str, now: str) -> dict[str, Any]:
     """The Mac stopped: the job flow's wait ends with the owner's words (it fails the job), a half-sent video goes."""
+    callback = job.get("macCallbackId")
+    if not callback:
+        # The job flow has not written its wait yet (a Mac that answers within seconds): the app asks again, and the
+        # half-sent video is aborted then, once.
+        raise ApiError(503, "unavailable", NOT_READY)
     if mac.get("uploadId") and mac.get("key"):
         try:
             app.media.abort_multipart(str(mac["key"]), str(mac["uploadId"]))
         except Exception as e:
             log("warning", "mac.abort_failed", jobId=job["jobId"], error=type(e).__name__)
-    callback = job.get("macCallbackId")
-    if not callback:
-        # The job flow has not written its wait yet (a Mac that answers within seconds): the app asks again.
-        raise ApiError(503, "unavailable", NOT_READY)
     try:
         sent = app.flows.mac_stopped(str(callback), "MacFailed", words)
     except FlowStartError as e:
-        log("error", "mac.stop_signal_failed", jobId=job["jobId"], error=str(e))
+        log("error", "mac.stop_signal_failed", jobId=job["jobId"], error=type(e).__name__)
         raise ApiError(503, "unavailable", "Could not reach the job. Try again.") from e
     log("info", "mac.failed", jobId=job["jobId"], sent=sent)
     mac.update(state="failed", at=now)
@@ -199,7 +200,7 @@ def complete(app: App, req: Request) -> Response:
     try:
         sent = app.flows.mac_done(str(callback), result)
     except FlowStartError as e:
-        log("error", "mac.done_signal_failed", jobId=job["jobId"], error=str(e))
+        log("error", "mac.done_signal_failed", jobId=job["jobId"], error=type(e).__name__)
         raise ApiError(503, "unavailable", "Could not reach the job. Try again.") from e
     if not sent:
         raise conflict(CLOSED)

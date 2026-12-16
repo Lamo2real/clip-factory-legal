@@ -33,7 +33,7 @@ from .. import db, mojibake
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, conflict, not_found
 from ..log import log
-from ..tiktok_self import MAC_BEAT_STALE, MAC_CLAIM_MAX, MAC_FIND_WINDOW
+from ..tiktok_self import MAC_BEAT_STALE, MAC_CLAIM_MAX, beat_fresh, mac_beat, window_over
 from . import guard, media, publish, story_posted
 from . import types as ws
 from .destinations import DestinationProblem, confirm_not_clips_update, story_sk, validate_destination
@@ -405,31 +405,16 @@ def clear_needs_you(store: db.Store, user_id: str, workspace_id: str, publishing
 # --- the rules ---------------------------------------------------------------------------------------------------
 
 
-def _beat(row: Mapping[str, Any]) -> datetime | None:
-    return parse(row.get("macBeatAt")) or parse(row.get("macClaimedAt"))
-
-
 def stuck(row: Mapping[str, Any], now: datetime) -> bool:
     """A Mac job still ``working`` that its Mac stopped working on: no beat for ``MAC_BEAT_STALE`` or a claim
     ``MAC_CLAIM_MAX`` old (every helper of ``MAC_WS_FROM`` or newer beats its jobs)."""
     if row.get("publishingStatus") != publish.MAC_STATUS or row.get("macState") != "working":
         return False
-    beat = _beat(row)
+    beat = mac_beat(row)
     claimed = parse(row.get("macClaimedAt"))
     return (beat is not None and now - beat >= MAC_BEAT_STALE) or (
         claimed is not None and now - claimed >= MAC_CLAIM_MAX
     )
-
-
-def beat_fresh(row: Mapping[str, Any], now: datetime) -> bool:
-    beat = _beat(row)
-    return beat is not None and now - beat < MAC_BEAT_STALE
-
-
-def window_over(row: Mapping[str, Any], now: datetime) -> bool:
-    """The find window after Post was pressed is over (or Post was never pressed)."""
-    pressed = parse(row.get("macPressedAt"))
-    return pressed is None or now - pressed >= MAC_FIND_WINDOW
 
 
 def _claimable(row: Mapping[str, Any], now: datetime) -> bool:

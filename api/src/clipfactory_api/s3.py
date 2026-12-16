@@ -192,7 +192,7 @@ class Media:
         try:
             self._s3.abort_multipart_upload(Bucket=self.bucket, Key=key, UploadId=upload_id)
         except Exception as e:
-            if _code(e) not in {"NoSuchUpload", "404"} and _status(e) != 404:
+            if aws_error_code(e) not in {"NoSuchUpload", "404"} and _status(e) != 404:
                 raise
 
     def head(self, key: str) -> dict[str, Any] | None:
@@ -200,7 +200,7 @@ class Media:
         try:
             out: dict[str, Any] = self._s3.head_object(Bucket=self.bucket, Key=key)
         except Exception as e:
-            if _status(e) in {403, 404} or _code(e) in {"404", "NoSuchKey", "NotFound"}:
+            if _status(e) in {403, 404} or aws_error_code(e) in {"404", "NoSuchKey", "NotFound"}:
                 return None
             raise
         return out
@@ -275,7 +275,8 @@ class Media:
             token = out.get("NextContinuationToken")
 
 
-def _code(e: Exception) -> str | None:
+def aws_error_code(e: Exception) -> str | None:
+    """The botocore error code (``NoSuchKey``, ``ResourceNotFoundException``...), or None for any other error."""
     response = getattr(e, "response", None) or {}
     code: str | None = response.get("Error", {}).get("Code")
     return code

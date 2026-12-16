@@ -573,8 +573,10 @@ plan_line="$(grep -n '^      - name: terraform plan$' <<<"$infra" | head -1 | cu
 init_line="$(grep -n '^      - name: terraform init$' <<<"$infra" | head -1 | cut -d: -f1)"
 # shellcheck disable=SC2016
 if [ -n "$push_line" ] && [ -n "$plan_line" ] && [ -n "$init_line" ] && [ "$init_line" -lt "$push_line" ] && [ "$push_line" -lt "$plan_line" ] \
-  && grep -Fq 'terraform output -raw stories_ecr_repository_url' <<<"$push_step" \
-  && grep -Fq 'terraform output -raw stories_agent_image_tag' <<<"$push_step" \
+  && grep -Fq 'outputs="$(terraform output -json)"' <<<"$push_step" \
+  && grep -Fq ".stories_ecr_repository_url.value // empty" <<<"$push_step" \
+  && grep -Fq ".stories_agent_image_tag.value // empty" <<<"$push_step" \
+  && ! grep -Fq '2>/dev/null || true' <<<"$push_step" \
   && grep -Fq 'DOCKERFILE="${GITHUB_WORKSPACE}/stories/agent/Dockerfile" bash "${GITHUB_WORKSPACE}/scripts/push-image.sh"' <<<"$push_step" \
   && grep -Fq 'echo "tag=${live}" >> "$GITHUB_OUTPUT"' <<<"$push_step" \
   && grep -Fq '::error title=Clips Funded agent image::' <<<"$push_step" \

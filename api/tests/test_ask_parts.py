@@ -85,6 +85,66 @@ def test_pdf_pages_and_limits() -> None:
     assert files.read("r.pdf", "pdf", b"PK\x03\x04", chars_left=10, b64_left=10**6).why == "damaged"
 
 
+def test_a_dtd_after_a_long_prolog_is_still_refused() -> None:
+    padded = "<!--" + "x" * 5_000 + '-->\n<!DOCTYPE x [<!ENTITY a "aaaa">]><w:document/>'
+    evil = _zip({"word/document.xml": padded})
+    assert files.read("x.docx", "office", evil, chars_left=10**6, b64_left=10**8).why == "damaged"
+
+
+def test_pdf_pages_counts_pages_hidden_in_object_streams() -> None:
+    # PDF 1.5+: the page objects sit inside a compressed object stream; only the page tree's /Count is plain.
+    pdf = b"%PDF-1.7\n1 0 obj << /Type /Pages /Kids [] /Count 140 >> endobj\n2 0 obj << /Type /ObjStm >> stream\n"
+    assert files.pdf_pages(pdf) == 140
+    assert files.read("r.pdf", "pdf", pdf, chars_left=10, b64_left=10**6).why == "too_long"
+
+
+def test_odt_text_round_trips() -> None:
+    content = (
+        '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+        'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text>'
+        "<text:h>Plan</text:h><text:p>Hook <text:span>first</text:span></text:p>"
+        "</office:text></office:body></office:document-content>"
+    )
+    assert files.office_text(_zip({"content.xml": content}), "odt") == "Plan\nHook first"
+
+
+def test_new_file_ids_are_22_characters() -> None:
+    assert {len(files.new_file_id()) for _ in range(20)} == {22}
+
+
+def test_https_open_closes_the_tls_socket_when_a_read_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Sock:
+        closed = False
+
+        def __enter__(self) -> Sock:
+            return self
+
+        def __exit__(self, *_a: object) -> None:
+            self.close()
+
+        def close(self) -> None:
+            self.closed = True
+
+        def settimeout(self, _t: float) -> None:
+            pass
+
+        def sendall(self, _data: bytes) -> None:
+            raise TimeoutError
+
+    raw, tls = Sock(), Sock()
+
+    class Context:
+        def wrap_socket(self, _raw: object, server_hostname: str) -> Sock:
+            return tls
+
+    monkeypatch.setattr(web.socket, "create_connection", lambda *_a, **_k: raw)
+    monkeypatch.setattr(web.ssl, "create_default_context", Context)
+    with pytest.raises(TimeoutError):
+        web.https_open("93.184.216.34", "example.com", "/", 5.0)
+    assert tls.closed
+    assert raw.closed
+
+
 def test_text_decoding() -> None:
     assert files.decode_text("héllo".encode("cp1252")) == "héllo"
     assert files.decode_text(b"\xef\xbb\xbfhi") == "hi"
@@ -391,7 +451,7 @@ def test_no_bedrock_invocation_logging_in_infra() -> None:
 
 @pytest.fixture
 def toolbox(store: db.Store) -> Toolbox:
-    reader = Reader(store, None, USER, NOW)
+    reader = Reader(store, USER, NOW)
     return Toolbox(
         knowledge=knowledge.load(),
         reader=reader,
@@ -448,7 +508,7 @@ def test_my_data_is_only_mine(toolbox: Toolbox, store: db.Store) -> None:
 
 def test_app_state_is_small_and_has_no_secrets(store: db.Store) -> None:
     seed_job(store)
-    state = Reader(store, None, USER, NOW).app_state(context={"device": "phone"}, ask={"web": "no_key"})
+    state = Reader(store, USER, NOW).app_state(context={"device": "phone"}, ask={"web": "no_key"})
     assert state.startswith("APP STATE")
     assert len(state) <= 6_100
     body = json.loads(state.split("\n", 1)[1])
@@ -704,7 +764,7 @@ def test_a_page_a_setup_step_opens_can_be_read(store: db.Store) -> None:
     assert "https://business.facebook.com/" in urls
     box = Toolbox(
         pack,
-        Reader(store, None, USER, NOW),
+        Reader(store, USER, NOW),
         None,
         None,
         lambda u, allow=None: web.Page(u, "t", "text", text="x"),
@@ -800,7 +860,7 @@ def _recording_box(store: db.Store, **kw: Any) -> tuple[Toolbox, list[tuple[str,
 
     defaults: dict[str, Any] = {
         "knowledge": knowledge.load(),
-        "reader": Reader(store, None, USER, NOW),
+        "reader": Reader(store, USER, NOW),
         "search_key": None,
         "provider": None,
         "fetcher": fetcher,

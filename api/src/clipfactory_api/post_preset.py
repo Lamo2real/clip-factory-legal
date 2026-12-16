@@ -18,7 +18,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from . import validate
-from .errors import bad_request
+from .errors import ApiError, bad_request
+from .log import log
 
 YOUTUBE_PRIVACY = ("public", "unlisted", "private")
 # YouTube category ids offered (Entertainment first, the default; Gaming is still offered).
@@ -108,7 +109,8 @@ def upload_options(
     picks them for each post, §17.8)."""
     try:
         preset = check(settings.get("postPreset") or {})
-    except Exception:  # a bad stored preset reads the defaults, as settings.with_defaults does
+    except (ApiError, ValueError, TypeError):  # a bad stored preset reads the defaults, as settings.with_defaults does
+        log("warning", "settings.bad_stored_field", field="postPreset")
         preset = defaults()
     privacy = settings.get("youtubePrivacy")
     going = set(places)
