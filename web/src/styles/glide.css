@@ -93,6 +93,12 @@
   box-shadow: none;
 }
 
+/* The menu's and the phone tab bar's highlights move on the app's slow-in slow-out curve for NAV_GLIDE_MS (Nav.tsx),
+   from the tap's very next frames (the owner, 16 Dec: "too laggy... I want it to be smooth"). */
+.glide--menu,
+.glide--tabbar {
+  --glide-ease: var(--ease-in-out);
+}
 /* The menu: the grey glass pill, with the accent dot riding along left of the tile. */
 .glide--menu {
   border-radius: var(--r3);

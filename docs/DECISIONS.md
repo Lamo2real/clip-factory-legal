@@ -3933,3 +3933,16 @@ likes, comments and shares; views are their own two choices.
   **Why it stays kid-proof.** Five familiar icons, one lit at a time, every tap 48 px; More opens a menu with words.
 - **Consequences.** The bar is 56 tall instead of 62; page room, Ask's circle and the specs follow. The sidebar and
   the rail keep their words.
+
+## ADR-169 A page change lights the menu first and draws the page after
+
+- **Context.** A tap on the sidebar re-rendered the whole new page, its glass lens maps and an `inert` on the old page
+  in the same task as the menu's highlight, and the highlight's slide only starts two frames after its commit, so it
+  began 100 to 300 ms after the tap in WebKit (more on a slow machine). The owner: "it's just too laggy".
+- **Decision.** The shell keeps the page it draws apart from the page the address names: the menu and the tab bar
+  follow the address at once, and the page follows two frames later in a `startTransition` (§101.1 P9). The jump to the
+  top waits for the new page; taps on the old page are held by a click handler instead of `inert`.
+- **Why not `useDeferredValue`.** It draws the new page right after the menu's commit, on the very frames the slide
+  starts on; waiting two frames lets the slide start on the compositor first.
+- **Consequences.** A page change shows its new page about two frames (about 33 ms) later than before, the old page
+  staying in place meanwhile; the highlight starts moving at once.

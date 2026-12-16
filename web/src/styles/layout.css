@@ -541,10 +541,12 @@ nav.tabbar.glass {
   color: #fff;
   /* Raised on its row: lit from above, shaded at the foot (soft, never a line). */
   box-shadow: var(--light-rim-sm), var(--light-shade-2);
-  font-family: var(--font-num);
-  font-variant-numeric: var(--num-figures);
+  /* The sans UI face, tabular and tight, as the phone tab's badge (roll.css: counts in a chip): one number, not "3 2". */
+  font-family: var(--font-shell);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--fs-xs);
   font-weight: 700;
+  line-height: 1;
 }
 /* Get the app (its fill is in system.css) is a raised row in the foot: the soft top light, bottom shade and drop, and a
    brighter step on hover. Chosen, it is the bone pill like any item. */

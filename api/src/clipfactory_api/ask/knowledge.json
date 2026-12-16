@@ -1,5 +1,5 @@
 {
- "version": "05b820a5b046",
+ "version": "805327c438c3",
  "parts": [
   {
    "id": "app-map",
@@ -633,7 +633,7 @@
    "id": "contracts-101",
    "title": "CONTRACTS: 101. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
    "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
-   "chars": 4003
+   "chars": 6049
   },
   {
    "id": "adr-01",
@@ -1630,6 +1630,12 @@
    "title": "DECISIONS: ADR-168 The phone tab bar shows icons only",
    "line": "§100.3 gave every tab its word (the kid-proof rule \"every icon has a word\"). On the owner's iPhone the",
    "chars": 900
+  },
+  {
+   "id": "adr-169",
+   "title": "DECISIONS: ADR-169 A page change lights the menu first and draws the page after",
+   "line": "A tap on the sidebar re-rendered the whole new page, its glass lens maps and an inert on the old page",
+   "chars": 1125
   },
   {
    "id": "architecture-overview",

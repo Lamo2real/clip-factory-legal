@@ -38,3 +38,25 @@ in a later change.
 * **P8. One column edge.** Inside a card every line starts on the card's left edge: Library's learnings lose their
   quote indent, Money's grey lines inside a card lose their own side padding, and on a phone a job's thumb is 64 px so
   its title and line get the card's width (only the tag row keeps room for the bin).
+
+### 101.1 Smooth, flicker-free navigation and a tight count (owner request, 2026-12-16)
+
+The owner sent the desktop sidebar (Review's count read "3 2") and said: "when I click, I navigate through the
+sidebar, it's just too laggy almost ... I want it to be smooth. Everything should be in place. And the 32, you see,
+should be more intact. It should be closer together." The same holds for the phone tab bar.
+
+* **P9. The tap first, the page after (ADR-169).** A tap on the menu or the tab bar lights its item in a render of its
+  own, on the next frame, and the highlight's slide starts on the frame after (Glide.tsx). The new page is drawn after
+  that, as a React transition (Shell in App.tsx), so drawing it never delays the slide's start. The page on screen
+  stays, whole and in place, until the new one is ready: there is never an empty frame, a skeleton or a cross-fade
+  (§20.16 still holds), and the shell, the menu, the backdrop and the header never re-mount or move. The jump to the
+  top of the page comes with the new page, never a frame before it on the old one (lib/router.ts `holdPageTop`). While
+  the new page is on its way, a tap on the old one does nothing; the old page is not made `inert` for that (writing
+  and removing `inert` restyled the whole page twice, 70 to 190 ms in WebKit, right on the slide's first frames).
+* **P10. The highlight's curve.** The menu's and the tab bar's highlights slide on the app's slow-in slow-out curve
+  (`--ease-in-out`) for 300 ms (`NAV_GLIDE_MS`), transform only, on the compositor. Other glides keep theirs.
+* **P11. Counts read as one number.** A count in a chip (the menu's Review count, the phone tab's badge, a list's
+  count) is set in the sans UI face with tabular figures, and each digit keeps its own width (no 0.74 em box per
+  digit): "32", never "3 2". A rolling count still never moves its chip's edges.
+* **P12. Lens maps are kept.** Up to 128 lens maps are cached, least recently used first out, so going back and forth
+  between the main pages draws no lens map again.

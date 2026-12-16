@@ -78,3 +78,17 @@
     transform: translateY(0);
   }
 }
+
+/* Counts in a chip (the menu's Review count, the phone tab's badge, a list's count) read as one tight number, never
+   "3 2" (the owner, 16 Dec: "the 32 should be closer together"). The digit boxes above are as wide as the UI face's
+   widest digit (0.74 em), far wider than a narrow digit, so here each digit keeps its own width: the sans UI face with
+   tabular figures (Inter has them), every digit as wide as the next, so a rolling count still never moves its chip's
+   edges. A rolling column is as wide as its widest digit on its own (its strip's spans are blocks). */
+:is(.badge, .sidebar__count, .apple__count, .help-panel__count) {
+  font-family: var(--font-shell);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+:is(.badge, .sidebar__count, .apple__count, .help-panel__count) :is(.dg, .roll__col) {
+  inline-size: auto;
+}

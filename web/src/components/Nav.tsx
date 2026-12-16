@@ -78,6 +78,8 @@ const FLIP: CSSProperties = { display: "inline-grid", transform: "rotate(180deg)
 /** The sidebar's words fade before it folds, and after it opens (--t-tap). */
 export const SIDEBAR_FADE_MS = 140;
 /** The page follows the sidebar's new edge by transform (--t-move, --ease-move). */
+/** How long the menu's and the tab bar's highlight takes from the old page to the new one, slow in, slow out. */
+export const NAV_GLIDE_MS = 300;
 export const PAGE_FOLLOW_MS = 360;
 /** The page's follow slide (WAAPI id). */
 export const PAGE_FOLLOW_ID = "page-follow";
@@ -194,7 +196,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
         </A>
       </div>
       <ul className="sidebar__list" id="sidebar-list" data-ws-tab-after={hosted ? "" : undefined}>
-        <Glide active=".sidebar__item.is-active" className="glide--menu" as="li" />
+        <Glide active=".sidebar__item.is-active" className="glide--menu" as="li" ms={NAV_GLIDE_MS} />
         {ITEMS.map((item) => (
           <li key={item.key}>
             <A
@@ -282,7 +284,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
   return (
     <nav ref={bar} className="tabbar glass glass--refract" aria-label="Main" data-bottom-bar="">
       <ul className="tabbar__list">
-        <Glide active=".tabbar__item.is-active" className="glide--tabbar" as="li" />
+        <Glide active=".tabbar__item.is-active" className="glide--tabbar" as="li" ms={NAV_GLIDE_MS} />
         {TABS.map((key) => {
           const item = ITEMS.find((i) => i.key === key)!;
           return (
