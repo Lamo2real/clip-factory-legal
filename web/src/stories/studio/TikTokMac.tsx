@@ -5,7 +5,7 @@
 // my Mac: the Mac opens a TikTok window there, and the owner logs in with the TikTok app's code. No password is ever
 // asked for here.
 import { useEffect, useId, useRef, useState } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { useLoad, usePoll } from "../../lib/hooks.ts";
 import { clockWords } from "../../lib/tiktokMac.ts";

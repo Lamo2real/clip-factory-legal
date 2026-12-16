@@ -82,11 +82,24 @@ class TextSpec:
 
 
 @dataclass(frozen=True)
+class TakeSpec:
+    """The owner's own take (§94): ``text`` drawn over the clip's own take ``was``, in the same place (the box standing
+    on ``bottom``) and at the same times (clip seconds) the clip was made with."""
+
+    text: str
+    was: str
+    start: float
+    end: float
+    bottom: int
+
+
+@dataclass(frozen=True)
 class OverlaySpec:
     logos: tuple[LogoSpec, ...]  # at most MAX_LAYERS, in list order (later on top)
     text: TextSpec | None
     start: float | None = None  # the text's times in clip seconds; None for both = the whole clip
     end: float | None = None
+    take: TakeSpec | None = None
 
     @property
     def whole(self) -> bool:
@@ -159,9 +172,58 @@ def parse_spec(overlay: Mapping[str, Any]) -> OverlaySpec:
         if words:
             key = raw_text.get("size") if raw_text.get("size") in TEXT_SIZES else "m"
             text = TextSpec(words, _unit(raw_text.get("x")), _unit(raw_text.get("y")), str(key))
-    if not layers and text is None:
+    take = _take(overlay.get("take"))
+    if not layers and text is None and take is None:
         raise OverlayFailed("There is no logo or text to add.")
-    return OverlaySpec(tuple(layers), text, start, end)
+    return OverlaySpec(tuple(layers), text, start, end, take)
+
+
+def _take(raw: Any) -> TakeSpec | None:
+    """The edited take from ``overlay.take`` ``{text, was, startSec, endSec, bottom}`` (None when it is not whole)."""
+    if not isinstance(raw, Mapping):
+        return None
+    text, was = raw.get("text"), raw.get("was")
+    if not (isinstance(text, str) and text.strip() and isinstance(was, str) and was.strip()):
+        return None
+    start, end = _num(raw.get("startSec"), -1.0), _num(raw.get("endSec"), -1.0)
+    bottom = _num(raw.get("bottom"), -1.0)
+    if start < 0 or end <= start or not 0 < bottom <= render_mod.H:
+        return None
+    return TakeSpec(" ".join(text.split()), " ".join(was.split()), start, end, int(bottom))
+
+
+def take_ass(take: TakeSpec, duration: float) -> str:
+    """The subtitle file that redraws the take (§94), in the clip render's own frame (libass scales it to the video):
+    first the clip's own words again in a solid black box with see-through letters, which covers exactly the box that
+    is in the picture (the same style, words and size give libass the same box), then the owner's words in the Take
+    style on top, at the same times. The cover fades out with the new take, never in, so the old words never show."""
+    end = min(take.end, duration)
+    style = render_mod.take_style(take.bottom)
+    cover = (
+        style.replace("Style: Take,", "Style: TakeCover,", 1)
+        .replace("&H00FFFFFF,&H00FFFFFF,", "&HFF000000,&HFF000000,", 1)
+        .replace(f",{render_mod.TAKE_BOX},", ",&H00000000,", 1)
+    )
+    old = render_mod.ass_escape(take.was)
+    old_fs = render_mod.take_size(old)
+    old_size = "" if old_fs == render_mod.TAKE_SIZE else f"\\fs{old_fs}"
+    fade_out = render_mod.TAKE_FADE_MS[1]
+    new = render_mod.take_event(render_mod.TakeShown(render_mod.ass_escape(take.text), take.start, end))
+    return (
+        f"[Script Info]\nScriptType: v4.00+\nPlayResX: {render_mod.W}\nPlayResY: {render_mod.H}\nWrapStyle: 0\n"
+        "ScaledBorderAndShadow: yes\nYCbCr Matrix: TV.709\n\n[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
+        "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
+        f"MarginR, MarginV, Encoding\n{style}{cover}\n[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        f"Dialogue: 2,{render_mod.ass_time(take.start)},{render_mod.ass_time(end)},TakeCover,,0,0,0,,"
+        f"{{\\fad(0,{fade_out}){old_size}}}{old}\n"
+        f"{new}\n"
+    )
+
+
+def take_visible(spec: OverlaySpec, duration: float) -> bool:
+    return spec.take is not None and min(spec.take.end, duration) - spec.take.start >= MIN_VISIBLE
 
 
 def span(start: float | None, end: float | None, duration: float) -> tuple[float, float]:
@@ -227,11 +289,13 @@ def overlay_ass(text: TextSpec, w: int, h: int, start: float, end: float) -> str
     )
 
 
-def overlay_graph(spec: OverlaySpec, w: int, h: int, ass_file: Path, duration: float) -> str:
+def overlay_graph(
+    spec: OverlaySpec, w: int, h: int, ass_file: Path, duration: float, take_file: Path | None = None
+) -> str:
     """The filter graph: ``[0:v]`` is the clip, ``[1:v]`` to ``[n:v]`` the pictures (one input per visible layer, in list
     order). Each picture is scaled to its fraction of the width (never larger than the frame), centred on its point and
     pulled in so it stays inside the frame, over the whole clip or between its own start and end; later layers go on top.
-    The text comes last, from the ASS file (its own times)."""
+    The edited take (§94, ``take_file``) comes next and the text last, each from its ASS file (their own times)."""
     chains: list[str] = []
     cur = "[0:v]"
     for i, (lg, start, end) in enumerate(visible_layers(spec, duration), 1):
@@ -243,6 +307,11 @@ def overlay_graph(spec: OverlaySpec, w: int, h: int, ass_file: Path, duration: f
             f"{window_on}[o{i}]"
         )
         cur = f"[o{i}]"
+    if take_file is not None and take_visible(spec, duration):
+        if not render_mod._SAFE_PATH.match(str(take_file)):
+            raise ValueError(f"unsafe subtitle path: {take_file}")
+        chains.append(f"{cur}ass=filename={take_file}[ok]")
+        cur = "[ok]"
     if text_visible(spec, duration):
         if not render_mod._SAFE_PATH.match(str(ass_file)):
             raise ValueError(f"unsafe subtitle path: {ass_file}")
@@ -372,7 +441,7 @@ async def run_overlay(store: OverlayStore, work_root: Path, user_id: str, clip_i
         if not info.has_video or info.width <= 0 or info.height <= 0 or info.duration <= 0:
             raise OverlayFailed("The clip's video could not be read.")
         layers = visible_layers(spec, info.duration)
-        if not layers and not text_visible(spec, info.duration):
+        if not layers and not text_visible(spec, info.duration) and not take_visible(spec, info.duration):
             raise OverlayFailed("Those times are outside the clip.")
         files: dict[str, Path] = {}  # each distinct picture is fetched once, however many layers use it
         for lg, _, _ in layers:
@@ -384,7 +453,11 @@ async def run_overlay(store: OverlayStore, work_root: Path, user_id: str, clip_i
         if spec.text is not None and text_visible(spec, info.duration):
             start, end = window(spec, info.duration)
             ass_file.write_text(overlay_ass(spec.text, info.width, info.height, start, end), "utf-8")
-        graph = overlay_graph(spec, info.width, info.height, ass_file, info.duration)
+        take_file: Path | None = None
+        if spec.take is not None and take_visible(spec, info.duration):
+            take_file = workdir / "take.ass"
+            take_file.write_text(take_ass(spec.take, info.duration), "utf-8")
+        graph = overlay_graph(spec, info.width, info.height, ass_file, info.duration, take_file)
         out = workdir / "edit.mp4"
         await proc.run(
             ffmpeg_args(src, [files[lg.logo_id] for lg, _, _ in layers], graph, info.duration, out),

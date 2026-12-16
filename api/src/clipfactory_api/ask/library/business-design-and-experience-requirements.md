@@ -13,12 +13,15 @@
 
 ### UX-03 Layout inspired by the reference site
 "Take inspiration from that, how it's all placed and in a cohesive manner."
-- AC1: Large serif italic headline on a green hero card, pill buttons, cards in a row, a stat block.
+- AC1: Large display headline (Fugaz One, upright; UX-04) on a green hero card, pill buttons, cards in a row, a stat block.
 - AC2: The person in the reference image is not used; only the layout, colours and feel are.
 
-### UX-04 Fonts: Inter and Times
-- AC1: Display headlines use Times New Roman (fallback Tinos, then serif), often italic.
-- AC2: Everything else uses Inter.
+### UX-04 Fonts: Fugaz One and Fraunces
+The same fonts in the same places as Clips Funded ([CONTRACTS.md §59](CONTRACTS.md#59-one-type-pair-clip-factory-uses-clips-fundeds-fonts-owner-request-2026-11-29),
+[ADR-116](DECISIONS.md#adr-116-one-type-pair-for-both-apps)).
+- AC1: Large text (page titles, the hero, big numbers, card titles and hooks) uses Fugaz One, upright.
+- AC2: Everything else uses Fraunces. The logo keeps Times New Roman (fallback Tinos) with its italics, and the
+  workspace switch and its Live chip keep Inter, the same in both apps.
 
 ### UX-05 Nothing overflows its box
 "The text is running out of the box ... Make sure to never let that happen."
@@ -48,7 +51,7 @@
 ### UX-10 Phone, browser and desktop install
 - AC1: The app works in any modern browser on phone and computer.
 - AC2: It installs as a PWA on the phone home screen and on the desktop (Chrome, Edge, Safari).
-- AC3: On Mac and Windows it can also be downloaded as a desktop app (BR-15, NFR-11).
+- AC3: On Mac, Windows and Linux it can also be downloaded as a desktop app (BR-15, NFR-11).
 
 ### UX-11 Plain English
 - AC1: Every label, message and error is a plain sentence a non-technical owner understands.
@@ -131,7 +134,7 @@ So maybe 5 lines ... for both the phone resolution and the normal laptop's resol
   plays by itself.
 - AC2: Five smooth curved lines grow out of the bottom of the video, one to the top of each platform stack. They draw
   in once, one after another (80 ms apart, 900 ms each), and the stacks rise in as their line arrives. The best
-  platform's line is vermilion, the others green. With reduce motion (system or app setting) the lines are simply there.
+  platform's line is vermilion (3 px, cased in bone), the others bone. With reduce motion (system or app setting) the lines are simply there.
 - AC3: Laptops and monitors (≥ 1024 px): five equal columns side by side, the lines fanning out from the video and
   ending exactly at the top centre of each stack.
 - AC4: Tablets and small laptops (600–1023 px): three stacks in the first row, two in the second, the second-row lines
@@ -148,9 +151,10 @@ The owner: "It should be really clear on what to do, the steps, essentially idio
 be able to do it." ([UX design system](UX_DESIGN_SYSTEM.md#set-up-posting))
 - AC1: A step card has a number, a picture-like icon, a title of 6 words or fewer, 1–4 sentences of 15 words or
   fewer with one action each, and the platform's button names in bold exactly as the platform shows them.
-- AC2: One main vermilion button per screen: the current step's main action (Open, Save keys, Connect {Platform} or Connect
-  again). **I did this**, Copy and Paste are vermilion and at least 48 px tall.
-- AC3: Copy shows "Copied!" with a leaf-green tick and works without clipboard permission; a bad key shows what it should
+- AC2: One main vermilion button per step: its main action (Open, Save keys, Connect {Platform} or Connect again), or
+  **I did this** on a step with no Open; beside an Open, **I did this** is green leaf glass. Copy is vermilion, Paste
+  is glass. All of them are at least 48 px tall.
+- AC3: Copy shows a bone "Copied!" with a tick and works without clipboard permission; a bad key shows what it should
   look like right under the box, and Save keys stays off until the keys look right.
 - AC4: Connecting celebrates (confetti, the success sound, the account's picture and name); every other result plays
   the error sound and shows one calm sentence and the step to go back to.
@@ -160,9 +164,10 @@ be able to do it." ([UX design system](UX_DESIGN_SYSTEM.md#set-up-posting))
 
 ### UX-18 Ask Clip Factory looks and behaves like the rest of the app
 ([UX_DESIGN_SYSTEM.md](UX_DESIGN_SYSTEM.md#ask-clip-factory))
-- AC1: Desktop: a green glass pill **Ask** with a sparkle icon, bottom right, 12 px above the update bar when it shows.
-  Phones: a 56 px icon-only glass circle that never covers the tab bar or the update bar and hides while you scroll
-  down.
+- AC1: Desktop: a green glass pill **Ask** with the Ask mark (a chat bubble with a play button, never a sparkle;
+  CONTRACTS §20.15), bottom right, 12 px above the update bar when it shows. Phones: a 56 px icon-only glass circle
+  that never covers the tab bar or the update bar. It never moves: where it would make a control hard to tap it fades
+  out where it stands, and fades back once the spot is clear (CONTRACTS §19.8).
 - AC2: The panel is glass, 400 px wide on desktop and a full-screen sheet on phones; it opens with "Hi! What do you
   want to do?" and three suggested questions that fit the page and the device.
 - AC3: Only the first button of the newest answer is vermilion; the launcher is never vermilion (green glass).

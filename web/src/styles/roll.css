@@ -1,16 +1,47 @@
 /* Rolling numbers (components/Roll.tsx): a digit that changed slides up or down to its new value, slow in, slow out.
-   Every digit is the same width, so nothing beside the number moves. Reduced motion never gets here: Roll swaps the
-   text with no roll. */
+   The owner's faces have no tabular figures (Fugaz One and Fraunces carry no tnum, so tabular-nums alone does nothing):
+   every digit sits in its own box (.dg) as wide as the face's widest digit, centred, at rest and while rolling, so
+   nothing beside the number moves. Reduced motion never gets here: Roll swaps the text with no roll. */
+:root {
+  /* The widest digit of each face, in em, measured from the font files (hmtx, the widest of 0-9): Fugaz One's "0"
+     is 0.661 em; Fraunces's "0" is 0.731 em at wght 900, opsz 9 (its widest instance). A hair over, so no digit
+     touches its neighbour. */
+  --digit-w-display: 0.67em;
+  --digit-w-ui: 0.74em;
+  /* The UI face is the default (the wider box: a display number in it is only a little looser, never cramped). */
+  --digit-w: var(--digit-w-ui);
+}
+/* Numbers drawn in the display face (Fugaz One) take its box. */
+:is(.dash-num, .perf__views-num, .pstack__big, .mclip__total-num, .money-top__num, .money-revenue__num, .stat__value, .mini-stat__value, .cr-tile__num, .cr-all__total-num) {
+  --digit-w: var(--digit-w-display);
+}
 .roll {
   --roll-dur: 750ms;
   font-variant-numeric: tabular-nums lining-nums;
+}
+.dg,
+.roll__col {
+  display: inline-block;
+  inline-size: var(--digit-w);
+  text-align: center;
+}
+/* A number's first digit hugs the start of its box, so the number starts on the page's text line (a leading "$" is
+   text, not an element, so this still holds in money amounts). The boxes keep their width. */
+.dg:first-child,
+.roll__col:first-child,
+.roll__col:first-child .roll__strip > span {
+  text-align: start;
+}
+/* A count-up's room for what it has yet to grow (Roll.tsx CountFixed): empty, invisible, never read out. */
+.count-fixed__ghost > [data-c]::before {
+  content: attr(data-c);
+  visibility: hidden;
 }
 .roll__row {
   white-space: nowrap;
 }
 /* The window: one line high, showing one digit of the strip behind it. */
 .roll__col {
-  display: inline-block;
   height: 1lh;
   overflow: hidden;
   vertical-align: top;

@@ -97,7 +97,7 @@
 /* The focus ring on every pill, the chosen one too (the rules above take its shadow away for the glide). */
 .st-library__kinds > .st-tabs__tab:focus-visible,
 .st-library__kinds.has-glide > .st-tabs__tab.is-on:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -312,7 +312,7 @@ a.st-file__title:hover {
   background: var(--st-edge-hero);
 }
 .st-project__link:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring), var(--st-depth-1);
 }
 .st-project__title {

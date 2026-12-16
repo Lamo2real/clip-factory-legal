@@ -8,9 +8,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefO
 import { RoundGlassButton } from "../../glass/index.ts";
 import { Btn, clock, Icon } from "../kit.tsx";
 
-/** What the player says when the video will not play: first a plain retry, then (it failed again) a reload. */
+/** What the player says when the video will not play: first a plain retry, then (it failed again) a wait; Try again stays. */
 export const PLAY_FAILED = "This video would not play.";
-export const PLAY_FAILED_AGAIN = "This video would not play. Reload the page to try again.";
+export const PLAY_FAILED_AGAIN = "It still would not play. Wait a minute, then tap Try again.";
 
 export function RefPlayer({ videoRef, src, title, onRetry }: { videoRef: RefObject<HTMLVideoElement | null>; src: string; title: string; onRetry?: () => void }) {
   // 0 while it plays (or may); 1 once it would not play; 2 once it would not play after Try again too.
@@ -75,7 +75,7 @@ export function RefPlayer({ videoRef, src, title, onRetry }: { videoRef: RefObje
         src={src}
         playsInline
         preload="metadata"
-        aria-label={`Play ${title}`}
+        aria-label={title}
         onClick={toggle}
         onPlay={sync}
         onPause={sync}

@@ -16,6 +16,9 @@ export function fitSize(drawnPx: number, need: number, room: number): number | n
  *  or inline-flex) with `white-space: nowrap` and `max-width: 100%`, so its width is the room and its scroll width the
  *  need. */
 export function fitElement(el: HTMLElement): void {
+  // Not drawn (its app's pane hidden behind the other, display: none): it keeps the size it fits at, so it shows again
+  // with no change of size (the app slides back in with nothing laid out again, §45.38). Shown, it is measured again.
+  if (!el.getClientRects().length) return;
   el.style.removeProperty("font-size");
   // A few passes: a part with a size of its own (a small unit beside the numeral) does not shrink with the rest, so
   // one proportional step can leave it a little over.

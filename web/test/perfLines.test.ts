@@ -117,4 +117,13 @@ describe("sparkPoints", () => {
     ]);
     expect(pts).toBe("2,30 60,16 118,2");
   });
+
+  it("starts the views axis at 0, so 50 to 100 views is not drawn as a climb from nothing", () => {
+    const pts = sparkPoints([
+      { at: "2026-11-16T10:00:00Z", views: 50 },
+      { at: "2026-11-16T12:00:00Z", views: 100 },
+    ]);
+    expect(pts).toBe("2,16 118,2");
+    expect(sparkPoints([{ at: "2026-11-16T10:00:00Z", views: 0 }, { at: "2026-11-16T12:00:00Z", views: 0 }])).toBe("2,30 118,30");
+  });
 });

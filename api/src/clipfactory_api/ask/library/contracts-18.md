@@ -276,7 +276,7 @@ big Back on phones goes one level up):
 
 Router (`web/src/lib/router.ts`): `{ name: "skill", mode: "new" | "read" | "edit", skillId: string | null }`, nav
 section `settings`; `skillId` must match `^[0-9A-HJKMNP-TV-Z]{26}$` or `^builtin-[a-z0-9-]{1,64}$`, else the
-friendly "We could not find that skill" page with a button back to Skills (also for a `404`). A skill page opened
+friendly "That skill isn't here" page with a button back to Skills (also for a `404`). A skill page opened
 while that skill's delete **Undo** is still on screen shows "You just deleted this skill" / "Tap Undo at the bottom to
 bring it back." (with **Back to Skills**) instead of the not-found page. Deep links and reloads
 work at every level. `settingsTree.ts`: the two apples above with words `["new", "upload", "md", "zip"]` and

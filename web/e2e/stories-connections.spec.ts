@@ -250,7 +250,7 @@ test("after Disconnect, an own Meta app gets the Lamo Stories line, Clip Factory
   await moreOf(yt).click();
   await yt.getByRole("button", { name: "Disconnect" }).click();
   await yt.getByRole("button", { name: "Yes, disconnect" }).click();
-  await expect(page.getByText("To remove Clip Factory from this account completely, remove the app in the account's own settings.")).toBeVisible();
+  await expect(page.getByText("The account may still list Clip Factory's app, which Clips Funded borrows.")).toBeVisible();
 });
 
 test("round 4: no Check now while the account is still to be picked, and one toast per pick (§45.35 D21)", async ({ page }) => {
@@ -432,7 +432,8 @@ test("round 5: on a platform's page the Needs you bar never sends the owner ther
     if (store) store.publishing = store.publishing.filter((j) => j.publishingStatus !== "needs_attention" && j.publishingStatus !== "failed");
   });
   await page.waitForTimeout(2100);
-  await page.locator(".st-rail .st-rail__item", { hasText: "Dashboard" }).click();
+  // (Another page with the bar: the Dashboard has Needs you as its first tile instead, §96.)
+  await page.locator(".st-rail .st-rail__item", { hasText: "Series" }).click();
   const bar = page.getByRole("complementary", { name: "Needs you" });
   await expect(bar).toContainText("TikTok");
   // Elsewhere: Fix it opens TikTok's own page on Social accounts.

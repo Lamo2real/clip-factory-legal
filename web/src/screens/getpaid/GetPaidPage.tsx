@@ -363,7 +363,7 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
       </div>
       {card ? (
         <ProgressRing value={card.ring.total ? card.ring.done / card.ring.total : 0} size={76} label={ringLabel(card)} pop>
-          {card.ring.total && card.ring.done === card.ring.total ? <Icon name="check" size={26} /> : `${card.ring.done}/${card.ring.total}`}
+          {card.ring.total && card.ring.done === card.ring.total ? <Icon name="check" size={28} /> : `${card.ring.done}/${card.ring.total}`}
         </ProgressRing>
       ) : null}
     </header>

@@ -2435,6 +2435,7 @@ class Pipeline:
                 **({"disclosure": True} if r.disclosure else {}),
                 **({"take": r.take} if r.take else {}),
                 **({"takeSpoken": True} if r.take_spoken else {}),
+                **({"takeAt": list(r.take_at)} if r.take_at else {}),
                 **({"split": True} if r.split else {}),
             }
             await self.store.upload(r.video, self._render_key(st, c.index, "clip.mp4", folder), "video/mp4")
@@ -2475,6 +2476,7 @@ class Pipeline:
                 disclosure=bool(done.get("disclosure")),
                 take=str(done.get("take") or ""),
                 take_spoken=bool(done.get("takeSpoken")),
+                take_at=_take_at(done.get("takeAt")),
                 split=bool(done.get("split")),
             )
         except (JobCanceled, asyncio.CancelledError):
@@ -3196,6 +3198,15 @@ def spoken_fields(captions: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _take_at(raw: Any) -> tuple[float, float, int] | None:
+    """A saved clip's ``takeAt`` ``[start, end, bottom]`` (§94), or None (none saved, or not three numbers)."""
+    if not isinstance(raw, list | tuple) or len(raw) != 3:
+        return None
+    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in raw):
+        return None
+    return float(raw[0]), float(raw[1]), int(raw[2])
+
+
 def clip_item(
     st: JobState, c: Candidate, clip_id: str, rank: int, prefix: str, platform: str, url: str
 ) -> dict[str, Any]:
@@ -3233,6 +3244,10 @@ def clip_item(
         item["take"] = r.take
         if r.take_spoken:
             item["takeSpoken"] = True
+        if r.take_at:
+            # Where and when the take is drawn (§94): Review draws the owner's own words exactly over it.
+            start, end, bottom = r.take_at
+            item["takeShown"] = {"startSec": start, "endSec": end, "bottom": bottom}
     if r.split:
         item["splitScreen"] = True  # public: the clip was cut as split screen (§75)
     if m.picked_for:

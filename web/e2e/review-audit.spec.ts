@@ -141,8 +141,14 @@ for (const width of [320, 375, 960, 1024, 1280]) {
     expect(fit.over).toBeLessThanOrEqual(1);
     await expect(card.getByRole("tab")).toHaveCount(0);
 
-    // The decision column is never squeezed: stacked, or at least 400px wide beside the video.
-    const body = await card.locator(".review-card__body").evaluate((el) => el.getBoundingClientRect().width);
+    // The decision column is never squeezed: stacked, or at least 400px wide beside the video. On a phone the column
+    // is drawn as its parts alone (display: contents, so its Upload row can stay in reach, §94 D1): it is where they are.
+    const body = await card.locator(".review-card__body").evaluate((el) => {
+      const area = (e: Element): DOMRect[] =>
+        getComputedStyle(e).display === "contents" ? Array.from(e.children).flatMap(area) : [e.getBoundingClientRect()].filter((r) => r.width || r.height);
+      const parts = area(el);
+      return Math.max(...parts.map((r) => r.right)) - Math.min(...parts.map((r) => r.left));
+    });
     expect(body).toBeGreaterThanOrEqual(Math.min(400, width - 64));
 
     // Throw away and Keep: one row, or two rows with the same left edge and width.
@@ -188,7 +194,13 @@ async function videoPlacement(page: Page) {
       left: m.x + m.width <= k.x + k.width / 2,
       topInCard: m.y - k.y,
       headBottom: box(".review-card__head").bottom,
-      bodyTop: box(".review-card__body").top,
+      // On a phone the body is drawn as its parts alone (display: contents, §94 D1): its top is its first part's (the
+      // Upload row, pinned above the tab bar, is a later part).
+      bodyTop: (() => {
+        const area = (e: Element): DOMRect[] =>
+          getComputedStyle(e).display === "contents" ? Array.from(e.children).flatMap(area) : [e.getBoundingClientRect()].filter((r) => r.width || r.height);
+        return area(c.querySelector(".review-card__body")!)[0]!.top;
+      })(),
       mediaTop: m.top,
       mediaBottom: m.bottom,
     };

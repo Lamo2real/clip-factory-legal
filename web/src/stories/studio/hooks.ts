@@ -1,6 +1,6 @@
 // Small hooks for the studio screens.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Workspace } from "../api/types.ts";

@@ -41,7 +41,7 @@
 }
 
 .st-s-run__cover:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -86,7 +86,7 @@
 }
 
 .st-s-run__title:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   border-radius: var(--r9);
   box-shadow: var(--st-focus-ring);
 }
@@ -159,7 +159,7 @@
 
 /* On the cream the cream part of the focus ring would vanish: the ring is the darker orange (6.3:1 on cream). */
 .st-s-words .st-s-switch-row .st-toggle:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: 0 0 0 3px var(--st-on-cream-orange);
 }
 
@@ -199,7 +199,7 @@
 }
 
 .st-s-casttile:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -403,7 +403,7 @@
 }
 
 .st-s-details__sum:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -512,7 +512,7 @@
 }
 
 .st-s-film__frame:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 

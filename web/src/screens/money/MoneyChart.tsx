@@ -1,14 +1,16 @@
 // The money dashboard's chart (docs/CONTRACTS.md §27.4): reported money per day (or per week for a year), drawn by
-// hand in SVG. No gridlines, axis lines or borders: one soft baseline band, the highest value on top and the first
-// and last dates underneath. A tap, a pointer or the arrow keys show one bar's day, amount and tag in a small glass
-// tip, mirrored in a polite live line; "Show as a list" lists every value.
+// hand in SVG. No gridlines, axis lines or borders: one soft baseline band, the highest value on top ("Top day") and
+// the first and last dates underneath. Bars stand on the baseline: only their top corners are rounded. A tap, a
+// pointer or the arrow keys show one bar's day, amount, each app's part and the tag in a small glass tip, mirrored
+// in a polite live line; "Show as a list" lists every value with the same parts. A chart with one app's money is
+// coloured by the app that really has it (never simply the first app picked).
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { MoneyChartPoint, MoneyCurrencySummary, MoneySummary, Platform } from "../../api/types.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { useMedia } from "../../lib/hooks.ts";
 import { formatMoney } from "../../lib/money.ts";
-import { barHeights, barLayout, nearestBar, plainDay, plainShort, stackShares } from "../../lib/moneyDash.ts";
+import { appsWithMoney, barHeights, barLayout, nearestBar, plainDay, plainShort, stackShares, topRoundedBar } from "../../lib/moneyDash.ts";
 
 const TOP_PAD = 6;
 const FILL: Partial<Record<Platform, string>> = { youtube: "var(--dash-yt)", facebook: "var(--dash-fb)" };
@@ -16,6 +18,11 @@ const FILL: Partial<Record<Platform, string>> = { youtube: "var(--dash-yt)", fac
 function pointLabel(p: MoneyChartPoint, bucket: "day" | "week"): string {
   if (bucket === "day") return plainDay(p.end);
   return p.start === p.end ? plainDay(p.end) : `${plainShort(p.start)} – ${plainShort(p.end)}`;
+}
+
+/** Each app's part of one bar ("YouTube $8.00, Facebook $4.40"), for a chart with more than one app's money. */
+export function splitText(p: MoneyChartPoint, apps: readonly Platform[], currency: string): string {
+  return apps.map((a) => `${PLATFORM_LABEL[a]} ${formatMoney(p.byPlatform[a] ?? 0, currency)}`).join(", ");
 }
 
 export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: MoneyCurrencySummary }) {
@@ -29,8 +36,10 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
   const [list, setList] = useState(false);
   const listId = useId();
   const points = chart.points;
-  const stacked = entry.platforms.filter((p) => points.some((pt) => (pt.byPlatform[p] ?? 0) > 0));
+  const stacked = appsWithMoney(entry.platforms, points);
   const split = stacked.length >= 2;
+  // One app's money: that app's colour, even when another app is picked too (it simply has none here).
+  const solo = FILL[stacked[0] ?? entry.platforms[0]!] ?? "var(--dash-yt)";
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -57,7 +66,9 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
     ? `Money per ${unit}, ${chart.period === 365 ? "the last year" : `${chart.period} days`} up to ${plainDay(chart.to)}. Highest: ${formatMoney(top.amountMicros, currency)} on ${pointLabel(top, chart.bucket)}. ${tag}.`
     : `No money days to show yet. ${tag}.`;
   const picked = at !== null ? points[at] : null;
-  const tip = picked ? `${pointLabel(picked, chart.bucket)} · ${formatMoney(picked.amountMicros, currency)} · ${tag}` : "";
+  const tip = picked
+    ? `${pointLabel(picked, chart.bucket)} · ${formatMoney(picked.amountMicros, currency)}${split ? ` · ${splitText(picked, stacked, currency)}` : ""} · ${tag}`
+    : "";
   const tipX = picked && bars[at!] ? bars[at!]!.x + bars[at!]!.w / 2 : 0;
 
   function pick(clientX: number) {
@@ -71,8 +82,7 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
     <div className="dash-chart">
       {top ? (
         <p className="dash-chart__max">
-          <span className="sr-only">Highest: </span>
-          {formatMoney(top.amountMicros, currency)}
+          <span className="dash-chart__max-label">Top {unit}</span> <span className="dash-chart__max-num">{formatMoney(top.amountMicros, currency)}</span>
         </p>
       ) : null}
       <div
@@ -108,31 +118,29 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
                 const h = totals[i]!;
                 const r = Math.min(3, b.w / 2);
                 if (!split) {
-                  return (
-                    <rect
+                  return h > 0 ? (
+                    <path
                       key={p.start}
                       className={`dash-bar${at === i ? " is-on" : ""}${p.partial ? " is-partial" : ""}`}
-                      x={b.x}
-                      y={height - h}
-                      width={b.w}
-                      height={h}
-                      rx={r}
-                      style={{ fill: FILL[entry.platforms[0]!] ?? "var(--dash-yt)", ["--i" as string]: i }}
+                      d={topRoundedBar(b.x, height - h, b.w, h, r)}
+                      style={{ fill: solo, ["--i" as string]: i }}
                     />
-                  );
+                  ) : null;
                 }
                 // Stacked by app: each app's share of this bar's height, bottom up, in STATS order.
                 const shares = stackShares(
                   stacked.map((s) => p.byPlatform[s] ?? 0),
                   h,
                 );
+                // Only the highest piece that is really there gets the round top; the rest are square.
+                const last = shares.reduce((top, sh, k) => (sh > 0 ? k : top), -1);
                 let y = height;
                 return (
-                  <g key={p.start} className={`dash-bar-stack${at === i ? " is-on" : ""}`} style={{ ["--i" as string]: i }}>
+                  <g key={p.start} className={`dash-bar-stack${at === i ? " is-on" : ""}${p.partial ? " is-partial" : ""}`} style={{ ["--i" as string]: i }}>
                     {stacked.map((s, k) => {
                       const sh = shares[k]!;
                       y -= sh;
-                      return sh > 0 ? <rect key={s} className="dash-bar" x={b.x} y={y} width={b.w} height={sh} rx={k === stacked.length - 1 ? r : 0} style={{ fill: FILL[s] }} /> : null;
+                      return sh > 0 ? <path key={s} className="dash-bar" d={topRoundedBar(b.x, y, b.w, sh, k === last ? r : 0)} style={{ fill: FILL[s] }} /> : null;
                     })}
                   </g>
                 );
@@ -170,6 +178,7 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
           <li key={p.start}>
             <span>{pointLabel(p, chart.bucket)}</span>
             <strong>{formatMoney(p.amountMicros, currency)}</strong>
+            {split && p.amountMicros > 0 ? <span className="dash-chart__split">{splitText(p, stacked, currency)}</span> : null}
           </li>
         ))}
       </ul>

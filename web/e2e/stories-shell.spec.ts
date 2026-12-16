@@ -849,7 +849,9 @@ test.describe("the pages", () => {
     await storiesReady(page);
     const titles = await page.locator(".st-tiles > .st-tile").evaluateAll((els) => els.map((e) => (e.querySelector(".st-tile__title, .st-stat__label")?.textContent ?? "").replace(/\d+$/, "").trim()));
     expect(titles).toEqual(["Needs you", "Animations made", "Waiting for review", "Published", "Being made now", "Connected accounts", "How the videos do", "What happened lately"]);
-    await expect(page.locator(".st-needs")).toBeVisible();
+    // §96: Needs you is the first tile here, so the shell's bar is not on the Dashboard a second time.
+    await expect(page.locator(".st-tile--needs")).toBeVisible();
+    await expect(page.locator("aside.st-needs")).toHaveCount(0);
     await expect(page.locator(".st-tile").filter({ hasText: "Connected accounts" })).toContainText("of 5");
     await expect(page.locator(".st-tile").filter({ hasText: "How the videos do" })).toContainText("Numbers until 7 days after each post.");
   });
@@ -935,7 +937,7 @@ test.describe("the pages", () => {
     await yt.locator(".st-conn__more > summary").click();
     await yt.getByRole("button", { name: "Disconnect" }).click();
     await yt.getByRole("button", { name: "Yes, disconnect" }).click();
-    await expect(page.getByText("To remove Clip Factory from this account completely, remove the app in the account's own settings.")).toBeVisible();
+    await expect(page.getByText("The account may still list Clip Factory's app, which Clips Funded borrows.")).toBeVisible();
     await expect(yt.locator(".st-chip").first()).toHaveText("Not connected");
   });
 
@@ -1077,15 +1079,17 @@ test.describe("the pages", () => {
     await expect(page.locator(".st-rail")).toBeVisible();
     const card = page.locator(".st-setupcard");
     // Instagram, skipped, is not counted and not on the list: 5 of the 10 steps left to count are done.
-    await expect(card).toContainText("Set up Clips Funded: 5 of 10 done");
-    await expect(card).toContainText("Still to do: Connect TikTok, Connect YouTube, Connect Facebook and 1 more.");
+    // §96: a short title and one line, the next step; the dial says how many are done.
+    await expect(card.locator("h2")).toHaveText("Set up Clips Funded");
+    await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "5 of 10 done");
+    await expect(card).toContainText("Next: Connect TikTok");
     await expect(card).not.toContainText("Instagram");
     // Only once per studio on this device: after a reload (the pretend server starts over at 0 of 11) the
     // dashboard stays, with the card.
     await page.reload();
     await storiesReady(page);
     await expect(page).toHaveURL(/\/stories$/);
-    await expect(card).toContainText("Set up Clips Funded: 0 of 11 done");
+    await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "0 of 11 done");
     await card.getByRole("link", { name: "Start the setup" }).click();
     await expect(page).toHaveURL(/\/stories\/setup$/);
     await storiesReady(page);

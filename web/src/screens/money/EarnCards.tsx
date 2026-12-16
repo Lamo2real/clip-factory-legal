@@ -156,7 +156,7 @@ function EarnCard({ card }: { card: MoneyCard }) {
           {played ? (
             // The drawn tick stays where it landed (the win played once; this tick now just says done).
             <Pill tone={READY_TONE[ready.status]}>
-              <DoneTick size={15} className="earn-card__tick" />
+              <DoneTick size={16} className="earn-card__tick" />
               {ready.word}
             </Pill>
           ) : (

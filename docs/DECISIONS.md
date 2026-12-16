@@ -3688,3 +3688,165 @@ likes, comments and shares; views are their own two choices.
   (§15.3), so nothing that should be heard is lost.
 - **Consequences.** No new stored shape except the optional `shortOf` the agent adds. No change to auto-posting,
   accounts or infrastructure.
+
+## ADR-151 The 5 dots are the last 5 posts, judged against the 30-day median
+
+- **Context.** The 5 vermilion dots under Home's and Library's views number meant nothing. Asked to make them the last
+  5 posts or remove them, the owner chose "Last 5 posts" (2026-12-14, CONTRACTS §86).
+- **Decision.** One dot per posted clip (posts grouped by clip, views summed across apps), newest first. Bright when
+  the clip's views are at or above the median of the clips posted in the last 30 days, the 5 included; dim below.
+  Home gets them as an additive `lastFive` field on `GET /v1/insights/recent`, worked out from the posts that route
+  already reads; Library works them out from its own posts with one shared web function.
+- **Why the median.** It needs no setting and no other number on screen, a single viral clip does not dim every other
+  dot (an average would), and "at or above" means about half the dots are bright on a normal week.
+- **Why on the recent route.** Home has no post list, and that route already reads every post with the time it needs.
+  Only three small values join its projection (`clipId`, `status`, `postOptions.test`), so its speed work (ADR-145,
+  ADR-146) holds.
+- **Consequences.** `last_five.py` and `web/src/lib/lastFive.ts` are the same rule in two places; both have tests
+  with the same cases.
+
+## ADR-152 The Linux download is an AppImage built on the oldest Ubuntu with WebKitGTK 4.1
+
+- **Context.** Get the app already offered a Linux file when the manifest listed one (§12.1), but desktop.yml built
+  only the Mac and Windows apps, so Linux always fell back to the browser install.
+- **Decision.** Add a `linux` target to desktop.yml that builds `tauri build --bundles appimage` on `ubuntu-22.04`,
+  uploads it to `downloads/Clip-Factory.AppImage`, signs it for the updater and lists it in `downloads/manifest.json`
+  and `latest.json` (§87).
+- **Why an AppImage.** One file that runs on most distributions with nothing to install and no admin password, and the
+  only Linux format Tauri's updater can replace in place. A `.deb` or `.rpm` would need one file per family and a
+  package manager. **Why ubuntu-22.04, not ubuntu-latest.** An AppImage needs a glibc at least as new as the build
+  machine's; 22.04 is the oldest runner with WebKitGTK 4.1, which Tauri v2 needs.
+- **Consequences.** Every desktop release builds three apps, and the first one after this rebuilds Mac and Windows
+  once. A failed Linux build never stops the others (`continue-on-error`), and it is marked with the source it tried
+  (`downloads/updates/linux.failed`), so the same source is not rebuilt: Mac and Windows are never re-versioned on
+  every deploy while the Linux leg fails. Only x86_64 for now; an arm64 AppImage
+  would need an arm runner and a second `linux-aarch64` pointer.
+
+## ADR-153 Platform sign-ins are kept alive by the daily run, every 30 days
+
+- **Context.** Google drops a refresh token unused for 6 months and TikTok's lives 365 days. Tokens were refreshed
+  only when a post or a number read needed one, so a quiet stretch ended in "Connect again", and setting up a
+  platform again is long manual work only the owner can do.
+- **Decision.** The daily `cf-prod-learn` run refreshes each connected YouTube, TikTok and X token not refreshed for
+  30 days, or whose refresh token ends within 30 days (§88). It uses the existing refresh path and lease, and gets
+  `cf-prod-stats`' exact secret grants. A refused refresh only marks the Account; no secret is deleted.
+- **Why not the stats tick.** It runs every few minutes and would need its own once-a-day bookkeeping. The daily
+  run already exists, retries once and is idempotent. **Why not refresh every day.** Rotating tokens (TikTok, X)
+  change on every refresh; a daily refresh adds risk and calls for nothing. 30 days is far inside both limits.
+  **Why an owner list.** An idle owner leaves the poll index after 30 days, exactly when keep-alive matters, and a
+  Scan is never used.
+- **Consequences.** `cf-prod-learn` can now read platform secrets and put token secrets (in-place role change). About
+  12 token refreshes a year per platform while idle. Clips Funded's tokens are not covered yet.
+
+## ADR-154 Font sizes are tokens, checked by a unit test
+
+- **Context.** The design audit found about 80 hand-written font sizes, off-scale weights and a hand-written amber in
+  six stylesheets, so the type scale drifted one screen at a time.
+- **Decision.** Snap them to the `--fs-*` scale, name the few real exceptions as tokens in `tokens.css`, and guard it
+  with a vitest test (`web/test/typeTokens.test.ts`) that reads the CSS, like the other style guards (§89).
+- **Why not stylelint.** The repo has no stylelint. A new tool, its config and its CI step cost more than one test
+  that runs in the existing `web-checks` job, and the other style rules (cursor, radii, floors) are already tests.
+- **Consequences.** The guard covers the six files this pass cleaned. Other stylesheets join it as they are cleaned.
+
+## ADR-155 Post the waiting clips reuses the release, newest first, with an account stand-in
+
+- **Context.** Clips kept before a place was connected wait there. The release on connect (§17.6) sends only what
+  fits in one answer, so some can be left behind, and the only way to send them was Try again on each clip (ROADMAP
+  phase 2 item 1).
+- **Decision.** One tap on the platform's When it's done card runs the same release, newest first (§90). The page
+  sends back a short hash of the connected account it was shown. The API checks it at the tap and before each clip.
+- **Why the release and not a new path.** Try again's steps already handle runs, races and repeats safely. A second
+  path could post a clip twice. **Why a hash.** `accountId` is internal (§17.4). A hash proves the page saw the same
+  account without showing the id. **Why not send them all by themselves.** The owner's rule is that nothing posts
+  without Upload or auto-posting, and auto-posting's schedule is the owner's. The tap is the Upload.
+- **Consequences.** No new item, field or infra. When the answer time runs out, the card still shows the rest and
+  the owner taps again.
+
+## ADR-156 Best hour and weekly totals are written by the daily learn run, not read from snapshots on request
+
+- **Context.** The owner's numbers needed a best hour to post per app and a history longer than the 90-day STAT#
+  snapshots (§91). Hourly snapshots of every post are far too many to read on each page view.
+- **Decision.** `cf-prod-learn`'s daily run writes one `BESTTIME` item and one `TOTALWEEK#{week}` item per week (no
+  `ttl`), and `GET /v1/numbers` reads only those. The best hour uses the frozen day-7 views, which are already picked
+  from the snapshots, so the run reads only the owner's posts. A week stops being rewritten 31 days after it ends.
+- **Why not the stats poller.** It runs every few minutes with a tight time budget; a daily total needs one pass a day.
+  **Why not a new Lambda or rule.** The daily run already finds the owners and has the table rights; no infra changes.
+- **Consequences.** The numbers are up to a day old. A post's day-7 number counts from the day after it freezes. The
+  best hour is advice only; auto-posting never reads it.
+
+## ADR-157 Tabular digits by box, because the owner's faces have no tabular figures
+
+- **Context.** Numbers that roll or count up nudged what was beside them. The CSS asked for `tabular-nums`, but
+  Fugaz One and Fraunces have no `tnum` feature, so every digit kept its own width ("1" is 0.51 em, "0" 0.66 em).
+- **Decision.** Each digit sits in an inline-block box `--digit-w` wide, centred (§92 D2). The width is per face,
+  measured from the font files: `--digit-w-display` for Fugaz One, `--digit-w-ui` for Fraunces (the default, the
+  wider of the two). The count-up adds empty ghost boxes for the digits it has yet to grow, so its width is final
+  from the first frame.
+- **Why not another face.** The fonts are the owner's choice. **Why not measure in JavaScript.** A per-face constant
+  is exact for every digit, costs nothing and needs no layout read.
+- **Consequences.** Numbers in these faces are a touch looser around a "1". The text of every number is unchanged,
+  so screen readers, tests and copy read the same.
+
+## ADR-158 Status marks are icons, the words stay the same
+
+- **Context.** Status lines used the font glyphs ✓ and ✗ (Auto-posting's Recent, Content Rewards' post lines, Get
+  paid's pills). They change shape from device to device and sit beside the app's own drawn icons. The same words
+  come from the API, are quoted in tests and are kept in stored runs.
+- **Decision.** Draw the marks at render time (`components/Marked.tsx`, §93 K12): each ✓ or ✗ becomes the app's check
+  or cross icon, and the glyph stays in the text as screen-reader-only. Where the line already has its own status
+  icon (a pill, the bank's done fold), the glyph is only hidden.
+- **Why not change the words.** The API sends the same lines, runs keep them, and many contract lines quote them.
+  Changing the text would touch the API, stored data and every quote for no gain to the owner.
+- **Consequences.** One small component at each render site. The text content is unchanged, so copying and screen
+  readers still get the mark.
+
+## ADR-159 Upload waits 8 s behind Undo, and an edited take is drawn over the old one
+
+- **Context.** The owner asked for a way to take back an Upload, and to change the take on a clip in Review (ROADMAP
+  phase 2, items 6 and 8). The take is burned into the clip's picture when it is cut, and there is no copy of the
+  clip without it.
+- **Decision.** Upload holds its confirm call behind an 8 s Undo toast, in a store that outlives the page, with the
+  clip held from auto-posting meanwhile; the toast sends on `pagehide` with `keepalive` (§94 U1 to U5). An edited
+  take is stored as `takeEdit`, and the agent covers the old words with the same box and draws the new ones in it,
+  through the §53 edit path (§94 T3, T4). The agent now keeps where and when it drew the take (`takeShown`).
+- **Why not cut the clip again.** That costs a full render and can change the cut. **Why not a server-side delay.**
+  The confirm would need a timer, a cancel route and a second state; the page already has Throw away's pattern.
+- **Consequences.** Older clips and spoken takes cannot be edited (the voice would say the old words). The covered
+  box is a solid box where the old one was see-through, which is only visible over very bright video.
+
+## ADR-160 Clips Funded focus rules keep a transparent outline
+
+- **Context.** The owner's rule is no borders or outlines: the focus ring is a light shadow. Windows' high-contrast
+  mode does not draw shadows, so with `outline: none` a keyboard user there saw no focus at all.
+- **Decision.** Clips Funded's `:focus-visible` rules set `outline: 2px solid transparent` (§95 K4). It paints nothing
+  in every normal mode, so nothing shows at rest or in focus beyond the existing ring. The style tests accept exactly
+  that value on `:focus-visible` rules and nothing else.
+- **Why not `forced-colors` media rules.** One value in the existing rules does the same with no second rule set to
+  keep in step. **Why not Clip Factory too.** Package 16 is Clips Funded only; Clip Factory's styles are package 10's.
+- **Consequences.** Containers focused only by script (the page's `main`, the chat sheet, the editor's parts) keep
+  `outline: none`, so high-contrast mode draws no frame round a whole page.
+
+## ADR-161 Needs you groups rows by their fix, in the API
+
+- **Context.** One account that needed connecting again showed as its own row plus one row per post it stopped, each
+  with the same fix. Design jobs waiting for a pick were nowhere on the Dashboard (§45.51 "Not done").
+- **Decision.** `dashboard.group_fixes` merges rows that send the owner to the same platform's page on Social
+  accounts, in the API (§96), so the count, the bar and the tile agree; the mock mirrors it. Design jobs are read and
+  settled by the dashboard route, as `GET /vehicle-drafts` does, and become rows.
+- **Why not in the web.** The Needs you count and the bar read the same answer; grouping there would make the count
+  and the rows disagree. **Why keep Try again for one post.** One post is unambiguous; for several it would need a
+  new "try all" route, and the account must be connected first anyway.
+- **Consequences.** New fields only (`waiting`, `draftId`, `draftKind`); the dashboard reads up to 20 design jobs
+  more per poll. A settle that fails falls back to the stored jobs, so the dashboard always answers.
+
+## ADR-162 Old setup steps warn in CI and never fail
+
+- **Context.** The setup, Get paid and bank guides promise steps "as of" a checked date (BR-23). Platforms change
+  their consoles, and nothing told anyone when a date grew old.
+- **Decision.** A vitest in `web/test/setup-docs.test.ts` prints a GitHub warning annotation for each guide whose
+  `checkedOn` is more than 90 days old (§97 R3). It passes either way.
+- **Why not fail.** Walking a site is done by hand and some steps are the owner's. A red check would block every
+  pull request on a chore unrelated to it, and the rules forbid skipping or weakening a test to get green.
+  **Why 90 days.** About one season: Meta, Google, TikTok and X change these screens a few times a year.
+- **Consequences.** Every CI run from 18 Feb 2027 shows the warning on its summary until the guides are walked again
+  and their dates moved.

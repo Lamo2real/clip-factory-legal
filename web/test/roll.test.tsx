@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 let reduced = false;
 vi.mock("../src/lib/prefs.ts", async (orig) => ({ ...(await orig<object>()), prefersReducedMotion: () => reduced }));
 
-const { Roll, rollCells, ROLL_MS, ROLL_POP_MS } = await import("../src/components/Roll.tsx");
+const { CountFixed, ghostsFor, Roll, rollCells, ROLL_MS, ROLL_POP_MS } = await import("../src/components/Roll.tsx");
 
 let host: HTMLDivElement;
 let root: Root;
@@ -127,6 +127,29 @@ describe("rollCells", () => {
       { kind: "still", char: "K" },
     ]);
     expect(rollCells("$12.40", "$12.45", "up").filter((c) => c.kind === "roll")).toEqual([{ kind: "roll", digits: ["0", "1", "2", "3", "4", "5"] }]);
+  });
+});
+
+describe("tabular digits by box", () => {
+  it("boxes every digit at rest, and the text stays the number", () => {
+    show(1_180, "1,180");
+    expect(host.textContent).toBe("1,180");
+    expect([...host.querySelectorAll(".dg")].map((d) => d.textContent)).toEqual(["1", "1", "8", "0"]);
+  });
+
+  it("boxes the still digits while rolling too, so the width never changes mid-roll", () => {
+    show(26_800, "26.8K");
+    show(27_100, "27.1K");
+    expect(host.querySelectorAll(".roll__row .dg").length + host.querySelectorAll(".roll__col").length).toBe(3);
+  });
+
+  it("holds a count-up at its final width with empty ghosts", () => {
+    expect(ghostsFor("$4.20", "$1,234.56")).toEqual({ digits: 3, chars: [","] });
+    expect(ghostsFor("$1,234.56", "$1,234.56")).toEqual({ digits: 0, chars: [] });
+    act(() => root.render(<CountFixed now="$4.20" final="$1,234.56" />));
+    expect(host.textContent).toBe("$4.20");
+    expect(host.querySelectorAll(".count-fixed__ghost .dg")).toHaveLength(3);
+    expect(host.querySelector(".count-fixed__ghost")!.getAttribute("aria-hidden")).toBe("true");
   });
 });
 

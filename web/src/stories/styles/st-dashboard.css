@@ -667,16 +667,20 @@
   .st-perf__item {
     padding: var(--s2);
   }
-  /* The arc is the hero of its card: big and in the middle, the words and the way on under it. */
+  /* §96: the arc sits small beside its title and one line, and Carry on takes the full width under them, so on a phone
+     it is on screen without scrolling. */
   .st-dash .st-setupcard:not(.st-setupcard--left) {
-    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s9);
   }
   .st-dash .st-setupcard__dial {
-    width: min(var(--st-dial), 100%);
+    width: 88px;
+  }
+  .st-setupcard__dial .st-dial__value {
+    font-size: var(--st-fs-h3);
   }
   .st-dash .st-setupcard:not(.st-setupcard--left) > .st-setupcard__text {
-    flex-basis: 100%;
-    text-align: center;
+    flex: 1 1 0;
   }
   .st-dash .st-setupcard__go {
     flex: 1 1 100%;

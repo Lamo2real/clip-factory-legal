@@ -31,7 +31,7 @@
 // this your Lamo Stories {place}?" (Yes, or Pick another). An account's reason is a code (SocialReason), said in words.
 import "../styles/social.css";
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import type { KeyName } from "../../api/types.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
@@ -122,7 +122,7 @@ export function sameAsClipsLine(a: Pick<SocialAccount, "reason"> & { warning?: s
 
 /** After a Disconnect with Clip Factory's app (shared on purpose): removing that app would touch Clip Factory too. */
 export const AFTER_DISCONNECT =
-  "To remove Clip Factory from this account completely, remove the app in the account's own settings. Only do that if Clip Factory does not use the same account.";
+  "Disconnected. The account may still list Clip Factory's app, which Clips Funded borrows. Only remove that app in the account's own settings if Clip Factory does not use this account.";
 /** After a Disconnect with Lamo Stories' own developer app (always for Facebook and Instagram, §45.34). */
 export const AFTER_DISCONNECT_OWN =
   "To remove Clips Funded completely, remove your Clips Funded app in the account's own settings. Clip Factory is not affected.";

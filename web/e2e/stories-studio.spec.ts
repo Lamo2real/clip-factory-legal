@@ -879,7 +879,8 @@ test("round 5: the play badge leaves a square video's caption clear; a full idea
     history.pushState({}, "", "/stories");
     dispatchEvent(new PopStateEvent("popstate"));
   });
-  const item = page.locator(".st-needs-list__item", { hasText: "needs connecting again. Open Clips Funded › Social accounts" }).first();
+  // §96: the account's line and the post it stopped are one row (the account's sentence, and how many posts wait)
+  const item = page.locator(".st-needs-list__item", { hasText: "needs connecting again" }).filter({ hasText: "waits for it" }).first();
   await expect(item).toBeVisible({ timeout: 20_000 });
   // that platform's own page on Social accounts
   await expect(item.locator("a").last()).toHaveAttribute("href", "/stories/connections/tiktok");

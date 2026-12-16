@@ -114,7 +114,7 @@ export function YourBank() {
     return (
       <section className="gp-bank glass gp-lift" style={BANK_LIFT} aria-labelledby="gp-bank-title" data-bank="loading" data-help="getpaid-bank-card" aria-busy="true">
         <span className="gp-bank__icon" aria-hidden="true">
-          <Icon name="card" size={26} />
+          <Icon name="card" size={28} />
         </span>
         <div className="gp-bank__text">
           <h2 className="gp-section__title" id="gp-bank-title">
@@ -128,7 +128,7 @@ export function YourBank() {
     return (
       <section className="gp-bank glass gp-lift" style={BANK_LIFT} aria-labelledby="gp-bank-title" data-bank="none" data-help="getpaid-bank-card">
         <span className="gp-bank__icon" aria-hidden="true">
-          <Icon name="card" size={26} />
+          <Icon name="card" size={28} />
         </span>
         <div>
           <h2 className="gp-section__title" id="gp-bank-title">

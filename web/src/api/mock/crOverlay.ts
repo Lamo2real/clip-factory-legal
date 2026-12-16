@@ -7,10 +7,11 @@ import type { Api, Campaign, Clip, Logo, OverlayBody, OverlayLogo } from "../typ
 import { L, MAX_LAYERS } from "../../lib/crLayers.ts";
 import { FAILED_LINE, LOGO_MAX_BYTES, LOGO_MAX_COUNT, LOGO_REFUSE, LOGO_SIZE_MAX, LOGO_SIZE_MIN, LOGO_TYPES, TEXT_MAX, WORKING_LINE } from "../../lib/crOverlay.ts";
 import { ulid } from "./fixtures.ts";
+import { takeEditable, takeProblem, tidyTake } from "../../lib/take.ts";
 
 export type CrOverlayApi = Pick<
   Api,
-  "listLogos" | "createLogoUpload" | "completeLogo" | "logoFromCampaign" | "deleteLogo" | "setClipCr" | "makeOverlay" | "resetOverlay"
+  "listLogos" | "createLogoUpload" | "completeLogo" | "logoFromCampaign" | "deleteLogo" | "setClipCr" | "makeOverlay" | "resetOverlay" | "editTake"
 >;
 
 /** How long a pretend render takes. */
@@ -64,6 +65,7 @@ export function crOverlayApi({ delay, clip, publishClip, campaign }: Deps): { ap
     if (originals.has(c.clipId)) c.videoUrl = originals.get(c.clipId) ?? c.videoUrl;
     originals.delete(c.clipId);
     delete c.overlay;
+    delete c.takeEdit;
   };
 
   /** The API's checks on the pictures' and the text's numbers (§53 C2, §54 L4). */
@@ -170,6 +172,45 @@ export function crOverlayApi({ delay, clip, publishClip, campaign }: Deps): { ap
       failNext = false;
       setTimeout(() => {
         // Reset, thrown away or made again meanwhile: this render is stale and changes nothing.
+        if (c.status !== "review" || c.overlay?.rev !== rev || c.overlay.status !== "working") return;
+        c.overlay = fail ? { ...c.overlay, status: "failed", error: FAILED_LINE } : { ...c.overlay, status: "ready" };
+        publishClip(c);
+      }, MOCK_RENDER_MS);
+      return structuredClone(c);
+    },
+    // §94: the owner's own take, drawn over the clip's like an edit (any logo and text edit stays on).
+    async editTake(clipId, raw) {
+      await delay(100, 240);
+      const c = clip(clipId);
+      check(c);
+      const problem = typeof raw === "string" ? takeProblem(raw) : "Write 4 to 16 words, up to 90 letters, with no # or @.";
+      if (problem) throw bad(problem);
+      if (!c.take || !c.takeShown) throw conflict("This clip's take can't be changed.");
+      if (c.takeSpoken) throw conflict("A voice already says this take, so it stays as it is.");
+      if (!takeEditable(c)) throw conflict(NOT_WAITING);
+      const text = tidyTake(raw);
+      if (text === (c.takeEdit ?? c.take)) return structuredClone(c);
+      const { take: _take, rev: _rev, status: _status, error: _error, ...others } = c.overlay ?? { rev: 0, status: "ready" as const };
+      const kept = others.logo || others.logos?.length || others.text;
+      if (text === c.take && !kept) {
+        reset(c);
+        publishClip(c);
+        return structuredClone(c);
+      }
+      if (!originals.has(clipId)) originals.set(clipId, c.videoUrl);
+      const rev = (c.overlay?.rev ?? 0) + 1;
+      c.overlay = {
+        ...others,
+        rev,
+        status: "working",
+        ...(text === c.take ? {} : { take: { text, was: c.take, ...c.takeShown } }),
+      };
+      if (text === c.take) delete c.takeEdit;
+      else c.takeEdit = text;
+      publishClip(c);
+      const fail = failNext;
+      failNext = false;
+      setTimeout(() => {
         if (c.status !== "review" || c.overlay?.rev !== rev || c.overlay.status !== "working") return;
         c.overlay = fail ? { ...c.overlay, status: "failed", error: FAILED_LINE } : { ...c.overlay, status: "ready" };
         publishClip(c);

@@ -18,7 +18,7 @@
 .signin__title {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(2.1rem, 1.6rem + 2.4vw, 3.1rem);
+  font-size: var(--fs-h1);
   line-height: 1.02;
   letter-spacing: -0.015em;
   padding-bottom: var(--s7);
@@ -77,7 +77,7 @@
 }
 .hero {
   display: grid;
-  gap: clamp(18px, 3vw, 32px);
+  gap: var(--s16);
   /* Its words start on the page's text line (S1), like every panel's; the air goes above and below. */
   padding: clamp(20px, 4.4vw, 52px) var(--s1);
   border-radius: var(--r1);
@@ -98,7 +98,7 @@
 }
 .hero__lede {
   max-width: 54ch;
-  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.12rem);
+  font-size: var(--fs-h3);
   color: var(--ink-2);
 }
 @media (min-width: 1100px) {
@@ -277,7 +277,7 @@
 }
 .newjob__drop p {
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: var(--fs-h2);
   line-height: 1.2;
 }
 @keyframes newjob-drop-in {
@@ -335,6 +335,10 @@
 /* The whole notes box takes a drop. Its glass sits flush at rest (the padding is given back by the margin) and lights
    up one clear step while a file is held over it: brighter fill, a leaf glow, "Drop to add". The lit look is a layer
    of its own under the words that fades in and out (opacity only), so no shadow is repainted every frame. */
+/* The notes box grows with its words on its own: no resize grip in its corner. */
+.notes-field .textarea {
+  resize: none;
+}
 .notes-field {
   position: relative;
   isolation: isolate;
@@ -419,7 +423,7 @@
   padding: var(--s6) var(--s9) var(--s6) var(--s2);
   border-radius: var(--r4);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   color: var(--ink);
   background: var(--fill-control);
   box-shadow: var(--glass-shadow-raise);
@@ -498,7 +502,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
 }
 .attach-chip__line {
   font-size: var(--fs-small);
@@ -544,7 +548,7 @@
   gap: var(--s2);
 }
 .working__title {
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .working__list {
@@ -577,7 +581,7 @@
 }
 .working__name {
   font-weight: 600;
-  font-size: 0.93rem;
+  font-size: var(--fs-small);
 }
 .working__step {
   font-size: var(--fs-xs);
@@ -633,7 +637,7 @@
 }
 .working__idle {
   color: var(--ink-2);
-  font-size: 0.93rem;
+  font-size: var(--fs-small);
 }
 
 /* Home's rows (Ready for review, Your money, Your streamers, Your campaigns): the heading, its line and its button on
@@ -792,7 +796,7 @@
 }
 .teaser__hook {
   font-weight: 600;
-  font-size: 0.93rem;
+  font-size: var(--fs-small);
   line-height: 1.3;
 }
 /* The time and score sit on the cover's bottom line: level across the row when one title takes two lines, and right
@@ -856,9 +860,8 @@
 .stat__value {
   max-width: 100%;
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 2rem + 2vw, 4.2rem);
   /* Sized by the stat's own width, so a long number never outgrows a narrow column. */
-  font-size: clamp(2.4rem, 30cqi, 4.6rem);
+  font-size: var(--fs-stat);
   /* One line, never "200.8" over "K": a number still too wide for the card is shrunk to fit (lib/fitLine.ts). */
   white-space: nowrap;
   min-width: 0;
@@ -869,6 +872,8 @@
 .stat__dots {
   display: flex;
   gap: var(--s6);
+  /* The row keeps its height with no dots (no posts yet), so the card never jumps when the first one comes. */
+  min-height: 9px;
 }
 /* Home's views total under the covers (below 640 px of room, the whole width): the number on the left and its two
    lines beside it, a short card instead of a tall one with its right half empty. */
@@ -882,7 +887,7 @@
   }
   .home-row--review > .stat > .stat__value {
     grid-row: 1 / span 3;
-    font-size: clamp(2.4rem, 16cqi, 5rem);
+    font-size: var(--fs-stat-wide);
   }
   .home-row--review > .stat > :not(.stat__value) {
     grid-column: 2;
@@ -894,6 +899,11 @@
   border-radius: 50%;
   background: var(--vermilion);
   box-shadow: none;
+}
+/* The 5 dots are the last 5 posts (§86): bright did well, a faded dot did not. No colour of its own and no ring (no visible edges). */
+.stat__dots span.is-dim {
+  background: var(--ink-3);
+  opacity: 0.45;
 }
 .stat__label {
   font-weight: 650;
@@ -1108,7 +1118,7 @@
   }
 }
 /* The bar that deletes the picked jobs stays at the bottom of the screen, Delete at its bottom right (the thumb's
-   corner). A phone gets two rows: what is picked and Cancel, then Pick all failed and Delete. */
+   corner). A phone gets two rows: what is picked and Cancel, then Pick all that didn't work and Delete. */
 .select-bar {
   position: sticky;
   z-index: 30;
@@ -1229,12 +1239,12 @@
   gap: var(--s2);
 }
 .panel__title {
-  font-size: 1.05rem;
+  font-size: var(--fs-h3);
   font-weight: 700;
 }
 .panel__pct {
   font-family: var(--font-display);
-  font-size: 2.4rem;
+  font-size: var(--fs-number);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -1324,7 +1334,7 @@
 }
 .clip-tile__hook {
   font-weight: 650;
-  font-size: 0.92rem;
+  font-size: var(--fs-small);
   line-height: 1.3;
 }
 .clip-tile__meta {
@@ -1447,7 +1457,7 @@
   font-family: var(--font-display);
   font-style: normal;
   font-weight: 400;
-  font-size: clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem);
+  font-size: var(--fs-hook);
   line-height: 1.05;
   letter-spacing: -0.01em;
 }
@@ -1589,7 +1599,7 @@
   display: flex;
   gap: var(--s4);
   align-items: flex-start;
-  font-size: 0.93rem;
+  font-size: var(--fs-small);
 }
 .checklist__items .is-pass > .icon {
   color: var(--green-ink);
@@ -1645,7 +1655,7 @@
   border-left: var(--bw) solid transparent;
 }
 .learnings__list p {
-  font-size: 1.04rem;
+  font-size: var(--fs-h3);
   font-weight: 500;
 }
 .learnings__meta {
@@ -1669,7 +1679,7 @@
 .mini-stat__value {
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 1.9rem;
+  font-size: var(--fs-h2);
   line-height: 1.05;
 }
 .mini-stat__label {
@@ -1720,7 +1730,7 @@
   font-family: var(--font-display);
   font-style: normal;
   font-weight: 400;
-  font-size: 1.35rem;
+  font-size: var(--fs-h2);
   /* Fugaz One's line box needs 1.35 lines' room (its ascent and descent come to about 1.46 em; at 1.35 the last line
      sits inside the clamp's box): tighter, the clamp cut the last line's tails (§59). */
   line-height: 1.35;
@@ -1886,7 +1896,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .post__name {
   font-weight: 650;
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
 }
 .post__status {
   font-size: var(--fs-xs);
@@ -2034,7 +2044,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   background: var(--fill-control);
   box-shadow: var(--glass-shadow-raise);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
   transition: background-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-move);
   --mark-cut: #262626;
 }
@@ -2093,7 +2103,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   border-radius: var(--r3);
   color: var(--ink-2);
   font-weight: 600;
-  font-size: 0.86rem;
+  font-size: var(--fs-small);
   line-height: 1.2;
   text-align: center;
   transition:
@@ -2129,7 +2139,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .bg-mode__name {
   max-width: 100%;
   white-space: nowrap;
-  font-size: clamp(var(--fs-xs), 2.9vw, 0.86rem);
+  font-size: var(--fs-xs);
 }
 @media (max-width: 400px) {
   .bg-modes {
@@ -2208,7 +2218,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 .model-pick__name {
   font-weight: 650;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   line-height: 1.25;
 }
 .model-pick__line {
@@ -2632,7 +2642,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .upload-chip {
   font: inherit;
   font-weight: 650;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   color: inherit;
   border: 0;
   min-height: var(--h3);
@@ -3075,7 +3085,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   max-width: 100%;
   white-space: nowrap;
   margin: 0;
-  font-size: clamp(2rem, 8vw, 2.75rem);
+  font-size: var(--fs-number);
   font-weight: 750;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -3132,7 +3142,7 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 .hits-tile__body {
   display: grid;
   gap: var(--s2);
-  padding: clamp(14px, 2vw, 22px);
+  padding: var(--s1);
   border-radius: var(--r5);
   min-width: 0;
 }

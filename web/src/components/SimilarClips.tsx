@@ -31,8 +31,11 @@ export function SimilarClips({ clipId }: { clipId: string }) {
       },
       { rootMargin: "400px 0px" },
     );
-    // The anchor itself has no box (nothing shows until there is something to show): watch the card holding it.
-    io.observe(anchor.current.parentElement ?? anchor.current);
+    // The anchor itself has no box (nothing shows until there is something to show): watch the nearest box holding
+    // it. A parent drawn as its children alone (display: contents, Review's body on a phone, §94 D1) has none either.
+    let holder: HTMLElement = anchor.current.parentElement ?? anchor.current;
+    while (holder.parentElement && getComputedStyle(holder).display === "contents") holder = holder.parentElement;
+    io.observe(holder);
     return () => io.disconnect();
   }, [near]);
 

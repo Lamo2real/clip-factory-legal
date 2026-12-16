@@ -3,7 +3,8 @@
 // a change made elsewhere is never overwritten: a stale version answers 409, the page says so and loads again. The
 // effective model and effort of each task come back from the API (the web only shows them, §45.25).
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ApiError, friendlyMessage } from "../../api/errors.ts";
+import { ApiError } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { useLoad, type Loaded } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";

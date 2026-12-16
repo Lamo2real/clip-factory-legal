@@ -191,6 +191,7 @@ def test_every_contract_route_is_registered() -> None:
         ("GET", "/v1/clips/X/performance"),
         ("POST", "/v1/clips/X/stats/refresh"),
         ("GET", "/v1/weeks/2026-W46"),
+        ("GET", "/v1/numbers"),  # §91
         ("PUT", "/v1/weeks/2026-W46/best"),
         # §17.4: the posting setup
         ("GET", "/v1/setup"),
@@ -320,6 +321,11 @@ def test_every_contract_route_is_registered() -> None:
         # §77: Make more like a hit
         ("GET", "/v1/viral"),
         ("POST", "/v1/viral/X/make"),
+        # §17.6: Post the waiting clips
+        ("GET", "/v1/setup/youtube/waiting"),
+        ("POST", "/v1/setup/youtube/waiting"),
+        # §94: edit your take
+        ("PATCH", "/v1/clips/X/take"),
     }
     for method, path in expected:
         assert any(r.method == method and r.pattern.match(path) for r in ROUTES), (method, path)

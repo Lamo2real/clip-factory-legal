@@ -20,7 +20,7 @@ describe("errorFromResponse", () => {
 
   it("falls back to a friendly sentence when the body is not the envelope", () => {
     expect(errorFromResponse(502, "<html>Bad gateway</html>").message).toBe(
-      "Something went wrong on our side. Try again in a moment.",
+      "Something went wrong in Clip Factory. Try again in a moment.",
     );
     expect(errorFromResponse(404, null).code).toBe("not_found");
     expect(errorFromResponse(413, {}).code).toBe("too_large");
@@ -28,7 +28,7 @@ describe("errorFromResponse", () => {
   });
 
   it("never shows a raw error to the owner", () => {
-    expect(friendlyMessage(new TypeError("Failed to fetch"))).toBe("Something went wrong on our side. Try again in a moment.");
+    expect(friendlyMessage(new TypeError("Failed to fetch"))).toBe("Something went wrong in Clip Factory. Try again in a moment.");
   });
 });
 

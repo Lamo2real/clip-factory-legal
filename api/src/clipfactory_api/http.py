@@ -151,7 +151,17 @@ def _bearer(event: Mapping[str, Any]) -> str:
     return value[7:].strip() if value[:7].lower() == "bearer " else ""
 
 
-def dispatch(event: Mapping[str, Any], app: App | Callable[[], App], routes: list[Route]) -> dict[str, Any]:
+INTERNAL_MESSAGE = "Something went wrong in Clip Factory. Try again in a moment."
+
+
+def dispatch(
+    event: Mapping[str, Any],
+    app: App | Callable[[], App],
+    routes: list[Route],
+    *,
+    internal_message: str = INTERNAL_MESSAGE,
+) -> dict[str, Any]:
+    """``internal_message`` is the 500 sentence in the calling app's own name (Clips Funded passes its own, §93 K1)."""
     context = event.get("requestContext") or {}
     method = str((context.get("http") or {}).get("method") or "GET").upper()
     path = _path(event)
@@ -211,7 +221,7 @@ def dispatch(event: Mapping[str, Any], app: App | Callable[[], App], routes: lis
         return error_response(e.status, e.code, e.message, request_id, field=e.field, extra=e.extra, headers=e.headers)
     except Exception as e:
         log("error", "http.internal", method=method, error=type(e).__name__, detail=str(e), requestId=request_id)
-        return error_response(500, "internal", "Something went wrong on our side. Please try again.", request_id)
+        return error_response(500, "internal", internal_message, request_id)
 
 
 _app: App | None = None

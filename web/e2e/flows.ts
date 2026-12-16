@@ -29,7 +29,7 @@ export const NORMAL_HOME_CONTROLS = {
     "radio:Exactly",
     // §75 (owner request, 2026-12-13): the Split screen switch, off unless ticked; it adds no tap to the 5.
     "button:Split screen",
-    "textbox:Notes for Clip Factory you can skip this",
+    "textbox:Notes for Clip Factory · optional",
     "file:",
     "button:Make clips",
   ],
@@ -43,7 +43,7 @@ export const NORMAL_HOME_CONTROLS = {
     "radio:Exactly",
     // §75 (owner request, 2026-12-13): the Split screen switch, off unless ticked; it adds no tap to the 5.
     "button:Split screen",
-    "textbox:Notes for Clip Factory you can skip this",
+    "textbox:Notes for Clip Factory · optional",
     "file:",
     "button:Make clips",
   ],
