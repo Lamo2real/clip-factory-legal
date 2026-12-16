@@ -3836,3 +3836,15 @@ likes, comments and shares; views are their own two choices.
   new "try all" route, and the account must be connected first anyway.
 - **Consequences.** New fields only (`waiting`, `draftId`, `draftKind`); the dashboard reads up to 20 design jobs
   more per poll. A settle that fails falls back to the stored jobs, so the dashboard always answers.
+
+## ADR-162 Old setup steps warn in CI and never fail
+
+- **Context.** The setup, Get paid and bank guides promise steps "as of" a checked date (BR-23). Platforms change
+  their consoles, and nothing told anyone when a date grew old.
+- **Decision.** A vitest in `web/test/setup-docs.test.ts` prints a GitHub warning annotation for each guide whose
+  `checkedOn` is more than 90 days old (§97 R3). It passes either way.
+- **Why not fail.** Walking a site is done by hand and some steps are the owner's. A red check would block every
+  pull request on a chore unrelated to it, and the rules forbid skipping or weakening a test to get green.
+  **Why 90 days.** About one season: Meta, Google, TikTok and X change these screens a few times a year.
+- **Consequences.** Every CI run from 18 Feb 2027 shows the warning on its summary until the guides are walked again
+  and their dates moved.

@@ -16,7 +16,12 @@ The owner can upload a video file instead of a link ("I need to be able to uploa
 ### BR-03 Cloud agent cuts the clips
 An AI agent on Amazon Bedrock AgentCore, running Claude Fable 5.1, processes each job in the cloud.
 - AC1: The agent runs on AgentCore Runtime (`cf_prod_clip_agent`) and calls Claude Fable 5.1 through Amazon Bedrock.
-- AC2: The job runs without the owner's computer being on.
+- AC2: The job runs without the owner's computer being on, with one exception
+  ([CONTRACTS.md §35](CONTRACTS.md#35-mac-fetches-it-owner-decision-2026-11-20),
+  [ADR-59](DECISIONS.md#adr-59-mac-fetches-it-the-owners-desktop-app-downloads-what-youtube-refuses-the-cloud)): when
+  YouTube blocks the cloud, the job waits up to 24 hours for the Clip Factory app on his Mac or PC to get the video on
+  his home connection, or for him to tap Use a video file. A YouTube path with no computer at all would need a paid
+  proxy, which is the owner's choice (money).
 - AC3: The job goes through the steps resolve, download, transcribe, analyze, select, render, checklist, captions,
   finalize, and the app shows each step's status live (pushed over the WebSocket API within seconds, NFR-13; polling
   only while disconnected).
@@ -286,8 +291,8 @@ service we use (Bedrock, AgentCore, whatever), when it is generating stuff or re
   X, with a ring "n of 5 ready" and one line per platform ("Ready", "Step 7 of 23", "Needs you: connect again", "Not
   started", "Works now, posts stay private").
 - AC2: Each platform's page has four parts (Get ready, Make your {Platform} key, Connect, Go public) of big numbered
-  steps, with everything the platform requires as of the "Steps checked on" date (16 Nov 2026), including the
-  developer account, app, permissions, return address, review or audit, and what each costs.
+  steps, with everything the platform requires as of its "Steps checked on" date (19 to 21 Nov 2026, per platform),
+  including the developer account, app, permissions, return address, review or audit, and what each costs.
 - AC3: No code and no typing of values: every value has a Copy button, every page an Open button, every key a paste
   box that checks its format; uncertain screens get an "If you see…" hint.
 - AC4: The app remembers ticked steps and reopens at the first unfinished one, on any device.
@@ -299,6 +304,8 @@ service we use (Bedrock, AgentCore, whatever), when it is generating stuff or re
   Settings › Posting › Set up posting always lists every platform, each with **Skip** or, once skipped, **Un-skip**
   ([CONTRACTS.md §17.13](CONTRACTS.md#1713-the-floating-setup-to-do-list-owner-request-2026-11-16)).
 - AC7: [SETUP_POSTING.md](SETUP_POSTING.md) has the same steps, numbers and titles as the app, checked by a test.
+- AC8: CI warns (never fails) when a setup, Get paid or bank guide's "checked on" date is more than 90 days old, so
+  someone walks that site again and moves the date (`web/test/setup-docs.test.ts`, CONTRACTS §82).
 
 ### BR-24 Ask Clip Factory: answers that take you there
 The owner asked for the in-app assistant pattern, "tailored towards the Clip Factory app's use case", applied to the
