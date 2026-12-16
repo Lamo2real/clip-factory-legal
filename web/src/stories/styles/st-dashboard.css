@@ -104,6 +104,7 @@
 /* (Needs you's count is the same neutral chip: the slate's number is the screen's one orange thing, §101 S14.) */
 .st-tile__count.st-reel-num {
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
 }
 .st-tile__note {
@@ -192,14 +193,14 @@
   font-variation-settings: normal;
   font-variant-numeric: var(--st-num-figures);
   line-height: 1;
-  letter-spacing: 0;
+  letter-spacing: var(--st-num-track);
 }
 .st-dash-next__unit {
   color: var(--st-on-cream-soft);
   font-family: var(--st-font-num);
   font-size: var(--st-fs-cap);
   font-weight: 500;
-  letter-spacing: 0;
+  letter-spacing: var(--st-num-track);
 }
 .st-dash-next__music {
   display: flex;
@@ -243,7 +244,7 @@
 .st-needs-list__item {
   display: flex;
   flex-wrap: wrap;
-  /* The icon tile on the title's line, never in the middle of the row's words (§105). */
+  /* The icon tile on the title's line, never in the middle of the row's words (§106). */
   align-items: flex-start;
   gap: var(--st-g2) var(--st-g3);
   padding: var(--st-g3);
@@ -278,7 +279,7 @@
   overflow-wrap: anywhere;
 }
 /* The server's first sentence (what stopped, which account): always on a post's or an account's row; the how is in
-   the row's How fold (§105). */
+   the row's How fold (§106). */
 .st-needs-list__line {
   color: var(--st-text);
   font-size: var(--st-fs-small);
@@ -327,6 +328,7 @@
   padding: 0 var(--st-g1);
   color: var(--st-text);
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-cap);
   list-style: none;
   transition: color var(--st-dur-hover) var(--st-ease-out);
@@ -423,6 +425,7 @@
 .st-making__step {
   color: var(--st-text);
   font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
 }
 .st-making__bar {
@@ -438,6 +441,7 @@
   flex: none;
   color: var(--st-text);
   font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
 }
 .st-making__word {
@@ -715,7 +719,7 @@
   color: var(--st-accent);
   font: 700 var(--st-fs-slate) / 1 var(--st-font-num);
   font-variant-numeric: var(--st-num-figures);
-  letter-spacing: 0;
+  letter-spacing: var(--st-num-track);
 }
 .st-dash .st-setupcard__of {
   margin-inline-start: var(--st-g1);

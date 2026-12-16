@@ -357,6 +357,7 @@
 .review .review-count,
 .review .checklist__score {
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-variant-numeric: var(--num-figures);
   font-weight: 500;
 }

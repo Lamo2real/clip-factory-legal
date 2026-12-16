@@ -1,40 +1,31 @@
-## 105. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)
+## 105. Numbers read tight, no gaps between digits (owner request, 2026-12-16)
 
-The same owner request as §103, now for Clips Funded's own phone pages (`web/src/stories/`), so both apps match: "the
-text is just everywhere, and there's no structure to it ... the jobs settings, they're just too large of a pop-up ...
-the navigation bar is just corrupt as well ... it hovers over part of the text but not all of it. I want you to remove
-the text on the navigation bar completely." It wins over §101 S13's words under the tabs and its More sheet (ADR-173).
-Only Clips Funded's look changes; its pages, its accounts and its data are as they were.
+The owner (16 Dec), on the computer's Library page: "There's too much space in between every single number ... It's
+too much space in between every single character. Even the likes at the top, you can see 2.8K likes, and it's too
+much space. You need to make it better and it's more compact."
 
-* **F1. No band across the top.** Checked, nothing to change: with Clips Funded on screen the page's ground on a touch
-  device is its stage colour (`#1c130e`, §103 P1), `theme-color` follows it while it is shown (`THEME_COLOUR`), and in
-  the installed app the stage itself runs under the clock (`.st-cover`, §11.1).
-* **F2. Tab bar, icons only.** The bar is 56 tall (`--st-nav-bar-h`), five tabs (Home, Ideas, Make, Review, More),
-  each a 24 px icon centred in a round 48 × 48 hit area, no visible word. Each keeps its name as its `aria-label`
-  ("Home, Dashboard", "Ideas", "Make, Production", "Review", "More pages"); Chat's circle beside it is 56 and named
-  "Chat". The chosen tab's Glide lens is that same 48 px circle, 4 px inside the bar all round, with the 4 px accent
-  dot inside it under the icon. Review's count is a small badge (18 tall) on the icon's top right corner, inside the
-  tab's circle. Under the bar's and Chat's glass lies an even grey (0.65 of the veil), as Clip Factory's (§103.0), so
-  words scrolling under them never read through. At 320 px the bar's sides are 4 px so every tab stays 48 wide; on a
-  phone on its side the bar and its tabs keep their size.
-* **F3. More.** A small glass menu 8 px above the tab bar's row, its edges on the row's (the bar and Chat), sized to
-  its seven pages in two rows of four: never a half-screen sheet. Each tile is the same: a 40 px icon tile and its word
-  under it on one line, in Fraunces (no mono); "Social accounts" shows the rail's short word "Social" and keeps its
-  whole name as the tile's `aria-label`. Chosen over a popover the width of the More tab (Clip Factory's, §103 P7):
-  seven pages do not fit there, and a menu on the row's own edges lines up with the bar under it. Nearly solid (0.8
-  grey under its glass), over a light shade that takes the closing tap; still a real dialog (focus in, Tab stays,
-  Escape gives focus back to More).
-* **F4. Page room.** The page's bottom room is the bar, its float and 32 px (`--st-bar-room`), so the last item of
-  every page scrolls clear of the bar, the same 32 px as Clip Factory's (§103 P4).
-* **F5. Tidy text.** A meta line of parts joined by " · " (the Needs you bar's and rows' account and count, Library's
-  "Pip, Dash · 30 s · Script 1 · 11 Dec", a Social row's "Clips Funded · @funded.clips") wraps only between its parts
-  (`MetaParts`), never leaving a dot or half a date on a line of its own. The Dashboard's Needs you rows keep the first
-  sentence (what is wrong, which account) on the row and put the rest of it (the how) in one How fold beside the fix
-  button, as the shell's Needs you bar does (§79 C7); their icon tile sits on the title's line, and the How fold starts
-  on the words' own left edge on every row.
-* **F6. Smooth, flicker-free page changes (as §103.1 P9, P10).** A tap on the rail or the tab bar lights its page at
-  once; the new page is drawn two frames later (150 ms at most), the old page staying whole until then and taking no
-  taps; the jump to the top comes with the new page (`holdPageTop`). The rail's and the tab bar's highlights slide on
-  `--ease-in-out` for 300 ms (`ST_NAV_GLIDE_MS`).
-* **F7. Counts read as one number (as §103.1 P11).** Review's count in the rail and on the tab is set in the shell's
-  sans face (`--font-shell`), tabular, no tracking: "32", never "3 2".
+The cause: every digit of a rolling number (`<Roll>`, `web/src/styles/roll.css`) sat in a box of a fixed width in em,
+0.74 em (Fraunces's widest digit at weight 900) or 0.67 em (Fugaz One's), wider than the digits of the face in use:
+JetBrains Mono's are 0.6 em, so a mono count or score got a gap after every digit. And the Library's per-app rows
+(`.post__metrics span`) gave every span inside a number a flex gap too, so "1.3K" read "1 . 3 K" and "78" read "7 8".
+
+* **N1. One box, the face's own digit.** Each digit's box is exactly `1ch`: the face's "0" at the weight in use. In a
+  face with tabular figures (JetBrains Mono, Inter) that is every digit's own width, so the box adds no room. In
+  Fugaz One and Fraunces (no tabular figures) "0" is the widest digit at every weight (measured 300 to 900), so it is
+  the tightest box that still holds any digit. No fixed em digit width anywhere (`--digit-w` is gone).
+* **N2. Never box what is not a digit.** "." "," ":" (`.ds`) and letters ("K", "M", "$", "+") keep their own width.
+  In the mono face, where they fill a whole digit's cell, the separators give back 0.17 em each side, so "1.3K" reads
+  as one word. In every other face they are untouched.
+* **N3. Tracking.** Figures are set natural or a hair tight: `--num-track` and `--st-num-track` are `-0.02em` on every
+  mono use that has no tracking of its own (tags "0:24", "Posted", counts "30", captions, the slate). Never above 0 on
+  a figure. The stamp's uppercase word keeps its own wide tracking (a celebration, not a figure).
+* **N4. Still never jumps.** The boxes are the same width at rest and while rolling, and a number keeps its width when
+  a digit changes; the roll, its pop and the count-up's ghosts are unchanged. Both apps (Clips Funded's mono figures
+  take `--st-num-track`; it has no rolling numbers).
+* **N5. Every `<Roll>` is mono.** `.roll` sets `--font-num` itself (Library rows `.post__metrics`, Home's goal line
+  "812 / 1,000 subscribers", every other number), so no number can sit in Fraunces or Fugaz One, whose "0" box is
+  wider than their other digits. Only the Inter chips (`.badge`, `.sidebar__count`, `.apple__count`,
+  `.help-panel__count`) keep their own face.
+* **Tests.** `web/test/roll.test.tsx`: separators and letters are never boxed, the box is `1ch`, `.roll` is mono, no `--digit-w` and
+  no descendant span rule inside `.post__metrics`. Before and after pictures (Chromium and WebKit, 1440x900 and
+  402x874) of Library, Home, Review, Money and the Clips Funded dashboard.

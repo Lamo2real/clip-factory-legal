@@ -1,6 +1,6 @@
 // Rolling numbers (components/Roll.tsx): the first number is only shown, a bigger one rolls up, a smaller one rolls
 // down, reduced motion swaps with no roll, and screen readers get the final number alone.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -137,6 +137,17 @@ describe("tabular digits by box", () => {
     expect([...host.querySelectorAll(".dg")].map((d) => d.textContent)).toEqual(["1", "1", "8", "0"]);
   });
 
+  it("never boxes a separator or a letter: they keep their own width (the owner: no gap in \"1.3K\")", () => {
+    show(1_300, "1.3K");
+    expect([...host.querySelectorAll(".dg")].map((d) => d.textContent)).toEqual(["1", "3"]);
+    expect([...host.querySelectorAll(".ds")].map((d) => d.textContent)).toEqual(["."]);
+    expect(host.querySelector(".roll")!.lastChild!.nodeType).toBe(Node.TEXT_NODE);
+    show(1_400, "1.4K");
+    expect([...host.querySelectorAll(".roll__row .ds")].map((d) => d.textContent)).toEqual(["."]);
+    act(() => root.render(<CountFixed now="0:05" final="12:05" />));
+    expect(host.querySelectorAll(".count-fixed > .ds")).toHaveLength(1);
+  });
+
   it("boxes the still digits while rolling too, so the width never changes mid-roll", () => {
     show(26_800, "26.8K");
     show(27_100, "27.1K");
@@ -160,5 +171,29 @@ describe("roll.css", () => {
     expect(css).toMatch(/animation:\s*var\(--roll-dur\)\s+var\(--ease-in-out\)/);
     expect(css).toContain("tabular-nums");
     expect(css).not.toMatch(/cursor\s*:/);
+  });
+
+  it("sizes each digit's box to the face's own digit (1ch), never a fixed em width wider than the digits", () => {
+    // 1ch is the face's "0": every digit in a tabular face, the widest digit in Fugaz One and Fraunces. So a number
+    // reads tight in every face and still never changes width when a digit changes.
+    expect(css).toMatch(/\.dg,\s*\.roll__col \{[^}]*display: inline-block;[^}]*inline-size: 1ch;/);
+    expect(css).not.toMatch(/--digit-w/);
+    // Separators shrink only in the monospace face (its 1ch is exactly 0.6 em), never below their ink.
+    expect(css).toMatch(/\.ds \{\s*margin-inline: clamp\(-0\.17em, calc\(-0\.17em \+ max\(1ch - 0\.6em, 0\.6em - 1ch\) \* 60\), 0em\);/);
+  });
+
+  it("every rolling number is drawn in the mono face (never Fraunces or Fugaz One), chips keep Inter", () => {
+    expect(css).toMatch(/\.roll \{[^}]*font-family: var\(--font-num\);[^}]*letter-spacing: var\(--num-track\);/);
+    expect(css).toMatch(/\.help-panel__count\) \.roll \{\s*font-family: inherit;/);
+  });
+
+  it("no style anywhere gives a number's inner spans a width, a gap or flex of their own", () => {
+    const dir = join(__dirname, "../src/styles");
+    const all = readdirSync(dir).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
+    expect(all).not.toMatch(/--digit-w/);
+    // A descendant "span" rule around a number reaches its digit boxes (the old ".post__metrics span" put a flex gap
+    // between every character); the metric's own span is its direct child.
+    expect(all).not.toMatch(/\.post__metrics span\b/);
+    expect(all).toMatch(/\.post__metrics > span \{/);
   });
 });

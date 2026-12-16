@@ -148,7 +148,7 @@ export type StIconName = keyof typeof PATHS;
 
 /**
  * A line of parts joined by " · " ("Clips Funded · @funded.clips", "Pip, Dash · 30 s · Script 1 · 11 Dec") that only
- * ever wraps between its parts (§105): each part, with the dot after it, holds together, so a narrow phone never shows
+ * ever wraps between its parts (§106): each part, with the dot after it, holds together, so a narrow phone never shows
  * a dot or half a date on a line of its own.
  */
 export function MetaParts({ text }: { text: string }) {

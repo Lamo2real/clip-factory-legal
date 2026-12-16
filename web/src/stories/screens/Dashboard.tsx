@@ -165,7 +165,7 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
       ) : (
         <ul className="st-needs-list">
           {items.map((n, i) => {
-            // One short line per row (§105, the Less text rule, as the shell's bar, §79 C7): what is wrong and which
+            // One short line per row (§106, the Less text rule, as the shell's bar, §79 C7): what is wrong and which
             // account stay on the row; how to fix it waits in its one How fold, next to the button that does it.
             const { lead, rest } = sentenceShown(n) ? splitLead(n.sentence) : { lead: "", rest: "" };
             return (

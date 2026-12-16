@@ -40,6 +40,7 @@ The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clip
 |---|---|---|
 | `--st-font-num` | "JetBrains Mono Variable", "JetBrains Mono", then the Fraunces stack | figures, step numbers, counts, timecodes, scores, tags, tab labels, tiny captions; never titles or body |
 | `--st-num-figures` | `tabular-nums lining-nums` | on every mono use |
+| `--st-num-track` | `-0.02em` | on every mono use without a tracking of its own (§105) |
 | `--st-fs-tab`, `--st-fs-cap` | `--st-fs-min` (13 px) | tab labels; captions, tags, counts |
 | `--st-fs-meta` | 14 px | figures in rows, `03/05` in rows |
 | `--st-fs-title` | 22 / 24 px | card and sheet titles (Fraunces 600) |

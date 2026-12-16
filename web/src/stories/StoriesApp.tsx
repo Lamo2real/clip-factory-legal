@@ -109,7 +109,7 @@ export function shortName(word: string, label: string): string | undefined {
 }
 
 /**
- * The phone's tabs (§101 S13, ADR-169; icons only since §105): Home, Ideas, Make, Review and More. No word is drawn (the
+ * The phone's tabs (§101 S13, ADR-169; icons only since §106): Home, Ideas, Make, Review and More. No word is drawn (the
  * owner, 2026-12-16: "remove the text on the navigation bar completely"); each word stays as the tab's name for screen
  * readers and voice control (its aria-label). Chat is the round button beside the bar (where Clip Factory has Ask), and
  * More holds every other page, so all twelve stay one or two taps away.
@@ -365,7 +365,7 @@ function useToastLift(root: { current: HTMLElement | null }, active: boolean): v
 }
 
 /**
- * More (phones, §105): the other pages in a small menu standing just above the tab bar's row, sized to its seven tiles
+ * More (phones, §106): the other pages in a small menu standing just above the tab bar's row, sized to its seven tiles
  * (two rows of four), never a half-screen sheet. It acts as a modal dialog (§96): focus moves to its first page, Tab
  * stays inside, Escape closes it and gives focus back to the More button (`back`). A tap on the shade closes it too.
  * Each page is an icon tile with its word under it on one line, all there at once (no stagger, as a recap row).
@@ -580,7 +580,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   const hash = useHash();
   const toast = useToast();
   const pageKey = JSON.stringify(page);
-  // The tap draws first, the page second (§105, as Clip Factory's shell, §103; the owner, 16 Dec: "too laggy... I want
+  // The tap draws first, the page second (§106, as Clip Factory's shell, §103; the owner, 16 Dec: "too laggy... I want
   // it to be smooth"): the rail's or the tab bar's highlight changes in a light render of its own and starts its slide
   // on the next frame, and only then is the new page drawn, two frames on (or 150 ms on, for a window that draws no
   // frames). The old page stays whole on screen until then and takes no taps, so there is never an empty frame or a
@@ -913,7 +913,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       {solo ? null : (
         <nav className="st-tabbar st-glass st-glass--bar" aria-label="Clips Funded" data-bottom-bar="">
           <ul className="st-tabbar__list">
-            {/* The lens slides between the tabs: each tab's own 48 px circle, 4 px inside the 56 px bar (§105). */}
+            {/* The lens slides between the tabs: each tab's own 48 px circle, 4 px inside the 56 px bar (§106). */}
             <Glide active=".st-tabbar__item.is-active > .st-tabbar__lens" className="glide--st-tab" as="li" ms={ST_NAV_GLIDE_MS} />
             {TABS.map(({ item, word }) => (
               <li key={item.label} className="st-tabbar__cell">

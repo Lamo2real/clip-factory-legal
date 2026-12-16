@@ -62,7 +62,7 @@ describe("every page, in every nav", () => {
     expect(NAV_PLAN.sidebar.map((p) => p.group)).toEqual(["top", "make", "make", "make", "make", "make", "check", "check", "talk", "talk", "own", "own"]);
   });
 
-  // Changed on purpose (§105): the words are the tabs' names for screen readers now, none is drawn on the bar.
+  // Changed on purpose (§106): the words are the tabs' names for screen readers now, none is drawn on the bar.
   it("the phone: Home, Ideas, Make, Review and More by name, Chat in the round button, the rest in More", () => {
     expect(NAV_PLAN.tabs).toEqual(["Home", "Ideas", "Make", "Review", "More"]);
     expect(tabName("Home", "Dashboard")).toBe("Home, Dashboard");
@@ -86,7 +86,7 @@ describe("every page, in every nav", () => {
 });
 
 describe("the boxes (st-frame.css, glass-tokens.css)", () => {
-  // Changed on purpose (§105): icons only, so the bar is Clip Factory's 56 (§103), each tab a 48 px circle 4 px inside it.
+  // Changed on purpose (§106): icons only, so the bar is Clip Factory's 56 (§103), each tab a 48 px circle 4 px inside it.
   it("the phone bar is 56 tall, 24 px up on an iPhone 17 (its 34 px home bar less 10), 8 px left of Chat's 56 circle", () => {
     expect(TOKENS).toContain("--st-nav-bar-h: 56px;");
     expect(TOKENS).toContain("--st-nav-lens-w: 48px;");
@@ -108,14 +108,13 @@ describe("the boxes (st-frame.css, glass-tokens.css)", () => {
     expect(FRAME).toMatch(/\.stories-app:where\(:not\(\[data-st-nav="tabbar"\]\)\) :is\(\.st-top, \.st-more\) \{\s*display: none;/);
   });
 
-  // Changed on purpose (§105, the owner, 2026-12-16: "remove the text on the navigation bar completely"): the tab bar
+  // Changed on purpose (§106, the owner, 2026-12-16: "remove the text on the navigation bar completely"): the tab bar
   // draws no words at all; each tab is read by its aria-label. The dots stay the accent.
-  it("the tab bar draws no words; the dot is the accent, a shape; the count is tight sans figures", () => {
+  it("the tab bar draws no words; the dot is the accent, a shape; the count is tight figures", () => {
     expect(FRAME).not.toContain(".st-tabbar__label");
     expect(readFileSync(join(import.meta.dirname, "..", "src", "stories", "StoriesApp.tsx"), "utf8")).not.toContain("st-tabbar__label");
     expect(rule(FRAME, ".st-tabbar__dot")).toContain("background: var(--st-accent);");
-    expect(rule(FRAME, ".st-count")).toContain("font-family: var(--font-shell);");
-    expect(rule(FRAME, ".st-count")).toContain("letter-spacing: 0;");
+    expect(rule(FRAME, ".st-count")).toContain("letter-spacing: var(--st-num-track);");
     expect(rule(FRAME, ".st-rail__dot")).toContain("background: var(--st-accent);");
   });
 });

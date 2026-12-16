@@ -8,7 +8,7 @@
 .st-reel-num {
   font-family: var(--st-font-num);
   font-variant-numeric: var(--st-num-figures);
-  letter-spacing: 0;
+  letter-spacing: var(--st-num-track);
 }
 
 /* ---------- Arriving: text, cards and pops (only when data arrives, never on a page change) ---------- */
@@ -130,6 +130,7 @@
 }
 .st-reel-cap {
   font: 500 var(--st-fs-cap) / 1.25 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
   color: var(--st-text);
 }
@@ -153,6 +154,7 @@
 }
 .st-reel-slate__step {
   font: 500 var(--st-fs-meta) / 1.4 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
   color: var(--st-text);
 }
@@ -187,6 +189,7 @@
 }
 .st-reel-stat__label {
   font: 500 var(--st-fs-cap) / 1.25 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
   color: var(--st-text);
 }
@@ -206,6 +209,7 @@
   align-items: center;
   gap: 6px;
   font: 500 var(--st-fs-cap) / 1.25 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
   color: var(--st-text);
 }
@@ -295,6 +299,7 @@
   background: var(--st-fill-control);
   color: var(--st-text);
   font: 500 var(--st-fs-cap) / 1 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
   white-space: nowrap;
 }

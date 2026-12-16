@@ -276,6 +276,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   padding: var(--s8) var(--s3);
   border-radius: var(--r4);
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-variant-numeric: var(--num-figures);
   font-weight: 500;
   background: var(--fill);
@@ -713,6 +714,7 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-slate__line,
 .setup-slate__count {
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-variant-numeric: var(--num-figures);
   font-feature-settings: "zero" 0;
 }

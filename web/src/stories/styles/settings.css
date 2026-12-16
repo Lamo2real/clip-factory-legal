@@ -1284,6 +1284,7 @@
   color: var(--st-text-strong);
   background: var(--st-fill-control);
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-meta);
   font-weight: 500;
   font-variant-numeric: var(--st-num-figures);

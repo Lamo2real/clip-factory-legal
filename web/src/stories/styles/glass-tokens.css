@@ -536,6 +536,8 @@
      has. Every use sets --st-num-figures, so a figure that ticks never changes width. */
   --st-font-num: "JetBrains Mono Variable", "JetBrains Mono", "Fraunces", "Iowan Old Style", Georgia, serif;
   --st-num-figures: tabular-nums lining-nums;
+  /* The mono face's tracking, a hair tight, as Clip Factory's --num-track: a figure reads as one word. */
+  --st-num-track: -0.02em;
   /* Sizes. The caption is Clips Funded's own floor (--st-fs-min, 13 px), never smaller. */
   --st-fs-tab: var(--st-fs-min); /* tab and rail labels */
   --st-fs-cap: var(--st-fs-min); /* captions, tags, counts, timecodes */
@@ -582,7 +584,7 @@
   --st-ease-count: cubic-bezier(0.25, 1, 0.5, 1); /* ease-out quart: the reel's counter curve */
   /* The navigation per device (§101 S13): the phone's floating tab bar and its round Chat button, the rail and the
      sidebar. The same boxes as Clip Factory's (§98), so the two apps' navs sit in the same place. */
-  --st-nav-bar-h: 56px; /* the phone tab bar of icons only, and the round button beside it (§105) */
+  --st-nav-bar-h: 56px; /* the phone tab bar of icons only, and the round button beside it (§106) */
   --st-nav-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px)); /* 24 px up on an iPhone 17 */
   --st-nav-bar-gap: 8px; /* between the bar and the round button */
   --st-nav-lens-w: 48px; /* a tab's round hit area and its sliding lens: the bar less 4 px top and bottom */

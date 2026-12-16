@@ -207,13 +207,13 @@
   display: none;
 }
 
-/* ---------- The phone (§105): a floating glass tab bar of icons only, and Chat in a round button beside it.
+/* ---------- The phone (§106): a floating glass tab bar of icons only, and Chat in a round button beside it.
    The owner, 2026-12-16: "remove the text on the navigation bar completely". Five tabs, each a 24 px icon in its own
    round 48 px hit area; the chosen tab's lens is that same 48 px circle, 4 px inside the 56 px bar all round, so it
    surrounds the icon evenly and never clips or half-covers anything. Each tab keeps its name for screen readers (its
    aria-label). The bar's top is 874 − 24 − 56 = 794 on an iPhone 17 (its 34 px home bar), the bar and the button on
    one bottom line: the same boxes as Clip Factory's (§103). Under the bar's glass an even grey, so words scrolling
-   under it never read through (§105.0: as Clip Factory's tab bar). ---------- */
+   under it never read through (§106 F2: as Clip Factory's tab bar). ---------- */
 .stories-app[data-st-nav="tabbar"] .st-tabbar {
   display: block;
   position: fixed;
@@ -325,8 +325,8 @@
 :is(.st-tabbar__item, .st-circle):is(.is-active, .is-open) > .st-tabbar__dot {
   opacity: 1;
 }
-/* Review's waiting count: small, tight sans figures on its own fill (a mark, its words 4.5:1 on it), the shell's own
-   face as Clip Factory's count (§103): lining, tabular and with no tracking, so "32" reads as one number (§105). */
+/* Review's waiting count: small, tight figures on its own fill (a mark, its words 4.5:1 on it): the figures' face with
+   its tight tracking (§105, numbers read tight), so "32" reads as one number. */
 .st-count {
   display: inline-grid;
   place-items: center;
@@ -337,11 +337,11 @@
   background: var(--st-coral);
   color: var(--st-on-accent);
   text-shadow: none;
-  font-family: var(--font-shell);
+  font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-min);
   font-weight: 700;
   font-variant-numeric: var(--st-num-figures);
-  letter-spacing: 0;
   line-height: 1;
 }
 /* Review's count on the icon's top right corner, inside the tab's own circle (never over a neighbour). */
@@ -398,7 +398,7 @@
   }
 }
 
-/* More (phones, §105): a small glass menu standing 8 px above the tab bar's row, its edges on the row's (the bar and
+/* More (phones, §106): a small glass menu standing 8 px above the tab bar's row, its edges on the row's (the bar and
    Chat), sized to its seven tiles, two rows of four: never a half-screen sheet. Seven pages do not fit a popover the
    width of the More tab, and a menu on the row's own edges lines up with everything under it. It is the top layer, so
    the brightest, and nearly solid, so the page under it never reads through. A light shade under it takes the tap
@@ -601,6 +601,7 @@
   padding: var(--s2) var(--s9) var(--s7);
   color: var(--st-text-soft);
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-cap);
   font-weight: 500;
   line-height: 16px;
@@ -688,7 +689,8 @@
   text-overflow: ellipsis;
 }
 .st-rail__item > .st-count {
-  font-family: var(--font-shell);
+  font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
 }
 .stories-app .glide--st-rail {
   --glide-ease: var(--ease-in-out);
@@ -705,6 +707,7 @@
   min-height: var(--st-nav-rail-row);
   padding: 0;
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-tab);
   line-height: 1.2;
 }

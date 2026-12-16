@@ -544,7 +544,7 @@ Extend notes (design:design-system):
 | PickOne | Card picks that only change a ring or a fill | `GlassPill` in a radiogroup | Pills, not cards; no dimming of the others, no flash |
 | IsoSlab | Empty and starting productions with no picture | the empty states | No loading state that is live only while it loads |
 
-## The navigation (CONTRACTS §101 S13, ADR-169; the phone's since §105, ADR-173)
+## The navigation (CONTRACTS §101 S13, ADR-169; the phone's since §106, ADR-173)
 
 `StoriesApp.tsx` draws one nav, the shell's choice (`stories/nav.ts`, from `<html data-nav>`), and marks the root
 `data-st-nav="tabbar | rail | sidebar"` and `data-st-fold` (the 80 px rail). `st-frame.css` keys every nav rule on
