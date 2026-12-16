@@ -42,9 +42,9 @@ describe("the launcher's spot (§19.8)", () => {
 describe("spotlight names and targets", () => {
   it("puts spaces between an element's parts and prefers its name", () => {
     const li = document.createElement("li");
-    li.innerHTML = '<span class="account__mark" aria-hidden="true">T</span><span><span class="account__name">TikTok</span><span>Not connected</span></span><span>Coming soon</span>';
+    li.innerHTML = '<span class="setup-card__mark" aria-hidden="true">T</span><span><span class="apple__name">TikTok</span><span>Not connected</span></span><span>Coming soon</span>';
     expect(nameOf(li)).toBe("TikTok");
-    li.querySelector(".account__name")!.remove();
+    li.querySelector(".apple__name")!.remove();
     expect(nameOf(li)).toBe("Not connected Coming soon");
   });
 

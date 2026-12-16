@@ -14,7 +14,8 @@ import { Button } from "../../components/ui.tsx";
 import { putGetPaid, reloadGetPaid, WHOP_KEY, WHOP_KEY_BAD } from "../../lib/getPaid.ts";
 import { useAction } from "../../lib/motion.ts";
 import { Hints, Lines, OpenButton } from "../campaigns/bits.tsx";
-import { CopyChip, readClipboard } from "../settings/setup/bits.tsx";
+import { CopyChip } from "../settings/setup/bits.tsx";
+import { readClipboard } from "../../lib/clipboard.ts";
 
 export const WHOP_DEVELOPER = "https://whop.com/dashboard/developer";
 export const WHOP_SOON = "Coming soon: your Whop payouts here.";

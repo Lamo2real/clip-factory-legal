@@ -90,11 +90,6 @@ export function weekLabel(week: string): string {
     : `${start.getUTCDate()} ${sm}–${end.getUTCDate()} ${em}`;
 }
 
-/** The week a moment belongs to, for clips: their anchor (first post, else when they were kept). */
-export function weekOf(isoTime: string): string {
-  return isoWeek(new Date(isoTime));
-}
-
 /** ISO Monday 00:00 UTC of `week` (the server checks `from` is within 14 hours of it). */
 export function weekMondayUtc(week: string): number {
   const { y, m, d } = mondayDate(week);

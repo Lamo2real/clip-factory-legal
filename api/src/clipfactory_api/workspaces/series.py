@@ -3,7 +3,7 @@
 Pure: the rules of what the owner sends and the public ``Series`` shape. A ``SERIES#{seriesId}`` item keeps only the
 owner's fields, the story so far and the episode summaries (the newest 50, rewritten whole); its episodes, their
 numbers, the counts and the cover are worked out from the workspace's ``STORY#`` and ``IDEA#`` items on every read.
-The recap task (``series_recap``, in Lamo Stories' own runtime) writes ``storySoFar`` and a summary after an approval;
+The recap task (``series_recap``, in Clips Funded's own runtime) writes ``storySoFar`` and a summary after an approval;
 the routes are in ``routes/series.py``.
 """
 

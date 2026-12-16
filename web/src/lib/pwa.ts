@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { isMock } from "./config.ts";
 import { installedHere, parseManifest, type DownloadManifest } from "./device.ts";
+import { local, session } from "./storage.ts";
 
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -26,11 +27,8 @@ function recompute() {
 }
 
 function markInstalled() {
-  try {
-    localStorage.setItem("cf.installed", "1");
-  } catch {
-    // Private mode: the display-mode check still hides the card inside the installed app.
-  }
+  // Private mode: the display-mode check still hides the card inside the installed app.
+  local.set("cf.installed", "1");
 }
 
 let registration: Promise<ServiceWorkerRegistration | null> = Promise.resolve(null);
@@ -92,20 +90,13 @@ const DOWNLOADED_KEY = "cf.downloadStarted";
  * the appinstalled event; inside the desktop wrapper __CF_DESKTOP__ / the user agent hides the offer).
  */
 export function rememberDownloaded() {
-  try {
-    sessionStorage.setItem(DOWNLOADED_KEY, "1");
-  } catch {
-    // Private mode: the hint just shows until the screen is left.
-  }
+  // Private mode: the hint just shows until the screen is left.
+  session.set(DOWNLOADED_KEY, "1");
 }
 
 /** A desktop download was started earlier in this session. */
 export function downloadStarted(): boolean {
-  try {
-    return sessionStorage.getItem(DOWNLOADED_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return session.get(DOWNLOADED_KEY) === "1";
 }
 
 export function useInstall(): InstallSnapshot {
@@ -146,18 +137,11 @@ const BANNER_KEY = "cf.getAppBanner";
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 export function bannerSnoozed(now = Date.now()): boolean {
-  try {
-    const at = Number(localStorage.getItem(BANNER_KEY) ?? 0);
-    return at > 0 && now - at < THIRTY_DAYS;
-  } catch {
-    return false;
-  }
+  const at = Number(local.get(BANNER_KEY) ?? 0);
+  return at > 0 && now - at < THIRTY_DAYS;
 }
 
 export function snoozeBanner(now = Date.now()) {
-  try {
-    localStorage.setItem(BANNER_KEY, String(now));
-  } catch {
-    // Nothing to remember it in; the banner closes for this visit anyway.
-  }
+  // Nothing to remember it in; the banner closes for this visit anyway.
+  local.set(BANNER_KEY, String(now));
 }

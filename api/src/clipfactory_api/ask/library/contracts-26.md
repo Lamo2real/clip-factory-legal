@@ -56,7 +56,7 @@ mock) and `filesFrom` (files from a drop or a paste). Nothing goes to localStora
 `chatState.ts`: the user entry gains `pictures?: {id, url, width, height}[]` and `seen?`; `ChatState.tray`; events
 `tray_add`, `tray_ready`, `tray_remove`, `tray_clear`, `seen`; `ask` moves the ready tray into the entry. The reducer
 stays pure: `useRevokeDropped` in the launcher revokes every object URL that leaves the state (Start over, take away,
-the 12-picture limit) and all of them when Ask unmounts (sign-out); `revokeAll(state)` does the same at once.
+the 12-picture limit) and all of them when Ask unmounts (sign-out).
 `historyOf` sends `seen` on user turns. `helpApi.ts`: `AskBody.pictures`, `trimBody` (≤ 4 pictures, `seen` ≤ 200 on
 user turns only, an empty question only with pictures), `pictureResult`, `HelpStatus.pictures` (true only in `model`
 mode); the timeout is 27 s + 10 s with pictures (a slow phone uplink sends up to 3 MB before the API's clock starts).

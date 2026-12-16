@@ -23,7 +23,7 @@
 }
 .ref-count {
   font-size: var(--fs-small);
-  color: var(--ink-2);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -43,11 +43,11 @@
 }
 .ref-add__icon {
   display: grid;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .ref-add__words {
   font-weight: 650;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 .ref-list {
@@ -84,7 +84,7 @@
   overflow: hidden;
   border-radius: var(--r8);
   background: var(--fill-sunk);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .ref-row__thumb > img {
   width: 100%;
@@ -129,7 +129,7 @@
   gap: var(--s4) var(--s2);
 }
 .ref-row__error {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .ref-row__remove:hover {
   color: var(--ink);
@@ -191,16 +191,16 @@
   color: var(--green-leaf);
 }
 .ref-lines--no > li > svg {
-  color: var(--ink-3);
+  color: var(--ink);
 }
 .ref-lines--no > li {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .ref-lines__label {
   margin-top: var(--s7);
   font-size: var(--fs-small);
   font-weight: 700;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

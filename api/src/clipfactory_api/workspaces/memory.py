@@ -1,7 +1,7 @@
-"""Lamo Stories' memory (docs/CONTRACTS.md §45.3 ``MEM#``, §45.5, §45.6 ``MemoryItem``, §45.27, ADR-78).
+"""Clips Funded's memory (docs/CONTRACTS.md §45.3 ``MEM#``, §45.5, §45.6 ``MemoryItem``, §45.27, ADR-78).
 
 Short facts and preferences ("Lamo likes slapstick endings", ≤ 300 characters each) that the creative director saves
-with ``remember`` and the owner adds, edits or deletes in Lamo Stories › Settings › Memory. Every Lamo Stories agent
+with ``remember`` and the owner adds, edits or deletes in Clips Funded › Settings › Memory. Every Clips Funded agent
 gets the newest 50 after its skills; Clip Factory has no access to it (its own partition, its own items).
 """
 

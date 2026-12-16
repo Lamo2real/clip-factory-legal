@@ -312,11 +312,6 @@ export function liveUrls(s: ChatState): Set<string> {
   return urls;
 }
 
-/** Lets go of every picture the chat holds (Start over, sign-out). */
-export function revokeAll(s: ChatState): void {
-  for (const url of liveUrls(s)) URL.revokeObjectURL(url);
-}
-
 /** Revokes each object URL once it leaves the chat, and all of them when the owner of the chat unmounts. */
 export function useRevokeDropped(state: ChatState): void {
   const held = useRef<Set<string>>(new Set());

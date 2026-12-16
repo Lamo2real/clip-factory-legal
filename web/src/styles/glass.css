@@ -1,8 +1,8 @@
-/* Liquid glass (ADR-45). Every surface is a see-through bottle-green tint with blur, saturation and a dimming of what
-   it sees (brightness()) and, in Chromium, a refraction filter that bends the backdrop. No drawn edges anywhere: a
-   pane shows by its blur, tint and shadow. The tint is as light as WCAG AA allows over the lightest spot each look can
-   really show, as the pane's own filter sees it: the app's own living backdrop (worked out over every blob subset,
-   lib/background.ts), the owner's own picture or colours, or a white desktop (which no web filter can dim). */
+/* Liquid glass (ADR-45, CONTRACTS §63 G14). Every surface is one fixed grey smoke over a sharp magnifier lens: no blur
+   and no colour tint, and in Chromium a refraction filter that bends the backdrop at the edge (WebKit has its own
+   path). No drawn edges anywhere: a pane shows by its smoke, the light from above and its shadow. The smoke is as light
+   as WCAG AA allows over the lightest spot each look can really show: the app's own living backdrop
+   (lib/background.ts), the owner's own picture or colours, or a white desktop (which no web filter can dim). */
 
 .backdrop {
   position: fixed;
@@ -295,12 +295,6 @@ html[data-strength="frosted"] .backdrop__frost {
   animation-play-state: paused;
 }
 
-.glass-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
 
 /* The logic of light (ADR-87, docs/CONTRACTS.md §22.7): one key light above. A pane is bottle green with a soft bone
    light that is brightest at its top and gone by 65 % of its height, a catch light at the top centre (inside the top
@@ -333,8 +327,8 @@ html[data-strength="frosted"] .backdrop__frost {
   background: var(--glass-light), var(--bar-shade), var(--glass-tint);
 }
 /* The lead panel (the hero, the sign-in card, Library's learnings, the week's quote): the brightest pane on the page,
-   a whole step of light over a plain panel (LEAD_LIGHT over the same green, LEAD_EXTRA_VEIL 0). */
-.glass--green {
+   a whole step of light over a plain panel (LEAD_LIGHT over the same grey smoke, LEAD_EXTRA_VEIL 0). */
+.glass--lead {
   --glass-tint: var(--glass-tint-lead);
   --glass-light: var(--glass-light-lead);
   border-color: transparent;
@@ -410,7 +404,7 @@ html:is(.see-through, [data-backdrop="picture"]) {
    shadow stay, so a panel still reads as a pane of glass. :where() keeps this rule as light as `.glass` itself, so a
    surface with a denser tint of its own (toasts, sheets, the Ask panel, the update bar) keeps it, and the lead panel
    keeps its own step. */
-:where(html.see-through) :is(.glass, .glass--clear):where(:not(.glass--green)) {
+:where(html.see-through) :is(.glass, .glass--clear):where(:not(.glass--lead)) {
   --glass-tint: var(--glass-tint-panel);
 }
 /* Two small surfaces whose words start inside their top light, as a plate's do, carry the plate's tint in every look
@@ -692,7 +686,7 @@ html.see-through body *::after {
 @supports not ((backdrop-filter: saturate(1)) or (-webkit-backdrop-filter: saturate(1))) {
   .glass,
   .glass--clear,
-  .glass--green {
+  .glass--lead {
     --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / 0.92), rgb(var(--smoke-rgb) / 0.92));
   }
 }
@@ -715,7 +709,7 @@ html.see-through body *::after {
   }
   .glass,
   .glass--clear,
-  .glass--green,
+  .glass--lead,
   :where(html.see-through) :is(.glass, .glass--clear) {
     --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))), rgb(var(--smoke-rgb) / min(1, var(--panel-veil) + var(--light-pay))));
   }

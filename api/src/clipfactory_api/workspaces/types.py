@@ -1,4 +1,4 @@
-"""The workspace registry, keys and names shared by every Lamo Stories module (docs/CONTRACTS.md §45.2-§45.4, §45.13).
+"""The workspace registry, keys and names shared by every Clips Funded module (docs/CONTRACTS.md §45.2-§45.4, §45.13).
 
 Pure: no AWS clients, no I/O. Builders A (core) and B (social and publishing) both import from here; neither changes
 a key format without changing CONTRACTS §45 first.
@@ -11,10 +11,10 @@ from dataclasses import dataclass
 from typing import Final
 
 CLIPS: Final = "clips"  # the built-in workspace id and type: today's app, never written as an item
-STORIES: Final = "stories"  # the workspace type of Lamo Stories; also the id of the first Lamo Stories workspace
+STORIES: Final = "stories"  # the workspace type of Clips Funded; also the id of the first Clips Funded workspace
 FIRST_STORIES_ID: Final = "stories"
 FIRST_STORIES_NAME: Final = "Clips Funded"
-# The first workspace's earlier default names: "Lamo Stories" until 22 Nov 2026, then "Clip Factory Stories", "Clip
+# The first workspace's earlier default names: "Clips Funded" until 22 Nov 2026, then "Clip Factory Stories", "Clip
 # Stories" and "Funded Clips" until 23 Nov 2026.
 # A stored workspace still named one of them is shown with today's name (``shown_workspace_name``); the stored item
 # itself is never rewritten.
@@ -60,7 +60,7 @@ PROVIDER_SK: Final = "PROVIDER#"  # PROVIDER#{kind}#{providerId}: written only b
 # The second request (§45.3, §45.24-§45.31).
 AGENT_SK: Final = "AGENT#"
 SKILL_SK: Final = (
-    "SKILL#"  # a Lamo Stories skill, in the workspace partition (Clip Factory's skills are USER#{u}/SKILL#)
+    "SKILL#"  # a Clips Funded skill, in the workspace partition (Clip Factory's skills are USER#{u}/SKILL#)
 )
 TASK_SK: Final = "TASK#"
 CONV_SK: Final = "CONV#"
@@ -77,7 +77,7 @@ CHECKLOCK_SK: Final = "CHECKLOCK#"  # CHECKLOCK#{providerId}: the one "Try it" r
 # §45.37 G2: a picture, video or sound model the owner added (MAKERDEF#{key}) and its access check (MAKERSTATUS#{key}).
 MAKERDEF_SK: Final = "MAKERDEF#"
 MAKERSTATUS_SK: Final = "MAKERSTATUS#"
-# §45.37 G6: what Lamo Stories used of Clip Factory's shared developer app, per platform and window (its own counters).
+# §45.37 G6: what Clips Funded used of Clip Factory's shared developer app, per platform and window (its own counters).
 SHAREUSE_SK: Final = "SHAREUSE#"
 # §45.44: a series, a folder of story videos with its story so far (SERIES#{seriesId}).
 SERIES_SK: Final = "SERIES#"
@@ -193,12 +193,12 @@ def social_account_id(workspace_id: str, platform: str) -> str:
 
 
 WS_SECRET_PREFIX: Final = "cf-prod/workspaces/"  # noqa: S105 (a name prefix, not a secret); never under platforms/
-SECRET_KINDS: Final = ("app", "token", "pending")  # app: Lamo Stories' own developer app keys (§45.30)
+SECRET_KINDS: Final = ("app", "token", "pending")  # app: Clips Funded's own developer app keys (§45.30)
 # A provider id (§45.31) or a keyed host id (§45.37 G4: ``anthropic``, ``openai_compatible``, ``elevenlabs``).
 PROVIDER_ID: Final = re.compile(r"^[a-z0-9][a-z0-9_-]{1,39}$")
-# Lamo Stories' OAuth state items use their own key prefix, so its roles never reach Clip Factory's OAUTH#{nonce}.
+# Clips Funded's OAuth state items use their own key prefix, so its roles never reach Clip Factory's OAUTH#{nonce}.
 WS_OAUTH_PK_PREFIX: Final = "OAUTH#ws."
-# Platforms whose shared-app choice is allowed (§45.30): Meta always uses Lamo Stories' own app.
+# Platforms whose shared-app choice is allowed (§45.30): Meta always uses Clips Funded's own app.
 SHARED_APP_PLATFORMS: Final = ("youtube", "tiktok", "x")
 
 
@@ -207,7 +207,7 @@ def oauth_pk(nonce: str) -> str:
 
 
 def rate_pk(workspace_id: str, platform: str) -> str:
-    """Lamo Stories' own rate counters, used only with its own developer app (§45.30)."""
+    """Clips Funded's own rate counters, used only with its own developer app (§45.30)."""
     if workspace_id == CLIPS or not WORKSPACE_ID.match(workspace_id):
         raise ValueError("not a Clips Funded workspace id")
     if platform not in PLATFORMS:
@@ -215,14 +215,14 @@ def rate_pk(workspace_id: str, platform: str) -> str:
     return f"RATE#WS#{workspace_id}#{platform}"
 
 
-# §45.37 G6: the one counter of what **all** of Lamo Stories (every owner, every stories workspace) used of Clip
+# §45.37 G6: the one counter of what **all** of Clips Funded (every owner, every stories workspace) used of Clip
 # Factory's shared developer app: the app's quotas are one per app, as Clip Factory's own RATE#{platform} are. Never a
 # workspace id ("~" is in no WORKSPACE_ID), never one of Clip Factory's RATE#{platform} keys.
 SHARED_APP_KEY: Final = "~shared"
 
 
 def shared_rate_pk(platform: str) -> str:
-    """``RATE#WS#~shared#{platform}``: Lamo Stories' one shared-app counter partition per platform."""
+    """``RATE#WS#~shared#{platform}``: Clips Funded's one shared-app counter partition per platform."""
     if platform not in PLATFORMS:
         raise ValueError(f"unknown platform: {platform}")
     return f"RATE#WS#{SHARED_APP_KEY}#{platform}"

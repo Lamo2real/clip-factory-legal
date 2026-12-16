@@ -37,8 +37,8 @@ export type Box = { x: number; y: number; width: number; height: number };
 
 /**
  * Whether a slide should be skipped for calm motion. Clip Factory never sets it, so its glides always follow its own
- * setting (prefersReducedMotion). Lamo Stories gives its own (docs/CONTRACTS.md §45.34: its own device preferences),
- * so Clip Factory's calm-motion choice never changes Lamo Stories' slides once Lamo Stories has its own.
+ * setting (prefersReducedMotion). Clips Funded gives its own (docs/CONTRACTS.md §45.34: its own device preferences),
+ * so Clip Factory's calm-motion choice never changes Clips Funded's slides once Clips Funded has its own.
  */
 export const GlideCalm = createContext<() => boolean>(prefersReducedMotion);
 

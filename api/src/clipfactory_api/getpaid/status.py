@@ -734,7 +734,7 @@ def _status(f: _Facts) -> Item:
             "tone": "neutral",
             "knownBy": "clipfactory",
             "known": "Clip Factory can't check",
-            "line": f"Clip Factory can't check anything for {f.name}. You can still do the steps.",
+            "line": "You can still do the steps.",
             "next": _plain_next(f),
         }
     # 9. Not started.

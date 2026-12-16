@@ -1,6 +1,6 @@
 """The checked guidance list for driving-safety stories (docs/CONTRACTS.md §45.11.5, ADR-74).
 
-``stories/config/guidance.json`` (Lamo Stories' own configuration, never Clip Factory's ``config/``) is bundled into the
+``stories/config/guidance.json`` (Clips Funded's own configuration, never Clip Factory's ``config/``) is bundled into the
 API zip as ``clipfactory_api/stories_config/guidance.json`` (``scripts/build_lambda.py`` validates it with ``parse``) and
 read through ``workspaces/config.py``; the repository copy is read in tests. Topic matching happens once, here: an idea or story of category ``driving_safety`` gets ``safetyTopicId`` from the topics'
 ``keywords`` (and the model's pick, checked against the list); with no match it ``needsGuidance`` and cannot be made.

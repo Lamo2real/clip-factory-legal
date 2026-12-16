@@ -19,12 +19,11 @@ import { CR_DISCOVER } from "../../setup/contentrewards.ts";
 import { CopyChip, Rich } from "../settings/setup/bits.tsx";
 import { BrandMark, Hints, OpenButton } from "./bits.tsx";
 import { RulesBox } from "./NextStep.tsx";
-
-const UUID = /^[0-9a-f-]{36}$/i;
+import { CAMPAIGN_ID_RE } from "../../lib/ids.ts";
 
 /** "Open on Content Rewards": the campaign's page built from its uuid (Discover when the uuid isn't one). */
 export function matchHref(campaignId: string): string {
-  return UUID.test(campaignId) ? crCampaignUrl(campaignId) : CR_DISCOVER;
+  return CAMPAIGN_ID_RE.test(campaignId) ? crCampaignUrl(campaignId) : CR_DISCOVER;
 }
 
 export const STEPS_LEAD = "On Content Rewards:";

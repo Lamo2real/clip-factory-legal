@@ -35,8 +35,12 @@ export const LOGO_SIZE_DEFAULT = 0.22;
 export const TEXT_MAX = 80;
 /** How long Undo stays after a logo is deleted. */
 export const LOGO_UNDO_MS = 6000;
-/** Review asks the clip again this often while its edit is being made. */
+/** Review asks the clip again while its edit is being made: first after this, then twice as long each time. */
 export const OVERLAY_POLL_MS = 2000;
+/** The longest wait between two asks. */
+export const OVERLAY_POLL_MAX_MS = 30_000;
+/** After this long still "working", the card stops asking and says the edit did not work. */
+export const OVERLAY_GIVE_UP_MS = 10 * 60_000;
 
 export const LOGO_REFUSE = {
   kind: "Use a PNG, JPG or WebP picture under 10 MB.",

@@ -17,10 +17,8 @@ exception (white on a vermilion fill, `--on-bone` on a bone fill, Safari's blue 
 | `--green` | `#0f372b` | Bottle green: the brand mark (logo) and the AA maths' reference; never on glass since §63 G11 (glass is `--smoke-rgb`) |
 | `--green-deep` | `#0a2820` | Deeper green: code blocks, wells under words, sheet scrims, words on a leaf fill |
 | `--green-2` | `#1b4a3b` | Raised green: cover and avatar placeholders (bone on it 8.19:1) |
-| `--green-3` | `#2a5c4a` | Mesh highlight green: backdrop blobs, placeholders (bone on it 6.27:1) |
 | `--green-leaf` | `#5fa585` | Success fills: done ticks, ring progress, the success tint, the toast timer |
 | `--bone` | `#efe7da` | Bone: the words, the selected pill, the tooltip, the control fill's lift |
-| `--bone-deep` | `#d9cdb8` | Pressed bone fills |
 | `--vermilion` | `#e8392b` | Accent dots, progress fills, the Ask mark's dot, the Glide bar and dot, the swash, the best chart line |
 | `--vermilion-deep` | `#c42a1e` | Badges and counts (white on it 5.68:1), the outer focus ring |
 | `--vermilion-light` | `#f07a6c` | Progress gradient ends, glow tops, the error toast icon |
@@ -32,9 +30,9 @@ exception (white on a vermilion fill, `--on-bone` on a bone fill, Safari's blue 
 | `--green-text` | `#e4f2da` | Words on the success tint (the apple tag, the sound number tiles) |
 | `--on-bone` | `#1c1c1c` | Words on a bone fill: the selected pill, inverted chips, the tooltip (near black, about 14:1 on solid bone) |
 
-`--smoke-rgb` (44 44 44) and `--smoke-deep-rgb` (32 32 32) are the neutral smoke every glass tint, fill, well and hover is built from (owner, 2026-11-30: no green on glass; luminance-matched to the old bottle green, so every veil keeps AA). `--green-rgb`, `--green-deep-rgb`, `--green-leaf-rgb`, `--bone-rgb` and `--vermilion-rgb` hold the same colours as
-space-separated channels so CSS can add alpha: `rgb(var(--green-rgb) / 0.3)`. `--shadow-rgb` is the base of every
-drop shadow and `--line-rgb` (bone) of the few marks that are not box edges (scrollbars, link underlines, ring
+`--smoke-rgb` (44 44 44) and `--smoke-deep-rgb` (32 32 32) are the neutral smoke every glass tint, fill, well and hover is built from (owner, 2026-11-30: no green on glass; luminance-matched to the old bottle green, so every veil keeps AA). `--green-leaf-rgb`, `--bone-rgb` and `--vermilion-rgb` hold the same colours as
+space-separated channels so CSS can add alpha: `rgb(var(--bone-rgb) / 0.3)`. `--shadow-rgb` is the base of every
+drop shadow and `--bone-rgb` of the few marks that are not box edges (scrollbars, link underlines, ring
 tracks). Shared fills: `--cta` (the CTA gradient), `--fill`, `--fill-hover`, `--fill-press` and `--fill-ghost` (a
 raised thing under words, one step brighter than what it sits on: [the logic of light](#the-logic-of-light)),
 `--tint-leaf`, `--tint-vermilion` and `--tint-amber` (tints laid over bottle green 0.35, so the colour reads and the

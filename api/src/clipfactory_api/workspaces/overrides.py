@@ -1,12 +1,12 @@
 """The owner's per-request model and effort (``ModelOverride``) and a video's own setting (``Story.ai``), checked
-against Lamo Stories' own model list (docs/CONTRACTS.md §45.6, §45.25, ADR-77).
+against Clips Funded's own model list (docs/CONTRACTS.md §45.6, §45.25, ADR-77).
 
 Checked as the body is read: the model is a key of ``stories/config/models.json``, the effort is one of the five
 levels, and when both are given the model offers that effort ("Claude Haiku 5.5 does not offer Maximum. Pick another
 level."). ``refuse_unusable`` then checks an effort given alone against the model that will really run (the task's,
 the agent's or the workspace default: §45.25 "refused, never swapped: when saved"), through the API's one resolver
 (``workspaces/ai_resolve.py``, with ``ai_config`` and ``agents``: builder A2's modules). Until those are in this build
-it checks nothing more, and Lamo Stories' agent refuses such an effort with the same sentence when it calls.
+it checks nothing more, and Clips Funded's agent refuses such an effort with the same sentence when it calls.
 Overrides are carried on the stored item (``PJOB#.configuration.override``, ``TASK#.override``) and never saved as a
 setting. Clip Factory's ``config/models.json`` is never read.
 """

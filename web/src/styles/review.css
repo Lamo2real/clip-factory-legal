@@ -80,12 +80,12 @@
 }
 .clip-film__card {
   fill: rgb(var(--bone-rgb) / 0.06);
-  stroke: var(--ink-2);
+  stroke: var(--ink);
   stroke-width: 1.5;
 }
 .clip-film__video {
   fill: rgb(var(--smoke-deep-rgb) / 0.72);
-  stroke: var(--ink-2);
+  stroke: var(--ink);
   stroke-width: 1.5;
 }
 .clip-film__play {
@@ -98,7 +98,7 @@
   stroke-linecap: round;
 }
 .clip-film__name--short {
-  stroke: var(--ink-2);
+  stroke: var(--ink);
 }
 .clip-film__post {
   fill: var(--vermilion);
@@ -107,7 +107,7 @@
 }
 .clip-film__lead {
   fill: none;
-  stroke: var(--ink-3);
+  stroke: var(--ink);
   stroke-width: 1.25;
   stroke-linecap: round;
 }
@@ -328,7 +328,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s6);
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: var(--fs-xs);
 }
 .take-edit__why {
@@ -366,7 +366,7 @@
 }
 /* "Clip 1 of 7" over the name, then the name, then the one tag row. */
 .review-card__place {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .review .review-card__head {
   gap: var(--g2);
@@ -408,7 +408,7 @@
 /* Which account each chosen place posts to: one mono caption, wrapping between places, never cut. */
 .upload-to__accounts {
   line-height: 1.5;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 /* One place and its account stay together; a very long name may still break inside itself. */
 .upload-to__account {
@@ -500,7 +500,7 @@
   gap: var(--g3);
 }
 .review-recap__line {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 @media (max-width: 767px) {
   /* 64 px tiles on phones: four sit in one row from 360 px (4 × 64 + 3 × 8 inside 16 px of padding); a fifth wraps,

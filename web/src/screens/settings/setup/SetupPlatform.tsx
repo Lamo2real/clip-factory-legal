@@ -11,7 +11,7 @@ import { PlatformMark } from "../../../components/PlatformMark.tsx";
 import { ProgressRing } from "../../../components/ProgressRing.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { Button, ErrorPanel, LinkButton, Segmented, Skeleton } from "../../../components/ui.tsx";
-import { backLabel, backLink, parseBack, type BackLink } from "../../../lib/backLink.ts";
+import { backLabel, takeBackFor, takeResultParam } from "../../../lib/backLink.ts";
 import { useCr } from "../../../lib/contentRewards.ts";
 import { useAction } from "../../../lib/motion.ts";
 import { config } from "../../../lib/config.ts";
@@ -53,35 +53,11 @@ const DONE_ID = "setup-done";
 /** The X leaf (§16.8): what X costs, from the shared constant mirroring platforms.json. */
 const xLeaf = `X charges a little for every number check. Clip Factory stops at $${X_MONTHLY_USD} a month.`;
 
-/** Reads `?result=` once and takes it out of the address, so a reload does not celebrate again. */
-function takeResult(): ConnectResult | null {
-  if (typeof location === "undefined") return null;
-  const q = new URLSearchParams(location.search);
-  const code = q.get("result");
-  if (!q.has("result")) return null;
-  q.delete("result");
-  const rest = q.toString();
-  history.replaceState(history.state, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`);
-  return isResultCode(code) ? code : "error";
-}
+/** Reads `?result=` once (a reload does not celebrate again); an unknown code reads as an error. */
+const takeResult = () => takeResultParam<ConnectResult, "error">(isResultCode, "error");
 
-/**
- * `?back=` (§39.1): the page the owner came from. It is kept for this tab while the platform's own sign-in runs, so
- * the page still knows the way back when the platform sends him here again with `?result=`.
- */
-function takeBack(platform: Platform): BackLink | null {
-  if (typeof location === "undefined") return null;
-  const key = `cf-setup-back:${platform}`;
-  const here = backLink(location.search);
-  try {
-    if (here) sessionStorage.setItem(key, here.href);
-    else if (new URLSearchParams(location.search).has("result")) return parseBack(sessionStorage.getItem(key) ?? "");
-    else sessionStorage.removeItem(key);
-  } catch {
-    /* no storage: the way back holds for this visit only */
-  }
-  return here;
-}
+/** `?back=` (§39.1), kept for this tab while the platform's own sign-in runs, so it survives `?result=`. */
+const takeBack = (platform: Platform) => takeBackFor(`cf-setup-back:${platform}`);
 
 /**
  * Disconnects waiting for their 8-second Undo, by platform. Kept outside the page, so leaving and opening the platform

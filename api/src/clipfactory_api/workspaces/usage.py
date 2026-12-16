@@ -1,7 +1,7 @@
 """Model usage and cost for Settings › AI (docs/CONTRACTS.md §45.3 ``USAGE#``, §45.5, §45.6 ``UsageSummary``, §45.25,
 §45.33).
 
-Every model call writes ``USAGE#{day}#{id}`` (written only by Lamo Stories' agent: ``kind: "model"`` with the model
+Every model call writes ``USAGE#{day}#{id}`` (written only by Clips Funded's agent: ``kind: "model"`` with the model
 key and its tokens, or ``kind: "provider"`` with images, video or render seconds). This sums them by day and model for
 up to 30 days. A cost is shown **only** when a price is known: the owner's price for that model (Settings › AI)
 beats the list price of ``stories/config/models.json``; a model with neither shows tokens only (``cost: null``). Each
@@ -141,7 +141,7 @@ def _num(value: Any) -> float | None:
     return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
 
 
-# The built-in makers (§45.34): free, on Lamo Stories' own computer; their render seconds count as ``builtin-rig``.
+# The built-in makers (§45.34): free, on Clips Funded's own computer; their render seconds count as ``builtin-rig``.
 BUILTIN: Final = ("builtin-rig", "builtin-2d", "builtin-synth")
 BUILTIN_RENDER: Final = "builtin-rig"
 UNITS: Final = ("image", "second", "character")

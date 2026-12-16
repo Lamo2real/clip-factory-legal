@@ -1,4 +1,4 @@
-"""Lamo Stories' five agents (docs/CONTRACTS.md §45.3 ``AGENT#``, §45.5, §45.6 ``Agent``, §45.26, ADR-78).
+"""Clips Funded's five agents (docs/CONTRACTS.md §45.3 ``AGENT#``, §45.5, §45.6 ``Agent``, §45.26, ADR-78).
 
 The built-ins come from ``stories/config/agents.json`` and are made in the workspace partition on first use (a
 conditional put each, so two first uses at once make one); they are never deleted. The owner edits each agent's
@@ -86,7 +86,7 @@ def _words(text: Any) -> str:
 
 def shown_instructions(stored: Any, default: Mapping[str, Any]) -> str:
     """The stored instructions, or the file's when they are an earlier default never edited (``formerInstructions``,
-    as the agent reads them, §45.36 E5), such as the one that still said Lamo Stories. Nothing stored is rewritten."""
+    as the agent reads them, §45.36 E5), such as the one that still said Clips Funded. Nothing stored is rewritten."""
     text = str(stored or "")
     former = default.get("formerInstructions")
     if isinstance(former, list) and _words(text) in {_words(f) for f in former if isinstance(f, str)}:

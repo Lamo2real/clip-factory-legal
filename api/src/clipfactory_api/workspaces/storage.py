@@ -1,11 +1,11 @@
-"""How much Lamo Stories keeps, and where (docs/CONTRACTS.md §45.5, §45.6 ``StorageSummary``, §45.29 Storage and
+"""How much Clips Funded keeps, and where (docs/CONTRACTS.md §45.5, §45.6 ``StorageSummary``, §45.29 Storage and
 production, §45.34 "Keeping and clearing files").
 
 Summed from the workspace's own items, never from an S3 listing: every file a job or an upload makes is an
 ``ASSET#`` with its ``bytes`` (§45.12), every reference video a ``REFVID#`` with its size, every skill revision a
 line on its ``SKILL#``. Only this workspace's partition is read. Storyboards and captions count under ``scenes``
 ("Scenes and storyboards"); a reference video whose file the keep setting cleared holds nothing any more. ``location``
-names Lamo Stories' own folder in Clip Factory's media storage (the bucket's Region and ``s3://{bucket}/ws/{u}/{ws}/``).
+names Clips Funded's own folder in Clip Factory's media storage (the bucket's Region and ``s3://{bucket}/ws/{u}/{ws}/``).
 """
 
 from __future__ import annotations

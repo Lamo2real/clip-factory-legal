@@ -1,10 +1,10 @@
-"""Lamo Stories' own sentences for posting problems (docs/CONTRACTS.md §45.14 "Sentences").
+"""Clips Funded's own sentences for posting problems (docs/CONTRACTS.md §45.14 "Sentences").
 
 The platform publishers and the token helpers were written for Clip Factory: their sentences send the owner to Clip
 Factory's Settings. The story flow never stores one of those. Every ``Problem.kind`` (and the few kinds only the story
-flow has) maps to a sentence here that names Lamo Stories' own Social accounts page and the account it is about.
+flow has) maps to a sentence here that names Clips Funded's own Social accounts page and the account it is about.
 The other app is always "Clip Factory", as its switcher says (round 5 E13), and an account with a name is "this
-{Platform} account ({name})", so an account that is itself named "Lamo Stories" never reads oddly.
+{Platform} account ({name})", so an account that is itself named "Clips Funded" never reads oddly.
 
 Pure: no I/O.
 """
@@ -44,7 +44,7 @@ KINDS: Final = (
     "not_started",
     "ai_label",
 )
-# The kinds the owner has to fix in Lamo Stories › Social accounts (or on the platform) before Try again can work: the
+# The kinds the owner has to fix in Clips Funded › Social accounts (or on the platform) before Try again can work: the
 # job is ``needs_attention``; every other kind is ``failed``.
 NEEDS_YOU: Final = frozenset(
     {
@@ -79,7 +79,7 @@ def this_account(platform: str, account_name: str | None, *, start: bool = False
 
 
 def _who(platform: str, account_name: str | None, *, start: bool = False) -> str:
-    """The account a sentence is about: ``this {Platform} account ({name})`` when it has a name, else Lamo Stories'
+    """The account a sentence is about: ``this {Platform} account ({name})`` when it has a name, else Clips Funded's
     own ``{Platform}``."""
     if (account_name or "").strip():
         return this_account(platform, account_name, start=start)
@@ -87,9 +87,9 @@ def _who(platform: str, account_name: str | None, *, start: bool = False) -> str
 
 
 def story_sentence(platform: str, kind: str, account_name: str | None = None, *, shared: bool = True) -> str:
-    """One plain sentence for a posting problem of a Lamo Stories publishing job. Never names Clip Factory's
+    """One plain sentence for a posting problem of a Clips Funded publishing job. Never names Clip Factory's
     Settings. ``shared``: the platform uses Clip Factory's developer app, so its limits are shared with Clip Factory
-    (§45.30); with Lamo Stories' own app they are its own."""
+    (§45.30); with Clips Funded's own app they are its own."""
     name = label(platform)
     who = _who(platform, account_name)
     who_start = _who(platform, account_name, start=True)
