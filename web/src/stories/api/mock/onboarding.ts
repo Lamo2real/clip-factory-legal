@@ -1,4 +1,4 @@
-// Lamo Stories mock: the onboarding part (docs/CONTRACTS.md §45.29, §45.33, §45.34, §45.16.8). Eleven steps, every
+// Clips Funded mock: the onboarding part (docs/CONTRACTS.md §45.29, §45.33, §45.34, §45.16.8). Eleven steps, every
 // one skippable; the done-states come from real state where they can (§45.34: step 1 once Check models ran or the
 // owner said the models look right, 2 once he picked the default model, 3 the default effort, each stamped by PUT
 // …/ai `picked`; 4 a video provider picked; 6 to 10 that platform connected, never an account that is Lamo Clips'
@@ -56,7 +56,7 @@ export function seed(store: MockStore): void {
   store.onboarding = { stepsDone: ["agents"], skipped: [], finishedAt: null, providersPickedAt: null };
 }
 
-/** A platform step is done only once Lamo Stories' own account there is connected (§45.34): Lamo Clips' own on hold is not. */
+/** A platform step is done only once Clips Funded's own account there is connected (§45.34): Lamo Clips' own on hold is not. */
 const COUNTS_CONNECTED: SocialAccount["connectionStatus"][] = ["connected"];
 
 /**
@@ -67,7 +67,7 @@ export function sameAsClipsLine(_step: OnboardStep): string {
   return "This is Clip Factory's own account. Clips Funded needs its own separate account: sign in with a different one.";
 }
 
-/** The platform's Lamo Stories account in this workspace when it is Lamo Clips' own (stored so, or found later, D11). */
+/** The platform's Clips Funded account in this workspace when it is Lamo Clips' own (stored so, or found later, D11). */
 function clipsOwn(store: MockStore, ws: string, step: OnboardStep): boolean {
   return store.social.some((a) => a.workspaceId === ws && a.platform === step && sameAsClips(a));
 }

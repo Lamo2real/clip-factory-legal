@@ -1,7 +1,7 @@
 // Settings › Video › Use and costs, last 30 days (docs/CONTRACTS.md §45.34 "Provider usage and cost", §45.29 Video
 // "usage (render minutes per day, provider cost where known)", request 2 §6E "Usage and costs"): the render minutes of
 // each day (a bar a day, with the list under it), and each maker's use in its own units (pictures, seconds) with its
-// cost: worked out from the owner's price, "Free: it runs on Lamo Stories' own computer" for the built-in animator,
+// cost: worked out from the owner's price, "Free: it runs on Clips Funded's own computer" for the built-in animator,
 // or "No price yet: add one", which opens that maker's price form. Makers are named, never shown by their ids.
 import { useState } from "react";
 import type { ProviderStatus, ProviderUsage, UsageSummary } from "../api/types.ts";

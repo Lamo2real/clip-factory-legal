@@ -1,4 +1,4 @@
-// Lamo Stories engine: how characters move. Every ActionId is a pose over time; movement styles change the timing
+// Clips Funded engine: how characters move. Every ActionId is a pose over time; movement styles change the timing
 // curves (bouncy overshoots, calm eases, clumsy wobbles, zippy is quick, heavy settles slowly). Beats layer: each
 // active beat is blended over the pose under it, so a walk and a wave can play at once.
 

@@ -1,6 +1,6 @@
-// The ways out of a failure whose sentence names a Lamo Stories setting (docs/CONTRACTS.md §45.25, §45.26): a model
-// that is refused stops with "… Pick another model in Lamo Stories › Settings › AI, or try again." and a switched-off
-// agent with "… Switch it on in Lamo Stories › Settings › Agents.", each with the button that does it. Used by the
+// The ways out of a failure whose sentence names a Clips Funded setting (docs/CONTRACTS.md §45.25, §45.26): a model
+// that is refused stops with "… Pick another model in Clips Funded › Settings › AI, or try again." and a switched-off
+// agent with "… Switch it on in Clips Funded › Settings › Agents.", each with the button that does it. Used by the
 // chat's failed answers and the reference page's failed analyses, so both say it the same way.
 import { A } from "../../components/ui.tsx";
 import { storiesHref } from "../routes.ts";

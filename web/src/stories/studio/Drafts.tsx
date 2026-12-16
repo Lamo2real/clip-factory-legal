@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { A } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import type { VideoDraft, VideoDraftForm } from "../api/types.ts";
 import { storiesHref } from "../routes.ts";
@@ -20,7 +20,7 @@ export const AUTOSAVE_MS = 2000;
 /** The workspace's drafts, newest change first, with Delete (a toast with Undo; the real delete when it is gone). */
 export function useDrafts(ws: string) {
   const toast = useToast();
-  const list = useLoad(async () => (await storiesApi().listVideoDrafts(ws)).items, ws);
+  const list = useStoriesLoad(async () => (await storiesApi().listVideoDrafts(ws)).items, ws);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
 
   function remove(d: VideoDraft) {

@@ -1,4 +1,4 @@
-// Lamo Stories engine: the night drive drawing style's palette, light, line and shading (CONTRACTS §45.45). A script
+// Clips Funded engine: the night drive drawing style's palette, light, line and shading (CONTRACTS §45.45). A script
 // with `art: "night_drive"` is drawn with soft thin outlines, cel shading, rim light, soft shadows and a muted night
 // palette with sodium street lights; a script without it (every older one) draws exactly as before. Pure functions
 // of the colour, the light and `F` (frame.ts), with no Date and no Math.random, so the preview and the final video

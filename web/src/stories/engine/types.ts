@@ -1,4 +1,4 @@
-// Lamo Stories animation engine: the shared types (docs/CONTRACTS.md §45.10).
+// Clips Funded animation engine: the shared types (docs/CONTRACTS.md §45.10).
 // Imported by the browser (live previews) and run by the agent with Deno (final frames), so this folder must stay
 // free of DOM, npm and network imports: relative ".ts" imports only.
 
@@ -223,7 +223,7 @@ export interface ShotCue {
   who?: CastId;
 }
 
-/** Speech bubbles hold symbols only, never words: Lamo Stories has no voice-over and no spoken lines. */
+/** Speech bubbles hold symbols only, never words: Clips Funded has no voice-over and no spoken lines. */
 export type BubbleId = "question" | "exclaim" | "idea" | "music" | "dots" | "heart" | "angry" | "sweat" | "zzz";
 
 /** Non-verbal character noises (synthesized in the character's pitch). */

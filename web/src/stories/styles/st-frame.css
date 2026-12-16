@@ -1,4 +1,4 @@
-/* Clip Factory Stories · the frame (the shell builder's file): the base of .stories-app, the rail on a computer, the
+/* Clips Funded · the frame (the shell builder's file): the base of .stories-app, the rail on a computer, the
    phone top bar, the phone glass tab bar with its sliding active highlight, and the More sheet.
    "Ember Glass" (styles/GLASS-CONTRACT.md): smoky warm glass over a warm espresso room, cream solids, an orange accent
    for shapes only. Every --st-* token is defined in glass-tokens.css; this file only uses them. Everything is scoped
@@ -71,8 +71,8 @@
   list-style: none;
 }
 .stories-app code {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 0.82rem;
+  font-family: var(--st-font-num);
+  font-size: var(--st-fs-min);
   overflow-wrap: anywhere;
 }
 

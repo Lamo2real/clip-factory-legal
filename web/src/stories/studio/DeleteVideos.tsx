@@ -11,6 +11,7 @@ import type { Story } from "../api/types.ts";
 import { SIcon } from "../settings/bits.tsx";
 import { StSheet } from "./kit.tsx";
 import { PLATFORM_LABEL, say } from "./words.ts";
+import { settleAtMost } from "./pool.ts";
 
 /** How long Undo stays on a deleted video's toast. */
 export const VIDEO_UNDO_MS = 5000;
@@ -49,6 +50,9 @@ function listOf(names: string[]): string {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+/** How many deletes run at once. */
+const DELETES_AT_ONCE = 4;
+
 /**
  * Deleting videos from a list: `ask` opens the sheet for one or many, `hidden` are the ones gone from the list (Undo
  * brings them back), `sheet` is the sheet to draw. `onGone` runs once the API answered (the list reads again). With
@@ -70,7 +74,7 @@ export function useDeleteVideos(ws: string, onGone: (allDeleted: boolean) => voi
     });
 
   async function deleteAll(list: DeletableStory[]): Promise<DeletableStory[]> {
-    const results = await Promise.allSettled(list.map((s) => storiesApi().deleteStory(ws, s.storyId)));
+    const results = await settleAtMost(list, DELETES_AT_ONCE, (s) => storiesApi().deleteStory(ws, s.storyId));
     return list.filter((_, i) => results[i]!.status === "rejected" && !isGone(results[i] as PromiseRejectedResult));
   }
 

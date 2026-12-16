@@ -16,6 +16,8 @@ export interface StepDotsProps {
   failed?: boolean;
   /** the small row form (rows and cards) */
   small?: boolean;
+  /** each step's own state, when the done steps are not simply the first ones (a setup done out of order) */
+  done?: readonly boolean[];
   className?: string;
 }
 
@@ -26,13 +28,14 @@ export function stepDotsLabel(steps: number, at: number, label: string, of?: str
   return `${lead} ${at} of ${steps}: ${label}${failed ? " (it stopped)" : ""}`;
 }
 
-export function StepDots({ steps, at, label, of, failed, small, className }: StepDotsProps) {
+export function StepDots({ steps, at, label, of, failed, small, done, className }: StepDotsProps) {
   const n = Math.max(1, Math.round(steps));
   return (
     <span className={cx("st-reel-dots", small && "st-reel-dots--sm", className)} role="img" aria-label={stepDotsLabel(n, at, label, of, failed)}>
       {Array.from({ length: n }, (_, i) => {
         const step = i + 1;
-        const state = step < at ? "done" : step === at ? (failed ? "fail" : "now") : "off";
+        const past = done ? !!done[i] : step < at;
+        const state = step === at ? (failed ? "fail" : "now") : past ? "done" : "off";
         return <i key={i} className={cx("st-reel-dot", state !== "off" && `st-reel-dot--${state}`)} data-state={state} />;
       })}
     </span>

@@ -1,4 +1,4 @@
-// Lamo Stories mock: "Write it myself", the owner's own script (docs/CONTRACTS.md
+// Clips Funded mock: "Write it myself", the owner's own script (docs/CONTRACTS.md
 // §45.46.9). Small hooks the stories part calls, so its own file changes little: the limits and the
 // kid sentences of a script (§45.46.4, as the API's own_script.py says them), the topic its words match, the
 // practice adapter that stages one scene for each script scene in the owner's order (who and where kept, the owner's

@@ -313,9 +313,6 @@ export function carMoveLabel(m: CarMove | CarTry): string {
   return m === "idle" ? "Parked" : (CAR_TRIES.find((x) => x.value === m)?.label ?? m);
 }
 
-/** The faces a car gets when its eyes go on with fewer than 3 (§45.42). */
-export const CAR_FACES_ON: Expression[] = ["neutral", "happy", "surprised"];
-
 export function newCar(): CarInput {
   return {
     kind: "car",
@@ -492,5 +489,3 @@ export function extraOpts(car: CarLook): Opt<string>[] {
   return rule.l.filter((id) => (fit as string[]).includes(id)).map((id) => ({ value: id, label: rule.label?.[id] ?? id }));
 }
 
-/** The most extras a vehicle may have. */
-export const MAX_EXTRAS = CAR_DETAIL["extras"] && "l" in CAR_DETAIL["extras"] ? CAR_DETAIL["extras"].max : 6;

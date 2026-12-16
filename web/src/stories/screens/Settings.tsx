@@ -1,9 +1,9 @@
-// Clips Funded › Settings (docs/CONTRACTS.md §45.29, §45.16.7): Clips Funded' own setup, apart from Clip Factory's
+// Clips Funded › Settings (docs/CONTRACTS.md §45.29, §45.16.7): Clips Funded's own setup, apart from Clip Factory's
 // (which stays in Clip Factory's Settings, unchanged). One page per section, `/stories/settings/{section}`: AI (models,
 // effort, each agent and task, Check models, usage and cost, prices, providers and keys), Agents, Skills, Memory,
 // Video, Storage and production, and Look (what is behind the glass on this device: See-through, Picture or Colours,
 // like Clip Factory's three); Social accounts is the Connections page. The sections live in web/src/stories/settings/
-// (builder F2).
+//.
 import "../styles/settings.css";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Glide } from "../../components/Glide.tsx";

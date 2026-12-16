@@ -1,7 +1,7 @@
-// Lamo Stories › Ideas (docs/CONTRACTS.md §45.7, §45.16.5; spec §5.B). A board of idea cards (saved and used), New idea
+// Clips Funded › Ideas (docs/CONTRACTS.md §45.7, §45.16.5; spec §5.B). A board of idea cards (saved and used), New idea
 // (typed by hand), Ask for ideas (a topic and a kind: drafts the owner saves one by one), and on each card Make it a
 // full idea (the whole concept), More like this (more drafts), Make the video and Delete (with Undo). Ask for ideas,
-// Make it a full idea and More like this are tasks of Lamo Stories' creative director: each one is read every second
+// Make it a full idea and More like this are tasks of Clips Funded's creative director: each one is read every second
 // with a line that names the model and the effort, ends with the drafts or a plain sentence and Try again, and has its
 // own small "Model and effort for this one" menu (never saved). A driving-safety idea shows the checked advice it is
 // based on, or "Needs checked advice" and then cannot become a video. Edit (§45.34) changes a saved idea's title, line
@@ -13,7 +13,7 @@ import "../styles/studio.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "../../components/Toasts.tsx";
 import { DRAW_TOKENS, staggerStyle, useDrawIn } from "../../lib/drawIn.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { navigate, setLeaveGuard } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
 import type { AiTask, GuidanceTopic, Idea, IdeaCategory, IdeaInput, ModelOverride, Series, StoriesConfig, VideoConcept } from "../api/types.ts";
@@ -112,11 +112,6 @@ export function offeredOf(task: AiTask): Offered[] {
     });
 }
 
-/** The drafts a finished task carries (result.drafts), kept to the fields an idea has. */
-export function draftsOf(task: AiTask): IdeaInput[] {
-  return offeredOf(task).map((o) => o.input);
-}
-
 /** What New idea holds while it is typed (kept here, so switching to Ask for ideas and back keeps it). */
 export interface NewDraft {
   title: string;
@@ -152,7 +147,7 @@ export function seriesOn(filter: string, list: Series[] | null): Series | null {
 
 export function IdeasScreen({ ws, page }: StoriesScreenProps) {
   const toast = useToast();
-  const ideas = useLoad(() => storiesApi().listIdeas(ws, "all"), ws, "st-ideas");
+  const ideas = useStoriesLoad(() => storiesApi().listIdeas(ws, "all"), ws, "st-ideas");
   const seriesFilter = page.name === "ideas" ? filterOf(page) : "all";
   const { list: seriesList } = useSeriesList(ws);
   const inSeries = seriesOn(seriesFilter, seriesList);
@@ -386,7 +381,16 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
                 <h3 className="st-s-draft__title">{d.input.title}</h3>
                 <p className="st-s-draft__line">{d.input.logline}</p>
                 <button type="button" className={`st-btn${d.saved ? "" : " st-btn--main"}`} aria-disabled={d.saved || d.saving || undefined} onClick={() => void saveDraft(k)}>
-                  {d.saved ? "✓ Saved" : d.saving ? "Saving…" : "Save"}
+                  {d.saved ? (
+                    <>
+                      <StIcon name="check" size={16} />
+                      Saved
+                    </>
+                  ) : d.saving ? (
+                    "Saving…"
+                  ) : (
+                    "Save"
+                  )}
                 </button>
               </li>
             ))}

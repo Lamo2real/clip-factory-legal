@@ -1,4 +1,4 @@
-/* Clip Factory Stories · the shared figures (stories/glass/*.tsx), first versions. Every name here is in
+/* Clips Funded · the shared figures (stories/glass/*.tsx), first versions. Every name here is in
    styles/GLASS-CONTRACT.md. Screens place and size them; they do not restyle their inside (add a modifier here if a
    screen needs another look). The owner's rules: no cursor, hover on every control, light never a border, radii
    from --st-r-* only, targets 44 px (48 on phones), nothing under the text floor, no animated filter. */

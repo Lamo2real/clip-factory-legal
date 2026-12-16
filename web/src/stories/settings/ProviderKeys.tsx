@@ -3,7 +3,7 @@
 // it is ProviderStatus.key (saved or not, its last four, when) and the provider's own line ("Key saved · ends 4f2a.").
 // "Remove the saved key" shows only while a key is saved, and asks "Are you sure?" first (like Social accounts). ProviderStatus.key is present only for a provider that takes
 // a key; for an API that does not send it yet, the contract's provider tables say which need none (§45.11.6, §45.31:
-// the built-in makers, Claude, Stability AI, Luma AI, Amazon Polly and the ended Nova makers use Lamo Stories' own AWS
+// the built-in makers, Claude, Stability AI, Luma AI, Amazon Polly and the ended Nova makers use Clips Funded's own AWS
 // access). Since §45.37 G4 the keyed hosts take one: the Anthropic API, an OpenAI-compatible API and ElevenLabs.
 import { useState } from "react";
 import { friendlyMessage } from "../api/errors.ts";
@@ -12,7 +12,7 @@ import { storiesApi } from "../api/client.ts";
 import type { ProviderStatus } from "../api/types.ts";
 import { Btn, cheer, Chip, Note, PROVIDER_STATE, SIcon, useOnThisPage, whenText } from "./bits.tsx";
 
-/** The providers that use Lamo Stories' own AWS access, so a key is never asked for (§45.11.6, §45.31). */
+/** The providers that use Clips Funded's own AWS access, so a key is never asked for (§45.11.6, §45.31). */
 export const NO_KEY: ReadonlySet<string> = new Set([
   "bedrock-claude",
   "builtin-rig",
@@ -20,7 +20,7 @@ export const NO_KEY: ReadonlySet<string> = new Set([
   "builtin-2d",
   "nova-reel",
   "builtin-synth",
-  // §45.37: Stability AI and Luma AI on Amazon Bedrock and Amazon Polly use Lamo Stories' own AWS access; the owner's
+  // §45.37: Stability AI and Luma AI on Amazon Bedrock and Amazon Polly use Clips Funded's own AWS access; the owner's
   // own makers use the key of the host each model runs on (anthropic, openai_compatible, elevenlabs), never their own.
   "stability",
   "luma-ray",

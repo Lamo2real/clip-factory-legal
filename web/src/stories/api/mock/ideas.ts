@@ -1,10 +1,10 @@
-// Lamo Stories mock: the ideas part and the AI tasks (docs/CONTRACTS.md §45.7, §45.25, §45.16.8). Builder G.
+// Clips Funded mock: the ideas part and the AI tasks (docs/CONTRACTS.md §45.7, §45.25, §45.16.8). Builder G.
 // Manual ideas, and "Ask for ideas", "Make it a full idea" and "More like this" as AI tasks of the creative director:
 // each answers 202 with a task at once, then GET …/tasks/{id} walks it queued → running → done (about 2.5 s; knob
 // taskSeconds) with the drafts or the concept, or failed with its plain sentence (knob taskFail: the next task fails;
 // knob deniedModels: model keys Bedrock "refuses", which fail the task with the no-substitution sentence). The model
 // and effort of every task follow the same levels as the API (a per-request override, the task's, the agent's, the
-// workspace default; Lamo Stories' own stories/config/models.json), merged separately. Topic matching runs here once,
+// workspace default; Clips Funded's own stories/config/models.json), merged separately. Topic matching runs here once,
 // like the API: a driving-safety idea gets the checked guidance topic its words match (stories/config/guidance.json,
 // §45.11.5), else needsGuidance and it cannot be made into a video.
 import guidanceFile from "../../../../../stories/config/guidance.json";
@@ -121,7 +121,7 @@ interface ListedModel {
 const MODELS = (modelsFile as unknown as { models: ListedModel[] }).models;
 
 /**
- * The models a call may use: Lamo Stories' file, and with the store also the practice app's own list as GET …/ai shows
+ * The models a call may use: Clips Funded's file, and with the store also the practice app's own list as GET …/ai shows
  * it (its bundled Amazon Nova Pro and the models the owner added), so picking any listed model works as in the app.
  */
 function knownModels(store?: MockStore): ListedModel[] {

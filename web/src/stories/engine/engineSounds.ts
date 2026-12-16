@@ -1,4 +1,4 @@
-// Lamo Stories engine: the engine sounds of the vehicles (CONTRACTS §45.54). The table below is engineSounds.json
+// Clips Funded engine: the engine sounds of the vehicles (CONTRACTS §45.54). The table below is engineSounds.json
 // (the one source; the agent's Python mixer reads that file) written out as TypeScript, because the engine folder
 // imports only ./*.ts files (Deno runs it as is). web/test/storiesEngineSounds.test.ts checks the two are the same;
 // after changing the JSON, write this table again (that test prints how). engineSynth.ts turns an entry into sound.

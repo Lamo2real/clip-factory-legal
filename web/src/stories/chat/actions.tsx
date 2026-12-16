@@ -1,10 +1,10 @@
 // The creative director's buttons (docs/CONTRACTS.md §45.27, ADR-78): what it cannot do itself (make a video,
 // remake a scene, look at a reference video, save a character or an idea, open a page) comes back as a button, and
-// nothing happens until the owner taps it. Each tap calls the normal Lamo Stories route, exactly as the owner's own
+// nothing happens until the owner taps it. Each tap calls the normal Clips Funded route, exactly as the owner's own
 // tap on that page would; "Make the video" only opens Production › New filled in (the video is made when the owner
 // taps Make the video there). A button whose details do not make sense says so instead of guessing.
 //
-// The payloads (what Lamo Stories' agent puts in `actions[].payload`, stories/agent/…/chat/tools.py):
+// The payloads (what Clips Funded's agent puts in `actions[].payload`, stories/agent/…/chat/tools.py):
 //   make_video        { story: StoryInput } (the agent's shape), or the same keys at the top level:
 //                     { ideaId?, brief?: { title, logline, category }, characterIds?, durationSec?, referenceIds? }
 //   remake_scene      { storyId, sceneIds: string[] (may be empty), note? }: a note, scene ids or both
@@ -23,7 +23,7 @@
 import "../styles/studio.css";
 import { useState, type MouseEvent } from "react";
 import { navigate } from "../../lib/router.ts";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { A } from "../../components/ui.tsx";
 import { storiesApi } from "../api/client.ts";
 import { storiesGoLater } from "../pane.tsx";
@@ -268,7 +268,7 @@ export function ActionCard({
   ws: string;
   action: ChatAction;
   id: string;
-  /** Lamo Stories' models and tasks (the model menu on "Remake these scenes" and "Analyze this reference video") */
+  /** Clips Funded's models and tasks (the model menu on "Remake these scenes" and "Analyze this reference video") */
   info?: AiInfo;
   /** the "just this message" choice the message was sent with: the menu starts from it */
   once?: ModelOverride | null;
@@ -281,7 +281,7 @@ export function ActionCard({
   const task = plan.kind === "call" ? taskOf(action) : null;
   // undefined until the owner changes the menu: the card starts from the message's choice.
   const [chosen, setPick] = useState<ModelOverride | null | undefined>(undefined);
-  const own = useLoad(() => (task ? ownSetting(ws, action).catch(() => null) : Promise.resolve(null)), `${ws}|${id}|${task ?? ""}`);
+  const own = useStoriesLoad(() => (task ? ownSetting(ws, action).catch(() => null) : Promise.resolve(null)), `${ws}|${id}|${task ?? ""}`);
   const usual: Usual | null = task ? { ...storyUsual(info, { ai: own.data ?? { model: null, effort: null } }, task), ...(own.data ? {} : { modelKept: true }) } : null;
   // Worked out at each render, so a model found unusable after the card opened (the models are read later) is left out too.
   const pick = chosen !== undefined ? chosen : usual ? startPick(info, usual, once) : (cleanPick(once) ?? null);
@@ -303,7 +303,7 @@ export function ActionCard({
       done.set(id, result);
       setState({ kind: "done", ...result });
       cheer(at);
-      // After the wait: never while Clip Factory is on screen (it happens once Lamo Stories is back, §45.35 D17).
+      // After the wait: never while Clip Factory is on screen (it happens once Clips Funded is back, §45.35 D17).
       if (result.go) storiesGoLater(result.href);
     } catch (err) {
       setState({ kind: "failed", text: sentence(err) });

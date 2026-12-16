@@ -8,6 +8,7 @@ import type { Story, StoryScript } from "../api/types.ts";
 import { StoryPreview } from "../preview/StoryPreview.tsx";
 import { arrive, useArrival } from "./arrive.ts";
 import { seconds } from "./words.ts";
+import { StIcon } from "../ui.tsx";
 
 /** The words that show during one scene: its own scene words and every caption that starts inside it. */
 /** The thumbnail's shape: tall (9:16, the caption sits clear of the corner), square or wide. */
@@ -79,7 +80,7 @@ export function Filmstrip({
                 <span className="st-s-film__blank" style={{ width, height: (width * 16) / 9 }} aria-hidden="true" />
               )}
               <span className="st-s-film__play" aria-hidden="true">
-                {playing === sc.sceneId ? "❚❚" : "▶"}
+                <StIcon name={playing === sc.sceneId ? "pause" : "play"} size={14} />
               </span>
             </button>
             <span className="st-s-film__text">

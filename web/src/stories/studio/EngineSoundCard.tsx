@@ -37,6 +37,7 @@ import {
 import { celebrate, Chip, HearButton, Notice, Pick, Slider, StSheet, type HearProp } from "./kit.tsx";
 import { say } from "./words.ts";
 import "../styles/sd-engine.css";
+import { StIcon } from "../ui.tsx";
 
 /** How many "Rev like" presets show before "More presets". */
 const FIRST_PRESETS = 8;
@@ -355,7 +356,13 @@ function EngineList({
                     <span className="st-eng-row__line">{readyLine(s)}</span>
                   </span>
                   <button type="button" className={`st-btn${on ? "" : " st-eng-row__pick"}`} aria-pressed={on} onClick={() => onPick(spec)}>
-                    {on ? "Picked ✓" : "Pick"}
+                    {on ? (
+                      <>
+                        Picked <StIcon name="check" size={16} />
+                      </>
+                    ) : (
+                      "Pick"
+                    )}
                   </button>
                 </li>
               );
@@ -380,7 +387,13 @@ function EngineList({
                   <span className="st-eng-row__line">{r ? usingLine(r.name) : s.line}</span>
                 </span>
                 <button type="button" className="st-btn" aria-pressed={on} onClick={() => onPick(on ? engine! : spec)}>
-                  {on ? "Picked ✓" : "Pick"}
+                  {on ? (
+                    <>
+                      Picked <StIcon name="check" size={16} />
+                    </>
+                  ) : (
+                    "Pick"
+                  )}
                 </button>
               </li>
             );

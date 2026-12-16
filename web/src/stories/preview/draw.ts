@@ -1,5 +1,5 @@
 // Draws the engine's output on a 2D canvas (docs/CONTRACTS.md §45.10): the browser half of "one engine, two places".
-// Lamo Stories' agent's numpy rasterizer (stories/agent/src/lamostories_agent/raster.py) follows the same rules,
+// Clips Funded's agent's numpy rasterizer (stories/agent/src/lamostories_agent/raster.py) follows the same rules,
 // written down in engine/README.md: painter's order, source-over blending, round caps and joins, non-zero fill, output
 // pixels of the script's own size (any of the six, CONTRACTS §45.34); `scale` is canvas pixels per output pixel. A
 // `glow` is a radial gradient in the ellipse's own frame, so its alpha fades along the same stops as raster.py's.

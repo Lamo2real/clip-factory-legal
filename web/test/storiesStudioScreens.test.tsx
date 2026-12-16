@@ -473,7 +473,7 @@ describe("Characters", () => {
     expect(document.querySelector(".st-s-editor__now")?.textContent).toContain("Jump");
     await click(control("Next: Sounds"), 50);
     // The Whoa chip itself, not its "Play Whoa" button beside it (§45.41).
-    await click(control(/^[+✓]\s*Whoa$/), 50);
+    await click(control(/^\s*Whoa$/), 50);
     await click(control("Next: Name and personality"), 50);
     await click(control("Save character"), 50);
     expect(text()).toContain("Give your character a name.");
@@ -665,7 +665,8 @@ describe("Production", () => {
     await show(<ProductionScreen {...page({ name: "production_new", ideaId: I.sandwich })} />);
     const tile = (name: string) => Array.from(document.querySelectorAll<HTMLElement>(".st-s-reftile")).find((t) => t.textContent?.includes(name))!;
     expect(tile("Snow day sketch").getAttribute("aria-disabled")).toBe("true");
-    expect(tile("Snow day sketch").textContent).toContain("Not studied yet");
+    // The same words as References (REF_STATUS): one verb, Analyze, across the app.
+    expect(tile("Snow day sketch").textContent).toContain("Ready to analyze");
     await click(tile("Snow day sketch"), 50);
     await click(tile("The banana slip"), 50);
     expect(tile("The banana slip").getAttribute("aria-pressed")).toBe("true");

@@ -1,4 +1,4 @@
-// Lamo Stories mock: the chat part (docs/CONTRACTS.md §45.16.8, §45.27). Conversations and their messages live in
+// Clips Funded mock: the chat part (docs/CONTRACTS.md §45.16.8, §45.27). Conversations and their messages live in
 // the shared store; a pretend creative director "streams" its answer a few words at a time (the real one runs in Lamo
 // Stories' own agent and writes into the message as it streams) and ends with one button the owner may tap. The
 // model and effort of every message follow the same rules as the API (§45.25: request > conversation > task >
@@ -48,7 +48,7 @@ interface FileModel {
 
 export const MODELS = (modelsFile.models as FileModel[]).map((m) => ({ key: m.key, label: m.label, efforts: m.efforts as Effort[], vision: m.vision }));
 
-/** Where Lamo Stories' own agent runs (Stockholm): a bundled model is called there, through its inference profile. */
+/** Where Clips Funded's own agent runs (Stockholm): a bundled model is called there, through its inference profile. */
 export const AGENT_REGION = "eu-north-1";
 
 /**
@@ -151,7 +151,7 @@ export function newId(now = Date.now()): string {
 
 const iso = (ms = Date.now()) => new Date(ms).toISOString();
 
-/** The workspace must be a Lamo Stories one (the API's 404 / 409). Before the workspace part seeds, only "stories". */
+/** The workspace must be a Clips Funded one (the API's 404 / 409). Before the workspace part seeds, only "stories". */
 export function checkWs(store: MockStore, ws: string): void {
   const found = store.workspaces.find((w) => w.workspaceId === ws);
   if (store.workspaces.length ? !found : ws !== "stories") throw new ApiError(404, "not_found", "We could not find that workspace.");

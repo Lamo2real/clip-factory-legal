@@ -74,11 +74,6 @@ export function usingLine(name: string): string {
   return `Using your file: “${name}”`;
 }
 
-/** "Go back to the built-in V8 muscle? Your file stays in Your sounds." */
-export function backLine(label: string): string {
-  return `Go back to the built-in ${label}? Your file stays in Your sounds.`;
-}
-
 /** The family filter of the engine list. */
 export const FAMILIES: PickOption<EngineFamily | "all">[] = [
   { value: "all", label: "All" },
@@ -393,9 +388,6 @@ export function ownRef(s: OwnEngineSound | undefined): OwnSoundRef | null {
 export function recordedLine(s: Pick<OwnEngineSound, "recordedRpm">): string {
   return `Recorded at ${rpmWords(s.recordedRpm)}`;
 }
-
-/** The choices for "Sounds most like": every built-in engine. */
-export const LIKE_OPTIONS: PickOption<EngineSoundId>[] = ENGINE_SOUNDS.map((s) => ({ value: s.id, label: s.label }));
 
 /** The name of the built-in sound a deleted own sound falls back to ("V8 muscle"). */
 export function likeName(id: EngineSoundId): string {

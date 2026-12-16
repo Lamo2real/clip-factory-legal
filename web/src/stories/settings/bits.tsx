@@ -1,5 +1,5 @@
 // Clips Funded › Settings building blocks (docs/CONTRACTS.md §45.16.2, §45.29), styled by
-// web/src/stories/styles/settings.css with Clips Funded' own tokens: a card per setting, a pick-one bar on <Glide>
+// web/src/stories/styles/settings.css with Clips Funded's own tokens: a card per setting, a pick-one bar on <Glide>
 // (the owner's sliding highlight), a switch, a plain select, notes and chips, the star burst for a success, and the
 // words and number formats the sections share. Builder F2 owns this folder. Click and deny sounds come from the app's
 // global click handler (web/src/lib/sound.ts): a control that cannot be used is aria-disabled (it plays the deny
@@ -9,11 +9,12 @@ import { createPortal } from "react-dom";
 import { Glide } from "../../components/Glide.tsx";
 import { IconTile } from "../glass/reel/index.ts";
 import { useDrawIn } from "../../lib/drawIn.tsx";
-import { storiesBehind, storiesReduceMotion, storiesSound } from "../prefs.ts";
+import { storiesReduceMotion, storiesSound } from "../prefs.ts";
 import type { Effort, ModelInfo, ProviderStatus } from "../api/types.ts";
 import { EFFORT_LABEL, HOST_LABEL, MODEL_STATUS_WORDS, hostIdOf } from "../api/types.ts";
+import { starBurst } from "../starBurst.ts";
 
-// ---------- Icons: Clips Funded' chunky round strokes (no generic AI sparkle anywhere) ----------
+// ---------- Icons: Clips Funded's chunky round strokes (no generic AI sparkle anywhere) ----------
 
 const PATHS = {
   chip: "M8 4.5h8A3.5 3.5 0 0 1 19.5 8v8a3.5 3.5 0 0 1-3.5 3.5H8A3.5 3.5 0 0 1 4.5 16V8A3.5 3.5 0 0 1 8 4.5zM9.5 9.5h5v5h-5zM9 2v2.5M15 2v2.5M9 19.5V22M15 19.5V22M2 9h2.5M2 15h2.5M19.5 9H22M19.5 15H22",
@@ -385,60 +386,11 @@ export function Progress({ value, label }: { value: number | null; label: string
 
 // ---------- A success: a burst of stars and the cheer ----------
 
-/** The warm palette's (glass-tokens.css): the orange accent, amber, coral, mint, sky and cream. */
-const STAR_COLOURS = ["#FF8A3D", "#FFB766", "#FF7F6A", "#6FD9A4", "#7CC6E6", "#FFF3E4"];
-
 /** A short star burst from the element that was tapped (or the middle of the page), with the success cheer. */
 export function cheer(from?: Element | null): void {
   storiesSound("success");
-  if (storiesBehind() || storiesReduceMotion() || typeof document === "undefined") return;
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext?.("2d");
-  if (!ctx) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  canvas.className = "confetti st-stg-burst";
-  canvas.setAttribute("aria-hidden", "true");
-  document.body.appendChild(canvas);
-  ctx.scale(dpr, dpr);
   const r = from?.getBoundingClientRect();
-  const ox = r ? r.left + r.width / 2 : W / 2;
-  const oy = r ? r.top + r.height / 2 : H / 3;
-  const stars = Array.from({ length: 36 }, (_, i) => {
-    const a = (i / 36) * Math.PI * 2 + Math.random() * 0.3;
-    const v = 3 + Math.random() * 5;
-    return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, r: 4 + Math.random() * 4, spin: Math.random() * Math.PI, color: STAR_COLOURS[i % STAR_COLOURS.length]! };
-  });
-  const start = performance.now();
-  const LIFE = 1200;
-  const tick = (now: number) => {
-    const t = now - start;
-    ctx.clearRect(0, 0, W, H);
-    // Worked out from the time alone (the closed form of the 60 Hz steps it was tuned at), so the burst is the same on
-    // a 120 Hz screen and never slows down when a frame is dropped.
-    const n = Math.max(0, t / (1000 / 60));
-    for (const s of stars) {
-      const x = s.x + (s.vx * 0.985 * (1 - 0.985 ** n)) / (1 - 0.985);
-      const y = s.y + s.vy * n + (0.15 * n * (n + 1)) / 2;
-      const spin = s.spin + 0.08 * n;
-      ctx.globalAlpha = Math.max(0, 1 - t / LIFE);
-      ctx.fillStyle = s.color;
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) {
-        const rad = k % 2 === 0 ? s.r : s.r * 0.45;
-        const ang = spin + (k * Math.PI) / 5;
-        ctx.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-    if (t < LIFE) requestAnimationFrame(tick);
-    else canvas.remove();
-  };
-  requestAnimationFrame(tick);
+  starBurst(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined, 36, "confetti st-stg-burst");
 }
 
 // ---------- Empty states: a little character, never a blank box ----------
@@ -565,8 +517,8 @@ export function onThisPage(text: string, page: SettingsPageName | null, from: st
   const names = Object.keys(named).map(escape).join("|");
   // Only a part's own name is taken after the page, never the rest of the sentence ("› Picture maker to use it").
   const part = names ? `(?:\\s*›\\s*(${names})(?![A-Za-z]))?` : "()";
-  // The app's name before Settings is today's "Clips Funded", or "Funded Clips", "Clip Stories", "Clip Factory Stories"
-  // or "Lamo Stories" in a sentence saved before a rename (22 and 23 Nov 2026).
+  // The app's name before Settings is today's "Clips Funded", or "Clips Funded", "Clips Funded", "Clips Funded"
+  // or "Clips Funded" in a sentence saved before a rename (22 and 23 Nov 2026).
   const re = new RegExp(`(\\bits row)?\\s+(?:in|on)\\s+(?:(?:(?:Clip(?: Factory)?|Lamo) Stories|Funded Clips|Clips Funded)\\s*›\\s*)?Settings\\s*›\\s*${PAGE_WORDS[page]}(?![A-Za-z])${part}`, "g");
   const order = CARDS[page] ?? [];
   const place = (card: string | null) => (card === ITS_ROW ? order.indexOf("Add a model") : card ? order.indexOf(card) : -1);

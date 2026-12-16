@@ -11,7 +11,7 @@
   padding: var(--s2);
   /* Below the phone's status bar (the stage runs under it): a tall sheet's head never lies under the clock. */
   padding-top: calc(var(--top-safe, 0px) + var(--s2));
-  background: rgb(32 32 32 / 0.55); /* neutral, as Clip Factory's sheet scrim (§63 G14: no brown) */
+  background: var(--st-scrim);
   /* A sheet's order (draw.css, MOTION-SPEC): the scrim leads, then the sheet lifts into place, then its header, then
      its body and its buttons. One thing leads at a time; only opacity and transform move (its blur never animates). */
   animation: st-s-fade var(--dur-scrim) var(--ease-fade) backwards;

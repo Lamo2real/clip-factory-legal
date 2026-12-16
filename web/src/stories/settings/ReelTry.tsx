@@ -72,7 +72,7 @@ export function ReelTry({ ws, p, reload, maker = "luma-ray" }: { ws: string; p: 
   const here = useOnThisPage();
   const job = shownTry(started, p?.check);
   const running = tryRunning(job);
-  // Followed while it runs and Lamo Stories is on screen (behind Clip Factory it rests, and catches up when back).
+  // Followed while it runs and Clips Funded is on screen (behind Clip Factory it rests, and catches up when back).
   usePoll(reload, running && active, TRY_POLL_MS);
 
   // The try this page started has ended: say how it went, once.

@@ -1,4 +1,4 @@
-// Lamo Stories › Settings › Skills (docs/CONTRACTS.md §45.26, §45.29 Skills): Lamo Stories' own skills, never Clip
+// Clips Funded › Settings › Skills (docs/CONTRACTS.md §45.26, §45.29 Skills): Clips Funded's own skills, never Clip
 // Factory's. Upload a SKILL.md (up to 1 MB) or a .zip (up to 20 MB) with its progress, or write one here (a name,
 // when to use it, what to do); every save is a new version (the last 10 kept, any can be restored); switch a skill on
 // or off; give it to agents or take it off them; built-ins (stories/skills/) can be switched off and taken off agents,
@@ -8,7 +8,7 @@ import { friendlyMessage } from "../api/errors.ts";
 import { putFile } from "../../api/upload.ts";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Agent, AgentId, Skill } from "../api/types.ts";
@@ -40,7 +40,7 @@ export function sourceWords(s: Skill): string {
   return s.format === "zip" ? "Uploaded .zip" : "Uploaded file";
 }
 
-/** Uploads one file to Lamo Stories' own skill store, with its progress; a skillId makes it a new version. */
+/** Uploads one file to Clips Funded's own skill store, with its progress; a skillId makes it a new version. */
 function useSkillUpload(ws: string, done: (s: Skill) => void) {
   const toast = useToast();
   const [progress, setProgress] = useState<number | null>(null);
@@ -167,7 +167,7 @@ function WriteForm({ ws, onSaved, onCancel }: { ws: string; onSaved: (s: Skill) 
 
 function SkillDetail({ ws, skill, agents, onSaved, onAssign, onDelete }: { ws: string; skill: Skill; agents: Agent[]; onSaved: (s: Skill) => void; onAssign: (agentId: AgentId, on: boolean) => void; onDelete: () => void }) {
   const toast = useToast();
-  const full = useLoad(() => storiesApi().getSkill(ws, skill.skillId), `${skill.skillId}:${skill.version}`);
+  const full = useStoriesLoad(() => storiesApi().getSkill(ws, skill.skillId), `${skill.skillId}:${skill.version}`);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(skill.title);
   const [description, setDescription] = useState(skill.description);
@@ -335,7 +335,7 @@ function SkillDetail({ ws, skill, agents, onSaved, onAssign, onDelete }: { ws: s
 
 export function SkillsSection({ ws }: { ws: string }) {
   const toast = useToast();
-  const skills = useLoad(() => storiesApi().listSkills(ws), ws, "st-settings-skills");
+  const skills = useStoriesLoad(() => storiesApi().listSkills(ws), ws, "st-settings-skills");
   const ai = useAi(ws);
   const [open, setOpen] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);

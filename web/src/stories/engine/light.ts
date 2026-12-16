@@ -1,4 +1,4 @@
-// Lamo Stories engine: the light of a place and the finish of a frame in the night drive style (CONTRACTS §45.45
+// Clips Funded engine: the light of a place and the finish of a frame in the night drive style (CONTRACTS §45.45
 // §4.2, §4.5). Which light each part stands in (the place outside, the inside of a car), the street lamps' warm pulse
 // that rolls with the road, the vignette and the warm sweep of a lamp passing over the dashboard and the face. Pure
 // functions of the place, the road's distance and the frame (frame.ts): no Date, no Math.random.
