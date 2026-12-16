@@ -1,5 +1,5 @@
 {
- "version": "d64c001a8c53",
+ "version": "8c397a504d4d",
  "parts": [
   {
    "id": "app-map",
@@ -99,7 +99,7 @@
    "id": "contracts-12",
    "title": "CONTRACTS: 12. Get the app, updates, and kid-proof UX (added by the owner after the first build)",
    "line": "12.1 \"Get the app\" (sidebar item; on phones a card in Settings plus a one-time banner on Home)",
-   "chars": 23300
+   "chars": 23289
   },
   {
    "id": "contracts-13",
@@ -501,7 +501,7 @@
    "id": "contracts-79",
    "title": "CONTRACTS: 79. The app feels special: pixel moments and one motion system (owner request, 2026-12-14)",
    "line": "The owner's request: \"I want you to use all new skills we have to make the app more special in regards of UX and UI,",
-   "chars": 9677
+   "chars": 9721
   },
   {
    "id": "contracts-80",
@@ -646,6 +646,12 @@
    "title": "CONTRACTS: 103. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
    "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
    "chars": 6558
+  },
+  {
+   "id": "contracts-104",
+   "title": "CONTRACTS: 104. The clip video follows you down its card (owner request, 2026-12-16)",
+   "line": "The owner (16 Dec), on the computer's Review page: \"I actually want it to be in the middle of the page every time ...",
+   "chars": 2072
   },
   {
    "id": "adr-01",
@@ -1953,7 +1959,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 9103
+   "chars": 9141
   },
   {
    "id": "ux-sounds",

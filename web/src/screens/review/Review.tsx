@@ -1641,46 +1641,50 @@ function ReviewCard({
       </div>
 
       <div className="review-card__media">
-        <div className="player">
-          {videoUrl ? (
-            <video
-              className={`player__video${lead ? " fade-in" : ""}`}
-              style={lead ? { ["--fade-delay" as string]: `${CARD_ENTRY.picture}ms` } : undefined}
-              src={videoUrl}
-              poster={coverUrl}
-              ref={videoRef}
-              onError={renewMedia}
-              controls
-              playsInline
-              preload="none"
-              aria-label={`Clip: ${clip.hook}`}
-            />
-          ) : (
-            <>
-              {coverUrl ? (
-                <img
-                  className={`player__video${lead ? " fade-in" : ""}`}
-                  style={lead ? { ["--fade-delay" as string]: `${CARD_ENTRY.picture}ms` } : undefined}
-                  src={coverUrl}
-                  alt={`Cover for: ${clip.hook}`}
-                  onError={renewMedia}
-                />
-              ) : null}
-              <span className="player__note">
-                <Icon name="play" size={16} />
-                No preview
-              </span>
-            </>
-          )}
-        </div>
-        {mediaFailed ? (
-          <div className="review-card__media-bad" role="alert">
-            <p className="small">{VIDEO_FAILED_LINE}</p>
-            <Button variant="glass" size="sm" icon="retry" act="retry" onClick={() => fetchMedia(videoRef.current)}>
-              Try again
-            </Button>
+        {/* The clip and its Try again ride together: beside the words this is sticky, held in the middle of the
+            screen while its card is on screen (§104). */}
+        <div className="review-card__stick">
+          <div className="player">
+            {videoUrl ? (
+              <video
+                className={`player__video${lead ? " fade-in" : ""}`}
+                style={lead ? { ["--fade-delay" as string]: `${CARD_ENTRY.picture}ms` } : undefined}
+                src={videoUrl}
+                poster={coverUrl}
+                ref={videoRef}
+                onError={renewMedia}
+                controls
+                playsInline
+                preload="none"
+                aria-label={`Clip: ${clip.hook}`}
+              />
+            ) : (
+              <>
+                {coverUrl ? (
+                  <img
+                    className={`player__video${lead ? " fade-in" : ""}`}
+                    style={lead ? { ["--fade-delay" as string]: `${CARD_ENTRY.picture}ms` } : undefined}
+                    src={coverUrl}
+                    alt={`Cover for: ${clip.hook}`}
+                    onError={renewMedia}
+                  />
+                ) : null}
+                <span className="player__note">
+                  <Icon name="play" size={16} />
+                  No preview
+                </span>
+              </>
+            )}
           </div>
-        ) : null}
+          {mediaFailed ? (
+            <div className="review-card__media-bad" role="alert">
+              <p className="small">{VIDEO_FAILED_LINE}</p>
+              <Button variant="glass" size="sm" icon="retry" act="retry" onClick={() => fetchMedia(videoRef.current)}>
+                Try again
+              </Button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div className="review-card__body">
