@@ -24496,7 +24496,7 @@ use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's
   bar's soft edge, now at 800 px). See
   [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).
 
-## 85. Type, spacing and colour come from the tokens (2026-12-14)
+## 89. Type, spacing and colour come from the tokens (2026-12-14)
 
 Under the owner's request to finish the project and meet the business requirements (UX-01, the design system). A
 design audit found sizes, weights and colours written by hand beside the tokens. Visual only: no screen, word or
@@ -24516,4 +24516,4 @@ stored shape changes.
   each, the same values as before.
 - **Unchanged:** Ask's bouncing thinking dots (the contract asks for them), the glass, the cursor, Glide and celebrations.
 - Tests: `web/test/typeTokens.test.ts` fails on a literal font size, an 800 or 550 weight, or a hand-written amber or
-  ended red in those files. See [ADR-150](DECISIONS.md#adr-150-font-sizes-are-tokens-checked-by-a-unit-test).
+  ended red in those files. See [ADR-154](DECISIONS.md#adr-154-font-sizes-are-tokens-checked-by-a-unit-test).
