@@ -705,6 +705,7 @@
 }
 .working__pair {
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-variant-numeric: var(--num-figures);
   font-feature-settings: "zero" 0;
   font-size: var(--fs-cap);
@@ -723,6 +724,7 @@
 .working__pct {
   flex: none;
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-variant-numeric: var(--num-figures);
   font-feature-settings: "zero" 0;
   font-weight: 600;
@@ -2074,7 +2076,9 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.post__metrics span {
+/* Only the metric itself (icon and number), never the spans inside its number (roll.css's digit boxes): a flex gap
+   there split "1.3K" into "1 . 3 K". */
+.post__metrics > span {
   display: inline-flex;
   align-items: center;
   gap: var(--s7);
@@ -3460,9 +3464,8 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 }
 /* Figures on Home are the mono face (§100.0): the views total, a cover's length and score, a follower count. */
 .home :is(.stat__value, .teaser__meta, .followers-tile__num, .followers-tile__change, .hits-tile__num, .working__pct, .count-stat__fig) {
-  /* The mono face is tabular on its own: each rolling digit's box is its 0.6 em, not Fraunces's 0.74 (roll.css). */
-  --digit-w: 0.6em;
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-variant-numeric: var(--num-figures);
   font-feature-settings: "zero" 0;
 }

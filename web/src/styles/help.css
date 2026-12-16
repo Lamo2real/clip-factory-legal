@@ -78,6 +78,7 @@
 }
 .help-launcher__word {
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-size: var(--fs-tab);
   font-weight: 500;
   line-height: 1;

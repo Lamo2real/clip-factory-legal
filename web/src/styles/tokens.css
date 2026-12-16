@@ -323,6 +323,9 @@
      system monospaces stand in until it arrives, then Fraunces. Tabular lining figures, so a number never jumps. */
   --font-num: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Fraunces", monospace;
   --num-figures: tabular-nums lining-nums;
+  /* The mono face's tracking: a hair tight, so a figure, a tag or a caption reads as one word, never letter by letter
+     (the owner, 16 Dec: "too much space in between every single character"). Never above 0 on a figure. */
+  --num-track: -0.02em;
   /* The reel's type scale. The tab label and the caption sit on the floor (--fs-xs), never below it (styleFloors). */
   --fs-tab: var(--fs-xs);
   --fs-cap: var(--fs-xs);

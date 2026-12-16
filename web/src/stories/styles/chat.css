@@ -2023,6 +2023,7 @@
   height: var(--z6);
   border-radius: var(--r8);
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   color: var(--st-on-accent);
   text-shadow: none;
   font-size: var(--st-fs-chip);

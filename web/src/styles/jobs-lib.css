@@ -169,11 +169,10 @@
 .insights .totals :is(.stat__value, .mini-stat__value) {
   font-family: var(--font-num);
   font-variant-numeric: var(--num-figures);
-  letter-spacing: 0;
+  letter-spacing: var(--num-track);
 }
-/* Library's big figures: each rolling digit in the mono face's own 0.6 em box, set tight like Home's (§100.0). */
+/* Library's big figures: set tight like Home's (§100.0); each rolling digit's 1ch box is the mono face's own 0.6 em. */
 .insights .totals :is(.stat__value, .mini-stat__value) {
-  --digit-w: 0.6em;
   letter-spacing: -0.02em;
   font-weight: 600;
   font-feature-settings: "zero" 0;

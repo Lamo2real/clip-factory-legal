@@ -403,6 +403,7 @@ a.dash-shared:hover {
 /* The period under a card's name ("Last 30 days") is a tiny caption, so it is mono (§100.7); a sentence never is. */
 .dash-kpi__sub:not(.dash-kpi__apps) {
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-size: var(--fs-cap);
   font-variant-numeric: var(--num-figures);
 }
@@ -608,6 +609,7 @@ a.dash-shared:hover {
 .dash-chart__max {
   color: var(--ink-2);
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-size: var(--fs-cap);
   font-weight: 500;
   font-variant-numeric: var(--num-figures);
@@ -722,6 +724,7 @@ a.dash-shared:hover {
   gap: var(--g4);
   color: var(--ink-2);
   font-family: var(--font-num);
+  letter-spacing: var(--num-track);
   font-size: var(--fs-cap);
   font-weight: 500;
   font-variant-numeric: var(--num-figures);
