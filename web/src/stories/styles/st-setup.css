@@ -214,7 +214,7 @@
   flex: none;
   width: var(--z7);
   height: var(--z7);
-  border-radius: var(--st-r-tiny);
+  border-radius: var(--r9);
   background: var(--st-fill-well);
   color: var(--st-text);
   font-family: var(--st-font-num);
