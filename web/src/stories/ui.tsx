@@ -14,6 +14,8 @@ import { usePoll } from "../lib/hooks.ts";
 import { calmNow, DRAW_TOKENS, useDrawIn } from "../lib/drawIn.tsx";
 import { storiesApi } from "./api/client.ts";
 import { Count, RoundGlassButton } from "./glass/index.ts";
+import { IconTile } from "./glass/reel/index.ts";
+import { PlatformMark } from "../components/PlatformMark.tsx";
 import { storiesBehind, useAppActive } from "./pane.tsx";
 import { useStLeave } from "./motion.ts";
 import { storiesReduceMotion, storiesSound } from "./prefs.ts";
@@ -660,6 +662,51 @@ export function afterFix(item: NeedsItem, accounts: StoriesDashboard["accounts"]
   return { ...item, href: `/stories/review/${encodeURIComponent(item.storyId)}`, sentence: `${PLATFORM_NAME[item.platform]} is connected now. Tap Try again on ${title}.` };
 }
 
+/** A row's round mark when it names no platform: a design job's person or vehicle, else the video's screen. */
+export function rowIcon(n: Pick<StoriesDashboard["needsYou"][number], "draftKind">): StIconName {
+  return n.draftKind === "person" ? "face" : n.draftKind === "car" ? "car" : "screen";
+}
+
+type NeedRow = StoriesDashboard["needsYou"][number];
+type AccountRow = StoriesDashboard["accounts"][number];
+
+/**
+ * A Needs you row's short title (§101 S14): what to do, in 1 to 3 words. An account row, and a video's post that an
+ * account stops (Clip Factory's own, or one to connect again), names the fix; any other row is the video's title.
+ */
+export function needTitle(n: Pick<NeedRow, "href" | "storyId" | "platform" | "title">, accounts: readonly AccountRow[]): string {
+  if (!n.platform) return n.title;
+  const name = PLATFORM_NAME[n.platform];
+  const status = accounts.find((a) => a.platform === n.platform)?.status;
+  if (status === "needs_reconnect") return n.storyId || isSocialHref(n.href) ? `Reconnect ${name}` : n.title;
+  if (status === "same_as_clips") return n.storyId || isSocialHref(n.href) ? `Change the ${name} account` : n.title;
+  // Any other account row: its own sentence (shown under it) says what to do, so the title only names the place.
+  if (!n.storyId && isSocialHref(n.href)) return `Check ${name}`;
+  return n.title;
+}
+
+/**
+ * The row's mono caption: the account it is about wherever posting or reconnecting is offered (naming it prevents a
+ * mistake, hard rule 1), else what kind of thing waits. "no account yet" only when there truly is none.
+ */
+export function needCaption(n: Pick<NeedRow, "storyId" | "platform" | "draftKind" | "waiting">, accounts: readonly AccountRow[]): string {
+  if (n.platform) {
+    const account = accounts.find((a) => a.platform === n.platform);
+    const who = account ? account.accountName : "no account yet";
+    const waits = n.waiting ? ` · ${n.waiting} ${n.waiting === 1 ? "post waits" : "posts wait"}` : "";
+    const head = who ?? PLATFORM_NAME[n.platform];
+    return n.storyId ? (who ? `${PLATFORM_NAME[n.platform]} · ${who}` : PLATFORM_NAME[n.platform]) : `${head}${waits}`;
+  }
+  if (n.draftKind) return n.draftKind === "person" ? "Character design" : "Vehicle design";
+  return n.storyId ? "Needs a check" : "";
+}
+
+/**
+ * Whether the server's sentence shows on the row itself: always for a post or an account (it names the error and its
+ * fix, and which account, which may never hide in a fold); a check or a design job keeps it in the row's More.
+ */
+export const sentenceShown = (n: Pick<NeedRow, "platform" | "publishingJobId">): boolean => Boolean(n.platform || n.publishingJobId);
+
 /** On the page a Needs you item points to: where on it to look (the platform's card on Social accounts), else null. */
 function targetOn(item: StoriesDashboard["needsYou"][number]): HTMLElement | null {
   if (!item.platform || typeof document === "undefined") return null;
@@ -691,6 +738,10 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
   const { lead, rest } = splitLead(sentence);
   const moreWords = more > 0 ? `And ${more} more on the dashboard.` : "";
   const folded = hasGo && (rest !== "" || moreWords !== "");
+  const accounts = data?.accounts ?? [];
+  const caption = needCaption(first, accounts);
+  // An account's own row: its title already says the fix ("Reconnect TikTok"), so a phone shows that line alone.
+  const account = !first.storyId && isSocialHref(first.href);
   const show = () => {
     const card = targetOn(first);
     if (!card) return;
@@ -699,34 +750,41 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
     card.focus({ preventScroll: true });
   };
   return (
-    <aside className={`st-needs st-glass st-glass--tinted${leaveClass(key)}`} aria-label="Needs you">
+    <aside className={`st-needs st-glass st-glass--tinted${account ? " is-account" : ""}${leaveClass(key)}`} aria-label="Needs you">
+      {/* The Dashboard row's anatomy (§101 S14): its icon tile, the 1 to 3 word title and the account in a mono caption,
+          then what is wrong (which account, the error) on its own line, and the how in the one fold. */}
       <span className="st-needs__mark" aria-hidden="true">
-        <StIcon name="alert" size={22} />
+        <IconTile size={40}>{first.platform ? <PlatformMark platform={first.platform} size={20} /> : <StIcon name={rowIcon(first)} size={20} />}</IconTile>
       </span>
-      {folded ? (
-        <div className="st-needs__text">
-          <p className="st-needs__lead">
-            <strong>Needs you: </strong>
-            {lead}
-          </p>
-          <details className="st-needs__how">
-            <summary className="st-needs__how-sum">
-              How
-              <StIcon name="chevron" size={16} />
-            </summary>
-            <p className="st-needs__how-body">
-              {rest ? `${rest} ` : null}
-              {moreWords ? <span className="st-needs__more">{moreWords}</span> : null}
-            </p>
-          </details>
-        </div>
-      ) : (
-        <p className="st-needs__text">
-          <strong>Needs you: </strong>
-          {sentence}
-          {more > 0 ? <span className="st-needs__more"> {moreWords}</span> : null}
+      <div className="st-needs__text">
+        <p className="st-needs__head">
+          <strong className="st-needs__title">
+            <span className="sr-only">Needs you: </span>
+            {needTitle(first, accounts)}
+          </strong>
+          {caption ? <span className="st-reel-cap st-needs__who">{caption}</span> : null}
         </p>
-      )}
+        {folded ? (
+          <>
+            <p className="st-needs__lead">{lead}</p>
+            <details className="st-needs__how">
+              <summary className="st-needs__how-sum">
+                How
+                <StIcon name="chevron" size={16} />
+              </summary>
+              <p className="st-needs__how-body">
+                {rest ? `${rest} ` : null}
+                {moreWords ? <span className="st-needs__more">{moreWords}</span> : null}
+              </p>
+            </details>
+          </>
+        ) : (
+          <p className="st-needs__lead">
+            {sentence}
+            {more > 0 ? <span className="st-needs__more"> {moreWords}</span> : null}
+          </p>
+        )}
+      </div>
       <div className="st-needs__actions">
         {!onIt ? (
           <StLinkButton href={first.href} className="st-needs__go st-btn--cream">

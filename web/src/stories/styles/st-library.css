@@ -234,8 +234,10 @@ a.st-file__title:hover {
   color: var(--st-text-amber);
   text-decoration-color: var(--st-accent);
 }
+/* Version, size and date: the mono caption (§R.12), its figures one width. */
 .st-file__meta {
   display: block;
+  font-size: var(--st-fs-cap);
   overflow-wrap: anywhere;
 }
 /* Download fills its row on a phone (one big target), and sits at the right from 560 px. */
@@ -663,18 +665,18 @@ a.st-file__title:hover {
   font-size: var(--st-fs-h3);
   font-weight: 400;
 }
-/* A round glass puck for the clock (decoration: the reference's round icons). */
+/* The clock on the reel's icon tile (§R.12, never a disc): decoration, not a target. No edge, no shadow; the light
+   ink (the page's accent is its one button). */
 .st-details__icon {
   display: inline-grid;
   place-items: center;
   flex: none;
-  /* Z8: decoration, not a target */
+  /* Z8 */
   width: var(--z8);
   height: var(--z8);
-  border-radius: var(--r4);
+  border-radius: var(--r8);
   background: var(--st-fill-control);
-  box-shadow: var(--st-sheen-control);
-  color: var(--st-text-amber);
+  color: var(--st-text);
 }
 .st-facts {
   display: grid;

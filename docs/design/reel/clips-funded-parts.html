@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI-REEL-ST-001 · Reel parts, second workspace</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 24px; background: #ffffff; color: #000000; font-family: Arimo, Helvetica, Arial, sans-serif; }
+  .tb { border: 1.2px solid #000000; border-radius: 16px; overflow: hidden; margin-bottom: 16px; }
+  .tb table { width: 100%; border-collapse: collapse; }
+  .tb td { border: 0.8px solid #000000; padding: 6px 10px; vertical-align: top; font-size: 12px; text-transform: uppercase; }
+  .tb .lbl { display: block; font-size: 9.5px; color: #555555; letter-spacing: 0.06em; }
+  .tb .big { font-size: 22px; font-weight: 300; letter-spacing: 0.18em; }
+  .notes { columns: 2; font-size: 11px; padding: 10px 12px; text-transform: uppercase; line-height: 1.6; }
+  .frame { overflow-x: auto; border: 1.2px solid #000000; border-radius: 16px; }
+  svg { width: 100%; min-width: 1100px; display: block; }
+  .o { fill: none; stroke: #000000; stroke-width: 1.6; }
+  .g { fill: #d9d9d9; stroke: #000000; stroke-width: 1.2; }
+  .gl { fill: #eeeeee; stroke: #000000; stroke-width: 1.2; }
+  .k { fill: #000000; }
+  .slot { fill: none; stroke: #000000; stroke-width: 0.8; stroke-dasharray: 4 3; }
+  .d { stroke: #000000; stroke-width: 0.7; fill: none; marker-start: url(#a); marker-end: url(#a); }
+  .e { stroke: #000000; stroke-width: 0.55; }
+  text { font-size: 11px; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+  .t { font-size: 12px; letter-spacing: 0.12em; }
+  .s { font-size: 9.5px; letter-spacing: 0.06em; fill: #444444; }
+  .sl { font-size: 9px; letter-spacing: 0.1em; }
+  .foot { display: flex; justify-content: space-between; font-size: 10px; text-transform: uppercase; margin-top: 6px; letter-spacing: 0.08em; }
+</style>
+</head>
+<body>
+<div class="tb"><table>
+  <tr><td colspan="2"><span class="big">REEL PARTS · SECOND WORKSPACE</span><span class="lbl">Step dots, slate, icon tile, tag, stamp, pick mark: the --st- twins</span></td>
+    <td><span class="lbl">DWG NO.</span>UI-REEL-ST-001</td><td><span class="lbl">REV</span>A</td><td><span class="lbl">SHEETS</span>1</td>
+    <td><span class="lbl">UNITS</span>CSS PX</td><td><span class="lbl">SCALE</span>4:1 / 2:1</td><td><span class="lbl">SOURCE</span>st-reel.css, glass-tokens.css §14</td></tr>
+  <tr><td colspan="8"><div class="notes">NOTES: (UNLESS OTHERWISE SPECIFIED)<br>
+    1. Do not scale the drawing; read the codes.<br>2. Units are CSS px; phone value first, computer (1024 and up) after the slash.<br>
+    3. Slots are placeholders, never copy.<br>4. Codes resolve in the tables; derived values are formulas.<br>
+    5. HUG = sized by content, FLEX = takes the rest, FILL = parent width.<br>6. No edge at rest on any part: fills only.<br>
+    7. Grey tones stand for fills; the accent is not drawn.<br>8. Anything not in the source is [TBD].</div></td></tr>
+  <tr><td><span class="lbl">Z1 · dot</span>8 / 10</td><td><span class="lbl">P1 · dot pitch</span>Z1 + S0 = 14 / 18</td><td><span class="lbl">Z2 · tile</span>28 · 40 · 44 · 56 · 96</td>
+    <td><span class="lbl">H1 · tag-h</span>28</td><td><span class="lbl">R4 · tag</span>h ÷ 2</td><td><span class="lbl">S9 · dots → number</span>36 / 40</td><td colspan="2"><span class="lbl">ROT · stamp</span>−8°</td></tr>
+</table></div>
+
+<div class="frame">
+<svg viewBox="0 0 1700 1060" role="img" aria-label="Dimensional drawing of the reel parts">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 2 L10 5 L0 8 z" fill="#000000"/></marker></defs>
+  <rect x="6" y="6" width="1688" height="1048" rx="16" class="o" stroke-width="1.2"/>
+
+  <!-- notes -->
+  <text x="40" y="50" class="t">NOTES</text>
+  <text x="40" y="74">[1] Step not reached: a faint fill, never a ring.</text>
+  <text x="40" y="94">[2] Only the current dot moves (scale 0.7 → 1, 140 ms).</text>
+  <text x="40" y="114">[3] Step number is hidden from readers; the dots carry the label.</text>
+  <text x="40" y="134">[4] Stamp: plate and word only, no border in any state.</text>
+  <text x="40" y="154">[5] Pick mark sits at S3 from the top and end corners.</text>
+
+  <!-- view 1: step dots -->
+  <text x="520" y="50" class="t">VIEW A · STEP DOTS</text><text x="520" y="66" class="s">SCALE 4:1 · PHONE</text>
+  <g transform="translate(520,110)">
+    <circle cx="16" cy="16" r="16" class="g"/><circle cx="72" cy="16" r="16" class="g"/><circle cx="128" cy="16" r="16" class="k"/>
+    <circle cx="184" cy="16" r="16" class="gl"/><circle cx="240" cy="16" r="16" class="gl"/>
+    <line x1="0" y1="-6" x2="0" y2="-26" class="e"/><line x1="32" y1="-6" x2="32" y2="-26" class="e"/><line x1="56" y1="-6" x2="56" y2="-26" class="e"/>
+    <line class="d" x1="0" y1="-20" x2="32" y2="-20"/><text x="8" y="-26">Z1</text>
+    <line class="d" x1="32" y1="-20" x2="56" y2="-20"/><text x="36" y="-26">S0</text>
+    <line x1="16" y1="40" x2="16" y2="62" class="e"/><line x1="72" y1="40" x2="72" y2="62" class="e"/>
+    <line class="d" x1="16" y1="56" x2="72" y2="56"/><text x="36" y="76">P1</text>
+    <text x="100" y="98" class="sl">DONE · DONE · NOW · OFF · OFF</text>
+    <rect x="268" y="2" width="22" height="16" class="o" stroke-width="0.8"/><text x="273" y="15">1</text>
+    <rect x="150" y="-46" width="22" height="16" class="o" stroke-width="0.8"/><text x="155" y="-33">2</text>
+  </g>
+
+  <!-- view 2: slate -->
+  <text x="1000" y="50" class="t">VIEW B · SLATE</text><text x="1000" y="66" class="s">SCALE 2:1 · PHONE · LEFT ALIGNED</text>
+  <g transform="translate(1000,100)">
+    <rect x="0" y="0" width="300" height="16" class="slot"/><text x="6" y="12" class="sl">STEP DOTS · HUG</text>
+    <line x1="320" y1="16" x2="320" y2="88" class="d"/><text x="328" y="56">S9</text>
+    <rect x="0" y="88" width="160" height="80" class="slot"/><text x="6" y="132" class="sl">STEP NUMBER 00/00 · HUG</text>
+    <rect x="186" y="80" width="22" height="16" class="o" stroke-width="0.8"/><text x="191" y="93">3</text>
+    <line x1="320" y1="168" x2="320" y2="208" class="d"/><text x="328" y="192">S5</text>
+    <rect x="0" y="208" width="88" height="88" rx="20" class="gl"/><line x1="0" y1="208" x2="88" y2="296" class="e"/><line x1="88" y1="208" x2="0" y2="296" class="e"/>
+    <text x="96" y="256" class="sl">Z2 = 44 / 56</text>
+    <line x1="320" y1="296" x2="320" y2="328" class="d"/><text x="328" y="316">S4</text>
+    <rect x="0" y="328" width="300" height="44" class="slot"/><text x="6" y="355" class="sl">TITLE SLOT · FLEX</text>
+    <line x1="320" y1="372" x2="320" y2="388" class="d"/><text x="328" y="384">S2</text>
+    <rect x="0" y="388" width="220" height="26" class="slot"/><text x="6" y="405" class="sl">CAPTION SLOT · HUG</text>
+  </g>
+
+  <!-- view 3: icon tile sizes -->
+  <text x="40" y="300" class="t">VIEW C · ICON TILE</text><text x="40" y="316" class="s">SCALE 2:1 · CENTRED ICON (Z2 − I1) ÷ 2</text>
+  <g transform="translate(40,350)">
+    <rect x="0" y="0" width="56" height="56" rx="12" class="gl"/><rect x="12" y="12" width="32" height="32" class="slot"/><text x="0" y="76" class="sl">28 · R TINY</text>
+    <rect x="90" y="0" width="80" height="80" rx="20" class="gl"/><rect x="110" y="20" width="40" height="40" class="slot"/><text x="90" y="100" class="sl">40 · R INNER</text>
+    <rect x="200" y="0" width="88" height="88" rx="20" class="gl"/><rect x="222" y="22" width="44" height="44" class="slot"/><text x="200" y="108" class="sl">44 · R INNER</text>
+    <rect x="318" y="0" width="112" height="112" rx="28" class="gl"/><rect x="344" y="26" width="60" height="60" class="slot"/><text x="318" y="132" class="sl">56 · R CONTROL</text>
+    <line x1="318" y1="124" x2="318" y2="150" class="e"/><line x1="430" y1="124" x2="430" y2="150" class="e"/><line class="d" x1="318" y1="144" x2="430" y2="144"/><text x="366" y="164">Z2</text>
+  </g>
+
+  <!-- view 4: tag -->
+  <text x="40" y="560" class="t">VIEW D · TAG</text><text x="40" y="576" class="s">SCALE 2:1 · NEVER A BUTTON</text>
+  <g transform="translate(40,610)">
+    <rect x="0" y="0" width="180" height="56" rx="28" class="gl"/><rect x="20" y="16" width="140" height="24" class="slot"/><text x="28" y="33" class="sl">LABEL SLOT · HUG</text>
+    <line x1="200" y1="0" x2="200" y2="56" class="d"/><text x="208" y="32">H1</text>
+    <line x1="0" y1="70" x2="20" y2="70" class="d"/><text x="0" y="90">S10</text>
+    <rect x="240" y="0" width="180" height="56" rx="28" class="g"/><text x="250" y="80" class="sl">ACCENT · PLATE FILL</text>
+  </g>
+
+  <!-- view 5: stamp -->
+  <text x="560" y="560" class="t">VIEW E · STAMP</text><text x="560" y="576" class="s">SCALE 2:1 · ROTATED −8°</text>
+  <g transform="translate(600,640) rotate(-8)">
+    <rect x="0" y="0" width="260" height="76" rx="12" class="g"/><rect x="28" y="16" width="204" height="44" class="slot"/><text x="36" y="42" class="sl">WORD SLOT · CAPS · HUG</text>
+    <line class="d" x1="0" y1="96" x2="28" y2="96"/><text x="0" y="116">S11</text>
+    <line class="d" x1="276" y1="0" x2="276" y2="16"/><text x="284" y="12">S2</text>
+  </g>
+  <rect x="900" y="600" width="22" height="16" class="o" stroke-width="0.8"/><text x="905" y="613">4</text>
+
+  <!-- view 6: pick mark -->
+  <text x="1000" y="560" class="t">VIEW F · PICK MARK</text><text x="1000" y="576" class="s">SCALE 1:1 · CHOSEN CARD</text>
+  <g transform="translate(1000,610)">
+    <rect x="0" y="0" width="300" height="180" rx="20" class="gl"/><rect x="16" y="16" width="200" height="148" class="slot"/><text x="24" y="90" class="sl">CONTENT SLOT · FILL</text>
+    <circle cx="284" cy="16" r="4" class="k"/>
+    <line class="d" x1="288" y1="-14" x2="300" y2="-14"/><text x="290" y="-22">S3</text>
+    <rect x="248" y="40" width="22" height="16" class="o" stroke-width="0.8"/><text x="253" y="53">5</text>
+  </g>
+
+  <!-- tables -->
+  <g transform="translate(1360,100)">
+    <text x="0" y="0" class="t">SPACING</text>
+    <text x="0" y="22">S0  dot gap        6 / 8</text><text x="0" y="40">S2  caption gap    8</text>
+    <text x="0" y="58">S3  pick inset     12</text><text x="0" y="76">S4  tile → title   16 / 20</text>
+    <text x="0" y="94">S5  number → tile  20 / 24</text><text x="0" y="112">S9  dots → number  36 / 40</text>
+    <text x="0" y="130">S10 tag pad        10</text><text x="0" y="148">S11 stamp pad      14</text>
+    <text x="0" y="190" class="t">SIZE</text>
+    <text x="0" y="212">Z1  dot            8 / 10 (row 6)</text><text x="0" y="230">P1  pitch  Z1+S0 = 14 / 18</text>
+    <text x="0" y="248">Z2  tile   28·40·44·56·96</text><text x="0" y="266">I1  icon   16·20·22·26·40</text>
+    <text x="0" y="284">H1  tag-h          28</text><text x="0" y="302">T1  pick min       48</text>
+    <text x="0" y="344" class="t">RADIUS</text>
+    <text x="0" y="366">dot      50%</text><text x="0" y="384">tile 28  r-tiny 6</text>
+    <text x="0" y="402">tile 40/44  r-inner 10</text><text x="0" y="420">tile 56  r-control 14</text>
+    <text x="0" y="438">tile 96 / card  r-surface 20</text><text x="0" y="456">R4 tag  h ÷ 2 = 14</text>
+    <text x="0" y="474">stamp  r-tiny 6</text>
+    <text x="0" y="516" class="t">TYPE</text>
+    <text x="0" y="538">number  mono 800 · 40 / 56</text><text x="0" y="556">stat    mono 600 · 48 / 56</text>
+    <text x="0" y="574">caption mono 500 · 13 (floor)</text><text x="0" y="592">stamp   mono 800 · 22 / 28</text>
+    <text x="0" y="610">title   serif 600 · 22 / 24</text>
+    <text x="0" y="652" class="t">VIEWPORT</text>
+    <text x="0" y="674">computer from 1024 px</text><text x="0" y="692">max width per part  [TBD]</text>
+  </g>
+</svg>
+</div>
+<div class="foot"><span>2026-12-16 | UI COMPONENT REFERENCE</span><span>REEL PARTS, ARCHITECTURE | 1</span></div>
+</body>
+</html>

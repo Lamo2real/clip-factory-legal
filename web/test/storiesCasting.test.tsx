@@ -150,7 +150,7 @@ async function pick(group: string, option: string) {
 }
 
 const tile = (name: string) => Array.from(document.querySelectorAll<HTMLElement>(".st-s-casttile")).find((t) => t.querySelector(".st-s-casttile__name")?.textContent === name)!;
-const picked = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"] .st-s-casttile__name')).map((t) => t.textContent);
+const picked = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"] .st-s-casttile__name')).map((t) => t.textContent);
 const text = () => document.body.textContent ?? "";
 
 /** A second car, Blue. */
@@ -253,6 +253,28 @@ describe("CastPicker", () => {
     await click(tile("Rosso"));
     expect(seen.at(-1)).toEqual([C.pip, C.bolt, C.nana, CAR]);
     expect(tile("Blue").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("§101 S15: each row is one Tab stop of checkboxes; the arrows skip a held tile, and the row says why in words", async () => {
+    addBlue();
+    addGreen();
+    await show(<Picker max={STORY_CAST_MAX} start={[CAR, BLUE]} />);
+    const cars = tile("Rosso").closest("ul")!;
+    expect(cars.getAttribute("aria-label")).toBe("Vehicles");
+    expect(tile("Rosso").getAttribute("role")).toBe("checkbox");
+    expect(tile("Rosso").getAttribute("aria-checked")).toBe("true");
+    expect(tile("Rosso").getAttribute("aria-label")).toBe("Rosso, Car");
+    // one Tab stop a row: the first picked tile
+    expect(Array.from(cars.querySelectorAll("button")).map((b) => b.tabIndex)).toEqual([0, -1, -1]);
+    // the held third vehicle is skipped by the arrows (Right from Blue goes round to Rosso)
+    tile("Blue").focus();
+    await act(async () => tile("Blue").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect(document.activeElement).toBe(tile("Rosso"));
+    // the reason is in words under the row, not only in the tip
+    expect(cars.nextElementSibling?.textContent).toBe("Pick up to 2 vehicles.");
+    // a picked tile has the accent dot; an unpicked one has none
+    expect(tile("Rosso").querySelector(".st-reel-pick__dot")).not.toBeNull();
+    expect(tile("Green").querySelector(".st-reel-pick__dot")).toBeNull();
   });
 
   it("castProblem speaks the API's sentences, and castOrder puts the people first in the order tapped", () => {

@@ -454,13 +454,14 @@ export function Chip({
 }
 
 /** A small coloured status word. */
-export function Tag({ tone = "plain", children }: { tone?: "sun" | "coral" | "mint" | "sky" | "plain"; children: ReactNode }) {
+export function Tag({ tone = "plain", reel = false, children }: { tone?: "sun" | "coral" | "mint" | "sky" | "plain"; reel?: boolean; children: ReactNode }) {
   // New words (Being made to Ready to watch) fade in and settle 4 px (§79 C6); the first words just show.
   const words = typeof children === "string" ? children : null;
   const [seen, setSeen] = useState({ words, turn: 0 });
   if (seen.words !== words) setSeen({ words, turn: seen.turn + 1 });
   return (
-    <span className={`st-s-tag st-s-tag--${tone}`}>
+    // `reel`: a plain one is the reel's neutral mono tag (glass/reel/Tag.tsx's look), with the same fade of new words.
+    <span className={reel && tone === "plain" ? "st-reel-tag" : `st-s-tag st-s-tag--${tone}`}>
       {seen.turn > 0 && words !== null ? (
         <span key={seen.turn} className="st-swap">
           {words}

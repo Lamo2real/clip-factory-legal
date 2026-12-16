@@ -1,4 +1,4 @@
-// Lamo Stories › Library (docs/CONTRACTS.md §45.12, §45.16.7): only this workspace's files, never Lamo Clips' (that
+// Clips Funded › Library (docs/CONTRACTS.md §45.12, §45.16.7): only this workspace's files, never Lamo Clips' (that
 // Library reads CLIP# items only). Tabs: Projects (the stories themselves; one opens its files grouped by kind and a
 // Details panel with its production metadata), Videos, Storyboards, Characters, Pictures, Sounds, Scenes. Every item
 // shows its story or character and has Download (a video's MP4, or its WebM or MOV copy, by name), and Delete unless
@@ -220,7 +220,7 @@ function FileCard({ ws, item, pictures, stories, onDelete }: { ws: string; item:
           ) : (
             <span className="st-file__title">{item.title}</span>
           )}
-          <span className="st-file__meta st-num">
+          <span className="st-file__meta st-reel-num">
             {item.version ? `Version ${item.version}${item.meta.current === 0 ? " (older)" : ""} · ` : ""}
             {bytes(item.bytes)} · {shortDate(item.createdAt)}
           </span>
@@ -459,7 +459,7 @@ const JOB_WORDS: Record<ProductionJob["status"], string> = {
   canceled: "Cancelled",
 };
 
-/** Lamo Stories' own model names (GET …/ai), by key; a key it does not know shows as it is. */
+/** Clips Funded' own model names (GET …/ai), by key; a key it does not know shows as it is. */
 /**
  * The models by key: a model's name, and its label, maker and host, so a helper is named after the model that did
  * the work (§45.36 E7).

@@ -39,7 +39,7 @@ test.describe("on a phone", () => {
 
     await page.getByRole("link", { name: "Back to Look & feel" }).click();
     await expect(page).toHaveURL(/\/settings\/look-and-feel$/);
-    // The page draws a moment after the address changes (§101.1): wait for it, not just the address.
+    // The page draws a moment after the address changes (§102.1): wait for it, not just the address.
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Look & feel");
     await expect(crumbs.getByRole("listitem")).toHaveText(["Settings", "Look & feel"]);
     // Every part of the breadcrumb is a full 48 px tap target on a phone.

@@ -3922,25 +3922,60 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** One attribute drives every nav rule in both apps; the switch and the Live chip keep their exact
   boxes in every class.
 
-## ADR-168 The phone tab bar shows icons only
+## ADR-168 Clips Funded's reel parts are its own twins, on its own tokens and accent
+
+- **Context.** The owner asked on 2026-12-16 for the reel's UI, UX and motion across the app (§98, §101). Clips Funded
+  is its own application (ADR-76) with its own tokens (`--st-*`), its own accent `#FF8A3D` and its own calm check.
+- **Decision.** Clips Funded gets its own copies of the reel parts (StepDots, SlateHeader, CountStat, IconTile, Tag,
+  Stamp, BuildIn, PickOne, IsoSlab) in `web/src/stories/glass/reel/`, on `--st-` twins of Clip Factory's reel tokens
+  (the same names with `--st-` in front) and on its own accent. They share no file with Clip Factory's parts. The
+  shell and nav packages that follow use the same anatomy as Clip Factory's in Clips Funded's accent, with the
+  phone tabs Home, Ideas, Make, Review and More (Characters inside More).
+- **Why not share one set of parts.** One set would read Clip Factory's tokens inside Clips Funded's screens, and a
+  change for one app would move the other. Two small twins keep the apps apart at the cost of some repeated CSS.
+- **Consequences.** Radii stay on Clips Funded's own scale (a 12 px tile becomes `--st-r-inner` 10 px); its caption
+  floor stays 13 px (`--st-fs-min`); the existing `--st-glow-amber` (a stage light colour) is untouched, and the
+  pick's flash is the new `--st-glow-pick`. A change to a reel part is made in both apps' copies.
+
+## ADR-169 Clips Funded's nav follows the shell's one choice, with Chat beside the phone's tabs
+
+- **Context.** The owner asked on 2026-12-16 for a navbar on the iPhone 17 and a sidebar or top bar elsewhere (§101
+  S13). Clip Factory's shell picks the nav from size and pointer and writes it on `<html data-nav>` (§98, ADR-165).
+  The workspace switch is drawn by the shell over both apps' left columns (§45.38).
+- **Decision.** Clips Funded reads that one choice (`stories/nav.ts`) and draws the same anatomy in its own accent.
+  Its left column folds with Clip Factory's remembered fold, since the shell's switch follows that choice. On a phone
+  the round button beside the tabs is Chat, its own helper, not Clip Factory's Ask. The phone tabs are Home, Ideas,
+  Make, Review and More, with Characters inside More.
+- **Why not its own media queries or its own fold.** The switch would then sit in a column that is not there (a
+  phone on its side, a folded sidebar beside an open one). **Why not Ask.** Clip Factory's Ask is never shown in Clips
+  Funded (§45.16.2); the empty circle would break "the same box in both apps".
+- **Consequences.** With no `data-nav` (an older shell or a test) the shell's own rule applies (`lib/navClass.ts`,
+  size and pointer). The rail short words (Home, Cast, Make, Refs, Social) are read with the full names. The rail is
+  folded by that same remembered fold too, never by a rule of its own (a review found the switch spilling over the
+  page on a tablet when only Clips Funded folded): until the owner chooses, it follows the window as Clip Factory's
+  sidebar does (§98.3 N4). On a phone on its side Clips Funded keeps the phone's bars, so the shell's dock gives way
+  there and the switch is the one in its top bar; Clip Factory still draws its sidebar there until §98.3 N8 lands.
+
+
+## ADR-170 The phone tab bar shows icons only
 
 - **Context.** §100.3 gave every tab its word (the kid-proof rule "every icon has a word"). On the owner's iPhone the
   words and the 52 × 54 lens fought: the lens covered part of a word, and the bar read as clutter. The owner:
   "I want you to remove the text on the navigation bar completely."
-- **Decision.** The phone tab bar and Ask's circle beside it show icons alone (§101 P2). Each tab keeps its name as
+- **Decision.** The phone tab bar and Ask's circle beside it show icons alone (§102 P2). Each tab keeps its name as
   its accessible name; the lens is the tab's own 48 px circle.
 - **Why not shorter words.** Any word under a 24 px icon in a 60 px cell crowds the lens; the owner asked for none.
   **Why it stays kid-proof.** Five familiar icons, one lit at a time, every tap 48 px; More opens a menu with words.
 - **Consequences.** The bar is 56 tall instead of 62; page room, Ask's circle and the specs follow. The sidebar and
   the rail keep their words.
 
-## ADR-169 A page change lights the menu first and draws the page after
+## ADR-171 A page change lights the menu first and draws the page after
 
 - **Context.** A tap on the sidebar re-rendered the whole new page, its glass lens maps and an `inert` on the old page
   in the same task as the menu's highlight, and the highlight's slide only starts two frames after its commit, so it
   began 100 to 300 ms after the tap in WebKit (more on a slow machine). The owner: "it's just too laggy".
 - **Decision.** The shell keeps the page it draws apart from the page the address names: the menu and the tab bar
-  follow the address at once, and the page follows two frames later in a `startTransition` (§101.1 P9). The jump to the
+  follow the address at once, and the page follows two frames later in a `startTransition` (§102.1 P9). The jump to the
   top waits for the new page; taps on the old page are held by a click handler instead of `inert`.
 - **Why not `useDeferredValue`.** It draws the new page right after the menu's commit, on the very frames the slide
   starts on; waiting two frames lets the slide start on the compositor first.

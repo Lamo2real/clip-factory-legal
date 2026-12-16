@@ -22,7 +22,7 @@
 }
 
 /* ---------- Launcher ---------- */
-/* On a phone it is the Ask circle (§101): its own glass circle beside the tab bar, on the bar's bottom line, the bar's
+/* On a phone it is the Ask circle (§102): its own glass circle beside the tab bar, on the bar's bottom line, the bar's
    height, with the AskMark alone (no word on the navigation bar, the owner, 2026-12-16; its name stays in its
    aria-label). It no longer floats over the page. */
 .help-launcher {
@@ -115,7 +115,7 @@
   }
 }
 
-/* Phones: room under the last control so it scrolls clear of the bar and Ask's circle beside it (§101 P4): the bar,
+/* Phones: room under the last control so it scrolls clear of the bar and Ask's circle beside it (§102 P4): the bar,
    its float off the bottom (the home indicator's room in it) and 32 px of air. The update bar above the bar adds its
    own height; a page dock (Money) keeps its own room (money-dash.css). */
 @media (max-width: 767px) {

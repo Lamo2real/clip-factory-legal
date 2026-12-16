@@ -162,7 +162,10 @@ test("a computer, the sidebar folded (1440 x 900): the dock's round toggle is wa
   await toggle.click();
   await page.waitForURL((u) => u.pathname.startsWith("/stories"), { timeout: 15_000 });
   await storiesReady(page);
-  expectWarm(await markOf(page, ".st-rail .st-brand__mark"), "Clips Funded's own rail");
+  // Changed on purpose (the reel look, CONTRACTS §101 S13): the folded rail is 80 px wide, so the shell's switch has
+  // its place and the rail's own brand is not drawn beside it.
+  await expect(page.locator(".st-rail.is-folded")).toBeVisible();
+  expect(await markOf(page, ".st-rail .st-brand__mark"), "the folded rail draws no brand of its own").toBeNull();
   await expect(page.locator(".ws-dock .ws-round")).toHaveAttribute("aria-label", "Go to Clip Factory");
   expectClipsMark(await markOf(page, ".ws-dock .ws-round__mark"), brand, "the dock's toggle in Clips Funded");
   expect(await dockSwaps(page), "the dock's toggle took Clip Factory's mark once, at once").toEqual(["ws-clipmark ws-mark--sized ws-round__mark: 0 fades"]);

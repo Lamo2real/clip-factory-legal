@@ -201,7 +201,7 @@ for (const size of SIZES) {
       expect(barNow.height).toBeGreaterThan(0);
       expect(b.x + b.width).toBeLessThanOrEqual(size.width - 15);
       if (size.phone) {
-        // §101: on a phone it is the Ask circle beside the tab bar, on the bar's bottom line, 8 px after it, its mark
+        // §102: on a phone it is the Ask circle beside the tab bar, on the bar's bottom line, 8 px after it, its mark
         // alone (no word on the navigation bar; its name is its aria-label); the update bar sits above them both and
         // never touches it.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;

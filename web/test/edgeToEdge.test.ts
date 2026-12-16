@@ -124,7 +124,7 @@ describe("the installed phone app runs edge to edge", () => {
   it("paints no solid green band behind the page: the body under the backdrop is the backdrop's own top edge", () => {
     const base = read("src", "styles", "base.css");
     // The backdrop's top row as it is drawn (its field with the teal glow over it), which iPhone Safari tints the strip
-    // behind its clock from; the darker field base (#0f3d31) read as a band there (§101 P1). One colour for every bar
+    // behind its clock from; the darker field base (#0f3d31) read as a band there (§102 P1). One colour for every bar
     // a phone fills: the body, theme-color and the manifest.
     expect(rule(base, "body")).toMatch(/background: #154a3d;/);
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { theme_color: string; background_color: string };

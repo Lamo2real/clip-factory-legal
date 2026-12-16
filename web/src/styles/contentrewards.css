@@ -1289,7 +1289,7 @@
   list-style: none;
 }
 .cr-all__row {
-  /* Every place is the same row (§101 P3): the mark, then one column of words (name, status, fold, button), all on
+  /* Every place is the same row (§102 P3): the mark, then one column of words (name, status, fold, button), all on
      its left edge; the same padding and gaps in every row, on the 4 px grid. */
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;

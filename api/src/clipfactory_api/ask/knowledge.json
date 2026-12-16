@@ -1,5 +1,5 @@
 {
- "version": "8eee97afa336",
+ "version": "c9b2b69b6ed5",
  "parts": [
   {
    "id": "app-map",
@@ -631,7 +631,13 @@
   },
   {
    "id": "contracts-101",
-   "title": "CONTRACTS: 101. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 101. Clips Funded: the reel look's tokens and parts (owner request 2026-12-16)",
+   "line": "The owner, 2026-12-16: \"make sure to use the same UI and UX and animations as the video but make sure its tailored",
+   "chars": 23085
+  },
+  {
+   "id": "contracts-102",
+   "title": "CONTRACTS: 102. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
    "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
    "chars": 6558
   },
@@ -1627,13 +1633,25 @@
   },
   {
    "id": "adr-168",
-   "title": "DECISIONS: ADR-168 The phone tab bar shows icons only",
+   "title": "DECISIONS: ADR-168 Clips Funded's reel parts are its own twins, on its own tokens and accent",
+   "line": "The owner asked on 2026-12-16 for the reel's UI, UX and motion across the app (§98, §101). Clips Funded",
+   "chars": 1409
+  },
+  {
+   "id": "adr-169",
+   "title": "DECISIONS: ADR-169 Clips Funded's nav follows the shell's one choice, with Chat beside the phone's tabs",
+   "line": "The owner asked on 2026-12-16 for a navbar on the iPhone 17 and a sidebar or top bar elsewhere (§101",
+   "chars": 1822
+  },
+  {
+   "id": "adr-170",
+   "title": "DECISIONS: ADR-170 The phone tab bar shows icons only",
    "line": "§100.3 gave every tab its word (the kid-proof rule \"every icon has a word\"). On the owner's iPhone the",
    "chars": 900
   },
   {
-   "id": "adr-169",
-   "title": "DECISIONS: ADR-169 A page change lights the menu first and draws the page after",
+   "id": "adr-171",
+   "title": "DECISIONS: ADR-171 A page change lights the menu first and draws the page after",
    "line": "A tap on the sidebar re-rendered the whole new page, its glass lens maps and an inert on the old page",
    "chars": 1125
   },
@@ -1923,7 +1941,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 4949
+   "chars": 9105
   },
   {
    "id": "ux-sounds",

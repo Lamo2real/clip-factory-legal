@@ -31,7 +31,7 @@ vi.mock("../src/lib/router.ts", async (orig) => {
 });
 
 const { appReady, ConnectionsScreen } = await import("../src/stories/screens/Connections.tsx");
-const { rowOf, ROW_ORDER, SETUP_TIME, socialProgress } = await import("../src/stories/screens/SocialRows.tsx");
+const { rowAccount, rowOf, ROW_ORDER, SETUP_TIME, socialProgress } = await import("../src/stories/screens/SocialRows.tsx");
 const { ConnectionScreen } = await import("../src/stories/screens/SocialPlatform.tsx");
 
 /** An account as the API sends it, with what a case changes. */
@@ -185,6 +185,16 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe("the account on every row (CONTRACTS §R.12)", () => {
+  it("names the account once the platform knows it, says No account yet before, and nothing more on a ready row that already says it", () => {
+    expect(rowAccount(account({ connectionStatus: "needs_reconnect", accountName: "Clips Funded", handle: "@clips.funded" }))).toBe("Clips Funded · @clips.funded");
+    expect(rowAccount(account({ connectionStatus: "same_as_clips", accountName: null, handle: "@lamo.clips" }))).toBe("@lamo.clips");
+    expect(rowAccount(account({ connectionStatus: "not_connected" }))).toBe("No account yet");
+    expect(rowAccount(account({ connectionStatus: "connected" }))).toBeNull();
+    expect(rowAccount(account({ connectionStatus: "connected", accountName: "Clips Funded" }))).toBe(rowOf(account({ connectionStatus: "connected", accountName: "Clips Funded" })).line);
+  });
+});
+
 describe("the Social accounts page: a header, the progress card and five rows", () => {
   it("shows the header card, the count and the five rows in order, each with its state and its own page", async () => {
     await list();
@@ -198,14 +208,24 @@ describe("the Social accounts page: a header, the progress card and five rows", 
     expect(rows().map((r) => r.querySelector("a.st-social-row")?.getAttribute("href"))).toEqual(ROW_ORDER.map((p) => `/stories/connections/${p}`));
     expect(rows().map((r) => r.querySelector(".st-chip")?.textContent)).toEqual(["Ready", "Needs you", "Needs you", "In progress", "Needs you"]);
     expect(rows().map((r) => r.querySelector(".st-social-row__line")?.textContent)).toEqual(["Clips Funded · @fundedclips", "Connect again.", "Pick where to post.", "Next: connect it.", "That's Clip Factory's account."]);
-    // A check on the one that is ready, an empty circle on the others; the way in on every row.
+    // Every row names its account (§R.12): the ready row in its line, the others in the mono caption, said once.
+    for (const r of rows()) {
+      const named = r.dataset.state === "ready" ? r.querySelector(".st-social-row__line")?.textContent : r.querySelector(".st-social-row__acct")?.textContent;
+      expect(named, r.dataset.platform).toBeTruthy();
+      expect(r.querySelectorAll(".st-social-row__acct").length, r.dataset.platform).toBeLessThanOrEqual(1);
+    }
+    // A check on the one that is ready, an empty tile on the others; the way in on every row.
     expect(rows().map((r) => (r.querySelector(".st-social-row__done") ? "done" : r.querySelector(".st-social-row__todo") ? "todo" : "none"))).toEqual(["done", "todo", "todo", "todo", "todo"]);
     for (const r of rows()) expect(r.querySelector(".st-social-row__go"), r.dataset.platform).not.toBeNull();
     // Skip on every row not ready; none on the ready one.
     expect(rows().map((r) => r.querySelector("[data-skip]")?.getAttribute("data-skip") ?? null)).toEqual([null, "tiktok", "instagram", "facebook", "x"]);
     const progress = host.querySelector<HTMLElement>(".st-social-progress")!;
     expect(progress.querySelector("h2")?.textContent).toBe("1 of 5 ready");
-    expect(progress.querySelector("[role=progressbar]")?.getAttribute("aria-valuetext")).toBe("1 of 5 ready");
+    // Updated on purpose for CONTRACTS §R.12: the ring became the reel's step dots; the title says the count in words,
+    // so the dots are hidden from readers (said once). Still one dot done of five, the next one current.
+    const count = progress.querySelector<HTMLElement>(".st-social-progress__count")!;
+    expect(count.getAttribute("aria-hidden")).toBe("true");
+    expect(Array.from(count.querySelectorAll(".st-reel-dot")).map((d) => (d as HTMLElement).dataset.state)).toEqual(["done", "now", "off", "off", "off"]);
     expect(progress.textContent).toContain("TikTok needs you.");
     // The rows are the way on: no orange main button on the list, no card of a platform here.
     expect(host.querySelectorAll(".st-btn--main")).toHaveLength(0);
@@ -281,7 +301,7 @@ describe("the Social accounts page: a header, the progress card and five rows", 
     });
     const progress = host.querySelector<HTMLElement>(".st-social-progress")!;
     expect(progress.querySelector("h2")?.textContent).toBe("All skipped");
-    expect(progress.querySelector("[role=progressbar]")).toBeNull();
+    expect(progress.querySelector(".st-social-progress__count")).toBeNull();
     expect(progress.textContent).toContain("Tap one to bring it back.");
     expect(rows().map((r) => r.dataset.state)).toEqual(["skipped", "skipped", "skipped", "skipped", "skipped"]);
     for (const p of ROW_ORDER) expect(row(p).querySelector(`[data-skipped="${p}"] button`)?.textContent?.trim(), p).toBe("Un-skip");

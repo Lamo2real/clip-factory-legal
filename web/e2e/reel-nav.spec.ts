@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
 // The navigation per device (docs/CONTRACTS.md §100.3, ADR-167): <html data-nav> from the window's size and pointer;
-// on a phone the floating icon-only tab bar (§101: no words on it, each tab named for screen readers) and Ask's circle
+// on a phone the floating icon-only tab bar (§102: no words on it, each tab named for screen readers) and Ask's circle
 // beside it, on a tablet the folded rail with
 // its words, on a computer the sidebar. Playwright does not emulate the safe areas, so the bar floats its 8 px floor.
 
@@ -23,7 +23,7 @@ test.describe("iPhone 17 (402 x 874)", () => {
     expect(Math.abs(ask.y + ask.height - (bar.y + bar.height))).toBeLessThanOrEqual(1);
     expect(ask.x - (bar.x + bar.width)).toBeCloseTo(8, 0);
     expect(402 - (ask.x + ask.width)).toBeCloseTo(16, 0);
-    // The Ask circle shows its mark alone, like the tabs (§101).
+    // The Ask circle shows its mark alone, like the tabs (§102).
     await expect(page.locator(".help-launcher__word")).toBeHidden();
     // No sidebar, and no plate on the top bar (no band across the top, ever).
     await expect(page.locator("nav.sidebar")).toBeHidden();
@@ -59,7 +59,7 @@ test.describe("iPhone 17 (402 x 874)", () => {
     await more.click();
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet).toBeVisible();
-    // A small menu sized to its tiles, standing just above the bar with its right edge on the bar's (§101 P7), never a
+    // A small menu sized to its tiles, standing just above the bar with its right edge on the bar's (§102 P7), never a
     // half-screen sheet; its tiles all the same height.
     await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const menu = (await sheet.boundingBox())!;

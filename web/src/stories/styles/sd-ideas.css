@@ -83,12 +83,18 @@
   gap: var(--s2);
 }
 
+/* The card's head: its title first, its Edit, Delete and Move as small icon tiles at its right. */
 .st-s-idea__top {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s4);
+}
+.st-s-idea__top > .st-s-idea__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Its first line sits level with the tiles' middle. */
+  padding-top: var(--s7);
 }
 
 .st-s-idea__tags,
@@ -99,24 +105,34 @@
   gap: var(--s7) var(--s4);
 }
 
+/* Under the title, in the card's column: as tall as its tags. */
 .st-s-idea__tags {
-  flex: 1 1 12rem;
+  flex: none;
   align-items: center;
   min-width: 0;
-  min-height: var(--t1);
 }
 
-/* Edit and Delete: glass pills with their words and a small icon at the card's top right (under the tags when the
-   card is narrow). */
+/* Edit, Delete and Move: 44 px icon tiles, their words for readers only (their names are their aria labels; Edit and
+   Delete show a tip on hover). They wrap under one another on a narrow card rather than squeeze the title. */
 .st-s-idea__tools {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
-  /* Edit, Delete and Move (§45.44) wrap inside the card on a small phone instead of running off it. */
-  max-width: 100%;
-  gap: var(--s4);
-  margin-inline-start: auto;
+  max-width: calc(3 * var(--t1) + 2 * var(--s7));
+  gap: var(--s7);
+}
+.st-s-idea__tools > :is(.st-pill, .st-series-move) {
+  width: var(--t1);
+  min-width: var(--t1);
+  min-height: var(--t1);
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+}
+/* Each card's Make the video: its main way by place and weight, in the plain glass (New idea is the one orange thing). */
+.st-s-idea__make {
+  font-weight: 650;
 }
 
 .st-s-idea__title,
@@ -373,6 +389,15 @@
   .st-s-filter .st-s-pick__opt {
     min-height: var(--t2);
   }
+  /* Edit, Delete and Move are icon buttons: 48 px on a phone like every other target. */
+  .st-s-idea__tools {
+    max-width: calc(3 * var(--t2) + 2 * var(--s7));
+  }
+  .st-s-idea__tools > :is(.st-pill, .st-series-move) {
+    width: var(--t2);
+    min-width: var(--t2);
+    min-height: var(--t2);
+  }
 }
 
 /* §79 C8: Make the video is the card's one main button; the rest waits in one "More" fold beside it, which takes the
@@ -390,4 +415,50 @@
 }
 .st-s-idea__advicefold {
   justify-self: start;
+}
+
+/* ---------- §101 S15: "What kind of video?" as pick cards (glass/reel PickOne) ---------- */
+/* Two across from 360 px, one under it; every card the same height in its row. The icon tile is the card's cover: it
+   dims to 0.6 while another kind is chosen, the words never do (AA over any backdrop). */
+.st-s-kinds__grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--st-g2);
+}
+
+.st-s-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--st-g3);
+  min-height: 64px;
+  padding: var(--st-g3) var(--st-g8) var(--st-g3) var(--st-g3);
+}
+
+.st-s-kind__text {
+  display: grid;
+  gap: var(--st-g1);
+  min-width: 0;
+}
+
+.st-s-kind__name {
+  color: var(--st-text-strong);
+  font: 600 var(--st-fs-body) / 1.25 var(--st-font);
+}
+
+.st-s-kind__line {
+  color: var(--st-text-soft);
+  font-size: var(--st-fs-min);
+  line-height: 1.3;
+}
+
+/* The board's wrapper only holds the list (the flip reads the list inside it). */
+.st-s-boardwrap {
+  min-width: 0;
+}
+
+/* The idea's tags sit on the card's own line height: the mono tags are 28 tall, the warning tag keeps its size. */
+.st-s-idea__tags .st-reel-tag,
+.st-s-draft .st-reel-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

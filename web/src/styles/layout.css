@@ -30,7 +30,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   padding-right: max(var(--gutter), env(safe-area-inset-right));
   padding-top: var(--top-line);
   /* Phones: room for the tab bar (Ask's circle sits beside it), its float off the bottom and 32 px of air, so the
-     page's last control always scrolls clear of it (§101 P4). */
+     page's last control always scrolls clear of it (§102 P4). */
   padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s13));
 }
 /* Phones: Tab, or a link to a part, never leaves a focused field under the tab bar (§100.3). */
@@ -171,7 +171,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   }
 }
 
-/* ---------- Phone tab bar (CONTRACTS §101, was §100.3) ----------
+/* ---------- Phone tab bar (CONTRACTS §102, was §100.3) ----------
    Icons only (the owner, 2026-12-16: "I want you to remove the text on the navigation bar completely"): a floating
    glass pill 56 tall with five tabs, each a 24 px icon in its own round 48 px hit area, and Ask as its own glass circle
    of the same height beside it (help.css). Each tab's name stays for screen readers (aria-label). The chosen tab's
@@ -324,7 +324,7 @@ nav.tabbar.glass {
   }
 }
 
-/* ---------- More (phones, §101) ----------
+/* ---------- More (phones, §102) ----------
    A small glass menu standing just above the More tab, sized to what it holds (Jobs, Settings, and Get the app while
    the app is not installed): never a half-screen sheet. It is the top layer, so the brightest, and nearly solid, so
    the page under it never reads through. A light scrim under it takes the tap that closes it. */

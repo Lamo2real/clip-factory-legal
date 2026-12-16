@@ -16,7 +16,7 @@
 // place of Ask for changes (no note: the AI never changes what happens), and a fact about "Your scene N" opens Change
 // my script at that scene.
 import "../styles/studio.css";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { A } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { useAppActive } from "../pane.tsx";
@@ -24,6 +24,7 @@ import { useLoad, usePoll } from "../../lib/hooks.ts";
 import { storiesSound } from "../prefs.ts";
 import { stLeaveEl } from "../motion.ts";
 import { starBurst, StTech } from "../ui.tsx";
+import { Stamp, Tag as ReelTag } from "../glass/reel/index.ts";
 import { storiesApi } from "../api/client.ts";
 import type { DownloadFormat, ErrorAccount, ModelOverride, Platform, PublishingJob, SocialAccount, StepKey, StoriesConfig, Story, StoryPatch, StoryStatus, TaskKind } from "../api/types.ts";
 import { navigate } from "../../lib/router.ts";
@@ -146,7 +147,6 @@ function ReviewQueue({ ws, series }: { ws: string; series: SeriesFilter }) {
       <header className="st-s-head">
         <div className="st-plate">
           <h1 className="st-s-head__title">Review</h1>
-          <p className="st-s-head__lede">Watch each new video, then approve it or fix it.</p>
         </div>
         <div className="st-s-head__actions">
           <SeriesSwitch ws={ws} value={series} onChange={(v) => navigate(storiesHref({ name: "review", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
@@ -157,6 +157,23 @@ function ReviewQueue({ ws, series }: { ws: string; series: SeriesFilter }) {
       ))}
     </section>
   );
+}
+
+/** A video's length as a timecode: 45 → "0:45", 65 → "1:05". */
+export function timecode(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** The handles Clips Funded posts from, once each ("@clips.funded"), from its connected accounts (§101 S15). */
+export function postingHandles(accounts: readonly Pick<SocialAccount, "handle" | "connectionStatus">[]): string[] {
+  const out: string[] = [];
+  for (const a of accounts) {
+    if (a.connectionStatus !== "connected" || !a.handle) continue;
+    const h = a.handle.startsWith("@") ? a.handle : `@${a.handle}`;
+    if (!out.includes(h)) out.push(h);
+  }
+  return out;
 }
 
 function QueueGroup({ ws, group, series }: { ws: string; group: (typeof QUEUE)[number]; series?: string }) {
@@ -199,10 +216,15 @@ function QueueGroup({ ws, group, series }: { ws: string; group: (typeof QUEUE)[n
                 <A href={storiesHref({ name: "review_story", storyId: s.storyId })} className={`st-s-qcard st-glass${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
                   {s.coverUrl ? <img className="st-s-qcard__cover" src={s.coverUrl} alt="" width={90} height={160} /> : <span className="st-s-qcard__cover is-blank" aria-hidden="true" />}
                   <span className="st-s-qcard__text">
-                    <Tag tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Tag>
+                    <Tag tone={STATUS_TONE[s.status]} reel>{STATUS_LABEL[s.status]}</Tag>
                     <span className="st-s-qcard__title">{s.title}</span>
-                    <span className="st-s-qcard__meta">
-                      {CATEGORY_LABEL[s.category]} · {seconds(s.actualDurationSec ?? s.durationSec)}
+                    {/* §101 S6, S15: the kind and the length as mono tags (the length as a timecode, read in words). */}
+                    <span className="st-s-qcard__tags">
+                      <ReelTag>{CATEGORY_LABEL[s.category]}</ReelTag>
+                      <ReelTag>
+                        <span aria-hidden="true">{timecode(s.actualDurationSec ?? s.durationSec)}</span>
+                        <span className="st-s-sr">{seconds(s.actualDurationSec ?? s.durationSec)}</span>
+                      </ReelTag>
                     </span>
                     {s.status === "needs_check" && s.safety?.problems.length ? <span className="st-s-qcard__why">{s.safety.problems.length === 1 ? "1 fact to fix" : `${s.safety.problems.length} facts to fix`}</span> : null}
                     {s.posted.length ? <span className="st-s-qcard__meta">On {s.posted.map((p) => PLATFORM_LABEL[p.platform]).join(", ")}</span> : null}
@@ -316,6 +338,11 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   const arriving = useArrival(!!story);
   const approvedNow = story?.status === "approved" || story?.status === "published";
   // The copies the video has besides its MP4 (read once it can be downloaded, again after a new version).
+  // The accounts Clips Funded posts from, named on the Post it panel ("@clips.funded", §101 S15).
+  const social = useLoad(async () => (approvedNow ? (await storiesApi().social(ws)).accounts : []), `${ws}:social:${approvedNow ? "on" : "off"}`);
+  /** The POSTED stamp: a count, so each celebration plays it once; 0 is none. */
+  const [stamped, setStamped] = useState(0);
+  const unstamp = useCallback(() => setStamped(0), []);
   const copies = useLoad(async () => (approvedNow ? await copiesOf(ws, storyId) : []), `${ws}:${storyId}:copies:${approvedNow ? (story?.scriptVersion ?? 0) : "no"}`);
   const job = loaded.data?.job ?? null;
   // Every run of this video, read again whenever the latest one changes: "How it was made" names the model of each
@@ -364,6 +391,8 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
     if (up.filter((j) => claimPostCheer(j.publishingJobId)).length) {
       starBurst(undefined, 140);
       storiesSound("success", { onNextTap: true });
+      // Then the POSTED stamp beside the Post it panel (§101 S7, S15), while the sheet is not up (it has its own).
+      setStamped((n) => n + 1);
     }
     toast.success(`Posted to ${up.map((j) => PLATFORM_LABEL[j.platform]).join(" and ")}!`);
     void loaded.reload();
@@ -592,7 +621,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
           </A>
           <h1 className="st-s-head__title">{story.title}</h1>
           <p className="st-s-head__lede">
-            <Tag tone={STATUS_TONE[story.status]}>{STATUS_LABEL[story.status]}</Tag> {CATEGORY_LABEL[story.category]} · {seconds(story.actualDurationSec ?? story.durationSec)}
+            <Tag tone={STATUS_TONE[story.status]} reel>{STATUS_LABEL[story.status]}</Tag> {CATEGORY_LABEL[story.category]} · {seconds(story.actualDurationSec ?? story.durationSec)}
           </p>
           <SeriesChip ws={ws} story={story} onMoved={(seriesId) => setStory({ ...story, seriesId: seriesId ?? undefined, version: story.version + 1 })} />
           {story.ownScript ? <OwnChip /> : null}
@@ -871,6 +900,13 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                 Post it
               </button>
               <p className="st-s-field__hint">Only to Clips Funded&apos;s own accounts. You pick each one.</p>
+              {/* Which account, always in sight where posting is offered (§101 S15): the connected handles, in mono. */}
+              {postingHandles(social.data ?? []).length ? (
+                <p className="st-s-postfrom">
+                  From <span className="st-s-postfrom__who">{postingHandles(social.data ?? []).join(" · ")}</span>
+                </p>
+              ) : null}
+              {stamped && !posting ? <Stamp key={stamped} word="POSTED" className="st-s-postit__stamp" onDone={unstamp} /> : null}
             </section>
           ) : null}
           {done ? (

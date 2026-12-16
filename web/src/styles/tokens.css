@@ -369,7 +369,7 @@
 
   --sidebar-w: var(--w8); /* 252 */
   --sidebar-w-collapsed: var(--w9); /* 80 */
-  --tabbar-h: var(--tab-bar-h, 56px); /* the phone tab bar (layout.css --tab-bar-h: 56, icons only, §101) */
+  --tabbar-h: var(--tab-bar-h, 56px); /* the phone tab bar (layout.css --tab-bar-h: 56, icons only, §102) */
 
   /* The one top line (docs/CONTRACTS.md §11.1). --titlebar-h is the band the desktop window's own buttons (the macOS
      traffic lights) float in; 0 everywhere else. --top-safe is what nothing may sit in: that band or the phone's

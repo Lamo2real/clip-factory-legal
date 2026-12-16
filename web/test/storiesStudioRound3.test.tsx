@@ -233,7 +233,7 @@ describe("Production › New from the address (§45.34)", () => {
   it("starts with the address's references, cast and length picked, and sends them", async () => {
     const create = vi.spyOn(api, "createStory");
     await show(<ProductionScreen {...page({ name: "production_new", ideaId: I.sandwich, refIds: [REFS[1]!.refId], castIds: [C.bolt, C.nana], durationSec: 35 })} />);
-    const cast = Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent?.replace(/[✓+]/g, "").trim());
+    const cast = Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent?.replace(/[✓+]/g, "").trim());
     expect(cast).toEqual(["Bolt", "Nana Rose"]);
     expect(document.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe("35");
     expect(Array.from(document.querySelectorAll('.st-s-reftile[aria-pressed="true"]')).map((t) => t.textContent)).toEqual([expect.stringContaining("Pip on the ice")]);
@@ -243,7 +243,7 @@ describe("Production › New from the address (§45.34)", () => {
 
   it("a new hand-over while the page is open starts the form again from its own address", async () => {
     await show(<ProductionScreen {...page({ name: "production_new", ideaId: I.sandwich, refIds: [], castIds: [C.bolt], durationSec: 30 })} />);
-    const cast = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent?.replace(/[✓+]/g, "").trim());
+    const cast = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent?.replace(/[✓+]/g, "").trim());
     expect(cast()).toEqual(["Bolt"]);
     await act(async () => root.render(<ToastProvider><ProductionScreen {...page({ name: "production_new", ideaId: I.sandwich, refIds: [], castIds: [C.nana], durationSec: 60 })} /></ToastProvider>));
     await wait();

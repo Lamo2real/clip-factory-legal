@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { SETTINGS_ROUTES, settle } from "./helpers.ts";
 
 test.describe("phones", () => {
-  // CONTRACTS §101: five tabs, icons only (the owner: "remove the text on the navigation bar completely"), each named
+  // CONTRACTS §102: five tabs, icons only (the owner: "remove the text on the navigation bar completely"), each named
   // for screen readers, More holding Jobs and Settings.
   for (const width of [320, 360, 375, 402]) {
     test(`bottom bar shows an icon on every tab, and its name to screen readers, at ${width}px`, async ({ page }) => {

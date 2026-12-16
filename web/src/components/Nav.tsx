@@ -263,7 +263,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
 }
 
 /**
- * Phones: the floating glass tab bar (CONTRACTS §101): Home, Review, Library and Money, icons only (the owner,
+ * Phones: the floating glass tab bar (CONTRACTS §102): Home, Review, Library and Money, icons only (the owner,
  * 2026-12-16: "remove the text on the navigation bar completely"; each tab keeps its name for screen readers in its
  * aria-label), then More, which opens a small menu above it with Jobs, Settings and Get the app. Ask is its own glass
  * circle beside the bar (features/help/HelpLauncher.tsx, help.css).
@@ -334,7 +334,7 @@ function placeMore(bar: HTMLElement | null): CSSProperties {
 }
 
 /**
- * The phone's More menu (§101): a small glass menu standing just above the More tab, sized to its tiles (Jobs,
+ * The phone's More menu (§102): a small glass menu standing just above the More tab, sized to its tiles (Jobs,
  * Settings, then Get the app while the app is not installed), its right edge on the bar's. A real dialog: focus goes
  * in, Tab stays inside, Escape, a tap outside or a choice closes it, and focus comes back to More.
  */
