@@ -510,6 +510,40 @@ async def test_pot_ready_waits_for_ping(monkeypatch: pytest.MonkeyPatch) -> None
     assert await pot.PotServer(Path("/x")).ready(5) is True
 
 
+async def test_pot_restart_pause_starts_over_after_a_healthy_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The pause doubles while the server keeps crashing, and is back to the first one after a long healthy run."""
+    clock = [0.0]
+    runs = iter([1.0, 1.0, 1.0, 2 * pot.HEALTHY_RUN, 1.0])
+    pauses: list[float] = []
+
+    class Stop(Exception):
+        pass
+
+    class Proc:
+        async def wait(self) -> int:
+            clock[0] += next(runs)
+            return 1
+
+    async def create_subprocess_exec(*args: Any, **kw: Any) -> Proc:
+        return Proc()
+
+    async def sleep(seconds: float) -> None:
+        pauses.append(seconds)
+        if len(pauses) == 5:
+            raise Stop
+
+    fake = SimpleNamespace(
+        create_subprocess_exec=create_subprocess_exec,
+        sleep=sleep,
+        get_running_loop=lambda: SimpleNamespace(time=lambda: clock[0]),
+        subprocess=asyncio.subprocess,
+    )
+    monkeypatch.setattr(pot, "asyncio", fake)
+    with pytest.raises(Stop):
+        await pot.PotServer(Path("/x"), backoff=1.0)._supervise()
+    assert pauses == [1.0, 2.0, 4.0, 1.0, 2.0]
+
+
 async def test_ping_reads_a_real_http_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     async def handle(r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:
         await r.readline()

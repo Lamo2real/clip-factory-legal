@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import io
+import json
 import re
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from clipfactory_agent.store import TEMPORARY_TAGGING, Store, is_temporary, source_prefix
 
@@ -178,3 +182,83 @@ async def test_put_ref_if_absent_writes_one_reference_item_once() -> None:
     assert len(puts) == 1 and puts[0]["ConditionExpression"] == "attribute_not_exists(pk)"
     with pytest.raises(ValueError):
         await store.put_ref_if_absent({"pk": "USER#U", "sk": "CLIP#C"})
+
+
+async def test_get_json_or_none_reads_once_and_is_none_when_missing() -> None:
+    from botocore.exceptions import ClientError
+
+    class S3:
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+
+        def get_object(self, **kw: Any) -> dict[str, Any]:
+            self.calls.append(kw["Key"])
+            if kw["Key"] == "here.json":
+                return {"Body": io.BytesIO(b'{"a": 1}')}
+            if kw["Key"] == "denied.json":
+                raise ClientError({"Error": {"Code": "AccessDenied"}}, "GetObject")
+            raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
+
+    s3 = S3()
+    store = Store.__new__(Store)
+    store.s3, store.bucket = s3, "bucket"
+    assert await store.get_json_or_none("here.json") == {"a": 1}
+    assert await store.get_json_or_none("gone.json") is None
+    with pytest.raises(ClientError):
+        await store.get_json_or_none("denied.json")
+    assert s3.calls == ["here.json", "gone.json", "denied.json"]  # no HEAD first
+
+
+async def test_delete_keys_sends_busy_keys_once_more_and_logs_what_still_failed(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class S3:
+        def __init__(self) -> None:
+            self.sent: list[list[str]] = []
+
+        def delete_objects(self, **kw: Any) -> dict[str, Any]:
+            keys = [o["Key"] for o in kw["Delete"]["Objects"]]
+            self.sent.append(keys)
+            if len(self.sent) == 1:
+                return {
+                    "Errors": [
+                        {"Key": "a", "Code": "SlowDown"},
+                        {"Key": "b", "Code": "AccessDenied"},
+                        {"Key": "c", "Code": "InternalError"},
+                    ]
+                }
+            return {"Errors": [{"Key": "c", "Code": "InternalError"}]}
+
+    s3 = S3()
+    store = Store.__new__(Store)
+    store.s3, store.bucket = s3, "bucket"
+    await store.delete_keys(["a", "b", "c", "d"])
+    assert s3.sent == [["a", "b", "c", "d"], ["a", "c"]]
+    lines = [json.loads(x) for x in capsys.readouterr().out.splitlines() if "s3.delete_failed" in x]
+    assert len(lines) == 1
+    assert lines[0]["count"] == 2 and lines[0]["codes"] == ["AccessDenied", "InternalError"]
+    assert lines[0]["keys"] == ["b", "c"]
+
+
+async def test_delete_keys_logs_nothing_when_all_went() -> None:
+    s3 = FakeS3()
+    store = Store.__new__(Store)
+    store.s3, store.bucket = s3, "bucket"
+    await store.delete_keys([f"k{i}" for i in range(1500)])
+    assert [len(kw["Delete"]["Objects"]) for _, _, kw in s3.calls] == [1000, 500]
+
+
+async def test_job_clips_reads_every_page() -> None:
+    queries: list[dict[str, Any]] = []
+
+    class Table:
+        def query(self, **kw: Any) -> dict[str, Any]:
+            queries.append(kw)
+            if "ExclusiveStartKey" not in kw:
+                return {"Items": [{"clipId": "A"}], "LastEvaluatedKey": {"pk": "x"}}
+            return {"Items": [{"clipId": "B"}]}
+
+    store = Store.__new__(Store)
+    store.table = Table()  # type: ignore[assignment]
+    assert [c["clipId"] for c in await store.job_clips("J")] == ["A", "B"]
+    assert queries[0]["IndexName"] == "gsi1" and queries[1]["ExclusiveStartKey"] == {"pk": "x"}

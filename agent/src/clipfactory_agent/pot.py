@@ -19,6 +19,7 @@ from .util import log
 HOST = "127.0.0.1"
 PORT = 4416
 MAX_BACKOFF = 60.0
+HEALTHY_RUN = 60.0  # a server that ran this long before it stopped was healthy: the next restart pause starts over
 
 
 def command(home: Path, deno: str = "deno") -> list[str]:
@@ -71,8 +72,10 @@ class PotServer:
             self._task = asyncio.create_task(self._supervise())
 
     async def _supervise(self) -> None:
+        loop = asyncio.get_running_loop()
         pause = self.backoff
         while True:
+            began = loop.time()
             try:
                 self.starts += 1
                 self._proc = await asyncio.create_subprocess_exec(
@@ -87,6 +90,8 @@ class PotServer:
                 log("warn", "pot.exit", code=code, starts=self.starts)
             except OSError as e:
                 log("warn", "pot.exit", error=type(e).__name__, starts=self.starts)
+            if loop.time() - began > HEALTHY_RUN:
+                pause = self.backoff
             await asyncio.sleep(pause)
             pause = min(MAX_BACKOFF, pause * 2)
 
@@ -102,6 +107,7 @@ class PotServer:
 
     async def stop(self) -> None:
         if self._task is not None:
+            # Shutdown cleanup: Deno is killed below whatever happens, so this does not pass a cancel on.
             self._task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self._task

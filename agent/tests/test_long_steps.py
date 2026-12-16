@@ -20,7 +20,7 @@ from clipfactory_agent import bedrock as bedrock_mod
 from clipfactory_agent import jobs as jobs_mod
 from clipfactory_agent import pipeline as pipeline_mod
 from clipfactory_agent import retry as retry_mod
-from clipfactory_agent.bedrock import MODEL_ACCESS_MESSAGE, Bedrock
+from clipfactory_agent.bedrock import CHOSEN_MODEL, Bedrock, ModelAccessError, model_access_message
 from clipfactory_agent.checklist import Candidate, Measured
 from clipfactory_agent.jobs import STEPS, StepDone, Tracker, creep, failure_message, run_job, stalled_message
 from clipfactory_agent.pipeline import UNCHECKED, JobState, clip_item
@@ -336,6 +336,7 @@ async def test_a_step_with_no_sign_of_life_is_still_ended_when_the_loop_is_held_
 
 async def test_a_model_that_is_not_turned_on_says_where_to_turn_it_on(monkeypatch: pytest.MonkeyPatch) -> None:
     no_backoff(monkeypatch)
+    monkeypatch.setenv("CF_CONFIG_DIR", str(Path(__file__).resolve().parents[2] / "config"))
     calls: list[int] = []
 
     class Denied:
@@ -345,10 +346,10 @@ async def test_a_model_that_is_not_turned_on_says_where_to_turn_it_on(monkeypatc
 
     store = FakeStore()
     tr = Tracker(store, "U", "J", heartbeat=5, flush=5)
-    b = Bedrock("m", "eu-north-1", client=Denied())
+    b = Bedrock("global.anthropic.claude-fable-5-1", "eu-north-1", client=Denied())
 
     async def checklist() -> StepDone:
-        await b._call({"modelId": "m"})
+        await b._call({"modelId": b.model_id})
         return StepDone("never")
 
     async def ok() -> StepDone:
@@ -356,11 +357,30 @@ async def test_a_model_that_is_not_turned_on_says_where_to_turn_it_on(monkeypatc
 
     status = await run_job(tr, [(k, checklist if k == "checklist" else ok) for k in KEYS], clip_count=lambda: 0)
     assert status == "failed"
-    assert store.last["error"] == MODEL_ACCESS_MESSAGE
-    assert "Stockholm" in MODEL_ACCESS_MESSAGE and "Model catalog" in MODEL_ACCESS_MESSAGE
-    assert "Claude Opus 5.5" in MODEL_ACCESS_MESSAGE and "Claude Opus 4.8" in MODEL_ACCESS_MESSAGE
+    # the model Bedrock refused, by the name Settings shows, and the region to turn it on in
+    error = store.last["error"]
+    assert error == model_access_message("Claude Fable 5.1", "eu-north-1")
+    assert "open Claude Fable 5.1," in error and "Stockholm (eu-north-1)" in error and "Model catalog" in error
+    assert "Opus 4.8" not in error
     assert len(calls) == 1  # not tried again, no hang
-    assert failure_message("captions", RuntimeError("x")) != MODEL_ACCESS_MESSAGE
+    assert failure_message("captions", RuntimeError("x")) != error
+
+
+async def test_a_refusal_that_names_no_model_points_to_the_chosen_one() -> None:
+    """Refused outside Bedrock's own calls (the agent SDK): the message points to the model picked in Settings."""
+    message = failure_message("select", access_denied())
+    assert message == model_access_message() and CHOSEN_MODEL in message and "Opus" not in message
+
+
+def test_a_named_refusal_under_another_error_keeps_its_model() -> None:
+    wrapped = ModelAccessError(model_access_message("Claude Sonnet 5.5", "eu-north-1"))
+    try:
+        try:
+            raise wrapped
+        except ModelAccessError as e:
+            raise RuntimeError("the step failed") from e
+    except RuntimeError as outer:
+        assert failure_message("select", outer) == str(wrapped)
 
 
 async def test_a_review_refused_for_model_access_ends_the_job_with_that_sentence(world: World) -> None:
@@ -370,7 +390,7 @@ async def test_a_review_refused_for_model_access_ends_the_job_with_that_sentence
     world.fable.handlers["submit_review"] = denied
     status, _, steps = await world.run()
     assert status == "failed"
-    assert steps["checklist"]["message"] == MODEL_ACCESS_MESSAGE[:300]
+    assert steps["checklist"]["message"] == model_access_message(CHOSEN_MODEL, "eu-north-1")[:300]
 
 
 async def test_a_model_call_that_never_answers_is_given_up(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -439,7 +459,7 @@ def test_a_resumed_ten_clip_job_fits_dynamodb_with_room_to_spare() -> None:
 def test_access_denied_outside_bedrock_is_not_blamed_on_the_model() -> None:
     err = ClientError({"Error": {"Code": "AccessDeniedException", "Message": "no access"}}, "GetSecretValue")
     assert bedrock_mod.model_unavailable(err) is False
-    assert failure_message("captions", err) != MODEL_ACCESS_MESSAGE
+    assert failure_message("captions", err) != model_access_message()
     assert bedrock_mod.model_unavailable(access_denied()) is True
 
 
