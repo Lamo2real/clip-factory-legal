@@ -56,9 +56,9 @@ test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Facto
   expect(theirs.family).toMatch(/^"?Fraunces"?, "Iowan Old Style", Georgia, serif$/);
 });
 
-// §99 S14: the Dashboard's counts became CountStats in the one mono face (JetBrains Mono, §99 S1): the numbers
+// §101 S14: the Dashboard's counts became CountStats in the one mono face (JetBrains Mono, §101 S1): the numbers
 // measured here keep their faces, and the one-width check stays as it was.
-test("every number that ticks keeps one width in its face (mono after §99 S1, or Fugaz One and Fraunces): its box holds its widest value", async ({ page }) => {
+test("every number that ticks keeps one width in its face (mono after §101 S1, or Fugaz One and Fraunces): its box holds its widest value", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/stories");
@@ -132,7 +132,7 @@ test("every number that ticks keeps one width in its face (mono after §99 S1, o
   for (const r of report.filter((x) => x.name !== "video length")) expect(r.family, r.name).toMatch(/^"?Fraunces"?,/);
 });
 
-// §99 S1 and S14 (the reel look): Clips Funded's figures are the one mono face, JetBrains Mono, really loaded (the
+// §101 S1 and S14 (the reel look): Clips Funded's figures are the one mono face, JetBrains Mono, really loaded (the
 // shell's entry imports it once, §98.1), never a fallback to Fraunces; the titles beside them stay Fugaz One.
 test("the Dashboard's counts are JetBrains Mono, loaded, and its titles keep Fugaz One", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));

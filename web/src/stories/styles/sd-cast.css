@@ -7,7 +7,7 @@
   gap: var(--s4);
 }
 
-/* A row's name ("People", "Vehicles"): a tiny mono caption in sentence case (§99 S1, S15; it was wide-tracked caps). */
+/* A row's name ("People", "Vehicles"): a tiny mono caption in sentence case (§101 S1, S15; it was wide-tracked caps). */
 .st-cast__row {
   margin: var(--s4) 0 0;
   color: var(--st-text-soft);
@@ -45,7 +45,7 @@
   margin-top: var(--s4);
 }
 
-/* §99 S9, S15: a picked tile is the reel's pick any: it lifts to the lighter grey glass (one grey, §63 G14) and keeps
+/* §101 S9, S15: a picked tile is the reel's pick any: it lifts to the lighter grey glass (one grey, §63 G14) and keeps
    the small accent dot at its top right, where the old tick was; the glow flashes once (st-reel.css). Nothing dims. */
 .st-s-castpick .st-s-casttile[aria-checked="true"],
 .st-s-castpick .st-s-casttile[aria-checked="true"]:hover {

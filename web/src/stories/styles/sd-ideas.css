@@ -408,7 +408,7 @@
   justify-self: start;
 }
 
-/* ---------- §99 S15: "What kind of video?" as pick cards (glass/reel PickOne) ---------- */
+/* ---------- §101 S15: "What kind of video?" as pick cards (glass/reel PickOne) ---------- */
 /* Two across from 360 px, one under it; every card the same height in its row. The icon tile is the card's cover: it
    dims to 0.6 while another kind is chosen, the words never do (AA over any backdrop). */
 .st-s-kinds__grid {

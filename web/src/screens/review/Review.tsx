@@ -6,9 +6,12 @@ import type { Campaign, Captions, Clip, Platform, Post, TikTokCreator, TikTokPos
 import { useSession } from "../../app/session.tsx";
 import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { A, Button, Empty, ErrorPanel, LinkButton, PageHeader, Pill, Skeleton } from "../../components/ui.tsx";
+import { A, Button, Empty, ErrorPanel, LinkButton, PageHeader, Skeleton } from "../../components/ui.tsx";
+import { PlatformMark } from "../../components/PlatformMark.tsx";
+import { BuildIn, Caption, Tag } from "../../components/reel/index.ts";
+import { recapLine, recapPlaces, stampSpot, STAMP_HOLD_MS, UploadStamp, type StampSpot } from "./reviewReel.tsx";
 import { burst, centerOf } from "../../lib/confetti.ts";
-import { MOMENT_LABEL, PLATFORM_ORDER, plural, timecode } from "../../lib/format.ts";
+import { MOMENT_LABEL, PLATFORM_LABEL, PLATFORM_ORDER, plural, timecode } from "../../lib/format.ts";
 import { withoutSkipped } from "../../lib/setupTodo.ts";
 import { ACT_FAIL_MS, ACT_REWIND_MS, useAction } from "../../lib/motion.ts";
 import { patchLoaded, takeEarly, useLoad } from "../../lib/hooks.ts";
@@ -233,6 +236,24 @@ export function Review({ jobId }: { jobId: string | null }) {
   // send a clip to places nobody picked.
   const ready: Platform[] | null = setup.data ? setup.data.platforms.filter((p) => p.ready).map((p) => p.platform) : null;
   const setupFailed = !setup.data && !!setup.error;
+  // Which account each set-up place posts to ("@lamo.clips"): the mono caption under the Upload to chips (§100.6).
+  const accounts: Partial<Record<Platform, string>> = {};
+  for (const p of setup.data?.platforms ?? []) if (p.ready && p.account.handle) accounts[p.platform] = p.account.handle;
+  // Upload's stamp (§100.6): UPLOADED beside the button that was tapped, after its crop marks and confetti, then gone.
+  const [stamp, setStamp] = useState<(StampSpot & { id: number }) | null>(null);
+  const stampIds = useRef(0);
+  const won = (button: DOMRect | null) => {
+    // Not on screen any more (the page moved while the card left): no stamp far from where the win played.
+    if (!button || pixelCalm() || button.bottom < 0 || button.top > window.innerHeight) return;
+    const spot = stampSpot(button, window.innerHeight);
+    stampIds.current += 1;
+    setStamp({ ...spot, id: stampIds.current });
+  };
+  useEffect(() => {
+    if (!stamp) return;
+    const t = setTimeout(() => setStamp(null), STAMP_HOLD_MS);
+    return () => clearTimeout(t);
+  }, [stamp]);
   // Auto-posting (§46.2): while it is on, each card says when it goes up by itself, or why it waits.
   const auto = autoPostOf(me?.settings.autoPost);
   const autopost = useAutoPost(auto.on);
@@ -471,7 +492,7 @@ export function Review({ jobId }: { jobId: string | null }) {
       <PageHeader
         title={
           <>
-            Yes or <em>no</em>, clip by clip.
+            Yes or <em>no</em>, clip by clip
           </>
         }
         lede={
@@ -567,6 +588,19 @@ export function Review({ jobId }: { jobId: string | null }) {
       ) : null}
       {empty && (!jobId || (jobInfo && !jobInfo.missing && othersWaiting === 0)) ? (
         <div className="review-empty">
+          {/* The reel's recap (§100.6): the places this visit's clips went to, all at once (0 ms stagger), and one
+              mono line, over every clip uploaded on this visit. Only clips that really went up count (one only saved
+              for setup is not "posted"). */}
+          {recapPlaces(Object.values(keptPosts)).length ? (
+            <section className="review-recap glass" aria-label="Posted this time">
+              <BuildIn as="ul" stagger="none" initial className="review-recap__tiles">
+                {recapPlaces(Object.values(keptPosts)).map((p) => (
+                  <PlatformMark key={p} platform={p} tile={96} title={PLATFORM_LABEL[p]} />
+                ))}
+              </BuildIn>
+              <Caption className="review-recap__line">{recapLine(Object.values(keptPosts))}</Caption>
+            </section>
+          ) : null}
           <Empty
             icon="checkCircle"
             title="All done!"
@@ -596,6 +630,9 @@ export function Review({ jobId }: { jobId: string | null }) {
               <li key={c.clipId} id={`clip-${c.clipId}`} className="review-list__item">
                 <ReviewCard
                   clip={c}
+                  place={{ n: i + 1, of: visible.length }}
+                  accounts={accounts}
+                  onWin={won}
                   ready={ready}
                   setupFailed={setupFailed}
                   onCheckAgain={() => void setup.reload()}
@@ -618,6 +655,7 @@ export function Review({ jobId }: { jobId: string | null }) {
           </ol>
         </>
       ) : null}
+      <UploadStamp spot={stamp} />
     </div>
   );
 }
@@ -711,6 +749,9 @@ type SaveState = "idle" | "saving" | "saved" | "failed";
 
 function ReviewCard({
   clip,
+  place,
+  accounts,
+  onWin,
   ready,
   setupFailed,
   onCheckAgain,
@@ -729,6 +770,12 @@ function ReviewCard({
   onCr,
 }: {
   clip: Clip;
+  /** Its place in the list ("Clip 1 of 7", the mono caption over its name, §100.6). */
+  place: { n: number; of: number };
+  /** Each set-up place's account, for the caption under Upload to. */
+  accounts: Partial<Record<Platform, string>>;
+  /** Upload's win landed on this button's box (its crop marks closed in): the page sets the stamp beside it. */
+  onWin: (button: DOMRect | null) => void;
   /** The CR switch or the edit changed (§53): the fresh clip. */
   onCr: (clip: Clip) => void;
   /** What the TikTok rows read about the owner's Mac (§47.4): the card's line above Upload says what it is doing. */
@@ -1240,9 +1287,14 @@ function ReviewCard({
   function celebrate() {
     requestAnimationFrame(() => {
       let from = centerOf(confirmRef.current);
-      void cropMarks(uploadButton(), "fire").then(() => {
+      const button = uploadButton();
+      // Where Upload was at the tap: the card may have left by the time the crop marks close (no Undo wait).
+      const at = button?.getBoundingClientRect() ?? null;
+      void cropMarks(button, "fire").then(() => {
         if (confirmRef.current?.isConnected) from = centerOf(confirmRef.current);
         burst(from, 120);
+        // Then the stamp (§100.6), beside the button, never over it.
+        onWin(button?.isConnected ? button.getBoundingClientRect() : at);
       });
     });
   }
@@ -1543,22 +1595,32 @@ function ReviewCard({
         <CampaignStrip campaign={campaign} />
       ) : null}
       <div className="review-card__head">
-        <div className="review-card__tags">
-          <Pill tone="neutral">{MOMENT_LABEL[clip.momentType]}</Pill>
-          <Pill tone="neutral" icon="clock">
-            {timecode(clip.durationSec)}
-          </Pill>
-          <Pill tone="neutral">Score {clip.score}/10</Pill>
-          <Pill tone="neutral">{clip.layout === "facecam_top" ? "Facecam on top" : "Blurred fill"}</Pill>
-          {hitMark(clip) ? (
-            <Pill tone="neutral" icon="chart">
-              {hitMark(clip)}
-            </Pill>
-          ) : null}
-        </div>
+        {/* The reel's card (§100.6): a mono "Clip 1 of 7", the name, then one tag row: its length, its moment, its
+            layout, and the score as the card's one accent tag. */}
+        <Caption className="review-card__place">
+          Clip {place.n} of {place.of}
+        </Caption>
         <h2 className={`review-card__hook user-text${lead ? " lift-in" : ""}`} style={lead ? partStyle(CARD_ENTRY.name) : undefined} id={`hook-${clip.clipId}`} tabIndex={-1}>
           {clip.hook}
         </h2>
+        <div className="review-card__tags">
+          <Tag accent={next}>
+            <span className="sr-only">Score </span>
+            {clip.score}/10
+          </Tag>
+          <Tag>
+            <span className="sr-only">Length </span>
+            {timecode(clip.durationSec)}
+          </Tag>
+          <Tag>{MOMENT_LABEL[clip.momentType]}</Tag>
+          <Tag>{clip.layout === "facecam_top" ? "Facecam on top" : "Blurred fill"}</Tag>
+          {hitMark(clip) ? (
+            <Tag>
+              <Icon name="chart" size={14} />
+              {hitMark(clip)}
+            </Tag>
+          ) : null}
+        </div>
         <TakeEdit clip={clip} onClip={onCr} locked={busy !== null || leaving || sent} />
         <p className="review-card__summary user-text">{clip.summary}</p>
         <WhyPicked text={clip.pickedFor} />
@@ -1677,6 +1739,7 @@ function ReviewCard({
             ready={placesReady}
             chosen={chosen}
             onToggle={toggle}
+            accounts={accounts}
             campaign={
               campaign
                 ? {

@@ -27,6 +27,7 @@ from typing import Any
 from ..log import log
 
 JWKS_TTL_SECONDS = 3600
+JWKS_MISS_SECONDS = 60  # the least time between refetches for an unknown kid
 MAX_TOKEN_CHARS = 8192
 MAX_CACHED_TOKENS = 256
 # DER prefix of DigestInfo for SHA-256 (RFC 8017, section 9.2, note 1).
@@ -97,6 +98,7 @@ class Verifier:
     now: Callable[[], float] = field(default=time.time)
     _keys: dict[str, RsaKey] = field(default_factory=dict, repr=False)
     _keys_at: float = field(default=-1.0, repr=False)
+    _miss_at: float = field(default=float("-inf"), repr=False)  # the last refetch for a kid we did not know
     _valid: dict[str, tuple[str, float]] = field(default_factory=dict, repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
@@ -109,14 +111,22 @@ class Verifier:
         return f"{self.issuer}/.well-known/jwks.json"
 
     def _key(self, kid: str) -> RsaKey | None:
+        """The signing key for ``kid``. An expired cache is refetched; a kid we do not know (Cognito rotated its
+        keys) refetches at most once a minute, so tokens with made-up kids cannot hammer Cognito. The fetch runs
+        outside the lock: verifies with a cached key never wait behind it."""
         with self._lock:
-            fresh = self._keys_at >= 0 and self.now() - self._keys_at < JWKS_TTL_SECONDS
+            now = self.now()
+            fresh = self._keys_at >= 0 and now - self._keys_at < JWKS_TTL_SECONDS
             if fresh and kid in self._keys:
                 return self._keys[kid]
-            # Expired cache, or a kid we do not know (Cognito rotated its keys): fetch once.
-            self._keys = parse_jwks(self.fetch(self.jwks_url))
-            self._keys_at = self.now()
-            return self._keys.get(kid)
+            if fresh:
+                if now - self._miss_at < JWKS_MISS_SECONDS:
+                    return None
+                self._miss_at = now
+        keys = parse_jwks(self.fetch(self.jwks_url))
+        with self._lock:
+            self._keys, self._keys_at = keys, self.now()
+        return keys.get(kid)
 
     def verify(self, token: str) -> str:
         """Returns the token's ``sub`` or raises ``Unauthorized``."""

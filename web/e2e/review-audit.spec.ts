@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers.ts";
+import { goToJobs, settle } from "./helpers.ts";
 
 // Review fixes from the UI audit (docs/CONTRACTS.md §12.4 "Review screen", §17.8).
 
@@ -39,8 +39,7 @@ test.describe("at 375px", () => {
     const first = (await hooks(page))[0]!;
     await page.locator(".review-card").first().getByRole("button", { name: "Throw away" }).click();
     await expect(page.locator(".review-card__hook", { hasText: first })).toHaveCount(0);
-    await page.locator('a[href="/jobs"]:visible').first().click();
-    await page.waitForURL(/\/jobs$/);
+    await goToJobs(page);
     await page.locator('a[href="/review"]:visible').first().click();
     await page.waitForURL(/\/review$/);
     await settle(page);

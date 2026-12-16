@@ -31,7 +31,7 @@ Every shared part and its look.
 | Ask panel | Glass, non-modal dialog; answers with numbered steps and up to two buttons. See [Ask Clip Factory](#ask-clip-factory). |
 | Spotlight ring | bone ring with a soft vermilion glow around the control a help button points at; fades over 2.4 s; a still ring with reduced motion. |
 
-### Clips Funded's reel parts (CONTRACTS §99, ADR-166)
+### Clips Funded's reel parts (CONTRACTS §101, ADR-168)
 
 The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clips Funded's own tokens
 (`stories/styles/glass-tokens.css` section 14) and its own accent `--st-accent` `#FF8A3D`.
@@ -76,7 +76,7 @@ The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clip
 | PickOne | Pick one (radiogroup) or pick any (checkboxes); the chosen lifts with an accent dot and one flash; only the others' covers dim. |
 | IsoSlab | Empty, loading (the only loop, while loading) and done (a tick). |
 
-Clips Funded's navigation per device (CONTRACTS §99 S13, ADR-167) is the same anatomy as Clip Factory's (§98) in its
+Clips Funded's navigation per device (CONTRACTS §101 S13, ADR-169) is the same anatomy as Clip Factory's (§98) in its
 own accent, chosen by the shell's one `<html data-nav>`: on a phone the 62 px floating bar (Home, Ideas, Make, Review,
 More, each with its mono word) and Chat in the round button beside it, More a grid of 44 icon tiles; on a tablet the
 80 px rail (a 28 tile with its word under it, the fold opening the whole sidebar as a sheet); on a computer the 252 px

@@ -58,8 +58,10 @@ def build(env: dict[str, str] | None = None) -> Services:
 
     def table_factory() -> Any:
         import boto3
+        from botocore.config import Config
 
-        return boto3.session.Session(region_name=region).resource("dynamodb").Table(table)
+        cfg = Config(connect_timeout=10, read_timeout=30, retries={"max_attempts": 4, "mode": "standard"})
+        return boto3.session.Session(region_name=region).resource("dynamodb", config=cfg).Table(table)
 
     provider_keys = keyed.ProviderKeys(
         env.get("CF_PROVIDER_KEYS_PREFIX") or PROVIDER_KEYS_PREFIX, lambda: _client("secretsmanager", region)

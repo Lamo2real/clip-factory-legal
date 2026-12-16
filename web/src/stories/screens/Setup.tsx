@@ -831,7 +831,7 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
 
   return (
     <section className="st-page st-setup" data-step={step}>
-      {/* The hero (§99 S14): the setup's step dots (one a step, each its own state; it keeps the name st-ring, the setup's
+      {/* The hero (§101 S14): the setup's step dots (one a step, each its own state; it keeps the name st-ring, the setup's
           ring before, and its words "2 of 11 done"), the open step's number as the slate's figure (03/11) in the light ink (the
           step's own main button below is the screen's one orange thing), the title and what it means. */}
       <header className="st-setup__head st-glass st-glass--hero st-lens lift-in">
@@ -890,7 +890,7 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
             ) : null}
           </p>
           <h2 className="st-setup__title" id="st-setup-step">
-            {/* The step's icon tile (§99 S14). A new step, a new moment: its glyph draws itself in each time a step opens. */}
+            {/* The step's icon tile (§101 S14). A new step, a new moment: its glyph draws itself in each time a step opens. */}
             <IconTile size={44} className="st-setup__title-icon">
               <DrawGlyph key={step} name={SETUP_ICON[step]} size={22} />
             </IconTile>

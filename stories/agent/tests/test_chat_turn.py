@@ -134,11 +134,8 @@ def test_the_text_so_far_replaces_the_rounds_text_and_a_restarted_stream_is_not_
 
 
 def test_the_clients_refusal_fails_the_answer_with_its_sentence_and_a_settings_button(tmp_path: Path) -> None:
-    class ModelRefused(Exception):
-        pass
-
     sentence = "Claude Opus 5.5 said no to this request. Change the wording a little and try again."
-    svc, db, _ = services(tmp_path, FakeModel(ModelRefused(sentence)))
+    svc, db, _ = services(tmp_path, FakeModel(models.ModelRefused(sentence)))
     seed(db)
     assert run(svc) == "failed"
     answer = db.get(PK, MSG_SK)

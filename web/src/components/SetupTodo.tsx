@@ -8,7 +8,12 @@
 // screens (and a clip's page, which needs the whole width) show a pill at the top right in a strip the page also
 // leaves free. Once the page scrolls, that strip turns into a glass bar the page slides under, so the pill is always
 // there and never sits on a control. Tapping it opens the list.
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+//
+// On Home (§100.4) it is neither: it is one slate card in Home's own flow (Home renders <SetupSlot />, the list portals
+// into it). The card shows the step dots, the step number ("03/05"), the next place's tile and name, and one Set up
+// with its Skip; every place is in its fold. Skip and its confirm, the celebration and the slide-away are the same.
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import type { Platform } from "../api/types.ts";
 import { useSession } from "../app/session.tsx";
 import { DRAW_TOKENS, staggerStyle } from "../lib/drawIn.tsx";
@@ -38,7 +43,8 @@ import { useSkips } from "../screens/settings/setup/useSkips.ts";
 import { DoneTick } from "./DoneTick.tsx";
 import { DrawIcon, Icon } from "./Icon.tsx";
 import { PlatformMark } from "./PlatformMark.tsx";
-import { StepDots } from "./reel/StepDots.tsx";
+import { StepDots, stepPair } from "./reel/StepDots.tsx";
+import { IconTile } from "./reel/IconTile.tsx";
 import { ProgressRing } from "./ProgressRing.tsx";
 import { trapTab } from "./Sheet.tsx";
 import { SkipConfirm } from "./SkipConfirm.tsx";
@@ -69,6 +75,38 @@ const store = {
 
 type Phase = "list" | "celebrate" | "leaving" | "gone";
 
+// Home's slot for the slate card (§100.4): Home renders <SetupSlot />, and while it is on screen the list draws into it.
+let slotEl: HTMLElement | null = null;
+const slotSubs = new Set<() => void>();
+const slotSubscribe = (f: () => void) => {
+  slotSubs.add(f);
+  return () => slotSubs.delete(f);
+};
+const setSlot = (el: HTMLElement | null) => {
+  if (el === slotEl) return;
+  slotEl = el;
+  for (const f of slotSubs) f();
+};
+
+/** Where Home's setup card goes. Empty (and taking no room) when there is nothing to set up. */
+export function SetupSlot() {
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    setSlot(el);
+    return () => {
+      if (slotEl === el) setSlot(null);
+    };
+  }, []);
+  return <div ref={ref} className="home-setup" data-setup-slot="" />;
+}
+
+function useSlot(): HTMLElement | null {
+  return useSyncExternalStore(
+    slotSubscribe,
+    () => slotEl,
+    () => null,
+  );
+}
+
 /** Focus is on something of the list (a row's button, the pill, the panel), which is about to go away with it. */
 const inTodo = (el: Element | null) => !!el?.closest(".setup-todo, .setup-todo-scrim");
 
@@ -94,6 +132,10 @@ export function SetupTodo() {
   const [expected] = useState(() => store.get(TODO_SEEN_KEY) === "1");
   const [decided, setDecided] = useState(false);
   const shown = useRef(false);
+  // What was on screen first: a mode that appears later (Home's slate gives way to the rail on a page change) comes
+  // without its entry, so a page change keeps the window still (§100.4).
+  const everDrawn = useRef(false);
+  const entry = useRef<{ key: string; settled: boolean } | null>(null);
   const keepFocus = useRef(false);
   // The platform of the skip just confirmed: its row leaves the list, and the keyboard's place (its Skip) with it.
   const leftRow = useRef<Platform | null>(null);
@@ -102,9 +144,12 @@ export function SetupTodo() {
   const path = typeof location === "undefined" ? "" : location.pathname;
   const hiddenHere = todoHiddenOn(path);
   // The open column is for wide screens, except on pages that need the whole width (a clip's five columns).
-  const railHere = wide && !todoNoRailOn(path);
+  const slot = useSlot();
+  // Home holds the slate card: there the list is in the page's flow, never the column or the pill.
+  const slateHere = !!slot && !hiddenHere;
+  const railHere = !slateHere && wide && !todoNoRailOn(path);
   const rail = railHere && !collapsed;
-  const mode = rail ? "rail" : "pill";
+  const mode = slateHere ? "slate" : rail ? "rail" : "pill";
   const open = !railHere && openOn === page;
   const scrolled = useScrolled(phase !== "gone" && mode === "pill" && !hiddenHere);
   usePillRoom(pill, phase !== "gone" && mode === "pill" && !hiddenHere);
@@ -169,6 +214,9 @@ export function SetupTodo() {
     leftRow.current = null;
     const now = document.activeElement;
     if (now && now !== document.body && now.isConnected) return;
+    // Home's slate card: its one Set up is the next place's.
+    const go = document.querySelector<HTMLElement>(".setup-todo--slate .setup-slate__go");
+    if (go) return go.focus({ preventScroll: true });
     const left = Array.from(document.querySelectorAll<HTMLElement>(".setup-todo--rail .todo-row, .setup-todo-panel .todo-row"));
     const after = left.find((r) => SETUP_ORDER.indexOf(r.dataset.platform as Platform) > SETUP_ORDER.indexOf(p)) ?? left.at(-1);
     after?.querySelector<HTMLElement>(".todo-row__go")?.focus({ preventScroll: true });
@@ -218,11 +266,17 @@ export function SetupTodo() {
   );
 
   if (!rows || !decided) {
-    // Still loading: only the room. (If the setups could not be read, the page takes its room back.)
+    // Still loading: only the room. (If the setups could not be read, the page takes its room back.) Home's card
+    // takes its place in the page once it is known, so there is no room to keep.
+    if (slateHere) return null;
     return expected && !hiddenHere && !error ? <aside className="setup-todo setup-todo--hold" data-mode={mode} aria-hidden="true" /> : null;
   }
   if (phase === "gone") return null;
   if (phase === "list" && hiddenHere) return null;
+  const drawnKey = phase !== "list" ? "done" : slateHere && slot ? "slate" : rail ? "rail" : "pill";
+  if (entry.current?.key !== drawnKey) entry.current = { key: drawnKey, settled: everDrawn.current };
+  everDrawn.current = true;
+  const settled = entry.current.settled ? " is-settled" : "";
 
   // Skipped platforms are not counted: "0/4" with one skipped (rule S, the same count as Set up posting's).
   const { ready: finished, total } = listCount(rows);
@@ -238,12 +292,12 @@ export function SetupTodo() {
     // Where the list was on screen its room stays until the card has left (the page moves once, afterwards); on the
     // setup pages, which had no list, the card floats over the page and takes no room, so the page does not jump.
     const doneMode = hiddenHere ? "done" : mode;
-    return (
+    const done = (
       <>
         {doneMode === "pill" ? bar : null}
         <aside
           ref={card}
-          className={`setup-todo setup-todo--done glass glass--green${phase === "leaving" ? " is-leaving" : ""}`}
+          className={`setup-todo setup-todo--done glass glass--green${phase === "leaving" ? " is-leaving" : ""}${settled}`}
           data-mode={doneMode}
           aria-label="Set up posting"
           role="status"
@@ -259,6 +313,7 @@ export function SetupTodo() {
         </aside>
       </>
     );
+    return doneMode === "slate" && slot ? createPortal(done, slot) : done;
   }
 
   const list = <TodoList rows={listRows(rows)} onSkip={setAsking} />;
@@ -267,10 +322,27 @@ export function SetupTodo() {
     <SkipConfirm platform={asking} connected={!!askingRow?.connected} onKeep={() => setAsking(null)} onSkip={() => confirmSkip(asking)} />
   ) : null;
 
+  if (slateHere && slot) {
+    const next = listRows(rows).find((r) => r.state !== "ready");
+    return (
+      <>
+        {createPortal(
+          <aside ref={card} className="setup-todo setup-todo--slate glass" data-mode="slate" aria-labelledby="setup-slate-title">
+            <SetupSlate next={next} finished={finished} total={total} onSkip={setAsking}>
+              {list}
+            </SetupSlate>
+          </aside>,
+          slot,
+        )}
+        {confirm}
+      </>
+    );
+  }
+
   if (rail) {
     return (
       <>
-        <aside ref={card} className="setup-todo setup-todo--rail glass glass--refract" data-mode="rail" aria-labelledby="setup-todo-title">
+        <aside ref={card} className={`setup-todo setup-todo--rail glass glass--refract${settled}`} data-mode="rail" aria-labelledby="setup-todo-title">
           <TodoHead finished={finished} total={total} titleId="setup-todo-title">
             <button type="button" className="icon-btn setup-todo__fold" aria-label="Make the setup list small" onClick={() => toggleCollapsed(true)}>
               <Icon name="minus" size={20} />
@@ -289,7 +361,7 @@ export function SetupTodo() {
   return (
     <>
       {bar}
-      <aside ref={card} className="setup-todo setup-todo--pill" data-mode="pill" aria-label="Set up posting">
+      <aside ref={card} className={`setup-todo setup-todo--pill${settled}`} data-mode="pill" aria-label="Set up posting">
         <button
           ref={pill}
           type="button"
@@ -302,7 +374,7 @@ export function SetupTodo() {
             setOpenOn((on) => (on === page ? null : page));
           }}
         >
-          {/* The setup chip (§98.3): a dot per platform, the done ones bone and the next one lit, then the words and the
+          {/* The setup chip (§100.3): a dot per platform, the done ones bone and the next one lit, then the words and the
               mono count. The dots give way on a phone, where the words and the count say it in less room. */}
           <span aria-hidden="true" className="setup-todo__pill-ring">
             <StepDots total={total} step={finished + 1} size="sm" />
@@ -426,15 +498,75 @@ function TodoPanel({ onClose, finished, total, children }: { onClose: () => void
   );
 }
 
+/**
+ * Home's slate card (§100.4): the step dots, the step number ("03/05"), the next place's tile and name with its one line,
+ * then one Set up and its Skip. Set up is glass: Make clips is Home's one vermilion button (ADR-166). Every place, each
+ * with its own Set up and Skip, is in the fold under it.
+ */
+function SetupSlate({ next, finished, total, onSkip, children }: { next: TodoRow | undefined; finished: number; total: number; onSkip: (p: Platform) => void; children: ReactNode }) {
+  const name = next ? GUIDES[next.platform].name : null;
+  const step = Math.min(total, finished + 1);
+  const [now, of] = stepPair(step, total).split("/");
+  return (
+    <>
+      {/* The label leads and the dots follow, so the right end of the top row is empty and Ask's launcher (at 1440 x 900
+          the slate's top sits right at its home spot) never rests on words or a control. */}
+      <div className="setup-slate__top">
+        <h2 className="setup-slate__label" id="setup-slate-title">
+          Set up posting
+        </h2>
+        <StepDots total={total} step={finished + 1} name={name ? `Set up ${name}` : undefined} />
+      </div>
+      <div className="setup-slate__head">
+        <span className="setup-slate__num" aria-hidden="true">
+          {now}
+          <span className="setup-slate__of">/{of}</span>
+        </span>
+        {next ? (
+          <IconTile size={44} className={`setup-slate__tile is-${next.platform}`}>
+            <PlatformMark platform={next.platform} size={22} />
+          </IconTile>
+        ) : null}
+        {next && name ? (
+          <span className="setup-slate__text">
+            <span className="setup-slate__name">Set up {name}</span>
+            <span className="setup-slate__line">{next.line}</span>
+          </span>
+        ) : null}
+      </div>
+      {next && name ? (
+        <div className="setup-slate__actions">
+          <LinkButton href={`/settings/posting/setup/${next.platform}`} variant="glass" className="setup-slate__go" aria-label={`Set up ${name}`}>
+            Set up
+          </LinkButton>
+          <Button variant="ghost" className="setup-slate__skip" aria-label={`Skip ${name}`} onClick={() => onSkip(next.platform)}>
+            Skip
+          </Button>
+        </div>
+      ) : null}
+      <details className="cr-fold setup-slate__all">
+        <summary className="cr-fold__q">
+          <span>Every place</span>
+          <span className="setup-slate__count">
+            {finished}/{total}
+          </span>
+          <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+        </summary>
+        <div className="cr-fold__body">
+          {children}
+          <p className="setup-todo__foot">It goes away when each one is done or skipped.</p>
+        </div>
+      </details>
+    </>
+  );
+}
+
 /** The rows that are not skipped (a skipped one is only in Settings, where Un-skip is). */
 function TodoList({ rows, onSkip }: { rows: TodoRow[]; onSkip: (p: Platform) => void }) {
-  // The Content Rewards pages (§38.1) and the Get paid pages (§40.1, Your bank's too, §40.5.2) have their own one
-  // vermilion button: there the list's Set up is glass.
-  const route = useRoute();
-  const routeName = route.name;
+  // Every row's Set up is glass, the way Home's slate is: the page beside the list keeps its own one vermilion button
+  // (Upload, Make clips, the Content Rewards and Get paid pages' own; SLOP_AUDIT C7, §100.4 H5).
   // The rows that were ready when the list arrived: their ticks are at rest; a row that gets ready later draws its tick.
   const [readyAtStart] = useState(() => new Set(rows.filter((r) => r.state === "ready").map((r) => r.platform)));
-  const quietGo = routeName === "cr_setup" || routeName === "campaigns" || routeName === "campaigns_find" || routeName === "campaign" || routeName === "getpaid" || routeName === "getpaid-bank" || (routeName === "settings" && route.branch === "getpaid");
   return (
     <ul className="setup-todo__rows" aria-label="Places to set up">
       {rows.map((row, i) => {
@@ -451,7 +583,7 @@ function TodoList({ rows, onSkip }: { rows: TodoRow[]; onSkip: (p: Platform) => 
             </span>
             {row.state === "ready" ? null : (
               <span className="todo-row__actions">
-                <LinkButton href={`/settings/posting/setup/${row.platform}`} size="sm" variant={quietGo ? "glass" : "action"} className="todo-row__go" aria-label={`Set up ${name}`}>
+                <LinkButton href={`/settings/posting/setup/${row.platform}`} size="sm" variant="glass" className="todo-row__go" aria-label={`Set up ${name}`}>
                   Set up
                 </LinkButton>
                 <Button size="sm" variant="ghost" className="todo-row__skip" aria-label={`Skip ${name}`} onClick={() => onSkip(row.platform)}>

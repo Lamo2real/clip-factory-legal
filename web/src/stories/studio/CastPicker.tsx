@@ -4,7 +4,7 @@
 // bars over the people tapped, "Main character" (the first one tapped until another is picked) and "Villain" (another
 // person, can be skipped), then "Vehicles" (up to 2): 4 in all. The order sent is always the main character, the other
 // people in the order they were tapped, then the vehicles (castOrder / storyOrder): the API never reorders.
-// §99 S9, S15: the tiles are the reel's pick any. Each tile is a checkbox (`aria-checked`), each row one Tab stop whose
+// §101 S9, S15: the tiles are the reel's pick any. Each tile is a checkbox (`aria-checked`), each row one Tab stop whose
 // arrow keys move (Space and Enter pick), and a picked tile lifts with the accent dot and one glow flash. Nothing dims
 // (pick any). A tile that has no room is held, and the row says why in words under it (a tip alone never shows on a
 // phone).

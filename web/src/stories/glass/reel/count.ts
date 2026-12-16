@@ -1,4 +1,4 @@
-// The reel's count (CONTRACTS §99 S4): a figure counts up from 0 the first time it scrolls into view, once a session
+// The reel's count (CONTRACTS §101 S4): a figure counts up from 0 the first time it scrolls into view, once a session
 // for each stat, in 750 ms on the reel's ease-out quart (--st-ease-count); after that a new value counts from the old
 // one the same way. Clips Funded's own (stories/motion.ts's calm check); glass/Count.tsx keeps its 600 ms ease for the
 // figures that already use it. Calm motion, a page without IntersectionObserver or animation frames (an old browser,

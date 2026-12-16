@@ -121,10 +121,12 @@ def test_the_version_gate_and_the_timings_are_pinned() -> None:
     found = re.findall(r'^MAC_WS_FROM = "(\d+\.\d+\.\d+)"$', text, re.MULTILINE)
     assert found == ["1.2.0"] == [mac.MAC_WS_FROM]
     assert mac.STALE_CLAIM == tiktok_mac.STALE_CLAIM
-    assert (mac.MAC_BEAT_STALE, mac.MAC_CLAIM_MAX, mac.MAC_FIND_WINDOW) == (
-        tiktok_self.MAC_BEAT_STALE,
-        tiktok_self.MAC_CLAIM_MAX,
-        tiktok_self.MAC_FIND_WINDOW,
+    assert (mac.MAC_BEAT_STALE, mac.MAC_CLAIM_MAX) == (tiktok_self.MAC_BEAT_STALE, tiktok_self.MAC_CLAIM_MAX)
+    # One beat and find-window rule for both lanes: Clips Funded's Mac jobs use Clip Factory's own functions.
+    assert (mac.mac_beat, mac.beat_fresh, mac.window_over) == (
+        tiktok_self.mac_beat,
+        tiktok_self.beat_fresh,
+        tiktok_self.window_over,
     )
     assert all(mac.new_enough(v) for v in ("1.2.0", "1.10.0", "2.0.0"))
     assert not any(mac.new_enough(v) for v in ("1.1.0", "1.1.9", "", None, "dev", "1.2.x"))

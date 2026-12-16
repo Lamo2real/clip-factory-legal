@@ -573,3 +573,32 @@ def test_urllib_client_only_calls_https() -> None:
 
     with pytest.raises(NetworkError):
         urllib_client(HttpRequest("GET", "http://example.com/"))
+
+
+def test_urllib_client_never_carries_a_token_through_a_redirect() -> None:
+    import urllib.request
+
+    from clipfactory_api.platforms.base import _SafeRedirect
+
+    handler = _SafeRedirect()
+    authed = urllib.request.Request("https://api.example/x", headers={"Authorization": "Bearer t"})
+    assert handler.redirect_request(authed, None, 302, "Found", {}, "https://elsewhere.example/") is None
+    plain = urllib.request.Request("https://www.youtube.com/@a")
+    assert handler.redirect_request(plain, None, 302, "Found", {}, "http://www.youtube.com/") is None
+    followed = handler.redirect_request(plain, None, 302, "Found", {}, "https://www.youtube.com/channel/UC1")
+    assert followed is not None
+    assert followed.full_url == "https://www.youtube.com/channel/UC1"
+
+
+def test_urllib_client_turns_a_cut_off_answer_into_a_network_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    import http.client
+
+    from clipfactory_api.platforms import base
+
+    class Opener:
+        def open(self, *_a: Any, **_k: Any) -> Any:
+            raise http.client.IncompleteRead(b"par")
+
+    monkeypatch.setattr(base, "_OPENER", Opener())
+    with pytest.raises(base.NetworkError):
+        base.urllib_client(base.HttpRequest("GET", "https://api.example/x"))

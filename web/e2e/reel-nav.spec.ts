@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
-// The navigation per device (docs/CONTRACTS.md §98.3, ADR-165): <html data-nav> from the window's size and pointer;
+// The navigation per device (docs/CONTRACTS.md §100.3, ADR-167): <html data-nav> from the window's size and pointer;
 // on a phone the floating tab bar with a word on every tab and Ask's circle beside it, on a tablet the folded rail with
 // its words, on a computer the sidebar. Playwright does not emulate the safe areas, so the bar floats its 8 px floor.
 

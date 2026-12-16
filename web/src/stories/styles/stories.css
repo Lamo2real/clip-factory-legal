@@ -6,7 +6,7 @@
 @import "./glass-tokens.css"; /* the foundation: every --st-* token (the ONLY place they are defined) and the fonts */
 @import "./glass.css"; /* the foundation: the background behind the glass and the glass recipe as classes */
 @import "./glass-figures.css"; /* the foundation: the shared figures (stories/glass/*.tsx) */
-@import "./st-reel.css"; /* the foundation: the reel parts (stories/glass/reel/*.tsx, CONTRACTS §99) */
+@import "./st-reel.css"; /* the foundation: the reel parts (stories/glass/reel/*.tsx, CONTRACTS §101) */
 @import "./st-frame.css"; /* the frame: base, stage, rail, top bar, More sheet */
 @import "./st-parts.css"; /* page parts, empty states, Needs you */
 @import "./st-dashboard.css"; /* the Dashboard */

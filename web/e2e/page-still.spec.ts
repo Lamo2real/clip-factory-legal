@@ -147,6 +147,8 @@ test.describe("a page change keeps the window still", () => {
   test("the macOS desktop window over light glass (1000 x 650)", async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 650 });
     await asMacWindow(page);
+    // The open menu these regions sit on: until the owner chooses, a window this narrow gets the folded rail (§100.3).
+    await page.addInitScript(() => localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: false, sidebarChosen: true })));
     await page.addInitScript((css) => {
       document.addEventListener("DOMContentLoaded", () => {
         const s = document.createElement("style");
@@ -243,7 +245,7 @@ test.describe("a page change keeps the window still", () => {
     await page.goto("/jobs");
     await settle(page);
     await arrived(page);
-    // The tab bar's four page tabs (§98.3: Jobs and Settings are in More), from Jobs (More lit).
+    // The tab bar's four page tabs (§100.3: Jobs and Settings are in More), from Jobs (More lit).
     for (const k of ["review", "library", "money", "home"]) expect(await watchFrames(page, `.tabbar__item[data-help="nav-${k}"]`), k).toEqual([]);
   });
 });

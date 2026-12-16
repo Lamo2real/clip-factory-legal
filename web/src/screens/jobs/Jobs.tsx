@@ -18,7 +18,8 @@ import { useLiveEvents, useLivePoll } from "../../lib/live.ts";
 import { applyJobEvent } from "../../lib/liveCache.ts";
 import { LiveLine } from "./LiveLine.tsx";
 import { mergeJobs, pollLimit } from "./mergeJobs.ts";
-import { jobPercent, jobProgress } from "../../lib/jobProgress.ts";
+import { jobPercent, jobPhase, jobProgress } from "../../lib/jobProgress.ts";
+import { StepDots, stepPair } from "../../components/reel/index.ts";
 import { LIFT_ITEMS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
 import { useListRise } from "../../lib/listRise.ts";
 import { useLiveArrival } from "../../lib/liveArrival.ts";
@@ -167,7 +168,7 @@ export function Jobs() {
       <PageHeader
         title={
           <>
-            Every <em>job</em>, start to finish.
+            Every <em>job</em>, start to finish
           </>
         }
         lede="Each link or video is one job. Tap one to watch it being made."
@@ -338,6 +339,7 @@ function RowParts({ job, done = null }: { job: Job; done?: "on" | "fading" | nul
     <>
       <SourceThumb job={job} className="job-row__thumb" />
       <span className="job-row__body">
+        <JobSlate job={job} />
         <span className="job-row__title clamp-2 user-text">{jobTitle(job)}</span>
         {/* The source may be cut short on a phone; when it started never is. */}
         <span className="job-row__meta">
@@ -373,5 +375,21 @@ function RowParts({ job, done = null }: { job: Job; done?: "on" | "fading" | nul
         {job.status === "ready" && aiCostOf(job) ? <span className="job-row__cost">{listCost(aiCostOf(job)!)}</span> : null}
       </span>
     </>
+  );
+}
+
+/**
+ * The row's slate line (CONTRACTS §100.5 J1): five step dots for the job's phase and its mono "03/05". The current dot
+ * is the accent only while the job is working (jobs-lib.css); a waiting or stopped job's dot stays bone.
+ */
+export function JobSlate({ job }: { job: Pick<Job, "status" | "steps"> }) {
+  const phase = jobPhase(job);
+  return (
+    <span className={`job-row__slate is-${job.status}`}>
+      <StepDots total={phase.total} step={phase.step} name={phase.name} failed={phase.failed} />
+      <span className="job-row__pair" aria-hidden="true">
+        {stepPair(phase.step, phase.total)}
+      </span>
+    </span>
   );
 }

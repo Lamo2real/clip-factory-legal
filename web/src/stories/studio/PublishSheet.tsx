@@ -708,7 +708,7 @@ function SentSheet({ sent, onClose, onRetry, mac }: { sent: PublishingJob[]; onC
     if (!up.length) return;
     // The same as Approve: Lamo Stories' own star burst from the sheet's title, and the success cheer.
     celebrate(document.querySelector(".st-s-posted-sheet .st-s-sheet__title"), 150);
-    // Then the POSTED stamp beside the tick, once every place is up (§99 S7, S15; never over Done).
+    // Then the POSTED stamp beside the tick, once every place is up (§101 S7, S15; never over Done).
     if (sent.every((j) => j.publishingStatus === "posted")) setStamp((n) => n + 1);
     // Only when a place's state changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

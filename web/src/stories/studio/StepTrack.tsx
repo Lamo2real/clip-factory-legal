@@ -4,7 +4,7 @@
 // A video made from the owner's own script (§45.46) says "Your script" and "Add your words" (the job's own labels, as
 // the API gives them) and "Setting up your scenes…" while it runs.
 //
-// The reel look (CONTRACTS §99 S14): the compact track is the slate's row form, one step dot a step and the step number
+// The reel look (CONTRACTS §101 S14): the compact track is the slate's row form, one step dot a step and the step number
 // beside it in the mono figures ("04/08"), so a video's place reads at a glance. StepsDone is the setup's twin: a dot a
 // step, so many done, read as "2 of 11 done".
 import { useState } from "react";
@@ -56,7 +56,7 @@ export function stepAt(steps: StoryStep[]): number {
 }
 
 /**
- * The setup's progress as step dots (CONTRACTS §99 S14): one dot a step, the done ones in the light ink, the shown step
+ * The setup's progress as step dots (CONTRACTS §101 S14): one dot a step, the done ones in the light ink, the shown step
  * in Clips Funded's accent, the rest (a skipped one too) a faint fill. With `steps` each dot is that step's own state
  * and `at` (from 0) is the step shown beside them, so the dots, the figure and the title tell the same step; without,
  * the first `done` dots are done and the next one is lit. A progress bar for readers ("2 of 11 done"); the dots are

@@ -1,5 +1,6 @@
-// One platform's money card (docs/CONTRACTS.md §25.7): its state pill, one plain line, the money it reported (tagged
-// as that platform's estimate, never "paid"), up to three eased goal bars with the rest under More, explanations
+// One platform's money card (docs/CONTRACTS.md §25.7, §100.7): its state pill, one plain line, the money it reported
+// (a label, the mono figure and the tag, the platform's estimate, never "paid"), its last 30 days as a small line
+// (§25.7, the owner's request, kept), up to three eased goal bars with the rest under More, explanations
 // behind a small "?", a grey "2–3 days behind · checked 2 h ago" line, and at most one vermilion button.
 import { useId, useRef, useState } from "react";
 import { api, friendlyMessage } from "../api/index.ts";

@@ -270,13 +270,20 @@ else
   not_ok "a failure mark for another source must not stop the build: $(matrix_of linuxolder)"
 fi
 
-# desktop-upload writes the mark only when its leg failed. The pattern is the workflow's literal text.
+# desktop-upload writes the mark only when the build job itself failed (its desktop-build-failed-<target> artifact),
+# never for an upload or download error. The patterns are the workflow's literal text.
 # shellcheck disable=SC2016
-if awk '/^  desktop-upload:$/ { on = 1; next } on && /^  [a-z-]+:$/ { exit } on { print }' "$workflow" \
-  | grep -B1 -A12 "name: mark the failed try" | grep -qF 'downloads/updates/${TARGET}.failed'; then
-  ok "desktop-upload marks a failed build with the source it tried"
+upload_job="$(awk '/^  desktop-upload:$/ { on = 1; next } on && /^  [a-z-]+:$/ { exit } on { print }' "$workflow")"
+build_job="$(awk '/^  desktop:$/ { on = 1; next } on && /^  [a-z-]+:$/ { exit } on { print }' "$workflow")"
+# shellcheck disable=SC2016
+if grep -A12 "name: mark the failed build" <<<"$upload_job" | grep -qF 'downloads/updates/${TARGET}.failed' \
+  && grep -A1 "name: mark the failed build" <<<"$upload_job" | grep -qF "if: failure() && steps.build_failed.outcome == 'success'" \
+  && grep -A4 -- "- id: build_failed" <<<"$upload_job" | grep -qF 'continue-on-error: true' \
+  && grep -A6 -- "- id: build_failed" <<<"$upload_job" | grep -qF 'name: desktop-build-failed-${{ matrix.target }}' \
+  && grep -B2 -A3 'name: desktop-build-failed-${{ matrix.target }}' <<<"$build_job" | grep -qF 'if: failure()'; then
+  ok "desktop-upload marks only a failed build with the source it tried"
 else
-  not_ok "desktop-upload must write downloads/updates/<target>.failed when its leg fails"
+  not_ok "desktop-upload must write downloads/updates/<target>.failed only when the build job failed for that target"
 fi
 
 # The manifest's shape is the one device.ts parseManifest reads (the web unit test covers the reading side).

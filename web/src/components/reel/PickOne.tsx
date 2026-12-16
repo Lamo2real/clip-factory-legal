@@ -1,4 +1,4 @@
-// Accent selection (CONTRACTS §98.2) for card sets: pick-one (role="radiogroup", Review's platform pick, Clips
+// Accent selection (CONTRACTS §100.2) for card sets: pick-one (role="radiogroup", Review's platform pick, Clips
 // Funded's ideas, characters and vehicles) and pick-any (role="group" of checkboxes, Review's Upload to, which stays
 // pick-any). On a pick the chosen card lifts a glass step and its fixed 18 px glow flashes once on a pseudo-element
 // (140 ms in, 400 held, 360 out), then it rests with a vermilion dot at its top right and no glow. In pick-one the

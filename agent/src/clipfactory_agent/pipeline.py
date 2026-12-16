@@ -39,7 +39,7 @@ from . import signals as signals_mod
 from . import usage as usage_mod
 from . import vectors as vectors_mod
 from .agent import Brief, find_moments
-from .bedrock import Bedrock, Facecam, FrameLayout, ModelError, model_unavailable
+from .bedrock import Bedrock, FrameLayout, ModelError, model_unavailable
 from .campaign import LOGO_MISSING, Campaign
 from .checklist import (
     Candidate,
@@ -74,7 +74,8 @@ from .jobs import StepDone, StepFn, Tracker, creep
 from .moments import Moment, clean_style, length_target
 from .reference import ReferenceFactory, thumb_key
 from .remake import CANT_COPY, VIDEO_GONE, Remake, cant_earn, saved_index, saved_moment
-from .render import Gameplay, Marks, RenderResult, prepare_logo, render_clip
+from .render import Gameplay, Marks, RenderResult, frame_layout, prepare_logo, render_clip
+from .retry import retry
 from .skills import SkillsBlock, SkillSet, prepare_skills, skills_block, with_section
 from .store import (
     CHANNEL_KEYS,
@@ -99,6 +100,7 @@ from .util import (
     hms,
     log,
     now_iso,
+    stop_task,
     ulid,
 )
 from .voice import Spoken, TakeVoice
@@ -286,6 +288,20 @@ def full_plan(
 def count(n: int, word: str) -> str:
     """``1 clip``, ``2 clips``, ``4,812 words``: step messages are read by the owner, so no "clip(s)"."""
     return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
+def shortfall(found: int, target: tuple[int, int]) -> int | None:
+    """BR-04 AC2: a job that found fewer clips than the owner's minimum says so plainly. The job's public
+    ``shortOf``: how many clips short of the minimum (found 3 of 5 is ``2``, the number the web's ``JobShortNote``
+    reads, CONTRACTS §85 T6), or None when the job made at least the minimum (or nothing at all: a job with no clips
+    fails with its own sentence)."""
+    wanted = target[0]
+    return wanted - found if 0 < found < wanted else None
+
+
+def short_line(found: int) -> str:
+    """The plain sentence the select and finalize steps add when a video had fewer good moments than wanted."""
+    return f"This video only had {count(found, 'good moment')}."
 
 
 def prep_deadline(seconds: float) -> float:
@@ -641,8 +657,9 @@ class Pipeline:
         await self._clear_previous_clips(st)
         if st.campaign is not None:
             await self._campaign_logo(st)
-        if await self.store.exists(st.key("meta.json")):
-            st.meta = await self.store.get_json(st.key("meta.json"))
+        saved_meta = await self.store.get_json_or_none(st.key("meta.json"))
+        if saved_meta is not None:
+            st.meta = saved_meta
         if st.source.get("type") == "upload":
             await self._resolve_upload(st)
         else:
@@ -941,7 +958,7 @@ class Pipeline:
     async def _saved_json(self, key: str) -> Any:
         """A JSON file of an earlier run, or None; a failure to read it is the same as not having it."""
         try:
-            return await self.store.get_json(key) if await self.store.exists(key) else None
+            return await self.store.get_json_or_none(key)
         except Exception as e:
             log("warn", "deep.read_failed", key=key, error=type(e).__name__)
             return None
@@ -989,9 +1006,7 @@ class Pipeline:
                 f.unlink(missing_ok=True)  # the downloaded source (and yt-dlp's .part files): the parts are enough
 
     def _drop_picture_files(self, st: JobState) -> None:
-        shutil.rmtree(st.workdir / "picture", ignore_errors=True)
-        for f in (st.workdir / "source").glob("picture.*"):
-            f.unlink(missing_ok=True)
+        shutil.rmtree(st.workdir / "picture", ignore_errors=True)  # source/picture.* goes in _prepare_picture's finally
 
     async def _make_picture(self, st: JobState, seconds: float) -> picture_mod.Picture:
         chosen = dict(st.meta.get("picture") or {})
@@ -1000,7 +1015,7 @@ class Pipeline:
         capped = bool(total and total > cap)
         local = st.workdir / "picture"
         if chosen.get("upload"):
-            src = self.store.presign(st.key("video.mp4"), 6 * 3600)
+            src = self.store.presign(st.video_key, 6 * 3600)
             keyframes = False
             if picture_mod.keyframes_only(int(chosen.get("height") or 0), seconds):
                 # A tall, long upload: every frame only when two CPUs can decode it in time (measured, not guessed).
@@ -1052,6 +1067,8 @@ class Pipeline:
         yt-dlp or ffmpeg is killed by ``proc.run``). Called by the server in its ``finally``."""
         for task in (st.picture_task, st.chat_task):
             if task is not None and not task.done():
+                # Cleanup runs in the run's ``finally``, often while that run is being canceled: every task is
+                # stopped and the files dropped whatever happens, so this one does not pass a cancel on.
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await task
@@ -1110,9 +1127,7 @@ class Pipeline:
             while not task.done():
                 await tr.check_cancel()
                 if loop.time() - st.chat_started > limit:
-                    task.cancel()
-                    with contextlib.suppress(asyncio.CancelledError, Exception):
-                        await task
+                    await stop_task(task)
                     log("warn", "chat.deadline", job=st.job_id)
                     return
                 await asyncio.wait({task}, timeout=2.0)
@@ -1588,9 +1603,7 @@ class Pipeline:
             await tr.check_cancel()
             waited = loop.time() - st.picture_started
             if waited > limit:
-                task.cancel()
-                with contextlib.suppress(asyncio.CancelledError, Exception):
-                    await task
+                await stop_task(task)
                 log("warn", "picture.prep_failed", job=st.job_id, error="deadline", detail=f"over {limit:.0f} s")
                 self._deep(st, "prep", "skipped", "deadline")
                 return None
@@ -1627,9 +1640,7 @@ class Pipeline:
             fable, second = await self._watchers(st, tr, pic, frames, found)
         except BaseException:
             if speed_task is not None:
-                speed_task.cancel()
-                with contextlib.suppress(asyncio.CancelledError, Exception):
-                    await speed_task
+                await stop_task(speed_task)
             raise
         if speed_task is not None and found is not None:
             await self._screen_chat(st, found, speed_task, fable.ok)
@@ -1885,7 +1896,7 @@ class Pipeline:
             st.chosen, st.spares = saved
             st.moments_reused = True
             log("info", "select.reused", job=st.job_id, chosen=len(st.chosen), spares=len(st.spares))
-            return f"Used the {count(len(st.chosen), 'moment')} picked last time."
+            return self._with_shortfall(st, f"Used the {count(len(st.chosen), 'moment')} picked last time.")
         if st.remake is not None:
             return await self._select_copy(st)
         # The check that used to end the transcribe step: almost no words is only the end when the picture has
@@ -1911,7 +1922,20 @@ class Pipeline:
             return await self._select_follow_up(st)
         await self._after_select(st)
         log("info", "select.picked", job=st.job_id, chosen=len(st.chosen), spares=len(st.spares))
+        if self._short_of(st, len(st.chosen)) is not None:
+            return short_line(len(st.chosen))
         return f"Picked {count(len(st.chosen), 'moment')}."
+
+    def _short_of(self, st: JobState, found: int) -> int | None:
+        """``shortfall`` for a normal job. A campaign copy and a follow-up make the one clip they were asked for, so
+        they are never short."""
+        if st.remake is not None or st.follow_up is not None:
+            return None
+        return shortfall(found, st.clip_target)
+
+    def _with_shortfall(self, st: JobState, line: str, found: int | None = None) -> str:
+        n = len(st.chosen) if found is None else found
+        return f"{line} {short_line(n)}" if self._short_of(st, n) is not None else line
 
     async def _select_follow_up(self, st: JobState) -> str:
         """A follow-up of a hit (§77): one new moment like the hit that reuses no part already cut; when none is good
@@ -2331,8 +2355,6 @@ class Pipeline:
         take = m.take if st.take_on else ""
 
         async def fetch(a: float, b: float, dest: Path) -> Path:
-            from .retry import retry
-
             return await retry(lambda: self._fetch_section(st, a, b, dest), what="section", attempts=3)
 
         r = await render_clip(
@@ -2403,7 +2425,7 @@ class Pipeline:
         else:
             name = hashlib.sha256(take.encode()).hexdigest()[:16]
             try:
-                spoken = await self.voice.say(take, st.workdir / "voice" / f"{name}.mp3")
+                spoken = await self.voice.say(take, st.workdir / "voice" / f"{name}.mp3", language=str(language))
             except (JobCanceled, asyncio.CancelledError):
                 raise
             except Exception as e:  # ``say`` never raises; this is the belt to its braces
@@ -2420,24 +2442,7 @@ class Pipeline:
         as spares in ``checked/NN/``. Never fails the clip."""
         r = c.render
         try:
-            fl = r.frame_layout
-            done = {
-                "version": MOMENTS_VERSION,
-                "moment": c.moment.to_dict(),
-                "duration": r.duration,
-                "segments": [list(x) for x in r.segments],
-                "captions": r.captions,
-                "layout": r.layout,
-                "tease": r.tease,
-                "frameLayout": {"scene": fl.scene, "facecam": vars(fl.facecam) if fl.facecam else None} if fl else None,
-                "extra": r.extra,
-                **({"logo": True} if r.logo else {}),
-                **({"disclosure": True} if r.disclosure else {}),
-                **({"take": r.take} if r.take else {}),
-                **({"takeSpoken": True} if r.take_spoken else {}),
-                **({"takeAt": list(r.take_at)} if r.take_at else {}),
-                **({"split": True} if r.split else {}),
-            }
+            done = {"version": MOMENTS_VERSION, "moment": c.moment.to_dict(), **r.checkpoint()}
             await self.store.upload(r.video, self._render_key(st, c.index, "clip.mp4", folder), "video/mp4")
             await self.store.upload(r.cover, self._render_key(st, c.index, "cover.jpg", folder), "image/jpeg")
             await self.store.put_json(self._render_key(st, c.index, "done.json", folder), done)  # last: marks it whole
@@ -2461,24 +2466,7 @@ class Pipeline:
             video, cover = workdir / "clip.mp4", workdir / "cover.jpg"
             await self.store.download(self._render_key(st, index, "clip.mp4", folder), video)
             await self.store.download(self._render_key(st, index, "cover.jpg", folder), cover)
-            layout = frame_layout(done.get("frameLayout"))
-            r = RenderResult(
-                video=video,
-                cover=cover,
-                duration=float(done["duration"]),
-                segments=[(float(a), float(b)) for a, b in done.get("segments") or []],
-                captions=list(done.get("captions") or []),
-                layout=str(done.get("layout") or "blur_fill"),
-                tease=bool(done.get("tease")),
-                frame_layout=layout,
-                extra=dict(done.get("extra") or {}),
-                logo=bool(done.get("logo")),
-                disclosure=bool(done.get("disclosure")),
-                take=str(done.get("take") or ""),
-                take_spoken=bool(done.get("takeSpoken")),
-                take_at=_take_at(done.get("takeAt")),
-                split=bool(done.get("split")),
-            )
+            r = RenderResult.from_checkpoint(done, video, cover)
         except (JobCanceled, asyncio.CancelledError):
             raise
         except Exception as e:
@@ -3142,7 +3130,30 @@ class Pipeline:
                 raise
             log("info", "finalize.clip_saved", job=st.job_id, index=c.index)
             tr.report(k / len(pairs))
-        return f"{count(len(st.candidates), 'clip')} ready for review."
+        found = len(st.candidates)
+        await self._save_shortfall(st, found)
+        return self._with_shortfall(st, f"{count(found, 'clip')} ready for review.", found)
+
+    async def _save_shortfall(self, st: JobState, found: int) -> None:
+        """BR-04 AC2: the job's public ``shortOf`` says plainly that the video had fewer good moments than wanted (a
+        new field, only added). A run that is no longer short drops what an earlier run wrote. The note is an extra:
+        a failed write is logged and the clips stand (only a newer run owning the job stops this one)."""
+        short = self._short_of(st, found)
+        if short is None and "shortOf" not in st.job:
+            return
+        try:
+            await self.store.update_job(
+                st.user_id,
+                st.job_id,
+                {"shortOf": short} if short is not None else {},
+                unless_canceled=True,
+                session_id=st.session_id,
+                remove=() if short is not None else ("shortOf",),
+            )
+        except JobSuperseded:
+            raise
+        except Exception as e:
+            log("warn", "finalize.shortfall_failed", job=st.job_id, error=type(e).__name__)
 
     async def _put_vectors(self, st: JobState, items: list[dict[str, Any]]) -> None:
         """One PutVectors for the new clips (status ``review``), before any of their Clip items exists. A failure is
@@ -3160,13 +3171,6 @@ class Pipeline:
 
 def _ref_id(row: dict[str, Any]) -> str:
     return str(row.get("refId") or str(row.get("sk", "")).removeprefix("REFVID#"))
-
-
-def frame_layout(fl: Any) -> FrameLayout | None:
-    """A saved ``done.json``'s ``frameLayout`` back as a FrameLayout (None when it has none)."""
-    if not isinstance(fl, dict):
-        return None
-    return FrameLayout(Facecam(**fl["facecam"]) if fl.get("facecam") else None, str(fl.get("scene") or "other"))
 
 
 def _status(r: watch.TrackResult) -> dict[str, Any]:
@@ -3196,15 +3200,6 @@ def spoken_fields(captions: list[dict[str, Any]]) -> dict[str, Any]:
         "firstWordSec": round(max(0.0, float(spoken[0].get("t0") or 0)), 2),
         "spokenText": text[:SPOKEN_CHARS],
     }
-
-
-def _take_at(raw: Any) -> tuple[float, float, int] | None:
-    """A saved clip's ``takeAt`` ``[start, end, bottom]`` (§94), or None (none saved, or not three numbers)."""
-    if not isinstance(raw, list | tuple) or len(raw) != 3:
-        return None
-    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in raw):
-        return None
-    return float(raw[0]), float(raw[1]), int(raw[2])
 
 
 def clip_item(

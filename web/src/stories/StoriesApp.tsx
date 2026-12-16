@@ -64,7 +64,7 @@ import {
   wantedStoriesWorkspace,
 } from "./workspace.ts";
 
-/** Where a page sits in the sidebar (§99.9): Dashboard on top, then Make, Check and Talk, then the studio's own. */
+/** Where a page sits in the sidebar (§101 S13): Dashboard on top, then Make, Check and Talk, then the studio's own. */
 type NavGroup = "top" | "make" | "check" | "talk" | "own";
 
 interface NavItem {
@@ -109,7 +109,7 @@ export function shortName(word: string, label: string): string | undefined {
 }
 
 /**
- * The phone's tabs (§99.9, ADR-167): Home, Ideas, Make, Review and More, each with its word. Chat is the round button
+ * The phone's tabs (§101 S13, ADR-169): Home, Ideas, Make, Review and More, each with its word. Chat is the round button
  * beside the bar (where Clip Factory has Ask), and More holds every other page, so all twelve stay one or two taps away.
  */
 const TABS: { item: NavItem; word: string }[] = [
@@ -354,7 +354,7 @@ function useToastLift(root: { current: HTMLElement | null }, active: boolean): v
 /**
  * More (phones): the other pages in a sheet that acts as a modal dialog (§96): focus moves to its first page, Tab stays
  * inside, Escape closes it and gives focus back to the More button (`back`). A tap on the shade closes it too. The
- * pages are a grid of icon tiles with their word under each (§99.9), all there at once (no stagger, as a recap row).
+ * pages are a grid of icon tiles with their word under each (§101 S13), all there at once (no stagger, as a recap row).
  */
 function MoreSheet({ on, onClose }: { on: (item: NavItem) => boolean; onClose: (back: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -406,7 +406,7 @@ function FoldMark({ open }: { open: boolean }) {
 }
 
 /**
- * The pages of the sidebar and the rail (§99.9): one row per page, an icon tile, its word, Review's waiting count, and
+ * The pages of the sidebar and the rail (§101 S13): one row per page, an icon tile, its word, Review's waiting count, and
  * the accent dot left of the chosen page's tile, under the sliding lens. Open (252 px) the pages stand in their
  * sections; folded (the 80 px rail) each word stands under its tile, a short one where the whole name has no room.
  */
@@ -449,7 +449,7 @@ function NavList({ full, on, ws, listRef, id, tabAfter }: { full: boolean; on: (
 }
 
 /**
- * On a tablet the rail's fold button opens the whole sidebar over the page, as a sheet with a shade (§99.9): a modal
+ * On a tablet the rail's fold button opens the whole sidebar over the page, as a sheet with a shade (§101 S13): a modal
  * dialog (focus inside, Escape or the shade closes it, focus goes back to the fold button). Picking a page closes it.
  */
 function RailSheet({ on, ws, onClose }: { on: (item: NavItem) => boolean; ws: string | null; onClose: (back: boolean) => void }) {
@@ -880,7 +880,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           </ul>
         </nav>
       )}
-      {/* Chat, Clips Funded's own helper, in the round button beside the bar: where Clip Factory has Ask (§99.9). */}
+      {/* Chat, Clips Funded's own helper, in the round button beside the bar: where Clip Factory has Ask (§101 S13). */}
       {solo ? null : (
         <A
           href={storiesHref(CIRCLE.page)}

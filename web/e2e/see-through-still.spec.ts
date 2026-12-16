@@ -63,7 +63,9 @@ for (const path of ["/review", "/", "/library"])
     // glass there) and, where it shows, the setup rail's foot.
     const sidebar = (await page.locator(".sidebar").boundingBox())!;
     const clips = [{ name: "sidebar", x: sidebar.x + 24, y: sidebar.y + 420, width: sidebar.width - 48, height: 120 }];
-    const rail = await page.locator(".setup-todo--rail").boundingBox();
+    // (Home holds the list as its slate card in the page's flow, §100.4: no rail there, so none to wait for.)
+    const railBox = page.locator(".setup-todo--rail");
+    const rail = (await railBox.count()) > 0 ? await railBox.boundingBox() : null;
     if (rail) clips.push({ name: "setup rail", x: rail.x + 16, y: rail.y + rail.height - 40, width: rail.width - 32, height: 24 });
     // One screenshot a frame holds every strip: each screenshot repaints the whole window, which on CI's Linux WebKit
     // takes seconds, so a second one for the rail put Home and Library right at their time.

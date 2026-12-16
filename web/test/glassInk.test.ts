@@ -94,7 +94,7 @@ describe("AA over the brightest backdrop (pure white, text shadows left out)", (
   });
 });
 
-// The reel look (CONTRACTS §98.1): accent and dimmed marks measured over the app's own stage and over a white picture
+// The reel look (CONTRACTS §100.1): accent and dimmed marks measured over the app's own stage and over a white picture
 // through the one smoke (BUILD_PLAN P1 step 4). What fails falls back as the direction says.
 describe("the reel look's accent and faint marks", () => {
   const STAGE = hexToRgb("#070a09");

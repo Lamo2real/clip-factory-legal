@@ -1,4 +1,4 @@
-// A count stat (CONTRACTS §98.2): a mono label, the figure (--fs-figure, bone, tabular) and the change in words with
+// A count stat (CONTRACTS §100.2): a mono label, the figure (--fs-figure, bone, tabular) and the change in words with
 // ▲ or ▼. No sparkline, no icon and no mini bars inside it. The first time it comes into view this session it counts
 // up from 0 (750 ms on --ease-count, from bone 0.45 to 1); after that a change rolls (Roll, 750 ms). The moving figure
 // is aria-hidden; a hidden line holds the label and the final value, so nothing is announced while it counts. Calm

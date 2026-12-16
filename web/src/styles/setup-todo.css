@@ -270,8 +270,8 @@ html:has(.setup-todo[data-mode="pill"]) {
   scale: 0.95;
 }
 /* The words stay at every width (320 px too): a ring and a number alone do not say what this is. */
-/* The count is the mono figure on the row step, bone (§98.3): the screen's one accent thing is its main button, not
-   the chip (ADR-164). */
+/* The count is the mono figure on the row step, bone (§100.3): the screen's one accent thing is its main button, not
+   the chip (ADR-166). */
 .setup-todo__pill-count {
   padding: var(--s8) var(--s3);
   border-radius: var(--r4);
@@ -670,4 +670,113 @@ html:has(.setup-todo[data-mode="pill"]) {
   .setup-todo-bar {
     transition: none;
   }
+}
+
+/* ---------- Home's slate card (docs/CONTRACTS.md §100.4) ----------
+   On Home the list is one card in the lead pane's flow, not a column or a pill: the step dots and "Set up posting",
+   the step number, the next place's tile, name and one line, then Set up (glass: Make clips is Home's one vermilion
+   button) and Skip. Every place is in the fold. It arrives with the page and never moves on a page change. */
+.setup-todo[data-mode="slate"] {
+  position: relative;
+  z-index: auto;
+  top: auto;
+  right: auto;
+  display: grid;
+  gap: var(--g5);
+  padding: var(--g5);
+  border-radius: var(--r5);
+  animation: none;
+}
+@media (min-width: 1024px) {
+  .setup-todo[data-mode="slate"] {
+    padding: var(--g6);
+  }
+}
+.setup-todo[data-mode="slate"].is-leaving {
+  translate: 0 -8px;
+}
+.setup-todo--done[data-mode="slate"] {
+  display: flex;
+  align-items: center;
+  gap: var(--g4);
+  animation:
+    lift-fade var(--dur-lift) var(--ease-fade) backwards;
+}
+.setup-slate__top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--g3);
+}
+.setup-slate__label,
+.setup-slate__num,
+.setup-slate__line,
+.setup-slate__count {
+  font-family: var(--font-num);
+  font-variant-numeric: var(--num-figures);
+  font-feature-settings: "zero" 0;
+}
+.setup-slate__label {
+  margin: 0;
+  font-size: var(--fs-cap);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ink);
+}
+.setup-slate__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g4) var(--g5);
+}
+/* The take number: bone, because Make clips is the screen's accent (§100.2 P2); the current dot carries the colour. */
+.setup-slate__num {
+  font-size: var(--fs-slate);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.setup-slate__of {
+  margin-left: var(--g1);
+  font-size: 0.4em;
+  font-weight: 500;
+  letter-spacing: 0;
+  vertical-align: 0.9em;
+}
+.setup-slate__text {
+  display: grid;
+  gap: var(--g2);
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.setup-slate__name {
+  font: 600 var(--fs-title) / 1.2 var(--font-ui);
+  color: var(--ink);
+}
+.setup-slate__line {
+  font-size: var(--fs-cap);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ink);
+}
+.setup-slate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g2);
+}
+.setup-slate__all .setup-slate__count {
+  flex: none;
+  font-size: var(--fs-cap);
+  font-weight: 500;
+}
+.setup-slate__all .setup-todo__rows {
+  margin-top: var(--g2);
+}
+
+/* A mode that comes later in the visit (Home's slate gives way to the rail or the pill on a page change) arrives
+   without its entry: page changes keep the window still (§100.4). */
+.setup-todo.is-settled,
+.setup-todo.is-settled :is(.setup-todo__head, .todo-row, .setup-todo__foot, .setup-todo__pill) {
+  animation: none;
 }

@@ -22,7 +22,7 @@
 }
 
 /* ---------- Launcher ---------- */
-/* On a phone it is the Ask circle (§98.3): its own glass circle beside the tab bar, on the bar's bottom line, with
+/* On a phone it is the Ask circle (§100.3): its own glass circle beside the tab bar, on the bar's bottom line, with
    the AskMark and the word "Ask" under it. It no longer floats over the page. */
 .help-launcher {
   position: fixed;

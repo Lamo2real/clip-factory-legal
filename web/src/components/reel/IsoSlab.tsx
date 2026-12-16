@@ -1,4 +1,4 @@
-// The iso slab (CONTRACTS §98.2): three isometric layers (video, moments, clips) for an empty state and a job
+// The iso slab (CONTRACTS §100.2): three isometric layers (video, moments, clips) for an empty state and a job
 // starting. Faces are bone at 0.10 / 0.05 / 0.03 (glass greys on the stage), never an edge. Empty: still. Loading: the
 // layers fade in 120 ms apart, the top one turns vermilion and its light sweeps while loading (a live loop, M8).
 // Done: the sweep stops and the done tick draws (M6). The caller sets aria-busy on the region while loading.

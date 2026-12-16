@@ -1,4 +1,4 @@
-// The count stat (CONTRACTS §99 S4): a mono label, a big figure that counts up the first time it is seen, and one
+// The count stat (CONTRACTS §101 S4): a mono label, a big figure that counts up the first time it is seen, and one
 // change line ("+2.1K vs last week") with its arrow and its words. No sparkline, no icon, no mini bars. Tabular
 // figures, so nothing beside it moves while it counts. Readers hear the final value once ("Views: 18,600"); the
 // counting figure is hidden from them.

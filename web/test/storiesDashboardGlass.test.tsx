@@ -1,4 +1,4 @@
-// §99 S14 (the reel look, 2026-12-16): the counts are CountStats of unequal widths (views wide, then Made, To review
+// §101 S14 (the reel look, 2026-12-16): the counts are CountStats of unequal widths (views wide, then Made, To review
 // and Posted), the setup's progress is the slate's step dots (a progress bar with its words), the videos being made
 // are slate rows (the eight dots with their words). The checks below are the same, against the new parts.
 //
@@ -105,7 +105,7 @@ describe("the Dashboard's glass", () => {
     for (const t of tiles) expect(t.classList.contains("st-glass"), t.className).toBe(true);
     const stats = $$(".st-dash-stat");
     expect(stats).toHaveLength(4);
-    // §99 S14: the views lead the row, wide; the three counts of videos are compact.
+    // §101 S14: the views lead the row, wide; the three counts of videos are compact.
     expect(stats.map((s) => s.classList.contains("st-dash-stat--wide"))).toEqual([true, false, false, false]);
     for (const s of stats) {
       expect(s.querySelector(".st-reel-stat__fig")?.textContent).toMatch(/^\d/);
@@ -116,7 +116,7 @@ describe("the Dashboard's glass", () => {
     for (const s of stats.slice(1)) expect(s.querySelector(".st-reel-stat__chg")?.textContent).toMatch(/^videos?$/);
     expect(stats[0]!.querySelector(".st-reel-stat__chg")?.textContent).toMatch(/^(No numbers yet|from \d+ posts?)$/);
     // The views are the row's wide figure, so How the videos do shows the other three (no number twice).
-    // §99 S4 (one number face a page, changed on purpose): the three are count stats, as is Connected accounts' "1 of 5".
+    // §101 S4 (one number face a page, changed on purpose): the three are count stats, as is Connected accounts' "1 of 5".
     expect($$(".st-perf__item .st-reel-stat__label").map((e) => e.textContent)).toEqual(["Likes", "Comments", "Shares"]);
     expect($(".st-tile .st-tile__big .st-reel-stat__fig")?.textContent).toMatch(/^\d+$/);
     expect($(".st-tile .st-tile__big .st-reel-stat__chg")?.textContent).toBe("of 5");
@@ -130,7 +130,7 @@ describe("the Dashboard's glass", () => {
     expect(card.querySelector("h2")?.textContent).toBe("Next video");
     const before = (await api.getWorkspace("stories")).configuration.defaultDurationSec;
     expect(card.querySelector(".st-dash-next__num")?.textContent).toBe(String(before));
-    // The page's one number face (§99 S4): the mono figures.
+    // The page's one number face (§101 S4): the mono figures.
     expect(card.querySelector(".st-dash-next__len")).not.toBeNull();
     const music = card.querySelector<HTMLButtonElement>('[role="switch"]')!;
     expect(music.getAttribute("aria-label")).toBe("Music");

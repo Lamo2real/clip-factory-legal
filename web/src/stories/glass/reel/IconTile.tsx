@@ -1,4 +1,4 @@
-// The icon tile (CONTRACTS §99 S5): a rounded square of the glass row step with a light icon in it, in place of the
+// The icon tile (CONTRACTS §101 S5): a rounded square of the glass row step with a light icon in it, in place of the
 // old discs. No edge, no shadow. Platform marks keep their own colours inside it. 28 (the rail), 40 (rows), 44 (the
 // phone's slate and the More sheet; 56 in a computer's slate), 56, 96 (Get the app, a recap).
 import type { ReactNode } from "react";

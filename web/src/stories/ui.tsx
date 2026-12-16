@@ -671,7 +671,7 @@ type NeedRow = StoriesDashboard["needsYou"][number];
 type AccountRow = StoriesDashboard["accounts"][number];
 
 /**
- * A Needs you row's short title (§99 S14): what to do, in 1 to 3 words. An account row, and a video's post that an
+ * A Needs you row's short title (§101 S14): what to do, in 1 to 3 words. An account row, and a video's post that an
  * account stops (Clip Factory's own, or one to connect again), names the fix; any other row is the video's title.
  */
 export function needTitle(n: Pick<NeedRow, "href" | "storyId" | "platform" | "title">, accounts: readonly AccountRow[]): string {
@@ -751,7 +751,7 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
   };
   return (
     <aside className={`st-needs st-glass st-glass--tinted${account ? " is-account" : ""}${leaveClass(key)}`} aria-label="Needs you">
-      {/* The Dashboard row's anatomy (§99 S14): its icon tile, the 1 to 3 word title and the account in a mono caption,
+      {/* The Dashboard row's anatomy (§101 S14): its icon tile, the 1 to 3 word title and the account in a mono caption,
           then what is wrong (which account, the error) on its own line, and the how in the one fold. */}
       <span className="st-needs__mark" aria-hidden="true">
         <IconTile size={40}>{first.platform ? <PlatformMark platform={first.platform} size={20} /> : <StIcon name={rowIcon(first)} size={20} />}</IconTile>

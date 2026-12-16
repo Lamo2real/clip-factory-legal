@@ -24,6 +24,11 @@ locals {
   runtime_name = "${replace(var.name, "-", "_")}_story_agent"
   repo_root    = abspath("${path.module}/../../..")
 
+  # §99: Clips Funded's own API Lambda (modules/stories_api names it "<name>-stories-api"). Built from the name, not
+  # read from that module, which already reads this one's runtime ARN.
+  stories_api_function = "${var.name}-stories-api"
+  stories_api_arn      = "arn:aws:lambda:${var.region}:${var.account_id}:function:${local.stories_api_function}"
+
   # Lamo Stories' own model list (§45.25); Clip Factory's config/models.json is never read here.
   models = jsondecode(file(var.models_config_path != "" ? var.models_config_path : "${local.repo_root}/stories/config/models.json"))
   model_list = [
@@ -264,6 +269,9 @@ resource "aws_iam_role_policy" "agent" {
         Resource  = "*"
         Condition = { StringEquals = { "aws:RequestedRegion" = "eu-west-1" } }
       },
+      # §99: a design task that is done tells Clips Funded's own API Lambda (an asynchronous invoke), so a vehicle that
+      # saves itself is saved at once. That one function only: never Clip Factory's Lambdas or any other.
+      { Sid = "SettleDesigns", Action = ["lambda:InvokeFunction"], Resource = [local.stories_api_arn] },
     ], local.video_permissions, local.west_video_permissions) : merge({ Effect = "Allow" }, p)]
   })
 
@@ -312,6 +320,7 @@ resource "aws_bedrockagentcore_agent_runtime" "agent" {
     CF_IMAGE_MODEL_ID       = local.image_model_id
     CF_IMAGE_REGION         = local.image_model_region
     CF_PROVIDER_KEYS_PREFIX = local.provider_keys_prefix
+    CF_STORIES_API_FUNCTION = local.stories_api_function
     AWS_REGION              = var.region
     }, var.stories_video_us_bucket ? { CF_VIDEO_BUCKET = local.video_bucket_name } : {},
   var.stories_video_west_bucket ? { CF_VIDEO_WEST_BUCKET = local.west_video_bucket_name } : {})

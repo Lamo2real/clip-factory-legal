@@ -361,7 +361,7 @@ describe("Ideas in a series", () => {
     expect(text()).toContain("For My first car");
     type(field("Title"), "The car wash");
     type(field("What happens, in one line"), "Pip washes Rosso and gets soaked.");
-    // §99 S15: Ideas' kinds are pick cards (a radio button each), no longer labelled radio inputs.
+    // §101 S15: Ideas' kinds are pick cards (a radio button each), no longer labelled radio inputs.
     const funny = document.querySelector<HTMLButtonElement>('[role="radiogroup"][aria-label="What kind of video?"] [role="radio"][aria-label="Funny"]')!;
     await click(funny, 50);
     await click(control("Save idea"));
@@ -382,7 +382,7 @@ describe("Ideas in a series", () => {
     await click(control("New idea"), 50);
     type(field("Title"), "The car wash");
     type(field("What happens, in one line"), "Pip washes Rosso and gets soaked.");
-    // §99 S15: Ideas' kinds are pick cards (a radio button each), no longer labelled radio inputs.
+    // §101 S15: Ideas' kinds are pick cards (a radio button each), no longer labelled radio inputs.
     const funny = document.querySelector<HTMLButtonElement>('[role="radiogroup"][aria-label="What kind of video?"] [role="radio"][aria-label="Funny"]')!;
     await click(funny, 50);
     await click(control("Save idea"));

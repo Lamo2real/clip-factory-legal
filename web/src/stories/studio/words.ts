@@ -44,7 +44,7 @@ export function statusLabel(story: Pick<Story, "status" | "currentJobId">): stri
 }
 
 /**
- * The colour of each status tag (§99 S6: at most one accent tag a view). Every status is the reel's neutral mono tag
+ * The colour of each status tag (§101 S6: at most one accent tag a view). Every status is the reel's neutral mono tag
  * except the two that need the owner, a check or a stop, which keep coral; the words always say it too.
  */
 export const STATUS_TONE: Record<StoryStatus, "coral" | "plain"> = {

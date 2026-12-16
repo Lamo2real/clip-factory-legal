@@ -13,13 +13,18 @@ Nothing here logs a key, token, code or state.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from ..clock import Clock, utcnow
+from ..log import log
 from ..platforms.base import HttpClient, urllib_client
 from ..stats import STATS_ORDER
+
+if TYPE_CHECKING:
+    from ..stats.config import PlatformConfig
 from .secrets import Secrets
 
 SETUP_ORDER: tuple[str, ...] = STATS_ORDER
@@ -115,37 +120,38 @@ class OAuthEnv:
         return self.app_url.rstrip("/")
 
 
-def scopes_from_config() -> dict[str, tuple[str, ...]]:
-    """The platforms.json scope lists (§17.7), falling back to ``DEFAULT_SCOPES`` for a platform without one."""
+def _scopes(
+    pick: Callable[[PlatformConfig], tuple[str, ...]], defaults: Mapping[str, tuple[str, ...]], *, fill: bool
+) -> dict[str, tuple[str, ...]]:
+    """One scope list per platform from platforms.json; ``fill`` uses ``defaults`` for a platform with none listed.
+    platforms.json is bundled, so failing to read it is a deploy bug: logged, then ``defaults`` are used."""
     from ..stats import config
 
     try:
         cfg = config.load()
-    except Exception:
-        return dict(DEFAULT_SCOPES)
-    return {p: cfg.platform(p).scopes or DEFAULT_SCOPES[p] for p in SETUP_ORDER}
+    except Exception as e:
+        log("error", "oauth.scopes_config_failed", error=type(e).__name__)
+        return dict(defaults)
+    out: dict[str, tuple[str, ...]] = {}
+    for p in SETUP_ORDER:
+        listed = pick(cfg.platform(p))
+        out[p] = (listed or defaults[p]) if fill else listed
+    return out
+
+
+def scopes_from_config() -> dict[str, tuple[str, ...]]:
+    """The platforms.json scope lists (§17.7), falling back to ``DEFAULT_SCOPES`` for a platform without one."""
+    return _scopes(lambda c: c.scopes, DEFAULT_SCOPES, fill=True)
 
 
 def money_scopes_from_config() -> dict[str, tuple[str, ...]]:
-    """The platforms.json ``moneyScopes`` lists (§25.4), falling back to ``DEFAULT_MONEY_SCOPES``."""
-    from ..stats import config
-
-    try:
-        cfg = config.load()
-    except Exception:
-        return dict(DEFAULT_MONEY_SCOPES)
-    return {p: cfg.platform(p).money_scopes for p in SETUP_ORDER}
+    """The platforms.json ``moneyScopes`` lists (§25.4); an empty list means no money reading for that platform."""
+    return _scopes(lambda c: c.money_scopes, DEFAULT_MONEY_SCOPES, fill=False)
 
 
 def payment_scopes_from_config() -> dict[str, tuple[str, ...]]:
     """The platforms.json ``paymentScopes`` lists (§40.6), falling back to ``DEFAULT_PAYMENT_SCOPES``."""
-    from ..stats import config
-
-    try:
-        cfg = config.load()
-    except Exception:
-        return dict(DEFAULT_PAYMENT_SCOPES)
-    return {p: cfg.platform(p).payment_scopes or DEFAULT_PAYMENT_SCOPES[p] for p in SETUP_ORDER}
+    return _scopes(lambda c: c.payment_scopes, DEFAULT_PAYMENT_SCOPES, fill=True)
 
 
 def money_capable(env: OAuthEnv, platform: str) -> bool:

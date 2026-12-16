@@ -1,4 +1,4 @@
-/* The reel look's shared parts for Clip Factory (CONTRACTS §98.2, components/reel/). The edit bay at night: one
+/* The reel look's shared parts for Clip Factory (CONTRACTS §100.2, components/reel/). The edit bay at night: one
    accent thing at a time, numbers count up, then hold still. Rules every part keeps:
    - No borders, outlines or thin inset shadows at rest (ADR-45); a glass step or a fill shows a thing. The stamp is
      a plate with its word and nothing else.
@@ -110,7 +110,7 @@
   letter-spacing: -0.02em;
   color: var(--ink);
 }
-/* The accent number: only where the slate is the screen's one accent thing (no main button showing, ADR-164). */
+/* The accent number: only where the slate is the screen's one accent thing (no main button showing, ADR-166). */
 .slate--accent .slate__num {
   color: var(--vermilion);
 }

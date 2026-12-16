@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from typing import Final
+from typing import Any, Final
 
 CLIPS: Final = "clips"
 WORKSPACE_ID: Final = re.compile(r"^(stories|[0-9A-HJKMNP-TV-Z]{26})$")  # a Lamo Stories workspace, never clips
@@ -88,6 +88,17 @@ def ws_pk(user_id: str, workspace_id: str) -> str:
     if not SAFE_ID.match(user_id):
         raise ValueError("bad user id")
     return f"USER#{user_id}#WS#{workspace_id}"
+
+
+def owned(item: dict[str, Any] | None, user_id: str, workspace_id: str, *, allow_missing: bool = False) -> bool:
+    """The second, independent check (§45.3): the item's own ``userId`` and ``workspaceId`` match the request.
+
+    ``allow_missing`` also accepts an item with no ``userId`` or ``workspaceId`` at all: items written before the owner
+    fields existed. A field that is there and names someone else is always refused."""
+    if not item:
+        return False
+    allowed: tuple[str | None, ...] = (None,) if allow_missing else ()
+    return item.get("userId") in (user_id, *allowed) and item.get("workspaceId") in (workspace_id, *allowed)
 
 
 def registry_pk(user_id: str) -> str:

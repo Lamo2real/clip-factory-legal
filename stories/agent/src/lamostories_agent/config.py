@@ -1,7 +1,5 @@
 """Lamo Stories' own configuration files (``stories/config``, copied to ``/app/stories/config`` in the image).
 
-SCAFFOLD (Phase 1): the loaders every builder uses; builders E and E2 extend them additively.
-
 The bundled model list (``models.json``) is read once per process. The models an owner added in Lamo Stories ›
 Settings › AI (``MODELDEF#{key}`` items of the workspace, docs/CONTRACTS.md §45.34 "Adding models without a release")
 are merged over it per call (``merged_models``), never cached across workspaces.

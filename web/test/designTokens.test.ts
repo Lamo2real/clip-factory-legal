@@ -21,7 +21,7 @@ function rootTokens(): Map<string, string> {
   return out;
 }
 
-// Clips Funded's own tokens (--st-*, CONTRACTS §99): the doc's Clips Funded table is held to
+// Clips Funded's own tokens (--st-*, CONTRACTS §101): the doc's Clips Funded table is held to
 // web/src/stories/styles the same way, each --st- name against the top-level .stories-app block that declares it.
 const ST_STYLES = join(import.meta.dirname, "..", "src", "stories", "styles");
 const stAll = readdirSync(ST_STYLES)
@@ -74,7 +74,7 @@ describe("docs/UX_DESIGN_SYSTEM.md matches tokens.css", () => {
   it("every --token the doc's prose names exists in the CSS", () => {
     const defined = new Set<string>();
     for (const [, text] of all) for (const m of text.matchAll(/(--[a-z0-9-]+)\s*:/g)) defined.add(m[1]!);
-    // Clips Funded's own tokens (§99) are defined in its own styles.
+    // Clips Funded's own tokens (§101) are defined in its own styles.
     for (const text of stAll) for (const m of text.matchAll(/(--st-[a-z0-9-]+)\s*:/g)) defined.add(m[1]!);
     // `.glass--green` style modifiers are class names, not tokens.
     const named = [...DOC.matchAll(/(?<![\w-])`(--[a-z][a-z0-9-]*)`/g)].map((m) => m[1]!);

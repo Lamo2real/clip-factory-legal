@@ -7,7 +7,7 @@ import { asMacWindow } from "./desktopWindow.ts";
 // (524 px of the list's own room: from 846 px high in a browser, from 822 px in the Mac app) they all show with no
 // scrolling; in a shorter window the list scrolls, the chosen page is scrolled into view, and every page can be
 // scrolled to and clicked, never the switch in its place. A row is never lower than 40 px, and from 894 px high in a
-// browser (so at 1440 × 900) it is a 44 px target. §99.9 (2026-12-16): the sidebar's pages stand in sections (Make,
+// browser (so at 1440 × 900) it is a 44 px target. §101 S13 (2026-12-16): the sidebar's pages stand in sections (Make,
 // Check, Talk); where their names no longer fit (under 670 px of room) the sections keep only their air, so the rows
 // stay 44 px down to 566 px of room; this file checks those numbers.
 
@@ -41,7 +41,7 @@ async function room(page: Page) {
   });
 }
 
-/** The rows' height in this much of the list's own room (§99.9, the sidebar's sections): 44 px where the twelve and
+/** The rows' height in this much of the list's own room (§101 S13, the sidebar's sections): 44 px where the twelve and
  * their sections' air fit at 44 (12 × 44 + 4 × 2 + 15 × 2 = 566 px), else 40 px, never lower (st-frame.css). */
 const rowFor = (room: number) => (room >= 566 ? 44 : 40);
 /** The least room in which all twelve pages and their sections' air show with no scrolling (40 px rows: 518 px). */
@@ -97,7 +97,7 @@ for (const [w, h] of [
       // window has that room from 846 px high (Series and Cars made the rail 12 pages; shorter windows scroll the list)
       if (r.room >= FITS) expect(r.scrolls, `${path}: all the pages fit in ${r.room} px of room`).toBe(false);
       if (h >= 846) expect(r.room, `${path}: room for all the pages from 846 px high`).toBeGreaterThanOrEqual(524);
-      // §99.9: 44 px rows wherever the twelve and their sections' air fit at 44 (566 px of room), the lower 40 px only
+      // §101 S13: 44 px rows wherever the twelve and their sections' air fit at 44 (566 px of room), the lower 40 px only
       // where not, and from 894 px high (so at 900) they are still 44 px targets
       expect(r.row, `${path}: rows of ${r.row} px in ${r.room} px of room`).toBe(rowFor(r.room));
       expect(r.row, `${path}: never under 40 px`).toBeGreaterThanOrEqual(40);
@@ -148,7 +148,7 @@ for (const [w, h] of [
     }
   });
 
-// §45.38 S1 and S2 with §99.9: the shell's switch follows the one fold both apps read (prefs.sidebarCollapsed). On a
+// §45.38 S1 and S2 with §101 S13: the shell's switch follows the one fold both apps read (prefs.sidebarCollapsed). On a
 // tablet the column starts folded (the 80 px rail), so the switch is the folded one, inside the rail, over no page.
 test("820x1180 (a tablet): the shell's switch fits inside the folded rail", async ({ page }) => {
   await on(page);

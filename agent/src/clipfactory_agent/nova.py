@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
-from .bedrock import Bedrock
+from .bedrock import Bedrock, ModelAccessError
 from .guard import CallBudget, Deadline
 from .picture import PART_MAX_BYTES, Part
 from .skills import SkillsBlock
@@ -74,7 +74,8 @@ async def watch_parts(
     pacer = Pacer(NOVA_CONCURRENCY)
 
     def fatal(e: BaseException) -> str | None:
-        response = getattr(e, "response", None)
+        refusal = e.__cause__ if isinstance(e, ModelAccessError) else e  # Bedrock's own answer under the owner's text
+        response = getattr(refusal, "response", None)
         code = str((response.get("Error") or {}).get("Code") or "") if isinstance(response, dict) else ""
         if code in _STOP_CODES:
             return _STOP_CODES[code]

@@ -1,5 +1,5 @@
 /* ---------- Dashboard (screens/Dashboard.tsx) ----------
-   The reel look (CONTRACTS §99 S14), over what follows: the four counts are CountStats of unequal widths (views wide,
+   The reel look (CONTRACTS §101 S14), over what follows: the four counts are CountStats of unequal widths (views wide,
    the three counts of videos compact, their figures fitted to the tile with container units so a long one never runs
    off at 320); each Needs you row is one line (an icon tile, a short title, the account in a mono caption, its way on)
    with its sentence in a fold; the setup card is the slate (step dots, 02/11 in Clips Funded's accent, the next step's
@@ -101,7 +101,7 @@
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: 0;
 }
-/* (Needs you's count is the same neutral chip: the slate's number is the screen's one orange thing, §99 S14.) */
+/* (Needs you's count is the same neutral chip: the slate's number is the screen's one orange thing, §101 S14.) */
 .st-tile__count.st-reel-num {
   font-family: var(--st-font-num);
   font-variant-numeric: var(--st-num-figures);
@@ -118,7 +118,7 @@
   font-size: var(--st-fs-h1);
 }
 
-/* ---------- The four counts (§99 S14): a glass tile each, a CountStat in it ---------- */
+/* ---------- The four counts (§101 S14): a glass tile each, a CountStat in it ---------- */
 
 /* The views lead the row, wide; the three counts of videos are compact. The tile is its figure's container, so the
    figure is sized to the tile (at most the token's size) and stays on one line inside it at any length. */
@@ -185,7 +185,7 @@
   gap: 0 0.08em;
   margin: 0;
   color: var(--st-on-cream);
-  /* The page's one number face (§99 S4): the mono figures, as the counts beside it. */
+  /* The page's one number face (§101 S4): the mono figures, as the counts beside it. */
   font-family: var(--st-font-num);
   font-size: var(--st-fs-stat);
   font-weight: 600;
@@ -229,7 +229,7 @@
   grid-column: span 12;
 }
 
-/* ---------- Needs you: a short title, the account, and the error with its fix on the row (§99 S14) ---------- */
+/* ---------- Needs you: a short title, the account, and the error with its fix on the row (§101 S14) ---------- */
 
 .st-needs-list {
   display: grid;
@@ -349,7 +349,7 @@
   font-weight: var(--st-weight-ui);
 }
 
-/* ---------- Being made now: a slate row per video (§99 S14) ---------- */
+/* ---------- Being made now: a slate row per video (§101 S14) ---------- */
 
 .st-making {
   display: grid;
@@ -486,7 +486,7 @@
   box-shadow: var(--st-sheen-control);
 }
 /* Sized only: four numerals share a half tile. */
-/* The page's one number face (§99 S4): each a count stat, sized to its third of the row. */
+/* The page's one number face (§101 S4): each a count stat, sized to its third of the row. */
 .st-perf__figure .st-reel-stat__fig {
   font-size: var(--st-fs-h1);
 }
@@ -671,7 +671,7 @@
   text-shadow: none;
 }
 
-/* ---------- The setup's card: the slate (§99 S14) ---------- */
+/* ---------- The setup's card: the slate (§101 S14) ---------- */
 
 .st-dash .st-setupcard {
   display: grid;
@@ -737,7 +737,7 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-/* Carry on: a solid fill in the light ink with espresso words, no glow, no sheen (§99 S14: it stops being the loudest
+/* Carry on: a solid fill in the light ink with espresso words, no glow, no sheen (§101 S14: it stops being the loudest
    thing; the slate's number is the one orange thing). */
 .st-dash .st-setupcard__go.st-btn--main {
   justify-self: stretch;

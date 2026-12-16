@@ -1,11 +1,18 @@
-export type LinkPlatform = "youtube" | "twitch" | "kick";
+export type LinkPlatform = "youtube" | "twitch" | "kick" | "x" | "instagram" | "tiktok";
 
 export type LinkCheck =
   | { state: "empty" }
   | { state: "ok"; platform: LinkPlatform; kind: "video" | "live" | "clip" | "channel"; url: string }
   | { state: "error"; platform?: LinkPlatform; message: string };
 
-export const PLATFORM_NAMES: Record<LinkPlatform, string> = { youtube: "YouTube", twitch: "Twitch", kick: "Kick" };
+export const PLATFORM_NAMES: Record<LinkPlatform, string> = {
+  youtube: "YouTube",
+  twitch: "Twitch",
+  kick: "Kick",
+  x: "X",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+};
 
 const YT_ID = /^[\w-]{11}$/;
 
@@ -20,7 +27,7 @@ function parse(input: string): URL | null {
 }
 
 function host(u: URL): string {
-  return u.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+  return u.hostname.toLowerCase().replace(/^(www|m|music|mobile)\./, "");
 }
 
 function youtube(u: URL): LinkCheck {
@@ -98,7 +105,51 @@ function kick(u: URL): LinkCheck {
   return { state: "error", platform: "kick", message: "That Kick link does not point to a video, clip or channel." };
 }
 
-/** Recognises YouTube, Twitch and Kick links as the owner types, and normalises them. */
+// More sources (ROADMAP Later): one video post on X, Instagram or TikTok. The API (jobs._HOSTS) and the agent
+// (sources._HOSTS) accept the same hosts.
+
+function xPost(u: URL): LinkCheck {
+  const parts = u.pathname.split("/").filter(Boolean);
+  if (parts.length >= 3 && parts[1] === "status" && /^\d{1,25}$/.test(parts[2]!))
+    return { state: "ok", platform: "x", kind: "video", url: `https://x.com/${parts[0]}/status/${parts[2]}` };
+  return { state: "error", platform: "x", message: "That X link does not point to a post. Open the post and copy its link." };
+}
+
+const IG_POST = new Set(["reel", "reels", "p", "tv"]);
+
+function instagram(u: URL): LinkCheck {
+  const parts = u.pathname.split("/").filter(Boolean);
+  // instagram.com/reel/ID and the newer instagram.com/<name>/reel/ID
+  const at = IG_POST.has(parts[0] ?? "") ? 0 : IG_POST.has(parts[1] ?? "") ? 1 : -1;
+  const id = at >= 0 ? parts[at + 1] : undefined;
+  if (id && /^[\w-]{5,40}$/.test(id)) {
+    const type = parts[at] === "p" ? "p" : parts[at] === "tv" ? "tv" : "reel";
+    return { state: "ok", platform: "instagram", kind: "video", url: `https://www.instagram.com/${type}/${id}/` };
+  }
+  return {
+    state: "error",
+    platform: "instagram",
+    message: "That Instagram link does not point to a reel or post. Open the reel and copy its link.",
+  };
+}
+
+function tiktok(u: URL): LinkCheck {
+  const h = host(u);
+  const parts = u.pathname.split("/").filter(Boolean);
+  if ((h === "vm.tiktok.com" || h === "vt.tiktok.com") && /^[\w-]{4,30}$/.test(parts[0] ?? ""))
+    return { state: "ok", platform: "tiktok", kind: "video", url: `https://${h}/${parts[0]}/` };
+  if (parts[0] === "t" && /^[\w-]{4,30}$/.test(parts[1] ?? ""))
+    return { state: "ok", platform: "tiktok", kind: "video", url: `https://www.tiktok.com/t/${parts[1]}/` };
+  if (parts[0]?.startsWith("@") && parts[1] === "video" && /^\d{5,25}$/.test(parts[2] ?? ""))
+    return { state: "ok", platform: "tiktok", kind: "video", url: `https://www.tiktok.com/${parts[0]}/video/${parts[2]}` };
+  return {
+    state: "error",
+    platform: "tiktok",
+    message: "That TikTok link does not point to a video. Tap Share on the video, then Copy link.",
+  };
+}
+
+/** Recognises YouTube, Twitch, Kick, X, Instagram and TikTok links as the owner types, and normalises them. */
 export function checkLink(input: string): LinkCheck {
   if (!input.trim()) return { state: "empty" };
   const u = parse(input);
@@ -109,7 +160,10 @@ export function checkLink(input: string): LinkCheck {
   if (h === "youtube.com" || h === "youtu.be" || h === "youtube-nocookie.com") return youtube(u);
   if (h === "twitch.tv" || h === "clips.twitch.tv") return twitch(u);
   if (h === "kick.com") return kick(u);
-  return { state: "error", message: "Clip Factory works with YouTube, Twitch and Kick links." };
+  if (h === "x.com" || h === "twitter.com") return xPost(u);
+  if (h === "instagram.com") return instagram(u);
+  if (h === "tiktok.com" || h === "vm.tiktok.com" || h === "vt.tiktok.com") return tiktok(u);
+  return { state: "error", message: "Clip Factory works with YouTube, Twitch, Kick, TikTok, Instagram and X links." };
 }
 
 export const KIND_LABEL: Record<"video" | "live" | "clip" | "channel", string> = {
@@ -126,7 +180,7 @@ export const KIND_LABEL: Record<"video" | "live" | "clip" | "channel", string> =
 export function extractLink(input: string): string {
   const text = input.trim();
   if (!/\s/.test(text)) return text;
-  const m = /(https?:\/\/[^\s<>"']+)/i.exec(text) ?? /((?:www\.|m\.)?(?:youtube\.com|youtu\.be|twitch\.tv|clips\.twitch\.tv|kick\.com)\/[^\s<>"']*)/i.exec(text);
+  const m = /(https?:\/\/[^\s<>"']+)/i.exec(text) ?? /((?:www\.|m\.)?(?:youtube\.com|youtu\.be|twitch\.tv|clips\.twitch\.tv|kick\.com|x\.com|twitter\.com|instagram\.com|(?:vm\.|vt\.)?tiktok\.com)\/[^\s<>"']*)/i.exec(text);
   return m ? m[1]!.replace(/[).,!?]+$/, "") : text;
 }
 

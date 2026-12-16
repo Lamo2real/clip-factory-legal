@@ -33,11 +33,18 @@ describe("tab title for This week (F083)", () => {
 });
 
 describe("Library empty list (F082)", () => {
-  it("only asks to upload clips when nothing is uploaded", () => {
-    expect(libraryEmptyCopy("all", false)).toMatchObject({ title: "Nothing uploaded yet", action: "review" });
-    expect(libraryEmptyCopy("waiting", false)).toMatchObject({ title: "Nothing uploaded yet", action: "review" });
-    expect(libraryEmptyCopy("posted", false)).toMatchObject({ title: "Nothing uploaded yet", action: "review" });
-    expect(libraryEmptyCopy("all", false).body).toContain("tap Upload");
+  // §100.5 L3 (updated on purpose): nothing uploaded leads to Review while clips wait there, else to Make clips on Home,
+  // so the one next step is never an empty page.
+  it("only asks to upload clips when nothing is uploaded and clips wait in Review", () => {
+    expect(libraryEmptyCopy("all", false, 3)).toMatchObject({ title: "No clips yet", action: "review" });
+    expect(libraryEmptyCopy("waiting", false, 3)).toMatchObject({ title: "No clips yet", action: "review" });
+    expect(libraryEmptyCopy("posted", false, 1)).toMatchObject({ title: "No clips yet", action: "review" });
+    expect(libraryEmptyCopy("all", false, 3).body).toContain("Tap Upload");
+    expect(libraryEmptyCopy("all", false, 1).body).toMatch(/^1 clip waits in Review/);
+  });
+  it("sends a brand new owner with nothing in Review to Make clips", () => {
+    expect(libraryEmptyCopy("all", false)).toMatchObject({ title: "No clips yet", action: "make" });
+    expect(libraryEmptyCopy("all", false, 0).body).toContain("Home");
   });
   it("says everything is posted when 'Not posted yet' is empty but clips are kept", () => {
     const c = libraryEmptyCopy("waiting", true);

@@ -1,6 +1,6 @@
 # The reel parts: spec sheets
 
-Monochrome dimensional drawings of Clip Factory's reel parts ([CONTRACTS §98.2](../../CONTRACTS.md#98-the-reel-look-made-the-apps-own-owner-request-2026-12-16),
+Monochrome dimensional drawings of Clip Factory's reel parts ([CONTRACTS §100.2](../../CONTRACTS.md#100-the-reel-look-made-the-apps-own-owner-request-2026-12-16),
 [the reel parts](../../UX_DESIGN_SYSTEM.md#the-reel-parts)), made with the dimensional-drawing method (dimensional-drawing
 by Enes Ozturk, MIT). Every size is a code; each sheet's tables give the code, its name and its value (phone /
 computer from 1024). Slots are placeholders, never real words.

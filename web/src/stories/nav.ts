@@ -1,4 +1,4 @@
-// Which navigation Clips Funded draws (docs/CONTRACTS.md §99.9, ADR-167): the same three as Clip Factory's shell, by
+// Which navigation Clips Funded draws (docs/CONTRACTS.md §101 S13, ADR-169): the same three as Clip Factory's shell, by
 // the same name. Clip Factory's shell writes its choice on <html data-nav="tabbar | rail | sidebar"> (§98, made from
 // the window's size and pointer); Clips Funded reads that one choice, never a media query of its own, so the two apps
 // always draw the same nav and the shell's workspace switch is in the same place in both (§45.38 S1, S2). Until the

@@ -50,7 +50,7 @@ describe("a glass control loose on the page over the owner's own colours", () =>
     expect(tokens).toMatch(/--gutter: clamp\(16px, 3\.2vw, 36px\);/);
     // the phone frame and the wide one (beside the rail) both keep at least --gutter from each side of the window
     expect(frame).toMatch(/\.st-frame \{[^}]*padding: var\(--top-line\) max\(var\(--gutter\), env\(safe-area-inset-right\)\) [^;]* max\(var\(--gutter\), env\(safe-area-inset-left\)\);/);
-    // §99.9: beside the column (the shell's rail or sidebar nav, data-st-nav), no longer under a 768 px media query.
+    // §101 S13: beside the column (the shell's rail or sidebar nav, data-st-nav), no longer under a 768 px media query.
     expect(frame).toMatch(/\.stories-app:where\(\[data-st-nav="rail"\], \[data-st-nav="sidebar"\]\) \.st-frame \{[^}]*padding: var\(--top-line\) max\(var\(--gutter\), env\(safe-area-inset-right\)\) var\(--s14\) calc\(var\(--w8\) \+ var\(--v1\) \+ var\(--gutter\)\);/);
     for (const [w] of STAGE_WINDOWS) expect(frameGutter(w), `${w} px`).toBe(Math.min(36, Math.max(16, 0.032 * w)));
   });

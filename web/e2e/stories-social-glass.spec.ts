@@ -170,7 +170,7 @@ async function lowContrast(page: Page, scope: string): Promise<string[]> {
   );
 }
 
-// §99 S14 (the reel look): the setup's ArcDial became the slate's step dots (one a step, so many done) with 02/11 beside
+// §101 S14 (the reel look): the setup's ArcDial became the slate's step dots (one a step, so many done) with 02/11 beside
 // them; the same checks: a progress bar in the hero glass head, its words, one mark a step, and its figure.
 test("the setup: the step dots in a hero glass head, the steps on glass with a lighter grey current step, and why a step is left on glass", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

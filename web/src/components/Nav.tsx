@@ -26,7 +26,7 @@ interface Item {
   icon: IconName;
 }
 
-// The menu's order (CONTRACTS §98.3): the way a clip goes (make it, check it, find it), then the jobs behind it, the
+// The menu's order (CONTRACTS §100.3): the way a clip goes (make it, check it, find it), then the jobs behind it, the
 // money and the settings. The phone's tab bar shows the first three and Money, and keeps Jobs and Settings in More.
 const ITEMS: Item[] = [
   { key: "home", href: "/", label: "Home", icon: "home" },
@@ -107,12 +107,13 @@ export function Sidebar({ route }: { route?: Route } = {}) {
   const { active, review, running, accessible } = useNavState(route);
   const { sidebarCollapsed, sidebarChosen } = usePrefs();
   const nav = useRef<HTMLElement>(null);
-  // Until the owner folds or opens the menu himself, it follows the window (§98.3, ADR-165): the folded rail with its
+  // Until the owner folds or opens the menu himself, it follows the window (§100.3, ADR-167): the folded rail with its
   // words on a tablet or a short window, the open sidebar on a computer. Before paint, so it never shows the other.
   const navClass = useNavClass();
   useLayoutEffect(() => {
-    if (sidebarChosen || navClass === "tabbar") return;
-    const fold = navClass === "rail";
+    if (sidebarChosen) return;
+    // Anything but a full computer window folds: a phone on its side (wider than 767) shows the rail, not the open menu.
+    const fold = navClass !== "sidebar";
     if (fold !== sidebarCollapsed) setPrefs({ sidebarCollapsed: fold });
   }, [navClass, sidebarChosen, sidebarCollapsed]);
   // "folding": the words fade out, then the rail folds. "opening": the rail is open, its words still at 0, about to fade in.
@@ -260,7 +261,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
 }
 
 /**
- * Phones: the floating glass tab bar (CONTRACTS §98.3): Home, Review, Library and Money, each an icon with its word
+ * Phones: the floating glass tab bar (CONTRACTS §100.3): Home, Review, Library and Money, each an icon with its word
  * under it, then More, which opens a sheet with Jobs, Settings and Get the app. Ask is its own glass circle beside the
  * bar (features/help/HelpLauncher.tsx, help.css).
  */

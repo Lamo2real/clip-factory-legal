@@ -35,11 +35,14 @@ async function startX(page: Page, selector: string): Promise<number | null> {
   }, selector);
 }
 
-const PAGES: { path: string; parts: string[]; below?: number }[] = [
+const PAGES: { path: string; parts: string[]; below?: number; from?: number }[] = [
   { path: "/settings/look-and-feel", parts: [".crumbs__item:first-child .crumbs__link", ".page-head__lede", ".branch-card"] },
   { path: "/settings/look-and-feel/sounds", parts: [".page-head__lede", ".apple-panel .apple__name"] },
   { path: "/", parts: [".hero__title", ".home-row__intro h2", ".getapp-banner"] },
-  { path: "/review", parts: [".review-count", ".review-card__hook"] },
+  { path: "/review", parts: [".review-count", ".review-card__hook"], below: 768 },
+  // From a tablet's width the card is two columns (CONTRACTS §100.6): the clip's picture starts at the line, its words
+  // beside it.
+  { path: "/review", parts: [".review-count", ".review-card__media"], from: 768 },
   { path: "/jobs", parts: [".job-row"] },
   // The views total leads the Library on phones; on wider screens it sits in the second column.
   { path: "/library", parts: [".lib-card"] },
@@ -52,6 +55,7 @@ for (const width of [320, 390, 768, 1440]) {
     const fails: string[] = [];
     for (const p of PAGES) {
       if (p.below && width >= p.below) continue;
+      if (p.from && width < p.from) continue;
       await page.goto(p.path);
       await settle(page);
       const title = await startX(page, ".page-head__title");

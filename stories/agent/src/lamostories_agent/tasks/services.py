@@ -3,10 +3,10 @@ picture helper and the engine's catalog (docs/CONTRACTS.md §45.11.4, §45.25, �
 
 Built lazily from the runtime's environment on the first action (``CF_STORIES_TABLE``, ``CF_MEDIA_BUCKET``,
 ``CF_REGION``, ``CF_WORK_DIR``), so importing and registering never touches AWS. Every model call goes through
-builder E's ``ModelClient`` (the runner's ``model_client``, ``models.default_client()``, or the shared
+the shared ``ModelClient`` (the runner's ``model_client``, ``models.default_client()``, or the shared
 ``lamostories_agent.services.get().models``, found on the first call): it resolves the model and effort, adds the
 agent's instructions, its enabled skills and the memory, and writes ``MODELSTATUS#`` and ``USAGE#``. Every picture
-goes through builder E's ``images.to_model_image``. Tests install fakes with ``install``.
+goes through ``images.to_model_image``. Tests install fakes with ``install``.
 """
 
 from __future__ import annotations
@@ -14,21 +14,20 @@ from __future__ import annotations
 import asyncio
 import importlib
 import inspect
+import json
 import os
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from lamostories_agent import models
+from lamostories_agent import images, models
+from lamostories_agent.images import LONG_EDGE
 
 from .common import TaskFailed, log
 from .store import Store
 
 PICTURE_FAILED = "I can't open that picture. Try a screenshot or a photo."
-# The picture helper's own long edge (images.LONG_EDGE): a call for it passes the path only, as the helper's first
-# contract had it, so a helper that takes nothing more still works.
-LONG_EDGE = 1568
 
 
 class ServiceMissing(TaskFailed):
@@ -51,13 +50,16 @@ class Services:
     # Check models' access check for the makers' models (§45.37 G2): a ``maker_check.MakerChecker``; found on first
     # use from the shared services when not given (tests give a fake).
     maker_checker: Any = None
+    # §99: tells Clips Funded's own API that a design task ended, so a vehicle that saves itself is saved at once
+    # (``{"settleDesign": {userId, workspaceId, taskId}}``, best effort). None: the next read saves it, as before.
+    tell_api: Callable[[dict[str, Any]], None] | None = None
 
 
 _installed: Services | None = None
 
 
 def install(services: Services | None) -> None:
-    """Tests (and builder E, if it wants to share its clients) put the services in place; ``None`` forgets them."""
+    """Tests put the services in place; ``None`` forgets them."""
     global _installed  # noqa: PLW0603 (one set of services per process)
     _installed = services
 
@@ -73,7 +75,7 @@ NO_CLIENT = "The AI helper is not set up in Clips Funded's agent yet. Tap Try ag
 
 
 def find_model_client(runner: Any = None) -> models.ModelClient:
-    """Builder E's client (§45.33): the runner's ``model_client`` when it carries one, else ``models.default_client()``
+    """The shared model client (§45.33): the runner's ``model_client`` when it carries one, else ``models.default_client()``
     (or ``get_client()``), else the shared services' client (``lamostories_agent.services.get().models``, the one the
     story, portrait and reference jobs use)."""
     client = getattr(runner, "model_client", None)
@@ -120,7 +122,7 @@ class LazyModel:
 
 def accepts(client: Any, name: str) -> bool:
     """True when the client's ``complete`` takes the keyword ``name`` (an extra the contract does not name, such as
-    builder E's ``allow_inactive``)."""
+    ``BedrockModels``' ``allow_inactive``)."""
     own = getattr(client, "accepts", None)
     if callable(own) and not isinstance(client, type):
         return bool(own(name))
@@ -129,17 +131,6 @@ def accepts(client: Any, name: str) -> bool:
     except (TypeError, ValueError, AttributeError):
         return False
     return name in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
-
-
-def find_image_helper() -> Callable[..., Any]:
-    try:
-        images = importlib.import_module("lamostories_agent.images")  # builder E's picture helper (§45.33)
-    except ImportError as e:
-        raise ServiceMissing("The picture helper is not set up in Clips Funded's agent yet.") from e
-    helper = getattr(images, "to_model_image", None)
-    if not callable(helper):
-        raise ServiceMissing("The picture helper is not set up in Clips Funded's agent yet.")
-    return helper
 
 
 def from_env(runner: Any = None) -> Services:
@@ -160,24 +151,31 @@ def from_env(runner: Any = None) -> Services:
         s3=session.client("s3", config=cfg),
         bucket=bucket,
         model=LazyModel(runner),
-        to_model_image=_lazy_images(),
+        to_model_image=images.to_model_image,
         catalog=catalog.engine_catalog,
+        tell_api=_api_teller(os.environ.get("CF_STORIES_API_FUNCTION") or "", region, cfg),
     )
 
 
-def _lazy_images() -> Callable[..., Any]:
-    found: list[Callable[..., Any]] = []
+def _api_teller(function: str, region: str | None, cfg: Any) -> Callable[[dict[str, Any]], None] | None:
+    """§99: an asynchronous invoke of Clips Funded's own API Lambda (``CF_STORIES_API_FUNCTION``; none set: None),
+    its client made on the first call. The one Lambda this agent may invoke (Terraform grants only that one)."""
+    if not function:
+        return None
+    found: list[Any] = []
 
-    def call(path: Path, **kw: Any) -> Any:
+    def tell(event: dict[str, Any]) -> None:
+        import boto3
+
         if not found:
-            found.append(find_image_helper())
-        return found[0](path, **kw)
+            found.append(boto3.client("lambda", region_name=region, config=cfg))
+        found[0].invoke(FunctionName=function, InvocationType="Event", Payload=json.dumps(event).encode())
 
-    return call
+    return tell
 
 
 def image_block(value: Any) -> dict[str, Any]:
-    """Builder E's helper's answer as one Converse image block (it may give the block, the image part, or JPEG bytes)."""
+    """The picture helper's answer as one Converse image block (it may give the block, the image part, or JPEG bytes)."""
     if isinstance(value, bytes | bytearray):
         return {"image": {"format": "jpeg", "source": {"bytes": bytes(value)}}}
     if isinstance(value, dict):
@@ -201,12 +199,12 @@ def picture(svc: Services, path: Path, long_edge: int = LONG_EDGE) -> dict[str, 
     except TaskFailed:
         raise
     except Exception as e:
-        log("warning", "stories.picture_failed", error=type(e).__name__)
+        log("warn", "stories.picture_failed", error=type(e).__name__)
         raise TaskFailed(PICTURE_FAILED) from e
 
 
 class LocalRunner:
-    """Used only when the server was built without builder E's runner (the scaffold): one asyncio task per id."""
+    """Used only when the server was built without ``runner.JobRunner`` (the scaffold): one asyncio task per id."""
 
     def __init__(self) -> None:
         self.tasks: dict[str, asyncio.Task[None]] = {}
@@ -243,7 +241,7 @@ _local: LocalRunner | None = None
 
 
 def runner_for(actions: Any, runner: Any) -> Any:
-    """Builder E's runner, or (scaffold only) one shared local runner whose busy state ``/ping`` sees."""
+    """``runner.JobRunner``, or (scaffold only) one shared local runner whose busy state ``/ping`` sees."""
     global _local  # noqa: PLW0603
     if runner is not None:
         return runner

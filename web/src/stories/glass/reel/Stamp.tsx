@@ -1,4 +1,4 @@
-// The stamp (CONTRACTS §99 S7): one mono word on the accent's dark plate, tilted, beside Clips Funded's celebration
+// The stamp (CONTRACTS §101 S7): one mono word on the accent's dark plate, tilted, beside Clips Funded's celebration
 // (never over the button that caused it). It pops in 200 ms after the cheer, holds and fades as the celebration
 // ends, then tells its owner it is done. No edge (the plate and its word only), never tappable, hidden from readers:
 // the toast already says it. At most one a view. Calm motion: it stands still for the same time, then goes.

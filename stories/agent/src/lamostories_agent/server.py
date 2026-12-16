@@ -1,8 +1,9 @@
 """The Lamo Stories runtime's HTTP server: ``GET /ping`` and ``POST /invocations`` (docs/CONTRACTS.md §45.11.1).
 
-Builder E's ``runner.JobRunner`` is the ``Runner`` and ``runner.register`` adds ``process_story``,
-``process_portrait``, ``process_reference``, ``provider_check`` and ``cancel``; builder E2 fills ``register`` in its own packages (``chat``,
-``tasks``, ``reference``), which ``build_app`` already calls, for ``run_task``, ``chat_turn`` and ``check_models``. Each
+``runner.JobRunner`` is the ``Runner`` and ``runner.register`` adds ``process_story``, ``process_portrait``,
+``process_reference``, ``provider_check`` and ``cancel``; the creative agents' packages (``chat``, ``tasks``,
+``reference``) add ``run_task``, ``chat_turn`` and ``check_models`` through their own ``register``, which
+``build_app`` calls. Each
 action handler takes the payload and returns the immediate answer; the work runs in the background and ``busy()``
 says whether anything still runs. The payload's ``sessionId`` is AgentCore's session header
 (``X-Amzn-Bedrock-AgentCore-Runtime-Session-Id``) when the body has none: every write of the work is fenced on it.
@@ -27,7 +28,7 @@ Action = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 class Runner(Protocol):
-    """Runs background work, one coroutine per id (§45.33). Builder E implements it."""
+    """Runs background work, one coroutine per id (§45.33): ``runner.JobRunner``."""
 
     def spawn(self, id: str, session_id: str, coro: Coroutine[Any, Any, None]) -> bool: ...
 
@@ -86,7 +87,7 @@ def create_app(actions: Actions) -> Starlette:
 
 
 def register_all(actions: Actions, runner: Runner | None) -> None:
-    """Every package's actions, from a fixed list (builder E adds its own here; E2's packages are already listed)."""
+    """Every package's actions, from a fixed list."""
     from . import chat, reference, services, tasks
     from . import runner as jobs
 

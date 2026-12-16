@@ -1,6 +1,6 @@
 // A number that counts to its new value (§79) for what Roll cannot split into digits: money with cents, a
 // percentage. A rAF tween on --ease-move over --t-long (600 ms); the first value is just shown unless `from` is given.
-// `ease: "count"` is the reel's counter (§98.1): --ease-count (ease-out quart) over --t-count (750 ms), the first
+// `ease: "count"` is the reel's counter (§100.1): --ease-count (ease-out quart) over --t-count (750 ms), the first
 // count-up of a <CountStat>. The default stays --ease-move / 600 ms.
 // Calm motion: the new value at once. Format it at the call site, with tabular-nums so the width holds still.
 import { useEffect, useRef, useState } from "react";

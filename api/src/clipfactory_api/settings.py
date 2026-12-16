@@ -10,7 +10,8 @@ from typing import Any
 
 from . import autopost, db, mojibake, post_preset, validate
 from .clock import iso, utcnow
-from .errors import bad_request
+from .errors import ApiError, bad_request
+from .log import log
 
 PLATFORMS: tuple[str, ...] = ("youtube", "instagram", "facebook", "tiktok", "x")
 
@@ -119,8 +120,8 @@ def with_defaults(stored: Mapping[str, Any] | None) -> dict[str, Any]:
         if stored and field in stored:
             try:
                 out[field] = _check_field(field, stored[field])
-            except Exception:  # noqa: S112 - a bad stored value must never break the app
-                continue
+            except (ApiError, ValueError, TypeError):  # a bad stored value must never break the app
+                log("warning", "settings.bad_stored_field", field=field)
     if tuple(out["backgroundColours"]) == OLD_DEFAULT_COLOURS:
         out["backgroundColours"] = list(DEFAULTS["backgroundColours"])
     out["clipMax"] = max(out["clipMax"], out["clipMin"])

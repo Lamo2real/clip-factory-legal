@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SETTINGS_ROUTES, settle } from "./helpers.ts";
+import { goToJobs, SETTINGS_ROUTES, settle } from "./helpers.ts";
 
 // Findings from the November 2026 UI/UX audit, each pinned so it cannot come back,
 // plus the whole owner journey on a phone and on a desktop.
@@ -98,7 +98,7 @@ for (const [name, use] of [
       await expect(page.locator(".timeline__step")).toHaveCount(10);
 
       // Live progress on a running job.
-      await nav(page).getByRole("link", { name: "Jobs", exact: true }).click();
+      await goToJobs(page);
       await page.locator(".job-row", { hasText: "Ranked grind" }).click();
       const pct = page.locator(".panel__pct");
       await expect(pct).toBeVisible();

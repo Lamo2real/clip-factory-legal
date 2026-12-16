@@ -150,7 +150,7 @@ describe("the shell", () => {
     await mount();
     expect(fake.listWorkspaces).toHaveBeenCalled();
     expect(host.querySelector(".stories-app")?.getAttribute("data-ws")).toBe("stories");
-    // §99.9 (changed on purpose): every page kept, in the sidebar's sections (Make, Check, Talk, then the studio's own).
+    // §101 S13 (changed on purpose): every page kept, in the sidebar's sections (Make, Check, Talk, then the studio's own).
     expect([...host.querySelectorAll(".st-rail__label")].map((e) => e.textContent)).toEqual([
       "Dashboard",
       "Ideas",

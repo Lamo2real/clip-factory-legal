@@ -715,6 +715,15 @@ export async function scanText(page: Page, skip = ""): Promise<TextScan> {
  * pill unfolds it), on smaller ones the pill opens the panel. Returns the list's box.
  */
 export async function openTodo(page: Page) {
+  // Home (§100.4): the list is the slate card, and every place is in its fold. The fold is the list (the card's own
+  // Set up and Skip are the next place's, so a row's buttons are looked for in the fold alone).
+  const slate = page.locator(".setup-todo--slate");
+  if (await slate.count()) {
+    const fold = slate.locator(".setup-slate__all");
+    if (!(await fold.evaluate((d) => (d as HTMLDetailsElement).open))) await fold.locator("summary").click();
+    await fold.locator(".setup-todo__rows").waitFor();
+    return fold;
+  }
   const list = page.locator(".setup-todo--rail, .setup-todo-panel");
   if (!(await list.isVisible())) await page.locator(".setup-todo__pill").click();
   await list.waitFor();
@@ -822,4 +831,19 @@ export async function looseText(page: Page, minAlpha?: number): Promise<string[]
     }
     return [...new Set(out)];
   }, minAlpha);
+}
+
+/**
+ * Goes to Jobs through the menu the window has (CONTRACTS §100.3): the sidebar's link, or on a phone the tab bar's More
+ * sheet (Jobs and Settings live in More there).
+ */
+export async function goToJobs(page: Page): Promise<void> {
+  const bar = page.locator("nav.tabbar").filter({ visible: true });
+  if ((await bar.count()) > 0) {
+    await bar.getByRole("button", { name: /^More/ }).click();
+    await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /^Jobs/ }).click();
+  } else {
+    await page.locator("nav.sidebar").filter({ visible: true }).getByRole("link", { name: "Jobs", exact: true }).click();
+  }
+  await page.waitForURL(/\/jobs$/);
 }

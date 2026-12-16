@@ -1,4 +1,4 @@
-// lib/countUp.ts (§79, §98.1): the default tween stays --ease-move over 600 ms; `ease: "count"` is the reel's counter,
+// lib/countUp.ts (§79, §100.1): the default tween stays --ease-move over 600 ms; `ease: "count"` is the reel's counter,
 // ease-out quart over 750 ms, ending on the exact value. Calm motion: the value at once.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

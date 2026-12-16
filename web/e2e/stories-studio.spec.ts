@@ -273,7 +273,7 @@ test("the whole flow: idea, character, production, review, approve and the publi
   await page.getByRole("button", { name: "New idea" }).click();
   await page.getByLabel("Title").fill("Zed and the giant snowball");
   await page.getByLabel("What happens, in one line").fill("Zed rolls a snowball so big it rolls him.");
-  // §99 S15: Ideas' kinds are pick cards (a radio each).
+  // §101 S15: Ideas' kinds are pick cards (a radio each).
   await page.getByRole("radio", { name: "Funny", exact: true }).click();
   await page.getByRole("button", { name: "Save idea" }).click();
   const card = page.locator(".st-s-idea", { hasText: "Zed and the giant snowball" });

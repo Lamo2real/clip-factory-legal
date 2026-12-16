@@ -10,7 +10,9 @@ import { DrawIcon } from "../../components/Icon.tsx";
 import { Roll } from "../../components/Roll.tsx";
 import { useFitLine } from "../../lib/fitLine.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
-import { A, Button, ErrorPanel, LinkButton, Progress, Skeleton, Swash } from "../../components/ui.tsx";
+import { A, Button, ErrorPanel, LinkButton, Progress, Skeleton } from "../../components/ui.tsx";
+import { CountStat, IconTile, StepDots, stepPair, Tag } from "../../components/reel/index.ts";
+import { SetupSlot } from "../../components/SetupTodo.tsx";
 import { count, MOMENT_LABEL, plural, timecode } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { useThrottled } from "../../lib/throttle.ts";
@@ -145,25 +147,28 @@ export function Home() {
   return (
     <div className="home">
       <GetAppBanner />
+      {/* The lead pane (§100.4). Phones, in this order: the title and the form (Make clips, the one accent), the setup
+          slate, the next clip, Working now. Wider: the form beside the next clip, then Working now beside the slate. */}
       <section className={`hero glass glass--green glass--refract${bare ? " hero--bare" : ""}`} aria-labelledby="hero-title">
         <div className="hero__main">
           <h1 className="hero__title" id="hero-title">
-            Clips worth <Swash>posting</Swash>.
+            Clips worth posting
           </h1>
-          <p className="hero__lede">Paste a link. Clip Factory makes short clips. You pick the best ones.</p>
+          <p className="hero__lede">Paste a link. You pick the best clips.</p>
           <LiveStrip jobs={working} />
           <NewJobForm />
         </div>
+        <SetupSlot />
         <div className="hero__side">
-          <WorkingCard jobs={view?.jobs ?? null} failed={failed !== null} onRetry={() => void reload()} />
-          <CoverStack clips={failed ? [] : view ? view.review : null} />
+          <NextClip clips={failed ? [] : view ? view.review : null} />
         </div>
+        <WorkingCard jobs={view?.jobs ?? null} failed={failed !== null} onRetry={() => void reload()} />
       </section>
 
       <section className="home-row home-row--review" aria-labelledby="ready-title">
         <div className="home-row__intro">
           <h2 className="display-2" id="ready-title">
-            Ready for <em>review</em>.
+            Ready for review
           </h2>
           <p className="muted">
             {failed
@@ -239,6 +244,43 @@ function useFinishing(jobs: Job[] | null): ReadonlySet<string> {
   return finishing;
 }
 
+/**
+ * Where a job is in its pipeline, for the slate's row (§100.4): one dot per step it has, the running step lit. Waiting
+ * to start is step 0 (no dot lit, "00/08"); done is past the last. Null when the job lists no steps.
+ */
+export function slateOf(j: Pick<Job, "status" | "steps">): { total: number; step: number; name?: string } | null {
+  const steps = j.steps ?? [];
+  if (steps.length === 0) return null;
+  const total = Math.min(11, steps.length);
+  if (j.status === "ready") return { total, step: total + 1 };
+  if (j.status === "queued") return { total, step: 0, name: "Waiting to start" };
+  const at = steps.findIndex((s) => s.status === "running");
+  const step = at >= 0 ? at + 1 : steps.filter((s) => s.status === "done" || s.status === "skipped").length + 1;
+  return { total, step: Math.min(step, total), name: steps[Math.min(step, total) - 1]?.label };
+}
+
+/**
+ * The jobs that come in while Working now is on screen (a live one, after the list first showed): each rises in once
+ * (§100.2 BuildIn's arrival). The jobs that were there when the list first showed stay still (page changes stay still).
+ */
+function useArrived(ids: string[] | null): ReadonlySet<string> {
+  const seen = useRef<Set<string> | null>(null);
+  const [arrived, setArrived] = useState<ReadonlySet<string>>(() => new Set());
+  const key = ids?.join(",") ?? null;
+  useEffect(() => {
+    if (key === null) return;
+    const now = key ? key.split(",") : [];
+    if (!seen.current) {
+      seen.current = new Set(now);
+      return;
+    }
+    const fresh = now.filter((id) => !seen.current!.has(id));
+    for (const id of fresh) seen.current.add(id);
+    if (fresh.length && !calmNow()) setArrived((a) => new Set([...a, ...fresh]));
+  }, [key]);
+  return arrived;
+}
+
 function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: boolean; onRetry: () => void }) {
   const finishing = useFinishing(jobs);
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
@@ -246,6 +288,7 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
   const shown =
     jobs?.filter((j) => j.status === "running" || j.status === "queued" || (finishing.has(j.jobId) && !gone.has(j.jobId) && j.status === "ready")) ?? [];
   const working = shown.slice(0, 3);
+  const arrived = useArrived(jobs === null ? null : working.map((j) => j.jobId));
   const latest = jobs?.find((j) => j.status === "ready");
   const list = useRef<HTMLUListElement>(null);
   const rowsKey = working.map((j) => j.jobId).join(",");
@@ -272,6 +315,7 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
         <h2 className="working__title" id="working-title">
           Working now
         </h2>
+        {working.length ? <span className="working__count cap-num">{plural(working.length, "job")}</span> : null}
         <A href="/jobs" className="text-link">
           All jobs
         </A>
@@ -294,14 +338,29 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
             const step = j.steps.find((s) => s.status === "running");
             const done = j.status === "ready";
             const pct = jobPercent(j);
+            const slate = slateOf(j);
             return (
-              <li key={j.jobId} data-rise={j.jobId} className={`${done ? "is-done" : ""}${leavingClass(j.jobId)}`}>
+              <li
+                key={j.jobId}
+                data-rise={j.jobId}
+                className={`${done ? "is-done" : ""}${leavingClass(j.jobId)}${arrived.has(j.jobId) ? " build-in__item" : ""}`}
+                data-arrive={arrived.has(j.jobId) ? "" : undefined}
+              >
                 <A href={`/jobs/${j.jobId}`} className="working__job">
-                  <span className="working__mark">
-                    <PlatformMark platform={j.source.platform} size={18} />
-                  </span>
+                  <IconTile size={40} className="working__mark">
+                    <PlatformMark platform={j.source.platform} size={20} />
+                  </IconTile>
                   <span className="working__text">
                     <span className="working__name clamp-1">{j.source.title ?? j.source.url ?? "Video"}</span>
+                    {slate ? (
+                      // The slate's row form (§100.4): a dot per step of the pipeline and the step pair, "03/08".
+                      <span className="working__slate">
+                        <StepDots total={slate.total} step={slate.step} name={slate.name} />
+                        <span className="working__pair" aria-hidden="true">
+                          {stepPair(Math.min(slate.step, slate.total), slate.total)}
+                        </span>
+                      </span>
+                    ) : null}
                     {done ? (
                       <span className="working__step clamp-1">Done</span>
                     ) : (
@@ -396,22 +455,83 @@ function dealtIfCalm(el: HTMLSpanElement | null) {
   if (el && calmNow()) el.dataset.dealt = "";
 }
 
-/** The newest covers, fanned like prints on a table: proof of what the agent makes. Decorative. */
+/**
+ * The next clip to check (§100.4), the hero's one moment: its 9:16 frame with the crop marks and where it starts in the
+ * video, its score counting up once, its length and kind, and one quiet button. On a computer the frame leads the fan
+ * of the newest covers (the owner's fan, home-fan.spec.ts: they still spring open under the pointer); on smaller
+ * screens it stands alone. Nothing made yet, or Home could not load: no card.
+ */
+function NextClip({ clips }: { clips: Clip[] | null }) {
+  const withCover = clips ? clips.filter((c) => c.coverUrl) : null;
+  if (withCover && withCover.length === 0) return null;
+  const next = withCover?.[0] ?? null;
+  return (
+    <div className="next-clip" aria-labelledby="next-clip-title" role="group">
+      <CoverStack clips={withCover} />
+      <div className="next-clip__text">
+        <h2 className="next-clip__label cap-num" id="next-clip-title">
+          Next to check
+        </h2>
+        {next ? (
+          <>
+            <p className="next-clip__hook clamp-2 user-text">{next.hook}</p>
+            <CountStat
+              className="next-clip__score"
+              label="Score"
+              spoken="Score"
+              value={next.score}
+              format={(n) => `${Math.round(n)}/10`}
+              say={(n) => `${Math.round(n)} out of 10`}
+              seenKey={`home-score-${next.clipId}`}
+            />
+            <div className="next-clip__tags">
+              <Tag>{timecode(next.durationSec)}</Tag>
+              <Tag>{MOMENT_LABEL[next.momentType]}</Tag>
+            </div>
+            <LinkButton href={`/review#clip-${next.clipId}`} variant="glass" iconAfter="chevronRight" className="next-clip__go">
+              Check it
+            </LinkButton>
+          </>
+        ) : (
+          <>
+            <Skeleton className="line-skel" />
+            <Skeleton className="line-skel" />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The covers in the frame, the next clip in front (the middle place, which sits on top). While Home loads (null),
+ * three blurred stand-ins are dealt; each real cover fades in sharp over its own (§71). Keyed by place, not clip: when
+ * the real covers arrive the dealt cards stay and only their pictures fade in. Decorative: the card says it in words.
+ */
 function CoverStack({ clips }: { clips: Clip[] | null }) {
-  // While Home loads (null), three blurred stand-ins are dealt; each real cover fades in sharp over its own (§71).
-  // Keyed by place, not clip: when the real covers arrive the dealt cards stay and only their pictures fade in.
-  const covers: { clipId?: string; src?: string }[] = clips
-    ? clips
-        .filter((c) => c.coverUrl)
-        .slice(0, 3)
-        .map((c) => ({ clipId: c.clipId, src: c.coverUrl }))
-    : [{}, {}, {}];
-  if (covers.length === 0) return null;
+  const real = clips ? clips.slice(0, 3) : null;
+  // The next clip goes in the middle place (on top of the fan); the next two either side of it.
+  const order = real ? (real.length === 3 ? [real[1]!, real[0]!, real[2]!] : real.length === 2 ? [real[1]!, real[0]!] : real) : null;
+  const covers: { clip?: Clip }[] = order ? order.map((c) => ({ clip: c })) : [{}, {}, {}];
+  const front = covers.length >= 2 ? 1 : 0;
   return (
     <div className="cover-stack" aria-hidden="true">
       {covers.map((c, i) => (
-        <span key={i} className="cover-stack__item" style={{ ["--n" as string]: i - (covers.length - 1) / 2 }} onAnimationEnd={dealt} ref={dealtIfCalm}>
-          <Cover clipId={c.clipId} src={c.src} lazy={false} seed={i * 120} />
+        <span
+          key={i}
+          className={`cover-stack__item${i === front ? " is-front" : ""}`}
+          style={{ ["--n" as string]: i - (covers.length - 1) / 2 }}
+          onAnimationEnd={dealt}
+          ref={dealtIfCalm}
+        >
+          <Cover clipId={c.clip?.clipId} src={c.clip?.coverUrl} lazy={false} seed={i * 120} />
+          {i === front ? (
+            <>
+              {/* The crop marks: four drawn corner ticks (the frame itself, never an edge). */}
+              <span className="clip-frame__marks" />
+              {c.clip ? <span className="clip-frame__time tag-num">at {timecode(c.clip.sourceStart)}</span> : null}
+            </>
+          ) : null}
         </span>
       ))}
     </div>

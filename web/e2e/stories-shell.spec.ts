@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { asMacWindow } from "./desktopWindow.ts";
 import { visibleEdges } from "./edges.ts";
 import { findOverflow, settle, WIDTHS } from "./helpers.ts";
@@ -91,7 +91,7 @@ test.describe("switching", () => {
     await storiesReady(page);
     await expect(page.locator(".ws-dock .ws-switch__opt")).toHaveText(["Clip Factory", "Clips Funded"]);
     await expect(page.locator(".ws-dock .ws-switch__opt.is-on")).toHaveText("Clips Funded");
-    // §99.9: every page kept, in the sidebar's sections (Make, Check, Talk, then the studio's own).
+    // §101 S13: every page kept, in the sidebar's sections (Make, Check, Talk, then the studio's own).
     await expect(page.locator(".st-rail .st-rail__label")).toHaveText(["Dashboard", "Ideas", "Characters", "Vehicles", "Production", "Series", "Review", "Library", "Chat", "References", "Social accounts", "Settings"]);
     await page.locator(".st-rail").getByRole("link", { name: "Social accounts" }).click();
     await expect(page).toHaveURL(/\/stories\/connections$/);
@@ -211,7 +211,7 @@ test.describe("switching", () => {
     await expect(page).toHaveURL(/\/stories$/);
     await storiesReady(page);
     await page.locator(".st-tabbar").getByRole("button", { name: "More pages" }).click();
-    // §99.9: the tabs are Home, Ideas, Make, Review and More, Chat is the round button beside them, and More holds the rest.
+    // §101 S13: the tabs are Home, Ideas, Make, Review and More, Chat is the round button beside them, and More holds the rest.
     await expect(page.locator(".st-more .st-more__item")).toHaveText(["Characters", "Vehicles", "Series", "Library", "References", "Social accounts", "Settings"]);
     await page.locator(".st-more").getByRole("link", { name: "Social accounts" }).click();
     await expect(page).toHaveURL(/\/stories\/connections$/);
@@ -408,7 +408,25 @@ type FaultWindow = Window & { __cfMockFaults?: { jobsPageSize?: number } };
 /** The shell's switch (§45.38), the same in both apps: to Lamo Stories, and to Clip Factory. */
 const toStories = (page: Page) => page.locator(".ws-dock").getByRole("link", { name: /^(Go to )?Clips Funded$/ }).click();
 /** The shell's switch to Clip Factory (§45.38): the bar's choice, or the toggle that goes there in a short window. */
-const toClips = (page: Page) => page.locator(".ws-dock").getByRole("link", { name: /^(Go to )?Clip Factory$/ }).click();
+/**
+ * Hovers a control and waits for its box to hold still, then clicks it. A folded rail (the default for a short or narrow
+ * window, §100.3) unfolds its switch under the pointer, so a press that lands in the same instant as the move can
+ * meet the old link and release on the new one; a person's hover always lasts longer than that.
+ */
+async function pressWhenStill(target: Locator) {
+  await target.hover();
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await target.boundingBox());
+      const still = now === last;
+      last = now;
+      return still;
+    })
+    .toBe(true);
+  await target.click();
+}
+const toClips = (page: Page) => pressWhenStill(page.locator(".ws-dock").getByRole("link", { name: /^(Go to )?Clip Factory$/ }));
 
 test.describe("each app stays exactly as it was left (§45.34)", () => {
   test("Clip Factory's Library keeps its filter and its scroll across a round trip", async ({ page }) => {
@@ -849,7 +867,7 @@ test.describe("the pages", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/stories");
     await storiesReady(page);
-    // §99 S14 (the reel look): the counts are CountStats, the views wide first, then Made, To review and Posted.
+    // §101 S14 (the reel look): the counts are CountStats, the views wide first, then Made, To review and Posted.
     const titles = await page.locator(".st-tiles > .st-tile").evaluateAll((els) => els.map((e) => (e.querySelector(".st-tile__title, .st-reel-stat__label")?.textContent ?? "").replace(/\d+$/, "").trim()));
     expect(titles).toEqual(["Needs you", "Views", "Made", "To review", "Posted", "Being made now", "Connected accounts", "How the videos do", "What happened lately"]);
     // §96: Needs you is the first tile here, so the shell's bar is not on the Dashboard a second time.
@@ -1082,7 +1100,7 @@ test.describe("the pages", () => {
     await expect(page.locator(".st-rail")).toBeVisible();
     const card = page.locator(".st-setupcard");
     // Instagram, skipped, is not counted and not on the list: 5 of the 10 steps left to count are done.
-    // §96 and §99 S14: the slate's short title is the next step, with whose account in one caption; the step dots
+    // §96 and §101 S14: the slate's short title is the next step, with whose account in one caption; the step dots
     // say how many are done.
     await expect(card.locator("h2")).toHaveText("Connect TikTok");
     await expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "5 of 10 done");
@@ -1271,6 +1289,17 @@ test.describe("round 4: the two apps stay apart and quiet (§45.35)", () => {
       await expect(page.locator(".st-rail .st-brand")).toBeInViewport();
       expect(await page.locator(".st-rail").evaluate((el) => el.scrollTop)).toBe(0);
       // A real click at that spot, with nothing scrolled first: Clip Factory.
+      // A short or narrow window opens on the folded rail (§100.3): hover first and let its box hold still.
+      await opt.hover();
+      let last = "";
+      await expect
+        .poll(async () => {
+          const now = JSON.stringify(await opt.boundingBox());
+          const still = now === last;
+          last = now;
+          return still;
+        })
+        .toBe(true);
       const box = (await opt.boundingBox())!;
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await expect(page).not.toHaveURL(/\/stories/);

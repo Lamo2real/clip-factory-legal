@@ -165,7 +165,7 @@ export function timecode(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** The handles Clips Funded posts from, once each ("@clips.funded"), from its connected accounts (§99 S15). */
+/** The handles Clips Funded posts from, once each ("@clips.funded"), from its connected accounts (§101 S15). */
 export function postingHandles(accounts: readonly Pick<SocialAccount, "handle" | "connectionStatus">[]): string[] {
   const out: string[] = [];
   for (const a of accounts) {
@@ -218,7 +218,7 @@ function QueueGroup({ ws, group, series }: { ws: string; group: (typeof QUEUE)[n
                   <span className="st-s-qcard__text">
                     <Tag tone={STATUS_TONE[s.status]} reel>{STATUS_LABEL[s.status]}</Tag>
                     <span className="st-s-qcard__title">{s.title}</span>
-                    {/* §99 S6, S15: the kind and the length as mono tags (the length as a timecode, read in words). */}
+                    {/* §101 S6, S15: the kind and the length as mono tags (the length as a timecode, read in words). */}
                     <span className="st-s-qcard__tags">
                       <ReelTag>{CATEGORY_LABEL[s.category]}</ReelTag>
                       <ReelTag>
@@ -338,7 +338,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   const arriving = useArrival(!!story);
   const approvedNow = story?.status === "approved" || story?.status === "published";
   // The copies the video has besides its MP4 (read once it can be downloaded, again after a new version).
-  // The accounts Clips Funded posts from, named on the Post it panel ("@clips.funded", §99 S15).
+  // The accounts Clips Funded posts from, named on the Post it panel ("@clips.funded", §101 S15).
   const social = useLoad(async () => (approvedNow ? (await storiesApi().social(ws)).accounts : []), `${ws}:social:${approvedNow ? "on" : "off"}`);
   /** The POSTED stamp: a count, so each celebration plays it once; 0 is none. */
   const [stamped, setStamped] = useState(0);
@@ -391,7 +391,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
     if (up.filter((j) => claimPostCheer(j.publishingJobId)).length) {
       starBurst(undefined, 140);
       storiesSound("success", { onNextTap: true });
-      // Then the POSTED stamp beside the Post it panel (§99 S7, S15), while the sheet is not up (it has its own).
+      // Then the POSTED stamp beside the Post it panel (§101 S7, S15), while the sheet is not up (it has its own).
       setStamped((n) => n + 1);
     }
     toast.success(`Posted to ${up.map((j) => PLATFORM_LABEL[j.platform]).join(" and ")}!`);
@@ -900,7 +900,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                 Post it
               </button>
               <p className="st-s-field__hint">Only to Clips Funded&apos;s own accounts. You pick each one.</p>
-              {/* Which account, always in sight where posting is offered (§99 S15): the connected handles, in mono. */}
+              {/* Which account, always in sight where posting is offered (§101 S15): the connected handles, in mono. */}
               {postingHandles(social.data ?? []).length ? (
                 <p className="st-s-postfrom">
                   From <span className="st-s-postfrom__who">{postingHandles(social.data ?? []).join(" · ")}</span>

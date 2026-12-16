@@ -255,7 +255,7 @@ describe("CastPicker", () => {
     expect(tile("Blue").getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("§99 S15: each row is one Tab stop of checkboxes; the arrows skip a held tile, and the row says why in words", async () => {
+  it("§101 S15: each row is one Tab stop of checkboxes; the arrows skip a held tile, and the row says why in words", async () => {
     addBlue();
     addGreen();
     await show(<Picker max={STORY_CAST_MAX} start={[CAR, BLUE]} />);

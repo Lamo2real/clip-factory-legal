@@ -1,4 +1,4 @@
-// The slate (CONTRACTS §99 S3), the reel look's signature: for anything with steps (Setup, a video being made). The
+// The slate (CONTRACTS §101 S3), the reel look's signature: for anything with steps (Setup, a video being made). The
 // step dots, then the big step number in Clips Funded's accent, the icon tile, the title and one short caption. Left
 // aligned, centred only in a hero or an empty state. The row form is the dots and 03/05 on one line, then the title.
 // The number is decoration for sight: the dots' label reads the step, so the number itself is hidden from readers.

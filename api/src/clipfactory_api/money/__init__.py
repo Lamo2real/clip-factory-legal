@@ -96,7 +96,7 @@ def register_owner(store: db.Store, user_id: str, now: datetime) -> None:
 
 
 def owners(store: db.Store) -> list[str]:
-    return [str(i["userId"]) for i in store.query_all(OWNERS_PK, "USER#") if isinstance(i.get("userId"), str)]
+    return db.owner_ids(store, OWNERS_PK)
 
 
 def get_prefs(store: db.Store, user_id: str) -> dict[str, Any]:

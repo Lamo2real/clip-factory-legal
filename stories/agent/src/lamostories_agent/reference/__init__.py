@@ -1,8 +1,8 @@
 """Lamo Stories agent: reference-video analysis (docs/CONTRACTS.md §45.28, §45.33).
 
-``analyze(run)`` is what builder E's ``ReferenceJob`` (its ``process_reference``, ``refjob.find_analyze``) awaits: the
+``analyze(run)`` is what ``refjob.ReferenceJob`` (its ``process_reference``, ``refjob.find_analyze``) awaits: the
 video analysis agent studies the downloaded video's structure and timing from its frames and measured sound and
-returns the ``ReferenceAnalysis``; E's job writes ``analysis.json`` and ``REFVID#``. Only when the server has no
+returns the ``ReferenceAnalysis``; the job writes ``analysis.json`` and ``REFVID#``. Only when the server has no
 ``process_reference`` of its own (the scaffold) does ``register`` add this package's: the same steps on its own fence
 (``study.run_reference``).
 """

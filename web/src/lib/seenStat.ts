@@ -1,4 +1,4 @@
-// "Counted up once this session" (CONTRACTS §98.2, <CountStat>, <BeatBars>, <FillGrid>): a figure counts up from 0
+// "Counted up once this session" (CONTRACTS §100.2, <CountStat>, <BeatBars>, <FillGrid>): a figure counts up from 0
 // the first time it scrolls into view in this browser tab's session, and shows its value at once after that, on a
 // page change too (page changes stay still, §79 M12). Kept as "cf.stat.<key>" in sessionStorage (lib/seenOnce.ts is
 // once per device, ever, which is the wrong span here), falling back to this page's memory. Calm motion, a hidden

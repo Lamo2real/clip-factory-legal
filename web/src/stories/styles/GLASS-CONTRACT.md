@@ -506,7 +506,7 @@ glass-figures.css (the figures' own classes; screens place and size them, never 
   (`lib/liquidGlass.ts`) `lensPixel`, `lensPixels`, `lensMapUrl`, `lensScale`, `lensFilterMarkup`, `pickLiquid`,
   `tokenShape`, `LENS_FOLD`.
 
-## The reel parts (`import { … } from "../glass/reel/index.ts"`, CONTRACTS §99, ADR-166)
+## The reel parts (`import { … } from "../glass/reel/index.ts"`, CONTRACTS §101, ADR-168)
 
 Clips Funded's twins of Clip Factory's reel parts, on the tokens of section 14 of `glass-tokens.css` and the accent.
 Their CSS is `st-reel.css` (every class `st-reel-*`, every keyframes `st-reel-*`). They import nothing of Clip
@@ -543,7 +543,7 @@ Extend notes (design:design-system):
 | PickOne | Card picks that only change a ring or a fill | `GlassPill` in a radiogroup | Pills, not cards; no dimming of the others, no flash |
 | IsoSlab | Empty and starting productions with no picture | the empty states | No loading state that is live only while it loads |
 
-## The navigation (CONTRACTS §99 S13, ADR-167)
+## The navigation (CONTRACTS §101 S13, ADR-169)
 
 `StoriesApp.tsx` draws one nav, the shell's choice (`stories/nav.ts`, from `<html data-nav>`), and marks the root
 `data-st-nav="tabbar | rail | sidebar"` and `data-st-fold` (the 80 px rail). `st-frame.css` keys every nav rule on

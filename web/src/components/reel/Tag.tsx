@@ -1,4 +1,4 @@
-// A tag (CONTRACTS §98.2): a 28 tall mono pill, never tappable. Neutral tags are the row glass with bone words; at
+// A tag (CONTRACTS §100.2): a 28 tall mono pill, never tappable. Neutral tags are the row glass with bone words; at
 // most one accent tag per view, vermilion-light words on the accent plate, its meaning always in its words ("9/10").
 import type { ReactNode } from "react";
 

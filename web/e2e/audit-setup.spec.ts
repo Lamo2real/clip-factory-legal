@@ -304,12 +304,12 @@ test.describe("setup layout details", () => {
   // list (§17.13). The same rule holds for the list's words: no line begins with a stray mark.
   test("the setup list that replaced Home's card never starts a line with a lone mark (320-414 px)", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto("/");
+    await page.goto("/library");
     await settle(page);
     await mixedSetup(page);
     for (const width of [320, 360, 375, 390, 400, 414]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
+      await page.goto("/library");
       await settle(page);
       await expect(page.locator(".setup-home")).toHaveCount(0);
       const pill = page.locator(".setup-todo__pill");

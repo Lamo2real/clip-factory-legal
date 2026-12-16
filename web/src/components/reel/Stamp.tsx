@@ -1,4 +1,4 @@
-// The stamp (CONTRACTS §98.2): the one word of a celebration (UPLOADED, POSTED, ALL SET, SAVED, COPIED) set beside it
+// The stamp (CONTRACTS §100.2): the one word of a celebration (UPLOADED, POSTED, ALL SET, SAVED, COPIED) set beside it
 // while it plays, then gone. Mono, uppercase, vermilion-light on the accent plate, turned -8°, no border (the
 // no-edges rule reads the CSS, so the plate alone carries it). At most one per view, never tappable, aria-hidden
 // (the toast or live region already says it), never over the button that caused it. Calm motion: no stamp at all.

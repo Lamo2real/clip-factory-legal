@@ -1,4 +1,4 @@
-// Clips Funded's navigation per device (docs/CONTRACTS.md §99 S13, ADR-167): the shell's one nav choice read from
+// Clips Funded's navigation per device (docs/CONTRACTS.md §101 S13, ADR-169): the shell's one nav choice read from
 // <html data-nav> (Clip Factory's shell writes it, §98), the phone's tabs with a word each and Chat beside them, every
 // page reachable in every nav, the short rail words read with their full names, and the bar's boxes in the CSS.
 import { readFileSync } from "node:fs";
@@ -32,7 +32,7 @@ describe("which nav (stories/nav.ts)", () => {
     }
   });
 
-  // Changed on purpose (§99.9 N-fallback): without the shell's choice it follows the shell's own rule (lib/navClass.ts,
+  // Changed on purpose (§101 S13 N-fallback): without the shell's choice it follows the shell's own rule (lib/navClass.ts,
   // size and pointer), so a phone on its side keeps the phone's bars instead of the 768 px column.
   const size = (width: number, height: number, coarse: boolean) => {
     vi.stubGlobal("innerWidth", width);

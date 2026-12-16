@@ -524,7 +524,7 @@
   --focus: 0 0 0 4px rgb(var(--st-cream-rgb) / 0.42);
   --mark-cut: var(--st-base);
 
-  /* ========== 14. The reel look (docs/CONTRACTS.md §99): the --st- twins of Clip Factory's reel tokens ==========
+  /* ========== 14. The reel look (docs/CONTRACTS.md §101): the --st- twins of Clip Factory's reel tokens ==========
      The same names as Clip Factory's (§98) with --st- in front, on Clips Funded's own accent (ADR-76): nothing here
      reads a Clip Factory token. Used by styles/st-reel.css and the parts in stories/glass/reel/. */
   /* Figures only: counts, step numbers, timecodes, scores, tags, tab labels and tiny captions, never titles or body
@@ -576,7 +576,7 @@
   --st-stagger-list: 60ms; /* build-in lists */
   --st-stagger-hero: 120ms; /* up to 4 hero items */
   --st-ease-count: cubic-bezier(0.25, 1, 0.5, 1); /* ease-out quart: the reel's counter curve */
-  /* The navigation per device (§99.9): the phone's floating tab bar and its round Chat button, the rail and the
+  /* The navigation per device (§101 S13): the phone's floating tab bar and its round Chat button, the rail and the
      sidebar. The same boxes as Clip Factory's (§98), so the two apps' navs sit in the same place. */
   --st-nav-bar-h: 62px; /* the phone tab bar, and the round button beside it */
   --st-nav-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px)); /* 24 px up on an iPhone 17 */

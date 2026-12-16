@@ -121,7 +121,7 @@ test.describe("glide", () => {
       await list.locator(".sidebar__item", { hasText: "Library" }).click();
       await expect(page).toHaveURL(/\/library/);
       await landsOn(list, ".sidebar__item.is-active");
-      // The 6 px accent dot left of the tile (§98.3), riding along with the highlight.
+      // The 6 px accent dot left of the tile (§100.3), riding along with the highlight.
       const dot = await list.locator(".glide").evaluate((el) => {
         const cs = getComputedStyle(el, "::before");
         return { bg: cs.backgroundColor, w: cs.width, h: cs.height };
@@ -198,7 +198,7 @@ test.describe("glide", () => {
       await settle(page);
       const list = page.locator(".tabbar__list");
       await landsOn(list, ".tabbar__item.is-active");
-      // Home, Review, Library, Money, More (§98.3): Library is the third tab.
+      // Home, Review, Library, Money, More (§100.3): Library is the third tab.
       await list.locator(".tabbar__item").nth(2).click();
       await expect(page).toHaveURL(/\/library/);
       await landsOn(list, ".tabbar__item.is-active");
@@ -211,7 +211,7 @@ test.describe("glide", () => {
       const list = page.locator(".tabbar__list");
       await landsOn(list, ".tabbar__item.is-active");
       // Every pair of tabs, both ways, pressed like a finger (down, hold, up) so the press shrink is in play.
-      // The four page tabs (More opens its sheet, §98.3): all twelve ordered pairs.
+      // The four page tabs (More opens its sheet, §100.3): all twelve ordered pairs.
       const order = [1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3, 0];
       for (const to of order) {
         const item = list.locator(".tabbar__item").nth(to);

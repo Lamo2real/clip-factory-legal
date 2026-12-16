@@ -32,7 +32,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   /* Phones: room for the tab bar and, above it, Ask's launcher (Z3), so the page's last control never sits under it. */
   padding-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 36px + var(--z3));
 }
-/* Phones: Tab, or a link to a part, never leaves a focused field under the tab bar (§98.3). */
+/* Phones: Tab, or a link to a part, never leaves a focused field under the tab bar (§100.3). */
 @media (max-width: 767.98px) {
   html {
     scroll-padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s11));
@@ -170,7 +170,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   }
 }
 
-/* ---------- Phone tab bar (CONTRACTS §98.3) ----------
+/* ---------- Phone tab bar (CONTRACTS §100.3) ----------
    The iOS 26 form: a floating glass bar 62 tall with five tabs, each an icon and its word (every icon has a word, the
    kid-proof rule), and Ask as its own glass circle beside it (help.css). It sits 10 px into the home indicator's room,
    never less than 8 px off the bottom: on an iPhone 17 (inset 34) its top is at 874 - 24 - 62 = 788. */
@@ -183,8 +183,9 @@ html[data-titlebar="overlay"] .titlebar-drag {
 }
 @media (max-width: 359.98px) {
   :root {
-    --tab-bar-side: var(--s4);
-    --ask-circle: var(--z3);
+    /* 4 px sides so five tabs stay 48 wide at 320 (§100.3 N1). */
+    --tab-bar-side: var(--s7);
+    --ask-circle: 52px;
   }
 }
 .tabbar {
@@ -194,7 +195,9 @@ html[data-titlebar="overlay"] .titlebar-drag {
   right: max(var(--tab-bar-side), env(safe-area-inset-right));
   bottom: var(--tab-bar-bottom);
   height: var(--tab-bar-h);
-  padding: var(--s7);
+  /* 4 px inside the bar's outer edge: the glass's own 1 px edge counts, so the five cells are whole pixels wide at the
+     common phone widths (the lens lands on the tab to the pixel). */
+  padding: calc(var(--s7) - 1px);
   border-radius: var(--r4);
   /* A floating shell piece (ADR-87): flat green planned for white under it (TABBAR_VEIL + TABBAR_EXTRA_VEIL), a soft
      light from above, the float's top glow, bottom shade and drop. */
@@ -245,6 +248,8 @@ html[data-titlebar="overlay"] .titlebar-drag {
   position: relative;
   display: grid;
   place-items: center;
+  /* Wide enough for Review's count at the icon's corner, so nothing pokes out of the box (the fit checks). */
+  min-width: 36px;
 }
 /* The tab's word: the mono face on the text floor, sentence case. It may run a little into the cell's air at 320 px,
    never cut ("Library" is about 50 px). */
@@ -275,7 +280,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   background: var(--selected);
   box-shadow: 0 6px 14px -8px rgb(var(--shadow-rgb) / 0.83);
 }
-/* The 6 px accent dot above the chosen icon, on the lens's top edge: one mark in both apps (§98.3). */
+/* The 6 px accent dot above the chosen icon, on the lens's top edge: one mark in both apps (§100.3). */
 .tabbar__item.is-active::after {
   content: "";
   position: absolute;
@@ -290,13 +295,13 @@ html[data-titlebar="overlay"] .titlebar-drag {
 }
 .tabbar__item .badge {
   top: -6px;
-  right: -12px;
+  right: 0;
   font-family: var(--font-num);
 }
 .tabbar__item:focus-visible {
   border-radius: var(--r4);
 }
-/* A phone on its side (§98.3): the same bar in its compact height, the icon left of its word. */
+/* A phone on its side (§100.3): the same bar in its compact height, the icon left of its word. */
 @media (max-width: 767.98px) and (max-height: 500px) {
   :root {
     --tab-bar-h: var(--h3);
@@ -318,7 +323,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   }
 }
 
-/* ---------- The More sheet (phones, §98.3) ----------
+/* ---------- The More sheet (phones, §100.3) ----------
    A bottom sheet over the scrim (settings.css .sheet-scrim), round on top: a tile and a word for each page the bar has
    no room for. Its items are simply there (0 ms build-in, like a recap row). */
 .sheet-scrim.more-scrim {
@@ -485,7 +490,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   background: var(--selected);
   box-shadow: 0 8px 18px -12px rgb(var(--shadow-rgb) / 0.85);
 }
-/* The 6 px accent dot left of the chosen row's tile (§98.3): one mark in both apps, replacing the vermilion bar. */
+/* The 6 px accent dot left of the chosen row's tile (§100.3): one mark in both apps, replacing the vermilion bar. */
 .sidebar__item.is-active .sidebar__icon::after {
   content: "";
   position: absolute;
@@ -542,7 +547,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .sidebar.is-collapsed .sidebar__count {
   display: none;
 }
-/* The rail (the folded menu, §98.3): every icon keeps its word, under its tile in the mono face on the text floor.
+/* The rail (the folded menu, §100.3): every icon keeps its word, under its tile in the mono face on the text floor.
    The row keeps its 48 px (the dock is placed against it, app/WorkspaceDock.tsx SIDEBAR); a long word may use the
    rail's side padding, never cut. The jobs line keeps only its pulsing dot (its words are its tip and its label). */
 .sidebar.is-collapsed .sidebar__item {

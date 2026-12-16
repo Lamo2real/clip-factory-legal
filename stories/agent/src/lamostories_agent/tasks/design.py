@@ -6,7 +6,7 @@ CURRENT, keeps its name (it is not in TAKEN) and changes only what the owner des
 
 The pictures (``ASSET#`` items of kind ``design_ref`` or ``character_ref`` in this workspace, up to 8 in
 ``references``, or the older single ``referenceAssetId``) are downloaded from the workspace's own prefix and go
-through builder E's picture helper before the model sees them, each labelled "Photo i of n". The answer is checked
+through the picture helper (``images.to_model_image``) before the model sees them, each labelled "Photo i of n". The answer is checked
 against the engine's catalog; nothing is saved (``result.character`` is a draft the owner saves, ``result.characters``
 every option).
 
@@ -32,6 +32,11 @@ number 0..100 that only ever goes up, each value a real milestone) and ``stageAt
 answer arrives; 88 when it goes back for a repair round and 92 when the repaired answer arrives; then each option
 checked up to 97 (a first answer that may still go back stays below 88). 100 is the task's own ``done``.
 
+A single design (§99, 2026-12-15): a new vehicle designed with one option (``count`` 1, no ``avoid``, no
+``characterId``: the photos-only design that saves itself, §67) draws option 1 at ``toon`` 0, the most real
+proportions, on a car, pickup, van or bus. The brief still asks for 30 word for word; code sets 0 on the checked option
+before the engine's own check. Make more and a redesign keep the usual 30, 60, 0 order.
+
 A vehicle's photo picture (§68, 2026-12-05, the free photo version): when a vehicle has at least one outside photo,
 the same call also returns ``picture``: a loose box round the whole vehicle on each outside photo and the photo that
 shows it best. Code checks it (clamped to 0..1, boxes on an inside photo, out of range or under 0.12 of the width or
@@ -48,7 +53,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from lamostories_agent import config, models
+from lamostories_agent import config, keys, models
 from lamostories_agent.engine import character_errors
 from lamostories_agent.images import jpeg_orientation, jpeg_size
 from lamostories_agent.vehicles import FAMILIES_BEFORE, PHOTO_SIDES, VEHICLE_OF, VEHICLE_TYPES, vehicle_of
@@ -102,6 +107,7 @@ P_CHECKED = 97
 PICTURE_MIN = 0.12
 PICTURE_PAD = 0.07
 PICTURE_SHOWS = ("side", "front_34", "rear_34")  # the views a missing best falls back to, in the photos' order
+SINGLE_TOON = 0  # §99: a single new design's one option, the most real proportions
 
 BRIEF = """Design one recurring cartoon character for Clips Funded as a rig: pick every look choice from the allowed lists in CATALOG, plus a name, a short description, a personality, up to 8 traits, a movement style, the faces it uses (at least 3, always neutral), its voice style and pitch, the non-verbal noises it makes and its favourite sound effects.
 Clips Funded videos have no spoken words, so the character must be easy to read from its shape, colours, face and moves alone, recognisable at a glance and clearly different from the characters in TAKEN. Use strong, friendly colours with a dark outline. Made for a general audience of teens and adults, never for children.
@@ -203,12 +209,12 @@ def _catalog_data(cat: dict[str, Any]) -> dict[str, Any]:
 def _vision_ok(env: TaskEnv) -> str | None:
     """The sentence when the model the owner's settings pick for this task cannot see pictures."""
     try:
-        ai = env.svc.store.get(env.pk, "AICONFIG") or {}
-        agent = env.svc.store.get(env.pk, "AGENT#character") or {}
+        ai = env.svc.store.get(env.pk, keys.AICONFIG_SK) or {}
+        agent = env.svc.store.get(env.pk, keys.agent_sk("character")) or {}
         defs = [
             d
             for d in env.svc.store.query(env.pk, config.MODELDEF_PREFIX)
-            if d.get("userId") in (None, env.user_id) and d.get("workspaceId") in (None, env.workspace_id)
+            if keys.owned(d, env.user_id, env.workspace_id, allow_missing=True)
         ]
         catalog = config.merged_models(defs)  # the owner's own models too (§45.34)
         choice = models.resolve(task="character_design", agent=agent, ai=ai, override=env.override, catalog=catalog)
@@ -670,6 +676,14 @@ def read_picture(
     }
 
 
+def _most_real(car: dict[str, Any]) -> None:
+    """§99: a single new design's option at ``toon`` 0. Only a body with a measured outline has ``toon`` (a motorbike,
+    plane or boat never does), and only a checked ``detail`` carries it; anything else is left as it is."""
+    detail = car.get("detail")
+    if isinstance(detail, dict) and has_profile(car.get("body")):
+        detail["toon"] = SINGLE_TOON
+
+
 def car_design(env: TaskEnv) -> Outcome:
     """``count`` cartoon car characters from the photos and the words, in one call (§45.42)."""
     description = clip(env.input.get("description"), 600)
@@ -680,6 +694,7 @@ def car_design(env: TaskEnv) -> Outcome:
     except (TypeError, ValueError):
         count = 3
     avoid = [a for a in as_list(env.input.get("avoid")) if isinstance(a, dict)][:MAX_AVOID]
+    single = count == 1 and not avoid and not character_id  # §99: one option of a new vehicle, drawn at toon 0
     if not description and not asset_ids:
         raise TaskFailed(CAR_NEEDS)
     cat = env.svc.catalog()
@@ -727,6 +742,8 @@ def car_design(env: TaskEnv) -> Outcome:
             problems += [f"option {i}: {p}" for p in found]
             if value is None:
                 continue
+            if single and i == 1:
+                _most_real(value["car"])
             if "detail" in value["car"] and character_errors(value):
                 # the engine's own check has the last word: the option stays, with the plain look it always had
                 log("info", "stories.car_detail_refused", option=i)

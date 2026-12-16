@@ -1,4 +1,4 @@
-// The icon tile (CONTRACTS §98.2): a square of the lighter grey glass (the row step) that holds one icon or a
+// The icon tile (CONTRACTS §100.2): a square of the lighter grey glass (the row step) that holds one icon or a
 // platform's own mark, replacing the round grey discs. No border, no shadow. 28 (sidebar), 40 (rows), 44 (phone slate,
 // More sheet), 56 (computer slate), 96 (Get the app, Review's recap).
 import type { ReactNode } from "react";

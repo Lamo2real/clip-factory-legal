@@ -6,7 +6,7 @@
 // "Continue: {name}" opens the idea, video, character or reference video the owner had open last (§45.34, request 2
 // §2 "Each application should remember its own ... Open projects"), hidden once it is gone.
 //
-// The reel look (CONTRACTS §99 S14): the counts are CountStats of unequal widths (the views figure wide, the others
+// The reel look (CONTRACTS §101 S14): the counts are CountStats of unequal widths (the views figure wide, the others
 // compact), each Needs you row is short (an icon tile, a short title, the account in a mono caption, and a post's or an
 // account's error with its fix on one line under them; a check's words in a fold), the setup card is the slate (step dots, the step number in Clips Funded's accent, the next
 // step's tile and one solid Carry on with no glow), and the videos being made are slate rows (dots, 04/08, the step).
@@ -98,7 +98,7 @@ export function videosUnit(n: number): string {
 }
 
 /**
- * A count's tile (§99 S14): a CountStat (a mono label, the figure that counts up the first time it is seen, one caption
+ * A count's tile (§101 S14): a CountStat (a mono label, the figure that counts up the first time it is seen, one caption
  * line), the whole tile the way in when it opens a page. `wide`: the views figure, the row's lead. `i`: the tile's
  * place in the arrival order (it lifts in after the ones before it, .lift-stagger in st-dashboard.css).
  */
@@ -131,7 +131,7 @@ export function stillStuck(job: { publishingStatus: string; error?: string | und
   return job.error?.trim() || "It is still stuck. Tap Open to see what to fix, then tap Try again.";
 }
 
-// The Needs you row's words (§99 S14) live with the shell's bar, which says them too (ui.tsx).
+// The Needs you row's words (§101 S14) live with the shell's bar, which says them too (ui.tsx).
 export { needCaption, needTitle, rowIcon, sentenceShown } from "../ui.tsx";
 
 type AccountRow = StoriesDashboard["accounts"][number];
@@ -188,7 +188,7 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
                 {sentenceShown(n) ? <span className="st-needs-list__line">{n.sentence}</span> : null}
               </p>
               {/* One order on every row (§96): Open first, then Try again, and the main fix (Fix it) on the right. The
-                  row's one main way is the last; the others are quiet (§99 S14). */}
+                  row's one main way is the last; the others are quiet (§101 S14). */}
               <div className="st-needs-list__actions">
                 {isSocialHref(n.href) ? null : (
                   <StLinkButton href={n.href} className={n.publishingJobId && !(n.publishingStatus === "mac" && n.mac?.pressedAt) ? "st-btn--quiet" : undefined}>
@@ -268,7 +268,7 @@ function Producing({ items, i }: { items: StoriesDashboard["producing"]; i: numb
             const at = stepNumber(p.step);
             return (
               <li key={p.storyId}>
-                {/* The slate's row form (§99 S14): Pip at work, the title, the eight dots with 04/08 and the step. */}
+                {/* The slate's row form (§101 S14): Pip at work, the title, the eight dots with 04/08 and the step. */}
                 <A href={`/stories/production/${encodeURIComponent(p.storyId)}`} className="st-making__row">
                   {/* §79 C9: Pip at work on it (thinking), not a plain clapper. */}
                   <span className="st-making__thumb" aria-hidden="true">
@@ -310,7 +310,7 @@ function Accounts({ items, i }: { items: StoriesDashboard["accounts"]; i: number
         Connected accounts
       </h2>
       {items.length ? (
-        // The page's one number face (§99 S4): a count stat, "1" with its "of 5".
+        // The page's one number face (§101 S4): a count stat, "1" with its "of 5".
         <CountStat id="dash-accounts" label="Connected" value={connected} spoken={`${connected} of ${items.length}`} change={{ text: `of ${items.length}` }} className="st-tile__big" />
       ) : (
         <p className="st-tile__note">Nothing to connect.</p>
@@ -336,7 +336,7 @@ function Accounts({ items, i }: { items: StoriesDashboard["accounts"]; i: number
 
 function Performance({ perf, i }: { perf: StoriesDashboard["performance"]; i: number }) {
   const none = perf.posts === 0 || perf.checkedAt === null;
-  // The views are the stats row's wide figure (§99 S14): here the other three, so no number shows twice.
+  // The views are the stats row's wide figure (§101 S14): here the other three, so no number shows twice.
   const nums: { icon: StIconName; label: string; value: number }[] = [
     { icon: "heart", label: "Likes", value: perf.likes },
     { icon: "comment", label: "Comments", value: perf.comments },
@@ -577,7 +577,7 @@ function setupOpen(o: Onboarding | null): boolean {
   return !!o && !o.finishedAt;
 }
 
-/** The slate's title and caption (§99 S14): the next step's name, and a platform step's own account. */
+/** The slate's title and caption (§101 S14): the next step's name, and a platform step's own account. */
 export function setupSlate(left: readonly { step: string; label: string }[]): { title: string; caption: string } {
   const next = left[0];
   if (!next) return { title: "All set", caption: "Tap Finish" };
@@ -586,7 +586,7 @@ export function setupSlate(left: readonly { step: string; label: string }[]): { 
 }
 
 /**
- * The setup's card (§45.29), the slate (§99 S14): the step dots (one a step, so many done), how many are done in Clips
+ * The setup's card (§45.29), the slate (§101 S14): the step dots (one a step, so many done), how many are done in Clips
  * Funded's accent (02/11, as the setup's own head), its icon tile, its name and one short caption, and one solid Carry on with no glow. Shown until
  * the setup is finished. After Finish with steps skipped, a small card keeps listing them (§45.36 E15).
  */
@@ -692,7 +692,7 @@ export function DashboardScreen({ ws }: StoriesScreenProps) {
         // (the cream card, which takes no style, has its place in st-dashboard.css).
         <div className="st-tiles lift-stagger">
           <NeedsYou ws={ws} items={data.needsYou} accounts={data.accounts} i={0} />
-          {/* §99 S14: four counts of unequal widths, the views wide (the performance's lead figure), the three counts of
+          {/* §101 S14: four counts of unequal widths, the views wide (the performance's lead figure), the three counts of
               videos compact; each says what it counts in one caption. */}
           <Stat id="views" value={data.performance.views} label="Views" caption={viewsCaption(data.performance)} wide i={1} />
           <Stat id="made" value={data.counts.made} label="Made" caption={videosUnit(data.counts.made)} href="/stories/library?kind=videos" i={2} />

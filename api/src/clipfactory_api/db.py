@@ -47,6 +47,11 @@ def user_pk(user_id: str) -> str:
     return f"USER#{user_id}"
 
 
+def owner_ids(store: Store, owners_pk: str) -> list[str]:
+    """The owners registered under a daily run's list (``AUTOPOSTOWNERS``, ``MONEYOWNERS``): one ``USER#`` item each."""
+    return [str(i["userId"]) for i in store.query_all(owners_pk, "USER#") if isinstance(i.get("userId"), str)]
+
+
 SETTINGS_SK = "SETTINGS"
 
 

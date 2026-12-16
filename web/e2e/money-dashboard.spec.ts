@@ -378,7 +378,10 @@ test.describe("flows", () => {
     await page.evaluate(() => scrollTo(0, scrollY + document.querySelector(".dash-body")!.getBoundingClientRect().top + 280));
     await expect(page.locator(".money-dock")).toBeInViewport();
     const y = await page.evaluate(() => scrollY);
-    await page.getByRole("radiogroup", { name: "Period" }).getByRole("radio", { name: "90 days" }).click();
+    // A real tap on the radio where it stands (a locator click may first nudge the page to reach a sticky box, which
+    // is the browser's own doing and not what this checks: the app moves nothing).
+    const at = (await page.getByRole("radiogroup", { name: "Period" }).getByRole("radio", { name: "90 days" }).boundingBox())!;
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => scrollY)).toBe(y);
     expect(await page.evaluate(() => document.activeElement?.closest(".money-dock") !== null)).toBe(true);
@@ -464,7 +467,7 @@ test.describe("flows", () => {
     await page.getByRole("link", { name: "See money" }).click();
     await expect(page).toHaveURL(/\/money$/);
     await expect(page.locator(".tabbar__item[aria-current='page']")).toHaveAttribute("aria-label", "Money");
-    expect(await page.title()).toBe("Money · Clip Factory");
+    await expect(page).toHaveTitle("Money · Clip Factory");
   });
 
   test("All your money comes right after the title, then Get paid, then the filters, in reading and tab order (§39.2, §40.8 change 6)", async ({ page }) => {
@@ -549,10 +552,12 @@ test.describe("flows", () => {
 
 test.describe("desktop sidebar", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-  test("Money sits between Library and Settings and shows as active", async ({ page }) => {
+  // §100.3 N5 moved Jobs after Library (Home, Review, Library, Jobs, Money, Settings); Money still sits right before
+  // Settings and still shows as active.
+  test("Money sits between Jobs and Settings and shows as active", async ({ page }) => {
     await open(page);
     const items = page.locator(".sidebar__item:not(.sidebar__getapp)");
-    await expect(items).toHaveText([/Home/, /Jobs/, /Review/, /Library/, /Money/, /Settings/]);
+    await expect(items).toHaveText([/Home/, /Review/, /Library/, /Jobs/, /Money/, /Settings/]);
     await expect(page.locator(".sidebar__item[aria-current='page']")).toContainText("Money");
   });
 });

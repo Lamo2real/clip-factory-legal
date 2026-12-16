@@ -1,4 +1,4 @@
-// Clips Funded's reel parts (CONTRACTS §99, styles/GLASS-CONTRACT.md "The reel parts"). Their CSS is
+// Clips Funded's reel parts (CONTRACTS §101, styles/GLASS-CONTRACT.md "The reel parts"). Their CSS is
 // styles/st-reel.css, loaded with every Clips Funded page by styles/stories.css. They are Clips Funded's own twins of
 // Clip Factory's reel parts: nothing here imports web/src/components (ADR-76).
 export { BuildIn, BUILD_CAP, type BuildInProps } from "./BuildIn.tsx";

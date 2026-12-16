@@ -1,4 +1,4 @@
-// The reel look's shared parts for Clip Factory (CONTRACTS §98.2). Styles: styles/reel.css. Clips Funded has its own
+// The reel look's shared parts for Clip Factory (CONTRACTS §100.2). Styles: styles/reel.css. Clips Funded has its own
 // twins on its own tokens (stories/glass/reel/), and neither app imports the other's (ADR-76).
 export { StepDots, dotStates, stepLabel, stepPair, type DotState, type StepDotsProps } from "./StepDots.tsx";
 export { SlateHeader, type SlateHeaderProps } from "./SlateHeader.tsx";

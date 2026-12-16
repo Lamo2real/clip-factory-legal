@@ -83,18 +83,32 @@ jobs:
                           detail: ((.detail // null) | if . then .[0:300] else null end)} | with_entries(select(.value != null)) | tojson)
               else ($m | gsub("\n"; " ") | .[0:400]) end'
 
-          query() { # $1 log group, $2 Logs Insights query
-            local id status
+          # run_query <log group> <Logs Insights query> <limit>: starts the query, waits up to 2 minutes and leaves its
+          # answer in $results. A query that failed returns 1; one still running after the wait warns that its
+          # results are partial.
+          results=""
+          run_query() {
+            local id status=""
             id=$(aws logs start-query --log-group-name "$1" --start-time "$start" --end-time "$end" \
-              --query-string "$2" --limit 10000 --query queryId --output text)
+              --query-string "$2" --limit "$3" --query queryId --output text)
             for _ in $(seq 1 60); do
               status=$(aws logs get-query-results --query-id "$id" --query status --output text)
-              [ "$status" = "Complete" ] && break
-              [ "$status" = "Failed" ] || [ "$status" = "Cancelled" ] && { echo "query $status"; return 0; }
+              case "$status" in Complete | Failed | Cancelled | Timeout) break ;; esac
               sleep 2
             done
-            aws logs get-query-results --query-id "$id" --output json \
-              | jq -r ".results[] | map({(.field): .value}) | add | \"\\(.[\"@timestamp\"]) \\(.[\"@logStream\"] // \"\" | .[-12:]) \\($keep)\"" \
+            case "$status" in
+              Complete) ;;
+              Failed | Cancelled | Timeout)
+                echo "::warning::query on $1 did not finish (status $status); no results"
+                return 1
+                ;;
+              *) echo "::warning::query on $1 did not finish (status $status); results are partial" ;;
+            esac
+            results=$(aws logs get-query-results --query-id "$id" --output json)
+          }
+          query() { # $1 log group, $2 Logs Insights query; prints each log line, redacted
+            run_query "$1" "$2" 10000 || return 0
+            jq -r ".results[] | map({(.field): .value}) | add | \"\\(.[\"@timestamp\"]) \\(.[\"@logStream\"] // \"\" | .[-12:]) \\($keep)\"" <<<"$results" \
               | redact
           }
 
@@ -121,16 +135,8 @@ jobs:
           # Speed: numbers only, no log lines. The HTTP API's time per route (its access log: route,
           # status, latency in ms) and each API Lambda's run time and cold starts (its JSON platform.report records).
           stats() { # $1 log group, $2 Logs Insights query; prints each result row as one JSON line
-            local id status
-            id=$(aws logs start-query --log-group-name "$1" --start-time "$start" --end-time "$end" \
-              --query-string "$2" --limit 1000 --query queryId --output text)
-            for _ in $(seq 1 60); do
-              status=$(aws logs get-query-results --query-id "$id" --query status --output text)
-              [ "$status" = "Complete" ] && break
-              [ "$status" = "Failed" ] || [ "$status" = "Cancelled" ] && { echo "query $status"; return 0; }
-              sleep 2
-            done
-            aws logs get-query-results --query-id "$id" --output json | jq -c '.results[] | map({(.field): .value}) | add' | redact
+            run_query "$1" "$2" 1000 || return 0
+            jq -c '.results[] | map({(.field): .value}) | add' <<<"$results" | redact
           }
           http=/aws/apigateway/cf-prod-http
           echo "::group::Speed: $http, time per route in ms (n, average, p50, p90, max)"

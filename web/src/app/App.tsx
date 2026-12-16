@@ -125,7 +125,7 @@ export function App() {
   const [bankDone] = useState(() => typeof location !== "undefined" && isBankDone(location.pathname));
   const prefs = usePrefs();
   useLiquidGlass();
-  // Which navigation the window gets (CONTRACTS §98.3, ADR-165), from its size and its pointer, on <html data-nav>
+  // Which navigation the window gets (CONTRACTS §100.3, ADR-167), from its size and its pointer, on <html data-nav>
   // for every stylesheet of both apps: the tab bar, the rail or the sidebar. Before paint, again on every resize.
   const navClass = useNavClass();
   useLayoutEffect(() => {

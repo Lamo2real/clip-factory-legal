@@ -178,7 +178,7 @@
   box-shadow: var(--st-depth-1);
 }
 
-/* No cover yet: the plain glass row step in the cover's 9:16 place (§99 S15: no colour wash). */
+/* No cover yet: the plain glass row step in the cover's 9:16 place (§101 S15: no colour wash). */
 .st-s-qcard__cover.is-blank {
   background: var(--st-fill-control);
 }
@@ -550,7 +550,7 @@
   animation: none;
 }
 
-/* ---------- §99 S15: Review in the reel look ---------- */
+/* ---------- §101 S15: Review in the reel look ---------- */
 /* The queue card's kind and length: mono tags on one wrapping line. */
 .st-s-qcard__tags {
   display: flex;

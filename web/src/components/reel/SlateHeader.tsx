@@ -1,4 +1,4 @@
-// The slate (CONTRACTS §98.2), the signature: wherever there are real steps (the pipeline, setup, a production)
+// The slate (CONTRACTS §100.2), the signature: wherever there are real steps (the pipeline, setup, a production)
 // the step dots sit over a big mono step number, like a clapper slate's take number. Full form, top to bottom: the
 // dots, 36/40, the number "03" with "/05", 20/24, the icon tile, 16/20, the title, 8, the caption. The compact row
 // form (Working now, the job list): the dots and 03/05 on one line, then the title and a one-word status.
@@ -27,7 +27,7 @@ export interface SlateHeaderProps {
   /** Build in with the slate timing (dots and number, tile +120, title +200, caption +260 ms). */
   build?: boolean;
   /** The number in vermilion: only when the slate is the screen's one accent thing, with no main button showing
-   *  (ADR-164). Otherwise it is bone and the current dot carries the accent. */
+   *  (ADR-166). Otherwise it is bone and the current dot carries the accent. */
   accent?: boolean;
   /** The heading level of the title (full form). */
   level?: 2 | 3;

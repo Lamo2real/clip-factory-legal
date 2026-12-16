@@ -751,7 +751,7 @@ describe("Vehicles: the vehicles' own place, and the vehicles in Characters", ()
     expect(castNames()).toEqual(["Bolt", "Dash", "Nana Rose", "Pip", "Rosso"]);
     const card = castCards().find((c) => c.textContent?.includes("Rosso"))!;
     expect(card.getAttribute("href")).toBe(`/stories/vehicles/${characters.SEED_CAR_ID}`);
-    // §99 S15: the card's tags are the reel's mono tags; the first still says Vehicle.
+    // §101 S15: the card's tags are the reel's mono tags; the first still says Vehicle.
     expect(card.querySelector(".st-reel-tag")?.textContent).toBe("Vehicle");
     expect(card.querySelector("canvas[role=img]")).not.toBeNull();
     expect(castCards().find((c) => c.textContent?.includes("Pip"))!.getAttribute("href")).toBe(`/stories/characters/${C.pip}`);
@@ -767,7 +767,7 @@ describe("Vehicles: the vehicles' own place, and the vehicles in Characters", ()
     expect(castNames()).toEqual(["Rosso"]);
     const card = castCards()[0]!;
     expect(card.getAttribute("href")).toBe(`/stories/vehicles/${characters.SEED_CAR_ID}`);
-    // §99 S15: the card's tags are the reel's mono tags; the first still says Vehicle.
+    // §101 S15: the card's tags are the reel's mono tags; the first still says Vehicle.
     expect(card.querySelector(".st-reel-tag")?.textContent).toBe("Vehicle");
     expect(card.querySelector("canvas[role=img]")).not.toBeNull();
     const make = Array.from(document.querySelectorAll<HTMLAnchorElement>("a")).filter((a) => a.textContent?.trim() === "Make a vehicle");

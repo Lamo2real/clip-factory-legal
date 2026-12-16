@@ -1,24 +1,46 @@
-"""Small shared pieces of Lamo Stories' creative agents: ids, times, keys, plain errors, log redaction.
+"""Shared pieces of Clips Funded's creative agents (``chat``, ``memory``, ``reference``, ``tasks``): plain errors,
+workspace checks, item cleaning and a redacting log.
 
-Everything here belongs to builder E2's packages (``chat``, ``memory``, ``reference``, ``tasks``); builder E's own
-helpers are not imported, so the two can change independently. Keys follow docs/CONTRACTS.md §45.3: every item lives
-in its workspace's partition ``USER#{userId}#WS#{workspaceId}`` (never ``USER#{userId}`` itself, which is Clip Factory's).
+Ids, times and keys come from ``util`` and ``keys`` and are re-exported here. Keys follow docs/CONTRACTS.md §45.3:
+every item lives in its workspace's partition ``USER#{userId}#WS#{workspaceId}`` (never ``USER#{userId}`` itself,
+which is Clip Factory's).
 """
 
 from __future__ import annotations
 
 import contextlib
 import json
-import os
 import re
 import sys
-import time
-from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-_CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-WORKSPACE_ID = re.compile(r"^(stories|[0-9A-HJKMNP-TV-Z]{26})$")  # never "clips": Clip Factory has no partition
+from lamostories_agent import keys
+from lamostories_agent.keys import registry_pk, ws_pk, ws_prefix
+from lamostories_agent.util import Level, now_iso, redact_urls, ulid
+
+__all__ = [
+    "INTERNAL",
+    "SAFE_ID",
+    "Refused",
+    "Superseded",
+    "TaskFailed",
+    "as_dict",
+    "as_list",
+    "clip",
+    "in_workspace",
+    "log",
+    "now_iso",
+    "owned",
+    "plain",
+    "public",
+    "redact",
+    "registry_pk",
+    "ulid",
+    "ws_pk",
+    "ws_prefix",
+]
+
 SAFE_ID = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._-]{0,79}$")
 _PRESIGNED = re.compile(r"https://[^\s\"']*(X-Amz-Signature|X-Amz-Credential|Signature=)[^\s\"']*")
 
@@ -36,40 +58,6 @@ class Refused(Exception):
     itself still holds: the run can still end its own item with a plain sentence."""
 
 
-def ulid() -> str:
-    """A ULID: 48 bits of milliseconds then 80 random bits, Crockford base32 (sortable by time)."""
-    value = (int(time.time() * 1000) << 80) | int.from_bytes(os.urandom(10), "big")
-    out = []
-    for _ in range(26):
-        out.append(_CROCKFORD[value & 31])
-        value >>= 5
-    return "".join(reversed(out))
-
-
-def now_iso() -> str:
-    """``2026-11-21T18:00:00.000Z``: the same form as every other Lamo Stories and clip job timestamp."""
-    at = datetime.now(UTC)
-    return at.strftime("%Y-%m-%dT%H:%M:%S.") + f"{at.microsecond // 1000:03d}Z"
-
-
-def ws_pk(user_id: str, workspace_id: str) -> str:
-    if not user_id or "#" in user_id:
-        raise ValueError("not a user id")
-    if not WORKSPACE_ID.match(workspace_id):
-        raise ValueError("not a Clips Funded workspace id")
-    return f"USER#{user_id}#WS#{workspace_id}"
-
-
-def registry_pk(user_id: str) -> str:
-    return f"USER#{user_id}#WSREG"
-
-
-def ws_prefix(user_id: str, workspace_id: str) -> str:
-    """``ws/{userId}/{workspaceId}/``: the only S3 prefix Lamo Stories reads or writes (§45.4)."""
-    ws_pk(user_id, workspace_id)
-    return f"ws/{user_id}/{workspace_id}/"
-
-
 def in_workspace(key: str, user_id: str, workspace_id: str) -> bool:
     """True when an S3 key read from an item really is under this workspace's own prefix."""
     return isinstance(key, str) and key.startswith(ws_prefix(user_id, workspace_id)) and ".." not in key
@@ -77,7 +65,7 @@ def in_workspace(key: str, user_id: str, workspace_id: str) -> bool:
 
 def owned(item: dict[str, Any] | None, user_id: str, workspace_id: str) -> bool:
     """The second, independent check (§45.3): the item's own ``userId`` and ``workspaceId`` match the request."""
-    return bool(item) and item.get("userId") == user_id and item.get("workspaceId") == workspace_id  # type: ignore[union-attr]
+    return keys.owned(item, user_id, workspace_id)
 
 
 def plain(value: Any) -> Any:
@@ -128,11 +116,11 @@ def redact(text: str) -> str:
     return _PRESIGNED.sub("[presigned link]", text)
 
 
-def log(level: str, event: str, **fields: Any) -> None:
-    """One JSON line on stderr; presigned links are redacted and long values cut."""
+def log(level: Level, event: str, **fields: Any) -> None:
+    """One JSON line on stderr; presigned links and URL logins are redacted and long values cut."""
     out: dict[str, Any] = {"level": level, "event": event}
     for k, v in fields.items():
-        out[k] = redact(v)[:1500] if isinstance(v, str) else v
+        out[k] = redact_urls(redact(v))[:1500] if isinstance(v, str) else v
     with contextlib.suppress(Exception):  # logging must never break the work
         sys.stderr.write(json.dumps(out, default=str) + "\n")
 

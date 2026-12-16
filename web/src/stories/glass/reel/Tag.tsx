@@ -1,4 +1,4 @@
-// The tag (CONTRACTS §99 S6): a short mono label on the glass row step, never a button (a filter you tap is a Glide
+// The tag (CONTRACTS §101 S6): a short mono label on the glass row step, never a button (a filter you tap is a Glide
 // track). At most one accent tag a view, its meaning in its words ("9/10"), never in its colour alone.
 import type { ReactNode } from "react";
 import { cx } from "../cx.ts";

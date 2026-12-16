@@ -19,7 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from lamostories_agent import models
+from lamostories_agent import keys, models
 
 from .ask import is_owner_error, owner_sentence
 from .common import Refused, Superseded, TaskFailed, log, now_iso, owned, ws_pk
@@ -63,6 +63,8 @@ FAILURE = {
     "series_recap": "Clips Funded could not write the story so far. Tap Write it again.",
     "engine_sound_check": "Checking your sound did not finish. Tap Check again.",
 }
+# §99: the kinds whose end the API hears about at once (a design job saves its vehicle then, not on the next read).
+TELL_API = frozenset({"character_design"})
 UNKNOWN_KIND = "Clips Funded's agent does not know that kind of AI work yet."
 GONE = "What this was for was changed or deleted meanwhile. Tap Try again."
 
@@ -126,7 +128,7 @@ def merge_override(first: Any, second: Any) -> dict[str, Any] | None:
 
 def agent_off(svc: Services, pk: str, agent_id: str) -> str | None:
     """The owner's sentence when the agent is switched off (§45.26), else None."""
-    item = svc.store.get(pk, f"AGENT#{agent_id}")
+    item = svc.store.get(pk, keys.agent_sk(agent_id))
     if item is not None and item.get("active") is False:
         name = str(item.get("name") or _agent_name(agent_id))
         return f"{name} is switched off. Switch it on in Clips Funded › Settings › Agents."
@@ -165,7 +167,7 @@ async def run_task(svc: Services, payload: dict[str, Any], *, kinds: tuple[str, 
     try:
         pk = ws_pk(user_id, workspace_id)
     except ValueError:
-        log("warning", "stories.task_bad_payload", task=task_id)
+        log("warn", "stories.task_bad_payload", task=task_id)
         return "skipped"
     sk = f"TASK#{task_id}"
     item = await asyncio.to_thread(svc.store.get, pk, sk)
@@ -220,7 +222,22 @@ async def run_task(svc: Services, payload: dict[str, Any], *, kinds: tuple[str, 
             )
         return await _fail(fence, sentence, e)
     log("info", "stories.task_done", task=task_id, kind=kind)
+    if kind in TELL_API:
+        await asyncio.to_thread(tell_api, svc, {"userId": user_id, "workspaceId": workspace_id, "taskId": task_id})
     return "done"
+
+
+def tell_api(svc: Services, task: dict[str, str]) -> None:
+    """§99: a design task is done, so Clips Funded's API settles its job now and a vehicle that saves itself is saved
+    without waiting for the next read. Best effort: a failure is logged at info and never changes the task (the next
+    read still saves it)."""
+    teller = getattr(svc, "tell_api", None)
+    if teller is None:
+        return
+    try:
+        teller({"settleDesign": task})
+    except Exception as e:
+        log("info", "stories.tell_api_failed", task=task.get("taskId"), error=type(e).__name__)
 
 
 def _finish(fence: Fence, outcome: Outcome) -> None:

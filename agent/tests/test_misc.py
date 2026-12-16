@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -13,7 +14,7 @@ from clipfactory_agent.proc import CommandError, error_tail, parse_probe, run
 from clipfactory_agent.retry import is_transient, retry
 from clipfactory_agent.schema import check
 from clipfactory_agent.store import from_ddb, to_ddb
-from clipfactory_agent.util import TransientError, UserFacingError, hms, ulid
+from clipfactory_agent.util import TransientError, UserFacingError, hms, stop_task, ulid
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -109,6 +110,14 @@ def test_platforms_and_links() -> None:
     assert sources.platform_of("https://youtu.be/abc") == "youtube"
     assert sources.platform_of("https://www.twitch.tv/videos/123") == "twitch"
     assert sources.platform_of("https://kick.com/x/videos/1") == "kick"
+    assert sources.platform_of("https://x.com/someone/status/1234567890") == "x"
+    assert sources.platform_of("https://twitter.com/someone/status/1234567890") == "x"
+    assert sources.platform_of("https://mobile.twitter.com/someone/status/1") == "x"
+    assert sources.platform_of("https://www.instagram.com/reel/Cabc123/") == "instagram"
+    assert sources.platform_of("https://www.tiktok.com/@someone/video/7300000000000000000") == "tiktok"
+    assert sources.platform_of("https://vm.tiktok.com/ZMabc123/") == "tiktok"
+    assert sources.platform_of("https://notx.com/a/status/1") is None
+    assert sources.platform_of("https://instagram.com.evil.io/reel/1") is None
     assert sources.platform_of("https://evil-youtube.com/x") is None
     assert sources.platform_of("file:///etc/passwd") is None
     with pytest.raises(UserFacingError):
@@ -137,6 +146,29 @@ def test_explain_ytdlp_errors() -> None:
     assert "private" in str(sources.explain(e("ERROR: Private video"), "youtube", False))
     assert isinstance(sources.explain(e("HTTP Error 503: Service Unavailable"), "twitch", False), UserFacingError)
     assert isinstance(sources.explain(e("Read timed out"), "twitch", False), TransientError)
+
+
+def test_explain_says_plainly_when_a_social_site_wants_a_sign_in() -> None:
+    def e(tail: str) -> CommandError:
+        return CommandError("yt-dlp", 1, tail)
+
+    wall = "ERROR: [Instagram] C1: Requested content is not available, rate-limit reached or login required."
+    got = sources.explain(e(wall), "instagram", False)
+    assert str(got) == (
+        "Instagram only shows this video to people who are signed in. Save it to your device, then tap Use a video file."
+    )
+    assert sources.kind_of(got) == "blocked"
+    assert str(sources.explain(e("Your IP address is blocked from accessing this post"), "tiktok", False)).startswith(
+        "TikTok only shows"
+    )
+    assert "X post has no video" in str(sources.explain(e("ERROR: [twitter] No video could be found"), "x", False))
+    # the same words from YouTube keep YouTube's own handling, and a social site never asks for the owner's Mac
+    assert "signed in" not in str(sources.explain(e("login required"), "youtube", False))
+    assert sources.mac_can_help(got, "instagram") is False
+    # an unknown failure names the site in its own spelling
+    assert "from X." in str(sources.explain(e("ERROR: something odd"), "x", False))
+    with pytest.raises(UserFacingError, match="TikTok, Instagram or X"):
+        sources.check_link("https://vimeo.com/123")
 
 
 def test_source_fields_and_heatmap() -> None:
@@ -229,3 +261,42 @@ async def test_retry_only_transient() -> None:
             self.response = {"Error": {"Code": "ThrottlingException"}, "ResponseMetadata": {"HTTPStatusCode": 400}}
 
     assert is_transient(Throttled()) and not is_transient(ValueError())
+
+
+async def test_stop_task_drops_the_childs_cancel_and_error() -> None:
+    async def fails() -> None:
+        try:
+            await asyncio.sleep(3600)
+        finally:
+            raise RuntimeError("cleanup failed")
+
+    for coro in (asyncio.sleep(3600), fails()):
+        task = asyncio.ensure_future(coro)
+        await asyncio.sleep(0)
+        await stop_task(task)
+        assert task.done()
+
+
+async def test_stop_task_passes_on_a_cancel_sent_to_the_caller() -> None:
+    """The owner's Cancel landing while a step waits for its child to stop is not lost."""
+    child_stopping = asyncio.Event()
+
+    async def slow_to_stop() -> None:
+        try:
+            await asyncio.sleep(3600)
+        except asyncio.CancelledError:
+            child_stopping.set()
+            await asyncio.sleep(0.05)
+            raise
+
+    async def caller() -> str:
+        task = asyncio.ensure_future(slow_to_stop())
+        await asyncio.sleep(0)
+        await stop_task(task)
+        return "went on"
+
+    outer = asyncio.ensure_future(caller())
+    await child_stopping.wait()
+    outer.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await outer

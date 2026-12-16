@@ -12,7 +12,7 @@ import { settle } from "./helpers.ts";
 // drops its name, §45.36 E16). The Live chip keeps its box; switched on, it is the switch's see-through glass (§45.38 S5).
 // Pixel before/after shots against main are taken on one machine (web/scripts/clips-unchanged.sh).
 
-// The menu's order (CONTRACTS §98.3). The phone's tab bar shows Home, Review, Library and Money, then More.
+// The menu's order (CONTRACTS §100.3). The phone's tab bar shows Home, Review, Library and Money, then More.
 const ITEMS = [
   ["home", "/", "Home"],
   ["review", "/review", "Review"],
@@ -60,8 +60,8 @@ async function open(browser: Browser, size: (typeof SIZES)[number], on: boolean,
   await ctx.addInitScript(
     ([flag, folded]) => {
       localStorage.setItem("cf.storiesPreview", flag ? "1" : "0");
-      // The owner's own fold, open or folded: a window under 1024 px wide would otherwise start on the rail (§98.3).
-      localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: folded }));
+      // The owner's own fold, open or folded: a window under 1024 px wide would otherwise start on the rail (§100.3).
+      localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: folded, sidebarChosen: true }));
       // The owner's own state: Clip Factory's "Set up posting" list finished (all five skipped), so its pill, which
       // shares a phone's top bar with the brand (§84, e2e/phone-shell.spec.ts), is not on screen here.
       if (!sessionStorage.getItem("cf-mock-setup-skipped"))
@@ -142,7 +142,7 @@ test.describe("with Lamo Stories switched off", () => {
       const page = await open(browser, size, false);
       await steady(page, size.w < 768);
       await expect(page.locator(".ws-dock, .ws-switch-host, .ws-switch, .ws-round, [data-ws-switch], [data-ws-dock]")).toHaveCount(0);
-      // The six menu items and the phone's five tabs (four pages and More, §98.3), in order, with their own words and
+      // The six menu items and the phone's five tabs (four pages and More, §100.3), in order, with their own words and
       // addresses.
       const side = page.locator("nav.sidebar .sidebar__list .sidebar__item");
       await expect(side).toHaveCount(6);

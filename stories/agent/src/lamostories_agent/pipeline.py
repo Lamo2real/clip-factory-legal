@@ -55,6 +55,7 @@ from .models import (
     ModelUnavailable,
     Reply,
 )
+from .proc import reap
 from .providers import (
     AI_VIDEO,
     DEFAULTS,
@@ -383,8 +384,7 @@ class Job:
             return "superseded"
         finally:
             ticker.cancel()
-            with contextlib.suppress(BaseException):
-                await ticker
+            await reap([ticker])
 
     async def _after(self) -> None:
         """After the job's last write: the workspace's ``keepReferences`` and ``keepChatPictures`` (§45.34). It never
@@ -552,9 +552,7 @@ class Job:
             self._note_failed_call(step, agent_id, task, e)
             raise
         if task in WRITER_TASKS:  # a storyboard saved from this answer names this model as its writer (§45.36 E7)
-            host = getattr(reply, "host", None)
-            self._last_writer = writer_id(reply.model, reply.maker if isinstance(reply.maker, str) else None,
-                                          host if isinstance(host, str) else None)  # fmt: skip
+            self._last_writer = writer_id(reply.model, reply.maker, reply.host)
         entry = {
             "step": step,
             "agentId": agent_id,

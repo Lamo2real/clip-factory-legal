@@ -12,7 +12,7 @@ from .. import db, money, validate
 from ..app import App
 from ..async_invoke import InvokeError
 from ..clock import iso
-from ..errors import ApiError, bad_request, not_found
+from ..errors import ApiError, bad_request, conflict, not_found
 from ..http import Request, Response, ok
 from ..log import log
 from ..money import clips as money_clips
@@ -111,6 +111,8 @@ def refresh(app: App, req: Request) -> Response:
     """Check now: one conditional write claims the hour, then ``cf-prod-money`` reads every platform."""
     now = app.clock()
     money.register_owner(app.store, req.user_id, now)
+    if app.invoker is None:
+        raise ApiError(503, "unavailable", "Checking money is not switched on for this app yet.")
     pk = db.user_pk(req.user_id)
     try:
         app.store.update_expr(
@@ -124,12 +126,10 @@ def refresh(app: App, req: Request) -> Response:
     except db.ConditionFailed:
         prefs = money.get_prefs(app.store, req.user_id)
         return ok({"started": False, "nextAllowedAt": _next(prefs.get("lastManualAt"), now)})
-    if app.invoker is None:
-        raise ApiError(503, "unavailable", "Checking money is not switched on for this app yet.")
     try:
         app.invoker.refresh_money(req.user_id)
     except InvokeError as e:
-        log("error", "money.refresh_invoke_failed", error=str(e))
+        log("error", "money.refresh_invoke_failed", error=type(e).__name__)
         # Give the hour back so the owner can try again at once.
         app.store.update_expr(pk, money.PREFS_SK, "REMOVE #m", names={"#m": "lastManualAt"})
         raise ApiError(503, "unavailable", "Could not start the check. Try again in a minute.") from e
@@ -184,6 +184,8 @@ def seen(app: App, req: Request) -> Response:
                 break
             except db.ConditionFailed:
                 continue  # someone else made the map a moment ago: set the key inside it
+    else:
+        raise conflict("Something changed at the same moment. Try again.")
     return ok(_view(app, req))
 
 

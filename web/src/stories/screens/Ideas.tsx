@@ -38,7 +38,7 @@ type Kind = IdeaCategory | "any";
 /** The four kinds as big buttons. */
 export const KIND_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c], line: CATEGORY_LINE[c] }));
 
-/** Each kind's icon on its pick card (the card's cover: the part that dims while another kind is picked, §99 S15). */
+/** Each kind's icon on its pick card (the card's cover: the part that dims while another kind is picked, §101 S15). */
 const KIND_ICON: Record<IdeaCategory | "any", StIconName> = {
   any: "board",
   driving_safety: "car",
@@ -48,7 +48,7 @@ const KIND_ICON: Record<IdeaCategory | "any", StIconName> = {
 };
 
 /**
- * "What kind of video?" as pick cards (CONTRACTS §99 S9, S15): a radiogroup of the kinds, each an icon tile, its name
+ * "What kind of video?" as pick cards (CONTRACTS §101 S9, S15): a radiogroup of the kinds, each an icon tile, its name
  * and its one line. One Tab stop, the arrow keys move and choose; the chosen card lifts and keeps its accent dot.
  */
 export function KindPick<T extends IdeaCategory | "any">({ label, value, options, onChange }: { label: string; value: T | ""; options: { value: T; label: string; line?: string }[]; onChange: (v: T) => void }) {
@@ -420,7 +420,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
           <p className="st-s-empty__text">Tap New idea, or Ask for ideas.</p>
         </Glass>
       ) : (
-        // The board builds in as its ideas arrive (BuildIn, §99 S8): the first load in order, then each new idea alone;
+        // The board builds in as its ideas arrive (BuildIn, §101 S8): the first load in order, then each new idea alone;
         // never on a filter. The flip (a deleted idea's neighbours sliding up) reads the board list inside the wrapper.
         <div
           className="st-s-boardwrap"
@@ -956,7 +956,7 @@ function IdeaCard({
           </span>
         </div>
         <span className="st-s-idea__tags">
-          {/* §99 S6, S15: the kind and the state as quiet mono tags; only "Needs checked advice" keeps its warning colour.
+          {/* §101 S6, S15: the kind and the state as quiet mono tags; only "Needs checked advice" keeps its warning colour.
               "Saved" is left out while the Saved filter already says it. */}
           <ReelTag>{CATEGORY_LABEL[idea.category]}</ReelTag>
           {idea.status === "used" ? <ReelTag>{idea.storyIds.length === 1 ? "In 1 video" : `In ${idea.storyIds.length} videos`}</ReelTag> : savedShown ? null : <ReelTag>Saved</ReelTag>}

@@ -1,4 +1,4 @@
-// The accent pick (CONTRACTS §99 S9) for card sets: ideas, characters, vehicles, a Review's platforms. Pick one
+// The accent pick (CONTRACTS §101 S9) for card sets: ideas, characters, vehicles, a Review's platforms. Pick one
 // (a radiogroup) or pick any (a group of checkboxes, for "Upload to"). On a pick the chosen card lifts to the lighter
 // grey glass, its glow flashes once (140 ms in, a 400 ms hold, 360 ms out) and a small accent dot stays at its top
 // right; in pick one the other cards' covers dim to 0.6 (their words never dim, so they keep AA). One Tab stop; the

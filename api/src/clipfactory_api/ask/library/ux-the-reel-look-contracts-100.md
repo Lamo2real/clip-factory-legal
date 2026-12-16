@@ -1,10 +1,10 @@
-## The reel look (CONTRACTS §98)
+## The reel look (CONTRACTS §100)
 
 The owner's redesign (16 Dec 2026): the reel's UI, UX and motion, made the app's own. The edit bay at night: build
 from dark, one accent thing at a time, numbers count up, then hold still. The signature is the slate (step dots over
 a big mono step number), wherever there are real steps. Tokens are in `web/src/styles/tokens.css` next to the §79
 family; the parts in `web/src/components/reel/` and `web/src/styles/reel.css`; spec sheets in
-[docs/design/reel](design/reel/README.md). ADR-163 to ADR-165.
+[docs/design/reel](design/reel/README.md). ADR-165 to ADR-167.
 
 ### Reel tokens
 
@@ -108,4 +108,4 @@ faces bone 0.10, 0.05, 0.03. Empty: still. Loading: the layers fade in 120 ms ap
 its light sweeps while loading (a live loop). Done: the done tick draws. `role="img"` with its state in words.
 
 **Navigation class** (`lib/navClass.ts`). `useNavClass()` gives `tabbar`, `rail` or `sidebar` from the size and the
-pointer (ADR-165) and re-runs on resize and rotation. The shell writes it to `<html data-nav>` (§98.3).
+pointer (ADR-167) and re-runs on resize and rotation. The shell writes it to `<html data-nav>` (§100.3).

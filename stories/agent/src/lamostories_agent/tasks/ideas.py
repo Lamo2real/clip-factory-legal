@@ -1,7 +1,7 @@
 """AI ideas, Make it a full idea (expand) and More like this (variations): the creative director's tasks
 (docs/CONTRACTS.md §45.7).
 
-The model call carries, after the system blocks builder E's client adds (the agent's instructions, its enabled Lamo
+The model call carries, after the system blocks the model client adds (the agent's instructions, its enabled Lamo
 Stories skills, the workspace memory), the Lamo Stories **house brief**, the saved characters and the checked
 guidance list as data. The answer is JSON in a fixed schema, checked by code, asked once more on a bad answer, then
 the task fails with "The idea helper could not finish. Tap Try again." Drafts are returned in ``result.drafts`` and

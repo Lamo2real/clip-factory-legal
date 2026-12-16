@@ -350,17 +350,13 @@ def test_an_unknown_kind_fails_plainly(tmp_path: Path) -> None:
     assert db.get(PK, "TASK#T1")["error"] == "Clips Funded's agent does not know that kind of AI work yet."
 
 
-class ModelRefused(Exception):
-    """Like builder E's ``models.ModelRefused`` (its message is the owner's sentence)."""
-
-
 class AnswerInvalid(Exception):
     """Like builder E's ``models.AnswerInvalid``: the client already asked once more."""
 
 
 def test_the_clients_refusal_is_its_sentence_and_never_retried(tmp_path: Path) -> None:
     sentence = "Claude Opus 5.5 said no to this request. Change the wording a little and try again."
-    model = FakeModel(ModelRefused(sentence))
+    model = FakeModel(models.ModelRefused(sentence))
     svc, db, _ = services(tmp_path, model)
     db.seed(task_item("T1", "brainstorm"))
     assert run(svc) == "failed"

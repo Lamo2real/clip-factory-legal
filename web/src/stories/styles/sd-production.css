@@ -258,7 +258,7 @@
   box-shadow: var(--st-sheen-hero), var(--st-depth-2), var(--st-glow-behind);
 }
 
-/* The slate (CONTRACTS §99 S14): one dot a step, the step it is on (04/08) in Clips Funded's accent, the step's name in
+/* The slate (CONTRACTS §101 S14): one dot a step, the step it is on (04/08) in Clips Funded's accent, the step's name in
    a mono caption. The accent only while no orange main button shows in the row beside it (one orange thing at rest);
    with one, the light ink. Over a picture or the see-through window, the light ink too. */
 .st-s-preview__slate {
@@ -384,7 +384,7 @@
   }
 }
 
-/* ---------- The slate's row form on a video in the list (StepTrack slate, §99 S14) ----------
+/* ---------- The slate's row form on a video in the list (StepTrack slate, §101 S14) ----------
    One dot a step (done in the light ink, the working one in the accent, a stopped one coral, the rest a faint fill;
    never a ring) and 04/08 beside them in the mono figures, then the eased bar and the line under them. The step
    names stay for readers inside each dot's step. */

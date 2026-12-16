@@ -253,14 +253,14 @@
      name stays for screen readers), so Upload keeps its whole label on one line. */
   .review .review-card__actions {
     position: sticky;
-    /* Clear of the tab bar, which floats 10 px above the bottom edge (layout.css), with 12 px to spare. */
-    bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 10px + var(--s2));
+    /* Clear of the tab bar (layout.css, §100.3: 62 tall, at least 8 px off the bottom), with 8 px to spare. Ask's circle
+       stands on the bar's own row, but while the card lifts in the row passes over its top edge, and a launcher that
+       fades for that would break "a page change keeps the window still": from 360 px the row ends short of the circle
+       (as it always did), under 360 it takes the card's whole width. */
+    bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s4));
     z-index: 3;
     flex-wrap: nowrap;
-    /* Ask's circle keeps its home spot at the right, on the bar's row (§19.8: it never moves): the bar ends short of
-       it, so the launcher never sits on Upload and never has to fade out while a card is on screen. The card's own
-       inset (about 30 px) plus this clears its 56 px and 16 px edge with room to spare. */
-    margin-inline-end: calc(var(--z3) - var(--s6));
+    margin-inline-end: calc(var(--ask-circle) - var(--s6));
     padding: var(--s6);
     border-top: 0;
     border-radius: var(--r5);
@@ -271,16 +271,14 @@
     backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
     box-shadow: var(--glass-shadow-float);
   }
-  /* Under 360 px the bar and Ask's circle do not both fit on one row with Upload's whole label: the bar takes the
-     card's whole width just above the circle instead (it still never covers it, and Ask still never moves). */
-  @media (max-width: 359px) {
+  @media (max-width: 359.98px) {
     .review .review-card__actions {
-      bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px + var(--z3) + var(--s6));
       margin-inline-end: 0;
     }
-    .has-update-bar .review .review-card__actions {
-      bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px + var(--update-bar-h) + 10px + var(--z3) + var(--s6));
-    }
+  }
+  /* The update bar floats over the tab bar on phones (system.css, 18 px over it): the decision row clears it too. */
+  .has-update-bar .review .review-card__actions {
+    bottom: calc(var(--h9) + env(safe-area-inset-bottom) + 18px + var(--update-bar-h) + var(--s4));
   }
   .review .review-card__actions > .btn {
     flex: 1 1 auto;
@@ -351,4 +349,157 @@
   gap: var(--s5);
   margin-top: var(--s5);
   color: var(--vermilion-ink);
+}
+
+/* ---------- The reel look on Review (CONTRACTS §100.6) ----------
+   Mono only for figures, counts, tags and tiny captions (§100.1); titles stay Fugaz One, words stay Fraunces. One accent
+   thing at rest: the main button, plus the top card's score as its one accent tag (vermilion-light on its plate). */
+.review .review-count,
+.review .checklist__score {
+  font-family: var(--font-num);
+  font-variant-numeric: var(--num-figures);
+  font-weight: 500;
+}
+.review .review-count {
+  font-size: var(--fs-cap);
+  color: var(--ink);
+}
+/* "Clip 1 of 7" over the name, then the name, then the one tag row. */
+.review-card__place {
+  color: var(--ink-2);
+}
+.review .review-card__head {
+  gap: var(--g2);
+}
+.review .review-card__tags {
+  gap: var(--g2);
+  margin-bottom: var(--g1);
+}
+.review .review-card__tags .tag-num > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Upload to: the check is a small square tile (the round disc goes), bone when on with the dark tick, like the reel's
+   picked chip. A pick flashes the accent glow once on a pseudo-element (fixed 18 px, only its opacity moves); nothing
+   dims, because the chips are pick-any. */
+.review .upload-chip__check {
+  border-radius: var(--r9);
+}
+.review .upload-chip__check.is-on {
+  background: var(--bone);
+  color: var(--on-bone);
+  text-shadow: none;
+}
+.review .upload-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--accent-glow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-move) var(--ease-settle);
+}
+.review .upload-chip.is-flash::after {
+  opacity: 1;
+  transition-duration: var(--t-tap);
+}
+/* Which account each chosen place posts to: one mono caption, wrapping between places, never cut. */
+.upload-to__accounts {
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+/* One place and its account stay together; a very long name may still break inside itself. */
+.upload-to__account {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* A place's row: its mark in the 40 px icon tile, one glass step brighter than the row. */
+.place-row__summary > .mark-tile {
+  flex: 0 0 auto;
+}
+
+/* Tablets (the rail leaves the page about 626 px): the clip and its places side by side, as on a computer. The
+   clip's column is narrower, so the decision column keeps about 340 px, a phone's width. */
+@container review-card (min-width: 560px) and (max-width: 819.98px) {
+  .review .review-card {
+    grid-template-columns: minmax(160px, 200px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "media head"
+      "media body";
+    row-gap: var(--s5);
+    align-items: start;
+  }
+  /* The video sits in the middle of its card beside the words, scrolling with the page, never sticky (owner, 2026-11-20). */
+  .review .review-card__media {
+    align-self: center;
+  }
+}
+
+/* Upload's stamp: fixed beside the button that was tapped (reviewReel.ts stampSpot), over or under it by 16 px, never
+   on it, and never in the way of a tap. */
+.review-stamp {
+  position: fixed;
+  /* Under the toasts (60), so their words stay readable through the see-through glass over it. */
+  z-index: 59;
+  pointer-events: none;
+}
+.review-stamp.is-above {
+  transform: translate(-50%, -100%);
+}
+.review-stamp.is-below {
+  transform: translateX(-50%);
+}
+
+/* The recap at the end of Review: the places' 96 px tiles, all at once, and one mono line under them. */
+/* Its own glass card, so the line never sits on a bare picture (AA over the worst backdrop) and the tiles read one
+   step brighter than the card under them. */
+.review-recap {
+  display: grid;
+  justify-items: center;
+  gap: var(--g4);
+  margin-bottom: var(--g6);
+  padding: var(--g6);
+  border-radius: var(--r1);
+}
+.review-recap__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--g3);
+}
+.review-recap__line {
+  color: var(--ink-2);
+}
+@media (max-width: 767px) {
+  /* 64 px tiles on phones: four sit in one row from 360 px (4 × 64 + 3 × 8 inside 16 px of padding); a fifth wraps,
+     centred. */
+  .review-recap {
+    padding: var(--g4);
+  }
+  .review-recap__tiles {
+    gap: var(--g2);
+  }
+  .review-recap__tiles .icon-tile--96 {
+    width: 64px;
+    height: 64px;
+  }
+  .review-recap__tiles .icon-tile--96 > svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* Calm motion: no flash. */
+@media (prefers-reduced-motion: reduce) {
+  .review .upload-chip::after {
+    display: none;
+  }
+}
+.reduce-motion .review .upload-chip::after {
+  display: none;
 }

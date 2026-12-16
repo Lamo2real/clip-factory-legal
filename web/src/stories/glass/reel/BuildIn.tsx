@@ -1,4 +1,4 @@
-// The build-in (CONTRACTS §99 S8): the list's cards arrive one after another (60 ms apart, or 120 for up to four
+// The build-in (CONTRACTS §101 S8): the list's cards arrive one after another (60 ms apart, or 120 for up to four
 // hero items, or all at once for a recap), and the 8th and every one after it arrive together, so no list takes more
 // than about half a second. It plays only when data arrives: the list's first load (when its owner says so with
 // `play`), then each new item alone. Never on a page change, a tab switch, a filter or a sort, and a render with the

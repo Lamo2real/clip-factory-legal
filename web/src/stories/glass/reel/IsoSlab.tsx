@@ -1,4 +1,4 @@
-// The iso slab (CONTRACTS §99 S10): three isometric layers (30°) for an empty or a starting production: the script,
+// The iso slab (CONTRACTS §101 S10): three isometric layers (30°) for an empty or a starting production: the script,
 // the scenes, the video. Empty, it stands still in the glass's own greys (its faces, never an edge). Loading, the
 // layers arrive 120 ms apart, the top one fills with Clips Funded's accent and a light sweeps across it, only while it
 // is loading (calm motion: a still lit layer). Done, the sweep stops and a tick draws on the top.

@@ -90,7 +90,7 @@ function field(label: string | RegExp): HTMLInputElement | HTMLTextAreaElement {
   return el;
 }
 async function pick(group: string, option: string) {
-  // §99 S15: Ideas' kinds are pick cards (a radiogroup named by aria-label, a radio button per kind).
+  // §101 S15: Ideas' kinds are pick cards (a radiogroup named by aria-label, a radio button per kind).
   const card = document.querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${group}"] [role="radio"][aria-label="${option}"]`);
   if (card) return click(card);
   const g = $$('[role="radiogroup"]').find((r) => document.getElementById(r.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() === group);

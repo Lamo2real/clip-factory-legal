@@ -59,7 +59,7 @@ describe("design jobs in Needs you", () => {
   });
 });
 
-// §99 S14 (the reel look): the setup card is the slate, so its one line became the slate's title (the next step) and one
+// §101 S14 (the reel look): the setup card is the slate, so its one line became the slate's title (the next step) and one
 // short caption (a platform step names whose account); the same check: the next step, or that Finish closes it.
 describe("the setup card", () => {
   it("says the next step as the slate's title, or that Finish closes it", () => {
@@ -69,7 +69,7 @@ describe("the setup card", () => {
   });
 });
 
-describe("a Needs you row's one line (§99 S14)", () => {
+describe("a Needs you row's one line (§101 S14)", () => {
   const accounts: StoriesDashboard["accounts"] = [
     { platform: "tiktok", status: "needs_reconnect", accountName: "@clips.funded" },
     { platform: "youtube", status: "connected", accountName: "Clips Funded" },

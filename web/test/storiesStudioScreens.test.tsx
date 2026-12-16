@@ -223,7 +223,7 @@ function field(label: string | RegExp): HTMLInputElement | HTMLTextAreaElement {
 }
 
 async function pick(group: string, option: string) {
-  // §99 S15: Ideas' kinds are pick cards (a radiogroup named by aria-label, a radio button per kind); the other bars
+  // §101 S15: Ideas' kinds are pick cards (a radiogroup named by aria-label, a radio button per kind); the other bars
   // are still labelled radio inputs.
   const card = document.querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${group}"] [role="radio"][aria-label="${option}"]`);
   if (card) return click(card, 50);
@@ -634,7 +634,7 @@ describe("Production", () => {
     await click(tile("Bolt"), 50);
     await click(tile("Nana Rose"), 50);
     expect(tile("Nana Rose").getAttribute("aria-disabled")).toBe("true");
-    // §99 S15: a cast tile is a checkbox now (pick any); a held one is still not picked.
+    // §101 S15: a cast tile is a checkbox now (pick any); a held one is still not picked.
     expect(tile("Nana Rose").getAttribute("aria-checked")).toBe("false");
     await click(control("Make the video"));
     expect(create).toHaveBeenCalledWith("stories", { characterIds: [C.pip, C.dash, C.bolt], durationSec: 50, captionsOn: false, musicMood: "comedic", ideaId: I.sandwich });

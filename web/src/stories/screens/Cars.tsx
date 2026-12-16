@@ -147,7 +147,7 @@ function CarGallery({ ws }: { ws: string }) {
                 <span className="st-s-cast__name">{c.name}</span>
                 <span className="st-s-cast__line">{c.personality || c.description || CAR_MOVE_LINE[c.movementStyle]}</span>
                 <span className="st-s-cast__tags">
-                  {/* §99 S6, S15: the kind and the count as quiet mono tags. */}
+                  {/* §101 S6, S15: the kind and the count as quiet mono tags. */}
                   <ReelTag>Vehicle</ReelTag>
                   <ReelTag>In {count(c.storyCount, "video")}</ReelTag>
                 </span>

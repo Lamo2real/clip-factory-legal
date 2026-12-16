@@ -93,7 +93,7 @@ export function MoneyTile({ skipped = NO_SKIPS }: { skipped?: readonly Platform[
     <section className="home-row money-tile" aria-labelledby="money-title" data-help="home-money">
       <div className="home-row__intro">
         <h2 className="display-2" id="money-title">
-          Your <em>money</em>.
+          Your money
         </h2>
         <p className="muted">{line}</p>
         <LinkButton href={DASH_PATH} size="sm" icon="coin" iconAfter="chevronRight">

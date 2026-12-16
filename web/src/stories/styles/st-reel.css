@@ -1,4 +1,4 @@
-/* Clips Funded's reel parts (docs/CONTRACTS.md §99, styles/GLASS-CONTRACT.md "The reel parts"): the step dots, the
+/* Clips Funded's reel parts (docs/CONTRACTS.md §101, styles/GLASS-CONTRACT.md "The reel parts"): the step dots, the
    slate, the count stat, the icon tile, the tag, the stamp, the build-in, the pick and the iso slab, on Clips Funded's
    own tokens (glass-tokens.css section 14) and its own accent. The twins of Clip Factory's reel parts, sharing no
    file with them (ADR-76). No edge at rest, no blur, the plain arrow; only transform, opacity and colour move, and
@@ -303,7 +303,7 @@
   color: var(--st-accent-light);
 }
 
-/* ---------- Stamp: a plate and its word, no edge (§99 S6), beside the celebration ---------- */
+/* ---------- Stamp: a plate and its word, no edge (§101 S6), beside the celebration ---------- */
 @keyframes st-reel-stamp-in {
   from {
     opacity: 0;

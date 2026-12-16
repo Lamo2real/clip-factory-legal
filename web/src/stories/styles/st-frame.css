@@ -159,7 +159,7 @@
   color: var(--st-text-amber);
 }
 
-/* ---------- The navigation per device (CONTRACTS §99.9, ADR-167) ----------
+/* ---------- The navigation per device (CONTRACTS §101 S13, ADR-169) ----------
    StoriesApp puts the shell's choice on the root (data-st-nav, stories/nav.ts): "tabbar" on a phone (portrait, and a
    phone on its side), "rail" on a tablet or a short window, "sidebar" on a computer. data-st-fold marks the left column
    folded to the 80 px rail (always on a tablet; on a computer by the same remembered choice as Clip Factory's sidebar).

@@ -412,7 +412,7 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     expect(saved).toMatchObject({ name, kind: "car" });
     await rail(page, "Vehicles");
     const card = page.locator(".st-s-cast__card", { hasText: name });
-    // §99 S15: the gallery's tags are the reel's mono tags.
+    // §101 S15: the gallery's tags are the reel's mono tags.
     await expect(card.locator(".st-reel-tag").first()).toHaveText("Vehicle");
     // Its card shows its photo; Rosso (no photos) keeps its moving drawing.
     await expect(card.locator(".st-vphoto__img")).toHaveCount(1);
@@ -490,7 +490,7 @@ test("the owner's flow: a car from 3 dropped photos, the main character and the 
     await expect(form.getByText("For My first car")).toBeVisible();
     await form.getByRole("textbox", { name: "Title", exact: true }).fill("The first drive");
     await form.getByRole("textbox", { name: "What happens, in one line" }).fill("He buys the red car and drives it round the block.");
-    // §99 S15: Ideas' kinds are pick cards (a radio each).
+    // §101 S15: Ideas' kinds are pick cards (a radio each).
     await form.getByRole("radio", { name: "Funny", exact: true }).click();
     await form.getByRole("button", { name: "Save idea" }).click();
     await expect(page.locator(".st-s-idea", { hasText: "The first drive" })).toBeVisible();

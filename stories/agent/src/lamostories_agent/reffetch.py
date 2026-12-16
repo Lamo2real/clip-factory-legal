@@ -657,7 +657,8 @@ class FetchJob(Job):
         def partial(path: Path) -> float | None:  # in the worker thread: ffprobe on the event loop, waited for here
             try:
                 return asyncio.run_coroutine_threadsafe(media.probe(path), loop).result(timeout=90).duration
-            except Exception:
+            except Exception as e:  # the length check runs again on the whole file
+                log("warn", "stories.fetch_probe_failed", job=self.fence.job_id, error=type(e).__name__)
                 return None
 
         title = await asyncio.to_thread(

@@ -1,4 +1,4 @@
-// The step dots (CONTRACTS §99 S2): one dot a step, done in the light ink, the current one in Clips Funded's accent,
+// The step dots (CONTRACTS §101 S2): one dot a step, done in the light ink, the current one in Clips Funded's accent,
 // the rest a faint fill (never a ring). Never the only carrier: the figure (03/05) or the step's name is beside them,
 // and the row reads as one picture with its words. Only the dot that becomes current moves (140 ms).
 import { cx } from "../cx.ts";

@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import db, s3
+from .. import db
 from ..clock import iso
 from ..log import log
 from .redact import redact
@@ -28,7 +28,7 @@ STATE_CHARS = 6_000
 TOOL_CHARS = 12_000
 READ_TIMEOUT_S = 1.5  # one shared deadline for every APP STATE read
 _SECRETISH = re.compile(
-    r"token|secret|password|cookie|email|state$|nonce|verifier|pkce|arn|hint|key$|keys$|url$|urls$|avatar|"
+    r"token|secret|password|cookie|email|oauth_?state|^state_?(token|param)$|nonce|verifier|pkce|arn|hint|key$|keys$|url$|urls$|avatar|"
     r"sessionid|session_id|^pk$|^sk$|gsi|ttl|userid|signature",
     re.IGNORECASE,
 )
@@ -66,13 +66,11 @@ class Reader:
     def __init__(
         self,
         store: db.Store,
-        media: s3.Media | None,
         user_id: str,
         now: datetime,
         steps: Mapping[str, list[dict[str, Any]]] | None = None,
     ) -> None:
         self.store = store
-        self.media = media
         self.user_id = user_id
         self.now = now
         self.pk = db.user_pk(user_id)
@@ -81,8 +79,8 @@ class Reader:
     # --- the pieces ---------------------------------------------------------------------------------------------
 
     def counts(self) -> dict[str, int]:
-        jobs = self.store.query_all(self.pk, "JOB#")
-        clips = self.store.query_all(self.pk, "CLIP#")
+        jobs = self.store.query_all(self.pk, "JOB#", fields=("status",))
+        clips = self.store.query_all(self.pk, "CLIP#", fields=("status",))
         return {
             "review": sum(1 for c in clips if c.get("status") == "review"),
             "running": sum(1 for j in jobs if j.get("status") in {"queued", "running"}),
@@ -163,7 +161,8 @@ class Reader:
 
         try:
             raw = settings.load(self.store, self.user_id).get("setupSkipped")
-        except Exception:
+        except Exception as e:  # APP STATE never fails on one read: skipped platforms just read as not skipped
+            log("warning", "ask.state_read_failed", part="setupSkipped", error=type(e).__name__)
             return []
         return [str(p) for p in raw] if isinstance(raw, list) else []
 
@@ -192,7 +191,7 @@ class Reader:
         from ..follow import all_follows, public_follow
 
         rows = [public_follow(f) for f in all_follows(self.store, self.user_id)]
-        return {"count": len(rows), "liveNow": sum(1 for r in rows if r.get("live") or r.get("isLive"))}
+        return {"count": len(rows), "liveNow": sum(1 for r in rows if _is_live(r.get("live")))}
 
     def money(self) -> list[dict[str, Any]]:
         from ..money import view
@@ -205,10 +204,10 @@ class Reader:
                 {
                     "platform": c.get("platform"),
                     "state": c.get("state"),
-                    "progress": c.get("progress") or c.get("goals"),
+                    "progress": c.get("goals"),
                     "thisMonth": revenue.get("thisMonthMicros"),
                     "currency": revenue.get("currency"),
-                    "lastRefresh": c.get("checkedAt") or c.get("lastRefreshAt"),
+                    "lastRefresh": c.get("checkedAt"),
                 }
             )
         return out
@@ -334,6 +333,11 @@ _CODE = re.compile(r"^[a-z0-9_]{1,40}$")
 def _code(value: Any) -> str | None:
     """An error code (``snake_case``) or None: never free text."""
     return value if isinstance(value, str) and _CODE.match(value) else None
+
+
+def _is_live(live: Any) -> bool:
+    """``public_follow`` puts ``live`` in as ``{"isLive": bool, "checkedAt": ...}`` once a creator has been checked."""
+    return isinstance(live, Mapping) and bool(live.get("isLive"))
 
 
 def _step_done(step: Mapping[str, Any], setup: Mapping[str, Any], done_ids: set[str]) -> bool:

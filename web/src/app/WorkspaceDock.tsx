@@ -640,7 +640,7 @@ export function WorkspaceDock() {
   const hash = useHash();
   const { sidebarCollapsed: folded } = usePrefs();
   // Clips Funded draws the phone's bars on a phone on its side too (an iPhone 17 at 874 x 402 is data-nav="tabbar",
-  // §98.3, §99.9): its switch is then the one in its top bar (TopBarSwitch), never this dock below the screen's edge.
+  // §98.3, §101 S13): its switch is then the one in its top bar (TopBarSwitch), never this dock below the screen's edge.
   const navClass = useNavClass();
   const phoneBars = route.name === "stories" && navClass === "tabbar";
   // The rows of Clip Factory's foot under the dock (Get the app, the jobs line) as they were when Clip Factory was last

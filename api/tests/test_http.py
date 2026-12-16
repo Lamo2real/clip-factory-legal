@@ -3,6 +3,8 @@ from __future__ import annotations
 import base64
 import json
 
+import pytest
+
 from clipfactory_api.app import App
 from clipfactory_api.http import MAX_BODY_BYTES, dispatch
 from clipfactory_api.routes import ROUTES
@@ -108,6 +110,21 @@ def test_unexpected_error_is_internal_without_details(app: App) -> None:
     body = json.loads(out["body"])
     assert body["error"]["code"] == "internal"
     assert "secret" not in out["body"]
+
+
+def test_an_internal_error_logs_the_route_and_frames_but_no_message(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def boom(*_: object, **__: object) -> None:
+        raise RuntimeError("secret detail")
+
+    app.store.query_all = boom  # type: ignore[method-assign]
+    dispatch(make_event("GET", "/v1/me"), app, ROUTES)
+    line = next(json.loads(x) for x in capsys.readouterr().out.splitlines() if "http.internal" in x)
+    assert line["path"].startswith("^")
+    assert "boom" in line["where"]
+    assert "test_http.py:" in line["where"]
+    assert "secret" not in json.dumps(line)
 
 
 def test_responses_are_json_and_not_cached(app: App) -> None:

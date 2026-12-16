@@ -1,142 +1,56 @@
-## 98. The reel look, made the app's own (owner request, 2026-12-16)
+## 98. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
 
-The owner (16 Dec): "make sure to use the same UI and UX and animations as the video but make sure its tailored
-towards my app and add a navbar if its for iphone 17 and other monitors should use side bar or top bar make sure its
-using the skills we have installed this week and all other skills as well. And the UI and the UX should follow and use
-the skills that I have in order to make it as good as possible and un-AI sloppy as possible. It should be really
-professional, like a meta developer has developed it."
+Owner request: "use all other skills ... fulfill the business requirements ... and then finish the project". This
+section builds BR-04 AC2, the second half of P2-8 (the take's voice) and the first part of ROADMAP's "More sources".
+See [ADR-163](DECISIONS.md#adr-163-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
 
-The direction: the edit bay at night. Build from dark, one accent thing at a time, numbers count up, then hold still.
-The signature is **the slate**: step dots over a big mono step number, wherever there are real steps and nowhere else.
-This section lands in parts: §98.0 to §98.2 (the tokens and the shared parts, nothing on screen changes yet) first;
-each screen's part adds its own subsection (§98.3 the navigation per device, then the screens). ADR-163 to ADR-165.
+### 98.1 Fewer good moments (BR-04 AC2)
 
-### 98.0 What this wins over
+- When a normal job ends with fewer clips than the owner's minimum (`clipTarget.min`, else `clipMin`, default 5), it
+  still finishes with what it found and says so plainly:
+  - the select step's line is "This video only had 3 good moments." (or "Used the 3 moments picked last time. This
+    video only had 3 good moments." when the picks are reused);
+  - the finalize step's line is "3 clips ready for review. This video only had 3 good moments.";
+  - the job gets the public field **`shortOf: 2`** (a new field, only added): how many clips short of the minimum, the
+    number §85 T6's note reads (it shows `clipCount` in its sentence). A later run of the same job that is no longer
+    short removes it.
+- A job with at least the minimum has no `shortOf` and its lines are unchanged ("Picked 5 moments.", "5 clips ready
+  for review."). A campaign copy (§39.3) and a follow-up (§77) make the one clip they were asked for and are never
+  short. A job with no clips fails with its own sentence, as before.
+- The web shows one plain note when `shortOf` is set and nothing when it is missing (package "toasts, sounds,
+  attachments"). Writing the field never fails a job: a failed write is logged (`finalize.shortfall_failed`).
 
-§98 wins over the older lines it names, and only those: §59 for numbers only (figures, step numbers, counts,
-timecodes, scores, tags, tab labels and tiny captions use the mono face; every title and body text stays Fugaz One
-and Fraunces); §61's button radius once the screens move (buttons R3 18, the pill stays for the switch, Glide tracks,
-tags and the tab highlight); §79's M-tokens are **extended, not replaced**; the "icons only" nav lines of §11
-(line ~532) once §98.3 lands (every icon gets its word); §84's phone setup pill once §98.3 lands (the setup chip).
-Kept without change: the glass engine (zero blur, no tint, no backdrop saturate), the text floor `--fs-xs`, no edges
-at rest, the plain arrow cursor, still page changes, both calm switches, the "!" in celebration toasts (stamps never
-have one), the background's current drift (the stage goes under it), Clips Funded's own orange `#FF8A3D`, the
-posting defaults and auto-posting, and the separate accounts of each app.
+### 98.2 A voice per language (P2-8, part 2)
 
-### 98.1 Tokens
+- `config/models.json` `takeVoice` keeps every key it had (`service`, `engine`, `voice` "Matthew", `region`
+  `eu-west-1`) and adds **`voices`**: lower-case BCP 47 codes to neural Polly voice ids (`en` Matthew, `en-gb`
+  Arthur, `sv` Elin, `es` Sergio, `de` Daniel, `fr` Remi, and more).
+- The clip's language (the job's `sourceLanguage`, as Transcribe heard it) picks the voice: the full code first
+  (`en-GB` gets Arthur), then its first part (`sv-SE` gets Elin), then the main voice when its own `language` matches.
+  A language with no voice, or an unknown one, gets the take as text only, exactly as before.
+- Every voice is called in the same region (`eu-west-1`), at the same confirmed price (§51), under the same
+  `SpokenTake` IAM statement: no infrastructure change. A wrong or retired voice id is an ordinary voice failure
+  (§55 T5): logged, and the clip keeps its take as text.
 
-In `web/src/styles/tokens.css`, next to the §79 family; every older name keeps its value until its file moves. Phones
-first; the `min-width: 1024px` block holds the computer sizes. Every token is in `docs/UX_DESIGN_SYSTEM.md`.
+### 98.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
 
-* **T1. The mono face.** `--font-num`: JetBrains Mono (OFL, the npm package `@fontsource-variable/jetbrains-mono`,
-  imported once in `web/src/main.tsx`, its Latin file precached), then the system monospaces, then Fraunces.
-  `--num-figures: tabular-nums lining-nums` on every use, with the dotted zero kept (`"zero" 0`). Weights: 500 for
-  labels, 600 for figures, 700 for the slate number and the stamp (the §89 scale has no 800).
-* **T2. Type scale.** `--fs-tab` and `--fs-cap` are `var(--fs-xs)` (0.78rem, the kid-proof floor; the direction's
-  11 and 12 px go up to it), `--fs-meta` `var(--fs-small)` (14), `--fs-title` 22 / 24, `--fs-page` 32 / 40,
-  `--fs-figure` 48 / 56 (a count stat), `--fs-slate` 40 / 56 (the slate number), `--fs-hero-figure` 72 / 96 (one per
-  app at most). The direction's names `--fs-stat`, `--fs-hero` and `--fs-body` were already taken with other values,
-  so the new ones are `--fs-figure` and `--fs-hero-figure`, and body stays `--fs-body` 1rem.
-* **T3. Colour.** `--cta-flat` (`--vermilion-deep`, white on it 5.68:1) and `--cta-flat-hover` `#d2301f` for the one
-  main button's flat fill (the old gradient `--cta` keeps its value until the screens move); `--stage` `#070a09`,
-  `--stage-floor` and `--stage-lamp` (the still desk, its green floor light and one record light); `--dot-off`,
-  `--dot-done`, `--dot-now`; `--cell-off`, `--cell-on`; `--bar-off`; `--accent-plate` `rgb(42 14 8 / 0.92)`;
-  `--accent-glow` (a fixed 18 px glow; only its opacity ever moves). `--ink-meta` is **not** added (captions stay
-  full bone and get their hierarchy from size).
-* **T4. Measured** (`lib/background.ts` through the one 0.80 smoke, `web/test/glassInk.test.ts`):
-  vermilion on a pane over the stage 3.68:1 (large text only: the slate number and figures); over a white picture
-  1.76:1, so there the slate number is bone and the current dot keeps the accent; `--vermilion-light` on the accent
-  plate 6.56:1 over the stage and 6.32:1 over white; bone at 0.6 on a dimmed card 3.09:1 over white, so a pick dims
-  its cover only, never its words; the direction's `--dot-off` 0.18 was 1.49:1 over white, so `--dot-off` and
-  `--bar-off` are bone 0.55, the least at 3:1 over both.
-* **T5. Spacing** `--g1` to `--g16` on a 4 px grid (4, 8, 12, 16, 20, 24, 32, 40, 48, 64). The older `--s*` codes stay.
-* **T6. Radii.** No new radius token: the radius test allows only the R codes. The 28 tile's 8 is written
-  `calc(var(--r8) - var(--s7))`, the 96 tile's 20 `calc(var(--r5) - var(--s6))`, a cell and a bar top a literal 2 px.
-* **T7. Motion.** `--stagger-list` 60, `--stagger-hero` 120, `--stagger-bar` 30, `--cell-step` 10 ms,
-  `--ease-count` `cubic-bezier(0.25, 1, 0.5, 1)` and `--t-count` 750 ms. `useCountUp` gets `ease: "count"`
-  (750 ms on that curve, landing on the exact value); its default stays `--ease-move` over 600 ms.
-
-### 98.2 The shared parts
-
-`web/src/components/reel/` and `web/src/styles/reel.css` (imported once in `main.tsx`); nothing mounts them yet.
-Clips Funded gets its own twins on its own tokens; neither app imports the other's (ADR-76). Each part's anatomy,
-sizes and states are in `docs/UX_DESIGN_SYSTEM.md` ("The reel parts") with a spec sheet in `docs/design/reel/`.
-
-* **P1. StepDots.** 3 to 11 dots (8 px, 10 on computers, 6 in a chip): done bone, now vermilion, not reached a faint
-  fill, failed vermilion-deep with a notch. `role="img"` with "Step 3 of 5: Cut"; the mono `03/05` or the step name
-  is always beside it. Only the dot that becomes current moves (140 ms).
-* **P2. SlateHeader.** Dots, then the number `03` with `/05` (`--fs-slate`; bone, and vermilion only with `accent`
-  when the slate is the screen's one accent thing with no main button showing, and then only over the stage), the
-  icon tile, the title, a mono caption; or the compact row (dots and `03/05`, then the title and one
-  word). Its build: dots and number at 0, tile +120, title +200, caption +260 ms.
-* **P3. CountStat.** A mono label, the figure (scaling down with its own width, so it never runs off), the change in words with ▲ (leaf) or ▼ (vermilion-light). No
-  sparkline, icon or bars inside it. It counts up from 0 the first time it is seen in a session (`lib/seenStat.ts`:
-  IntersectionObserver plus sessionStorage), 750 ms on `--ease-count` from bone 0.45, then changes roll (`Roll`). The
-  figure is `aria-hidden`; a hidden line holds the label and the final value.
-* **P4. IconTile** 28, 40, 44, 56 and 96, the row glass, no border or shadow; a platform's mark keeps its colours.
-* **P5. Tag** 28 tall, mono, never tappable; one accent tag per view at most (`--vermilion-light` on the plate).
-  **Caption**: mono `--fs-cap`, one line, at most six words.
-* **P6. Stamp.** UPLOADED, POSTED, ALL SET, SAVED or COPIED, mono 700 uppercase on the accent plate, turned −8°,
-  **no border** (the no-edges tests read the CSS), from celebrate +200 ms to the end of `--t-celebrate`. At most one
-  per view, never over the button that caused it, `aria-hidden`. Calm motion: none. No "!".
-* **P7. BuildIn.** Items rise in 60 ms apart (the 9th and later with the 8th) only when data **arrives** after the
-  list is on screen, or on a mount the caller marks as the first load. A page change, a re-render with the same
-  keys, a filter or a sort never plays it. `stagger="none"` for a recap row.
-* **P8. FillGrid.** A real count only: one cell per unit up to 120, else 1/120 each; rows of 6 on a phone and 12 from
-  768; the newest cell vermilion; 10 ms a cell, at most 600 ms, 200 ms after its counter. `aria-hidden`.
-* **P9. PickOne.** Pick-one (`radiogroup`) and pick-any (`group` of checkboxes: Review's Upload to stays pick-any).
-  Arrow keys move, Space or Enter picks. A pick lifts the card (`--selected`) and flashes the glow once (140 in, 400
-  held, 360 out), then a vermilion dot rests at its top right. Pick-one dims the other covers to 0.6, never their
-  words; pick-any dims nothing.
-* **P10. BeatBars.** One real series (moment scores, or money per day), neutral bars with the beats vermilion, a
-  baseline, at most 3 ticks, no gridlines; the caption, then a timeline with a ring per cut (44 px tap targets that
-  open the clip). `role="img"` with a summary and a hidden table of the beats; a tip on hover or tap. The timeline
-  is a 2 px fill drawn by its scale; each ring is an SVG stroke, which the edge scan already skips (`e2e/edges.ts`
-  reads no element inside an `svg`), so `edges.ts` needs no opt-out. The figure is marked `data-edge-ok="chart"`.
-* **P11. IsoSlab.** Three isometric layers (video, moments, clips): empty still; loading the layers fade in and the
-  top one sweeps while loading (a live loop, M8); done the done tick draws. `role="img"` with its state in words.
-* **P12. Navigation class.** `lib/navClass.ts` `useNavClass()` works out `tabbar | rail | sidebar` from the size and
-  the pointer (DESIGN_DIRECTION §6; 402×874 and 874×402 on a phone are the tab bar, 768×1024 the rail, 1440×900 the
-  sidebar, 1440×540 the rail) and re-runs on resize and rotation. §98.3 writes it to `<html data-nav>`.
-* **P13. Calm motion.** Under both switches every part shows its end state at once: no stagger, no count-up, no
-  flash, no sweep (a still lit layer), no stamp.
-
-### 98.3 Navigation per device (Clip Factory)
-
-The owner: "add a navbar if its for iphone 17 and other monitors should use side bar or top bar". The shell writes
-`useNavClass()` to `<html data-nav="tabbar | rail | sidebar">` before paint and again on every resize and rotation
-(ADR-165). The workspace switch and the Live chip are not moved, resized or restyled (§45.38 S1 to S5):
-`app/WorkspaceDock.tsx` is untouched, and the nav makes room around it.
-
-* **N1. Phone tab bar** (under 768 px). A floating glass bar 62 tall, a pill, `left/right: max(16px, safe area)`,
-  `bottom: max(8px, safe-area-inset-bottom − 10px)` (24 px on an iPhone 17, so its top is at 788 of 874). Five tabs:
-  **Home, Review, Library, Money, More** (the owner's answer, 2026-12-16). Each tab is an icon 24 and its word under it
-  (mono, `--fs-tab`, on the `--fs-xs` floor; 600 when chosen); every tab is at least 48 × 48. The chosen tab has
-  `aria-current="page"`, the Glide lens (52 × 54, the lighter glass) and the 6 px accent dot on the lens's top edge.
-  The Review badge stays (`--vermilion-deep`, a mono count). Below 360 px the sides are 8 px and the Ask circle 56.
-* **N2. More.** A button (`aria-haspopup="dialog"`) that opens a bottom sheet titled More: a 3-column grid of
-  IconTile 44 with a word under each, rows 88 tall: **Jobs** (with "N working" while jobs run), **Settings**, then
-  **Get the app** while the app is not installed. A real dialog: focus goes in, Tab stays inside, Escape, a tap on
-  the scrim or a choice closes it, and focus goes back to More. More is the lit tab while Jobs, Settings or Get the
-  app is open.
-* **N3. Ask's circle** (phones). The launcher is a 62 px glass circle at the bar's right end, 8 px after it, on the
-  same bottom line, with the AskMark and the word "Ask" (mono). The update bar and a page dock sit above both; the
-  circle no longer moves up for them. Its fade over a small control (dodge.ts, §19.8) is unchanged. Tablets and
-  computers keep the Ask pill where it was.
-* **N4. Rail** (768 to 1023 wide, or a window 560 or less tall). The menu starts folded (80 wide) until the owner
-  folds or opens it himself (`prefs.sidebarChosen`; a fold saved before this section counts as his choice); from then
-  on his choice holds at every size. Folded, every item keeps its word under its IconTile 28 (mono `--fs-tab`); the
-  row stays 48 tall (the dock is placed against it). "Get the app" reads "Get app" on the rail. The accent dot sits at
-  the tile's top right.
-* **N5. Sidebar** (1024 and up, 561 and more tall). 252 wide. Order: **Home, Review, Library, Jobs, Money, Settings**.
-  Each row is an IconTile 28 and its word; the chosen row has the Glide lens and the 6 px accent dot left of its tile,
-  replacing the vermilion bar. Counts are mono. The foot is as before: the dock, Get the app, "N jobs working".
-* **N6. The setup chip.** The "Set up posting" pill keeps its words and its count at every width (a dot or a number
-  alone does not say what it is; `setup-todo.spec.ts` "at 320 px the pill still says what it is"). Its ring becomes
-  the StepDots (one per platform, the next one lit), shown where there is room (768 and up); the count is mono, bone
-  on the row step, no longer vermilion, so the screen's one accent thing is its main button (ADR-164).
-* **N7. Page room.** On a phone the page keeps its old bottom room (the bar sits lower now, so there is more air), and
-  `scroll-padding-bottom` is the bar, its float and 24 px, so a focused field never sits under the bar.
-* **N8. Not yet** (each needs `app/WorkspaceDock.tsx`, which this section may not touch): a phone on its side wider
-  than 767 px (an iPhone 17 at 874 × 402) is `data-nav="tabbar"` but still shows the rail or sidebar, because the dock
-  places the switch by width alone; the rail opening as a sheet with a scrim on a tablet; 44 px sidebar rows.
+- Accepted hosts (after `www.`), the same in the web (`web/src/lib/links.ts`), the API (`jobs._HOSTS`) and the agent
+  (`sources._HOSTS`): `x.com`, `twitter.com` (and `mobile.`) as source platform **`x`**; `instagram.com` as
+  **`instagram`**; `tiktok.com`, `m.`, `vm.` and `vt.tiktok.com` as **`tiktok`**. These are new values of
+  `source.platform`; the posting platforms and accounts are untouched.
+- Home's check accepts one post: `x.com/<name>/status/<id>`, `instagram.com/reel|p|tv/<id>` (also
+  `instagram.com/<name>/reel/<id>`), `tiktok.com/@<name>/video/<id>`, `tiktok.com/t/<code>` and the `vm.`/`vt.` short
+  links. A profile link gets one plain line naming what to copy instead. Another site gets "Clip Factory works with
+  YouTube, Twitch, Kick, TikTok, Instagram and X links." The API's refusal is "Paste a YouTube, Twitch, Kick, TikTok,
+  Instagram or X link."
+- The agent reads them with yt-dlp's own extractors, like any link: no cookies, no proxy and no owner's Mac (those
+  stay YouTube's, §29 and §35). When the site keeps the video behind a sign-in (a login wall, a rate limit, a blocked
+  cloud address), the job fails with "Instagram only shows this video to people who are signed in. Save it to your
+  device, then tap Use a video file." (the site's own name). An X post without a video says "That X post has no
+  video in it. Paste the link of a post with a video."
+- Chat replay, the "watch at this moment" link (`sourceUrlAt`) and creator keys (§16.12) stay YouTube, Twitch and
+  Kick only: clips from the new sites are learned from owner-wide.
+- **Not built yet:** audio-only podcasts. A clip needs a picture, so an Apple Podcasts or Spotify link would first
+  need a still or waveform background. Video podcasts on YouTube, X, Instagram or TikTok already work.
+- Home's link box keeps its name ("YouTube, Twitch or Kick link") for now: it is the box's accessible name that many
+  browser tests use, and renaming it belongs with the copy pass.

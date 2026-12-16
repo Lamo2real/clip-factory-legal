@@ -25,7 +25,11 @@ const finish = (page: Page, list: readonly Platform[]) =>
     for (const p of ps) s.finish(p);
   }, list);
 
-const row = (page: Page, p: Platform) => page.locator(`.setup-todo--rail .todo-row[data-platform='${p}'], .setup-todo-panel .todo-row[data-platform='${p}']`);
+// On Home the list is the slate card, every place in its fold (§100.4); elsewhere the open column or the panel.
+const row = (page: Page, p: Platform) =>
+  page.locator(`.setup-todo--rail .todo-row[data-platform='${p}'], .setup-todo-panel .todo-row[data-platform='${p}'], .setup-todo--slate .todo-row[data-platform='${p}']`);
+/** Every row of the list on screen: the open column's, or Home's slate card's fold. */
+const rows = (page: Page) => page.locator(".setup-todo--rail .todo-row, .setup-todo--slate .todo-row");
 
 /** Skip a platform from the list: Skip, then the glass confirm's Skip {Platform}. */
 async function skip(page: Page, p: Platform) {
@@ -58,6 +62,9 @@ async function coveredControls(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const todo = document.querySelector<HTMLElement>(".setup-todo");
     if (!todo || Number(getComputedStyle(todo).opacity) === 0) return [];
+    // Home's slate card is a card in the page's own flow (§100.4): it scrolls with the page, so it covers nothing the
+    // page has not placed (Ask's launcher floats over any page's content and dodges by its own rules, §19.8).
+    if (todo.dataset.mode === "slate") return [];
     const bar = document.querySelector<HTMLElement>(".setup-todo-bar");
     if (bar?.classList.contains("is-scrolled")) return [];
     // At the top of the page the strip's bar is clear and takes no taps (from 940 px the page's first row shares it
@@ -156,8 +163,9 @@ test.describe("the floating setup list at 1440 px", () => {
     for (const path of MAIN) {
       await page.goto(path);
       await settle(page);
-      await expect(page.locator(".setup-todo--rail"), path).toBeVisible();
-      await expect(page.locator(".setup-todo--rail .todo-row"), path).toHaveCount(5);
+      // Home holds it as its slate card (§100.4); every other main page as the open column.
+      await expect(page.locator(path === "/" ? ".setup-todo--slate" : ".setup-todo--rail"), path).toBeVisible();
+      await expect(rows(page), path).toHaveCount(5);
     }
     for (const path of ["/settings/posting/setup", "/settings/posting/setup/tiktok"]) {
       await page.goto(path);
@@ -196,10 +204,48 @@ test.describe("the floating setup list at 1440 px", () => {
     }
   });
 
+  test("Home: one slate card with the dots, the step number, the next place and one Set up; the fold holds every place", async ({ page }) => {
+    // §100.4: the list folds into one slate card on Home (the owner's Set up and Skip, the confirm and the celebration
+    // stay; every place is in the fold).
+    await page.goto("/");
+    await settle(page);
+    await finish(page, ["youtube", "tiktok"]);
+    const card = page.locator(".setup-todo--slate");
+    await expect(card).toHaveAttribute("data-mode", "slate");
+    await expect(card.getByRole("heading", { name: "Set up posting" })).toBeVisible();
+    await expect(card.getByRole("img", { name: "Step 3 of 5: Set up Instagram" })).toBeVisible();
+    await expect(card.locator(".setup-slate__num")).toHaveText("03/05");
+    await expect(card.locator(".setup-slate__name")).toHaveText("Set up Instagram");
+    // One Set up and its Skip at rest; Set up is glass (Make clips is Home's one vermilion button).
+    const go = card.locator(".setup-slate__actions").getByRole("link", { name: "Set up Instagram", exact: true });
+    await expect(go).toHaveClass(/btn--glass/);
+    await expect(card.locator(".setup-slate__actions").getByRole("button", { name: "Skip Instagram", exact: true })).toBeVisible();
+    await expect(card.locator(".setup-slate__actions .btn")).toHaveCount(2);
+    // Every place in the fold, folded at rest.
+    await expect(card.locator(".todo-row")).toHaveCount(5);
+    await expect(card.locator(".todo-row").first()).toBeHidden();
+    await openTodo(page);
+    await expect(card.locator(".todo-row").first()).toBeVisible();
+    // No column and no pill on Home: the page keeps all its room.
+    await expect(page.locator(".setup-todo--rail, .setup-todo__pill")).toHaveCount(0);
+    // Its Skip asks first, as everywhere; Keep it changes nothing.
+    await card.locator(".setup-slate__actions").getByRole("button", { name: "Skip Instagram", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Skip Instagram?" });
+    await expect(sheet.getByRole("button", { name: "Keep it" })).toBeFocused();
+    await sheet.getByRole("button", { name: "Keep it" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(card.locator(".setup-slate__name")).toHaveText("Set up Instagram");
+    // Set up opens that place's page.
+    await go.click();
+    await expect(page).toHaveURL(/\/settings\/posting\/setup\/instagram$/);
+  });
+
   test("Skip asks first; only a confirmed skip counts; it lasts after a reload; un-skip brings it back", async ({ page }) => {
     // Rule S (24 Nov): the confirmed skip takes the row off the list; Un-skip is in Settings › Set up posting.
     await page.goto("/");
     await settle(page);
+    // Home's slate card: TikTok is in its fold (§100.4).
+    await openTodo(page);
     const tiktok = row(page, "tiktok");
     await tiktok.getByRole("button", { name: "Skip TikTok" }).click();
     const sheet = page.getByRole("dialog", { name: "Skip TikTok?" });
@@ -229,7 +275,7 @@ test.describe("the floating setup list at 1440 px", () => {
     await skip(page, "tiktok");
     // Off the list and out of its count at once: the list has no Un-skip (only Settings keeps a skipped platform).
     await expect(tiktok).toHaveCount(0);
-    await expect(page.locator(".setup-todo--rail .todo-row")).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(4);
     await expect(page.locator(".setup-todo")).toContainText("0/4");
     await expect(page.locator(".setup-todo").getByRole("button", { name: "Un-skip TikTok" })).toHaveCount(0);
     await expect(page.locator(".setup-todo")).not.toContainText("TikTok");
@@ -262,6 +308,8 @@ test.describe("the floating setup list at 1440 px", () => {
     });
     await expect(row(page, "x")).toHaveAttribute("data-state", "needs_you");
     await expect(row(page, "x")).toContainText("Needs you: one more step");
+    // Home's slate card: X is in its fold (§100.4).
+    await openTodo(page);
     await row(page, "x").getByRole("button", { name: "Skip X" }).click();
     const sheet = page.getByRole("dialog", { name: "Skip X?" });
     // X is connected, so the question does not promise that nothing posts there.
@@ -286,10 +334,10 @@ test.describe("the floating setup list at 1440 px", () => {
     await expect(page.locator(".setup-todo")).toHaveCount(0);
     // …so when it needs the owner again, the list comes back with it.
     await page.evaluate(() => (window as MockWindow).__cfMock!.setup.setCreditsEmpty(true));
-    await expect(page.locator(".setup-todo--rail")).toBeVisible();
+    await expect(page.locator(".setup-todo--slate")).toBeVisible();
     await expect(row(page, "x")).toHaveAttribute("data-state", "needs_you");
     // The four still skipped stay off the list and out of the count: X is the only row, and it needs the owner.
-    await expect(page.locator(".setup-todo--rail .todo-row")).toHaveCount(1);
+    await expect(rows(page)).toHaveCount(1);
     await expect(page.locator(".setup-todo")).toContainText("0/1");
   });
 
@@ -333,7 +381,7 @@ test.describe("the floating setup list at 1440 px", () => {
     await expect(row(page, "youtube")).toHaveAttribute("data-state", "needs_you");
     await expect(row(page, "youtube")).toContainText("Needs you: connect again");
     // Facebook and X stay skipped: three rows, two of them ready.
-    await expect(page.locator(".setup-todo--rail .todo-row")).toHaveCount(3);
+    await expect(rows(page)).toHaveCount(3);
     await expect(page.locator(".setup-todo")).toContainText("2/3");
   });
 
@@ -368,11 +416,12 @@ test.describe("the floating setup list at 1440 px", () => {
     await page.locator(".sidebar").getByRole("link", { name: "Jobs", exact: true }).click();
     await expect(page).toHaveURL(/\/jobs$/);
     await expect.poll(asked).toBeGreaterThan(before);
-    await expect(page.locator(".setup-todo--rail .todo-row")).toHaveCount(5);
+    await expect(rows(page)).toHaveCount(5);
   });
 
   test("folds to a pill and unfolds; the choice stays on this device", async ({ page }) => {
-    await page.goto("/");
+    // Home holds the list as its slate card (§100.4), which has no fold to a pill: the column is on every other page.
+    await page.goto("/library");
     await settle(page);
     await page.getByRole("button", { name: "Make the setup list small" }).click();
     await expect(page.locator(".setup-todo__pill")).toContainText("Set up posting");
@@ -500,9 +549,10 @@ test.describe("the floating setup list at 1440 px", () => {
         }
         return starts;
       });
-    // What the page gets at 1100 px, where Home's two columns begin (the pill takes no width).
+    // What the page gets at 1100 px (the pill takes no width). Library: Home holds the list as its own slate card at
+    // every width (§100.4), so Home's room is checked on its own below.
     await page.setViewportSize({ width: 1100, height: 900 });
-    await page.goto("/");
+    await page.goto("/library");
     await settle(page);
     await expect(page.locator(".setup-todo")).toHaveAttribute("data-mode", "pill");
     const least = await room();
@@ -514,11 +564,22 @@ test.describe("the floating setup list at 1440 px", () => {
       [1920, "rail"],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/");
+      await page.goto("/library");
       await settle(page);
       await expect(page.locator(".setup-todo"), `${width}`).toHaveAttribute("data-mode", mode);
       expect(await room(), `room for the page at ${width}`).toBeGreaterThanOrEqual(least);
-      // Home's headline keeps its full stop with the last word (a squeezed column left it alone on a line).
+      const over = await findOverflow(page);
+      expect(over.page, `${width}`).toBeLessThanOrEqual(over.viewport);
+      expect(over.items, `${width}`).toEqual([]);
+    }
+    // Home: the slate card in the page at every width, so the page keeps all of its room (none goes to a column).
+    for (const width of [1100, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await settle(page);
+      await expect(page.locator(".setup-todo"), `${width}`).toHaveAttribute("data-mode", "slate");
+      expect(await room(), `Home's room at ${width}`).toBeGreaterThanOrEqual(least);
+      // The headline has no full stop (§100.4), and no line of it starts with a lone mark.
       expect(await lineStarts(), `headline at ${width}`).not.toContain(".");
       const over = await findOverflow(page);
       expect(over.page, `${width}`).toBeLessThanOrEqual(over.viewport);
@@ -661,7 +722,8 @@ test.describe("the floating setup list on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test("a pill at the top opens the list; it covers neither the header nor the tab bar; Tab stays in the list", async ({ page }) => {
-    await page.goto("/");
+    // Home holds the list as its slate card (§100.4): the pill is on every other page.
+    await page.goto("/library");
     await settle(page);
     const pill = page.locator(".setup-todo__pill");
     await expect(pill).toContainText("Set up posting");
@@ -730,7 +792,7 @@ test.describe("the floating setup list on a phone", () => {
     expect(await page.evaluate(() => document.querySelectorAll("[inert]").length)).toBe(0);
     // Back on the page it was opened on, it stays closed until the pill is tapped again.
     await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/library$/);
     await settle(page);
     await expect(pill).toBeVisible();
     await expect(pill).toHaveAttribute("aria-expanded", "false");
@@ -752,7 +814,8 @@ test.describe("the floating setup list on a phone", () => {
   });
 
   test("the pill stays on screen all the way down every page, on its own: no glass band across the top of a phone", async ({ page }) => {
-    for (const path of ["/", "/jobs", "/review", "/library", "/settings"]) {
+    // Home holds the list as its slate card in the page (§100.4), so it has no pill.
+    for (const path of ["/jobs", "/review", "/library", "/settings"]) {
       await page.goto(path);
       await settle(page);
       for (const y of [0, 200, 400, 600, 800, 1200, 1800, 2400, 99_999]) {
@@ -808,7 +871,8 @@ test.describe("the floating setup list on a phone", () => {
 
   test("the last skip from the panel keeps the keyboard on the page", async ({ page }) => {
     await skippedBefore(page, ["youtube", "tiktok", "instagram", "facebook"]);
-    await page.goto("/");
+    // The pill's panel: on any page but Home, which holds the slate card (§100.4).
+    await page.goto("/library");
     await settle(page);
     await page.locator(".setup-todo__pill").focus();
     await page.keyboard.press("Enter");
@@ -830,7 +894,8 @@ test.describe("the floating setup list on a phone", () => {
 
 test("at 320 px the pill still says what it is", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/");
+  // The pill is on every page but Home, which holds the slate card (§100.4).
+  await page.goto("/library");
   await settle(page);
   const pill = page.locator(".setup-todo__pill");
   await expect(pill.locator(".setup-todo__pill-word")).toBeVisible();

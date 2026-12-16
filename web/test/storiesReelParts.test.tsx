@@ -1,4 +1,4 @@
-// Clips Funded's reel parts (docs/CONTRACTS.md §99, styles/GLASS-CONTRACT.md "The reel parts"): each part's roles and
+// Clips Funded's reel parts (docs/CONTRACTS.md §101, styles/GLASS-CONTRACT.md "The reel parts"): each part's roles and
 // labels, calm motion showing the end state at once, the count's 750 ms ease and its once-a-session first count, the
 // build-in's cap and its stillness on a render with the same items, the pick's keys, and the measured contrast of the
 // new colours on Clips Funded's one grey glass. The twins of Clip Factory's reel parts: nothing imported from them.
