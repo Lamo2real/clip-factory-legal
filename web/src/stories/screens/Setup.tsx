@@ -44,9 +44,12 @@ import {
   StLoading,
   StMascot,
   StPick,
+  StTech,
   useOnboarding,
   type StIconName,
 } from "../ui.tsx";
+import { storiesHref } from "../routes.ts";
+import { notReadyLine } from "../settings/VideoSection.tsx";
 import { isSkippedPlatform, leftOf, useSkip } from "../skips.ts";
 import { DisconnectedNote, isPlatform, PlatformCard, useSocial } from "./Connections.tsx";
 import { staggerStyle } from "../../lib/drawIn.tsx";
@@ -478,12 +481,19 @@ function VideoStep({ ws, onSaved, busy, setBusy, done = false, onChanged }: { ws
       />
       {/* An older Nova Reel pick: the ended note below says it all (it never gets ready again, §45.37 G7). */}
       {value === "luma-ray" && luma?.state !== "on" ? (
-        <p className="st-note st-note--sun" role="note">
+        <div className="st-note st-note--sun" role="note">
           <StIcon name="alert" size={18} />
-          {luma?.line && /\bis not ready yet\b/.test(luma.line) ? `${luma.line} ` : "Luma AI Ray2 is not ready yet. "}
-          Until then, new videos, remakes and changes stop. Nothing switches by itself. Pick Built-in animation above to keep making videos. To make it
-          ready, tap Try it in Settings › Video: it makes one 5-second test shot. Its posts get the platforms' AI labels.
-        </p>
+          <div className="st-note__body">
+            <p>{luma ? notReadyLine(luma) : "Luma AI Ray2 is not ready yet."} Until then, new videos, remakes and changes stop. Nothing switches by itself.</p>
+            <div className="st-setup__row">
+              <StButton onClick={() => setPick("builtin-2d")}>Use Built-in animation</StButton>
+              <StLinkButton href={storiesHref({ name: "settings", section: "video" })} className="st-btn--quiet">
+                Set up Luma
+              </StLinkButton>
+            </div>
+            <StTech label="How to make it ready">Tap Try it in Settings › Video: it makes one 5-second test shot. Its posts get the platforms' AI labels.</StTech>
+          </div>
+        </div>
       ) : null}
       {ended ? (
         <div role="status">

@@ -145,6 +145,15 @@
   flex: none;
   margin-top: var(--s8);
 }
+/* A note with a way out under its line (the setup's Luma note): the line, its buttons, then its fold. */
+.st-note__body {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+.st-note__body > p {
+  margin: 0;
+}
 .st-note--coral {
   color: var(--st-coral-ink);
   background: var(--st-tint-card);

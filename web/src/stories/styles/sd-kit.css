@@ -238,7 +238,7 @@
 .st-s-big {
   min-height: var(--h6);
   padding: 0 var(--s12);
-  font-size: 1.125rem;
+  font-size: var(--st-fs-lead);
 }
 
 .st-s-quiet {
@@ -629,7 +629,7 @@
   padding: 0;
   color: var(--st-text-amber);
   font-family: var(--st-font-display);
-  font-size: 1.0625rem;
+  font-size: var(--st-fs-body);
   font-weight: 400;
   line-height: 1.2;
 }
@@ -1275,7 +1275,6 @@
   inset: 0 6px 22px;
   border-radius: var(--r4);
   background: radial-gradient(circle at 40% 35%, var(--st-paint-cream), var(--st-action) 70%);
-  box-shadow: 0 0 40px rgb(var(--st-amber-rgb) / 0.6);
 }
 
 .st-s-empty__bulb::after {
@@ -1297,5 +1296,4 @@
     radial-gradient(circle, var(--st-base) 4px, transparent 5px) 0 4px / 16px 14px repeat-x,
     radial-gradient(circle, var(--st-base) 4px, transparent 5px) 0 calc(100% - 4px) / 16px 14px repeat-x,
     linear-gradient(160deg, var(--st-action-top), var(--st-accent));
-  box-shadow: 0 0 34px rgb(var(--st-accent-rgb) / 0.45);
 }

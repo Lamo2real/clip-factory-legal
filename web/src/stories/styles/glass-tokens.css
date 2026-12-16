@@ -356,6 +356,9 @@
   --st-glow-behind: var(--st-glow-2); /* a card's (5a: --st-glow-1 .. -5 by level) */
   --st-glow-action: 0 14px 30px -14px rgb(var(--st-action-rgb) / 0.6);
   --st-glow-action-hover: 0 18px 38px -14px rgb(var(--st-action-rgb) / 0.8);
+  /* A sheet's scrim: neutral, as Clip Factory's sheet scrim (§63 G14: no brown). */
+  --st-scrim: rgb(32 32 32 / 0.55);
+  --st-glow-coral: 0 14px 30px -14px rgb(var(--st-coral-rgb) / 0.6);
   --st-glow-accent: 0 0 14px -2px rgb(var(--st-accent-rgb) / 0.7); /* a toggle on, the knob's ring */
   --st-depth-1: 0 2px 4px -1px rgb(var(--st-shadow-rgb) / 0.35), 0 12px 28px -14px rgb(var(--st-shadow-rgb) / 0.7);
   --st-depth-2: 0 3px 6px -2px rgb(var(--st-shadow-rgb) / 0.4), 0 24px 48px -20px rgb(var(--st-shadow-rgb) / 0.75);
@@ -470,6 +473,7 @@
   --st-fs-h1: clamp(2rem, 1.5rem + 1.5vw, 3.5rem); /* 32 → 56 px */
   --st-fs-h2: clamp(1.5rem, 1.3rem + 0.7vw, 2.25rem); /* 24 → 36 px */
   --st-fs-h3: clamp(1.25rem, 1.15rem + 0.35vw, 1.625rem); /* 20 → 26 px */
+  --st-fs-lead: 1.125rem; /* 18 px: a row's or a small card's title, a big button */
   --st-fs-body: 1.0625rem; /* 17 px */
   --st-fs-small: 0.9375rem; /* 15 px: second lines */
   --st-fs-chip: 0.875rem; /* 14 px: chips, counts, tab labels */

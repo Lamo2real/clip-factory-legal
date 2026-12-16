@@ -26,7 +26,7 @@ import { storiesReduceMotion } from "../prefs.ts";
 import { usePoll } from "../../lib/hooks.ts";
 import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
-import { starBurst, StMascot } from "../ui.tsx";
+import { starBurst, StIcon, StMascot } from "../ui.tsx";
 import {
   isCar,
   STEP_LABEL,
@@ -74,6 +74,7 @@ import { currentStep, nowLine, stepAt, StepTrack, stepsOf } from "../studio/Step
 import { StepDots, two } from "../glass/reel/index.ts";
 import { ago, CATEGORY_LABEL, DRAFT_WORDS, helpersLine, isConflict, NO_GUIDANCE, notMadeYet, say, seconds, STATUS_TONE, statusLabel, STORAGE_WORDS } from "../studio/words.ts";
 import { KIND_OPTIONS } from "./Ideas.tsx";
+import { statusOf } from "../chat/references/refStatus.ts";
 import type { StoriesScreenProps } from "./types.ts";
 
 export function ProductionScreen({ ws, page }: StoriesScreenProps) {
@@ -1155,16 +1156,16 @@ function RefPicker({
                 }}
               >
                 <span className="st-s-reftile__tick" aria-hidden="true">
-                  {on ? "✓" : "+"}
+                  {on ? <StIcon name="check" size={14} /> : <StIcon name="plus" size={14} />}
                 </span>
                 <span className="st-s-reftile__text">
                   <span className="st-s-reftile__title">{r.title}</span>
-                  <span className="st-s-reftile__meta">{ready ? (r.durationSec ? seconds(r.durationSec) : "Studied") : r.status === "analyzing" ? "Being studied now" : r.status === "fetching" ? "On its way" : r.status === "fetch_failed" ? "Didn't arrive" : "Not studied yet"}</span>
+                  <span className="st-s-reftile__meta">{ready && r.durationSec ? seconds(r.durationSec) : statusOf(r.status).text}</span>
                 </span>
               </button>
               {!ready && r.status !== "analyzing" ? (
                 <A href={storiesHref({ name: "reference", refId: r.refId })} className="st-btn st-s-small">
-                  Study it
+                  Analyze it
                 </A>
               ) : null}
             </li>

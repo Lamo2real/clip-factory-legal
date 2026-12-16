@@ -48,6 +48,7 @@ import { MAC_TIKTOK_OPTIONS, macSetUp } from "./macRow.ts";
 import * as MW from "./macWords.ts";
 import { MAC_CARD_HREF, PostRow, SocialAccountsLink, waitingLine, type PostMacProps } from "./PostsPanel.tsx";
 import { accountOf, accountProblem, accountShown, ago, PLATFORM_LABEL, say, thisAccount } from "./words.ts";
+import { StIcon } from "../ui.tsx";
 
 type YouTubeOptions = { privacy: "public" | "unlisted" | "private"; category: string; notifySubscribers: boolean };
 
@@ -471,7 +472,7 @@ export function PublishSheet({
                         {a.handle ? <span className="st-s-place__handle">{a.handle}</span> : null}
                       </span>
                       <span className="st-s-place__tick" aria-hidden="true">
-                        {on ? "✓" : "+"}
+                        {on ? <StIcon name="check" size={14} /> : <StIcon name="plus" size={14} />}
                       </span>
                     </button>
                     {on ? (
@@ -518,7 +519,14 @@ export function PublishSheet({
             <div className="st-s-presets">
               {/* Upload is the one main button: this one is plain. */}
               <button type="button" className="st-btn" onClick={useMine}>
-                {mine ? "✓ Using my settings" : "Use my settings"}
+                {mine ? (
+                  <>
+                    <StIcon name="check" size={18} />
+                    Using my settings
+                  </>
+                ) : (
+                  "Use my settings"
+                )}
               </button>
               <button type="button" className="st-btn" aria-expanded={more} aria-controls={`${id}-more`} onClick={() => setMore((m) => !m)}>
                 {more ? "Fewer details" : "More details"}

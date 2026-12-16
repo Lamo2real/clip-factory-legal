@@ -327,6 +327,8 @@
   font-family: var(--st-font-caps);
   font-size: var(--st-fs-caps);
   font-weight: 500;
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 0, "WONK" 0;
   letter-spacing: var(--st-track-caps);
   line-height: 1.3;
   text-transform: uppercase;
@@ -572,6 +574,8 @@
   font-family: var(--st-font-caps);
   font-size: var(--st-fs-caps);
   font-weight: 500;
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 0, "WONK" 0;
   letter-spacing: var(--st-track-caps);
   line-height: 1.3;
   text-transform: uppercase;

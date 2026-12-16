@@ -381,7 +381,16 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
                 <h3 className="st-s-draft__title">{d.input.title}</h3>
                 <p className="st-s-draft__line">{d.input.logline}</p>
                 <button type="button" className={`st-btn${d.saved ? "" : " st-btn--main"}`} aria-disabled={d.saved || d.saving || undefined} onClick={() => void saveDraft(k)}>
-                  {d.saved ? "✓ Saved" : d.saving ? "Saving…" : "Save"}
+                  {d.saved ? (
+                    <>
+                      <StIcon name="check" size={16} />
+                      Saved
+                    </>
+                  ) : d.saving ? (
+                    "Saving…"
+                  ) : (
+                    "Save"
+                  )}
                 </button>
               </li>
             ))}

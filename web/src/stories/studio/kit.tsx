@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { createPortal } from "react-dom";
 import { Glide } from "../../components/Glide.tsx";
 import { trapTab } from "../../components/Sheet.tsx";
-import { centerOf, starBurst } from "../ui.tsx";
+import { centerOf, starBurst, StIcon } from "../ui.tsx";
 import { storiesSound } from "../prefs.ts";
 import { Stepper } from "../glass/index.ts";
 import type { HearState } from "./samples.ts";
@@ -439,7 +439,7 @@ export function Chip({
       }}
     >
       <span className="st-s-chipbtn__tick" aria-hidden="true">
-        {on ? "✓" : "+"}
+        {on ? <StIcon name="check" size={14} /> : <StIcon name="plus" size={14} />}
       </span>
       {children}
     </button>
