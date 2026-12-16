@@ -130,6 +130,7 @@ export function App() {
   const navClass = useNavClass();
   useLayoutEffect(() => {
     document.documentElement.dataset.nav = navClass;
+    window.dispatchEvent(new Event("cf:nav"));
   }, [navClass]);
 
   const start = useCallback(async () => {

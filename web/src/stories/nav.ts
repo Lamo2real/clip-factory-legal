@@ -12,6 +12,9 @@ export type StNav = "tabbar" | "rail" | "sidebar";
 /** A finger, not a mouse (lib/navClass.ts). */
 const COARSE = "(pointer: coarse)";
 
+/** The shell dispatches this on window right after it writes <html data-nav> (app/App.tsx). */
+const NAV_EVENT = "cf:nav";
+
 function isNav(v: string | undefined): v is StNav {
   return v === "tabbar" || v === "rail" || v === "sidebar";
 }
@@ -28,13 +31,13 @@ export function stNav(): StNav {
 
 function subscribe(fn: () => void): () => void {
   if (typeof document === "undefined") return () => {};
-  const mo = typeof MutationObserver === "function" ? new MutationObserver(fn) : null;
-  mo?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-nav"] });
+  // The shell announces each choice it writes (app/App.tsx), so Clips Funded never watches <html> itself.
+  window.addEventListener(NAV_EVENT, fn);
   const mq = typeof matchMedia === "function" ? matchMedia(COARSE) : null;
   mq?.addEventListener?.("change", fn);
   window.addEventListener("resize", fn);
   return () => {
-    mo?.disconnect();
+    window.removeEventListener(NAV_EVENT, fn);
     mq?.removeEventListener?.("change", fn);
     window.removeEventListener("resize", fn);
   };
