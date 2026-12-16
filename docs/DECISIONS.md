@@ -3735,3 +3735,13 @@ likes, comments and shares; views are their own two choices.
   Scan is never used.
 - **Consequences.** `cf-prod-learn` can now read platform secrets and put token secrets (in-place role change). About
   12 token refreshes a year per platform while idle. Clips Funded's tokens are not covered yet.
+
+## ADR-154 Font sizes are tokens, checked by a unit test
+
+- **Context.** The design audit found about 80 hand-written font sizes, off-scale weights and a hand-written amber in
+  six stylesheets, so the type scale drifted one screen at a time.
+- **Decision.** Snap them to the `--fs-*` scale, name the few real exceptions as tokens in `tokens.css`, and guard it
+  with a vitest test (`web/test/typeTokens.test.ts`) that reads the CSS, like the other style guards (§89).
+- **Why not stylelint.** The repo has no stylelint. A new tool, its config and its CI step cost more than one test
+  that runs in the existing `web-checks` job, and the other style rules (cursor, radii, floors) are already tests.
+- **Consequences.** The guard covers the six files this pass cleaned. Other stylesheets join it as they are cleaned.

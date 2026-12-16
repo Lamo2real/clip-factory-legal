@@ -28,7 +28,7 @@ tokens below keep their names and values. Only transform, opacity and colour mov
 
 | Token | Value | Use |
 |---|---|---|
-| `--ease-settle` | `cubic-bezier(0.16, 1, 0.3, 1)` | arrivals, fades, exits, hover and colour |
+| `--ease-settle` | `var(--ease-out)` | arrivals, fades, exits, hover and colour |
 | `--ease-pop` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | only a press release, the done tick, a badge pop and celebrations |
 | `--t-tap` | `140ms` | a press, a toggle, a colour step, a label fade |
 | `--t-quick` | `200ms` | an exit, a tooltip, a toast leaving, words cross-fading |
@@ -137,7 +137,7 @@ this is the designer's summary.
 | Token | Value | Use |
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | every "go": fly, drop, slide, spin |
-| `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | every "pop" with overshoot: plus, tick, star, heart, return |
+| `--ease-spring` | `var(--ease-pop)` | every "pop" with overshoot: plus, tick, star, heart, return |
 | `--act-press` | 180 ms | toggle bump, blink, the stepper number |
 | `--act-short` | 360 ms | add, clear, paste, copy, next / prev |
 | `--act-mid` | 480 ms | keep, save, upload, download, delete, connect, play, the success ring |
