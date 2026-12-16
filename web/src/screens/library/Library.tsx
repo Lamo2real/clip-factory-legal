@@ -410,7 +410,7 @@ export function libraryEmptyCopy(
   inReview = 0,
 ): { title: string; body: string; action: "review" | "make" | "all" | null } {
   if (!anyKept) {
-    // §98.5 L3: nothing uploaded yet. Clips waiting in Review: the next step is Review. None: Make clips on Home.
+    // §100.5 L3: nothing uploaded yet. Clips waiting in Review: the next step is Review. None: Make clips on Home.
     return inReview > 0
       ? { title: "No clips yet", body: `${plural(inReview, "clip")} ${inReview === 1 ? "waits" : "wait"} in Review. Tap Upload on the ones you like.`, action: "review" }
       : { title: "No clips yet", body: "Paste a video link on Home to make some.", action: "make" };
@@ -436,7 +436,7 @@ function LibraryEmpty({ filter, anyKept, onShowAll }: { filter: Filter; anyKept:
         Show all
       </Button>
     ) : undefined;
-  // Nothing kept at all: the iso slab (video, moments, clips) at rest, one line and one button (§98.5 L3).
+  // Nothing kept at all: the iso slab (video, moments, clips) at rest, one line and one button (§100.5 L3).
   if (!anyKept)
     return (
       <div className="empty glass lib-empty">
@@ -594,7 +594,7 @@ function LibraryCard({
               </>
             ) : null}
           </span>
-          {/* §98.5 L1: the clip's length as a mono tag, beside its state. */}
+          {/* §100.5 L1: the clip's length as a mono tag, beside its state. */}
           <span className="lib-card__tags">
             <Tag>
               <span className="sr-only">Length </span>

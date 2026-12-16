@@ -147,7 +147,7 @@ export function Home() {
   return (
     <div className="home">
       <GetAppBanner />
-      {/* The lead pane (§98.4). Phones, in this order: the title and the form (Make clips, the one accent), the setup
+      {/* The lead pane (§100.4). Phones, in this order: the title and the form (Make clips, the one accent), the setup
           slate, the next clip, Working now. Wider: the form beside the next clip, then Working now beside the slate. */}
       <section className={`hero glass glass--green glass--refract${bare ? " hero--bare" : ""}`} aria-labelledby="hero-title">
         <div className="hero__main">
@@ -245,7 +245,7 @@ function useFinishing(jobs: Job[] | null): ReadonlySet<string> {
 }
 
 /**
- * Where a job is in its pipeline, for the slate's row (§98.4): one dot per step it has, the running step lit. Waiting
+ * Where a job is in its pipeline, for the slate's row (§100.4): one dot per step it has, the running step lit. Waiting
  * to start is step 0 (no dot lit, "00/08"); done is past the last. Null when the job lists no steps.
  */
 export function slateOf(j: Pick<Job, "status" | "steps">): { total: number; step: number; name?: string } | null {
@@ -261,7 +261,7 @@ export function slateOf(j: Pick<Job, "status" | "steps">): { total: number; step
 
 /**
  * The jobs that come in while Working now is on screen (a live one, after the list first showed): each rises in once
- * (§98.2 BuildIn's arrival). The jobs that were there when the list first showed stay still (page changes stay still).
+ * (§100.2 BuildIn's arrival). The jobs that were there when the list first showed stay still (page changes stay still).
  */
 function useArrived(ids: string[] | null): ReadonlySet<string> {
   const seen = useRef<Set<string> | null>(null);
@@ -353,7 +353,7 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
                   <span className="working__text">
                     <span className="working__name clamp-1">{j.source.title ?? j.source.url ?? "Video"}</span>
                     {slate ? (
-                      // The slate's row form (§98.4): a dot per step of the pipeline and the step pair, "03/08".
+                      // The slate's row form (§100.4): a dot per step of the pipeline and the step pair, "03/08".
                       <span className="working__slate">
                         <StepDots total={slate.total} step={slate.step} name={slate.name} />
                         <span className="working__pair" aria-hidden="true">
@@ -456,7 +456,7 @@ function dealtIfCalm(el: HTMLSpanElement | null) {
 }
 
 /**
- * The next clip to check (§98.4), the hero's one moment: its 9:16 frame with the crop marks and where it starts in the
+ * The next clip to check (§100.4), the hero's one moment: its 9:16 frame with the crop marks and where it starts in the
  * video, its score counting up once, its length and kind, and one quiet button. On a computer the frame leads the fan
  * of the newest covers (the owner's fan, home-fan.spec.ts: they still spring open under the pointer); on smaller
  * screens it stands alone. Nothing made yet, or Home could not load: no card.

@@ -1,4 +1,4 @@
-// The fill grid (CONTRACTS §98.2): a real count only, cell by cell (clips toward a goal, money toward a goal).
+// The fill grid (CONTRACTS §100.2): a real count only, cell by cell (clips toward a goal, money toward a goal).
 // One cell per unit up to 120; above that, each cell is 1/120 of the goal. Rows of 12 (6 on a phone), 10/12 px cells,
 // a 4 px gap, radius 2, faint fills and never outlines. The newest cell (the one this event added) is vermilion.
 // It fills in reading order, 10 ms a cell, at most 600 ms, starting 200 ms after its counter, the first time it is

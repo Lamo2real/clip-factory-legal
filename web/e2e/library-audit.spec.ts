@@ -60,7 +60,7 @@ for (const size of [
   { width: 390, height: 844 },
   { width: 320, height: 640 },
 ]) {
-  // §98.5 L3 (updated on purpose): a new owner has nothing in Review either, so the one next step is Make clips on Home
+  // §100.5 L3 (updated on purpose): a new owner has nothing in Review either, so the one next step is Make clips on Home
   // (Go to Review while clips wait there, test/libraryAudit.test.ts).
   test(`a new owner's empty Library starts with its one next step, Make clips, at ${size.width}px`, async ({ page }) => {
     await page.setViewportSize(size);

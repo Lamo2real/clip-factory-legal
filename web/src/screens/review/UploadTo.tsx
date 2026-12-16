@@ -1,6 +1,6 @@
 // Review › one clip › where it goes (docs/CONTRACTS.md §33): the "Upload to" chips (only places that are set up, any
 // number on). There are no other choices here: each place uses its own saved setup. The "Set up X" hint never names a
-// skipped place. The reel look (§98.6): the chips stay pick-any, a pick flashes the accent once and nothing dims; under
+// skipped place. The reel look (§100.6): the chips stay pick-any, a pick flashes the accent once and nothing dims; under
 // them one mono caption says which account each chosen place posts to (which account is never cut, the kid-proof rule).
 import { Fragment, useEffect, useId, useState } from "react";
 import type { Platform } from "../../api/types.ts";
@@ -158,7 +158,7 @@ function CampaignLines({ campaign }: { campaign: NonNullable<Parameters<typeof U
 
 /** A chip's check draws its line (180 ms) when his tap turns it on; a chip that starts on simply shows it. */
 const CHIP_TICK_MS = 180;
-/** The pick's one accent flash (§98.2 PickOne): 140 ms in, a 400 ms hold, then it fades out on --t-move. */
+/** The pick's one accent flash (§100.2 PickOne): 140 ms in, a 400 ms hold, then it fades out on --t-move. */
 export const CHIP_FLASH_MS = 140 + 400;
 
 function UploadChip({ platform, on, onToggle }: { platform: Platform; on: boolean; onToggle: () => void }) {

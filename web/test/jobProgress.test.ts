@@ -25,7 +25,7 @@ describe("jobProgress", () => {
   });
 });
 
-// §98.5 J1: the pipeline's steps grouped into the five step dots a job's row shows. The mapping is pinned here.
+// §100.5 J1: the pipeline's steps grouped into the five step dots a job's row shows. The mapping is pinned here.
 describe("jobPhase", () => {
   const KEYS = ["resolve", "download", "transcribe", "analyze", "watch", "select", "render", "checklist", "captions", "finalize"] as const;
   const at = (done: number, last: Step["status"] = "running"): Step[] =>

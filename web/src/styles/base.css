@@ -242,7 +242,7 @@ main[tabindex="-1"]:focus-visible {
 }
 
 /* Section titles (Home's "Ready for review", Library's "What's working", a job's clips): Fraunces 600 at the card-title
-   size. The display face is for page titles and the hero only, so a scroll has one display heading (§98.7 M9). */
+   size. The display face is for page titles and the hero only, so a scroll has one display heading (§100.7 M9). */
 .display-2,
 .display-3 {
   font-family: var(--font-ui);

@@ -1,4 +1,4 @@
-// The job page's moments (CONTRACTS §98.5 J2): the beat bars come from the job's own clips only (their place in the
+// The job page's moments (CONTRACTS §100.5 J2): the beat bars come from the job's own clips only (their place in the
 // video and their score), one ring per clip that can be opened, and the hidden table lists every clip.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .util import redact_urls
+from .util import log, redact_urls
 
 _INTERESTING = re.compile(r"error|unable|denied|not |fail|forbidden|sign in|private|unavailable", re.IGNORECASE)
 
@@ -139,6 +139,19 @@ async def run(
         if buf.strip():
             err_lines.append(buf.decode("utf-8", "replace"))
 
+    reader_failed = False
+
+    def feed(line: str) -> None:
+        """A reader's fault never stops the command: it is logged once and the reader is not called again."""
+        nonlocal reader_failed
+        if reader_failed or on_out_line is None:
+            return
+        try:
+            on_out_line(line)
+        except Exception as e:
+            reader_failed = True
+            log("warn", "proc.reader_failed", cmd=args[0], error=type(e).__name__, detail=str(e)[:200])
+
     async def read_out() -> bytes:
         nonlocal last_output
         assert proc.stdout is not None
@@ -153,11 +166,9 @@ async def run(
             buf += chunk
             *done, buf = buf.split(b"\n")
             for raw in done:
-                with contextlib.suppress(Exception):  # a reader's fault never stops the command
-                    on_out_line(raw.decode("utf-8", "replace"))
-        if on_out_line is not None and buf.strip():  # a last line with no newline at its end
-            with contextlib.suppress(Exception):
-                on_out_line(buf.decode("utf-8", "replace"))
+                feed(raw.decode("utf-8", "replace"))
+        if buf.strip():  # a last line with no newline at its end
+            feed(buf.decode("utf-8", "replace"))
         return b"".join(parts)
 
     async def watch_stall() -> None:

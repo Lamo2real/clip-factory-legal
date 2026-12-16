@@ -43,9 +43,18 @@ def probe_as(seconds: float, has_audio: bool = True) -> Any:
 
 def test_the_voice_comes_from_models_json() -> None:
     got = load_voice_config(REPO / "config")
-    assert got == CFG and got.language == "en"
+    assert got is not None and got.language == "en"
+    assert (got.service, got.engine, got.voice, got.region) == ("polly", "neural", "Matthew", "eu-west-1")
     data = json.loads((REPO / "config" / "models.json").read_text("utf-8"))
-    assert data["takeVoice"] == {"service": "polly", "engine": "neural", "voice": "Matthew", "region": "eu-west-1"}
+    # every key the voice had before stays as it was; the voices per language are only added
+    assert {k: data["takeVoice"][k] for k in ("service", "engine", "voice", "region")} == {
+        "service": "polly",
+        "engine": "neural",
+        "voice": "Matthew",
+        "region": "eu-west-1",
+    }
+    # one voice per language, read whole: English stays Matthew, and every entry made it through
+    assert dict(got.voices)["en"] == "Matthew" and len(got.voices) == len(data["takeVoice"]["voices"])
     # the price is AWS's own for neural voices in that region ($16 per million characters), with where it was read
     price = data["pricing"]["voice"]
     assert price["confirmed"] is True and price["perCharacter"] == 0.000016 and "eu-west-1" in price["source"]
@@ -176,3 +185,57 @@ def test_voice_characters_add_up_across_runs_and_get_a_price_once_confirmed() ->
     quiet = Meter(Prices(priced))
     quiet.record_transcribe(60)
     assert "voice" not in (quiet.summary() or {})
+
+
+def test_each_language_gets_its_own_voice() -> None:
+    cfg = VoiceConfig(
+        "polly", "neural", "Matthew", "eu-west-1", "en", (("en", "Matthew"), ("en-gb", "Arthur"), ("sv", "Elin"))
+    )
+    assert cfg.voice_for("sv-SE") == "Elin" and cfg.voice_for("SV") == "Elin"
+    assert cfg.voice_for("en-GB") == "Arthur"  # the full code wins over its first part
+    assert cfg.voice_for("en-US") == "Matthew" and cfg.voice_for("en") == "Matthew"
+    # a language with no voice of its own is text only, and so is none at all
+    assert cfg.voice_for("de-DE") is None and cfg.voice_for("") is None and cfg.voice_for(None) is None
+    v = TakeVoice(cfg, client=StubPolly())
+    assert v.speaks("sv-SE") and v.speaks("en-AU") and not v.speaks("fi-FI")
+
+
+def test_the_real_config_has_a_voice_for_the_common_languages() -> None:
+    got = load_voice_config(REPO / "config")
+    assert got is not None
+    for language, voice_id in (("sv-SE", "Elin"), ("es-ES", "Sergio"), ("de-DE", "Daniel"), ("en-GB", "Arthur")):
+        assert got.voice_for(language) == voice_id
+    assert got.voice_for("xx-YY") is None
+
+
+def test_odd_voice_entries_are_left_out() -> None:
+    got = voice_config(
+        {
+            "takeVoice": {
+                "service": "polly",
+                "engine": "neural",
+                "voice": "Matthew",
+                "region": "eu-west-1",
+                "voices": {"sv": "Elin", "$comment": "x", "de": "", "fr": 3, "not a code": "Remi", "it": "Ad riano"},
+            }
+        }
+    )
+    assert got is not None and got.voices == (("sv", "Elin"),)
+    assert voice_config(
+        {"takeVoice": {**{"service": "polly", "engine": "n", "voice": "M", "region": "r"}, "voices": []}}
+    )
+
+
+async def test_the_clip_language_picks_the_voice_polly_is_asked_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(proc, "probe", probe_as(2.4))
+    polly = StubPolly()
+    cfg = VoiceConfig("polly", "neural", "Matthew", "eu-west-1", "en", (("sv", "Elin"),))
+    v = TakeVoice(cfg, client=polly)
+    assert await v.say(TAKE, tmp_path / "sv.mp3", language="sv-SE") is not None
+    assert await v.say(TAKE, tmp_path / "en.mp3", language="en-US") is not None
+    assert await v.say(TAKE, tmp_path / "plain.mp3") is not None  # no language given: the main voice
+    assert [c["VoiceId"] for c in polly.calls] == ["Elin", "Matthew", "Matthew"]
+    # a language no voice speaks makes no call at all
+    assert await v.say(TAKE, tmp_path / "fi.mp3", language="fi-FI") is None and len(polly.calls) == 3

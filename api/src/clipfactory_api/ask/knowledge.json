@@ -1,5 +1,5 @@
 {
- "version": "88f1ac15d115",
+ "version": "46978342ee0e",
  "parts": [
   {
    "id": "app-map",
@@ -207,7 +207,7 @@
    "id": "contracts-30",
    "title": "CONTRACTS: 30. Jobs that never stop partway (owner request, 2026-11-19)",
    "line": "30.1 The owner's words and what they mean",
-   "chars": 12534
+   "chars": 12701
   },
   {
    "id": "contracts-31",
@@ -267,7 +267,7 @@
    "id": "contracts-40",
    "title": "CONTRACTS: 40. Get paid: set up payouts, see if you can get paid, and what reached your bank (owner request, 2026-11-21)",
    "line": "The owner's words: \"Does the application",
-   "chars": 225933
+   "chars": 226015
   },
   {
    "id": "contracts-41",
@@ -357,7 +357,7 @@
    "id": "contracts-55",
    "title": "CONTRACTS: 55. Your take: every clip gets a short comment of its own (owner request, 2026-11-27)",
    "line": "Platforms show plain re-uploads to fewer people, so each clip carries the channel's own comment. BR-36, ADR-111.",
-   "chars": 3987
+   "chars": 4018
   },
   {
    "id": "contracts-56",
@@ -613,9 +613,21 @@
   },
   {
    "id": "contracts-98",
-   "title": "CONTRACTS: 98. The reel look, made the app's own (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 98. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)",
+   "line": "Owner request: \"use all other skills ... fulfill the business requirements ... and then finish the project\". This",
+   "chars": 4708
+  },
+  {
+   "id": "contracts-99",
+   "title": "CONTRACTS: 99. Clips Funded vehicles: a single design at its most real, saved the moment it ends (2026-12-15)",
+   "line": "ROADMAP Later, \"Vehicles from photos only, the rest\" and \"Realistic vehicles, the rest\". ADR-164. Kind car only;",
+   "chars": 4012
+  },
+  {
+   "id": "contracts-100",
+   "title": "CONTRACTS: 100. The reel look, made the app's own (owner request, 2026-12-16)",
    "line": "The owner (16 Dec): \"make sure to use the same UI and UX and animations as the video but make sure its tailored",
-   "chars": 29702
+   "chars": 29716
   },
   {
    "id": "adr-01",
@@ -1579,21 +1591,33 @@
   },
   {
    "id": "adr-163",
-   "title": "DECISIONS: ADR-163 One mono face, only for numbers, steps, tags and tiny captions",
-   "line": "The reel the owner asked to follow sets every label and figure in a mono face. The app's type pair is",
-   "chars": 1205
+   "title": "DECISIONS: ADR-163 The shortfall is a job field, voices are picked by language, and new sources are yt-dlp hosts",
+   "line": "BR-04 AC2 asks a job that found fewer clips than the minimum to say so plainly. P2-8 asks the take's",
+   "chars": 1590
   },
   {
    "id": "adr-164",
-   "title": "DECISIONS: ADR-164 One accent thing at rest per screen; glow only as a fixed flash",
-   "line": "The reel lights one thing at a time. The app had many vermilion marks and glows used as state.",
-   "chars": 819
+   "title": "DECISIONS: ADR-164 A finished design tells Clips Funded's own API, which settles it",
+   "line": "A vehicle from photos only saves itself on the first read that finds its design ready (§67 V4). With",
+   "chars": 1255
   },
   {
    "id": "adr-165",
-   "title": "DECISIONS: ADR-165 The nav is chosen by size and pointer",
+   "title": "DECISIONS: ADR-165 One mono face, only for numbers, steps, tags and tiny captions",
+   "line": "The reel the owner asked to follow sets every label and figure in a mono face. The app's type pair is",
+   "chars": 1206
+  },
+  {
+   "id": "adr-166",
+   "title": "DECISIONS: ADR-166 One accent thing at rest per screen; glow only as a fixed flash",
+   "line": "The reel lights one thing at a time. The app had many vermilion marks and glows used as state.",
+   "chars": 820
+  },
+  {
+   "id": "adr-167",
+   "title": "DECISIONS: ADR-167 The nav is chosen by size and pointer",
    "line": "The owner asked for a bottom navbar on the iPhone 17 and a sidebar or a top bar on other screens.",
-   "chars": 1049
+   "chars": 1050
   },
   {
    "id": "architecture-overview",
@@ -1857,7 +1881,7 @@
    "id": "ux-typography",
    "title": "UX_DESIGN_SYSTEM: Typography",
    "line": "Sizes are the tokens in web/src/styles/tokens.css; refer to them by name, never by a copied number.",
-   "chars": 5519
+   "chars": 5520
   },
   {
    "id": "ux-layout-and-spacing",
@@ -1980,16 +2004,16 @@
    "chars": 6862
   },
   {
-   "id": "ux-the-reel-look-contracts-98",
-   "title": "UX_DESIGN_SYSTEM: The reel look (CONTRACTS §98)",
+   "id": "ux-the-reel-look-contracts-100",
+   "title": "UX_DESIGN_SYSTEM: The reel look (CONTRACTS §100)",
    "line": "The owner's redesign (16 Dec 2026): the reel's UI, UX and motion, made the app's own. The edit bay at night: build",
-   "chars": 8469
+   "chars": 8471
   },
   {
    "id": "ux-kid-proof-checklist",
    "title": "UX_DESIGN_SYSTEM: Kid-proof checklist",
    "line": "The owner's bar: \"even a 6-year-old should be able to use it, or an 8-year-old\"",
-   "chars": 3653
+   "chars": 3654
   },
   {
    "id": "help-assistant-how-it-works",

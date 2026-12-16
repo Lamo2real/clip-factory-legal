@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import inspect
+import json
 import os
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
@@ -51,6 +52,9 @@ class Services:
     # Check models' access check for the makers' models (§45.37 G2): a ``maker_check.MakerChecker``; found on first
     # use from the shared services when not given (tests give a fake).
     maker_checker: Any = None
+    # §99: tells Clips Funded's own API that a design task ended, so a vehicle that saves itself is saved at once
+    # (``{"settleDesign": {userId, workspaceId, taskId}}``, best effort). None: the next read saves it, as before.
+    tell_api: Callable[[dict[str, Any]], None] | None = None
 
 
 _installed: Services | None = None
@@ -162,7 +166,25 @@ def from_env(runner: Any = None) -> Services:
         model=LazyModel(runner),
         to_model_image=_lazy_images(),
         catalog=catalog.engine_catalog,
+        tell_api=_api_teller(os.environ.get("CF_STORIES_API_FUNCTION") or "", region, cfg),
     )
+
+
+def _api_teller(function: str, region: str | None, cfg: Any) -> Callable[[dict[str, Any]], None] | None:
+    """§99: an asynchronous invoke of Clips Funded's own API Lambda (``CF_STORIES_API_FUNCTION``; none set: None),
+    its client made on the first call. The one Lambda this agent may invoke (Terraform grants only that one)."""
+    if not function:
+        return None
+    found: list[Any] = []
+
+    def tell(event: dict[str, Any]) -> None:
+        import boto3
+
+        if not found:
+            found.append(boto3.client("lambda", region_name=region, config=cfg))
+        found[0].invoke(FunctionName=function, InvocationType="Event", Payload=json.dumps(event).encode())
+
+    return tell
 
 
 def _lazy_images() -> Callable[..., Any]:

@@ -17,7 +17,7 @@ export function jobPercent(job: Pick<Job, "status" | "progress">): number {
   return Math.round(jobProgress(job) * 100);
 }
 
-/** The five phases a job's row and Home's Working now show as step dots (CONTRACTS §98.5 J1): the ten pipeline steps
+/** The five phases a job's row and Home's Working now show as step dots (CONTRACTS §100.5 J1): the ten pipeline steps
  *  grouped in plain words. */
 export const JOB_PHASES = ["Get the video", "Find moments", "Cut", "Captions", "Finish"] as const;
 

@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from clipfactory_agent import editstyle, loudness
+from clipfactory_agent import picture as picture_mod
 from clipfactory_agent import pipeline as pipeline_mod
 from clipfactory_agent.captions import FIELDS
 from clipfactory_agent.checklist import Candidate
@@ -399,6 +400,23 @@ async def test_a_follow_up_picks_a_new_moment_like_the_hit(tmp_path: Path, monke
     text = w.block_text
     assert text.index("</owner_skills>") < text.index(editstyle.PIN_TITLE) < text.index("<your_hit>")
     assert "Never reuse these parts: 1:40–2:10" in text
+
+
+async def test_an_upload_follow_up_watches_the_hits_kept_video(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The picture is read from the hit's kept video: a follow-up never copies it into its own folder."""
+    w = HitWorld(tmp_path, monkeypatch, source=UPLOAD)
+    seen: list[str] = []
+    real_prepare = picture_mod.prepare
+
+    async def prepare(src: str, out: Path, **kw: Any) -> Any:
+        seen.append(src)
+        return await real_prepare(src, out, **kw)
+
+    monkeypatch.setattr(picture_mod, "prepare", prepare)
+    status, _st, steps = await w.run()
+    assert status == "ready", {k: (s["status"], s.get("message")) for k, s in steps.items()}
+    assert seen == [f"https://s3.test/{KEPT}"]
+    assert w.store.json("meta.json")["deep"]["prep"] == {"status": "ok"}
 
 
 async def test_the_hit_is_studied_as_a_reference_and_its_style_is_pinned(

@@ -253,7 +253,7 @@
      name stays for screen readers), so Upload keeps its whole label on one line. */
   .review .review-card__actions {
     position: sticky;
-    /* Clear of the tab bar (layout.css, §98.3: 62 tall, at least 8 px off the bottom), with 8 px to spare. Ask's circle
+    /* Clear of the tab bar (layout.css, §100.3: 62 tall, at least 8 px off the bottom), with 8 px to spare. Ask's circle
        now stands on the bar's own row beside it, so the decision row takes the card's whole width and never meets it. */
     bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s4));
     z-index: 3;
@@ -344,8 +344,8 @@
   color: var(--vermilion-ink);
 }
 
-/* ---------- The reel look on Review (CONTRACTS §98.6) ----------
-   Mono only for figures, counts, tags and tiny captions (§98.1); titles stay Fugaz One, words stay Fraunces. One accent
+/* ---------- The reel look on Review (CONTRACTS §100.6) ----------
+   Mono only for figures, counts, tags and tiny captions (§100.1); titles stay Fugaz One, words stay Fraunces. One accent
    thing at rest: the main button, plus the top card's score as its one accent tag (vermilion-light on its plate). */
 .review .review-count,
 .review .checklist__score {

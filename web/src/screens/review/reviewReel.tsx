@@ -1,4 +1,4 @@
-// Review's reel moments (CONTRACTS §98.6), kept pure so they are tested without a page: where Upload's stamp sits, and
+// Review's reel moments (CONTRACTS §100.6), kept pure so they are tested without a page: where Upload's stamp sits, and
 // what the recap at the end of Review shows.
 import { createPortal } from "react-dom";
 import type { Platform, Post } from "../../api/types.ts";
@@ -10,7 +10,7 @@ export const STAMP_HOLD_MS = STAMP_IN_MS + STAMP_OUT_MS;
 
 /**
  * How far the stamp stays off the button's edge. The stamp is turned -8°, so its corners reach about 11 px past its
- * box on a 160 px word (sin 8° × 80); 16 px keeps it off the button at every size (§98.2: never over the button).
+ * box on a 160 px word (sin 8° × 80); 16 px keeps it off the button at every size (§100.2: never over the button).
  */
 export const STAMP_GAP = 16;
 /** The room the stamp needs above the button (its height, 22 to 28 px words plus their plate, and the gap). */

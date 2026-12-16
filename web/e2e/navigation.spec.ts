@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { SETTINGS_ROUTES, settle } from "./helpers.ts";
 
 test.describe("phones", () => {
-  // CONTRACTS §98.3: five tabs, each an icon and its word (every icon has a word), More holding Jobs and Settings.
+  // CONTRACTS §100.3: five tabs, each an icon and its word (every icon has a word), More holding Jobs and Settings.
   for (const width of [320, 360, 375, 402]) {
     test(`bottom bar shows an icon and a word on every tab at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
@@ -62,7 +62,7 @@ test("the sidebar folds to the rail with words on desktop and remembers it", asy
   await expect(sidebar).toHaveClass(/is-collapsed/);
   // The width animates; wait for it to settle rather than for a fixed time (CI machines are slower).
   await expect.poll(async () => (await sidebar.boundingBox())!.width, { timeout: 10_000 }).toBeLessThan(wide / 2);
-  // The rail keeps every word, under its icon (§98.3), inside the rail.
+  // The rail keeps every word, under its icon (§100.3), inside the rail.
   const word = sidebar.getByText("Library", { exact: true });
   await expect(word).toBeVisible();
   const w = (await word.boundingBox())!;

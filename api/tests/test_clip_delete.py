@@ -91,3 +91,22 @@ def test_never_another_owners_clip(call: Call, store: db.Store, s3_client: FakeS
     assert store.get(post["pk"], post["sk"]) is not None
     assert theirs["videoKey"] in s3_client.objects
     assert call("DELETE", "/v1/clips/not-a-ulid")[0] == 404
+
+
+def test_a_child_that_will_not_delete_is_logged_and_the_rest_still_go(
+    call: Call, store: db.Store, s3_client: FakeS3, capsys: Any, monkeypatch: Any
+) -> None:
+    clip = seed_clip(store, s3_client, status="posted")
+    yt = seed_post(store, clip, "youtube")
+    snap = stat(store, yt, "2026-11-15T10:00:00.000Z")
+    real = store.delete
+
+    def flaky(pk: str, sk: str) -> None:
+        if sk == yt["sk"]:
+            raise RuntimeError("throttled")
+        real(pk, sk)
+
+    monkeypatch.setattr(store, "delete", flaky)
+    assert call("DELETE", f"/v1/clips/{clip['clipId']}")[0] == 204
+    assert store.get(snap["pk"], snap["sk"]) is None
+    assert '"clip.delete_children_failed"' in capsys.readouterr().out

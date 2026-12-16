@@ -160,7 +160,7 @@ class Refused(Exception):
         self.status = status
 
 
-def _beat(row: Mapping[str, Any]) -> datetime | None:
+def mac_beat(row: Mapping[str, Any]) -> datetime | None:
     """The job's own beat: ``macBeatAt`` (claim, every step, every re-sent step), else its claim."""
     return parse(row.get("macBeatAt")) or parse(row.get("macClaimedAt"))
 
@@ -192,7 +192,7 @@ def mac_stuck(row: Mapping[str, Any], now: datetime, *, beats: bool = True) -> b
     ``helper_beats`` of the owner's helper: for an older helper only the claim's age counts."""
     if row.get("status") != MAC_STATUS or row.get("macState") != "working":
         return False
-    beat = _beat(row)
+    beat = mac_beat(row)
     claimed = parse(row.get("macClaimedAt"))
     return (beats and beat is not None and now - beat >= MAC_BEAT_STALE) or (
         claimed is not None and now - claimed >= MAC_CLAIM_MAX
@@ -208,7 +208,7 @@ def working_stuck(store: db.Store, user_id: str, row: Mapping[str, Any], now: da
 
 def beat_fresh(row: Mapping[str, Any], now: datetime) -> bool:
     """The Mac beat this job less than ``MAC_BEAT_STALE`` ago (``macBeatAt``, else ``macClaimedAt``)."""
-    beat = _beat(row)
+    beat = mac_beat(row)
     return beat is not None and now - beat < MAC_BEAT_STALE
 
 

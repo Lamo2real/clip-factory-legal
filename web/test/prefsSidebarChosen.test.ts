@@ -1,4 +1,4 @@
-// CONTRACTS §98.3 N4: only a fold saved before the size-based menu counts as the owner's own choice. setPrefs saves the
+// CONTRACTS §100.3 N4: only a fold saved before the size-based menu counts as the owner's own choice. setPrefs saves the
 // whole object, so a stored `sidebarCollapsed: false` that rode along with another setting must not stop the rail.
 import { afterEach, describe, expect, it, vi } from "vitest";
 

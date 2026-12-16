@@ -22,7 +22,7 @@ emphasised word in a heading (`<em>`) is set upright. The logo keeps Times.
 | Numbers (stats) | `--font-ui`, `font-variant-numeric: tabular-nums` (Fraunces has no tabular figures, so digits keep their own widths) | per component | 600–750 |
 | Logo ("C" mark, "Clip *Factory*", "Clips *Funded*") | `--font-mark`: Times New Roman, Tinos | per component | 400, italic "C" and second word |
 | The workspace switch and its Live chip | `--font-shell`: Inter Variable | per component | as §45.38: the same in both apps |
-| Mono figures, steps, tags, tab labels, tiny captions (§98.1) | `--font-num`: JetBrains Mono (`@fontsource-variable/jetbrains-mono`), then the system monospaces, with `--num-figures` | per component | 500 labels, 600 figures, 700 the slate number and stamp |
+| Mono figures, steps, tags, tab labels, tiny captions (§100.1) | `--font-num`: JetBrains Mono (`@fontsource-variable/jetbrains-mono`), then the system monospaces, with `--num-figures` | per component | 500 labels, 600 figures, 700 the slate number and stamp |
 | Tab and rail labels (mono) | `--font-num` | `--fs-tab` = `var(--fs-xs)` (the floor) | 500 |
 | Captions, tags, counts, timecodes (mono) | `--font-num` | `--fs-cap` = `var(--fs-xs)` (the floor) | 500 |
 | Figures inside rows, `03/05` in rows (mono) | `--font-num` | `--fs-meta` = `var(--fs-small)` (14 px) | 500 |

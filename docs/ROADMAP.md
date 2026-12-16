@@ -177,9 +177,10 @@ Still open in phase 2:
   it, a real percent, the server saves the vehicle). The realistic look is settled by
   [CONTRACTS.md §68](CONTRACTS.md#68-a-vehicles-picture-is-its-own-photo-owner-decision-2026-12-05)
   ([ADR-128](DECISIONS.md#adr-128-a-vehicles-picture-is-a-crop-stored-as-data-on-its-own-photo)): the vehicle's own
-  photo, cropped, is its picture (free), and the rig moves in videos. Still open: option 1 at `toon` 0 for a single
-  design, saving the moment a task ends (today: on the next read), and, only if the owner asks, paid polish of the
-  photo (about $0.14 per car, $0.21 with the plate and badges erased).
+  photo, cropped, is its picture (free), and the rig moves in videos. A single design is drawn at `toon` 0 and is
+  saved the moment its task ends ([CONTRACTS.md §99](CONTRACTS.md#99-clips-funded-vehicles-a-single-design-at-its-most-real-saved-the-moment-it-ends-2026-12-15)).
+  Still open, only if the owner asks: paid polish of the photo (about $0.14 per car, $0.21 with the plate and badges
+  erased).
 - **Scheduled posting**: choose when each clip goes out (best time per platform from the learnings). Auto-posting
   every X hours, oldest first, is built ([CONTRACTS.md §46](CONTRACTS.md#46-auto-posting-the-oldest-clips-in-review-go-up-by-themselves-every-x-hours-owner-request-2026-11-22));
   picking the best time per platform is not.
@@ -197,7 +198,7 @@ Still open in phase 2:
   a per-platform "best time to post" from the snapshots, and YouTube Analytics `engagedViews` as the Shorts headline
   number if the owner prefers it to every-play `viewCount`.
 - **Longer history**: keep weekly totals beyond the 90-day snapshot TTL for a long-term chart.
-- **More sources**: X videos, Instagram and TikTok links, podcasts.
+- **More sources**: X videos, Instagram and TikTok links are built ([CONTRACTS §98](CONTRACTS.md#98-fewer-good-moments-a-voice-per-language-and-x-instagram-and-tiktok-links-2026-12-14)). Still open: audio-only podcasts (a clip needs a picture; Apple Podcasts or Spotify links would need a still or waveform background first).
 - **Cost guard**: a monthly AWS Budget with an email alert, and a per-job estimate before starting. Waits on the
   owner: the monthly amount is his (money).
 - **Multiple users** (sign-up, per-user quotas), if the tool is ever shared.

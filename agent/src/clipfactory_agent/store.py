@@ -42,6 +42,10 @@ def source_prefix(job_id: str) -> str:
 TEMPORARY_TAG_KEY = "cf-retention"
 TEMPORARY_TAG_VALUE = "temporary"
 TEMPORARY_TAGGING = f"{TEMPORARY_TAG_KEY}={TEMPORARY_TAG_VALUE}"
+# S3's answers for an object that is not there (HeadObject says 404 or NotFound, GetObject NoSuchKey).
+_MISSING_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
+# DeleteObjects' per-key errors worth sending once more: S3 was busy, not refusing.
+_DELETE_RETRY_CODES = frozenset({"InternalError", "SlowDown"})
 
 
 def is_temporary(key: str) -> bool:
@@ -303,13 +307,17 @@ class Store:
     async def job_clips(self, job_id: str) -> list[dict[str, Any]]:
         from boto3.dynamodb.conditions import Key
 
-        r = await self._call(
-            "ddb.job_clips",
-            self.table.query,
-            IndexName="gsi1",
-            KeyConditionExpression=Key("gsi1pk").eq(f"JOB#{job_id}") & Key("gsi1sk").begins_with("CLIP#"),
-        )
-        return [from_ddb(i) for i in r.get("Items", [])]
+        items: list[dict[str, Any]] = []
+        kwargs: dict[str, Any] = {
+            "IndexName": "gsi1",
+            "KeyConditionExpression": Key("gsi1pk").eq(f"JOB#{job_id}") & Key("gsi1sk").begins_with("CLIP#"),
+        }
+        while True:  # a job with many retries and remakes can pass DynamoDB's 1 MB page
+            r = await self._call("ddb.job_clips", self.table.query, **kwargs)
+            items += [from_ddb(i) for i in r.get("Items", [])]
+            if not r.get("LastEvaluatedKey"):
+                return items
+            kwargs["ExclusiveStartKey"] = r["LastEvaluatedKey"]
 
     async def clip_statuses(self, user_id: str, clip_ids: Iterable[str]) -> dict[str, str]:
         """``{clipId: status}`` for the owner's Clip items that exist (BatchGetItem; missing clips are absent)."""
@@ -514,7 +522,7 @@ class Store:
             await self._call("s3.head", self.s3.head_object, Bucket=self.bucket, Key=key)
             return True
         except ClientError as e:
-            if str(e.response.get("Error", {}).get("Code")) in ("404", "NoSuchKey", "NotFound"):
+            if str(e.response.get("Error", {}).get("Code")) in _MISSING_CODES:
                 return False
             raise
 
@@ -528,6 +536,17 @@ class Store:
 
     async def get_json(self, key: str) -> Any:
         return json.loads(await self.get_bytes(key))
+
+    async def get_json_or_none(self, key: str) -> Any:
+        """``get_json``, or None when there is no such object: one GET instead of a HEAD and a GET."""
+        from botocore.exceptions import ClientError
+
+        try:
+            return await self.get_json(key)
+        except ClientError as e:
+            if str(e.response.get("Error", {}).get("Code")) in _MISSING_CODES:
+                return None
+            raise
 
     async def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
         extra: dict[str, str] = {"Tagging": TEMPORARY_TAGGING} if is_temporary(key) else {}
@@ -565,11 +584,27 @@ class Store:
         await self._call("s3.tag", self.s3.put_object_tagging, Bucket=self.bucket, Key=key, Tagging={"TagSet": tag_set})
 
     async def delete_keys(self, keys: Iterable[str]) -> None:
+        """Best effort: S3 answers 200 with a per-key ``Errors`` list, so the keys it was too busy for are sent once
+        more and whatever still failed is logged (callers never fail over cleanup)."""
         batch = [{"Key": k} for k in keys]
         for i in range(0, len(batch), 1000):
-            await self._call(
-                "s3.delete", self.s3.delete_objects, Bucket=self.bucket, Delete={"Objects": batch[i : i + 1000]}
-            )
+            errs = await self._delete_objects(batch[i : i + 1000])
+            busy = [{"Key": e["Key"]} for e in errs if e.get("Code") in _DELETE_RETRY_CODES and e.get("Key")]
+            if busy:
+                errs = [e for e in errs if e.get("Code") not in _DELETE_RETRY_CODES] + await self._delete_objects(busy)
+            if errs:
+                log(
+                    "warn",
+                    "s3.delete_failed",
+                    count=len(errs),
+                    codes=sorted({str(e.get("Code")) for e in errs}),
+                    keys=[e.get("Key") for e in errs][:10],
+                )
+
+    async def _delete_objects(self, objects: list[dict[str, str]]) -> list[dict[str, Any]]:
+        r = await self._call("s3.delete", self.s3.delete_objects, Bucket=self.bucket, Delete={"Objects": objects})
+        errs: list[dict[str, Any]] = (r or {}).get("Errors") or []
+        return errs
 
     def presign(self, key: str, seconds: int = 3600) -> str:
         """Presign at each use: URLs signed with role credentials stop working when those credentials rotate."""

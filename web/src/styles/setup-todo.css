@@ -270,8 +270,8 @@ html:has(.setup-todo[data-mode="pill"]) {
   scale: 0.95;
 }
 /* The words stay at every width (320 px too): a ring and a number alone do not say what this is. */
-/* The count is the mono figure on the row step, bone (§98.3): the screen's one accent thing is its main button, not
-   the chip (ADR-164). */
+/* The count is the mono figure on the row step, bone (§100.3): the screen's one accent thing is its main button, not
+   the chip (ADR-166). */
 .setup-todo__pill-count {
   padding: var(--s8) var(--s3);
   border-radius: var(--r4);
@@ -672,7 +672,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   }
 }
 
-/* ---------- Home's slate card (docs/CONTRACTS.md §98.4) ----------
+/* ---------- Home's slate card (docs/CONTRACTS.md §100.4) ----------
    On Home the list is one card in the lead pane's flow, not a column or a pill: the step dots and "Set up posting",
    the step number, the next place's tile, name and one line, then Set up (glass: Make clips is Home's one vermilion
    button) and Skip. Every place is in the fold. It arrives with the page and never moves on a page change. */
@@ -729,7 +729,7 @@ html:has(.setup-todo[data-mode="pill"]) {
   align-items: center;
   gap: var(--g4) var(--g5);
 }
-/* The take number: bone, because Make clips is the screen's accent (§98.2 P2); the current dot carries the colour. */
+/* The take number: bone, because Make clips is the screen's accent (§100.2 P2); the current dot carries the colour. */
 .setup-slate__num {
   font-size: var(--fs-slate);
   font-weight: 700;

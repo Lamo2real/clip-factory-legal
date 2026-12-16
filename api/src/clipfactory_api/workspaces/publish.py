@@ -703,7 +703,7 @@ def _start(scope: Scope, starter: Any, story_id: str, jobs: list[Item], *, run: 
     try:
         starter.start(scope.user_id, scope.workspace_id, story_id, [str(j["publishingJobId"]) for j in jobs], run)
     except FlowStartError as e:
-        log("error", "ws_publish.start_failed", storyId=story_id, error=str(e))
+        log("error", "ws_publish.start_failed", storyId=story_id, error=type(e).__name__)
         for job in jobs:
             try:
                 store.update(

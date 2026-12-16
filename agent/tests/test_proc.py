@@ -179,6 +179,21 @@ async def test_a_failing_out_line_reader_never_stops_the_command() -> None:
     assert r.stderr == ""
 
 
+async def test_a_failing_out_line_reader_is_logged_once_and_not_called_again(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    calls: list[str] = []
+
+    def boom(line: str) -> None:
+        calls.append(line)
+        raise ValueError("bad line")
+
+    await run(["sh", "-c", "printf 'a\\nb\\nc\\n'"], time_limit=30, on_out_line=boom)
+    assert calls == ["a"]
+    logged = [x for x in capsys.readouterr().out.splitlines() if "proc.reader_failed" in x]
+    assert len(logged) == 1 and '"cmd": "sh"' in logged[0] and "ValueError" in logged[0]
+
+
 async def test_a_last_stdout_line_without_a_newline_is_not_dropped() -> None:
     seen: list[str] = []
     await run(["sh", "-c", "printf 'a=1\\nout_time_us=5000000'"], time_limit=30, on_out_line=seen.append)

@@ -958,7 +958,7 @@ export function HelpPanel({
   // Send turns into Stop once the paper plane has flown (§20.6 keeps its fade even with less motion).
   const askOff = !streaming && ((!text.trim() && tray.length === 0) || processing || state.thinking || blocked);
   const maxChars = smart ? QUESTION_CHARS : QUESTION_MAX;
-  // §98.7: the placeholder types itself in once, the first time Ask opens this session (calm motion: at once).
+  // §100.7: the placeholder types itself in once, the first time Ask opens this session (calm motion: at once).
   const placeholder = useTypedOnce(smart ? (tray.length ? FILES_PLACEHOLDER : ASK_PLACEHOLDER) : tray.length ? PICTURE_PLACEHOLDER : "Ask me how to do something");
   const counterFrom = smart ? ASK_COUNTER_FROM : COUNTER_FROM;
   const lastUserFiles = (() => {

@@ -1,5 +1,5 @@
 // Simplified, single-colour platform marks so they sit in the palette instead of fighting it. With `tile`, the mark
-// sits in the reel's square icon tile (CONTRACTS §98.2, §98.6) instead of a round disc: the row glass step, no border,
+// sits in the reel's square icon tile (CONTRACTS §100.2, §100.6) instead of a round disc: the row glass step, no border,
 // no shadow, the mark keeping its own colour inside it.
 import type { ReactNode } from "react";
 import type { Platform, SourcePlatform } from "../api/types.ts";

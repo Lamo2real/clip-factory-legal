@@ -1,4 +1,4 @@
-// The step dots (CONTRACTS §98.2): a row of 3 to 11 dots, one per step. Done steps are bone, the current one
+// The step dots (CONTRACTS §100.2): a row of 3 to 11 dots, one per step. Done steps are bone, the current one
 // vermilion, the rest a faint fill (never a ring). A failed step is vermilion-deep with a notch. The dots never carry
 // the state alone: the label (role="img") says it, and the mono 03/05 or the step's name always sits beside them.
 import type { CSSProperties } from "react";

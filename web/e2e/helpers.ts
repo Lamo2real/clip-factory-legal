@@ -715,7 +715,7 @@ export async function scanText(page: Page, skip = ""): Promise<TextScan> {
  * pill unfolds it), on smaller ones the pill opens the panel. Returns the list's box.
  */
 export async function openTodo(page: Page) {
-  // Home (§98.4): the list is the slate card, and every place is in its fold. The fold is the list (the card's own
+  // Home (§100.4): the list is the slate card, and every place is in its fold. The fold is the list (the card's own
   // Set up and Skip are the next place's, so a row's buttons are looked for in the fold alone).
   const slate = page.locator(".setup-todo--slate");
   if (await slate.count()) {

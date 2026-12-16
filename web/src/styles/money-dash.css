@@ -396,7 +396,7 @@ a.dash-shared:hover {
   font-size: var(--fs-xs);
   font-weight: 500;
 }
-/* The period under a card's name ("Last 30 days") is a tiny caption, so it is mono (§98.7); a sentence never is. */
+/* The period under a card's name ("Last 30 days") is a tiny caption, so it is mono (§100.7); a sentence never is. */
 .dash-kpi__sub:not(.dash-kpi__apps) {
   font-family: var(--font-num);
   font-size: var(--fs-cap);
@@ -420,7 +420,7 @@ a.dash-shared:hover {
   gap: var(--s7) var(--s3);
   min-width: 0;
 }
-/* Money figures are the mono face (§98.7, §98.1 T1): 600, tabular lining figures, so a rolling digit never moves
+/* Money figures are the mono face (§100.7, §100.1 T1): 600, tabular lining figures, so a rolling digit never moves
    its neighbours. */
 .dash-num {
   font-family: var(--font-num);
@@ -435,7 +435,7 @@ a.dash-shared:hover {
   white-space: nowrap;
 }
 .dash-kpi--main .dash-num {
-  /* The one count stat: 48 on a phone, 56 from 1024 (--fs-figure, §98.7). */
+  /* The one count stat: 48 on a phone, 56 from 1024 (--fs-figure, §100.7). */
   font-size: var(--fs-figure);
 }
 @container (max-width: 149px) {
@@ -486,7 +486,7 @@ a.dash-shared:hover {
 .dash-kpi--empty {
   gap: var(--s2);
 }
-/* The nearest goal as a fill grid (§98.7, §98.2 P8): cells, never a track. It runs across the card's width, so a
+/* The nearest goal as a fill grid (§100.7, §100.2 P8): cells, never a track. It runs across the card's width, so a
    120-cell goal is a few rows, not a tall column. */
 .money-bar.money-bar--grid {
   height: auto;
@@ -625,7 +625,7 @@ a.dash-shared:hover {
   display: block;
   overflow: visible;
 }
-/* The beat-bar look (CONTRACTS §98.7): the baseline grows out from the left first, then the bars rise from it in
+/* The beat-bar look (CONTRACTS §100.7): the baseline grows out from the left first, then the bars rise from it in
    date order as a wave (--stagger-bar 30 ms apart, the last never later than 600 ms), each in --t-quick on
    --ease-move. Bars are fills, so they grow; nothing here draws. Only by transform. */
 .dash-chart__base {
@@ -710,7 +710,7 @@ a.dash-shared:hover {
   justify-content: space-between;
   gap: var(--g2) var(--g4);
 }
-/* At most three mono dates: the first, the middle and the last (§98.2 P10). */
+/* At most three mono dates: the first, the middle and the last (§100.2 P10). */
 .dash-chart__ticks {
   display: flex;
   flex: 1 1 100%;

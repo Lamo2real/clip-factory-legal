@@ -156,7 +156,7 @@ def _start(
             raise InvokeError("the stats function is not configured")
         app.invoker.refresh_stats(req.user_id, clip["clipId"], post_ids)
     except InvokeError as e:
-        log("error", "stats.refresh_invoke_failed", clipId=clip["clipId"], error=str(e))
+        log("error", "stats.refresh_invoke_failed", clipId=clip["clipId"], error=type(e).__name__)
         retry_at = iso(now + timedelta(minutes=1))
         for post, entry in started:
             with contextlib.suppress(db.ConditionFailed):

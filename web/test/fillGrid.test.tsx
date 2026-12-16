@@ -1,4 +1,4 @@
-// The fill grid (components/reel/FillGrid.tsx, CONTRACTS §98.2 P8 and §98.7, Money's nearest goal): one cell per
+// The fill grid (components/reel/FillGrid.tsx, CONTRACTS §100.2 P8 and §100.7, Money's nearest goal): one cell per
 // unit up to 120, otherwise each cell is 1/120 of the goal; the newest cell, the one this event added, is the accent.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

@@ -425,6 +425,7 @@ def _notice_uploads(
     content = content or {}
     seen = parse(creator.item.get("feedNewest"))
     newest = seen
+    followed_at: dict[str, datetime | None] = {}  # each follower's followedAt, read once on the first new video
     for entry in entries:
         published = parse(entry.get("published"))
         if published is None or (seen is not None and published <= seen):
@@ -433,10 +434,16 @@ def _notice_uploads(
         if state in {"live", "upcoming"}:
             continue  # not finished; feedNewest stays before it unless a newer video passes it
         newest = published if newest is None or published > newest else newest
+        if not followed_at:
+            followed_at = {
+                u: parse(
+                    (deps.store.get(db.user_pk(u), follow_sk("youtube", creator.platform_id)) or {}).get("followedAt")
+                )
+                for u in creator.users
+            }
         for user_id in creator.users:
-            follow = deps.store.get(db.user_pk(user_id), follow_sk("youtube", creator.platform_id)) or {}
-            followed_at = parse(follow.get("followedAt"))
-            if followed_at is None or published <= followed_at:
+            since = followed_at.get(user_id)
+            if since is None or published <= since:
                 continue  # never the backlog from before the follow
             if notice(
                 deps.store,

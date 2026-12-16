@@ -243,7 +243,7 @@ test.describe("a page change keeps the window still", () => {
     await page.goto("/jobs");
     await settle(page);
     await arrived(page);
-    // The tab bar's four page tabs (§98.3: Jobs and Settings are in More), from Jobs (More lit).
+    // The tab bar's four page tabs (§100.3: Jobs and Settings are in More), from Jobs (More lit).
     for (const k of ["review", "library", "money", "home"]) expect(await watchFrames(page, `.tabbar__item[data-help="nav-${k}"]`), k).toEqual([]);
   });
 });

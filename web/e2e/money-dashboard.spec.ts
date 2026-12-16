@@ -549,7 +549,7 @@ test.describe("flows", () => {
 
 test.describe("desktop sidebar", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-  // §98.3 N5 moved Jobs after Library (Home, Review, Library, Jobs, Money, Settings); Money still sits right before
+  // §100.3 N5 moved Jobs after Library (Home, Review, Library, Jobs, Money, Settings); Money still sits right before
   // Settings and still shows as active.
   test("Money sits between Jobs and Settings and shows as active", async ({ page }) => {
     await open(page);

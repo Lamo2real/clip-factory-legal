@@ -236,10 +236,10 @@ export function Review({ jobId }: { jobId: string | null }) {
   // send a clip to places nobody picked.
   const ready: Platform[] | null = setup.data ? setup.data.platforms.filter((p) => p.ready).map((p) => p.platform) : null;
   const setupFailed = !setup.data && !!setup.error;
-  // Which account each set-up place posts to ("@lamo.clips"): the mono caption under the Upload to chips (§98.6).
+  // Which account each set-up place posts to ("@lamo.clips"): the mono caption under the Upload to chips (§100.6).
   const accounts: Partial<Record<Platform, string>> = {};
   for (const p of setup.data?.platforms ?? []) if (p.ready && p.account.handle) accounts[p.platform] = p.account.handle;
-  // Upload's stamp (§98.6): UPLOADED beside the button that was tapped, after its crop marks and confetti, then gone.
+  // Upload's stamp (§100.6): UPLOADED beside the button that was tapped, after its crop marks and confetti, then gone.
   const [stamp, setStamp] = useState<(StampSpot & { id: number }) | null>(null);
   const stampIds = useRef(0);
   const won = (button: DOMRect | null) => {
@@ -588,7 +588,7 @@ export function Review({ jobId }: { jobId: string | null }) {
       ) : null}
       {empty && (!jobId || (jobInfo && !jobInfo.missing && othersWaiting === 0)) ? (
         <div className="review-empty">
-          {/* The reel's recap (§98.6): the places this visit's clips went to, all at once (0 ms stagger), and one
+          {/* The reel's recap (§100.6): the places this visit's clips went to, all at once (0 ms stagger), and one
               mono line, over every clip uploaded on this visit. Only clips that really went up count (one only saved
               for setup is not "posted"). */}
           {recapPlaces(Object.values(keptPosts)).length ? (
@@ -770,7 +770,7 @@ function ReviewCard({
   onCr,
 }: {
   clip: Clip;
-  /** Its place in the list ("Clip 1 of 7", the mono caption over its name, §98.6). */
+  /** Its place in the list ("Clip 1 of 7", the mono caption over its name, §100.6). */
   place: { n: number; of: number };
   /** Each set-up place's account, for the caption under Upload to. */
   accounts: Partial<Record<Platform, string>>;
@@ -1293,7 +1293,7 @@ function ReviewCard({
       void cropMarks(button, "fire").then(() => {
         if (confirmRef.current?.isConnected) from = centerOf(confirmRef.current);
         burst(from, 120);
-        // Then the stamp (§98.6), beside the button, never over it.
+        // Then the stamp (§100.6), beside the button, never over it.
         onWin(button?.isConnected ? button.getBoundingClientRect() : at);
       });
     });
@@ -1595,7 +1595,7 @@ function ReviewCard({
         <CampaignStrip campaign={campaign} />
       ) : null}
       <div className="review-card__head">
-        {/* The reel's card (§98.6): a mono "Clip 1 of 7", the name, then one tag row: its length, its moment, its
+        {/* The reel's card (§100.6): a mono "Clip 1 of 7", the name, then one tag row: its length, its moment, its
             layout, and the score as the card's one accent tag. */}
         <Caption className="review-card__place">
           Clip {place.n} of {place.of}

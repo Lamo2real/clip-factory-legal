@@ -1,4 +1,4 @@
-// Build-in (CONTRACTS §98.2): the reel's cards arriving one after another, only when data ARRIVES. A list that is
+// Build-in (CONTRACTS §100.2): the reel's cards arriving one after another, only when data ARRIVES. A list that is
 // already there when its page opens stays still (page changes stay still, §79 M12; pass `initial` only when the
 // caller knows this mount is the list's first load). Items that come in after that (empty to filled, a live item)
 // rise in, 60 ms apart (--stagger-list), the 9th and later together with the 8th, so a list is in within 700 ms.

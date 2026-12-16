@@ -13,12 +13,12 @@ import { settledMarkdown } from "./settle.ts";
 import { markStatSeen, statSeen } from "../../lib/seenStat.ts";
 import { pixelCalm } from "../../lib/pixel.ts";
 
-/** How fast Ask's placeholder types itself in, a character at a time (§98.7, the reel's terminal). */
+/** How fast Ask's placeholder types itself in, a character at a time (§100.7, the reel's terminal). */
 export const TYPE_MS = 40;
 const TYPED_KEY = "ask-placeholder";
 
 /**
- * Ask's placeholder types itself in once (§98.7): the first time the field is shown this session, 40 ms a character,
+ * Ask's placeholder types itself in once (§100.7): the first time the field is shown this session, 40 ms a character,
  * then it rests. Every later open and calm motion show the whole words at once. If the words change while it types
  * (Ask's full assistant switching on, a picture added), the new words type from where the old ones still match.
  * Only the placeholder moves; the field's name ("Your question") never does, so nothing is announced while it types.

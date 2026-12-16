@@ -21,8 +21,8 @@
 # Version: every desktop build is 1.<deploy run number>.0, where the number is github.run_number of that deploy.yml
 #   run, never this workflow's own (it started again at 1, and the updater refuses a lower version). It goes up on
 #   every deploy; a re-run of either workflow, or a run by hand for the same deploy, keeps it, so a re-built leg
-#   matches the others. NSIS needs every part at or below 65535. The last build made inside deploy.yml was 1.78.0
-#   (deploy run 78), and deploy runs were past 100 when this moved, so the next build is newer.
+#   matches the others. NSIS needs every part at or below 65535. Deploy run numbers only go up, so every build is
+#   newer than any app already installed.
 # One run at a time (group desktop-prod), and a run that has started is never cancelled: a cancel between a target's
 #   update bundle and its installer leaves it half published until the next build, and under a stream of merges a
 #   cancelling group could keep stopping builds before any finished, so installed apps would stop updating. A newer
@@ -361,7 +361,7 @@ jobs:
               --query Metadata --output json 2>/dev/null || echo null)"
             failed_try="$(jq -r '(. // {})."source-hash" // "none"' <<<"$failed_meta")"
             if [ "$live" != "$source_hash" ] && [ "$failed_try" = "$source_hash" ]; then
-              echo "::error::${key} failed to build from this source last time; not rebuilt until desktop/ changes."
+              echo "::warning::${key} failed to build from this source last time; not rebuilt until desktop/ changes."
               summary+=("- ${key}: build failed last time, not rebuilt")
             elif [ "$live" != "$source_hash" ]; then
               stale=true
@@ -375,7 +375,7 @@ jobs:
               if [ "$tried" = "true" ]; then
                 # Built with the key and still no bundle: building again would only give every app a new version
                 # with nothing changed, so this says so loudly instead (the next change to desktop/ tries again).
-                echo "::error::${key} was built with the signing key but has no signed update bundle; installed ${target} apps are not updated."
+                echo "::warning::${key} was built with the signing key but has no signed update bundle; installed ${target} apps are not updated."
                 summary+=("- ${key}: signing failed last build, not rebuilt")
               else
                 stale=true
@@ -393,7 +393,7 @@ jobs:
             summary+=("" "Nothing to build.")
           fi
           if [ "$SIGNING" != "true" ]; then
-            echo "::error::No updater signing key (TAURI_SIGNING_PRIVATE_KEY): installers only, installed apps are not updated."
+            echo "::warning::No updater signing key (TAURI_SIGNING_PRIVATE_KEY): installers only, installed apps are not updated."
             summary+=("" "No updater signing key (TAURI_SIGNING_PRIVATE_KEY): installers only, installed apps are not updated.")
           fi
           # What downloads/manifest.json and downloads/latest.json are written from: the ETags of the installers, the
@@ -541,7 +541,7 @@ jobs:
             echo "Update bundle ${updates[0]} ($(wc -c <"${updates[0]}" | tr -d ' ') bytes), signed."
           elif [ "${CF_UPDATER:-false}" = "true" ]; then
             # The installer still ships; desktop-plan will not rebuild for this alone (it reads updater=true).
-            echo "::error::Built with the signing key but found no signed update bundle at ${UPDATE_GLOB}; installed apps will not get this version."
+            echo "::warning::Built with the signing key but found no signed update bundle at ${UPDATE_GLOB}; installed apps will not get this version."
           else
             echo "::warning::No signed update bundle at ${UPDATE_GLOB}; installed apps will not get this version."
           fi
@@ -551,6 +551,21 @@ jobs:
           path: ${{ runner.temp }}/desktop-out
           retention-days: 1
           if-no-files-found: error
+      # Only a failed build marks its source as failed (desktop-upload looks for this artifact): an upload error, a
+      # failed download or an AWS blip never does, so the next deploy tries that target again.
+      - name: note that the build failed
+        if: failure()
+        env:
+          OUT: ${{ runner.temp }}/build-failed
+        run: |
+          mkdir -p "$OUT"
+          echo "failed" >"$OUT/failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: desktop-build-failed-${{ matrix.target }}
+          path: ${{ runner.temp }}/build-failed
+          retention-days: 1
 
   # The only desktop job that can assume the deploy role. It runs no code from npm, cargo or the build: it downloads
   # what the build job made and copies it to the web bucket. The update bundle and its pointer go first, the
@@ -574,6 +589,13 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # Present only when the build job itself failed for this target (see "note that the build failed").
+      - id: build_failed
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true
+        with:
+          name: desktop-build-failed-${{ matrix.target }}
+          path: ${{ runner.temp }}/build-failed
       # A target whose build failed has no artifact: this leg fails and the previous installer stays in place.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -639,15 +661,16 @@ jobs:
             --metadata "source-hash=${SOURCE_HASH},updater=${UPDATER:-false}" \
             --only-show-errors
           echo "Uploaded ${KEY}."
-      # A build or upload that failed: mark the source it tried (desktop-plan reads the mark), so the next deploy does
-      # not rebuild every app for it. The previous installer stays in place.
+      # A build that failed: mark the source it tried (desktop-plan reads the mark), so the next deploy does not rebuild
+      # every app for it. An upload that failed is not marked: the next deploy tries it again. The previous installer
+      # stays in place either way.
       - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
-        if: failure()
+        if: failure() && steps.build_failed.outcome == 'success'
         with:
           role-to-assume: ${{ vars.CF_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - name: mark the failed try
-        if: failure()
+      - name: mark the failed build
+        if: failure() && steps.build_failed.outcome == 'success'
         env:
           WEB_BUCKET: ${{ needs.desktop-plan.outputs.web_bucket }}
           TARGET: ${{ matrix.target }}
@@ -657,7 +680,7 @@ jobs:
           printf '%s\n' "$SOURCE_HASH" | aws s3 cp - "s3://${WEB_BUCKET}/downloads/updates/${TARGET}.failed" \
             --cache-control "no-cache" --content-type "text/plain" \
             --metadata "source-hash=${SOURCE_HASH}" --only-show-errors
-          echo "::error::The ${TARGET} build failed; marked, so it is not rebuilt until desktop/ changes."
+          echo "::warning::The ${TARGET} build failed; marked, so it is not rebuilt until desktop/ changes."
 
   # The pinned tools of Mac fetches it (docs/CONTRACTS.md §35.4). This job has no OIDC token: it downloads from
   # GitHub releases (never runs what it downloads), checks every sum, and signs the manifest; desktop-tools-upload

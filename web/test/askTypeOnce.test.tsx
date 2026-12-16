@@ -1,4 +1,4 @@
-// Ask's placeholder types itself in once (features/help/AskBits.tsx useTypedOnce, CONTRACTS §98.7): 40 ms a
+// Ask's placeholder types itself in once (features/help/AskBits.tsx useTypedOnce, CONTRACTS §100.7): 40 ms a
 // character the first time this session, the whole words at once after that and under calm motion.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

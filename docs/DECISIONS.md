@@ -3851,37 +3851,69 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** Every CI run from 18 Feb 2027 shows the warning on its summary until the guides are walked again
   and their dates moved.
 
-## ADR-163 One mono face, only for numbers, steps, tags and tiny captions
+## ADR-163 The shortfall is a job field, voices are picked by language, and new sources are yt-dlp hosts
+
+- **Context.** BR-04 AC2 asks a job that found fewer clips than the minimum to say so plainly. P2-8 asks the take's
+  voice to fit the clip's language. ROADMAP's "More sources" asks for X, Instagram and TikTok links (§98).
+- **Decision.** (1) The agent writes a public `shortOf` (how many clips short of the minimum, the number §85 T6 reads) on the job at finalize and adds one sentence to
+  the select and finalize lines; the web reads the field. (2) `takeVoice.voices` in `config/models.json` maps a
+  language code to a Polly voice; the job's language picks it, full code before first part. (3) X, Instagram and
+  TikTok are new hosts in the three host lists and new `source.platform` values, downloaded by yt-dlp as any link.
+- **Why a field and not only the line.** Step lines are text for people; the web needs a fact it can test and show
+  once. The field is only added, so old jobs and readers are unchanged.
+- **Why one region.** Every neural voice in the list is offered in `eu-west-1`, so the IAM statement and the price
+  stay as they are. A voice id that Polly does not know is caught like any voice failure.
+- **Why not podcasts now.** Every clip is a vertical picture. Audio-only sources need a background first; until then
+  they would fail at the cut, which is worse than refusing them.
+- **Consequences.** New source sites can refuse the cloud (sign-in walls); the job then says so and points at Use a
+  video file. No table, index, secret or infrastructure change.
+
+## ADR-164 A finished design tells Clips Funded's own API, which settles it
+
+- **Context.** A vehicle from photos only saves itself on the first read that finds its design ready (§67 V4). With
+  the app closed nothing reads, so the vehicle only appeared when the app was next opened. The save (name rule,
+  photo copies, picture boxes, one conditional transaction) lives in the API.
+- **Decision.** When a `character_design` task is done, the story agent invokes `cf-prod-stories-api` asynchronously
+  with `{"settleDesign": {userId, workspaceId, taskId}}`, and the API runs the same `settle` a read runs (§99). One
+  new IAM statement allows that one function only.
+- **Why not save in the agent.** It would copy the API's character checks, name rule and transaction into a second
+  codebase, and the two would drift. **Why not a DynamoDB stream or a schedule.** Both add resources and run for
+  every write or every few minutes; the agent already knows the moment the task ends.
+- **Consequences.** The story agent can invoke one Lambda (§45.15 said none). The call is best effort and every read
+  still saves, so a lost call costs only the old wait. A single new design is drawn at `toon` 0 (the most real), set
+  in code so the prompt stays the same.
+
+## ADR-165 One mono face, only for numbers, steps, tags and tiny captions
 
 - **Context.** The reel the owner asked to follow sets every label and figure in a mono face. The app's type pair is
   the owner's own (Fugaz One and Fraunces, §59, ADR-116), and Fraunces has no tabular figures, so a number that ticks
   changes width.
 - **Decision.** JetBrains Mono (OFL) as `--font-num`, from the npm package `@fontsource-variable/jetbrains-mono`,
   only for figures, step numbers, counts, timecodes, scores, tags, tab labels and tiny captions, with tabular lining
-  figures (§98.1 T1). Titles and body text stay Fugaz One and Fraunces. The owner said yes on 2026-12-16.
+  figures (§100.1 T1). Titles and body text stay Fugaz One and Fraunces. The owner said yes on 2026-12-16.
 - **Why not mono everywhere.** It would replace the owner's chosen pair. **Why not Fraunces numbers.** No tabular
   figures and no "timecode" read. **Why the npm package.** One bundled file per subset with no download step, the
   same way Inter and Tinos come in; its Latin file is precached by the service worker's existing rule.
 - **Consequences.** About 40 KB more for the first page that shows a figure (Latin subset). No preload yet: the
   file name is hashed by the build; the swap keeps the system monospace's metrics until it lands.
 
-## ADR-164 One accent thing at rest per screen; glow only as a fixed flash
+## ADR-166 One accent thing at rest per screen; glow only as a fixed flash
 
 - **Context.** The reel lights one thing at a time. The app had many vermilion marks and glows used as state.
 - **Decision.** At rest each screen has exactly one vermilion thing (the main button, or with no button the slate
   number or the current dot). A chosen thing shows by the glass lift plus a dot. The only glow is `--accent-glow`, a
-  fixed 18 px shadow on a pseudo-element whose opacity flashes once (§98.2 P9), never a growing shadow (§79 M3).
+  fixed 18 px shadow on a pseudo-element whose opacity flashes once (§100.2 P9), never a growing shadow (§79 M3).
 - **Why not keep glows as state.** They read as edges at rest (ADR-45) and fight the one accent. **Why a dot.** It
   is the reel's selection mark and needs no ring.
 - **Consequences.** Each screen's part removes its old glow states as it moves; the meaningful glows §79 M14.6 kept
   stay.
 
-## ADR-165 The nav is chosen by size and pointer
+## ADR-167 The nav is chosen by size and pointer
 
 - **Context.** The owner asked for a bottom navbar on the iPhone 17 and a sidebar or a top bar on other screens.
   Width alone puts a phone on its side (874 wide) on a computer's layout, and a short laptop window gets a sidebar
   whose items do not fit.
-- **Decision.** `useNavClass()` (§98.2 P12): the tab bar under 768 wide or on a coarse pointer 500 tall or less; the
+- **Decision.** `useNavClass()` (§100.2 P12): the tab bar under 768 wide or on a coarse pointer 500 tall or less; the
   rail from 768 to 1023, or 1024 and up but 560 tall or less; the sidebar from 1024 wide and 561 tall. The shell
   writes it once on `<html data-nav>`. Computers get the sidebar or its rail, not a top bar.
 - **Why not a top bar on computers.** The owner's rule puts the workspace switch over the left column on a computer

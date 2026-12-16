@@ -25,7 +25,7 @@ const finish = (page: Page, list: readonly Platform[]) =>
     for (const p of ps) s.finish(p);
   }, list);
 
-// On Home the list is the slate card, every place in its fold (§98.4); elsewhere the open column or the panel.
+// On Home the list is the slate card, every place in its fold (§100.4); elsewhere the open column or the panel.
 const row = (page: Page, p: Platform) =>
   page.locator(`.setup-todo--rail .todo-row[data-platform='${p}'], .setup-todo-panel .todo-row[data-platform='${p}'], .setup-todo--slate .todo-row[data-platform='${p}']`);
 /** Every row of the list on screen: the open column's, or Home's slate card's fold. */
@@ -160,7 +160,7 @@ test.describe("the floating setup list at 1440 px", () => {
     for (const path of MAIN) {
       await page.goto(path);
       await settle(page);
-      // Home holds it as its slate card (§98.4); every other main page as the open column.
+      // Home holds it as its slate card (§100.4); every other main page as the open column.
       await expect(page.locator(path === "/" ? ".setup-todo--slate" : ".setup-todo--rail"), path).toBeVisible();
       await expect(rows(page), path).toHaveCount(5);
     }
@@ -202,7 +202,7 @@ test.describe("the floating setup list at 1440 px", () => {
   });
 
   test("Home: one slate card with the dots, the step number, the next place and one Set up; the fold holds every place", async ({ page }) => {
-    // §98.4: the list folds into one slate card on Home (the owner's Set up and Skip, the confirm and the celebration
+    // §100.4: the list folds into one slate card on Home (the owner's Set up and Skip, the confirm and the celebration
     // stay; every place is in the fold).
     await page.goto("/");
     await settle(page);
@@ -241,7 +241,7 @@ test.describe("the floating setup list at 1440 px", () => {
     // Rule S (24 Nov): the confirmed skip takes the row off the list; Un-skip is in Settings › Set up posting.
     await page.goto("/");
     await settle(page);
-    // Home's slate card: TikTok is in its fold (§98.4).
+    // Home's slate card: TikTok is in its fold (§100.4).
     await openTodo(page);
     const tiktok = row(page, "tiktok");
     await tiktok.getByRole("button", { name: "Skip TikTok" }).click();
@@ -305,7 +305,7 @@ test.describe("the floating setup list at 1440 px", () => {
     });
     await expect(row(page, "x")).toHaveAttribute("data-state", "needs_you");
     await expect(row(page, "x")).toContainText("Needs you: one more step");
-    // Home's slate card: X is in its fold (§98.4).
+    // Home's slate card: X is in its fold (§100.4).
     await openTodo(page);
     await row(page, "x").getByRole("button", { name: "Skip X" }).click();
     const sheet = page.getByRole("dialog", { name: "Skip X?" });
@@ -417,7 +417,7 @@ test.describe("the floating setup list at 1440 px", () => {
   });
 
   test("folds to a pill and unfolds; the choice stays on this device", async ({ page }) => {
-    // Home holds the list as its slate card (§98.4), which has no fold to a pill: the column is on every other page.
+    // Home holds the list as its slate card (§100.4), which has no fold to a pill: the column is on every other page.
     await page.goto("/library");
     await settle(page);
     await page.getByRole("button", { name: "Make the setup list small" }).click();
@@ -547,7 +547,7 @@ test.describe("the floating setup list at 1440 px", () => {
         return starts;
       });
     // What the page gets at 1100 px (the pill takes no width). Library: Home holds the list as its own slate card at
-    // every width (§98.4), so Home's room is checked on its own below.
+    // every width (§100.4), so Home's room is checked on its own below.
     await page.setViewportSize({ width: 1100, height: 900 });
     await page.goto("/library");
     await settle(page);
@@ -576,7 +576,7 @@ test.describe("the floating setup list at 1440 px", () => {
       await settle(page);
       await expect(page.locator(".setup-todo"), `${width}`).toHaveAttribute("data-mode", "slate");
       expect(await room(), `Home's room at ${width}`).toBeGreaterThanOrEqual(least);
-      // The headline has no full stop (§98.4), and no line of it starts with a lone mark.
+      // The headline has no full stop (§100.4), and no line of it starts with a lone mark.
       expect(await lineStarts(), `headline at ${width}`).not.toContain(".");
       const over = await findOverflow(page);
       expect(over.page, `${width}`).toBeLessThanOrEqual(over.viewport);
@@ -719,7 +719,7 @@ test.describe("the floating setup list on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test("a pill at the top opens the list; it covers neither the header nor the tab bar; Tab stays in the list", async ({ page }) => {
-    // Home holds the list as its slate card (§98.4): the pill is on every other page.
+    // Home holds the list as its slate card (§100.4): the pill is on every other page.
     await page.goto("/library");
     await settle(page);
     const pill = page.locator(".setup-todo__pill");
@@ -811,7 +811,7 @@ test.describe("the floating setup list on a phone", () => {
   });
 
   test("the pill stays on screen all the way down every page, on its own: no glass band across the top of a phone", async ({ page }) => {
-    // Home holds the list as its slate card in the page (§98.4), so it has no pill.
+    // Home holds the list as its slate card in the page (§100.4), so it has no pill.
     for (const path of ["/jobs", "/review", "/library", "/settings"]) {
       await page.goto(path);
       await settle(page);
@@ -868,7 +868,7 @@ test.describe("the floating setup list on a phone", () => {
 
   test("the last skip from the panel keeps the keyboard on the page", async ({ page }) => {
     await skippedBefore(page, ["youtube", "tiktok", "instagram", "facebook"]);
-    // The pill's panel: on any page but Home, which holds the slate card (§98.4).
+    // The pill's panel: on any page but Home, which holds the slate card (§100.4).
     await page.goto("/library");
     await settle(page);
     await page.locator(".setup-todo__pill").focus();
@@ -891,7 +891,7 @@ test.describe("the floating setup list on a phone", () => {
 
 test("at 320 px the pill still says what it is", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  // The pill is on every page but Home, which holds the slate card (§98.4).
+  // The pill is on every page but Home, which holds the slate card (§100.4).
   await page.goto("/library");
   await settle(page);
   const pill = page.locator(".setup-todo__pill");

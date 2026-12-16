@@ -365,7 +365,7 @@ emphasised word in a heading (`<em>`) is set upright. The logo keeps Times.
 | Numbers (stats) | `--font-ui`, `font-variant-numeric: tabular-nums` (Fraunces has no tabular figures, so digits keep their own widths) | per component | 600–750 |
 | Logo ("C" mark, "Clip *Factory*", "Clips *Funded*") | `--font-mark`: Times New Roman, Tinos | per component | 400, italic "C" and second word |
 | The workspace switch and its Live chip | `--font-shell`: Inter Variable | per component | as §45.38: the same in both apps |
-| Mono figures, steps, tags, tab labels, tiny captions (§98.1) | `--font-num`: JetBrains Mono (`@fontsource-variable/jetbrains-mono`), then the system monospaces, with `--num-figures` | per component | 500 labels, 600 figures, 700 the slate number and stamp |
+| Mono figures, steps, tags, tab labels, tiny captions (§100.1) | `--font-num`: JetBrains Mono (`@fontsource-variable/jetbrains-mono`), then the system monospaces, with `--num-figures` | per component | 500 labels, 600 figures, 700 the slate number and stamp |
 | Tab and rail labels (mono) | `--font-num` | `--fs-tab` = `var(--fs-xs)` (the floor) | 500 |
 | Captions, tags, counts, timecodes (mono) | `--font-num` | `--fs-cap` = `var(--fs-xs)` (the floor) | 500 |
 | Figures inside rows, `03/05` in rows (mono) | `--font-num` | `--fs-meta` = `var(--fs-small)` (14 px) | 500 |
@@ -1879,13 +1879,13 @@ never touches the "2 of 5 ready" ring or the floating setup list.
   Content Rewards **Finance** question), reduced motion, WCAG AA, nothing tappable in a phone's top-left third, every
   page from 320 to 1920 px without sideways scroll, Ask never over the main button.
 
-## The reel look (CONTRACTS §98)
+## The reel look (CONTRACTS §100)
 
 The owner's redesign (16 Dec 2026): the reel's UI, UX and motion, made the app's own. The edit bay at night: build
 from dark, one accent thing at a time, numbers count up, then hold still. The signature is the slate (step dots over
 a big mono step number), wherever there are real steps. Tokens are in `web/src/styles/tokens.css` next to the §79
 family; the parts in `web/src/components/reel/` and `web/src/styles/reel.css`; spec sheets in
-[docs/design/reel](design/reel/README.md). ADR-163 to ADR-165.
+[docs/design/reel](design/reel/README.md). ADR-165 to ADR-167.
 
 ### Reel tokens
 
@@ -1989,7 +1989,7 @@ faces bone 0.10, 0.05, 0.03. Empty: still. Loading: the layers fade in 120 ms ap
 its light sweeps while loading (a live loop). Done: the done tick draws. `role="img"` with its state in words.
 
 **Navigation class** (`lib/navClass.ts`). `useNavClass()` gives `tabbar`, `rail` or `sidebar` from the size and the
-pointer (ADR-165) and re-runs on resize and rotation. The shell writes it to `<html data-nav>` (§98.3).
+pointer (ADR-167) and re-runs on resize and rotation. The shell writes it to `<html data-nav>` (§100.3).
 
 ## Kid-proof checklist
 
@@ -2049,7 +2049,7 @@ changes one is checked against this list.
 - [ ] Success is celebrated (confetti, sparkle, a friendly toast), within the [delight moments](#motion-and-delight).
 - [ ] Every "done" ends in the same drawn tick (`<DoneTick>`): a child learns once that this tick means done. It is
   never used for anything else, and it always comes with words ("Started!", "Uploaded").
-- [ ] Steps show as the slate: the dots never alone, always with `03/05` or the step's name (§98.2).
+- [ ] Steps show as the slate: the dots never alone, always with `03/05` or the step's name (§100.2).
 - [ ] A number that counts up shows its final value at once under calm motion, and a screen reader hears only the
   final value.
 - [ ] Mono is only for figures, steps, tags and tiny captions; titles and sentences stay Fugaz One and Fraunces.

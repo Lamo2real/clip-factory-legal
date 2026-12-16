@@ -1,4 +1,4 @@
-// Which navigation the shell shows (CONTRACTS §98.3 when it lands, DESIGN_DIRECTION §6, ADR-165): chosen from the
+// Which navigation the shell shows (CONTRACTS §100.3 when it lands, DESIGN_DIRECTION §6, ADR-167): chosen from the
 // window's size AND its pointer, so a phone on its side keeps the tab bar and a short computer window gets the rail.
 //   tabbar:  (max-width: 767px), (pointer: coarse) and (max-height: 500px)
 //   rail:    768 to 1023 wide (not a phone on its side), or 1024 and up but 560 or less tall

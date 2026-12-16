@@ -271,6 +271,9 @@ async def test_analyze_loads_lessons_for_the_jobs_creator(tmp_path: Path) -> Non
         async def get_json(self, key: str) -> Any:
             return [-40.0] * 10
 
+        async def get_json_or_none(self, key: str) -> Any:
+            return [-40.0] * 10
+
         async def skill_rows(self, user_id: str) -> list[dict[str, Any]]:
             return []
 

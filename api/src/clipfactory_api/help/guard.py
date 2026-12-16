@@ -284,6 +284,7 @@ def reserve_cap(store: db.Store, now: datetime, *, cap: int) -> bool:
 def cap_full(store: db.Store, now: datetime, *, cap: int) -> bool:
     try:
         item = store.get(SWITCH_PK, cap_sk(now)) or {}
-    except Exception:
+    except Exception as e:  # an unreadable cap never blocks a question; reserve_cap still guards the spend
+        log("warning", "help.cap_read_failed", error=type(e).__name__)
         return False
     return cap <= 0 or int(item.get("modelAnswers") or 0) >= cap

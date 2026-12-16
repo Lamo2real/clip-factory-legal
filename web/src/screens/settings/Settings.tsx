@@ -176,7 +176,7 @@ function FieldPage({ trees, installed }: { trees: Tree[]; installed: boolean }) 
         {trees.map((t) => (
           <li key={t.slug}>
             <A href={settingsPath(t.slug)} className="tree-card glass">
-              {/* §98.7: each group's icon sits on an icon tile (the row glass, no edge), not a lit disc. */}
+              {/* §100.7: each group's icon sits on an icon tile (the row glass, no edge), not a lit disc. */}
               <IconTile size={56} className="tree-card__icon">
                 <Icon name={t.icon} size={26} />
               </IconTile>

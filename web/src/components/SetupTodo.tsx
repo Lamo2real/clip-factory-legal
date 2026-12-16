@@ -9,7 +9,7 @@
 // leaves free. Once the page scrolls, that strip turns into a glass bar the page slides under, so the pill is always
 // there and never sits on a control. Tapping it opens the list.
 //
-// On Home (§98.4) it is neither: it is one slate card in Home's own flow (Home renders <SetupSlot />, the list portals
+// On Home (§100.4) it is neither: it is one slate card in Home's own flow (Home renders <SetupSlot />, the list portals
 // into it). The card shows the step dots, the step number ("03/05"), the next place's tile and name, and one Set up
 // with its Skip; every place is in its fold. Skip and its confirm, the celebration and the slide-away are the same.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from "react";
@@ -75,7 +75,7 @@ const store = {
 
 type Phase = "list" | "celebrate" | "leaving" | "gone";
 
-// Home's slot for the slate card (§98.4): Home renders <SetupSlot />, and while it is on screen the list draws into it.
+// Home's slot for the slate card (§100.4): Home renders <SetupSlot />, and while it is on screen the list draws into it.
 let slotEl: HTMLElement | null = null;
 const slotSubs = new Set<() => void>();
 const slotSubscribe = (f: () => void) => {
@@ -366,7 +366,7 @@ export function SetupTodo() {
             setOpenOn((on) => (on === page ? null : page));
           }}
         >
-          {/* The setup chip (§98.3): a dot per platform, the done ones bone and the next one lit, then the words and the
+          {/* The setup chip (§100.3): a dot per platform, the done ones bone and the next one lit, then the words and the
               mono count. The dots give way on a phone, where the words and the count say it in less room. */}
           <span aria-hidden="true" className="setup-todo__pill-ring">
             <StepDots total={total} step={finished + 1} size="sm" />
@@ -491,8 +491,8 @@ function TodoPanel({ onClose, finished, total, children }: { onClose: () => void
 }
 
 /**
- * Home's slate card (§98.4): the step dots, the step number ("03/05"), the next place's tile and name with its one line,
- * then one Set up and its Skip. Set up is glass: Make clips is Home's one vermilion button (ADR-164). Every place, each
+ * Home's slate card (§100.4): the step dots, the step number ("03/05"), the next place's tile and name with its one line,
+ * then one Set up and its Skip. Set up is glass: Make clips is Home's one vermilion button (ADR-166). Every place, each
  * with its own Set up and Skip, is in the fold under it.
  */
 function SetupSlate({ next, finished, total, onSkip, children }: { next: TodoRow | undefined; finished: number; total: number; onSkip: (p: Platform) => void; children: ReactNode }) {
@@ -556,7 +556,7 @@ function SetupSlate({ next, finished, total, onSkip, children }: { next: TodoRow
 /** The rows that are not skipped (a skipped one is only in Settings, where Un-skip is). */
 function TodoList({ rows, onSkip }: { rows: TodoRow[]; onSkip: (p: Platform) => void }) {
   // Every row's Set up is glass, the way Home's slate is: the page beside the list keeps its own one vermilion button
-  // (Upload, Make clips, the Content Rewards and Get paid pages' own; SLOP_AUDIT C7, §98.4 H5).
+  // (Upload, Make clips, the Content Rewards and Get paid pages' own; SLOP_AUDIT C7, §100.4 H5).
   // The rows that were ready when the list arrived: their ticks are at rest; a row that gets ready later draws its tick.
   const [readyAtStart] = useState(() => new Set(rows.filter((r) => r.state === "ready").map((r) => r.platform)));
   return (

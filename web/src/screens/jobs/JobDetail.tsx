@@ -223,7 +223,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
         </div>
       </header>
 
-      {/* §98.5 J2: the job's page opens on its moments along the video, once it has any. */}
+      {/* §100.5 J2: the job's page opens on its moments along the video, once it has any. */}
       <JobMoments job={job} clips={data.clips} arriving={arriving} />
 
       <div className="detail-grid">
@@ -357,7 +357,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
           Clips <em>from this job</em>
         </h2>
         {data.clips.length === 0 && working ? (
-          // §98.5 J3: a job still making its first clip: the slab's top layer lights and sweeps while it works.
+          // §100.5 J3: a job still making its first clip: the slab's top layer lights and sweeps while it works.
           <div className="clips-wait" aria-busy="true">
             <IsoSlab state="loading" />
             <p className="muted">{emptyClipsText(job.status)}</p>
@@ -406,7 +406,7 @@ export interface MomentBars {
 }
 
 /**
- * The job's moments along its video (§98.5 J2), from its clips only: one bar per 30 s (more seconds a bar on a long
+ * The job's moments along its video (§100.5 J2), from its clips only: one bar per 30 s (more seconds a bar on a long
  * video, so they fit the panel's width), its height the best score of a clip that starts there. A bar with a clip to open
  * (waiting in Review or kept) is a beat: vermilion, with a ring on the timeline. A thrown-away clip's bar stays neutral.
  * No clips with a place in the video, or no length: null (nothing is made up).

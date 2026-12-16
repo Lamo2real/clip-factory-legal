@@ -1,5 +1,5 @@
 // The money chart (screens/money/MoneyChart.tsx, docs/CONTRACTS.md §27.4 and the package-14 §, in the beat-bar look
-// of §98.7): one app's money is one neutral series with the latest day (today) in vermilion, stacked bars keep their
+// of §100.7): one app's money is one neutral series with the latest day (today) in vermilion, stacked bars keep their
 // two tones, the "partial" look and round only their top, the tip and the list give each app's part, the highest
 // amount says "Top day", and at most three dates sit under it.
 import { act } from "react";
@@ -52,7 +52,7 @@ const draw = (e: MoneyCurrencySummary) => act(() => root.render(<MoneyChart summ
 const fills = () => [...host.querySelectorAll<SVGElement>(".dash-bar")].map((b) => b.style.fill);
 
 describe("MoneyChart", () => {
-  // §98.7 changed this on purpose: a one-app chart was coloured by its app; it is now one neutral series (the app is
+  // §100.7 changed this on purpose: a one-app chart was coloured by its app; it is now one neutral series (the app is
   // in the tip, the list and the tag), and only today, the latest day, is the accent. Still checked per bar.
   it("draws a one-app chart as one neutral series; a today with no money draws no accent bar", () => {
     draw(entryOf(["youtube", "facebook"], [day("2026-11-01", { facebook: 2_000_000 }), day("2026-11-02", { facebook: 1_000_000 }), day("2026-11-03", {})]));

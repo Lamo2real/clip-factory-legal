@@ -93,7 +93,7 @@
   border-start-start-radius: calc(var(--r1) - var(--b) - var(--s2));
   border-start-end-radius: calc(var(--r1) - var(--b) - var(--s2));
 }
-/* Where you are: a 6 px dot, the main menu's mark (§98.3), in bone here (§98.7): the main menu's dot is the shell's
+/* Where you are: a 6 px dot, the main menu's mark (§100.3), in bone here (§100.7): the main menu's dot is the shell's
    one accent mark, so the folder panel's own stays quiet and the screen keeps one accent thing. */
 .folders__home.is-current::after,
 .folders__toggle.is-current::after,
@@ -613,7 +613,7 @@
 .branch-card:focus-visible {
   border-radius: var(--r5);
 }
-/* The icon tiles (§98.7, components/reel/IconTile): the row glass with no edge and no shadow at rest; the tile's own
+/* The icon tiles (§100.7, components/reel/IconTile): the row glass with no edge and no shadow at rest; the tile's own
    size (56 a group, 44 a section) comes from reel.css. */
 .tree-card__icon,
 .branch-card__icon {
@@ -627,7 +627,7 @@
   flex: 1;
   min-width: 0;
 }
-/* Card titles: Fraunces 600 at the card size (the display face is for the page title only, §98.7 M9). */
+/* Card titles: Fraunces 600 at the card size (the display face is for the page title only, §100.7 M9). */
 .tree-card__name {
   font-family: var(--font-ui);
   font-weight: 600;
@@ -1694,7 +1694,7 @@ ol.md__list {
   color: var(--ink-2);
   font-weight: 600;
 }
-/* Money figures are the mono face (§98.7): 600, tabular lining figures. */
+/* Money figures are the mono face (§100.7): 600, tabular lining figures. */
 .money-top__num,
 .money-revenue__num {
   white-space: nowrap;

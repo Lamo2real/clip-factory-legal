@@ -315,11 +315,11 @@
   --px-cell: 4px;
   --px-frame: 66ms;
 
-  /* The reel look (CONTRACTS §98, ADR-163 to ADR-165): the edit bay at night. New tokens only; every older name above
+  /* The reel look (CONTRACTS §100, ADR-165 to ADR-167): the edit bay at night. New tokens only; every older name above
      keeps its value until its own file moves over (as §79 M2 did). Phones first; the min-width: 1024px block below
      holds the computer sizes. Used by styles/reel.css and components/reel/. */
   /* One mono face, only for figures, step numbers, counts, timecodes, scores, tags, tab labels and tiny captions;
-     never titles or body text (ADR-163; JetBrains Mono, OFL, @fontsource-variable/jetbrains-mono in main.tsx). The
+     never titles or body text (ADR-165; JetBrains Mono, OFL, @fontsource-variable/jetbrains-mono in main.tsx). The
      system monospaces stand in until it arrives, then Fraunces. Tabular lining figures, so a number never jumps. */
   --font-num: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Fraunces", monospace;
   --num-figures: tabular-nums lining-nums;
@@ -416,7 +416,7 @@
     --top-line: calc(var(--top-safe) + 14px);
   }
 }
-/* The reel scale on computers (§98.1). */
+/* The reel scale on computers (§100.1). */
 @media (min-width: 1024px) {
   :root {
     --fs-title: 1.5rem;

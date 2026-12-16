@@ -201,7 +201,7 @@ for (const size of SIZES) {
       expect(barNow.height).toBeGreaterThan(0);
       expect(b.x + b.width).toBeLessThanOrEqual(size.width - 15);
       if (size.phone) {
-        // §98.3: on a phone it is the Ask circle beside the tab bar, on the bar's bottom line, 8 px after it, with its
+        // §100.3: on a phone it is the Ask circle beside the tab bar, on the bar's bottom line, 8 px after it, with its
         // word; the update bar sits above them both and never touches it.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
         expect(b.y).toBeGreaterThanOrEqual(barNow.y + barNow.height + 8);
@@ -220,7 +220,7 @@ for (const size of SIZES) {
       await launcherSettled(page);
       const plain = await launcher(page).evaluate(spot);
       if (size.phone) {
-        // Beside the tab bar, never over it (§98.3).
+        // Beside the tab bar, never over it (§100.3).
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
         expect(plain.x).toBeGreaterThanOrEqual(tabs.x + tabs.width + 8 - 1);
         expect(Math.abs(plain.y + plain.height - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);

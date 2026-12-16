@@ -50,7 +50,7 @@ def start_flow(store: db.Store, flows: ClipFlowStarter, clip: Mapping[str, Any])
     try:
         started = flows.start_clip_flow(str(clip["clipId"]), str(clip["userId"]), run)
     except (FlowStartError, ValueError) as e:
-        log("error", "clip.flow_start_failed", clipId=clip["clipId"], run=run, error=str(e))
+        log("error", "clip.flow_start_failed", clipId=clip["clipId"], run=run, error=type(e).__name__)
         return dict(clip)
     fields: Item = {"publishState": clips.PUBLISH_STARTED, "flowRun": run}
     if started.execution_arn:

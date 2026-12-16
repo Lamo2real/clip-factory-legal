@@ -7000,8 +7000,10 @@ The PO token sidecar starts the first time a YouTube call needs it, never at app
   "<Step> stopped moving. Tap Try again to pick up where it left off." and `pickUp`, so the heartbeat can never keep a
   stuck job "working".
 * A model Bedrock refuses as not turned on (`model_unavailable`) ends the job at once with "Claude is not turned on
-  for your AWS account yet. In AWS, open Amazon Bedrock in Stockholm (eu-north-1), go to Model catalog, open Claude
-  Opus 5.5 and Claude Opus 4.8, and turn on access. Then tap Try again." It is never tried again.
+  for your AWS account yet. In AWS, open Amazon Bedrock in Stockholm (eu-north-1), go to Model catalog, open <the
+  refused model, e.g. Claude Fable 5.1>, and turn on access. Then tap Try again." (`bedrock.ModelAccessError`, the
+  label from config/models.json; with no model known it names "the Claude model chosen in Settings, Clip making, AI
+  model"). It is never tried again.
 * Logs: `job.step_start`, `job.step_done` (seconds), `job.step_note`, `job.step_stalled`, `checklist.clip_checked`
   (index, outcome, seconds, fixes), `checklist.clip_timed_out`, `checklist.saved`, `checklist.reused`,
   `finalize.clip_saved`.
@@ -11241,8 +11243,8 @@ much reached my bank?" with its page action, 2.
 * **Check now** (`POST /v1/getpaid/bank/check`):
   * with no `BANKLINK#` in `status "connected"`: 409 "Connect your bank first.";
   * at most once every 15 minutes and 12 times a UTC day per owner (conditional on `BANKCONN.lastManualAt` and
-    `manual {day, n}`). Over that: 429 `rate_limited` "Clip Factory checked a moment ago." with `retryAt`, which the
-    web shows as "Try again at 14:15.". `{"first": true}` for a link whose first read hasn't started passes anyway;
+    `manual {day, n}`). Over that: 429 `rate_limited` "Clip Factory checked a moment ago." with `retryAt` (and
+    `retryAfter` seconds plus a `Retry-After` header, as §19.6), which the web shows as "Try again at 14:15.". `{"first": true}` for a link whose first read hasn't started passes anyway;
   * the API calls `AsyncInvoker.bank_check(user_id, first, psu, at)` (new in `async_invoke.py`), which invokes
     `cf-prod-money` asynchronously (a permission it already has) with `{"action": "bank", "userId", "first": bool,
     "psu": {"ip": requestContext.http.sourceIp, "ua": the User-Agent header (at most 512 characters), "lang": the
@@ -11569,7 +11571,7 @@ OAuth env they answer 503 "Posting setup is not switched on for this app yet.". 
 | PATCH `/v1/getpaid/bank/steps` | `{"step", "done"}` (`bank-ask`, `bank-account`, `bank-app`, `bank-details`, and `pem-deleted` for "I deleted it"; others 400 "Clip Factory ticks that one itself.") | `BankView` |
 | GET `/v1/getpaid/bank/banks` | – | `{ "country", "banks": BankChoice[] }`; 409 `no_country` or `country_not_linked` (§40.5.5) |
 | POST `/v1/getpaid/bank/connect` | `{"bank"}` or `{"linkId"}` | `{ "authorizeUrl", "expiresAt" }` |
-| POST `/v1/getpaid/bank/check` | `{}` or `{"first": true}` | `202 BankView`; 409 "Connect your bank first." with no connected link; 429 `rate_limited` with `retryAt` |
+| POST `/v1/getpaid/bank/check` | `{}` or `{"first": true}` | `202 BankView`; 409 "Connect your bank first." with no connected link; 429 `rate_limited` with `retryAt` and `retryAfter` |
 | PATCH `/v1/getpaid/bank/deposits/{depositId}` | `{"answer", "place"?}` (§40.5.8) | `BankView` |
 | DELETE `/v1/getpaid/bank/links/{linkId}` | – | `204` |
 | DELETE `/v1/getpaid/bank` | – | `204` (Forget my bank); 409 "Clip Factory is reading your bank. Try again in a minute." while a read holds the lease |
@@ -22642,8 +22644,8 @@ Platforms show plain re-uploads to fewer people, so each clip carries the channe
 - **T5. Spoken.** With `takeVoice` on, `voice.py` asks Amazon Polly (`SynthesizeSpeech`) for an mp3, with the engine,
   voice and region from `takeVoice` in `config/models.json` (neural, Matthew, `eu-west-1`: `eu-north-1` has no neural
   voice). The voice starts with the text; the clip's own sound drops to about 30% under it, with short fades, and the
-  loudness pass (§8) levels the result. Matthew speaks English, so a clip in another or an unknown language gets the
-  text only. **Any voice failure (refused, region, timeout, empty sound, a mix ffmpeg rejects) never fails the job:**
+  loudness pass (§8) levels the result. Each language has its own voice (§98.2), so a clip in a language with no
+  voice, or an unknown one, gets the text only. **Any voice failure (refused, region, timeout, empty sound, a mix ffmpeg rejects) never fails the job:**
   it is logged and the clip is made with the text only. One Polly call per take per job. Its letters and dollars are
   in the job's cost (`aiCost.voice`, §51) at the confirmed price, so the cost stays exact.
 - **T6. Stored.** Clip fields `take` (only when not empty) and `takeSpoken: true` (only when the voice is in the
@@ -24986,7 +24988,109 @@ Docs and one check only: no screen, font, setting or stored shape changes. ADR-1
 * **Owner only, not built:** the monthly AWS budget amount (money); walking each platform's site again when R3 warns;
   a YouTube path without his computer (a paid proxy).
 
-## 98. The reel look, made the app's own (owner request, 2026-12-16)
+## 98. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
+
+Owner request: "use all other skills ... fulfill the business requirements ... and then finish the project". This
+section builds BR-04 AC2, the second half of P2-8 (the take's voice) and the first part of ROADMAP's "More sources".
+See [ADR-163](DECISIONS.md#adr-163-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
+
+### 98.1 Fewer good moments (BR-04 AC2)
+
+- When a normal job ends with fewer clips than the owner's minimum (`clipTarget.min`, else `clipMin`, default 5), it
+  still finishes with what it found and says so plainly:
+  - the select step's line is "This video only had 3 good moments." (or "Used the 3 moments picked last time. This
+    video only had 3 good moments." when the picks are reused);
+  - the finalize step's line is "3 clips ready for review. This video only had 3 good moments.";
+  - the job gets the public field **`shortOf: 2`** (a new field, only added): how many clips short of the minimum, the
+    number §85 T6's note reads (it shows `clipCount` in its sentence). A later run of the same job that is no longer
+    short removes it.
+- A job with at least the minimum has no `shortOf` and its lines are unchanged ("Picked 5 moments.", "5 clips ready
+  for review."). A campaign copy (§39.3) and a follow-up (§77) make the one clip they were asked for and are never
+  short. A job with no clips fails with its own sentence, as before.
+- The web shows one plain note when `shortOf` is set and nothing when it is missing (package "toasts, sounds,
+  attachments"). Writing the field never fails a job: a failed write is logged (`finalize.shortfall_failed`).
+
+### 98.2 A voice per language (P2-8, part 2)
+
+- `config/models.json` `takeVoice` keeps every key it had (`service`, `engine`, `voice` "Matthew", `region`
+  `eu-west-1`) and adds **`voices`**: lower-case BCP 47 codes to neural Polly voice ids (`en` Matthew, `en-gb`
+  Arthur, `sv` Elin, `es` Sergio, `de` Daniel, `fr` Remi, and more).
+- The clip's language (the job's `sourceLanguage`, as Transcribe heard it) picks the voice: the full code first
+  (`en-GB` gets Arthur), then its first part (`sv-SE` gets Elin), then the main voice when its own `language` matches.
+  A language with no voice, or an unknown one, gets the take as text only, exactly as before.
+- Every voice is called in the same region (`eu-west-1`), at the same confirmed price (§51), under the same
+  `SpokenTake` IAM statement: no infrastructure change. A wrong or retired voice id is an ordinary voice failure
+  (§55 T5): logged, and the clip keeps its take as text.
+
+### 98.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
+
+- Accepted hosts (after `www.`), the same in the web (`web/src/lib/links.ts`), the API (`jobs._HOSTS`) and the agent
+  (`sources._HOSTS`): `x.com`, `twitter.com` (and `mobile.`) as source platform **`x`**; `instagram.com` as
+  **`instagram`**; `tiktok.com`, `m.`, `vm.` and `vt.tiktok.com` as **`tiktok`**. These are new values of
+  `source.platform`; the posting platforms and accounts are untouched.
+- Home's check accepts one post: `x.com/<name>/status/<id>`, `instagram.com/reel|p|tv/<id>` (also
+  `instagram.com/<name>/reel/<id>`), `tiktok.com/@<name>/video/<id>`, `tiktok.com/t/<code>` and the `vm.`/`vt.` short
+  links. A profile link gets one plain line naming what to copy instead. Another site gets "Clip Factory works with
+  YouTube, Twitch, Kick, TikTok, Instagram and X links." The API's refusal is "Paste a YouTube, Twitch, Kick, TikTok,
+  Instagram or X link."
+- The agent reads them with yt-dlp's own extractors, like any link: no cookies, no proxy and no owner's Mac (those
+  stay YouTube's, §29 and §35). When the site keeps the video behind a sign-in (a login wall, a rate limit, a blocked
+  cloud address), the job fails with "Instagram only shows this video to people who are signed in. Save it to your
+  device, then tap Use a video file." (the site's own name). An X post without a video says "That X post has no
+  video in it. Paste the link of a post with a video."
+- Chat replay, the "watch at this moment" link (`sourceUrlAt`) and creator keys (§16.12) stay YouTube, Twitch and
+  Kick only: clips from the new sites are learned from owner-wide.
+- **Not built yet:** audio-only podcasts. A clip needs a picture, so an Apple Podcasts or Spotify link would first
+  need a still or waveform background. Video podcasts on YouTube, X, Instagram or TikTok already work.
+- Home's link box keeps its name ("YouTube, Twitch or Kick link") for now: it is the box's accessible name that many
+  browser tests use, and renaming it belongs with the copy pass.
+
+## 99. Clips Funded vehicles: a single design at its most real, saved the moment it ends (2026-12-15)
+
+ROADMAP Later, "Vehicles from photos only, the rest" and "Realistic vehicles, the rest". ADR-164. Kind `car` only;
+people do not change. All additive: no stored shape changes, no internal rename (ADR-85), nothing replaced or
+destroyed. One IAM statement and one runtime setting are added to the story agent.
+
+**Wins over:**
+
+- **§67 V4** ("There is no hook when a task finishes, so with the app closed the save happens on the next read"):
+  a design task that ends tells the API at once (S1 to S3). Every read still settles and saves as before, so nothing
+  depends on the new call.
+- **§67 V14** ("Option 1 stays `toon` 30") for a single new design (T1).
+- **§45.15** ("no Lambda callbacks") for exactly one call: the story agent may invoke Clips Funded's own API Lambda
+  (S3). Clip Factory's Lambdas, roles and agent are not touched.
+
+- **T1. A single design at `toon` 0.** A new vehicle designed with one option (`count` 1, no `avoid`, no
+  `characterId`: the photos-only design that saves itself, §67 V2) gets `car.detail.toon` 0, the most real
+  proportions, on a car, pickup, van or bus (a motorbike, plane or boat has no `toon`, §45.48). Code sets it on the
+  checked option before the engine's own check; the brief still says 30, 60, 0 word for word. Several options, Make
+  more (`avoid`) and a redesign keep option 1 at 30, then 60, then 0. A saved look is never redrawn.
+- **S1. The agent tells the API.** When a `character_design` task ends `done` (after the fenced write), the agent
+  invokes `CF_STORIES_API_FUNCTION` asynchronously (`InvocationType: Event`) with
+  `{"settleDesign": {userId, workspaceId, taskId}}`. Best effort: a failed or missing call is logged at info
+  (`stories.tell_api_failed`) and never changes the task. A failed task, or any other kind, sends nothing.
+- **S2. The API settles that job.** `cf-prod-stories-api` takes an event with `settleDesign` and no `requestContext`
+  (API Gateway's events always carry one, so no web request can pose as it). It checks the ids (a user id of
+  letters, digits and dashes, a Clips Funded workspace of that user, a ULID task that is a done `character_design` of
+  that workspace), then settles every owned draft on that task with the same `settle` a read uses. So a vehicle from
+  photos only is saved the moment its design ends, once, with §67 V3's transaction and §68 P4's picture. Anything
+  wrong is refused quietly (`stories.settle_for_task_refused`) and the next read saves it as before. It never raises
+  and answers `{"settled": n}`.
+- **S3. Terraform.** `module.stories_agent` adds one policy statement, `SettleDesigns`: `lambda:InvokeFunction` on
+  `arn:aws:lambda:{region}:{account}:function:{name}-stories-api` only, and one runtime environment variable,
+  `CF_STORIES_API_FUNCTION = "{name}-stories-api"` (built from the name, so the module reads nothing from
+  `module.stories_api`). Both are in-place updates of the role policy and the runtime. The module test pins the one
+  Lambda statement to that ARN.
+- **Not in this §.** A measured outline for the motorbike, plane and boat, riders seen head on, and a second look
+  (§45.48 Later) change how vehicles are drawn or add a paid model call per design; they stay in ROADMAP Later.
+- **Tests.** `stories/agent/tests/test_tasks_design_single.py` (toon 0 for one option only, the engine checks the
+  drawn look, Make more and a redesign keep 30, a boat or a plain look get none; the API told once after done, never
+  after a failure or for another kind, a failing call never changes the task, the asynchronous invoke),
+  `test_tasks_design_cars.py` (a single design's detail at toon 0), `api/tests/test_ws_vehicle_drafts_settle_now.py`
+  (saved with no read and once only, a running task or wrong ids settle nothing, an API Gateway event is never taken
+  for it), `infra/modules/stories_agent/tests/stories_agent.tftest.hcl` (the one Lambda statement and the setting).
+
+## 100. The reel look, made the app's own (owner request, 2026-12-16)
 
 The owner (16 Dec): "make sure to use the same UI and UX and animations as the video but make sure its tailored
 towards my app and add a navbar if its for iphone 17 and other monitors should use side bar or top bar make sure its
@@ -24996,16 +25100,16 @@ professional, like a meta developer has developed it."
 
 The direction: the edit bay at night. Build from dark, one accent thing at a time, numbers count up, then hold still.
 The signature is **the slate**: step dots over a big mono step number, wherever there are real steps and nowhere else.
-This section lands in parts: §98.0 to §98.2 (the tokens and the shared parts, nothing on screen changes yet) first;
-each screen's part adds its own subsection (§98.3 the navigation per device, then the screens). ADR-163 to ADR-165.
+This section lands in parts: §100.0 to §100.2 (the tokens and the shared parts, nothing on screen changes yet) first;
+each screen's part adds its own subsection (§100.3 the navigation per device, then the screens). ADR-165 to ADR-167.
 
 ### 98.0 What this wins over
 
-§98 wins over the older lines it names, and only those: §59 for numbers only (figures, step numbers, counts,
+§100 wins over the older lines it names, and only those: §59 for numbers only (figures, step numbers, counts,
 timecodes, scores, tags, tab labels and tiny captions use the mono face; every title and body text stays Fugaz One
 and Fraunces); §61's button radius once the screens move (buttons R3 18, the pill stays for the switch, Glide tracks,
 tags and the tab highlight); §79's M-tokens are **extended, not replaced**; the "icons only" nav lines of §11
-(line ~532) once §98.3 lands (every icon gets its word); §84's phone setup pill once §98.3 lands (the setup chip).
+(line ~532) once §100.3 lands (every icon gets its word); §84's phone setup pill once §100.3 lands (the setup chip).
 Kept without change: the glass engine (zero blur, no tint, no backdrop saturate), the text floor `--fs-xs`, no edges
 at rest, the plain arrow cursor, still page changes, both calm switches, the "!" in celebration toasts (stamps never
 have one), the background's current drift (the stage goes under it), Clips Funded's own orange `#FF8A3D`, the
@@ -25085,7 +25189,7 @@ sizes and states are in `docs/UX_DESIGN_SYSTEM.md` ("The reel parts") with a spe
   top one sweeps while loading (a live loop, M8); done the done tick draws. `role="img"` with its state in words.
 * **P12. Navigation class.** `lib/navClass.ts` `useNavClass()` works out `tabbar | rail | sidebar` from the size and
   the pointer (DESIGN_DIRECTION §6; 402×874 and 874×402 on a phone are the tab bar, 768×1024 the rail, 1440×900 the
-  sidebar, 1440×540 the rail) and re-runs on resize and rotation. §98.3 writes it to `<html data-nav>`.
+  sidebar, 1440×540 the rail) and re-runs on resize and rotation. §100.3 writes it to `<html data-nav>`.
 * **P13. Calm motion.** Under both switches every part shows its end state at once: no stagger, no count-up, no
   flash, no sweep (a still lit layer), no stamp.
 
@@ -25093,7 +25197,7 @@ sizes and states are in `docs/UX_DESIGN_SYSTEM.md` ("The reel parts") with a spe
 
 The owner: "add a navbar if its for iphone 17 and other monitors should use side bar or top bar". The shell writes
 `useNavClass()` to `<html data-nav="tabbar | rail | sidebar">` before paint and again on every resize and rotation
-(ADR-165). The workspace switch and the Live chip are not moved, resized or restyled (§45.38 S1 to S5):
+(ADR-167). The workspace switch and the Live chip are not moved, resized or restyled (§45.38 S1 to S5):
 `app/WorkspaceDock.tsx` is untouched, and the nav makes room around it.
 
 * **N1. Phone tab bar** (under 768 px). A floating glass bar 62 tall, a pill, `left/right: max(16px, safe area)`,
@@ -25122,7 +25226,7 @@ The owner: "add a navbar if its for iphone 17 and other monitors should use side
 * **N6. The setup chip.** The "Set up posting" pill keeps its words and its count at every width (a dot or a number
   alone does not say what it is; `setup-todo.spec.ts` "at 320 px the pill still says what it is"). Its ring becomes
   the StepDots (one per platform, the next one lit), shown where there is room (768 and up); the count is mono, bone
-  on the row step, no longer vermilion, so the screen's one accent thing is its main button (ADR-164).
+  on the row step, no longer vermilion, so the screen's one accent thing is its main button (ADR-166).
 * **N7. Page room.** On a phone the page keeps its old bottom room (the bar sits lower now, so there is more air), and
   `scroll-padding-bottom` is the bar, its float and 24 px, so a focused field never sits under the bar.
 * **N8. Not yet** (each needs `app/WorkspaceDock.tsx`, which this section may not touch): a phone on its side wider
@@ -25132,7 +25236,7 @@ The owner: "add a navbar if its for iphone 17 and other monitors should use side
 ### 98.4 Home and the setup slate (Clip Factory)
 
 The owner's words above, on Home. Build from dark, one accent thing: **Make clips** is Home's one vermilion thing at
-rest (ADR-164). `screens/home/Home.tsx`, `components/SetupTodo.tsx`, `styles/screens.css` (Home), `styles/setup-todo.css`.
+rest (ADR-166). `screens/home/Home.tsx`, `components/SetupTodo.tsx`, `styles/screens.css` (Home), `styles/setup-todo.css`.
 
 * **H1. The lead pane** stays the one green glass pane (`.hero`, the magnifier, unchanged). Its title is "Clips worth
   posting" in Fugaz with no full stop and no swash (the clip frame is the signature now); its line is "Paste a link.
@@ -25164,7 +25268,7 @@ rest (ADR-164). `screens/home/Home.tsx`, `components/SetupTodo.tsx`, `styles/scr
   "Every place" with the count (`2/5`). Skip asks first (Keep it first and focused), the celebration ("All set!", the
   tick, confetti, the sound) and the slide-away are the same; the card lifts away upward, never sideways. A skip
   from the card moves focus to the next place's Set up. Every other page keeps the column (1440 px and up) or the
-  chip (§98.3 N6). Home renders `<SetupSlot />`; the list draws into it while it is on screen.
+  chip (§100.3 N6). Home renders `<SetupSlot />`; the list draws into it while it is on screen.
 * **H6. Words and figures.** Home's titles have no full stop ("Ready for review", "Your money", "Your followers",
   "Your streamers", "Your campaigns"; "A hit!" keeps its "!", a celebration word). Figures on Home are the mono face
   with each rolling digit in a 0.6 em box (the views total, a cover's length and score, the percent, follower and
@@ -25242,14 +25346,14 @@ are untouched.
   place this visit's uploads went to, all at once (0 ms stagger), and one mono line "4 places · 7 clips". A clip only
   saved for setup, or a failed post, is not counted.
 * **V8. Sizes.** A phone keeps one column; the decision row (Throw away, Upload) stays pinned 8 px over the tab bar
-  (§98.3 N1) and now takes the card's whole width, since Ask's circle sits on the bar's own row. With the update bar it
+  (§100.3 N1) and now takes the card's whole width, since Ask's circle sits on the bar's own row. With the update bar it
   sits over that. From a 560 px wide card (a tablet with the rail) the clip and its places sit side by side, the clip's
   column 180 to 220 px; from 820 px as before (§94).
 
 ### 98.7 Money, Settings and Ask
 
 The reel look on the money dashboard (`/money`), the Settings money card, Settings' group and section cards, and Ask's
-field. Nothing here changes a number, a money rule (§25, §27, §39), the posting defaults or auto-posting. §98.7 wins
+field. Nothing here changes a number, a money rule (§25, §27, §39), the posting defaults or auto-posting. §100.7 wins
 over the lines it names: §27.4's chart colours (one app's money coloured by that app) and its 180 / 240 / 280 heights,
 and §25.7's "with a 30-day sparkline" on the Settings money card.
 
@@ -25274,9 +25378,9 @@ and §25.7's "with a 30-day sparkline" on the Settings money card.
 * **M4. The Settings money card keeps its sparkline.** Each card is the label, the mono figure and the platform's
   estimate tag, with the last 30 days as the small line under it (§25.7, the owner's request of 2026-11-18, kept on
   purpose). The money dashboard's one chart shows the same days. The "2–3 days behind · checked 2 h ago" line stays.
-* **M5. Settings cards use icon tiles.** A group's icon sits on a 56 tile and a section's on a 44 tile (§98.2 P4: the
+* **M5. Settings cards use icon tiles.** A group's icon sits on a 56 tile and a section's on a 44 tile (§100.2 P4: the
   row glass, no edge, no shadow), replacing the lit discs. The folder panel marks where you are with a 6 px bone dot
-  (the main menu's mark, §98.3), so the screen's one accent thing stays the shell's.
+  (the main menu's mark, §100.3), so the screen's one accent thing stays the shell's.
 * **M6. Ask's placeholder types once.** The first time Ask opens in a session its placeholder types itself in, 40 ms
   a character, then rests; every later open, and calm motion, show the whole words at once. If the words change while
   it types (the full assistant switching on, a picture added), the new words carry on from the part they share. The
@@ -25293,4 +25397,4 @@ and §25.7's "with a 30-day sparkline" on the Settings money card.
 * **M9. Section titles and the setup list (review pass).** The display face is for page titles and the hero only:
   Home's, Library's and Settings' section and card titles are Fraunces 600 at `--fs-h3`, and so are Library's card
   titles (whole words wrap). Library's big figures sit tight in the mono face like Home's. Every Set up in the setup
-  list is glass, so the page beside it keeps its own one vermilion button (the list itself stays, §98.4 H5).
+  list is glass, so the page beside it keeps its own one vermilion button (the list itself stays, §100.4 H5).

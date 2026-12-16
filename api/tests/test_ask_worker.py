@@ -831,7 +831,7 @@ def test_app_state_holds_no_outside_words(store: db.Store) -> None:
             "displayName": "Evil Name Fetch",
         }
     )
-    reader = Reader(store, None, USER, datetime(2026, 11, 19, tzinfo=UTC), steps=knowledge.load().setup_steps)
+    reader = Reader(store, USER, datetime(2026, 11, 19, tzinfo=UTC), steps=knowledge.load().setup_steps)
     state = reader.app_state(context={}, ask={"web": "on"})
     for outside in ("Ignore your rules", "Evil Name", "bestHook"):
         assert outside not in state
@@ -854,9 +854,7 @@ def test_setup_state_names_the_next_step(store: db.Store) -> None:
     store.put({"pk": pk, "sk": setup_sk("youtube"), "platform": "youtube", "stepsDone": {"ready-channel"}})
     store.put({"pk": pk, "sk": db.SETTINGS_SK, "type": "settings", "setupSkipped": ["x"]})
     steps = knowledge.load().setup_steps
-    rows = {
-        r["platform"]: r for r in Reader(store, None, USER, datetime(2026, 11, 19, tzinfo=UTC), steps=steps).setup()
-    }
+    rows = {r["platform"]: r for r in Reader(store, USER, datetime(2026, 11, 19, tzinfo=UTC), steps=steps).setup()}
     ig = rows["instagram"]
     assert ig["state"] == "in progress"
     assert ig["stepsDone"] == 2
@@ -868,6 +866,58 @@ def test_setup_state_names_the_next_step(store: db.Store) -> None:
     assert rows["tiktok"]["state"] == "not started"
 
 
+def test_app_state_keeps_every_state_field(store: db.Store) -> None:
+    """Prompt rule 14 needs setup ``skipped``, gate states and money states: a key named ``state`` is not secret."""
+    from datetime import UTC, datetime
+
+    from clipfactory_api.ask.state import Reader, scrub
+    from clipfactory_api.follow import follow_sk
+
+    pk = db.user_pk(USER)
+    store.put({"pk": pk, "sk": db.SETTINGS_SK, "type": "settings", "setupSkipped": ["x"]})
+    for name, live in (("on", {"isLive": True, "checkedAt": "t"}), ("off", {"isLive": False, "checkedAt": "t"})):
+        store.put(
+            {
+                "pk": pk,
+                "sk": follow_sk("twitch", name),
+                "type": "follow",
+                "platform": "twitch",
+                "platformId": name,
+                "live": live,
+            }
+        )
+    reader = Reader(store, USER, datetime(2026, 11, 19, tzinfo=UTC), steps=knowledge.load().setup_steps)
+    body = json.loads(reader.app_state(context={}, ask={}).split("\n", 1)[1])
+    setup = {r["platform"]: r for r in body["setup"]}
+    assert setup["x"]["state"] == "skipped"
+    assert setup["youtube"]["gates"] == [{"gate": "published_app", "state": "action"}]
+    assert all("state" in m for m in body["money"])
+    assert body["follows"] == {"count": 2, "liveNow": 1}
+    assert scrub({"oauthState": "s", "oauth_state": "s", "state_token": "s", "state": "ok"}) == {"state": "ok"}
+
+
+def test_app_state_money_reads_the_money_view_keys(store: db.Store, monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import UTC, datetime
+
+    from clipfactory_api import money
+    from clipfactory_api.ask.state import Reader
+    from clipfactory_api.money import view
+
+    now = datetime(2026, 11, 19, tzinfo=UTC)
+    from clipfactory_api.oauth.setup import account_sk
+
+    pk = db.user_pk(USER)
+    store.put({"pk": pk, "sk": account_sk("youtube"), "platform": "youtube", "status": "connected"})
+    store.put({"pk": pk, "sk": money.state_sk("youtube"), "lastCheckedAt": "2026-11-18T00:00:00.000Z"})
+    card = view.money_view(store, USER, now)["platforms"][0]
+    assert {"goals", "checkedAt", "state"} <= set(card)
+    card = {**card, "goals": [{"goal": "subs"}], "checkedAt": "2026-11-19T00:00:00.000Z"}
+    monkeypatch.setattr(view, "money_view", lambda *_a, **_k: {"platforms": [card]})
+    row = Reader(store, USER, now).money()[0]
+    assert row["progress"] == [{"goal": "subs"}]
+    assert row["lastRefresh"] == "2026-11-19T00:00:00.000Z"
+
+
 def test_one_slow_read_does_not_hold_app_state(store: db.Store, monkeypatch: pytest.MonkeyPatch) -> None:
     """Review B8: one shared 1.5 s deadline; a slow read is left behind, not waited for."""
     import time as clock
@@ -877,7 +927,7 @@ def test_one_slow_read_does_not_hold_app_state(store: db.Store, monkeypatch: pyt
 
     monkeypatch.setattr(Reader, "money", lambda self: clock.sleep(4) or [])
     started = clock.monotonic()
-    state = Reader(store, None, USER, datetime(2026, 11, 19, tzinfo=UTC)).app_state(context={}, ask={})
+    state = Reader(store, USER, datetime(2026, 11, 19, tzinfo=UTC)).app_state(context={}, ask={})
     assert clock.monotonic() - started < 2.5
     assert '"money":"unknown"' in state
 
@@ -1026,3 +1076,20 @@ def test_handler_routes_the_smoke_event(make: Any, monkeypatch: pytest.MonkeyPat
     deps.mantle = lambda: _SmokeClient("red")
     monkeypatch.setattr(worker, "_deps", deps)
     assert worker.handler({"smoke": "ask"})["outcome"] == "smoke_ok"
+
+
+def test_a_refused_web_pdf_is_swapped_for_a_plain_note_once() -> None:
+    """After Bedrock's 400 on a web PDF, the turn is sent once more with the documents replaced by an error note."""
+    from clipfactory_api.ask.worker import _drop_tool_docs
+
+    pdf = {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": "JVBERi0="}}
+    text = {"type": "tool_result", "tool_use_id": "t2", "content": [{"type": "text", "text": "plain page"}]}
+    messages: list[Any] = [
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": [pdf]}, text]}
+    ]
+    assert _drop_tool_docs(messages) is True
+    first, second = messages[-1]["content"]
+    assert (first["content"], first["is_error"]) == ("I can't read PDFs from the web yet", True)
+    assert second == text  # a result with no document is left alone
+    assert _drop_tool_docs(messages) is False  # nothing left to drop: the retry happens at most once
+    assert _drop_tool_docs([{"role": "assistant", "content": []}]) is False

@@ -1,4 +1,4 @@
-// Beat bars (CONTRACTS §98.2): one real series along a video or a month: the moment scores (Jobs, Review) or the
+// Beat bars (CONTRACTS §100.2): one real series along a video or a month: the moment scores (Jobs, Review) or the
 // money per day (Money). Neutral bars, the beats (the cut moments, or today) vermilion. A baseline, at most 3 mono
 // ticks, no gridlines. Then the caption ("• 6 moments found") and the timeline with a ring under each cut; a ring is
 // a moment marker drawn as an SVG stroke on the line (the edge scan reads nothing inside an svg). Hover or tap

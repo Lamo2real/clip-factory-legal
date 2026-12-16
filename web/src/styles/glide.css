@@ -99,7 +99,7 @@
   background: var(--selected);
   box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
 }
-/* The 6 px accent dot left of the tile rides along with it (§98.3); on the rail it sits at the tile's top right. */
+/* The 6 px accent dot left of the tile rides along with it (§100.3); on the rail it sits at the tile's top right. */
 .glide--menu::before {
   content: "";
   position: absolute;
@@ -119,7 +119,7 @@
 }
 
 /* Phone tab bar: the lighter glass lens (52 by 54, a pill concentric with the bar), with the accent dot riding along
-   4 px above the icon (§98.3). */
+   4 px above the icon (§100.3). */
 .glide--tabbar {
   border-radius: var(--r4);
   background: var(--selected);

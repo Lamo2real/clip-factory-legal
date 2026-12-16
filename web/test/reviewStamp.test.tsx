@@ -1,4 +1,4 @@
-// Review's reel moments (CONTRACTS §98.6): Upload's stamp is aria-hidden, at most one on the page, never over the
+// Review's reel moments (CONTRACTS §100.6): Upload's stamp is aria-hidden, at most one on the page, never over the
 // Upload button, and gone when the celebration ends (none at all under calm motion); the recap row at the end of
 // Review counts only places and clips that really went up.
 import { act } from "react";

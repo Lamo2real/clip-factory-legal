@@ -1,4 +1,4 @@
-// The reel look's shared parts (components/reel/, CONTRACTS §98.2): their roles and labels, calm motion showing the
+// The reel look's shared parts (components/reel/, CONTRACTS §100.2): their roles and labels, calm motion showing the
 // end state at once, and BuildIn playing only when data arrives.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -90,7 +90,7 @@ describe("SlateHeader", () => {
     expect($(".slate__caption")!.textContent).toBe("2 done");
     expect($(".icon-tile")).not.toBeNull();
   });
-  it("the number is bone unless the slate is the screen's one accent thing (ADR-164)", () => {
+  it("the number is bone unless the slate is the screen's one accent thing (ADR-166)", () => {
     render(<SlateHeader step={3} total={5} title="Set up YouTube" />);
     expect($(".slate")!.classList.contains("slate--accent")).toBe(false);
     render(<SlateHeader accent step={3} total={5} title="Set up YouTube" />);

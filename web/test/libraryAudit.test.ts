@@ -33,7 +33,7 @@ describe("tab title for This week (F083)", () => {
 });
 
 describe("Library empty list (F082)", () => {
-  // §98.5 L3 (updated on purpose): nothing uploaded leads to Review while clips wait there, else to Make clips on Home,
+  // §100.5 L3 (updated on purpose): nothing uploaded leads to Review while clips wait there, else to Make clips on Home,
   // so the one next step is never an empty page.
   it("only asks to upload clips when nothing is uploaded and clips wait in Review", () => {
     expect(libraryEmptyCopy("all", false, 3)).toMatchObject({ title: "No clips yet", action: "review" });

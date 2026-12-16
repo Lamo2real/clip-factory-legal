@@ -126,7 +126,7 @@ export function useSummary(apps: Platform[], period: DashChoice["period"]) {
 
 /**
  * The KPI's number counts up once from 0 (dopamine): the shared count-up on the count stat's curve (lib/countUp.ts,
- * 750 ms on --ease-count, §98.7 and §98.2 P3). Never under reduced motion: the final number is on first paint.
+ * 750 ms on --ease-count, §100.7 and §100.2 P3). Never under reduced motion: the final number is on first paint.
  */
 function useCountUpOnce(target: number, run: boolean): number {
   return Math.round(useCountUp(target, run ? { from: 0, ease: "count" } : { ease: "count" }));
@@ -361,7 +361,7 @@ function NoMoneyYet({ extra }: { extra?: string | null }) {
               <strong>{PLATFORM_LABEL[near.platform]}:</strong> {goalText(near.goal)}
             </span>
           </p>
-          {/* §98.7: the goal fills cell by cell (one cell per unit up to 120, else 1/120 each); the words above say it. */}
+          {/* §100.7: the goal fills cell by cell (one cell per unit up to 120, else 1/120 each); the words above say it. */}
           <span className={`money-bar${near.goal.current !== null && near.goal.goal ? " money-bar--grid" : ""}`} role="progressbar" aria-label={goalText(near.goal)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction(near.goal) * 100)}>
             {near.goal.current !== null && near.goal.goal ? (
               <FillGrid value={near.goal.current} goal={near.goal.goal} seenKey={`money-near-${near.platform}-${near.goal.key}`} />

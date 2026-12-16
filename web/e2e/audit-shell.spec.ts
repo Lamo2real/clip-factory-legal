@@ -233,7 +233,7 @@ test.describe("app shell", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/settings");
     await settle(page);
-    // (Library: Jobs lives in More on a phone, §98.3)
+    // (Library: Jobs lives in More on a phone, §100.3)
     await page.locator(".tabbar a[href=\"/library\"]").click();
     await settle(page);
     const skip = page.locator(".skip-link");

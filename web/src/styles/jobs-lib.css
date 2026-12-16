@@ -147,7 +147,7 @@
   background: var(--green-2);
 }
 
-/* ---------- §98.5: the reel look on Jobs, a job's page and the Library ---------- */
+/* ---------- §100.5: the reel look on Jobs, a job's page and the Library ---------- */
 /* J1. A job's row is a compact slate: five step dots and the mono 03/05 over its title. The current dot is the accent
    only while the job works (a live thing); a waiting, stopped or failed job's current dot is bone or its fail mark,
    so a list at rest keeps one accent thing, Make clips. */
@@ -171,7 +171,7 @@
   font-variant-numeric: var(--num-figures);
   letter-spacing: 0;
 }
-/* Library's big figures: each rolling digit in the mono face's own 0.6 em box, set tight like Home's (§98.0). */
+/* Library's big figures: each rolling digit in the mono face's own 0.6 em box, set tight like Home's (§100.0). */
 .insights .totals :is(.stat__value, .mini-stat__value) {
   --digit-w: 0.6em;
   letter-spacing: -0.02em;

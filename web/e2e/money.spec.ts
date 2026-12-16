@@ -94,7 +94,7 @@ test("in the programme: Home celebrates once and shows how close the money is", 
   await scenario(page, "in_program", "/");
   await expect(page.getByText("You're in YouTube's Partner Program!")).toBeVisible();
   const tile = page.locator(".money-tile");
-  // Titles have no period (§98.4).
+  // Titles have no period (§100.4).
   await expect(tile).toContainText("Your money");
   // See money opens the money dashboard (§25.7 as amended by §27.4); its header link leads on to the programme cards.
   await tile.getByRole("link", { name: "See money" }).click();

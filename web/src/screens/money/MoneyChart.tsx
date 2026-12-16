@@ -1,4 +1,4 @@
-// The money dashboard's chart (docs/CONTRACTS.md §27.4, in the beat-bar look of §98.7): reported money per day (or
+// The money dashboard's chart (docs/CONTRACTS.md §27.4, in the beat-bar look of §100.7): reported money per day (or
 // per week for a year), drawn by hand in SVG. No gridlines, axis lines or borders: one soft baseline, the highest
 // value on top ("Top day") and at most three mono dates underneath. Bars stand on the baseline: only their top
 // corners are rounded. One app's money is one neutral series with the latest day (today) in vermilion, the screen's
@@ -15,11 +15,11 @@ import { appsWithMoney, barHeights, barLayout, nearestBar, plainDay, plainShort,
 
 const TOP_PAD = 6;
 const FILL: Partial<Record<Platform, string>> = { youtube: "var(--dash-yt)", facebook: "var(--dash-fb)" };
-/** One series (§98.7): neutral bars, and the latest day, the beat, in the accent. */
+/** One series (§100.7): neutral bars, and the latest day, the beat, in the accent. */
 export const BAR_OFF = "var(--bar-off)";
 export const BAR_BEAT = "var(--vermilion)";
 
-/** At most three dates under the chart: the first, the middle and the last (§98.2 P10). */
+/** At most three dates under the chart: the first, the middle and the last (§100.2 P10). */
 export function chartTicks(points: readonly MoneyChartPoint[]): string[] {
   if (!points.length) return [];
   const first = plainShort(points[0]!.start);
@@ -41,7 +41,7 @@ export function splitText(p: MoneyChartPoint, apps: readonly Platform[], currenc
 
 export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: MoneyCurrencySummary }) {
   const { chart, currency, tag } = entry;
-  // §98.7: 96 tall on a phone, 160 from 768 (the beat bars' heights).
+  // §100.7: 96 tall on a phone, 160 from 768 (the beat bars' heights).
   const mid = useMedia("(min-width: 768px)");
   const height = mid ? 160 : 96;
   const box = useRef<HTMLDivElement>(null);
@@ -68,7 +68,7 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
   useEffect(() => setAt(null), [chart.period, currency, summary.through]);
 
   const plotH = height - TOP_PAD;
-  // Thin marks (§98.7): the beat bars' gaps, 4 on a phone and up to 10 wider (never more than 40 % of a slot).
+  // Thin marks (§100.7): the beat bars' gaps, 4 on a phone and up to 10 wider (never more than 40 % of a slot).
   const bars = barLayout(points.length, width, mid ? 10 : 4);
   const totals = barHeights(
     points.map((p) => p.amountMicros),

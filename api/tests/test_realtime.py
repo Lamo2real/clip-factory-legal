@@ -152,6 +152,20 @@ def test_unknown_kid_refetches_the_keys_once(verifier: Verifier, jwks: Jwks) -> 
     assert len(jwks.fetched) == 2
 
 
+def test_unknown_kids_refetch_at_most_once_a_minute(jwks: Jwks) -> None:
+    clock = {"now": T0}
+    v = Verifier(REGION, POOL, CLIENT, fetch=jwks, now=lambda: clock["now"])
+    v.verify(sign(claims()))
+    for kid in ("made-up-1", "made-up-2", "made-up-3"):
+        with pytest.raises(authorizer.Unauthorized):
+            v.verify(sign(claims(), kid=kid))
+    assert len(jwks.fetched) == 2  # the first unknown kid refetched; the next two did not
+    clock["now"] = T0 + 61
+    with pytest.raises(authorizer.Unauthorized):
+        v.verify(sign(claims(exp=int(T0) + 7200), kid="made-up-4"))
+    assert len(jwks.fetched) == 3
+
+
 def test_keys_are_cached_for_an_hour(jwks: Jwks) -> None:
     clock = {"now": T0}
     v = Verifier(REGION, POOL, CLIENT, fetch=jwks, now=lambda: clock["now"])

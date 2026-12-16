@@ -1,4 +1,4 @@
-// lib/navClass.ts (§98.3, DESIGN_DIRECTION §6): the nav comes from the size AND the pointer, and follows a resize and
+// lib/navClass.ts (§100.3, DESIGN_DIRECTION §6): the nav comes from the size AND the pointer, and follows a resize and
 // a rotation.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

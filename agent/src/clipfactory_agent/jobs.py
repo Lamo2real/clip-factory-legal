@@ -15,9 +15,9 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from . import livestatus
-from .bedrock import MODEL_ACCESS_MESSAGE, model_unavailable
+from .bedrock import ModelAccessError, model_access_message, model_unavailable
 from .retry import is_transient, retry
-from .util import JobCanceled, JobSuperseded, NeedsMac, UserFacingError, log, now_iso
+from .util import JobCanceled, JobSuperseded, NeedsMac, UserFacingError, log, now_iso, stop_task
 
 # The ten steps, their owner-facing labels (kid-proof words) and their share of the progress bar. The keys and labels
 # are the same list in api/src/clipfactory_api/jobs.py and web/src/api/mock/fixtures.ts (tests/test_jobs.py checks).
@@ -108,8 +108,7 @@ StepFn = Callable[[], Awaitable[StepDone | str | None]]
 class Tracker:
     """The job's steps and progress, written to the Job item: on every step change at once, on progress at most every
     few seconds, and a heartbeat at least every 30 seconds. A write refused because the owner canceled the job
-    sets the cancel flag. ``on_beat`` runs on every tick of the heartbeat loop (and once at the start): the durable
-    callback's heartbeat to the job flow hangs off it (docs/CONTRACTS.md §14.4) and throttles itself.
+    sets the cancel flag. The run's liveness heartbeat is separate (heartbeat.keep_ticking, started by the server).
 
     Every write is fenced on ``session_id``, the runtime session this run was invoked in: once a retry has given the
     job a new session, a write raises JobSuperseded, the run is marked ``superseded`` and nothing more is written."""
@@ -123,7 +122,6 @@ class Tracker:
         session_id: str | None = None,
         heartbeat: float = HEARTBEAT_SECONDS,
         flush: float = FLUSH_SECONDS,
-        on_beat: Callable[[], None] | None = None,
         resume: dict[str, Any] | None = None,
         stall_seconds: dict[str, float] | None = None,
         watch_tick: float = WATCH_TICK,
@@ -134,7 +132,6 @@ class Tracker:
         self.watch_tick = watch_tick
         self.last_sign = 0.0  # loop time of the running step's last sign of life (start, progress, a note)
         self._step_began = 0.0
-        self.on_beat = on_beat
         self.error: str | None = None  # the plain-sentence error written with status failed
         self.user_id = user_id
         self.job_id = job_id
@@ -241,25 +238,15 @@ class Tracker:
         if not await self._write(fields, remove=("error",)):
             raise JobCanceled()
         self._owner = asyncio.current_task()
-        self._signal_alive()
         self._loop_task = asyncio.create_task(self._beat())
         if self.live is not None:
             self._live_token = self.live.start()
             if self.resuming:
                 self.live.emit("resume", done=len(self.restored))
 
-    def _signal_alive(self) -> None:
-        if self.on_beat is None:
-            return
-        try:
-            self.on_beat()
-        except Exception as e:  # the callback heartbeat is never fatal
-            log("warn", "job.on_beat_failed", job=self.job_id, error=type(e).__name__)
-
     async def _beat(self) -> None:
         while True:
             await asyncio.sleep(self.flush)
-            self._signal_alive()  # the loop is alive, whatever the write below does
             due = asyncio.get_running_loop().time() - self._last_write >= self.heartbeat
             if self._dirty or due:
                 try:
@@ -269,12 +256,10 @@ class Tracker:
                     return
                 except Exception as e:  # a missed heartbeat is not fatal; the next one tries again
                     log("warn", "job.heartbeat_failed", job=self.job_id, error=type(e).__name__)
-                    self._signal_alive()
                     continue
                 if not ok:
                     self._abort()
                     return
-            self._signal_alive()
 
     def mark_superseded(self) -> None:
         """A newer run owns the job: from now on this run writes nothing to it."""
@@ -464,28 +449,18 @@ def _causes(e: BaseException) -> list[BaseException]:
 
 
 def failure_message(step: str | None, e: BaseException) -> str:
-    if any(model_unavailable(x) for x in _causes(e)):
-        # The model is not turned on for this account (Bedrock model access): one plain sentence with the exact step.
-        return MODEL_ACCESS_MESSAGE
+    causes = _causes(e)
+    access = next((x for x in causes if isinstance(x, ModelAccessError)), None)
+    if access is not None:
+        return str(access)  # the model is not turned on for this account: which one, and where to turn it on
+    if any(model_unavailable(x) for x in causes):
+        return model_access_message()  # refused outside Bedrock's own calls (the agent SDK): the model is not named
     if isinstance(e, UserFacingError):
         return str(e)
     what = LABELS.get(step or "", "this step").lower()
     if is_transient(e):
         return f"A service was busy while trying to {what} and did not recover. Tap Try again."
     return f"Something went wrong while trying to {what}. Tap Try again; if it happens again, try another video."
-
-
-async def _stop(task: asyncio.Future[Any]) -> None:
-    """Cancels ``task`` and waits for it to end. Its own cancel or error is dropped; a cancel sent to the caller
-    meanwhile is not."""
-    task.cancel()
-    try:
-        with contextlib.suppress(Exception):
-            await task
-    except asyncio.CancelledError:
-        cur = asyncio.current_task()
-        if cur is not None and cur.cancelling():
-            raise
 
 
 async def watched(tr: Tracker, key: str, fn: StepFn) -> StepDone | str | None:
@@ -522,11 +497,11 @@ async def watched(tr: Tracker, key: str, fn: StepFn) -> StepDone | str | None:
             quiet = now - sign - held
             if quiet >= limit:
                 log("error", "job.step_stalled", job=tr.job_id, step=key, seconds=round(quiet))
-                await _stop(task)
+                await stop_task(task)
                 raise StepStalled(stalled_message(key))
     finally:
         if not task.done():
-            await _stop(task)
+            await stop_task(task)
 
 
 async def run_job(

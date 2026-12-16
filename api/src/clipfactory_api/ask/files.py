@@ -5,8 +5,10 @@ by the worker, and deleted in the worker's ``finally``. Nothing about a file is 
 
 * image: JPEG only (the browser re-encodes every picture, §26), checked and cleaned by ``help.pictures``;
 * pdf: ``%PDF-``, ≤ 100 pages, sent as a ``document`` with citations;
-* text: decoded as UTF-8 (else cp1252), sent as a plain-text ``document``; ``.tfvars``/``.env``/``.pem`` redacted;
+* text: decoded as UTF-8 (else cp1252), sent as a plain-text ``document``;
 * office: docx/xlsx/pptx/odt/ods text pulled out with ``zipfile`` + ``xml.etree`` under zip-bomb limits.
+
+Every text and office file passes the secret filter (``redact``) before the model sees it.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from xml.etree import ElementTree
 from .redact import redact
 
 Kind = Literal["image", "pdf", "text", "office"]
+Why = Literal["unsupported", "too_long", "damaged", "off"]
 
 FILES_PER_QUESTION = 10
 BYTES_PER_FILE = 25_000_000
@@ -59,7 +62,6 @@ TEXT_EXT = frozenset(
     }
 )  # fmt: skip
 OFFICE_EXT = frozenset({"docx", "xlsx", "pptx", "odt", "ods"})
-REDACT_EXT = frozenset({"tfvars", "env", "pem"})
 UNSUPPORTED = {
     "zip": "I can't read .ZIP files. Unzip it and add the files inside.",
     "doc": "I can't read old .DOC files. Save it as .DOCX or PDF.",
@@ -103,7 +105,7 @@ def kind_of(name: str, mime: str) -> Kind:
 
 
 def new_file_id() -> str:
-    return secrets.token_urlsafe(16)[:22].ljust(22, "A")
+    return secrets.token_urlsafe(16)  # always 22 characters
 
 
 def file_key(user_id: str, file_id: str) -> str:
@@ -115,7 +117,7 @@ class Read:
     """One file turned into model input (``block``) or not (``why``)."""
 
     block: dict[str, Any] | None
-    why: str | None = None  # "unsupported" | "too_long" | "damaged" | "off"
+    why: Why | None = None
     chars: int = 0
     b64: int = 0
     redacted: bool = False
@@ -123,7 +125,11 @@ class Read:
 
 
 def pdf_pages(data: bytes) -> int:
-    return len(re.findall(rb"/Type\s*/Page(?![a-zA-Z])", data))
+    """The larger of the page objects seen and the biggest ``/Count`` in a page tree: pages inside compressed object
+    streams (PDF 1.5+) are not visible as ``/Type /Page``, but the page tree's count still says how many there are."""
+    seen = len(re.findall(rb"/Type\s*/Page(?![a-zA-Z])", data))
+    counted = max((int(n) for n in re.findall(rb"/Count\s+(\d+)", data)), default=0)
+    return max(seen, counted)
 
 
 def decode_text(data: bytes) -> str | None:
@@ -147,7 +153,7 @@ def _xml(archive: zipfile.ZipFile, name: str) -> ElementTree.Element | None:
         raw = archive.read(name)
     except KeyError:
         return None
-    if b"<!DOCTYPE" in raw[:2000] or b"<!ENTITY" in raw[:4000]:
+    if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
         raise FileRefused("damaged")  # no entity expansion, ever
     return ElementTree.fromstring(raw)  # noqa: S314 (DTDs refused above; stdlib does not fetch externals)
 
@@ -310,15 +316,13 @@ def read(name: str, kind: Kind, data: bytes, *, chars_left: int, b64_left: int) 
             if decoded is None:
                 return Read(None, "damaged")
             text = decoded
-        redacted = False
-        if ext in REDACT_EXT or kind in {"text", "office"}:
-            # Text and office files both pass the wide filter: a key pasted into a .docx is hidden too.
-            cleaned, hit = redact(text)
-            text, redacted = cleaned, hit
+        # Text and office files both pass the wide filter: a key pasted into a .docx is hidden too.
+        text, redacted = redact(text)
         if not text.strip():
             return Read(None, "damaged")
         if len(text) > TEXT_CHARS_PER_FILE or len(text) > chars_left:
             return Read(None, "too_long")
         return Read(_text_doc(name, text), chars=len(text), redacted=redacted)
     except FileRefused as e:
-        return Read(None, e.message if e.message in {"damaged", "too_long"} else "unsupported")
+        why: Why = "damaged" if e.message == "damaged" else "too_long" if e.message == "too_long" else "unsupported"
+        return Read(None, why)

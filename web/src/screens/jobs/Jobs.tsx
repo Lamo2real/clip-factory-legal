@@ -379,7 +379,7 @@ function RowParts({ job, done = null }: { job: Job; done?: "on" | "fading" | nul
 }
 
 /**
- * The row's slate line (CONTRACTS §98.5 J1): five step dots for the job's phase and its mono "03/05". The current dot
+ * The row's slate line (CONTRACTS §100.5 J1): five step dots for the job's phase and its mono "03/05". The current dot
  * is the accent only while the job is working (jobs-lib.css); a waiting or stopped job's dot stays bone.
  */
 export function JobSlate({ job }: { job: Pick<Job, "status" | "steps"> }) {
