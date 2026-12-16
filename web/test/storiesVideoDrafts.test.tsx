@@ -155,7 +155,7 @@ async function pick(group: string, option: string) {
 }
 
 const tile = (name: string) => Array.from(document.querySelectorAll<HTMLElement>(".st-s-casttile")).find((t) => t.querySelector(".st-s-casttile__name")?.textContent === name)!;
-const picked = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"] .st-s-casttile__name')).map((t) => t.textContent);
+const picked = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"] .st-s-casttile__name')).map((t) => t.textContent);
 const dialog = (title: string) => Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find((d) => d.querySelector(".st-s-sheet__title")?.textContent === title) ?? null;
 const stateWord = () => document.querySelector(".st-vd-state")?.textContent ?? null;
 

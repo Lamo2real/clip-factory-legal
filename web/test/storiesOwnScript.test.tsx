@@ -370,7 +370,7 @@ describe("Production › New: Write it myself", () => {
     type(caption(2), "We did it! 🎉");
     await wait(50);
     // Dash and Bolt came into the cast from the words; Max is asked about, once.
-    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent?.replace("✓", "")).sort()).toEqual(["Bolt", "Dash"]);
+    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent?.replace("✓", "")).sort()).toEqual(["Bolt", "Dash"]);
     const ask = document.querySelector<HTMLElement>(".st-sc-ask")!;
     expect(ask.textContent).toContain("Who is Max?");
     expect(text()).not.toContain("Some emoji may not show."); // the video's image ships an emoji font
@@ -911,7 +911,7 @@ describe("the re-review: a car in the cast, who and where carried over, and the 
     type(what(1), "Dash waves.");
     await wait(50);
     expect(document.querySelector(".st-sc-ask")).toBeNull();
-    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent?.replace("✓", "")).sort()).toEqual(["Dash", "Rosso"]);
+    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent?.replace("✓", "")).sort()).toEqual(["Dash", "Rosso"]);
     expect(document.querySelectorAll(".st-sc-tile")[0]!.textContent).toContain("Dash, Rosso");
     // a car's own name ("Dash drives Speedy"): the workspace's cars are offered, and the answer is that car
     type(what(0), "Dash drives Speedy to the park.");
@@ -922,7 +922,7 @@ describe("the re-review: a car in the cast, who and where carried over, and the 
     await click(control("It's Rosso", ask));
     await wait(50);
     expect(document.querySelector(".st-sc-ask")).toBeNull();
-    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent?.replace("✓", "")).sort()).toEqual(["Dash", "Rosso"]);
+    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent?.replace("✓", "")).sort()).toEqual(["Dash", "Rosso"]);
     expect(document.querySelectorAll(".st-sc-tile")[0]!.textContent).toContain("Dash, Rosso");
   });
 
@@ -933,7 +933,7 @@ describe("the re-review: a car in the cast, who and where carried over, and the 
     type(what(0), "Dash finds a red car in the garage.");
     type(what(1), "The car gets stuck in a big puddle. Dash laughs.");
     await wait(50);
-    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent?.replace("✓", "")).sort()).toEqual(["Dash", "Rosso"]);
+    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent?.replace("✓", "")).sort()).toEqual(["Dash", "Rosso"]);
     expect(document.querySelector(".st-sc-joined")?.textContent).toBe("Dash and Rosso are in your scenes, so they're ticked already.");
     const tiles = Array.from(document.querySelectorAll(".st-sc-tile")).map((t) => t.textContent);
     expect(tiles.every((t) => t?.includes("Dash, Rosso"))).toBe(true);
@@ -942,7 +942,7 @@ describe("the re-review: a car in the cast, who and where carried over, and the 
     type(what(0), "Dash wakes up.");
     type(what(1), "Dash waves.");
     await wait(50);
-    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent?.replace("✓", ""))).toEqual(["Dash"]);
+    expect(Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent?.replace("✓", ""))).toEqual(["Dash"]);
     expect(document.querySelector(".st-sc-joined")?.textContent).toBe("Dash is in your scenes, so Dash is ticked already.");
     expect(document.querySelector(".st-sc-idle")).toBeNull();
     // a cast member picked by hand that no scene has: the page says so
@@ -976,7 +976,7 @@ describe("round 1 of the re-review: the answers, Make a friend, who and where, a
     { characterId: ROSSO, name: "Rosso", kind: "car" as const },
   ];
   const draftOf = (...whats: string[]): ScriptDraft => ({ scenes: whats.map((w) => newScene(w)), answers: {} });
-  const ticked = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-pressed="true"]')).map((t) => t.textContent?.replace("✓", "")).sort();
+  const ticked = () => Array.from(document.querySelectorAll('.st-s-casttile[aria-checked="true"]')).map((t) => t.textContent?.replace("✓", "")).sort();
 
   async function friendScript(name = "Zara") {
     await writeItMyself();

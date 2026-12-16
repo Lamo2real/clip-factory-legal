@@ -25,12 +25,13 @@ import { VehiclePhoto } from "../preview/VehiclePhoto.tsx";
 import { storiesHref } from "../routes.ts";
 import { useAiInfo } from "../studio/ai.tsx";
 import { useArrival } from "../studio/arrive.ts";
-import { Busy, Notice, Tag } from "../studio/kit.tsx";
+import { Busy, Notice } from "../studio/kit.tsx";
 import { CAR_MOVE_LINE } from "../studio/looks.ts";
 import { count } from "../studio/words.ts";
 import { ConfirmDelete, DesignJobCard, draftKind, useCastReload, useVehicleDrafts } from "../studio/VehicleDrafts.tsx";
 import type { VehicleDraft } from "../api/types.ts";
 import { StIcon } from "../ui.tsx";
+import { Tag as ReelTag } from "../glass/reel/index.ts";
 import { CastCard, CharacterPage, deleteAsks } from "./Characters.tsx";
 import { EngineSoundsScreen } from "./EngineSounds.tsx";
 import { NewVehicle } from "./NewVehicle.tsx";
@@ -146,8 +147,9 @@ function CarGallery({ ws }: { ws: string }) {
                 <span className="st-s-cast__name">{c.name}</span>
                 <span className="st-s-cast__line">{c.personality || c.description || CAR_MOVE_LINE[c.movementStyle]}</span>
                 <span className="st-s-cast__tags">
-                  <Tag tone="coral">Vehicle</Tag>
-                  <Tag>In {count(c.storyCount, "video")}</Tag>
+                  {/* §99 S6, S15: the kind and the count as quiet mono tags. */}
+                  <ReelTag>Vehicle</ReelTag>
+                  <ReelTag>In {count(c.storyCount, "video")}</ReelTag>
                 </span>
               </CastCard>
             </li>

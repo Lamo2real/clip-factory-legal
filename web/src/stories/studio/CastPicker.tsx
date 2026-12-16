@@ -4,7 +4,12 @@
 // bars over the people tapped, "Main character" (the first one tapped until another is picked) and "Villain" (another
 // person, can be skipped), then "Vehicles" (up to 2): 4 in all. The order sent is always the main character, the other
 // people in the order they were tapped, then the vehicles (castOrder / storyOrder): the API never reorders.
+// §99 S9, S15: the tiles are the reel's pick any. Each tile is a checkbox (`aria-checked`), each row one Tab stop whose
+// arrow keys move (Space and Enter pick), and a picked tile lifts with the accent dot and one glow flash. Nothing dims
+// (pick any). A tile that has no room is held, and the row says why in words under it (a tip alone never shows on a
+// phone).
 import "../styles/sd-cast.css";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { A } from "../../components/ui.tsx";
 import { isCar, VEHICLE_OF, type CastRoles, type Character, type CharacterKind } from "../api/types.ts";
 import { CastPreview } from "../preview/CastPreview.tsx";
@@ -126,29 +131,29 @@ export function CastPicker({ characters, value, onChange, max = CAST_MAX, roles,
 
   const vehicleTile = (c: Character) => {
     const on = value.includes(c.characterId);
-    return <CastTile key={c.characterId} c={c} on={on} off={!on && !room(c)} why={carsIn >= VEHICLES_MAX ? TOO_MANY_VEHICLES : roles ? FULL_STORY : FULL} onTap={() => toggle(c)} />;
+    return { c, on, off: !on && !room(c), why: carsIn >= VEHICLES_MAX ? TOO_MANY_VEHICLES : roles ? FULL_STORY : FULL, onTap: () => toggle(c) };
   };
 
   if (!roles) {
     const tile = (c: Character) => {
       const on = value.includes(c.characterId);
-      return <CastTile key={c.characterId} c={c} on={on} off={!on && !room(c)} why={FULL} onTap={() => toggle(c)} />;
+      return { c, on, off: !on && !room(c), why: FULL, onTap: () => toggle(c) };
     };
     // With no vehicle in the workspace the picker is the plain row it always was.
-    if (!cars.length) return <ul className="st-s-castpick">{people.map(tile)}</ul>;
+    if (!cars.length) return <TileRow label="Who is in it" tiles={people.map(tile)} />;
     return (
       <div className="st-cast">
         <h3 className="st-cast__row">People</h3>
-        {people.length ? <ul className="st-s-castpick">{people.map(tile)}</ul> : noPeople}
+        {people.length ? <TileRow label="People" tiles={people.map(tile)} /> : noPeople}
         <h3 className="st-cast__row">Vehicles</h3>
-        <ul className="st-s-castpick st-cast__cars">{cars.map(vehicleTile)}</ul>
+        <TileRow label="Vehicles" cars tiles={cars.map(vehicleTile)} />
       </div>
     );
   }
 
   const tile = (c: Character) => {
     const on = value.includes(c.characterId);
-    return <CastTile key={c.characterId} c={c} on={on} off={!on && !room(c)} why={FULL_STORY} onTap={() => toggle(c)} />;
+    return { c, on, off: !on && !room(c), why: FULL_STORY, onTap: () => toggle(c) };
   };
   const main = mainOf(value, characters, roles);
   const villain = villainOf(value, characters, roles);
@@ -178,42 +183,124 @@ export function CastPicker({ characters, value, onChange, max = CAST_MAX, roles,
   if (!cars.length)
     return (
       <div className="st-cast st-cast--roles">
-        <ul className="st-s-castpick">{people.map(tile)}</ul>
+        <TileRow label="Who is in it" tiles={people.map(tile)} />
         {parts}
       </div>
     );
   return (
     <div className="st-cast st-cast--roles">
       <h3 className="st-cast__row">People</h3>
-      {people.length ? <ul className="st-s-castpick">{people.map(tile)}</ul> : noPeople}
+      {people.length ? <TileRow label="People" tiles={people.map(tile)} /> : noPeople}
       {parts}
       <h3 className="st-cast__row">
         Vehicles<span className="st-cast__skip"> (you can skip this)</span>
       </h3>
-      <ul className="st-s-castpick st-cast__cars">{cars.map(vehicleTile)}</ul>
+      <TileRow label="Vehicles" cars tiles={cars.map(vehicleTile)} />
     </div>
   );
 }
 
-function CastTile({ c, on, off, why, onTap }: { c: Character; on: boolean; off: boolean; why: string; onTap: () => void }) {
+interface TileProps {
+  c: Character;
+  on: boolean;
+  /** held: no room for it (it says why under the row) */
+  off: boolean;
+  why: string;
+  onTap: () => void;
+}
+
+/**
+ * One row of cast tiles: a list whose tiles are checkboxes with one Tab stop (the first picked tile, else the first
+ * usable one); the arrow keys and Home and End move between the usable tiles; a held tile is skipped by the arrows and
+ * its reason shows once under the row.
+ */
+function TileRow({ label, tiles, cars = false }: { label: string; tiles: TileProps[]; cars?: boolean }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [focus, setFocus] = useState<number | null>(null);
+  const [flash, setFlash] = useState<{ id: string; n: number } | null>(null);
+  const usable = tiles.map((_, i) => i).filter((i) => !tiles[i]!.off);
+  const first = tiles.findIndex((t) => t.on);
+  const stop = focus !== null && usable.includes(focus) ? focus : first >= 0 ? first : (usable[0] ?? 0);
+  const held = tiles.find((t) => t.off)?.why ?? null;
+  const move = (e: KeyboardEvent<HTMLButtonElement>, from: number) => {
+    const fwd = e.key === "ArrowRight" || e.key === "ArrowDown";
+    const back = e.key === "ArrowLeft" || e.key === "ArrowUp";
+    if (!fwd && !back && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    if (!usable.length) return;
+    const at = Math.max(0, usable.indexOf(from));
+    const next = e.key === "Home" ? usable[0]! : e.key === "End" ? usable[usable.length - 1]! : usable[(at + (fwd ? 1 : -1) + usable.length) % usable.length]!;
+    setFocus(next);
+    refs.current[next]?.focus();
+  };
+  return (
+    <>
+      <ul className={`st-s-castpick${cars ? " st-cast__cars" : ""}`} aria-label={label}>
+        {tiles.map((t, i) => (
+          <CastTile
+            key={t.c.characterId}
+            {...t}
+            tabIndex={i === stop ? 0 : -1}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            onFocus={() => setFocus(i)}
+            onKeyDown={(e) => move(e, i)}
+            flash={flash?.id === t.c.characterId ? <span key={flash.n} className="st-reel-pick__flash" aria-hidden="true" /> : null}
+            onTap={() => {
+              if (!t.on) setFlash((f) => ({ id: t.c.characterId, n: (f?.n ?? 0) + 1 }));
+              t.onTap();
+            }}
+          />
+        ))}
+      </ul>
+      {held ? <p className="st-s-field__hint st-cast__held">{held}</p> : null}
+    </>
+  );
+}
+
+function CastTile({
+  c,
+  on,
+  off,
+  why,
+  onTap,
+  tabIndex,
+  ref,
+  onFocus,
+  onKeyDown,
+  flash,
+}: TileProps & {
+  tabIndex: number;
+  ref: (el: HTMLButtonElement | null) => void;
+  onFocus: () => void;
+  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
+  /** the glow that flashes once on a pick */
+  flash: ReactNode;
+}) {
   const kind = isCar(c) ? VEHICLE_WORD[VEHICLE_OF[c.car.body] ?? "car"] : null;
   return (
     <li>
       <button
+        ref={ref}
         type="button"
+        role="checkbox"
         className={`st-s-casttile${on ? " is-on" : ""}${isCar(c) ? " st-cast__car" : ""}`}
-        aria-pressed={on}
+        aria-checked={on}
+        aria-label={kind ? `${c.name}, ${kind}` : c.name}
         aria-disabled={off || undefined}
         title={off ? why : undefined}
+        tabIndex={tabIndex}
+        onFocus={onFocus}
+        onKeyDown={onKeyDown}
         onClick={() => !off && onTap()}
       >
         <CastPreview c={c} size={88} on={on} playing={on} label={c.name} />
         <span className="st-s-casttile__name">{c.name}</span>
         {/* the kind is drawn by CSS (::after), so the tile's text stays its name */}
         {kind ? <span className="st-cast__kind" data-kind={kind} aria-hidden="true" /> : null}
-        <span className="st-s-casttile__tick" aria-hidden="true">
-          {on ? "✓" : "+"}
-        </span>
+        {on ? <span className="st-reel-pick__dot" aria-hidden="true" /> : null}
+        {on ? flash : null}
       </button>
     </li>
   );
