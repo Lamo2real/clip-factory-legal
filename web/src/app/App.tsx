@@ -1,13 +1,13 @@
 import "../styles/contentrewards.css";
 import "../styles/finder.css";
 import "../styles/app-slide.css";
-import { lazy, Suspense, use, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ComponentType } from "react";
+import { lazy, memo, Suspense, use, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ComponentType, type MouseEvent as ReactMouseEvent } from "react";
 import { initApi } from "../api/index.ts";
 import { auth, onSignedOut } from "../lib/auth.ts";
 import { startConfig } from "../lib/config.ts";
 import { getPrefs, usePrefs } from "../lib/prefs.ts";
 import { useNavClass } from "../lib/navClass.ts";
-import { match, navigate, useHash, useRoute, type Route } from "../lib/router.ts";
+import { holdPageTop, match, navigate, takePageTop, useHash, useRoute, type Route } from "../lib/router.ts";
 import { findBranch, findTree, legacySettingsRedirect } from "../lib/settingsTree.ts";
 import { forgetLoaded } from "../lib/hooks.ts";
 import { keepStart, keepStop } from "../lib/keep.ts";
@@ -379,14 +379,44 @@ function Shell({ held }: { held?: Route }) {
   // A page whose code is still on its way: the page on screen stays until it is here, then the new one draws whole,
   // so a page change never passes through a skeleton (§20.16, §73). If its code cannot load, the page shows its error.
   const wanted = kept.current;
-  const wantedKey = JSON.stringify(wanted);
-  const code = chunkOf(wanted);
-  const shown = useRef(wanted);
+  const tappedKey = JSON.stringify(wanted);
+  // The tap draws first, the page second (the owner, 16 Dec: "too laggy"): the menu's highlight and the tab bar change
+  // in a render of their own, light enough to show on the very next frame, and the highlight's slide starts on the
+  // frame after (components/Glide.tsx). Only then is the new page drawn (not as a React transition: a busy window can starve one): the slide already runs on
+  // the compositor, so drawing the page never holds it up, and the page on screen stays, whole, until the new one is
+  // ready (no empty frame between them). Hidden behind Clips Funded, the shell keeps up at once.
+  const [nextKey, setNextKey] = useState(tappedKey);
+  useLayoutEffect(() => {
+    if (nextKey === tappedKey) return;
+    if (!active) {
+      setNextKey(tappedKey);
+      return;
+    }
+    const go = () => setNextKey(tappedKey);
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(go);
+    });
+    // (a window that draws no frames, hidden or minimised, still gets its page)
+    const late = setTimeout(go, 150);
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(late);
+    };
+  }, [tappedKey, nextKey, active]);
+  const next = nextKey === tappedKey ? wanted : (JSON.parse(nextKey) as Route);
+  const wantedKey = nextKey;
+  const code = chunkOf(next);
+  const shown = useRef(next);
   const failedFor = useRef<string | null>(null);
   const [, codeArrived] = useReducer((n: number) => n + 1, 0);
-  if (!code || code.now() || failedFor.current === wantedKey) shown.current = wanted;
+  if (!code || code.now() || failedFor.current === wantedKey) shown.current = next;
   useEffect(() => {
-    if (!code || code.now()) return;
+    if (!code) return;
+    if (code.now()) {
+      // Its code came between this draw and now (the idle prefetch, or an earlier load): draw the page it was waiting for.
+      if (JSON.stringify(shown.current) !== wantedKey) codeArrived();
+      return;
+    }
     let alive = true;
     code.load().then(
       () => alive && codeArrived(),
@@ -400,8 +430,11 @@ function Shell({ held }: { held?: Route }) {
     };
   }, [code, wantedKey]);
   const route = shown.current;
-  // Waiting for the next page's code: its tab is lit already (the tap shows at once) and the old page takes no taps.
-  const waiting = JSON.stringify(route) !== wantedKey;
+  // Waiting for the next page (its code, or its turn to draw): its tab is lit already (the tap shows at once) and the
+  // old page takes no taps. Its clicks are stopped here, not by making the page inert: an `inert` written on the page
+  // and taken off again restyled the whole page twice per page change (70 to 190 ms in WebKit, right on the frames the
+  // highlight's slide starts on).
+  const waiting = JSON.stringify(route) !== tappedKey;
   const hash = useHash();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -415,6 +448,20 @@ function Shell({ held }: { held?: Route }) {
     warmTabs(route);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
+
+  // The page's jump to the top waits for the new page (lib/router.ts holdPageTop): the old page never jumps up a frame
+  // before the new one replaces it. Checked on every draw, since the address can change without the page changing.
+  useLayoutEffect(() => {
+    if (!active) return;
+    holdPageTop(true);
+    return () => {
+      holdPageTop(false);
+      if (takePageTop()) window.scrollTo({ top: 0 });
+    };
+  }, [active]);
+  useLayoutEffect(() => {
+    if (!waiting && takePageTop()) window.scrollTo({ top: 0 });
+  });
 
   // Old one-page Settings links (`/settings#skills`, the hooks API's `?account=…`) go to their branch (§15.1).
   useLayoutEffect(() => {
@@ -476,7 +523,7 @@ function Shell({ held }: { held?: Route }) {
           </A>
           {hosted ? <TopBarSwitch /> : <LiveDot />}
         </header>
-        <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1} inert={waiting || undefined}>
+        <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1} onClickCapture={waiting ? holdTap : undefined}>
           {/* One broken screen never blanks the app; moving to another page clears the error. */}
           {/* The Mac app's "send this now" banner (§38.6): in the flow, so it never covers a control. */}
           <CrSendNow route={route} />
@@ -484,7 +531,7 @@ function Shell({ held }: { held?: Route }) {
             {/* Only when the shell could not wait (the very first frame): a screen whose code is still on its way shows the
                 page's skeleton meanwhile (§73). */}
             <Suspense fallback={<ScreenLoading />}>
-              <Screen route={route} />
+              <PageScreen route={route} search={typeof location === "undefined" ? "" : location.search} />
             </Suspense>
           </ErrorBoundary>
         </main>
@@ -502,7 +549,17 @@ function Shell({ held }: { held?: Route }) {
   );
 }
 
-function Screen({ route }: { route: Route }) {
+/** A tap on the old page while the new one is on its way does nothing. */
+function holdTap(e: ReactMouseEvent) {
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+/** The page itself, drawn again only when its page changes (the tap's own light render passes it by). */
+const PageScreen = memo(Screen, (a, b) => a.search === b.search && JSON.stringify(a.route) === JSON.stringify(b.route));
+
+// (`search` is only there so a page that reads its own address, as the Library does, is drawn again when it changes.)
+function Screen({ route }: { route: Route; search?: string }) {
   switch (route.name) {
     case "home":
       return <Home />;

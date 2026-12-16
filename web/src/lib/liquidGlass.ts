@@ -233,13 +233,23 @@ export function lensRimPixels(shape: LensShape, scale = MAP_SCALE): { data: Uint
 
 /** Maps already drawn, by shape (a page the owner comes back to draws none again); the oldest go past MAP_CACHE. */
 const maps = new Map<string, string>();
-const MAP_CACHE = 48;
+/** Room for every card size of the main pages, so going back and forth between them never draws a map again. */
+const MAP_CACHE = 128;
+
+/** A map from the cache, marked as just used (the cache lets the least recently used go first). */
+function cachedMap(key: string): string | undefined {
+  const had = maps.get(key);
+  if (had === undefined) return undefined;
+  maps.delete(key);
+  maps.set(key, had);
+  return had;
+}
 
 /** The map as a PNG data URL (a canvas), or null where there is no canvas (tests, old browsers). */
 export function lensMapUrl(shape: LensShape): string | null {
   if (typeof document === "undefined") return null;
   const key = `${shape.w}x${shape.h}|${shape.radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.zoom ?? 1}|${shape.barrel ?? 0}`;
-  const had = maps.get(key);
+  const had = cachedMap(key);
   if (had) return had;
   const url = drawMap(lensPixels(shape));
   if (url) {
@@ -253,7 +263,7 @@ export function lensMapUrl(shape: LensShape): string | null {
 export function lensRimUrl(shape: LensShape): string | null {
   if (typeof document === "undefined") return null;
   const key = `rim|${shape.w}x${shape.h}|${shape.radius}|${shape.band}`;
-  const had = maps.get(key);
+  const had = cachedMap(key);
   if (had) return had;
   const url = drawMap(lensRimPixels(shape));
   if (url) {

@@ -28,6 +28,8 @@ import { startEarly, takeEarly } from "../../lib/hooks.ts";
 
 export const ALL_MONEY_TITLE = "All your money";
 export const NOTHING_TO_ADD = "Nothing to add up yet.";
+/** The fold under the total that holds what it leaves out (§103 P5). */
+export const NOT_COUNTED = "Not counted";
 export const TWO_MONIES = "Different money, like dollars and euros, is never added together.";
 export const PAID_OUT = "Paid to your bank: look on Whop, **Balances**.";
 /** The block under the total (§40.4). */
@@ -205,7 +207,6 @@ function Row({ p }: { p: MoneyPlace }) {
   ) : null;
   // A sent amount is money: always in view. A sent line with no amount only says where to look: in the fold.
   const sentShown = p.sent?.state === "number";
-  const quiet = (p.state === "not_available" || p.state === "coming_soon") && !sentShown;
   const more = [
     p.why ? <p key="why" className="cr-all__why">{p.why}</p> : null,
     p.note ? <p key="note" className="cr-all__note">{p.note}</p> : null,
@@ -213,8 +214,9 @@ function Row({ p }: { p: MoneyPlace }) {
     !sentShown && sentLine ? <div key="sent">{sentLine}</div> : null,
   ].filter(Boolean);
   return (
-    // A place that reports nothing and sent nothing reads as one quiet line, never a full card (SLOP_AUDIT S3).
-    <li className={`cr-all__row is-${p.state}${quiet ? " is-quiet" : ""}`} data-place={p.place} data-state={p.state}>
+    // Every place is the same row (§103 P3): its mark centred on its name, its status on one line under it, then one
+    // fold and at most one button, on the same column edge in every row.
+    <li className={`cr-all__row is-${p.state}`} data-place={p.place} data-state={p.state}>
       <Mark place={p.place} />
       <div className="cr-all__words">
         <p className="cr-all__name">{p.name}</p>
@@ -322,7 +324,19 @@ export function AllMoney({ load }: { load: EverywhereLoad & { reload: () => void
           <p className="cr-all__nothing">{NOTHING_TO_ADD}</p>
         )}
         {m.totals.length > 1 ? <p className="cr-all__why">{TWO_MONIES}</p> : null}
-        {m.notCountedText ? <p className="cr-all__why">{m.notCountedText}</p> : null}
+        {/* What the total leaves out, in one fold (each row below says its own status too). */}
+        {m.notCountedText ? (
+          <details className="cr-fold cr-all__more cr-all__left-out">
+            <summary className="cr-fold__q">
+              <Icon name="info" size={18} />
+              <span>{NOT_COUNTED}</span>
+              <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+            </summary>
+            <div className="cr-fold__body">
+              <p className="cr-all__why">{m.notCountedText}</p>
+            </div>
+          </details>
+        ) : null}
       </div>
       <ul className="cr-all__rows" aria-label="Every place">
         {m.places.map((p) => (

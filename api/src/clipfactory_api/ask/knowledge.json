@@ -1,5 +1,5 @@
 {
- "version": "eaa7cb9ec39b",
+ "version": "e6c54025f375",
  "parts": [
   {
    "id": "app-map",
@@ -640,6 +640,12 @@
    "title": "CONTRACTS: 102. A new, simpler logo for both apps and the desktop app (owner request, 2026-12-16)",
    "line": "The owner, 2026-12-16: \"also redsign the logo like a apple designed or nike designer, like a senior, with simplicity",
    "chars": 3837
+  },
+  {
+   "id": "contracts-103",
+   "title": "CONTRACTS: 103. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
+   "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
+   "chars": 6558
   },
   {
    "id": "adr-01",
@@ -1648,6 +1654,18 @@
    "title": "DECISIONS: ADR-170 The logo is the cut frame, drawn in SVG on its tile",
    "line": "The owner asked on 2026-12-16 for a simpler logo \"like a apple designed or nike designer\", for the",
    "chars": 1841
+  },
+  {
+   "id": "adr-171",
+   "title": "DECISIONS: ADR-171 The phone tab bar shows icons only",
+   "line": "§100.3 gave every tab its word (the kid-proof rule \"every icon has a word\"). On the owner's iPhone the",
+   "chars": 900
+  },
+  {
+   "id": "adr-172",
+   "title": "DECISIONS: ADR-172 A page change lights the menu first and draws the page after",
+   "line": "A tap on the sidebar re-rendered the whole new page, its glass lens maps and an inert on the old page",
+   "chars": 1125
   },
   {
    "id": "architecture-overview",

@@ -698,10 +698,13 @@ describe("the whole switch moves slow in, slow out (§45.38 S3)", () => {
     expect(y1! + y2!).toBeCloseTo(1, 6);
   });
 
-  it("the switch's lens takes that curve (.glide--ws), and no other glide does", () => {
+  it("the switch's lens takes that curve (.glide--ws), and so do the menu's and the tab bar's highlights only", () => {
     expect(decls(body(".glide--ws")).get("--glide-ease")).toBe("var(--ease-in-out)");
+    // The owner, 16 Dec ("too laggy... I want it to be smooth"): the menu's and the tab bar's highlights glide slow in,
+    // slow out too (NAV_GLIDE_MS, Nav.tsx). Every other glide keeps its own ease-out.
     const others = ruleList(glide).filter(([sel, b]) => /--glide-ease\s*:/.test(b) && sel !== ".glide--ws");
-    expect(others.map(([sel]) => sel)).toEqual([]);
+    expect(others.map(([sel]) => sel)).toEqual([".glide--menu, .glide--tabbar"]);
+    expect(decls(others[0]![1]).get("--glide-ease")).toBe("var(--ease-in-out)");
   });
 
   it("the lens slides as long as the panes, and the other glides keep their own length", () => {
