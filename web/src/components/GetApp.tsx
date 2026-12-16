@@ -6,6 +6,7 @@ import { bytes } from "../lib/format.ts";
 import { bannerSnoozed, downloadStarted, loadDownloads, promptInstall, rememberDownloaded, snoozeBanner, useInstall } from "../lib/pwa.ts";
 import { celebrate } from "../lib/celebrate.ts";
 import { useLeave } from "../lib/leave.ts";
+import { ClipMark } from "./ClipMark.tsx";
 import { DoneTick } from "./DoneTick.tsx";
 import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 import { useToast } from "./Toasts.tsx";
@@ -420,9 +421,7 @@ function AddArt({ label = "Add" }: { label?: string }) {
   return (
     <span className="art art--add">
       <span className="art__icon">
-        <span className="brand__mark">
-          C<span className="brand__dot" />
-        </span>
+        <ClipMark />
       </span>
       <span className="art__pill">{label}</span>
     </span>

@@ -1643,7 +1643,7 @@ function ReviewCard({
 
       <div className="review-card__media">
         {/* The clip and its Try again ride together: beside the words this is sticky, held in the middle of the
-            screen while its card is on screen (§102). */}
+            screen while its card is on screen (§103). */}
         <div className="review-card__stick">
           <div className="player">
             {videoUrl ? (

@@ -1,5 +1,5 @@
 {
- "version": "7dd43a0fec77",
+ "version": "4c309f0de257",
  "parts": [
   {
    "id": "app-map",
@@ -637,7 +637,13 @@
   },
   {
    "id": "contracts-102",
-   "title": "CONTRACTS: 102. The clip video follows you down its card (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 102. A new, simpler logo for both apps and the desktop app (owner request, 2026-12-16)",
+   "line": "The owner, 2026-12-16: \"also redsign the logo like a apple designed or nike designer, like a senior, with simplicity",
+   "chars": 3837
+  },
+  {
+   "id": "contracts-103",
+   "title": "CONTRACTS: 103. The clip video follows you down its card (owner request, 2026-12-16)",
    "line": "The owner (16 Dec), on the computer's Review page: \"I actually want it to be in the middle of the page every time ...",
    "chars": 2072
   },
@@ -1644,6 +1650,12 @@
    "chars": 1822
   },
   {
+   "id": "adr-170",
+   "title": "DECISIONS: ADR-170 The logo is the cut frame, drawn in SVG on its tile",
+   "line": "The owner asked on 2026-12-16 for a simpler logo \"like a apple designed or nike designer\", for the",
+   "chars": 1841
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1905,7 +1917,7 @@
    "id": "ux-typography",
    "title": "UX_DESIGN_SYSTEM: Typography",
    "line": "Sizes are the tokens in web/src/styles/tokens.css; refer to them by name, never by a copied number.",
-   "chars": 5520
+   "chars": 5577
   },
   {
    "id": "ux-layout-and-spacing",
