@@ -275,10 +275,10 @@
 /* Room under the last clip so it scrolls clear of the dock and of Ask above it. */
 html.has-money-dock .app:has(> .help-launcher) .shell,
 html.has-money-dock .shell {
-  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px + var(--dock-h) + 10px + 56px + 28px);
+  padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--dock-h) + var(--s4) + var(--s13));
 }
 html.has-money-dock.has-update-bar .app:has(> .help-launcher) .shell {
-  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px + var(--update-bar-h) + 10px + var(--dock-h) + 10px + 56px + 28px);
+  padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--update-bar-h) + var(--s4) + var(--dock-h) + var(--s4) + var(--s13));
 }
 @media (min-width: 768px) {
   html.has-money-dock .app:has(> .help-launcher) .shell,

@@ -1,5 +1,5 @@
 {
- "version": "805327c438c3",
+ "version": "8eee97afa336",
  "parts": [
   {
    "id": "app-map",
@@ -633,7 +633,7 @@
    "id": "contracts-101",
    "title": "CONTRACTS: 101. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
    "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
-   "chars": 6049
+   "chars": 6558
   },
   {
    "id": "adr-01",

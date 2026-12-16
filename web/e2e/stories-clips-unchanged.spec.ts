@@ -157,7 +157,7 @@ test.describe("with Lamo Stories switched off", () => {
         const [, href, label] = ITEMS.find(([k]) => k === key)!;
         await expect(tabs.nth(i)).toHaveAttribute("href", href);
         // Icons only on the bar (§101): the name is the tab's accessible name.
-        await expect(tabs.nth(i)).toHaveAccessibleName(new RegExp(`^${label}`));
+        await expect(tabs.nth(i)).toHaveAttribute("aria-label", new RegExp(`^${label}`));
       }
       await expect(tabs.nth(4)).toHaveAttribute("data-help", "nav-more");
       // The sidebar foot holds what it held before, and nothing else.

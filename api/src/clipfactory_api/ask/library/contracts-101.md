@@ -39,6 +39,13 @@ in a later change.
   quote indent, Money's grey lines inside a card lose their own side padding, and on a phone a job's thumb is 64 px so
   its title and line get the card's width (only the tag row keeps room for the bin).
 
+### 101.0 Review fixes (2026-12-16)
+
+The tab bar's grey under its glass is 0.65, the More menu's 0.8 and the Set up posting pill's 0.65 (they were 0.9 and
+near solid): still dense enough that words scrolling under never read through, but see-through glass again. This is
+the one place the bar departs from the glass contract's "no tint", for the owner's "text everywhere". Tabs are 48 px
+on a phone on its side too (the bar stays 56 px). Money's last card clears the tab bar by the same 32 px as every page.
+
 ### 101.1 Smooth, flicker-free navigation and a tight count (owner request, 2026-12-16)
 
 The owner sent the desktop sidebar (Review's count read "3 2") and said: "when I click, I navigate through the

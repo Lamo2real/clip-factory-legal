@@ -298,8 +298,8 @@ export function TabBar({ route }: { route?: Route } = {}) {
               >
                 <span className="tabbar__icon">
                   <Icon name={item.icon} size={24} />
-                  {item.key === "review" ? <Badge n={review} /> : null}
                 </span>
+                {item.key === "review" ? <Badge n={review} /> : null}
               </A>
             </li>
           );

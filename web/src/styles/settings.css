@@ -618,6 +618,7 @@
 .tree-card__icon,
 .branch-card__icon {
   flex: none;
+  align-self: flex-start;
   color: var(--ink);
 }
 .tree-card__text,
@@ -650,7 +651,7 @@
 .branch-card__apples {
   margin-top: var(--s7);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 400;
   color: var(--ink-3);
   text-wrap: balance;
 }

@@ -213,7 +213,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
 /* Under the bar's own smoke layers (glass.css), one more even grey of the same smoke: words scrolling under it never
    read through (WebKit let them show at about 15 % through the layered smoke alone: the owner's "text everywhere"). */
 nav.tabbar.glass {
-  background-color: rgb(var(--smoke-rgb) / 0.9);
+  background-color: rgb(var(--smoke-rgb) / 0.65);
 }
 /* Ask's circle stands at the bar's right end, 8 px after it, on the same bottom line. */
 .app:has(> .help-launcher) .tabbar {
@@ -266,6 +266,11 @@ nav.tabbar.glass {
 .tabbar__item:active {
   transform: scale(0.92);
 }
+/* The More tab shows pressed while its menu is open. */
+.tabbar .tabbar__item[aria-expanded="true"]:not(.is-active) {
+  background: linear-gradient(rgb(var(--bone-rgb) / 0.05), rgb(var(--bone-rgb) / 0.05));
+  box-shadow: var(--light-rim-sm);
+}
 /* Hover adds light, never shade: a little bone over the bar, with no green under it (a raised fill's green would read
    darker than the bar over a white thumbnail), and a small top light. The icons keep 3:1 over white
    (test/background.test.ts). Heavier than glide.css's shared hover, which loads later. The chosen tab keeps its bone
@@ -294,8 +299,8 @@ nav.tabbar.glass {
 }
 /* Review's count: small, sans, on the icon's top right corner, inside the tab's own circle (never over a neighbour). */
 .tabbar__item .badge {
-  top: -8px;
-  right: -12px;
+  top: 6px;
+  right: 4px;
   min-width: 18px;
   height: 18px;
   padding: 0 var(--s7);
@@ -311,8 +316,6 @@ nav.tabbar.glass {
 /* A phone on its side: the same bar in its compact height. */
 @media (max-width: 767.98px) and (max-height: 500px) {
   :root {
-    --tab-bar-h: 52px;
-    --ask-circle: 52px;
     --tab-bar-bottom: max(var(--s4), calc(env(safe-area-inset-bottom) - 12px));
   }
 }
@@ -328,9 +331,9 @@ nav.tabbar.glass {
   background: rgb(var(--smoke-deep-rgb) / 0.32);
 }
 .sheet.more-sheet.glass {
-  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / 0.97), rgb(var(--smoke-rgb) / 0.97));
+  --glass-tint: linear-gradient(rgb(var(--smoke-rgb) / 0.85), rgb(var(--smoke-rgb) / 0.85));
   /* The same even grey under its smoke, so nothing of the page reads through (as the tab bar's). */
-  background-color: rgb(var(--smoke-rgb) / 0.9);
+  background-color: rgb(var(--smoke-rgb) / 0.8);
   position: fixed;
   display: block;
   width: auto;

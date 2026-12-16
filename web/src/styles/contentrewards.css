@@ -1439,7 +1439,7 @@
   /* Under the words, on their left edge (never a centred button floating in the row). */
   .cr-all__button {
     grid-column: 2;
-    justify-content: flex-start;
+    justify-content: flex-end;
   }
 }
 /* The long tags of All your money wrap (a pill tag that never pushes the page sideways). */
@@ -1450,9 +1450,13 @@
   overflow-wrap: anywhere;
   border-radius: var(--r3);
 }
-/* Touch tablets with the money dock (§27.4): Ask's home spot sits at the card's right end, above the dock, so the
-   card keeps that column clear: its words and buttons never come under Ask, and Ask stays shown. On a phone Ask is
-   the circle beside the tab bar (§101), never over the card, so the card's words use its whole width. */
+/* With the money dock (§27.4): Ask's circle sits over the card's right end as it scrolls, so the card keeps that
+   column clear: its words and buttons never come under Ask, and Ask stays shown. */
+.money-dash.is-dock .cr-all__row,
+.money-dash.is-dock .cr-all__head,
+.money-dash.is-dock .cr-all__total {
+  padding-inline-end: var(--s15);
+}
 @media (min-width: 768px) {
   .money-dash.is-dock .cr-all__row,
   .money-dash.is-dock .cr-all__head,
