@@ -703,3 +703,30 @@ async def test_a_rendered_campaign_clip_shows_the_logo_and_the_start_words(tmp_p
     assert row(late, 540, 920) is not None  # the whole clip
     assert row(early, SAFE[0], 520) is not None  # the start words, left
     assert row(late, SAFE[0], 520) is None  # gone after 3 seconds
+
+
+def test_a_render_checkpoint_reads_back_as_the_same_result(tmp_path: Path) -> None:
+    """done.json (§30.6) is written and read by one pair: every field comes back, and a plain clip writes exactly
+    the keys it always has."""
+    video, cover = tmp_path / "clip.mp4", tmp_path / "cover.jpg"
+    full = RenderResult(
+        video=video,
+        cover=cover,
+        duration=31.5,
+        segments=[(100.0, 120.5), (125.0, 136.0)],
+        captions=[{"t0": 0.0, "t1": 1.0, "text": "w1 w2"}],
+        layout="facecam_split",
+        tease=True,
+        frame_layout=FrameLayout(Facecam(0.7, 0.05, 0.25, 0.3), "gameplay"),
+        extra={"zoom": 1.2},
+        logo=True,
+        disclosure=True,
+        take="This is wild",
+        take_spoken=True,
+        take_at=(0.5, 3.0, 812),
+        split=True,
+    )
+    assert RenderResult.from_checkpoint(full.checkpoint(), video, cover) == full
+    plain = RenderResult(video, cover, 30.0, [(1.0, 31.0)], [], "blur_fill", False)
+    assert list(plain.checkpoint()) == ["duration", "segments", "captions", "layout", "tease", "frameLayout", "extra"]
+    assert RenderResult.from_checkpoint(plain.checkpoint(), video, cover) == plain

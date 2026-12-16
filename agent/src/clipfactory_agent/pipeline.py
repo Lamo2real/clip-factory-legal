@@ -39,7 +39,7 @@ from . import signals as signals_mod
 from . import usage as usage_mod
 from . import vectors as vectors_mod
 from .agent import Brief, find_moments
-from .bedrock import Bedrock, Facecam, FrameLayout, ModelError, model_unavailable
+from .bedrock import Bedrock, FrameLayout, ModelError, model_unavailable
 from .campaign import LOGO_MISSING, Campaign
 from .checklist import (
     Candidate,
@@ -74,7 +74,7 @@ from .jobs import StepDone, StepFn, Tracker, creep
 from .moments import Moment, clean_style, length_target
 from .reference import ReferenceFactory, thumb_key
 from .remake import CANT_COPY, VIDEO_GONE, Remake, cant_earn, saved_index, saved_moment
-from .render import Gameplay, Marks, RenderResult, prepare_logo, render_clip
+from .render import Gameplay, Marks, RenderResult, frame_layout, prepare_logo, render_clip
 from .retry import retry
 from .skills import SkillsBlock, SkillSet, prepare_skills, skills_block, with_section
 from .store import (
@@ -2442,24 +2442,7 @@ class Pipeline:
         as spares in ``checked/NN/``. Never fails the clip."""
         r = c.render
         try:
-            fl = r.frame_layout
-            done = {
-                "version": MOMENTS_VERSION,
-                "moment": c.moment.to_dict(),
-                "duration": r.duration,
-                "segments": [list(x) for x in r.segments],
-                "captions": r.captions,
-                "layout": r.layout,
-                "tease": r.tease,
-                "frameLayout": {"scene": fl.scene, "facecam": vars(fl.facecam) if fl.facecam else None} if fl else None,
-                "extra": r.extra,
-                **({"logo": True} if r.logo else {}),
-                **({"disclosure": True} if r.disclosure else {}),
-                **({"take": r.take} if r.take else {}),
-                **({"takeSpoken": True} if r.take_spoken else {}),
-                **({"takeAt": list(r.take_at)} if r.take_at else {}),
-                **({"split": True} if r.split else {}),
-            }
+            done = {"version": MOMENTS_VERSION, "moment": c.moment.to_dict(), **r.checkpoint()}
             await self.store.upload(r.video, self._render_key(st, c.index, "clip.mp4", folder), "video/mp4")
             await self.store.upload(r.cover, self._render_key(st, c.index, "cover.jpg", folder), "image/jpeg")
             await self.store.put_json(self._render_key(st, c.index, "done.json", folder), done)  # last: marks it whole
@@ -2483,24 +2466,7 @@ class Pipeline:
             video, cover = workdir / "clip.mp4", workdir / "cover.jpg"
             await self.store.download(self._render_key(st, index, "clip.mp4", folder), video)
             await self.store.download(self._render_key(st, index, "cover.jpg", folder), cover)
-            layout = frame_layout(done.get("frameLayout"))
-            r = RenderResult(
-                video=video,
-                cover=cover,
-                duration=float(done["duration"]),
-                segments=[(float(a), float(b)) for a, b in done.get("segments") or []],
-                captions=list(done.get("captions") or []),
-                layout=str(done.get("layout") or "blur_fill"),
-                tease=bool(done.get("tease")),
-                frame_layout=layout,
-                extra=dict(done.get("extra") or {}),
-                logo=bool(done.get("logo")),
-                disclosure=bool(done.get("disclosure")),
-                take=str(done.get("take") or ""),
-                take_spoken=bool(done.get("takeSpoken")),
-                take_at=_take_at(done.get("takeAt")),
-                split=bool(done.get("split")),
-            )
+            r = RenderResult.from_checkpoint(done, video, cover)
         except (JobCanceled, asyncio.CancelledError):
             raise
         except Exception as e:
@@ -3207,13 +3173,6 @@ def _ref_id(row: dict[str, Any]) -> str:
     return str(row.get("refId") or str(row.get("sk", "")).removeprefix("REFVID#"))
 
 
-def frame_layout(fl: Any) -> FrameLayout | None:
-    """A saved ``done.json``'s ``frameLayout`` back as a FrameLayout (None when it has none)."""
-    if not isinstance(fl, dict):
-        return None
-    return FrameLayout(Facecam(**fl["facecam"]) if fl.get("facecam") else None, str(fl.get("scene") or "other"))
-
-
 def _status(r: watch.TrackResult) -> dict[str, Any]:
     """A track's outcome as the keyword arguments of ``Pipeline._deep``."""
     s = r.status
@@ -3241,15 +3200,6 @@ def spoken_fields(captions: list[dict[str, Any]]) -> dict[str, Any]:
         "firstWordSec": round(max(0.0, float(spoken[0].get("t0") or 0)), 2),
         "spokenText": text[:SPOKEN_CHARS],
     }
-
-
-def _take_at(raw: Any) -> tuple[float, float, int] | None:
-    """A saved clip's ``takeAt`` ``[start, end, bottom]`` (§94), or None (none saved, or not three numbers)."""
-    if not isinstance(raw, list | tuple) or len(raw) != 3:
-        return None
-    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in raw):
-        return None
-    return float(raw[0]), float(raw[1]), int(raw[2])
 
 
 def clip_item(
