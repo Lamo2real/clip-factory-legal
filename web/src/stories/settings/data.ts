@@ -6,7 +6,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/errors.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad, type Loaded } from "../../lib/hooks.ts";
+import type { Loaded } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Agent, AgentId, AiPicked, Effort, ModelInfo, StoriesAiConfig, StoriesConfig, StoriesConfigPatch, TaskInfo, Workspace } from "../api/types.ts";
 import workspaceDefaults from "../../../../stories/config/workspace-defaults.json";
@@ -75,7 +76,7 @@ export function useAi(ws: string): Loaded<AiData> & {
   saveAgent: (agentId: AgentId, patch: AgentPatch | { reset: true }) => Promise<Agent | null>;
   busy: boolean;
 } {
-  const loaded = useLoad(() => storiesApi().getAi(ws), ws, "st-settings-ai");
+  const loaded = useStoriesLoad(() => storiesApi().getAi(ws), ws, "st-settings-ai");
   const toast = useToast();
   const { setData, reload: loadAgain } = loaded;
   const aiVersion = useRef<number | null>(null);
@@ -231,7 +232,7 @@ export function useWorkspaceConfig(ws: string): {
   saved: number;
   busy: boolean;
 } {
-  const workspace = useLoad(() => storiesApi().getWorkspace(ws), ws, "st-settings-ws");
+  const workspace = useStoriesLoad(() => storiesApi().getWorkspace(ws), ws, "st-settings-ws");
   const toast = useToast();
   const { setData, reload } = workspace;
   const version = useRef<number | null>(null);

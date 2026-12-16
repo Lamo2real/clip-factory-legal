@@ -234,6 +234,8 @@ export function PublishSheet({
   const [creatorProblem, setCreatorProblem] = useState<string | null>(null);
   const [asked, setAsked] = useState(0);
   const [mine, setMine] = useState(false);
+  const mineRef = useRef(mine);
+  mineRef.current = mine;
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [sentIds, setSentIds] = useState<string[] | null>(null);
@@ -289,15 +291,14 @@ export function PublishSheet({
       .then((c) => {
         if (!live) return;
         setCreator(c);
-        // "Use my settings" was tapped before TikTok's choices arrived: they are the owner's tap too.
-        if (mine) setTt((now) => myTikTokChoices(MY_TIKTOK, asClips(c), now));
+        // "Use my settings" was tapped before TikTok's choices arrived: they are the owner's tap too. Read when they
+        // arrive (the ref), not when the ask started.
+        if (mineRef.current) setTt((now) => myTikTokChoices(MY_TIKTOK, asClips(c), now));
       })
       .catch((e) => live && setCreatorProblem(say(e)));
     return () => {
       live = false;
     };
-    // `mine` is read once when the choices arrive.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tiktokOn, ws, asked]);
 
   function toggle(p: Platform) {

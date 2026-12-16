@@ -8,7 +8,7 @@ import { friendlyMessage } from "../api/errors.ts";
 import { putFile } from "../../api/upload.ts";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Agent, AgentId, Skill } from "../api/types.ts";
@@ -167,7 +167,7 @@ function WriteForm({ ws, onSaved, onCancel }: { ws: string; onSaved: (s: Skill) 
 
 function SkillDetail({ ws, skill, agents, onSaved, onAssign, onDelete }: { ws: string; skill: Skill; agents: Agent[]; onSaved: (s: Skill) => void; onAssign: (agentId: AgentId, on: boolean) => void; onDelete: () => void }) {
   const toast = useToast();
-  const full = useLoad(() => storiesApi().getSkill(ws, skill.skillId), `${skill.skillId}:${skill.version}`);
+  const full = useStoriesLoad(() => storiesApi().getSkill(ws, skill.skillId), `${skill.skillId}:${skill.version}`);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(skill.title);
   const [description, setDescription] = useState(skill.description);
@@ -335,7 +335,7 @@ function SkillDetail({ ws, skill, agents, onSaved, onAssign, onDelete }: { ws: s
 
 export function SkillsSection({ ws }: { ws: string }) {
   const toast = useToast();
-  const skills = useLoad(() => storiesApi().listSkills(ws), ws, "st-settings-skills");
+  const skills = useStoriesLoad(() => storiesApi().listSkills(ws), ws, "st-settings-skills");
   const ai = useAi(ws);
   const [open, setOpen] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);

@@ -23,7 +23,8 @@ import { useToast } from "../../components/Toasts.tsx";
 import { navigate } from "../../lib/router.ts";
 import { storiesGoLater, useAppActive } from "../pane.tsx";
 import { storiesReduceMotion } from "../prefs.ts";
-import { useLoad, usePoll } from "../../lib/hooks.ts";
+import { usePoll } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import { starBurst, StMascot } from "../ui.tsx";
 import {
@@ -99,20 +100,37 @@ export const MOOD_FOR: Record<IdeaCategory, MusicMood> = { driving_safety: "tens
 
 type Run = { story: Story; job: ProductionJob | null };
 
+/**
+ * A stopped video's job, by story and when it last changed: it no longer changes, so the list polls every 2 s
+ * while anything is being made without asking for every stopped video again.
+ */
+const stoppedJobs = new Map<string, ProductionJob | null>();
+const STOPPED_KEEP = 200;
+
+/** A video's latest job, for its step track; null when it cannot be read now (the row shows without its track). */
+async function jobOf(ws: string, story: Story): Promise<ProductionJob | null> {
+  const stopped = story.status === "failed" ? `${ws}:${story.storyId}:${story.currentJobId ?? ""}:${story.updatedAt}` : null;
+  if (stopped && stoppedJobs.has(stopped)) return stoppedJobs.get(stopped)!;
+  try {
+    const { job } = await storiesApi().getStory(ws, story.storyId);
+    if (stopped) {
+      stoppedJobs.set(stopped, job);
+      if (stoppedJobs.size > STOPPED_KEEP) stoppedJobs.delete(stoppedJobs.keys().next().value!);
+    }
+    return job;
+  } catch (e) {
+    console.warn("Production: a video's job could not be read", story.storyId, e);
+    return null;
+  }
+}
+
 /** One page of videos (of one series, or none, when `seriesId` is set), each with its latest job when it is being
  * made or stopped (for its step track). */
 async function runsPage(ws: string, cursor?: string, seriesId?: string): Promise<{ items: Run[]; nextCursor: string | null }> {
   const only = seriesId ? { seriesId } : {};
   const { stories, nextCursor } = await storiesApi().listStories(ws, cursor ? { status: "all", limit: 50, cursor, ...only } : { status: "all", limit: 50, ...only });
   const items = await Promise.all(
-    stories.map(async (story): Promise<Run> => {
-      if (!(story.status === "producing" || story.status === "failed" || story.currentJobId)) return { story, job: null };
-      try {
-        return { story, job: (await storiesApi().getStory(ws, story.storyId)).job };
-      } catch {
-        return { story, job: null };
-      }
-    }),
+    stories.map(async (story): Promise<Run> => (story.status === "producing" || story.status === "failed" || story.currentJobId ? { story, job: await jobOf(ws, story) } : { story, job: null })),
   );
   return { items, nextCursor };
 }
@@ -174,15 +192,17 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
         <div className="st-plate">
           <h1 className="st-s-head__title">Production</h1>
         </div>
-        <SeriesSwitch ws={ws} value={filter} onChange={(v) => navigate(storiesHref({ name: "production", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
-        {list.data && all.length ? (
-          <button type="button" className="st-btn" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>
-            {picking ? VIDEO_DELETE_WORDS.done : VIDEO_DELETE_WORDS.pick}
-          </button>
-        ) : null}
-        <A href={newVideo} className="st-btn st-btn--main">
-          Make a new video
-        </A>
+        <div className="st-s-head__actions">
+          <SeriesSwitch ws={ws} value={filter} onChange={(v) => navigate(storiesHref({ name: "production", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
+          {list.data && all.length ? (
+            <button type="button" className="st-btn" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>
+              {picking ? VIDEO_DELETE_WORDS.done : VIDEO_DELETE_WORDS.pick}
+            </button>
+          ) : null}
+          <A href={newVideo} className="st-btn st-btn--main">
+            Make a new video
+          </A>
+        </div>
       </header>
       {del.sheet}
       {picking ? (
@@ -318,7 +338,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
   const toast = useToast();
   const workspace = useWorkspace(ws);
   const cfg = (workspace?.configuration ?? {}) as Partial<StoriesConfig>;
-  const data = useLoad(
+  const data = useStoriesLoad(
     async () => {
       const [ideas, characters] = await Promise.all([storiesApi().listIdeas(ws, "all"), storiesApi().listCharacters(ws)]);
       return { ideas, characters };
@@ -390,7 +410,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
   const [saveFailed, setSaveFailed] = useState(false);
   const [gonePicks, setGonePicks] = useState(false);
   const [draftGone, setDraftGone] = useState(false);
-  const opened = useLoad(async () => (draftId ? await storiesApi().getVideoDraft(ws, draftId) : null), `${ws}:${draftId ?? ""}`);
+  const opened = useStoriesLoad(async () => (draftId ? await storiesApi().getVideoDraft(ws, draftId) : null), `${ws}:${draftId ?? ""}`);
   /** The opened draft is in the form (at once when there is none). */
   const [ready, setReady] = useState(!draftId);
   const saveChain = useRef<Promise<unknown>>(Promise.resolve());
@@ -1162,8 +1182,8 @@ const liftCls = (l: { className?: string }) => (l.className ? ` ${l.className}` 
 
 function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
   const toast = useToast();
-  const loaded = useLoad(() => storiesApi().getStory(ws, storyId), `${ws}:${storyId}`);
-  const jobs = useLoad(() => storiesApi().storyJobs(ws, storyId), `${ws}:${storyId}:jobs`);
+  const loaded = useStoriesLoad(() => storiesApi().getStory(ws, storyId), `${ws}:${storyId}`);
+  const jobs = useStoriesLoad(() => storiesApi().storyJobs(ws, storyId), `${ws}:${storyId}:jobs`);
   const [busy, setBusy] = useState<"none" | "cancel" | "again" | "ai">("none");
   const [problem, setProblem] = useState<string | null>(null);
   const [pick, setPick] = useState<ModelOverride | null>(null);

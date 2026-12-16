@@ -14,7 +14,7 @@ import "../styles/studio.css";
 import "../styles/sd-cars.css";
 import { A } from "../../components/ui.tsx";
 import { useState } from "react";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import { isCar } from "../api/types.ts";
 import { DEFAULT_CAR } from "../engine/car.ts";
@@ -58,7 +58,7 @@ function MakeCar() {
 
 function CarGallery({ ws }: { ws: string }) {
   // The same list (and the same remembered copy) as Characters: a vehicle is a character of kind "car".
-  const list = useLoad(() => storiesApi().listCharacters(ws), ws, "st-characters");
+  const list = useStoriesLoad(() => storiesApi().listCharacters(ws), ws, "st-characters");
   const cars = list.data?.filter(isCar) ?? null;
   // The vehicle drafts (a design that runs on the server) come first, and keep going when the owner is elsewhere.
   const all = useVehicleDrafts(ws);

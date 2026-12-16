@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { SoundEngine } from "../../lib/sound.ts";
 import { CLICK_SOUNDS, ERROR_SOUNDS } from "../../lib/soundCatalog.ts";
 import { storiesApi } from "../api/client.ts";
@@ -286,7 +286,7 @@ function SoundsAndMotion() {
 
 export function StorageSection({ ws }: { ws: string }) {
   const { workspace, config: c, save, saved: savedCount, busy } = useWorkspaceConfig(ws);
-  const storage = useLoad(() => storiesApi().storage(ws), ws, "st-settings-storage");
+  const storage = useStoriesLoad(() => storiesApi().storage(ws), ws, "st-settings-storage");
   const { saved, flash } = useSaved();
   useEffect(() => {
     if (savedCount) flash();

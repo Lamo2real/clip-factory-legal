@@ -374,7 +374,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
   if (gone)
     return (
       <section className="st-page st-studio st-s-make">
-        <Notice tone="bad" action={<A href={storiesHref({ name: "characters" })} className="st-btn">Back to Characters</A>}>
+        <Notice tone="bad" action={<A href={storiesHref({ name: home })} className="st-btn">{person ? "Back to Characters" : "Back to Vehicles"}</A>}>
           That draft is gone.
         </Notice>
       </section>

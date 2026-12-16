@@ -49,9 +49,6 @@ import { videoProblem } from "../upload.ts";
 import { statusOf } from "./RefList.tsx";
 import { localVideo, startUpload } from "./uploads.ts";
 
-/** The analysis job's own steps (§45.28, §45.34), used when the server's job is not in the answer. */
-export const REF_STEP_LABELS = REF_STEP_ORDER.map((k) => REF_STEP_LABEL[k]);
-
 type RefData = { reference: ReferenceVideo; analysis: ReferenceAnalysis | null; job?: ProductionJob | null; fetchJob?: ProductionJob | null };
 
 /** A link reference whose video did not arrive, when its job says no reason of its own (§45.40.8, "anything else"). */

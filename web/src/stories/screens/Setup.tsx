@@ -16,15 +16,17 @@
 // already says how far, a connect step's card already says to use Clips Funded's own account).
 import "../styles/social.css";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ApiError } from "../../api/errors.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { Glide } from "../../components/Glide.tsx";
 import { storiesGoLater } from "../pane.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesDeniedSound, storiesReduceMotion, storiesSound } from "../prefs.ts";
 import { storiesApi } from "../api/client.ts";
 import { EFFORT_LABEL, type Effort, type ModelInfo, type Onboarding, type OnboardStep, type Platform, type SocialAccount, type StoriesAiConfig, type StoriesConfig } from "../api/types.ts";
 import { madeBy, MODEL_STATUS } from "../settings/bits.tsx";
+import { CHECK_GIVE_UP_MS, CHECK_MISSES } from "../settings/AiSection.tsx";
 import { aiBody } from "../settings/data.ts";
 import { IconTile, two } from "../glass/reel/index.ts";
 import { StepsDone } from "../studio/StepTrack.tsx";
@@ -137,29 +139,54 @@ export function modelLine(m: ModelInfo, chip = false): string {
   return `${who} · ${m.statusLine}`;
 }
 
-/** Check models from the setup: one tiny real call per model, followed until it finishes; then the fresh models. */
+/** The check is followed once a second, as Settings › AI follows it. */
+const CHECK_EVERY_MS = 1000;
+const CHECK_TOO_LONG = "The check is taking too long. Tap it again.";
+
+/**
+ * Check models from the setup: one tiny real call per model, followed until it finishes (a few failed asks in a row,
+ * or CHECK_GIVE_UP_MS, stop it, as in Settings › AI); then the fresh models. Leaving the step stops following it.
+ */
 function useCheckModels(ws: string, start: ModelInfo[], onChecked?: (models: ModelInfo[]) => void) {
   const toast = useToast();
   const [checking, setChecking] = useState(false);
   const [models, setModels] = useState(start);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
   const check = async () => {
     setChecking(true);
     try {
+      const startedAt = Date.now();
       let task = await storiesApi().checkModels(ws);
-      for (let i = 0; i < 120 && (task.status === "queued" || task.status === "running"); i++) {
-        await new Promise((r) => setTimeout(r, 1000));
-        task = await storiesApi().getTask(ws, task.taskId);
+      let misses = 0;
+      while (task.status === "queued" || task.status === "running") {
+        if (Date.now() - startedAt > CHECK_GIVE_UP_MS) throw new Error(CHECK_TOO_LONG);
+        await new Promise((r) => setTimeout(r, CHECK_EVERY_MS));
+        if (!live.current) return;
+        try {
+          task = await storiesApi().getTask(ws, task.taskId);
+          misses = 0;
+        } catch (e) {
+          misses += 1;
+          if ((e instanceof ApiError && e.code === "not_found") || misses >= CHECK_MISSES) throw e;
+        }
       }
       if (task.status === "failed") throw new Error(task.error ?? "Check models did not finish. Tap it again.");
       const fresh = await storiesApi().getAi(ws);
+      if (!live.current) return;
       setModels(fresh.models);
       const ok = fresh.models.filter((m) => m.status === "ok").length;
       toast.success(`${ok} of ${fresh.models.length} models answered.`);
       onChecked?.(fresh.models);
     } catch (e) {
-      toast.error(friendlyMessage(e));
+      if (live.current) toast.error(friendlyMessage(e));
     } finally {
-      setChecking(false);
+      if (live.current) setChecking(false);
     }
   };
   return { checking, models, check };
@@ -424,8 +451,8 @@ export const BUILTIN_LINE = "On. Cartoons drawn right here, tall, square or wide
 /** Step 4: how videos are made (the video provider, §45.31), saved in the workspace's own settings. */
 function VideoStep({ ws, onSaved, busy, setBusy, done = false, onChanged }: { ws: string; onSaved: () => void; busy: boolean; setBusy: (b: boolean) => void } & StepDone) {
   const toast = useToast();
-  const w = useLoad(() => storiesApi().getWorkspace(ws), ws, "st-setup-ws");
-  const providers = useLoad(() => storiesApi().providers(ws).catch(() => []), ws, "st-setup-providers");
+  const w = useStoriesLoad(() => storiesApi().getWorkspace(ws), ws, "st-setup-ws");
+  const providers = useStoriesLoad(() => storiesApi().providers(ws).catch(() => []), ws, "st-setup-providers");
   const config = (w.data?.configuration ?? null) as StoriesConfig | null;
   const [pick, setPick] = useState<StoriesConfig["providers"]["video"] | null>(null);
   const value = pick ?? config?.providers.video ?? "builtin-2d";
@@ -505,8 +532,8 @@ function VideoStep({ ws, onSaved, busy, setBusy, done = false, onChanged }: { ws
 
 /** Step 5: the five agents and their skills (Lamo Stories' own; Clip Factory's skills are never used). */
 function AgentsStep({ ws }: { ws: string }) {
-  const ai = useLoad(() => storiesApi().getAi(ws), ws, "st-setup-ai");
-  const skills = useLoad(() => storiesApi().listSkills(ws).catch(() => null), ws, "st-setup-skills");
+  const ai = useStoriesLoad(() => storiesApi().getAi(ws), ws, "st-setup-ai");
+  const skills = useStoriesLoad(() => storiesApi().listSkills(ws), ws, "st-setup-skills");
   if (ai.error && !ai.data) return <StError message={ai.error} onRetry={() => void ai.reload()} />;
   if (!ai.data) return <StLoading label="Meeting the team…" />;
   const name = (key: string | null) => (key ? (ai.data!.models.find((m) => m.key === key)?.label ?? key) : "the default model");
@@ -594,7 +621,7 @@ const WORDS: Record<OnboardStep, { title: string; lede: string }> = {
 export function SetupScreen({ ws }: StoriesScreenProps) {
   const toast = useToast();
   const ob = useOnboarding(ws);
-  const ai = useLoad(() => storiesApi().getAi(ws), ws, "st-setup-ai");
+  const ai = useStoriesLoad(() => storiesApi().getAi(ws), ws, "st-setup-ai");
   const [at, setAt] = useState<OnboardStep | null>(null);
   const [busy, setBusy] = useState(false);
   // Step 2's model, waiting for the owner's own effort in step 3 (nothing is saved until then).
@@ -831,9 +858,9 @@ export function SetupScreen({ ws }: StoriesScreenProps) {
 
   return (
     <section className="st-page st-setup" data-step={step}>
-      {/* The hero (§101 S14): the setup's step dots (one a step, each its own state; it keeps the name st-ring, the setup's
-          ring before, and its words "2 of 11 done"), the open step's number as the slate's figure (03/11) in the light ink (the
-          step's own main button below is the screen's one orange thing), the title and what it means. */}
+      {/* The hero (§101 S14): the step dots (one a step, each its own state, read as "2 of 11 done"; st-ring is the
+          class the setup's ring had), the open step's number as the figure (03/11) in the light ink (the step's own main
+          button is the screen's one orange thing), the title and what it means. */}
       <header className="st-setup__head st-glass st-glass--hero st-lens lift-in">
         <div className="st-setup__slate">
           {/* The dots and the figure tell the open step, as its "Step 3 of 11" below does. */}

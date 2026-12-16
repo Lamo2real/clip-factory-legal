@@ -14,7 +14,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/errors.ts";
 import { A } from "../../components/ui.tsx";
 import { Icon } from "../../components/Icon.tsx";
-import { useLoad, usePoll } from "../../lib/hooks.ts";
+import { usePoll } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import modelsFile from "../../../../stories/config/models.json";
 import { storiesApi } from "../api/client.ts";
 import { EFFORT_LABEL, STEP_ORDER, type AiSetting, type AiTask, type Effective, type Effort, type ModelInfo, type ModelOverride, type ModelUse, type ProductionJob, type StepKey, type Story, type TaskInfo, type TaskKind } from "../api/types.ts";
@@ -155,7 +156,7 @@ export const LISTED_INFO: AiInfo = { models: LISTED_MODELS, tasks: listedTasks()
 
 /** Lamo Stories' models and what each task uses now (its own settings), read once per page. */
 export function useAiInfo(ws: string): AiInfo {
-  const loaded = useLoad(
+  const loaded = useStoriesLoad(
     async () => {
       const r = await storiesApi().getAi(ws);
       return { models: r.models.length ? r.models : LISTED_MODELS, tasks: r.tasks.length ? r.tasks : listedTasks(), live: true, defaultModel: r.ai?.defaultModel ?? LISTED_DEFAULT.model } satisfies AiInfo;

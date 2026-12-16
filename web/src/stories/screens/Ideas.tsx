@@ -13,7 +13,7 @@ import "../styles/studio.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "../../components/Toasts.tsx";
 import { DRAW_TOKENS, staggerStyle, useDrawIn } from "../../lib/drawIn.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { navigate, setLeaveGuard } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
 import type { AiTask, GuidanceTopic, Idea, IdeaCategory, IdeaInput, ModelOverride, Series, StoriesConfig, VideoConcept } from "../api/types.ts";
@@ -112,11 +112,6 @@ export function offeredOf(task: AiTask): Offered[] {
     });
 }
 
-/** The drafts a finished task carries (result.drafts), kept to the fields an idea has. */
-export function draftsOf(task: AiTask): IdeaInput[] {
-  return offeredOf(task).map((o) => o.input);
-}
-
 /** What New idea holds while it is typed (kept here, so switching to Ask for ideas and back keeps it). */
 export interface NewDraft {
   title: string;
@@ -152,7 +147,7 @@ export function seriesOn(filter: string, list: Series[] | null): Series | null {
 
 export function IdeasScreen({ ws, page }: StoriesScreenProps) {
   const toast = useToast();
-  const ideas = useLoad(() => storiesApi().listIdeas(ws, "all"), ws, "st-ideas");
+  const ideas = useStoriesLoad(() => storiesApi().listIdeas(ws, "all"), ws, "st-ideas");
   const seriesFilter = page.name === "ideas" ? filterOf(page) : "all";
   const { list: seriesList } = useSeriesList(ws);
   const inSeries = seriesOn(seriesFilter, seriesList);

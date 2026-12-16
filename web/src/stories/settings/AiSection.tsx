@@ -11,7 +11,8 @@ import { useCallback, useRef, useState } from "react";
 import { ApiError } from "../../api/errors.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad, usePoll } from "../../lib/hooks.ts";
+import { usePoll } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Agent, AgentId, AiPicked, AiTask, Effort, ModelInfo, Price, ProviderStatus, StoriesAiConfig, TaskInfo, TaskKind } from "../api/types.ts";
 import { EFFORT_LABEL } from "../api/types.ts";
@@ -655,8 +656,8 @@ function Providers({ ws, providers, error, onChange }: { ws: string; providers: 
 
 export function AiSection({ ws }: { ws: string }) {
   const ai = useAi(ws);
-  const providers = useLoad(() => storiesApi().providers(ws), ws, "st-settings-providers");
-  const usage = useLoad(() => storiesApi().usage(ws, 30), ws, "st-settings-usage");
+  const providers = useStoriesLoad(() => storiesApi().providers(ws), ws, "st-settings-providers");
+  const usage = useStoriesLoad(() => storiesApi().usage(ws, 30), ws, "st-settings-usage");
   const { saved, flash } = useSaved();
   const [pending, setPending] = useState<string | null>(null);
   const { data, saveAi, saveAgent, setData } = ai;

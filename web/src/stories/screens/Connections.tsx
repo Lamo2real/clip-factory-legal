@@ -37,7 +37,7 @@ import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { config } from "../../lib/config.ts";
 import { relative, shortDate } from "../../lib/format.ts";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { KEY_LABEL, keyNames, keyProblem, normaliseKey } from "../../lib/keyFormats.ts";
 import { navigate } from "../../lib/router.ts";
 import { storiesAwayLater, storiesGoLater } from "../pane.tsx";
@@ -46,11 +46,10 @@ import { SHARED_APP_PLATFORMS, type ClipsDestination, type KeyCheck, type Platfo
 import { StepDots, two } from "../glass/reel/index.ts";
 import { TikTokMac } from "../studio/TikTokMac.tsx";
 import {
+  afterChange,
   celebrate,
   centerOf,
   PLATFORM_NAME,
-  refreshDashboard,
-  refreshOnboarding,
   StButton,
   StError,
   StIcon,
@@ -807,8 +806,7 @@ export function PlatformCard({
     try {
       await fn();
       await onChanged();
-      void refreshDashboard(ws).catch(() => undefined);
-      void refreshOnboarding(ws).catch(() => undefined);
+      afterChange(ws);
       if (done) {
         if (done.cheer !== undefined) celebrate(centerOf(done.cheer));
         toast.success(done.text);
@@ -1193,18 +1191,27 @@ function Limits({ name, limits }: { name: string; limits: string[] }) {
 export function SetupBack({ ws }: { ws: string }) {
   const { data } = useOnboarding(ws);
   if (!data || data.finishedAt) return null;
+  // The steps can be done in any order, so the lit dot is the first step still to do, and each dot shows its own step.
+  const next = data.steps.findIndex((x) => x.state === "todo");
   return (
     <aside className="st-setupback st-glass st-glass--hero st-lens lift-in" aria-label="Setting up Clips Funded">
-      {/* The setup's slate in its row form (§R.12, the dial before): the step dots and 02/11 in mono. The dots read the
-          step ("Setup, step 3 of 11: Connect Instagram"); the figure is for sight. Small, with no accent dot: on this page
-          the accent belongs to the page's own thing. */}
+      {/* The setup's slate in its row form (§R.12): how many steps are done (02/11) in mono over the small step dots.
+          The dots are read as the next step ("Setup, step 3 of 11: Connect Instagram"). No accent dot: on this page the
+          accent belongs to the page's own button. */}
       <span className="st-setupback__count">
         <span className="st-setupback__fig st-reel-num" aria-hidden="true">
           {two(data.done)}/{two(data.total)}
         </span>
-        <StepDots small steps={data.total} at={data.done + 1} of="Setup" label={data.steps.find((x) => x.state === "todo")?.label ?? "Finish"} className="st-setupback__dots" />
+        <StepDots
+          small
+          steps={data.steps.length}
+          at={next >= 0 ? next + 1 : data.steps.length + 1}
+          done={data.steps.map((x) => x.state === "done")}
+          of="Setup"
+          label={next >= 0 ? data.steps[next]!.label : "Finish"}
+          className="st-setupback__dots"
+        />
       </span>
-      {/* The dots beside it say how far: the words do not say it again. */}
       <p className="st-setupback__text">
         <strong>Setting up Clips Funded</strong>
       </p>
@@ -1310,7 +1317,7 @@ export function pickColumns(heightsAt: (columns: number) => number[], most: numb
 
 /** The five cards and what they need, shared by this page and the setup's connect steps. */
 export function useSocial(ws: string) {
-  return useLoad(() => storiesApi().social(ws), ws, "st-social");
+  return useStoriesLoad(() => storiesApi().social(ws), ws, "st-social");
 }
 
 /**

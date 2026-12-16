@@ -5,19 +5,18 @@
 // so a tap on it is still heard as "no").
 import { useCallback, useEffect, useId, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ApiError } from "../../api/errors.ts";
+import { errorSentence } from "../api/errors.ts";
 import { Glide } from "../../components/Glide.tsx";
 import { calmNow, useDrawIn } from "../../lib/drawIn.tsx";
 import { trapTab } from "../../components/Sheet.tsx";
 import { ArcDial, cx, RoundGlassButton } from "../glass/index.ts";
-import { storiesBehind, storiesReduceMotion, storiesSound } from "../prefs.ts";
+import { storiesReduceMotion, storiesSound } from "../prefs.ts";
 import { useRoving } from "../roving.ts";
+import { starBurst } from "../starBurst.ts";
 
 /** The sentence for a failed call: the server's own when it sent one, else `fallback`. */
 export function sentence(e: unknown, fallback = "That did not work. Try again."): string {
-  if (e instanceof ApiError) return e.message;
-  if (e instanceof Error && e.message && e.message.length < 240 && /[.!?]$/.test(e.message.trim())) return e.message;
-  return fallback;
+  return errorSentence(e, fallback);
 }
 
 // ---------- Icons ----------
@@ -324,79 +323,16 @@ export function UndoBar({ text, onUndo }: { text: string; onUndo: () => void }) 
 
 // ---------- A success: stars and the cheer ----------
 
-const STAR_COLOURS = ["#FF9A45", "#FFD9A8", "#FF7F6A", "#6FD9A4", "#FFF6EA"];
-
 export function centerOf(el: Element | null | undefined): { x: number; y: number } | undefined {
   if (!el) return undefined;
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-/** One step of the star burst: a 60 Hz frame. */
-export const STAR_STEP_MS = 1000 / 60;
-const STAR_FALL = 0.15; // px per step added to the fall each step
-const STAR_DRAG = 0.985; // the sideways speed kept each step
-
-/**
- * Where a star is after `steps` steps (any real number of 60 Hz frames since the burst): the closed form of adding the
- * fall and the drag once per frame, so it depends on the time only, never on how many frames were drawn.
- */
-export function starAt(s: { x: number; y: number; vx: number; vy: number; spin: number }, steps: number): { x: number; y: number; spin: number } {
-  const n = Math.max(0, steps);
-  return {
-    x: s.x + (s.vx * STAR_DRAG * (1 - STAR_DRAG ** n)) / (1 - STAR_DRAG),
-    y: s.y + s.vy * n + (STAR_FALL * n * (n + 1)) / 2,
-    spin: s.spin + 0.08 * n,
-  };
-}
-
 /** A short burst of stars from a point, and the success sound. Only the sound when motion is reduced. */
 export function cheer(origin?: { x: number; y: number }): void {
   storiesSound("success");
-  if (storiesBehind() || storiesReduceMotion() || typeof document === "undefined") return;
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  canvas.className = "st-chat-burst";
-  canvas.setAttribute("aria-hidden", "true");
-  document.body.appendChild(canvas);
-  ctx.scale(dpr, dpr);
-  const ox = origin?.x ?? W / 2;
-  const oy = origin?.y ?? H / 3;
-  const stars = Array.from({ length: 36 }, (_, i) => {
-    const angle = (i / 36) * Math.PI * 2 + Math.random() * 0.3;
-    const speed = 2.5 + Math.random() * 5.5;
-    return { x: ox, y: oy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2, r: 3.5 + Math.random() * 4.5, spin: Math.random() * Math.PI, color: STAR_COLOURS[i % STAR_COLOURS.length]! };
-  });
-  const start = performance.now();
-  const LIFE = 1200;
-  const tick = (now: number) => {
-    const t = now - start;
-    ctx.clearRect(0, 0, W, H);
-    // Where each star is comes from the time alone (starAt), so every screen shows the same burst at the same moment.
-    const steps = t / STAR_STEP_MS;
-    for (const s of stars) {
-      const at = starAt(s, steps);
-      ctx.globalAlpha = Math.max(0, 1 - t / LIFE);
-      ctx.fillStyle = s.color;
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) {
-        const rad = k % 2 === 0 ? s.r : s.r * 0.45;
-        const a = at.spin + (k * Math.PI) / 5;
-        ctx.lineTo(at.x + Math.cos(a) * rad, at.y + Math.sin(a) * rad);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-    if (t < LIFE) requestAnimationFrame(tick);
-    else canvas.remove();
-  };
-  requestAnimationFrame(tick);
+  starBurst(origin, 36, "st-chat-burst");
 }
 
 // ---------- Words ----------

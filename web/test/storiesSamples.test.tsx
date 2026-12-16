@@ -9,9 +9,11 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CATALOG } from "../src/stories/engine/catalog.ts";
+import { ENGINE_SOUNDS } from "../src/stories/engine/engineSounds.ts";
 import type { CharacterKind, CharacterVoice } from "../src/stories/engine/types.ts";
 import { followStoriesClicks, setStoriesDevicePref } from "../src/stories/prefs.ts";
 import { HearButton } from "../src/stories/studio/kit.tsx";
+import { playEngine, resetEngineForTests } from "../src/stories/studio/enginePlayer.ts";
 import { CAR_SFX, everySampleUrl, hearState, playSample, resetSamplesForTests, sampleUrl, snapPitch, stopSample } from "../src/stories/studio/samples.ts";
 import { SAMPLE_PITCHES, SAMPLE_ROOT } from "../src/stories/studio/samplesRoot.ts";
 import { SoundsPart } from "../src/stories/studio/SoundsPart.tsx";
@@ -120,6 +122,19 @@ describe("the files", () => {
   it("list the car sounds from the catalog", () => {
     expect(CAR_SFX).toEqual(["engine", "honk", "brake_squeal", "skid", "screech", "tyre_burst", "beep", "click"]);
     for (const id of CAR_SFX) expect(CATALOG.sfx.some((s) => s.id === id)).toBe(true);
+  });
+});
+
+describe("one sound at a time across the studio's players", () => {
+  it("a sample stops the engine rev that plays, and a rev stops the sample", () => {
+    window.__cfEngineLog = [];
+    const rev = { sound: ENGINE_SOUNDS[0]!.id, idleRpm: 800, redlineRpm: 6500, pitch: 1 };
+    expect(playEngine("rev", rev)).toBe(true);
+    expect(playSample({ kind: "sfx", id: "honk" })).toBe(true);
+    expect(window.__cfEngineLog!.map((e) => e.action)).toEqual(["play", "stop"]);
+    expect(playEngine("rev", rev)).toBe(true);
+    expect(window.__cfSampleLog!.at(-1)!.action).toBe("stop");
+    resetEngineForTests();
   });
 });
 

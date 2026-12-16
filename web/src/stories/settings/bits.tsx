@@ -9,9 +9,10 @@ import { createPortal } from "react-dom";
 import { Glide } from "../../components/Glide.tsx";
 import { IconTile } from "../glass/reel/index.ts";
 import { useDrawIn } from "../../lib/drawIn.tsx";
-import { storiesBehind, storiesReduceMotion, storiesSound } from "../prefs.ts";
+import { storiesReduceMotion, storiesSound } from "../prefs.ts";
 import type { Effort, ModelInfo, ProviderStatus } from "../api/types.ts";
 import { EFFORT_LABEL, HOST_LABEL, MODEL_STATUS_WORDS, hostIdOf } from "../api/types.ts";
+import { starBurst } from "../starBurst.ts";
 
 // ---------- Icons: Clips Funded' chunky round strokes (no generic AI sparkle anywhere) ----------
 
@@ -385,60 +386,11 @@ export function Progress({ value, label }: { value: number | null; label: string
 
 // ---------- A success: a burst of stars and the cheer ----------
 
-/** The warm palette's (glass-tokens.css): the orange accent, amber, coral, mint, sky and cream. */
-const STAR_COLOURS = ["#FF8A3D", "#FFB766", "#FF7F6A", "#6FD9A4", "#7CC6E6", "#FFF3E4"];
-
 /** A short star burst from the element that was tapped (or the middle of the page), with the success cheer. */
 export function cheer(from?: Element | null): void {
   storiesSound("success");
-  if (storiesBehind() || storiesReduceMotion() || typeof document === "undefined") return;
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext?.("2d");
-  if (!ctx) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  canvas.className = "confetti st-stg-burst";
-  canvas.setAttribute("aria-hidden", "true");
-  document.body.appendChild(canvas);
-  ctx.scale(dpr, dpr);
   const r = from?.getBoundingClientRect();
-  const ox = r ? r.left + r.width / 2 : W / 2;
-  const oy = r ? r.top + r.height / 2 : H / 3;
-  const stars = Array.from({ length: 36 }, (_, i) => {
-    const a = (i / 36) * Math.PI * 2 + Math.random() * 0.3;
-    const v = 3 + Math.random() * 5;
-    return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, r: 4 + Math.random() * 4, spin: Math.random() * Math.PI, color: STAR_COLOURS[i % STAR_COLOURS.length]! };
-  });
-  const start = performance.now();
-  const LIFE = 1200;
-  const tick = (now: number) => {
-    const t = now - start;
-    ctx.clearRect(0, 0, W, H);
-    // Worked out from the time alone (the closed form of the 60 Hz steps it was tuned at), so the burst is the same on
-    // a 120 Hz screen and never slows down when a frame is dropped.
-    const n = Math.max(0, t / (1000 / 60));
-    for (const s of stars) {
-      const x = s.x + (s.vx * 0.985 * (1 - 0.985 ** n)) / (1 - 0.985);
-      const y = s.y + s.vy * n + (0.15 * n * (n + 1)) / 2;
-      const spin = s.spin + 0.08 * n;
-      ctx.globalAlpha = Math.max(0, 1 - t / LIFE);
-      ctx.fillStyle = s.color;
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) {
-        const rad = k % 2 === 0 ? s.r : s.r * 0.45;
-        const ang = spin + (k * Math.PI) / 5;
-        ctx.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-    if (t < LIFE) requestAnimationFrame(tick);
-    else canvas.remove();
-  };
-  requestAnimationFrame(tick);
+  starBurst(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined, 36, "confetti st-stg-burst");
 }
 
 // ---------- Empty states: a little character, never a blank box ----------

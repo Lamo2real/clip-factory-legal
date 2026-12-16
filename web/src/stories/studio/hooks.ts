@@ -1,7 +1,7 @@
 // Small hooks for the studio screens.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { friendlyMessage } from "../api/errors.ts";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import type { Workspace } from "../api/types.ts";
 
@@ -32,7 +32,7 @@ export function referencesCache(): string {
  */
 export function useReferenceList(ws: string) {
   const [slot] = useState(referencesCache);
-  const refs = useLoad(() => storiesApi().listReferences(ws), ws, slot);
+  const refs = useStoriesLoad(() => storiesApi().listReferences(ws), ws, slot);
   const reload = refs.reload;
   useEffect(() => {
     const again = () => void reload();
@@ -91,11 +91,11 @@ export interface Page<T> {
 
 /**
  * A list the API pages (the Production list, a Review group, the Library's Projects; CONTRACTS §45.34 "All projects"):
- * the first page loads like useLoad (and `reload` reads it again, as a poll does), and "Show more" adds the next pages
+ * the first page loads like useStoriesLoad (and `reload` reads it again, as a poll does), and "Show more" adds the next pages
  * below it. An item on a later page that the first page now holds again is shown once, as the first page has it.
  */
 export function usePaged<T>(load: (cursor?: string) => Promise<Page<T>>, key: string, cache: string, idOf: (t: T) => string) {
-  const first = useLoad(() => load(), key, cache);
+  const first = useStoriesLoad(() => load(), key, cache);
   const [extra, setExtra] = useState<{ key: string; items: T[]; cursor: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

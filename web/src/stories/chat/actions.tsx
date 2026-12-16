@@ -23,7 +23,7 @@
 import "../styles/studio.css";
 import { useState, type MouseEvent } from "react";
 import { navigate } from "../../lib/router.ts";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { A } from "../../components/ui.tsx";
 import { storiesApi } from "../api/client.ts";
 import { storiesGoLater } from "../pane.tsx";
@@ -281,7 +281,7 @@ export function ActionCard({
   const task = plan.kind === "call" ? taskOf(action) : null;
   // undefined until the owner changes the menu: the card starts from the message's choice.
   const [chosen, setPick] = useState<ModelOverride | null | undefined>(undefined);
-  const own = useLoad(() => (task ? ownSetting(ws, action).catch(() => null) : Promise.resolve(null)), `${ws}|${id}|${task ?? ""}`);
+  const own = useStoriesLoad(() => (task ? ownSetting(ws, action).catch(() => null) : Promise.resolve(null)), `${ws}|${id}|${task ?? ""}`);
   const usual: Usual | null = task ? { ...storyUsual(info, { ai: own.data ?? { model: null, effort: null } }, task), ...(own.data ? {} : { modelKept: true }) } : null;
   // Worked out at each render, so a model found unusable after the card opened (the models are read later) is left out too.
   const pick = chosen !== undefined ? chosen : usual ? startPick(info, usual, once) : (cleanPick(once) ?? null);

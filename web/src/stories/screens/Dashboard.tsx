@@ -20,7 +20,6 @@
 // is open, else the empty studio's first video, else Make a video; every other button is glass.
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../../api/errors.ts";
-import { friendlyMessage } from "../api/errors.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
@@ -28,7 +27,7 @@ import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useFitLine } from "../../lib/fitLine.ts";
 import { count, relative } from "../../lib/format.ts";
 import { storiesApi } from "../api/client.ts";
-import { STEP_LABEL, type ErrorAccount, type Onboarding, type ProjectRef, type StoriesApi, type StoriesDashboard, type StoryStatus } from "../api/types.ts";
+import { STEP_LABEL, type ErrorAccount, type Onboarding, type Platform, type ProjectRef, type StoriesApi, type StoriesDashboard, type StoryStatus } from "../api/types.ts";
 import { CreamCard, GlassToggle } from "../glass/index.ts";
 import { CountStat, IconTile, StepDots, two } from "../glass/reel/index.ts";
 import { STEP_ORDER } from "../api/types.ts";
@@ -38,7 +37,7 @@ import { SETUP_ICON } from "./Setup.tsx";
 import { useWorkspaceConfig } from "../settings/data.ts";
 import { isSkippedPlatform, isSocialHref, leftOf } from "../skips.ts";
 import { postToTitle, postYes } from "../studio/PublishSheet.tsx";
-import { accountOf } from "../studio/words.ts";
+import { retryPost, stillStuck } from "../studio/retryPost.ts";
 import { currentChoice, rememberProject } from "../workspace.ts";
 import {
   celebrate,
@@ -122,14 +121,7 @@ function Stat({ id, value, label, caption, href, wide, i }: { id: string; value:
   );
 }
 
-/**
- * What a Try again that came back still stuck says: the post's own sentence (it names the fix, Social accounts), or a
- * plain one; null when it is on its way again.
- */
-export function stillStuck(job: { publishingStatus: string; error?: string | undefined }): string | null {
-  if (job.publishingStatus !== "needs_attention" && job.publishingStatus !== "failed") return null;
-  return job.error?.trim() || "It is still stuck. Tap Open to see what to fix, then tap Try again.";
-}
+export { stillStuck } from "../studio/retryPost.ts";
 
 // The Needs you row's words (§101 S14) live with the shell's bar, which says them too (ui.tsx).
 export { needCaption, needTitle, rowIcon, sentenceShown } from "../ui.tsx";
@@ -141,28 +133,21 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
   const [busy, setBusy] = useState<string | null>(null);
   // The API asks before a post goes to another account than before (error.account, §45.34): yes or not now, here.
   const [ask, setAsk] = useState<{ id: string; account: ErrorAccount; message: string; mac: boolean } | null>(null);
-  const retry = async (id: string, el: HTMLElement | null, mac: boolean, confirmAccount?: string) => {
+  const retry = async (id: string, platform: Platform | null | undefined, el: HTMLElement | null, mac: boolean, confirmAccount?: string) => {
     setBusy(id);
-    try {
-      // A Mac post (§47.10) waits for the Mac again; any other post is sent again.
-      const body = confirmAccount ? { confirmAccount } : undefined;
-      const next = mac ? await (body ? storiesApi().macRetry(ws, id, body) : storiesApi().macRetry(ws, id)) : await storiesApi().retryPublishing(ws, id, body);
-      setAsk(null);
-      const stuck = stillStuck(next);
-      // Still stuck: its reason, never confetti (it did not work).
-      if (stuck) toast.error(stuck);
-      else {
-        celebrate(centerOf(el));
-        toast.success("Trying again now.");
-      }
-      await refreshDashboard(ws).catch(() => undefined);
-    } catch (e) {
-      const named = accountOf(e);
-      if (named && named.externalAccountId !== confirmAccount) setAsk({ id, account: named, message: friendlyMessage(e), mac });
-      else toast.error(friendlyMessage(e));
-    } finally {
-      setBusy(null);
+    const r = await retryPost(ws, { publishingJobId: id, platform, mac }, { confirmAccount });
+    setBusy(null);
+    if (r.kind === "ask") return setAsk({ id, account: r.account, message: r.message, mac });
+    if (r.kind === "error") return toast.error(r.message);
+    setAsk(null);
+    const stuck = stillStuck(r.job);
+    // Still stuck: its reason, never confetti (it did not work).
+    if (stuck) toast.error(stuck);
+    else {
+      celebrate(centerOf(el));
+      toast.success("Trying again now.");
     }
+    await refreshDashboard(ws).catch(() => undefined);
   };
   return (
     <section className="st-tile st-glass st-tile--wide st-tile--needs" aria-labelledby="st-dash-needs" style={staggerStyle(i)}>
@@ -202,7 +187,7 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
                     aria-disabled={busy === n.publishingJobId || undefined}
                     onClick={(e) => {
                       // Kid-proof: never disabled; a second tap while it is trying says no (the deny sound).
-                      if (busy !== n.publishingJobId) void retry(n.publishingJobId!, e.currentTarget, n.publishingStatus === "mac");
+                      if (busy !== n.publishingJobId) void retry(n.publishingJobId!, n.platform, e.currentTarget, n.publishingStatus === "mac");
                     }}
                   >
                     <StIcon name="retry" size={18} />
@@ -229,7 +214,7 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
                     <strong>{postToTitle(n.platform, ask.account)}</strong> {ask.message}
                   </p>
                   <div className="st-needs-list__actions">
-                    <StButton main aria-disabled={busy === ask.id || undefined} onClick={(e) => busy !== ask.id && void retry(ask.id, e.currentTarget, ask.mac, ask.account.externalAccountId)}>
+                    <StButton main aria-disabled={busy === ask.id || undefined} onClick={(e) => busy !== ask.id && void retry(ask.id, n.platform, e.currentTarget, ask.mac, ask.account.externalAccountId)}>
                       {postYes(ask.message)}
                     </StButton>
                     <StButton onClick={() => setAsk(null)}>Not now</StButton>
@@ -586,9 +571,10 @@ export function setupSlate(left: readonly { step: string; label: string }[]): { 
 }
 
 /**
- * The setup's card (§45.29), the slate (§101 S14): the step dots (one a step, so many done), how many are done in Clips
- * Funded's accent (02/11, as the setup's own head), its icon tile, its name and one short caption, and one solid Carry on with no glow. Shown until
- * the setup is finished. After Finish with steps skipped, a small card keeps listing them (§45.36 E15).
+ * The setup's card (§45.29), the slate (§101 S14): the step dots (one a counted step, each its own state), the next
+ * step's number among the counted steps (03/11, as the setup's own head shows its open step), its icon tile, its name
+ * and one short caption, and one solid Carry on. Shown until the setup is finished. After Finish with steps skipped, a
+ * small card keeps listing them (§45.36 E15).
  */
 function SetupCard({ data }: { data: Onboarding | null }) {
   // A step done while the card is on screen (the fresh answer after the kept one) ends in a star burst from the dots

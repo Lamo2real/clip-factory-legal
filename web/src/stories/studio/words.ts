@@ -1,6 +1,7 @@
 // The plain words the Lamo Stories studio screens show (docs/CONTRACTS.md §45.16.5, §45.16.6). Kid-proof: short
 // sentences, everyday words, one name for each thing.
 import { ApiError } from "../../api/errors.ts";
+import { errorSentence } from "../api/errors.ts";
 import type { ErrorAccount, IdeaCategory, Platform, PublishingJob, StepKey, Story, StoryStatus, VehicleType, VideoConcept } from "../api/types.ts";
 
 export const CATEGORY_LABEL: Record<IdeaCategory, string> = {
@@ -116,9 +117,7 @@ export const NO_GUIDANCE =
 
 /** A failed call as one sentence the owner can read. */
 export function say(e: unknown, fallback = "Something went wrong. Try again in a moment."): string {
-  if (e instanceof ApiError) return e.message;
-  if (e instanceof Error && e.message) return e.message;
-  return fallback;
+  return errorSentence(e, fallback);
 }
 
 /** True when the server said the thing changed meanwhile (409). */

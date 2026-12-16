@@ -24,7 +24,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { putFile } from "../../api/upload.ts";
 import { A } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad, usePoll } from "../../lib/hooks.ts";
+import { usePoll } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { ApiError } from "../../api/errors.ts";
 import { storiesApi } from "../api/client.ts";
 import { isCar, type CarLook, type Character, type CharacterInput, type CharacterKind, type CharacterLook, type PhotoPicture, type StoriesConfig, type VehicleDraft } from "../api/types.ts";
@@ -88,7 +89,7 @@ function BackToCast({ place = "characters" }: { place?: CastPlace }) {
 export const characterHref = (c: { characterId: string; kind?: CharacterKind }) => storiesHref(c.kind === "car" ? { name: "car", characterId: c.characterId } : { name: "character", characterId: c.characterId });
 
 function Gallery({ ws }: { ws: string }) {
-  const list = useLoad(() => storiesApi().listCharacters(ws), ws, "st-characters");
+  const list = useStoriesLoad(() => storiesApi().listCharacters(ws), ws, "st-characters");
   // The whole cast: the people, then the vehicles (each with its Vehicle tag).
   const people = list.data ? [...list.data.filter((c) => !isCar(c)), ...list.data.filter(isCar)] : null;
   // The cards lift in, in order, when the cast first shows (studio/arrive.ts).
@@ -440,7 +441,7 @@ function useRedesignJob(ws: string, characterId: string, asked: string | undefin
 /** A character's own page. A vehicle's lives under Vehicles: opened from /stories/characters/{id}, it moves there. */
 export function CharacterPage({ ws, characterId, place = "characters", draftId }: { ws: string; characterId: string; place?: CastPlace; draftId?: string }) {
   const toast = useToast();
-  const loaded = useLoad(() => storiesApi().getCharacter(ws, characterId), `${ws}:${characterId}`);
+  const loaded = useStoriesLoad(() => storiesApi().getCharacter(ws, characterId), `${ws}:${characterId}`);
   const workspace = useWorkspace(ws);
   const info = useAiInfo(ws);
   const [draft, setDraft] = useState<CharacterInput | null>(null);

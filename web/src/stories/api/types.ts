@@ -117,8 +117,6 @@ export const VIDEO_MAKERS: VideoMaker[] = ["builtin-2d", "luma-ray", "own-video"
 export const SOUND_MAKERS: SoundMaker[] = ["builtin-synth", "elevenlabs", "own-sound", "polly"];
 /** The day Amazon ended Nova Canvas and Nova Reel (stories/config/models.json `ended`). */
 export const AMAZON_ENDED_ON = "2026-09-30";
-/** The makers Amazon ended (30 Sep 2026) and the one tap that replaces each (§45.37). */
-export const ENDED_MAKERS: Partial<Record<string, string>> = { "nova-canvas": "stability", "nova-reel": "luma-ray" };
 /** Where the owner's own added models of each kind go (§45.37 G2). */
 export const OWN_MAKER: Record<MakerKind, "own-images" | "own-video" | "own-sound"> = { image: "own-images", video: "own-video", audio: "own-sound" };
 

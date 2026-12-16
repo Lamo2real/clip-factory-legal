@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
-import { useLoad } from "../../lib/hooks.ts";
+import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
 import type { MemoryItem } from "../api/types.ts";
 import { Btn, cheer, Chip, Empty, Failed, Loading, SetCard, SIcon, whenText } from "./bits.tsx";
@@ -75,7 +75,7 @@ function Row({ item, onSave, onDelete }: { item: MemoryItem; onSave: (text: stri
 
 export function MemorySection({ ws }: { ws: string }) {
   const toast = useToast();
-  const memory = useLoad(() => storiesApi().listMemory(ws), ws, "st-settings-memory");
+  const memory = useStoriesLoad(() => storiesApi().listMemory(ws), ws, "st-settings-memory");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
