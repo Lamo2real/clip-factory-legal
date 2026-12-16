@@ -28,7 +28,7 @@ import { startEarly, takeEarly } from "../../lib/hooks.ts";
 
 export const ALL_MONEY_TITLE = "All your money";
 export const NOTHING_TO_ADD = "Nothing to add up yet.";
-/** The fold under the total that holds what it leaves out (§102 P5). */
+/** The fold under the total that holds what it leaves out (§103 P5). */
 export const NOT_COUNTED = "Not counted";
 export const TWO_MONIES = "Different money, like dollars and euros, is never added together.";
 export const PAID_OUT = "Paid to your bank: look on Whop, **Balances**.";
@@ -214,7 +214,7 @@ function Row({ p }: { p: MoneyPlace }) {
     !sentShown && sentLine ? <div key="sent">{sentLine}</div> : null,
   ].filter(Boolean);
   return (
-    // Every place is the same row (§102 P3): its mark centred on its name, its status on one line under it, then one
+    // Every place is the same row (§103 P3): its mark centred on its name, its status on one line under it, then one
     // fold and at most one button, on the same column edge in every row.
     <li className={`cr-all__row is-${p.state}`} data-place={p.place} data-state={p.state}>
       <Mark place={p.place} />

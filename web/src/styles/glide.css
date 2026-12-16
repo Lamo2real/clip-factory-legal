@@ -125,7 +125,7 @@
 }
 
 /* Phone tab bar: the lighter glass lens, the tab's own 48 px circle (4 px inside the bar all round), with the 4 px
-   accent dot riding along inside it under the icon (§102). */
+   accent dot riding along inside it under the icon (§103). */
 .glide--tabbar {
   border-radius: 50%;
   background: var(--selected);

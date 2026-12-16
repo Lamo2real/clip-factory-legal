@@ -156,7 +156,7 @@ test.describe("with Lamo Stories switched off", () => {
       for (const [i, key] of TAB_KEYS.entries()) {
         const [, href, label] = ITEMS.find(([k]) => k === key)!;
         await expect(tabs.nth(i)).toHaveAttribute("href", href);
-        // Icons only on the bar (§102): the name is the tab's accessible name.
+        // Icons only on the bar (§103): the name is the tab's accessible name.
         await expect(tabs.nth(i)).toHaveAttribute("aria-label", new RegExp(`^${label}`));
       }
       await expect(tabs.nth(4)).toHaveAttribute("data-help", "nav-more");

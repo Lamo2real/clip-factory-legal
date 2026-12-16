@@ -1,69 +1,40 @@
-## 102. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)
+## 102. A new, simpler logo for both apps and the desktop app (owner request, 2026-12-16)
 
-The owner sent two iPhone 17 screenshots of Money and said: "the text is just everywhere, and there's no structure to
-it ... the jobs settings, they're just too large of a pop-up ... the navigation bar is just corrupt as well ... it
-hovers over part of the text but not all of it. I want you to remove the text on the navigation bar completely." This
-wins over §100.3 N1 to N3 and N7 (ADR-170). Clip Factory's shell only; Clips Funded's own tab bar and More sheet follow
-in a later change.
+The owner, 2026-12-16: "also redsign the logo like a apple designed or nike designer, like a senior, with simplicity
+in mind, that means the desktop app as well".
 
-* **P1. No band across the top.** The body's ground is the backdrop's top row as it is drawn (`#154A3D`, its field
-  with the teal glow), not the field's darker base (`#0f3d31`): iPhone Safari (iOS 26) tints the strip behind its
-  clock from the page's ground, so the darker green read as a solid band. `theme-color` and the manifest's
-  `theme_color` and `background_color` are the same colour. With Clips Funded on screen on a touch device the ground
-  is its stage colour (`#1c130e`). The installed app stays `black-translucent`, edge to edge (§11.1); a Home Screen
-  app added before 24 Nov keeps iOS's old opaque bar until it is removed and added again (the one-time hint stays).
-* **P2. Tab bar, icons only.** A glass pill 56 tall, 8 px off the bottom at least (`max(8px, inset − 10px)`), five
-  tabs (Home, Review, Library, Money, More), each a 24 px icon centred in a round 48 × 48 hit area, no visible word;
-  each keeps its name as its `aria-label` (Review's says how many clips wait). The chosen tab's Glide lens is that
-  same 48 px circle, 4 px inside the bar all round, with a 4 px accent dot inside it under the icon. Review's count is
-  a small badge (18 tall, Inter, `--fs-xs`) on the icon's top right corner, inside the tab's circle. The bar carries
-  one more even grey under its smoke so words scrolling under it never read through. Ask's circle beside it is the
-  bar's height (56) and shows the AskMark alone on a phone (its word stays on tablets and computers).
-* **P3. Money rows.** Every place in All your money is the same row: the 36 px mark with the name centred on it, the
-  status as one short grey line under the name, then one fold (How, Where to look, Where it's from) and at most one
-  button, all on the words' left edge; the same card, padding (12) and gaps (4, 12) in every row. The quiet
-  borderless variant for places that report nothing is gone. On a phone the rows no longer keep a 64 px column for
-  Ask (it sits beside the tab bar now); touch tablets keep theirs.
-* **P4. Page room.** On a phone the page's bottom room is the bar, its float and 32 px (`--tab-bar-h` +
-  `--tab-bar-bottom` + 32), plus the update bar while it shows; Money's dock keeps its own room. The last item of
-  every page scrolls clear of the bar.
-* **P5. Money words.** The header line reads "What your clips earned." The list of what the total leaves out sits in
-  a fold, "Not counted", under the total; "Nothing to add up yet." is one line at body size.
-* **P7. More.** A small glass menu standing 8 px above the tab bar, its right edge on the bar's, sized to its tiles
-  (Jobs with "N working", Settings, Get the app while not installed): 88 px tiles in one row, all the same height,
-  icons on one line. Chosen over a compact bottom sheet: it is a third of the size, stays next to the thumb that
-  opened it and needs no grab handle. Nearly solid (the page never reads through), over a light scrim that takes the
-  closing tap. Still a real dialog named More: focus goes in, Tab stays inside, Escape or a choice closes it, focus
-  goes back to More.
-* **P8. One column edge.** Inside a card every line starts on the card's left edge: Library's learnings lose their
-  quote indent, Money's grey lines inside a card lose their own side padding, and on a phone a job's thumb is 64 px so
-  its title and line get the card's width (only the tag row keeps room for the bin).
+The logo is **the cut frame** (ADR-170): one 9:16 crop frame, the shape every clip is cut to, drawn in one stroke and
+cut open on the right. Its top-right corner is lifted out as a square record light, so the frame reads as a C. One
+idea, straight edges and square corners, two colours, no gradient, glow, shadow, sparkle or type. It replaces the
+italic Times "C" with its dot everywhere the mark was drawn. Wins over §17.2's icon description and every older
+description of the "C" mark; the wordmarks ("Clip *Factory*", "Clips *Funded*") and the workspace switch's place,
+size and see-through glass (§45.38) are unchanged.
 
-### 102.0 Review fixes (2026-12-16)
-
-The tab bar's grey under its glass is 0.65, the More menu's 0.8 and the Set up posting pill's 0.65 (they were 0.9 and
-near solid): still dense enough that words scrolling under never read through, but see-through glass again. This is
-the one place the bar departs from the glass contract's "no tint", for the owner's "text everywhere". Tabs are 48 px
-on a phone on its side too (the bar stays 56 px). Money's last card clears the tab bar by the same 32 px as every page.
-
-### 102.1 Smooth, flicker-free navigation and a tight count (owner request, 2026-12-16)
-
-The owner sent the desktop sidebar (Review's count read "3 2") and said: "when I click, I navigate through the
-sidebar, it's just too laggy almost ... I want it to be smooth. Everything should be in place. And the 32, you see,
-should be more intact. It should be closer together." The same holds for the phone tab bar.
-
-* **P9. The tap first, the page after (ADR-171).** A tap on the menu or the tab bar lights its item in a render of its
-  own, on the next frame, and the highlight's slide starts on the frame after (Glide.tsx). The new page is drawn after
-  that, as a React transition (Shell in App.tsx), so drawing it never delays the slide's start. The page on screen
-  stays, whole and in place, until the new one is ready: there is never an empty frame, a skeleton or a cross-fade
-  (§20.16 still holds), and the shell, the menu, the backdrop and the header never re-mount or move. The jump to the
-  top of the page comes with the new page, never a frame before it on the old one (lib/router.ts `holdPageTop`). While
-  the new page is on its way, a tap on the old one does nothing; the old page is not made `inert` for that (writing
-  and removing `inert` restyled the whole page twice, 70 to 190 ms in WebKit, right on the slide's first frames).
-* **P10. The highlight's curve.** The menu's and the tab bar's highlights slide on the app's slow-in slow-out curve
-  (`--ease-in-out`) for 300 ms (`NAV_GLIDE_MS`), transform only, on the compositor. Other glides keep theirs.
-* **P11. Counts read as one number.** A count in a chip (the menu's Review count, the phone tab's badge, a list's
-  count) is set in the sans UI face with tabular figures, and each digit keeps its own width (no 0.74 em box per
-  digit): "32", never "3 2". A rolling count still never moves its chip's edges.
-* **P12. Lens maps are kept.** Up to 128 lens maps are cached, least recently used first out, so going back and forth
-  between the main pages draws no lens map again.
+- **L1. Geometry** (a 1024 canvas, grid unit u = 12): stroke T = 96 (8u) on the stem and every bar; the frame 324 x 576
+  (27u x 48u, 9:16) with its top-left at (386, 224); the top arm ends one stroke past the stem (to 578); the light is
+  T x T at (614, 224), set G = 36 (3u) clear of the top arm, so W = 3T + G; the bottom arm runs the full width. The
+  mark sits DX = 36 right of the canvas centre so it looks centred. `ClipMark.tsx` holds the two paths
+  (`MARK_FRAME`, `MARK_LIGHT`); `web/brand/construction.png` is the drawing.
+- **L2. In the app.** One markup (`ClipMark`, `MarkGlyph`) for every mark: the sidebar and phone top bar brand, the
+  start-up card, sign-in, the bank-done card, the Get the app picture and the workspace switch's round toggle. The
+  tile's `color` paints the frame and `--mark-light` the light. Clip Factory: the bone tile (`--logo-tile`), the green
+  frame, the vermilion light. Clips Funded: the same mark in its own colours, as the owner asked on 22-23 Nov ("the
+  same logo as clip factory but with the colors in clip factory stories"): the cream tile, now one flat `#fff3e4`,
+  the espresso frame and the orange `#ff8a3d` light.
+- **L3. App icons** (`web/brand/clip-factory/*.svg`, rendered by `npm run icons`, `web/scripts/gen-icons.mjs`): the
+  bone frame and vermilion light on a flat bottle-green `#0F372B` body with superellipse (n = 5) corners. The PWA icons
+  (192, 512), the maskable 512 (the mark inside the safe circle, full bleed), the iPhone home-screen icon (180, full
+  bleed), `favicon.svg`, `favicon.ico` (16, 32, 48) and the platforms' 1024 icon (`brand/clip-factory-1024.png`). The
+  16 and 32 px favicons are redrawn on whole pixels (the 16 px C one pixel wider, the 32 px with a 2 px gap before the
+  light), never scaled down.
+- **L4. The desktop app.** `desktop/src-tauri/icons` holds the set drawn from the macOS master (an 824 body on the 1024
+  canvas, Apple's icon grid, the mark 5 % larger), with `icon.icns` and an `icon.ico` of 16 to 256 px whose 16 and 32
+  are the hinted favicons. The set is committed and no build regenerates it: desktop.yml's "icons from the web app
+  icon" step is gone, and `desktop/scripts/make-icons.sh` is for a hand run only (it would drop the hinting). A
+  changed icon changes `desktop/**`, so the next deploy rebuilds the installers and the installed apps update.
+- **L5. Clips Funded's own letter.** `web/brand/clips-funded/` also holds an "F" version (the same frame, its second
+  bar in the middle) that tells the two apps apart at 16 px. It is not used: the owner's 22 Nov rule (one mark, two
+  colourings) holds until the owner chooses otherwise.
+- **Checks:** `test/workspaceMark.test.tsx` (the geometry, one markup, the colours) and `e2e/workspace-mark.spec.ts`
+  (the drawn frame and its colours in both apps, the toggles, the start-up card) changed on purpose, the same checks
+  on the new mark; `test/background.test.ts` reads the flat cream tile.

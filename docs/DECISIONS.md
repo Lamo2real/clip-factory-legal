@@ -3957,25 +3957,45 @@ likes, comments and shares; views are their own two choices.
   there and the switch is the one in its top bar; Clip Factory still draws its sidebar there until §98.3 N8 lands.
 
 
-## ADR-170 The phone tab bar shows icons only
+## ADR-170 The logo is the cut frame, drawn in SVG on its tile
+
+- **Context.** The owner asked on 2026-12-16 for a simpler logo "like a apple designed or nike designer", for the
+  desktop app too (§102). The old mark was an italic Times "C" with a dot, set as type: it depended on a font, the app
+  icons carried a gradient, a rim and a glow, and the desktop icons were scaled down from the 512 px web icon at every
+  build.
+- **Decision.** The mark is a 9:16 crop frame cut open into a C, with its corner lifted out as the record light, on a
+  12-unit grid. In the app it is an inline SVG (`MarkGlyph`) that fills the existing tile, coloured by the tile's
+  `color` and `--mark-light`, so the tiles, their sizes and both apps' colour tokens stay. The app icons and the
+  desktop set are rendered from committed master SVGs (`web/brand/`), and the 16 and 32 px sizes are drawn by hand on
+  whole pixels. The desktop icons are committed and no longer regenerated in CI.
+- **Why this one.** Of three directions (the cut frame, a splice, a ring) it scored highest with three judges, and it
+  is the only one built on the product's own crop frame. **Why SVG, not type.** No font is needed, every size draws
+  the same geometry, and the pixel sizes can be hinted. **Why not regenerate the desktop icons in CI.** `tauri icon`
+  scales one bitmap: it would drop the hinted 16 and 32 px sizes and Apple's icon padding.
+- **Consequences.** Clips Funded keeps the same mark in its own colours (the owner's 22 Nov rule), so on a phone the
+  brand and the switch's toggle differ by colour only (bone and green against cream and espresso); a ready "F"
+  version sits in `web/brand/clips-funded/` if the owner wants the letters apart. Changing the logo now means editing
+  a master SVG and running `npm run icons` (and copying a new desktop set by hand).
+
+## ADR-171 The phone tab bar shows icons only
 
 - **Context.** §100.3 gave every tab its word (the kid-proof rule "every icon has a word"). On the owner's iPhone the
   words and the 52 × 54 lens fought: the lens covered part of a word, and the bar read as clutter. The owner:
   "I want you to remove the text on the navigation bar completely."
-- **Decision.** The phone tab bar and Ask's circle beside it show icons alone (§102 P2). Each tab keeps its name as
+- **Decision.** The phone tab bar and Ask's circle beside it show icons alone (§103 P2). Each tab keeps its name as
   its accessible name; the lens is the tab's own 48 px circle.
 - **Why not shorter words.** Any word under a 24 px icon in a 60 px cell crowds the lens; the owner asked for none.
   **Why it stays kid-proof.** Five familiar icons, one lit at a time, every tap 48 px; More opens a menu with words.
 - **Consequences.** The bar is 56 tall instead of 62; page room, Ask's circle and the specs follow. The sidebar and
   the rail keep their words.
 
-## ADR-171 A page change lights the menu first and draws the page after
+## ADR-172 A page change lights the menu first and draws the page after
 
 - **Context.** A tap on the sidebar re-rendered the whole new page, its glass lens maps and an `inert` on the old page
   in the same task as the menu's highlight, and the highlight's slide only starts two frames after its commit, so it
   began 100 to 300 ms after the tap in WebKit (more on a slow machine). The owner: "it's just too laggy".
 - **Decision.** The shell keeps the page it draws apart from the page the address names: the menu and the tab bar
-  follow the address at once, and the page follows two frames later in a `startTransition` (§102.1 P9). The jump to the
+  follow the address at once, and the page follows two frames later in a `startTransition` (§103.1 P9). The jump to the
   top waits for the new page; taps on the old page are held by a click handler instead of `inert`.
 - **Why not `useDeferredValue`.** It draws the new page right after the menu's commit, on the very frames the slide
   starts on; waiting two frames lets the slide start on the compositor first.

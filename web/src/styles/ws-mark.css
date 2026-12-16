@@ -1,33 +1,32 @@
 /* Clips Funded's logo (components/WorkspaceMark.tsx; the owner, 22 Nov 2026: "the same logo as clip factory but with
-   the colors in clip factory stories"). The mark is Clip Factory's own markup and shape (.brand__mark and .brand__dot,
-   layout.css: the italic "C" on its tile, its size, type and dot), so only its colours are set here. Four tokens colour
-   it: --ws-mark-tile (the tile, a colour or a gradient), --ws-mark-letter (the "C"), --ws-mark-dot (the dot) and
-   --ws-wordmark (the words "Clips Funded"). Clips Funded's own stylesheet sets them inside its app; everywhere else (Clip
-   Factory's round toggle that goes to Clips Funded, the start-up card before Clips Funded's own styles load) each falls
-   back to the very same warm colours, written out here (the owner, 23 Nov: Clips Funded's colours everywhere the mark
-   stands for Clips Funded; test/workspaceMark.test.tsx holds the two the same): the cream tile, the espresso "C", the
-   orange dot and the cream words. In the main stylesheet, because the mark is an element of the shell. Clip Factory's
-   own mark never carries ws-mark, so its colours stay exactly as they are. */
+   the colors in clip factory stories"). The mark is Clip Factory's own markup and shape (.brand__mark, layout.css, and
+   ClipMark.tsx's cut frame, CONTRACTS §102: the 9:16 frame cut open into a C, its corner lifted out as the record light),
+   so only its colours are set here. Four tokens colour it: --ws-mark-tile (the tile), --ws-mark-letter (the frame),
+   --ws-mark-dot (the record light) and --ws-wordmark (the words "Clips Funded"). Clips Funded's own stylesheet sets them
+   inside its app; everywhere else (Clip Factory's round toggle that goes to Clips Funded, the start-up card before Clips
+   Funded's own styles load) each falls back to the very same warm colours, written out here (the owner, 23 Nov: Clips
+   Funded's colours everywhere the mark stands for Clips Funded; test/workspaceMark.test.tsx holds the two the same): the
+   cream tile (one flat colour: the logo has no gradient, §102), the espresso frame, the orange light and the cream
+   words. In the main stylesheet, because the mark is an element of the shell. Clip Factory's own mark never carries
+   ws-mark, so its colours stay exactly as they are. */
 
 .ws-mark.brand__mark {
   color: var(--ws-mark-letter, #2a160b);
-  background: var(--ws-mark-tile, linear-gradient(150deg, #fff3e4, #f2dcc2));
-}
-.ws-mark > .brand__dot {
-  background: var(--ws-mark-dot, #ff8a3d);
+  --mark-light: var(--ws-mark-dot, #ff8a3d);
+  background: var(--ws-mark-tile, #fff3e4);
 }
 
 /* A smaller mark at a given size (--ws-mark-size), on the shell's round workspace toggle: Clip Factory's mark in
-   proportion (the same tile, italic "C" and dot as .brand__mark and .brand__dot), drawn with its own classes so the top
-   bar it sits in keeps one brand mark, and with no shadow, so nothing paints outside the toggle's own box. The same
-   small mark in two colourings: Clips Funded's (ws-mark, the four tokens above) on the toggle that goes to Clips Funded,
-   and Clip Factory's own (ws-clipmark: .brand__mark's bone tile and green "C", .brand__dot's vermilion) on the toggle
-   that goes back to Clip Factory, in either app.
+   proportion (the same tile and cut frame as .brand__mark; the drawing fills the tile, layout.css .mark-glyph), drawn
+   with its own classes so the top bar it sits in keeps one brand mark, and with no shadow, so nothing paints outside the
+   toggle's own box. The same small mark in two colourings: Clips Funded's (ws-mark, the four tokens above) on the toggle
+   that goes to Clips Funded, and Clip Factory's own (ws-clipmark: .brand__mark's bone tile, green frame and vermilion
+   light) on the toggle that goes back to Clip Factory, in either app.
    The dock's toggle stays mounted through a switch and swaps one colouring for the other by its class, at once: the
-   mark and its dot never fade. They have no transition, and calm motion adds none (base.css, CONTRACTS §20.6). When it
-   gave every element a 1 ms transition of every property (transition-property is `all` unless set), the tile faded
+   tile and its drawing never fade. They have no transition, and calm motion adds none (base.css, CONTRACTS §20.6). When
+   it gave every element a 1 ms transition of every property (transition-property is `all` unless set), the tile faded
    from the warm mark's clear background colour, and a transition only starts once a frame is drawn: while a switch's
-   frames came slowly (CI's software paint) the toggle showed a bare "C" with no tile (e2e/workspace-mark.spec.ts read
+   frames came slowly (CI's software paint) the toggle showed a bare mark with no tile (e2e/workspace-mark.spec.ts read
    rgba(0, 0, 0, 0) there). */
 .ws-mark.ws-mark--sized,
 .ws-clipmark.ws-mark--sized {
@@ -37,37 +36,18 @@
   flex: none;
   width: var(--ws-mark-size);
   height: var(--ws-mark-size);
-  padding-right: calc(var(--ws-mark-size) * 0.08);
   border-radius: var(--r9); /* shared by both apps (6), so the toggle stays the same in each */
-  font-family: var(--font-mark);
-  font-style: italic;
-  font-size: calc(var(--ws-mark-size) * 0.67);
-  line-height: 1;
-}
-.ws-mark--sized > .ws-mark__dot {
-  position: absolute;
-  top: calc(var(--ws-mark-size) * 0.21);
-  right: calc(var(--ws-mark-size) * 0.18);
-  width: calc(var(--ws-mark-size) * 0.18);
-  height: calc(var(--ws-mark-size) * 0.18);
-  border-radius: 50%;
 }
 .ws-mark.ws-mark--sized {
   color: var(--ws-mark-letter, #2a160b);
-  text-shadow: none;
-  background: var(--ws-mark-tile, linear-gradient(150deg, #fff3e4, #f2dcc2));
+  --mark-light: var(--ws-mark-dot, #ff8a3d);
+  background: var(--ws-mark-tile, #fff3e4);
 }
-.ws-mark.ws-mark--sized > .ws-mark__dot {
-  background: var(--ws-mark-dot, #ff8a3d);
-}
-/* Clip Factory's own colours, exactly .brand__mark's and .brand__dot's (layout.css). */
+/* Clip Factory's own colours, exactly .brand__mark's (layout.css). */
 .ws-clipmark.ws-mark--sized {
   color: var(--green);
-  text-shadow: none;
+  --mark-light: var(--vermilion);
   background: var(--logo-tile);
-}
-.ws-clipmark.ws-mark--sized > .ws-mark__dot {
-  background: var(--vermilion);
 }
 
 /* The wordmark: Clip Factory's wordmark type (.brand__name: "Clip Factory", its italic "Factory") in one colour.

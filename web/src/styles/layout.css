@@ -30,7 +30,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   padding-right: max(var(--gutter), env(safe-area-inset-right));
   padding-top: var(--top-line);
   /* Phones: room for the tab bar (Ask's circle sits beside it), its float off the bottom and 32 px of air, so the
-     page's last control always scrolls clear of it (§102 P4). */
+     page's last control always scrolls clear of it (§103 P4). */
   padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s13));
 }
 /* Phones: Tab, or a link to a part, never leaves a focused field under the tab bar (§100.3). */
@@ -60,7 +60,6 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .brand__mark--boot {
   width: 72px;
   height: 72px;
-  font-size: 2.8rem;
   animation: breathe 1.6s var(--ease-move) infinite alternate;
 }
 @keyframes breathe {
@@ -104,26 +103,27 @@ html[data-titlebar="overlay"] .titlebar-drag {
   width: 38px;
   height: 38px;
   border-radius: var(--r-sm);
-  font-family: var(--font-mark);
-  font-style: italic;
-  font-size: 1.6rem;
-  line-height: 1;
-  padding-right: var(--s7);
-  /* The app icon in small: a bone tile, a green "C", the vermilion dot (the logo keeps the brand green: it is a
-     brand mark, never glass; words on bone elsewhere are neutral --on-bone). */
+  /* The cut frame (ClipMark.tsx, CONTRACTS §102): a bone tile, the frame in the brand green (currentColor), the record
+     light in vermilion (the logo keeps the brand green: it is a brand mark, never glass; words on bone elsewhere are
+     neutral --on-bone). The app icons draw the same mark the other way round, bone on green (web/brand/). */
   color: var(--green);
-  text-shadow: none;
+  --mark-light: var(--vermilion);
   background: var(--logo-tile);
   box-shadow: 0 4px 12px -6px rgb(var(--shadow-rgb) / 0.75);
 }
-.brand__dot {
+/* The mark's drawing fills its tile (the 1024 grid scales with it), so every size of tile draws it in proportion. */
+.mark-glyph {
   position: absolute;
-  top: 8px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--vermilion);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mark-glyph__frame {
+  fill: currentColor;
+}
+.mark-glyph__light {
+  fill: var(--mark-light, var(--vermilion));
 }
 .brand__name {
   font-family: var(--font-mark);
@@ -138,7 +138,6 @@ html[data-titlebar="overlay"] .titlebar-drag {
 .brand--large .brand__mark {
   width: var(--z2);
   height: var(--z2);
-  font-size: 2rem;
 }
 .brand--large .brand__name {
   font-size: 1.7rem;
@@ -171,7 +170,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   }
 }
 
-/* ---------- Phone tab bar (CONTRACTS §102, was §100.3) ----------
+/* ---------- Phone tab bar (CONTRACTS §103, was §100.3) ----------
    Icons only (the owner, 2026-12-16: "I want you to remove the text on the navigation bar completely"): a floating
    glass pill 56 tall with five tabs, each a 24 px icon in its own round 48 px hit area, and Ask as its own glass circle
    of the same height beside it (help.css). Each tab's name stays for screen readers (aria-label). The chosen tab's
@@ -324,7 +323,7 @@ nav.tabbar.glass {
   }
 }
 
-/* ---------- More (phones, §102) ----------
+/* ---------- More (phones, §103) ----------
    A small glass menu standing just above the More tab, sized to what it holds (Jobs, Settings, and Get the app while
    the app is not installed): never a half-screen sheet. It is the top layer, so the brightest, and nearly solid, so
    the page under it never reads through. A light scrim under it takes the tap that closes it. */

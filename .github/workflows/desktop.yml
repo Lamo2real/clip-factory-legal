@@ -302,7 +302,7 @@ jobs:
           WEB_BUCKET: ${{ steps.handoff.outputs.web_bucket }}
           APP_URL: ${{ steps.handoff.outputs.app_url }}
           # desktop/tools/ (the pinned yt-dlp, Deno and ffmpeg, §35.4) ships through desktop-tools, never a rebuild.
-          SOURCES_HASH: ${{ hashFiles('desktop/**', '!desktop/**/*.md', '!desktop/tools/**', 'web/public/icons/icon-512.png') }}
+          SOURCES_HASH: ${{ hashFiles('desktop/**', '!desktop/**/*.md', '!desktop/tools/**') }}
           # The media bucket's host is baked into the app (Mac fetches it sends the video there, §35.3).
           MEDIA_HOST: ${{ format('{0}.s3.{1}.amazonaws.com', steps.handoff.outputs.media_bucket, env.AWS_REGION) }}
           # Only whether the key is set; the key itself never reaches this job.
@@ -488,8 +488,8 @@ jobs:
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev \
             libjavascriptcoregtk-4.1-dev build-essential pkg-config file xdg-utils
       - run: npm ci
-      - name: icons from the web app icon
-        run: bash scripts/make-icons.sh
+      # The icons are committed (desktop/src-tauri/icons, the cut frame on Apple's icon grid, CONTRACTS §102), with
+      # hand-hinted 16 and 32 px sizes, so no build regenerates them.
       # The signing key reaches this step only (never a job that can assume the deploy role). Without it the
       # installer is still built, just with no update bundle.
       - name: build the installer and the signed update bundle

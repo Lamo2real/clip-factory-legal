@@ -18,7 +18,7 @@ the installed apps **update themselves** (see "How installed apps update" below)
 | Tells the web app it is installed | `window.__CF_DESKTOP__ = true` (injected by `src-tauri/src/init.js` before the page loads) and a user agent ending in `ClipFactoryDesktop/<version>`. The web app then hides "Get the app". |
 | Updates itself | `tauri-plugin-updater`, from Rust (`src-tauri/src/update.rs`): 5 s after start and every 6 hours it reads `downloads/latest.json` on the app's CloudFront, downloads a newer signed version in the background and asks once, "Clip Factory updated / Restart to use the newest version.", **Restart now** or **Later** (`tauri-plugin-dialog`). Later = the next start. Errors are silent. |
 | Tells the web app its version | `window.__CF_DESKTOP_VERSION__` (`1.<n>.0`), so the page can tell copies apart. A copy with no `window.__CF_GLASS__` is from before 2026-11-16 and gets an "Update the app" button in the page. |
-| Icon | Generated from `web/public/icons/icon-512.png` by `scripts/make-icons.sh` (also run by every CI build). |
+| Icon | The cut frame (CONTRACTS §102) on Apple's icon grid, committed in `src-tauri/icons` with hand-hinted 16 and 32 px sizes. The masters are `web/brand/clip-factory/`; no build regenerates the icons. |
 | Gets YouTube videos the cloud cannot (Mac fetches it) | When YouTube blocks the cloud, or for a YouTube link started in this window, the page asks the app (`window.__CF_MAC_FETCH__`, four commands) to download the video on this computer's own connection and send it to the job (docs/CONTRACTS.md §35). The app downloads pinned yt-dlp, Deno and ffmpeg from the app's own CloudFront the first time, checks the ed25519-signed manifest (`downloads/tools/tools.json`) with the public key in `src/mac_fetch/tools.rs` and every file's SHA-256, and keeps them in its data folder. No cookies. Bumping a tool: `tools/tools.lock.json` (see `tools/build_tools.py`), no app release. |
 | Connects Content Rewards (the one-time sign-in door) | Content Rewards only sends a sign-in back to `http://127.0.0.1`, so for one sign-in the page asks the app (`window.__CF_CR_CONNECT__`, version 1, four commands: `listen`, `open`, `result`, `cancel`) to open a tiny door on this computer (docs/CONTRACTS.md §38.15). `listen` binds `127.0.0.1` only, on the first free port of 47811–47815, for 5 minutes; `open` opens Content Rewards' own sign-in page (`https://id.contentrewards.com/oauth2/authorize`, checked parameter by parameter, with the way back to that port only) in the system browser; the door takes one `GET /?code&state` whose `state` matches, shows "Done! Go back to Clip Factory. You can close this tab.", brings the window to the front and closes; `result` hands the code to the page once, which posts it to the API at once. The app never sees a token, and the code is never logged or written to disk. macOS only: on Windows `listen` answers `unsupported`. |
 | Installers | Mac: universal `.dmg` (Apple silicon and Intel). Windows: NSIS `-setup.exe`, installs for the current user only and fetches the WebView2 runtime if missing. |
@@ -82,7 +82,7 @@ the usual shape for each platform's engine, with `ClipFactoryDesktop/<version>` 
 ```
 desktop/
   package.json                 the Tauri CLI (pinned), and npm scripts
-  scripts/make-icons.sh        icons from the web app icon
+  scripts/make-icons.sh        icons from the logo's macOS icon (by hand only)
   src-tauri/
     Cargo.toml, Cargo.lock     Rust crate (tauri 2 with macos-private-api, opener, window-state, updater and
                                dialog plugins, windows-version on Windows)
@@ -90,7 +90,7 @@ desktop/
     tauri.conf.json            product name, identifier app.clipfactory.desktop, bundle settings, the updater's
                                public key and address
     capabilities/main.json     deliberately empty permission set
-    icons/                     generated, committed
+    icons/                     the logo's desktop set, committed
     src/main.rs                the window, its glass (and which one this computer draws), link handling,
                                user agent (+ unit tests)
     src/update.rs              the update checks, download, and the one Restart now / Later question (+ tests)
@@ -111,7 +111,7 @@ the "Desktop development with C++" build tools; on Linux the WebKitGTK libraries
 ```bash
 cd desktop
 npm ci
-npm run icons                     # only after changing web/public/icons/icon-512.png
+npm run icons                     # only after changing web/brand/clip-factory/icon-macos.svg (loses the hinted 16/32 px)
 
 # Mac, universal .dmg
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
@@ -143,7 +143,7 @@ says how to check it with known pictures behind the window, in use and not in us
 
 `.github/workflows/deploy.yml`, after the web deploy:
 
-1. **desktop-plan** compares a hash of this folder (docs excluded), the app icon and the app address with the
+1. **desktop-plan** compares a hash of this folder (docs excluded, its committed icons included) and the app address with the
    `source-hash` stored on each installer in the web bucket. A missing installer, a different hash or (with the
    signing key set) a missing update bundle means a build of **every** target, as version `1.<run number>.0`;
    otherwise nothing is built.
