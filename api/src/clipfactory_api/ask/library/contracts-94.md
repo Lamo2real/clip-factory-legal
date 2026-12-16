@@ -42,6 +42,7 @@ that can be drawn again.
   screen, as a bar the page scrolls under (the tab bar's glass, no blur). Throw away is its bin icon there (its name
   stays for screen readers), so Upload keeps its whole label. At 375x812 both are on the first screen. The bar ends
   short of Ask's circle, which keeps its home spot on the bar's row (§19.8), so Ask never sits on Upload or fades out.
+  Under 360 px both do not fit on one row, so the bar takes the card's whole width just above the circle.
 - **D2. The video** is at most `min(62dvh, 560px)` tall. "Use my settings" and More details stay as they are (§36).
 - **C1.** A clip whose video does not load says "The video could not load." with a **Try again** button, and the
   toast says "This clip's video could not load. Tap Try again."

@@ -271,6 +271,17 @@
     backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
     box-shadow: var(--glass-shadow-float);
   }
+  /* Under 360 px the bar and Ask's circle do not both fit on one row with Upload's whole label: the bar takes the
+     card's whole width just above the circle instead (it still never covers it, and Ask still never moves). */
+  @media (max-width: 359px) {
+    .review .review-card__actions {
+      bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px + var(--z3) + var(--s6));
+      margin-inline-end: 0;
+    }
+    .has-update-bar .review .review-card__actions {
+      bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px + var(--update-bar-h) + 10px + var(--z3) + var(--s6));
+    }
+  }
   .review .review-card__actions > .btn {
     flex: 1 1 auto;
     min-width: 0;
