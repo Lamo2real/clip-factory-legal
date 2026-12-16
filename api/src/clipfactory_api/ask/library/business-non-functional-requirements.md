@@ -67,15 +67,16 @@
 - AC1: `index.html`, `privacy.html`, `terms.html`, `style.css` and `.nojekyll` stay at the repository root for GitHub Pages.
 
 ### NFR-11 Desktop app builds
-The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.md §12.3](CONTRACTS.md#123-desktop-wrapper-desktop-tauri-v2),
+The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CONTRACTS.md §12.3](CONTRACTS.md#123-desktop-wrapper-desktop-tauri-v2),
 [ADR-18](DECISIONS.md#adr-18-a-thin-tauri-desktop-wrapper-not-electron)).
 - AC1: The desktop app is a native window that opens the live web app (`app_url`); it bundles no copy of the screens,
   so every web deploy reaches it at once through the update bar (BR-17).
 - AC2: Window title "Clip Factory", the app icon, minimum size 380 × 600, size and position remembered, outside links
   open in the normal browser.
 - AC3: `desktop.yml` builds it after each successful deploy of `main` (and on demand), on GitHub's macOS runner (one
-  universal `.dmg` for Apple silicon and Intel) and Windows runner (an installer `.exe`), uploads both to `downloads/`
-  in the web bucket and rewrites `downloads/manifest.json`.
+  universal `.dmg` for Apple silicon and Intel), Windows runner (an installer `.exe`) and `ubuntu-22.04` runner (an
+  x86_64 `.AppImage`, CONTRACTS §87), uploads them to `downloads/` in the web bucket and rewrites
+  `downloads/manifest.json`.
 - AC4: It is rebuilt only when `desktop/` or the app icon changes, or when a file is missing from the bucket.
 - AC5: Builds are unsigned for now ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)); the Get the app
   card tells the owner how to open them the first time. Signing is on the [roadmap](ROADMAP.md#later).

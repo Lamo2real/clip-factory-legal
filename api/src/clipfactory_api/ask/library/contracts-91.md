@@ -16,7 +16,8 @@ numbers). Read only for the owner: nothing here posts, and auto-posting never re
   day7Views, measured}}`, `final`, `updatedAt`, **no `ttl`**) for every week with posted posts. `views` sums each post's
   latest `metrics.views`. A week is rewritten each day until 31 days after its end (past the 30-day poll window), then
   written once more with `final: true` and never again, so a later disconnect never empties an old week. STAT#
-  snapshots still expire after 90 days; these stay.
+  snapshots still expire after 90 days; these stay. A Private test run's posts (`postOptions.test = "private"`, §46.8)
+  never count, the same as the 5 dots (§86).
 - **N3. Safe by shape.** Both are new item types under the owner. No existing item, field or index changes; the
   `TOTALWEEK#` and `BESTTIME` keys match none of the broadcast stream's prefixes (§6), so they never reach the web
   socket. One owner's failure is logged (`numbers.owner_failed`) and never stops the others or the learning; the daily

@@ -51,7 +51,7 @@ The same fonts in the same places as Clips Funded ([CONTRACTS.md §59](CONTRACTS
 ### UX-10 Phone, browser and desktop install
 - AC1: The app works in any modern browser on phone and computer.
 - AC2: It installs as a PWA on the phone home screen and on the desktop (Chrome, Edge, Safari).
-- AC3: On Mac and Windows it can also be downloaded as a desktop app (BR-15, NFR-11).
+- AC3: On Mac, Windows and Linux it can also be downloaded as a desktop app (BR-15, NFR-11).
 
 ### UX-11 Plain English
 - AC1: Every label, message and error is a plain sentence a non-technical owner understands.

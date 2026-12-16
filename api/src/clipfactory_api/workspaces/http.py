@@ -30,4 +30,9 @@ def handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     from .routes import ROUTES
     from .routes.social import CALLBACK_ROUTES
 
-    return dispatch(event, _get_app, [*ROUTES, *CALLBACK_ROUTES])
+    return dispatch(
+        event,
+        _get_app,
+        [*ROUTES, *CALLBACK_ROUTES],
+        internal_message="Something went wrong in Clips Funded. Try again in a moment.",
+    )

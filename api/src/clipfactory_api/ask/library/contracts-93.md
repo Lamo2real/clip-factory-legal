@@ -9,7 +9,9 @@ untouched. Where this § and an older line disagree, this § wins.
   `bad_request`: "Clip Factory couldn't use that. Check what you typed and try again." `not_found`: "That isn't here
   anymore. Go back and pick it again." `too_large`: "That file is too big. Pick a smaller one." `internal` (also the
   API's own 500, `http.py`): "Something went wrong in Clip Factory. Try again in a moment." The
-  server's own sentence still wins over these.
+  server's own sentence still wins over these. These sentences name Clip Factory, so Clips Funded keeps its own name:
+  its screens' fallbacks (`web/src/stories/api/errors.ts`: `internal`, `bad_request`, `network`) and its own Lambda's
+  500 (`dispatch(..., internal_message=...)`) say "Clips Funded" instead, never the other app's name (§45).
 - **K2. Sign-in.** A password that must be reset: "Your password has to be reset. Use the new invitation in your
   email." (no "administrator": there is one owner).
 - **K3. Jobs.** Select's button is **Pick all that didn't work (N)** (it picks the same failed jobs on screen).

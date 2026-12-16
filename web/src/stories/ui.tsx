@@ -7,7 +7,7 @@
 // follows Lamo Stories' own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
 import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
 import { Component, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
-import { friendlyMessage } from "../api/errors.ts";
+import { friendlyMessage } from "./api/errors.ts";
 import { A } from "../components/ui.tsx";
 import { Glide } from "../components/Glide.tsx";
 import { usePoll } from "../lib/hooks.ts";

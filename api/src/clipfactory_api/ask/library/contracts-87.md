@@ -12,7 +12,11 @@ and Windows apps.
   stops the Mac or Windows app, and the previous AppImage stays in place.
 - **L2. The file.** `desktop-upload` copies it to `downloads/Clip-Factory.AppImage` (`application/vnd.appimage`,
   `attachment`), with the same `source-hash` and `updater` metadata. All three targets are rebuilt together, as
-  before, so the first release after this builds Mac and Windows again once (a new version with the same app).
+  before, so the first release after this builds Mac and Windows again once (a new version with the same app). A leg
+  whose build or upload fails writes `downloads/updates/<target>.failed` (metadata `source-hash`: the source it
+  tried), and `desktop-plan` does not count that target as stale while the source is the same. So a failing Linux
+  build never rebuilds Mac and Windows under a new version on every deploy; the next change to `desktop/`, the icon
+  or the address tries again (`scripts/test-desktop-manifest.sh` checks it).
 - **L3. The manifest.** `desktop-manifest` adds `files.linux: {path: "/downloads/Clip-Factory.AppImage", size}` when
   the file is in the bucket, never otherwise (no dead link). The shape is §12.1's; `device.ts` already reads it.
   `manifest_inputs` (both jobs) also covers the AppImage and `downloads/updates/linux.json`.

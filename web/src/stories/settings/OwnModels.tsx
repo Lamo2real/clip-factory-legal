@@ -20,7 +20,8 @@
 // reasoning_effort, Low to Extra high, and it has no prompt cache). A model on a keyed host has no Region.
 import { useId, useState, type ReactNode } from "react";
 import modelsFile from "../../../../stories/config/models.json";
-import { ApiError, friendlyMessage } from "../../api/errors.ts";
+import { ApiError } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { storiesApi } from "../api/client.ts";
 import {

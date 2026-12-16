@@ -9,7 +9,7 @@ Docs and one check only: no screen, font, setting or stored shape changes. ADR-1
   NFR-02 AC1 (five EventBridge rules, Secrets Manager, ECR, Polly, one AgentCore runtime per app);
   NFR-03 AC1 (Fable 5.1 is the default clip model, others by the owner's choice; Ask, help and the watcher have their
   own); NFR-05 AC1 (`ci.yml` checks what changed, the full run is nightly); NFR-09 AC2 (the diagram, R2);
-  NFR-11 AC3 (`desktop.yml`, after each good deploy); NFR-17 AC2 (9,500 of YouTube's 10,000 units for numbers, as
+  NFR-11 AC3 (`desktop.yml`, after each good deploy, with the Linux AppImage of §87); NFR-17 AC2 (9,500 of YouTube's 10,000 units for numbers, as
   `config/platforms.json` says since §17.7) and AC6 (Facebook batches of 10); NFR-18 AC5 (Ask's own `cf-prod-ask`,
   §28); UX-03 and UX-04 (Fugaz One and Fraunces, §59); UX-16 AC2 (bone lines, the best one vermilion); UX-17 AC2
   and AC3 (which button is vermilion, the bone "Copied!"); UX-18 AC1 (the Ask mark, §20.15, and the fade-in-place

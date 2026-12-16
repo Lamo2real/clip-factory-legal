@@ -25,6 +25,13 @@
   inline-size: var(--digit-w);
   text-align: center;
 }
+/* A number's first digit hugs the start of its box, so the number starts on the page's text line (a leading "$" is
+   text, not an element, so this still holds in money amounts). The boxes keep their width. */
+.dg:first-child,
+.roll__col:first-child,
+.roll__col:first-child .roll__strip > span {
+  text-align: start;
+}
 /* A count-up's room for what it has yet to grow (Roll.tsx CountFixed): empty, invisible, never read out. */
 .count-fixed__ghost > [data-c]::before {
   content: attr(data-c);

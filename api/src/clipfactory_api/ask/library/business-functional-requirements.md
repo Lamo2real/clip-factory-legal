@@ -167,7 +167,7 @@ Windows ... an exe file."
 
 - AC3: Which desktop files exist is read from `/downloads/manifest.json`. When the file for this device is missing,
   the card offers the browser install instead. A download button never leads to a missing file.
-- AC4: The Mac and Windows cards show a one-line hint for the first open of an unsigned app (see NFR-11).
+- AC4: The Mac, Windows and Linux cards show a one-line hint for the first open of an unsigned app (see NFR-11).
 - AC5: The file size is shown next to the download button ("Download for Mac · 9 MB").
 
 ### BR-16 Never offer the app once it is installed
@@ -334,8 +334,8 @@ whole application, and for every AI call to use the skills.
 - AC9: Follow-ups work: "and the error sound?" after asking about the click sound answers about the error sound.
 - AC10: The knowledge is built from the app's code on every build, so a renamed button or a new setting is in the
   answers after the next deploy; CI fails when the committed knowledge is out of date.
-- AC11: Mac and Windows download steps appear only on desktops without the app installed, iPhone steps only on iOS,
-  Android steps only on Android.
+- AC11: Mac, Windows and Linux download steps appear only on desktops without the app installed, iPhone steps only
+  on iOS, Android steps only on Android.
 
 ### BR-25 Content Rewards campaigns: paste the link, Clip Factory follows the rules
 "Browse Content Rewards, join a campaign there, then paste the campaign URL into Clip Factory. Clip Factory should

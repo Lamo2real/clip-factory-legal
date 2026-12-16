@@ -16,7 +16,7 @@
 // already says how far, a connect step's card already says to use Clips Funded's own account).
 import "../styles/social.css";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { Glide } from "../../components/Glide.tsx";
 import { storiesGoLater } from "../pane.tsx";

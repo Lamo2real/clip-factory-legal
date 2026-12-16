@@ -93,7 +93,8 @@ jobs:
   # address did); no file or no hash means it was never built or the last build failed. With the signing key set, a
   # target whose update pointer (downloads/updates/<target>.json) is missing is stale too. When any target is stale,
   # every target is rebuilt, so all of them carry the same version (latest.json has one version for every platform);
-  # otherwise none is.
+  # otherwise none is. A target whose last build of this same source failed (desktop-upload's
+  # downloads/updates/<target>.failed mark) is not stale: one failing leg never rebuilds the others on every deploy.
   desktop-plan:
     # Never a fork's pull request (see the top): only a successful push or run by hand of deploy in this repository.
     if: >-
@@ -352,7 +353,17 @@ jobs:
             live="$(jq -r '(. // {})."source-hash" // "missing"' <<<"$meta")"
             # updater=true: this installer was built with the signing key, so its update bundle was already tried.
             tried="$(jq -r '(. // {}).updater // "false"' <<<"$meta")"
-            if [ "$live" != "$source_hash" ]; then
+            # desktop-upload marks a target whose build or upload failed (downloads/updates/<target>.failed, with the
+            # source-hash it tried). Building that same source again would fail the same way and, worse, give every
+            # other app a new version with nothing changed after every deploy: so it is not rebuilt, and says so
+            # loudly (the next change to desktop/, the icon or the address tries again).
+            failed_meta="$(aws s3api head-object --bucket "$WEB_BUCKET" --key "downloads/updates/${target}.failed" \
+              --query Metadata --output json 2>/dev/null || echo null)"
+            failed_try="$(jq -r '(. // {})."source-hash" // "none"' <<<"$failed_meta")"
+            if [ "$live" != "$source_hash" ] && [ "$failed_try" = "$source_hash" ]; then
+              echo "::error::${key} failed to build from this source last time; not rebuilt until desktop/ changes."
+              summary+=("- ${key}: build failed last time, not rebuilt")
+            elif [ "$live" != "$source_hash" ]; then
               stale=true
               if [ "$live" = "missing" ]; then
                 summary+=("- ${key}: not in the bucket yet")
@@ -628,6 +639,25 @@ jobs:
             --metadata "source-hash=${SOURCE_HASH},updater=${UPDATER:-false}" \
             --only-show-errors
           echo "Uploaded ${KEY}."
+      # A build or upload that failed: mark the source it tried (desktop-plan reads the mark), so the next deploy does
+      # not rebuild every app for it. The previous installer stays in place.
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+        if: failure()
+        with:
+          role-to-assume: ${{ vars.CF_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: mark the failed try
+        if: failure()
+        env:
+          WEB_BUCKET: ${{ needs.desktop-plan.outputs.web_bucket }}
+          TARGET: ${{ matrix.target }}
+          SOURCE_HASH: ${{ needs.desktop-plan.outputs.source_hash }}
+        run: |
+          [[ "$SOURCE_HASH" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::Unexpected source hash."; exit 1; }
+          printf '%s\n' "$SOURCE_HASH" | aws s3 cp - "s3://${WEB_BUCKET}/downloads/updates/${TARGET}.failed" \
+            --cache-control "no-cache" --content-type "text/plain" \
+            --metadata "source-hash=${SOURCE_HASH}" --only-show-errors
+          echo "::error::The ${TARGET} build failed; marked, so it is not rebuilt until desktop/ changes."
 
   # The pinned tools of Mac fetches it (docs/CONTRACTS.md §35.4). This job has no OIDC token: it downloads from
   # GitHub releases (never runs what it downloads), checks every sum, and signs the manifest; desktop-tools-upload

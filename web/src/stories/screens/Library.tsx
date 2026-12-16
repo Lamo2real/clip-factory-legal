@@ -10,7 +10,8 @@
 // engine version and each step's exact model id behind "Technical details" (§45.35 D5, D21).
 import "../styles/studio.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ApiError, friendlyMessage } from "../../api/errors.ts";
+import { ApiError } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
 import { Glide } from "../../components/Glide.tsx";

@@ -22,6 +22,7 @@ from statistics import median
 from typing import Any
 
 from . import db
+from . import posts as post_rules
 from .clock import iso, parse
 from .day7 import day7_views
 from .log import log
@@ -35,7 +36,7 @@ MIN_MEASURED = 6
 MIN_AT_HOUR = 2
 FINAL_AFTER = timedelta(days=31)
 MAX_WEEKS_SHOWN = 26
-POST_FIELDS = ("type", "status", "platform", "postedAt", "metrics", "day7", "day7State")
+POST_FIELDS = ("type", "status", "platform", "postedAt", "metrics", "day7", "day7State", "postOptions.test")
 
 
 def totalweek_sk(week: str) -> str:
@@ -61,6 +62,8 @@ def _views(post: Mapping[str, Any]) -> int | None:
 def _posted(posts: Iterable[Mapping[str, Any]]) -> list[tuple[Mapping[str, Any], datetime]]:
     out = []
     for p in posts:
+        if post_rules.is_private_test(p):
+            continue  # a Private test run's post (§46.8): never public, so never in the weekly totals
         at = parse(p.get("postedAt"))
         if p.get("type", "post") == "post" and p.get("status") == "posted" and p.get("platform") in PLATFORMS and at:
             out.append((p, at))

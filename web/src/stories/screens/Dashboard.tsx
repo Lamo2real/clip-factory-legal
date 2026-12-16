@@ -14,7 +14,8 @@
 // happened lately" shows (on the sliding highlight). One orange main action per screen: the setup's way on while it
 // is open, else the empty studio's first video, else Make a video; every other button is glass.
 import { useEffect, useId, useRef, useState } from "react";
-import { ApiError, friendlyMessage } from "../../api/errors.ts";
+import { ApiError } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";

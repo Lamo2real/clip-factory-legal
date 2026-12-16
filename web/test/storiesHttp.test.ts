@@ -371,7 +371,28 @@ describe("sign-in and errors", () => {
         throw new TypeError("Failed to fetch");
       }) as unknown as typeof fetch,
     });
-    await expect(api.social("stories")).rejects.toMatchObject({ code: "network" });
+    await expect(api.social("stories")).rejects.toMatchObject({ code: "network", message: "Clips Funded cannot be reached. Check your connection and try again." });
+  });
+
+  it("names Clips Funded, never Clip Factory, when a reply has no sentence of its own", async () => {
+    const reply = (status: number, body: unknown) =>
+      httpStoriesApi({
+        baseUrl: "https://api.example",
+        auth: { accessToken: async () => "t" },
+        fetcher: (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch,
+      });
+    await expect(reply(502, { message: "Internal Server Error" }).listWorkspaces()).rejects.toMatchObject({
+      code: "internal",
+      message: "Something went wrong in Clips Funded. Try again in a moment.",
+    });
+    await expect(reply(400, null).listWorkspaces()).rejects.toMatchObject({
+      code: "bad_request",
+      message: "Clips Funded couldn't use that. Check what you typed and try again.",
+    });
+    // The server's own sentence still wins.
+    await expect(reply(500, { error: { code: "internal", message: "That story broke. Try again." } }).listWorkspaces()).rejects.toMatchObject({
+      message: "That story broke. Try again.",
+    });
   });
 
   it("never sends a body or a token it does not have", async () => {

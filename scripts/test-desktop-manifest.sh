@@ -114,6 +114,10 @@ case "$1 $2" in
     case "$(arg --query "$@")" in
       ContentLength) wc -c <"$file" | tr -d ' ' ;;
       ETag) printf '"%s"\n' "$(cksum <"$file" | cut -d' ' -f1)" ;;
+      # S3 metadata lives beside the bucket, in $META_DIR (one JSON file per key), so it never changes an ETag.
+      Metadata) cat "${META_DIR:-/nonexistent}/$(arg --key "$@")" 2>/dev/null || echo '{}' ;;
+      Metadata.inputs) jq -r '.inputs // "None"' "${META_DIR:-/nonexistent}/$(arg --key "$@")" 2>/dev/null || echo None ;;
+      "") echo '{}' ;;
       *) echo "fake aws: unexpected query: $*" >&2; exit 2 ;;
     esac ;;
   "s3 cp")
@@ -207,6 +211,72 @@ if jq -e '(.platforms | keys) == ["darwin-universal"] and .version == "1.43.0"' 
   ok "a Linux build that is behind is left out of latest.json but stays a download"
 else
   not_ok "latest.json must name only the newest version's targets: $(cat "${work}/behind/bucket/downloads/latest.json" 2>/dev/null)"
+fi
+
+# --- 3. desktop-plan against a fake bucket ------------------------------------------------------------------------
+# A target whose build of this same source failed (desktop-upload's downloads/updates/<target>.failed mark) is not
+# rebuilt, so a failing Linux leg never gives the Mac and Windows apps a new version on every deploy.
+awk '/- name: which installers need a build$/ { step = 1; next }
+  step && /^        run: \|$/ { on = 1; next } on && /^          / { print substr($0, 11); next } on && /^$/ { print ""; next }
+  on { exit }' "$workflow" >"${work}/plan.sh"
+[ -s "${work}/plan.sh" ] || { not_ok "desktop-plan's plan step was not found"; exit 1; }
+plan_env=(SOURCES_HASH=abc APP_URL=https://app.example MEDIA_HOST=media.example SIGNING=true RUN_NUMBER=50 TOOLS_CHANGED=true)
+plan_hash="$(printf '%s %s %s' abc https://app.example media.example | sha256sum | cut -c1-32)"
+meta() { mkdir -p "$(dirname "${work}/$1/meta/$2")"; printf '%s\n' "$3" >"${work}/$1/meta/$2"; }
+# plan_case <case>: Mac and Windows built from this source with their pointers; Linux never reached the bucket.
+plan_case() {
+  installer "$1" Clip-Factory.dmg 300
+  installer "$1" Clip-Factory-Setup.exe 200
+  pointer "$1" mac 1.42.0 darwin-universal
+  pointer "$1" windows 1.42.0 windows-x86_64
+  meta "$1" downloads/Clip-Factory.dmg "{\"source-hash\":\"${plan_hash}\",\"updater\":\"true\"}"
+  meta "$1" downloads/Clip-Factory-Setup.exe "{\"source-hash\":\"${plan_hash}\",\"updater\":\"true\"}"
+}
+run_plan() {
+  local dir="${work}/$1"
+  : >"${dir}/calls"; : >"${dir}/output"
+  (cd "$root" && env PATH="${work}/bin:${PATH}" BUCKET_DIR="${dir}/bucket" META_DIR="${dir}/meta" AWS_CALLS="${dir}/calls" \
+    WEB_BUCKET=web GITHUB_OUTPUT="${dir}/output" GITHUB_STEP_SUMMARY="${dir}/summary" "${plan_env[@]}" \
+    bash -euo pipefail "${work}/plan.sh") >"${dir}/out" 2>&1
+}
+matrix_of() { sed -n 's/^matrix=//p' "${work}/$1/output"; }
+
+plan_case linuxnew
+run_plan linuxnew || not_ok "desktop-plan failed: $(cat "${work}/linuxnew/out")"
+if [ "$(matrix_of linuxnew | jq -c '[.[].target]' 2>/dev/null)" = '["mac","windows","linux"]' ]; then
+  ok "a Linux installer never tried builds every app once"
+else
+  not_ok "with no AppImage yet, every target must be built: $(matrix_of linuxnew)"
+fi
+
+plan_case linuxfailed
+mkdir -p "${work}/linuxfailed/bucket/downloads/updates"
+printf '%s\n' "$plan_hash" >"${work}/linuxfailed/bucket/downloads/updates/linux.failed"
+meta linuxfailed downloads/updates/linux.failed "{\"source-hash\":\"${plan_hash}\"}"
+run_plan linuxfailed || not_ok "desktop-plan failed: $(cat "${work}/linuxfailed/out")"
+if [ "$(matrix_of linuxfailed)" = '[]' ] && grep -q "Clip-Factory.AppImage: build failed last time, not rebuilt" "${work}/linuxfailed/summary"; then
+  ok "an AppImage whose build of this source failed rebuilds nothing, so Mac and Windows keep their version"
+else
+  not_ok "a failed Linux build must not rebuild Mac and Windows: matrix $(matrix_of linuxfailed)"
+fi
+
+plan_case linuxolder
+meta linuxolder downloads/updates/linux.failed '{"source-hash":"0123456789abcdef0123456789abcdef"}'
+mkdir -p "${work}/linuxolder/bucket/downloads/updates"; echo old >"${work}/linuxolder/bucket/downloads/updates/linux.failed"
+run_plan linuxolder || not_ok "desktop-plan failed: $(cat "${work}/linuxolder/out")"
+if [ "$(matrix_of linuxolder | jq -c '[.[].target]' 2>/dev/null)" = '["mac","windows","linux"]' ]; then
+  ok "a failed build of an older source is tried again once desktop/ changes"
+else
+  not_ok "a failure mark for another source must not stop the build: $(matrix_of linuxolder)"
+fi
+
+# desktop-upload writes the mark only when its leg failed. The pattern is the workflow's literal text.
+# shellcheck disable=SC2016
+if awk '/^  desktop-upload:$/ { on = 1; next } on && /^  [a-z-]+:$/ { exit } on { print }' "$workflow" \
+  | grep -B1 -A12 "name: mark the failed try" | grep -qF 'downloads/updates/${TARGET}.failed'; then
+  ok "desktop-upload marks a failed build with the source it tried"
+else
+  not_ok "desktop-upload must write downloads/updates/<target>.failed when its leg fails"
 fi
 
 # The manifest's shape is the one device.ts parseManifest reads (the web unit test covers the reading side).

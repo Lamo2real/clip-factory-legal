@@ -24579,7 +24579,11 @@ and Windows apps.
   stops the Mac or Windows app, and the previous AppImage stays in place.
 - **L2. The file.** `desktop-upload` copies it to `downloads/Clip-Factory.AppImage` (`application/vnd.appimage`,
   `attachment`), with the same `source-hash` and `updater` metadata. All three targets are rebuilt together, as
-  before, so the first release after this builds Mac and Windows again once (a new version with the same app).
+  before, so the first release after this builds Mac and Windows again once (a new version with the same app). A leg
+  whose build or upload fails writes `downloads/updates/<target>.failed` (metadata `source-hash`: the source it
+  tried), and `desktop-plan` does not count that target as stale while the source is the same. So a failing Linux
+  build never rebuilds Mac and Windows under a new version on every deploy; the next change to `desktop/`, the icon
+  or the address tries again (`scripts/test-desktop-manifest.sh` checks it).
 - **L3. The manifest.** `desktop-manifest` adds `files.linux: {path: "/downloads/Clip-Factory.AppImage", size}` when
   the file is in the bucket, never otherwise (no dead link). The shape is §12.1's; `device.ts` already reads it.
   `manifest_inputs` (both jobs) also covers the AppImage and `downloads/updates/linux.json`.
@@ -24712,7 +24716,8 @@ numbers). Read only for the owner: nothing here posts, and auto-posting never re
   day7Views, measured}}`, `final`, `updatedAt`, **no `ttl`**) for every week with posted posts. `views` sums each post's
   latest `metrics.views`. A week is rewritten each day until 31 days after its end (past the 30-day poll window), then
   written once more with `final: true` and never again, so a later disconnect never empties an old week. STAT#
-  snapshots still expire after 90 days; these stay.
+  snapshots still expire after 90 days; these stay. A Private test run's posts (`postOptions.test = "private"`, §46.8)
+  never count, the same as the 5 dots (§86).
 - **N3. Safe by shape.** Both are new item types under the owner. No existing item, field or index changes; the
   `TOTALWEEK#` and `BESTTIME` keys match none of the broadcast stream's prefixes (§6), so they never reach the web
   socket. One owner's failure is logged (`numbers.owner_failed`) and never stops the others or the learning; the daily
@@ -24779,7 +24784,9 @@ untouched. Where this § and an older line disagree, this § wins.
   `bad_request`: "Clip Factory couldn't use that. Check what you typed and try again." `not_found`: "That isn't here
   anymore. Go back and pick it again." `too_large`: "That file is too big. Pick a smaller one." `internal` (also the
   API's own 500, `http.py`): "Something went wrong in Clip Factory. Try again in a moment." The
-  server's own sentence still wins over these.
+  server's own sentence still wins over these. These sentences name Clip Factory, so Clips Funded keeps its own name:
+  its screens' fallbacks (`web/src/stories/api/errors.ts`: `internal`, `bad_request`, `network`) and its own Lambda's
+  500 (`dispatch(..., internal_message=...)`) say "Clips Funded" instead, never the other app's name (§45).
 - **K2. Sign-in.** A password that must be reset: "Your password has to be reset. Use the new invitation in your
   email." (no "administrator": there is one owner).
 - **K3. Jobs.** Select's button is **Pick all that didn't work (N)** (it picks the same failed jobs on screen).
@@ -24959,7 +24966,7 @@ Docs and one check only: no screen, font, setting or stored shape changes. ADR-1
   NFR-02 AC1 (five EventBridge rules, Secrets Manager, ECR, Polly, one AgentCore runtime per app);
   NFR-03 AC1 (Fable 5.1 is the default clip model, others by the owner's choice; Ask, help and the watcher have their
   own); NFR-05 AC1 (`ci.yml` checks what changed, the full run is nightly); NFR-09 AC2 (the diagram, R2);
-  NFR-11 AC3 (`desktop.yml`, after each good deploy); NFR-17 AC2 (9,500 of YouTube's 10,000 units for numbers, as
+  NFR-11 AC3 (`desktop.yml`, after each good deploy, with the Linux AppImage of §87); NFR-17 AC2 (9,500 of YouTube's 10,000 units for numbers, as
   `config/platforms.json` says since §17.7) and AC6 (Facebook batches of 10); NFR-18 AC5 (Ask's own `cf-prod-ask`,
   §28); UX-03 and UX-04 (Fugaz One and Fraunces, §59); UX-16 AC2 (bone lines, the best one vermilion); UX-17 AC2
   and AC3 (which button is vermilion, the bone "Copied!"); UX-18 AC1 (the Ask mark, §20.15, and the fade-in-place

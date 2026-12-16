@@ -204,7 +204,7 @@ Windows ... an exe file."
 
 - AC3: Which desktop files exist is read from `/downloads/manifest.json`. When the file for this device is missing,
   the card offers the browser install instead. A download button never leads to a missing file.
-- AC4: The Mac and Windows cards show a one-line hint for the first open of an unsigned app (see NFR-11).
+- AC4: The Mac, Windows and Linux cards show a one-line hint for the first open of an unsigned app (see NFR-11).
 - AC5: The file size is shown next to the download button ("Download for Mac · 9 MB").
 
 ### BR-16 Never offer the app once it is installed
@@ -371,8 +371,8 @@ whole application, and for every AI call to use the skills.
 - AC9: Follow-ups work: "and the error sound?" after asking about the click sound answers about the error sound.
 - AC10: The knowledge is built from the app's code on every build, so a renamed button or a new setting is in the
   answers after the next deploy; CI fails when the committed knowledge is out of date.
-- AC11: Mac and Windows download steps appear only on desktops without the app installed, iPhone steps only on iOS,
-  Android steps only on Android.
+- AC11: Mac, Windows and Linux download steps appear only on desktops without the app installed, iPhone steps only
+  on iOS, Android steps only on Android.
 
 ### BR-25 Content Rewards campaigns: paste the link, Clip Factory follows the rules
 "Browse Content Rewards, join a campaign there, then paste the campaign URL into Clip Factory. Clip Factory should
@@ -845,15 +845,16 @@ them as original. (§55, ADR-111)
 - AC1: `index.html`, `privacy.html`, `terms.html`, `style.css` and `.nojekyll` stay at the repository root for GitHub Pages.
 
 ### NFR-11 Desktop app builds
-The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.md §12.3](CONTRACTS.md#123-desktop-wrapper-desktop-tauri-v2),
+The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CONTRACTS.md §12.3](CONTRACTS.md#123-desktop-wrapper-desktop-tauri-v2),
 [ADR-18](DECISIONS.md#adr-18-a-thin-tauri-desktop-wrapper-not-electron)).
 - AC1: The desktop app is a native window that opens the live web app (`app_url`); it bundles no copy of the screens,
   so every web deploy reaches it at once through the update bar (BR-17).
 - AC2: Window title "Clip Factory", the app icon, minimum size 380 × 600, size and position remembered, outside links
   open in the normal browser.
 - AC3: `desktop.yml` builds it after each successful deploy of `main` (and on demand), on GitHub's macOS runner (one
-  universal `.dmg` for Apple silicon and Intel) and Windows runner (an installer `.exe`), uploads both to `downloads/`
-  in the web bucket and rewrites `downloads/manifest.json`.
+  universal `.dmg` for Apple silicon and Intel), Windows runner (an installer `.exe`) and `ubuntu-22.04` runner (an
+  x86_64 `.AppImage`, CONTRACTS §87), uploads them to `downloads/` in the web bucket and rewrites
+  `downloads/manifest.json`.
 - AC4: It is rebuilt only when `desktop/` or the app icon changes, or when a file is missing from the bucket.
 - AC5: Builds are unsigned for now ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)); the Get the app
   card tells the owner how to open them the first time. Signing is on the [roadmap](ROADMAP.md#later).
@@ -1076,7 +1077,7 @@ The same fonts in the same places as Clips Funded ([CONTRACTS.md §59](CONTRACTS
 ### UX-10 Phone, browser and desktop install
 - AC1: The app works in any modern browser on phone and computer.
 - AC2: It installs as a PWA on the phone home screen and on the desktop (Chrome, Edge, Safari).
-- AC3: On Mac and Windows it can also be downloaded as a desktop app (BR-15, NFR-11).
+- AC3: On Mac, Windows and Linux it can also be downloaded as a desktop app (BR-15, NFR-11).
 
 ### UX-11 Plain English
 - AC1: Every label, message and error is a plain sentence a non-technical owner understands.

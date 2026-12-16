@@ -110,6 +110,16 @@ def test_week_totals_count_posts_views_and_day7_views_per_app_by_utc_iso_week(st
     assert w49["platforms"]["tiktok"] == {"posts": 1, "views": 200, "day7Views": 0, "measured": 0}
 
 
+def test_a_private_test_runs_posts_are_left_out_of_the_week_totals(store: db.Store) -> None:
+    seed(store, "youtube", datetime(2026, 11, 30, 0, 5, tzinfo=UTC), views=500, day7=300)
+    test_post = seed(store, "youtube", datetime(2026, 12, 1, 9, 0, tzinfo=UTC), views=40)
+    store.put({**test_post, "postOptions": {"test": "private"}})
+    weeks = numbers.week_totals(store.query_all(db.user_pk(USER), "POST#", fields=numbers.POST_FIELDS))
+    w49 = weeks["2026-W49"]
+    assert (w49["posts"], w49["views"]) == (1, 500)
+    assert w49["platforms"]["youtube"]["posts"] == 1
+
+
 def test_the_daily_write_keeps_weeks_without_ttl_and_stops_rewriting_final_ones(store: db.Store) -> None:
     old = seed(store, "youtube", datetime(2026, 9, 2, 12, tzinfo=UTC), views=1000, day7=800)
     seed(store, "youtube", at(3, 12), views=50)

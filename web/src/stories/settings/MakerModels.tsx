@@ -8,7 +8,8 @@
 // OpenAI-compatible service, video on Amazon Bedrock, sound on ElevenLabs or Amazon Bedrock; a keyed service uses the
 // owner's key from Provider keys, never shown again. A sound model makes sound effects and music only, never a voice.
 import { useId, useState, type ReactNode } from "react";
-import { ApiError, friendlyMessage } from "../../api/errors.ts";
+import { ApiError } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { storiesApi } from "../api/client.ts";
 import { CUSTOM_MODEL_KEY, HOST_LABEL, keySavedFor, MAKER_HOSTS, MAX_CUSTOM_MAKER_MODELS, type MakerHost, type MakerKind, type MakerModelDef, type MakerModelInfo, type ProviderStatus } from "../api/types.ts";
