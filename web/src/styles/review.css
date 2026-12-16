@@ -254,11 +254,13 @@
   .review .review-card__actions {
     position: sticky;
     /* Clear of the tab bar (layout.css, §100.3: 62 tall, at least 8 px off the bottom), with 8 px to spare. Ask's circle
-       now stands on the bar's own row beside it, so the decision row takes the card's whole width and never meets it. */
+       stands on the bar's own row, but while the card lifts in the row passes over its top edge, and a launcher that
+       fades for that would break "a page change keeps the window still": from 360 px the row ends short of the circle
+       (as it always did), under 360 it takes the card's whole width. */
     bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s4));
     z-index: 3;
     flex-wrap: nowrap;
-    margin-inline-end: 0;
+    margin-inline-end: calc(var(--ask-circle) - var(--s6));
     padding: var(--s6);
     border-top: 0;
     border-radius: var(--r5);
@@ -268,6 +270,11 @@
     -webkit-backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
     backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
     box-shadow: var(--glass-shadow-float);
+  }
+  @media (max-width: 359.98px) {
+    .review .review-card__actions {
+      margin-inline-end: 0;
+    }
   }
   /* The update bar floats over the tab bar on phones (system.css, 18 px over it): the decision row clears it too. */
   .has-update-bar .review .review-card__actions {
@@ -419,7 +426,7 @@
    clip's column is narrower, so the decision column keeps about 340 px, a phone's width. */
 @container review-card (min-width: 560px) and (max-width: 819.98px) {
   .review .review-card {
-    grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+    grid-template-columns: minmax(160px, 200px) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     grid-template-areas:
       "media head"
@@ -427,8 +434,9 @@
     row-gap: var(--s5);
     align-items: start;
   }
+  /* The video sits in the middle of its card beside the words, scrolling with the page, never sticky (owner, 2026-11-20). */
   .review .review-card__media {
-    align-self: start;
+    align-self: center;
   }
 }
 

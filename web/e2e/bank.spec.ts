@@ -187,8 +187,16 @@ for (const [name, use] of [
 
     test("the ways in: 4 taps from Settings, 2 from Money", async ({ page }) => {
       await start(page, "/", "connected");
-      const t = tap(4);
-      await t.tap(page.getByRole("link", { name: "Settings", exact: true }).filter({ visible: true }).first());
+      // On a phone Settings lives in More (one tap more, CONTRACTS §100.3); on a computer it is in the menu.
+      const onPhone = (await page.locator("nav.tabbar").filter({ visible: true }).count()) > 0;
+      const t = tap(onPhone ? 5 : 4);
+      // On a phone Settings lives in the tab bar's More sheet (CONTRACTS §100.3): More, then Settings.
+      if (onPhone) {
+        await t.tap(page.locator("nav.tabbar").getByRole("button", { name: /^More/ }));
+        await t.tap(page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /^Settings/ }));
+      } else {
+        await t.tap(page.getByRole("link", { name: "Settings", exact: true }).filter({ visible: true }).first());
+      }
       await settle(page);
       const content = page.locator(".settings-content");
       await t.tap(content.getByRole("link", { name: /^Posting/ }));
@@ -198,7 +206,7 @@ for (const [name, use] of [
       await t.tap(page.locator("a[data-help='getpaid-bank-card']"));
       await expect(page).toHaveURL(new RegExp(`${BANK}$`));
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your bank");
-      expect(t.count).toBe(4);
+      expect(t.count).toBe(onPhone ? 5 : 4);
       const m = tap(2);
       await m.tap(page.getByRole("link", { name: "Money", exact: true }).filter({ visible: true }).first());
       await settle(page);

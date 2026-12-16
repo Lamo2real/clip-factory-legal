@@ -147,6 +147,8 @@ test.describe("a page change keeps the window still", () => {
   test("the macOS desktop window over light glass (1000 x 650)", async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 650 });
     await asMacWindow(page);
+    // The open menu these regions sit on: until the owner chooses, a window this narrow gets the folded rail (§100.3).
+    await page.addInitScript(() => localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: false, sidebarChosen: true })));
     await page.addInitScript((css) => {
       document.addEventListener("DOMContentLoaded", () => {
         const s = document.createElement("style");

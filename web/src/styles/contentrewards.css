@@ -1486,8 +1486,8 @@
 .review-card.review-card--campaign {
   grid-template-areas: "fit" "head" "media" "body";
 }
-@container review-card (min-width: 820px) {
-  .review-card.review-card--campaign {
+@container review-card (min-width: 560px) {
+  .review .review-card.review-card--campaign {
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
       "fit fit"
@@ -1495,6 +1495,7 @@
       "media body";
   }
 }
+/* (From 560 px the tablet's two columns, review.css; the block spans both so it still leads the card.) */
 
 /* Setup steps on phones: the lines after a step's lead, with its pinned Open and answer at their end. The pair never
    rides up over the lead line ("Have one already? Tap I have an account."). */

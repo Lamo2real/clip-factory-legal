@@ -132,6 +132,10 @@ export function SetupTodo() {
   const [expected] = useState(() => store.get(TODO_SEEN_KEY) === "1");
   const [decided, setDecided] = useState(false);
   const shown = useRef(false);
+  // What was on screen first: a mode that appears later (Home's slate gives way to the rail on a page change) comes
+  // without its entry, so a page change keeps the window still (§100.4).
+  const everDrawn = useRef(false);
+  const entry = useRef<{ key: string; settled: boolean } | null>(null);
   const keepFocus = useRef(false);
   // The platform of the skip just confirmed: its row leaves the list, and the keyboard's place (its Skip) with it.
   const leftRow = useRef<Platform | null>(null);
@@ -269,6 +273,10 @@ export function SetupTodo() {
   }
   if (phase === "gone") return null;
   if (phase === "list" && hiddenHere) return null;
+  const drawnKey = phase !== "list" ? "done" : slateHere && slot ? "slate" : rail ? "rail" : "pill";
+  if (entry.current?.key !== drawnKey) entry.current = { key: drawnKey, settled: everDrawn.current };
+  everDrawn.current = true;
+  const settled = entry.current.settled ? " is-settled" : "";
 
   // Skipped platforms are not counted: "0/4" with one skipped (rule S, the same count as Set up posting's).
   const { ready: finished, total } = listCount(rows);
@@ -289,7 +297,7 @@ export function SetupTodo() {
         {doneMode === "pill" ? bar : null}
         <aside
           ref={card}
-          className={`setup-todo setup-todo--done glass glass--green${phase === "leaving" ? " is-leaving" : ""}`}
+          className={`setup-todo setup-todo--done glass glass--green${phase === "leaving" ? " is-leaving" : ""}${settled}`}
           data-mode={doneMode}
           aria-label="Set up posting"
           role="status"
@@ -334,7 +342,7 @@ export function SetupTodo() {
   if (rail) {
     return (
       <>
-        <aside ref={card} className="setup-todo setup-todo--rail glass glass--refract" data-mode="rail" aria-labelledby="setup-todo-title">
+        <aside ref={card} className={`setup-todo setup-todo--rail glass glass--refract${settled}`} data-mode="rail" aria-labelledby="setup-todo-title">
           <TodoHead finished={finished} total={total} titleId="setup-todo-title">
             <button type="button" className="icon-btn setup-todo__fold" aria-label="Make the setup list small" onClick={() => toggleCollapsed(true)}>
               <Icon name="minus" size={20} />
@@ -353,7 +361,7 @@ export function SetupTodo() {
   return (
     <>
       {bar}
-      <aside ref={card} className="setup-todo setup-todo--pill" data-mode="pill" aria-label="Set up posting">
+      <aside ref={card} className={`setup-todo setup-todo--pill${settled}`} data-mode="pill" aria-label="Set up posting">
         <button
           ref={pill}
           type="button"

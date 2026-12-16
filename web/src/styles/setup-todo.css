@@ -773,3 +773,10 @@ html:has(.setup-todo[data-mode="pill"]) {
 .setup-slate__all .setup-todo__rows {
   margin-top: var(--g2);
 }
+
+/* A mode that comes later in the visit (Home's slate gives way to the rail or the pill on a page change) arrives
+   without its entry: page changes keep the window still (§100.4). */
+.setup-todo.is-settled,
+.setup-todo.is-settled :is(.setup-todo__head, .todo-row, .setup-todo__foot, .setup-todo__pill) {
+  animation: none;
+}

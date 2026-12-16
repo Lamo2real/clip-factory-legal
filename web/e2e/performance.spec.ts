@@ -313,6 +313,8 @@ const tops = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
 
 test("the layout follows the room the page really has (the sidebar counts), and each stack stays roomy", async ({ page }) => {
+  // The owner has the menu open (CONTRACTS §100.3: until he chooses, a tablet gets the folded rail and so more room).
+  await page.addInitScript(() => localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: false, sidebarChosen: true })));
   for (const [width, height, layout] of [
     [768, 1024, "trunk"],
     [1024, 768, "rows"],

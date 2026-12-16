@@ -832,3 +832,18 @@ export async function looseText(page: Page, minAlpha?: number): Promise<string[]
     return [...new Set(out)];
   }, minAlpha);
 }
+
+/**
+ * Goes to Jobs through the menu the window has (CONTRACTS §100.3): the sidebar's link, or on a phone the tab bar's More
+ * sheet (Jobs and Settings live in More there).
+ */
+export async function goToJobs(page: Page): Promise<void> {
+  const bar = page.locator("nav.tabbar").filter({ visible: true });
+  if ((await bar.count()) > 0) {
+    await bar.getByRole("button", { name: /^More/ }).click();
+    await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /^Jobs/ }).click();
+  } else {
+    await page.locator("nav.sidebar").filter({ visible: true }).getByRole("link", { name: "Jobs", exact: true }).click();
+  }
+  await page.waitForURL(/\/jobs$/);
+}

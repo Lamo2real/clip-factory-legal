@@ -185,7 +185,7 @@ html[data-titlebar="overlay"] .titlebar-drag {
   :root {
     /* 4 px sides so five tabs stay 48 wide at 320 (§100.3 N1). */
     --tab-bar-side: var(--s7);
-    --ask-circle: var(--z3);
+    --ask-circle: 52px;
   }
 }
 .tabbar {
@@ -195,7 +195,9 @@ html[data-titlebar="overlay"] .titlebar-drag {
   right: max(var(--tab-bar-side), env(safe-area-inset-right));
   bottom: var(--tab-bar-bottom);
   height: var(--tab-bar-h);
-  padding: var(--s7);
+  /* 4 px inside the bar's outer edge: the glass's own 1 px edge counts, so the five cells are whole pixels wide at the
+     common phone widths (the lens lands on the tab to the pixel). */
+  padding: calc(var(--s7) - 1px);
   border-radius: var(--r4);
   /* A floating shell piece (ADR-87): flat green planned for white under it (TABBAR_VEIL + TABBAR_EXTRA_VEIL), a soft
      light from above, the float's top glow, bottom shade and drop. */
