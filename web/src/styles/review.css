@@ -381,7 +381,8 @@
 }
 .review .upload-chip__check.is-on {
   background: var(--bone);
-  color: rgb(var(--smoke-deep-rgb));
+  color: var(--on-bone);
+  text-shadow: none;
 }
 .review .upload-chip::after {
   content: "";
