@@ -1,5 +1,5 @@
 {
- "version": "174cf49aed3d",
+ "version": "7846a413f38e",
  "parts": [
   {
    "id": "app-map",
@@ -357,7 +357,7 @@
    "id": "contracts-55",
    "title": "CONTRACTS: 55. Your take: every clip gets a short comment of its own (owner request, 2026-11-27)",
    "line": "Platforms show plain re-uploads to fewer people, so each clip carries the channel's own comment. BR-36, ADR-111.",
-   "chars": 3987
+   "chars": 4018
   },
   {
    "id": "contracts-56",
@@ -610,6 +610,12 @@
    "title": "CONTRACTS: 97. The requirements say what was built, the diagram shows both apps, old setup steps warn (owner request, 2026-12-14)",
    "line": "The owner (14 Dec): \"use all other skills ... fulfill the business requirements ... and then finish the project\".",
    "chars": 2776
+  },
+  {
+   "id": "contracts-98",
+   "title": "CONTRACTS: 98. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)",
+   "line": "Owner request: \"use all other skills ... fulfill the business requirements ... and then finish the project\". This",
+   "chars": 4708
   },
   {
    "id": "adr-01",
@@ -1570,6 +1576,12 @@
    "title": "DECISIONS: ADR-162 Old setup steps warn in CI and never fail",
    "line": "The setup, Get paid and bank guides promise steps \"as of\" a checked date (BR-23). Platforms change",
    "chars": 884
+  },
+  {
+   "id": "adr-163",
+   "title": "DECISIONS: ADR-163 The shortfall is a job field, voices are picked by language, and new sources are yt-dlp hosts",
+   "line": "BR-04 AC2 asks a job that found fewer clips than the minimum to say so plainly. P2-8 asks the take's",
+   "chars": 1590
   },
   {
    "id": "architecture-overview",

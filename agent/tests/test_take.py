@@ -501,9 +501,11 @@ class StubVoice(TakeVoice):
     def __init__(self, tmp: Path, *, works: bool = True, language: str = "en") -> None:
         super().__init__(VoiceConfig("polly", "neural", "Matthew", "eu-west-1", language), client=object())
         self.tmp, self.works, self.said = tmp, works, []
+        self.languages: list[str | None] = []
 
-    async def say(self, text: str, dest: Path) -> Spoken | None:
+    async def say(self, text: str, dest: Path, language: str | None = None) -> Spoken | None:
         self.said.append(text)
+        self.languages.append(language)
         if not self.works:
             return None
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -587,6 +589,7 @@ async def test_every_clip_gets_its_take_on_screen_out_loud_and_on_the_clip_item(
     assert first["take"] == TAKE and first["voice"].duration == 2.5
     assert sorted(set(voice.said)) == sorted({TAKE, "Watch his left hand the whole time."})
     assert len(voice.said) == 2  # once per take, however often a clip is cut
+    assert set(voice.languages) == {"en-US"}  # the clip's language goes along, so it picks the voice
     by_start = {c["sourceStart"]: c for c in w.store.clips}
     assert by_start[100]["take"] == TAKE and by_start[100]["takeSpoken"] is True
     assert by_start[300]["take"] == "Watch his left hand the whole time."

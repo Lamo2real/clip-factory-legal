@@ -8,7 +8,7 @@ test("paste a link, see the platform, start a job", async ({ page }) => {
   await input.fill("https://www.twitch.tv/videos/2245119876");
   await expect(page.getByText("Twitch video found.")).toBeVisible();
   await input.fill("https://example.com/video");
-  await expect(page.getByText("Clip Factory works with YouTube, Twitch and Kick links.")).toBeVisible();
+  await expect(page.getByText("Clip Factory works with YouTube, Twitch, Kick, TikTok, Instagram and X links.")).toBeVisible();
   await input.fill("https://youtu.be/dQw4w9WgXcQ");
   await expect(page.getByText("YouTube video found.")).toBeVisible();
   await page.getByRole("radio", { name: "Exactly" }).check({ force: true });
