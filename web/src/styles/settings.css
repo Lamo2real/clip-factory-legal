@@ -93,19 +93,20 @@
   border-start-start-radius: calc(var(--r1) - var(--b) - var(--s2));
   border-start-end-radius: calc(var(--r1) - var(--b) - var(--s2));
 }
-/* The vermilion dot that marks where you are, as in the main menu. */
+/* Where you are: a 6 px dot, the main menu's mark (§98.3), in bone here (§98.7): the main menu's dot is the shell's
+   one accent mark, so the folder panel's own stays quiet and the screen keeps one accent thing. */
 .folders__home.is-current::after,
 .folders__toggle.is-current::after,
 .folders__branch.is-current::after {
   content: "";
   position: absolute;
-  left: 4px;
+  left: 5px;
   top: 50%;
-  width: 4px;
-  height: 18px;
-  margin-top: -9px;
-  border-radius: 4px;
-  background: var(--vermilion);
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--bone);
   box-shadow: none;
 }
 .folders__trees {
@@ -612,26 +613,12 @@
 .branch-card:focus-visible {
   border-radius: var(--r5);
 }
+/* The icon tiles (§98.7, components/reel/IconTile): the row glass with no edge and no shadow at rest; the tile's own
+   size (56 a group, 44 a section) comes from reel.css. */
 .tree-card__icon,
 .branch-card__icon {
-  display: grid;
-  place-items: center;
   flex: none;
   color: var(--ink);
-  background: var(--selected);
-  box-shadow: var(--light-shade-2), var(--light-shadow-2);
-}
-.tree-card__icon {
-  width: var(--z3);
-  height: var(--z3);
-  border-radius: var(--r3);
-}
-.branch-card__icon {
-  /* Stays 46, not Z2 48: the 2 px would narrow the words on a 390 px phone and rewrap lines (a 24 px jump). */
-  width: 46px;
-  height: 46px;
-  /* Concentric with the card it sits in: R5 - B - its inset (about 19) = R9 (TOKENS-SPEC corner fix 12). */
-  border-radius: var(--r9);
 }
 .tree-card__text,
 .branch-card__text {
@@ -1705,12 +1692,15 @@ ol.md__list {
   color: var(--ink-2);
   font-weight: 600;
 }
+/* Money figures are the mono face (§98.7): 600, tabular lining figures. */
 .money-top__num,
 .money-revenue__num {
   white-space: nowrap;
-  font-family: var(--font-display);
+  font-family: var(--font-num);
+  font-weight: 600;
   font-size: var(--fs-h2);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--num-figures);
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 .money-top__none {
@@ -1803,9 +1793,6 @@ ol.md__list {
 }
 .money-revenue .money-tag {
   background: var(--fill);
-}
-.money-spark .spark__line {
-  stroke: var(--green-ink);
 }
 .money-goals {
   display: grid;
