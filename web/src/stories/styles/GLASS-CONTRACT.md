@@ -380,7 +380,7 @@ exact same places", docs/CONTRACTS.md §59): its `--font-display` is this `--st-
   `font-variation-settings` is set (plain upright letters, no leaning "wonky" ones, for 6-8-year-old readers).
 - `--st-font-caps`: the same family as `--st-font` (Fraunces). The short caps captions keep their `text-transform`
   and their `--st-track-caps` tracking.
-- **Never changed:** `--st-font-mark` (the logo's "C" stays Clip Factory's Times), the "Clips Funded" wordmark (as it
+- **Never changed:** `--st-font-mark` (the wordmarks stay Clip Factory's Times; the mark itself is drawn, §102), the "Clips Funded" wordmark (as it
   is today), the shell's workspace switch, and Clip Factory's toasts and the shell's own (the shell's `--font-ui`).
 - **Toasts:** the shell draws every toast in its one `.toasts` box, outside `.stories-app`. The toasts Clips Funded'
   screens raise (its `ToastScope` in `App.tsx`, undo toasts too) carry the class `st-toast`, and only those are
@@ -431,7 +431,8 @@ motion); `--st-ease-out`, `--st-ease-glide`, `--st-ease-progress` (slow start, f
 ### 13. The logo (the shell draws it; Stories only sets its colours here, on `.stories-app`)
 The mark is a shell element (the rename branch: `web/src/components/WorkspaceMark.tsx` and `web/src/styles/ws-mark.css`,
 in Clip Factory's main bundle, where ci.yml forbids any `--st-` or `.st-`), coloured by the shell's four names:
-`--ws-mark-tile` (cream tile gradient), `--ws-mark-letter` (espresso "C", 14.6:1), `--ws-mark-dot` (#ff8a3d),
+`--ws-mark-tile` (flat cream tile #fff3e4), `--ws-mark-letter` (the espresso frame of the cut frame mark, CONTRACTS
+§102, 14.6:1), `--ws-mark-dot` (the record light, #ff8a3d),
 `--ws-wordmark` (#fff6ea; the rail's and the phone top bar's `.st-brand` words use it too). Their fallbacks in
 ws-mark.css are these very colours written out (test/workspaceMark.test.tsx keeps the two the same), so the mark is
 warm wherever it stands for Stories, also outside `.stories-app`: Clip Factory's round toggle that goes to Stories and

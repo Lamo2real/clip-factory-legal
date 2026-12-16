@@ -1,6 +1,7 @@
 // Clips Funded's logo (the owner, 22 Nov 2026: "the same logo as clip factory but with the colors in clip factory
-// stories"): Clip Factory's own mark, the very same markup (ClipMark.tsx), recoloured by four tokens (--ws-mark-tile,
-// --ws-mark-letter, --ws-mark-dot and --ws-wordmark, styles/ws-mark.css), beside the wordmark "Clips Funded" in Clip
+// stories"): Clip Factory's own mark, the cut frame (ClipMark.tsx, CONTRACTS §102), the very same markup, recoloured by
+// four tokens (--ws-mark-tile, --ws-mark-letter for the frame, --ws-mark-dot for the record light and --ws-wordmark,
+// styles/ws-mark.css), beside the wordmark "Clips Funded" in Clip
 // Factory's wordmark type. It is an element of the shell: Clips Funded's rail and phone top bar, the start-up card
 // while Clips Funded's own code loads (app/App.tsx) and the shell's round toggle that goes to Clips Funded
 // (app/WorkspaceDock.tsx) all show it, in Clips Funded's warm colours everywhere (its own stylesheet sets the four
@@ -9,14 +10,14 @@
 // shows Clip Factory's real mark, the same small mark in Clip Factory's own colours (`workspace="clips"`).
 import "../styles/ws-mark.css";
 import type { CSSProperties } from "react";
-import { ClipMark } from "./ClipMark.tsx";
+import { ClipMark, MarkGlyph } from "./ClipMark.tsx";
 
 /** The second app's name, as a person reads it everywhere. */
 export const STORIES_BRAND = "Clips Funded";
 
 /**
- * The mark: Clip Factory's "C" tile with its dot, in Clips Funded's colours. `boot` is the start-up card's big
- * breathing one. `size` draws it smaller, in proportion, for the shell's round workspace toggle: the same "C" and dot,
+ * The mark: Clip Factory's cut frame on its tile, with its record light, in Clips Funded's colours. `boot` is the start-up card's big
+ * breathing one. `size` draws it smaller, in proportion, for the shell's round workspace toggle: the same frame and light,
  * but without Clip Factory's brand__ classes, so the top bar where that toggle sits still has one brand mark, its own.
  * `workspace="clips"` (with `size`) is Clip Factory's own mark at that size, in Clip Factory's own colours: the round
  * toggle that goes back to Clip Factory.
@@ -29,7 +30,7 @@ export function WorkspaceMark({ boot = false, size, className, workspace = "stor
         style={{ "--ws-mark-size": `${size}px` } as CSSProperties}
         aria-hidden="true"
       >
-        C<span className="ws-mark__dot" />
+        <MarkGlyph />
       </span>
     );
   return <ClipMark className={["ws-mark", boot ? "brand__mark--boot" : "", className ?? ""].filter(Boolean).join(" ")} />;

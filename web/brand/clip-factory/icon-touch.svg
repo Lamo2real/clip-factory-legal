@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Clip Factory iOS icon, full bleed</title>
+  <rect width="1024" height="1024" fill="#0F372B"/>
+  <g transform="translate(512 512) scale(1.2) translate(-512 -512)">
+    <path d="M386 224 L578 224 L578 320 L482 320 L482 704 L710 704 L710 800 L386 800 Z" fill="#EFE7DA"/>
+    <path d="M614 224 L710 224 L710 320 L614 320 Z" fill="#E8392B"/>
+  </g>
+</svg>

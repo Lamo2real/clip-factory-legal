@@ -3,7 +3,7 @@ import { useDrawIn } from "../lib/drawIn.tsx";
 
 /**
  * The Ask Clip Factory mark: a chat bubble with a clip's play button inside and the brand's vermilion dot
- * on its corner (the same dot as the "C" in the logo). The dot breathes twice as the mark appears, then rests; it
+ * on its corner (the same vermilion as the logo's record light). The dot breathes twice as the mark appears, then rests; it
  * keeps breathing only while Ask thinks or writes (`thinking`: nothing loops unless it is live, §79 G7).
  * Line weight and size match <Icon>, so it drops in where an icon goes.
  *
