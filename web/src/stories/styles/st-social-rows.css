@@ -1,12 +1,12 @@
 /* ---------- Social accounts, organized (SocialRows.tsx, SocialPlatform.tsx) on the liquid glass (GLASS-CONTRACT.md) ----------
    Laid out like Clip Factory's Set up posting (the owner, 24 Nov): a header card (hero glass, its rim may bend), the
-   progress card ("4 of 4 ready" with the dial), then one glass row per platform in a grid (two columns from about
-   700 px, one on phones): the platform's logo on a tile, its name in Fugaz One, one status chip, one Fraunces line, a
-   check disc (the orange accent, a shape) or an empty ring (light, an inset glow), and the round way in. Under a
+   progress card ("4 of 4 ready" with the reel's step dots under it, §R.12), then one glass row per platform in a grid (two columns from about
+   700 px, one on phones): the platform's logo on a tile, its name in Fugaz One, one status chip, one Fraunces line, the
+   account in a mono caption, a small tile with the mint check or an empty one, and the round way in. Under a
    hairline of light, its Skip or Un-skip line. The platform's own page: a breadcrumb on a backing plate, then its one
    card. Lengths from the dimension codes only (styles/dimensions.css, Clips Funded's own values on .stories-app): the
    row's wrap a surface (R5, glass.css) padded S6, so its link nests in it at R6 (R5 − B − S6); the logo tile hugs the
-   link's left corners, so its corner is R3 less the link's padding (concentric); Z7 / Z6 the discs; S2 / S4 / S9 the
+   link's left corners, so its corner is R3 less the link's padding (concentric); Z7 the done and to-do tiles; S2 / S4 / S9 the
    gaps. Light, never a border; no cursor; hover on every control; the glass never moves on hover (the link's fill may).
 
    Motion (MOTION-SPEC §2, §7; styles/draw.css): one thing leads at a time. The header card lifts first, then the way
@@ -25,8 +25,9 @@
   min-width: 0;
   padding: max(var(--s1), var(--st-lens-band));
 }
-.st-social-head__puck {
-  color: var(--st-text-amber);
+/* The plug on the reel's icon tile (56, st-reel.css), the light ink: the accent waits for the progress card's dot. */
+.st-social-head__tile {
+  color: var(--st-text-strong);
 }
 .st-social-head__text {
   display: grid;
@@ -56,23 +57,10 @@
   min-width: 0;
   padding: var(--s1);
 }
-.st-social-progress__dial.st-dial {
-  width: 96px;
-}
-.st-social-progress__num {
-  color: var(--st-text-strong);
-  font-family: var(--st-font-display);
-  font-size: 1.75rem;
-  font-weight: 400;
-  font-variation-settings: normal;
-  line-height: 1;
-}
-.st-social-progress__of {
-  color: var(--st-text-soft);
-  font-size: var(--st-fs-min);
-  font-weight: var(--st-weight-ui);
-  line-height: 1.2;
-  white-space: nowrap;
+/* The count (§R.12): the reel's step dots under the title and its line, in place of the ring. */
+.st-social-progress__count {
+  display: flex;
+  padding-top: var(--st-g1);
 }
 .st-social-progress__text {
   display: grid;
@@ -171,8 +159,9 @@
   font-size: var(--st-fs-small);
   overflow-wrap: anywhere;
 }
-/* Done: an orange disc (a shape) with an espresso check. To do: an empty ring of soft light, carved in (a glow, never a
-   hard line). */
+/* Done and to do as small tiles (§R.12, never discs): done is the mint check on the glass row step, no fill of the
+   accent and no glow (one accent thing a screen at rest); to do is the same tile, empty and quieter. The status word
+   beside the name says it in words, so neither is the only carrier. */
 .st-social-row__done,
 .st-social-row__todo {
   display: grid;
@@ -180,19 +169,21 @@
   flex: none;
   width: var(--z7);
   height: var(--z7);
-  border-radius: var(--r4);
+  border-radius: var(--r8);
 }
 .st-social-row__done {
-  color: var(--st-on-accent);
-  text-shadow: none;
-  background: var(--st-accent);
-  box-shadow: var(--st-glow-accent);
+  color: var(--st-mint-ink);
+  background: var(--st-fill-control);
 }
 .st-social-row__todo {
-  background: var(--st-fill-well);
-  box-shadow:
-    inset 0 0 4px 2px var(--st-track),
-    inset 0 2px 6px rgb(var(--st-shadow-rgb) / 0.28);
+  background: var(--st-fill-control);
+  opacity: 0.5;
+}
+/* The account the row is about, in the mono caption (§R.12): on every row, said once. */
+.st-social-row__acct {
+  min-width: 0;
+  color: var(--st-text-soft);
+  overflow-wrap: anywhere;
 }
 /* The round way in (decoration: the whole row is the link), cream while the row is hovered. */
 .st-social-row__go.st-round-btn {

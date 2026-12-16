@@ -1,5 +1,5 @@
 /* Clip Factory Stories › Social accounts and the setup's own parts added in round 3 (docs/CONTRACTS.md §45.34): both
-   Meta redirect URIs, "Is this your Lamo Stories {place}?" after a connect, and the setup's first step listing the
+   Meta redirect URIs, "Is this your Clips Funded {place}?" after a connect, and the setup's first step listing the
    models and their state. On the liquid glass (styles/GLASS-CONTRACT.md): lengths from the dimension codes only
    (styles/dimensions.css, Clips Funded's own values on .stories-app: R3 the boxes, S2 / S4 / S6 / S8 / S9 the gaps),
    light never a border, no cursor, nothing under the 13 px floor, every word at 4.5:1 over all three backgrounds.
@@ -20,7 +20,7 @@
   overflow-wrap: anywhere;
 }
 
-/* "Is this your Lamo Stories {place}?": a box of the tinted veil, one even neutral smoke (no colour on glass,
+/* "Is this your Clips Funded {place}?": a box of the tinted veil, one even neutral smoke (no colour on glass,
    2026-11-30), over what its own filter dims, as every glass's: glass-tokens.css 5. */
 .st-intended {
   display: grid;

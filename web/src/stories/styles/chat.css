@@ -1440,16 +1440,16 @@
   box-shadow: var(--st-sheen-hero), var(--st-rim-5), var(--st-depth-2);
 }
 
+/* The drop's icon on the reel's icon tile (§R.12): a rounded square of the glass row step, never a cream disc. */
 .st-ref-drop__icon {
   flex: none;
   display: grid;
   place-items: center;
   width: var(--z4);
   height: var(--z4);
-  border-radius: var(--r4);
-  background: var(--st-tint-cream);
-  color: var(--st-on-cream);
-  box-shadow: var(--st-sheen-cream), var(--st-depth-1);
+  border-radius: var(--r8);
+  background: var(--st-fill-control);
+  color: var(--st-text-strong);
 }
 
 .st-ref-drop__text {
@@ -2011,12 +2011,14 @@
   gap: var(--s6) var(--s3);
 }
 
+/* The shot's number: a mono figure on a small tile (§R.12), never a disc. */
 .st-ref-shot__num {
   display: grid;
   place-items: center;
   width: var(--z6);
   height: var(--z6);
-  border-radius: var(--r4);
+  border-radius: var(--r8);
+  font-family: var(--st-font-num);
   color: var(--st-on-accent);
   text-shadow: none;
   font-size: var(--st-fs-chip);
