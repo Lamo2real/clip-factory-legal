@@ -152,7 +152,7 @@ def _read_file(app: App, item: dict[str, Any]) -> tuple[bytes, str]:
     except (skills.SkillError, ValueError, zipfile.BadZipFile, KeyError) as e:
         raise not_found("We could not read that skill's file.") from e
     except Exception as e:
-        if s3._code(e) in {"NoSuchKey", "NotFound", "404", "AccessDenied"}:
+        if s3.aws_error_code(e) in {"NoSuchKey", "NotFound", "404", "AccessDenied"}:
             raise not_found("We could not read that skill's file.") from e
         raise
     return data, text

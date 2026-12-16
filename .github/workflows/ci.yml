@@ -10,7 +10,7 @@
 # requests can still clash on main, which the nightly run finds). It still runs the cheap jobs, which also keep the
 # caches warm. The nightly run (and a run by hand) checks everything; when a job of the nightly run fails, is cancelled
 # or times out, its last job opens (or updates) the one "Nightly CI failed" issue, assigned to the owner, who is
-# mentioned in each new comment. A pull request runs fewer browser tests (B3, e2e_mode in changes): no
+# mentioned in each new comment. A pull request runs fewer browser tests (e2e_mode in changes): no
 # screenshots, and only part of the contrast matrix unless it changes a style file. The jobs run in parallel (the
 # browser tests as 7 Chromium and 5 WebKit shards); a newer push to the same branch cancels the older run. The desktop
 # job (Tauri, desktop/) runs only when desktop/ changed, since it needs the Linux web view libraries and a Rust build.
@@ -40,7 +40,7 @@ jobs:
   # deploy.yml's image tags, plus the files their tests read from elsewhere); desktop: desktop/. A pull request is
   # compared with its merge base, a push with the commit before it. With no usable base, on the nightly run, by hand, or
   # when this file changed, everything runs.
-  # e2e_mode (B3, the owner on 23 Nov: "Yes, trim them"; scripts/e2e-shards.mjs MODES) is how much of the browser tests
+  # e2e_mode (the owner on 23 Nov: "Yes, trim them"; scripts/e2e-shards.mjs MODES) is how much of the browser tests
   # run: full (every test, with the screenshots project) only on the nightly run and a run by hand; style (the whole
   # contrast matrix, no screenshots) on a pull request that changes a style, token, glass or theme file, or that runs
   # everything; core (only contrast.spec.ts's @contrast-core part, no screenshots) on every other pull request.
@@ -103,7 +103,7 @@ jobs:
           head -n 200 <<<"$changed"
           ci_changed="$(grep -x '.github/workflows/ci.yml' <<<"$changed" || [ $? -eq 1 ])"
           desktop="$(grep -E '^desktop/' <<<"$changed" || [ $? -eq 1 ])"
-          # B1: a push to main never runs the web checks or browser tests again; agent and stories-agent always run, so
+          # A push to main never runs the web checks or browser tests again; agent and stories-agent always run, so
           # their image caches stay fresh (pull requests only read them).
           if [ "$EVENT" = "push" ]; then
             echo "Push to main: the pull request ran the web checks and browser tests; the nightly run checks main."
@@ -126,7 +126,7 @@ jobs:
           # Clips Funded's image (deploy.yml: stories, the engine) and the stream rules its isolation test reads, and the
           # sound samples its freshness test checks (test_sound_samples.py).
           STORIES='^stories/|^web/src/stories/engine/|^infra/modules/(realtime|notify)/main\.tf$|^web/public/sounds/stories/|^web/src/stories/studio/samplesRoot\.ts$'
-          # B3: what the whole contrast matrix guards. The styles (tokens.css and glass.css among them, and any other
+          # What the whole contrast matrix guards. The styles (tokens.css and glass.css among them, and any other
           # stylesheet, the legal and about pages' public/legal/site.css too), the shared controls (ui.tsx), the
           # background, veil and look code (background.ts, look.ts), the glass stand-ins (e2e/glass.ts), the helpers
           # contrast.spec.ts uses (e2e/helpers.ts), contrast.spec.ts itself, and the script that picks each mode's tests
@@ -170,7 +170,7 @@ jobs:
       # Always a real npm ci (only npm's download folder, ~/.npm, is cached, not node_modules): npm ci fails when
       # package.json and package-lock.json disagree, so a change to one without the other fails here, on every web pull
       # request. The browser test jobs may take node_modules from web-cache's cache; this job is the one that checks the
-      # lockfile. A5: only main (the nightly run, a run by hand) saves the download folder; pull requests only read it.
+      # lockfile. Only main (the nightly run, a run by hand) saves the download folder; pull requests only read it.
       - name: npm's download folder from the cache
         id: npm-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -229,7 +229,7 @@ jobs:
   # workers each, one per 4-CPU runner; each shard builds the mock app once. Playwright's own --shard splits by count in
   # file order, which put all 206 contrast tests in one shard (14-23 minutes while the others took 8-12), so each shard
   # runs a list made from the tests' saved times instead (web/e2e/shards, scripts/e2e-shards.mjs): about 44
-  # worker-minutes each at night, 41 on a pull request that changes a style file and 32 on any other (B3: the
+  # worker-minutes each at night, 41 on a pull request that changes a style file and 32 on any other (the
   # screenshots project runs only at night and by hand; contrast.spec.ts's @contrast-full part only then and on a
   # style change). The last shard runs every test in no list, so a new test always runs; web-checks fails when a test
   # would run in no shard or in two, in any of the three modes. To change the number of shards, change the matrix and
@@ -390,7 +390,7 @@ jobs:
   # have been skipped; every other must have passed. It also gates stories-agent and desktop, which are not required
   # checks of their own (branch protection requires only web, api, agent, infra and scripts), so a pull request whose
   # Clips Funded agent tests or desktop tests fail is held back too: its merge and auto-merge wait for this check (an
-  # admin can still merge past it, enforce_admins is off). Not on a push to main (B1): nothing it gates
+  # admin can still merge past it, enforce_admins is off). Not on a push to main: nothing it gates
   # runs there, and branch protection reads the pull request's run.
   web:
     needs: [changes, web-checks, web-e2e, web-e2e-webkit, stories-agent, desktop]
@@ -434,7 +434,7 @@ jobs:
           need desktop "$NEED_DESKTOP" "$DESKTOP"
           [ "$ok" = 1 ]
 
-  # A5: node_modules and the two browsers for the web-e2e jobs, which only read them (web-checks always runs a real
+  # node_modules and the two browsers for the web-e2e jobs, which only read them (web-checks always runs a real
   # npm ci, so it is the job that checks the lockfile). Only main (a push, the nightly run) writes these caches, so pull
   # requests never fill the 10 GB cache store with their own copies. A cache that is there already is only looked up,
   # not downloaded, so this takes seconds on most pushes.
@@ -516,7 +516,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
           cache-dependency-glob: api/uv.lock
-          # A5: only main (a push, the nightly run, a run by hand) saves uv's cache; a pull request only reads it.
+          # Only main (a push, the nightly run, a run by hand) saves uv's cache; a pull request only reads it.
           save-cache: ${{ github.event_name != 'pull_request' }}
       - run: uv sync --frozen
       - run: uv run ruff check
@@ -554,7 +554,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
           cache-dependency-glob: agent/uv.lock
-          # A5: only main (a push, the nightly run, a run by hand) saves uv's cache; a pull request only reads it.
+          # Only main (a push, the nightly run, a run by hand) saves uv's cache; a pull request only reads it.
           save-cache: ${{ github.event_name != 'pull_request' }}
       - name: lint, types and tests
         working-directory: agent
@@ -610,7 +610,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
           cache-dependency-glob: stories/agent/uv.lock
-          # A5: only main (a push, the nightly run, a run by hand) saves uv's cache; a pull request only reads it.
+          # Only main (a push, the nightly run, a run by hand) saves uv's cache; a pull request only reads it.
           save-cache: ${{ github.event_name != 'pull_request' }}
       - name: ffmpeg with libass (the render, captions and assembly tests)
         run: |
@@ -649,7 +649,7 @@ jobs:
         with:
           terraform_version: ${{ env.TERRAFORM_VERSION }}
           terraform_wrapper: false
-      # A7: every init below links the providers from one cache folder instead of downloading the AWS provider about 20
+      # Every init below links the providers from one cache folder instead of downloading the AWS provider about 20
       # times. init still checks each cached provider against the checksums in that root's lock file, so a copy that
       # does not match is downloaded again, never run. Main writes the cache (after the tests pass); pull requests read
       # it. No restore-keys: a provider bump starts a fresh cache instead of growing the old one.
@@ -704,7 +704,7 @@ jobs:
           tflint --init "${config[@]}"
           tflint --recursive "${config[@]}"
 
-  # The repository's scripts, and (A4: folded in here, so a run takes one runner fewer) the Mac's TikTok helper.
+  # The repository's scripts, and (folded in here, so a run takes one runner fewer) the Mac's TikTok helper.
   scripts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -730,25 +730,23 @@ jobs:
           tar -xzf "$tarball" -C "$RUNNER_TEMP" actionlint
           "${RUNNER_TEMP}/actionlint" -version
           "${RUNNER_TEMP}/actionlint" -color
-      - name: release-areas.sh against a throwaway git repository
-        run: bash scripts/test-release-areas.sh
-      - name: write-web-config.sh against saved Terraform output fixtures (wsUrl required)
-        run: bash scripts/test-write-web-config.sh
-      - name: ensure-state-bucket.sh against a fake aws (only this account's bucket is used)
-        run: bash scripts/test-ensure-state-bucket.sh
-      - name: deploy.yml checks (alarm email, no OIDC token in the desktop build, actions pinned to SHAs, delete gate)
-        run: bash scripts/test-deploy-workflow.sh
-      - name: desktop.yml's Mac, Windows and Linux downloads and the manifest they are listed in (fake bucket)
-        run: bash scripts/test-desktop-manifest.sh
-      - name: the delete gate refuses plans that delete or replace the owner's data
-        run: bash scripts/test-check-plan-deletes.sh
-      - name: the deploy drain waits for running jobs only when the agent changes (fake aws)
-        run: bash scripts/test-wait-for-jobs.sh
-      - name: read-logs.yml prints the Content Rewards lines and connection, with nothing secret (fake aws)
-        run: bash scripts/test-read-logs.sh
+      # Every scripts/test-*.sh (the deploy guards, the drain, read-logs, the desktop manifest, release areas...), so a
+      # new test file is never left out. Each one runs to the end; the step fails afterwards if any of them failed.
+      - name: the deploy scripts' tests (every scripts/test-*.sh)
+        run: |
+          failed=()
+          for test in scripts/test-*.sh; do
+            echo "::group::${test}"
+            bash "$test" || failed+=("$test")
+            echo "::endgroup::"
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::These script tests failed: ${failed[*]}"
+            exit 1
+          fi
       # The Mac's TikTok helper (mac/tiktok-helper, CONTRACTS §47): its rules (never twice, pacing, the trial pause, the
       # caption match) and its install scripts. It runs on the owner's Mac, so no browser is started here. No npm cache:
-      # its lockfile has one package, and a cache here would be saved by every pull request too (A5: only main writes).
+      # its lockfile has one package, and a cache here would be saved by every pull request too (only main writes caches).
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "24"
@@ -785,7 +783,7 @@ jobs:
         with:
           workspaces: desktop/src-tauri -> target
           key: ci-linux
-          # A5: only main (a push, the nightly run, a run by hand) saves the Rust cache; a pull request only reads it.
+          # Only main (a push, the nightly run, a run by hand) saves the Rust cache; a pull request only reads it.
           save-if: ${{ github.event_name != 'pull_request' }}
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -800,8 +798,8 @@ jobs:
           python3 desktop/tools/test_build_tools.py
           jq -e . desktop/tools/tools.lock.json >/dev/null
 
-  # B1's nightly run checks all of main, so a failure there must reach someone: when a job failed, was cancelled or timed
-  # out, this opens one issue, "Nightly CI failed", assigned to the owner (Lamo2real, so GitHub notifies them: they do
+  # The nightly run checks all of main, so a failure there must reach someone: when a job failed, was cancelled or timed
+  # out, this opens one issue, "Nightly CI failed", assigned to the repository owner (so GitHub notifies them: they do
   # not watch the repository), with the run's link and which jobs did not pass, or adds the new run to the one that is
   # still open in a comment that mentions them (close it once main is green again). Only for the nightly run: a pull
   # request shows its own checks, and a run by hand is watched by whoever started it, so elsewhere it shows as skipped.
@@ -821,7 +819,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           # The owner's GitHub login: the issue is assigned to them and each new comment mentions them.
-          OWNER: Lamo2real
+          OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ATTEMPT: ${{ github.run_attempt }}
           SHA: ${{ github.sha }}

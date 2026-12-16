@@ -165,8 +165,10 @@ fi
 
 # 4c. A scan that keeps failing never stops the deploy: three tries, then it goes on (exit 0).
 if FAIL_CALLS=99 run broken "1" && [ "$(grep -c '^dynamodb scan' "$calls")" -eq 3 ] \
-  && grep -q "could not be counted; going on" "$log" && ! grep -qi "throttl" "$log"; then
-  ok "a scan that keeps failing: the deploy goes on after three tries"
+  && grep -q "could not be counted; going on" "$log" \
+  && grep -Fq "::warning title=Drain::The running jobs could not be counted (AWS error ThrottlingException)" "$log" \
+  && ! grep -q "An error occurred" "$log"; then
+  ok "a scan that keeps failing: the deploy goes on after three tries and names only the AWS error code"
 else
   not_ok "broken scan: $(cat "$log")"
 fi

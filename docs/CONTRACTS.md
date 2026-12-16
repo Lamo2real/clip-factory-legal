@@ -11243,8 +11243,8 @@ much reached my bank?" with its page action, 2.
 * **Check now** (`POST /v1/getpaid/bank/check`):
   * with no `BANKLINK#` in `status "connected"`: 409 "Connect your bank first.";
   * at most once every 15 minutes and 12 times a UTC day per owner (conditional on `BANKCONN.lastManualAt` and
-    `manual {day, n}`). Over that: 429 `rate_limited` "Clip Factory checked a moment ago." with `retryAt`, which the
-    web shows as "Try again at 14:15.". `{"first": true}` for a link whose first read hasn't started passes anyway;
+    `manual {day, n}`). Over that: 429 `rate_limited` "Clip Factory checked a moment ago." with `retryAt` (and
+    `retryAfter` seconds plus a `Retry-After` header, as §19.6), which the web shows as "Try again at 14:15.". `{"first": true}` for a link whose first read hasn't started passes anyway;
   * the API calls `AsyncInvoker.bank_check(user_id, first, psu, at)` (new in `async_invoke.py`), which invokes
     `cf-prod-money` asynchronously (a permission it already has) with `{"action": "bank", "userId", "first": bool,
     "psu": {"ip": requestContext.http.sourceIp, "ua": the User-Agent header (at most 512 characters), "lang": the
@@ -11571,7 +11571,7 @@ OAuth env they answer 503 "Posting setup is not switched on for this app yet.". 
 | PATCH `/v1/getpaid/bank/steps` | `{"step", "done"}` (`bank-ask`, `bank-account`, `bank-app`, `bank-details`, and `pem-deleted` for "I deleted it"; others 400 "Clip Factory ticks that one itself.") | `BankView` |
 | GET `/v1/getpaid/bank/banks` | – | `{ "country", "banks": BankChoice[] }`; 409 `no_country` or `country_not_linked` (§40.5.5) |
 | POST `/v1/getpaid/bank/connect` | `{"bank"}` or `{"linkId"}` | `{ "authorizeUrl", "expiresAt" }` |
-| POST `/v1/getpaid/bank/check` | `{}` or `{"first": true}` | `202 BankView`; 409 "Connect your bank first." with no connected link; 429 `rate_limited` with `retryAt` |
+| POST `/v1/getpaid/bank/check` | `{}` or `{"first": true}` | `202 BankView`; 409 "Connect your bank first." with no connected link; 429 `rate_limited` with `retryAt` and `retryAfter` |
 | PATCH `/v1/getpaid/bank/deposits/{depositId}` | `{"answer", "place"?}` (§40.5.8) | `BankView` |
 | DELETE `/v1/getpaid/bank/links/{linkId}` | – | `204` |
 | DELETE `/v1/getpaid/bank` | – | `204` (Forget my bank); 409 "Clip Factory is reading your bank. Try again in a minute." while a read holds the lease |

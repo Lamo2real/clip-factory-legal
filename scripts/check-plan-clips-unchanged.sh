@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Clip Factory unchanged (docs/CONTRACTS.md §45.1, §45.15, §45.18; the owner's rule for Lamo Stories: "Clip Factory must
+# Clip Factory unchanged (docs/CONTRACTS.md §45.1, §45.15, §45.18; the owner's rule for Clips Funded: "Clip Factory must
 # stay exactly as it is"). Runs in deploy.yml after the delete gate, on the same saved plan, before anything is
 # applied. Reads a Terraform plan as JSON (terraform show -json prod.tfplan) and names every change it would make to
-# the pieces of Clip Factory that Lamo Stories sits next to:
+# the pieces of Clip Factory that Clips Funded sits next to:
 #   - anything under module.agent. (Clip Factory's agent: its image, runtime, role, repository), created, changed or
 #     deleted, unless Clip Factory's own agent image tag changed in this deploy (module.agent.terraform_data.image is
 #     replaced, or created on a deploy from nothing);
@@ -10,31 +10,31 @@
 #     qualified_arn, qualified_invoke_arn and environment.variables.VERSION (this release's shared zip and git sha, as
 #     on every deploy): never its handler, runtime, memory, timeout, role or any other environment key;
 #   - the HTTP API itself, its JWT authorizer, cf-prod-api's invoke permission, and every existing route and
-#     integration (new ones may be added; Lamo Stories' own may change); its stage only in the route settings of
-#     Lamo Stories' own routes (the callback's throttle);
+#     integration (new ones may be added; Clips Funded's own may change); its stage only in the route settings of
+#     Clips Funded's own routes (the callback's throttle);
 #   - cf-prod-hooks' role or policy, and its function in anything but the release attributes above and the one
-#     environment key STORIES_OAUTH_CALLBACK (§45.15: the only Lamo Stories change there).
-# And always, whatever else is decided below: a Lamo Stories route (module.api.aws_apigatewayv2_route.stories[...]) may
+#     environment key STORIES_OAUTH_CALLBACK (§45.15: the only Clips Funded change there).
+# And always, whatever else is decided below: a Clips Funded route (module.api.aws_apigatewayv2_route.stories[...]) may
 # only be one of its own paths, so it can never take over a Clip Factory path.
 #
 # Whose change is it? Clip Factory's own pull requests change these pieces all the time (an "off until its switch"
 # env flag on cf-prod-api, a grant or a switch on its agent), and their push deploys must keep reaching production. So
-# the findings stop the deploy only when Lamo Stories' work is in it. The commits on the first-parent line from the
+# the findings stop the deploy only when Clips Funded's work is in it. The commits on the first-parent line from the
 # live release (cf-prod-api's VERSION before this plan, the git sha of the last applied deploy) to this one are read,
-# one pull request (or pushed commit) each. A commit is Lamo Stories' when it touches its folders (stories/,
+# one pull request (or pushed commit) each. A commit is Clips Funded's when it touches its folders (stories/,
 # web/src/stories/, infra/modules/stories_*, api/.../workspaces/, the story flow, its tests) or names it in its message
 # ("Clips Funded", or an old name "Funded Clips", "Clip Stories", "Clip Factory Stories" or "Lamo Stories", any case,
 # whole words); it matters here when it also touches what feeds this plan (infra/, deploy.yml, or Clip Factory's agent
 # sources agent/, skills/, config/). With none, the findings are Clip Factory's own and are printed as notices.
 # When the history cannot be read (no live release in the plan, a commit that is not here), they stop the deploy. A
-# Lamo Stories commit that touches Clip Factory's agent sources is a finding of its own (§45.17: not touched at all),
+# Clips Funded commit that touches Clip Factory's agent sources is a finding of its own (§45.17: not touched at all),
 # because it would also change Clip Factory's agent tag and so pass the module.agent rule.
 #
 # It prints addresses, attribute names, environment key names and commit subjects only, never a value.
 #
 # Usage: bash scripts/check-plan-clips-unchanged.sh plan.json
 #   ALLOW_CLIPS_CHANGE=true  a run by hand with "Clip Factory changes on purpose" ticked (one deploy that carries both
-#                            Lamo Stories' and a Clip Factory pull request's changes): the findings only warn. Never
+#                            Clips Funded's and a Clip Factory pull request's changes): the findings only warn. Never
 #                            the route rule.
 #   CLIPS_CHECK_GIT_DIR      the repository to read (default: the current folder; deploy.yml fetches its history first).
 # Exit 0: nothing to stop. Exit 1: stopped (each finding is named, in plain words). Exit 2: the plan file is missing or
@@ -63,7 +63,7 @@ out="$(jq -r '
     elif (index("delete") != null and index("create") != null) then "replace"
     else join("+") end;
 
-  # The only paths a Lamo Stories route may take (docs/CONTRACTS.md §45.15).
+  # The only paths a Clips Funded route may take (docs/CONTRACTS.md §45.15).
   def stories_route_ok: test("^(ANY|OPTIONS) /v1/workspaces(/\\{proxy\\+\\})?$") or . == "GET /v1/stories-oauth/{platform}/callback";
 
   # A function: what may differ on every deploy (the shared zip, the release sha) plus the given environment keys.
@@ -91,12 +91,12 @@ out="$(jq -r '
       + (if ($envkeys_changed | length) > 0 then ["its environment key(s) " + ($envkeys_changed | join(", "))]
          elif ($b.environment != $a.environment) then ["its environment block"] else [] end);
 
-  # The stage: only the route settings of Lamo Stories routes may change (deployment_id follows auto_deploy).
+  # The stage: only the route settings of Clips Funded routes may change (deployment_id follows auto_deploy).
   def strip_stage:
     (. // {}) | del(.deployment_id)
     | if (.route_settings | type) == "array"
       then .route_settings |= map(select(((.route_key // "") | stories_route_ok) | not)) else . end;
-  # A new route_settings entry has logging_level unknown until applied (Optional and Computed): fine on a Lamo Stories route.
+  # A new route_settings entry has logging_level unknown until applied (Optional and Computed): fine on a Clips Funded route.
   def stage_findings:
     (.change.after // {}) as $raw
     | (.change.before | strip_stage) as $b | (.change.after | strip_stage) as $a
@@ -109,7 +109,7 @@ out="$(jq -r '
        | map(.[0] | tostring) | unique) as $unknown
     | (($attrs + $unknown) | unique);
 
-  # Shared pieces that a Lamo Stories deploy leaves exactly as they are.
+  # Shared pieces that a Clips Funded deploy leaves exactly as they are.
   def shared_fixed: [
     "module.api.aws_iam_role.fn[\"api\"]", "module.api.aws_iam_role_policy.fn[\"api\"]",
     "module.api.aws_apigatewayv2_api.http", "module.api.aws_apigatewayv2_authorizer.jwt",

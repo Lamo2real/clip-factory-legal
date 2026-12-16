@@ -13,6 +13,7 @@ the shared budget (``stats.budget.record``) can stop before a platform blocks th
 
 from __future__ import annotations
 
+import http.client
 import json
 import math
 import urllib.error
@@ -20,7 +21,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from typing import Any, Protocol, override
 
 from ..clock import iso
 
@@ -99,17 +100,38 @@ class NetworkError(Exception):
     """The request never got an HTTP answer (DNS, connection, timeout)."""
 
 
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """A request carrying a bearer token never follows a redirect (urllib would copy ``Authorization`` to the new
+    host), and nothing follows one off https: the 3xx comes back as the answer. Unauthenticated https redirects (the
+    YouTube @handle page) are still followed."""
+
+    @override
+    def redirect_request(
+        self, req: urllib.request.Request, fp: Any, code: int, msg: str, headers: Any, newurl: str
+    ) -> urllib.request.Request | None:
+        if req.has_header("Authorization") or not newurl.startswith("https://"):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_SafeRedirect)
+
+
 def urllib_client(request: HttpRequest) -> HttpResponse:
     """The production ``HttpClient``. Only fixed platform API hosts are called (https, built by the adapters)."""
     if not request.url.startswith("https://"):
         raise NetworkError("only https requests are allowed")
     req = urllib.request.Request(request.url, data=request.body, method=request.method, headers=request.headers)  # noqa: S310
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SECONDS) as resp:  # noqa: S310
+        with _OPENER.open(req, timeout=HTTP_TIMEOUT_SECONDS) as resp:
             return HttpResponse(resp.status, _lower(resp.headers.items()), resp.read(MAX_RESPONSE_BYTES))
     except urllib.error.HTTPError as e:
-        return HttpResponse(e.code, _lower(e.headers.items() if e.headers else []), e.read(MAX_RESPONSE_BYTES))
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        try:
+            body = e.read(MAX_RESPONSE_BYTES)
+        except (http.client.HTTPException, OSError):
+            body = b""
+        return HttpResponse(e.code, _lower(e.headers.items() if e.headers else []), body)
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError) as e:
         raise NetworkError(type(e).__name__) from e
 
 

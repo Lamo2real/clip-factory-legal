@@ -16,9 +16,11 @@ from typing import Any
 
 from .. import db
 from ..app import App
+from ..ask.files import FILES_PER_QUESTION
 from ..errors import ApiError
 from ..http import Request, Response, no_content, ok
 from ..log import LogValue, log
+from ..s3 import aws_error_code
 
 ASK_MAX_BODY = 200_000
 QUESTION_CHARS = 4000
@@ -35,8 +37,8 @@ STOP_TTL_S = 600
 PRESIGN_S = 300
 KEY_CHARS = 200
 
-BAD_QUESTION = "Ask a question with up to 4,000 letters."
-TOO_MANY_FILES = "You can send 10 files at a time."
+BAD_QUESTION = f"Ask a question with up to {QUESTION_CHARS:,} letters."
+TOO_MANY_FILES = f"You can send {FILES_PER_QUESTION} files at a time."
 FILE_TOO_BIG = "That file is too big. The most is 25 MB."
 FILES_TOO_BIG = "Those files are too big together. The most is 50 MB."
 OFF = "Ask is turned off right now."
@@ -74,7 +76,9 @@ def web_state(app: App, switch: Any) -> str:
         return "no_key"
     try:
         app.ask.secrets.describe_secret(SecretId=app.ask.search_secret)
-    except Exception:
+    except Exception as e:  # the panel says "no key" either way; only a real failure is worth a log line
+        if aws_error_code(e) != "ResourceNotFoundException":
+            log("warning", "help.search_key_state_failed", error=type(e).__name__)
         return "no_key"
     return "on"
 
@@ -200,7 +204,7 @@ def _history(raw: Any) -> list[dict[str, Any]]:
         kept: dict[str, Any] = {"role": role, "text": text}
         files = turn.get("files")
         if files is not None:
-            if role != "user" or not isinstance(files, list) or len(files) > 10:
+            if role != "user" or not isinstance(files, list) or len(files) > FILES_PER_QUESTION:
                 raise _bad()
             names = []
             for f in files:
@@ -358,7 +362,8 @@ def _start_parsed(app: App, req: Request, record: dict[str, LogValue], switch: A
 
     try:
         conn = app.store.get(db.user_pk(req.user_id), db.conn_sk(body["connectionId"]))
-    except Exception:
+    except Exception as e:
+        log("warning", "help.ask_store_failed", error=type(e).__name__)
         raise _unavailable() from None
     if not conn:
         record["outcome"] = "ask_not_live"
@@ -421,7 +426,8 @@ def stop(app: App, req: Request) -> Response:
                 "ttl": int(now.timestamp()) + STOP_TTL_S,
             }
         )
-    except Exception:
+    except Exception as e:
+        log("warning", "help.ask_store_failed", error=type(e).__name__)
         raise _unavailable() from None
     return no_content()
 
@@ -447,7 +453,7 @@ def put_search_key(app: App, req: Request) -> Response:
         try:
             secrets.put_secret_value(SecretId=name, SecretString=key)
         except Exception as e:
-            if (getattr(e, "response", None) or {}).get("Error", {}).get("Code") != "ResourceNotFoundException":
+            if aws_error_code(e) != "ResourceNotFoundException":
                 raise
             secrets.create_secret(
                 Name=name,
@@ -469,7 +475,7 @@ def delete_search_key(app: App, req: Request) -> Response:
     try:
         secrets.delete_secret(SecretId=app.ask.search_secret, ForceDeleteWithoutRecovery=True)
     except Exception as e:
-        if (getattr(e, "response", None) or {}).get("Error", {}).get("Code") != "ResourceNotFoundException":
+        if aws_error_code(e) != "ResourceNotFoundException":
             log("warning", "help.search_key_failed", error=type(e).__name__)
             raise _unavailable() from None
     log("info", "help.search_key", outcome="removed")

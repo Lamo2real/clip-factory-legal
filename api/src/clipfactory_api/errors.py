@@ -41,5 +41,13 @@ def conflict(message: str, field: str | None = None) -> ApiError:
     return ApiError(409, "conflict", message, field)
 
 
+def rate_limited(message: str, retry_after_s: int, extra: Mapping[str, Any] | None = None) -> ApiError:
+    """429 with ``retryAfter`` (seconds) in the body and the same as a ``Retry-After`` header (§19.6)."""
+    wait = max(1, int(retry_after_s))
+    return ApiError(
+        429, "rate_limited", message, extra={**(extra or {}), "retryAfter": wait}, headers={"Retry-After": str(wait)}
+    )
+
+
 def too_large(message: str) -> ApiError:
     return ApiError(413, "too_large", message)

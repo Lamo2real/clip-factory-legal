@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
@@ -26,7 +27,6 @@ RESULT_COUNT = 8
 SNIPPET_CHARS = 600
 QUERY_CHARS = 200
 KEY_CACHE_S = 60.0  # "Take key away" reaches a warm worker within a minute
-MAX_KEY_CHARS = 200
 FRESHNESS = {"day": "pd", "week": "pw", "month": "pm", "year": "py"}
 USER_AGENT = "ClipFactoryAsk/1.0"
 
@@ -50,12 +50,24 @@ class SearchProvider(Protocol):
 HttpGet = Callable[[str, dict[str, str], float], bytes]
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib would forward ``X-Subscription-Token`` to wherever a redirect points: never follow one."""
+
+    def redirect_request(self, *_args: Any, **_kwargs: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def urllib_get(url: str, headers: dict[str, str], timeout: float) -> bytes:
     request = urllib.request.Request(url, headers=headers, method="GET")  # noqa: S310 (fixed https URL)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+        with _OPENER.open(request, timeout=timeout) as response:
             body: bytes = response.read(2_000_000)
             return body
+    except urllib.error.HTTPError as e:
+        raise SearchError("redirect" if 300 <= e.code < 400 else type(e).__name__) from None
     except Exception as e:
         raise SearchError(type(e).__name__) from None
 
@@ -103,7 +115,7 @@ class BraveSearch:
 
 
 class KeyReader:
-    """Reads the search key from Secrets Manager, cached for five minutes. ``None`` means no key (web: no_key)."""
+    """Reads the search key from Secrets Manager, cached for one minute. ``None`` means no key (web: no_key)."""
 
     def __init__(self, secrets: Any, name: str, clock: Callable[[], float] = time.monotonic) -> None:
         self._secrets = secrets

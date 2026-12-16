@@ -12,6 +12,7 @@ from typing import Any
 
 from .. import db, posts, validate
 from ..app import App
+from ..async_invoke import InvokeError
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, conflict, not_found, too_large
 from ..http import Request, Response, no_content, ok
@@ -31,10 +32,6 @@ def _deps(app: App, req: Request) -> Any:
     return deps
 
 
-def _now(app: App) -> datetime:
-    return app.clock()
-
-
 # --- overview and connection -------------------------------------------------------------------------------------
 
 
@@ -42,7 +39,7 @@ def overview(app: App, req: Request) -> Response:
     from ..contentrewards import campaigns, connection, finderapi, money, submissions
 
     deps = _deps(app, req)
-    now = _now(app)
+    now = app.clock()
     store, user_id = deps.store, req.user_id
     finder_on = finderapi.enabled()
     # Every read of the overview at once (§72): the campaigns view's, the campaigns, CRMONEY and CRFIND.
@@ -112,7 +109,7 @@ def connect(app: App, req: Request) -> Response:
     deps = _deps(app, req)
     body = req.json()
     validate.only_keys(body, {"port"})
-    return ok(cr_connect.start(deps, req.user_id, body.get("port"), _now(app)))
+    return ok(cr_connect.start(deps, req.user_id, body.get("port"), app.clock()))
 
 
 def connect_finish(app: App, req: Request) -> Response:
@@ -126,13 +123,13 @@ def connect_finish(app: App, req: Request) -> Response:
             raise bad_request(f"{name} must be text.", name)
     if not isinstance(body.get("state"), str) or not (body.get("code") or body.get("error")):
         raise bad_request("Send the state and the code (or the error).")
-    return ok(cr_connect.finish(deps, req.user_id, body, _now(app)))
+    return ok(cr_connect.finish(deps, req.user_id, body, app.clock()))
 
 
 def check(app: App, req: Request) -> Response:
     from ..contentrewards import connect as cr_connect
 
-    return ok(cr_connect.check(_deps(app, req), req.user_id, _now(app)))
+    return ok(cr_connect.check(_deps(app, req), req.user_id, app.clock()))
 
 
 def patch_connection(app: App, req: Request) -> Response:
@@ -140,13 +137,13 @@ def patch_connection(app: App, req: Request) -> Response:
 
     deps = _deps(app, req)
     body = req.json()
-    return ok({"connection": cr_connect.patch(deps, req.user_id, body, _now(app))})
+    return ok({"connection": cr_connect.patch(deps, req.user_id, body, app.clock())})
 
 
 def delete_connection(app: App, req: Request) -> Response:
     from ..contentrewards import connect as cr_connect
 
-    cr_connect.disconnect(_deps(app, req), req.user_id, _now(app))
+    cr_connect.disconnect(_deps(app, req), req.user_id, app.clock())
     return no_content()
 
 
@@ -157,7 +154,7 @@ def list_campaigns(app: App, req: Request) -> Response:
     from ..contentrewards import campaigns
 
     deps = _deps(app, req)
-    view = campaigns.View(deps, req.user_id, _now(app), also=(lambda: campaigns.all_for(deps.store, req.user_id),))
+    view = campaigns.View(deps, req.user_id, app.clock(), also=(lambda: campaigns.all_for(deps.store, req.user_id),))
     (found,) = view.also
     items = sorted(found, key=lambda c: str(c.get("addedAt") or ""), reverse=True)
     return ok({"campaigns": [view.summary(c) for c in items]})
@@ -170,7 +167,7 @@ def add_campaign(app: App, req: Request) -> Response:
     body = req.json()
     validate.only_keys(body, {"url"})
     url = validate.required_string(body, "url", max_len=2048)
-    now = _now(app)
+    now = app.clock()
     status, found = campaigns.add(deps, req.user_id, url, now)
     if "group" in found:
         return ok(found)
@@ -202,7 +199,7 @@ def get_campaign(app: App, req: Request) -> Response:
     from ..contentrewards import campaigns, config
 
     deps, item = _campaign(app, req)
-    now = _now(app)
+    now = app.clock()
     before = item.get("publicAt")
     campaigns.refresh_public(deps, req.user_id, item, now, max_age=config.PUBLIC_STALE)
     if item.get("publicAt") != before:
@@ -220,7 +217,7 @@ def read_campaign(app: App, req: Request) -> Response:
     pasted = body.get("pastedRules")
     if pasted is not None and (not isinstance(pasted, str) or len(pasted) > config.MAX_PASTED_RULES):
         raise bad_request("The rules can be at most 8,000 characters.", "pastedRules")
-    now = _now(app)
+    now = app.clock()
     last = parse(item.get("lastManualAt"))
     view = campaigns.View(deps, req.user_id, now)
     changed_paste = isinstance(pasted, str) and pasted.strip() and pasted != item.get("pastedRules")
@@ -251,7 +248,7 @@ def patch_campaign(app: App, req: Request) -> Response:
     validate.only_keys(body, {"said", "anyway"})
     if not body:
         raise bad_request("Send said or anyway.")
-    now = _now(app)
+    now = app.clock()
     conn = connection.load(deps.store, req.user_id)
     if "said" in body:
         said = body["said"]
@@ -375,7 +372,7 @@ def logo_done(app: App, req: Request) -> Response:
     item = campaigns.save(deps, req.user_id, item)
     if isinstance(old, str) and old.startswith(prefix) and old != key:
         deps.media.delete(old)  # jobs hold their own copy (§38.5)
-    return ok({"campaign": campaigns.View(deps, req.user_id, _now(app)).full(item)})
+    return ok({"campaign": campaigns.View(deps, req.user_id, app.clock()).full(item)})
 
 
 def logo_link(app: App, req: Request) -> Response:
@@ -394,17 +391,21 @@ def logo_link(app: App, req: Request) -> Response:
     current.pop("error", None)
     item["logo"] = current
     item = campaigns.save(deps, req.user_id, item)
-    try:
-        if deps.invoker is None:
-            raise RuntimeError("no invoker")
-        deps.invoker.fetch_logo(req.user_id, str(item["campaignId"]), url)
-    except Exception as e:
-        log("warning", "cr.logo_invoke_failed", error=type(e).__name__)
+    error: str | None = None
+    if deps.invoker is None:
+        error = "NoInvoker"
+    else:
+        try:
+            deps.invoker.fetch_logo(req.user_id, str(item["campaignId"]), url)
+        except InvokeError as e:
+            error = type(e).__name__
+    if error is not None:
+        log("warning", "cr.logo_invoke_failed", error=error)
         current["state"] = "failed"
         current["error"] = "Clip Factory couldn't get that file. Try again, or drop the file."
         item["logo"] = current
         item = campaigns.save(deps, req.user_id, item)
-    return ok({"campaign": campaigns.View(deps, req.user_id, _now(app)).full(item)}, 202)
+    return ok({"campaign": campaigns.View(deps, req.user_id, app.clock()).full(item)}, 202)
 
 
 def logo_delete(app: App, req: Request) -> Response:
@@ -416,7 +417,7 @@ def logo_delete(app: App, req: Request) -> Response:
     item = campaigns.save(deps, req.user_id, item)
     if isinstance(old, str) and old.startswith(logo.campaign_prefix(req.user_id, str(item["campaignId"]))):
         deps.media.delete(old)
-    return ok({"campaign": campaigns.View(deps, req.user_id, _now(app)).full(item)})
+    return ok({"campaign": campaigns.View(deps, req.user_id, app.clock()).full(item)})
 
 
 # --- submissions -------------------------------------------------------------------------------------------------
@@ -483,26 +484,23 @@ def _subs_for_campaign(deps: Any, user_id: str, campaign_id: str, now: datetime)
     pk = db.user_pk(user_id)
     subs = [s for s in deps.store.query_all(pk, db.CRSUB_PREFIX) if s.get("campaignId") == campaign_id]
     known = {str(s.get("postId")) for s in subs}
-    extra = [
-        p
-        for p in deps.store.query_all(pk, "POST#")
-        if p.get("campaignId") == campaign_id and str(p.get("postId")) not in known
-    ]
-    clips: dict[str, Any] = {}
+    posts = {str(p.get("postId")): p for p in deps.store.query_all(pk, "POST#", consistent=True)}
+    extra = [p for p in posts.values() if p.get("campaignId") == campaign_id and str(p.get("postId")) not in known]
+    rows = subs + [submissions.made_up(p, campaign_id, now) for p in extra]
+    clip_ids = {str(r.get("clipId") or "") for r in rows} - {""}
+    clips = {str(c.get("clipId")): c for c in deps.store.batch_get((pk, db.clip_sk(c)) for c in clip_ids)}
     out = []
-    for sub in subs + [submissions.made_up(p, campaign_id, now) for p in extra]:
-        clip_id = str(sub.get("clipId") or "")
-        if clip_id and clip_id not in clips:
-            clips[clip_id] = deps.store.get(pk, db.clip_sk(clip_id))
-        post = deps.store.get(pk, db.post_sk(str(sub.get("postId"))))
-        out.append(submissions.public(sub, now=now, clip=clips.get(clip_id), campaign=campaign, post=post))
+    for sub in rows:
+        clip = clips.get(str(sub.get("clipId") or ""))
+        post = posts.get(str(sub.get("postId")))
+        out.append(submissions.public(sub, now=now, clip=clip, campaign=campaign, post=post))
     out.sort(key=lambda s: str(s.get("postedAt") or s.get("updatedAt") or ""), reverse=True)
     return out
 
 
 def list_submissions(app: App, req: Request) -> Response:
     deps = _deps(app, req)
-    now = _now(app)
+    now = app.clock()
     clip_id, campaign_id = req.query.get("clipId"), req.query.get("campaignId")
     if clip_id:
         if not is_ulid(clip_id):
@@ -522,7 +520,7 @@ def check_submissions(app: App, req: Request) -> Response:
     clip_id = validate.required_string(body, "clipId", max_len=40)
     if not is_ulid(clip_id):
         raise not_found("We could not find that clip.")
-    now = _now(app)
+    now = app.clock()
     _clip, _job, rows = _clip_rows(deps, req.user_id, clip_id)
     post_ids = [str(p["postId"]) for p in rows]
     stored = submissions.for_clip(deps.store, req.user_id, post_ids)
@@ -563,7 +561,7 @@ def send_submission(app: App, req: Request) -> Response:
     from ..contentrewards import config, submit
 
     deps = _deps(app, req)
-    now = _now(app)
+    now = app.clock()
     sub = _sub_or_404(deps, req.user_id, req.params["postId"])
     by = parse(sub.get("sendBy"))
     if sub.get("state") not in ("send_by_hand",) or by is None or now >= by:
@@ -586,7 +584,7 @@ def send_submission(app: App, req: Request) -> Response:
 
 def patch_submission(app: App, req: Request) -> Response:
     deps = _deps(app, req)
-    now = _now(app)
+    now = app.clock()
     sub = _sub_or_404(deps, req.user_id, req.params["postId"])
     body = req.json()
     validate.only_keys(body, {"said"})
@@ -638,14 +636,14 @@ def get_money(app: App, req: Request) -> Response:
     from ..contentrewards import money
 
     deps = _deps(app, req)
-    return ok(money.public(deps, req.user_id, _now(app)))
+    return ok(money.public(deps, req.user_id, app.clock()))
 
 
 def refresh_money(app: App, req: Request) -> Response:
     from ..contentrewards import config, connection, money
 
     deps = _deps(app, req)
-    now = _now(app)
+    now = app.clock()
     item = money.load(deps.store, req.user_id)
     last = parse(item.get("lastManualAt"))
     if last is not None and now - last < config.MONEY_REFRESH_EVERY:
@@ -679,7 +677,7 @@ def seen(app: App, req: Request) -> Response:
         item = campaigns.get(deps.store, req.user_id, uuid) if links.UUID.match(uuid) else None
         if item is None or item.get("celebrate") != "in":
             raise not_found("Nothing to show.")
-        deps.store.update(item["pk"], item["sk"], {"celebratedAt": iso(_now(app))}, remove=["celebrate"])
+        deps.store.update(item["pk"], item["sk"], {"celebratedAt": iso(app.clock())}, remove=["celebrate"])
         return ok({"ok": True})
     if not money.seen(deps, req.user_id, key):
         raise not_found("Nothing to show.")
@@ -698,7 +696,7 @@ def get_fit(app: App, req: Request) -> Response:
     from ..contentrewards import fit
 
     deps = _deps(app, req)
-    now = _now(app)
+    now = app.clock()
     one, many = req.query.get("clipId"), req.query.get("clipIds")
     if one:
         if not is_ulid(one):
@@ -784,7 +782,7 @@ def remake_clip(app: App, req: Request) -> Response:
         raise bad_request("campaignAnyway must list stop codes.", "campaignAnyway")
     item = campaigns.get_or_404(deps.store, req.user_id, req.params["campaignId"])
     campaign_id = str(item["campaignId"])
-    now = _now(app)
+    now = app.clock()
     loader = fit.Loader(deps, req.user_id, now)
     clip = loader.clip(clip_id)
     if clip is None:

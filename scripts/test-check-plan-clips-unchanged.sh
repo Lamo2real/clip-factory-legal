@@ -44,7 +44,7 @@ new_repo() {
   commit "$repo" "chore: the live release" README.md infra/modules/api/main.tf agent/src/x.py
 }
 
-# A Lamo Stories pull request that changes infra (the realistic case for this check).
+# A Clips Funded pull request that changes infra (the realistic case for this check).
 new_repo stories
 commit "${work}/stories" "feat: Lamo Stories' routes and its own API Lambda" infra/modules/stories_api/main.tf infra/modules/api/main.tf
 # Clip Factory's own pull request (an "off until its switch" env flag on cf-prod-api, as Get paid's WHOP_CONNECT).
@@ -56,7 +56,7 @@ commit "${work}/clips-words" "fix: skip unfunded clipsets in Get paid (WHOP_CONN
 # The same, with the words "clips funded" only inside other words.
 new_repo clips-words-cf
 commit "${work}/clips-words-cf" "fix: paperclips fundedness check in Get paid (WHOP_CONNECT off)" infra/modules/api/main.tf api/src/clipfactory_api/getpaid.py
-# A Lamo Stories pull request merged with a merge commit; its own commits never name Lamo Stories.
+# A Clips Funded pull request merged with a merge commit; its own commits never name Clips Funded.
 new_repo merge
 g "${work}/merge" checkout -q -b feat/stories-api-core
 commit "${work}/merge" "wip: routes" stories/agent/src/x.py
@@ -64,7 +64,7 @@ commit "${work}/merge" "wip: more" infra/modules/api/main.tf
 g "${work}/merge" checkout -q main
 commit "${work}/merge" "fix: a Clip Factory fix landed first" web/src/features/x.tsx
 g "${work}/merge" merge -q --no-ff -m "Merge pull request #115 from example/feat/stories-api-core" feat/stories-api-core
-# A Lamo Stories fix that edits only a shared module, named in its message.
+# A Clips Funded fix that edits only a shared module, named in its message.
 new_repo message
 commit "${work}/message" "fix: the Lamo Stories callback throttle" infra/modules/api/main.tf
 # The same, named with today's name "Clips Funded", and with the names between, "Clip Factory Stories", "Clip Stories"
@@ -77,11 +77,11 @@ new_repo message-cfs
 commit "${work}/message-cfs" "fix: the Clip Factory Stories callback throttle" infra/modules/api/main.tf
 new_repo message-cs
 commit "${work}/message-cs" "fix: the Clip Stories callback throttle" infra/modules/api/main.tf
-# A Lamo Stories web-only change (nothing that feeds the plan) deployed together with a Clip Factory env flag.
+# A Clips Funded web-only change (nothing that feeds the plan) deployed together with a Clip Factory env flag.
 new_repo web
 commit "${work}/web" "feat: Lamo Stories dashboard" web/src/stories/screens/Dashboard.tsx
 commit "${work}/web" "feat: campaign finder switch" infra/modules/api/main.tf
-# A Lamo Stories change that edits Clip Factory's agent sources (the first round's imageModel in config/models.json).
+# A Clips Funded change that edits Clip Factory's agent sources (the first round's imageModel in config/models.json).
 new_repo agent
 commit "${work}/agent" "feat: Lamo Stories image model" config/models.json stories/config/models.json
 # Nothing new since the live release (a rerun of the same commit).
@@ -115,7 +115,7 @@ fn_before='{
   "tracing_config": [{"mode": "Active"}], "logging_config": [{"log_format": "JSON", "log_group": "/aws/lambda/cf-prod-api"}]
 }'
 fn_unknown='{"last_modified": true, "architectures": [false], "environment": [{"variables": {}}], "tags": {}, "tracing_config": [{}], "logging_config": [{}]}'
-# cf-prod-hooks: the new zip, and Lamo Stories' one env key (the forward of w1. states, §45.13.3).
+# cf-prod-hooks: the new zip, and Clips Funded's one env key (the forward of w1. states, §45.13.3).
 # shellcheck disable=SC2016
 hooks_before='{
   "function_name": "cf-prod-hooks", "handler": "clipfactory_api.hooks.handler", "runtime": "python3.13",
@@ -136,9 +136,9 @@ stage_before='{
 stage_after="$(jq -c '.route_settings = [{"route_key": "GET /v1/stories-oauth/{platform}/callback", "throttling_rate_limit": 5, "throttling_burst_limit": 10, "data_trace_enabled": false, "detailed_metrics_enabled": false}]' <<<"$stage_before")"
 stage_unknown='{"route_settings": [{"logging_level": true}], "default_route_settings": [{}], "access_log_settings": [{}], "tags": {}}'
 
-# base_plan <live sha>: a Lamo Stories deploy. Clip Factory's agent, cf-prod-api's role and policy, the HTTP API, its
+# base_plan <live sha>: a Clips Funded deploy. Clip Factory's agent, cf-prod-api's role and policy, the HTTP API, its
 # authorizer and permission, hooks' role and policy and the existing routes are no-op; cf-prod-api gets the new zip and
-# VERSION; hooks the new zip and STORIES_OAUTH_CALLBACK; the stage the callback's throttle; Lamo Stories' modules and
+# VERSION; hooks the new zip and STORIES_OAUTH_CALLBACK; the stage the callback's throttle; Clips Funded's modules and
 # five routes are created.
 base_plan() {
   local live="$1"
@@ -183,13 +183,13 @@ base_plan() {
     ]}'
 }
 
-# variant <file> <jq filter over the base plan> [live sha]: the base plan of a Lamo Stories deploy, changed.
+# variant <file> <jq filter over the base plan> [live sha]: the base plan of a Clips Funded deploy, changed.
 variant() { base_plan "${3:-$LIVE_STORIES}" | jq "$2" >"$1"; }
 # set_change <address> <jq update of that change>
 set_change() { printf '.resource_changes |= map(if .address == %s then %s else . end)' "$(jq -Rn --arg a "$1" '$a')" "$2"; }
 
 # expect <name> <exit code> <plan file> [text that must be in the output] [text that must not be in it]
-# REPO (default: the Lamo Stories history) and ALLOW (ALLOW_CLIPS_CHANGE) are read from the environment.
+# REPO (default: the Clips Funded history) and ALLOW (ALLOW_CLIPS_CHANGE) are read from the environment.
 expect() {
   local name="$1" want="$2" file="$3" text="${4:-}" never="${5:-}" got=0 out
   out="$(GITHUB_STEP_SUMMARY="" CLIPS_CHECK_GIT_DIR="${REPO:-${work}/stories}" ALLOW_CLIPS_CHANGE="${ALLOW:-}" \
@@ -364,7 +364,7 @@ REPO="${work}/web" expect "a Clips Funded web-only change deployed with Clip Fac
 variant "${work}/rerun-env.json" "$whop" "$LIVE_RERUN"
 REPO="${work}/rerun" expect "a rerun of the live commit (nothing new) treats a change as Clip Factory's own" 0 "${work}/rerun-env.json" "Clip Factory's own change"
 
-# --- whose change: Lamo Stories work in the deploy keeps the rule strict ---
+# --- whose change: Clips Funded work in the deploy keeps the rule strict ---
 variant "${work}/stories-env.json" "$whop"
 expect "the same env flag with a Clips Funded infra commit in the deploy stops it and names the commit" 1 "${work}/stories-env.json" \
   "feat: Lamo Stories' routes and its own API Lambda"

@@ -7,8 +7,8 @@
 #   bash scripts/wait-for-jobs.sh <plan.json>      (terraform show -json prod.tfplan)
 #
 # Two runtimes, each drained only when it changes:
-# - Clip Factory's agent (module.agent.): clip jobs (JOB#) that are queued or running, exactly as before Lamo Stories.
-# - Lamo Stories' agent (module.stories_agent.): in a workspace partition (pk contains #WS#), production jobs (PJOB#)
+# - Clip Factory's agent (module.agent.): clip jobs (JOB#) that are queued or running, exactly as before Clips Funded.
+# - Clips Funded's agent (module.stories_agent.): in a workspace partition (pk contains #WS#), production jobs (PJOB#)
 #   queued or running, AI tasks (TASK#) running and chat answers (MSG#) streaming. A story job stopped by the update is
 #   failed by the API's fence and "Try again" resumes it from its first unfinished step.
 # - Neither changes in the plan: exits 0 at once.
@@ -37,7 +37,7 @@ if [ "$clip_changes" -eq 0 ] && [ "$story_changes" -eq 0 ]; then
   exit 0
 fi
 
-# Clip Factory's filter is the one it has always used; Lamo Stories' never matches a Clip Factory item (its sort keys
+# Clip Factory's filter is the one it has always used; Clips Funded's never matches a Clip Factory item (its sort keys
 # start PJOB#, TASK# or MSG# and live only in USER#{userId}#WS#{workspaceId} partitions, §45.3).
 clip_filter="begins_with(sk, :job) AND #s IN (:q, :r) AND heartbeatAt > :since"
 story_filter="contains(pk, :ws) AND heartbeatAt > :since AND ((begins_with(sk, :pjob) AND #s IN (:q, :r)) OR (begins_with(sk, :task) AND #s = :r) OR (begins_with(sk, :msg) AND #s = :st))"
@@ -64,6 +64,10 @@ values_json() { # the placeholders the filter uses, and no other (DynamoDB refus
   echo "{${head}\":q\":{\"S\":\"queued\"},\":r\":{\"S\":\"running\"},\":since\":{\"S\":\"${since}\"}}"
 }
 
+# The last failed Scan's stderr: only the AWS error code in it is ever printed (never the rest of the text).
+scan_errors="$(mktemp)"
+trap 'rm -f "$scan_errors"' EXIT
+
 scan_once() {
   local now since
   now="${NOW:-$(date -u +%s)}"
@@ -73,7 +77,7 @@ scan_once() {
     --filter-expression "$filter" \
     --expression-attribute-names '{"#s":"status"}' \
     --expression-attribute-values "$(values_json "$since")" \
-    --output json 2>/dev/null | jq -e '[.Items[]?] | length'
+    --output json 2>"$scan_errors" | jq -e '[.Items[]?] | length'
 }
 
 # One failed Scan (throttling, a network blip, AccessDenied) never stops the deploy: it is tried three times, and
@@ -100,6 +104,8 @@ waited=0
 while true; do
   active="$(count_active)"
   if [ "$active" = "unknown" ]; then
+    code="$(sed -nE 's/.*An error occurred \(([A-Za-z0-9_.-]+)\).*/\1/p' "$scan_errors" | head -1)"
+    echo "::warning title=Drain::The running jobs could not be counted (AWS error ${code:-unknown}); the deploy goes on."
     echo "Running jobs: could not be counted; going on, a stopped job picks up where it stopped."
     exit 0
   fi

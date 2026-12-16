@@ -775,6 +775,26 @@ def test_a_failed_check_now_gives_the_hour_back(call: Call, lambda_client: FakeL
     assert call("POST", "/v1/money/refresh")[0] == 202
 
 
+def test_check_now_without_an_invoker_keeps_the_hour_free(call: Call, app: Any, store: db.Store) -> None:
+    app.invoker = None
+    assert call("POST", "/v1/money/refresh")[0] == 503
+    prefs = store.get(db.user_pk(USER), money.PREFS_SK) or {}
+    assert "lastManualAt" not in prefs
+
+
+def test_a_celebration_that_loses_every_race_says_try_again(
+    call: Call, store: db.Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pending = {"key": "youtube:in_program", "platform": "youtube", "kind": "in_program", "text": "You're in!"}
+    store.put({"pk": db.user_pk(USER), "sk": money.state_sk("youtube"), "pendingCelebrations": [pending]})
+
+    def lose(*_a: Any, **_k: Any) -> None:
+        raise db.ConditionFailed("lost")
+
+    monkeypatch.setattr(store, "update_expr", lose)
+    assert call("POST", "/v1/money/seen", {"key": "youtube:in_program"})[0] == 409
+
+
 def test_country_is_picked_from_the_list(call: Call) -> None:
     status, body = call("PUT", "/v1/money/country", {"country": "SE"})
     assert status == 200

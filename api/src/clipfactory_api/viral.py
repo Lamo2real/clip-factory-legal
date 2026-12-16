@@ -87,6 +87,10 @@ class NoSource(Exception):
     """The original job (and so its source video) is gone."""
 
 
+class AlreadyStarted(RuntimeError):
+    """Another tap (or the learn run) moved the hit on a moment ago: the conditional write lost its race."""
+
+
 @dataclass
 class Hit:
     post: Item
@@ -677,7 +681,7 @@ def start_follow_up(
             expect_in={"state": [old_state], "tries": [tries_before]},
         )
     except db.ConditionFailed as e:
-        raise RuntimeError("the hit changed meanwhile") from e
+        raise AlreadyStarted("the hit changed meanwhile") from e
     item.clear()
     item.update(reserved)
     try:

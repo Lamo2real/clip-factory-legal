@@ -12,8 +12,10 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import os
 import re
 import time
+import traceback
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -168,6 +170,7 @@ def dispatch(
     request_id = str(context.get("requestId") or "")
     if method == "OPTIONS":
         return {"statusCode": 204, "headers": {"cache-control": "no-store"}, "body": ""}
+    route = "unmatched"  # the route's pattern once matched: never the raw path, which holds ids
     try:
         matched: tuple[Route, dict[str, str]] | None = None
         path_known = False
@@ -184,6 +187,7 @@ def dispatch(
                 return error_response(405, "bad_request", "That action is not allowed here.", request_id)
             raise not_found("That address does not exist.")
         chosen, params = matched
+        route = chosen.pattern.pattern
         claims = _claims(event)
         user_id = str(claims.get("sub") or "")
         if not chosen.public and not user_id:
@@ -210,18 +214,32 @@ def dispatch(
             "info",
             "http",
             method=method,
-            path=chosen.pattern.pattern,
+            path=route,
             status=response.status,
             ms=ms,
             requestId=request_id,
         )
         return _json_response(response.status, response.body, response.headers)
     except ApiError as e:
-        log("info", "http.error", method=method, status=e.status, code=e.code, requestId=request_id)
+        log("info", "http.error", method=method, path=route, status=e.status, code=e.code, requestId=request_id)
         return error_response(e.status, e.code, e.message, request_id, field=e.field, extra=e.extra, headers=e.headers)
     except Exception as e:
-        log("error", "http.internal", method=method, error=type(e).__name__, detail=str(e), requestId=request_id)
+        log(
+            "error",
+            "http.internal",
+            method=method,
+            path=route,
+            error=type(e).__name__,
+            where=_where(e),
+            requestId=request_id,
+        )
         return error_response(500, "internal", internal_message, request_id)
+
+
+def _where(e: BaseException, frames: int = 3) -> str:
+    """The last few frames as ``file:line func``: enough to find the bug, with no locals or message text."""
+    tail = traceback.extract_tb(e.__traceback__)[-frames:]
+    return " < ".join(f"{os.path.basename(f.filename)}:{f.lineno} {f.name}" for f in reversed(tail))
 
 
 _app: App | None = None

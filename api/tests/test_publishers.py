@@ -119,6 +119,34 @@ def test_youtube_resumes_after_an_interruption() -> None:
     assert saved[-1] == {"videoId": "vid123"}
 
 
+def test_youtube_308_with_no_range_sends_the_first_chunk_again() -> None:
+    http = FakeHttp(
+        (200, b"", {"Location": SESSION}),
+        (308, b"", {}),
+        (308, b"", {"Range": "bytes=0-8388607"}),
+        (201, "publish/youtube_video"),
+    )
+    job, _, video = make_job("youtube", http, size=12 * MB)
+    YouTubePublisher().start(job)
+    assert video.reads == [(0, 8 * MB), (0, 8 * MB), (8 * MB, 12 * MB)]
+
+
+def test_youtube_upload_that_stores_nothing_gives_up_and_retries_later() -> None:
+    http = FakeHttp((200, b"", {"Location": SESSION}), *[(308, b"", {})] * 3)
+    job, _, _ = make_job("youtube", http, size=12 * MB)
+    with pytest.raises(RetryablePublishError):
+        YouTubePublisher().start(job)
+    assert len(http.calls) == 4
+
+
+def test_youtube_finished_resume_without_an_id_is_retried_not_saved() -> None:
+    http = FakeHttp((200, b"{}"))
+    job, saved, _ = make_job("youtube", http, handle={"sessionUri": SESSION})
+    with pytest.raises(RetryablePublishError):
+        YouTubePublisher().start(job)
+    assert not any(h.get("videoId") == "" for h in saved)
+
+
 def test_youtube_resume_when_the_upload_already_finished() -> None:
     http = FakeHttp((200, "publish/youtube_video"))
     job, saved, _ = make_job("youtube", http, handle={"sessionUri": SESSION})

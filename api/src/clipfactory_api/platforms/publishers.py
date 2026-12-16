@@ -61,6 +61,7 @@ YOUTUBE_PART_REASONS = frozenset({"unexpectedPart", "invalidPart"})
 REFUSED_FIELD = (400, 403)  # a field the platform doesn't take: 400, or 403 for one this app isn't allowed (§38.21)
 NOT_SET = "not_set"
 YOUTUBE_VIDEOS = "https://www.googleapis.com/youtube/v3/videos"
+YOUTUBE_STALLED_PUTS = 3  # chunk PUTs in a row that store nothing new before the step gives up and retries
 YOUTUBE_CATEGORY_DEFAULT = "24"  # Entertainment (§36.6); Gaming "20" is still a pick
 TIKTOK_API = "https://open.tiktokapis.com"
 TIKTOK_SINGLE_MAX = 64 * MB
@@ -344,6 +345,7 @@ class YouTubePublisher:
             handle = self._open(job)
             session = str(handle["sessionUri"])
         chunk = int(_publish_settings(job, "chunkMb", 8)) * MB
+        stalled = 0
         while offset < size:
             end = min(offset + chunk, size)
             headers = {
@@ -354,7 +356,11 @@ class YouTubePublisher:
             }
             resp = _send(job, self.platform, HttpRequest("PUT", session, headers, job.video.read(offset, end)))
             if resp.status == 308:
-                offset = _next_offset(resp.headers.get("range"), end)
+                stored = _next_offset(resp.headers.get("range"))
+                stalled = stalled + 1 if stored <= offset else 0
+                if stalled >= YOUTUBE_STALLED_PUTS:
+                    raise errors.down(self.platform)  # YouTube keeps storing nothing: try the step again later
+                offset = stored
                 continue
             data = _ok(self.platform, resp, "upload")
             video_id = str(data.get("id") or "")
@@ -397,9 +403,12 @@ class YouTubePublisher:
         headers = {"Authorization": f"Bearer {job.creds.access_token}", "Content-Range": f"bytes */{size}"}
         resp = _send(job, self.platform, HttpRequest("PUT", session, headers, b""))
         if resp.status == 308:
-            return _next_offset(resp.headers.get("range"), 0)
+            return _next_offset(resp.headers.get("range"))
         if resp.status in {200, 201}:
-            return str(_json(resp).get("id") or "")
+            video_id = str(_json(resp).get("id") or "")
+            if not video_id:
+                raise errors.down(self.platform)
+            return video_id
         if resp.status in {404, 410}:
             return -1
         _ok(self.platform, resp, "resume")
@@ -451,14 +460,14 @@ class YouTubePublisher:
         )
 
 
-def _next_offset(range_header: str | None, fallback: int) -> int:
-    """``Range: bytes=0-12345`` → 12346."""
+def _next_offset(range_header: str | None) -> int:
+    """``Range: bytes=0-12345`` → 12346. No (or an unreadable) Range means YouTube stored nothing yet: start at 0."""
     if not range_header:
-        return 0 if fallback == 0 else fallback
+        return 0
     try:
         return int(range_header.rsplit("-", 1)[1]) + 1
     except (IndexError, ValueError):
-        return fallback
+        return 0
 
 
 # --- TikTok --------------------------------------------------------------------------------------------------------
@@ -981,6 +990,8 @@ class XPublisher:
 
     def start(self, job: PublishJob) -> Progress:
         handle = job.handle
+        # Only a finalized upload is resumed. A replay before finalize starts again from scratch: the saved mediaId
+        # is there for diagnosis, not to pick up an unfinished upload.
         if handle.get("finalized"):
             return Progress("processing", handle, int(handle.get("checkAfter") or 5))
         size = job.video.size

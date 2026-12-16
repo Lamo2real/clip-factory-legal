@@ -223,13 +223,14 @@ def list_jobs(app: App, req: Request) -> Response:
 
 
 def get_job(app: App, req: Request) -> Response:
+    now = app.clock()
     job = _job_or_404(app, req)
     items = clips.clips_for_job(app.store, req.user_id, job["jobId"])
     items.sort(key=lambda c: (c.get("rank", 0), c.get("clipId", "")))
     live = (
         app.store.get(db.user_pk(req.user_id), jobs.live_sk(job["jobId"])) if job.get("status") in jobs.ACTIVE else None
     )
-    return ok({"job": jobs.public_job(job, live), "clips": [clips.public_clip(c, app.media) for c in items]})
+    return ok({"job": jobs.public_job(job, live), "clips": [clips.public_clip(c, app.media, now=now) for c in items]})
 
 
 def cancel(app: App, req: Request) -> Response:

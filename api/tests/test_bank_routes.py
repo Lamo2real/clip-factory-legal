@@ -223,6 +223,7 @@ def test_check_now_once_every_15_minutes_and_12_a_day(
         "Clip Factory checked a moment ago.",
     )
     assert body["error"]["retryAt"] == "2026-11-15T12:15:00.000Z"
+    assert body["error"]["retryAfter"] == 60  # the same wait in seconds, as help and Ask send it
     for _ in range(11):
         clock.now += timedelta(minutes=15)
         assert check(app)[0] == 202
