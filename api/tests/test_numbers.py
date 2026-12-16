@@ -1,4 +1,4 @@
-"""Numbers over time: the best hour per app and the weekly totals (docs/CONTRACTS.md §85)."""
+"""Numbers over time: the best hour per app and the weekly totals (docs/CONTRACTS.md §91)."""
 
 from __future__ import annotations
 

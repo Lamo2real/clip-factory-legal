@@ -3672,10 +3672,10 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
   owner's setup is finished, so his top bar is unchanged.
 
-## ADR-150 Best hour and weekly totals are written by the daily learn run, not read from snapshots on request
+## ADR-156 Best hour and weekly totals are written by the daily learn run, not read from snapshots on request
 
 - **Context.** The owner's numbers needed a best hour to post per app and a history longer than the 90-day STAT#
-  snapshots (§85). Hourly snapshots of every post are far too many to read on each page view.
+  snapshots (§91). Hourly snapshots of every post are far too many to read on each page view.
 - **Decision.** `cf-prod-learn`'s daily run writes one `BESTTIME` item and one `TOTALWEEK#{week}` item per week (no
   `ttl`), and `GET /v1/numbers` reads only those. The best hour uses the frozen day-7 views, which are already picked
   from the snapshots, so the run reads only the owner's posts. A week stops being rewritten 31 days after it ends.

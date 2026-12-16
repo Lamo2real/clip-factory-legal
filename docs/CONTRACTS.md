@@ -24496,7 +24496,7 @@ use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's
   bar's soft edge, now at 800 px). See
   [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).
 
-## 85. Best time to post, weekly totals kept for good, and compare two clips (2026-12-14)
+## 91. Best time to post, weekly totals kept for good, and compare two clips (2026-12-14)
 
 Under the owner's request to "fulfill the business requirements ... and then finish the project" (ROADMAP Later,
 numbers). Read only for the owner: nothing here posts, and auto-posting never reads it.
@@ -24532,4 +24532,4 @@ numbers). Read only for the owner: nothing here posts, and auto-posting never re
   as a choice that starts off is left for a later request.
 - Tests: `api/tests/test_numbers.py` (best hour, ties, too few posts, weekly totals, final weeks never rewritten, no
   `ttl`, one owner failing, the scheduled run, the route), `web/test/clipNumbers.test.tsx`. See
-  [ADR-150](DECISIONS.md#adr-150-best-hour-and-weekly-totals-are-written-by-the-daily-learn-run-not-read-from-snapshots-on-request).
+  [ADR-156](DECISIONS.md#adr-156-best-hour-and-weekly-totals-are-written-by-the-daily-learn-run-not-read-from-snapshots-on-request).

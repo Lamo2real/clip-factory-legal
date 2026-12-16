@@ -1,4 +1,4 @@
-// Clip page › Best time to post, Your weeks and Compare (docs/CONTRACTS.md §85).
+// Clip page › Best time to post, Your weeks and Compare (docs/CONTRACTS.md §91).
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";

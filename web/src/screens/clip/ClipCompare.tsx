@@ -1,4 +1,4 @@
-// Clip page › Compare (docs/CONTRACTS.md §85): this clip next to one other posted clip, totals on every app. Folded
+// Clip page › Compare (docs/CONTRACTS.md §91): this clip next to one other posted clip, totals on every app. Folded
 // so the clip's own numbers come first; the list of clips loads only when the fold opens.
 import { useState } from "react";
 import { api, friendlyMessage } from "../../api/index.ts";

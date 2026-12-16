@@ -1,4 +1,4 @@
-"""Numbers over time: the best hour to post on each app and a weekly total kept for good (docs/CONTRACTS.md §85).
+"""Numbers over time: the best hour to post on each app and a weekly total kept for good (docs/CONTRACTS.md §91).
 
 Written once a day by ``cf-prod-learn``'s daily run (``weekly.handle``, before the day-7 learning) and read by
 ``GET /v1/numbers``. Two new item types under the owner; nothing existing changes:

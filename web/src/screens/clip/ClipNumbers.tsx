@@ -1,4 +1,4 @@
-// Clip page › Best time to post and Your weeks (docs/CONTRACTS.md §85). Both are the owner's whole account, not this
+// Clip page › Best time to post and Your weeks (docs/CONTRACTS.md §91). Both are the owner's whole account, not this
 // clip: the best hour per app from day-7 views, and the weekly totals the daily run keeps for good. Only advice:
 // auto-posting keeps the owner's own times, and the fold says so.
 import { useId } from "react";
