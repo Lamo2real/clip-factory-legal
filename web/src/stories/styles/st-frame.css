@@ -178,6 +178,14 @@
   padding: var(--s6);
   margin: calc(-1 * var(--s6)) calc(-1 * var(--s6)) calc(var(--s5) - var(--s6));
 }
+/* §96: the phone brand is Clip Factory's own (layout.css .brand): the touch-size box and the mark's own small shadow,
+   not a second warm glow around it. */
+.st-top .st-brand {
+  min-height: var(--tc);
+}
+.st-top .st-brand__mark {
+  filter: none;
+}
 /* The smallest phones: the brand keeps its mark and drops its name, so the shell's toggle keeps its place (§45.38). */
 .st-top:has(> .ws-switch-host--topbar[data-ws-squeeze]) .st-brand__name {
   display: none;
@@ -435,6 +443,12 @@
       padding-block: var(--s7);
     }
   }
+  /* §96: while pages wait below the view (a short window), the list's foot fades out, so the owner sees there is more
+     to scroll to; the last page in view takes the fade away (StoriesApp toggles .has-more). A mask only: no blur, no
+     tint, no edge. */
+  .st-rail .st-rail__list.has-more {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--h3)), transparent);
+  }
   /* A folded sidebar in a short window has the switch beside its fold button, over the brand's name here: the shell
      says so with --ws-dock-name (hidden). */
   .st-rail .st-brand__name {
@@ -539,4 +553,28 @@
 :is(.st-rail__item, .st-tabbar__item, .st-more__item, .st-brand, .st-skip):focus-visible {
   outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
+}
+
+/* §96: on a phone the Needs you bar is one line: what is wrong and Fix it beside it. The how and the count of the rest
+   wait on the page Fix it opens (and on the Dashboard's Needs you tile), so the bar never pushes the page down. */
+@media (max-width: 767px) {
+  .st-main > .st-needs {
+    flex-wrap: nowrap;
+    gap: var(--s4);
+  }
+  .st-main > .st-needs > .st-needs__actions {
+    flex: none;
+  }
+  .st-main > .st-needs > .st-needs__mark {
+    display: none;
+  }
+  .st-main > .st-needs .st-needs__how,
+  .st-main > .st-needs .st-needs__more {
+    display: none;
+  }
+  .st-main > .st-needs .st-needs__text {
+    flex: 1 1 auto;
+    padding-block: 0;
+    padding-inline-start: var(--s2);
+  }
 }

@@ -50,7 +50,7 @@ import {
 import type { StoriesScreenProps } from "./types.ts";
 
 const ACCOUNT_WORDS: Record<StoriesDashboard["accounts"][number]["status"], { label: string; tone: StTone }> = {
-  connected: { label: "Connected", tone: "mint" },
+  connected: { label: "Ready", tone: "mint" },
   choose_account: { label: "Pick one", tone: "sun" },
   needs_reconnect: { label: "Connect again", tone: "coral" },
   same_as_clips: { label: "Clip Factory's own", tone: "coral" },
@@ -117,6 +117,11 @@ export function stillStuck(job: { publishingStatus: string; error?: string | und
   return job.error?.trim() || "It is still stuck. Tap Open to see what to fix, then tap Try again.";
 }
 
+/** A row's round mark when it names no platform: a design job's person or vehicle, else the video's screen. */
+export function rowIcon(n: Pick<StoriesDashboard["needsYou"][number], "draftKind">): StIconName {
+  return n.draftKind === "person" ? "face" : n.draftKind === "car" ? "car" : "screen";
+}
+
 function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needsYou"]; i: number }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -167,16 +172,16 @@ function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needs
                 </span>
               ) : (
                 <span className="st-round-btn st-needs-list__mark" aria-hidden="true">
-                  <StIcon name="screen" size={20} />
+                  <StIcon name={rowIcon(n)} size={20} />
                 </span>
               )}
               <p className="st-needs-list__text">
-                {n.storyId && n.platform ? <strong>{n.title} · {PLATFORM_NAME[n.platform]}: </strong> : null}
+                {n.storyId && n.platform ? <strong>{n.title} · {PLATFORM_NAME[n.platform]}: </strong> : n.draftKind ? <strong>{n.title}: </strong> : null}
                 {n.sentence}
               </p>
+              {/* One order on every row (§96): Open first, then Try again, and the main fix (Fix it) on the right. */}
               <div className="st-needs-list__actions">
-                {/* An account problem is fixed on Social accounts first: its way there comes first, then Try again. */}
-                {isSocialHref(n.href) ? <StLinkButton href={n.href}>Fix it</StLinkButton> : null}
+                {isSocialHref(n.href) ? null : <StLinkButton href={n.href}>Open</StLinkButton>}
                 {/* A Mac post that pressed Post may be on TikTok: only Open (its Review page) for it, never Try again. */}
                 {n.publishingJobId && !(n.publishingStatus === "mac" && n.mac?.pressedAt) ? (
                   <StButton
@@ -190,7 +195,8 @@ function NeedsYou({ ws, items, i }: { ws: string; items: StoriesDashboard["needs
                     Try again
                   </StButton>
                 ) : null}
-                {isSocialHref(n.href) ? null : <StLinkButton href={n.href}>Open</StLinkButton>}
+                {/* An account problem is fixed on Social accounts first: its way there, on the right. */}
+                {isSocialHref(n.href) ? <StLinkButton href={n.href}>Fix it</StLinkButton> : null}
               </div>
               {/* The API asks first when the post would go to another account: the question under the row, full width. */}
               {ask && n.publishingJobId === ask.id && n.platform ? (
@@ -533,6 +539,11 @@ function SetupLeft({ left }: { left: { step: string; label: string }[] }) {
   );
 }
 
+/** The setup card's one line (§96): the next step, else that Finish closes it. */
+export function setupLine(left: readonly { label: string }[]): string {
+  return left[0] ? `Next: ${left[0].label}` : "All set. Tap Finish.";
+}
+
 /** How long the setup dial takes to fill (--st-dur-celebrate). */
 const SETUP_FILL_MS = 1400;
 
@@ -573,17 +584,11 @@ function SetupCard({ data }: { data: Onboarding | null }) {
         </span>
       </ArcDial>
       <div className="st-setupcard__text">
+        {/* §96: a short title and one line, the next step (the dial already says how many are done). */}
         <h2 className="st-setupcard__title st-display" id="st-setupcard-title">
-          Set up Clips Funded: {data.done} of {data.total} done
+          Set up Clips Funded
         </h2>
-        {left.length ? (
-          <p className="st-setupcard__left">
-            Still to do: {left.slice(0, 3).map((s) => s.label).join(", ")}
-            {left.length > 3 ? ` and ${left.length - 3} more` : ""}. You can make videos already.
-          </p>
-        ) : (
-          <p className="st-setupcard__left">Everything is set up. Tap Finish to close the setup.</p>
-        )}
+        <p className="st-setupcard__left">{setupLine(left)}</p>
       </div>
       <StLinkButton href="/stories/setup" main className="st-setupcard__go">
         {data.done === 0 ? "Start the setup" : left.length ? "Carry on" : "Finish"}
