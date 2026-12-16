@@ -38,7 +38,7 @@ export function authProblem(e: unknown): string {
     case "TooManyFailedAttemptsException":
       return "Too many tries. Wait a few minutes, then try again.";
     case "PasswordResetRequiredException":
-      return "Your password has to be reset. Ask the administrator for a new invitation.";
+      return "Your password has to be reset. Use the new invitation in your email.";
     default:
       return "Signing in did not work. Check your connection and try again.";
   }

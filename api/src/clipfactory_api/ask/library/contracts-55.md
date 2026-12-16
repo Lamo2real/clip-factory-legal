@@ -24,7 +24,7 @@ Platforms show plain re-uploads to fewer people, so each clip carries the channe
 - **T5. Spoken.** With `takeVoice` on, `voice.py` asks Amazon Polly (`SynthesizeSpeech`) for an mp3, with the engine,
   voice and region from `takeVoice` in `config/models.json` (neural, Matthew, `eu-west-1`: `eu-north-1` has no neural
   voice). The voice starts with the text; the clip's own sound drops to about 30% under it, with short fades, and the
-  loudness pass (§8) levels the result. Each language has its own voice (§85.2), so a clip in a language with no
+  loudness pass (§8) levels the result. Each language has its own voice (§98.2), so a clip in a language with no
   voice, or an unknown one, gets the text only. **Any voice failure (refused, region, timeout, empty sound, a mix ffmpeg rejects) never fails the job:**
   it is logged and the clip is made with the text only. One Polly call per take per job. Its letters and dollars are
   in the job's cost (`aiCost.voice`, §51) at the confirmed price, so the cost stays exact.

@@ -441,7 +441,7 @@ async def test_finalize_survives_a_vector_failure(capsys: pytest.CaptureFixture[
     msg = await p.finalize(state(1), NoTracker())  # type: ignore[arg-type]
     # one clip where the owner wants at least 5: the job says so plainly (BR-04 AC2)
     assert msg == "1 clip ready for review. This video only had 1 good moment." and len(store.puts) == 1
-    assert store.job_writes == [({"shortOf": {"found": 1, "wanted": 5}}, ())]
+    assert store.job_writes == [({"shortOf": 4}, ())]
     assert "vectors.put_failed" in capsys.readouterr().out
 
 

@@ -81,11 +81,12 @@ test.describe("All your money", () => {
     await expect(card(page)).toContainText("Not in the total: TikTok, Instagram and X (not available)");
     await expect(card(page).locator(".btn--primary, .btn--action")).toHaveCount(0);
     await expect(page.locator("[data-kpi='monthly']")).toContainText("Apps only. Content Rewards is in All your money.");
-    // The total is the biggest number on the page; Monthly's is one size smaller.
+    // The total is the biggest number on the page; Monthly's is one size smaller. A money amount is the element whose
+    // own text holds the "$" (its digits sit in boxes, Roll.tsx).
     const sizes = await page.evaluate(() => ({
       total: parseFloat(getComputedStyle(document.querySelector(".cr-all__total-num")!).fontSize),
       monthly: parseFloat(getComputedStyle(document.querySelector("[data-kpi='monthly'] .dash-num")!).fontSize),
-      biggest: Math.max(...[...document.querySelectorAll<HTMLElement>(".money-dash *")].filter((e) => /\$/.test(e.textContent ?? "") && e.children.length === 0).map((e) => parseFloat(getComputedStyle(e).fontSize))),
+      biggest: Math.max(...[...document.querySelectorAll<HTMLElement>(".money-dash *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && /\$/.test(n.textContent ?? ""))).map((e) => parseFloat(getComputedStyle(e).fontSize))),
     }));
     expect(sizes.total).toBeGreaterThan(sizes.monthly);
     expect(sizes.total).toBe(sizes.biggest);

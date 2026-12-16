@@ -288,12 +288,13 @@ def count(n: int, word: str) -> str:
     return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
-def shortfall(found: int, target: tuple[int, int]) -> dict[str, int] | None:
+def shortfall(found: int, target: tuple[int, int]) -> int | None:
     """BR-04 AC2: a job that found fewer clips than the owner's minimum says so plainly. The job's public
-    ``shortOf`` (``{"found": 3, "wanted": 5}``), or None when the job made at least the minimum (or nothing at all:
-    a job with no clips fails with its own sentence)."""
+    ``shortOf``: how many clips short of the minimum (found 3 of 5 is ``2``, the number the web's ``JobShortNote``
+    reads, CONTRACTS §85 T6), or None when the job made at least the minimum (or nothing at all: a job with no clips
+    fails with its own sentence)."""
     wanted = target[0]
-    return {"found": found, "wanted": wanted} if 0 < found < wanted else None
+    return wanted - found if 0 < found < wanted else None
 
 
 def short_line(found: int) -> str:
@@ -1928,7 +1929,7 @@ class Pipeline:
             return short_line(len(st.chosen))
         return f"Picked {count(len(st.chosen), 'moment')}."
 
-    def _short_of(self, st: JobState, found: int) -> dict[str, int] | None:
+    def _short_of(self, st: JobState, found: int) -> int | None:
         """``shortfall`` for a normal job. A campaign copy and a follow-up make the one clip they were asked for, so
         they are never short."""
         if st.remake is not None or st.follow_up is not None:
@@ -2461,6 +2462,7 @@ class Pipeline:
                 **({"disclosure": True} if r.disclosure else {}),
                 **({"take": r.take} if r.take else {}),
                 **({"takeSpoken": True} if r.take_spoken else {}),
+                **({"takeAt": list(r.take_at)} if r.take_at else {}),
                 **({"split": True} if r.split else {}),
             }
             await self.store.upload(r.video, self._render_key(st, c.index, "clip.mp4", folder), "video/mp4")
@@ -2501,6 +2503,7 @@ class Pipeline:
                 disclosure=bool(done.get("disclosure")),
                 take=str(done.get("take") or ""),
                 take_spoken=bool(done.get("takeSpoken")),
+                take_at=_take_at(done.get("takeAt")),
                 split=bool(done.get("split")),
             )
         except (JobCanceled, asyncio.CancelledError):
@@ -3181,10 +3184,10 @@ class Pipeline:
             await self.store.update_job(
                 st.user_id,
                 st.job_id,
-                {"shortOf": short} if short else {},
+                {"shortOf": short} if short is not None else {},
                 unless_canceled=True,
                 session_id=st.session_id,
-                remove=() if short else ("shortOf",),
+                remove=() if short is not None else ("shortOf",),
             )
         except JobSuperseded:
             raise
@@ -3245,6 +3248,15 @@ def spoken_fields(captions: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _take_at(raw: Any) -> tuple[float, float, int] | None:
+    """A saved clip's ``takeAt`` ``[start, end, bottom]`` (§94), or None (none saved, or not three numbers)."""
+    if not isinstance(raw, list | tuple) or len(raw) != 3:
+        return None
+    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in raw):
+        return None
+    return float(raw[0]), float(raw[1]), int(raw[2])
+
+
 def clip_item(
     st: JobState, c: Candidate, clip_id: str, rank: int, prefix: str, platform: str, url: str
 ) -> dict[str, Any]:
@@ -3282,6 +3294,10 @@ def clip_item(
         item["take"] = r.take
         if r.take_spoken:
             item["takeSpoken"] = True
+        if r.take_at:
+            # Where and when the take is drawn (§94): Review draws the owner's own words exactly over it.
+            start, end, bottom = r.take_at
+            item["takeShown"] = {"startSec": start, "endSec": end, "bottom": bottom}
     if r.split:
         item["splitScreen"] = True  # public: the clip was cut as split screen (§75)
     if m.picked_for:

@@ -4,7 +4,7 @@
 // or off; give it to agents or take it off them; built-ins (stories/skills/) can be switched off and taken off agents,
 // never changed or deleted. A file dropped on an upload button goes up as if picked (docs/CONTRACTS.md §45.40).
 import { useEffect, useRef, useState } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { putFile } from "../../api/upload.ts";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
 import { useToast } from "../../components/Toasts.tsx";

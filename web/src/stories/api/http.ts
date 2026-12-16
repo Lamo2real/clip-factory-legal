@@ -3,7 +3,8 @@
 // access token on every call, one forced refresh after a 401, the contract's error envelope as an ApiError with a
 // plain sentence, and a sign-in that is really gone announced once. Lamo Clips' own client (web/src/api/http.ts)
 // is not changed; this file only uses its exported pieces.
-import { ApiError, errorFromResponse, networkError } from "../../api/errors.ts";
+import { ApiError, errorFromResponse } from "../../api/errors.ts";
+import { inClipsFunded, storiesNetworkError } from "./errors.ts";
 import { announceSignedOut, auth, type AuthClient } from "../../lib/auth.ts";
 import { config } from "../../lib/config.ts";
 import type {
@@ -120,7 +121,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
         ...(method === "PATCH" && (json?.length ?? 0) < 60_000 ? { keepalive: true } : {}),
       });
     } catch {
-      throw networkError();
+      throw storiesNetworkError();
     }
   }
 
@@ -134,7 +135,7 @@ export function httpStoriesApi(deps: StoriesHttpDeps = {}): StoriesApi {
     if (res.status === 204) return undefined as T;
     const parsed: unknown = await res.json().catch(() => null);
     if (!res.ok) {
-      const base = errorFromResponse(res.status, parsed);
+      const base = inClipsFunded(errorFromResponse(res.status, parsed), parsed);
       if (base.status === 401) announceSignedOut();
       const account = errorAccount(parsed);
       throw account ? new StoriesApiError(base, account) : base;

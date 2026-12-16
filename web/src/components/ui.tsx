@@ -493,7 +493,7 @@ export function Pill({
 }) {
   return (
     <span className={`pill pill--${tone}`}>
-      {icon ? drawDelay === undefined ? <Icon name={icon} size={15} /> : <DrawIcon name={icon} size={15} delay={drawDelay} /> : null}
+      {icon ? drawDelay === undefined ? <Icon name={icon} size={16} /> : <DrawIcon name={icon} size={16} delay={drawDelay} /> : null}
       <span className="pill__text">{children}</span>
     </span>
   );

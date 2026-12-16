@@ -33,6 +33,7 @@ import { finderHref, useFinderSummary } from "../lib/finder.ts";
 import { PLATFORM_LABEL } from "../lib/format.ts";
 import { CR_DISCOVER } from "../setup/contentrewards.ts";
 import { copyText, Rich } from "../screens/settings/setup/bits.tsx";
+import { Marked } from "./Marked.tsx";
 import { Fold, GreenButton, Hints, Lines, OpenButton } from "../screens/campaigns/bits.tsx";
 import { Icon } from "./Icon.tsx";
 import { PlatformMark } from "./PlatformMark.tsx";
@@ -289,7 +290,7 @@ export function CrPostLine({ sub, onChange, compact = false, now = Date.now() }:
         <span>
           {compact ? <span className="cr-line__campaign user-text">{sub.campaignName}: </span> : null}
           <span className="user-text">
-            <Rich text={richLine(line)} />
+            <Marked text={richLine(line)} plain={(words) => <Rich text={words} />} />
           </span>
         </span>
       </p>

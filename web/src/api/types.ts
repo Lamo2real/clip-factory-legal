@@ -152,6 +152,11 @@ export interface Job {
   attachments?: JobAttachment[];
   /** Split screen (owner request, 2026-12-13): the owner's game video plays under the clip. Absent when off. */
   splitScreen?: SplitScreen;
+  /**
+   * BR-04 AC2: the video had fewer good moments than the job's minimum, so it made fewer clips (set by the agent; how
+   * many short of the minimum). Absent when it made enough, and on jobs from before the field.
+   */
+  shortOf?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -186,6 +191,13 @@ export interface Clip {
   take?: string;
   /** True only when a voice says the take in the clip. Absent otherwise. */
   takeSpoken?: boolean;
+  /**
+   * Where and when the take is drawn (§94): only on clips made since it was kept. With it, and no voice, the owner can
+   * put their own words in its place in Review.
+   */
+  takeShown?: { startSec: number; endSec: number; bottom: number };
+  /** The owner's own words for the take (§94), drawn over the clip's own. `take` stays the words it was made with. */
+  takeEdit?: string;
   summary: string;
   durationSec: number;
   sourceStart: number;
@@ -280,6 +292,8 @@ export interface OverlayBody {
 }
 /** The edit on a clip (§53 C5). The keys of the files stay on the server. */
 export interface ClipOverlay extends OverlayBody {
+  /** The owner's own take drawn over the clip's (§94): the new words and the words already in the picture. */
+  take?: { text: string; was: string; startSec: number; endSec: number; bottom: number };
   rev: number;
   status: "working" | "ready" | "failed";
   /** One plain sentence when `status` is "failed". */
@@ -792,6 +806,21 @@ export type CheckCode =
   | "credits_empty"
   | "platform_down";
 
+/** GET /v1/setup/{platform}/waiting (§17.6, Post the waiting clips): the clips the tap would send. */
+export interface WaitingClips {
+  platform: Platform;
+  clips: number;
+  /** Stands for the connected account (only while connected); sent back with the tap. */
+  account?: string;
+}
+
+/** POST /v1/setup/{platform}/waiting: how many clips started posting and how many still wait. */
+export interface WaitingSent {
+  platform: Platform;
+  sent: number;
+  left: number;
+}
+
 export interface KeyCheck {
   at: string;
   ok: boolean;
@@ -1127,6 +1156,16 @@ export interface RecentViews {
   views: number;
   /** Posts that gained views since then. */
   posts: number;
+  /** The 5 dots (§86): the last 5 posted clips, newest first. Missing from an older API: no dots. */
+  lastFive?: LastFive[];
+}
+
+/** One of the 5 dots (§86): a posted clip, its views summed across its apps, and whether it did well (at or above
+ *  the median of the clips posted in the last 30 days). */
+export interface LastFive {
+  clipId: string;
+  views: number;
+  good: boolean;
 }
 
 export interface SeriesPoint {
@@ -1144,6 +1183,46 @@ export interface ClipPerformance {
   bestThisWeek: boolean;
   week: string | null;
   weekAnchorAt: string;
+}
+
+/** §91: one app's best hour to post (UTC), from the day-7 views of its posts of the last 90 days. */
+export interface BestTime {
+  platform: Platform;
+  /** Posts with a day-7 number. */
+  measured: number;
+  /** Set when there is no answer yet: how many more measured posts it needs. */
+  needed?: number;
+  hourUtc?: number;
+  /** The median day-7 views of posts at that hour, and of all its posts. */
+  views?: number;
+  typical?: number;
+  posts?: number;
+  /** How many times `typical` the best hour gets (one decimal); null below 1.1. */
+  lift?: number | null;
+}
+
+export interface WeekTotalPart {
+  posts: number;
+  views: number;
+  day7Views: number;
+  measured: number;
+}
+
+/** §91: one ISO week (UTC) of posts, kept for good. */
+export interface WeekTotal extends WeekTotalPart {
+  week: string;
+  from: string;
+  to: string;
+  platforms: Partial<Record<Platform, WeekTotalPart>>;
+  final: boolean;
+}
+
+/** GET /v1/numbers (§91). */
+export interface NumbersView {
+  bestTimes: BestTime[];
+  bestTimesAt: string | null;
+  /** Newest first, at most 26. */
+  weeks: WeekTotal[];
 }
 
 export interface RefreshResult {
@@ -2583,6 +2662,9 @@ export interface Api {
   saveSetupKeys(platform: Platform, keys: SetupKeys): Promise<PlatformSetup>;
   deleteSetupKeys(platform: Platform): Promise<void>;
   checkSetup(platform: Platform): Promise<{ check: KeyCheck; setup: PlatformSetup }>;
+  /** Post the waiting clips (§17.6): how many wait, and the owner's tap that sends them, newest first. */
+  waitingClips(platform: Platform): Promise<WaitingClips>;
+  postWaitingClips(platform: Platform, account: string): Promise<WaitingSent>;
   uploadVerificationFile(filename: string, content: string): Promise<PlatformSetup>;
   deleteVerificationFile(filename: string): Promise<void>;
   listPosts(clipId?: string): Promise<Post[]>;
@@ -2600,6 +2682,8 @@ export interface Api {
   clipPerformance(clipId: string): Promise<ClipPerformance>;
   /** POST /v1/clips/{clipId}/stats/refresh: one result per platform asked (default all five). */
   refreshStats(clipId: string, platforms?: Platform[]): Promise<RefreshResult[]>;
+  /** GET /v1/numbers: the best hour per app and the weekly totals (§91). */
+  getNumbers(): Promise<NumbersView>;
   /** GET /v1/weeks/{week}?from=&to= */
   getWeek(week: string, from: string, to: string): Promise<WeekView>;
   /** PUT /v1/weeks/{week}/best: 202 when the picks changed (learning starts), 200 when they did not. */
@@ -2804,4 +2888,9 @@ export interface Api {
   makeOverlay(clipId: string, body: OverlayBody): Promise<Clip>;
   /** DELETE /v1/clips/{clipId}/overlay: Reset, the original back. */
   resetOverlay(clipId: string): Promise<Clip>;
+  /**
+   * PATCH /v1/clips/{clipId}/take `{ take }` (§94): the owner's own words for the take, drawn over the clip's (the clip
+   * comes back with `takeEdit` and `overlay.status` "working"). The clip's own words put the original back.
+   */
+  editTake(clipId: string, take: string): Promise<Clip>;
 }

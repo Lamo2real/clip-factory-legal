@@ -399,6 +399,10 @@ describe("AI", () => {
     expect(usage.querySelectorAll(".st-stg-chart__day")).toHaveLength(30);
     expect(byText(".st-stg-usage__row", /Amazon Nova Pro/, usage).textContent).toContain("No price set.");
     expect(byText(".st-stg-usage__row", /Claude Opus 5\.5/, usage).textContent).toMatch(/US\$\d|\$\d/);
+    // On screen the counts are words; the exact tokens are folded under Technical details.
+    expect(byText(".st-stg-usage__row", /Claude Opus 5\.5/, usage).textContent).toContain("words in");
+    expect(usage.textContent).not.toContain("Tokens are bits");
+    expect(usage.querySelector(".st-tech-fold")?.textContent).toMatch(/Claude Opus 5\.5: [\d,]+ tokens in · [\d,]+ tokens out/);
     const prices = card("Prices");
     const nova = byText(".st-stg-price", /Amazon Nova Pro/, prices);
     expect(nova.textContent).toContain("No price set.");
@@ -975,7 +979,7 @@ describe("AI: models the owner adds (§45.34)", () => {
     expect($$("[role=radio]", group("Its own level")).map((r) => r.textContent)).toEqual(["Low", "High"]);
     await click(byText("[role=radio]", "High", group("Its own level")));
     await click(byText("[role=switch]", /On|Off/, byText(".st-stg-switchrow", /It can look at pictures/, form)));
-    fill(form, "Most tokens it may write in one answer", "8000");
+    fill(form, "Longest answer it may write", "8000");
     await click(byText("[role=switch]", /On|Off/, byText(".st-stg-switchrow", /I know its price/, form)));
     fill(form, "Reading, per million tokens", "2.5");
     fill(form, "Writing, per million tokens", "12.5");
@@ -1088,7 +1092,7 @@ describe("AI: models the owner adds (§45.34)", () => {
     await submit(form);
     expect(form.querySelector("[role=alert]")?.textContent).toBe("Type the AWS Region code where the model runs, like eu-west-2 or ap-south-1.");
     fill(form, "Its Region code", "ap-southeast-5");
-    fill(form, "Most tokens it may write in one answer", "300000");
+    fill(form, "Longest answer it may write", "300000");
     await submit(form);
     expect(called("putAiModel").at(-1)?.args[2]).toMatchObject({ region: "ap-southeast-5", maxOutputTokens: 300000 });
     // Its last check (Works) was of the old Region and is kept by the API: the card says so and suggests Check models.

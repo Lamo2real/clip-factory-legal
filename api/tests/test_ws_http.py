@@ -58,3 +58,18 @@ def test_the_stories_lambda_serves_the_public_oauth_callback(monkeypatch: Any) -
         assert out["headers"]["location"].startswith("https://app.example/stories/connections?platform=youtube")
     # Clip Factory's own callback path is still not this Lambda's.
     assert ws_http.handler(make_event("GET", "/v1/oauth/youtube/callback", sub=None))["statusCode"] == 404
+
+
+def test_a_clips_funded_route_that_breaks_answers_in_clips_funded_words(monkeypatch: Any) -> None:
+    """A 500 on this Lambda never names the other app (§93 K1, §45): the shared dispatch takes each app's sentence."""
+    import json
+
+    def broken() -> Any:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(ws_http, "_get_app", broken)
+    out = ws_http.handler(make_event("GET", "/v1/workspaces"))
+    assert out["statusCode"] == 500
+    message = json.loads(out["body"])["error"]["message"]
+    assert message == "Something went wrong in Clips Funded. Try again in a moment."
+    assert "Clip Factory" not in message

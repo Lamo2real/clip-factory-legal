@@ -5,7 +5,7 @@ import { api } from "../api/index.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { dropEarly, shared, startEarly } from "../lib/hooks.ts";
 import { clipPeriod, readChoice, readStored, type DashChoice } from "../lib/moneyDash.ts";
-import type { Api, Clip, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview, ViralList } from "../api/types.ts";
+import type { Api, Clip, LastFive, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview, ViralList } from "../api/types.ts";
 
 export interface HomeData {
   jobs: Job[];
@@ -15,6 +15,8 @@ export interface HomeData {
   views: number | null;
   /** Posts that gained views in those 48 hours. */
   postsChecked: number;
+  /** The 5 dots (§86): the last 5 posted clips. */
+  lastFive: LastFive[];
 }
 
 /** Home's lists: jobs and clips must load for Home to show. */
@@ -26,7 +28,7 @@ export function loadHomeLists(): Promise<Pick<HomeData, "jobs" | "review">> {
 }
 
 /** The views card (§70): extra, so a failed numbers call only blanks the stat instead of hiding the lists. */
-export function loadViews(): Promise<Pick<HomeData, "views" | "postsChecked">> {
+export function loadViews(): Promise<Pick<HomeData, "views" | "postsChecked" | "lastFive">> {
   return shared("home-views", async () => {
     const recent = await api()
       .recentViews()
@@ -34,6 +36,7 @@ export function loadViews(): Promise<Pick<HomeData, "views" | "postsChecked">> {
     return {
       views: recent ? recent.views : null,
       postsChecked: recent ? recent.posts : 0,
+      lastFive: recent?.lastFive ?? [],
     };
   });
 }

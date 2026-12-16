@@ -16,6 +16,7 @@ import type {
   Clip,
   ClipFile,
   ClipPerformance,
+  NumbersView,
   Job,
   JobDeleted,
   KeyCheck,
@@ -37,6 +38,8 @@ import type {
   TikTokMacStatus,
   SkillDetail,
   TikTokCreator,
+  WaitingClips,
+  WaitingSent,
   TikTokMarked,
   WeekView,
 } from "./types.ts";
@@ -146,7 +149,8 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
         ...(tiktok && tiktokMac ? { tiktokMac: true } : {}),
         ...(platforms ? { platforms } : {}),
         ...(options && Object.keys(options).length ? { options } : {}),
-      }),
+        // keepalive: an Upload whose Undo runs out as the page closes still reaches the server (§94).
+      }, true),
     declineClip: async (clipId) => (await call<{ clip: Clip }>("POST", `/clips/${id(clipId)}/decline`)).clip,
     deleteClip: (clipId) => call<void>("DELETE", `/clips/${id(clipId)}`, undefined, true),
     holdClip: async (clipId) => (await call<{ clip: Clip }>("POST", `/clips/${id(clipId)}/hold`)).clip,
@@ -196,6 +200,8 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
       (await call<{ setup: PlatformSetup }>("PUT", `/setup/${id(platform)}/keys`, keys)).setup,
     deleteSetupKeys: (platform) => call("DELETE", `/setup/${id(platform)}/keys`),
     checkSetup: (platform) => call<{ check: KeyCheck; setup: PlatformSetup }>("POST", `/setup/${id(platform)}/check`),
+    waitingClips: (platform) => call<WaitingClips>("GET", `/setup/${id(platform)}/waiting`),
+    postWaitingClips: (platform, account) => call<WaitingSent>("POST", `/setup/${id(platform)}/waiting`, { account }),
     uploadVerificationFile: async (filename, content) =>
       (await call<{ setup: PlatformSetup }>("POST", "/setup/tiktok/verification-file", { filename, content })).setup,
     deleteVerificationFile: (filename) => call("DELETE", `/setup/tiktok/verification-file/${id(filename)}`),
@@ -207,6 +213,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     deleteLesson: (lessonId) => call("DELETE", `/lessons/${id(lessonId)}`),
     similarClips: async (clipId) =>
       (await call<{ clips: SimilarClip[] }>("GET", `/clips/${id(clipId)}/similar`)).clips ?? [],
+    getNumbers: async () => (await call<{ numbers: NumbersView }>("GET", "/numbers")).numbers,
     clipPerformance: (clipId) => call<ClipPerformance>("GET", `/clips/${id(clipId)}/performance`),
     refreshStats: async (clipId, platforms) =>
       (await call<{ platforms: RefreshResult[] }>("POST", `/clips/${id(clipId)}/stats/refresh`, platforms ? { platforms } : {}))
@@ -336,5 +343,6 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     setClipCr: async (clipId, body) => (await call<{ clip: Clip }>("PUT", `/clips/${id(clipId)}/cr`, body)).clip,
     makeOverlay: async (clipId, body) => (await call<{ clip: Clip }>("PUT", `/clips/${id(clipId)}/overlay`, body)).clip,
     resetOverlay: async (clipId) => (await call<{ clip: Clip }>("DELETE", `/clips/${id(clipId)}/overlay`)).clip,
+    editTake: async (clipId, take) => (await call<{ clip: Clip }>("PATCH", `/clips/${id(clipId)}/take`, { take })).clip,
   };
 }

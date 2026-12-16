@@ -228,7 +228,7 @@ test("a Make clips that fails after the upload keeps the upload: trying again on
   await page.evaluate(() => ((window as unknown as MockWin).__cfMockFaults.createJobFails = 1));
   await pickVideo(page);
   await form(page).getByRole("button", { name: "Make clips" }).click();
-  await expect(page.locator(".toast--error")).toContainText("Something went wrong on our side");
+  await expect(page.locator(".toast--error")).toContainText("Something went wrong in Clip Factory");
   expect(await calls(page, "createUpload")).toBe(1);
   await form(page).getByRole("button", { name: "Make clips" }).click();
   await expect(page).toHaveURL(/\/jobs\/[0-9A-Z]{26}$/, { timeout: 20_000 });

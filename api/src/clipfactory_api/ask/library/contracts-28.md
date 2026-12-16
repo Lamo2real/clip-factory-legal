@@ -206,7 +206,7 @@ right now: 0" because the fallback dropped the picture and matched "now"):
   worker logs `ask.model_switched` / `ask.model_failed` with `reason` and `status`, and `help.ask` carries `modelError`.
 * **No canned answer for a picture or an open question.** When the assistant gives no words (no socket after the wake,
   no `ask.started` within 8 s, a model error, a 5xx, assistant off), a question **with files** never goes to the §19
-  path: the panel says "I couldn't look at your picture this time. It is still here. Press Try again." (or the
+  path: the panel says "I couldn't look at your picture this time. It is still here. Tap Try again." (or the
   server's plain model message), puts the files and words back, and shows **Try again**, which sends them again. A
   question without files gets the §19 short help **only when it truly matches** (`known`; open questions like "What do
   I do now?" never match, §19.4); otherwise "I can't reach Clip Factory right now. Your question is still here. Press

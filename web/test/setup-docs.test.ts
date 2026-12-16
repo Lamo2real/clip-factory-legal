@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { allSteps, GUIDES, SETUP_ORDER } from "../src/setup/index.ts";
 import { CR_GUIDE, CR_PILOT, crAllSteps } from "../src/setup/contentrewards.ts";
+import { CR_GETPAID, GETPAID_GUIDES } from "../src/getpaid/index.ts";
+import { BANK_GUIDE } from "../src/getpaid/bank.ts";
 
 // docs/SETUP_POSTING.md says the same steps as the app (docs/CONTRACTS.md §17.12): under each platform's heading,
 // every step title appears. The docs builder writes that file; until it lands this check waits for it.
@@ -74,5 +76,55 @@ describe.skipIf(!present)("docs/SETUP_POSTING.md matches the in-app steps", () =
       });
     }
     expect(under(partAt(CR_GUIDE.parts[0]!.title)), `#### ${CR_PILOT.title}`).toContain(CR_PILOT.title);
+  });
+});
+
+// BR-23: the steps follow each platform's site "as of" the date the guide shows (`checkedOn`). When a guide's date is
+// more than 90 days old, CI prints a warning (a GitHub annotation) so someone walks that site again. It never fails:
+// the walk is done by hand, and a red check on every PR would not make it happen sooner (CONTRACTS §97).
+
+const STALE_AFTER_DAYS = 90;
+
+/** Each guide whose `checkedOn` (YYYY-MM-DD) is more than STALE_AFTER_DAYS before `today`, with its age in days. */
+function staleGuides(guides: readonly { name: string; checkedOn: string }[], today: Date): { name: string; checkedOn: string; days: number }[] {
+  const day = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  return guides.flatMap((g) => {
+    const [y, m, d] = g.checkedOn.split("-").map(Number) as [number, number, number];
+    const days = Math.round((day - Date.UTC(y, m - 1, d)) / 86_400_000);
+    return days > STALE_AFTER_DAYS ? [{ name: g.name, checkedOn: g.checkedOn, days }] : [];
+  });
+}
+
+describe("BR-23: a warning when a guide's checked-on date is old", () => {
+  const all = [
+    ...SETUP_ORDER.map((p) => ({ name: `Set up posting · ${GUIDES[p].name}`, checkedOn: GUIDES[p].checkedOn })),
+    { name: `Set up posting · ${CR_GUIDE.name}`, checkedOn: CR_GUIDE.checkedOn },
+    ...Object.values(GETPAID_GUIDES).map((g) => ({ name: `Get paid · ${g.name}`, checkedOn: g.checkedOn })),
+    { name: `Get paid · ${CR_GETPAID.name}`, checkedOn: CR_GETPAID.checkedOn },
+    { name: `Get paid · ${BANK_GUIDE.name}`, checkedOn: BANK_GUIDE.checkedOn },
+  ];
+
+  it("every guide has a real YYYY-MM-DD date that is not in the future", () => {
+    for (const g of all) {
+      expect(g.checkedOn, g.name).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Number.isNaN(Date.parse(g.checkedOn)), g.name).toBe(false);
+      expect(Date.parse(g.checkedOn), g.name).toBeLessThanOrEqual(Date.now());
+    }
+  });
+
+  it("counts 90 days as fresh and 91 as old", () => {
+    const today = new Date(Date.UTC(2027, 1, 18)); // 18 Feb 2027
+    expect(staleGuides([{ name: "a", checkedOn: "2026-11-20" }], today)).toEqual([]); // 90 days
+    expect(staleGuides([{ name: "b", checkedOn: "2026-11-19" }], today)).toEqual([{ name: "b", checkedOn: "2026-11-19", days: 91 }]);
+  });
+
+  it("warns (never fails) for each guide checked more than 90 days ago", () => {
+    for (const g of staleGuides(all, new Date())) {
+      const line = `${g.name} was checked on ${g.checkedOn}, ${g.days} days ago. Walk the site again and move its date (BR-23).`;
+      // A line that starts with ::warning:: is a GitHub annotation on the run's summary; locally it is just a warning.
+      if (process.env.GITHUB_ACTIONS) process.stdout.write(`::warning title=Setup steps are old::${line}\n`);
+      else console.warn(line);
+    }
+    expect(true).toBe(true);
   });
 });

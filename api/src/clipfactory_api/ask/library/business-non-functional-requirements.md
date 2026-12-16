@@ -7,8 +7,10 @@
 ### NFR-02 Serverless architecture
 - AC1: No EC2 instances, no always-on containers, no VPC, no servers to patch: CloudFront, S3 (web, media),
   S3 Vectors, Cognito, API Gateway (HTTP, WebSocket and REST APIs), Lambda (plain and durable functions), DynamoDB
-  with Streams, SSM Parameter Store, one EventBridge rule (the stats tick, BR-20) and, since BR-29, the hourly
-  auto-posting rule `cf-prod-autopost-hourly`, AgentCore Runtime, Bedrock,
+  with Streams, SSM Parameter Store, Secrets Manager (platform keys and tokens, made at runtime), ECR (the two agent
+  images), five EventBridge rules (`cf-prod-stats`, the stats tick of BR-20; `cf-prod-follow-tick`, every 5 minutes;
+  `cf-prod-learn-daily`, 05:00 UTC; `cf-prod-money-daily`, 06:00 UTC; and, since BR-29, `cf-prod-autopost-hourly`),
+  AgentCore Runtime (one runtime per app, Clip Factory's and Clips Funded's), Bedrock, Polly (the take's voice),
   Transcribe, CloudWatch and SNS.
 - AC2: Idle cost is close to zero (pay per request and per stored byte). Services with a standing minimum charge are
   not deployed (OpenSearch Serverless, [ADR-25](DECISIONS.md#adr-25-s3-vectors-for-the-learning-memory-opensearch-not-deployed)).
@@ -19,8 +21,11 @@
 - AC4: All backend code is Python and all infrastructure is Terraform ([ADR-26](DECISIONS.md#adr-26-python-for-every-backend-terraform-for-every-resource-serverless-only)).
 
 ### NFR-03 Model: Claude Fable 5.1
-- AC1: The agent and every Claude call use Claude Fable 5.1 through the global cross-region inference profile
-  `global.anthropic.claude-fable-5-1`.
+- AC1: Clip jobs use Claude Fable 5.1 by default, through the global cross-region inference profile
+  `global.anthropic.claude-fable-5-1`; the owner may pick another clip model in Settings › Clip making › AI model
+  ([ADR-42](DECISIONS.md#adr-42-the-owner-picks-the-ai-model-for-clip-jobs)). Ask uses Claude Opus 5.5 in-Region
+  (fallback Opus 4.8), the help rewriter Claude Haiku 5.5 and the video watcher Amazon Nova 2 Lite (both through the
+  EU profile).
 - AC2: The model id lives only in `config/models.json`.
 
 ### NFR-04 Infrastructure as code, set up completely
@@ -28,7 +33,8 @@
 - AC2: A first deploy into an empty account creates the whole system, including the owner's user.
 
 ### NFR-05 CI/CD
-- AC1: Every push and pull request runs lint, type checks, tests and a Terraform validation (`ci.yml`).
+- AC1: Every pull request and every push to `main` runs `ci.yml`: lint, type checks, tests, browser tests and a
+  Terraform validation for the parts that changed. The full run is nightly (02:17 UTC) and on demand.
 - AC2: Every push to `main` deploys production (`deploy.yml`) through a GitHub OIDC role; no long-lived AWS keys.
 - AC3: The owner supplies only `CF_DEPLOY_ROLE_ARN` (variable) and `CF_OWNER_EMAIL` (secret).
 
@@ -54,20 +60,23 @@
 - AC1: Business requirements, architecture, agent, design system, deployment, security, testing, decisions, roadmap and
   git workflow each have their own markdown file in `docs/`.
 - AC2: A draw.io architecture diagram with native AWS icons lives at `docs/architecture/aws-architecture.drawio`,
-  in the style of the owner's reference diagram.
+  in the style of the owner's reference diagram. It shows both apps (Clips Funded's own API Lambda, agent runtime,
+  image, flow and roles) and all five EventBridge rules; its PNG copy is next to it.
 
 ### NFR-10 Keep the legal pages
 - AC1: `index.html`, `privacy.html`, `terms.html`, `style.css` and `.nojekyll` stay at the repository root for GitHub Pages.
 
 ### NFR-11 Desktop app builds
-The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.md §12.3](CONTRACTS.md#123-desktop-wrapper-desktop-tauri-v2),
+The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CONTRACTS.md §12.3](CONTRACTS.md#123-desktop-wrapper-desktop-tauri-v2),
 [ADR-18](DECISIONS.md#adr-18-a-thin-tauri-desktop-wrapper-not-electron)).
 - AC1: The desktop app is a native window that opens the live web app (`app_url`); it bundles no copy of the screens,
   so every web deploy reaches it at once through the update bar (BR-17).
 - AC2: Window title "Clip Factory", the app icon, minimum size 380 × 600, size and position remembered, outside links
   open in the normal browser.
-- AC3: `deploy.yml` builds it on GitHub's macOS runner (one universal `.dmg` for Apple silicon and Intel) and Windows
-  runner (an installer `.exe`), uploads both to `downloads/` in the web bucket and rewrites `downloads/manifest.json`.
+- AC3: `desktop.yml` builds it after each successful deploy of `main` (and on demand), on GitHub's macOS runner (one
+  universal `.dmg` for Apple silicon and Intel), Windows runner (an installer `.exe`) and `ubuntu-22.04` runner (an
+  x86_64 `.AppImage`, CONTRACTS §87), uploads them to `downloads/` in the web bucket and rewrites
+  `downloads/manifest.json`.
 - AC4: It is rebuilt only when `desktop/` or the app icon changes, or when a file is missing from the bucket.
 - AC5: Builds are unsigned for now ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)); the Get the app
   card tells the owner how to open them the first time. Signing is on the [roadmap](ROADMAP.md#later).
@@ -124,8 +133,9 @@ The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.
 ([CONTRACTS.md §16.4](CONTRACTS.md#164-configplatformsjson-read-by-terraform-and-by-the-code-copied-into-the-zip))
 - AC1: The automatic refresh and the Refresh button share one budget per platform, kept in DynamoDB and reserved with
   one conditional write before every request, so two refreshes at once can never go over a limit together.
-- AC2: YouTube: at most 7,000 of the 10,000 daily quota units are used for numbers (3,000 stay for uploads); a quota
-  error pauses YouTube until the quota resets (08:00 UTC).
+- AC2: YouTube: at most 9,500 of the 10,000 daily quota units are used for numbers (500 stay in reserve; uploads
+  have their own bucket since 2026-06-01, CONTRACTS §17.7); a quota error pauses YouTube until the quota resets
+  (08:00 UTC).
 - AC3: TikTok: at most 300 requests a minute (the limit is 600); a "rate limit exceeded" answer pauses it for a minute.
 - AC4: Instagram and Facebook: the `X-Business-Use-Case-Usage` header is read after every call; at 75 % of any
   counter, or on a throttle error (80002, 80001), the platform pauses for at least the time Meta gives, and a throttled
@@ -133,7 +143,7 @@ The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.
 - AC5: X: at most 1,000 requests per 15 minutes (the limit is 3,500), and an estimated spend cap of **$10 a month**;
   re-reading the same post on the same UTC day counts as free. At the cap, X pauses until the next month, and Settings ›
   Posting › Set up posting says so in one line.
-- AC6: Batches use each platform's largest request size (YouTube 50 ids, TikTok 20, Instagram and Facebook 50, X 100).
+- AC6: Batches use each platform's largest request size (YouTube 50 ids, TikTok 20, Instagram 50, Facebook 10, X 100).
 - AC7: Only metrics the platforms still support are read: never Meta `impressions`, `plays`, `post_impressions_unique`
   or `total_video_impressions*`; X video views come from the video's own `view_count`, never from impressions.
 - AC8: Platform tokens never reach DynamoDB, logs or responses; no request is made for a platform without a connected
@@ -155,8 +165,11 @@ The Mac and Windows downloads in BR-15 come from a thin desktop app ([CONTRACTS.
   from search only. A rate-limited question is never retried automatically.
 - AC4: A deploy flag (on in prod) and a kill switch that needs no deploy. When the switch is off, the launcher
   disappears and the app stops answering from its own copy too.
-- AC5: Help runs inside `cf-prod-api` (two routes, same JWT); the HTTP API keeps its single proxy route; the only new
-  permission is `bedrock:InvokeModel` on the EU profile and its six EU models.
+- AC5: The help routes run inside `cf-prod-api` (two routes, same JWT); the HTTP API keeps its single proxy route;
+  their only extra permission is `bedrock:InvokeModel` on the EU profile and its six EU models. Ask as a full
+  assistant ([CONTRACTS.md §28](CONTRACTS.md#28-ask-becomes-a-full-assistant-owner-request-2026-11-19)) answers in its
+  own Lambda, `cf-prod-ask`, which `cf-prod-api` starts with an async invoke and which may call only Claude Opus 5.5
+  and its fallback Opus 4.8.
 - AC6: The model call has timeouts (3 s connect, 10 s read, no retry) and a deadline, so a slow model falls back to
   the plain answer instead of hanging; the browser gives up after 27 s and answers locally.
 - AC7: The server reads the knowledge only from the app's own address (the meta tag in `index.html`, an `/assets/`

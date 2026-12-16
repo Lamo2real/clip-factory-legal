@@ -8,7 +8,8 @@
 // setup steps 2 and 3). Nothing is ever swapped for something else: an effort a model does not offer is refused with
 // the sentence, never changed silently.
 import { useCallback, useRef, useState } from "react";
-import { ApiError, friendlyMessage } from "../../api/errors.ts";
+import { ApiError } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { useLoad, usePoll } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";

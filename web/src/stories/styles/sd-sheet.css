@@ -89,7 +89,7 @@
 }
 
 .st-s-sheet:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .st-s-sheet__head {
@@ -177,7 +177,7 @@ button.st-s-place:hover {
 }
 
 button.st-s-place:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -503,7 +503,7 @@ button.st-s-place.is-on:hover {
 }
 
 .st-s-reftile:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -641,7 +641,7 @@ button.st-s-place.is-on:hover {
 }
 
 .st-s-design__own:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 

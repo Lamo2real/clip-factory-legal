@@ -917,7 +917,7 @@ not, so the page said "This computer can't show see-through" on macOS 27 with Li
     Upload sends only the captions changed on the card.
   * Before Upload, a card whose TikTok goes through the Mac says what the Mac is doing (`macUploadLine`: not set up,
     needs you, paused, or not checked in since a time) with that row's one button. After Upload, a clip where every
-    place waits for setup reads "Saved, waiting for set up" with one **Set up posting** link.
+    place waits for setup reads "Saved · Needs setup" with one **Set up posting** link.
   * A job's Review with nothing left: other clips wait → "This job is done!" / "N more clips are waiting." with **Show
     every job**; an unknown job id → "This job isn't here" with the same button; only when nothing waits anywhere
     "All done!" with Make clips.
@@ -1721,7 +1721,7 @@ min([for p in values(local.platforms.platforms) : p.minIntervalMinutes]...)` (= 
       "idsPerRequest": 50,
       "scopes": ["https://www.googleapis.com/auth/youtube.readonly", "https://www.googleapis.com/auth/yt-analytics.readonly",
                  "https://www.googleapis.com/auth/youtube.upload"],
-      "budget": { "kind": "daily_units", "dailyUnits": 10000, "reserveUnits": 3000, "unitsPerCall": 1,
+      "budget": { "kind": "daily_units", "dailyUnits": 10000, "reserveUnits": 500, "unitsPerCall": 1,
                   "blockOn": ["quotaExceeded", "rateLimitExceeded"] }
     },
     "tiktok": {
@@ -1763,8 +1763,9 @@ Rules:
 * **Final**: the first read with age ≥ `pollWindowDays` writes `metrics.final = true`, a `final` STAT#, and REMOVEs
   `gsi2pk`/`gsi2sk`. Manual refresh still works afterwards (X then reads public metrics only).
 * **Blocking** (`record`): youtube `403` with reason in `blockOn` → `blockedUntil` = next `dayKey` boundary (08:00 UTC);
-  stop when `unitsUsed + cost > dailyUnits − reserveUnits` (uploads keep their 3,000-unit reserve). tiktok `429` /
-  `rate_limit_exceeded` → now + 1 min; stop at `useAtMost` per minute. meta: after every response parse
+  stop when `unitsUsed + cost > dailyUnits − reserveUnits` (500 units stay in reserve; uploads have their own
+  bucket, §17.7). tiktok `429` / `rate_limit_exceeded` → now + 1 min; stop at `useAtMost` per minute. meta: after
+  every response parse
   `X-Business-Use-Case-Usage`; any of call_count/total_cputime/total_time ≥ `stopAtPercent` → `blockedUntil = now +
   max(estimated_time_to_regain_access, 15) min`; error code in `throttleCodes` → `now + max(estimated_time_to_regain_access,
   minBlockMinutes) min`, and **no retry** (retries extend Meta's block). x: `429` → `blockedUntil = x-rate-limit-reset`;
@@ -2342,7 +2343,7 @@ Connect:
 Go public (`gate: app_review`, `posting_audit`):
 | id | title | essentials |
 |---|---|---|
-| `public-demo` | Record the real demo video | On a computer, connected in the Sandbox with the TikTok account still private and **Your Mac posts TikTok** off (§47.9 item 2), address bar in sight. Copy chip **Shot list** (`TIKTOK_DEMO_SHOTS` in `tiktok.ts`, 18 numbered shots in order): About page with Privacy and Terms › **Connect TikTok** › TikTok's screen with every scope, **Continue** › connected › the clip's source › Review card preview (no watermark) › the **TikTok** row: "Asking TikTok…", "Posting as" + picture › edit the TikTok caption › Upload held ("Pick who can see it on TikTok first.") and **Who can see it** with nothing picked › Comments, Duet, Stitch all off (grey "Turned off in your TikTok settings." when the creator turned one off) › **Commercial content** on ("Pick Your brand, Branded content, or both." under it; pick **Only me**, Upload still held: "Pick Your brand or Branded content on TikTok first.") › **Your brand** (its "Promotional content" tag) › **Branded content** ("Paid partnership", Branded Content Policy line above Upload, Who can see it now says "Branded content can't be Only me. Turn off Branded content.") › untick it, pick **Only me** by hand, Commercial content off › Music Usage Confirmation line above **Upload** › **Upload** and "TikTok can take a few minutes to process your clip." › **Library**: on its way, then Posted › the private post on TikTok as picked › **Money** (video.list, user.info.stats) › last, on another clip with nothing on, **Use my settings** (the owner's own tap) and the TikTok row with every option. About 1 min, MP4, under 50 MB (up to 5 videos). Hints: a shot-list line you can't find → tap the **TikTok** row (every line is in there or right above **Upload**); a secret or code on screen → cut it out. The same video goes to App review and the audit form. |
+| `public-demo` | Record the real demo video | On a computer, connected in the Sandbox with the TikTok account still private and **Your Mac posts TikTok** off (§47.9 item 2), address bar in sight. Copy chip **Shot list** (`TIKTOK_DEMO_SHOTS` in `tiktok.ts`, 18 numbered shots in order): About page with Privacy and Terms › **Connect TikTok** › TikTok's screen with every scope, **Continue** › connected › the clip's source › Review card preview (no watermark) › the **TikTok** row: "Asking TikTok…", "Posting as" + picture › edit the TikTok caption › Upload held ("Pick who can see it on TikTok first.") and **Who can see it** with nothing picked › Comments, Duet, Stitch all off (grey "Turned off in your TikTok settings." when the creator turned one off) › **Commercial content** on ("Pick Your brand, Branded content, or both." under it; pick **Only me**, Upload still held: "Pick Your brand or Branded content on TikTok first.") › **Your brand** (its "Promotional content" tag) › **Branded content** ("Paid partnership", Branded Content Policy line above Upload, Who can see it now says "Branded content can't be Only me. Turn off Branded content.") › untick it, pick **Only me** by hand, Commercial content off › Music Usage Confirmation line above **Upload** › **Upload** and "TikTok can take a few minutes to show your clip." › **Library**: on its way, then Posted › the private post on TikTok as picked › **Money** (video.list, user.info.stats) › last, on another clip with nothing on, **Use my settings** (the owner's own tap) and the TikTok row with every option. About 1 min, MP4, under 50 MB (up to 5 videos). Hints: a shot-list line you can't find → tap the **TikTok** row (every line is in there or right above **Upload**); a secret or code on screen → cut it out. The same video goes to App review and the audit form. |
 | `public-review` | Ask TikTok to check the app | Switch to **Production**. **App review**: check `tiktokReviewText` is there (one line per scope), swap in the real demo video, **Save**, **Submit for review**. Then pick the status here: Draft / In review / Live / Not approved (`PATCH gate app_review`). Not approved: read **Review comments**, fix, submit again. |
 | `public-live-keys` | When it says Live | If the Production keys differ from the Sandbox ones, paste them and press **Connect again**. |
 | `public-audit` | Ask to post publicly | Only after **App review** says **Live**: **Production** › **Content Posting API** › **Apply** next to **Direct Post** (Open button: developers.tiktok.com/application/content-posting-api). The form has 4 pages (General Information, API client information, Supporting documents, Review) and does not save: paste each answer into the box with the same name. Copy chips: Organization name `appName`, Organization website `websiteUrl`, Organization description `TIKTOK_AUDIT_DESCRIPTION`, How you use Direct Post `TIKTOK_AUDIT_DIRECT_POST`, How you got the number `TIKTOK_AUDIT_USAGE` (pick the smallest users choice), Data you store `TIKTOK_AUDIT_DATA` (all literal strings in `tiktok.ts`; every one literally true today: one creator's own clipping tool, invite-only, one user, other creators' streams and paid clipping campaigns said plainly, "There is no company. Clip Factory is the name of my tool, and I am one person.", no wide audience; Data you store lists only what the api keeps: follower count, and from recent videos only a views total and a count of long videos). Upload the demo video, read and tick the 3 boxes, **Next**. "TikTok's rules ask for apps that many people can use. Clip Factory is only for you. If it says no, posts stay private but still post." Hints: **Your full name** → type your own; app ID → the number after /app/ in the app page's address bar; no **Apply** → wait for Live; spinner after **Next** → the video is uploading (up to 2 min); **Under review** → done for now, often 1 to 3 weeks; a no with empty **Review comments** → ask TikTok support first. Until it passes, every post is "Only me". |
@@ -2780,7 +2781,7 @@ Confirmation."), a video preview and the editable
 caption. Upload stays disabled until a privacy is chosen. Confirm body gains `"tiktok": { "privacyLevel", "disableComment",
 "disableDuet", "disableStitch", "brandContent", "brandOrganic" }` (validated; stored on the TikTok Post as internal
 `postOptions`); a `queued` TikTok post without it → 400 "Pick who can see it on TikTok.". After Upload the toast says
-"TikTok can take a few minutes to process your clip." **Try again** on a failed clip whose TikTok post failed with
+"TikTok can take a few minutes to show your clip." **Try again** on a failed clip whose TikTok post failed with
 "Pick who can see it on TikTok again, then press Try again." opens this sheet first, then sends `{ "tiktok": {...} }`
 in the confirm body; the API replaces that post's `postOptions` (mock `_try_again` does the same).
 
@@ -3405,7 +3406,7 @@ big Back on phones goes one level up):
 
 Router (`web/src/lib/router.ts`): `{ name: "skill", mode: "new" | "read" | "edit", skillId: string | null }`, nav
 section `settings`; `skillId` must match `^[0-9A-HJKMNP-TV-Z]{26}$` or `^builtin-[a-z0-9-]{1,64}$`, else the
-friendly "We could not find that skill" page with a button back to Skills (also for a `404`). A skill page opened
+friendly "That skill isn't here" page with a button back to Skills (also for a `404`). A skill page opened
 while that skill's delete **Undo** is still on screen shows "You just deleted this skill" / "Tap Undo at the bottom to
 bring it back." (with **Back to Skills**) instead of the not-found page. Deep links and reloads
 work at every level. `settingsTree.ts`: the two apples above with words `["new", "upload", "md", "zip"]` and
@@ -6586,7 +6587,7 @@ right now: 0" because the fallback dropped the picture and matched "now"):
   worker logs `ask.model_switched` / `ask.model_failed` with `reason` and `status`, and `help.ask` carries `modelError`.
 * **No canned answer for a picture or an open question.** When the assistant gives no words (no socket after the wake,
   no `ask.started` within 8 s, a model error, a 5xx, assistant off), a question **with files** never goes to the §19
-  path: the panel says "I couldn't look at your picture this time. It is still here. Press Try again." (or the
+  path: the panel says "I couldn't look at your picture this time. It is still here. Tap Try again." (or the
   server's plain model message), puts the files and words back, and shows **Try again**, which sends them again. A
   question without files gets the §19 short help **only when it truly matches** (`known`; open questions like "What do
   I do now?" never match, §19.4); otherwise "I can't reach Clip Factory right now. Your question is still here. Press
@@ -7307,7 +7308,7 @@ Try again. The X tab showed the X mark and the letter "X" ("X X").
   place, and the TikTok sheet when TikTok is one of the places and its choices are not already made on this card.
 * (Replaced by §36: "Use my settings" and each place's options in its own row.)
 * Toast after Upload: "Uploading to 4 places!" / "Uploading to YouTube!"; with TikTok, also "TikTok can take a few
-  minutes to process your clip."
+  minutes to show your clip."
 
 ### 33.3 API (additive)
 
@@ -7353,7 +7354,7 @@ in the TikTok row (§36), so the sheet opens only for Library's Try again and wh
 Each post row says "Uploading…" (`queued`), "Uploaded" (+ Open), "Didn't work. {reason}" (`failed`, the existing
 friendly sentence) with its own **Try again** (sends `platforms: [p]`; its accessible name is "Try again, {place}" so a
 voice command "Try again" finds it; TikTok's "pick again" error opens the sheet first), or "Waiting for setup"
-(`pending_integration`, older clips). Toast "Trying Facebook again!". A place that was disconnected since simply fails
+(`pending_integration`, older clips). Toast "Trying Facebook again.". A place that was disconnected since simply fails
 again with its plain reason. The Jobs chip says "Uploading" for both `confirmed` and `publishing`.
 
 **Post now (added 2026-11-20).** Connecting a place releases its waiting posts by itself (§17.6 "Release"); Post now is
@@ -7575,7 +7576,7 @@ the app itself is (no Apple certificates, §12.3).
 
 "You should also allow me to delete jobs as well." He has failed jobs (a YouTube one that stopped at Find the video)
 and finished ones he no longer needs to see. A job can be deleted from its row in Jobs, from its own page, and several
-at once (Select, with Pick all failed). Deleting a job never takes down what was posted (ADR-58).
+at once (Select, with Pick all that didn't work). Deleting a job never takes down what was posted (ADR-58).
 
 ### 34.2 What goes and what stays
 
@@ -7637,7 +7638,7 @@ cannot show one again. Why not a server-side soft delete: ADR-58.
   button and makes it fade (§19.8) and a page change from Jobs stays still (§20.16).
 * **Next to the sidebar** (768–959 px) a row keeps its phone layout, so its words keep their room. **Select** (next to Make clips) turns each row into one big tick box (`role="checkbox"`,
   Space or Enter toggles it) and shows a bar at the bottom of the screen: "N jobs picked" (or "Tap the jobs to
-  delete"), **Cancel**, **Pick all failed (N)** (the failed jobs on screen) and **Delete N** (danger, at the bottom
+  delete"), **Cancel**, **Pick all that didn't work (N)** (the failed jobs on screen) and **Delete N** (danger, at the bottom
   right). Escape leaves Select. While selecting, a second **Cancel** (×) sits where Select was (so Make clips never moves; a
   second tap within 400 ms of Select does nothing) and ends Select like the bar's Cancel, never reading like a confirm
   that would delete. After either Cancel, Escape or a delete the focus goes back to Select; Stop job moves the focus to its "Stopping…" note.
@@ -7671,7 +7672,7 @@ The help guide "Delete a job" (`helpKb.json`, highlights Select and the Jobs tab
 * `web/test/jobDeletes.test.ts`: the question's words, Undo sends nothing, one call or batches of 25 with the clip
   choice, a failed delete brings the job back, the two HTTP calls (`keepalive`).
 * `web/e2e/delete-jobs.spec.ts`: row Delete, the wording, Keep it focused and Escape, Undo, a working job, the Review
-  clips switch, the bin with the keyboard, bins always shown on touch and on the hovered row with a mouse, the job page and a clip's link to a deleted job, Select with Pick all failed and one call, a failed
+  clips switch, the bin with the keyboard, bins always shown on touch and on the hovered row with a mouse, the job page and a clip's link to a deleted job, Select with Pick all that didn't work and one call, a failed
   delete, and the fit at 1000×650 and 390×844 (no sideways scroll, a 44 px target, the bar on screen).
 
 ## 36. One simple Review card: Use my settings and one row per place (owner request, 2026-11-20)
@@ -8198,7 +8199,7 @@ box."; `blocked` "Content Rewards stopped Clip Factory for now. You send clips y
 
 **Paste anywhere it makes sense.** Home's paste box (`NewJobForm.tsx`) recognises a CR link as you type
 (`web/src/lib/links.ts` `campaignLink(url)`, the same shapes as the API's parser below): the line under it says
-"That's a Content Rewards campaign!" and the vermilion button becomes "Add campaign". The Campaigns page `/campaigns`
+"That's a Content Rewards campaign." and the vermilion button becomes "Add campaign". The Campaigns page `/campaigns`
 (route `{ name: "campaigns" }`; `{ name: "campaign", campaignId }` for `/campaigns/{uuid}`) has the same box at the
 top ("Paste a Content Rewards campaign link") with "Paste" and "Add campaign", and the owner's campaigns as cards
 (name, brand picture, one state chip, the next step in one line). Home shows a "Campaigns" row (like the streamers
@@ -8270,7 +8271,7 @@ top to bottom:
    file" (glass). "On the campaign page, open **Reference materials**. Tap the file with “logo” in its name. Download
    it." "Tap Choose a file. Pick it from Downloads." (the drop box line already names Google Drive and Dropbox) When the logo is the
    next step, the vermilion is the next step's "Add the logo" (it opens the file picker). Ready: the logo on a soft
-   tile, "Logo added ✓" and "Change" (glass). Errors: an SVG or other type → "Clip Factory needs a PNG, JPG or WebP
+   tile, "Logo added" (with its tick icon) and "Change" (glass). Errors: an SVG or other type → "Clip Factory needs a PNG, JPG or WebP
    picture. Save the logo as PNG and try again."; over 10 MB → "That picture is too big. Use one under 10 MB."; a
    folder link → "That's a folder. Open the logo file in it, then copy that link."; a private file (including a
    redirect to a sign-in page) → "That file isn't shared. In Google Drive tap Share, then Anyone with the link, then
@@ -8311,7 +8312,7 @@ changing only Clip Factory). "Open campaign" opens the CR page in a new tab. Qui
 
 * **`rules_paste`** (a `manual` campaign whose rules can't be read: `rulesState` `waiting_for_join`, or `ready` with no
   rule from the brief): chip unchanged; "Open the campaign. Copy everything under **Brief** and **Content
-  requirements**. Paste it below, then tap Read these rules." The box sits in the next step. While it is empty the
+  requirements**. Paste it below, then tap **Read these rules**." The box sits in the next step. While it is empty the
   vermilion is "Open campaign"; with text in it, "Read these rules". Then "Make clips for this campaign". Every quiet
   ask that leads to `manual` ("It says Submit clip", "I joined, but it still says not joined") opens this box at once
   when the rules can't be read, with the vermilion "I'm in. Read these rules" and a quiet "There are no rules to copy"
@@ -20241,8 +20242,9 @@ toast "Saved.":
    practice: "Sun 05:00 · Practice: would post “hook” to YouTube, Instagram and Facebook."; private test: "Private test
    · “hook”: YouTube (only you) · Facebook (draft) · Instagram (checked, not published)".
 9. A fold **Test it first** (closed to start): the switch **Practice** (`autoPost.practice`, "Sends nothing. The
-   clips stay in Review."), **Practice run now** and **Private test run** (glass buttons; the second's line: "Posts the
-   next clip so only you see it: YouTube Only me, Facebook a draft, Instagram not published. It leaves Review."). After a tap the page reads the status again
+   clips stay in Review."), **Practice run now** and **Private test run** (glass buttons; the second's one line: "Posts the
+   next clip so only you see it. It leaves Review.", and under it the fold "Where does it go?": "YouTube: Only me.
+   Facebook: a draft. Instagram: not published." (§93)). After a tap the page reads the status again
    every 3 s for 30 s; the run shows in Recent.
 
 The page reads `GET /v1/autopost` on open, on focus, every 60 s while open, and after every change. Clip changes reach
@@ -22640,7 +22642,7 @@ Platforms show plain re-uploads to fewer people, so each clip carries the channe
 - **T5. Spoken.** With `takeVoice` on, `voice.py` asks Amazon Polly (`SynthesizeSpeech`) for an mp3, with the engine,
   voice and region from `takeVoice` in `config/models.json` (neural, Matthew, `eu-west-1`: `eu-north-1` has no neural
   voice). The voice starts with the text; the clip's own sound drops to about 30% under it, with short fades, and the
-  loudness pass (§8) levels the result. Each language has its own voice (§85.2), so a clip in a language with no
+  loudness pass (§8) levels the result. Each language has its own voice (§98.2), so a clip in a language with no
   voice, or an unknown one, gets the text only. **Any voice failure (refused, region, timeout, empty sound, a mix ffmpeg rejects) never fails the job:**
   it is logged and the clip is made with the text only. One Polly call per take per job. Its letters and dollars are
   in the job's cost (`aiCost.voice`, §51) at the confirmed price, so the cost stays exact.
@@ -24323,7 +24325,8 @@ and richness go only to the clip itself, the win and numbers going up; the chrom
   1. The AskMark itself is unchanged; only its dot rests after 2 breaths unless Ask is thinking.
   2. The update bar's sparkle becomes the up-arrow (the no-sparkle rule names Ask only; recommended).
   3. The sparkle next to Ask in Settings becomes the AskMark (the owner's rule).
-  4. Home's and Library's `.stat__dots` are unchanged (an open question: remove them, or make them the last 5 posts).
+  4. Home's and Library's `.stat__dots`: decided by the owner (2026-12-14), they are the last 5 posts
+     ([§86](#86-the-5-dots-are-the-last-5-posts-owner-decision-2026-12-14)).
   5. The exclamation marks of a celebration stay ("All set!", "Started!", "Uploading to 4 places!", "You're in!",
      "Connected!", "Copied!", "You follow X now!", the Clips Funded toasts); only Ask's greeting loses its "Hi!".
   6. Glows that carry meaning stay (the overlay's soft light, the live avatar ring, the spotlight ring, the update
@@ -24496,28 +24499,516 @@ use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's
   bar's soft edge, now at 800 px). See
   [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).
 
-## 85. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
+## 85. Toasts wait while you read them, sounds wait for the first tap, big files and short jobs say so (2026-12-14)
+
+Under the owner's request to "fulfill the business requirements ... and then finish the project" (finish plan,
+package 13). Every part keeps what was there; nothing owner-requested is taken away. Click sounds stay on taps only
+and every celebration stays.
+
+- **T1. A toast holds its time while you read it.** While the mouse is on a toast (a real move onto it, not a toast
+  that slid in under a pointer standing still) or the keyboard is in it (Tab to Undo or the close X), its time stands
+  still. That includes an Undo toast's commit timer and its countdown bar along the bottom edge (`.is-paused`,
+  `animation-play-state: paused`). When both have left it goes on with the time it had left. A finger never holds a
+  toast. Closing the page inside the Undo window still carries out the action (unchanged). `ToastClock` in
+  `Toasts.tsx`.
+- **T2. No audio before the first tap.** The sound engine builds its `AudioContext` only once the page has had a tap
+  or a key press (`navigator.userActivation.hasBeenActive`; browsers without it behave as before). A sound asked for
+  before that (an error toast while a screen loads) is silent, so Chrome no longer warns "The AudioContext was not
+  allowed to start". The phone buzz on Android waits for the first tap the same way.
+- **T3. Home's hit cheer only after a tap.** The success sound for a hit seen for the first time (Home's "A hit!"
+  tile) played as Home loaded, the one sound that played on page load. Before the page's first tap it now stays
+  silent: the confetti still bursts at once. A cheer saved for the next tap would land on top of whatever that tap
+  does (two sounds for one tap), so it is not saved. A hit that arrives after a tap cheers at once, as before.
+- **T4. With Sounds off, a card tap still picks (UX-15 AC6).** Tapping a sound card in Settings › Look & feel ›
+  Sounds while Sounds is off picks it silently: the **Picked** badge moves to it and draws its tick, `aria-pressed`
+  follows, and the pick saves. Nothing plays and the number sends out no rings. The "Sounds are off" note and its
+  **Turn sounds on** button stay. The toast "Sounds are off. Turn them on to hear it first." is gone (the note already
+  says it). This matches §15.3 (previews stay silent while Sounds is off) and UX_DESIGN_SYSTEM.md.
+- **T5. Too big to read (BR-33 AC4).** A chip for a picture over 3.75 MB (3,932,160 bytes) or a PDF over 4.5 MB
+  (4,718,592 bytes) says "Too big to read, saved" after its size. These are the model's own limits that the agent
+  already skips at (`agent/src/clipfactory_agent/attachments.py`). `canRead(type, size)` and `unreadLine` in
+  `web/src/lib/attachments.ts`. Other kinds keep "Saved, but Clip Factory can't read this kind of file." (§52 F6).
+- **T6. A short job says so (BR-04 AC2, web part).** A finished job with `job.shortOf` set (a number above 0: how many
+  clips short of its minimum; the agent's part adds the field) shows one plain note under its steps: "This video only
+  had 3 good moments." (1: "only had 1 good moment"; 0: "had no good moments"). Without the field (an agent from
+  before it, or enough clips) nothing shows. `JobShortNote` in `JobNote.tsx`. Stored shapes: `shortOf` is a new
+  optional field only.
+- Tests: `web/test/toastPause.test.tsx`, `web/test/sound.test.ts` (no context before the first tap),
+  `web/test/attachments.test.tsx` (the limits), `web/test/jobNote.test.tsx` (`JobShortNote`) and
+  `web/e2e/settings-tree.spec.ts` (a card tap with Sounds off picks silently). See
+  [ADR-150](DECISIONS.md#adr-150-toasts-pause-while-read-audio-waits-for-the-first-tap).
+
+## 86. The 5 dots are the last 5 posts (owner decision, 2026-12-14)
+
+Asked whether the 5 dots under Home's and Library's views number should be his last 5 posts or go, the owner
+(2026-12-14): "Last 5 posts". Until then the dots meant nothing (§79 M14 item 4).
+
+- **D1. One dot per clip.** A post, for the owner, is one clip, however many apps it went to: the posts are grouped by
+  `clipId` and their `metrics.views` summed (a post not read yet adds 0). Newest on the left, at most 5. A clip's
+  time is its first post's (`postedAt`, else the time its numbers were read).
+- **D2. Only real posts.** `status` "posted", or "mac" with numbers. Never a Private test run's post (§46.8), never a
+  queued, failed or waiting one, never one with neither `postedAt` nor a reading time. Library also leaves out the
+  clips deleted on this device, as its totals do; a deleted clip's posts are gone on the server.
+- **D3. Bright or dim.** Bright (the existing vermilion) when the clip's summed views are at or above the median of the
+  clips posted in the last 30 days, the 5 themselves included (an even count takes the middle two's average), and only when it has at least one view, so posts not read yet never all show bright. Dim:
+  the same dot filled with `--ink-3` at low opacity (no ring: no visible edges), no colour of its own. Fewer than 5 posted clips show that
+  many dots; none show none (the row keeps its height, so the card never jumps).
+- **D4. Where the numbers come from.** Home: `GET /v1/insights/recent` adds `lastFive: [{clipId, views, good}]`, newest
+  first (additive; the 48-hour sum, `views` and `posts` are unchanged). It is worked out from the posts the route
+  already reads (§80); the read adds only `clipId`, `status` and the path `postOptions.test` (§81), never a whole map.
+  `api/src/clipfactory_api/last_five.py`. Library: the same rule on its own posts, client-side,
+  `web/src/lib/lastFive.ts`; the mock API uses it too, so `npm run dev:mock` shows the same dots.
+- **D5. Kid-proof and quiet.** No new words on the card. The dots are one image for a screen reader with one short
+  text, the same as their title: "Last 5 posts: 3 did well" ("Last post: …" for one). No new motion, no cursor rule.
+- Tests: `api/tests/test_last_five.py` (grouping, the median, at most 5, real posts only, the route),
+  `api/tests/test_recent_views.py` and `api/tests/test_speed.py` (the route's new field, the read's small new paths),
+  `web/test/lastFive.test.ts` (grouping, the median, fewer than 5, test posts and deleted clips left out). See
+  [ADR-151](DECISIONS.md#adr-151-the-5-dots-are-the-last-5-posts-judged-against-the-30-day-median).
+
+## 87. Linux download: an AppImage in Get the app (2026-12-14)
+
+The ROADMAP's "Linux download". §12.1 already let the Get the app card offer `/downloads/Clip-Factory.AppImage` on
+Linux "if listed"; nothing built it, so Linux always got the browser install. Now desktop.yml builds it beside the Mac
+and Windows apps.
+
+- **L1. The build.** desktop-plan's targets gain `linux`: runner `ubuntu-22.04` (the oldest Ubuntu with WebKitGTK
+  4.1, since an AppImage needs a glibc at least as new as the one it was built with), `tauri build --bundles
+  appimage`, x86_64. The build job installs Tauri's Linux libraries (the list ci.yml's desktop job uses, plus `file`
+  and `xdg-utils`) on Linux only, and sets `APPIMAGE_EXTRACT_AND_RUN=1` (the bundler's own tools are AppImages and the
+  runners have no FUSE). Like the others it has no OIDC token and `continue-on-error`: a failed Linux build never
+  stops the Mac or Windows app, and the previous AppImage stays in place.
+- **L2. The file.** `desktop-upload` copies it to `downloads/Clip-Factory.AppImage` (`application/vnd.appimage`,
+  `attachment`), with the same `source-hash` and `updater` metadata. All three targets are rebuilt together, as
+  before, so the first release after this builds Mac and Windows again once (a new version with the same app). A leg
+  whose build or upload fails writes `downloads/updates/<target>.failed` (metadata `source-hash`: the source it
+  tried), and `desktop-plan` does not count that target as stale while the source is the same. So a failing Linux
+  build never rebuilds Mac and Windows under a new version on every deploy; the next change to `desktop/`, the icon
+  or the address tries again (`scripts/test-desktop-manifest.sh` checks it).
+- **L3. The manifest.** `desktop-manifest` adds `files.linux: {path: "/downloads/Clip-Factory.AppImage", size}` when
+  the file is in the bucket, never otherwise (no dead link). The shape is §12.1's; `device.ts` already reads it.
+  `manifest_inputs` (both jobs) also covers the AppImage and `downloads/updates/linux.json`.
+- **L4. Updates.** With the signing key, Tauri signs the AppImage itself (`.AppImage.sig`). It is stored like the
+  Windows installer, under `downloads/updates/<version>/Clip-Factory.AppImage`, with the pointer
+  `downloads/updates/linux.json` (`platforms: ["linux-x86_64"]`), and `latest.json` names `linux-x86_64` when Linux
+  has the newest version (§12.6: a target that is behind is left out). The app replaces its own AppImage and asks to
+  restart, as on Mac.
+- **L5. The card.** On Linux, Get the app shows **Download for Linux**, "The Linux app (AppImage) · size", and the
+  first-time hint "If it won't open: right-click it, Properties, and allow it to run as a program." (a downloaded
+  AppImage has no permission to run). ChromeOS keeps the browser install. Ask's `get-app-browser` guide (Linux,
+  ChromeOS) still says to follow the steps the card shows, which stays true.
+- **Unchanged:** the Mac and Windows builds, keys and file names; no AWS resource (the files go to the existing web
+  bucket under `downloads/`).
+- Tests: `scripts/test-desktop-manifest.sh` (ci.yml's scripts job): the three targets and their fields, Mac and
+  Windows exactly as before, the Linux libraries step, `manifest_inputs` in both jobs, and desktop-manifest's step run
+  against a fake bucket (all three files; no AppImage, no linux entry; a Linux build that is behind is left out of
+  `latest.json`). `web/test/device.test.ts`: the AppImage plan and its hint. See
+  [ADR-152](DECISIONS.md#adr-152-the-linux-download-is-an-appimage-built-on-the-oldest-ubuntu-with-webkitgtk-41).
+
+## 88. Platform sign-ins are kept alive every day (2026-12-14)
+
+From the build plan "finish the project" (phase 2, item 3 in ROADMAP). Google drops a refresh token that is not used
+for 6 months, and TikTok's refresh token lives 365 days. Before this, a token was refreshed only when a post or a
+number read needed it, so a quiet stretch could end in "Connect again".
+
+- **K1. Where it runs.** In the daily 05:00 UTC run of `cf-prod-learn` (§16.12), first, before any model call. No
+  new EventBridge rule. `cf-prod-learn` gets `SECRET_PREFIX` and the same secret grants as `cf-prod-stats`:
+  `secretsmanager:GetSecretValue` on `{prefix}*`, `secretsmanager:PutSecretValue` on `{prefix}*/token-*` only, and
+  the `NoBankSecrets` Deny (§40.5.11). It never creates or deletes a secret. All in-place role and env changes.
+- **K2. What is refreshed.** YouTube, TikTok and X (the platforms that refresh; Instagram and Facebook use a Page
+  token that does not expire). Only an Account with `status: "connected"`. A token is due when it was not refreshed
+  for 30 days (`refreshedAt` in the token secret, or the Account's `connectedAt` when it never was), or when its
+  refresh token ends within 30 days (TikTok's `refreshExpiresAt`). Due tokens go through the normal refresh
+  (`SecretsTokenProvider`, §17.6): the 30-second lease for TikTok and X, re-checked under the lease, and the new
+  secret written before anything else.
+- **K3. Pace.** At most one refresh per platform every 30 days while the owner is idle, so about 12 a year. An X
+  refresh is a call to X's token endpoint only, never a read or a post, so X's paid-call budget is untouched.
+- **K4. Failures.** A refused refresh token marks the Account `needs_reconnect` with `reason: "token_dead"` (the
+  owner sees "Connect again"). The secret stays. A busy or slow platform, or a held lease, is `failed` for today and
+  tried again tomorrow; the Account is unchanged. One platform never stops the others, and the keep-alive never stops
+  the lessons.
+- **K5. Owners.** The token secrets are app-wide, so each platform is looked at once, at the first owner whose Account
+  is connected. Owners come from `TOKENOWNERS` plus every other owner list (the poll index, `AUTOPOSTOWNERS`,
+  `MONEYOWNERS`, `CROWNERS`), one Query each, never a Scan. Each one found is added to `TOKENOWNERS`
+  (`pk TOKENOWNERS`, `sk USER#{userId}`, `type: "tokenowner"`, a new item), so an owner who stops posting is still
+  kept alive.
+- **K6. Stored shapes.** Additive only: `refreshedAt` in the token secret (written on every refresh) and the
+  `TOKENOWNERS` items. The daily run's summary log gains `tokens` (platform → `refreshed`, `fresh`,
+  `not_connected`, `dead` or `failed`).
+- **K7. Clips Funded.** Not covered here: its own tokens live under its own workspace secrets and are untouched.
+- Tests: `api/tests/test_token_keepalive.py` (a fake clock: refreshed, skipped and failed tokens, a year of daily
+  runs, the lease, the owner lists) and `infra/modules/stats/tests/stats.tftest.hcl` (the learn role's exact secret
+  statements and env). See
+  [ADR-153](DECISIONS.md#adr-153-platform-sign-ins-are-kept-alive-by-the-daily-run-every-30-days).
+
+## 89. Type, spacing and colour come from the tokens (2026-12-14)
+
+Under the owner's request to finish the project and meet the business requirements (UX-01, the design system). A
+design audit found sizes, weights and colours written by hand beside the tokens. Visual only: no screen, word or
+stored shape changes.
+
+- **T1. Font sizes are tokens.** In `screens.css`, `settings.css`, `setup.css`, `help.css`, `ask.css` and `bank.css`
+  every font size is a `--fs-*` token, a size in `em` relative to its parent, or `1rem` on an input (so iOS never
+  zooms it). Off-scale sizes snap to the nearest step. Big numbers and the Review hook keep their sizes as new tokens
+  in `tokens.css`: `--fs-hook`, `--fs-stat`, `--fs-stat-wide` and `--fs-number`.
+- **T2. Weights on the scale.** 800 becomes 750 and 550 becomes 600 in those files.
+- **T3. Spacing.** Home's money, followers and hit tiles pad by `--s1`; the hero's gap is the page gap `--s16`.
+- **T4. Colour.** New `--amber` (`#f6c945`) and `--amber-rgb`: the days-left ring's warn fill uses it
+  (`--tint-amber` keeps its written rgb, which a contrast test reads). The ended ring's track uses `--vermilion-rgb`.
+- **T5. Words.** The money goal's "or" is lowercase at weight 650 with no tracking. Ask's Sources title and the Live
+  pill on Following have no letter-spacing.
+- **T6. Motion names.** `--ease-spring` is `var(--ease-pop)` and `--ease-settle` is `var(--ease-out)`: one curve
+  each, the same values as before.
+- **Unchanged:** Ask's bouncing thinking dots (the contract asks for them), the glass, the cursor, Glide and celebrations.
+- Tests: `web/test/typeTokens.test.ts` fails on a literal font size, an 800 or 550 weight, or a hand-written amber or
+  ended red in those files. See [ADR-154](DECISIONS.md#adr-154-font-sizes-are-tokens-checked-by-a-unit-test).
+
+## 90. Post the waiting clips (ROADMAP phase 2 item 1, P2-1, 2026-12-14)
+
+Under the owner's request to "fulfill the business requirements ... and then finish the project". Connecting a place
+already sends the clips that wait for it (the release of §17.6). It stops when the answer's time runs out
+(`release.CLIP_SECONDS`), and it skips a clip that was still posting. The clips left over waited until the owner
+pressed Try again on each one. Now one tap sends them all.
+
+- **W1. Where.** The connected platform's **When it's done** card (`setup/WaitingClips.tsx`, under the account row)
+  shows "{n} clips waiting" and **Post the waiting clips**, only while a clip waits and the account is `connected`
+  (not while it needs Connect again or is being disconnected). With nothing waiting the row is not there. The button
+  is the `action` look, never the vermilion: the page keeps its one main button (Back to …, or Connect again).
+- **W2. The tap is the owner's Upload.** Nothing is sent without it. `POST /v1/setup/{platform}/waiting`
+  (`routes/waiting.py`) runs the release of §17.6 (`release.release_waiting`, Try again's steps: `release.restart`,
+  then `release.start_flow`), **newest first** (clip ids are ULIDs), within the same 25 s answer time. It counts and
+  sends the same posts as the release: `pending_integration`, the clip `posted`, `confirmed` or `failed`, no campaign
+  post (§39.3), and TikTok only with the owner's choice (§17.8).
+- **W3. Same account.** `GET /v1/setup/{platform}/waiting` answers `{ platform, clips, account? }`. `account` is a
+  16-character stand-in for the connected account (`sha256("{platform}|{accountId}")`, so the internal `accountId`
+  never leaves the API, §17.4), present only while connected. The tap sends `{ "account" }` back. A mismatch, or a
+  place no longer connected, is 409 `conflict` ("The connected account changed. Look at the page again." /
+  "{Platform} is not connected. Press Connect again.") and sends nothing. The check runs again before each clip
+  (`still_same`); a Connect again to another account mid-run stops the rest (`release.account_changed`). Only Clip
+  Factory's own `ACCOUNT#` and `POST#` items are read, so a Clip Factory clip only goes to Clip Factory's account
+  (hard rule 1).
+- **W4. The answer.** `{ platform, sent, left }`. The toast says "Posting {n} clips on {Platform}." and, when time
+  ran out, adds "Tap again for the other {left}." A tap that sent something celebrates (pixel burst and the success
+  sound); one that found nothing says "Nothing new to post."
+- **W5. Unchanged.** Auto-posting (§46): its switch, schedule, runs and items are never read or written here. The
+  release on connect, Try again and Post now, every stored shape, and the table. No new item or field. The routes go
+  through the existing `ANY /v1/{proxy+}`, so nothing changes in infra. Like every `/v1/setup*` route, both answer
+  503 `unavailable` while posting setup is off.
+- Tests: `api/tests/test_waiting.py` (the count, newest first, auto-posting items unchanged, the account check at the
+  tap and before each clip, TikTok without a choice, the body), `api/tests/test_http.py` (route table), and
+  `web/test/waitingClips.test.tsx` (the row, the tap, the error, the words, the mock). See
+  [ADR-155](DECISIONS.md#adr-155-post-the-waiting-clips-reuses-the-release-newest-first-with-an-account-stand-in).
+
+## 91. Best time to post, weekly totals kept for good, and compare two clips (2026-12-14)
+
+Under the owner's request to "fulfill the business requirements ... and then finish the project" (ROADMAP Later,
+numbers). Read only for the owner: nothing here posts, and auto-posting never reads it.
+
+- **N1. Best time to post.** Once a day, before the day-7 learning (§16.12), `cf-prod-learn` (`numbers.py`, called from
+  `weekly.handle` on the scheduled event) writes one `BESTTIME` item per owner (`pk USER#{userId}`, `sk "BESTTIME"`,
+  `type "besttime"`, `platforms`, `updatedAt`, no `ttl`; rewritten each day). Per app: the UTC hour of `postedAt` whose
+  posted posts of the last 90 days have the highest median **day-7 views** (the frozen number §16.12 picks from the
+  STAT# snapshots). An app needs 6 measured posts and the hour at least 2; ties go to more posts, then the earlier
+  hour. With an answer: `{hourUtc, views, typical, posts, measured, lift}` (`views` the hour's median, `typical` the
+  app's, `lift` their ratio to one decimal or `null` below 1.1, worked out on the server so the web never divides views).
+  Without: `{measured, needed}`.
+- **N2. Weekly totals.** The same run writes `TOTALWEEK#{week}` (ISO week in UTC, Monday to Monday; `type
+  "weektotal"`, `week`, `from`, `to`, `posts`, `views`, `day7Views`, `measured`, `platforms: {app: {posts, views,
+  day7Views, measured}}`, `final`, `updatedAt`, **no `ttl`**) for every week with posted posts. `views` sums each post's
+  latest `metrics.views`. A week is rewritten each day until 31 days after its end (past the 30-day poll window), then
+  written once more with `final: true` and never again, so a later disconnect never empties an old week. STAT#
+  snapshots still expire after 90 days; these stay. A Private test run's posts (`postOptions.test = "private"`, §46.8)
+  never count, the same as the 5 dots (§86).
+- **N3. Safe by shape.** Both are new item types under the owner. No existing item, field or index changes; the
+  `TOTALWEEK#` and `BESTTIME` keys match none of the broadcast stream's prefixes (§6), so they never reach the web
+  socket. One owner's failure is logged (`numbers.owner_failed`) and never stops the others or the learning; the daily
+  report gains `numbers: {owners, weeks, failed}`.
+- **N4. `GET /v1/numbers`** (JWT, `routes/numbers.py`): `{numbers: {bestTimes: [{platform, ...N1}] in STATS_ORDER,
+  bestTimesAt, weeks: [newest first, at most 26]}}`. Before the first run: empty lists and `bestTimesAt: null`.
+- **N5. Clip page.** After New followers: **Best time to post** (one line per app with measured posts: "TikTok: about
+  7 pm · 1.8× your usual views", the hour in the owner's own clock; or "4 more posts to know"; a "How it works" fold
+  that says it is only a tip and auto-posting keeps the owner's times), **Your weeks** (the newest 8 weeks as bars, 5 on a phone,
+  this week lighter and labelled "Now", each spoken for screen readers), and a folded **Compare with another clip**
+  (up to 6 posted clips to tap; then Views, Likes, Comments and Shares side by side, the larger in bold, and "Pick
+  another"). Files: `web/src/screens/clip/ClipNumbers.tsx`, `ClipCompare.tsx`, `numbers.ts`,
+  `web/src/styles/clip-numbers.css`.
+- **N6. Not done here.** Auto-posting does not use the best hour (that would change the owner's schedule). Offering it
+  as a choice that starts off is left for a later request.
+- Tests: `api/tests/test_numbers.py` (best hour, ties, too few posts, weekly totals, final weeks never rewritten, no
+  `ttl`, one owner failing, the scheduled run, the route), `web/test/clipNumbers.test.tsx`. See
+  [ADR-156](DECISIONS.md#adr-156-best-hour-and-weekly-totals-are-written-by-the-daily-learn-run-not-read-from-snapshots-on-request).
+
+## 92. Money chart and number displays read right (2026-12-14)
+
+From the design audit's dataviz findings (build plan package 14), under the owner's request to finish the project.
+Visual only: no stored shape, route or table changes. Wins over §27.4 and §79 where they differ.
+
+- **D1. A one-app chart takes the colour of the app that has the money.** With YouTube and Facebook picked and only
+  Facebook earning, the bars are Facebook's leaf, never YouTube's bone (`appsWithMoney`, `MoneyChart.tsx`).
+- **D2. Tabular digits by box.** The owner's faces (Fugaz One, Fraunces) carry no tabular figures, so
+  `tabular-nums` did nothing. Every digit of a `Roll` (at rest and while rolling) and of the Money count-up sits in a
+  box `--digit-w` wide, centred (`.dg`, `styles/roll.css`). `--digit-w-display` is 0.67 em (Fugaz One's widest digit
+  is 0.661 em) and `--digit-w-ui` 0.74 em (Fraunces's widest is 0.731 em at wght 900, opsz 9), measured from the font
+  files. The count-up is held at its final width from the first frame by empty, unread ghosts (`CountFixed`); its
+  text stays the number. The fonts are unchanged.
+- **D3. Bars stand on the baseline.** Only a bar's top corners are rounded (`topRoundedBar`); in a stack only the
+  highest piece that is really there. A stacked day the apps are still counting keeps the faint "partial" look.
+- **D4. Each app's part.** With two apps' money the tip and "Show as a list" give each app's part
+  ("YouTube $1.69, Facebook $0.20").
+- **D5. "Top day" (or "Top week")** is written before the highest amount over the chart.
+- **D6. The change chip says what it compares with:** "vs last 30 days" (or 7) beside the pill, in the quiet ink.
+  Not for New. The screen reader sentence is unchanged.
+- **D7.** KPI cards pad `var(--s9)` all round. Money's title is "Money.".
+- **D8. Facebook's leaf in the window and picture looks** is a step lighter (78 % leaf, 22 % white), never a casing
+  (no visible edges). Against YouTube's bone the dataviz validator gives ΔE about 17 for normal vision and 13 under
+  colour blindness.
+- **D9. The watch curve has a crosshair.** A pointer, a tap or the arrow keys pick the nearest point of "How long
+  people watch": a thin line, a dot on the curve and a small glass tip ("0:20 · 57% still watching"), mirrored in a
+  polite live line. The y-axis labels are centred on their values.
+- **D10. Sparklines start at 0** (views from 50 to 100 are not drawn as a climb from nothing). The lines' origin dot
+  is the lines' own ink (`var(--line)`).
+- Kept: the success sound and the chip's bump, the count-up, the roll and its pop, Glide, the arrow cursor.
+- Tests: `web/test/moneyChart.test.tsx` (platforms [youtube, facebook] with only Facebook money, partial stacks, round
+  tops, each app's part, Top day), `web/test/moneyDash.test.ts` (`chipVs`, `topRoundedBar`, `appsWithMoney`),
+  `web/test/roll.test.tsx` (digit boxes, ghosts), `web/test/perfLines.test.ts` (sparklines from 0),
+  `web/test/engagement.test.ts` (`nearestPoint`). See
+  [ADR-157](DECISIONS.md#adr-157-tabular-digits-by-box-because-the-owners-faces-have-no-tabular-figures).
+
+## 93. Kid-proof words and marks across Clip Factory's screens (2026-12-14)
+
+Under the owner's request to finish the project and meet the business requirements (the kid-proof rule in CLAUDE.md:
+less text, one voice, nothing that prevents a mistake dropped). Clip Factory's screens only; Clips Funded is
+untouched. Where this § and an older line disagree, this § wins.
+
+- **K1. Error sentences (`web/src/api/errors.ts`).** A `403` (or the code `forbidden`, §5) is its own error now, never
+  "Your sign-in has ended": "This account can't do that. Sign in with the right account." Only a `401` signs out.
+  `bad_request`: "Clip Factory couldn't use that. Check what you typed and try again." `not_found`: "That isn't here
+  anymore. Go back and pick it again." `too_large`: "That file is too big. Pick a smaller one." `internal` (also the
+  API's own 500, `http.py`): "Something went wrong in Clip Factory. Try again in a moment." The
+  server's own sentence still wins over these. These sentences name Clip Factory, so Clips Funded keeps its own name:
+  its screens' fallbacks (`web/src/stories/api/errors.ts`: `internal`, `bad_request`, `network`) and its own Lambda's
+  500 (`dispatch(..., internal_message=...)`) say "Clips Funded" instead, never the other app's name (§45).
+- **K2. Sign-in.** A password that must be reset: "Your password has to be reset. Use the new invitation in your
+  email." (no "administrator": there is one owner).
+- **K3. Jobs.** Select's button is **Pick all that didn't work (N)** (it picks the same failed jobs on screen).
+- **K4. Campaign steps.** The button's whole name is bold in its step: "Tap **I'm in. Read these rules**." and "Tap
+  **Read these rules**." (the button reads "I'm in. Read these rules", one button, not two steps).
+- **K5. Ask.** Every notice says "Tap Try again", never "Press". When the short help fails as well, the notice
+  "Ask Clip Factory can't answer right now. Your question is still here. Tap Try again." has a **Try again** button,
+  and the question goes back in the box. Ask keeps speaking as "I".
+- **K6. TikTok on the Mac (§47.4).** The never-checked-in steps start with `cd ~/projects/clip-factory/mac/tiktok-helper`
+  (anywhere else: type `cd ` and drag the folder in), and each of the four lines has its own Copy button (ghost
+  CopyChip, "Step 1" to "Step 4"). `mac/tiktok-helper/README.md` shows the same four lines.
+- **K7. Auto-posting's Private test run (§46.8).** Its one line: "Posts the next clip so only you see it. It leaves
+  Review." Under it a quiet fold, "Where does it go?": "YouTube: Only me. Facebook: a draft. Instagram: not
+  published." Text only: the setting, the schedule and what a run does are unchanged.
+- **K8. One voice.** Screen text speaks as the app or as Clip Factory, never "we" or "our" ("We could not find that
+  skill" is now "That skill isn't here"). The Content Rewards lines keep their "I" (they are Clip Factory speaking,
+  on the web and from the API alike), and Ask keeps its "I".
+- **K9. Home's notes box.** "Notes for Clip Factory · optional" (the dot is hidden from screen readers). No resize
+  grip. A phone (up to 767 px wide) shows the short hint "Tags, names, moments to skip".
+- **K10. Exclamation marks.** Retry and detection lines lose theirs: "Trying Facebook again.", "Trying again.
+  Uploading now.", "That's a Content Rewards campaign." Celebrations keep theirs ("You're in!", "Everything is
+  posted!").
+- **K11. Headings.** Your campaigns and Find campaigns use the one page heading style of Home, Jobs, Review and
+  Library: "Your *campaigns*." and "Find *campaigns*." (one word in the display face, a full stop).
+- **K12. ✓ and ✗ are icons.** A status line's ✓ and ✗ are drawn with the app's own check and cross icons
+  (`components/Marked.tsx`): Auto-posting's Recent, Content Rewards' post lines, Get paid's pills and the bank's done
+  fold (those two already show a status icon, so the glyph is only hidden). The words and the glyph stay in the text
+  for screen readers and copying; no stored or sent text changes. "Logo added" shows only its tick icon.
+- **K13. Icon sizes.** 15 px icons are 16 and 26 px icons are 28 on Clip Factory's screens (buttons, Library's
+  numbers, the earn card's tick, the platform stack, Settings, Get paid and the logo box).
+- Tests: `web/test/copyKidproof.test.tsx`; the e2e lines that quote these words follow them. See
+  [ADR-158](DECISIONS.md#adr-158-status-marks-are-icons-the-words-stay-the-same).
+
+## 94. Review: Undo after Upload, edit your take, the decision in reach on a phone (owner request, 2026-12-14)
+
+From the finish plan's Review package (ROADMAP phase 2, items 6 and 8). It wins over §55 T8 ("read-only") for takes
+that can be drawn again.
+
+**Undo after Upload**
+
+- **U1. The wait.** Upload (or Upload to N) does not send at once. The card leaves with its celebration, and a toast
+  "Uploading your clip." with **Undo** shows for 8 s (`UPLOAD_UNDO_MS`, `web/src/lib/uploadUndo.ts`). The confirm
+  call goes out only when the 8 s are up.
+- **U2. Undo.** Undo inside the 8 s sends nothing. The card comes back where it was, with what was picked.
+- **U3. Leaving still uploads.** The wait lives outside the page (like Throw away's, `throwAways.ts`): going to
+  another page keeps it, and the clip still goes up when the 8 s are up. Closing or reloading the tab sends it at
+  once (the toasts commit on `pagehide`), with `keepalive`, exactly once: the toast commits a single time.
+- **U4. Auto-posting never waits on it.** During the wait the clip is held (`POST /hold`, §46.9) so auto-posting does
+  not pick it up as well. Undo lets go of the hold. Auto-posting itself has no wait and is not changed.
+- **U5. A failed upload** brings the card back with its note (the same words as before), so nothing is lost.
+- **U6. Tests.** The mock build sends at once unless a test sets `__cfMockFaults.uploadUndoMs`; the app (no mock)
+  always waits 8 s.
+
+**Edit your take**
+
+- **T1. Edit.** Under the hook, the "Your take" line has a small **Edit** button (`aria-label` "Edit your take"). It
+  opens one field with the words (up to 90 letters), **Save** and **Cancel**. Enter saves, Escape cancels.
+- **T2. The rules are §55 T1's:** 4 to 16 words, up to 90 letters, no # or @, not all capital letters. Emoji and
+  unseen characters are taken out. A slip is said under the field and nothing is sent.
+- **T3. The API.** `PATCH /v1/clips/{clipId}/take {take}` stores the new words in one new field, `takeEdit`. `take`
+  (what the agent wrote) is never changed. The same words change nothing. The original words again put the clip
+  back as it was.
+- **T4. Drawn again.** The take is in the clip's picture, so the edit is drawn by the agent like a §53 edit
+  (`overlay.take`, `overlay.status` working, then ready): the old words are covered by the same box and the new words
+  are drawn in it, over the same seconds. A logo or text edit and the take edit keep each other. The card says
+  "Drawing it…" and "Your edit is ready." when done. If the drawing fails, the line says so and the clip is unchanged.
+- **T5. Which takes.** Only a take whose place was kept (`takeShown`, written by the agent from this change on) can
+  be edited. A take a voice says (`takeSpoken`) stays as it is ("A voice already says this take, so it stays as it
+  is."), and so does a take on a clip made before this change. Those keep the read-only line of §55 T8.
+- **T6. Stored shapes add fields only:** `takeShown {startSec, endSec, bottom}`, `takeEdit` and `overlay.take`.
+
+**The decision in reach, and the copy**
+
+- **D1. Phones (under 768 px).** The decision row (Throw away, Upload) sticks above the tab bar while its card is on
+  screen, as a bar the page scrolls under (the tab bar's glass, no blur). Throw away is its bin icon there (its name
+  stays for screen readers), so Upload keeps its whole label. At 375x812 both are on the first screen. The bar ends
+  short of Ask's circle, which keeps its home spot on the bar's row (§19.8), so Ask never sits on Upload or fades out.
+  Under 360 px both do not fit on one row, so the bar takes the card's whole width just above the circle.
+- **D2. The video** is at most `min(62dvh, 560px)` tall. "Use my settings" and More details stay as they are (§36).
+- **C1.** A clip whose video does not load says "The video could not load." with a **Try again** button, and the
+  toast says "This clip's video could not load. Tap Try again."
+- **C2.** TikTok's note: "TikTok can take a few minutes to show your clip."
+- **C3.** A clip kept for a platform not set up yet: "Saved · Needs setup".
+- Tests: `api/tests/test_clips_take.py`, `agent/tests/test_overlay.py`, `agent/tests/test_take.py`,
+  `web/test/uploadUndo.test.tsx`, `web/test/takeEdit.test.tsx`, `web/e2e/review-undo-take.spec.ts`. See
+  [ADR-159](DECISIONS.md#adr-159-upload-waits-8-s-behind-undo-and-an-edited-take-is-drawn-over-the-old-one).
+
+## 95. Clips Funded: keyboard use and controls (2026-12-14)
+
+Under the owner's request to "fulfill the business requirements ... and then finish the project" (work package 16,
+Clips Funded files only). The look, the mascot, the Glide highlight and the celebrations stay as they are.
+
+- **K1. One Tab stop per pick-one group.** `StPick` (`web/src/stories/ui.tsx`), the chat's `Pick`
+  (`stories/chat/kit.tsx`) and the Library's kinds (`stories/screens/Library.tsx`) use `useRoving`
+  (`stories/roving.ts`), the same pattern as Settings' `SetPick`: the chosen option (or the first, when nothing is
+  chosen) is the only Tab stop; Left/Up and Right/Down move to the next option and choose it, round the ends; Home and
+  End go to the first and last. A `StPick` that is switched off moves the focus but never changes.
+- **K2. The Library's kinds are real tabs.** Each tab has an id and `aria-controls` the one panel; the panel is
+  `aria-labelledby` the open tab.
+- **K3. The ring shows on the chosen option.** `.has-glide > .st-tabs__tab.is-on` took the chosen tab's shadow away
+  (the glide is its cream), and with it the keyboard ring. The focus rule now names the chosen option too
+  (`st-controls.css`), and the chat's Pick the same (`chat.css`). The Library already did (`st-library.css`). A Library
+  kind opened by the arrow keys gives the focus back to its tab one frame after the page change hands it to the page.
+- **K4. High-contrast mode.** Every Clips Funded `:focus-visible` rule draws `outline: 2px solid transparent` in place
+  of `outline: none`. It paints nothing (the ring stays the cream and orange shadow); Windows' high-contrast mode,
+  which drops shadows, colours it. Containers that take the focus only by script and draw no ring on purpose (the
+  page's `main`, the chat sheet, the character editor's parts) keep `outline: none`. The style rule tests allow this
+  one value, on `:focus-visible` rules only.
+- **K5. Small pills are 44 px to a tap.** `.st-pill--small` still looks 36 px tall; an invisible `::after` 4 px above
+  and below makes the target 44 px.
+- **K6. Words.** The reference player's video is named by its title only (no "Play" in front; the Play button is its
+  own control). A video that fails twice says "It still would not play. Wait a minute, then tap Try again." with Try
+  again, and Settings › Agents with no agents has a Try again button: no screen says "Reload the page". Usage and cost
+  shows words (about 3 words for every 4 tokens, in the same short form), and the exact token counts per model are
+  under Technical details; an own model's longest answer is "Longest answer it may write" (its hint says the maker
+  gives it in tokens). The price fields keep "per million tokens", because that is how every maker's price list is
+  written and the owner copies it from there (money, so the exact word stays). The note after a Disconnect with the
+  shared app reads "Disconnected. The account may still list Clip Factory's app, which Clips Funded borrows. Only
+  remove that app in the account's own settings if Clip Factory does not use this account." (it keeps §45.13.6's
+  warning; the line with the workspace's own app is unchanged). A Clips Funded page that crashes says "This page
+  broke", with Try again and Go to the dashboard.
+- Tests: `web/test/storiesKeyboard.test.tsx` (one Tab stop, arrows, Home and End, a switched-off bar, the video's
+  name); `storiesSettings.test.tsx` (words on screen, exact tokens folded); `storiesConnections.test.tsx` and the
+  `stories-shell` and `stories-connections` specs (the new Disconnect line). See
+  [ADR-160](DECISIONS.md#adr-160-clips-funded-focus-rules-keep-a-transparent-outline).
+
+## 96. Clips Funded: the Dashboard's Needs you, its setup card, the rail and the More sheet (2026-12-14)
+
+Under the owner's request to finish the project and fulfil the business requirements (the finish plan's package 17).
+Wins over §45.51 "Not done" (design jobs are in Needs you now) and over §45.16.3/§45.29 for the setup card's words.
+Additive: no new route, item or AWS resource; the dashboard answer only gains fields. Internal `stories` names stay.
+
+- **N1. One row per fix.** Needs you rows that share one fix, the same platform's page on Social accounts (an account
+  that needs connecting again and the posts it stopped), are one row in the first one's place: the account's own row
+  when there is one, else the newest post's (then titled by the platform). Its sentence ends "1 post waits for it." or
+  "N posts wait for it." and it carries `waiting` (new field). With one post it keeps that post's Try again
+  (`publishingJobId`); with more, none (the account is fixed first, then each post shows on its own with Try again).
+  A row alone is unchanged. `counts.needsYou` counts rows (`dashboard.group_fixes`, the mock's `groupFixes`).
+- **N2. Design jobs in Needs you.** A design job (`VDESIGN#`, §45.51/§66) that waits on the owner is a row after the
+  rest, newest first, with `draftId` and `draftKind` (`person`/`car`) (new fields), no platform: ready and not saved
+  ("Ready. Open it and pick one." with 2+ options, "Ready. Open it and save it." with one), ready with a `saveProblem`
+  (that sentence), or stopped by itself (its message, else "The helper stopped. Tap Try again."). A designing job, a
+  saved one (`savedCharacterId`) and one the owner cancelled or deleted are not rows. Title: its name, else "New
+  vehicle" or "New character". Open goes to its page (§66 J12: a redesign to its character's page with `?draft=`).
+  The dashboard settles each job as `GET /vehicle-drafts` does; if that fails it uses the jobs as stored and still
+  answers. The row's mark is a vehicle or a face.
+- **N3. One button order per row:** Open, then Try again, then Fix it (the main fix) on the right. A row whose fix is
+  on Social accounts has no Open.
+- **N4. The bar.** The shell's Needs you bar is not on the Dashboard (Needs you is its first tile there). On a phone
+  the bar is one row: what is wrong and Fix it beside it, its close button; the mark, the How fold and "And N more"
+  are left to the page Fix it opens and the Dashboard's tile.
+- **N5. Setup card.** Title "Set up Clips Funded" and one line "Next: {the first step left}" (or "All set. Tap
+  Finish."); the dial keeps "N of M done" (its words for screen readers). On a phone the dial sits small beside the
+  words and Carry on is full width under them, on screen without scrolling at 375 × 812.
+- **N6. Accounts tile:** a connected account's chip says "Ready".
+- **N7. The rail:** while pages wait below the view in a short window, the list's foot fades (a mask; no blur, tint or
+  edge); the fade goes once the last page is in view. Rows keep §45.42.10's floor of 40 px (see N10).
+- **N8. More (phones):** a modal dialog (`aria-modal`): focus moves to its first page, Tab stays inside (`trapTab`),
+  Escape closes it and gives focus back to the More button.
+- **N9.** The phone brand takes Clip Factory's brand box (`--tc` high, the mark's own shadow, no extra glow). "We could
+  not find that workspace. Tap Try again." replaces "Reload the page to try again." (the error card's Try again).
+- **N10. Not done, and why.** "All rail rows fit at 700 px high": 12 pages in the room a 700 px window leaves (about
+  378 px) need rows under 28 px. §45.42.10 keeps rows at 40 px or more, and the owner asked for Vehicles again when
+  32 px rows were tried, so the floor stays and the list scrolls with the fade. Lowering it is the owner's call.
+- Tests: `api/tests/test_ws_dashboard.py` (one row per fix, posts alone, design jobs, another owner's jobs),
+  `api/tests/test_ws_skips.py`; `web/test/storiesDashboardNeeds.test.ts`, `web/test/storiesApp.test.tsx` (the bar
+  off the Dashboard, the More sheet's keys), `storiesDashboardGlass`, `storiesShellMock`, `storiesStudioRound5`; e2e
+  `stories-shell-glass` (the bar measured on Ideas), `stories-shell`, `stories-connections`, `skipped-platform`,
+  `stories-studio`. See [ADR-161](DECISIONS.md#adr-161-needs-you-groups-rows-by-their-fix-in-the-api).
+
+## 97. The requirements say what was built, the diagram shows both apps, old setup steps warn (owner request, 2026-12-14)
+
+The owner (14 Dec): "use all other skills ... fulfill the business requirements ... and then finish the project".
+Where a requirement and a later contract disagreed, the contract won and the requirement now says what was built.
+Docs and one check only: no screen, font, setting or stored shape changes. ADR-162.
+
+* **R1. Requirements reworded** (`docs/BUSINESS_REQUIREMENTS.md`):
+  BR-03 AC2 (the YouTube exception of §35: the job may wait for the owner's Mac or PC);
+  NFR-02 AC1 (five EventBridge rules, Secrets Manager, ECR, Polly, one AgentCore runtime per app);
+  NFR-03 AC1 (Fable 5.1 is the default clip model, others by the owner's choice; Ask, help and the watcher have their
+  own); NFR-05 AC1 (`ci.yml` checks what changed, the full run is nightly); NFR-09 AC2 (the diagram, R2);
+  NFR-11 AC3 (`desktop.yml`, after each good deploy, with the Linux AppImage of §87); NFR-17 AC2 (9,500 of YouTube's 10,000 units for numbers, as
+  `config/platforms.json` says since §17.7) and AC6 (Facebook batches of 10); NFR-18 AC5 (Ask's own `cf-prod-ask`,
+  §28); UX-03 and UX-04 (Fugaz One and Fraunces, §59); UX-16 AC2 (bone lines, the best one vermilion); UX-17 AC2
+  and AC3 (which button is vermilion, the bone "Copied!"); UX-18 AC1 (the Ask mark, §20.15, and the fade-in-place
+  dodge, §19.8); BR-23 AC2 (the guides' real dates) and the new AC8 (R3).
+* **R2. The diagram** (`docs/architecture/aws-architecture.drawio` and its PNG, native AWS icons): Clips Funded's
+  band (`cf-prod-stories-api`, the runtime `cf_prod_story_agent`, its ECR image, `cf-prod-story-flow` and its roles,
+  posting only to its own accounts); the follow, learning and money rules with their Lambdas; the agent's heartbeat
+  every 2 minutes against the job flow's 6-minute heartbeat timeout; 17 Lambdas (3 durable), 2 runtimes.
+* **R3. Old setup steps warn.** `web/test/setup-docs.test.ts` reads every guide's `checkedOn` (the five setup
+  platforms, Content Rewards, the five Get paid places, Content Rewards' Get paid page and Your bank). One more than
+  90 days old prints a GitHub `::warning::` annotation in CI (a console warning locally) naming the guide, its date
+  and its age. It never fails a run. A test holds 90 days as fresh and 91 as old, and every date as a real
+  `YYYY-MM-DD` not in the future. With today's dates (19 to 22 Nov 2026) the first warning comes on 18 Feb 2027.
+* **R4. §16.4 corrected:** YouTube's `reserveUnits` is 500 there too (it changed in §17.7; the 3,000 was stale).
+* **Owner only, not built:** the monthly AWS budget amount (money); walking each platform's site again when R3 warns;
+  a YouTube path without his computer (a paid proxy).
+
+## 98. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
 
 Owner request: "use all other skills ... fulfill the business requirements ... and then finish the project". This
 section builds BR-04 AC2, the second half of P2-8 (the take's voice) and the first part of ROADMAP's "More sources".
-See [ADR-150](DECISIONS.md#adr-150-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
+See [ADR-163](DECISIONS.md#adr-163-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
 
-### 85.1 Fewer good moments (BR-04 AC2)
+### 98.1 Fewer good moments (BR-04 AC2)
 
 - When a normal job ends with fewer clips than the owner's minimum (`clipTarget.min`, else `clipMin`, default 5), it
   still finishes with what it found and says so plainly:
   - the select step's line is "This video only had 3 good moments." (or "Used the 3 moments picked last time. This
     video only had 3 good moments." when the picks are reused);
   - the finalize step's line is "3 clips ready for review. This video only had 3 good moments.";
-  - the job gets the public field **`shortOf: {"found": 3, "wanted": 5}`** (a new field, only added). `found` is the
-    number of clips made, `wanted` the minimum. A later run of the same job that is no longer short removes it.
+  - the job gets the public field **`shortOf: 2`** (a new field, only added): how many clips short of the minimum, the
+    number §85 T6's note reads (it shows `clipCount` in its sentence). A later run of the same job that is no longer
+    short removes it.
 - A job with at least the minimum has no `shortOf` and its lines are unchanged ("Picked 5 moments.", "5 clips ready
   for review."). A campaign copy (§39.3) and a follow-up (§77) make the one clip they were asked for and are never
   short. A job with no clips fails with its own sentence, as before.
 - The web shows one plain note when `shortOf` is set and nothing when it is missing (package "toasts, sounds,
   attachments"). Writing the field never fails a job: a failed write is logged (`finalize.shortfall_failed`).
 
-### 85.2 A voice per language (P2-8, part 2)
+### 98.2 A voice per language (P2-8, part 2)
 
 - `config/models.json` `takeVoice` keeps every key it had (`service`, `engine`, `voice` "Matthew", `region`
   `eu-west-1`) and adds **`voices`**: lower-case BCP 47 codes to neural Polly voice ids (`en` Matthew, `en-gb`
@@ -24529,7 +25020,7 @@ See [ADR-150](DECISIONS.md#adr-150-the-shortfall-is-a-job-field-voices-are-picke
   `SpokenTake` IAM statement: no infrastructure change. A wrong or retired voice id is an ordinary voice failure
   (§55 T5): logged, and the clip keeps its take as text.
 
-### 85.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
+### 98.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
 
 - Accepted hosts (after `www.`), the same in the web (`web/src/lib/links.ts`), the API (`jobs._HOSTS`) and the agent
   (`sources._HOSTS`): `x.com`, `twitter.com` (and `mobile.`) as source platform **`x`**; `instagram.com` as

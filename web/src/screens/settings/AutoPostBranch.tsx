@@ -12,6 +12,7 @@ import type { AutoPostPatch, AutoPostStatus, Clip } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
 import { Dropdown } from "../../components/Dropdown.tsx";
 import { Icon } from "../../components/Icon.tsx";
+import { Marked } from "../../components/Marked.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { Button, ErrorPanel, LinkButton, Segmented, Skeleton, Toggle } from "../../components/ui.tsx";
@@ -62,8 +63,11 @@ export const STATUS_EVERY_MS = 60_000;
 export const BURST_EVERY_MS = 3_000;
 export const BURST_FOR_MS = 30_000;
 
-/** The Private test run's line: who can see it on each place, and that the clip leaves Review. */
-export const PRIVATE_LINE = "Posts the next clip so only you see it: YouTube Only me, Facebook a draft, Instagram not published. It leaves Review.";
+/** The Private test run's one line: only he sees it, and the clip leaves Review. Where it waits on each place is in its fold. */
+export const PRIVATE_LINE = "Posts the next clip so only you see it. It leaves Review.";
+/** The fold under that line: where the private post waits on each place. */
+export const PRIVATE_WHERE_Q = "Where does it go?";
+export const PRIVATE_WHERE = "YouTube: Only me. Facebook: a draft. Instagram: not published.";
 
 export interface AutoPostData {
   status: AutoPostStatus | null;
@@ -175,6 +179,7 @@ export function AutoPostBranch() {
   // Only Didn't work needs its clips. `status.tiktokYourself` stays in the API but the page no longer lists it (ADR-86).
   const actions = useClips(status?.failed.map((f) => f.clipId) ?? [], status);
   const [running, setRunning] = useState<"practice" | "private" | null>(null);
+  const [whereOpen, setWhereOpen] = useState(false);
 
   // Thrown away from Next up: the focus goes to the next row's Throw away (or, after the last one, to Next up itself);
   // Undo brings it back.
@@ -437,7 +442,9 @@ export function AutoPostBranch() {
                 {status.runs.flatMap((run) =>
                   runLines(run).map((line) => (
                     <li key={line.key} className="autopost__run">
-                      <span className="autopost__run-text user-text">{line.text}</span>
+                      <span className="autopost__run-text user-text">
+                        <Marked text={line.text} />
+                      </span>
                       {line.opens.length ? (
                         <span className="autopost__opens">
                           {line.opens.map((o) => (
@@ -501,6 +508,22 @@ export function AutoPostBranch() {
               <p className="field__hint" id="auto-private-line">
                 {PRIVATE_LINE}
               </p>
+              {/* A button, not a second <details>: the Test it first fold keeps its one summary. */}
+              <button
+                type="button"
+                className="text-link autopost__private-where"
+                aria-expanded={whereOpen}
+                aria-controls="auto-private-where"
+                onClick={() => setWhereOpen((o) => !o)}
+              >
+                {PRIVATE_WHERE_Q}
+                <Icon name="chevronDown" size={16} className="icon act-turn" />
+              </button>
+              {whereOpen ? (
+                <p className="field__hint" id="auto-private-where">
+                  {PRIVATE_WHERE}
+                </p>
+              ) : null}
             </div>
           </div>
         </div>

@@ -33,7 +33,7 @@
 }
 
 .st-vdc__main:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -180,7 +180,7 @@
 }
 
 .st-djc__main:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 

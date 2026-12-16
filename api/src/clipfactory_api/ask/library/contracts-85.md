@@ -1,55 +1,38 @@
-## 85. Fewer good moments, a voice per language, and X, Instagram and TikTok links (2026-12-14)
+## 85. Toasts wait while you read them, sounds wait for the first tap, big files and short jobs say so (2026-12-14)
 
-Owner request: "use all other skills ... fulfill the business requirements ... and then finish the project". This
-section builds BR-04 AC2, the second half of P2-8 (the take's voice) and the first part of ROADMAP's "More sources".
-See [ADR-150](DECISIONS.md#adr-150-the-shortfall-is-a-job-field-voices-are-picked-by-language-and-new-sources-are-yt-dlp-hosts).
+Under the owner's request to "fulfill the business requirements ... and then finish the project" (finish plan,
+package 13). Every part keeps what was there; nothing owner-requested is taken away. Click sounds stay on taps only
+and every celebration stays.
 
-### 85.1 Fewer good moments (BR-04 AC2)
-
-- When a normal job ends with fewer clips than the owner's minimum (`clipTarget.min`, else `clipMin`, default 5), it
-  still finishes with what it found and says so plainly:
-  - the select step's line is "This video only had 3 good moments." (or "Used the 3 moments picked last time. This
-    video only had 3 good moments." when the picks are reused);
-  - the finalize step's line is "3 clips ready for review. This video only had 3 good moments.";
-  - the job gets the public field **`shortOf: {"found": 3, "wanted": 5}`** (a new field, only added). `found` is the
-    number of clips made, `wanted` the minimum. A later run of the same job that is no longer short removes it.
-- A job with at least the minimum has no `shortOf` and its lines are unchanged ("Picked 5 moments.", "5 clips ready
-  for review."). A campaign copy (§39.3) and a follow-up (§77) make the one clip they were asked for and are never
-  short. A job with no clips fails with its own sentence, as before.
-- The web shows one plain note when `shortOf` is set and nothing when it is missing (package "toasts, sounds,
-  attachments"). Writing the field never fails a job: a failed write is logged (`finalize.shortfall_failed`).
-
-### 85.2 A voice per language (P2-8, part 2)
-
-- `config/models.json` `takeVoice` keeps every key it had (`service`, `engine`, `voice` "Matthew", `region`
-  `eu-west-1`) and adds **`voices`**: lower-case BCP 47 codes to neural Polly voice ids (`en` Matthew, `en-gb`
-  Arthur, `sv` Elin, `es` Sergio, `de` Daniel, `fr` Remi, and more).
-- The clip's language (the job's `sourceLanguage`, as Transcribe heard it) picks the voice: the full code first
-  (`en-GB` gets Arthur), then its first part (`sv-SE` gets Elin), then the main voice when its own `language` matches.
-  A language with no voice, or an unknown one, gets the take as text only, exactly as before.
-- Every voice is called in the same region (`eu-west-1`), at the same confirmed price (§51), under the same
-  `SpokenTake` IAM statement: no infrastructure change. A wrong or retired voice id is an ordinary voice failure
-  (§55 T5): logged, and the clip keeps its take as text.
-
-### 85.3 X, Instagram and TikTok links (ROADMAP Later, more sources)
-
-- Accepted hosts (after `www.`), the same in the web (`web/src/lib/links.ts`), the API (`jobs._HOSTS`) and the agent
-  (`sources._HOSTS`): `x.com`, `twitter.com` (and `mobile.`) as source platform **`x`**; `instagram.com` as
-  **`instagram`**; `tiktok.com`, `m.`, `vm.` and `vt.tiktok.com` as **`tiktok`**. These are new values of
-  `source.platform`; the posting platforms and accounts are untouched.
-- Home's check accepts one post: `x.com/<name>/status/<id>`, `instagram.com/reel|p|tv/<id>` (also
-  `instagram.com/<name>/reel/<id>`), `tiktok.com/@<name>/video/<id>`, `tiktok.com/t/<code>` and the `vm.`/`vt.` short
-  links. A profile link gets one plain line naming what to copy instead. Another site gets "Clip Factory works with
-  YouTube, Twitch, Kick, TikTok, Instagram and X links." The API's refusal is "Paste a YouTube, Twitch, Kick, TikTok,
-  Instagram or X link."
-- The agent reads them with yt-dlp's own extractors, like any link: no cookies, no proxy and no owner's Mac (those
-  stay YouTube's, §29 and §35). When the site keeps the video behind a sign-in (a login wall, a rate limit, a blocked
-  cloud address), the job fails with "Instagram only shows this video to people who are signed in. Save it to your
-  device, then tap Use a video file." (the site's own name). An X post without a video says "That X post has no
-  video in it. Paste the link of a post with a video."
-- Chat replay, the "watch at this moment" link (`sourceUrlAt`) and creator keys (§16.12) stay YouTube, Twitch and
-  Kick only: clips from the new sites are learned from owner-wide.
-- **Not built yet:** audio-only podcasts. A clip needs a picture, so an Apple Podcasts or Spotify link would first
-  need a still or waveform background. Video podcasts on YouTube, X, Instagram or TikTok already work.
-- Home's link box keeps its name ("YouTube, Twitch or Kick link") for now: it is the box's accessible name that many
-  browser tests use, and renaming it belongs with the copy pass.
+- **T1. A toast holds its time while you read it.** While the mouse is on a toast (a real move onto it, not a toast
+  that slid in under a pointer standing still) or the keyboard is in it (Tab to Undo or the close X), its time stands
+  still. That includes an Undo toast's commit timer and its countdown bar along the bottom edge (`.is-paused`,
+  `animation-play-state: paused`). When both have left it goes on with the time it had left. A finger never holds a
+  toast. Closing the page inside the Undo window still carries out the action (unchanged). `ToastClock` in
+  `Toasts.tsx`.
+- **T2. No audio before the first tap.** The sound engine builds its `AudioContext` only once the page has had a tap
+  or a key press (`navigator.userActivation.hasBeenActive`; browsers without it behave as before). A sound asked for
+  before that (an error toast while a screen loads) is silent, so Chrome no longer warns "The AudioContext was not
+  allowed to start". The phone buzz on Android waits for the first tap the same way.
+- **T3. Home's hit cheer only after a tap.** The success sound for a hit seen for the first time (Home's "A hit!"
+  tile) played as Home loaded, the one sound that played on page load. Before the page's first tap it now stays
+  silent: the confetti still bursts at once. A cheer saved for the next tap would land on top of whatever that tap
+  does (two sounds for one tap), so it is not saved. A hit that arrives after a tap cheers at once, as before.
+- **T4. With Sounds off, a card tap still picks (UX-15 AC6).** Tapping a sound card in Settings › Look & feel ›
+  Sounds while Sounds is off picks it silently: the **Picked** badge moves to it and draws its tick, `aria-pressed`
+  follows, and the pick saves. Nothing plays and the number sends out no rings. The "Sounds are off" note and its
+  **Turn sounds on** button stay. The toast "Sounds are off. Turn them on to hear it first." is gone (the note already
+  says it). This matches §15.3 (previews stay silent while Sounds is off) and UX_DESIGN_SYSTEM.md.
+- **T5. Too big to read (BR-33 AC4).** A chip for a picture over 3.75 MB (3,932,160 bytes) or a PDF over 4.5 MB
+  (4,718,592 bytes) says "Too big to read, saved" after its size. These are the model's own limits that the agent
+  already skips at (`agent/src/clipfactory_agent/attachments.py`). `canRead(type, size)` and `unreadLine` in
+  `web/src/lib/attachments.ts`. Other kinds keep "Saved, but Clip Factory can't read this kind of file." (§52 F6).
+- **T6. A short job says so (BR-04 AC2, web part).** A finished job with `job.shortOf` set (a number above 0: how many
+  clips short of its minimum; the agent's part adds the field) shows one plain note under its steps: "This video only
+  had 3 good moments." (1: "only had 1 good moment"; 0: "had no good moments"). Without the field (an agent from
+  before it, or enough clips) nothing shows. `JobShortNote` in `JobNote.tsx`. Stored shapes: `shortOf` is a new
+  optional field only.
+- Tests: `web/test/toastPause.test.tsx`, `web/test/sound.test.ts` (no context before the first tap),
+  `web/test/attachments.test.tsx` (the limits), `web/test/jobNote.test.tsx` (`JobShortNote`) and
+  `web/e2e/settings-tree.spec.ts` (a card tap with Sounds off picks silently). See
+  [ADR-150](DECISIONS.md#adr-150-toasts-pause-while-read-audio-waits-for-the-first-tap).

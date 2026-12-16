@@ -13,6 +13,7 @@ import { useSession } from "../../app/session.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { DrawIcon } from "../../components/Icon.tsx";
 import { Button, ErrorPanel, Skeleton } from "../../components/ui.tsx";
+import { CopyChip } from "./setup/bits.tsx";
 import { timeWords } from "../../lib/autopost.ts";
 import { usePoll } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
@@ -202,6 +203,7 @@ export function SendToMac({
  * page always says what to do next. The helper's own steps, typed in Terminal on the Mac.
  */
 export const MAC_SETUP_STEPS: readonly { type: string; then?: string }[] = [
+  { type: "cd ~/projects/clip-factory/mac/tiktok-helper", then: "Folder somewhere else? Type cd and a space, drag the tiktok-helper folder in, press Return." },
   { type: "./install.sh --no-start" },
   { type: 'node "$HOME/Library/Application Support/Clip Factory TikTok/app/src/cli.js" setup', then: "Log in to TikTok and to Clip Factory in the window that opens." },
   { type: "./install.sh" },
@@ -210,11 +212,12 @@ export const MAC_SETUP_STEPS: readonly { type: string; then?: string }[] = [
 function MacSetUp() {
   return (
     <div className="autopost__where" data-mac="setup">
-      <p className="autopost__line">To set it up, open Terminal on your Mac in Clip Factory&apos;s mac/tiktok-helper folder and type:</p>
+      <p className="autopost__line">To set it up, open Terminal on your Mac. Copy each line, paste it there and press Return:</p>
       <ol className="autopost__where">
         {MAC_SETUP_STEPS.map((step, i) => (
           <li key={step.type}>
-            {i + 1}. <code className="user-text">{step.type}</code>
+            {/* Ghost Copy buttons: this page's one vermilion is elsewhere (§20.5's copy feel, setup/bits). */}
+            <CopyChip label={`Step ${i + 1}`} value={step.type} quiet />
             {step.then ? <span className="small"> {step.then}</span> : null}
           </li>
         ))}

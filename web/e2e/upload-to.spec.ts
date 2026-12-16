@@ -148,7 +148,7 @@ test.describe("Upload to many places", () => {
     await expect(lib.getByText("Uploaded", { exact: true })).toBeVisible();
     await expect(lib.getByText("Didn't work. Facebook said no this time.")).toBeVisible();
     await lib.getByRole("button", { name: "Try again, Facebook" }).click();
-    await expect(page.getByText("Trying Facebook again!")).toBeVisible();
+    await expect(page.getByText("Trying Facebook again.")).toBeVisible();
     const after = await page.evaluate((id) => (window as MockWindow).__cfMock!.posting.posts(id), clipId);
     expect(after.find((p) => p.platform === "youtube")!.status).toBe("posted");
     expect(after.find((p) => p.platform === "facebook")!.status).not.toBe("failed");

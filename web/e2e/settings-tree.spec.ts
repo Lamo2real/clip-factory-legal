@@ -556,7 +556,7 @@ test.describe("Sounds", () => {
     await expect(page.locator(".toast")).toHaveCount(0, { timeout: 4000 });
   });
 
-  test("with Sounds off, every part of the page says so, nothing is picked unheard, and one tap turns sounds back on", async ({ page }) => {
+  test("with Sounds off, every part of the page says so, a card tap still picks silently, and one tap turns sounds back on", async ({ page }) => {
     await page.goto("/settings/look-and-feel/sounds");
     await settle(page);
     await expect(page.getByText("Sounds are off.")).toHaveCount(0);
@@ -573,14 +573,16 @@ test.describe("Sounds", () => {
     await expect(page.locator(".toast", { hasText: "Sounds are off. Turn them on to hear it." })).toBeVisible();
     await expect(page.locator(".toast", { hasText: "Signed in" })).toHaveCount(0);
 
-    // A card tap you cannot hear does not change your pick.
+    // With Sounds off a card tap still picks it, silently (UX-15 AC6): the Picked badge moves, nothing plays.
     await settleSound(page);
+    await clearLog(page);
     const bubble = page.getByRole("button", { name: /^Click sound 3: Bubble/ });
     await bubble.click();
-    await expect(page.locator(".toast", { hasText: "Turn them on to hear it first." })).toBeVisible();
-    await expect(bubble).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByRole("button", { name: /^Click sound 6: Water drop/ })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".try-it__picks")).toContainText("Click 6: Water drop");
+    await expect(bubble).toHaveAttribute("aria-pressed", "true");
+    await expect(bubble.locator(".sound-card__badge")).toContainText("Picked");
+    await expect(page.getByRole("button", { name: /^Click sound 6: Water drop/ })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".try-it__picks")).toContainText("Click 3: Bubble");
+    expect((await soundLog(page)).filter((e) => !e.muted)).toEqual([]);
 
     // Turning sounds on answers with your click sound, once, so you hear they are back.
     await settleSound(page);
@@ -588,7 +590,8 @@ test.describe("Sounds", () => {
     await page.locator("#click-sound").getByRole("button", { name: "Turn sounds on" }).click();
     await expect(page.getByRole("switch", { name: "Sounds" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText("Sounds are off.")).toHaveCount(0);
-    expect(await soundLog(page)).toMatchObject([{ kind: "tap", sound: 6, muted: false }]);
+    // Your click sound is now Bubble, picked while Sounds was off.
+    expect(await soundLog(page)).toMatchObject([{ kind: "tap", sound: 3, muted: false }]);
     expect(await soundLog(page)).toHaveLength(1);
 
     await settleSound(page);

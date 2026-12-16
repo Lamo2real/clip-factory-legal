@@ -264,3 +264,64 @@ describe("SoundEngine plays the chosen recipes", () => {
     expect(window.__cfSoundLog![0]!.sound).toBe(6);
   });
 });
+
+describe("no AudioContext before the first tap (finish plan package 13)", () => {
+  let built = 0;
+  const activation = { hasBeenActive: false };
+  beforeEach(() => {
+    built = 0;
+    activation.hasBeenActive = false;
+    window.__cfSoundLog = [];
+    class FakeContext {
+      state = "running";
+      currentTime = 0;
+      sampleRate = 8000;
+      destination = {};
+      constructor() {
+        built++;
+      }
+      resume = async () => undefined;
+    }
+    (window as { AudioContext?: unknown }).AudioContext = FakeContext;
+    Object.defineProperty(navigator, "userActivation", { configurable: true, value: activation });
+  });
+  afterEach(() => {
+    delete (window as { AudioContext?: unknown }).AudioContext;
+    delete (navigator as { userActivation?: unknown }).userActivation;
+  });
+
+  it("a sound asked for on page load (an error toast, a hit seen) builds nothing and plays nothing", () => {
+    const engine = new SoundEngine(() => true);
+    engine.play("deny");
+    engine.play("success");
+    expect(built).toBe(0);
+    // The test log still says what was asked for.
+    expect(window.__cfSoundLog!.map((e) => e.kind)).toEqual(["deny", "success"]);
+  });
+
+  it("a press before any tap (a finger's pointerdown) does not build it; after the first tap it does", () => {
+    const remove = installClickSounds(new SoundEngine(() => true));
+    try {
+      html(`<button id="b">Go</button>`);
+      const b = document.getElementById("b")!;
+      b.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      expect(built).toBe(0);
+      activation.hasBeenActive = true;
+      b.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      expect(built).toBe(1);
+    } finally {
+      remove();
+    }
+  });
+
+  it("builds it once, inside the first tap", () => {
+    const engine = new SoundEngine(() => true);
+    activation.hasBeenActive = true;
+    try {
+      engine.play("tap");
+    } catch {
+      // The fake graph has no nodes; only the build matters here.
+    }
+    expect(built).toBe(1);
+  });
+});

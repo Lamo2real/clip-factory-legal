@@ -792,7 +792,7 @@
 /* ---------- Focus: the cream and orange ring (light, never an outline) on every control here ---------- */
 
 :is(.st-stg-tab, .st-stg-pick__opt, .st-stg-switch, .st-stg-select, .st-stg-input, .st-stg-textarea, .st-stg-btn, .st-stg-round):focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
 }
 
@@ -1654,7 +1654,7 @@
   transform: scale(1.05);
 }
 .st-stg-range input:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
 }
 .st-stg-range input:focus-visible::-webkit-slider-thumb {
   box-shadow: var(--st-focus-ring);

@@ -114,7 +114,7 @@ for (const size of [
       await expect(upload).not.toHaveAttribute("aria-disabled", "true");
       await upload.click();
       await expect(page.getByRole("dialog", { name: "Post to TikTok" })).toHaveCount(0);
-      await expect(page.getByText("TikTok can take a few minutes to process your clip.")).toBeVisible();
+      await expect(page.getByText("TikTok can take a few minutes to show your clip.")).toBeVisible();
       await expect(page.getByText(/^Uploading to TikTok!/)).toBeVisible();
     });
 
@@ -184,7 +184,7 @@ test("library: Try again on a failed clip whose TikTok post needs new choices op
   await pick(sheet, "Friends");
   await again.click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByText("Trying again! Uploading now.")).toBeVisible();
+  await expect(page.getByText("Trying again. Uploading now.")).toBeVisible();
   await expect(card.getByRole("button", { name: "Try again", exact: true })).toHaveCount(0);
   // The new choices went with the confirm and replaced the TikTok post's options.
   const stored = await page.evaluate((id) => (window as MockWindow).__cfMock!.posting.options(id), postId);

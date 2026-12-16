@@ -236,10 +236,10 @@
   stroke: var(--green-leaf);
 }
 .ring.bank-ring.is-warn .ring__fill {
-  stroke: #f6c945;
+  stroke: var(--amber);
 }
 .ring.bank-ring.is-ended .ring__track {
-  stroke: rgb(232 57 43 / 0.55);
+  stroke: rgb(var(--vermilion-rgb) / 0.55);
 }
 .bank-ring__words {
   position: absolute;
@@ -252,7 +252,7 @@
 }
 .bank-ring__n {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
 }
 .bank-ring__unit {
   font-size: var(--fs-xs);
@@ -263,7 +263,7 @@
 }
 /* The Your bank card's small ring: "143" over "days" (the unit stays at the smallest size, --fs-xs). */
 .bank-ring.is-small .bank-ring__n {
-  font-size: 0.85rem;
+  font-size: var(--fs-small);
 }
 .bank-ring.is-small .bank-ring__words {
   line-height: 1;
@@ -305,7 +305,7 @@
   color: var(--ink-2);
 }
 .bank-ask__title {
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   font-weight: 750;
 }
 .bank-ask__actions {
@@ -626,7 +626,7 @@
 }
 .bank-done__text {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   font-weight: 650;
   overflow-wrap: anywhere;
 }

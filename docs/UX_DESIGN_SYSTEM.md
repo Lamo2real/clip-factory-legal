@@ -264,6 +264,7 @@ every lit surface, so one name is right on the page and inside a pane):
 | `--fill-sunk` | `rgb(var(--smoke-deep-rgb) / 0.3)` | The few true wells that are not fields: progress tracks, drop targets |
 | `--tint-leaf` | `linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--smoke-rgb) / 0.35)` | The success tint: leaf over smoke 0.35 (`CHIP_UNDER`) |
 | `--tint-vermilion` | `linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--smoke-rgb) / 0.35)` | The vermilion tint (pills, callouts, the error sound) over smoke 0.35 |
+| `--amber` | `#f6c945` | Warn marks: the days-left ring at 14 days or less (with `--amber-rgb` `246 201 69`) |
 | `--tint-amber` | `linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--smoke-rgb) / 0.35)` | The amber (warn) tint over smoke 0.35 |
 | `--selected` | `rgb(110.63 107.9 103.45 / 0.439)` | The selected pill and the glide: the lighter grey glass (row smoke 0.34 under bone 0.15), light words (§63 G14) |
 | `--fill-field` | `rgb(var(--smoke-deep-rgb) / 0.6)` | Text fields and the link box: a well, one step below its parent |
@@ -359,10 +360,15 @@ emphasised word in a heading (`<em>`) is set upright. The logo keeps Times.
 | Body | `--font-ui` | `--fs-body` = 1rem (16 px, never smaller on phones, so iOS does not zoom inputs) | 400, leading 1.5 |
 | Small / meta | `--font-ui` | `--fs-small` = 0.875rem | 500–600 |
 | Tiny labels (chips, star word) | `--font-ui` | `--fs-xs` = 0.78rem | 600–700 |
+| Review hook | `--font-display` | `--fs-hook` = `clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem)` | 400, upright |
+| Big numbers (stats, AI cost, a panel's %) | `--font-display` | `--fs-stat` = `clamp(2.4rem, 30cqi, 4.6rem)`, `--fs-stat-wide` = `clamp(2.4rem, 16cqi, 5rem)`, `--fs-number` = `clamp(2rem, 8vw, 2.75rem)` | 400, upright |
 | Numbers (stats) | `--font-ui`, `font-variant-numeric: tabular-nums` (Fraunces has no tabular figures, so digits keep their own widths) | per component | 600–750 |
 | Logo ("C" mark, "Clip *Factory*", "Clips *Funded*") | `--font-mark`: Times New Roman, Tinos | per component | 400, italic "C" and second word |
 | The workspace switch and its Live chip | `--font-shell`: Inter Variable | per component | as §45.38: the same in both apps |
 
+No stylesheet writes a literal font size: every size is one of the tokens above, a size in `em` relative to its
+parent, or `1rem` on an input (so iOS never zooms it). `web/test/typeTokens.test.ts` checks it in `screens.css`,
+`settings.css`, `setup.css`, `help.css`, `ask.css` and `bank.css`, and keeps weights on the scale (no 800, no 550).
 Nothing is set smaller than `--fs-xs`, badges and stickers included (the tab bar and sidebar counts, the sound
 **Pick** sticker, the "Like clips that did well" meta line). `web/test/styleFloors.test.ts` fails on any smaller
 `font-size`.
@@ -1049,7 +1055,7 @@ tokens below keep their names and values. Only transform, opacity and colour mov
 
 | Token | Value | Use |
 |---|---|---|
-| `--ease-settle` | `cubic-bezier(0.16, 1, 0.3, 1)` | arrivals, fades, exits, hover and colour |
+| `--ease-settle` | `var(--ease-out)` | arrivals, fades, exits, hover and colour |
 | `--ease-pop` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | only a press release, the done tick, a badge pop and celebrations |
 | `--t-tap` | `140ms` | a press, a toggle, a colour step, a label fade |
 | `--t-quick` | `200ms` | an exit, a tooltip, a toast leaving, words cross-fading |
@@ -1158,7 +1164,7 @@ this is the designer's summary.
 | Token | Value | Use |
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | every "go": fly, drop, slide, spin |
-| `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | every "pop" with overshoot: plus, tick, star, heart, return |
+| `--ease-spring` | `var(--ease-pop)` | every "pop" with overshoot: plus, tick, star, heart, return |
 | `--act-press` | 180 ms | toggle bump, blink, the stepper number |
 | `--act-short` | 360 ms | add, clear, paste, copy, next / prev |
 | `--act-mid` | 480 ms | keep, save, upload, download, delete, connect, play, the success ring |

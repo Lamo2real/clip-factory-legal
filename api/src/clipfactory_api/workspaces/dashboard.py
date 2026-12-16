@@ -11,6 +11,11 @@ Fix it opens the video's Review page, where that Try again is. A TikTok post the
 ``publishingStatus: "mac"`` and its ``mac`` (so the web's Try again asks the Mac again). A platform the owner skipped
 (``SocialAccount.skipped``, ``skips``) is left out of the accounts and of Needs you (its own line and a stopped post
 there, the Mac's too): it shows only on Social accounts and in the setup.
+
+§96 (package 17): rows that share one fix (the same platform's page on Social accounts: an account that needs
+connecting again and the posts it stopped) are one row, with ``waiting`` (how many posts wait on it, a new field); a
+design job (``VDESIGN#``, §45.51/§66) that is ready and not saved, or that stopped by itself, is a row too, with
+``draftId`` and ``draftKind`` (new fields). A designing job, a saved one and one the owner cancelled are not.
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ from typing import Any, Final
 from ..clock import iso, parse
 from . import activity, sentences, shapes, skips
 from . import types as ws
+from . import vehicle_drafts as drafts_rules
 from .publish import MAC_STATUS, public_mac
 
 PLATFORM_NAMES: Final = {
@@ -37,6 +43,11 @@ ACTIVITY_SHOWN = 10
 CHECK_FACTS = "Check the facts in this video before you approve it."
 MAC_STOPPED = "Your Mac stopped posting it to TikTok. Open the story and tap Try again."
 SOCIAL_ACCOUNTS: Final = skips.SOCIAL_ACCOUNTS  # Clips Funded › Social accounts
+DRAFT_PICK = "Ready. Open it and pick one."
+DRAFT_CHECK = "Ready. Open it and save it."
+DRAFT_NAMES: Final = {"person": "New character", "car": "New vehicle"}
+# The owner stopped it (Cancel) or deleted it: nothing waits on them.
+OWNER_STOPPED: Final = frozenset({drafts_rules.CANCELLED, drafts_rules.DELETED})
 
 
 def _post_href(job: Mapping[str, Any], story_id: str, account_fixed: bool = False) -> str:
@@ -85,8 +96,103 @@ def _account_sentence(account: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _is_social(href: str) -> bool:
+    return href == SOCIAL_ACCOUNTS or href.startswith(SOCIAL_ACCOUNTS + "/")
+
+
+def _waiting_words(n: int) -> str:
+    return "1 post waits for it." if n == 1 else f"{n} posts wait for it."
+
+
+def group_fixes(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rows that share one fix (the same platform's page on Social accounts) become one row, in the first one's place:
+    the account's own row when there is one (its sentence names the account), else the newest post's. A grouped row
+    says how many posts wait on it (``waiting``) and keeps Try again (``publishingJobId``) only when one post waits:
+    with more, the account is fixed first and each post then shows on its own. A row alone is left as it was."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        if _is_social(str(row.get("href") or "")):
+            groups.setdefault(str(row["href"]), []).append(row)
+    out: list[dict[str, Any]] = []
+    done: set[str] = set()
+    for row in rows:
+        href = str(row.get("href") or "")
+        group = groups.get(href)
+        if not group or len(group) == 1:
+            out.append(row)
+            continue
+        if href in done:
+            continue
+        done.add(href)
+        posts = [r for r in group if r.get("publishingJobId")]
+        lead = next((r for r in group if not r.get("publishingJobId")), group[0])
+        merged = dict(lead)
+        merged.update(
+            {"publishingJobId": posts[0]["publishingJobId"] if len(posts) == 1 else None, "waiting": len(posts)}
+        )
+        if not lead.get("publishingJobId"):
+            merged["sentence"] = f"{lead['sentence']} {_waiting_words(len(posts))}" if posts else lead["sentence"]
+        else:  # posts only: the platform is the subject, not one video
+            name = PLATFORM_NAMES.get(str(lead.get("platform")), "")
+            merged.update(
+                {"storyId": None, "title": name, "sentence": f"{lead['sentence']} {_waiting_words(len(posts))}"}
+            )
+        out.append(merged)
+    return out
+
+
+def _draft_href(draft: Mapping[str, Any]) -> str:
+    """A redesign opens its character's own page with the job (``?draft=``), a new design its draft page (§66 J12)."""
+    draft_id = str(draft.get("draftId") or "")
+    character_id = str(draft.get("characterId") or "")
+    if character_id:
+        where = "characters" if drafts_rules.kind_of(draft) == "person" else "vehicles"
+        return f"/stories/{where}/{character_id}?draft={draft_id}"
+    return f"/stories/vehicles/draft/{draft_id}"
+
+
+def draft_rows(drafts: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Design jobs that wait on the owner (newest first): ready and not saved (pick one, or check and save the one),
+    one the server could not save (its reason), and one that stopped by itself (its message, Try again on its page).
+    A designing job, a saved one and one the owner cancelled or deleted are left out."""
+    out: list[dict[str, Any]] = []
+    ordered = sorted(drafts, key=lambda d: (str(d.get("createdAt") or ""), str(d.get("draftId") or "")), reverse=True)
+    for draft in ordered:
+        status = draft.get("status")
+        options = [o for o in draft.get("options") or [] if isinstance(o, Mapping)]
+        problem = str(draft.get("saveProblem") or "").strip()
+        message = str(draft.get("message") or "").strip()
+        if status == "ready":
+            if draft.get("savedCharacterId") or not options:
+                continue
+            sentence = problem or (DRAFT_PICK if len(options) > 1 else DRAFT_CHECK)
+        elif status == "failed":
+            if message in OWNER_STOPPED:
+                continue
+            sentence = message or drafts_rules.STOPPED
+        else:
+            continue
+        kind = drafts_rules.kind_of(draft)
+        out.append(
+            {
+                "publishingJobId": None,
+                "storyId": None,
+                "title": str(draft.get("name") or "").strip() or DRAFT_NAMES[kind],
+                "platform": None,
+                "sentence": sentence,
+                "href": _draft_href(draft),
+                "draftId": str(draft.get("draftId") or "") or None,
+                "draftKind": kind,
+            }
+        )
+    return out
+
+
 def needs_you(
-    stories: Sequence[Mapping[str, Any]], pubjobs: Sequence[Mapping[str, Any]], socials: Sequence[Mapping[str, Any]]
+    stories: Sequence[Mapping[str, Any]],
+    pubjobs: Sequence[Mapping[str, Any]],
+    socials: Sequence[Mapping[str, Any]],
+    drafts: Sequence[Mapping[str, Any]] = (),
 ) -> list[dict[str, Any]]:
     titles = {str(s.get("storyId")): str(s.get("title") or "") for s in stories}
     skipped = _skipped(socials)
@@ -137,6 +243,7 @@ def needs_you(
                     "href": skips.social_href(str(account.get("platform") or "") or None),
                 }
             )
+    out = group_fixes(out)
     for story in stories:
         if story.get("status") == "needs_check":
             out.append(
@@ -149,6 +256,7 @@ def needs_you(
                     "href": f"/stories/review/{story['storyId']}",
                 }
             )
+    out.extend(draft_rows(drafts))
     return out
 
 
@@ -227,8 +335,10 @@ def build(
     pubjobs: Sequence[Mapping[str, Any]],
     socials: Sequence[Mapping[str, Any]],
     activity_items: Sequence[Mapping[str, Any]],
+    *,
+    drafts: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    you = needs_you(stories, pubjobs, socials)
+    you = needs_you(stories, pubjobs, socials, drafts)
     counts = {
         "made": sum(1 for s in stories if s.get("videoKey")),
         "review": sum(1 for s in stories if s.get("status") == "review"),

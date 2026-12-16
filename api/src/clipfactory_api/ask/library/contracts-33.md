@@ -39,7 +39,7 @@ Try again. The X tab showed the X mark and the letter "X" ("X X").
   place, and the TikTok sheet when TikTok is one of the places and its choices are not already made on this card.
 * (Replaced by §36: "Use my settings" and each place's options in its own row.)
 * Toast after Upload: "Uploading to 4 places!" / "Uploading to YouTube!"; with TikTok, also "TikTok can take a few
-  minutes to process your clip."
+  minutes to show your clip."
 
 ### 33.3 API (additive)
 
@@ -85,7 +85,7 @@ in the TikTok row (§36), so the sheet opens only for Library's Try again and wh
 Each post row says "Uploading…" (`queued`), "Uploaded" (+ Open), "Didn't work. {reason}" (`failed`, the existing
 friendly sentence) with its own **Try again** (sends `platforms: [p]`; its accessible name is "Try again, {place}" so a
 voice command "Try again" finds it; TikTok's "pick again" error opens the sheet first), or "Waiting for setup"
-(`pending_integration`, older clips). Toast "Trying Facebook again!". A place that was disconnected since simply fails
+(`pending_integration`, older clips). Toast "Trying Facebook again.". A place that was disconnected since simply fails
 again with its plain reason. The Jobs chip says "Uploading" for both `confirmed` and `publishing`.
 
 **Post now (added 2026-11-20).** Connecting a place releases its waiting posts by itself (§17.6 "Release"); Post now is

@@ -2,7 +2,7 @@
 // by the creative director from the chat ("remember") or added here. Add, edit and delete; each line up to 300
 // letters. Every Lamo Stories agent reads the list (the newest 50) after its skills; Clip Factory never sees it.
 import { useState } from "react";
-import { friendlyMessage } from "../../api/errors.ts";
+import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
 import { useLoad } from "../../lib/hooks.ts";
 import { storiesApi } from "../api/client.ts";

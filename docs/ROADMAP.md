@@ -4,7 +4,7 @@
 
 Infrastructure, CI/CD, sign-in, the clip agent on AgentCore with Claude Fable 5.1, the glass web app (phone, browser,
 desktop PWA), skills in Settings, review with Confirm and Decline, and the learnings loop. Confirmed clips wait as "pending integration". Added after the first build: Get the app per device,
-the unsigned Mac and Windows desktop app, the update bar with area labels and the eased Reload, and the kid-proof
+the unsigned Mac and Windows desktop app (and a Linux AppImage, [CONTRACTS.md §87](CONTRACTS.md)), the update bar with area labels and the eased Reload, and the kid-proof
 rules ([CONTRACTS.md §12](CONTRACTS.md#12-get-the-app-updates-and-kid-proof-ux-added-by-the-owner-after-the-first-build)).
 Added by the serverless expansion ([CONTRACTS.md §14](CONTRACTS.md#14-serverless-expansion-websocket-api-rest-api-durable-functions-s3-vectors)):
 two Lambda durable functions (the job flow with the agent callback, and the clip flow with publishing, the 48-hour wait
@@ -140,24 +140,23 @@ then, and "Ask Content Rewards" asks for them); and everything CR's live API may
 §41.6).
 
 Still open in phase 2:
-1. **Clips kept before a platform was connected** stay "Waiting for connection" and are **not posted automatically**
-   after Connect. Next step: offer "Post the waiting clips" on the platform's "Connected as" card (one tap, the clip
-   flow's normal publish steps, newest first), or post them on **Try again** per clip.
+1. **Clips kept before a platform was connected**: built (CONTRACTS §90). Connect sends what fits in its answer;
+   the rest go with one tap on **Post the waiting clips**, newest first, on the platform's When it's done card.
 2. **Webhooks**: built (CONTRACTS §83): signatures are checked with the saved app keys, and a signed take-down or app
    removal marks the post `removedAt` or the account "Connect again". Still open: Setup asking for X's consumer secret.
-3. **A daily token keep-alive** for platforms whose refresh tokens expire when unused (TikTok's refresh token lasts
-   365 days; Google deletes unused keys after 6 months): today a refresh happens when a post or a number read needs
-   the token, and the app shows "Connect again" when it is too late.
+3. **Done (§88, 2026-12-14): a daily token keep-alive.** The 05:00 UTC daily run refreshes YouTube, TikTok and X
+   tokens not refreshed for 30 days (or whose refresh token ends within 30 days); a refused one shows "Connect again".
 4. **Facebook Disconnect cannot revoke the app**: only the Page token is kept, and a Page token cannot remove the
    app's access. Removing the app in Facebook's **Business integrations** settings is the owner's own step
    ([After setup](SETUP_POSTING.md#after-setup)). Next step: keep the user token long enough to call
    `DELETE /me/permissions` on Disconnect, if Meta's rules allow it.
 5. **Per-clip platform choice** at Keep (today: every platform enabled in Settings).
-6. **Undo window**: a short delay after Keep during which the owner can take it back.
+6. **Undo window**: done (CONTRACTS §94 U1 to U6): Upload waits 8 s behind Undo.
 7. **Re-check the setup steps** against the platforms every few months and update `checkedOn`
-   ([how](SETUP_POSTING.md#for-maintainers-keeping-the-app-and-this-page-in-step)).
-8. **Edit your take per clip in Review** (CONTRACTS §55: today it is read-only), and a voice for clips that are not
-   in English.
+   ([how](SETUP_POSTING.md#for-maintainers-keeping-the-app-and-this-page-in-step)). CI warns once a guide's date is
+   more than 90 days old (CONTRACTS §97 R3), first on 18 Feb 2027.
+8. **Edit your take per clip in Review**: done for drawn takes (CONTRACTS §94 T1 to T6). Still open: spoken takes and
+   clips made before §94, and a voice for clips that are not in English.
 
 ## Later
 
@@ -168,8 +167,9 @@ Still open in phase 2:
   back beside the photo for corrected numbers) if the likeness is not enough, and redrawing old looks' defects
   (needs the owner's yes and an engine-version bump).
 - **Vehicle designs as drafts, the rest** ([CONTRACTS.md §45.51](CONTRACTS.md#4551-vehicle-designs-run-on-their-own-and-wait-in-vehicles-as-drafts-owner-request-2026-11-25-wins-over-4542-4547-for-where-design-with-ai-keeps-its-work),
-  [ADR-101](DECISIONS.md#adr-101-vehicle-designs-are-drafts)): built. Still to do: show
-  designing drafts in the dashboard's "Needs you". Under Characters is built: every Design with AI is a design job
+  [ADR-101](DECISIONS.md#adr-101-vehicle-designs-are-drafts)): built. Design jobs that wait on the owner (ready to
+  pick or save, or stopped) are in the dashboard's "Needs you" ([CONTRACTS.md §96](CONTRACTS.md#96-clips-funded-the-dashboards-needs-you-its-setup-card-the-rail-and-the-more-sheet-2026-12-14)).
+  Under Characters is built: every Design with AI is a design job
   there, with its stage and Cancel ([CONTRACTS.md §66](CONTRACTS.md#66-design-jobs-on-characters-owner-request-2026-12-02),
   [ADR-126](DECISIONS.md#adr-126-a-design-with-ai-is-a-job-on-the-server-shown-on-characters)).
 - **Vehicles from photos only, the rest** ([CONTRACTS.md §67](CONTRACTS.md#67-vehicles-from-photos-only-owner-request-2026-12-04),
@@ -197,8 +197,9 @@ Still open in phase 2:
   a per-platform "best time to post" from the snapshots, and YouTube Analytics `engagedViews` as the Shorts headline
   number if the owner prefers it to every-play `viewCount`.
 - **Longer history**: keep weekly totals beyond the 90-day snapshot TTL for a long-term chart.
-- **More sources**: X videos, Instagram and TikTok links are built ([CONTRACTS §85](CONTRACTS.md#85-fewer-good-moments-a-voice-per-language-and-x-instagram-and-tiktok-links-2026-12-14)). Still open: audio-only podcasts (a clip needs a picture; Apple Podcasts or Spotify links would need a still or waveform background first).
-- **Cost guard**: a monthly AWS Budget with an email alert, and a per-job estimate before starting.
+- **More sources**: X videos, Instagram and TikTok links are built ([CONTRACTS §98](CONTRACTS.md#98-fewer-good-moments-a-voice-per-language-and-x-instagram-and-tiktok-links-2026-12-14)). Still open: audio-only podcasts (a clip needs a picture; Apple Podcasts or Spotify links would need a still or waveform background first).
+- **Cost guard**: a monthly AWS Budget with an email alert, and a per-job estimate before starting. Waits on the
+  owner: the monthly amount is his (money).
 - **Multiple users** (sign-up, per-user quotas), if the tool is ever shared.
 - **Code signing and notarization for the desktop app** ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)),
   so the first open needs no extra click:
@@ -208,8 +209,6 @@ Still open in phase 2:
   - Windows: an Authenticode certificate (or Azure Trusted Signing) used by the `desktop` job to sign the installer
     and the app, which also quiets SmartScreen once the file builds reputation.
   - Then drop the first-open hint from the Get the app card.
-- **Linux download**: an `.AppImage` from an `ubuntu-latest` runner, listed in `downloads/manifest.json` (the card
-  already supports it).
 
 ### Not planned
 

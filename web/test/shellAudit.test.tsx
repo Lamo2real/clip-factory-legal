@@ -110,7 +110,7 @@ describe("Home still shows its lists when the numbers fail (F010)", () => {
       throw new Error("boom");
     });
     const data = await loadHome();
-    expect(data).toEqual({ jobs: [], review: [], views: null, postsChecked: 0 });
+    expect(data).toEqual({ jobs: [], review: [], views: null, postsChecked: 0, lastFive: [] });
   });
 
   it("a failed jobs call still fails the load (Home then shows Try again)", async () => {
@@ -214,6 +214,6 @@ describe("Home's views card counts the last 48 hours (§70)", () => {
     fake.listJobs = vi.fn(async () => ({ jobs: [], nextCursor: null }));
     fake.listClips = vi.fn(async () => []);
     fake.recentViews = vi.fn(async () => ({ hours: 48, since: "2026-12-07T12:00:00.000Z", views: 1234, posts: 7 }));
-    expect(await loadHome()).toEqual({ jobs: [], review: [], views: 1234, postsChecked: 7 });
+    expect(await loadHome()).toEqual({ jobs: [], review: [], views: 1234, postsChecked: 7, lastFive: [] });
   });
 });

@@ -10,8 +10,10 @@ import type { MoneyChart, Platform } from "../src/api/types.ts";
 import {
   barHeights,
   barLayout,
+  appsWithMoney,
   chipFor,
   chipSentence,
+  chipVs,
   choiceSearch,
   clipPeriod,
   DEFAULT_CHOICE,
@@ -23,6 +25,7 @@ import {
   readStored,
   stackShares,
   toggleApp,
+  topRoundedBar,
   writeStored,
 } from "../src/lib/moneyDash.ts";
 import { match, section } from "../src/lib/router.ts";
@@ -150,6 +153,25 @@ describe("the comparison chip", () => {
     expect(chipFor({ direction: "new", changePct: null, previousPeriodMicros: 0 })?.text).toBe("New");
     expect(chipFor({ direction: "none", changePct: null, previousPeriodMicros: null })).toBeNull();
     expect(chipFor({ direction: "up", changePct: 499_900, previousPeriodMicros: 1 })?.text).toBe("Up 999%+");
+  });
+
+  it("says what the chip compares with: vs last N days (nothing for New or no chip)", () => {
+    expect(chipVs({ direction: "up", changePct: 12, previousPeriodMicros: 1 }, 30)).toBe("vs last 30 days");
+    expect(chipVs({ direction: "down", changePct: -8, previousPeriodMicros: 1 }, 7)).toBe("vs last 7 days");
+    expect(chipVs({ direction: "same", changePct: 0, previousPeriodMicros: 1 }, 30)).toBe("vs last 30 days");
+    expect(chipVs({ direction: "new", changePct: null, previousPeriodMicros: 0 }, 30)).toBeNull();
+    expect(chipVs({ direction: "none", changePct: null, previousPeriodMicros: null }, 30)).toBeNull();
+  });
+
+  it("rounds only a bar's top corners, and never more than it has room for", () => {
+    expect(topRoundedBar(0, 10, 8, 20, 3)).toBe("M0 30V13A3 3 0 0 1 3 10H5A3 3 0 0 1 8 13V30Z");
+    expect(topRoundedBar(0, 10, 8, 20, 0)).toBe("M0 30V10H8V30Z");
+    expect(topRoundedBar(0, 28, 8, 2, 3)).toBe("M0 30V30A2 2 0 0 1 2 28H6A2 2 0 0 1 8 30V30Z");
+    expect(topRoundedBar(0, 10, 0, 20, 3)).toBe("");
+  });
+
+  it("lists only the apps that really have money", () => {
+    expect(appsWithMoney(["youtube", "facebook"], [{ byPlatform: { facebook: 1 } }, { byPlatform: { youtube: 0 } }])).toEqual(["facebook"]);
     expect(chipSentence({ direction: "down", changePct: -8, previousPeriodMicros: 1 }, 30)).toBe("Down 8% on the 30 days before");
   });
 });

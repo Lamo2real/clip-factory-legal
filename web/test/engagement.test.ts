@@ -8,6 +8,7 @@ import {
   formatRate,
   markersFor,
   mss,
+  nearestPoint,
   partsFor,
   resample,
   statusWord,
@@ -189,5 +190,21 @@ describe("how long people watch", () => {
     const w = watchView(perfOf([stack("youtube", m({ views: 10 }))]));
     expect(w.empty).toBe(true);
     expect(w.note).toBeNull();
+  });
+});
+
+describe("nearestPoint (the watch curve's crosshair)", () => {
+  it("picks the curve point nearest the pointer, and nothing with no curve", () => {
+    const curve: [number, number][] = [
+      [0, 100],
+      [25, 80],
+      [50, 60],
+      [100, 20],
+    ];
+    expect(nearestPoint(curve, 0)).toBe(0);
+    expect(nearestPoint(curve, 30)).toBe(1);
+    expect(nearestPoint(curve, 80)).toBe(3);
+    expect(nearestPoint(curve, -10)).toBe(0);
+    expect(nearestPoint([], 50)).toBeNull();
   });
 });

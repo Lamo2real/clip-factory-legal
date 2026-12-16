@@ -2227,8 +2227,22 @@ def get_dashboard(app: App, req: Request) -> Response:
             ctx.store, _workspace_secrets(ctx), ctx.user_id, ctx.ws_id, ctx.now, started=ctx.req.started
         ),
         recent,
+        drafts=_design_jobs(ctx),
     )
     return ok({"dashboard": built})
+
+
+def _design_jobs(ctx: Ctx) -> list[Item]:
+    """The workspace's design jobs for Needs you (§96), each settled as ``GET /vehicle-drafts`` does, so a job that
+    finished with no screen open shows. A settle that fails never breaks the dashboard: the jobs as stored are used."""
+    from . import vehicle_drafts as design_jobs  # that module imports this one
+
+    try:
+        return design_jobs.all_drafts(ctx)
+    except Exception as e:  # the dashboard always answers
+        log("warning", "dashboard.design_jobs_unsettled", error=type(e).__name__)
+        found = ctx.store.query_all(ctx.pk, ws.VEHICLE_DRAFT_SK)
+        return [d for d in (ctx.owned(x, ws.TYPE_VEHICLE_DRAFT) for x in found) if d is not None]
 
 
 def _workspace_secrets(ctx: Ctx) -> Any:
