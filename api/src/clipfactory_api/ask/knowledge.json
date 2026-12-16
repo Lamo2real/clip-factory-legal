@@ -1,5 +1,5 @@
 {
- "version": "475ca8d15e2f",
+ "version": "0581e6475ceb",
  "parts": [
   {
    "id": "app-map",
@@ -657,7 +657,7 @@
    "id": "contracts-105",
    "title": "CONTRACTS: 105. Numbers read tight, no gaps between digits (owner request, 2026-12-16)",
    "line": "The owner (16 Dec), on the computer's Library page: \"There's too much space in between every single number ... It's",
-   "chars": 2510
+   "chars": 2903
   },
   {
    "id": "adr-01",
@@ -1941,7 +1941,7 @@
    "id": "ux-typography",
    "title": "UX_DESIGN_SYSTEM: Typography",
    "line": "Sizes are the tokens in web/src/styles/tokens.css; refer to them by name, never by a copied number.",
-   "chars": 6024
+   "chars": 6109
   },
   {
    "id": "ux-layout-and-spacing",
