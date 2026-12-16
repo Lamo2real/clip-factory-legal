@@ -7,6 +7,7 @@ import { TIKTOK_PICK_AGAIN } from "../../lib/upload.ts";
 import { videoFileName } from "../../lib/tiktokYourself.ts";
 import { PLATFORM_LABEL, PLATFORM_ORDER } from "../../lib/format.ts";
 import { recentViews } from "../../lib/viewsLately.ts";
+import { lastFive } from "../../lib/lastFive.ts";
 import { MOMENTS, PLATFORMS, STEP_KEYS, coverArt, seed, stepsAt, thumbArt, ulid, type Store } from "./fixtures.ts";
 import { installMockLiveControls, mockLive } from "./live.ts";
 import { lineFor, sampleLine, SCRIPT } from "./jobLive.ts";
@@ -1681,7 +1682,8 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     },
     async recentViews() {
       await delay();
-      return recentViews(store.posts, store.snapshots, Date.now());
+      const now = Date.now();
+      return { ...recentViews(store.posts, store.snapshots, now), lastFive: lastFive(store.posts, now) };
     },
     async similarClips(clipId) {
       await delay();

@@ -1132,6 +1132,16 @@ export interface RecentViews {
   views: number;
   /** Posts that gained views since then. */
   posts: number;
+  /** The 5 dots (§86): the last 5 posted clips, newest first. Missing from an older API: no dots. */
+  lastFive?: LastFive[];
+}
+
+/** One of the 5 dots (§86): a posted clip, its views summed across its apps, and whether it did well (at or above
+ *  the median of the clips posted in the last 30 days). */
+export interface LastFive {
+  clipId: string;
+  views: number;
+  good: boolean;
 }
 
 export interface SeriesPoint {
