@@ -575,7 +575,16 @@ jobs:
       # step starts the PO token server with Deno and needs a /ping answer, the same check the deployed image passes.
       # Pull requests only read the layer cache: their layers would push main's npm, uv and Rust layers out of the 10 GB
       # store.
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      # The docker-container driver pulls moby/buildkit from Docker Hub for the GitHub layer cache. When Docker Hub
+      # refuses that pull (2026-12-16 it did, on every attempt), the build falls back to the BuildKit inside the
+      # runner's Docker, with no layer cache, instead of failing.
+      - id: buildx
+        continue-on-error: true
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - if: steps.buildx.outcome != 'success'
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        with:
+          driver: docker
       - name: build the agent image (linux/arm64, not pushed)
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
@@ -584,8 +593,8 @@ jobs:
           platforms: linux/arm64
           push: false
           provenance: false
-          cache-from: type=gha,scope=agent
-          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=agent,mode=max' || '' }}
+          cache-from: ${{ steps.buildx.outcome == 'success' && 'type=gha,scope=agent' || '' }}
+          cache-to: ${{ steps.buildx.outcome == 'success' && github.event_name != 'pull_request' && 'type=gha,scope=agent,mode=max' || '' }}
 
   # Clips Funded's own AgentCore runtime (stories/agent, docs/CONTRACTS.md §45.11, ADR-76): its own project, tests and
   # image, apart from Clip Factory's agent job above. Native ARM64 for the same Deno reason. ffmpeg comes from Ubuntu
@@ -628,7 +637,16 @@ jobs:
       # Built natively for ARM64 (AgentCore) and never pushed; its last steps run the engine under Deno and the
       # self-check (one frame drawn, one sound mastered, one caption burned in), as the deployed image does. Pull
       # requests only read the layer cache, as in agent.
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      # The docker-container driver pulls moby/buildkit from Docker Hub for the GitHub layer cache. When Docker Hub
+      # refuses that pull (2026-12-16 it did, on every attempt), the build falls back to the BuildKit inside the
+      # runner's Docker, with no layer cache, instead of failing.
+      - id: buildx_st
+        continue-on-error: true
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - if: steps.buildx_st.outcome != 'success'
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        with:
+          driver: docker
       - name: build the Clips Funded agent image (linux/arm64, not pushed)
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
@@ -637,8 +655,8 @@ jobs:
           platforms: linux/arm64
           push: false
           provenance: false
-          cache-from: type=gha,scope=stories-agent
-          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=stories-agent,mode=max' || '' }}
+          cache-from: ${{ steps.buildx_st.outcome == 'success' && 'type=gha,scope=stories-agent' || '' }}
+          cache-to: ${{ steps.buildx_st.outcome == 'success' && github.event_name != 'pull_request' && 'type=gha,scope=stories-agent,mode=max' || '' }}
 
   infra:
     runs-on: ubuntu-24.04
