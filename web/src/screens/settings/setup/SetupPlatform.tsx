@@ -45,6 +45,7 @@ import { StepCard } from "./StepCard.tsx";
 import { useConnecting } from "./useConnecting.ts";
 import { useSetup } from "./useSetup.ts";
 import { VerificationUpload } from "./VerificationUpload.tsx";
+import { WaitingClips } from "./WaitingClips.tsx";
 
 /** When it's done's id: a logged-out platform opens here, on Connect again. */
 const DONE_ID = "setup-done";
@@ -564,6 +565,8 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
               </span>
             </div>
           </div>
+          {/* §17.6 P2-1: clips kept before this place was connected that still wait for it. */}
+          {setup.account.status === "connected" && !reconnect && !leaving ? <WaitingClips platform={platform} name={guide.name} /> : null}
           {platform === "tiktok" && !leaving && postsPrivate(setup) && !macOn(me?.settings) ? (
             <div className="done-panel__actions">
               <LinkButton href={settingsPath("posting", "tiktok-mac")} variant="glass" iconAfter="chevronRight" data-setup="tiktok-mac">

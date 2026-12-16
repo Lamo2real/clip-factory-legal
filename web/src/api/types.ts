@@ -797,6 +797,21 @@ export type CheckCode =
   | "credits_empty"
   | "platform_down";
 
+/** GET /v1/setup/{platform}/waiting (§17.6, Post the waiting clips): the clips the tap would send. */
+export interface WaitingClips {
+  platform: Platform;
+  clips: number;
+  /** Stands for the connected account (only while connected); sent back with the tap. */
+  account?: string;
+}
+
+/** POST /v1/setup/{platform}/waiting: how many clips started posting and how many still wait. */
+export interface WaitingSent {
+  platform: Platform;
+  sent: number;
+  left: number;
+}
+
 export interface KeyCheck {
   at: string;
   ok: boolean;
@@ -2598,6 +2613,9 @@ export interface Api {
   saveSetupKeys(platform: Platform, keys: SetupKeys): Promise<PlatformSetup>;
   deleteSetupKeys(platform: Platform): Promise<void>;
   checkSetup(platform: Platform): Promise<{ check: KeyCheck; setup: PlatformSetup }>;
+  /** Post the waiting clips (§17.6): how many wait, and the owner's tap that sends them, newest first. */
+  waitingClips(platform: Platform): Promise<WaitingClips>;
+  postWaitingClips(platform: Platform, account: string): Promise<WaitingSent>;
   uploadVerificationFile(filename: string, content: string): Promise<PlatformSetup>;
   deleteVerificationFile(filename: string): Promise<void>;
   listPosts(clipId?: string): Promise<Post[]>;
