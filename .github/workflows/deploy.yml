@@ -261,8 +261,13 @@ jobs:
         env:
           STATE_BUCKET: ${{ env.TF_STATE_BUCKET }}
         run: bash scripts/ensure-state-bucket.sh
-      # terraform apply runs scripts/push-image.sh, which needs buildx (native ARM64 here, no emulation).
+      # terraform apply runs scripts/push-image.sh, which needs buildx (native ARM64 here, no emulation). The docker
+      # driver uses the BuildKit built into the runner's Docker, so no moby/buildkit image is pulled from Docker Hub
+      # (2026-12-16: Docker Hub refused that pull on every attempt and blocked the deploy). The push needs no cache
+      # export, so the docker-container driver adds nothing here.
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        with:
+          driver: docker
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: ${{ env.TERRAFORM_VERSION }}
