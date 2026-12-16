@@ -22,7 +22,7 @@ test.describe("motion: library, clip and help (APPLY b)", () => {
     await expect(page.locator(".segmented__opt.is-on .act")).toHaveClass(/act--toggle/);
     await page.getByRole("radio", { name: "All", exact: true }).check({ force: true });
 
-    const card = page.locator(".lib-card", { hasText: "This clip has not started uploading yet." });
+    const card = page.locator(".lib-card", { hasText: "Posting hasn't started yet." });
     const again = card.getByRole("button", { name: "Try again", exact: true });
     await expect(again).toHaveAttribute("data-act", "retry");
     const { cls } = await tapAct(again);

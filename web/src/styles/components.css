@@ -59,23 +59,21 @@
   color: #fff;
   background: var(--cta);
   text-shadow: 0 1px 0 rgb(90 14 6 / 0.35);
-  /* Lit from above (ADR-87): a soft top light, the shade at the bottom, the glow below. No blur of its own: the fill
-     is 0.97 solid, so a backdrop blur only cost a compositing layer. */
-  /* Built from the shared light tokens (the raise's top light and bottom shade) and one glow below, whose size never
-     changes: hover lights the rim and warms the glow, and nothing grows or moves (§84). */
-  --cta-glow: 0 10px 24px -10px rgb(var(--vermilion-rgb) / 0.55);
-  box-shadow: var(--light-rim-2), var(--light-shade-2), var(--cta-glow);
+  /* Lit from above (ADR-87), from the shared light tokens: a soft top light and the shade at the bottom. No glow under
+     it (the reel look, §100 H3) and no blur of its own (the fill is solid). Hover only lights the rim; nothing grows
+     or moves (§84). */
+  box-shadow: var(--light-rim-2), var(--light-shade-2);
 }
 .btn:is(.btn--primary, .btn--action):hover:not([aria-disabled="true"]) {
   background: linear-gradient(180deg, var(--cta-hover-top), var(--cta-bottom));
-  --cta-glow: 0 10px 24px -10px rgb(var(--vermilion-rgb) / 0.7);
-  box-shadow: var(--light-rim-2-hover), var(--light-shade-2), var(--cta-glow);
+  box-shadow: var(--light-rim-2-hover), var(--light-shade-2);
 }
 .btn:is(.btn--primary, .btn--action):active:not([aria-disabled="true"]) {
   background: var(--cta-pressed);
 }
 /* Shine: a soft highlight that sweeps across on hover. The layer itself moves (transform only, §79), so no pixel of
-   the fill is repainted per frame; the button's overflow: hidden keeps it inside. */
+   the fill is repainted per frame; the button's overflow: hidden keeps it inside. Ask's Send (.fly-btn, fly.css) is
+   the one exception: its overflow is visible for the plane's flight, so it has no shine. */
 .btn:is(.btn--primary, .btn--action)::before {
   content: "";
   position: absolute;
@@ -255,7 +253,7 @@
 /* Keyboard focus: the global ring (base.css --focus) stays in front of a button's own light and shadow. The call to
    action too: its own shadow used to replace the ring, leaving only the outline (§84). */
 .btn:is(.btn--primary, .btn--action):focus-visible {
-  box-shadow: var(--focus), var(--light-rim-2), var(--light-shade-2), var(--cta-glow);
+  box-shadow: var(--focus), var(--light-rim-2), var(--light-shade-2);
 }
 .btn:is(.btn--glass, .btn--danger):focus-visible {
   box-shadow: var(--focus), var(--glass-shadow-raise);

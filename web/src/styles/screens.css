@@ -3411,7 +3411,6 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
    Make clips is Home's one vermilion thing (ADR-166), a flat fill (--cta-flat) with no glow at rest. Paste is the
    secondary glass button beside the link, one step brighter than the box it sits in. */
 .home .newjob .btn.btn--primary {
-  --cta-glow: 0 0 0 transparent;
   background: var(--cta-flat);
 }
 .home .newjob .btn.btn--primary:hover:not([aria-disabled="true"]) {
@@ -3445,7 +3444,6 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
 /* Get the app's banner on Home: Show me is a quiet raised button there, so Make clips stays the screen's one vermilion
    thing (§100.4 H3, ADR-166). The banner's words and its Not now are unchanged. */
 .home > .getapp-banner .btn.btn--action {
-  --cta-glow: 0 0 0 transparent;
   color: var(--ink);
   text-shadow: none;
   background: var(--fill);

@@ -9,9 +9,8 @@ import type { CampaignFit as Fit, Clip, ClipFit as ClipFitData, Platform } from 
 import { Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { LinkButton } from "../../components/ui.tsx";
-import { useCr } from "../../lib/contentRewards.ts";
+import { remakeClip, suggestedFit, useCr } from "../../lib/contentRewards.ts";
 import { fitMain, reloadFit, useClipFit, useCopy } from "../../lib/crFit.ts";
-import { canMacFetch } from "../../lib/macFetch.ts";
 import { Rich } from "../settings/setup/bits.tsx";
 import { CampaignFit, withoutSkippedNotes } from "../review/CampaignFit.tsx";
 import { FitSuggestion } from "../review/FitSuggestion.tsx";
@@ -65,14 +64,12 @@ export function ClipFit({
   if (!data) return null;
   const waiting = clip.status === "review";
   const own = data.mode === "campaign" ? (data.fits[0] ?? null) : null;
-  const suggested = data.mode === "normal" && data.suggestion ? (data.fits.find((f) => f.campaignId === data.suggestion!.campaignId) ?? null) : null;
+  const suggested = suggestedFit(data);
 
   async function copy(campaignId: string, campaignAnyway: string[]) {
     setBusy(true);
     try {
-      const youtube = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(clip.sourceUrlAt ?? "");
-      const job = await api().crRemake(campaignId, { clipId: clip.clipId, ...(youtube && canMacFetch() ? { macFetch: true } : {}), ...(campaignAnyway.length ? { campaignAnyway } : {}) });
-      pageCopy.started(job);
+      pageCopy.started(await remakeClip(clip, campaignId, campaignAnyway));
       reloadFit(clip.clipId);
       return true;
     } catch (e) {

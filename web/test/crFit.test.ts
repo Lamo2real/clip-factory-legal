@@ -41,7 +41,7 @@ import { fitSummary } from "../src/screens/clip/ClipFit.tsx";
 // Review's list reads the API through api(): a small fake per test.
 const fake = vi.hoisted(() => ({ api: null as unknown }));
 vi.mock("../src/api/index.ts", async (orig) => ({ ...(await orig<object>()), api: () => fake.api }));
-const { reviewClips } = await import("../src/screens/review/Review.tsx");
+const { reviewClips } = await import("../src/screens/loaders.ts");
 
 const CID = "200ea21b-be80-4db8-b552-8e32b148604e";
 const it_ = (rule: FitItem["rule"], state: FitItem["state"], text: string, fix: FitItem["fix"] = null, platform?: FitItem["platform"]): FitItem =>

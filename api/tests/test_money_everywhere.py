@@ -88,7 +88,7 @@ def test_youtube_and_content_rewards_give_one_usd_total() -> None:
     assert cr["amounts"] == [{"currency": "USD", "amountMicros": 8_000_000}]
     assert (cr["headline"], cr["tag"]) == (
         "Content Rewards says",
-        "reached your balance in these 30 days · Content Rewards' numbers",
+        "Last 30 days",
     )
     assert cr["cr"] == {
         "stillEarningCents": 420,

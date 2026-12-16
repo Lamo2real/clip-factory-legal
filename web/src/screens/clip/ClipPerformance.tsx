@@ -35,7 +35,7 @@ import { rowNeedsMac, tiktokFactsFromStacks, tiktokRow } from "../../lib/tiktokM
 import { useSetup } from "../settings/setup/useSetup.ts";
 import { useSessionIfAny } from "../../app/session.tsx";
 import { activeSkips } from "../../lib/setupTodo.ts";
-import { UploadAgain } from "../library/Library.tsx";
+import { UploadAgain } from "../../components/clip/UploadAgain.tsx";
 import { needsUploadAgain, START_GRACE_MS } from "../../lib/upload.ts";
 
 /** Re-renders every `ms` so "3 min ago" and "Next check in 4 min" stay true. */

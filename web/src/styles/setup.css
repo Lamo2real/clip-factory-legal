@@ -82,6 +82,15 @@
 .setup-summary__ring {
   margin-left: auto;
 }
+/* The floating setup list's state (§17.13), the card's one short line under the leaf. */
+.setup-summary__list {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink);
+}
 .setup-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--w7)), 1fr));

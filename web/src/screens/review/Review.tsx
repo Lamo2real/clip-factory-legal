@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
-import { MEDIA_FRESH_MS } from "../../lib/media.ts";
 import { api } from "../../api/index.ts";
 import { ApiError, friendlyMessage } from "../../api/errors.ts";
 import type { Campaign, Captions, Clip, Platform, Post, TikTokCreator, TikTokPostOptions, YoutubePrivacy } from "../../api/types.ts";
@@ -16,7 +15,9 @@ import { withoutSkipped } from "../../lib/setupTodo.ts";
 import { ACT_FAIL_MS, ACT_REWIND_MS, useAction } from "../../lib/motion.ts";
 import { patchLoaded, takeEarly, useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
-import { applyClipEvent, applyPostEvent, withMedia } from "../../lib/liveCache.ts";
+import { applyPostEvent } from "../../lib/liveCache.ts";
+import { useClipEvents, useReloadWhenStale } from "../../lib/liveClips.ts";
+import { campaignEarly, reviewClips } from "../loaders.ts";
 import { SimilarClips } from "../../components/SimilarClips.tsx";
 import { defaultUploadTo, STILL_WORKING, uploadClip, uploadedMessage, uploadLabel } from "../../lib/upload.ts";
 import { useSetup } from "../settings/setup/useSetup.ts";
@@ -30,7 +31,6 @@ import { useDeletedJobs } from "../../lib/jobDeletes.ts";
 import { captionsTooLong, missingRequired, PlaceRows, type PlaceRowsHandle } from "./PlaceRows.tsx";
 import { prefersReducedMotion } from "../../lib/prefs.ts";
 import {
-  brandedBlocked,
   choicesReady,
   macCreator,
   macTikTokChoices,
@@ -40,10 +40,12 @@ import {
   tiktokLabel,
   tiktokOptions,
   tooLongForTikTok,
+  tiktokBlockReason,
+  USE_MINE_FIRST,
   type TikTokChoices,
 } from "../../lib/tiktokChoices.ts";
 import { campaignCardOptions, cardOptionsFrom, optionsFor, presetOf, type CardOptions } from "../../lib/preset.ts";
-import { afterUploadLine, campaignPlaces, crAvailability, patchCr, placesLines, reloadCr, unlinkedPlaces, useCr } from "../../lib/contentRewards.ts";
+import { afterUploadLine, campaignPlaces, crAvailability, patchCr, placesLines, reloadCr, remakeClip, suggestedFit, unlinkedPlaces, useCr } from "../../lib/contentRewards.ts";
 import { campaignTikTokChoices, campaignTikTokProblem } from "../../lib/tiktokChoices.ts";
 import { CampaignStrip } from "./CampaignStrip.tsx";
 import { CampaignFit, copyLine } from "./CampaignFit.tsx";
@@ -52,7 +54,6 @@ import { CrSwitch } from "./CrSwitch.tsx";
 import { TakeEdit } from "./TakeEdit.tsx";
 import { isWorking, WORKING_LINE, withOverlay } from "../../lib/crOverlay.ts";
 import { fitMain, fixedWords, liveFit, reloadFit, uploadOffWords, useClipFit, useCopy } from "../../lib/crFit.ts";
-import { canMacFetch } from "../../lib/macFetch.ts";
 import { TikTokLegal } from "./TikTokCommercial.tsx";
 import { TikTokSheet } from "./TikTokSheet.tsx";
 import { ClipFilm } from "./ClipFilm.tsx";
@@ -98,10 +99,6 @@ function savedCaptions(clips: Clip[], clipId: string, patch: Partial<Captions>):
   return clips.map((c) => (c.clipId === clipId ? { ...c, captions: { ...c.captions, ...patch } } : c));
 }
 
-export { MEDIA_FRESH_MS };
-
-/** Why Upload waits while TikTok's API needs his own tap (§17.8). */
-export const USE_MINE_FIRST = "Tap Use my settings first. TikTok needs your tap.";
 /** Under Use my settings until he taps it: said once, there (the line above Upload keeps it for screen readers). */
 export const MINE_NOTE = "Tap this first. TikTok needs your tap.";
 
@@ -122,9 +119,6 @@ function macCreatorInfo(): Promise<TikTokCreator> {
   }
   return macAsk.answer;
 }
-
-export { reviewClips } from "../loaders.ts";
-import { campaignEarly, reviewClips } from "../loaders.ts";
 
 
 /** The clip a campaign copy (§39.3) or a follow-up of a hit (§77) was made from. */
@@ -167,14 +161,12 @@ export function Review({ jobId }: { jobId: string | null }) {
   );
 
   // Coming back to the app after a long while: the video links have expired, so fetch the list again.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible" && loadedAt.current && Date.now() - loadedAt.current > MEDIA_FRESH_MS)
-        void reload();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [reload]);
+  useReloadWhenStale(loadedAt, reload);
+  const onClipEvent = useClipEvents(
+    setData,
+    (d) => d,
+    (_d, clips) => clips,
+  );
 
   // Arriving from a clip link (/review#clip-…) scrolls to that clip once the list is on screen: once per arrival,
   // so later list changes (Upload, Throw away, Undo, live news) never pull the page back to it.
@@ -211,13 +203,7 @@ export function Review({ jobId }: { jobId: string | null }) {
   useLiveEvents(
     (e) => {
       if (e.type !== "clip" || settling.current.has(e.id)) return;
-      const missing = data ? applyClipEvent(data, e, waiting).needMedia : [];
-      setData((d) => (d ? applyClipEvent(d, e, waiting).clips : d));
-      for (const clipId of missing)
-        void api()
-          .getClip(clipId)
-          .then((fresh) => setData((d) => (d ? withMedia(d, fresh) : d)))
-          .catch(() => undefined);
+      onClipEvent(e, waiting);
     },
     () =>
       void reviewClips(jobId)
@@ -284,6 +270,8 @@ export function Review({ jobId }: { jobId: string | null }) {
   // TikTok row only while Your Mac posts TikTok is on (the Mac can post it before anything is set up); never a Turn
   // on beside a clip that is only saved.
   const savedOnly = justKept.map((c) => savedForSetup(keptPosts[c.clipId] ?? []));
+  // The places this visit's uploads went to (the empty list's recap, §100.6).
+  const recap = recapPlaces(Object.values(keptPosts));
   const allSaved = savedOnly.length > 0 && savedOnly.every(Boolean);
   const keptFacts = justKept.map((c, i) => (savedOnly[i] && !macOn(me?.settings) ? null : tiktokFacts(c, keptPosts[c.clipId] ?? [])));
   // While the Mac posts TikTok, each card's line above Upload says what the Mac is doing now (§47.4), so its check-in is
@@ -591,10 +579,10 @@ export function Review({ jobId }: { jobId: string | null }) {
           {/* The reel's recap (§100.6): the places this visit's clips went to, all at once (0 ms stagger), and one
               mono line, over every clip uploaded on this visit. Only clips that really went up count (one only saved
               for setup is not "posted"). */}
-          {recapPlaces(Object.values(keptPosts)).length ? (
+          {recap.length ? (
             <section className="review-recap glass" aria-label="Posted this time">
               <BuildIn as="ul" stagger="none" initial className="review-recap__tiles">
-                {recapPlaces(Object.values(keptPosts)).map((p) => (
+                {recap.map((p) => (
                   <PlatformMark key={p} platform={p} tile={96} title={PLATFORM_LABEL[p]} />
                 ))}
               </BuildIn>
@@ -665,6 +653,16 @@ const CHECKS_SETTLE_MS = 420;
 const CHECKS_STAGGER_MS = 40;
 /** Use my settings: the place rows' new words lead (four of them, 40 ms apart), then Upload lifts into reach. */
 const SWAP_LEAD_MS = 120;
+
+/** A card that leaves (Upload, Throw away in calm motion) unmounts once its fade is over (`.review-card.is-leaving`
+ *  transitions over --dur-lift). */
+const LEAVE_MS = DRAW_TOKENS["--dur-lift"];
+/** Caption edits save themselves this long after typing stops. */
+const CAPTION_SAVE_MS = 900;
+/** A video or cover that failed to load asks for fresh links at most this often. */
+const MEDIA_RENEW_MS = 30_000;
+/** The toast after the owner's tap turns TikTok's Branded content on (§17.8). */
+export const BRANDED_ON = "Branded content is on for TikTok.";
 
 /** How many of the first cards lift in on arrival (the rest are below the fold and appear at rest). */
 const ENTRY_CARDS = 3;
@@ -815,6 +813,8 @@ function ReviewCard({
   }, [clip.clipId]);
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
+  // Use my settings was tapped: the next time the settings turn on, the words cross-fade and Upload lifts into reach.
+  const mineTapped = useRef(false);
   const [captions, setCaptions] = useState<Captions>(back?.captions ?? clip.captions);
   // The Post to TikTok sheet (§17.8) is open: only when nothing is set up yet but TikTok is connected (§36.4).
   const [sheet, setSheet] = useState(false);
@@ -1073,7 +1073,6 @@ function ReviewCard({
   // Mac posts it (then TikTok uses them from the start too).
   const settingsOn = !changed && (!tiktokOn || applied || macTikTok);
   // His tap turned them on (now, or once TikTok answered): the words cross-fade, then Upload lifts once into reach.
-  const mineTapped = useRef(false);
   const [mineSwap, setMineSwap] = useState(0);
   useEffect(() => {
     if (!settingsOn || !mineTapped.current) return;
@@ -1103,6 +1102,10 @@ function ReviewCard({
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   const settled = useRef(false);
+  // The caption patch on its way to the server right now (the timed save's or flush's), so it is never sent twice.
+  const sending = useRef<Partial<Captions> | null>(null);
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
   // Ask Clip Factory asks before taking the owner away from a caption edit that is not saved yet (§19.8).
   useUnsaved(() => !settled.current && Object.keys(dirtyRef.current).length > 0);
 
@@ -1119,7 +1122,7 @@ function ReviewCard({
   /** A video or cover failed to load (most often an expired link): ask for the clip again and swap in new links. */
   async function renewMedia(e: SyntheticEvent<HTMLVideoElement | HTMLImageElement>) {
     const el = e.currentTarget;
-    if (Date.now() - renewing.current < 30_000) return;
+    if (Date.now() - renewing.current < MEDIA_RENEW_MS) return;
     renewing.current = Date.now();
     await fetchMedia(el instanceof HTMLVideoElement ? el : null);
   }
@@ -1139,11 +1142,13 @@ function ReviewCard({
     }
   }
 
-  // Leaving Review (or closing the app, or Throw away) within the save delay still saves what was typed.
+  // Leaving Review (or closing the app, or Throw away) within the save delay still saves what was typed. The patch the
+  // timed save is sending right now is not sent twice. A failed save says so on the app's toasts, which outlive the card.
   const flush = useCallback(() => {
     const patch = dirtyRef.current;
-    if (settled.current || !Object.keys(patch).length) return;
+    if (settled.current || !Object.keys(patch).length || sending.current === patch) return;
     clearTimeout(timer.current);
+    sending.current = patch;
     void api()
       .updateClip(clip.clipId, patch)
       .then(
@@ -1153,8 +1158,11 @@ function ReviewCard({
           const kept = stashed.get(clip.clipId);
           if (kept?.dirty === patch) stashed.set(clip.clipId, { ...kept, dirty: {} });
         },
-        () => undefined,
-      );
+        (e: unknown) => toastRef.current.error(friendlyMessage(e)),
+      )
+      .finally(() => {
+        if (sending.current === patch) sending.current = null;
+      });
   }, [clip.clipId]);
 
   useEffect(() => {
@@ -1172,6 +1180,7 @@ function ReviewCard({
     timer.current = setTimeout(async () => {
       const patch = dirty;
       setSave("saving");
+      sending.current = patch;
       try {
         await api().updateClip(clip.clipId, patch);
         onSavedRef.current(clip.clipId, patch);
@@ -1183,8 +1192,10 @@ function ReviewCard({
         setSave("saved");
       } catch {
         setSave("failed");
+      } finally {
+        if (sending.current === patch) sending.current = null;
       }
-    }, 900);
+    }, CAPTION_SAVE_MS);
     return () => clearTimeout(timer.current);
   }, [dirty, clip.clipId]);
 
@@ -1195,7 +1206,7 @@ function ReviewCard({
 
   function leave() {
     setLeaving(true);
-    setTimeout(() => onDone(clip.clipId), 420);
+    setTimeout(() => onDone(clip.clipId), LEAVE_MS);
     void refresh().catch(() => undefined);
   }
 
@@ -1315,7 +1326,7 @@ function ReviewCard({
     const stash: CardStash = { captions, dirty, picked, own, changed, choices, applied, ttWanted, macOwn };
     if (realWait) {
       stashed.set(clip.clipId, stash);
-      const wait = waitToUpload(clip, toast, 420);
+      const wait = waitToUpload(clip, toast, LEAVE_MS);
       setSheet(false);
       celebrate();
       setLeaving(true);
@@ -1412,13 +1423,7 @@ function ReviewCard({
   async function makeCopy(campaignId: string, campaignAnyway: string[]) {
     setCopyBusy(true);
     try {
-      const youtube = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(clip.sourceUrlAt ?? "");
-      const job = await api().crRemake(campaignId, {
-        clipId: clip.clipId,
-        ...(youtube && canMacFetch() ? { macFetch: true } : {}),
-        ...(campaignAnyway.length ? { campaignAnyway } : {}),
-      });
-      copy.started(job);
+      copy.started(await remakeClip(clip, campaignId, campaignAnyway));
       reloadFit(clip.clipId);
       return true;
     } catch (e) {
@@ -1490,13 +1495,13 @@ function ReviewCard({
     // The Mac posts TikTok: a campaign clip's row starts on Everyone with Branded content, so that start goes back on.
     if (macTikTok) {
       setMacOwn(false);
-      toast.success("Branded content is on for TikTok.");
+      toast.success(BRANDED_ON);
       return;
     }
     if (creator) {
       setChoices(campaignTikTokChoices(presetRef.current.tiktok, creator));
       setApplied(true);
-      toast.success("Branded content is on for TikTok.");
+      toast.success(BRANDED_ON);
       return;
     }
     applyWhenAsked.current = true;
@@ -1514,7 +1519,7 @@ function ReviewCard({
     // Calm motion (or no Web Animations): the old quiet fade, then it goes.
     const card = cardRef.current;
     if (!card || pixelCalm() || typeof card.animate !== "function") {
-      setTimeout(() => onThrowAway(clip), 320);
+      setTimeout(() => onThrowAway(clip), LEAVE_MS);
       return;
     }
     void pixelDissolve(card, { dir: "left" }).then(() => onThrowAway(clip));
@@ -1541,25 +1546,19 @@ function ReviewCard({
   // While the copy it needs is being made (or is here), Upload's words say that, not "Tap Make a … copy first."
   const copySays = live && !live.canUpload && fitMain(live)?.fix?.kind === "remake" ? copyLine(copyState, live.campaignName) : null;
   const fitWhy = live ? (copySays ?? uploadOffWords(live)) : null;
-  const suggested = clipFit?.mode === "normal" && clipFit.suggestion ? (clipFit.fits.find((f) => f.campaignId === clipFit.suggestion!.campaignId) ?? null) : null;
+  const suggested = suggestedFit(clipFit);
   // Why Upload is off because of TikTok, in plain words (null when TikTok is ready or not ticked).
-  const ttWhy: string | null = !tiktokOn || ttReady
-    ? null
-    : ttErrorNow
-      ? "TikTok did not answer. Tap Ask TikTok again, or untick TikTok."
-      : ttAskingNow
-        ? "Asking TikTok…"
-        : !ttCreator
-          ? USE_MINE_FIRST
-          : ttTooLong
-            ? "This clip is too long for TikTok. Untick TikTok to upload it to the rest."
-            : !ttChoices.privacy
-              ? "Pick who can see it on TikTok first."
-              : ttCampaignProblem
-                ? ttCampaignProblem
-                : ttNoWhose
-                  ? `${PICK_WHOSE} Pick Your brand or Branded content on TikTok first.`
-                  : (brandedBlocked(ttChoices.privacy) ?? "Pick Your brand or Branded content on TikTok first.");
+  const ttWhy = tiktokBlockReason({
+    on: tiktokOn,
+    ready: ttReady,
+    error: !!ttErrorNow,
+    asking: ttAskingNow,
+    answered: !!ttCreator,
+    tooLong: ttTooLong,
+    privacy: ttChoices.privacy,
+    campaignProblem: ttCampaignProblem,
+    noWhose: ttNoWhose,
+  });
   // §53 C5: Upload waits while the logo and text are being drawn.
   const uploadWhy: string | null = fitWhy ?? ttWhy ?? (isWorking(clip) ? WORKING_LINE : null);
   const placesShown = placesReady && !noneReady ? chosen : everyPlace;

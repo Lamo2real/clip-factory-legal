@@ -218,13 +218,13 @@ test.describe("Upload to many places", () => {
     });
     await expect(card.locator(".post:not(.post--group)", { hasText: "Instagram" })).toContainText("Uploading");
     // A start normally lands a moment later; one that is still missing after a few seconds gets the big Try again.
-    await expect(card.getByText("This clip has not started uploading yet. Tap Try again.")).toBeVisible({ timeout: 10_000 });
+    await expect(card.getByText("Posting hasn't started yet. Tap Try again.")).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => {
       (window as MockWindow).__cfMockFaults!.startFails = false;
     });
     await card.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(page.getByText("Uploading to Instagram!")).toBeVisible();
-    await expect(card.getByText("This clip has not started uploading yet.")).toHaveCount(0);
+    await expect(card.getByText("Posting hasn't started yet.")).toHaveCount(0);
     await expect(card.locator(".post:not(.post--group)", { hasText: "Instagram" })).toContainText("Uploading");
   });
 

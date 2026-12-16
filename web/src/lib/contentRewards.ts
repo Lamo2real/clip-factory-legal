@@ -8,6 +8,10 @@ import { api } from "../api/index.ts";
 import { ApiError, friendlyMessage } from "../api/errors.ts";
 import type {
   Campaign,
+  CampaignFit,
+  Clip,
+  ClipFit,
+  Job,
   CampaignStop,
   CampaignSummary,
   CrCheck,
@@ -25,6 +29,9 @@ import type {
 } from "../api/types.ts";
 import { CR_DISCOVER, CR_PILOT_EMAIL, CR_SETTINGS, CR_SUBMISSIONS, isGmail, pilotGmail, pilotMailto } from "../setup/contentrewards.ts";
 import { withBack } from "./backLink.ts";
+import { CAMPAIGN_ID_RE } from "./ids.ts";
+import { checkLink } from "./links.ts";
+import { canMacFetch } from "./macFetch.ts";
 import { isTouchDevice } from "./crConnect.ts";
 import { PLATFORM_LABEL, PLATFORM_ORDER, count } from "./format.ts";
 import { onLiveSignal } from "./live.ts";
@@ -1154,7 +1161,7 @@ export function safeHref(href: string | null | undefined, fallback: string = CR_
 
 /** The Content Rewards campaign page for a campaign id (built here, never taken from a reply). */
 export function crCampaignUrl(campaignId: string | null | undefined): string {
-  return campaignId && /^[0-9a-f-]{36}$/i.test(campaignId) ? `https://contentrewards.com/c/campaigns/${campaignId.toLowerCase()}` : CR_SUBMISSIONS;
+  return campaignId && CAMPAIGN_ID_RE.test(campaignId) ? `https://contentrewards.com/c/campaigns/${campaignId.toLowerCase()}` : CR_SUBMISSIONS;
 }
 
 /** Copies and opens in the same tap: the copy starts first and is never awaited before the open (§38.6). */
@@ -1276,4 +1283,25 @@ export function useSubmissions(query: { clipId?: string; campaignId?: string; ca
     setSubs((list) => list.map((s) => (s.postId === next.postId ? next : s)));
   }, [reload]);
   return { subs, loaded, reload, put, setSubs };
+}
+
+/**
+ * "Make a … copy" (§39.3): a new campaign clip of the same moment. A YouTube moment is fetched by the Mac when it can
+ * (YouTube refuses the cloud); `campaignAnyway` names the soft rules the owner chose to go ahead with.
+ */
+export function remakeClip(clip: Pick<Clip, "clipId" | "sourceUrlAt">, campaignId: string, campaignAnyway: readonly string[]): Promise<Job> {
+  const link = checkLink(clip.sourceUrlAt ?? "");
+  const youtube = link.state !== "empty" && link.platform === "youtube";
+  return api().crRemake(campaignId, {
+    clipId: clip.clipId,
+    ...(youtube && canMacFetch() ? { macFetch: true } : {}),
+    ...(campaignAnyway.length ? { campaignAnyway: [...campaignAnyway] } : {}),
+  });
+}
+
+/** A normal clip's suggested campaign (the "could earn" line, §39.3), or null. */
+export function suggestedFit(fit: ClipFit | null | undefined): CampaignFit | null {
+  if (fit?.mode !== "normal" || !fit.suggestion) return null;
+  const { campaignId } = fit.suggestion;
+  return fit.fits.find((f) => f.campaignId === campaignId) ?? null;
 }

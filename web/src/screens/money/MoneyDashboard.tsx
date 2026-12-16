@@ -342,14 +342,15 @@ function Notes({ excluded }: { excluded: MoneyExcluded[] }) {
   );
 }
 
-/** Nothing can be counted: the nearest goal instead of zeros (the same bar as Home's money tile). */
+/** Nothing can be counted: the nearest goal instead of zeros (the same bar as Home's money tile). With `extra` (Content
+ *  Rewards has money in All your money), it says "app" money, so it never reads as if there is no money at all. */
 function NoMoneyYet({ extra }: { extra?: string | null }) {
   const { data } = useLoad<MoneyView>(loadMoney, "", "money");
   const near = data ? nearestGoal(data.platforms) : null;
   return (
     <section className="dash-kpi dash-kpi--main dash-kpi--empty glass glass--green" data-kpi="empty" data-help="money-dash-monthly">
       <h2 className="dash-kpi__label">Money each month</h2>
-      <p className="dash-empty__title">No money yet.</p>
+      <p className="dash-empty__title">{extra ? "No app money yet." : "No money yet."}</p>
       {extra ? <p className="dash-kpi__sub dash-kpi__apps">{extra}</p> : null}
       {near ? (
         <div className="money-tile__near" data-near={near.platform}>
@@ -565,7 +566,7 @@ export function MoneyDashboard() {
                 {data.lagNote ? <span> · {data.lagNote}</span> : null}
               </>
             ) : data ? (
-              "Money the apps report shows here."
+              "Your money from every app."
             ) : (
               " "
             )}

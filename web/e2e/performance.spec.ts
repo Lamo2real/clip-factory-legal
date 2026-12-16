@@ -102,12 +102,12 @@ test("a clip whose posting never started: Try again leads the page, and no stack
     await page.goto("/library");
     await settle(page);
     // The Library card's line (keep-again.spec.ts): the same line and Try again come on its page.
-    const lib = page.locator(".lib-card", { hasText: "This clip has not started uploading yet." });
+    const lib = page.locator(".lib-card", { hasText: "Posting hasn't started yet." });
     await lib.locator(".lib-card__link").click();
     await page.waitForURL(/\/clips\/[A-Z0-9]+$/);
     await page.locator("[data-stack]").nth(4).waitFor();
     const again = page.locator(".perf__actions .keep-again");
-    await expect(again).toContainText("This clip has not started uploading yet. Tap Try again.");
+    await expect(again).toContainText("Posting hasn't started yet. Tap Try again.");
     // The one main (vermilion) button is Try again; Refresh numbers, which has nothing to check, steps back.
     await expect(page.locator(".perf .btn--primary")).toHaveCount(1);
     await expect(page.locator(".perf .btn--primary")).toHaveText("Try again");

@@ -14,7 +14,7 @@ from typing import Any
 
 from .. import db, posts
 from ..clock import iso, parse
-from ..money import MONEY_ORDER, PREFS_SK, rules, state_sk
+from ..money import MONEY_ORDER, PREFS_SK, rules
 from . import ADSENSE, CR, GETPAID_SK, WHOP, payconn_sk, payout_prefix, paystate_sk, status
 from .sent import payout_rows
 
@@ -98,7 +98,7 @@ def inputs(
     conns = {s: store.get(pk, payconn_sk(s)) or {} for s in (ADSENSE, WHOP)}
     out: dict[str, Item] = {}
     for p in MONEY_ORDER:
-        state = states.get(p) or store.get(pk, state_sk(p)) or {}
+        state = states.get(p) or {}
         entry: Item = {
             "connected": (accounts.get(p) or {}).get("status") in CONNECTED,
             "ticks": [t for t in my_ticks if status.step(p, t) is not None],

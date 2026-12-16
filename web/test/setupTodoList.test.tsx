@@ -249,7 +249,7 @@ describe("Settings › Posting › Set up posting counts only what is not skippe
     await until(() => !!q("[data-skipped='tiktok']"), "the skipped card shows");
     expect(title()).toBe("0 of 4 ready");
     expect(q(".setup-summary__ring")!.textContent).toBe("0/4");
-    expect(q("#setup-todo-name")!.textContent).toBe("On your screen: 0 of 4 done");
+    expect(q("#setup-todo")!.textContent).toBe("On your screen");
     expect(all("ul[aria-label='The five platforms'] .setup-card").map((c) => c.dataset.platform)).toEqual(["youtube", "tiktok", "instagram", "facebook", "x"]);
     expect(all("[data-skip]").map((p) => p.dataset.skip)).toEqual(["youtube", "instagram", "facebook", "x"]);
     expect(button("Un-skip TikTok")).toBeTruthy();
@@ -261,7 +261,7 @@ describe("Settings › Posting › Set up posting counts only what is not skippe
     await until(() => all("[data-skipped]").length === 5, "every card says Skipped");
     expect(title()).toBe("All skipped");
     expect(q(".setup-summary__ring")).toBeNull();
-    expect(q("#setup-todo-name")!.textContent).toBe("All done: the list is gone");
+    expect(q("#setup-todo")!.textContent).toBe("The list is gone");
     expect(all(".setup-card__state").slice(0, 5).map((s) => s.textContent)).toEqual(["Skipped", "Skipped", "Skipped", "Skipped", "Skipped"]);
     for (const name of ["YouTube", "TikTok", "Instagram", "Facebook", "X"]) expect(button(`Un-skip ${name}`), name).toBeTruthy();
     await flush(300);

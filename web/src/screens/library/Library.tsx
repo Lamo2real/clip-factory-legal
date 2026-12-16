@@ -5,18 +5,15 @@ import { useListRise } from "../../lib/listRise.ts";
 import { useLiveArrival } from "../../lib/liveArrival.ts";
 import { useReturning } from "../jobs/jobMotion.ts";
 import "../../styles/jobs-lib.css";
-import { api } from "../../api/index.ts";
 import { Cover } from "../../components/Cover.tsx";
 import { CrPostLines } from "../../components/CrPostLine.tsx";
 import { useCr, useSubmissions } from "../../lib/contentRewards.ts";
 import { Glide } from "../../components/Glide.tsx";
 import { Roll } from "../../components/Roll.tsx";
 import { useFitLine } from "../../lib/fitLine.ts";
-import { friendlyMessage } from "../../api/errors.ts";
-import type { Clip, Learning, Platform, Post, TikTokPostOptions, CrSubmission } from "../../api/types.ts";
+import type { Clip, Learning, Platform, Post, CrSubmission } from "../../api/types.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
-import { useToast } from "../../components/Toasts.tsx";
 import { Dropdown } from "../../components/Dropdown.tsx";
 import { A, Button, Empty, ErrorPanel, LinkButton, PageHeader, Pill, Segmented, Skeleton, type Tone } from "../../components/ui.tsx";
 import { compact, postNumbersNote, postStatusLabel, STATUS_LABEL } from "../../lib/metrics.ts";
@@ -29,12 +26,12 @@ import { useHeld, useLoad } from "../../lib/hooks.ts";
 import { settingsPath } from "../../lib/settingsTree.ts";
 import { navigate } from "../../lib/router.ts";
 import { useLiveEvents } from "../../lib/live.ts";
-import { useAction } from "../../lib/motion.ts";
-import { applyClipEvent, applyLearningEvent, applyPostEvent, withMedia } from "../../lib/liveCache.ts";
+import { applyLearningEvent, applyPostEvent } from "../../lib/liveCache.ts";
+import { useClipEvents } from "../../lib/liveClips.ts";
 import { SimilarClips } from "../../components/SimilarClips.tsx";
-import { needsTikTokChoices, needsUploadAgain, START_GRACE_MS, STILL_WORKING, uploadClip, uploadedMessage } from "../../lib/upload.ts";
-import { TikTokSheet } from "../review/TikTokSheet.tsx";
-import { ClipStatusPill } from "../jobs/JobDetail.tsx";
+import { needsUploadAgain, START_GRACE_MS } from "../../lib/upload.ts";
+import { ClipStatusPill } from "../../components/clip/ClipStatusPill.tsx";
+import { UploadAgain } from "../../components/clip/UploadAgain.tsx";
 import { useSetup } from "../settings/setup/useSetup.ts";
 import { failedForPublicAccount, postError, tiktokAudited } from "../../lib/tiktokYourself.ts";
 import { rowNeedsMac, tiktokFacts, tiktokRow, type TikTokRow, type TikTokRowContext } from "../../lib/tiktokMac.ts";
@@ -216,17 +213,15 @@ function AllClips() {
   });
 
   // Live: kept clips arrive, posts change state and get their numbers, new learnings appear.
+  const onClipEvent = useClipEvents(
+    setData,
+    (d) => d.clips,
+    (d, clips) => ({ ...d, clips }),
+  );
   useLiveEvents(
     (e) => {
-      if (e.type === "clip") {
-        const missing = data ? applyClipEvent(data.clips, e, inLibrary).needMedia : [];
-        setData((d) => (d ? { ...d, clips: applyClipEvent(d.clips, e, inLibrary).clips } : d));
-        for (const clipId of missing)
-          void api()
-            .getClip(clipId)
-            .then((fresh) => setData((d) => (d ? { ...d, clips: withMedia(d.clips, fresh) } : d)))
-            .catch(() => undefined);
-      } else if (e.type === "post") setData((d) => (d ? { ...d, posts: applyPostEvent(d.posts, e) } : d));
+      if (e.type === "clip") onClipEvent(e, inLibrary);
+      else if (e.type === "post") setData((d) => (d ? { ...d, posts: applyPostEvent(d.posts, e) } : d));
       else if (e.type === "learning") setData((d) => (d ? { ...d, learnings: applyLearningEvent(d.learnings, e) } : d));
     },
     () => void reload(),
@@ -656,129 +651,6 @@ function NoTikTokRow({ clip, row, onKept }: { clip: Clip; row: TikTokRow; onKept
       </span>
       <TikTokRowAction clip={clip} row={row} onKept={onKept} />
     </li>
-  );
-}
-
-/**
- * An uploaded clip whose posting never started (the Upload stopped half way, or a start that did not go through:
- * `startPending`), or whose posts all failed: one big button tries again. With `platform`, a small Try again for that one place on a clip that went up elsewhere (§33).
- * When TikTok wants its privacy picked again, the Post to TikTok sheet opens first and its choices go with the Try
- * again (§14.5, §17.8). With `now`, Post now sends a post that waited for `platform` to be set up (§33.6); TikTok's
- * sheet always opens first there, since the owner picks who can see it before anything goes to TikTok.
- */
-export function UploadAgain({
-  clip,
-  posts,
-  platform,
-  now = false,
-  onKept,
-}: {
-  clip: Clip;
-  posts: Post[];
-  platform?: Platform;
-  now?: boolean;
-  onKept: (clip: Clip, posts: Post[]) => void;
-}) {
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const [sheet, setSheet] = useState(false);
-  const failed = clip.status === "failed" || !!platform;
-  // §20: the retry turn plays at the tap; an error (already said by the toast) shakes it, without a second deny.
-  const act = useAction(now ? "send" : "retry");
-  const mine = platform ? posts.filter((p) => p.platform === platform) : posts;
-
-  function press() {
-    if (now ? platform === "tiktok" : failed && needsTikTokChoices(mine)) setSheet(true);
-    else void tryAgain();
-  }
-
-  async function tryAgain(tiktok?: TikTokPostOptions) {
-    setBusy(true);
-    setNote("");
-    try {
-      const out = await uploadClip(api(), clip.clipId, undefined, tiktok, platform ? [platform] : undefined);
-      if (out.kind === "uploading") {
-        setSheet(false);
-        onKept(out.clip, out.posts);
-        // Only say it is posting when it is: the start may not have gone through, or (a card that was not up to date)
-        // the clip was still uploading, so the waiting place was not sent.
-        const still = now && out.posts.find((p) => p.platform === platform)?.status === "pending_integration";
-        if (out.clip.startPending) toast.info(STILL_WORKING);
-        else if (still) toast.info(`This clip is still uploading. Post it to ${PLATFORM_LABEL[platform!]} when that is done.`);
-        else {
-          const going = out.posts.filter((p) => p.status === "queued" || p.status === "pending_integration");
-          toast.success(
-            platform
-              ? now
-                ? `Posting to ${PLATFORM_LABEL[platform]}!`
-                : `Trying ${PLATFORM_LABEL[platform]} again.`
-              : failed || !going.length
-                ? "Trying again. Uploading now."
-                : uploadedMessage(going),
-          );
-        }
-        return;
-      }
-      if (out.kind === "busy") setNote(STILL_WORKING);
-      else {
-        act.fail({ sound: false });
-        toast.error(out.message);
-      }
-    } catch (e) {
-      act.fail({ sound: false });
-      toast.error(friendlyMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const sheetEl = sheet ? (
-    <TikTokSheet
-      clip={clip}
-      caption={clip.captions.tiktok}
-      action={now ? "Post now" : "Try again"}
-      onUpload={(options) => void tryAgain(options)}
-      onClose={() => setSheet(false)}
-      busy={busy}
-    />
-  ) : null;
-  if (platform)
-    return (
-      <span className="post__retry">
-        <Button
-          size="sm"
-          variant="glass"
-          icon={now ? "upload" : "retry"}
-          act={act}
-          loading={busy && !sheet}
-          onClick={press}
-          aria-label={`${now ? "Post now" : "Try again"}, ${PLATFORM_LABEL[platform]}`}
-        >
-          {now ? "Post now" : "Try again"}
-        </Button>
-        {note ? (
-          <span className="sr-only" role="status">
-            {note}
-          </span>
-        ) : null}
-        {sheetEl}
-      </span>
-    );
-  return (
-    <div className="keep-again">
-      <p className="keep-again__text">
-        <Icon name="alert" size={18} />
-        <span>{clip.status === "failed" ? "Uploading did not work. Tap Try again." : "This clip has not started uploading yet. Tap Try again."}</span>
-      </p>
-      <Button variant="primary" icon="retry" act={act} loading={busy && !sheet} onClick={press} aria-describedby={`keep-note-${clip.clipId}`}>
-        Try again
-      </Button>
-      <p className="keep-again__note" id={`keep-note-${clip.clipId}`} role="status">
-        {note}
-      </p>
-      {sheetEl}
-    </div>
   );
 }
 

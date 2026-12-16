@@ -136,7 +136,7 @@ export function AskBranch() {
           {webOn ? (
             <p ref={state} className="ask-key__state">
               <Icon name="checkCircle" size={20} />
-              <span>{KEY_SAVED_TEXT} Ask can read today's web pages and shows where it found things.</span>
+              <span>Ask shows where it found things.</span>
             </p>
           ) : (
             <ol className="ask-key__steps">
@@ -186,14 +186,14 @@ export function AskBranch() {
             <div className="ask-key__row">
               <a className="btn btn--glass btn--sm" href={SEARCH_KEY_URL} target="_blank" rel="noopener noreferrer">
                 <Icon name="external" size={18} />
-                <span>Brave Search API</span>
+                <span>Your key at Brave</span>
               </a>
               <Button size="sm" variant="glass" icon="x" onClick={() => void remove()}>
                 Take key away
               </Button>
             </div>
           )}
-          {/* "Web search is on." says the same as the line above once the key is saved: read out, not shown twice. */}
+          {/* "Web search is on." says the same as the On pill once the key is saved: read out, not shown twice. */}
           <p className={`ask-key__msg${message ? ` is-${message.tone}` : ""}${webOn && message?.text === KEY_SAVED_TEXT ? " sr-only" : ""}`} role="status">
             {message ? (
               <>
