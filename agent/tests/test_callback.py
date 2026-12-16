@@ -11,7 +11,7 @@ from botocore.exceptions import ClientError
 
 from clipfactory_agent import callback as cbmod
 from clipfactory_agent.callback import DurableCallback, is_closed, report
-from clipfactory_agent.heartbeat import Liveness
+from clipfactory_agent.heartbeat import Liveness, keep_ticking
 from clipfactory_agent.jobs import Tracker, run_job
 
 CB = "cb-0123456789abcdef"
@@ -212,7 +212,8 @@ def test_heartbeat_thread_uses_its_own_client() -> None:
 
 
 async def test_tracker_ticks_liveness_and_the_thread_beats() -> None:
-    """The job's loop ticks the liveness; the thread beats from the start and the outcome follows the job."""
+    """The job's loop ticks the liveness (keep_ticking, as the server runs it); the thread beats from the start and the
+    outcome follows the job."""
 
     class Store:
         async def update_job(self, user_id: str, job_id: str, fields: dict[str, Any], **kw: Any) -> bool:
@@ -222,14 +223,18 @@ async def test_tracker_ticks_liveness_and_the_thread_beats() -> None:
     cb = DurableCallback(CB, client, retry_base=0.001, heartbeat_every=0.02)
     live = Liveness()
     before = live.last
-    tracker = Tracker(Store(), "U", "J", session_id="S", heartbeat=0.01, flush=0.005, on_beat=live.tick)
+    tracker = Tracker(Store(), "U", "J", session_id="S", heartbeat=0.01, flush=0.005)
+    ticker = asyncio.create_task(keep_ticking(live, every=0.01))
     cb.start_heartbeat(live)
 
     async def slow() -> str:
         await asyncio.sleep(0.15)
         return "done"
 
-    status = await run_job(tracker, [("resolve", slow)], clip_count=lambda: 2)
+    try:
+        status = await run_job(tracker, [("resolve", slow)], clip_count=lambda: 2)
+    finally:
+        ticker.cancel()
     assert status == "ready"
     assert live.last > before
     await report(cb, status, job_id="J", clip_count=2, error=tracker.error)

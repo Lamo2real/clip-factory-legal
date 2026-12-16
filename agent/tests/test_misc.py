@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -13,7 +14,7 @@ from clipfactory_agent.proc import CommandError, error_tail, parse_probe, run
 from clipfactory_agent.retry import is_transient, retry
 from clipfactory_agent.schema import check
 from clipfactory_agent.store import from_ddb, to_ddb
-from clipfactory_agent.util import TransientError, UserFacingError, hms, ulid
+from clipfactory_agent.util import TransientError, UserFacingError, hms, stop_task, ulid
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -260,3 +261,42 @@ async def test_retry_only_transient() -> None:
             self.response = {"Error": {"Code": "ThrottlingException"}, "ResponseMetadata": {"HTTPStatusCode": 400}}
 
     assert is_transient(Throttled()) and not is_transient(ValueError())
+
+
+async def test_stop_task_drops_the_childs_cancel_and_error() -> None:
+    async def fails() -> None:
+        try:
+            await asyncio.sleep(3600)
+        finally:
+            raise RuntimeError("cleanup failed")
+
+    for coro in (asyncio.sleep(3600), fails()):
+        task = asyncio.ensure_future(coro)
+        await asyncio.sleep(0)
+        await stop_task(task)
+        assert task.done()
+
+
+async def test_stop_task_passes_on_a_cancel_sent_to_the_caller() -> None:
+    """The owner's Cancel landing while a step waits for its child to stop is not lost."""
+    child_stopping = asyncio.Event()
+
+    async def slow_to_stop() -> None:
+        try:
+            await asyncio.sleep(3600)
+        except asyncio.CancelledError:
+            child_stopping.set()
+            await asyncio.sleep(0.05)
+            raise
+
+    async def caller() -> str:
+        task = asyncio.ensure_future(slow_to_stop())
+        await asyncio.sleep(0)
+        await stop_task(task)
+        return "went on"
+
+    outer = asyncio.ensure_future(caller())
+    await child_stopping.wait()
+    outer.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await outer
