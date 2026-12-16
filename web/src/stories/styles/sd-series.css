@@ -248,6 +248,7 @@
 /* A folder's count ("3 videos") in the mono caption face, its figures one width. */
 .st-series-card__count.st-reel-num {
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-cap);
 }
 

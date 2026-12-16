@@ -1,5 +1,5 @@
 {
- "version": "8c397a504d4d",
+ "version": "84212c4cc083",
  "parts": [
   {
    "id": "app-map",
@@ -652,6 +652,12 @@
    "title": "CONTRACTS: 104. The clip video follows you down its card (owner request, 2026-12-16)",
    "line": "The owner (16 Dec), on the computer's Review page: \"I actually want it to be in the middle of the page every time ...",
    "chars": 2072
+  },
+  {
+   "id": "contracts-105",
+   "title": "CONTRACTS: 105. Numbers read tight, no gaps between digits (owner request, 2026-12-16)",
+   "line": "The owner (16 Dec), on the computer's Library page: \"There's too much space in between every single number ... It's",
+   "chars": 2903
   },
   {
    "id": "adr-01",
@@ -1935,7 +1941,7 @@
    "id": "ux-typography",
    "title": "UX_DESIGN_SYSTEM: Typography",
    "line": "Sizes are the tokens in web/src/styles/tokens.css; refer to them by name, never by a copied number.",
-   "chars": 5577
+   "chars": 6109
   },
   {
    "id": "ux-layout-and-spacing",
@@ -1959,7 +1965,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 9141
+   "chars": 9231
   },
   {
    "id": "ux-sounds",
@@ -2061,7 +2067,7 @@
    "id": "ux-the-reel-look-contracts-100",
    "title": "UX_DESIGN_SYSTEM: The reel look (CONTRACTS §100)",
    "line": "The owner's redesign (16 Dec 2026): the reel's UI, UX and motion, made the app's own. The edit bay at night: build",
-   "chars": 8471
+   "chars": 8599
   },
   {
    "id": "ux-kid-proof-checklist",

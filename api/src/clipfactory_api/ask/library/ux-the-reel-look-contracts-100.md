@@ -14,6 +14,7 @@ Values on `:root` (phones); the type sizes grow from 1024 px (see [Typography](#
 |---|---|---|
 | `--font-num` | `"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Fraunces", monospace` | The one mono face: figures, step numbers, counts, timecodes, scores, tags, tab labels and tiny captions only |
 | `--num-figures` | `tabular-nums lining-nums` | Every mono use, so a number never changes width |
+| `--num-track` | `-0.02em` | Every mono use without a tracking of its own: a figure, tag or caption reads as one word (§105) |
 | `--cta-flat` | `var(--vermilion-deep)` | The one main button's flat fill once a screen moves (white on it 5.68:1); `--cta` keeps its gradient until then |
 | `--cta-flat-hover` | `#d2301f` | Its hover; pressed stays `--cta-pressed` |
 | `--stage` | `#070a09` | The near-black desk under the glass |

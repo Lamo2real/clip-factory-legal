@@ -361,6 +361,7 @@ emphasised word in a heading (`<em>`) is set upright. The logo keeps Times.
 | Review hook | `--font-display` | `--fs-hook` = `clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem)` | 400, upright |
 | Big numbers (stats, AI cost, a panel's %) | `--font-display` | `--fs-stat` = `clamp(2.4rem, 30cqi, 4.6rem)`, `--fs-stat-wide` = `clamp(2.4rem, 16cqi, 5rem)`, `--fs-number` = `clamp(2rem, 8vw, 2.75rem)` | 400, upright |
 | Numbers (stats) | `--font-ui`, `font-variant-numeric: tabular-nums` (Fraunces has no tabular figures, so digits keep their own widths) | per component | 600–750 |
+| Rolling numbers (`<Roll>`, `styles/roll.css`, §105; Library `.post__metrics` and Home's goal line included) | always the mono face (Inter in chips): each digit in a box exactly `1ch` wide (the face's "0": every digit in JetBrains Mono and Inter, the widest digit in Fugaz One and Fraunces), never a fixed em width; `.` `,` `:` (`.ds`) and letters (`K`, `M`, `$`) keep their own width, and in the mono face the separators give back 0.17 em a side | as the number | as the number; tracking natural or `--num-track`, never above 0 |
 | Logo wordmarks ("Clip *Factory*", "Clips *Funded*"; the mark itself is the drawn cut frame, CONTRACTS §102, no type) | `--font-mark`: Times New Roman, Tinos | per component | 400, italic second word |
 | The workspace switch and its Live chip | `--font-shell`: Inter Variable | per component | as §45.38: the same in both apps |
 | Mono figures, steps, tags, tab labels, tiny captions (§100.1) | `--font-num`: JetBrains Mono (`@fontsource-variable/jetbrains-mono`), then the system monospaces, with `--num-figures` | per component | 500 labels, 600 figures, 700 the slate number and stamp |
@@ -621,6 +622,7 @@ The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clip
 |---|---|---|
 | `--st-font-num` | "JetBrains Mono Variable", "JetBrains Mono", then the Fraunces stack | figures, step numbers, counts, timecodes, scores, tags, tab labels, tiny captions; never titles or body |
 | `--st-num-figures` | `tabular-nums lining-nums` | on every mono use |
+| `--st-num-track` | `-0.02em` | on every mono use without a tracking of its own (§105) |
 | `--st-fs-tab`, `--st-fs-cap` | `--st-fs-min` (13 px) | tab labels; captions, tags, counts |
 | `--st-fs-meta` | 14 px | figures in rows, `03/05` in rows |
 | `--st-fs-title` | 22 / 24 px | card and sheet titles (Fraunces 600) |
@@ -1941,6 +1943,7 @@ Values on `:root` (phones); the type sizes grow from 1024 px (see [Typography](#
 |---|---|---|
 | `--font-num` | `"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Fraunces", monospace` | The one mono face: figures, step numbers, counts, timecodes, scores, tags, tab labels and tiny captions only |
 | `--num-figures` | `tabular-nums lining-nums` | Every mono use, so a number never changes width |
+| `--num-track` | `-0.02em` | Every mono use without a tracking of its own: a figure, tag or caption reads as one word (§105) |
 | `--cta-flat` | `var(--vermilion-deep)` | The one main button's flat fill once a screen moves (white on it 5.68:1); `--cta` keeps its gradient until then |
 | `--cta-flat-hover` | `#d2301f` | Its hover; pressed stays `--cta-pressed` |
 | `--stage` | `#070a09` | The near-black desk under the glass |

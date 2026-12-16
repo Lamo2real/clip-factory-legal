@@ -25,7 +25,7 @@
   font-family: var(--font-num);
   font-variant-numeric: var(--num-figures);
   font-feature-settings: "zero" 0;
-  letter-spacing: 0;
+  letter-spacing: var(--num-track);
 }
 .cap-num {
   display: block;

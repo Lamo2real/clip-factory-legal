@@ -571,6 +571,7 @@
 .st-s-postfrom__who {
   color: var(--st-text);
   font: 500 var(--st-fs-cap) / 1.3 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
 }
 

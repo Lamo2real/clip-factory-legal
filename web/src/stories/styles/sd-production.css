@@ -283,7 +283,7 @@
   color: var(--st-accent);
   font: 700 var(--st-fs-slate) / 1 var(--st-font-num);
   font-variant-numeric: var(--st-num-figures);
-  letter-spacing: 0;
+  letter-spacing: var(--st-num-track);
 }
 .st-s-preview:has(.st-btn--main) .st-s-preview__num,
 .stories-app:is([data-look="picture"], [data-look="window"]) .st-s-preview__num {
@@ -404,6 +404,7 @@
   order: 2;
   color: var(--st-text);
   font: 500 var(--st-fs-meta) / 1.4 var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-variant-numeric: var(--st-num-figures);
 }
 .st-s-track--slate > :not(.st-s-track__steps, .st-s-track__slate) {
@@ -514,6 +515,7 @@
 
 .st-s-facts__mono {
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-chip);
 }
 

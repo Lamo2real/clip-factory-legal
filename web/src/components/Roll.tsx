@@ -13,15 +13,25 @@ export const ROLL_POP_MS = 240;
 export type RollDir = "up" | "down";
 
 const isDigit = (c: string | undefined): c is string => c !== undefined && c >= "0" && c <= "9";
+/** The marks between digits (".", ",", ":"): their own span, so a monospace face can pull them in (styles/roll.css). */
+const isSep = (c: string | undefined): c is string => c === "." || c === "," || c === ":";
+
+/** One character of a number: a digit in its box, a separator in its span, anything else ("K", "$", "+") as text. */
+function cell(c: string, key: number | string): ReactNode {
+  if (isDigit(c)) return <span key={key} className="dg">{c}</span>;
+  if (isSep(c)) return <span key={key} className="ds">{c}</span>;
+  return c;
+}
 
 /**
- * Tabular digits by box (styles/roll.css): the owner's faces (Fugaz One, Fraunces) have no tabular figures, so
- * `tabular-nums` does nothing in them. Each digit sits in its own box `--digit-w` wide (the widest digit of the face),
- * centred, so "1" and "8" take the same room and a number that changes never nudges what is beside it. The text
- * itself is unchanged (textContent is still "26.8K").
+ * Tabular digits by box (styles/roll.css): Fugaz One and Fraunces have no tabular figures, so `tabular-nums` does
+ * nothing in them. Each digit sits in its own box 1ch wide (the face's "0", its widest digit, at the weight in use),
+ * centred, so "1" and "8" take the same room and a number that changes never nudges what is beside it. In a face with
+ * tabular figures (JetBrains Mono, Inter) 1ch is every digit's own width, so the box adds nothing. Separators and
+ * letters keep their own width; never a digit's box. The text itself is unchanged (textContent is still "26.8K").
  */
 export function boxDigits(text: string): ReactNode[] {
-  return [...text].map((c, i) => (isDigit(c) ? <span key={i} className="dg">{c}</span> : c));
+  return [...text].map((c, i) => cell(c, i));
 }
 
 /**
@@ -52,7 +62,7 @@ export function CountFixed({ now, final }: { now: string; final: string }) {
             <span key={`d${i}`} className="dg" data-c="0" />
           ))}
           {g.chars.map((c, i) => (
-            <span key={`c${i}`} data-c={c} />
+            <span key={`c${i}`} className={isSep(c) ? "ds" : undefined} data-c={c} />
           ))}
         </span>
       ) : null}
@@ -131,15 +141,15 @@ export function Roll({ n, text, pop = false }: { n: number | null | undefined; t
     <span className={`roll is-rolling${popClass}`} data-roll={rolling.dir}>
       <span className="sr-only">{text}</span>
       <span className="roll__row" aria-hidden="true">
-        {rollCells(rolling.from, text, rolling.dir).map((cell, i) =>
-          cell.kind === "still" ? (
-            <span key={i} className={isDigit(cell.char) ? "dg" : undefined}>
-              {cell.char}
+        {rollCells(rolling.from, text, rolling.dir).map((c, i) =>
+          c.kind === "still" ? (
+            <span key={i} className={isDigit(c.char) ? "dg" : isSep(c.char) ? "ds" : undefined}>
+              {c.char}
             </span>
           ) : (
             <span key={`${rolling.id}-${i}`} className="roll__col">
-              <span className="roll__strip" style={{ "--roll-end": `${(-100 * (cell.digits.length - 1)) / cell.digits.length}%` } as CSSProperties}>
-                {cell.digits.map((d, j) => (
+              <span className="roll__strip" style={{ "--roll-end": `${(-100 * (c.digits.length - 1)) / c.digits.length}%` } as CSSProperties}>
+                {c.digits.map((d, j) => (
                   <span key={j}>{d}</span>
                 ))}
               </span>

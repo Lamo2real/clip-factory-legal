@@ -278,6 +278,7 @@
 /* The word: the figures' face (JetBrains Mono), sentence case, a little bolder when chosen. */
 .st-tabbar__label {
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-tab);
   font-weight: 500;
   line-height: 1.2;
@@ -343,6 +344,7 @@
   color: var(--st-on-accent);
   text-shadow: none;
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-min);
   font-weight: 700;
   font-variant-numeric: var(--st-num-figures);
@@ -497,6 +499,7 @@
 }
 .st-more__label {
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-tab);
   font-weight: 500;
   line-height: 1.25;
@@ -624,6 +627,7 @@
   padding: var(--s2) var(--s9) var(--s7);
   color: var(--st-text-soft);
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-cap);
   font-weight: 500;
   line-height: 16px;
@@ -712,6 +716,7 @@
 }
 .st-rail__item > .st-count {
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
 }
 .stories-app .glide--st-rail {
   border-radius: var(--r3);
@@ -727,6 +732,7 @@
   min-height: var(--st-nav-rail-row);
   padding: 0;
   font-family: var(--st-font-num);
+  letter-spacing: var(--st-num-track);
   font-size: var(--st-fs-tab);
   line-height: 1.2;
 }
