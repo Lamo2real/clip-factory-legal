@@ -17,7 +17,8 @@ const row = (page: Page, platform: string) => tile(page).locator(`.followers-til
 
 test("Home: connected apps show their number now, the rest share one line", async ({ page }) => {
   await scenario(page, "owner");
-  await expect(tile(page)).toContainText("Your followers.");
+  // Titles have no period (§98.4).
+  await expect(tile(page)).toContainText("Your followers");
   await expect(tile(page)).toContainText("How many follow you on each app right now.");
   await expect(row(page, "youtube")).toContainText("1.2K subscribers");
   await expect(row(page, "youtube")).toContainText("+34 this week");
