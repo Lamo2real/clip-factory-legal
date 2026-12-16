@@ -24324,7 +24324,7 @@ and richness go only to the clip itself, the win and numbers going up; the chrom
   2. The update bar's sparkle becomes the up-arrow (the no-sparkle rule names Ask only; recommended).
   3. The sparkle next to Ask in Settings becomes the AskMark (the owner's rule).
   4. Home's and Library's `.stat__dots`: decided by the owner (2026-12-14), they are the last 5 posts
-     ([§85](#85-the-5-dots-are-the-last-5-posts-owner-decision-2026-12-14)).
+     ([§86](#86-the-5-dots-are-the-last-5-posts-owner-decision-2026-12-14)).
   5. The exclamation marks of a celebration stay ("All set!", "Started!", "Uploading to 4 places!", "You're in!",
      "Connected!", "Copied!", "You follow X now!", the Clips Funded toasts); only Ask's greeting loses its "Hi!".
   6. Glows that carry meaning stay (the overlay's soft light, the live avatar ring, the spotlight ring, the update
@@ -24497,7 +24497,7 @@ use. Wins over §11.1's phone pill strip, §45.38 S2's known limit and §17.13's
   bar's soft edge, now at 800 px). See
   [ADR-149](DECISIONS.md#adr-149-the-phone-setup-pill-shares-the-top-bar-row).
 
-## 85. The 5 dots are the last 5 posts (owner decision, 2026-12-14)
+## 86. The 5 dots are the last 5 posts (owner decision, 2026-12-14)
 
 Asked whether the 5 dots under Home's and Library's views number should be his last 5 posts or go, the owner
 (2026-12-14): "Last 5 posts". Until then the dots meant nothing (§79 M14 item 4).
@@ -24522,4 +24522,4 @@ Asked whether the 5 dots under Home's and Library's views number should be his l
 - Tests: `api/tests/test_last_five.py` (grouping, the median, at most 5, real posts only, the route),
   `api/tests/test_recent_views.py` and `api/tests/test_speed.py` (the route's new field, the read's small new paths),
   `web/test/lastFive.test.ts` (grouping, the median, fewer than 5, test posts and deleted clips left out). See
-  [ADR-150](DECISIONS.md#adr-150-the-5-dots-are-the-last-5-posts-judged-against-the-30-day-median).
+  [ADR-151](DECISIONS.md#adr-151-the-5-dots-are-the-last-5-posts-judged-against-the-30-day-median).

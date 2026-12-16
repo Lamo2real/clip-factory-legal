@@ -3672,10 +3672,10 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** While the setup is unfinished, a phone shows the logo without the words "Clip Factory". The
   owner's setup is finished, so his top bar is unchanged.
 
-## ADR-150 The 5 dots are the last 5 posts, judged against the 30-day median
+## ADR-151 The 5 dots are the last 5 posts, judged against the 30-day median
 
 - **Context.** The 5 vermilion dots under Home's and Library's views number meant nothing. Asked to make them the last
-  5 posts or remove them, the owner chose "Last 5 posts" (2026-12-14, CONTRACTS §85).
+  5 posts or remove them, the owner chose "Last 5 posts" (2026-12-14, CONTRACTS §86).
 - **Decision.** One dot per posted clip (posts grouped by clip, views summed across apps), newest first. Bright when
   the clip's views are at or above the median of the clips posted in the last 30 days, the 5 included; dim below.
   Home gets them as an additive `lastFive` field on `GET /v1/insights/recent`, worked out from the posts that route
