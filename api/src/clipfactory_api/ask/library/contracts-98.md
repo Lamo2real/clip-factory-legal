@@ -100,3 +100,43 @@ sizes and states are in `docs/UX_DESIGN_SYSTEM.md` ("The reel parts") with a spe
   sidebar, 1440×540 the rail) and re-runs on resize and rotation. §98.3 writes it to `<html data-nav>`.
 * **P13. Calm motion.** Under both switches every part shows its end state at once: no stagger, no count-up, no
   flash, no sweep (a still lit layer), no stamp.
+
+### 98.3 Navigation per device (Clip Factory)
+
+The owner: "add a navbar if its for iphone 17 and other monitors should use side bar or top bar". The shell writes
+`useNavClass()` to `<html data-nav="tabbar | rail | sidebar">` before paint and again on every resize and rotation
+(ADR-165). The workspace switch and the Live chip are not moved, resized or restyled (§45.38 S1 to S5):
+`app/WorkspaceDock.tsx` is untouched, and the nav makes room around it.
+
+* **N1. Phone tab bar** (under 768 px). A floating glass bar 62 tall, a pill, `left/right: max(16px, safe area)`,
+  `bottom: max(8px, safe-area-inset-bottom − 10px)` (24 px on an iPhone 17, so its top is at 788 of 874). Five tabs:
+  **Home, Review, Library, Money, More** (the owner's answer, 2026-12-16). Each tab is an icon 24 and its word under it
+  (mono, `--fs-tab`, on the `--fs-xs` floor; 600 when chosen); every tab is at least 48 × 48. The chosen tab has
+  `aria-current="page"`, the Glide lens (52 × 54, the lighter glass) and the 6 px accent dot on the lens's top edge.
+  The Review badge stays (`--vermilion-deep`, a mono count). Below 360 px the sides are 8 px and the Ask circle 56.
+* **N2. More.** A button (`aria-haspopup="dialog"`) that opens a bottom sheet titled More: a 3-column grid of
+  IconTile 44 with a word under each, rows 88 tall: **Jobs** (with "N working" while jobs run), **Settings**, then
+  **Get the app** while the app is not installed. A real dialog: focus goes in, Tab stays inside, Escape, a tap on
+  the scrim or a choice closes it, and focus goes back to More. More is the lit tab while Jobs, Settings or Get the
+  app is open.
+* **N3. Ask's circle** (phones). The launcher is a 62 px glass circle at the bar's right end, 8 px after it, on the
+  same bottom line, with the AskMark and the word "Ask" (mono). The update bar and a page dock sit above both; the
+  circle no longer moves up for them. Its fade over a small control (dodge.ts, §19.8) is unchanged. Tablets and
+  computers keep the Ask pill where it was.
+* **N4. Rail** (768 to 1023 wide, or a window 560 or less tall). The menu starts folded (80 wide) until the owner
+  folds or opens it himself (`prefs.sidebarChosen`; a fold saved before this section counts as his choice); from then
+  on his choice holds at every size. Folded, every item keeps its word under its IconTile 28 (mono `--fs-tab`); the
+  row stays 48 tall (the dock is placed against it). "Get the app" reads "Get app" on the rail. The accent dot sits at
+  the tile's top right.
+* **N5. Sidebar** (1024 and up, 561 and more tall). 252 wide. Order: **Home, Review, Library, Jobs, Money, Settings**.
+  Each row is an IconTile 28 and its word; the chosen row has the Glide lens and the 6 px accent dot left of its tile,
+  replacing the vermilion bar. Counts are mono. The foot is as before: the dock, Get the app, "N jobs working".
+* **N6. The setup chip.** The "Set up posting" pill keeps its words and its count at every width (a dot or a number
+  alone does not say what it is; `setup-todo.spec.ts` "at 320 px the pill still says what it is"). Its ring becomes
+  the StepDots (one per platform, the next one lit), shown where there is room (768 and up); the count is mono, bone
+  on the row step, no longer vermilion, so the screen's one accent thing is its main button (ADR-164).
+* **N7. Page room.** On a phone the page keeps its old bottom room (the bar sits lower now, so there is more air), and
+  `scroll-padding-bottom` is the bar, its float and 24 px, so a focused field never sits under the bar.
+* **N8. Not yet** (each needs `app/WorkspaceDock.tsx`, which this section may not touch): a phone on its side wider
+  than 767 px (an iPhone 17 at 874 × 402) is `data-nav="tabbar"` but still shows the rail or sidebar, because the dock
+  places the switch by width alone; the rail opening as a sheet with a scrim on a tablet; 44 px sidebar rows.

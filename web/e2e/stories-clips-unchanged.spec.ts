@@ -12,14 +12,16 @@ import { settle } from "./helpers.ts";
 // drops its name, §45.36 E16). The Live chip keeps its box; switched on, it is the switch's see-through glass (§45.38 S5).
 // Pixel before/after shots against main are taken on one machine (web/scripts/clips-unchanged.sh).
 
+// The menu's order (CONTRACTS §98.3). The phone's tab bar shows Home, Review, Library and Money, then More.
 const ITEMS = [
   ["home", "/", "Home"],
-  ["jobs", "/jobs", "Jobs"],
   ["review", "/review", "Review"],
   ["library", "/library", "Library"],
+  ["jobs", "/jobs", "Jobs"],
   ["money", "/money", "Money"],
   ["settings", "/settings", "Settings"],
 ] as const;
+const TAB_KEYS = ["home", "review", "library", "money"] as const;
 
 type Box = { x: number; y: number; width: number; height: number };
 interface Layout {
@@ -58,7 +60,8 @@ async function open(browser: Browser, size: (typeof SIZES)[number], on: boolean,
   await ctx.addInitScript(
     ([flag, folded]) => {
       localStorage.setItem("cf.storiesPreview", flag ? "1" : "0");
-      if (folded) localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: true }));
+      // The owner's own fold, open or folded: a window under 1024 px wide would otherwise start on the rail (§98.3).
+      localStorage.setItem("cf.prefs", JSON.stringify({ sidebarCollapsed: folded }));
       // The owner's own state: Clip Factory's "Set up posting" list finished (all five skipped), so its pill, which
       // shares a phone's top bar with the brand (§84, e2e/phone-shell.spec.ts), is not on screen here.
       if (!sessionStorage.getItem("cf-mock-setup-skipped"))
@@ -94,7 +97,7 @@ async function layout(page: Page): Promise<Layout> {
     };
     return {
       items: keys.map((k) => box(document.querySelector(`nav.sidebar .sidebar__item[data-help="nav-${k}"]`))),
-      tabs: keys.map((k) => box(document.querySelector(`nav.tabbar .tabbar__item[data-help="nav-${k}"]`))),
+      tabs: [...keys, "more"].map((k) => box(document.querySelector(`nav.tabbar .tabbar__item[data-help="nav-${k}"]`))),
       tabbar: box(document.querySelector("nav.tabbar")),
       foot: {
         live: box(document.querySelector(".sidebar__live .live-dot")),
@@ -139,18 +142,23 @@ test.describe("with Lamo Stories switched off", () => {
       const page = await open(browser, size, false);
       await steady(page, size.w < 768);
       await expect(page.locator(".ws-dock, .ws-switch-host, .ws-switch, .ws-round, [data-ws-switch], [data-ws-dock]")).toHaveCount(0);
-      // The six menu items and the six phone tabs, in order, with their own words and addresses.
+      // The six menu items and the phone's five tabs (four pages and More, §98.3), in order, with their own words and
+      // addresses.
       const side = page.locator("nav.sidebar .sidebar__list .sidebar__item");
       await expect(side).toHaveCount(6);
       const tabs = page.locator("nav.tabbar .tabbar__item");
-      await expect(tabs).toHaveCount(6);
+      await expect(tabs).toHaveCount(5);
       for (const [i, [key, href, label]] of ITEMS.entries()) {
         await expect(side.nth(i)).toHaveAttribute("href", href);
         await expect(side.nth(i)).toHaveAttribute("data-help", `nav-${key}`);
         await expect(side.nth(i).locator(".sidebar__label")).toHaveText(label);
-        await expect(tabs.nth(i)).toHaveAttribute("href", href);
-        await expect(tabs.nth(i)).toHaveAttribute("title", label);
       }
+      for (const [i, key] of TAB_KEYS.entries()) {
+        const [, href, label] = ITEMS.find(([k]) => k === key)!;
+        await expect(tabs.nth(i)).toHaveAttribute("href", href);
+        await expect(tabs.nth(i).locator(".tabbar__label")).toHaveText(label);
+      }
+      await expect(tabs.nth(4)).toHaveAttribute("data-help", "nav-more");
       // The sidebar foot holds what it held before, and nothing else.
       const foot = await page.locator(".sidebar__foot > *").evaluateAll((els) => els.map((e) => e.className));
       expect(foot.every((c) => /sidebar__(live|getapp|status)/.test(c)), foot.join(", ")).toBe(true);

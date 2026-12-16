@@ -2,25 +2,33 @@ import { expect, test } from "@playwright/test";
 import { SETTINGS_ROUTES, settle } from "./helpers.ts";
 
 test.describe("phones", () => {
-  for (const width of [320, 390, 414]) {
-    test(`bottom bar shows icons only at ${width}px`, async ({ page }) => {
+  // CONTRACTS §98.3: five tabs, each an icon and its word (every icon has a word), More holding Jobs and Settings.
+  for (const width of [320, 360, 375, 402]) {
+    test(`bottom bar shows an icon and a word on every tab at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
       await settle(page);
       const bar = page.locator("nav.tabbar");
       await expect(bar).toBeVisible();
       await expect(page.locator("nav.sidebar")).toBeHidden();
-      const items = bar.locator("a");
-      // Home, Jobs, Review, Library, Money (§27.4), Settings.
-      await expect(items).toHaveCount(6);
-      for (const item of await items.all()) {
-        // No visible words: only an icon, with the name for screen readers.
-        expect((await item.innerText()).replace(/\d+/g, "").trim()).toBe("");
+      const items = bar.locator(".tabbar__item");
+      // Home, Review, Library, Money, More.
+      await expect(items).toHaveCount(5);
+      const words = ["Home", "Review", "Library", "Money", "More"];
+      for (const [i, item] of (await items.all()).entries()) {
+        // Its word shows under its icon, and its name is there for screen readers.
+        await expect(item.locator(".tabbar__label")).toHaveText(words[i]!);
+        await expect(item.locator(".tabbar__label")).toBeVisible();
         await expect(item).toHaveAttribute("aria-label", /\w+/);
         await expect(item.locator("svg").first()).toBeVisible();
         const box = await item.boundingBox();
-        expect(box!.width).toBeGreaterThanOrEqual(48);
+        expect(box!.width).toBeGreaterThanOrEqual(width < 360 ? 44 : 48);
         expect(box!.height).toBeGreaterThanOrEqual(48);
+        // Its word is never cut: it fits the cell, or runs a little into the bar's air, never past the bar.
+        const label = (await item.locator(".tabbar__label").boundingBox())!;
+        const b = (await bar.boundingBox())!;
+        expect(label.x).toBeGreaterThanOrEqual(b.x);
+        expect(label.x + label.width).toBeLessThanOrEqual(b.x + b.width);
       }
       await bar.getByRole("link", { name: /^Review/ }).click();
       await expect(page).toHaveURL(/\/review$/);
@@ -28,11 +36,19 @@ test.describe("phones", () => {
       await bar.getByRole("link", { name: "Money" }).click();
       await expect(page).toHaveURL(/\/money$/);
       await expect(bar.getByRole("link", { name: "Money" })).toHaveAttribute("aria-current", "page");
+      // More opens its sheet; Jobs there goes to Jobs, and then More is the lit tab.
+      await bar.getByRole("button", { name: /^More/ }).click();
+      const sheet = page.getByRole("dialog", { name: "More" });
+      await expect(sheet).toBeVisible();
+      await sheet.getByRole("link", { name: /^Jobs/ }).click();
+      await expect(page).toHaveURL(/\/jobs$/);
+      await expect(sheet).toBeHidden();
+      await expect(bar.getByRole("button", { name: /^More/ })).toHaveClass(/is-active/);
     });
   }
 });
 
-test("the sidebar collapses to icons on desktop and remembers it", async ({ page }) => {
+test("the sidebar folds to the rail with words on desktop and remembers it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await settle(page);
@@ -46,7 +62,13 @@ test("the sidebar collapses to icons on desktop and remembers it", async ({ page
   await expect(sidebar).toHaveClass(/is-collapsed/);
   // The width animates; wait for it to settle rather than for a fixed time (CI machines are slower).
   await expect.poll(async () => (await sidebar.boundingBox())!.width, { timeout: 10_000 }).toBeLessThan(wide / 2);
-  await expect(sidebar.getByText("Library", { exact: true })).toBeHidden();
+  // The rail keeps every word, under its icon (§98.3), inside the rail.
+  const word = sidebar.getByText("Library", { exact: true });
+  await expect(word).toBeVisible();
+  const w = (await word.boundingBox())!;
+  const r = (await sidebar.boundingBox())!;
+  expect(w.x).toBeGreaterThanOrEqual(r.x);
+  expect(w.x + w.width).toBeLessThanOrEqual(r.x + r.width);
   await expect(sidebar.getByRole("link", { name: "Library" })).toBeVisible();
 
   await page.reload();

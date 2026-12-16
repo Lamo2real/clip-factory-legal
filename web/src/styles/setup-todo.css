@@ -270,12 +270,16 @@ html:has(.setup-todo[data-mode="pill"]) {
   scale: 0.95;
 }
 /* The words stay at every width (320 px too): a ring and a number alone do not say what this is. */
+/* The count is the mono figure on the row step, bone (§98.3): the screen's one accent thing is its main button, not
+   the chip (ADR-164). */
 .setup-todo__pill-count {
   padding: var(--s8) var(--s3);
   border-radius: var(--r4);
-  font-variant-numeric: tabular-nums;
-  background: var(--tint-vermilion);
-  color: var(--vermilion-ink);
+  font-family: var(--font-num);
+  font-variant-numeric: var(--num-figures);
+  font-weight: 500;
+  background: var(--fill);
+  color: var(--ink);
 }
 .setup-todo__pill-ring {
   display: grid;
