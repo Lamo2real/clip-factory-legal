@@ -21,8 +21,6 @@ import { useToast } from "../../../components/Toasts.tsx";
 import { Button, Empty, ErrorPanel, LinkButton, Skeleton } from "../../../components/ui.tsx";
 import {
   BANK_CHECKED,
-  BANK_GUIDE,
-  BANK_PATH,
   BANK_TIME,
   CHECKING_FIRST,
   NO_APP_ID,
@@ -37,7 +35,7 @@ import {
   type BankStep,
 } from "../../../getpaid/bank.ts";
 import { GETPAID_PATH } from "../../../getpaid/index.ts";
-import { backLabel, parseBack, takeBackFor, takeResultParam } from "../../../lib/backLink.ts";
+import { backLabel, takeBackFor, takeResultParam } from "../../../lib/backLink.ts";
 import { clearConnectSent, connectSent, markConnectSent, putBank, reloadBank, sendFirstRead, useBank, useHeld } from "../../../lib/bank.ts";
 import { BANK_TEXT } from "../../../lib/getPaid.ts";
 import { burst } from "../../../lib/confetti.ts";
@@ -606,12 +604,3 @@ export function BankPage() {
     </div>
   );
 }
-
-/** Where the Your bank page is, with the way back to `from` when it is one of the back shapes. */
-export function bankHref(from?: string): string {
-  const back = from ? parseBack(from) : null;
-  return back ? `${BANK_PATH}?back=${back.href}` : BANK_PATH;
-}
-
-/** Every step the guide has (for the screen tests). */
-export const BANK_STEP_IDS = BANK_GUIDE.steps.map((s) => s.id);

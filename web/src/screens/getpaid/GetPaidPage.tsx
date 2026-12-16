@@ -19,7 +19,7 @@ import { useToast } from "../../components/Toasts.tsx";
 import { Button, Empty, ErrorPanel, LinkButton, Segmented, Skeleton } from "../../components/ui.tsx";
 import { CR_GETPAID, drawnSteps, factGroups, factsFor, GETPAID_CHECKED, getPaidDone, GETPAID_GUIDES, GETPAID_PATH, getPaidPath, getPaidTime, placeName, rulesLabel, stepNumber } from "../../getpaid/index.ts";
 import type { GetPaidStep as Step } from "../../getpaid/types.ts";
-import { backLabel, parseBack, takeBackFor } from "../../lib/backLink.ts";
+import { backLabel, takeBackFor } from "../../lib/backLink.ts";
 import { burst } from "../../lib/confetti.ts";
 import { patchCr, reloadCr, useCr } from "../../lib/contentRewards.ts";
 import { usePinMain } from "../../lib/contentRewards.ts";
@@ -677,11 +677,4 @@ function Holds({ holds }: { holds: string[] }) {
       ) : null}
     </div>
   );
-}
-
-/** Where a place's page is, with the way back to `from` when it is one of the back shapes. */
-export function getPaidHref(place: GetPaidPlace, from?: string): string {
-  const base = getPaidPath(place);
-  const back = from ? parseBack(from) : null;
-  return back ? `${base}?back=${back.href}` : base;
 }

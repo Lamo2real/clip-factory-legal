@@ -768,13 +768,6 @@ export function seeThroughWorstBackground(glass: NativeGlass, scheme: Scheme, st
   return mix(VEIL, mix(VEIL, behind, v.page), v.panel);
 }
 
-/** What a label on a pick-one track sits on when the track is straight on the window: its tint, then its bone lift. */
-export function seeThroughTrackBackground(glass: NativeGlass, scheme: Scheme, strength: GlassStrength, behind: Rgb = glassCeiling(glass, scheme)): Rgb {
-  const v = seeThroughVeils(glass, scheme, strength);
-  const tinted = mix(VEIL, mix(VEIL, behind, v.page), Math.min(1, v.panel + TRACK_EXTRA_VEIL));
-  return mix(BONE, tinted, TRACK_LIFT);
-}
-
 /**
  * What words on a tinted chip sit on: the panel, the green under the tint (`CHIP_UNDER`), its bone lift (`lift`, see
  * `CHIP_TINTS`), then the chip's own tint (`tint` at `alpha`).
@@ -787,11 +780,6 @@ export function seeThroughChipBackground(glass: NativeGlass, scheme: Scheme, str
 export function swatchTickIsDark(hex: string): boolean {
   const rgb = hexToRgb(hex);
   return contrast(rgb, ON_BONE) > contrast(rgb, WHITE);
-}
-
-/** What words on the selected (bone) pill sit on, on a panel over `behind`. */
-export function seeThroughSelectedBackground(glass: NativeGlass, scheme: Scheme, strength: GlassStrength, behind: Rgb = glassCeiling(glass, scheme)): Rgb {
-  return mix(BONE, seeThroughWorstBackground(glass, scheme, strength, behind), SELECTED_ALPHA);
 }
 
 /**

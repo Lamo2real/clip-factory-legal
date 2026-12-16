@@ -8,13 +8,6 @@ import { useSyncExternalStore } from "react";
 
 export type NavClass = "tabbar" | "rail" | "sidebar";
 
-/** The same rules as CSS media queries, for stylesheets and the docs. */
-export const NAV_QUERIES: Record<NavClass, string> = {
-  tabbar: "(max-width: 767px), (pointer: coarse) and (max-height: 500px)",
-  rail: "(min-width: 768px) and (max-width: 1023px) and (not ((pointer: coarse) and (max-height: 500px))), (min-width: 1024px) and (max-height: 560px)",
-  sidebar: "(min-width: 1024px) and (min-height: 561px)",
-};
-
 export interface Viewport {
   width: number;
   height: number;

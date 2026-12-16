@@ -8,7 +8,6 @@ the generator with `--check` and fails when this table is out of date. Do not ed
 |---|---|
 | home | `/` |
 | jobs | `/jobs` |
-| job | `/jobs/{jobId}` |
 | review | `/review` |
 | library | `/library` |
 | library | `/library?view=week` |
@@ -16,7 +15,6 @@ the generator with `--check` and fails when this table is out of date. Do not ed
 | campaigns | `/campaigns` |
 | campaigns_find | `/campaigns/find` |
 | campaign | `/campaigns/{campaignId}` |
-| clip | `/clips/{clipId}` |
 | cr_setup | `/settings/posting/setup/contentrewards` |
 | getpaid-bank | `/settings/posting/getpaid/bank` |
 | settings | `/settings` |

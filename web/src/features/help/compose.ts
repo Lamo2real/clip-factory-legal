@@ -6,7 +6,6 @@ import type { HelpAction, HelpAnswer, HelpContext } from "./types.ts";
 export const REFUSED_TEXT = "I can't help with that. I only know how to use Clip Factory.";
 export const UNKNOWN_TEXT = "I don't know that one yet. Try other words, or pick a question below.";
 export const OFF_TEXT = "Ask Clip Factory is turned off right now.";
-export const BUSY_TEXT = "Let's take a short break. Ask again in a minute.";
 export const LIVE_FAILED_TEXT = "I couldn't get that number right now.";
 export const GREETING = "What do you want to do?";
 

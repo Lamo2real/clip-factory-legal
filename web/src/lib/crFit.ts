@@ -38,7 +38,6 @@ export const RULES: readonly FitRule[] = [
 ];
 /** The order items show in: problems first, then the ok ones. */
 export const STATES: readonly FitState[] = ["no", "todo", "remake", "fix", "check", "note", "ok"];
-export const LIVE_RULES: readonly FitRule[] = ["tags", "ad", "paid_switch", "places"];
 /** Where a failing item's "Make new clips for this campaign" keeps the clip's own link (the same video is fine). */
 export const SAME_VIDEO: readonly FitRule[] = ["length", "banned", "posted", "one_campaign"];
 /** The caption each place sends (the YouTube title keeps no tags: the description carries them). */
@@ -557,20 +556,6 @@ function listen() {
       for (const id of ids) ask(id);
     }, LIVE_DEBOUNCE_MS);
   });
-}
-
-/** Forgets everything (sign-out, tests). */
-export function resetFits(): void {
-  cache.clear();
-  pending = new Set();
-  stale = new Set();
-  if (flushTimer) clearTimeout(flushTimer);
-  if (liveTimer) clearTimeout(liveTimer);
-  flushTimer = null;
-  liveTimer = null;
-  off = false;
-  unlisten?.();
-  unlisten = null;
 }
 
 /** Asks the fit of one clip again now (after a copy was asked for, or Fix it for me). */

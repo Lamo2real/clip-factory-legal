@@ -315,11 +315,6 @@ export function listedCampaign(state: CrState, campaignId: string | null | undef
   return state.data.campaigns.find((c) => c.campaignId === campaignId) ?? null;
 }
 
-/** The campaigns a new job can be for: the owner is `in` or `manual`. */
-export function clippable(state: CrState): CampaignSummary[] {
-  return state.state === "ok" ? state.data.campaigns.filter((c) => c.membership === "in" || c.membership === "manual") : [];
-}
-
 /**
  * A campaign ready for clips right now (§39.1): its next step is Make clips. An API from before §39 sends no
  * `nextStepKind`: then in or manual with no hard stop (§39.4).
@@ -478,10 +473,6 @@ export const MEMBERSHIP_TEXT = {
   stillWaiting: "Still waiting? Tap Check now.",
   cantConnect: "Open the campaign. Does it say **Submit clip**? Then you're in.",
 } as const;
-
-/** The quick check "how do I see it myself?" (help guide cr-am-i-in). */
-export const AM_I_IN =
-  "Open the campaign on Content Rewards. **Submit clip** means you're in. **Pending review** means you wait. **Not eligible** means the brand said no. **Limit reached**, **Post limit reached** or **Clip limit reached** also means you're in: the brand must check your clips first. Your list is under **Campaigns**.";
 
 /** Hard stops that send him to another campaign get a glass "Find another campaign". */
 export const PICK_ANOTHER: readonly StopCode[] = ["ended", "deadline", "budget_gone", "tiktok_only", "drafts_first", "sound_needed", "overlay_needed", "cap_reached", "not_accepted"];
@@ -1064,7 +1055,6 @@ export function sendHints(platforms: readonly Platform[] = ["youtube"]): { see: 
     { see: "“already submitted”", do: "Nothing to do. It's in." },
   ];
 }
-export const SEND_HINTS: { see: string; do: string }[] = sendHints();
 
 /** Posts of one clip waiting for the same campaign show as one line (§38.6); its copy is the links, one per line. */
 export interface SendGroup {

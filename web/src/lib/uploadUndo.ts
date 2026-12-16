@@ -50,11 +50,6 @@ export function useUploadsWaiting(): ReadonlySet<string> {
   );
 }
 
-/** Whether this clip's Upload is waiting out its Undo (or was sent). */
-export function isUploadWaiting(clipId: string): boolean {
-  return hidden.has(clipId);
-}
-
 /** Calls `fn` with the clip id each time a card comes back: Undo, or the Upload did not go through. */
 export function onUploadBack(fn: (clipId: string) => void): () => void {
   backListeners.add(fn);
