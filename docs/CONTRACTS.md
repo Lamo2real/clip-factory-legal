@@ -25780,6 +25780,10 @@ JetBrains Mono's are 0.6 em, so a mono count or score got a gap after every digi
 * **N4. Still never jumps.** The boxes are the same width at rest and while rolling, and a number keeps its width when
   a digit changes; the roll, its pop and the count-up's ghosts are unchanged. Both apps (Clips Funded's mono figures
   take `--st-num-track`; it has no rolling numbers).
-* **Tests.** `web/test/roll.test.tsx`: separators and letters are never boxed, the box is `1ch`, no `--digit-w` and
+* **N5. Every `<Roll>` is mono.** `.roll` sets `--font-num` itself (Library rows `.post__metrics`, Home's goal line
+  "812 / 1,000 subscribers", every other number), so no number can sit in Fraunces or Fugaz One, whose "0" box is
+  wider than their other digits. Only the Inter chips (`.badge`, `.sidebar__count`, `.apple__count`,
+  `.help-panel__count`) keep their own face.
+* **Tests.** `web/test/roll.test.tsx`: separators and letters are never boxed, the box is `1ch`, `.roll` is mono, no `--digit-w` and
   no descendant span rule inside `.post__metrics`. Before and after pictures (Chromium and WebKit, 1440x900 and
   402x874) of Library, Home, Review, Money and the Clips Funded dashboard.

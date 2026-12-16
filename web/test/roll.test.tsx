@@ -182,6 +182,11 @@ describe("roll.css", () => {
     expect(css).toMatch(/\.ds \{\s*margin-inline: clamp\(-0\.17em, calc\(-0\.17em \+ max\(1ch - 0\.6em, 0\.6em - 1ch\) \* 60\), 0em\);/);
   });
 
+  it("every rolling number is drawn in the mono face (never Fraunces or Fugaz One), chips keep Inter", () => {
+    expect(css).toMatch(/\.roll \{[^}]*font-family: var\(--font-num\);[^}]*letter-spacing: var\(--num-track\);/);
+    expect(css).toMatch(/\.help-panel__count\) \.roll \{\s*font-family: inherit;/);
+  });
+
   it("no style anywhere gives a number's inner spans a width, a gap or flex of their own", () => {
     const dir = join(__dirname, "../src/styles");
     const all = readdirSync(dir).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dir, f), "utf8")).join("\n");

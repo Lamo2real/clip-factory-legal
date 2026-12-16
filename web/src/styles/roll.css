@@ -11,7 +11,12 @@
    "$") are never boxed: they keep their own width. */
 .roll {
   --roll-dur: 750ms;
-  font-variant-numeric: tabular-nums lining-nums;
+  /* Every rolling number is drawn in the mono face (§100.0, §105 N5), so none can come back spaced out in a face
+     without tabular figures (Fraunces, Fugaz One): there the "0" box is wider than most digits. */
+  font-family: var(--font-num);
+  letter-spacing: var(--num-track);
+  font-variant-numeric: var(--num-figures);
+  font-feature-settings: "zero" 0;
 }
 .dg,
 .roll__col {
@@ -88,4 +93,11 @@
   font-family: var(--font-shell);
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.01em;
+}
+/* ...and the number inside a chip keeps the chip's face (Inter), not the mono. */
+:is(.badge, .sidebar__count, .apple__count, .help-panel__count) .roll {
+  font-family: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: inherit;
+  font-feature-settings: normal;
 }
