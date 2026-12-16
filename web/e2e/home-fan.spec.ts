@@ -22,6 +22,19 @@ async function dealtHome(page: Page, { inApp = false } = {}) {
   const items = page.locator(".cover-stack__item");
   await expect(items).toHaveCount(3);
   await expect(page.locator(".cover-stack__item[data-dealt]")).toHaveCount(3, { timeout: 5000 });
+  // Home's setup slate (§100.4) arrives with its data, in the hero's own flow: let it land and the covers hold still
+  // before the pointer goes to them, or a slow runner moves them from under it.
+  await page.locator(".setup-todo--slate").waitFor({ state: "visible", timeout: 10_000 }).catch(() => undefined);
+  const stack = page.locator(".cover-stack");
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await stack.boundingBox());
+      const still = now === last;
+      last = now;
+      return still;
+    })
+    .toBe(true);
   return items;
 }
 

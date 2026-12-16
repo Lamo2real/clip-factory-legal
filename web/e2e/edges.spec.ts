@@ -71,7 +71,7 @@ test("the scan does find an edge when one is drawn (so the checks above can fail
 // same: a flat white page under the bar), row by row. A phone has no such band at all (§84, e2e/phone-shell.spec.ts),
 // so this is measured at a small tablet's width, the narrowest that still has it.
 // (Home holds the list as its slate card, §100.4, so it has no bar: Library stands in.)
-for (const path of ["/library", "/review", "/settings"]) {
+for (const path of ["/library", "/review", "/settings/look-and-feel/sounds"]) {
   test(`the scrolled setup bar has no hard bottom edge on a small tablet (${path})`, async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 1100 });
     await page.goto(path);
