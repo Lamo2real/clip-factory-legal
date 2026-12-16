@@ -33,6 +33,7 @@ from .flow_client import FlowClient
 from .ids import ulid
 from .learning_rules import BEDROCK_MAX_ATTEMPTS, BEDROCK_READ_TIMEOUT
 from .log import log
+from .oauth.tokens import SecretsTokenProvider
 from .skills import BuiltinSkill, load_builtins
 from .vectors import Vectors
 
@@ -56,6 +57,8 @@ class WeeklyDeps:
     # §77: starts the follow-up jobs of hits (``JOB_FLOW_ARN``, the job flow's alias). None: hits are recorded, none
     # starts.
     flows: FlowClient | None = None
+    # §88: the daily run's token keep-alive (``SECRET_PREFIX``). None: nothing is refreshed.
+    tokens: SecretsTokenProvider | None = None
 
 
 def _done(week: str, outcome: str) -> dict[str, str]:
@@ -196,6 +199,7 @@ def handle(event: Any, deps: WeeklyDeps) -> dict[str, Any]:
                 sleep=deps.sleep,
                 builtins=deps.builtins,
                 flows=deps.flows,
+                tokens=deps.tokens,
             )
         )
     if isinstance(event, dict) and event.get("action") == "viral":
@@ -266,9 +270,13 @@ def _from_env() -> WeeklyDeps:
         from . import flow_client
 
         flows = FlowClient(flow_client.make_client(reg), env["JOB_FLOW_ARN"], "")
+    from .oauth.tokens import token_provider_from_env
+
+    store = db.Store(table(env["TABLE_NAME"]))
     return WeeklyDeps(
         flows=flows,
-        store=db.Store(table(env["TABLE_NAME"])),
+        tokens=token_provider_from_env(store),
+        store=store,
         bedrock=bedrock,
         model_id=env["MODEL_ID"],
         vectors=vector_store,
