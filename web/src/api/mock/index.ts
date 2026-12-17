@@ -16,6 +16,7 @@ import { statsApi, type StatsFaults } from "./stats.ts";
 import { savedSkillCopy, skillsApi, type MockSkillControls } from "./skills.ts";
 import { lessonsApi, type LessonsFault } from "./lessons.ts";
 import { followsApi } from "./follows.ts";
+import { usersApi } from "./users.ts";
 import { followersApi } from "./followers.ts";
 import { mockNumbers } from "./numbers.ts";
 import { followUpPickedFor, viralMockApi, VIRAL_UNKNOWN } from "./viral.ts";
@@ -774,6 +775,14 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
   const skills = skillsApi(store, delay);
   const lessons = lessonsApi(() => store.clips, () => faults.lessons, () => delay());
   const follows = followsApi((ev) => mockLive.publish(ev), () => delay());
+  // Many users (§107): the People routes, and `window.__cfMock.users` for tests (seed, act as a member, an empty day).
+  const users = usersApi({ delay: () => delay(), owner: () => ({ id: "mock-owner", email: "owner@example.com" }) });
+  {
+    const w = window as unknown as { __cfMock?: Record<string, unknown> };
+    w.__cfMock = { ...(w.__cfMock ?? {}), users: users.controls };
+    // `npm run dev:mock` shows a few people at once.
+    users.controls.seed();
+  }
   const money = moneyApi(() => delay(), { clips: () => store.clips, posts: () => store.posts });
   // Get paid (§40): statuses from the pretend owner's ticks and signals; Content Rewards' part reads its connection.
   const getpaid = getPaidMockApi(() => delay(), {
@@ -1139,8 +1148,12 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     async me() {
       await delay();
       tick();
+      const member = users.isMember();
       return {
-        user: { id: "mock-owner", email: "owner@example.com" },
+        user: { id: member ? "mock-member" : "mock-owner", email: member ? "member@example.com" : "owner@example.com", name: member ? "Maya" : "You" },
+        role: member ? ("member" as const) : ("owner" as const),
+        features: { stories: !member, money: !member, contentRewards: !member, follows: !member, developerKeys: !member },
+        usage: { jobsThisMonth: member ? users.jobsUsed() : 3, jobLimit: member ? 20 : null },
         settings: clone(store.settings),
         counts: {
           review: store.clips.filter((c) => c.status === "review").length,
@@ -1514,6 +1527,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     ...skills.api,
     ...lessons,
     ...follows.api,
+    ...users.api,
     ...crOverlay.api,
     ...refVideos.api,
     ...money.api,

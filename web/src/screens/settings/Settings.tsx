@@ -17,6 +17,7 @@ import {
   searchSettings,
   settingsPath,
   visibleTrees,
+  type Access,
   type Branch,
   type SearchHit,
   type Tree,
@@ -46,6 +47,8 @@ import { LearnedBranch } from "./LearnedBranch.tsx";
 import { FollowBranch } from "./FollowBranch.tsx";
 import { SoundsBranch } from "./SoundsBranch.tsx";
 import { MoneyBranch } from "./MoneyBranch.tsx";
+import { UsersBranch } from "./UsersBranch.tsx";
+import { useSessionIfAny } from "../../app/session.tsx";
 import { MySettingsBranch } from "./MySettingsBranch.tsx";
 import { AutoPostBranch } from "./AutoPostBranch.tsx";
 import { TikTokMacBranch } from "./TikTokMacBranch.tsx";
@@ -78,6 +81,7 @@ const BRANCHES: Record<string, () => ReactNode> = {
   "app/notifications": () => <NotifyBranch />,
   "app/ask": () => <AskBranch />,
   "app/updates": () => <UpdatesBranch />,
+  "app/users": () => <UsersBranch />,
   "app/account": () => <AccountBranch />,
 };
 
@@ -107,7 +111,11 @@ export function Settings({
   bank?: boolean;
 }) {
   const { installed } = useInstall();
-  const trees = useMemo(() => visibleTrees(installed), [installed]);
+  // Many users (§107): a member never sees People, and only the parts their features allow. No session (a unit test's
+  // bare draw) and an old server that sends no role read as the owner.
+  const me = useSessionIfAny()?.me;
+  const access = useMemo<Access>(() => ({ owner: me?.role !== "member", features: me?.features }), [me?.role, me?.features]);
+  const trees = useMemo(() => visibleTrees(installed, access), [installed, access]);
   if (skill) {
     treeSlug = "clip-making";
     branchSlug = "skills";
@@ -121,7 +129,7 @@ export function Settings({
   return (
     <div className="page settings">
       <div className="settings-layout">
-        <FolderPanel trees={trees} tree={tree?.slug ?? null} branch={branch?.slug ?? null} installed={installed} />
+        <FolderPanel trees={trees} tree={tree?.slug ?? null} branch={branch?.slug ?? null} installed={installed} access={access} />
         <div className="settings-content">
           {skill && tree && branch ? (
             <SkillScreen tree={tree} branch={branch} mode={skill.mode} skillId={skill.skillId} />
@@ -150,7 +158,7 @@ export function Settings({
           ) : tree ? (
             <TreePage tree={trees.find((t) => t.slug === tree.slug) ?? tree} />
           ) : (
-            <FieldPage trees={trees} installed={installed} />
+            <FieldPage trees={trees} installed={installed} access={access} />
           )}
         </div>
       </div>
@@ -160,7 +168,7 @@ export function Settings({
 
 // ---------- The field: all of Settings ----------
 
-function FieldPage({ trees, installed }: { trees: Tree[]; installed: boolean }) {
+function FieldPage({ trees, installed, access }: { trees: Tree[]; installed: boolean; access: Access }) {
   return (
     <>
       <PageHeader
@@ -171,7 +179,7 @@ function FieldPage({ trees, installed }: { trees: Tree[]; installed: boolean }) 
         }
         lede="How your clips are made, where they go, and how the app looks and sounds."
       />
-      <FindSetting installed={installed} />
+      <FindSetting installed={installed} access={access} />
       <ul className="tree-cards" aria-label="Settings groups">
         {trees.map((t) => (
           <li key={t.slug}>
@@ -202,11 +210,11 @@ const MAX_HITS = 8;
  * The search box over every apple and leaf. Its results are a listbox: Up and Down move through them, Enter opens
  * the one marked (or the best match), Escape clears, and a tap opens one. `compact` is the folder panel's copy.
  */
-function FindSetting({ installed, compact = false }: { installed: boolean; compact?: boolean }) {
+function FindSetting({ installed, access, compact = false }: { installed: boolean; access?: Access; compact?: boolean }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
   const id = useId();
-  const hits = useMemo(() => searchSettings(query, installed).slice(0, MAX_HITS), [query, installed]);
+  const hits = useMemo(() => searchSettings(query, installed, access).slice(0, MAX_HITS), [query, installed, access]);
   const typed = query.trim().length > 0;
   const open = typed && hits.length > 0;
   const helpOn = useHelpSwitch() === "on";
@@ -503,11 +511,13 @@ function FolderPanel({
   tree,
   branch,
   installed,
+  access,
 }: {
   trees: Tree[];
   tree: string | null;
   branch: string | null;
   installed: boolean;
+  access: Access;
 }) {
   const { closedTrees, foldersSet } = usePrefs();
   const id = useId();
@@ -557,7 +567,7 @@ function FolderPanel({
   return (
     <nav className="folders glass" aria-label="Settings sections" ref={nav} onKeyDown={keys}>
       {/* The field has its own search box at the top; elsewhere the panel carries one. */}
-      {tree ? <FindSetting installed={installed} compact /> : null}
+      {tree ? <FindSetting installed={installed} access={access} compact /> : null}
       <A href={settingsPath()} className={`folders__home${!tree ? " is-current" : ""}`} aria-current={!tree ? "page" : undefined}>
         <Icon name="settings" size={20} />
         <span>All settings</span>
