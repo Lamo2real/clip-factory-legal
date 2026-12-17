@@ -172,6 +172,8 @@ export function watchLenses(
         mirrorSkip: (el) => el.matches(MIRROR_SKIP),
         layers: () => readPageBackdrop(document, "own"),
         onClass: LIQUID,
+        // (the liquid lens shares the class: its writes alone never wake this watcher, lib/mirrorGlass.ts)
+        quiet: [LIQUID],
         budget: budget ?? (coarse ? 16 : LENS_BUDGET),
         maxArea: maxArea ?? (coarse ? 4 : 8),
       }),
