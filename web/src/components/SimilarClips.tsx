@@ -6,6 +6,7 @@ import { count, MOMENT_LABEL } from "../lib/format.ts";
 import { Icon } from "./Icon.tsx";
 import { DRAW_TOKENS } from "../lib/drawIn.tsx";
 import { A } from "./ui.tsx";
+import { keepLoaded, peekLoaded } from "../lib/hooks.ts";
 
 /** "86% alike" from a 0..1 similarity. */
 export function alike(similarity: number): string {
@@ -18,7 +19,8 @@ export function alike(similarity: number): string {
  * to show (no measured clips yet, or the search failed).
  */
 export function SimilarClips({ clipId }: { clipId: string }) {
-  const [clips, setClips] = useState<SimilarClip[] | null>(null);
+  // (what it showed last shows again at once, and is not asked for again while fresh, §107)
+  const [clips, setClips] = useState<SimilarClip[] | null>(() => peekLoaded<SimilarClip[]>("similar", clipId).value);
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
   const anchor = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -41,11 +43,20 @@ export function SimilarClips({ clipId }: { clipId: string }) {
 
   useEffect(() => {
     if (!near) return;
+    const seen = peekLoaded<SimilarClip[]>("similar", clipId);
+    if (seen.fresh) {
+      setClips(seen.value);
+      return;
+    }
     let gone = false;
     api()
       .similarClips(clipId)
-      .then((found) => !gone && setClips(found.slice(0, 5)))
-      .catch(() => !gone && setClips([]));
+      .then((found) => {
+        const top = found.slice(0, 5);
+        keepLoaded("similar", clipId, top);
+        if (!gone) setClips(peekLoaded<SimilarClip[]>("similar", clipId).value ?? top);
+      })
+      .catch(() => !gone && setClips((was) => was ?? []));
     return () => {
       gone = true;
     };

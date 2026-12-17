@@ -197,6 +197,21 @@ function ownLoad<T>(load: () => Promise<T>): Promise<T> {
  * Loads a screen's data ahead, into the slot its `useLoad` reads (same `cache` name and key), so the screen opens with
  * it at once (§73). Skipped when this visit already loaded that slot; quiet on failure (the screen loads it itself).
  */
+/**
+ * What a part outside `useLoad` (a card's own small read, such as "Like clips that did well") last got for this
+ * cache name and key, and whether it is still fresh (asked under 30 s ago, no write since): a fresh one is shown and
+ * not asked for again (§107).
+ */
+export function peekLoaded<T>(cache: string, key: string): { value: T | null; fresh: boolean } {
+  const at = `${cache}\u0000${key}`;
+  return { value: remembered<T>(at), fresh: freshSlot(at) };
+}
+
+/** Keeps such a part's answer (see `peekLoaded`). */
+export function keepLoaded(cache: string, key: string, value: unknown): void {
+  remember(`${cache}\u0000${key}`, value);
+}
+
 export function prefetch<T>(cache: string, key: string, load: () => Promise<T>): Promise<void> {
   const at = `${cache}\u0000${key}`;
   // (loaded this visit: where the freshness window runs, only while it is fresh, so a pointer on its way to a tab
