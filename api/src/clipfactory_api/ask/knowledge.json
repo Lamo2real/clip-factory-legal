@@ -1,5 +1,5 @@
 {
- "version": "0d06101907a7",
+ "version": "d82e8d555482",
  "parts": [
   {
    "id": "app-map",
@@ -670,6 +670,12 @@
    "title": "CONTRACTS: 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)",
    "line": "The owner: \"make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make",
    "chars": 6491
+  },
+  {
+   "id": "contracts-108",
+   "title": "CONTRACTS: 108. Tab changes, the server side: age slices, smaller reads, gzip (owner request, 2026-12-17)",
+   "line": "The owner (17 Dec): \"make the app way faster ... at least 4 to 5 times faster.\" §107 is the web side. This is the API's.",
+   "chars": 5471
   },
   {
    "id": "adr-01",
@@ -1702,6 +1708,12 @@
    "title": "DECISIONS: ADR-174 Tab changes: no glass feedback loop, entrances once a visit, a 30 s freshness window",
    "line": "The owner: \"When switching between tabs, it's too slow, it's loading too slow. I need to make it at",
    "chars": 2225
+  },
+  {
+   "id": "adr-175",
+   "title": "DECISIONS: ADR-175 Slow lists are read in age slices at once, with only the attributes they show",
+   "line": "After the web side of \"make the app 4 to 5 times faster\" (§107, ADR-174) the logs still showed the lists",
+   "chars": 1652
   },
   {
    "id": "architecture-overview",

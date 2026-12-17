@@ -145,13 +145,13 @@ describe("the mock answers like the API", () => {
 });
 
 describe("Library's Content Rewards lines (§38.6, §38.8)", () => {
-  it("reads each campaign with ?campaignId= and merges them; never a call with no query", async () => {
+  it("reads every campaign in one call with ?campaignIds= (§96); never a call with no query", async () => {
     const calls: unknown[] = [];
     const s = (postId: string, campaignId: string) => ({ postId, campaignId, clipId: "c1" }) as unknown as CrSubmission;
     current = {
       crSubmissions: async (q) => {
         calls.push(q);
-        return q.campaignId === "a" ? [s("p1", "a")] : [s("p2", "b")];
+        return [s("p1", "a"), s("p2", "b")];
       },
     };
     let got: CrSubmission[] = [];
@@ -160,7 +160,7 @@ describe("Library's Content Rewards lines (§38.6, §38.8)", () => {
       return null;
     }
     await draw(<Probe />);
-    expect(calls).toEqual([{ campaignId: "a" }, { campaignId: "b" }]);
+    expect(calls).toEqual([{ campaignIds: ["a", "b"] }]);
     expect(got.map((x) => x.postId).sort()).toEqual(["p1", "p2"]);
     calls.length = 0;
     function None() {

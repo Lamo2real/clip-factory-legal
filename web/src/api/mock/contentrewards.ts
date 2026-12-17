@@ -1397,8 +1397,9 @@ export function crMockApi({ store, setup, publish, finder, catalog, macOn }: CrM
     async crSubmissions(q) {
       await wait();
       guard();
-      // As the API: only ?clipId= or ?campaignId= (§38.8).
-      if (!q.clipId && !q.campaignId) throw bad("Send clipId or campaignId.");
+      // As the API: ?clipId=, ?campaignId= or ?campaignIds= (§38.8, §96).
+      if (q.campaignIds?.length && !q.clipId && !q.campaignId) return [...new Set(q.campaignIds)].flatMap((campaignId) => subsFor({ campaignId }));
+      if (!q.clipId && !q.campaignId) throw bad("Send clipId, campaignId or campaignIds.");
       return subsFor(q);
     },
     async crCheckSubmissions(clipId) {

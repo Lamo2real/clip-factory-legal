@@ -8,14 +8,15 @@ belongs to the week holding its anchor: its earliest ``postedAt``, else ``decide
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from . import clips, db, s3
+from . import clips, db, ranges, s3
 from .clock import parse
 from .performance import anchor_at, latest_by_platform
 from .stats import STATS_ORDER
+from .together import together
 
 Item = dict[str, Any]
 WEEK_ID = re.compile(r"^(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])$")
@@ -89,12 +90,37 @@ def _paid_views_of(platform: str, post: Item) -> int | None:
     return _views_of(post)
 
 
-def week_entries(store: db.Store, user_id: str, start: datetime, end: datetime) -> list[tuple[Item, list[Item], str]]:
-    """(Clip item, its posts, anchorAt) for every kept clip anchored in [start, end). Single owner: reading all of
-    the owner's clips and posts is small, and the filter runs here."""
+# What This week reads of a post (§96): the numbers it adds up and the fields that place and group it. ``extra`` only for
+# the three values that stand in for views (``PAID_VIEW_FIELD``).
+POST_FIELDS = (
+    "type",
+    "postId",
+    "clipId",
+    "platform",
+    "status",
+    "postedAt",
+    "privacy",
+    *(f"metrics.{k}" for k in TOTAL_FIELDS),
+    *(f"metrics.extra.{k}" for k in ("engagedViews", "initialPlays", "impressions")),
+)
+
+
+def entry_calls(
+    store: db.Store, user_id: str, *, post_fields: Sequence[str] | None = None, now: datetime | None = None
+) -> tuple[list[Callable[[], list[Item]]], list[Callable[[], list[Item]]]]:
+    """The reads of ``week_entries`` as calls to run side by side: the clips' slices (only the kept statuses come
+    back) and the posts' slices (§96). Join with ``entries_from``."""
     pk = db.user_pk(user_id)
-    clip_items = [c for c in store.query_all(pk, "CLIP#") if c.get("type") == "clip"]
-    by_clip = clips.posts_by_clip([p for p in store.query_all(pk, "POST#") if p.get("type") == "post"])
+    clip_calls = ranges.calls(store, pk, "CLIP#", now=now, where_in=("status", WEEK_STATUSES))
+    post_calls = ranges.calls(store, pk, "POST#", now=now, fields=post_fields)
+    return clip_calls, post_calls
+
+
+def entries_from(
+    clip_parts: list[list[Item]], post_parts: list[list[Item]], start: datetime, end: datetime
+) -> list[tuple[Item, list[Item], str]]:
+    clip_items = [c for c in ranges.joined(clip_parts) if c.get("type") == "clip"]
+    by_clip = clips.posts_by_clip([p for p in ranges.joined(post_parts) if p.get("type") == "post"])
     out = []
     for clip in clip_items:
         if clip.get("status") not in WEEK_STATUSES:
@@ -105,6 +131,17 @@ def week_entries(store: db.Store, user_id: str, start: datetime, end: datetime) 
         if moment is not None and start <= moment < end:
             out.append((clip, clip_posts, anchor))
     return out
+
+
+def week_entries(
+    store: db.Store, user_id: str, start: datetime, end: datetime, *, post_fields: Sequence[str] | None = None
+) -> list[tuple[Item, list[Item], str]]:
+    """(Clip item, its posts, anchorAt) for every kept clip anchored in [start, end). Single owner: reading all of
+    the owner's clips and posts is small, and the filter runs here. The slices of both are read at once (§96);
+    ``post_fields``: only these attributes of each post."""
+    clip_calls, post_calls = entry_calls(store, user_id, post_fields=post_fields)
+    found = together(*clip_calls, *post_calls)
+    return entries_from(found[: len(clip_calls)], found[len(clip_calls) :], start, end)
 
 
 def week_clip(clip: Item, clip_posts: list[Item], anchor: str, week: str, media: s3.Media | None) -> Item:
@@ -136,14 +173,19 @@ def week_clip(clip: Item, clip_posts: list[Item], anchor: str, week: str, media:
     }
 
 
+def week_rows(entries: list[tuple[Item, list[Item], str]], week: str, media: s3.Media | None) -> list[Item]:
+    """The week's ``WeekClip[]``, sorted by total views (high first), then newest anchor first."""
+    rows = [week_clip(c, p, a, week, media) for c, p, a in entries]
+    rows.sort(key=lambda r: str(r["anchorAt"]), reverse=True)
+    rows.sort(key=lambda r: int(r["totals"]["views"]), reverse=True)
+    return rows
+
+
 def week_clips(
     store: db.Store, user_id: str, from_: datetime, to: datetime, *, week: str = "", media: s3.Media | None = None
 ) -> list[Item]:
     """The week's ``WeekClip[]``, sorted by total views (high first), then newest anchor first."""
-    rows = [week_clip(c, p, a, week, media) for c, p, a in week_entries(store, user_id, from_, to)]
-    rows.sort(key=lambda r: str(r["anchorAt"]), reverse=True)
-    rows.sort(key=lambda r: int(r["totals"]["views"]), reverse=True)
-    return rows
+    return week_rows(week_entries(store, user_id, from_, to, post_fields=POST_FIELDS), week, media)
 
 
 def summary_for(item: Item | None, week: str, from_: str, to: str) -> Item:
@@ -165,19 +207,27 @@ def week_view(
     item: Item | None = None,
 ) -> Item:
     from .learn import public_learning
+    from .money.view import week_revenue_from, week_revenue_reads
 
-    item = item if item is not None else get_week(store, user_id, week)
+    # Everything the view reads that does not depend on another read, at once (§96): the week's own item (unless the
+    # caller has it), the clip and post slices, and each platform's reported days.
+    clip_calls, post_calls = entry_calls(store, user_id, post_fields=POST_FIELDS)
+    monday = iso_monday(week)
+    reads = week_revenue_reads(store, user_id) if monday is not None else []
+    own = [] if item is not None else [lambda: get_week(store, user_id, week)]
+    found = together(*own, *clip_calls, *post_calls, *(call for _, call in reads))
+    if own:
+        item = found.pop(0)
+    clip_parts, found = found[: len(clip_calls)], found[len(clip_calls) :]
+    post_parts, found = found[: len(post_calls)], found[len(post_calls) :]
     view = summary_for(item, week, from_, to)
-    view["clips"] = week_clips(store, user_id, start, end, week=week, media=media)
+    view["clips"] = week_rows(entries_from(clip_parts, post_parts, start, end), week, media)
     # A stored pick whose clip has since moved to another week (its first post landed after Sunday) is not shown
     # as picked here; the next save of this week drops it (routes/weeks.py).
     listed = {str(row["clip"]["clipId"]) for row in view["clips"]}
     view["clipIds"] = [c for c in view["clipIds"] if c in listed]
     # §25.5: each platform's reported money for the week (its own currency, its estimate tag), only when reported.
-    from .money.view import week_revenue
-
-    monday = iso_monday(week)
-    revenue = week_revenue(store, user_id, monday.date()) if monday is not None else {}
+    revenue = week_revenue_from(dict(zip((p for p, _ in reads), found, strict=True)), monday.date()) if monday else {}
     if revenue:
         view["revenueByPlatform"] = revenue
     learning_id = (item or {}).get("learningId")

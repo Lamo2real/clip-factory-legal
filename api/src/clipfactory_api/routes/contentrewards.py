@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
-from .. import db, posts, validate
+from .. import db, posts, ranges, validate
 from ..app import App
 from ..async_invoke import InvokeError
 from ..clock import iso, parse
@@ -18,6 +19,7 @@ from ..errors import ApiError, bad_request, conflict, not_found, too_large
 from ..http import Request, Response, no_content, ok
 from ..ids import is_ulid
 from ..log import log
+from ..together import together
 
 UNAVAILABLE = "Content Rewards is not switched on for this app yet."
 UNDO_SECONDS = 8
@@ -477,38 +479,86 @@ def _subs_for_clip(deps: Any, user_id: str, clip_id: str, now: datetime) -> list
     return out
 
 
-def _subs_for_campaign(deps: Any, user_id: str, campaign_id: str, now: datetime) -> list[dict[str, Any]]:
+# What a campaign's lines read of a post (§96): ``submissions.public`` and ``made_up`` need nothing else.
+SUB_POST_FIELDS = (
+    "postId",
+    "clipId",
+    "platform",
+    "url",
+    "postedAt",
+    "paidLabel",
+    "updatedAt",
+    "campaignId",
+    "metrics.views",
+)
+MAX_CAMPAIGNS = 50
+
+
+def _subs_for_campaigns(deps: Any, user_id: str, campaign_ids: list[str], now: datetime) -> list[dict[str, Any]]:
+    """The lines of each campaign in turn (each newest first), from ONE read of the owner's ``CRSUB#`` items, ONE of
+    the posts and one BatchGetItem of the clips, with the campaigns read at the same time (§96). Asking for many
+    campaigns at once costs what asking for one costs."""
     from ..contentrewards import campaigns, submissions
 
-    campaign = campaigns.get(deps.store, user_id, campaign_id)
     pk = db.user_pk(user_id)
-    subs = [s for s in deps.store.query_all(pk, db.CRSUB_PREFIX) if s.get("campaignId") == campaign_id]
-    known = {str(s.get("postId")) for s in subs}
-    posts = {str(p.get("postId")): p for p in deps.store.query_all(pk, "POST#", consistent=True)}
-    extra = [p for p in posts.values() if p.get("campaignId") == campaign_id and str(p.get("postId")) not in known]
-    rows = subs + [submissions.made_up(p, campaign_id, now) for p in extra]
-    clip_ids = {str(r.get("clipId") or "") for r in rows} - {""}
-    clips = {str(c.get("clipId")): c for c in deps.store.batch_get((pk, db.clip_sk(c)) for c in clip_ids)}
-    out = []
-    for sub in rows:
-        clip = clips.get(str(sub.get("clipId") or ""))
-        post = posts.get(str(sub.get("postId")))
-        out.append(submissions.public(sub, now=now, clip=clip, campaign=campaign, post=post))
-    out.sort(key=lambda s: str(s.get("postedAt") or s.get("updatedAt") or ""), reverse=True)
+    wanted = list(dict.fromkeys(campaign_ids))
+    sub_calls = ranges.calls(deps.store, pk, db.CRSUB_PREFIX)
+    post_calls = ranges.calls(deps.store, pk, "POST#", fields=SUB_POST_FIELDS, consistent=True)
+    found = together(*sub_calls, *post_calls, *[partial(campaigns.get, deps.store, user_id, c) for c in wanted])
+    all_subs = ranges.joined(found[: len(sub_calls)])
+    by_post = {str(p.get("postId")): p for p in ranges.joined(found[len(sub_calls) : len(sub_calls) + len(post_calls)])}
+    loaded = dict(zip(wanted, found[len(sub_calls) + len(post_calls) :], strict=True))
+    by_campaign: dict[str, list[dict[str, Any]]] = {c: [] for c in wanted}
+    known: dict[str, set[str]] = {c: set() for c in wanted}  # per campaign: a post has a line in each campaign alone
+    for sub in all_subs:
+        if sub.get("campaignId") in by_campaign:
+            by_campaign[str(sub["campaignId"])].append(sub)
+            known[str(sub["campaignId"])].add(str(sub.get("postId")))
+    for post in by_post.values():
+        campaign_id = post.get("campaignId")
+        if campaign_id in by_campaign and str(post.get("postId")) not in known[str(campaign_id)]:
+            by_campaign[str(campaign_id)].append(submissions.made_up(post, str(campaign_id), now))
+    clip_ids = {str(r.get("clipId") or "") for rows in by_campaign.values() for r in rows} - {""}
+    by_clip = {str(c.get("clipId")): c for c in deps.store.batch_get((pk, db.clip_sk(c)) for c in clip_ids)}
+    out: list[dict[str, Any]] = []
+    for campaign_id in wanted:
+        lines = [
+            submissions.public(
+                sub,
+                now=now,
+                clip=by_clip.get(str(sub.get("clipId") or "")),
+                campaign=loaded[campaign_id],
+                post=by_post.get(str(sub.get("postId"))),
+            )
+            for sub in by_campaign[campaign_id]
+        ]
+        lines.sort(key=lambda s: str(s.get("postedAt") or s.get("updatedAt") or ""), reverse=True)
+        out.extend(lines)
     return out
+
+
+def _subs_for_campaign(deps: Any, user_id: str, campaign_id: str, now: datetime) -> list[dict[str, Any]]:
+    return _subs_for_campaigns(deps, user_id, [campaign_id], now)
 
 
 def list_submissions(app: App, req: Request) -> Response:
     deps = _deps(app, req)
     now = app.clock()
     clip_id, campaign_id = req.query.get("clipId"), req.query.get("campaignId")
+    many = req.query.get("campaignIds")
     if clip_id:
         if not is_ulid(clip_id):
             raise not_found("We could not find that clip.")
         return ok({"submissions": _subs_for_clip(deps, req.user_id, clip_id, now)})
     if campaign_id:
         return ok({"submissions": _subs_for_campaign(deps, req.user_id, campaign_id.lower(), now)})
-    raise bad_request("Send clipId or campaignId.")
+    if many:
+        # Library's view: every listed campaign in one call (§96), each campaign's lines in the order given.
+        listed = [c.strip().lower() for c in many.split(",") if c.strip()]
+        if not listed or len(listed) > MAX_CAMPAIGNS:
+            raise bad_request(f"Send 1 to {MAX_CAMPAIGNS} campaignIds.")
+        return ok({"submissions": _subs_for_campaigns(deps, req.user_id, listed, now)})
+    raise bad_request("Send clipId, campaignId or campaignIds.")
 
 
 def check_submissions(app: App, req: Request) -> Response:
