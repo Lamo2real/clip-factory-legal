@@ -492,9 +492,15 @@ function Shell({ held }: { held?: Route }) {
     }
     // (after the new page's first paint: a focus asks the browser for the page's styles, which then fell on the tap's
     // own frames, §107)
+    // A part of the new page that took the focus meanwhile (Money's Content Rewards heading, from a link to it) keeps it.
+    const before = document.activeElement;
     let late = 0;
     const id = requestAnimationFrame(() => {
-      late = window.setTimeout(() => main.current?.focus({ preventScroll: true }), 0);
+      late = window.setTimeout(() => {
+        const now = document.activeElement;
+        if (now !== before && now && now !== document.body && main.current?.contains(now)) return;
+        main.current?.focus({ preventScroll: true });
+      }, 0);
     });
     return () => {
       cancelAnimationFrame(id);
