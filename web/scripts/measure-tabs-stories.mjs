@@ -65,6 +65,8 @@ const r0 = (x) => (x == null ? "-" : Math.round(x));
 /** In the page: timestamps the first pointerdown after arm(), and records long animation frames. */
 const INSTALL = () => {
   if (window.__cfm) return;
+  // (as the owner's app: a page loaded a moment ago is not asked for again, lib/hooks.ts FRESH_MS)
+  window.__cfFresh = true;
   const m = (window.__cfm = { t0: null, loaf: [], lt: [] });
   addEventListener("pointerdown", () => m.t0 === null && (m.t0 = performance.now()), true);
   try {

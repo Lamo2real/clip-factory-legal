@@ -71,6 +71,9 @@ function initScript(latencyMs) {
     },
   });
   window.__measureLatency = latencyMs;
+  // The owner's app keeps a page loaded a moment ago without asking again (lib/hooks.ts FRESH_MS); browser automation
+  // turns it off unless asked, since e2e tests change the mock behind the app's back.
+  window.__cfFresh = true;
   const m = (window.__m = { longtasks: [], shifts: [], loafs: [], t0: 0 });
   try {
     // Long animation frames: a frame over 50 ms, with how much was script, style and layout, and which scripts.

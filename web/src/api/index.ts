@@ -1,5 +1,6 @@
 import { auth } from "../lib/auth.ts";
 import { config } from "../lib/config.ts";
+import { watchWrites } from "../lib/hooks.ts";
 import { httpApi } from "./http.ts";
 import type { Api } from "./types.ts";
 
@@ -11,12 +12,16 @@ export async function initApi(): Promise<Api> {
   // Tested on import.meta.env directly so production builds drop the mock chunk entirely.
   if (import.meta.env.VITE_MOCK === "1") {
     const { mockApi } = await import("./mock/index.ts");
-    instance = mockApi();
+    instance = watchWrites(mockApi(), isRead);
   } else {
-    instance = httpApi({ baseUrl: config().apiUrl, auth: auth() });
+    instance = watchWrites(httpApi({ baseUrl: config().apiUrl, auth: auth() }), isRead);
   }
   return instance;
 }
+
+/** The calls that only read (by name): every other call may change something, so the pages load again (§107). */
+const READS = new Set(["health", "insights", "me", "recentViews", "similarClips", "waitingClips", "clipPerformance", "skillSection", "autoPostStatus", "tiktokMacStatus", "macProgress", "tiktokCreatorInfo", "crCampaign", "crCampaigns", "crSubmissions", "crOverview", "crMoney", "crFinder", "crFits", "bankBanks"]);
+export const isRead = (name: string): boolean => READS.has(name) || /^(get|list)[A-Z]/.test(name);
 
 export function api(): Api {
   if (!instance) throw new Error("api not initialised");
