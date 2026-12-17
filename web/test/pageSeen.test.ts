@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("../src/lib/prefs.ts", async (orig) => ({ ...(await orig<object>()), prefersReducedMotion: () => false }));
-const { forgetPages, markPageAgain, notePage, pageReturning } = await import("../src/lib/pageSeen.ts");
+const { forgetPages, notePage, pageReturning } = await import("../src/lib/pageSeen.ts");
 const { useArrival, lift, ARRIVAL_MS } = await import("../src/lib/arrival.ts");
 
 let host: HTMLDivElement;
@@ -25,7 +25,6 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   vi.useRealTimers();
-  document.documentElement.removeAttribute("data-page-again");
 });
 
 function Card({ ready }: { ready: boolean }) {
@@ -45,11 +44,8 @@ describe("pages shown this visit", () => {
     expect(pageReturning()).toBe(false);
     notePage("clips:home");
     expect(pageReturning()).toBe(true);
-    markPageAgain();
-    expect(document.documentElement.hasAttribute("data-page-again")).toBe(true);
     notePage("clips:money");
-    markPageAgain();
-    expect(document.documentElement.hasAttribute("data-page-again")).toBe(false);
+    expect(pageReturning()).toBe(false);
   });
 
   it("the first visit lifts its cards in as its content arrives, quickly, then rests", () => {

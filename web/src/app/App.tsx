@@ -7,7 +7,7 @@ import { auth, onSignedOut } from "../lib/auth.ts";
 import { startConfig } from "../lib/config.ts";
 import { getPrefs, usePrefs } from "../lib/prefs.ts";
 import { useNavClass } from "../lib/navClass.ts";
-import { holdPageTop, match, navigate, takePageTop, useHash, useRoute, type Route } from "../lib/router.ts";
+import { holdPageTop, match, navigate, takePageTop, toPageTop, useHash, useRoute, type Route } from "../lib/router.ts";
 import { findBranch, findTree, legacySettingsRedirect } from "../lib/settingsTree.ts";
 import { forgetLoaded } from "../lib/hooks.ts";
 import { keepStart, keepStop } from "../lib/keep.ts";
@@ -52,7 +52,7 @@ import { matchStories, type StoriesPage } from "../stories/routes.ts";
 import { AppPanes, loadStoriesApp, storiesModule, StoriesPaneBoundary } from "../stories/pane.tsx";
 import { WorkspaceMark } from "../components/WorkspaceMark.tsx";
 import { calmPage, followStoriesMotion, storiesDeniedSound } from "../stories/prefs.ts";
-import { markPageAgain, notePage } from "../lib/pageSeen.ts";
+import { notePage, pageReturning } from "../lib/pageSeen.ts";
 import { appSwitched, KeptSearchProvider, storiesOnScreen, takeParkedClipsGo, useAppActive, useShellHosted } from "./shell.ts";
 import { TopBarSwitch, WorkspaceDock } from "./WorkspaceDock.tsx";
 /**
@@ -446,9 +446,9 @@ function Shell({ held }: { held?: Route }) {
   const page = JSON.stringify(route);
   // (a page this visit has shown already draws at once, its cards at rest: lib/pageSeen.ts, §107)
   if (active) notePage(`clips:${page}`);
-  useLayoutEffect(() => {
-    if (active) markPageAgain();
-  }, [active, page]);
+  // (marked on the page's own <main>, written with it: draw.css stops its entrances; never on <html>, which would
+  // restyle the whole document once more on every tab change)
+  const again = active && pageReturning();
 
   // The first screen is up: the main tabs' code and first calls come while the browser is idle (§73), once per visit.
   useEffect(() => {
@@ -465,11 +465,11 @@ function Shell({ held }: { held?: Route }) {
     holdPageTop(true);
     return () => {
       holdPageTop(false);
-      if (takePageTop()) window.scrollTo({ top: 0 });
+      if (takePageTop()) toPageTop();
     };
   }, [active]);
   useLayoutEffect(() => {
-    if (active && !waiting && takePageTop()) window.scrollTo({ top: 0 });
+    if (active && !waiting && takePageTop()) toPageTop();
   });
 
   // Old one-page Settings links (`/settings#skills`, the hooks API's `?account=…`) go to their branch (§15.1).
@@ -490,7 +490,16 @@ function Shell({ held }: { held?: Route }) {
       // behind Clips Funded, or mounted ahead of a slide) takes it, as every later page change does.
       if (!appSwitched()) return;
     }
-    main.current?.focus({ preventScroll: true });
+    // (after the new page's first paint: a focus asks the browser for the page's styles, which then fell on the tap's
+    // own frames, §107)
+    let late = 0;
+    const id = requestAnimationFrame(() => {
+      late = window.setTimeout(() => main.current?.focus({ preventScroll: true }), 0);
+    });
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(late);
+    };
   }, [page, active]);
 
   // Back on screen next to Clips Funded: a page change that waited while Clips Funded was shown happens now (a
@@ -532,7 +541,7 @@ function Shell({ held }: { held?: Route }) {
           </A>
           {hosted ? <TopBarSwitch /> : <LiveDot />}
         </header>
-        <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1} onClickCapture={waiting ? holdTap : undefined}>
+        <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1} onClickCapture={waiting ? holdTap : undefined} data-page-again={again ? "" : undefined}>
           {/* One broken screen never blanks the app; moving to another page clears the error. */}
           {/* The Mac app's "send this now" banner (§38.6): in the flow, so it never covers a control. */}
           <CrSendNowOnce route={route} />

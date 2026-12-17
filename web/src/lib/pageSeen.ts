@@ -17,13 +17,6 @@ export function notePage(key: string): void {
   seen.add(key);
 }
 
-/** Marks <html data-page-again> while the page on screen is one shown before (draw.css stops its entrances). Each
- * shell calls it before the page's first paint (a layout effect on the page change). */
-export function markPageAgain(): void {
-  if (typeof document === "undefined") return;
-  document.documentElement.toggleAttribute("data-page-again", returning);
-}
-
 /** The page being drawn was already shown in this visit: its cards are there at once, without a lift. */
 export function pageReturning(): boolean {
   return returning;

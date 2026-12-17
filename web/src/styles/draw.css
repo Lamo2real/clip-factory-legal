@@ -263,10 +263,10 @@
 }
 
 /* ---------- Back on a page this visit has shown (CONTRACTS §107, lib/pageSeen.ts) ----------
-   The shell marks <html data-page-again> while it shows a page it has shown before: the page's own entrances (the
+   The shell marks its <main data-page-again> while it shows a page it has shown before: the page's own entrances (the
    cards' lift, the bars growing, the covers dealt, the money bars, a line fading in) do not play again; everything is
    there at rest at once, so a tab change is still as soon as it is drawn. Celebrations, the highlight's slide, sheets,
    toasts and live news still move as before. */
-html[data-page-again] :is(.main, .st-main) :is(.lift-in, .dash-chart__base, .dash-bar, .dash-bar-stack, .earn-bar__fill, .money-bar__fill, .cover-stack__item, .live-line__text, .step-dots__dot.is-now) {
+:is(.main, .st-main)[data-page-again] :is(.lift-in, .dash-chart__base, .dash-bar, .dash-bar-stack, .earn-bar__fill, .money-bar__fill, .cover-stack__item, .live-line__text, .step-dots__dot.is-now) {
   animation: none;
 }

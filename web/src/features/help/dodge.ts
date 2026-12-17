@@ -297,6 +297,18 @@ export function useDodge(launcher: RefObject<HTMLElement | null>, pinned: boolea
       if (!raf) raf = requestAnimationFrame(check);
     }
     look.current = schedule;
+    // The page changing (new parts, a class, an animation ending) looks again once it has been quiet a moment, at most
+    // every DODGE_CONFIRM_MS: a page change is a burst of such changes, and a look on each of its frames (every box on
+    // the page read) kept a phone's main thread busy through the whole change (§107). Marked as settling meanwhile.
+    let soonTimer: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => {
+      if (soonTimer !== undefined) return;
+      settling(true);
+      soonTimer = setTimeout(() => {
+        soonTimer = undefined;
+        schedule();
+      }, DODGE_CONFIRM_MS);
+    };
     // Movement (a scroll, a resize, a finger) changes nothing; the launcher looks again once it has settled.
     const moved = () => {
       lastMove = performance.now();
@@ -313,7 +325,7 @@ export function useDodge(launcher: RefObject<HTMLElement | null>, pinned: boolea
       moved();
     };
     // Content that loads later (the Review card after its data), controls that grow or shrink, the window itself.
-    const resized = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    const resized = typeof ResizeObserver !== "undefined" ? new ResizeObserver(soon) : null;
     resized?.observe(document.documentElement);
     if (launcher.current) resized?.observe(launcher.current);
     // (never for the glass's own parts, its canvases moved with the page and its filters, nor while Clips Funded is on
@@ -327,14 +339,14 @@ export function useDodge(launcher: RefObject<HTMLElement | null>, pinned: boolea
         ? new MutationObserver((records) => {
             if (clipsHidden()) return;
             if (records.every((r) => lensPart(r.target) || (r.type === "childList" && [...Array.from(r.addedNodes), ...Array.from(r.removedNodes)].every(lensPart)))) return;
-            schedule();
+            soon();
           })
         : null;
     changed?.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden", "aria-expanded"] });
     // The launcher's spot moves without new content: the update bar's class and height on <html>.
     changed?.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
-    window.addEventListener("transitionend", schedule, true);
-    window.addEventListener("animationend", schedule, true);
+    window.addEventListener("transitionend", soon, true);
+    window.addEventListener("animationend", soon, true);
     // A picture that loads can move the words around it.
     window.addEventListener("load", schedule, true);
     document.fonts?.addEventListener?.("loadingdone", schedule);
@@ -356,11 +368,12 @@ export function useDodge(launcher: RefObject<HTMLElement | null>, pinned: boolea
       window.removeEventListener("touchend", touchUp);
       window.removeEventListener("touchcancel", touchUp);
       clearTimeout(timer);
+      clearTimeout(soonTimer);
       cancelAnimationFrame(raf);
       changed?.disconnect();
       resized?.disconnect();
-      window.removeEventListener("transitionend", schedule, true);
-      window.removeEventListener("animationend", schedule, true);
+      window.removeEventListener("transitionend", soon, true);
+      window.removeEventListener("animationend", soon, true);
       window.removeEventListener("load", schedule, true);
       document.fonts?.removeEventListener?.("loadingdone", schedule);
     };

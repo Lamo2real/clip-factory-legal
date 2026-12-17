@@ -235,6 +235,18 @@ export function holdPageTop(on: boolean): void {
   topHeld = on;
 }
 
+/** How far down the page is, as its last scroll said (read on scroll, never on a tap: reading it then makes the browser
+ * work out the whole new page's styles before its time, §107). */
+let pageY = typeof window === "undefined" ? 0 : window.scrollY;
+if (typeof window !== "undefined") addEventListener("scroll", () => (pageY = window.scrollY), { passive: true, capture: true });
+
+/** Goes to the top of the page, unless it is there already. */
+export function toPageTop(): void {
+  if (pageY === 0) return;
+  pageY = 0;
+  window.scrollTo({ top: 0 });
+}
+
 /** True once per page change that wants the top of the page; the shell then scrolls there with the new page. */
 export function takePageTop(): boolean {
   const wanted = topWanted;
