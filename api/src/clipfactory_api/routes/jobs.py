@@ -5,7 +5,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from .. import attachments, clips, db, job_delete, jobs, macfetch, s3, settings, split_screen, validate
+from .. import attachments, clips, db, job_delete, jobs, macfetch, s3, settings, split_screen, tenant, validate
 from ..agent_client import AgentError
 from ..app import App
 from ..clock import iso
@@ -88,19 +88,28 @@ def create(app: App, req: Request) -> Response:
     now = iso(app.clock())
     job_id = ulid()
     campaign = _campaign(app, req, body, source, job_id) if "campaignId" in body else None
-    job = start_job(
-        app,
-        req.user_id,
-        now=now,
-        job_id=job_id,
-        source=source,
-        target=target,
-        notes=notes,
-        mac_up=mac_up,
-        campaign=campaign,
-        replaces=replaces,
-        extra={**({"attachments": files} if files else {}), **({"splitScreen": split} if split else {})} or None,
-    )
+    # §107: a job spends the owner's money, so each person has a monthly limit. Counted once the request is valid.
+    who = req.tenant
+    if who is not None:
+        tenant.charge_job(app.store, who, app.clock())
+    try:
+        job = start_job(
+            app,
+            req.user_id,
+            now=now,
+            job_id=job_id,
+            source=source,
+            target=target,
+            notes=notes,
+            mac_up=mac_up,
+            campaign=campaign,
+            replaces=replaces,
+            extra={**({"attachments": files} if files else {}), **({"splitScreen": split} if split else {})} or None,
+        )
+    except Exception:
+        if who is not None:
+            tenant.refund_job(app.store, who, app.clock())
+        raise
     return ok({"job": jobs.public_job(job)}, 201)
 
 

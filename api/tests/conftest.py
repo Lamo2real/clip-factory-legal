@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import socket
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from clipfactory_api import db, s3
+from clipfactory_api import db, s3, tenant
 from clipfactory_api.agent_client import AgentClient
 from clipfactory_api.app import App
 from clipfactory_api.async_invoke import AsyncInvoker
@@ -131,6 +132,15 @@ def store(table: FakeTable) -> db.Store:
     return db.Store(table)
 
 
+def seed_people(store: db.Store) -> None:
+    """USER is the owner and OTHER an active member (§107). Warmed into the store's short memory, not written to the
+    table, so tests that count or compare table items see exactly what they did before there were members."""
+    now = time.monotonic()
+    store.tenant_cache["owner"] = (now, USER)
+    profile = tenant.new_profile(OTHER, created_by=USER, now="2026-11-01T00:00:00.000Z", job_limit=1000)
+    store.tenant_cache[f"profile:{OTHER}"] = (now, profile)
+
+
 @pytest.fixture
 def secrets_client() -> FakeSecretsManager:
     return FakeSecretsManager({STATE_SECRET: STATE_KEY})
@@ -180,6 +190,7 @@ def app(
     web_s3: FakeS3,
     cloudfront: FakeCloudFront,
 ) -> App:
+    seed_people(store)
     return App(
         store=store,
         media=s3.Media(s3_client, "cf-prod-media-123"),

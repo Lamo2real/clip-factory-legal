@@ -132,7 +132,7 @@ def put_whop_key(app: App, req: Request) -> Response:
     remove: tuple[str, ...] = ()
     signed_in = conn.get("status") in {"connected", "needs_reconnect"}
     if signed_in and old.get("clientId") not in (None, client_id):
-        env.secrets.delete(env.secrets.name(WHOP, "token"))  # it belongs to the old app
+        env.secrets.delete(env.secrets.name(WHOP, "token", ""))  # it belongs to the old app
         fields.update(status="keys_saved", reason="keys_changed")
         remove = ("connectedAt", "refreshLeaseUntil")
     elif not signed_in:
@@ -207,10 +207,10 @@ def stop_whop(app: App, req: Request) -> Response:
     env = _whop(app)
     now = app.clock()
     saved = env.secrets.read(env.secrets.name(WHOP, "app"), fresh=True) or {}
-    token = env.secrets.read(env.secrets.name(WHOP, "token"), fresh=True)
+    token = env.secrets.read(env.secrets.name(WHOP, "token", ""), fresh=True)
     if token is not None and saved.get("clientId"):
         grants.revoke_whop(env, str(saved["clientId"]), token)
-    env.secrets.delete(env.secrets.name(WHOP, "token"))
+    env.secrets.delete(env.secrets.name(WHOP, "token", ""))
     if app.store.get(db.user_pk(req.user_id), payconn_sk(WHOP)) is not None:
         grants.mark(
             app.store,

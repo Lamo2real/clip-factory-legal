@@ -133,20 +133,32 @@ def token_owners(store: db.Store) -> list[str]:
     return sorted(found)
 
 
+# Which outcome a platform reports when several people each have a token on it (§107): the one that needs a look.
+_KEEPALIVE_RANK = ("failed", "dead", "refreshed", "fresh", "not_connected")
+
+
+def _worse(old: str | None, new: str) -> str:
+    if old is None:
+        return new
+    return min(old, new, key=lambda o: _KEEPALIVE_RANK.index(o) if o in _KEEPALIVE_RANK else len(_KEEPALIVE_RANK))
+
+
 def keep_tokens_alive(deps: DailyDeps, report: Report) -> None:
-    """§88: one look per platform (the token secrets are app-wide), at the first owner whose Account is connected."""
+    """§88: one look per person per platform (§107: every person has their own token secret). ``report.tokens`` says
+    the outcome that most needs a look across everyone on that platform."""
     if deps.tokens is None:
         return
     for user_id in token_owners(deps.store):
-        for platform in sorted(REFRESHING - set(report.tokens)):
+        for platform in sorted(REFRESHING):
             account = deps.store.get(db.user_pk(user_id), setup.account_sk(platform))
             if account is None or account.get("status") != "connected":
                 continue
             try:
-                report.tokens[platform] = deps.tokens.keep_alive(platform, account)
+                outcome = deps.tokens.keep_alive(platform, account)
             except Exception as e:  # one platform never stops the others or the lessons
-                report.tokens[platform] = "failed"
+                outcome = "failed"
                 log("error", "tokens.keepalive_failed", platform=platform, error=type(e).__name__)
+            report.tokens[platform] = _worse(report.tokens.get(platform), outcome)
 
 
 def run(deps: DailyDeps) -> dict[str, Any]:

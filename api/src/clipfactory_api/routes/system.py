@@ -7,7 +7,7 @@ import time
 from datetime import timedelta
 from typing import Any
 
-from .. import attachments, db, last_five, learn, posts, recent_views, s3, settings, validate
+from .. import attachments, db, last_five, learn, posts, recent_views, s3, settings, tenant, validate
 from ..app import App
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, conflict
@@ -42,12 +42,16 @@ def _settings_view(app: App, user_id: str) -> dict[str, Any]:
 def me(app: App, req: Request) -> Response:
     pk = db.user_pk(req.user_id)
     # Side by side, and only the status of each job and clip (§72): the counts need nothing else.
-    email, job_items, clip_items, settings_view = together(
+    who = req.tenant
+    email, job_items, clip_items, settings_view, name, used = together(
         lambda: req.claims.get("email") or app.email_lookup(req.user_id, req.token) or "",
         lambda: app.store.query_all(pk, "JOB#", fields=("status",)),
         lambda: app.store.query_all(pk, "CLIP#", fields=("status",)),
         lambda: _settings_view(app, req.user_id),
+        lambda: req.claims.get("name") or app.name_lookup(req.user_id, req.token) or "",
+        lambda: tenant.jobs_used(app.store, req.user_id, app.clock()),
     )
+    features = {**tenant.OWNER_FEATURES, **dict.fromkeys(tenant.OWNER_FEATURES, False), **(who.features if who else {})}
     counts = {
         "review": sum(1 for c in clip_items if c.get("status") == "review"),
         "running": sum(1 for j in job_items if j.get("status") in {"queued", "running"}),
@@ -55,9 +59,13 @@ def me(app: App, req: Request) -> Response:
     }
     return ok(
         {
-            "user": {"id": req.user_id, "email": str(email)},
+            "user": {"id": req.user_id, "email": str(email), "name": str(name)},
             "settings": settings_view,
             "counts": counts,
+            # §107: who is signed in and what they may use. The owner is never limited (jobLimit null).
+            "role": who.role if who else tenant.ROLE_OWNER,
+            "features": features,
+            "usage": {"jobsThisMonth": used, "jobLimit": who.job_limit if who else None},
         }
     )
 

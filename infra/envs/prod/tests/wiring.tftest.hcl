@@ -764,3 +764,24 @@ run "autopost_with_content_rewards_off_plans" {
     error_message = "With Content Rewards off the stack still plans the same cf-prod-autopost and its rule (campaign clips then wait)."
   }
 }
+
+# docs/CONTRACTS.md §107: many people. The owner adds people to the one pool; the friendly invitation email is the
+# pool's CustomMessage trigger (an in-place update); the owner pointer is a new, sensitive item in the existing table.
+run "many_people_is_wired" {
+  command = plan
+
+  assert {
+    condition     = module.invite.function_name == "cf-prod-invite"
+    error_message = "The invitation Lambda is cf-prod-invite."
+  }
+
+  assert {
+    condition     = aws_lambda_permission.cognito_invite.principal == "cognito-idp.amazonaws.com" && aws_lambda_permission.cognito_invite.source_arn == "arn:aws:cognito-idp:eu-north-1:123456789012:userpool/*"
+    error_message = "Cognito may invoke the invitation Lambda (any pool in this account and Region)."
+  }
+
+  assert {
+    condition     = aws_dynamodb_table_item.tenant_owner.hash_key == "pk" && aws_dynamodb_table_item.tenant_owner.range_key == "sk" && aws_dynamodb_table_item.tenant_owner.table_name == "cf-prod-data"
+    error_message = "The owner pointer is TENANT/OWNER in the existing table."
+  }
+}

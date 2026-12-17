@@ -54,6 +54,7 @@ from conftest import (
     Call,
     Clock,
     make_event,
+    seed_people,
 )
 from fakes import (
     FakeAgentCore,
@@ -749,6 +750,7 @@ class World:
     def __init__(self, tmp: Any) -> None:
         self.table = FakeTable()
         self.store = db.Store(self.table)
+        seed_people(self.store)
         self.secrets = FakeSecretsManager({STATE_SECRET: STATE_KEY})
         self.http = FakeHttp()
         self.clock = Clock()

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import db
+from .. import db, tenant
 from ..clock import iso, parse
 from ..log import log
 from ..platforms.base import NotConnectedError, ReconnectNeededError, RetryablePublishError
@@ -99,10 +99,25 @@ class SecretsTokenProvider:
     def __call__(self, platform: str, account: dict[str, Any]) -> str:
         return self.credentials(platform, account).access_token
 
+    def _scope(self, account: dict[str, Any]) -> str:
+        """Whose token secret (§107): "" is the owner's original name, a user id is a member's."""
+        return tenant.secret_scope(self.store, _user_id(account))
+
+    def _token_name(self, platform: str, account: dict[str, Any]) -> str:
+        return self.env.secrets.name(platform, "token", self._scope(account))
+
+    def _not_someone_elses(self, platform: str, account: dict[str, Any]) -> None:
+        """The per-user same-account check before every upload (§107): the platform account must still be this
+        person's. A legacy account has no ``ACCTOWNER`` item and is fine."""
+        holder = tenant.account_holder(self.store, platform, str(account.get("accountId") or ""))
+        if holder and holder != _user_id(account):
+            raise NotConnectedError(f"That {label(platform)} account is connected by someone else. Connect your own.")
+
     def credentials(self, platform: str, account: dict[str, Any]) -> Credentials:
         secrets = self.env.secrets
+        self._not_someone_elses(platform, account)
         keys = AppKeys.from_secret(secrets.read(secrets.name(platform, "app"), fresh=True))
-        token = secrets.read(secrets.name(platform, "token"), fresh=True)
+        token = secrets.read(secrets.name(platform, "token", self._scope(account)), fresh=True)
         if keys is None or token is None:
             raise NotConnectedError(f"Connect {label(platform)} in Settings › Posting › Set up posting.")
         if platform in REFRESHING and self._expiring(token):
@@ -128,7 +143,7 @@ class SecretsTokenProvider:
             return "not_connected"
         secrets = self.env.secrets
         keys = AppKeys.from_secret(secrets.read(secrets.name(platform, "app"), fresh=True))
-        token = secrets.read(secrets.name(platform, "token"), fresh=True)
+        token = secrets.read(secrets.name(platform, "token", self._scope(account)), fresh=True)
         if keys is None or token is None:
             return "not_connected"
 
@@ -179,7 +194,7 @@ class SecretsTokenProvider:
             if self._take_lease(pk, sk):
                 try:
                     # Someone may have rotated it just before we got the lease: use theirs.
-                    latest = self.env.secrets.read(self.env.secrets.name(platform, "token"), fresh=True) or token
+                    latest = self.env.secrets.read(self._token_name(platform, account), fresh=True) or token
                     if not needs(latest):
                         return latest
                     return self._do_refresh(platform, account, keys, latest)
@@ -188,7 +203,7 @@ class SecretsTokenProvider:
             if attempt == LEASE_TRIES:
                 break
             self.sleep(1.0)
-            waited = self.env.secrets.read(self.env.secrets.name(platform, "token"), fresh=True)
+            waited = self.env.secrets.read(self._token_name(platform, account), fresh=True)
             if waited is not None and not needs(waited):
                 return waited
         raise RetryablePublishError(f"{label(platform)} is busy. Clip Factory tries again later.")
@@ -210,7 +225,7 @@ class SecretsTokenProvider:
             raise RetryablePublishError(f"{label(platform)} did not answer.") from e
         fresh["refreshedAt"] = iso(self.env.clock())
         # Written before the access token is used: a rotated refresh token must never be lost.
-        self.env.secrets.write(self.env.secrets.name(platform, "token"), fresh, platform=platform)
+        self.env.secrets.write(self._token_name(platform, account), fresh, platform=platform)
         log("info", "oauth.refreshed", platform=platform)
         if platform == "tiktok":
             self._watch_tiktok(account, fresh)

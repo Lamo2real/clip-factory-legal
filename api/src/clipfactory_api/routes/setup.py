@@ -9,7 +9,7 @@ import re
 from datetime import timedelta
 from typing import Any
 
-from .. import posts, release, validate
+from .. import posts, release, tenant, validate
 from ..app import App
 from ..clock import iso
 from ..errors import ApiError, bad_request, conflict, not_found
@@ -60,8 +60,20 @@ def _owner_email(app: App, req: Request) -> str:
     return str(req.claims.get("email") or app.email_lookup(req.user_id, req.token) or "")
 
 
+def _shared_keys(app: App, req: Request, found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A member never pastes keys: the owner's one developer app serves everyone (§107). Their ``keys.saved`` says
+    whether that app is set up, so Connect is offered exactly when it can work. The owner's own view is untouched."""
+    if req.tenant is None or req.tenant.is_owner or app.oauth is None:
+        return found
+    secrets = app.oauth.secrets
+    for entry in found:
+        entry["keys"] = {"saved": secrets.read(secrets.name(str(entry["platform"]), "app")) is not None}
+    return found
+
+
 def _setup_body(app: App, req: Request, platform: str) -> Response:
-    return ok({"setup": setup.one_setup(app.store, req.user_id, platform, app.clock())})
+    one = setup.one_setup(app.store, req.user_id, platform, app.clock())
+    return ok({"setup": _shared_keys(app, req, [one])[0]})
 
 
 def _keys(env: OAuthEnv, platform: str) -> AppKeys | None:
@@ -73,7 +85,7 @@ def _keys(env: OAuthEnv, platform: str) -> AppKeys | None:
 
 def get_setup(app: App, req: Request) -> Response:
     env = _env(app)
-    found = setup.all_setups(app.store, req.user_id, app.clock())
+    found = _shared_keys(app, req, setup.all_setups(app.store, req.user_id, app.clock()))
     return ok(
         {
             "platforms": found,
@@ -197,7 +209,8 @@ def check(app: App, req: Request) -> Response:
     elif code == "ok":
         result.update({"code": "not_connected", "message": providers.check_message("not_connected", platform)})
     setup.record(app.store, req.user_id, platform, now, {"check": result})
-    return ok({"check": result, "setup": setup.one_setup(app.store, req.user_id, platform, now)})
+    one = setup.one_setup(app.store, req.user_id, platform, now)
+    return ok({"check": result, "setup": _shared_keys(app, req, [one])[0]})
 
 
 def _check_account(
@@ -367,7 +380,9 @@ def choose(app: App, req: Request) -> Response:
         raise gone
     if not any(c.get("id") == choice for c in choices):
         raise gone
-    pending = env.secrets.read(env.secrets.name(platform, "pending"), fresh=True)
+    pending = env.secrets.read(
+        env.secrets.name(platform, "pending", tenant.secret_scope(app.store, req.user_id)), fresh=True
+    )
     if pending is None:
         raise gone
     try:
@@ -383,7 +398,7 @@ def choose(app: App, req: Request) -> Response:
 
 def _drop_pending(app: App, env: OAuthEnv, user_id: str, platform: str) -> None:
     """Delete the Meta ``pending`` secret (the user token and every Page token) and the choices that went with it."""
-    env.secrets.delete(env.secrets.name(platform, "pending"))
+    env.secrets.delete(env.secrets.name(platform, "pending", tenant.secret_scope(app.store, user_id)))
     setup.record(app.store, user_id, platform, app.clock(), remove=["choices", "choicesExpireAt"])
 
 
@@ -406,17 +421,20 @@ def _disconnect(
     from the API is forgotten (YouTube Developer Policies). ``keys`` are the app keys the token was issued to (the
     old keys when they were just replaced); by default the saved keys are used."""
     secrets = env.secrets
-    token = secrets.read(secrets.name(platform, "token"), fresh=True)
+    scope = tenant.secret_scope(app.store, user_id)
+    token = secrets.read(secrets.name(platform, "token", scope), fresh=True)
     if token is not None:
         issued_to = keys or _keys(env, platform)
-        if platform in META and _meta_grant_shared(env, platform, issued_to, token):
+        if platform in META and _meta_grant_shared(env, platform, issued_to, token, scope):
             # Removing the app would also cut the other Meta platform off (§82 R3): only this one's token goes.
             log("info", "oauth.meta_app_removal", platform=platform, result="kept_for_other")
         else:
             providers.revoke(env, platform, issued_to, token)
-    secrets.delete(secrets.name(platform, "token"))
-    secrets.delete(secrets.name(platform, "pending"))
+    secrets.delete(secrets.name(platform, "token", scope))
+    secrets.delete(secrets.name(platform, "pending", scope))
     now = app.clock()
+    held = setup.account_item(app.store, user_id, platform)
+    tenant.release_account(app.store, user_id, platform, str((held or {}).get("accountId") or ""))
     setup.put_account(app.store, user_id, platform, "not_connected", now=now, fields={"reason": reason})
     setup.record(app.store, user_id, platform, now, remove=["choices", "choicesExpireAt"])
     if platform == "youtube" and app.invoker is not None:
@@ -427,12 +445,12 @@ def _disconnect(
     log("info", "setup.disconnected", platform=platform, reason=reason)
 
 
-def _meta_grant_shared(env: OAuthEnv, platform: str, keys: AppKeys | None, token: dict[str, Any]) -> bool:
+def _meta_grant_shared(env: OAuthEnv, platform: str, keys: AppKeys | None, token: dict[str, Any], scope: str) -> bool:
     """True when Clip Factory's other Meta platform (Instagram for Facebook and back) is connected through the same
     Meta app and the same Facebook user (or either user is unknown): one ``DELETE /me/permissions`` would end both.
     Only Clip Factory's own secrets are read; Clips Funded always has its own Meta app and never revokes (§45.13.6)."""
     other = "facebook" if platform == "instagram" else "instagram"
-    other_token = env.secrets.read(env.secrets.name(other, "token"), fresh=True)
+    other_token = env.secrets.read(env.secrets.name(other, "token", scope), fresh=True)
     if other_token is None:
         return False
     other_keys = _keys(env, other)

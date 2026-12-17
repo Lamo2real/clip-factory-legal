@@ -209,7 +209,7 @@ def save_payments_grant(
     }
     old = store.get(db.user_pk(user_id), payconn_sk(ADSENSE)) or {}
     old_names = sorted(str(obj(a).get("name") or "") for a in old.get("accounts") or [])
-    env.secrets.write(env.secrets.name(ADSENSE, "token"), token, platform=ADSENSE)
+    env.secrets.write(env.secrets.name(ADSENSE, "token", ""), token, platform=ADSENSE)
     fields: Item = {
         "status": "connected",
         "accounts": [
@@ -241,7 +241,7 @@ def stop_payments(store: db.Store, env: OAuthEnv, user_id: str, now: datetime) -
     """ "Stop payment reading": delete Clip Factory's AdSense token and say ``not_connected``. **No call to Google's
     revoke**: it would end every scope the user gave the app, the YouTube connection too when it is the same Google
     account. ``PAYSTATE#youtube`` and every ``PAYOUT#youtube#…`` stay (records of real money)."""
-    env.secrets.delete(env.secrets.name(ADSENSE, "token"))
+    env.secrets.delete(env.secrets.name(ADSENSE, "token", ""))
     if store.get(db.user_pk(user_id), payconn_sk(ADSENSE)) is not None:
         mark(
             store,
@@ -408,7 +408,7 @@ def save_whop_grant(
         log("info", "getpaid.whop_busy")
         return "whop_error"
     try:
-        version = env.secrets.write(env.secrets.name(WHOP, "token"), token, platform=WHOP)
+        version = env.secrets.write(env.secrets.name(WHOP, "token", ""), token, platform=WHOP)
     except Exception:
         tokens.clear_lease(store, pk, sk)
         raise
