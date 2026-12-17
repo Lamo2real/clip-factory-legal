@@ -799,9 +799,11 @@ describe("the Needs you bar on the page it points to (§45.36 E17)", () => {
     ).not.toBeNull();
   });
 
+  // Changed on purpose (§106): the page on screen is the one drawn (`drawn`, a frame or two after the tap), so the bar
+  // names the page under it, never the one still on its way.
   it("StoriesApp tells the bar which page is on screen", () => {
     expect(source("stories/StoriesApp.tsx")).toContain(
-      "<NeedsYouBar ws={ws} here={storiesHref(page)} />",
+      "<NeedsYouBar ws={ws} here={storiesHref(drawn)} />",
     );
   });
 });

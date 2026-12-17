@@ -31,7 +31,7 @@ import { HELPER_KIND, helperName, STORAGE_WORDS, topicTitle, type ModelLookup } 
 import { FlipList, Glass, GlassPill, MediaRow, cx } from "../glass/index.ts";
 import { storiesReduceMotion } from "../prefs.ts";
 import { storiesHref } from "../routes.ts";
-import { statusWords, StButton, StError, StIcon, StLinkButton, StLoading, StMascot, StPageHead, type MascotMood, type StIconName, type StTone } from "../ui.tsx";
+import { MetaParts, statusWords, StButton, StError, StIcon, StLinkButton, StLoading, StMascot, StPageHead, type MascotMood, type StIconName, type StTone } from "../ui.tsx";
 import type { StoriesScreenProps } from "./types.ts";
 
 export type LibraryTab = "projects" | "videos" | "storyboards" | "characters" | "pictures" | "sounds" | "scenes";
@@ -415,7 +415,7 @@ function ProjectCard({ ws, story, cover, cast, featured = false, onMoved }: { ws
           meta={
             <>
               <span className="st-project__meta st-num">
-                {castNames(story, cast)} · {Math.round(length)} s · Script {story.scriptVersion || 1} · {shortDate(story.createdAt)}
+                <MetaParts text={`${castNames(story, cast)} · ${Math.round(length)} s · Script ${story.scriptVersion || 1} · ${shortDate(story.createdAt)}`} />
               </span>
               {/* Stopped or not used: no bar (it would look like it is still going), only the state. */}
               {progress === null ? (

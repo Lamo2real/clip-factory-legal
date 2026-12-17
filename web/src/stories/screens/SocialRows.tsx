@@ -12,7 +12,7 @@ import type { Platform, SocialAccount } from "../api/types.ts";
 import { IconTile, StepDots } from "../glass/reel/index.ts";
 import { storiesDeniedSound } from "../prefs.ts";
 import { skipQuestion, socialHref } from "../skips.ts";
-import { PLATFORM_NAME, StButton, StIcon, type StTone } from "../ui.tsx";
+import { MetaParts, PLATFORM_NAME, StButton, StIcon, type StTone } from "../ui.tsx";
 import { DRAW_TOKENS, staggerStyle } from "../../lib/drawIn.tsx";
 import { DrawGlyph, halfLanded, staggerAt } from "./socialDraw.tsx";
 
@@ -228,7 +228,11 @@ function RowItem({
           </span>
           <span className="st-social-row__line">{row.line}</span>
           {/* The account, on every row (§R.12), said once: a ready row's line usually names it already. */}
-          {acct && acct !== row.line ? <span className="st-social-row__acct st-reel-cap">{acct}</span> : null}
+          {acct && acct !== row.line ? (
+            <span className="st-social-row__acct st-reel-cap">
+              <MetaParts text={acct} />
+            </span>
+          ) : null}
         </span>
         {row.state === "ready" ? (
           <span className="st-social-row__done" aria-hidden="true">

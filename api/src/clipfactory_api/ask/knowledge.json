@@ -1,5 +1,5 @@
 {
- "version": "84212c4cc083",
+ "version": "3ecdb6338aea",
  "parts": [
   {
    "id": "app-map",
@@ -658,6 +658,12 @@
    "title": "CONTRACTS: 105. Numbers read tight, no gaps between digits (owner request, 2026-12-16)",
    "line": "The owner (16 Dec), on the computer's Library page: \"There's too much space in between every single number ... It's",
    "chars": 2903
+  },
+  {
+   "id": "contracts-106",
+   "title": "CONTRACTS: 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)",
+   "line": "The same owner request as §103, now for Clips Funded's own phone pages (web/src/stories/), so both apps match: \"the",
+   "chars": 4033
   },
   {
    "id": "adr-01",
@@ -1680,6 +1686,12 @@
    "chars": 1125
   },
   {
+   "id": "adr-173",
+   "title": "DECISIONS: ADR-173 Clips Funded's phone tab bar shows icons only, and its More is a small menu",
+   "line": "§101 S13 gave Clips Funded's tabs a mono word each and More a sheet of seven tiles that filled half the",
+   "chars": 1205
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -1965,7 +1977,7 @@
    "id": "ux-components",
    "title": "UX_DESIGN_SYSTEM: Components",
    "line": "Every shared part and its look.",
-   "chars": 9231
+   "chars": 9411
   },
   {
    "id": "ux-sounds",

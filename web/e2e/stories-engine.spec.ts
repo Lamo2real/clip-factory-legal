@@ -25,6 +25,9 @@ async function go(page: Page, path: string) {
     history.pushState({}, "", to);
     dispatchEvent(new PopStateEvent("popstate"));
   }, path);
+  // The new page is drawn a frame or two after the address changes (CONTRACTS §106 F6): wait for it, so going away and
+  // back really leaves the old page.
+  await page.locator(`.st-main[data-st-page="${path}"]`).waitFor();
   await waitForStudio(page);
 }
 

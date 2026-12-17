@@ -257,14 +257,26 @@ describe("the Dashboard's glass", () => {
   });
 
   // Changed on purpose (the review: never drop which account, an error or its fix): a post's or an account's sentence is
-  // on the row itself, never in a fold; the same check that every such row names its account and says what to do.
+  // on the row itself; the same check that every such row names its account and says what to do.
+  // Changed again on purpose (§106, the owner, 16 Dec: "the text is just everywhere"): the row keeps the sentence's first
+  // part (what is wrong, which account) on the row, and the rest (the how) waits in one How fold beside the row's fix
+  // button, as the shell's Needs you bar has done since §79 C7. Nothing of the sentence is lost: the row and its fold
+  // together say all of it.
   it("names the account on every Needs you row that offers posting or reconnecting, its sentence on the row", () => {
     const rows = $$(".st-needs-list__item").filter((r) => r.querySelector(".st-needs-list__mark[title]"));
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
       expect(r.querySelector(".st-needs-list__who")?.textContent?.length).toBeGreaterThan(0);
-      expect(r.querySelector(".st-needs-list__text .st-needs-list__line")?.textContent?.length).toBeGreaterThan(0);
-      expect(r.querySelector("details.st-needs-list__more")).toBeNull();
+      const line = r.querySelector(".st-needs-list__text .st-needs-list__line")?.textContent ?? "";
+      expect(line.length).toBeGreaterThan(0);
+      // The fold, when there is one, is the How (never the More of a check), and it holds the rest of the sentence.
+      const how = r.querySelector("details.st-needs-list__more");
+      if (how) {
+        expect(how.classList.contains("st-needs-list__how")).toBe(true);
+        expect(how.querySelector("summary")?.textContent?.trim()).toBe("How");
+        expect(how.querySelector(".st-needs-list__why")?.textContent?.trim().length).toBeGreaterThan(0);
+      }
+      expect(r.querySelector(".st-needs-list__actions")).not.toBeNull();
     }
   });
 });
