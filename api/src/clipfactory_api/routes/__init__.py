@@ -39,6 +39,8 @@ ROUTES: list[Route] = [
     # §109: the owner's People (add, rename, limit, pause, resend, delete). Owner only, every one.
     route("GET", "/v1/users", users.list_users, owner=True),
     route("POST", "/v1/users", users.create, owner=True),
+    route("GET", "/v1/users/reviews", users.get_reviews, owner=True),
+    route("PUT", "/v1/users/reviews", users.put_reviews, owner=True),
     route("PATCH", "/v1/users/{id}", users.patch, owner=True),
     route("POST", "/v1/users/{id}/resend", users.resend, owner=True),
     route("DELETE", "/v1/users/{id}", users.delete, owner=True),
@@ -77,6 +79,7 @@ ROUTES: list[Route] = [
     # §47 Your Mac posts it on TikTok: the Mac helper's routes (it signs in as the owner) and the owner's.
     route("GET", "/v1/tiktok/mac", tiktok_mac.status),
     route("POST", "/v1/tiktok/mac/ping", tiktok_mac.ping),
+    route("POST", "/v1/tiktok/mac/account", tiktok_mac.account),
     route("POST", "/v1/tiktok/mac/send", tiktok_mac.send),
     route("POST", "/v1/tiktok/mac/login", tiktok_mac.login),
     route("POST", "/v1/tiktok/mac/request", tiktok_mac.request),

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .. import tenant, users, validate
+from .. import reviews, tenant, users, validate
 from ..app import App
 from ..errors import ApiError, bad_request
 from ..http import Request, Response, ok
@@ -55,3 +55,15 @@ def delete(app: App, req: Request) -> Response:
     if body.get("confirm") is not True:
         raise bad_request("Say confirm to delete.", "confirm")
     return ok({"user": users.delete_person(app, user_id)}, 202)
+
+
+def get_reviews(app: App, req: Request) -> Response:
+    """``GET /v1/users/reviews`` → ``{reviews: {meta, google, tiktok}}``, each ``todo``, ``sent`` or ``approved``."""
+    return ok({"reviews": reviews.read(app.store)})
+
+
+def put_reviews(app: App, req: Request) -> Response:
+    """``PUT /v1/users/reviews`` ``{review, state}`` → the same shape. The owner's own memory aid (§110)."""
+    body = req.json()
+    validate.only_keys(body, {"review", "state"})
+    return ok({"reviews": reviews.write(app.store, body.get("review"), body.get("state"), app.clock())})

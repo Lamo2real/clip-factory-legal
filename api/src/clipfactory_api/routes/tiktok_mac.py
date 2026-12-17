@@ -23,7 +23,7 @@ from __future__ import annotations
 from functools import partial
 from typing import Any
 
-from .. import db, posts, settings, tiktok_mac, tiktok_self, validate
+from .. import db, posts, settings, tiktok_account, tiktok_mac, tiktok_self, validate
 from ..app import App
 from ..clock import parse
 from ..errors import bad_request, conflict
@@ -142,6 +142,19 @@ def ping(app: App, req: Request) -> Response:
         let_go_done=let_go_done,
     )
     return ok({"on": tiktok_mac.is_on(settings.load(app.store, req.user_id))})
+
+
+def account(app: App, req: Request) -> Response:
+    """``POST /v1/tiktok/mac/account`` ``{handle}`` → ``{handle}``: the helper says which TikTok its Chrome is signed in
+    to (§110). A handle that is not this person's to take is a 409 ``account_taken`` and nothing is written."""
+    body = req.json()
+    validate.only_keys(body, {"handle"})
+    handle = tiktok_account.clean(body.get("handle"))
+    if not handle:
+        raise bad_request("handle must be a TikTok @name.")
+    done = tiktok_account.register(app.store, req.user_id, handle, app.clock())
+    log("info", "tiktok_mac.account", owner=bool(req.tenant and req.tenant.is_owner))
+    return ok(done)
 
 
 def login(app: App, req: Request) -> Response:

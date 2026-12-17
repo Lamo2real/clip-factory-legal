@@ -15,7 +15,7 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
-from .. import db, posts
+from .. import db, posts, tenant
 from ..clock import iso, parse
 from ..platforms.base import obj
 from ..together import together
@@ -80,9 +80,15 @@ def account_item(store: db.Store, user_id: str, platform: str) -> Item | None:
     return store.get(db.user_pk(user_id), account_sk(platform))
 
 
-def gates(platform: str, setup: Mapping[str, Any], account: Mapping[str, Any]) -> list[Item]:
-    stored = obj(setup.get("gates"))
-    steps = set(setup.get("stepsDone") or [])
+def gates(
+    platform: str, setup: Mapping[str, Any], account: Mapping[str, Any], shared: Mapping[str, Any] | None = None
+) -> list[Item]:
+    """The platform's gates. ``shared`` is the owner's SETUP item for the platform, given for a member (§110): the
+    developer app is the owner's and shared, so "published", "live" and "in review" are the owner's to tick, never a
+    member's (a member has no developer console, so their own ticks would leave YouTube at "Publish the app" forever)."""
+    app_side = shared if shared is not None else setup
+    stored = obj(app_side.get("gates"))
+    steps = set(app_side.get("stepsDone") or [])
     connected = account.get("status") == "connected"
 
     def gate(key: str, state: str) -> Item:
@@ -93,7 +99,7 @@ def gates(platform: str, setup: Mapping[str, Any], account: Mapping[str, Any]) -
         return out
 
     def stored_state(key: str) -> str | None:
-        raw = stored.get(key)
+        raw = obj(setup.get("gates")).get(key)
         state = raw.get("state") if isinstance(raw, Mapping) else None
         return state if state in GATE_STATES else None
 
@@ -116,6 +122,7 @@ def public_setup(
     setup_values: Any = None,
     *,
     now: datetime | None = None,
+    shared: Mapping[str, Any] | None = None,
 ) -> Item:
     """``PlatformSetup`` (§17.4). ``account`` is the public Account. ``setup_values`` (SetupValues) is accepted to
     match the contract name and is not needed here. Meta choices show until ``choicesExpireAt`` (checked when
@@ -128,7 +135,7 @@ def public_setup(
     fresh = expires is None or now is None or expires > now
     if acct.get("status") == "choose_account" and isinstance(choices, list) and choices and fresh:
         acct["choices"] = [{k: c.get(k) for k in ("id", "name", "avatarUrl") if c.get(k)} for c in choices]
-    gate_list = gates(platform, setup, acct)
+    gate_list = gates(platform, setup, acct, shared)
     keys: Item = {"saved": bool(setup.get("keysSavedAt"))}
     if keys["saved"]:
         if isinstance(setup.get("keyHints"), Mapping):
@@ -153,10 +160,24 @@ def public_setup(
 
 def all_setups(store: db.Store, user_id: str, now: datetime | None = None) -> list[Item]:
     found, account_items = together(lambda: items(store, user_id), lambda: posts.account_items(store, user_id))
-    return setups_of(found, account_items, now)
+    return setups_of(found, account_items, now, shared=shared_items(store, user_id))
 
 
-def setups_of(found: Mapping[str, Item], account_items: list[Item], now: datetime | None = None) -> list[Item]:
+def shared_items(store: db.Store, user_id: str) -> dict[str, Item] | None:
+    """For a member: the owner's SETUP items (the shared developer apps' gates). None for the owner."""
+    if not tenant.secret_scope(store, user_id):
+        return None
+    owner = tenant.owner_id(store)
+    return items(store, owner) if owner else {}
+
+
+def setups_of(
+    found: Mapping[str, Item],
+    account_items: list[Item],
+    now: datetime | None = None,
+    *,
+    shared: Mapping[str, Item] | None = None,
+) -> list[Item]:
     """``all_setups`` from its two reads already made (``items`` and ``posts.account_items``), so a caller can make
     them alongside its own (§72)."""
     accounts = {a["platform"]: a for a in posts.accounts_of(account_items)}
@@ -165,6 +186,7 @@ def setups_of(found: Mapping[str, Item], account_items: list[Item], now: datetim
             {"platform": p, **found.get(p, {})},
             accounts.get(p, {"platform": p, "status": "not_connected"}),
             now=now,
+            shared=None if shared is None else shared.get(p, {}),
         )
         for p in SETUP_ORDER
     ]

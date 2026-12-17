@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import db
+from .. import db, tenant
 from ..clock import iso
 from ..log import log
 from .redact import redact
@@ -115,6 +115,7 @@ class Reader:
         from ..oauth import setup
 
         skipped = set(self._skipped())
+        member = bool(tenant.secret_scope(self.store, self.user_id))
         out = []
         for s in setup.all_setups(self.store, self.user_id, self.now):
             platform = str(s.get("platform") or "")
@@ -124,6 +125,8 @@ class Reader:
             counted = [st for st in self.steps.get(platform, []) if not st.get("optional")]
             done = [st for st in counted if _step_done(st, s, done_ids)]
             nxt = next((st for st in counted if not _step_done(st, s, done_ids)), None)
+            if member:  # a member has no developer steps (§110): connecting is one button
+                nxt = None
             connected = account.get("status") == "connected"
             if s.get("ready"):
                 state = "ready"
@@ -266,6 +269,7 @@ class Reader:
         skills = values.pop("skills")
         state = {
             "now": iso(self.now)[:10],
+            "role": "member" if tenant.secret_scope(self.store, self.user_id) else "owner",
             "device": dict(context or {}),
             **values,
             "posting": (values.get("settings") or {}).get("platforms")

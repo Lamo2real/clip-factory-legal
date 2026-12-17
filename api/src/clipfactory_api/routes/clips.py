@@ -151,8 +151,13 @@ def upload_platforms(raw: Any) -> list[str]:
 def _require_set_up(app: App, user_id: str, platforms: list[str]) -> None:
     """Every chosen place must have a connected account (§33): a clip is never sent somewhere that is not set up."""
     for platform in platforms:
-        if posts.connected_account(app.store, user_id, platform) is None:
+        found = posts.connected_account(app.store, user_id, platform)
+        if found is None:
             raise bad_request(f"{platform_label(platform)} is not set up yet. Turn it off, then tap Upload.")
+        # A TikTok that is only a Mac login (§110) posts only through the Mac, so its switch must be on.
+        mac_only = platform == "tiktok" and found.get("source") == "mac"
+        if mac_only and not tiktok_mac.is_on(settings.load(app.store, user_id)):
+            raise bad_request("TikTok on your Mac is switched off. Turn it on in Settings, then tap Upload.")
 
 
 # --- Content Rewards campaign clips (docs/CONTRACTS.md §38.14) ------------------------------------------------------
