@@ -1,5 +1,14 @@
 /* Back on a page this visit has shown (CONTRACTS §107): the same rule as draw.css's, for Clips Funded's main column,
    kept here so the main bundle carries none of Clips Funded's classes (CONTRACTS §45.17). */
-.st-main[data-page-again] :is(.lift-in, .lift-stagger:not(.seq-body) > *, .dash-chart__base, .dash-bar, .dash-bar-stack, .earn-bar__fill, .money-bar__fill, .cover-stack__item, .live-line__text, .step-dots__dot.is-now) {
+.st-main[data-page-again] .lift-in,
+.st-main[data-page-again] .lift-stagger:not(.seq-body) > *,
+.st-main[data-page-again] .dash-chart__base,
+.st-main[data-page-again] .dash-bar,
+.st-main[data-page-again] .dash-bar-stack,
+.st-main[data-page-again] .earn-bar__fill,
+.st-main[data-page-again] .money-bar__fill,
+.st-main[data-page-again] .cover-stack__item,
+.st-main[data-page-again] .live-line__text,
+.st-main[data-page-again] .step-dots__dot.is-now {
   animation: none;
 }
