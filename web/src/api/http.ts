@@ -265,7 +265,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     crDeleteLogo: async (campaignId) => (await call<{ campaign: Campaign }>("DELETE", `/contentrewards/campaigns/${id(campaignId)}/logo`, undefined, true)).campaign,
     crRemoveCampaign: (campaignId) => call("DELETE", `/contentrewards/campaigns/${id(campaignId)}`, undefined, true),
     crSubmissions: async (query) =>
-      (await call<{ submissions: CrSubmission[] }>("GET", `/contentrewards/submissions${q({ clipId: query.clipId, campaignId: query.campaignId })}`)).submissions,
+      (await call<{ submissions: CrSubmission[] }>("GET", `/contentrewards/submissions${q({ clipId: query.clipId, campaignId: query.campaignId, campaignIds: query.campaignIds?.join(",") })}`)).submissions,
     crCheckSubmissions: async (clipId) => (await call<{ submissions: CrSubmission[] }>("POST", "/contentrewards/submissions/check", { clipId })).submissions,
     crSendSubmission: async (postId) => (await call<{ submission: CrSubmission }>("POST", `/contentrewards/submissions/${id(postId)}/send`)).submission,
     crPatchSubmission: async (postId, said) => (await call<{ submission: CrSubmission }>("PATCH", `/contentrewards/submissions/${id(postId)}`, { said })).submission,

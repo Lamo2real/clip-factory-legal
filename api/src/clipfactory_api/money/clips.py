@@ -24,7 +24,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from .. import db, posts, s3
+from .. import db, posts, ranges, s3
 from ..errors import bad_request
 from ..together import together
 from . import MONEY_ORDER, label, rules, sources
@@ -38,6 +38,19 @@ SORTS = ("money", "views")
 PER_1000_MIN_VIEWS = 1000
 PER_1000_TAG = "YouTube's numbers"
 COVER_SECONDS = 3600
+# What the list reads of a post (§96): its place, its views and the YouTube money of the period; nothing else comes back.
+POST_FIELDS = (
+    "type",
+    "status",
+    "platform",
+    "clipId",
+    "postId",
+    "postedAt",
+    "url",
+    "metrics.views",
+    "revenue",
+    "revenueWindows",
+)
 CHANGED = "This list changed. Load it again."
 
 
@@ -235,10 +248,10 @@ def money_clips(
     chosen = order(platforms) or list(MONEY_ORDER)
     pk = db.user_pk(user_id)
     # The posts and the Accounts side by side (§72).
-    all_posts, account_items = together(
-        lambda: store.query_all(pk, "POST#"),
-        lambda: posts.account_items(store, user_id) if "youtube" in chosen else [],
-    )
+    # The posts are cut by age into slices read at once too, and bring back only what the list shows (§96).
+    post_calls = ranges.calls(store, pk, "POST#", fields=POST_FIELDS)
+    found = together(*post_calls, lambda: posts.account_items(store, user_id) if "youtube" in chosen else [])
+    all_posts, account_items = ranges.joined(found[:-1]), found[-1]
     posted = [
         p
         for p in all_posts

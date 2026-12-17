@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
-from . import db
+from . import db, ranges
 from .clock import iso, parse, utcnow
 from .ids import ulid
 from .settings import PLATFORMS
+from .together import together
 
 Item = dict[str, Any]
 POST_FIELDS = (
@@ -383,5 +384,33 @@ def posts_for_clip(store: db.Store, user_id: str, clip_id: str, *, consistent: b
     return [i for i in items if i.get("userId") == user_id and i.get("type") == "post"]
 
 
-def all_posts(store: db.Store, user_id: str) -> list[Item]:
-    return store.query_all(db.user_pk(user_id), "POST#", newest_first=True)
+# What each whole-owner read of the posts brings back (§96): DynamoDB sends only these attributes, so the long internal
+# ones (``viewsSeenText``, ``statsId``, ``gsi2*`` ...) never cross the wire or get turned into Python.
+# ``GET /v1/posts`` and Insights: everything ``public_post`` reads.
+PUBLIC_READ_FIELDS = (
+    "type",
+    *POST_FIELDS,
+    "metrics",
+    "refreshStartedAt",
+    "autoRun",
+    "postOptions.test",
+    *(f"postOptions.{k}" for k in ("brandContent", "brandOrganic")),
+    *MAC_PUBLIC,
+)
+# The Review and Library lists: a clip's ``totalViews`` needs only these.
+VIEWS_FIELDS = ("type", "clipId", "status", "metrics.views")
+
+
+def post_calls(
+    store: db.Store, user_id: str, *, fields: Sequence[str] | None = None, now: datetime | None = None
+) -> list[Callable[[], list[Item]]]:
+    """The owner's posts, newest first, as calls to run side by side (§96): one per age slice. Join the results with
+    ``ranges.joined``. Put them in the route's own ``together`` so none runs nested inside the pool."""
+    return ranges.calls(store, db.user_pk(user_id), "POST#", now=now, newest_first=True, fields=fields)
+
+
+def all_posts(
+    store: db.Store, user_id: str, *, fields: Sequence[str] | None = None, now: datetime | None = None
+) -> list[Item]:
+    """Every post of the owner, newest first (the slices read at once). ``fields``: only these attributes."""
+    return ranges.joined(together(*post_calls(store, user_id, fields=fields, now=now)))
