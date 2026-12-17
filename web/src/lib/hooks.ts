@@ -199,11 +199,13 @@ function ownLoad<T>(load: () => Promise<T>): Promise<T> {
  */
 export function prefetch<T>(cache: string, key: string, load: () => Promise<T>): Promise<void> {
   const at = `${cache}\u0000${key}`;
-  if (freshNow.has(at)) return Promise.resolve();
+  // (loaded this visit: where the freshness window runs, only while it is fresh, so a pointer on its way to a tab
+  // refreshes a page loaded a while ago before the tap, §107)
+  if (freshNow.has(at) && (!freshOn() || freshSlot(at))) return Promise.resolve();
   const mine = era;
   return load().then(
     (value) => {
-      if (era === mine && !freshNow.has(at)) remember(at, value);
+      if (era === mine && (!freshNow.has(at) || freshOn())) remember(at, value);
     },
     () => undefined,
   );

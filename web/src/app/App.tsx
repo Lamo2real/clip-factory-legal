@@ -27,7 +27,7 @@ import { ClipMark } from "../components/ClipMark.tsx";
 import { A, Button, Empty, LinkButton } from "../components/ui.tsx";
 import { Home } from "../screens/home/Home.tsx";
 import { chunkOf, preloadScreen, preloadTabs, screens, ScreenLoading } from "./screens.tsx";
-import { warmRoute, warmTabs } from "./warm.ts";
+import { warmIntent, warmRoute, warmTabs } from "./warm.ts";
 import { onLinkIntent } from "../lib/linkIntent.ts";
 import { weekTitle } from "../screens/library/WeekView.tsx";
 import { SignIn } from "../screens/SignIn.tsx";
@@ -170,7 +170,10 @@ export function App() {
   useEffect(() => {
     onLinkIntent((href) => {
       const [path = "/", search = ""] = href.split("#")[0]!.split("?");
-      void preloadScreen(match(path, search ? `?${search}` : ""));
+      const to = match(path, search ? `?${search}` : "");
+      void preloadScreen(to);
+      // ...and its first calls (§107: the tap then finds its data in place)
+      warmIntent(to);
     });
     return () => onLinkIntent(null);
   }, []);
@@ -518,7 +521,7 @@ function Shell({ held }: { held?: Route }) {
         Skip to content
       </a>
       {/* Lit at the kept page: a slide back from Clips Funded brings it in with its page lit (the address changes on landing). */}
-      <Sidebar route={wanted} />
+      <SidebarOnce route={wanted} />
       <div className="shell">
         <header className="topbar">
           <A href="/" className="brand" aria-label="Clip Factory home">
@@ -532,7 +535,7 @@ function Shell({ held }: { held?: Route }) {
         <main className="main" id={active ? "main" : undefined} ref={main} tabIndex={-1} onClickCapture={waiting ? holdTap : undefined}>
           {/* One broken screen never blanks the app; moving to another page clears the error. */}
           {/* The Mac app's "send this now" banner (§38.6): in the flow, so it never covers a control. */}
-          <CrSendNow route={route} />
+          <CrSendNowOnce route={route} />
           <ErrorBoundary resetKey={page} scope="page">
             {/* Only when the shell could not wait (the very first frame): a screen whose code is still on its way shows the
                 page's skeleton meanwhile (§73). */}
@@ -542,9 +545,9 @@ function Shell({ held }: { held?: Route }) {
           </ErrorBoundary>
         </main>
       </div>
-      <TabBar route={wanted} />
-      <AskClipFactory />
-      <SetupTodo />
+      <TabBarOnce route={wanted} />
+      <AskOnce />
+      <SetupTodoOnce />
       {hosted ? null : (
         <>
           <AppBadge />
@@ -554,6 +557,16 @@ function Shell({ held }: { held?: Route }) {
     </div>
   );
 }
+
+/** The same page by value (a new route object for the same page draws nothing again). */
+const sameRoute = (a: { route?: Route }, b: { route?: Route }) => a.route === b.route || JSON.stringify(a.route) === JSON.stringify(b.route);
+// The shell's parts around the page, drawn again only when what they show changes: a tap's renders, and every tap in
+// Clips Funded while this shell waits behind it, pass them by (§107). Their own stores still draw them as before.
+const SidebarOnce = memo((p: { route?: Route }) => <Sidebar route={p.route} />, sameRoute);
+const TabBarOnce = memo((p: { route?: Route }) => <TabBar route={p.route} />, sameRoute);
+const CrSendNowOnce = memo(CrSendNow, sameRoute);
+const AskOnce = memo(AskClipFactory);
+const SetupTodoOnce = memo(SetupTodo);
 
 /** A tap on the old page while the new one is on its way does nothing. */
 function holdTap(e: ReactMouseEvent) {
