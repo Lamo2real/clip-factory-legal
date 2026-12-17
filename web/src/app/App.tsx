@@ -52,6 +52,7 @@ import { matchStories, type StoriesPage } from "../stories/routes.ts";
 import { AppPanes, loadStoriesApp, storiesModule, StoriesPaneBoundary } from "../stories/pane.tsx";
 import { WorkspaceMark } from "../components/WorkspaceMark.tsx";
 import { calmPage, followStoriesMotion, storiesDeniedSound } from "../stories/prefs.ts";
+import { markPageAgain, notePage } from "../lib/pageSeen.ts";
 import { appSwitched, KeptSearchProvider, storiesOnScreen, takeParkedClipsGo, useAppActive, useShellHosted } from "./shell.ts";
 import { TopBarSwitch, WorkspaceDock } from "./WorkspaceDock.tsx";
 /**
@@ -440,6 +441,11 @@ function Shell({ held }: { held?: Route }) {
   const first = useRef(true);
   // Compared by value: a new route object for the same page (or a jump within it) is not a page change.
   const page = JSON.stringify(route);
+  // (a page this visit has shown already draws at once, its cards at rest: lib/pageSeen.ts, §107)
+  if (active) notePage(`clips:${page}`);
+  useLayoutEffect(() => {
+    if (active) markPageAgain();
+  }, [active, page]);
 
   // The first screen is up: the main tabs' code and first calls come while the browser is idle (§73), once per visit.
   useEffect(() => {

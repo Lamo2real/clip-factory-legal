@@ -6,6 +6,7 @@
 // Interruptible: the CSS uses transitions, so switching play off or replaying starts from wherever each line is now.
 // No requestAnimationFrame loop: the browser runs the motion, React only flips an attribute.
 import { createElement, useCallback, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject, type SVGProps } from "react";
+import { pageReturning } from "./pageSeen.ts";
 import "../styles/draw.css";
 
 /** The shapes a drawing is made of. */
@@ -25,6 +26,9 @@ export const DRAW_TOKENS = {
   "--stagger": 50,
   "--stagger-draw": 80,
   "--stagger-max": 200,
+  "--page-lift": 180,
+  "--page-stagger": 30,
+  "--page-stagger-max": 80,
 } as const;
 
 /** Clamps to 0..1. */
@@ -172,12 +176,15 @@ export function watchDrawDone(root: Element): () => void {
 export function useDrawIn(ref: RefObject<Element | null>, opts: DrawInOptions = {}): DrawInHandle {
   const { delay, duration, play = true, calm = calmNow } = opts;
   const armed = useRef(false);
+  // A drawing that would draw in as its page shows, on a page this visit has shown before: drawn at once (§107).
+  const still = useRef<boolean | null>(null);
+  still.current ??= play && pageReturning();
 
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root) return;
     if (!armed.current) {
-      if (calm()) return;
+      if (calm() || still.current) return;
       const lines = markDrawing(root);
       root.classList.add("draw-in");
       const s = (root as SVGElement).style;
