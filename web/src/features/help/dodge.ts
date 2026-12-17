@@ -9,6 +9,7 @@
 // reading-pace scrolls cannot make it blink. With keyboard focus on it, it stays shown; with its panel open it is
 // shown. It measures its resting box (no transforms), and looks again whenever the page changes under it.
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { clipsHidden } from "../../app/shell.ts";
 import { useRoute } from "../../lib/router.ts";
 
 /** How long the page (and the finger) must be still before the launcher may fade out. */
@@ -315,7 +316,20 @@ export function useDodge(launcher: RefObject<HTMLElement | null>, pinned: boolea
     const resized = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
     resized?.observe(document.documentElement);
     if (launcher.current) resized?.observe(launcher.current);
-    const changed = typeof MutationObserver !== "undefined" ? new MutationObserver(schedule) : null;
+    // (never for the glass's own parts, its canvases moved with the page and its filters, nor while Clips Funded is on
+    // screen with Clip Factory's launcher hidden behind it: those move no control and no words, §107)
+    const lensPart = (n: Node) => {
+      const e = (n.nodeType === 1 ? n : n.parentElement) as Element | null;
+      return !!e?.closest(".lg-mirror, svg.lg-defs");
+    };
+    const changed =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver((records) => {
+            if (clipsHidden()) return;
+            if (records.every((r) => lensPart(r.target) || (r.type === "childList" && [...Array.from(r.addedNodes), ...Array.from(r.removedNodes)].every(lensPart)))) return;
+            schedule();
+          })
+        : null;
     changed?.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden", "aria-expanded"] });
     // The launcher's spot moves without new content: the update bar's class and height on <html>.
     changed?.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
