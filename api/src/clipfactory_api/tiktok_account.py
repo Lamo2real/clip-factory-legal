@@ -55,7 +55,19 @@ def register(store: db.Store, user_id: str, handle: str, now: datetime) -> dict[
         if handle in {clean(h) for h in helper.get("macHandles") or []}:
             raise ApiError(409, "account_taken", NOT_YOURS)
     if not tenant.claim_account(store, user_id, "tiktok", handle):
-        raise ApiError(409, "account_taken", TAKEN)
+        if not is_owner:
+            raise ApiError(409, "account_taken", TAKEN)
+        # The handle is only what a helper says it sees, so a member could have named the owner's (or a Clips Funded
+        # lane's) handle first. The owner's own helper always wins it: otherwise that would stop the owner's posting.
+        store.put(
+            {
+                "pk": tenant.acct_pk(),
+                "sk": tenant.acct_sk("tiktok", handle),
+                "type": "acctowner",
+                "userId": user_id,
+                "platform": "tiktok",
+            }
+        )
     pk = db.user_pk(user_id)
     current = store.get(pk, HELPER_SK) or {}
     old = clean((current.get("macAccount") or {}).get("handle")) if isinstance(current.get("macAccount"), dict) else ""

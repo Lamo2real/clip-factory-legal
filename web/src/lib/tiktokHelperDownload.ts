@@ -11,9 +11,9 @@ export const HELPER_TERMINAL_LINE =
 export const HELPER_TITLE = "TikTok posts from your Mac";
 export const HELPER_LINE = "Your Mac does the posting. Keep it on and online.";
 export const HELPER_STEPS = [
-  { title: "Download it", line: "One small file." },
-  { title: "Open it", line: "Double-click Install TikTok on my Mac." },
-  { title: "Log in to TikTok", line: "In the window that opens, scan the code with your phone." },
+  { title: "Download it", line: "One small file. It needs Google Chrome." },
+  { title: "Open it", line: "Find it in Downloads. Double-click Install TikTok on my Mac." },
+  { title: "Log in to TikTok", line: "In the window that opens, scan the code with your phone. Then sign in to Clip Factory in its second tab." },
 ] as const;
 export const HELPER_DONE = "That is all. Your Mac checks in within a minute.";
 /** Windows, phones and tablets: kind, and no download button that cannot work. */

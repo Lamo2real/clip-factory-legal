@@ -86,6 +86,13 @@ def test_a_member_cannot_take_a_handle_the_owners_helper_posts_to(people: db.Sto
         tiktok_account.register(people, MEMBER, "clips.funded", NOW)
 
 
+def test_the_owners_helper_wins_a_handle_a_member_named_first(people: db.Store) -> None:  # noqa: F811
+    tiktok_account.register(people, MEMBER, "clips.funded", NOW)  # a member can only say what they see
+    tiktok_account.register(people, USER, "clips.funded", NOW)  # the owner is never locked out of their own handle
+    with pytest.raises(ApiError):
+        tiktok_account.register(people, MEMBER, "clips.funded", NOW)
+
+
 def test_the_owners_helper_does_not_get_a_member_account(people: db.Store) -> None:  # noqa: F811
     tiktok_account.register(people, USER, "lamo.clips", NOW)
     assert setup.account_item(people, USER, "tiktok") is None
