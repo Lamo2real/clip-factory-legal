@@ -2041,6 +2041,14 @@ its light sweeps while loading (a live loop). Done: the done tick draws. `role="
 **Navigation class** (`lib/navClass.ts`). `useNavClass()` gives `tabbar`, `rail` or `sidebar` from the size and the
 pointer (ADR-167) and re-runs on resize and rotation. The shell writes it to `<html data-nav>` (§100.3).
 
+## The invite email and the welcome page (CONTRACTS §107)
+
+The email is a Bottle Green card (`#0F372B`) on a deeper green, Bone text (`#EFE7DA`), one Vermilion button
+(`#E8392B`, 64 px tall, fully round) and the secret code in large monospace on a bone box. No images, no web fonts
+(Georgia for the greeting, Arial for the rest), so it reads the same blocked or in dark mode. Under the button: the
+code, one line, the plain link, "This works for 7 days". The welcome page continues it: one button per screen, the
+email read-only, the code pre-filled, a live password checklist and "Make one for me".
+
 ## Kid-proof checklist
 
 The owner's bar: "even a 6-year-old should be able to use it, or an 8-year-old"
