@@ -275,5 +275,5 @@ test("the lane's count starts again where a post goes on TikTok and where the ow
   assert.match(body("run.js", "wsLoginRequest"), /if \(ok\) freshBacks\(lane\)/);
   assert.match(body("cli.js", "afterLogin"), /freshBacks\(lane\)/);
   assert.match(body("cli.js", "wsSetup"), /freshBacks\(lane\)/);
-  assert.match(body("cli.js", "setup"), /if \(tiktok && !wasIn\) await sleep\(SESSION_SETTLE_MS\);\s+await chrome\.quit\(browser\)/);
+  assert.match(body("cli.js", "setup"), /if \(tiktok && !wasIn\) await sleep\(SESSION_SETTLE_MS\);[\s\S]*?await chrome\.quit\(browser\)/);
 });

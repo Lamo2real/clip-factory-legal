@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Clip Factory TikTok helper (docs/CONTRACTS.md §47).
 //   node src/cli.js run           one tick (launchd runs this every minute)
-//   node src/cli.js setup         ON THE OWNER'S COMMAND ONLY: shows the helper's Chrome so he logs in to TikTok and
+//   node src/cli.js setup         ON THE PERSON'S OWN COMMAND ONLY: shows the helper's Chrome so they log in to TikTok and
 //                                 signs in to Clip Factory once; a clip stopped only for a TikTok login then carries
 //                                 on by itself once the profile reads Clip Factory's TikTok (§47.11)
 //   node src/cli.js status        what the helper sees
@@ -40,8 +40,8 @@ import { freeName } from "./match.js";
 import { DOWNLOADS } from "./paths.js";
 import { loggedIn, post } from "./tiktok.js";
 import { loginHold } from "./plan.js";
-import { SESSION_SETTLE_MS, clipsBack, clipsTarget, lookHeadless, tick, windowDeps, withLock, wsBack } from "./run.js";
-import { at, sameAccount } from "./whoami.js";
+import { SESSION_SETTLE_MS, clipsBack, clipsTarget, lookHeadless, registerHandle, tick, windowDeps, withLock, wsBack } from "./run.js";
+import { at, sameAccount, whoAmI } from "./whoami.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /**
@@ -103,8 +103,41 @@ async function setup() {
   // D6 (§47.11): a login that just happened here gets TikTok's own redirects and its kept session first, as the
   // relogin window does, so afterLogin's hidden look right after reads it (24 Nov: logged out 7 seconds later).
   if (tiktok && !wasIn) await sleep(SESSION_SETTLE_MS);
+  // 1.4.0 (§110): which TikTok did they log in to? Clip Factory is told, so Upload offers it, this Mac posts only to it,
+  // and nobody else can ever take it. A TikTok that is someone else's stops here: nothing is posted to it.
+  let mine = true;
+  if (tiktok && signedIn) mine = await tellAccount(page, config);
   await chrome.quit(browser);
-  return tiktok && signedIn;
+  return tiktok && signedIn && mine;
+}
+
+/** Reads the handle the open page is logged in to and tells Clip Factory. False only when it is someone else's. */
+async function tellAccount(page, config) {
+  try {
+    await page.goto("https://www.tiktok.com/", { waitUntil: "domcontentloaded" }).catch(() => {});
+    await sleep(2000);
+    const seen = await whoAmI(page, { links: false });
+    const handle = at(seen.own?.[0] || seen.handles?.[0]);
+    if (!handle) {
+      console.log("Could not read which TikTok that is. Run setup again in a minute.");
+      return true;
+    }
+    const state = loadState();
+    const api = client(config.apiUrl, await signIn(config));
+    const told = await registerHandle(api, state, handle);
+    if (!told.ok) {
+      console.log(`${handle} belongs to someone else. Log in to your own TikTok and run setup again. Nothing is posted.`);
+      event("account_taken", { account: "clips" });
+      return false;
+    }
+    state.clipsAccount = { ...(state.clipsAccount || {}), handle, checkedAt: new Date().toISOString() };
+    saveState(state);
+    console.log(`TikTok account: ${handle}. Clip Factory posts only there.`);
+    event("setup", { account: "clips", part: "account", handle });
+  } catch (e) {
+    log("setup.account_error", { error: String(e?.message || e) });
+  }
+  return true;
 }
 
 /**
@@ -159,6 +192,8 @@ async function wsSetup(workspaceId) {
     console.log(`A TikTok window opens. Log in as ${target}: scan the code with the TikTok app.`);
     const result = await loginWindow(lane, target, windowDeps(lane));
     console.log(result.ok ? `Logged in as ${result.handle}.` : `Not logged in (${result.outcome}).`);
+    // 1.4.0: the owner's helper claims each Clips Funded handle too, so no one else can ever pin it.
+    if (result.ok && result.handle) await registerHandle(api, state, result.handle);
     if (result.ok) {
       // §47.11: the window already read and pinned the account, so a post held only for a TikTok login carries on
       // now, with no second look (his command: never capped).
@@ -396,7 +431,7 @@ try {
     saveSettings({ paused: cmd === "off" });
     console.log(cmd === "off" ? "Paused on this Mac." : "Running on this Mac.");
   } else if (cmd === "login") {
-    const saved = await yourTurn("Type your TikTok login in the two Mac dialogs (kept only in your Keychain)", () => askAndSaveLogin());
+    const saved = await yourTurn("Type your TikTok login in the two Mac dialogs (kept only in your Keychain)", () => askAndSaveLogin(loadState().clipsAccount?.handle));
     if (saved) {
       const state = loadState();
       delete state.loginRefused; // a new login may be tried again

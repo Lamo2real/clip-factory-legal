@@ -117,7 +117,25 @@ export function resultCopy(platform: Platform): ResultCopy {
       platform === "instagram" ? `Instagram did not show a pro account. ${accountFix}` : `${name} did not show your account. ${accountFix}`,
     no_pages: platform === "facebook" ? `Facebook did not show a Page you control. ${accountFix}` : `${name} did not show your account. ${accountFix}`,
     platform_down: `${name} did not answer. Try again in a few minutes.`,
+    account_taken: `That ${name} account is already connected by someone else. Connect your own.`,
     error: `Something went wrong. Press Connect ${name} again.`,
+  };
+}
+
+/** The same sentences for a person the owner invited (§110): no developer keys, no steps, never the owner. */
+export function memberResultCopy(platform: Platform): ResultCopy {
+  const name = GUIDES[platform].name;
+  const own = platform === "youtube" ? "a YouTube channel" : platform === "instagram" ? "a pro Instagram account" : platform === "facebook" ? "a Facebook Page" : "an account";
+  const noAccount = `${name} did not show ${own}. Make sure you have ${own}, then press Connect ${name} again.`;
+  return {
+    ...resultCopy(platform),
+    keys_wrong: `${name} is not available right now. It has been noted. Try again later.`,
+    redirect_wrong: `${name} is not available right now. It has been noted. Try again later.`,
+    missing_permissions: "A permission box was not ticked. Connect again and tick every box.",
+    no_channel: noAccount,
+    no_accounts: noAccount,
+    wrong_account_type: noAccount,
+    no_pages: noAccount,
   };
 }
 
@@ -134,6 +152,7 @@ export const RESULT_CODES: readonly ConnectResult[] = [
   "wrong_account_type",
   "no_pages",
   "platform_down",
+  "account_taken",
   "error",
 ];
 

@@ -30,6 +30,7 @@ import type {
   MacUploadParts,
   PlatformSetup,
   Person,
+  Reviews,
   Post,
   PushDevice,
   RefreshResult,
@@ -233,6 +234,8 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     updateUser: async (userId, body) => (await call<{ user: Person }>("PATCH", `/users/${id(userId)}`, body)).user,
     resendUser: (userId) => call("POST", `/users/${id(userId)}/resend`, {}),
     deleteUser: async (userId) => (await call<{ user: Person }>("DELETE", `/users/${id(userId)}`, { confirm: true })).user,
+    getReviews: async () => (await call<{ reviews: Reviews }>("GET", "/users/reviews")).reviews,
+    setReview: async (review, state) => (await call<{ reviews: Reviews }>("PUT", "/users/reviews", { review, state })).reviews,
     listFollows: () => call("GET", "/follows"),
     lookupFollow: (text, platform) => call("POST", "/follows/lookup", platform ? { text, platform } : { text }),
     follow: async (platform, platformId) =>

@@ -18,12 +18,20 @@ import { Apple, Panel } from "../parts.tsx";
 import { CR_LOAD_FAILED, CR_SETUP_PATH, crCardLine, crSetupCount, crSetupDone, crSnapshot, useCr } from "../../../lib/contentRewards.ts";
 import { crBridge } from "../../../lib/crConnect.ts";
 import { staggerStyle } from "../../../lib/drawIn.tsx";
+import { MemberList } from "./MemberList.tsx";
 import { useSetup } from "./useSetup.ts";
 import { useSkips } from "./useSkips.ts";
 
 export const setupPath = (p: Platform) => `/settings/posting/setup/${p}`;
 
 export function SetupList() {
+  const { me } = useSession();
+  // A person the owner invited (§110): one Connect button per place, nothing of the owner's developer setup.
+  if (me?.role === "member") return <MemberList />;
+  return <OwnerSetupList />;
+}
+
+function OwnerSetupList() {
   const { data, error, reload } = useSetup();
   const { me } = useSession();
   const { skipped, skip, unskip } = useSkips();

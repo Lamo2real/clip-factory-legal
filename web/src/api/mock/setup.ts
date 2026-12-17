@@ -134,11 +134,12 @@ export function avatar(name: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-function gatesOf(p: Platform, s: MockPlatform): Gate[] {
+function gatesOf(p: Platform, s: MockPlatform, member = false): Gate[] {
   const connected = s.account.status === "connected";
   switch (p) {
     case "youtube":
-      return [{ key: "published_app", state: s.stepsDone.includes("key-publish") ? "ok" : "action" }];
+      // A member's gate is the owner's published app (§110), never a tick of their own.
+      return [{ key: "published_app", state: member || s.stepsDone.includes("key-publish") ? "ok" : "action" }];
     case "tiktok": {
       const review = s.reviewState === "live" ? "ok" : s.reviewState === "in_review" ? "waiting" : "limited";
       return [
@@ -156,14 +157,14 @@ function gatesOf(p: Platform, s: MockPlatform): Gate[] {
   }
 }
 
-function publicSetup(p: Platform, s: MockPlatform): PlatformSetup {
-  const gates = gatesOf(p, s);
+function publicSetup(p: Platform, s: MockPlatform, member = false): PlatformSetup {
+  const gates = gatesOf(p, s, member);
   const account = structuredClone(s.account);
   return {
     platform: p,
     stepsDone: [...s.stepsDone],
     ready: computeReady({ account, gates }),
-    keys: s.keys ? { saved: true, hints: { ...s.keys.hints }, savedAt: s.keys.savedAt, ...(s.check ? { check: { ...s.check } } : {}) } : { saved: false },
+    keys: member ? { saved: true } : s.keys ? { saved: true, hints: { ...s.keys.hints }, savedAt: s.keys.savedAt, ...(s.check ? { check: { ...s.check } } : {}) } : { saved: false },
     account,
     gates,
     ...(p === "tiktok" ? { files: [...s.files] } : {}),
@@ -179,6 +180,8 @@ function connectedAccount(p: Platform, name = NAMES[p].handle): Account {
 }
 
 export interface SetupDeps {
+  /** A person the owner invited (§110): the owner's one developer app serves them, so keys read as saved. */
+  member?: () => boolean;
   /** Mirrors account states into the main mock store (the numbers pages read them). */
   onAccounts?: (accounts: Account[]) => void;
   publish?: (platform: Platform) => void;
@@ -187,7 +190,7 @@ export interface SetupDeps {
 }
 
 /** The setup half of the mock API. */
-export function setupApi({ onAccounts, publish, onConnected }: SetupDeps = {}) {
+export function setupApi({ onAccounts, publish, onConnected, member = () => false }: SetupDeps = {}) {
   let state = load();
   // Each account's status as last seen, so only a change to connected releases waiting posts.
   const seen = new Map(SETUP_ORDER.map((p) => [p, state[p].account.status]));
@@ -200,7 +203,7 @@ export function setupApi({ onAccounts, publish, onConnected }: SetupDeps = {}) {
     if (status === "connected" && seen.get(p) !== "connected") onConnected?.(p);
     seen.set(p, status);
     publish?.(p);
-    return publicSetup(p, state[p]);
+    return publicSetup(p, state[p], member());
   };
   onAccounts?.(SETUP_ORDER.map((x) => structuredClone(state[x].account)));
   // Connected on the pretend consent page (a full page load since): release now, as the real callback does.
@@ -251,6 +254,11 @@ export function setupApi({ onAccounts, publish, onConnected }: SetupDeps = {}) {
       state[p].account = { platform: p, status: "choose_account", choices: list.map((c) => ({ ...c, avatarUrl: avatar(c.name) })) };
       changed(p);
     },
+    /** A person's own Mac told Clip Factory which TikTok it is signed in to (§110): TikTok reads as connected, by Mac. */
+    macAccount(handle = "@maya.clips") {
+      state.tiktok.account = { ...connectedAccount("tiktok", handle), source: "mac" };
+      changed("tiktok");
+    },
     setCreditsEmpty(empty: boolean) {
       state.x.creditsEmpty = empty;
       changed("x");
@@ -271,12 +279,12 @@ export function setupApi({ onAccounts, publish, onConnected }: SetupDeps = {}) {
       return SETUP_ORDER.map((p) => structuredClone(state[p].account));
     },
     overview(): SetupOverview {
-      const platforms = SETUP_ORDER.map((p) => publicSetup(p, state[p]));
+      const platforms = SETUP_ORDER.map((p) => publicSetup(p, state[p], member()));
       return { platforms, ready: platforms.filter((x) => x.ready).length, values: structuredClone(MOCK_VALUES) };
     },
     get(platform: string): PlatformSetup {
       const p = knownPlatform(platform);
-      return publicSetup(p, state[p]);
+      return publicSetup(p, state[p], member());
     },
     setStep(platform: string, step: string, done: boolean): PlatformSetup {
       const p = knownPlatform(platform);
@@ -353,7 +361,7 @@ export function setupApi({ onAccounts, publish, onConnected }: SetupDeps = {}) {
     connect(platform: string): { authorizeUrl: string; expiresAt: string } {
       const p = knownPlatform(platform);
       const s = state[p];
-      if (!s.keys) throw conflict(`Paste your ${GUIDES[p].name} keys first.`);
+      if (!s.keys && !member()) throw conflict(`Paste your ${GUIDES[p].name} keys first.`);
       s.pending = `v1.${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
       save(state);
       return { authorizeUrl: `/mock-oauth/${p}?state=${encodeURIComponent(s.pending)}`, expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() };

@@ -15,6 +15,8 @@ export interface Apple {
   words?: string[];
   /** Where the apple lives when it is not on its branch page (a platform's setup page). */
   href?: string;
+  /** Many users (§110): a member sees it only when this feature is on for them. The owner always does. */
+  needs?: keyof UserFeatures;
 }
 
 export interface Branch {
@@ -178,6 +180,7 @@ export const TREES: Tree[] = [
           },
           {
             id: "streamer-keys",
+            needs: "developerKeys",
             name: "Twitch and Kick keys",
             leaf: "A grown-up does this once. YouTube works without it.",
             words: ["keys", "client id", "setup", "grown-up", "parent", "webhook", "developer"],
@@ -240,6 +243,7 @@ export const TREES: Tree[] = [
           },
           {
             id: "contentrewards",
+            needs: "contentRewards",
             name: "Content Rewards",
             leaf: "Get paid by brands for your clips. Set it up once.",
             words: ["content rewards", "whop", "campaign", "campaigns", "brand", "brand deal", "clipping", "cpm", "get paid", "earn"],
@@ -247,6 +251,7 @@ export const TREES: Tree[] = [
           },
           {
             id: "campaigns",
+            needs: "contentRewards",
             name: "Your campaigns",
             leaf: "The Content Rewards campaigns you added, and what to do next.",
             words: ["content rewards", "campaign", "campaigns", "brand", "join", "am i in", "whop"],
@@ -254,6 +259,7 @@ export const TREES: Tree[] = [
           },
           {
             id: "campaign-finder",
+            needs: "contentRewards",
             name: "Find campaigns",
             leaf: "Campaigns on Content Rewards that pay what you want.",
             words: ["find campaigns", "campaign finder", "discover", "new campaigns", "requirements", "what i want", "content rewards"],
@@ -477,6 +483,7 @@ export const TREES: Tree[] = [
           },
           {
             id: "money-contentrewards",
+            needs: "contentRewards",
             name: "Content Rewards money",
             leaf: "Money from brand campaigns, in their own numbers, and how to move it to your bank.",
             words: ["content rewards", "whop", "campaign", "campaigns", "brand", "withdraw", "balance", "payout", "get paid"],
@@ -638,6 +645,7 @@ export const TREES: Tree[] = [
           },
           {
             id: "notify-contentrewards",
+            needs: "contentRewards",
             name: "Content Rewards news",
             leaf: "You're in, send-now reminders, approvals, proof, money and new campaigns.",
             words: ["content rewards", "campaign", "brand", "approved", "send now", "proof", "whop"],
@@ -739,6 +747,12 @@ export const TREES: Tree[] = [
             leaf: "Tap a person to change their name or jobs, pause them or delete them.",
             words: ["users", "members", "manage", "rename", "remove", "pause", "limit", "jobs per month", "invite again"],
           },
+          {
+            id: "people-reviews",
+            name: "Let anyone connect",
+            leaf: "Three reviews let people join without you adding each one by hand. Say where each one is.",
+            words: ["app review", "verification", "approved", "tester", "test user", "business verification", "audit"],
+          },
         ],
       },
       {
@@ -771,8 +785,18 @@ export interface Place {
 }
 
 /** The trees and branches to show: Get the app disappears once the app is installed (§12.1). */
+/** An apple that needs a feature is hidden from a member who does not have it (§110). */
+export function appleAllowed(a: Apple, access: Access): boolean {
+  return access.owner || !a.needs || access.features?.[a.needs] === true;
+}
+
 export function visibleTrees(installed: boolean, access: Access = ALL): Tree[] {
-  return TREES.map((t) => ({ ...t, branches: t.branches.filter((b) => !(installed && b.onlyWhenNotInstalled) && allowed(b, access)) }));
+  return TREES.map((t) => ({
+    ...t,
+    branches: t.branches
+      .filter((b) => !(installed && b.onlyWhenNotInstalled) && allowed(b, access))
+      .map((b) => (b.apples.every((a) => appleAllowed(a, access)) ? b : { ...b, apples: b.apples.filter((a) => appleAllowed(a, access)) })),
+  }));
 }
 
 export function findTree(slug: string): Tree | undefined {

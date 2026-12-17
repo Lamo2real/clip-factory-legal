@@ -78,8 +78,8 @@ describe("Settings › People", () => {
     // An empty form says what is missing.
     await click(button(/^Send invite$/));
     expect(text()).toContain("Type their name.");
-    type(document.querySelector<HTMLInputElement>('input:not([type="email"])')!, "Zoe");
-    type(document.querySelector<HTMLInputElement>('input[type="email"]')!, "zoe@example.com");
+    type(document.querySelector<HTMLInputElement>('[role="dialog"] input:not([type="email"])')!, "Zoe");
+    type(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="email"]')!, "zoe@example.com");
     await click(button(/^Send invite$/));
     await flush();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -91,8 +91,8 @@ describe("Settings › People", () => {
   it("says when an email is taken", async () => {
     await draw(<UsersBranch />);
     await click(button(/^Add person$/));
-    type(document.querySelector<HTMLInputElement>('input:not([type="email"])')!, "Maya Two");
-    type(document.querySelector<HTMLInputElement>('input[type="email"]')!, "maya@example.com");
+    type(document.querySelector<HTMLInputElement>('[role="dialog"] input:not([type="email"])')!, "Maya Two");
+    type(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="email"]')!, "maya@example.com");
     await click(button(/^Send invite$/));
     await flush();
     expect(text()).toContain("Someone already has that email.");
@@ -171,7 +171,7 @@ describe("the welcome page", () => {
     signInInvite.mockRejectedValue(Object.assign(new Error("User is disabled."), { name: "NotAuthorizedException" }));
     await draw(<Welcome onDone={() => undefined} />);
     await flush();
-    expect(text()).toContain("This account is paused");
+    expect(text()).toContain("Your account is paused for now");
   });
 
   it("signs a person who is already in out first", async () => {

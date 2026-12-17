@@ -83,8 +83,8 @@ export function accountPaused(e: unknown): boolean {
   return typeof message === "string" && /disabled/i.test(message);
 }
 
-export const OLD_CODE = "That code is old. Use the newest email, or ask the owner to send a new one.";
-export const PAUSED_NOTE = "This account is paused. Ask the owner to switch it back on.";
+export const OLD_CODE = "That code is old. Open the newest invite email.";
+export const PAUSED_NOTE = "Your account is paused for now.";
 
 /** Plain words for a failed first sign-in from an invite (the welcome page). Never the raw message. */
 export function inviteProblem(e: unknown): string {

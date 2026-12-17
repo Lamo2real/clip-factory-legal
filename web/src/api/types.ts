@@ -783,6 +783,8 @@ export interface Account {
   reconnectBy?: string;
   /** Meta with several Pages or Instagram accounts: pick one. */
   choices?: AccountChoice[];
+  /** "mac": a TikTok that is only the person's own Mac login (CONTRACTS §110); it posts only through the Mac. */
+  source?: "mac";
 }
 
 export type GateKey = "published_app" | "app_review" | "posting_audit" | "app_live" | "credits";
@@ -883,6 +885,7 @@ export type ConnectResult =
   | "wrong_account_type"
   | "no_pages"
   | "platform_down"
+  | "account_taken"
   | "error";
 
 export type TikTokPrivacy = "PUBLIC_TO_EVERYONE" | "MUTUAL_FOLLOW_FRIENDS" | "FOLLOWER_OF_CREATOR" | "SELF_ONLY";
@@ -1425,7 +1428,7 @@ export interface Me {
   /** What this person may open. All true for the owner. */
   features?: UserFeatures;
   /** This month's jobs against the limit the owner set (`jobLimit` null: no limit, the owner). */
-  usage?: { jobsThisMonth: number; jobLimit: number | null };
+  usage?: { jobsThisMonth: number; jobLimit: number | null; /** The day the jobs come back, yyyy-mm-dd (§110). */ resetsAt?: string };
 }
 
 /** What a person may open (§109). Members get Clip Factory's core only; each of these stays off for them in v1. */
@@ -1452,6 +1455,12 @@ export interface Person {
   createdAt: string;
   lastSeenAt: string | null;
 }
+
+/** The three reviews that let anyone connect without the owner adding them by hand (§110). */
+export type ReviewKey = "meta" | "google" | "tiktok";
+/** The owner's own word for where a review stands. It changes nothing else. */
+export type ReviewWord = "todo" | "sent" | "approved";
+export type Reviews = Record<ReviewKey, ReviewWord>;
 
 export interface PeopleView {
   users: Person[];
@@ -2762,6 +2771,9 @@ export interface Api {
   resendUser(id: string): Promise<{ sent: true; kind: "invite" | "reset" }>;
   /** 202: the person shows as "deleting" until their data is gone. */
   deleteUser(id: string): Promise<Person>;
+  /** The owner's three review words (§110). */
+  getReviews(): Promise<Reviews>;
+  setReview(review: ReviewKey, state: ReviewWord): Promise<Reviews>;
   listFollows(): Promise<FollowsView>;
   /** POST /v1/follows/lookup: a link or a name (with the platform once the owner picked one). */
   lookupFollow(text: string, platform?: FollowPlatform): Promise<FollowLookup>;

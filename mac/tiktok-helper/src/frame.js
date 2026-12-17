@@ -12,6 +12,9 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
+import { notify } from "./notify.js";
+import { IS_MEMBER } from "./paths.js";
+
 const run = promisify(execFile);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -61,7 +64,11 @@ async function notifyStep(step) {
  * then the frame goes back to red). Never waited for: the helper carries on as soon as what it needs is there. */
 export function ask(message) {
   const say = path.join(CONTROL, "say.sh");
-  if (!fs.existsSync(say)) return () => {};
+  if (!fs.existsSync(say)) {
+    // A person's own Mac has no frame app (§110): the one thing it can do is say so in a Mac notification.
+    if (IS_MEMBER) void notify("Clip Factory needs you", message);
+    return () => {};
+  }
   try {
     const child = spawn("/bin/sh", [say, "ask", message], { detached: true, stdio: "ignore" });
     child.unref();

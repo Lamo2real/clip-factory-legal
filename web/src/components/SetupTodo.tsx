@@ -103,7 +103,9 @@ export function SetupTodo() {
   const wide = useMedia(TODO_RAIL_QUERY);
   // Only once both the setups and the settings are known: deciding early would flash the list or celebrate wrongly.
   const ready = !!data && !!me;
-  const rows = useMemo(() => (ready && data ? todoRows(data.platforms, skipped) : null), [ready, data, skipped]);
+  // A person the owner invited (§110) has one Connect button per place in Settings, not this list of developer steps.
+  const isMember = me?.role === "member";
+  const rows = useMemo(() => (ready && data && !isMember ? todoRows(data.platforms, skipped) : null), [ready, data, skipped, isMember]);
   const visible = todoVisible(rows);
   const [collapsed, setCollapsed] = useState(() => store.get(TODO_COLLAPSED_KEY) === "1");
   // The page the panel was opened on. It is open only there, so a page change closes it in that same render
