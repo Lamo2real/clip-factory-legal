@@ -509,14 +509,14 @@ def _subs_for_campaigns(deps: Any, user_id: str, campaign_ids: list[str], now: d
     by_post = {str(p.get("postId")): p for p in ranges.joined(found[len(sub_calls) : len(sub_calls) + len(post_calls)])}
     loaded = dict(zip(wanted, found[len(sub_calls) + len(post_calls) :], strict=True))
     by_campaign: dict[str, list[dict[str, Any]]] = {c: [] for c in wanted}
-    known: set[str] = set()
+    known: dict[str, set[str]] = {c: set() for c in wanted}  # per campaign: a post has a line in each campaign alone
     for sub in all_subs:
         if sub.get("campaignId") in by_campaign:
             by_campaign[str(sub["campaignId"])].append(sub)
-            known.add(str(sub.get("postId")))
+            known[str(sub["campaignId"])].add(str(sub.get("postId")))
     for post in by_post.values():
         campaign_id = post.get("campaignId")
-        if campaign_id in by_campaign and str(post.get("postId")) not in known:
+        if campaign_id in by_campaign and str(post.get("postId")) not in known[str(campaign_id)]:
             by_campaign[str(campaign_id)].append(submissions.made_up(post, str(campaign_id), now))
     clip_ids = {str(r.get("clipId") or "") for rows in by_campaign.values() for r in rows} - {""}
     by_clip = {str(c.get("clipId")): c for c in deps.store.batch_get((pk, db.clip_sk(c)) for c in clip_ids)}
