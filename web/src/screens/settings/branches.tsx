@@ -6,6 +6,7 @@ import { friendlyMessage } from "../../api/errors.ts";
 import { putFile } from "../../api/upload.ts";
 import type { Platform } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
+import { usageLine } from "../../api/users.ts";
 import { BUSY_WORDS, DropOverlay } from "../../components/DropOverlay.tsx";
 import { GetAppPanel } from "../../components/GetApp.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
@@ -793,8 +794,15 @@ export function UpdatesBranch() {
 
 export function AccountBranch() {
   const { me, signOut } = useSession();
+  // A member sees how many of their jobs this month are used (§107.7); the owner has no limit and sees no line.
+  const used = usageLine(me?.usage);
   return (
     <Panel>
+      {used ? (
+        <p className="apple__leaf account-usage" role="status">
+          {used}
+        </p>
+      ) : null}
       <Apple id="signed-in">
         <span className="apple__value user-text">{me ? me.user.email : "Checking…"}</span>
       </Apple>

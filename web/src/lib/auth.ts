@@ -77,6 +77,37 @@ export function challengeExpired(e: unknown): boolean {
   );
 }
 
+/** Cognito says a paused (disabled) person "is disabled" under a NotAuthorizedException (§107). */
+export function accountPaused(e: unknown): boolean {
+  const message = (e as { message?: unknown } | null)?.message;
+  return typeof message === "string" && /disabled/i.test(message);
+}
+
+export const OLD_CODE = "That code is old. Use the newest email, or ask the owner to send a new one.";
+export const PAUSED_NOTE = "This account is paused. Ask the owner to switch it back on.";
+
+/** Plain words for a failed first sign-in from an invite (the welcome page). Never the raw message. */
+export function inviteProblem(e: unknown): string {
+  if (accountPaused(e)) return PAUSED_NOTE;
+  const name = (e as { name?: string } | null)?.name ?? "";
+  if (name === "NotAuthorizedException" || name === "UserNotFoundException") return OLD_CODE;
+  return authProblem(e);
+}
+
+/**
+ * The invite's first sign-in (§107.6): the email and the one-time code from the invitation, which Cognito treats as the
+ * temporary password. A code that was percent-encoded on the way (`altCode`) is tried when the first one is refused.
+ * The existing signIn stays as it is; this only adds the second try.
+ */
+export async function signInInvite(email: string, code: string, altCode: string | null = null): Promise<SignInStep> {
+  try {
+    return await auth().signIn(email, code);
+  } catch (e) {
+    if (altCode && altCode !== code && !accountPaused(e) && (e as { name?: string } | null)?.name === "NotAuthorizedException") return auth().signIn(email, altCode);
+    throw e;
+  }
+}
+
 export const CHALLENGE_EXPIRED = "That took too long. Sign in again with the password from your invitation.";
 
 export const PASSWORD_RULES = "At least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.";
@@ -197,6 +228,8 @@ function mockClient(): AuthClient {
       await new Promise((r) => setTimeout(r, 400));
       pendingNew = null;
       if (password === "wrong") throw Object.assign(new Error("bad"), { name: "NotAuthorizedException" });
+      // A paused person (§107): Cognito says "User is disabled." under NotAuthorizedException.
+      if (email.startsWith("paused")) throw Object.assign(new Error("User is disabled."), { name: "NotAuthorizedException" });
       if (email.startsWith("new")) {
         pendingNew = Date.now();
         return { kind: "new_password" };

@@ -31,6 +31,8 @@ import { warmRoute, warmTabs } from "./warm.ts";
 import { onLinkIntent } from "../lib/linkIntent.ts";
 import { weekTitle } from "../screens/library/WeekView.tsx";
 import { SignIn } from "../screens/SignIn.tsx";
+import { Welcome } from "../screens/Welcome.tsx";
+import { forgetWelcomeLink, isWelcomePath } from "../lib/welcomeLink.ts";
 import { SessionProvider } from "./session.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { MockConsent } from "../screens/settings/setup/MockConsent.tsx";
@@ -77,6 +79,7 @@ const TITLES: Record<Route["name"], string> = {
   settings: "Settings",
   skill: "Skill",
   get_app: "Get the app",
+  welcome: "Welcome",
   mock_oauth: "Pretend sign-in",
   mock_cr_consent: "Pretend Content Rewards",
   cr_setup: "Content Rewards setup · Settings",
@@ -123,6 +126,8 @@ function openAt(): { code: Promise<void>; calls: () => void } {
 export function App() {
   const [boot, setBoot] = useState<Boot>({ state: "loading" });
   const [bankDone] = useState(() => typeof location !== "undefined" && isBankDone(location.pathname));
+  // The invitation email's page (§107.6) is public like BankID's: shown before the sign-in gate, until the person is in.
+  const [welcome, setWelcome] = useState(() => typeof location !== "undefined" && isWelcomePath(location.pathname));
   const prefs = usePrefs();
   useLiquidGlass();
   // Which navigation the window gets (CONTRACTS §100.3, ADR-167), from its size and its pointer, on <html data-nav>
@@ -199,6 +204,21 @@ export function App() {
     setBoot({ state: "ready" });
   }, []);
 
+  // A new person finished the welcome page: whatever an earlier person left on this device is wiped (the same as a
+  // sign-out does), then the app opens at Home.
+  const welcomed = useCallback(() => {
+    forgetLoaded();
+    keepStop();
+    resetCr();
+    resetGetPaid();
+    resetBank();
+    resetFinder();
+    forgetWelcomeLink();
+    signedIn();
+    setWelcome(false);
+    navigate("/", { replace: true });
+  }, [signedIn]);
+
   const signOut = useCallback(async () => {
     await Promise.race([forgetDevice(), new Promise<void>((done) => setTimeout(done, 4000))]);
     await auth().signOut();
@@ -221,6 +241,8 @@ export function App() {
       {/* BankID's way back (§40.5.2): a public page, before the sign-in gate, with no API call and no data. */}
       {bankDone ? (
         <BankDone boot={boot.state} />
+      ) : welcome && (boot.state === "signed_out" || boot.state === "ready") ? (
+        <Welcome onDone={welcomed} />
       ) : boot.state === "loading" ? (
         <div className="boot" role="status" aria-label="Loading Clip Factory">
           <ClipMark className="brand__mark--boot" />
