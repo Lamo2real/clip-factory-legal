@@ -199,7 +199,7 @@ describe("each app has its own error boundary (§45.35 D16)", () => {
     // Clips Funded' toasts carry its st-toast class (its Fraunces in the shell's toast box); Clip Factory's carry none.
     expect(app).toMatch(/stories=\{\s*<ToastScope active=\{inStories\} onScreen=\{storiesOnScreen\} onError=\{storiesDeniedSound\} className="st-toast">\s*<StoriesPaneBoundary onClips=\{\(\) => navigate\(chooseClips\(\)\)\}>\s*<StoriesHost/);
     // Clip Factory without Lamo Stories: the same Shell, with no pane and no new boundary around it.
-    expect(app).toContain("{storiesEnabled() ? <BothApps /> : <Shell />}");
+    expect(app).toContain("storiesEnabled() && me?.features?.stories !== false ? <BothApps /> : <Shell />");
     // Campaign Home is kept now; only the skill editor opens fresh (§45.35 D18).
     expect(app).toContain(
       'const fresh = held.name === "skill" && held.mode !== "read" ? "clips" : null;',

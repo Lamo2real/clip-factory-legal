@@ -77,7 +77,7 @@
   white-space: nowrap;
 }
 .person__line {
-  color: var(--ink-soft, var(--ink));
+  color: var(--ink-2);
   font-size: var(--fs-small);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -176,15 +176,13 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid rgb(var(--bone-rgb) / 0.4);
+  background: rgb(var(--bone-rgb) / 0.16);
   transition:
-    background-color var(--t-tap) var(--ease-settle),
-    border-color var(--t-tap) var(--ease-settle);
+    background-color var(--t-tap) var(--ease-settle);
 }
 .welcome__checks li.is-ok .welcome__tick {
-  border-color: var(--leaf, #5fa585);
-  background: var(--leaf, #5fa585);
-  color: #0f372b;
+  background: rgb(var(--green-leaf-rgb) / 0.4);
+  color: var(--green-text);
 }
 .welcome__done,
 .welcome__calm {

@@ -48,6 +48,7 @@ OSES = frozenset({"mac", "windows", "linux", "chromeos", "ios", "android", "unkn
 # are §38/§41.
 # "stories" is every Clips Funded page (§45.16): Ask is not shown there, so it is accepted only for the same reason.
 # "getpaid" is a Get paid place page (§40.1 item 2); the client sends it as "not_found" for now.
+# "welcome" is the public first sign-in page of a person the owner invited (§107); Ask is not shown there.
 PAGES = frozenset(
     {
         "home",
@@ -70,6 +71,7 @@ PAGES = frozenset(
         "mock_cr_consent",
         "stories",
         "getpaid",
+        "welcome",
     }
 )
 
