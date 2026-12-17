@@ -10,11 +10,14 @@ import { Button, Stepper, Toggle } from "../../../components/ui.tsx";
 
 export function EditSheet({
   person,
+  defaultLimit,
   onClose,
   onChanged,
   onDelete,
 }: {
   person: Person;
+  /** The limit a new person gets: shown when this person has none stored. */
+  defaultLimit: number;
   onClose: () => void;
   /** The server's newest copy of the person (a save, a pause, an email). */
   onChanged: (person: Person) => void;
@@ -23,7 +26,7 @@ export function EditSheet({
   const id = useId();
   const toast = useToast();
   const [name, setName] = useState(person.name);
-  const [limit, setLimit] = useState(person.jobLimit ?? 20);
+  const [limit, setLimit] = useState(person.jobLimit ?? defaultLimit);
   const [busy, setBusy] = useState<"save" | "mail" | "pause" | null>(null);
   const [shownPaused, setShownPaused] = useState(person.status === "paused");
   const invited = person.status === "invited";
@@ -117,10 +120,12 @@ export function EditSheet({
           <span className="field__label">Jobs per month</span>
           <Stepper label="Jobs per month" value={limit} min={JOB_LIMIT_MIN} max={JOB_LIMIT_MAX} onChange={setLimit} />
         </div>
-        <Button variant="glass" icon="retry" act="retry" loading={busy === "mail"} onClick={mail} block>
-          {invited ? "Send invite again" : "Send new password"}
-        </Button>
-        <Toggle label="Paused" description="They are signed out and can't use Clip Factory." checked={shownPaused} disabled={busy === "pause" || person.status === "invited"} onChange={(v) => void pause(v)} />
+        {person.status === "paused" ? null : (
+          <Button variant="glass" icon="retry" act="retry" loading={busy === "mail"} onClick={mail} block>
+            {invited ? "Send invite again" : "Send new password"}
+          </Button>
+        )}
+        <Toggle label="Paused" description={invited ? "They can be paused once they have joined." : "They are signed out and can't use Clip Factory."} checked={shownPaused} disabled={busy === "pause" || person.status === "invited"} onChange={(v) => void pause(v)} />
         <Button variant="danger" icon="trash" act="delete" onClick={onDelete} block>
           Delete {firstName(person.name)}
         </Button>

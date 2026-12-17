@@ -16,7 +16,7 @@ from clipfactory_api.oauth.providers import Linked
 from clipfactory_api.oauth.secrets import Secrets
 from clipfactory_api.oauth.tokens import SecretsTokenProvider
 from clipfactory_api.platforms import NotConnectedError
-from conftest import NOW, OTHER, USER, Call, Clock, make_event
+from conftest import NOW, OTHER, USER, Call, Clock, make_event, seed_job
 from fakes import FakeSecretsManager, FakeTable
 from test_oauth_state_formats import GOOD
 
@@ -115,6 +115,51 @@ def test_a_member_over_the_limit_cannot_start_a_job(call: Call, app: App, people
     app.store.put(tenant.new_profile(MEMBER, created_by=USER, now="2026-11-01T00:00:00.000Z", job_limit=0))
     status, body = call("POST", "/v1/jobs", {"source": {"type": "link", "url": "https://youtu.be/abc"}}, sub=MEMBER)
     assert (status, body["error"]["code"]) == (429, "job_limit")
+
+
+def test_a_member_over_the_limit_cannot_try_a_job_again(call: Call, app: App, people: db.Store) -> None:
+    app.store.put({"pk": tenant.OWNER_PK, "sk": tenant.OWNER_SK, "type": "tenant", "userId": USER})
+    app.store.put(tenant.new_profile(MEMBER, created_by=USER, now="2026-11-01T00:00:00.000Z", job_limit=0))
+    job = seed_job(app.store, MEMBER, status="failed", error="Boom", flowRun=1)
+    status, body = call("POST", f"/v1/jobs/{job['jobId']}/retry", sub=MEMBER)
+    assert (status, body["error"]["code"]) == (429, "job_limit")
+    assert app.store.get(job["pk"], job["sk"])["status"] == "failed"
+
+
+def test_a_member_try_again_counts_one_job(call: Call, app: App, people: db.Store) -> None:
+    job = seed_job(app.store, MEMBER, status="failed", error="Boom", flowRun=1)
+    status, _ = call("POST", f"/v1/jobs/{job['jobId']}/retry", sub=MEMBER)
+    assert status == 200
+    assert tenant.jobs_used(app.store, MEMBER, NOW) == 1
+
+
+def test_a_queued_follow_up_waits_when_the_member_is_over_the_limit(people: db.Store) -> None:
+    from clipfactory_api import viral
+
+    who = tenant.member_of(people, MEMBER)
+    assert who is not None
+    assert who.job_limit == 2
+    assert tenant.member_of(people, USER) is None  # the owner is never limited
+    assert viral._charge_member(people, who, NOW)
+    assert viral._charge_member(people, who, NOW)
+    assert not viral._charge_member(people, who, NOW)
+
+
+def test_a_members_model_answers_have_their_own_allowance(store: db.Store) -> None:
+    from clipfactory_api.help import guard
+
+    assert guard.reserve_member_answer(store, MEMBER, NOW, cap=1)
+    assert not guard.reserve_member_answer(store, MEMBER, NOW, cap=1)
+    assert guard.reserve_member_answer(store, USER, NOW, cap=1)  # another person's allowance is their own
+    assert store.get("HELP", guard.cap_sk(NOW)) is None  # the shared cap is untouched
+
+
+def test_a_paused_person_is_not_kept_in_memory(people: db.Store) -> None:
+    people.update(db.user_pk(MEMBER), tenant.PROFILE_SK, {"status": "paused"})
+    tenant.forget(people, MEMBER)
+    assert tenant.get_profile(people, MEMBER)["status"] == "paused"  # type: ignore[index]
+    people.update(db.user_pk(MEMBER), tenant.PROFILE_SK, {"status": "active"})
+    assert tenant.get_profile(people, MEMBER)["status"] == "active"  # type: ignore[index]
 
 
 def test_me_says_who_and_how_much(call: Call, app: App, people: db.Store) -> None:

@@ -299,11 +299,11 @@ def save(store: db.Store, env: OAuthEnv, user_id: str, platform: str, linked: Li
         return
     _claim_account(store, user_id, platform, linked)
     fb_user = str(linked.token.get("userId") or "") if platform in META else ""
-    if fb_user and tenant.secret_scope(store, user_id):
-        # A member's Meta connection is found by Meta's deauthorize through the Facebook user (hooks_process).
-        store.put(
-            {"pk": tenant.acct_pk(), "sk": tenant.acct_sk("meta", fb_user), "type": "acctowner", "userId": user_id}
-        )
+    # A member's Meta connection is found by Meta's deauthorize through the Facebook user (hooks_process); the row is
+    # claimed, never overwritten, so it can't take another person's mapping.
+    is_member = bool(fb_user) and bool(tenant.secret_scope(store, user_id))
+    if is_member and not tenant.claim_account(store, user_id, "meta", fb_user):
+        raise AccountTaken
     secrets.write(secrets.name(platform, "token", scope), linked.token, platform=platform)
     secrets.delete(secrets.name(platform, "pending", scope))
     setup.put_account(

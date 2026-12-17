@@ -1,5 +1,6 @@
 // The page the invitation email's button opens (docs/CONTRACTS.md §107.6). Two big steps and a celebration:
-//   1. "Hi, welcome!": the email and the code from the email are already filled in; one button, "Let's go".
+//   1. "Hi, welcome!": the email and the code from the email are already filled in. When the link carried both, the
+//      page signs them in by itself ("Just click the link"); the form with "Let's go" is only the fallback.
 //   2. "Pick a password": a checklist that ticks itself, "Make one for me", and "Save and start".
 // It is public (no session yet). The link's #fragment is read once and wiped from the address bar (lib/welcomeLink.ts).
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -19,7 +20,7 @@ type Step = "hello" | "password" | "done" | "paused";
 /** How long the celebration shows before the app opens by itself (the button opens it at once). */
 export const WELCOME_DONE_MS = 2200;
 
-export function Welcome({ onDone }: { onDone: () => void }) {
+export function Welcome({ onDone, replaceSession }: { onDone: () => void; replaceSession?: () => Promise<void> }) {
   const [link] = useState<WelcomeLink>(takeWelcomeLink);
   const [step, setStep] = useState<Step>("hello");
   const [email, setEmail] = useState(link.email);
@@ -36,6 +37,10 @@ export function Welcome({ onDone }: { onDone: () => void }) {
   const paste = useAction("paste");
   const copy = useAction("copy");
   const celebrateAt = useRef<HTMLDivElement>(null);
+  // The link carried both the email and the code: sign in at once. Only once, even when React runs effects twice.
+  const autoStart = !!link.email && !!link.code;
+  const [auto, setAuto] = useState(autoStart);
+  const autoRan = useRef(false);
 
   // Opening the app after the celebration: by itself, and at once from the button.
   useEffect(() => {
@@ -46,8 +51,19 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     return () => clearTimeout(t);
   }, [step, onDone]);
 
-  async function start(e: FormEvent) {
+  useEffect(() => {
+    if (!autoStart || autoRan.current) return;
+    autoRan.current = true;
+    void run().finally(() => setAuto(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function start(e: FormEvent) {
     e.preventDefault();
+    void run();
+  }
+
+  async function run() {
     setError(null);
     const who = email.trim();
     const secret = cleanCode(code);
@@ -58,6 +74,9 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     }
     setBusy(true);
     try {
+      // Someone is already signed in on this device: they are signed out first, so the invitation is not mixed up
+      // with their session.
+      if (replaceSession) await replaceSession();
       const next = await signInInvite(who, secret, edited.current ? null : link.altCode);
       if (next.kind === "new_password") {
         setStep("password");
@@ -161,8 +180,8 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             <h1 className="signin__title" id={`${id}-t`}>
               Hi, <Swash>welcome</Swash>!
             </h1>
-            <p className="signin__lede">One tap and you are in.</p>
-            <form className="signin__form" onSubmit={start} noValidate>
+            <p className="signin__lede">{auto ? "Signing you in…" : "One tap and you are in."}</p>
+            <form className="signin__form" onSubmit={start} noValidate hidden={auto}>
               <div className="field">
                 <label className="field__label" htmlFor={`${id}-e`}>
                   Your email

@@ -417,7 +417,9 @@ module "autopost" {
 }
 
 module "api" {
-  source               = "../../modules/api"
+  source = "../../modules/api"
+  # The owner pointer is written first, so new code never answers "setup pending" to the owner on the first deploy.
+  depends_on           = [aws_dynamodb_table_item.tenant_owner]
   name                 = local.name
   lambda_zip_path      = var.lambda_zip_path
   app_version          = coalesce(var.app_version, var.agent_image_tag)

@@ -124,7 +124,7 @@ function People() {
         />
       ) : null}
       {sheet?.kind === "edit" && person ? (
-        <EditSheet person={person} onClose={() => setSheet(null)} onChanged={put} onDelete={() => setSheet({ kind: "delete", id: person.id })} />
+        <EditSheet person={person} defaultLimit={data?.defaultJobLimit ?? 20} onClose={() => setSheet(null)} onChanged={put} onDelete={() => setSheet({ kind: "delete", id: person.id })} />
       ) : null}
       {sheet?.kind === "delete" && person ? (
         <DeleteSheet

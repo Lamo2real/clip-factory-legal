@@ -327,6 +327,29 @@ def reserve_cap(store: db.Store, now: datetime, *, cap: int) -> bool:
     return True
 
 
+MEMBER_CAP = 100  # model answers one member may use per window: a member never empties the owner's shared cap
+
+
+def reserve_member_answer(store: db.Store, user_id: str, now: datetime, *, cap: int = MEMBER_CAP) -> bool:
+    """Takes one model answer from this member's own allowance (``USER#{id}`` / ``HELP#CAP#{window}``); False when it
+    is used up (the question then gets the plain answer) or the table failed."""
+    try:
+        store.update_expr(
+            db.user_pk(user_id),
+            f"HELP#{cap_sk(now)}",
+            "SET #ttl = if_not_exists(#ttl, :ttl), #type = :type ADD modelAnswers :one",
+            condition="attribute_not_exists(modelAnswers) OR modelAnswers < :cap",
+            names={"#ttl": "ttl", "#type": "type"},
+            values={":ttl": int((now + CAP_TTL).timestamp()), ":one": 1, ":cap": cap, ":type": "help_member_cap"},
+        )
+    except db.ConditionFailed:
+        return False
+    except Exception as e:
+        log("warning", "help.member_cap_failed", error=type(e).__name__)
+        return False
+    return True
+
+
 def cap_full(store: db.Store, now: datetime, *, cap: int) -> bool:
     try:
         item = store.get(SWITCH_PK, cap_sk(now)) or {}

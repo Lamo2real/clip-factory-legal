@@ -31,7 +31,7 @@ OWNER_SK = "OWNER"
 PROFILE_SK = "PROFILE"
 DEFAULT_JOB_LIMIT = 20
 MAX_JOB_LIMIT = 1000
-CACHE_SECONDS = 30.0
+CACHE_SECONDS = 5.0  # short: a pause or delete is seen by every warm container within this many seconds
 OWNER_CACHE_SECONDS = 600.0
 LAST_SEEN_EVERY_S = 3600
 
@@ -140,8 +140,8 @@ def get_profile(store: db.Store, user_id: str, *, fresh: bool = False) -> db.Ite
         if hit is not None:
             return hit or None
     item = store.get(db.user_pk(user_id), PROFILE_SK)
-    if item is not None:
-        _remember(store, key, item)
+    if item is not None and str(item.get("status") or STATUS_ACTIVE) == STATUS_ACTIVE:
+        _remember(store, key, item)  # a paused or deleting person is never cached: the next call reads it fresh
     return item
 
 
@@ -185,6 +185,25 @@ def resolve(store: db.Store, user_id: str, now: datetime) -> Tenant:
     )
     _touch(store, profile, now)
     return tenant
+
+
+def member_of(store: db.Store, user_id: str) -> Tenant | None:
+    """For work that runs with no request (the daily learn run): the person as a member with their job limit, or None
+    for the owner (never limited) and for anyone with no profile. A paused or deleting person comes back as paused."""
+    owner = owner_id(store)
+    if owner is None or user_id == owner:
+        return None
+    profile = get_profile(store, user_id, fresh=True)
+    if profile is None:
+        return None
+    limit = profile.get("jobLimit")
+    return Tenant(
+        user_id,
+        ROLE_MEMBER,
+        str(profile.get("status") or STATUS_ACTIVE),
+        limit if isinstance(limit, int) and not isinstance(limit, bool) else default_job_limit(),
+        dict(MEMBER_FEATURES),
+    )
 
 
 def resolve_owner_only(store: db.Store, user_id: str) -> Tenant:

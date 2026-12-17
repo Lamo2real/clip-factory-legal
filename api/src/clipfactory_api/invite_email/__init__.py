@@ -10,7 +10,7 @@ import logging
 import os
 from typing import Any
 
-from .template import INVITE_SUBJECT, RESET_SUBJECT, render_code, render_invite
+from .template import INVITE_SUBJECT, NEW_CODE_SUBJECT, RESET_SUBJECT, render_code, render_invite
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +37,7 @@ def _fill(event: dict[str, Any]) -> None:
         attrs = request.get("userAttributes") or {}
         meta = request.get("clientMetadata") or {}
         name = str(meta.get("name") or attrs.get("name") or "")
+        kind = "reset" if meta.get("kind") == "reset" else "invite"
         email = str(attrs.get("email") or "")
         if not email:
             return
@@ -46,8 +47,9 @@ def _fill(event: dict[str, Any]) -> None:
             app_url=app_url,
             code_placeholder=code,
             username_placeholder=request.get("usernameParameter", "{username}"),
+            kind=kind,
         )
-        response["emailSubject"] = INVITE_SUBJECT
+        response["emailSubject"] = NEW_CODE_SUBJECT if kind == "reset" else INVITE_SUBJECT
         response["emailMessage"] = html
     elif source in _CODE:
         response["emailSubject"] = RESET_SUBJECT

@@ -248,6 +248,18 @@ def answer(app: App, req: Request) -> Response:
         )
 
 
+def _within_member_allowance(app: App, req: Request, switch: Any, now: Any, record: dict[str, LogValue]) -> Any:
+    """A member has a model-answer allowance of their own, so they never use up the owner's shared cap (§107). Used
+    up, their questions get the plain answer."""
+    from ..help import guard
+
+    who = req.tenant
+    if who is None or who.is_owner or not switch.model or guard.reserve_member_answer(app.store, req.user_id, now):
+        return switch
+    record["memberCap"] = "used"
+    return dataclasses.replace(switch, model=False)
+
+
 def _answer(app: App, req: Request, record: dict[str, LogValue], deadline: Callable[[], float]) -> Response:
     from ..help import guard, retrieve
     from ..help.compose import compose, unknown_answer
@@ -266,6 +278,7 @@ def _answer(app: App, req: Request, record: dict[str, LogValue], deadline: Calla
     except ApiError:
         record["outcome"] = "bad_request"
         raise
+    switch = _within_member_allowance(app, req, switch, now, record)
     pictures, looks = _lookable(app, switch, question, pictures, record)
     reserved = _reserve(app, req, now, pictures, record, looks=looks)
 

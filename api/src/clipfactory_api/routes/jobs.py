@@ -294,6 +294,10 @@ def retry(app: App, req: Request) -> Response:
     campaign = _campaign_logo_again(app, req.user_id, job, pick_up)
     if campaign is not None:
         fields["campaign"] = campaign
+    # §107: a run again spends the owner's money like a new job, so it counts against the person's monthly limit.
+    who = req.tenant
+    if who is not None:
+        tenant.charge_job(app.store, who, app.clock())
     try:
         updated = app.store.update(
             job["pk"],
@@ -304,8 +308,19 @@ def retry(app: App, req: Request) -> Response:
             expect_in=expect,
         )
     except db.ConditionFailed as e:
+        if who is not None:
+            tenant.refund_job(app.store, who, app.clock())
         raise conflict("Only a failed or stopped job can be retried.") from e
     log("info", "job.retried", jobId=job["jobId"])
+    try:
+        return _start_again(app, job, updated, now)
+    except Exception:
+        if who is not None:
+            tenant.refund_job(app.store, who, app.clock())
+        raise
+
+
+def _start_again(app: App, job: dict[str, Any], updated: dict[str, Any], now: str) -> Response:
     old_session = job.get("sessionId")
     if not old_session or old_session == updated.get("sessionId"):
         return ok({"job": jobs.public_job(jobs.start(app.store, app.flows, updated, now))})

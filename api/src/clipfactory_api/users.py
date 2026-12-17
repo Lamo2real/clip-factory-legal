@@ -7,7 +7,7 @@ limit, feature flags) and ``USAGE#{month}``. There is no copy of a name or an em
   ``CustomMessage`` trigger (``invite_email``). The person opens the link in the email, which carries the password in
   the URL fragment, and chooses their own.
 * **Pause**: the account is disabled, signed out everywhere, and ``PROFILE.status`` says ``paused`` (so an access
-  token that is still valid for up to 15 minutes is stopped by the API at once, ``tenant.resolve``).
+  token that is still valid for up to 15 minutes is stopped by the API within a few seconds, ``tenant.resolve``).
 * **Delete**: ``status=deleting``, the Cognito user goes, then an async self-invoke runs the purge (all their items,
   files, vectors, secrets and registry rows). The purge is idempotent and resumes itself when it runs out of time.
 """
@@ -446,10 +446,12 @@ def purge_from_event(app: App, event: dict[str, Any]) -> dict[str, Any]:
 def _item_keys(user_id: str, item: dict[str, Any]) -> list[str]:
     """Every file key a stored item names, kept to this person's own folders (and ``jobs/``)."""
     mine = tuple(f"{p}/{user_id}/" for p in ("uploads", "skills", "private", "ask", "logos", "refs"))
+    job_id = str(item.get("jobId") or "")
+    own_job = (f"jobs/{job_id}/",) if job_id and "/" not in job_id and item.get("userId", user_id) == user_id else ()
     found: list[str] = []
     for name, value in item.items():
         is_key = isinstance(value, str) and (name == "key" or name.endswith("Key"))
-        if is_key and str(value).startswith((*mine, "jobs/")):
+        if is_key and str(value).startswith((*mine, *own_job)):
             found.append(str(value))
     return found
 
@@ -464,6 +466,7 @@ def purge_user(app: App, user_id: str, *, budget: float = PURGE_SECONDS) -> bool
     started = time.monotonic()
     store = app.store
     pk = db.user_pk(user_id)
+    _revoke_grants(app, user_id)  # before the items are read: the normal Disconnect also writes a few
     items = store.query_all(pk, "")
     # 1. files named by items (jobs/{jobId}/, logos, refs) and the whole of the person's own folders
     job_ids = [str(i["jobId"]) for i in items if str(i.get("sk", "")).startswith("JOB#") and i.get("jobId")]
@@ -471,7 +474,7 @@ def purge_user(app: App, user_id: str, *, budget: float = PURGE_SECONDS) -> bool
         app.media.delete_prefix(f"jobs/{job_id}/")
         if time.monotonic() - started > budget:
             return False
-    for prefix in ("uploads", "skills", "private", "ask"):
+    for prefix in ("uploads", "skills", "private", "ask", "logos", "refs"):
         app.media.delete_prefix(f"{prefix}/{user_id}/")
     for item in items:
         for key in _item_keys(user_id, item):
@@ -508,6 +511,26 @@ def purge_user(app: App, user_id: str, *, budget: float = PURGE_SECONDS) -> bool
     tenant.forget(store, user_id)
     log("info", "users.purged", userId=user_id, items=len(items))
     return True
+
+
+def _revoke_grants(app: App, user_id: str) -> None:
+    """Ends the person's grants at each platform (YouTube and Meta policies expect it) with the same Disconnect the
+    person has, which revokes, deletes the token and frees the account. Best effort: a failure never stops the purge."""
+    from .oauth import SETUP_ORDER
+    from .routes import setup as setup_routes
+
+    env = app.oauth
+    if env is None:
+        return
+    scope = tenant.secret_scope(app.store, user_id)
+    if not scope:  # never the owner's names
+        return
+    for platform in SETUP_ORDER:
+        try:
+            if env.secrets.read(env.secrets.name(platform, "token", scope), fresh=True) is not None:
+                setup_routes._disconnect(app, env, user_id, platform, reason="deleted")
+        except Exception as e:
+            log("warning", "users.purge_revoke_failed", platform=platform, error=type(e).__name__)
 
 
 def _purge_secrets_and_accounts(app: App, user_id: str, items: list[dict[str, Any]]) -> None:

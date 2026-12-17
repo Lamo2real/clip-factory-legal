@@ -242,7 +242,7 @@ export function App() {
       {bankDone ? (
         <BankDone boot={boot.state} />
       ) : welcome && (boot.state === "signed_out" || boot.state === "ready") ? (
-        <Welcome onDone={welcomed} />
+        <Welcome onDone={welcomed} replaceSession={boot.state === "ready" ? signOut : undefined} />
       ) : boot.state === "loading" ? (
         <div className="boot" role="status" aria-label="Loading Clip Factory">
           <ClipMark className="brand__mark--boot" />

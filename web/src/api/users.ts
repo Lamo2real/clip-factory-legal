@@ -2,8 +2,8 @@
 // jobs" line, and the checks the Add person form runs before it asks the server.
 import type { Person, PersonStatus } from "./types.ts";
 
-export const JOB_LIMIT_MIN = 1;
-export const JOB_LIMIT_MAX = 500;
+export const JOB_LIMIT_MIN = 0; // 0 means none at all, the same as the server (0 to 1000)
+export const JOB_LIMIT_MAX = 1000;
 export const NAME_MAX = 60;
 
 /** Status in one word (the owner's rule: status is one word). */

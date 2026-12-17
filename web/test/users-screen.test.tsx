@@ -141,10 +141,7 @@ describe("the welcome page", () => {
     const done = vi.fn();
     await draw(<Welcome onDone={done} />);
     expect(location.hash).toBe("");
-    expect(text()).toContain("Hi, welcome");
-    expect(document.querySelector<HTMLInputElement>('input[type="email"]')!.value).toBe("sam@example.com");
-    expect(document.querySelector<HTMLInputElement>('input[autocomplete="one-time-code"]')!.value).toBe("Mock-Code-1234");
-    await click(button(/Let's go/));
+    // The link had the email and the code, so nobody has to tap: the page signs them in by itself.
     await flush();
     expect(signInInvite).toHaveBeenCalledWith("sam@example.com", "Mock-Code-1234", null);
     expect(text()).toContain("Pick a password");
@@ -162,18 +159,28 @@ describe("the welcome page", () => {
   it("says an old code is old, in plain words", async () => {
     signInInvite.mockRejectedValue(Object.assign(new Error("Incorrect username or password."), { name: "NotAuthorizedException" }));
     await draw(<Welcome onDone={() => undefined} />);
-    await click(button(/Let's go/));
     await flush();
     expect(text()).toContain("That code is old");
     expect(text()).toContain("Hi, welcome");
+    // The form is the fallback, filled in from the link.
+    expect(document.querySelector<HTMLInputElement>('input[type="email"]')!.value).toBe("sam@example.com");
+    expect(document.querySelector<HTMLInputElement>('input[autocomplete="one-time-code"]')!.value).toBe("Mock-Code-1234");
   });
 
   it("shows a calm note for a paused account", async () => {
     signInInvite.mockRejectedValue(Object.assign(new Error("User is disabled."), { name: "NotAuthorizedException" }));
     await draw(<Welcome onDone={() => undefined} />);
-    await click(button(/Let's go/));
     await flush();
     expect(text()).toContain("This account is paused");
+  });
+
+  it("signs a person who is already in out first", async () => {
+    signInInvite.mockResolvedValue({ kind: "new_password" });
+    const out = vi.fn(async () => undefined);
+    await draw(<Welcome onDone={() => undefined} replaceSession={out} />);
+    await flush();
+    expect(out).toHaveBeenCalledTimes(1);
+    expect(signInInvite).toHaveBeenCalledTimes(1);
   });
 
   it("offers Paste when the link had no code", async () => {

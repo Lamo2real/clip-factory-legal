@@ -55,6 +55,15 @@ def test_client_metadata_name_wins() -> None:
     assert "Hi Zed" in out["response"]["emailMessage"]
 
 
+def test_a_new_password_email_is_not_an_invitation() -> None:
+    out = handler(_event(meta={"kind": "reset", "name": "Sam"}))
+    assert out["response"]["emailSubject"] == "Your new Clip Factory password"
+    html = out["response"]["emailMessage"]
+    assert "new secret code" in html
+    assert "You are invited" not in html
+    assert "{####}" in html
+
+
 def test_forgot_password_gets_code_email() -> None:
     out = handler(_event("CustomMessage_ForgotPassword"))
     assert "{####}" in out["response"]["emailMessage"]

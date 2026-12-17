@@ -18,6 +18,7 @@ MUTED = "#B9C7BE"
 
 INVITE_SUBJECT = "Welcome to Clip Factory"
 RESET_SUBJECT = "Your Clip Factory code"
+NEW_CODE_SUBJECT = "Your new Clip Factory password"
 
 _SERIF = "Georgia,'Times New Roman',serif"
 _SANS = "Arial,Helvetica,sans-serif"
@@ -53,12 +54,17 @@ def _button(href: str, label: str) -> str:
     )
 
 
-def render_invite(*, name: str, email: str, app_url: str, code_placeholder: str, username_placeholder: str) -> str:
+def render_invite(
+    *, name: str, email: str, app_url: str, code_placeholder: str, username_placeholder: str, kind: str = "invite"
+) -> str:
     """The whole invite page. The two placeholders are Cognito's ({####} and {username}); it swaps them on send."""
     hello = escape(first_name(name)) or "there"
     link = welcome_link(app_url, email, code_placeholder)
     shown_link = escape(link, quote=False)
     button = _button(link, "Open Clip Factory")
+    reset = kind == "reset"
+    subject = NEW_CODE_SUBJECT if reset else INVITE_SUBJECT
+    headline = "Here is your new secret code." if reset else "You are invited to Clip Factory."
     return f"""<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -66,7 +72,7 @@ def render_invite(*, name: str, email: str, app_url: str, code_placeholder: str,
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
-<title>{INVITE_SUBJECT}</title>
+<title>{subject}</title>
 </head>
 <body style="margin:0;padding:0;background-color:{GREEN_DEEP};" bgcolor="{GREEN_DEEP}">
 <!-- {username_placeholder} -->
@@ -75,7 +81,7 @@ def render_invite(*, name: str, email: str, app_url: str, code_placeholder: str,
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{GREEN}" style="max-width:600px;background-color:{GREEN};border-radius:28px;">
 <tr><td align="center" style="padding:44px 24px 8px 24px;font-family:{_SERIF};font-size:34px;line-height:40px;color:{BONE};">Hi {hello}</td></tr>
-<tr><td align="center" style="padding:4px 24px 28px 24px;font-family:{_SANS};font-size:19px;line-height:26px;color:{BONE};">You are invited to Clip Factory.</td></tr>
+<tr><td align="center" style="padding:4px 24px 28px 24px;font-family:{_SANS};font-size:19px;line-height:26px;color:{BONE};">{headline}</td></tr>
 <tr><td align="center" style="padding:0 24px 12px 24px;">{button}</td></tr>
 <tr><td align="center" style="padding:36px 24px 6px 24px;font-family:{_SANS};font-size:15px;line-height:20px;color:{MUTED};">Your secret code</td></tr>
 <tr><td align="center" style="padding:0 24px 8px 24px;">
