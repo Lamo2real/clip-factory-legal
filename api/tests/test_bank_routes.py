@@ -117,7 +117,7 @@ def test_while_the_switch_is_off(call: Call, app: App, table: FakeTable) -> None
     for method, path, payload in EVERY_OTHER:
         status, body = call(method, path, payload)
         assert (status, body["error"]["code"], body["error"]["message"]) == (503, "unavailable", "Coming soon."), path
-    assert table.all() == []
+    assert [i for i in table.all() if i["pk"] != "TENANT" and i["sk"] != "PROFILE"] == []
     assert call("GET", "/v1/getpaid/youtube")[0] == 200  # "bank" never reads as a place, and places still work
 
 
@@ -140,7 +140,7 @@ def test_get_registers_the_owner_for_the_daily_run(call: Call, app: App, bank: F
 def test_another_user_gets_403(call: Call, app: App, bank: FakeBank) -> None:
     ready(call)
     status, body = call("GET", "/v1/getpaid/bank", sub=OTHER)
-    assert (status, body["error"]["message"]) == (403, "Your bank is only for the owner of this Clip Factory.")
+    assert (status, body["error"]["message"]) == (403, "Only the owner can do this.")  # §107: owner-only route
 
 
 def test_his_green_answers(call: Call, app: App, bank: FakeBank) -> None:

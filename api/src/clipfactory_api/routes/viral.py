@@ -13,7 +13,7 @@ import re
 from datetime import timedelta
 from typing import Any
 
-from .. import clips, db, settings, viral
+from .. import clips, db, settings, tenant, viral
 from ..app import App
 from ..clock import parse
 from ..errors import conflict, not_found
@@ -69,13 +69,22 @@ def make(app: App, req: Request) -> Response:
     job = app.store.get(pk, db.job_sk(str(item.get("jobId") or "")))
     if viral.pick_source(job, now) == "no_source":
         raise conflict(NO_VIDEO)
+    who = req.tenant
+    if who is not None:
+        tenant.charge_job(app.store, who, now)  # §107: a follow-up job costs the owner's money like any other
     try:
         job_id = viral.start_follow_up(app.store, app.flows, req.user_id, item, now, by_owner=True)
-    except viral.NotFound as e:
-        raise not_found(GONE) from e
-    except viral.NoSource as e:
-        raise conflict(NO_VIDEO) from e
-    except viral.AlreadyStarted as e:  # another tap (or the learn run) started it a moment ago
-        raise conflict(ALREADY) from e
+    except (viral.NotFound, viral.NoSource, viral.AlreadyStarted) as e:  # nothing was started: give the job back
+        if who is not None:
+            tenant.refund_job(app.store, who, now)
+        if isinstance(e, viral.NotFound):
+            raise not_found(GONE) from e
+        if isinstance(e, viral.NoSource):
+            raise conflict(NO_VIDEO) from e
+        raise conflict(ALREADY) from e  # another tap (or the learn run) started it a moment ago
+    except Exception:
+        if who is not None:
+            tenant.refund_job(app.store, who, now)
+        raise
     log("info", "viral.made_by_owner", clipId=clip_id, jobId=job_id)
     return ok({"jobId": job_id}, 202)

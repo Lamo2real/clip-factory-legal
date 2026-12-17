@@ -20,6 +20,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import tenant as tenant_mod
 from .app import App, from_env
 from .errors import ApiError, bad_request, not_found, too_large
 from .log import log
@@ -45,6 +46,8 @@ class Request:
     # for that one read (never stored, never logged). Header names are lower-cased.
     headers: dict[str, str] = field(default_factory=dict)
     source_ip: str = ""
+    # §107: who is calling (role, job limit, features). Set by ``dispatch`` on every signed-in route.
+    tenant: tenant_mod.Tenant | None = None
 
     def json(self, max_bytes: int = MAX_BODY_BYTES) -> JsonBody:
         if not self.raw_body.strip():
@@ -76,12 +79,13 @@ class Route:
     pattern: re.Pattern[str]
     handler: Handler
     public: bool = False
+    owner: bool = False  # §107: only the owner may call it (a member gets 403 ``owner_only``)
 
 
-def route(method: str, path: str, handler: Handler, *, public: bool = False) -> Route:
-    """``path`` uses ``{name}`` for one path segment, e.g. ``/v1/jobs/{jobId}``."""
+def route(method: str, path: str, handler: Handler, *, public: bool = False, owner: bool = False) -> Route:
+    """``path`` uses ``{name}`` for one path segment, e.g. ``/v1/jobs/{jobId}``. ``owner=True``: owner only (§107)."""
     regex = re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", path)
-    return Route(method, re.compile(f"^{regex}$"), handler, public)
+    return Route(method, re.compile(f"^{regex}$"), handler, public, owner)
 
 
 def ok(body: JsonBody, status: int = 200) -> Response:
@@ -162,8 +166,12 @@ def dispatch(
     routes: list[Route],
     *,
     internal_message: str = INTERNAL_MESSAGE,
+    feature: str | None = None,
 ) -> dict[str, Any]:
-    """``internal_message`` is the 500 sentence in the calling app's own name (Clips Funded passes its own, §93 K1)."""
+    """``internal_message`` is the 500 sentence in the calling app's own name (Clips Funded passes its own, §93 K1).
+    ``feature``: the app is the owner's only (Clips Funded passes ``"stories"``, §107): anyone else gets 403 before
+    any per-person item is read. The ``features.stories`` flag is kept, off; turning it on needs this check and
+    that Lambda's table grant widened (and its secret path made per person), see ADR-174."""
     context = event.get("requestContext") or {}
     method = str((context.get("http") or {}).get("method") or "GET").upper()
     path = _path(event)
@@ -206,6 +214,13 @@ def dispatch(
             source_ip=str((context.get("http") or {}).get("sourceIp") or ""),
         )
         resolved = app if isinstance(app, App) else app()
+        if not chosen.public:
+            if feature:
+                request.tenant = tenant_mod.resolve_owner_only(resolved.store, user_id)
+            else:
+                request.tenant = tenant_mod.resolve(resolved.store, user_id, resolved.clock())
+            if chosen.owner:
+                tenant_mod.require_owner(request.tenant)
         started = time.perf_counter()
         response = chosen.handler(resolved, request)
         # ms: how long the route took (§72), so read-logs can list the slow ones.
@@ -253,6 +268,12 @@ def _get_app() -> App:
 
 
 def handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
+    if event.get("action") == "purge_user" and "requestContext" not in event:
+        # §107: the owner deleted a person; the purge runs on its own (an IAM-only direct invoke: API Gateway events
+        # always carry requestContext, so nobody on the internet can send this).
+        from .users import purge_from_event
+
+        return purge_from_event(_get_app(), event)
     from .routes import ROUTES
 
     return dispatch(event, _get_app, ROUTES)

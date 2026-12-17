@@ -35,14 +35,14 @@ from collections.abc import Callable, Mapping
 from datetime import timedelta
 from typing import Any
 
-from .. import db, release
+from .. import db, release, tenant
 from ..bank import PLATFORM as BANK
 from ..bank import RESULTS as BANK_RESULTS
 from ..bank import ROUTE_SECONDS as BANK_SECONDS
 from ..clock import iso
 from ..getpaid import grants
 from ..log import log
-from . import MONEY_GRANT, PAYMENTS_GRANT, PKCE, SETUP_ORDER, OAuthEnv, providers, setup, state, state_label
+from . import META, MONEY_GRANT, PAYMENTS_GRANT, PKCE, SETUP_ORDER, OAuthEnv, providers, setup, state, state_label
 from .providers import AppKeys, Linked
 
 RESULTS = (
@@ -58,6 +58,7 @@ RESULTS = (
     "wrong_account_type",
     "no_pages",
     "platform_down",
+    "account_taken",
     "error",
 )
 MONEY_RESULTS = (
@@ -249,16 +250,44 @@ def _result(
         if e.code == "missing_permissions":
             setup.mark_account(store, user_id, platform, env.clock(), missing=e.detail.split(",") if e.detail else [])
         return e.code if e.code in RESULTS else "error"
-    save(store, env, user_id, platform, linked)
+    try:
+        save(store, env, user_id, platform, linked)
+    except AccountTaken:
+        return "account_taken"
     return "connected" if linked.status == "connected" else "choose"
+
+
+class AccountTaken(Exception):
+    """The platform account already belongs to someone else (§107: one account, one person)."""
+
+
+def _claim_account(store: db.Store, user_id: str, platform: str, linked: Linked) -> None:
+    """The per-user same-account check. A platform account belongs to one person: the ``ACCTOWNER`` item says whose,
+    and the owner's own accounts (from before there were members) count too. A reconnect to another account frees
+    the old one. Raises ``AccountTaken``."""
+    new_id = str(linked.account.get("accountId") or "")
+    if not new_id:
+        return
+    owner = tenant.owner_id(store)
+    if owner and owner != user_id:
+        theirs = setup.account_item(store, owner, platform)
+        if theirs and str(theirs.get("accountId") or "") == new_id and theirs.get("status") != "not_connected":
+            raise AccountTaken
+    if not tenant.claim_account(store, user_id, platform, new_id):
+        raise AccountTaken
+    old = setup.account_item(store, user_id, platform)
+    old_id = str((old or {}).get("accountId") or "")
+    if old_id and old_id != new_id:
+        tenant.release_account(store, user_id, platform, old_id)
 
 
 def save(store: db.Store, env: OAuthEnv, user_id: str, platform: str, linked: Linked) -> None:
     """Secrets first, then the items (an Account never says "connected" without its token)."""
     secrets = env.secrets
     now = env.clock()
+    scope = tenant.secret_scope(store, user_id)
     if linked.status == "choose":
-        secrets.write(secrets.name(platform, "pending"), linked.pending or {}, platform=platform)
+        secrets.write(secrets.name(platform, "pending", scope), linked.pending or {}, platform=platform)
         setup.put_account(store, user_id, platform, "choose_account", now=now)
         setup.record(
             store,
@@ -268,8 +297,15 @@ def save(store: db.Store, env: OAuthEnv, user_id: str, platform: str, linked: Li
             {"choices": linked.choices, "choicesExpireAt": iso(now + CHOICES_TTL)},
         )
         return
-    secrets.write(secrets.name(platform, "token"), linked.token, platform=platform)
-    secrets.delete(secrets.name(platform, "pending"))
+    _claim_account(store, user_id, platform, linked)
+    fb_user = str(linked.token.get("userId") or "") if platform in META else ""
+    if fb_user and tenant.secret_scope(store, user_id):
+        # A member's Meta connection is found by Meta's deauthorize through the Facebook user (hooks_process).
+        store.put(
+            {"pk": tenant.acct_pk(), "sk": tenant.acct_sk("meta", fb_user), "type": "acctowner", "userId": user_id}
+        )
+    secrets.write(secrets.name(platform, "token", scope), linked.token, platform=platform)
+    secrets.delete(secrets.name(platform, "pending", scope))
     setup.put_account(
         store, user_id, platform, "connected", now=now, fields={"connectedAt": iso(now), **linked.account}
     )
@@ -337,7 +373,8 @@ def save_money_grant(store: db.Store, env: OAuthEnv, user_id: str, platform: str
     if any(s not in granted for s in env.money_scopes.get(platform, ())):
         return "money_missing"
     now = env.clock()
-    env.secrets.write(env.secrets.name(platform, "token"), linked.token, platform=platform)
+    scope = tenant.secret_scope(store, user_id)
+    env.secrets.write(env.secrets.name(platform, "token", scope), linked.token, platform=platform)
     old_scopes = {str(s) for s in account.get("scopes") or []}
     setup.mark_account(
         store,

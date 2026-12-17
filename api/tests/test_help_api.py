@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from clipfactory_api import db
+from clipfactory_api import db, tenant
 from clipfactory_api.app import App, HelpDeps, help_from_env
 from clipfactory_api.ask.files import LIMITS
 from clipfactory_api.help import guard, model
@@ -173,6 +173,7 @@ def test_switch_read_failure_is_503(call: Call, help_on: App, table: FakeTable) 
     def broken(**_: Any) -> Any:
         raise RuntimeError("table down")
 
+    tenant.owner_id(help_on.store)  # warm: who the owner is is remembered, only the switch read is broken
     table.get_item = broken  # type: ignore[method-assign]
     status, body = ask(call)
     assert status == 503
