@@ -349,6 +349,10 @@ def test_every_contract_route_is_registered() -> None:
         ("PATCH", "/v1/users/X"),
         ("POST", "/v1/users/X/resend"),
         ("DELETE", "/v1/users/X"),
+        # §110: self-serve members, the owner's review words, the member's own Mac TikTok account
+        ("GET", "/v1/users/app-reviews"),
+        ("PUT", "/v1/users/app-reviews"),
+        ("POST", "/v1/tiktok/mac/account"),
     }
     for method, path in expected:
         assert any(r.method == method and r.pattern.match(path) for r in ROUTES), (method, path)

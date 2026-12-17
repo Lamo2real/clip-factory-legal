@@ -159,7 +159,11 @@ describe("the constants shared with the API (D2)", () => {
     // The helper version that adds TikTok's label: the API's, the web's and the helper's own version are the same.
     expect(/^MAC_BRAND_FROM = "([\d.]+)"$/m.exec(py)?.[1]).toBe(MAC_BRAND_FROM);
     const paths = readFileSync(join(import.meta.dirname, "../../mac/tiktok-helper/src/paths.js"), "utf8");
-    expect(/^export const VERSION = "([\d.]+)";$/m.exec(paths)?.[1]).toBe(MAC_BRAND_FROM);
+    // The helper's own version is that one or newer (1.4.0 added the member install; the label still starts at 1.3.0).
+    const own = (/^export const VERSION = "([\d.]+)";$/m.exec(paths)?.[1] ?? "").split(".").map(Number);
+    const from = MAC_BRAND_FROM.split(".").map(Number);
+    const newer = own[0]! > from[0]! || (own[0] === from[0] && (own[1]! > from[1]! || (own[1] === from[1] && own[2]! >= from[2]!)));
+    expect(newer).toBe(true);
     // The old 15-minute rule is gone on both sides (no alias).
     expect(py).not.toMatch(/^MAC_STUCK = /m);
     expect("MAC_STUCK_MS" in tiktokMacLib).toBe(false);

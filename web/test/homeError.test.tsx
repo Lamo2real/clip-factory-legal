@@ -11,6 +11,7 @@ import type { Api } from "../src/api/types.ts";
 const fake: Partial<Api> = {};
 vi.mock("../src/api/index.ts", async (orig) => ({ ...(await orig<object>()), api: () => fake as Api }));
 vi.mock("../src/screens/home/NewJobForm.tsx", () => ({ NewJobForm: () => null }));
+vi.mock("../src/screens/home/JobsLeft.tsx", () => ({ JobsLeft: () => null }));
 vi.mock("../src/components/GetApp.tsx", () => ({ GetAppBanner: () => null }));
 vi.mock("../src/screens/home/MoneyTile.tsx", () => ({ MoneyTile: () => null }));
 vi.mock("../src/lib/live.ts", () => ({

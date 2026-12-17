@@ -7,7 +7,7 @@
   color: var(--ink);
 }
 .jobs-left.is-empty {
-  color: var(--vermilion-ink, var(--ink));
+  color: var(--ink);
 }
 
 .member-summary {
@@ -87,10 +87,9 @@
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-weight: 700;
   background: var(--glass-fill, rgb(255 255 255 / 0.18));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
 }
 .mac-helper__text {
   display: grid;
@@ -131,7 +130,8 @@
   gap: var(--s5);
 }
 .people-review__marks {
-  display: inline-flex;
+  display: inline-grid;
+  flex: none;
   gap: var(--s6);
 }
 .people-review__text {
@@ -142,6 +142,8 @@
 }
 .people-review__steps {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: var(--s6);
   font-size: var(--fs-small);
