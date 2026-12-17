@@ -257,7 +257,7 @@ describe("the five setup guides (§17.2)", () => {
     expect(TIKTOK_DEMO_SHOTS).not.toMatch(/Authorize/);
   });
 
-  it("gives every TikTok audit form answer in one step, true for one creator, after App review is Live", () => {
+  it("gives every TikTok audit form answer in one step, true for invited creators, after App review is Live", () => {
     const audit = steps("tiktok").find((s) => s.id === "public-audit")!;
     const say = audit.say.join(" ");
     // App review must say Live before TikTok shows Apply next to Direct Post.
@@ -278,15 +278,15 @@ describe("the five setup guides (§17.2)", () => {
     expect(audit.copy![0]!.value).toEqual({ ref: "appName" });
     expect(audit.copy![1]!.value).toEqual({ ref: "websiteUrl" });
     // Honest: one creator, invite-only, other creators' streams and paid campaigns said plainly.
-    expect(TIKTOK_AUDIT_DESCRIPTION).toMatch(/only user/);
+    expect(TIKTOK_AUDIT_DESCRIPTION).toMatch(/invite other creators/);
     expect(TIKTOK_AUDIT_DESCRIPTION).toMatch(/invite-only/);
     expect(TIKTOK_AUDIT_DESCRIPTION).toMatch(/other creators' streams and videos/);
     expect(TIKTOK_AUDIT_DESCRIPTION).toMatch(/Branded content/);
     // The Organization fields don't make up a company: the answer says so plainly.
     const noCompany = "There is no company. Clip Factory is the name of my tool, and I am one person.";
     expect(TIKTOK_AUDIT_DESCRIPTION).toContain(noCompany);
-    expect(TIKTOK_AUDIT_USAGE).toMatch(/at most 1 creator posts with it on any day/);
-    expect(TIKTOK_AUDIT_USAGE).toMatch(/15 clips/);
+    expect(TIKTOK_AUDIT_USAGE).toMatch(/a few users/);
+    expect(TIKTOK_AUDIT_USAGE).toMatch(/invite-only/);
     expect(TIKTOK_AUDIT_USAGE).not.toMatch(/each day/);
     for (const text of [TIKTOK_AUDIT_DESCRIPTION.replace(noCompany, ""), TIKTOK_AUDIT_DIRECT_POST, TIKTOK_AUDIT_USAGE, TIKTOK_APP_DESCRIPTION]) {
       expect(text).not.toMatch(/\b(company|agencies|customers|thousands|millions|public sign-?ups?)\b/i);

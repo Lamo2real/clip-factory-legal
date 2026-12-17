@@ -750,7 +750,7 @@ export const TREES: Tree[] = [
           {
             id: "people-reviews",
             name: "Let anyone connect",
-            leaf: "Three reviews let people join without you adding each one by hand. Say where each one is.",
+            leaf: "Where each review stands.",
             words: ["app review", "verification", "approved", "tester", "test user", "business verification", "audit"],
           },
         ],

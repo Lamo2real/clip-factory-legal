@@ -103,9 +103,9 @@ def test_the_account_route_and_upload_accepts_a_mac_tiktok(call: Call, app: App,
 
 def test_the_reviews_are_three_words_the_owner_keeps(call: Call, app: App, people: db.Store) -> None:  # noqa: F811
     assert reviews.read(app.store) == {"meta": "todo", "google": "todo", "tiktok": "todo"}
-    status, body = call("PUT", "/v1/users/reviews", {"review": "meta", "state": "sent"})
+    status, body = call("PUT", "/v1/users/app-reviews", {"review": "meta", "state": "sent"})
     assert (status, body["reviews"]["meta"]) == (200, "sent")
-    assert call("PUT", "/v1/users/reviews", {"review": "meta", "state": "nope"})[0] == 400
-    assert call("PUT", "/v1/users/reviews", {"review": "x", "state": "sent"})[0] == 400
-    assert call("GET", "/v1/users/reviews", sub=MEMBER)[0] == 403
-    assert call("GET", "/v1/users/reviews")[1]["reviews"]["meta"] == "sent"
+    assert call("PUT", "/v1/users/app-reviews", {"review": "meta", "state": "nope"})[0] == 400
+    assert call("PUT", "/v1/users/app-reviews", {"review": "x", "state": "sent"})[0] == 400
+    assert call("GET", "/v1/users/app-reviews", sub=MEMBER)[0] == 403
+    assert call("GET", "/v1/users/app-reviews")[1]["reviews"]["meta"] == "sent"

@@ -58,12 +58,12 @@ def delete(app: App, req: Request) -> Response:
 
 
 def get_reviews(app: App, req: Request) -> Response:
-    """``GET /v1/users/reviews`` → ``{reviews: {meta, google, tiktok}}``, each ``todo``, ``sent`` or ``approved``."""
+    """``GET /v1/users/app-reviews`` → ``{reviews: {meta, google, tiktok}}``, each ``todo``, ``sent`` or ``approved``."""
     return ok({"reviews": reviews.read(app.store)})
 
 
 def put_reviews(app: App, req: Request) -> Response:
-    """``PUT /v1/users/reviews`` ``{review, state}`` → the same shape. The owner's own memory aid (§110)."""
+    """``PUT /v1/users/app-reviews`` ``{review, state}`` → the same shape. The owner's own memory aid (§110)."""
     body = req.json()
     validate.only_keys(body, {"review", "state"})
     return ok({"reviews": reviews.write(app.store, body.get("review"), body.get("state"), app.clock())})

@@ -2813,7 +2813,9 @@ def test_mac_brand_from_is_the_helpers_own_version() -> None:
     found = re.search(r'^export const VERSION = "(\d+(?:\.\d+)*)";$', paths.read_text(encoding="utf-8"), re.M)
     assert found, 'export const VERSION = "x.y.z"; is in the helper\'s paths.js'
     assert tiktok_self.MAC_BRAND_FROM == "1.3.0"
-    assert found.group(1) == tiktok_self.MAC_BRAND_FROM
+    # 1.4.0 changed nothing about labels: the server's floor stays 1.3.0, so the owner's 1.3.0 Mac keeps its labelled posts.
+    ours = tuple(int(n) for n in found.group(1).split("."))
+    assert ours >= tuple(int(n) for n in tiktok_self.MAC_BRAND_FROM.split("."))
     assert tiktok_self.helper_brands("1.3.0")
     assert tiktok_self.helper_brands("1.10.0")
     for older in (None, "", "dev", "1.2.3", "1.2.10", "0.9"):

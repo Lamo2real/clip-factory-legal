@@ -16,7 +16,7 @@ import { useLoad } from "../../lib/hooks.ts";
 import { AddSheet } from "./users/AddSheet.tsx";
 import { DeleteSheet } from "./users/DeleteSheet.tsx";
 import { EditSheet } from "./users/EditSheet.tsx";
-import { ReviewsFold } from "./users/Reviews.tsx";
+import { ReviewsFold } from "./users/ReviewWords.tsx";
 import { Apple, Panel } from "./parts.tsx";
 
 const TONE: Record<Person["status"], Tone> = { invited: "neutral", active: "success", paused: "warn", deleting: "neutral" };
