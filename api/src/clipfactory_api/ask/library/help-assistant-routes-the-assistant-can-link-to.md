@@ -37,8 +37,10 @@ the generator with `--check` and fails when this table is out of date. Do not ed
 | settings | `/settings/app/notifications` |
 | settings | `/settings/app/updates` |
 | settings | `/settings/app/ask` |
+| settings | `/settings/app/users` |
 | settings | `/settings/app/account` |
 | get_app | `/get-app` |
+| welcome | `/welcome` |
 <!-- help-routes:end -->
 
 The API side has `GET /v1/help` and `POST /v1/help/answers` (§19), plus the assistant's `POST /v1/help/files`,

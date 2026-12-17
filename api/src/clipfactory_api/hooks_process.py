@@ -10,8 +10,10 @@ event is stored and nothing acts on it, because anyone can post to the public we
   ``revoke``): the matching connected Account becomes ``needs_reconnect`` (``reason: token_dead``, the reason the
   app already shows as "Connect again") with ``appRemovedAt`` (new field).
 
-The owner is the ``userId`` saved in the platform's app keys secret (``{platform}/app``, written by Save keys). An
-event is matched to the owner's own account id (the Page, TikTok user or X user of the Account item; for Meta's
+The person is found by the platform account the event names (``ACCTOWNER``, §109: members' accounts); when no
+person holds it, the owner is the ``userId`` saved in the platform's app keys secret (``{platform}/app``, written by
+Save keys), which also covers every account connected before there were members. An
+event is matched to that person's own account id (the Page, TikTok user or X user of the Account item; for Meta's
 deauthorize, the Facebook user in the token secret), so an event for any other account changes nothing. The
 function never raises: it returns short notes of what it did (``post_removed``, ``account_revoked``, ``no_owner``,
 ``no_match``...), which the hook item keeps as ``handled``.
@@ -26,7 +28,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import parse_qs
 
-from . import db
+from . import db, tenant
 from .clock import iso
 from .log import log
 from .oauth import setup
@@ -172,17 +174,34 @@ def revoke(store: db.Store, user_id: str, platform: str, now: datetime) -> bool:
 
 def _meta_deauthorized(store: db.Store, secrets: Any, platform: str, user: str, now: datetime) -> list[str]:
     """Meta's deauthorize names the Facebook user, not the Page: each Meta place on the same app whose token was
-    issued to that user needs a new Connect."""
+    issued to that user needs a new Connect. A member who connected with that Facebook user is found through
+    ``ACCTOWNER`` (``meta#{facebook user}``, written at connect); anyone else is the owner (the app keys' userId)."""
     notes: list[str] = []
+    holder = tenant.account_holder(store, "meta", user)
     app = secrets.read(secrets.name(platform, "app")) or {}
     for place in META:
         other = app if place == platform else (secrets.read(secrets.name(place, "app")) or {})
-        if not other.get("userId") or other.get("clientId") != app.get("clientId"):
+        if other.get("clientId") != app.get("clientId") or not (holder or other.get("userId")):
             continue
-        token = secrets.read(secrets.name(place, "token")) or {}
-        if user and str(token.get("userId") or "") == user and revoke(store, str(other["userId"]), place, now):
+        who = holder or str(other["userId"])
+        token = secrets.read(secrets.name(place, "token", tenant.secret_scope(store, who))) or {}
+        if user and str(token.get("userId") or "") == user and revoke(store, who, place, now):
             notes.append(f"account_revoked:{place}")
     return notes or ["no_match"]
+
+
+def _event_account(platform: str, body: bytes, headers: Mapping[str, str]) -> str:
+    """The platform account an event names, to find whose it is (a Meta deauthorize is looked up by Facebook user)."""
+    payload = _json(body)
+    if platform in META:
+        page, _ids = _meta_removed(payload)
+        return page
+    if platform == "tiktok":
+        return _tiktok(payload)[1]
+    if platform == "x":
+        for_user, _ids, revoked = _x(payload)
+        return for_user or revoked
+    return ""
 
 
 def process(
@@ -201,7 +220,9 @@ def _process(
 ) -> list[str]:
     if secrets is None:
         return ["no_secrets"]
-    user_id = _owner(secrets, platform)
+    user_id = tenant.account_holder(store, platform, _event_account(platform, body, headers)) or _owner(
+        secrets, platform
+    )
     if not user_id:
         return ["no_owner"]
     account = _account(store, user_id, platform)

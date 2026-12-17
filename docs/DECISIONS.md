@@ -4016,7 +4016,6 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** The page room under the bar follows (`--st-bar-room`, 32 px of air). The rail and the sidebar keep
   their words. Specs that read a tab's words read its accessible name.
 
-
 ## ADR-174 Tab changes: no glass feedback loop, entrances once a visit, a 30 s freshness window
 
 - **Context.** The owner: "When switching between tabs, it's too slow, it's loading too slow. I need to make it at
@@ -4056,3 +4055,20 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** More, smaller Queries per list (9 instead of 1 to 5 pages), so a bit more request overhead at the
   table (each slice costs at least half a read unit) for much less waiting. A response that starts to show a new post
   field must add it to its field list, which a test checks against a whole read.
+
+## ADR-176 Many users: an owner pointer, tokens per person, Cognito's own email
+
+- **Context.** The data was already per person (every item is `USER#{sub}`). What was single-owner: one secret name
+  per platform's token, the developer app keys, shared quota budgets, and "the first user" as the bank's owner. The
+  owner wants to add people himself and send a pleasant invite.
+- **Decision.** (1) The owner is the item `TENANT` / `OWNER`, seeded by Terraform from the pool's first user, not a
+  Cognito group: a group membership resource prints the username (the owner's email) in the plan log of this public
+  repo. The item's value is `sensitive()` and ignored after creation. (2) Platform tokens are scoped per person
+  (`cf-prod/platforms/users/{sub}/{platform}/token`); the owner's names do not change. The developer app keys stay
+  one shared owner secret. (3) Owner-only routes are a listed set; a test fails when a route is in no list. (4) The
+  invite goes through Cognito's own email with a CustomMessage Lambda, not SES. (5) A monthly job limit per member.
+- **Why not SES.** A real From address and no 50-a-day cap are better, but it needs a verified domain, which is the
+  owner's to do. Reported, not built. **Why not a Cognito group.** The plan log above.
+- **Consequences.** New people must be added as testers on each platform's developer app while the app is in
+  development mode (the owner's manual step, [SETUP_POSTING.md](SETUP_POSTING.md)). No existing item or secret moves.
+  The email is HTML only (Cognito has no plain-text part), so every fact is real text.

@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 import ws_social_support as sup
-from clipfactory_api import db, tiktok_mac, tiktok_self
+from clipfactory_api import db, tenant, tiktok_mac, tiktok_self
 from clipfactory_api.app import App
 from clipfactory_api.workspaces import mac, publish
 from clipfactory_api.workspaces import types as ws
@@ -949,7 +949,9 @@ def test_another_owners_job_is_not_found(
     call: Call, store: db.Store, table: FakeTable, starter: sup.FakeStarter, path: str, body: Any
 ) -> None:
     mac_job(store)
-    status, got = call("POST", path, body, sub="99999999-2222-3333-4444-555555555555")
+    stranger = "99999999-2222-3333-4444-555555555555"
+    store.put(tenant.new_profile(stranger, created_by=USER, now="2026-11-01T00:00:00.000Z", job_limit=1))
+    status, got = call("POST", path, body, sub=stranger)
     assert status == 404, got
     assert got["error"]["message"] == "We could not find that post."
     item = stored(table)

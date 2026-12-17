@@ -18,6 +18,6 @@
   their own picture on top of the video (a hard stop "Pick another campaign").
 - Auto-posting campaign clips while Content Rewards can't take clips from Clip Factory by itself (they wait for his
   Upload, BR-29 AC4 and AC5).
-- More than one user.
+- Members using Clips Funded, Money, Content Rewards or Get paid, and SES email with a real From address (BR-107).
 - A custom domain.
 - Signed and notarized desktop builds, and a store listing for phones (NFR-11 AC5, [ROADMAP.md](ROADMAP.md#later)).

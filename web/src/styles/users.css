@@ -1,0 +1,204 @@
+/* ---------- Many users (docs/CONTRACTS.md §109): Settings › People and the welcome page ----------
+   Glass rows, the Glide pill under the last person opened, vermilion only on the main button. No cursor rules: the
+   arrow stays (hover lights a row, it never changes the cursor). */
+
+.people {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people > li:not(.glide) {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--s7);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--s4) var(--s7);
+  border: 0;
+  border-radius: var(--r3);
+  background: var(--fill);
+  box-shadow: var(--glass-shadow-raise);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  transition: box-shadow var(--t-tap) var(--ease-settle);
+}
+.person:disabled {
+  opacity: 1;
+}
+.person:not(:disabled):hover {
+  background: var(--fill-hover);
+  box-shadow: var(--glass-shadow-raise-hover);
+}
+.person:not(:disabled):active {
+  background: var(--fill-press);
+  box-shadow: var(--glass-shadow-press);
+}
+.person:focus-visible {
+  box-shadow: var(--focus);
+}
+/* Once the Glide has measured, the opened row drops its own highlight and the sliding pill sits under it. */
+.has-glide .person.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+.person__face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(var(--smoke-deep-rgb) / 0.74);
+  box-shadow: var(--light-rim-2);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.person__text {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+.person__name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.person__line {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.person__side {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.person__jobs {
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+.person__go {
+  flex: none;
+  opacity: 0.7;
+}
+/* A phone: the email goes under the name only, the status and jobs stay on the right, edge to edge in the panel. */
+@media (max-width: 480px) {
+  .person {
+    padding-inline: var(--s5);
+    gap: var(--s5);
+  }
+  .person__go {
+    display: none;
+  }
+}
+
+/* The sheets' form. */
+.people-form {
+  display: grid;
+  gap: var(--s6);
+  margin-top: var(--s4);
+}
+.people-form__who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  font-size: var(--fs-small);
+  margin: 0;
+}
+.people-form__limit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s6);
+}
+.people-form .input {
+  width: 100%;
+}
+
+/* ---------- The welcome page: reuses the sign-in card (screens.css), adds the code box and the checklist ---------- */
+.welcome__card {
+  max-width: 520px;
+}
+.welcome__code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4);
+}
+.welcome__code:not(:has(.btn)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.welcome__code-input,
+.welcome__pw {
+  min-height: 56px;
+  font-family: var(--font-num);
+  letter-spacing: 0.04em;
+}
+.welcome__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+.welcome__checks {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.welcome__checks li {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  font-weight: 600;
+}
+.welcome__tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(var(--bone-rgb) / 0.16);
+  transition:
+    background-color var(--t-tap) var(--ease-settle);
+}
+.welcome__checks li.is-ok .welcome__tick {
+  background: rgb(var(--green-leaf-rgb) / 0.4);
+  color: var(--green-text);
+}
+.welcome__done,
+.welcome__calm {
+  display: grid;
+  justify-items: center;
+  gap: var(--s6);
+  text-align: center;
+}
+.welcome__done .btn {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome__tick {
+    transition: none;
+  }
+}
+.reduce-motion .welcome__tick {
+  transition: none;
+}

@@ -196,7 +196,7 @@ describe("the switchers stay in reach (§45.36 E16)", () => {
     expect(dock).toContain('data-ws-squeeze={squeeze ? "" : undefined}');
     // Only next to Lamo Stories: the shell draws it (BothApps), and Clip Factory's top bar only while it is hosted.
     const app = source("app/App.tsx");
-    expect(app).toContain("{storiesEnabled() ? <BothApps /> : <Shell />}");
+    expect(app).toContain("storiesEnabled() && me?.features?.stories !== false ? <BothApps /> : <Shell />");
     expect(app).toContain("{hosted ? <TopBarSwitch /> : <LiveDot />}");
   });
 });

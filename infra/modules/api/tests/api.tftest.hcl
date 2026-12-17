@@ -978,3 +978,43 @@ run "bank_reading_on" {
     error_message = "Your bank needs no new permission: its secrets ride the existing PlatformSecrets grant."
   }
 }
+
+# Many people (docs/CONTRACTS.md §109): the owner's People screen.
+run "people_off_without_a_pool" {
+  command = plan
+
+  assert {
+    condition     = !contains(keys(one(aws_lambda_function.fn["api"].environment).variables), "USER_POOL_ID")
+    error_message = "No pool, no USER_POOL_ID."
+  }
+
+  assert {
+    condition     = !strcontains(aws_iam_role_policy.fn["api"].policy, "cognito-idp:")
+    error_message = "No pool, no Cognito permission."
+  }
+}
+
+run "people_on_with_a_pool" {
+  command = plan
+
+  variables {
+    user_pool_arn            = "arn:aws:cognito-idp:eu-north-1:123456789012:userpool/eu-north-1_test"
+    user_pool_id             = "eu-north-1_test"
+    default_member_job_limit = 12
+  }
+
+  assert {
+    condition     = one(aws_lambda_function.fn["api"].environment).variables["USER_POOL_ID"] == "eu-north-1_test" && one(aws_lambda_function.fn["api"].environment).variables["DEFAULT_MEMBER_JOB_LIMIT"] == "12"
+    error_message = "With a pool, the function knows it and the default monthly limit."
+  }
+
+  assert {
+    condition     = strcontains(aws_iam_role_policy.fn["api"].policy, "cognito-idp:AdminCreateUser") && strcontains(aws_iam_role_policy.fn["api"].policy, "function:cf-test-api")
+    error_message = "The People grants and the purge's own-function invoke are present (the function's own ARN is built from a sibling's text)."
+  }
+
+  assert {
+    condition     = aws_lambda_function.fn["api"].function_name == "cf-test-api" && keys(aws_lambda_function.fn) == ["api"]
+    error_message = "Only cf-test-api's environment and policy change: the same function, nothing replaced."
+  }
+}

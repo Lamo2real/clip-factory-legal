@@ -1,7 +1,7 @@
 """AWS Secrets Manager: the only place for platform app keys and user tokens (docs/CONTRACTS.md §17.4).
 
 Names: ``{prefix}{platform}/app``, ``{prefix}{platform}/token``, ``{prefix}{platform}/pending`` (prefix
-``cf-prod/platforms/``). Values are JSON objects. Secrets are created at runtime (``CreateSecret`` with tags
+``cf-prod/platforms/``); a member's token and pending are ``{prefix}users/{userId}/{platform}/token|pending`` (§109). Values are JSON objects. Secrets are created at runtime (``CreateSecret`` with tags
 ``app=cf-prod`` and ``platform``), updated with ``PutSecretValue`` and deleted with ``ForceDeleteWithoutRecovery``.
 Reads are cached per container for 5 minutes; ``fresh=True`` skips the cache (token rotation). Logs name the
 secret, never the value.
@@ -14,6 +14,7 @@ missing secret instead of creating it (a refresh must never re-create a disconne
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -24,6 +25,9 @@ from ..log import log
 CACHE_SECONDS = 300
 PREFIX = "cf-prod/platforms/"
 KINDS = ("app", "token", "pending")
+PER_USER = ("token", "pending")  # the kinds that belong to one person (§109); "app" is the owner's developer app
+USERS_DIR = "users"
+_SCOPE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 
 
 def _code(e: Exception) -> str:
@@ -44,9 +48,22 @@ class Secrets:
         self._text_cache: dict[str, tuple[str, float]] = {}
         self._lock = threading.Lock()
 
-    def name(self, platform: str, kind: str) -> str:
+    def name(self, platform: str, kind: str, scope: str | None = None) -> str:
+        """The secret's name. ``token`` and ``pending`` belong to one person (§109) and must say whose: ``scope=""``
+        is the owner (the original names, never moved), a user id is a member (``users/{id}/{platform}/{kind}``).
+        ``None`` raises, so a caller that forgot the person fails loudly. ``app`` is the owner's one developer app,
+        shared by everyone; it never has a scope."""
         if kind not in KINDS:
             raise ValueError(f"unknown secret kind: {kind}")
+        if kind in PER_USER:
+            if scope is None:
+                raise ValueError(f"a {kind} secret needs a scope: '' for the owner or the user id")
+            if scope:
+                if not _SCOPE.match(scope):
+                    raise ValueError("bad secret scope")
+                return f"{self.prefix}{USERS_DIR}/{scope}/{platform}/{kind}"
+        elif scope:
+            raise ValueError(f"a {kind} secret is never scoped")
         return f"{self.prefix}{platform}/{kind}"
 
     # JSON secrets ---------------------------------------------------------------------------------------------

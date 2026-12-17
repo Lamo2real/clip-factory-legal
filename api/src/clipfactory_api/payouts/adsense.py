@@ -185,7 +185,7 @@ def access_token(
     deps: PayoutDeps, user_id: str, conn: dict[str, Any], now: datetime, *, force: bool = False
 ) -> tuple[str, bool]:
     """``(access token, refreshed now)``. ``conn``: ``PAYCONN#adsense`` as this run found it."""
-    name = deps.secrets.name(ADSENSE, "token")
+    name = deps.secrets.name(ADSENSE, "token", "")
     secret = deps.secrets.read(name, fresh=True)
     token = (secret or {}).get("accessToken")
     if secret is None or not isinstance(token, str) or not token:

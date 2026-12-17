@@ -225,7 +225,10 @@ def test_me(call: Call, store: db.Store) -> None:
     seed_clip(store, status="posted")
     status, body = call("GET", "/v1/me")
     assert status == 200
-    assert body["user"] == {"id": USER, "email": "owner@example.com"}
+    assert body["user"] == {"id": USER, "email": "owner@example.com", "name": ""}
+    assert body["role"] == "owner"
+    assert body["usage"] == {"jobsThisMonth": 0, "jobLimit": None}
+    assert body["features"]["money"] is True
     assert body["settings"] == DEFAULTS
     assert body["counts"] == {"review": 1, "running": 2, "posted": 1}
 

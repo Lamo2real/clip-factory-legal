@@ -31,8 +31,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from . import clips, daily, db, early, jobs, s3, settings, traits, winners
+from . import clips, daily, db, early, jobs, s3, settings, tenant, traits, winners
 from .clock import iso, parse
+from .errors import ApiError
 from .flow_client import FlowClient
 from .ids import ulid
 from .learning_rules import (
@@ -606,16 +607,56 @@ def advance(store: db.Store, flows: FlowClient, user_id: str, now: datetime) -> 
                 continue
             if creator_sk:
                 claimed.append(creator_sk)
-        try:
-            start_follow_up(store, flows, user_id, item, now)
-        except Exception as e:
-            log("error", "viral.start_failed", clipId=item.get("clipId"), error=type(e).__name__)
-            for sk in claimed:  # it did not start: it does not count
-                _unclaim(store, user_id, sk)
+        result = _start_counted(store, flows, user_id, item, now, retry=retry, claimed=claimed)
+        if result == "limit":
+            break
+        if result == "failed":
             continue
         making += 1
         started += 1
     return started
+
+
+def _start_counted(
+    store: db.Store,
+    flows: FlowClient,
+    user_id: str,
+    item: Item,
+    now: datetime,
+    *,
+    retry: bool,
+    claimed: list[str],
+) -> str:
+    """Starts one queued follow-up. §109: it spends the owner's money, so a member's counts against their monthly
+    limit (a retry of the same follow-up was counted when it first started). Returns ``started``, ``limit`` (over the
+    limit: it waits, with a note saying why) or ``failed``. Whatever was claimed is given back when it did not start."""
+    member = None if retry else tenant.member_of(store, user_id)
+    if member is not None and not _charge_member(store, member, now):
+        for sk in claimed:
+            _unclaim(store, user_id, sk)
+        _note(store, item, "job_limit", now)
+        return "limit"
+    try:
+        start_follow_up(store, flows, user_id, item, now)
+    except Exception as e:
+        log("error", "viral.start_failed", clipId=item.get("clipId"), error=type(e).__name__)
+        for sk in claimed:  # it did not start: it does not count
+            _unclaim(store, user_id, sk)
+        if member is not None:
+            tenant.refund_job(store, member, now)
+        return "failed"
+    return "started"
+
+
+def _charge_member(store: db.Store, member: tenant.Tenant, now: datetime) -> bool:
+    """Counts one job for a member; False when they are paused or over their monthly limit."""
+    if member.status != tenant.STATUS_ACTIVE:
+        return False
+    try:
+        tenant.charge_job(store, member, now)
+    except ApiError:
+        return False
+    return True
 
 
 def _avoid(store: db.Store, user_id: str, item: Mapping[str, Any]) -> list[list[float]]:

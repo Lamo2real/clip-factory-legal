@@ -48,6 +48,7 @@ OSES = frozenset({"mac", "windows", "linux", "chromeos", "ios", "android", "unkn
 # are §38/§41.
 # "stories" is every Clips Funded page (§45.16): Ask is not shown there, so it is accepted only for the same reason.
 # "getpaid" is a Get paid place page (§40.1 item 2); the client sends it as "not_found" for now.
+# "welcome" is the public first sign-in page of a person the owner invited (§109); Ask is not shown there.
 PAGES = frozenset(
     {
         "home",
@@ -70,6 +71,7 @@ PAGES = frozenset(
         "mock_cr_consent",
         "stories",
         "getpaid",
+        "welcome",
     }
 )
 
@@ -248,6 +250,18 @@ def answer(app: App, req: Request) -> Response:
         )
 
 
+def _within_member_allowance(app: App, req: Request, switch: Any, now: Any, record: dict[str, LogValue]) -> Any:
+    """A member has a model-answer allowance of their own, so they never use up the owner's shared cap (§109). Used
+    up, their questions get the plain answer."""
+    from ..help import guard
+
+    who = req.tenant
+    if who is None or who.is_owner or not switch.model or guard.reserve_member_answer(app.store, req.user_id, now):
+        return switch
+    record["memberCap"] = "used"
+    return dataclasses.replace(switch, model=False)
+
+
 def _answer(app: App, req: Request, record: dict[str, LogValue], deadline: Callable[[], float]) -> Response:
     from ..help import guard, retrieve
     from ..help.compose import compose, unknown_answer
@@ -266,6 +280,7 @@ def _answer(app: App, req: Request, record: dict[str, LogValue], deadline: Calla
     except ApiError:
         record["outcome"] = "bad_request"
         raise
+    switch = _within_member_allowance(app, req, switch, now, record)
     pictures, looks = _lookable(app, switch, question, pictures, record)
     reserved = _reserve(app, req, now, pictures, record, looks=looks)
 

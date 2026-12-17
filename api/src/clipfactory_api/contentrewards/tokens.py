@@ -50,7 +50,7 @@ class Access:
 
 
 def token_name(secrets: Secrets) -> str:
-    return secrets.name(config.SECRET_KEY, "token")
+    return secrets.name(config.SECRET_KEY, "token", "")  # the owner's only (§109)
 
 
 def app_name(secrets: Secrets) -> str:

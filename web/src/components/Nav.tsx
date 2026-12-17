@@ -37,6 +37,9 @@ const ITEMS: Item[] = [
   { key: "money", href: "/money", label: "Money", icon: "coin" },
   { key: "settings", href: "/settings", label: "Settings", icon: "settings" },
 ];
+/** Money is the owner's (§109): a person whose features say no does not get its tab. */
+const shownTo = (me: { features?: { money?: boolean } } | null | undefined) => (item: { key: string }) =>
+  item.key !== "money" || me?.features?.money !== false;
 /** The phone's four tabs before More (the owner's answer, 2026-12-16). */
 const TABS: Item["key"][] = ["home", "review", "library", "money"];
 /** What More holds on a phone, then Get the app while the app is not installed. */
@@ -108,6 +111,7 @@ function followPage(nav: HTMLElement | null, change: () => void) {
 /** Larger screens: a glass sidebar that folds down to icons. The choice is remembered on this device. */
 export function Sidebar({ route }: { route?: Route } = {}) {
   const { active, review, running, accessible } = useNavState(route);
+  const { me } = useSession();
   const { sidebarCollapsed, sidebarChosen } = usePrefs();
   const nav = useRef<HTMLElement>(null);
   // Until the owner folds or opens the menu himself, it follows the window (§100.3, ADR-167): the folded rail with its
@@ -196,7 +200,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
       </div>
       <ul className="sidebar__list" id="sidebar-list" data-ws-tab-after={hosted ? "" : undefined}>
         <Glide active=".sidebar__item.is-active" className="glide--menu" as="li" ms={NAV_GLIDE_MS} />
-        {ITEMS.map((item) => (
+        {ITEMS.filter(shownTo(me)).map((item) => (
           <li key={item.key}>
             <A
               href={item.href}
@@ -269,6 +273,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
  */
 export function TabBar({ route }: { route?: Route } = {}) {
   const { active, review, running, accessible } = useNavState(route);
+  const { me } = useSession();
   const { installed } = useInstall();
   const [more, setMore] = useState(false);
   const moreBtn = useRef<HTMLButtonElement>(null);
@@ -284,7 +289,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
     <nav ref={bar} className="tabbar glass" aria-label="Main" data-bottom-bar="">
       <ul className="tabbar__list">
         <Glide active=".tabbar__item.is-active" className="glide--tabbar" as="li" ms={NAV_GLIDE_MS} />
-        {TABS.map((key) => {
+        {TABS.filter((key) => shownTo(me)({ key })).map((key) => {
           const item = ITEMS.find((i) => i.key === key)!;
           return (
             <li key={item.key} className="tabbar__cell">

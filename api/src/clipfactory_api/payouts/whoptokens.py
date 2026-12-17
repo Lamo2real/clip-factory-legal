@@ -88,7 +88,7 @@ class WhopTokens:
 
     @property
     def name(self) -> str:
-        return self.deps.secrets.name(WHOP, "token")
+        return self.deps.secrets.name(WHOP, "token", "")
 
     # --- reading -----------------------------------------------------------------------------------------------
 

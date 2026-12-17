@@ -1342,6 +1342,18 @@ be able to do it." ([UX design system](UX_DESIGN_SYSTEM.md#set-up-posting))
   their own picture on top of the video (a hard stop "Pick another campaign").
 - Auto-posting campaign clips while Content Rewards can't take clips from Clip Factory by itself (they wait for his
   Upload, BR-29 AC4 and AC5).
-- More than one user.
+- Members using Clips Funded, Money, Content Rewards or Get paid, and SES email with a real From address (BR-107).
 - A custom domain.
 - Signed and notarized desktop builds, and a store listing for phones (NFR-11 AC5, [ROADMAP.md](ROADMAP.md#later)).
+
+## BR-107: The owner adds other people (2026-12-17)
+
+The owner can offer Clip Factory to other people, adding them himself ([CONTRACTS §109](CONTRACTS.md#109-many-users-the-owner-adds-people-owner-request-2026-12-17)).
+
+- AC1. The owner adds, renames, pauses, resumes and deletes people from Settings › People. Nobody else can.
+- AC2. The person gets a clear email with one big button; one tap opens the app, signs them in and asks only for a
+  password of their own. An 8-year-old can do it.
+- AC3. A person's data, accounts and posts are theirs alone; their clips post only to accounts they connected.
+- AC4. Each person has a monthly job limit the owner sets (default 20), shown on People; the owner is never blocked.
+- AC5. Deleting a person removes their sign-in, data, files and secrets, after one clear confirm.
+- AC6. The owner's own data, connected platforms and settings are untouched by all of this.

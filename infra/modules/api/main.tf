@@ -83,6 +83,23 @@ locals {
   push_env         = local.push_on ? { PUSH_VAPID_SECRET = var.vapid_secret_name, PUSH_SUBJECT = var.app_url } : {}
   push_permissions = local.push_on ? [{ Sid = "VapidKey", Action = ["secretsmanager:GetSecretValue"], Resource = [var.vapid_secret_arn] }] : []
 
+  # Many people (docs/CONTRACTS.md §109): the owner's People screen adds, renames, pauses and deletes Cognito users on
+  # this one pool, and deleting a person starts the purge: this same function, invoked once more (async, direct, so
+  # API Gateway can never send it). The function's own ARN is built from a sibling ARN's text, so there is no cycle.
+  # Off (no env, no statement) until the pool is given. The purge's S3, vector, DynamoDB and secret calls use the
+  # grants below (jobs, uploads, skills, private, ask, logos, refs; DeleteSecret on the platform secrets).
+  people_on  = var.user_pool_arn != ""
+  self_arn   = replace(var.stats_function_arn, "/:function:.*$/", ":function:${var.name}-api")
+  people_env = local.people_on ? { USER_POOL_ID = var.user_pool_id, DEFAULT_MEMBER_JOB_LIMIT = tostring(var.default_member_job_limit) } : {}
+  people_permissions = local.people_on ? [
+    {
+      Sid      = "People"
+      Action   = ["cognito-idp:AdminCreateUser", "cognito-idp:AdminGetUser", "cognito-idp:AdminUpdateUserAttributes", "cognito-idp:AdminDisableUser", "cognito-idp:AdminEnableUser", "cognito-idp:AdminDeleteUser", "cognito-idp:AdminUserGlobalSignOut", "cognito-idp:AdminSetUserPassword", "cognito-idp:ListUsers"]
+      Resource = [var.user_pool_arn]
+    },
+    { Sid = "PurgeSelf", Action = ["lambda:InvokeFunction"], Resource = [local.self_arn] },
+  ] : []
+
   # One function; a map so the resource addresses (aws_lambda_function.fn["api"]) stay as they were.
   functions = {
     api = {
@@ -91,7 +108,7 @@ locals {
       # 1024 MB (owner request 11 Dec: faster data): CPU grows with memory, and the slow runs are CPU (reading and signing many items);
       # memory used peaks at 160 MB. The runs get about twice as fast, so the cost stays about the same.
       memory = 1024
-      env = merge(local.help_env, local.ask_env, local.push_env, local.cr_env, local.getpaid_env, {
+      env = merge(local.help_env, local.ask_env, local.push_env, local.cr_env, local.getpaid_env, local.people_env, {
         TABLE_NAME        = var.table_name
         MEDIA_BUCKET      = var.media_bucket
         AGENT_RUNTIME_ARN = var.agent_runtime_arn
@@ -119,7 +136,7 @@ locals {
 
   # What each function may do beyond writing its own logs and traces.
   permissions = {
-    api = concat(local.help_permissions, local.ask_permissions, local.push_permissions, local.cr_permissions, [
+    api = concat(local.help_permissions, local.ask_permissions, local.push_permissions, local.cr_permissions, local.people_permissions, [
       # Confirm writes the clip and its posts in one transaction.
       { Sid = "Data", Action = local.data_rw, Resource = local.table_resources },
       # Presigned uploads and downloads, decline (deletes the clip's files), skill and cookie files.

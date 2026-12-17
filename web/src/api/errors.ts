@@ -13,7 +13,13 @@ export type ErrorCode =
   /** Switched off for this app (Content Rewards before its switch, §38.8). */
   | "unavailable"
   /** The other site did not answer (§38.8). */
-  | "platform_down";
+  | "platform_down"
+  /** Many users (§109): the owner's screens, a paused account, a used-up month, a taken email, the day's invite cap. */
+  | "owner_only"
+  | "paused"
+  | "job_limit"
+  | "email_taken"
+  | "daily_email_limit";
 
 /** A failed call, already carrying a sentence the owner can read. */
 export class ApiError extends Error {
@@ -47,6 +53,11 @@ const FALLBACK: Record<ErrorCode, string> = {
   upload_failed: "The upload stopped before it finished. Try again.",
   unavailable: "That is not switched on for this app yet.",
   platform_down: "The other site didn't answer. Try again in a minute.",
+  owner_only: "Only the owner can do that.",
+  paused: "This account is paused. Ask the owner to switch it back on.",
+  job_limit: "You've used all your jobs for this month. Ask the owner for more.",
+  email_taken: "Someone already has that email.",
+  daily_email_limit: "Too many invites today. Try again tomorrow.",
 };
 
 const KNOWN = new Set<string>(Object.keys(FALLBACK));

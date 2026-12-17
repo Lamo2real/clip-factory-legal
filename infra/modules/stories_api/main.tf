@@ -53,6 +53,14 @@ locals {
       Resource  = [var.table_arn]
       Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = local.story_leading_keys } }
     },
+    # Many people (docs/CONTRACTS.md §109): Clips Funded is the owner's only, so each call first reads who the owner is
+    # (the one TENANT item, read only). Nothing of any member is readable from here.
+    {
+      Sid       = "OwnerPointer"
+      Action    = ["dynamodb:GetItem"]
+      Resource  = [var.table_arn]
+      Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["TENANT"] } }
+    },
     # Lamo Clips' ACCOUNT#{platform}: read only, six attributes, GetItem only ("same as Lamo Clips", Lamo Clips'
     # destinations on the Connections page). No Query of USER#{userId}, nothing returned by a write.
     {

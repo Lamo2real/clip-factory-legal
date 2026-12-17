@@ -321,7 +321,6 @@ def test_a_half_made_key_is_finished_by_the_next_tap(
 
 def test_only_the_owner(call: Call, app: App, bank: FakeBank, quick: None) -> None:
     assert call("POST", "/v1/getpaid/bank/key", sub=USER)[0] == 200
-    message = "Your bank is only for the owner of this Clip Factory."
     for method, path, payload in (
         ("POST", "/v1/getpaid/bank/key", {}),
         ("GET", "/v1/getpaid/bank", None),
@@ -337,5 +336,9 @@ def test_only_the_owner(call: Call, app: App, bank: FakeBank, quick: None) -> No
         ("DELETE", "/v1/getpaid/bank", None),
     ):
         status, body = call(method, path, payload, sub=OTHER)
-        assert (status, body["error"]["code"], body["error"]["message"]) == (403, "forbidden", message), path
+        assert (status, body["error"]["code"], body["error"]["message"]) == (
+            403,
+            "owner_only",
+            "Only the owner can do this.",
+        ), path  # §109
     assert app.store.get(db.user_pk(OTHER), "BANKCONN") is None

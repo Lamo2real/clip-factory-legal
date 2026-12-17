@@ -296,6 +296,11 @@ CI is the full test run. Locally, run one targeted spec at most, and only when i
 
 ## This week's history
 
+- **17 Dec:** many users (CONTRACTS §109, ADR-176): the owner adds people in Settings › People; invite email from
+  the CustomMessage trigger. Join-step notes: the invite Lambda is `infra/modules/invite`; the pool's `lambda_config` is wired in
+  `infra/modules/auth` and the invoke permission in `envs/prod`; a deploy must show zero replace and destroy. New people need tester
+  access on each platform's developer app ([SETUP_POSTING.md](SETUP_POSTING.md)). SES is the better later step.
+
 - **15 to 20 Nov:** the cloud rebuild and its rules. Arrow-only cursor, the AskMark and sliding highlights; glass
   measured in the real window; YouTube connected in production and the keep-the-owner's-data rule (17 Nov); the
   Bottle Green, Bone and Vermilion palette (18 Nov); posting preferences, and the lesson from #63, which dropped

@@ -1417,9 +1417,54 @@ export type LiveEvent =
   | { type: "bank"; op: "upsert"; id: "bank"; partial: true; item?: undefined };
 
 export interface Me {
-  user: { id: string; email: string };
+  user: { id: string; email: string; name?: string };
   settings: Settings;
   counts: { review: number; running: number; posted: number };
+  /** Many users (CONTRACTS §109). Absent on an old server: read as the owner. */
+  role?: "owner" | "member";
+  /** What this person may open. All true for the owner. */
+  features?: UserFeatures;
+  /** This month's jobs against the limit the owner set (`jobLimit` null: no limit, the owner). */
+  usage?: { jobsThisMonth: number; jobLimit: number | null };
+}
+
+/** What a person may open (§109). Members get Clip Factory's core only; each of these stays off for them in v1. */
+export interface UserFeatures {
+  stories: boolean;
+  money: boolean;
+  contentRewards: boolean;
+  follows: boolean;
+  developerKeys: boolean;
+}
+
+/** One person in Settings › People (§109.7): the words are Cognito's, the limit and counts are Clip Factory's. */
+export type PersonStatus = "invited" | "active" | "paused" | "deleting";
+
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
+  role: "owner" | "member";
+  status: PersonStatus;
+  /** Jobs a month. null: no limit (the owner). */
+  jobLimit: number | null;
+  jobsThisMonth: number;
+  createdAt: string;
+  lastSeenAt: string | null;
+}
+
+export interface PeopleView {
+  users: Person[];
+  /** What a new person starts with. */
+  defaultJobLimit: number;
+  /** How many invite emails can still go out today (Cognito's own sender allows few). */
+  invitesLeftToday: number;
+}
+
+export interface NewPerson {
+  name: string;
+  email: string;
+  jobLimit?: number;
 }
 
 export interface PresignedPut {
@@ -2709,6 +2754,14 @@ export interface Api {
   makeViral(clipId: string): Promise<{ jobId: string }>;
   // Follow creators (§24.1)
   /** GET /v1/follows: the follows, the key slots and the Kick webhook address. */
+  /** Many users (§109), owner only. */
+  listUsers(): Promise<PeopleView>;
+  createUser(body: NewPerson): Promise<Person>;
+  updateUser(id: string, body: { name?: string; jobLimit?: number; enabled?: boolean }): Promise<Person>;
+  /** "invite" for someone who has not signed in yet, "reset" (a new password) for someone who has. */
+  resendUser(id: string): Promise<{ sent: true; kind: "invite" | "reset" }>;
+  /** 202: the person shows as "deleting" until their data is gone. */
+  deleteUser(id: string): Promise<Person>;
   listFollows(): Promise<FollowsView>;
   /** POST /v1/follows/lookup: a link or a name (with the platform once the owner picked one). */
   lookupFollow(text: string, platform?: FollowPlatform): Promise<FollowLookup>;

@@ -176,6 +176,49 @@ module "auth" {
   name        = local.name
   owner_email = var.owner_email
   app_url     = module.frontend.app_url
+
+  # §109: the friendly invitation email. An in-place update of the pool; Cognito must be allowed to call the Lambda first.
+  custom_message_lambda_arn = module.invite.function_arn
+  depends_on                = [aws_lambda_permission.cognito_invite]
+}
+
+# Many people (docs/CONTRACTS.md §109, ADR-176). The invitation email's Lambda: new, logs only.
+module "invite" {
+  source                   = "../../modules/invite"
+  name                     = local.name
+  lambda_zip_path          = var.lambda_zip_path
+  app_url                  = module.frontend.app_url
+  permissions_boundary_arn = var.role_permissions_boundary_arn
+}
+
+# Cognito may call it. The wildcard pool (this account, this Region) keeps the permission from depending on the pool
+# itself: the pool's update needs the permission, not the other way round.
+resource "aws_lambda_permission" "cognito_invite" {
+  statement_id  = "cognito-custom-message"
+  action        = "lambda:InvokeFunction"
+  function_name = module.invite.function_name
+  principal     = "cognito-idp.amazonaws.com"
+  source_arn    = "arn:aws:cognito-idp:${var.region}:${local.account_id}:userpool/*"
+}
+
+# Who the owner is (the TENANT/OWNER item the app reads on every call). Written from the owner's Cognito id, so no
+# email is in the repo or the plan log (the value is sensitive). A new item in the existing table, never replaced,
+# never destroyed, and never updated by a later plan: it is the owner's.
+resource "aws_dynamodb_table_item" "tenant_owner" {
+  table_name = module.data.table_name
+  hash_key   = "pk"
+  range_key  = "sk"
+  item = sensitive(jsonencode({
+    pk     = { S = "TENANT" }
+    sk     = { S = "OWNER" }
+    type   = { S = "tenant" }
+    userId = { S = module.auth.owner_sub }
+  }))
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [item]
+  }
 }
 
 module "vectors" {
@@ -374,7 +417,9 @@ module "autopost" {
 }
 
 module "api" {
-  source               = "../../modules/api"
+  source = "../../modules/api"
+  # The owner pointer is written first, so new code never answers "setup pending" to the owner on the first deploy.
+  depends_on           = [aws_dynamodb_table_item.tenant_owner]
   name                 = local.name
   lambda_zip_path      = var.lambda_zip_path
   app_version          = coalesce(var.app_version, var.agent_image_tag)
@@ -397,6 +442,9 @@ module "api" {
   vector_bucket        = module.vectors.vector_bucket
   vector_index         = module.vectors.vector_index
   vector_index_arn     = module.vectors.vector_index_arn
+  # Many people (§109): the owner's People screen.
+  user_pool_arn = module.auth.user_pool_arn
+  user_pool_id  = module.auth.user_pool_id
   # Set up posting (docs/CONTRACTS.md §17.4, §17.9): api ← hooks ← frontend, no cycle.
   hooks_url               = module.hooks.hooks_url
   secret_prefix           = module.hooks.secret_prefix

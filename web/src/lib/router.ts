@@ -49,6 +49,8 @@ export type Route =
   /** Mock mode only: the pretend Content Rewards sign-in page (§38.18). */
   | { name: "mock_cr_consent" }
   | { name: "get_app" }
+  /** The invitation email's page (§109.6): public, before sign-in; its #fragment carries the email and the code. */
+  | { name: "welcome" }
   /** Mock (e2e) mode only: one button per action motion kind (docs/CONTRACTS.md §20.10). Never in a real build. */
   | { name: "motion_gallery" }
   /** Clips Funded (docs/CONTRACTS.md §45.16): every /stories path, only while Clips Funded is switched on. */
@@ -111,6 +113,7 @@ export function match(pathname: string, search = ""): Route {
   const consent = /^\/mock-oauth\/([a-z]{1,20})$/.exec(path);
   if (consent && isMock && SETUP_PLATFORMS.includes(consent[1] as Platform)) return { name: "mock_oauth", platform: consent[1] as Platform };
   if (path === "/get-app") return { name: "get_app" };
+  if (path === "/welcome") return { name: "welcome" };
   if (isMock && path === MOTION_GALLERY_PATH) return { name: "motion_gallery" };
   if (isMock && path === MOCK_CR_CONSENT_PATH) return { name: "mock_cr_consent" };
   if (isStoriesPath(path) && storiesEnabled()) return { name: "stories", page: matchStories(path, search) };
@@ -324,6 +327,7 @@ export function section(route: Route): "home" | "jobs" | "review" | "library" | 
     case "mock_oauth":
     case "mock_cr_consent":
     case "motion_gallery":
+    case "welcome":
     case "stories":
       return null;
     case "cr_setup":

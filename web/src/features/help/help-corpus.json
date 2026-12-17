@@ -1,5 +1,5 @@
 {
-  "version": "d1db5cff9963",
+  "version": "37162155b2ac",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -132,8 +132,10 @@
     "/settings/app/notifications",
     "/settings/app/updates",
     "/settings/app/ask",
+    "/settings/app/users",
     "/settings/app/account",
-    "/get-app"
+    "/get-app",
+    "/welcome"
   ],
   "synonyms": {
     "delete": "throw away",
@@ -7761,9 +7763,10 @@
         "Notifications",
         "Updates",
         "Ask",
+        "People",
         "Account"
       ],
-      "answer": "The app, updates, and your account. It has Get the app, Notifications, Updates, Ask, Account.",
+      "answer": "The app, updates, and your account. It has Get the app, Notifications, Updates, Ask, People, Account.",
       "steps": [
         "Tap **Settings**.",
         "Tap **App & account**."
@@ -8475,6 +8478,104 @@
       ],
       "highlight": [
         "ask-status"
+      ]
+    },
+    {
+      "id": "settings-app-users",
+      "kind": "page",
+      "route": "/settings/app/users",
+      "where": "Settings › App & account › People",
+      "title": "People",
+      "keywords": [
+        "Add a person",
+        "Everyone"
+      ],
+      "answer": "Add people, and see how much each one uses.",
+      "steps": [
+        "Tap **Settings**.",
+        "Tap **App & account**, then **People**."
+      ],
+      "actions": [
+        {
+          "id": "settings-app-users:open",
+          "label": "Open People",
+          "to": "/settings/app/users"
+        }
+      ]
+    },
+    {
+      "id": "apple-people-add",
+      "kind": "apple",
+      "route": "/settings/app/users",
+      "hash": "people-add",
+      "where": "Settings › App & account › People",
+      "title": "Add a person",
+      "keywords": [
+        "invite",
+        "user",
+        "member",
+        "friend",
+        "team",
+        "new",
+        "share",
+        "email"
+      ],
+      "answer": "They get an email with one button.",
+      "steps": [
+        "Tap **Settings**.",
+        "Tap **App & account**, then **People**.",
+        "Find **Add a person**."
+      ],
+      "actions": [
+        {
+          "id": "apple-people-add:open",
+          "label": "Open People",
+          "to": "/settings/app/users#people-add",
+          "highlight": [
+            "people-add"
+          ]
+        }
+      ],
+      "highlight": [
+        "people-add"
+      ]
+    },
+    {
+      "id": "apple-people-list",
+      "kind": "apple",
+      "route": "/settings/app/users",
+      "hash": "people-list",
+      "where": "Settings › App & account › People",
+      "title": "Everyone",
+      "keywords": [
+        "users",
+        "members",
+        "manage",
+        "rename",
+        "remove",
+        "pause",
+        "limit",
+        "jobs per month",
+        "invite again"
+      ],
+      "answer": "Tap a person to change their name or jobs, pause them or delete them.",
+      "steps": [
+        "Tap **Settings**.",
+        "Tap **App & account**, then **People**.",
+        "Find **Everyone**."
+      ],
+      "actions": [
+        {
+          "id": "apple-people-list:open",
+          "label": "Open People",
+          "to": "/settings/app/users#people-list",
+          "highlight": [
+            "people-list"
+          ]
+        }
+      ],
+      "highlight": [
+        "people-list"
       ]
     },
     {

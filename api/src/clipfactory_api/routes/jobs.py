@@ -5,7 +5,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from .. import attachments, clips, db, job_delete, jobs, macfetch, s3, settings, split_screen, validate
+from .. import attachments, clips, db, job_delete, jobs, macfetch, s3, settings, split_screen, tenant, validate
 from ..agent_client import AgentError
 from ..app import App
 from ..clock import iso
@@ -88,19 +88,28 @@ def create(app: App, req: Request) -> Response:
     now = iso(app.clock())
     job_id = ulid()
     campaign = _campaign(app, req, body, source, job_id) if "campaignId" in body else None
-    job = start_job(
-        app,
-        req.user_id,
-        now=now,
-        job_id=job_id,
-        source=source,
-        target=target,
-        notes=notes,
-        mac_up=mac_up,
-        campaign=campaign,
-        replaces=replaces,
-        extra={**({"attachments": files} if files else {}), **({"splitScreen": split} if split else {})} or None,
-    )
+    # §109: a job spends the owner's money, so each person has a monthly limit. Counted once the request is valid.
+    who = req.tenant
+    if who is not None:
+        tenant.charge_job(app.store, who, app.clock())
+    try:
+        job = start_job(
+            app,
+            req.user_id,
+            now=now,
+            job_id=job_id,
+            source=source,
+            target=target,
+            notes=notes,
+            mac_up=mac_up,
+            campaign=campaign,
+            replaces=replaces,
+            extra={**({"attachments": files} if files else {}), **({"splitScreen": split} if split else {})} or None,
+        )
+    except Exception:
+        if who is not None:
+            tenant.refund_job(app.store, who, app.clock())
+        raise
     return ok({"job": jobs.public_job(job)}, 201)
 
 
@@ -285,6 +294,10 @@ def retry(app: App, req: Request) -> Response:
     campaign = _campaign_logo_again(app, req.user_id, job, pick_up)
     if campaign is not None:
         fields["campaign"] = campaign
+    # §109: a run again spends the owner's money like a new job, so it counts against the person's monthly limit.
+    who = req.tenant
+    if who is not None:
+        tenant.charge_job(app.store, who, app.clock())
     try:
         updated = app.store.update(
             job["pk"],
@@ -295,8 +308,19 @@ def retry(app: App, req: Request) -> Response:
             expect_in=expect,
         )
     except db.ConditionFailed as e:
+        if who is not None:
+            tenant.refund_job(app.store, who, app.clock())
         raise conflict("Only a failed or stopped job can be retried.") from e
     log("info", "job.retried", jobId=job["jobId"])
+    try:
+        return _start_again(app, job, updated, now)
+    except Exception:
+        if who is not None:
+            tenant.refund_job(app.store, who, app.clock())
+        raise
+
+
+def _start_again(app: App, job: dict[str, Any], updated: dict[str, Any], now: str) -> Response:
     old_session = job.get("sessionId")
     if not old_session or old_session == updated.get("sessionId"):
         return ok({"job": jobs.public_job(jobs.start(app.store, app.flows, updated, now))})

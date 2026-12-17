@@ -312,3 +312,26 @@ variable "stories_api_invoke_arn" {
     error_message = "With stories_routes_enabled, stories_api_function_name and stories_api_invoke_arn are both set (and only then), and the invoke ARN must be cf-prod-stories-api's."
   }
 }
+
+# ---------- Many people (docs/CONTRACTS.md §109) ----------
+variable "user_pool_arn" {
+  type        = string
+  default     = ""
+  description = "The Cognito user pool the owner adds people to (USER_POOL_ID and the admin grants). Empty: the People screen answers 503."
+}
+
+variable "user_pool_id" {
+  type        = string
+  default     = ""
+  description = "The same pool's id (USER_POOL_ID)."
+}
+
+variable "default_member_job_limit" {
+  type        = number
+  default     = 20
+  description = "How many jobs a new person may start each month (the owner changes it per person). Their jobs spend the owner's AWS money."
+  validation {
+    condition     = var.default_member_job_limit >= 0 && var.default_member_job_limit <= 1000
+    error_message = "default_member_job_limit must be 0 to 1000."
+  }
+}

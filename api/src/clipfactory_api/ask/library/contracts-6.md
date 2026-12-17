@@ -1,5 +1,10 @@
 ## 6. DynamoDB (single table `cf-prod-data`, on-demand, PITR on, Streams `NEW_AND_OLD_IMAGES`)
 
+> Added by §109 (additive only, nothing renamed): `TENANT` / `OWNER` `{userId}` (who the owner is), `USER#{sub}` /
+> `PROFILE` (members only), `USER#{sub}` / `USAGE#{yyyy-mm}` `{jobs}`, `ACCTOWNER` / `{platform}#{accountId}`
+> `{userId}` (which person connected a platform account), and a per-day invite counter. The owner's existing items
+> stay on their existing keys.
+
 Keys: `pk` (S), `sk` (S); GSI `gsi1` on `gsi1pk`/`gsi1sk` (projection ALL); sparse GSI `gsi2` on `gsi2pk`/`gsi2sk`
 (S/S, projection ALL; only posts due for a stats poll carry these, §16.3); TTL attribute `ttl`.
 `userId` is the Cognito `sub`. The stream feeds `cf-prod-broadcast` (§14.2).

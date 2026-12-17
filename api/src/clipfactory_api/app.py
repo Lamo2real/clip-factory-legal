@@ -22,6 +22,7 @@ from .push.devices import VapidKey
 from .push.transport import Poster, urllib_post
 from .skills import BuiltinSkill, load_builtins
 from .tiktok_link import Opener, open_once
+from .users import PeopleDeps, people_from_env
 from .vectors import Vectors
 
 if TYPE_CHECKING:
@@ -179,6 +180,10 @@ class App:
     bank_reading: bool = False
     bank_http: Callable[..., Any] | None = None
     bank_monotonic: Callable[[], float] | None = None
+    # Many people (§109): the owner's People screen (Cognito + the purge). None until USER_POOL_ID is set.
+    people: PeopleDeps | None = None
+    # (user id, access token) → the person's name. Same cached look-up as ``email_lookup``.
+    name_lookup: Callable[[str, str], str | None] = lambda _sub, _token: None
     _builtin_cache: list[BuiltinSkill] | None = field(default=None, repr=False)
 
     def builtin_skills(self) -> list[BuiltinSkill]:
@@ -207,30 +212,34 @@ def _short_config() -> Any:
     return Config(retries={"mode": "standard", "max_attempts": 2}, connect_timeout=3, read_timeout=5)
 
 
-def _cognito_email_lookup(client: Any) -> Callable[[str, str], str | None]:
-    cache: dict[str, str] = {}
+def _cognito_lookups(client: Any) -> tuple[Callable[[str, str], str | None], Callable[[str, str], str | None]]:
+    """(email look-up, name look-up): one ``GetUser`` per person per container serves both. Access tokens carry
+    neither claim."""
+    cache: dict[str, dict[str, str]] = {}
     lock = threading.Lock()
 
-    def lookup(sub: str, token: str) -> str | None:
+    def attributes(sub: str, token: str) -> dict[str, str]:
         with lock:
             if sub in cache:
                 return cache[sub]
         if not token:
-            return None
+            return {}
         try:
             out = client.get_user(AccessToken=token)
         except Exception as e:
             log("warning", "me.email_lookup_failed", error=type(e).__name__)
-            return None
-        email = next((a.get("Value") for a in out.get("UserAttributes", []) if a.get("Name") == "email"), None)
-        if email:
+            return {}
+        found = {str(a.get("Name")): str(a.get("Value") or "") for a in out.get("UserAttributes", [])}
+        if found.get("email"):
             with lock:
                 if len(cache) > 100:
                     cache.clear()
-                cache[sub] = email
-        return email
+                cache[sub] = found
+        return found
 
-    return lookup
+    return (lambda sub, token: attributes(sub, token).get("email") or None), (
+        lambda sub, token: attributes(sub, token).get("name") or None
+    )
 
 
 def from_env() -> App:
@@ -260,6 +269,7 @@ def from_env() -> App:
         env.get("CAMPAIGNS_FUNCTION_ARN", ""),
     )
     store = db.Store(table(env["TABLE_NAME"]))
+    email_lookup, name_lookup = _cognito_lookups(boto3.client("cognito-idp", region_name=reg, config=_short_config()))
     media = s3.Media(s3.make_client(reg), env["MEDIA_BUCKET"])
     return App(
         store=store,
@@ -269,7 +279,9 @@ def from_env() -> App:
         vectors=vector_store,
         invoker=invoker,
         version=env.get("VERSION", "dev"),
-        email_lookup=_cognito_email_lookup(boto3.client("cognito-idp", region_name=reg, config=_short_config())),
+        email_lookup=email_lookup,
+        name_lookup=name_lookup,
+        people=people_from_env(reg, lambda_client),
         oauth=oauth,
         web_files=web_files,
         help=help_from_env(reg),

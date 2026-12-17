@@ -31,6 +31,15 @@ resource "aws_cognito_user_pool" "this" {
     }
   }
 
+  # §109: the owner adds people; the friendly invitation email comes from this trigger. An update in place (lambda_config
+  # is not a ForceNew argument). The handler catches its own errors and then Cognito uses the invite_message_template above; a timeout or a crash instead fails the AdminCreateUser call (the owner sees the error and taps again).
+  dynamic "lambda_config" {
+    for_each = var.custom_message_lambda_arn == "" ? [] : [var.custom_message_lambda_arn]
+    content {
+      custom_message = lambda_config.value
+    }
+  }
+
   password_policy {
     minimum_length                   = 12
     require_lowercase                = true

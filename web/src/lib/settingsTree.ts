@@ -3,6 +3,7 @@
 // apple has a leaf (one short line of help). This file is only the map: names, routes and words. The screens that
 // draw each branch live in screens/settings/.
 import type { IconName } from "../components/Icon.tsx";
+import type { UserFeatures } from "../api/types.ts";
 
 export interface Apple {
   /** Anchor on the branch page (`/settings/look-and-feel/sounds#click-sound`). Unique across all of Settings. */
@@ -25,6 +26,24 @@ export interface Branch {
   apples: Apple[];
   /** Hidden where it makes no sense (Get the app once the app is installed). */
   onlyWhenNotInstalled?: boolean;
+  /** Many users (CONTRACTS §109): only the owner sees it (People). Hidden from members and from "Find a setting". */
+  onlyOwner?: boolean;
+  /** Many users: a member sees it only when this feature is on for them (all off in v1). The owner always does. */
+  needs?: keyof UserFeatures;
+}
+
+/** Who is looking: the owner sees everything, a member only what their features allow (§109). */
+export interface Access {
+  owner: boolean;
+  features?: Partial<UserFeatures>;
+}
+
+const ALL: Access = { owner: true };
+
+function allowed(b: Branch, access: Access): boolean {
+  if (access.owner) return true;
+  if (b.onlyOwner) return false;
+  return !b.needs || access.features?.[b.needs] === true;
 }
 
 export interface Tree {
@@ -247,6 +266,7 @@ export const TREES: Tree[] = [
         name: "Get paid",
         line: "Set up how each app pays you. See if money can reach you.",
         icon: "coin",
+        needs: "money",
         apples: [
           {
             id: "getpaid",
@@ -410,6 +430,7 @@ export const TREES: Tree[] = [
         name: "Money",
         line: "How close you are to getting paid, and real money each app reports.",
         icon: "coin",
+        needs: "money",
         apples: [
           {
             id: "money-dashboard",
@@ -700,6 +721,27 @@ export const TREES: Tree[] = [
         ],
       },
       {
+        slug: "users",
+        name: "People",
+        line: "Add people, and see how much each one uses.",
+        icon: "users",
+        onlyOwner: true,
+        apples: [
+          {
+            id: "people-add",
+            name: "Add a person",
+            leaf: "They get an email with one button.",
+            words: ["invite", "user", "member", "friend", "team", "new", "share", "email"],
+          },
+          {
+            id: "people-list",
+            name: "Everyone",
+            leaf: "Tap a person to change their name or jobs, pause them or delete them.",
+            words: ["users", "members", "manage", "rename", "remove", "pause", "limit", "jobs per month", "invite again"],
+          },
+        ],
+      },
+      {
         slug: "account",
         name: "Account",
         line: "Who is signed in, and signing out.",
@@ -729,8 +771,8 @@ export interface Place {
 }
 
 /** The trees and branches to show: Get the app disappears once the app is installed (§12.1). */
-export function visibleTrees(installed: boolean): Tree[] {
-  return TREES.map((t) => ({ ...t, branches: t.branches.filter((b) => !(installed && b.onlyWhenNotInstalled)) }));
+export function visibleTrees(installed: boolean, access: Access = ALL): Tree[] {
+  return TREES.map((t) => ({ ...t, branches: t.branches.filter((b) => !(installed && b.onlyWhenNotInstalled) && allowed(b, access)) }));
 }
 
 export function findTree(slug: string): Tree | undefined {
@@ -787,12 +829,12 @@ const withoutAppName = (s: string) => s.replace(/clip\s*factory/g, " ");
  * Finds settings by name and by help line. Every word typed must appear somewhere (name, leaf, branch or tree,
  * other words); hits on the name come first. Get the app is left out once the app is installed.
  */
-export function searchSettings(query: string, installed = false): SearchHit[] {
+export function searchSettings(query: string, installed = false, access: Access = ALL): SearchHit[] {
   const words = fold(query).split(/[^a-z0-9.]+/).filter(Boolean);
   if (!words.length) return [];
   const hits: (SearchHit & { score: number; order: number })[] = [];
   let order = 0;
-  for (const tree of visibleTrees(installed)) {
+  for (const tree of visibleTrees(installed, access)) {
     for (const branch of tree.branches) {
       for (const apple of branch.apples) {
         order++;
