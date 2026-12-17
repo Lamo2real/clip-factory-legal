@@ -1,5 +1,5 @@
 {
- "version": "3ecdb6338aea",
+ "version": "0262b3118bf0",
  "parts": [
   {
    "id": "app-map",
@@ -664,6 +664,12 @@
    "title": "CONTRACTS: 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)",
    "line": "The same owner request as §103, now for Clips Funded's own phone pages (web/src/stories/), so both apps match: \"the",
    "chars": 4033
+  },
+  {
+   "id": "contracts-107",
+   "title": "CONTRACTS: 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)",
+   "line": "The owner: \"make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make",
+   "chars": 5553
   },
   {
    "id": "adr-01",
@@ -1690,6 +1696,12 @@
    "title": "DECISIONS: ADR-173 Clips Funded's phone tab bar shows icons only, and its More is a small menu",
    "line": "§101 S13 gave Clips Funded's tabs a mono word each and More a sheet of seven tiles that filled half the",
    "chars": 1205
+  },
+  {
+   "id": "adr-174",
+   "title": "DECISIONS: ADR-174 Tab changes: no glass feedback loop, entrances once a visit, a 30 s freshness window",
+   "line": "The owner: \"When switching between tabs, it's too slow, it's loading too slow. I need to make it at",
+   "chars": 2225
   },
   {
    "id": "architecture-overview",
