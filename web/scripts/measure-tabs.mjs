@@ -38,6 +38,8 @@ const URL_BASE = args.url ?? "http://localhost:5181";
 const RUNS = Number(args.runs ?? 5);
 const LATENCIES = String(args.latency ?? "30,300").split(",").map(Number);
 const TRACE = args.trace === "1" && args.browser !== "webkit";
+/** --trace-tabs Jobs,Home: which tabs a --trace run records (Review and Money by default). */
+const TRACE_TABS = new Set((args["trace-tabs"] ?? "Review,Money").split(","));
 const COLD = args.cold === "1";
 const ONLY = args.device; // "desktop" | "phone"
 const CPU = Number(args.cpu ?? 1);
@@ -281,7 +283,7 @@ async function main() {
         for (const round of [1, 2]) {
           for (const tab of ORDER) {
             const trace =
-              TRACE && run === 0 && round === 1 && device === (ONLY ?? "desktop") && latency === LATENCIES[0] && (tab.name === "Review" || tab.name === "Money")
+              TRACE && run === 0 && round === 1 && device === (ONLY ?? "desktop") && latency === LATENCIES[0] && TRACE_TABS.has(tab.name)
                 ? `${device}${CPU > 1 ? `-cpu${CPU}` : ""}-${tab.name.toLowerCase()}-first-${latency}ms`
                 : null;
             const r = await oneSwitch(page, device, tab, trace);
