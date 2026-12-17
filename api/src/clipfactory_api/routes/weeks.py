@@ -52,7 +52,10 @@ def put_best(app: App, req: Request) -> Response:
         raise bad_request("clipIds must be a list of clip ids.")
     if len(set(raw)) != len(raw):
         raise bad_request("Each clip can only be picked once.")
-    entries = {str(c["clipId"]): c for c, _, _ in weeks.week_entries(app.store, req.user_id, start, end)}
+    entries = {
+        str(c["clipId"]): c
+        for c, _, _ in weeks.week_entries(app.store, req.user_id, start, end, post_fields=weeks.POST_FIELDS)
+    }
     item = weeks.get_week(app.store, req.user_id, week)
     old = [str(c) for c in (item or {}).get("clipIds") or []]
     # A stored pick whose clip left this week (kept on Sunday, posted on Monday: its anchor moved on) or was

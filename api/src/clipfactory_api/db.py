@@ -672,16 +672,36 @@ class Store:
         *,
         newest_first: bool = False,
         fields: Sequence[str] | None = None,
+        where_in: tuple[str, Iterable[str]] | None = None,
+        consistent: bool = False,
     ) -> list[Item]:
         """Every item of ``pk`` with ``lo <= sk <= hi``, following every page (one slice of a range read side by side
-        with the others, §80). ``fields``: only these attributes come back."""
+        with the others, §80, §96). ``fields``: only these attributes come back. ``where_in``: as ``query_page``'s.
+        ``consistent``: a strongly consistent read."""
+        values: dict[str, Any] = {":pk": pk, ":lo": lo, ":hi": hi}
         kwargs: dict[str, Any] = {
             "KeyConditionExpression": "pk = :pk AND sk BETWEEN :lo AND :hi",
-            "ExpressionAttributeValues": {":pk": pk, ":lo": lo, ":hi": hi},
+            "ExpressionAttributeValues": values,
             "ScanIndexForward": not newest_first,
         }
+        names: dict[str, str] = {}
         if fields:
-            kwargs["ProjectionExpression"], kwargs["ExpressionAttributeNames"] = projection(fields)
+            kwargs["ProjectionExpression"], projected = projection(fields)
+            names.update(projected)
+        if where_in is not None:
+            field, allowed = where_in
+            placeholders = []
+            for i, value in enumerate(sorted({str(v) for v in allowed})):
+                values[f":w{i}"] = value
+                placeholders.append(f":w{i}")
+            if not placeholders:
+                raise ValueError("where_in needs at least one value")
+            names["#w"] = field
+            kwargs["FilterExpression"] = f"#w IN ({', '.join(placeholders)})"
+        if names:
+            kwargs["ExpressionAttributeNames"] = names
+        if consistent:
+            kwargs["ConsistentRead"] = True
         items: list[Item] = []
         while True:
             out = self._table.query(**kwargs)

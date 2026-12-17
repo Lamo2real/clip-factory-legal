@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
-from . import clip_overlay, db, mojibake, s3
+from . import clip_overlay, db, mojibake, ranges, s3
 from .clock import iso
 from .errors import bad_request
+from .together import together
 
 Item = dict[str, Any]
 
@@ -173,8 +174,15 @@ def clips_for_job(store: db.Store, user_id: str, job_id: str) -> list[Item]:
     return [i for i in items if i.get("userId") == user_id and i.get("type") == "clip"]
 
 
+def clip_calls(
+    store: db.Store, user_id: str, statuses: Iterable[str] | None = None, *, now: datetime | None = None
+) -> list[Callable[[], list[Item]]]:
+    """``all_clips`` as calls to run side by side, one per age slice (§96); join with ``ranges.joined``."""
+    where = ("status", statuses) if statuses is not None else None
+    return ranges.calls(store, db.user_pk(user_id), "CLIP#", now=now, newest_first=True, where_in=where)
+
+
 def all_clips(store: db.Store, user_id: str, statuses: Iterable[str] | None = None) -> list[Item]:
     """The owner's clips, newest first; ``statuses``: only clips with one of these, picked out by DynamoDB (§72), so
-    the Review list never carries every posted clip over the wire."""
-    where = ("status", statuses) if statuses is not None else None
-    return store.query_all(db.user_pk(user_id), "CLIP#", newest_first=True, where_in=where)
+    the Review list never carries every posted clip over the wire. The age slices are read at once (§96)."""
+    return ranges.joined(together(*clip_calls(store, user_id, statuses)))

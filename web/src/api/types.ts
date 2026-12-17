@@ -2811,7 +2811,8 @@ export interface Api {
   /** DELETE …/campaigns/{campaignId}: only Clip Factory's copy. */
   crRemoveCampaign(campaignId: string): Promise<void>;
   /** GET /v1/contentrewards/submissions?clipId=&campaignId= */
-  crSubmissions(query: { clipId?: string; campaignId?: string }): Promise<CrSubmission[]>;
+  /** `campaignIds`: several campaigns in one call (§96), each campaign's lines in the order given. */
+  crSubmissions(query: { clipId?: string; campaignId?: string; campaignIds?: readonly string[] }): Promise<CrSubmission[]>;
   /** POST /v1/contentrewards/submissions/check `{ clipId }`. */
   crCheckSubmissions(clipId: string): Promise<CrSubmission[]>;
   /** POST …/submissions/{postId}/send: Try sending again. */

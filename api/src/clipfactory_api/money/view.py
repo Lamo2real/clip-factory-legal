@@ -8,7 +8,7 @@ currency.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date, datetime, timedelta
 from functools import partial
 from typing import Any
@@ -455,17 +455,26 @@ def clip_revenue(post: Mapping[str, Any], cfg: rules.Monetization | None = None)
     }
 
 
-def week_revenue(store: db.Store, user_id: str, first_day: date, cfg: rules.Monetization | None = None) -> Item:
+def week_revenue_reads(
+    store: db.Store, user_id: str, cfg: rules.Monetization | None = None
+) -> list[tuple[str, Callable[[], list[Item]]]]:
+    """One read of each shown platform's reported days, to run side by side with the other reads of a route (§96)."""
+    cfg = cfg or rules.load()
+    pk = db.user_pk(user_id)
+    return [
+        (platform, partial(store.query_all, pk, revenue_prefix(platform)))
+        for platform in MONEY_ORDER
+        if money_shown(cfg, platform)
+    ]
+
+
+def week_revenue_from(read: Mapping[str, list[Item]], first_day: date) -> Item:
     """``revenueByPlatform`` of This week: each platform's reported days from the week's Monday to Sunday (the days as
     the platform counts them), one currency each; a platform with two currencies that week is left out."""
-    cfg = cfg or rules.load()
     out: Item = {}
-    pk = db.user_pk(user_id)
     start, end = first_day.isoformat(), (first_day + timedelta(days=7)).isoformat()
     for platform in MONEY_ORDER:
-        if not money_shown(cfg, platform):
-            continue
-        rows = [r for r in store.query_all(pk, revenue_prefix(platform)) if start <= str(r.get("date") or "") < end]
+        rows = [r for r in read.get(platform, []) if start <= str(r.get("date") or "") < end]
         if not rows:
             continue
         currencies = {str(r.get("currency")) for r in rows}
@@ -482,4 +491,19 @@ def week_revenue(store: db.Store, user_id: str, first_day: date, cfg: rules.Mone
     return out
 
 
-__all__ = ["card", "clip_revenue", "day_rows", "money_view", "state_sk", "week_revenue"]
+def week_revenue(store: db.Store, user_id: str, first_day: date, cfg: rules.Monetization | None = None) -> Item:
+    """``revenueByPlatform`` of This week (see ``week_revenue_from``); the platforms are read at once."""
+    reads = week_revenue_reads(store, user_id, cfg)
+    return week_revenue_from(dict(zip((p for p, _ in reads), together(*(c for _, c in reads)), strict=True)), first_day)
+
+
+__all__ = [
+    "card",
+    "clip_revenue",
+    "day_rows",
+    "money_view",
+    "state_sk",
+    "week_revenue",
+    "week_revenue_from",
+    "week_revenue_reads",
+]

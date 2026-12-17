@@ -25,12 +25,14 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 from .. import db, tenant
 from ..clock import iso, parse
 from ..log import log
 from ..platforms.base import NotConnectedError, ReconnectNeededError, RetryablePublishError
+from ..together import together
 from . import META, OAuthEnv, label, providers, setup
 from .providers import AppKeys
 
@@ -116,8 +118,12 @@ class SecretsTokenProvider:
     def credentials(self, platform: str, account: dict[str, Any]) -> Credentials:
         secrets = self.env.secrets
         self._not_someone_elses(platform, account)
-        keys = AppKeys.from_secret(secrets.read(secrets.name(platform, "app"), fresh=True))
-        token = secrets.read(secrets.name(platform, "token", self._scope(account)), fresh=True)
+        # The app keys and the token are two Secrets Manager reads that do not depend on each other: at once (§96).
+        app_secret, token = together(
+            partial(secrets.read, secrets.name(platform, "app"), fresh=True),
+            partial(secrets.read, secrets.name(platform, "token", self._scope(account)), fresh=True),
+        )
+        keys = AppKeys.from_secret(app_secret)
         if keys is None or token is None:
             raise NotConnectedError(f"Connect {label(platform)} in Settings › Posting › Set up posting.")
         if platform in REFRESHING and self._expiring(token):

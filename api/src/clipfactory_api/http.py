@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import gzip
 import json
 import os
 import re
@@ -26,6 +27,8 @@ from .errors import ApiError, bad_request, not_found, too_large
 from .log import log
 
 MAX_BODY_BYTES = 64 * 1024
+# §96: an answer at least this long leaves gzipped when the browser says it takes gzip (JSON shrinks to a fifth or less).
+GZIP_MIN_BYTES = 1024
 
 JsonBody = dict[str, Any]
 
@@ -97,16 +100,30 @@ def no_content() -> Response:
 
 
 def _json_response(
-    status: int, body: JsonBody | None, extra_headers: Mapping[str, str] | None = None
+    status: int,
+    body: JsonBody | None,
+    extra_headers: Mapping[str, str] | None = None,
+    *,
+    gzip_ok: bool = False,
 ) -> dict[str, Any]:
     headers = {"content-type": "application/json", "cache-control": "no-store"}
     for name, value in (extra_headers or {}).items():
         headers[name.lower()] = value
-    return {
-        "statusCode": status,
-        "headers": headers,
-        "body": "" if body is None else json.dumps(body, separators=(",", ":"), ensure_ascii=False),
-    }
+    text = "" if body is None else json.dumps(body, separators=(",", ":"), ensure_ascii=False)
+    out: dict[str, Any] = {"statusCode": status, "headers": headers, "body": text}
+    if gzip_ok and len(text) >= GZIP_MIN_BYTES:
+        # API Gateway's HTTP API does not compress; the Lambda does (no cost: a few ms of CPU on a long answer).
+        packed = gzip.compress(text.encode(), compresslevel=5, mtime=0)
+        headers["content-encoding"] = "gzip"
+        headers["vary"] = "accept-encoding"
+        out["body"] = base64.b64encode(packed).decode("ascii")
+        out["isBase64Encoded"] = True
+    return out
+
+
+def _accepts_gzip(event: Mapping[str, Any]) -> bool:
+    headers = {str(k).lower(): str(v) for k, v in (event.get("headers") or {}).items()}
+    return "gzip" in headers.get("accept-encoding", "").lower()
 
 
 def error_response(
@@ -234,7 +251,7 @@ def dispatch(
             ms=ms,
             requestId=request_id,
         )
-        return _json_response(response.status, response.body, response.headers)
+        return _json_response(response.status, response.body, response.headers, gzip_ok=_accepts_gzip(event))
     except ApiError as e:
         log("info", "http.error", method=method, path=route, status=e.status, code=e.code, requestId=request_id)
         return error_response(e.status, e.code, e.message, request_id, field=e.field, extra=e.extra, headers=e.headers)
@@ -277,3 +294,20 @@ def handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     from .routes import ROUTES
 
     return dispatch(event, _get_app, ROUTES)
+
+
+def _warm() -> None:
+    """§96: on a real Lambda, load the routes and build the app while the container starts (the init phase runs with
+    extra CPU and is not part of any request), so a cold request only runs its route. A failure here is only logged: the
+    first request then builds the app and shows the real error."""
+    if os.environ.get("_HANDLER") != "clipfactory_api.http.handler" or not os.environ.get("TABLE_NAME"):
+        return  # not this function's container (tests, the other Lambdas that import this module)
+    try:
+        from .routes import ROUTES  # noqa: F401
+
+        _get_app()
+    except Exception as e:  # never stop the container from starting
+        log("warning", "http.warm_failed", error=type(e).__name__)
+
+
+_warm()
