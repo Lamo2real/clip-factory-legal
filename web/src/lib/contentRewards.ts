@@ -32,7 +32,7 @@ import { withBack } from "./backLink.ts";
 import { CAMPAIGN_ID_RE } from "./ids.ts";
 import { checkLink } from "./links.ts";
 import { canMacFetch } from "./macFetch.ts";
-import { keepLoaded, peekLoaded } from "./hooks.ts";
+import { keepLoaded, loadMark, peekLoaded } from "./hooks.ts";
 import { isTouchDevice } from "./crConnect.ts";
 import { PLATFORM_LABEL, PLATFORM_ORDER, count } from "./format.ts";
 import { onLiveSignal } from "./live.ts";
@@ -1238,11 +1238,12 @@ export function useSubmissions(query: { clipId?: string; campaignId?: string; ca
     if (!on) return;
     const mine = ++seq.current;
     const now = q.current;
+    const mark = loadMark();
     try {
       const list = now.campaignIds
         ? (await Promise.all([...new Set(now.campaignIds)].map((campaignId) => api().crSubmissions({ campaignId }).catch(() => [] as CrSubmission[])))).flat()
         : await api().crSubmissions(now.clipId ? { clipId: now.clipId } : { campaignId: now.campaignId });
-      keepLoaded("crSubs", key, list);
+      keepLoaded("crSubs", key, list, mark);
       if (mine === seq.current) setSubs(peekLoaded<CrSubmission[]>("crSubs", key).value ?? list);
     } catch {
       if (mine === seq.current) setSubs([]);

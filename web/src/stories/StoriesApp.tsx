@@ -15,7 +15,7 @@ import "./styles/stories.css";
 import { flushSync } from "react-dom";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ApiError } from "../api/errors.ts";
-import { notePage, pageReturning } from "../lib/pageSeen.ts";
+import { notePage, usePageAgain } from "../lib/pageSeen.ts";
 import { appSwitched, onDockRoom, setStoriesWorkspaceShown, setSwitchBare } from "../app/shell.ts";
 import { TopBarSwitch } from "../app/WorkspaceDock.tsx";
 import { trapTab } from "../components/Sheet.tsx";
@@ -608,7 +608,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   // (a page this visit has shown already draws at once, its cards at rest: lib/pageSeen.ts, §107)
   if (active) notePage(`stories:${drawnKey}`);
   // (marked on the page's own <main>, written with it: draw.css stops its entrances)
-  const again = active && pageReturning();
+  const again = usePageAgain(active, drawnKey);
   // A page change's jump to the top waits for the new page (lib/router.ts holdPageTop), so the old page never jumps up a
   // frame before the new one replaces it.
   useLayoutEffect(() => {

@@ -25888,3 +25888,15 @@ before a page is drawn (§103.1 P9, ADR-172) all stay.
   most. What is left after *content* is the owner's own motion (the highlight's slide, the lifts, the draw-ins), which
   stays. Costs that would help the real cloud round trip and are not switched on (the owner's money, §107 only
   reports them): provisioned concurrency for the two API Lambdas, about $20 to $25 a month.
+
+### 107.x Review follow-ups (2026-12-17)
+
+- A read that started before a change (`staleAll`) and lands after it is shown but never marked fresh (a write counter
+  noted when the call starts: `loadMark`). The same for a card's own small reads, which also drop an answer landing
+  after sign-out.
+- "Back on a page" (`pageReturning`, `<main data-page-again>`) holds only for the page's first 400 ms, so a
+  celebration's tick, a lift on a live arrival or a new step dot moves as ever later on the same page.
+- Clips Funded's slots (`st-*`) have a 5 s window, not 30 s: it has no live news.
+- A pointer passing over a tab link loads its code only; its first calls start on a press, a touch or the keyboard.
+- Known and kept: when a page's data is already there on its first render (kept on the device, or loaded ahead), its
+  cards do not lift. That is the cost of a tab change showing at once; the lift still plays when data arrives late.

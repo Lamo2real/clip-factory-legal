@@ -4,7 +4,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FRESH_MS, forgetLoaded, sameAnswer, setFreshForTests, staleAll, useLoad, watchWrites } from "../src/lib/hooks.ts";
+import { FRESH_MS, forgetLoaded, peekLoaded, prefetch, sameAnswer, setFreshForTests, staleAll, useLoad, watchWrites } from "../src/lib/hooks.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -95,5 +95,20 @@ describe("equal answers", () => {
     expect(sameAnswer({ u: "https://x/a.jpg?X-Amz-Date=1&X-Amz-Signature=2" }, { u: "https://x/a.jpg?X-Amz-Date=3&X-Amz-Signature=4" })).toBe(true);
     expect(sameAnswer({ u: "https://x/a.jpg?X-Amz-Date=1" }, { u: "https://x/b.jpg?X-Amz-Date=1" })).toBe(false);
     expect(sameAnswer({ n: 1 }, { n: 2 })).toBe(false);
+  });
+});
+
+describe("a read that started before a change", () => {
+  it("is shown but not fresh when it lands after the change", async () => {
+    let land: (v: { items: string[] }) => void = () => undefined;
+    const slow = prefetch("late-test", "", () => new Promise<{ items: string[] }>((r) => (land = r)));
+    staleAll();
+    land({ items: ["old"] });
+    await slow;
+    expect(peekLoaded("late-test", "").fresh).toBe(false);
+  });
+  it("is fresh when nothing changed meanwhile", async () => {
+    await prefetch("late-test2", "", async () => ({ items: ["a"] }));
+    expect(peekLoaded("late-test2", "").fresh).toBe(true);
   });
 });

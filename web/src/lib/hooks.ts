@@ -32,6 +32,8 @@ const storedAt = new Map<string, number>();
  * and every live event forget it (`staleAll`), and live events, polls and Try again still load at once.
  */
 export const FRESH_MS = 30_000;
+/** Clips Funded has no live news (renders, publishes and its agent change things on their own): a much shorter window. */
+export const FRESH_STORIES_MS = 5_000;
 /** An equal answer keeps the shown value (and its signed links) while that is younger than this. */
 const KEEP_LINKS_MS = 30 * 60_000;
 /** Calls on their way, by name (`shared`). */
@@ -44,6 +46,17 @@ const early = new Map<string, { at: number; call: Promise<unknown> }>();
 const EARLY_MS = 15_000;
 /** Goes up on every forget, so an answer that lands after a sign-out is never remembered. */
 let era = 0;
+/** Goes up on every `staleAll` (a change was made, or the server sent news): an answer asked for before it is not fresh. */
+let writes = 0;
+
+/** What a call needs to note when it starts, so its answer is only kept as fresh if nothing changed meanwhile (§107). */
+export interface LoadMark {
+  era: number;
+  writes: number;
+}
+export function loadMark(): LoadMark {
+  return { era, writes };
+}
 
 /** Forgets every remembered result, on this device too (sign-out, and between tests). */
 export function forgetLoaded(): void {
@@ -67,9 +80,11 @@ function remembered<T>(at: string | null): T | null {
   return kept;
 }
 
-function remember(at: string, value: unknown): void {
+function remember(at: string, value: unknown, mark?: LoadMark): void {
   const now = Date.now();
-  freshAt.set(at, now);
+  // (asked for before a change that has happened since: shown, but not fresh, so its page asks again, §107)
+  if (!mark || mark.writes === writes) freshAt.set(at, now);
+  else freshAt.delete(at);
   freshNow.add(at);
   // (an answer equal to the one shown keeps the shown value: no new object, so nothing re-renders, and nothing is
   // written to the device again, §107)
@@ -94,6 +109,7 @@ export function sameAnswer(a: unknown, b: unknown): boolean {
 
 /** Every slot is to be loaded again on its next showing (a change was made, or the server sent news). */
 export function staleAll(): void {
+  writes++;
   freshAt.clear();
 }
 
@@ -117,7 +133,7 @@ function freshOn(): boolean {
 function freshSlot(at: string | null): boolean {
   if (at === null || !lastLoaded.has(at) || !freshOn()) return false;
   const t = freshAt.get(at);
-  return t !== undefined && Date.now() - t < FRESH_MS;
+  return t !== undefined && Date.now() - t < (at.startsWith("st-") ? FRESH_STORIES_MS : FRESH_MS);
 }
 
 /**
@@ -150,7 +166,15 @@ export function shared<T>(name: string, call: () => Promise<T>): Promise<T> {
   const on = flying.get(name) as Promise<T> | undefined;
   if (on && !ownCall) return on;
   const mine = era;
-  const p = call().finally(() => {
+  const startWrites = writes;
+  const p = call().then(
+    (v) => {
+      // (a change happened while it was on its way: whoever joined it must not take its answer as fresh)
+      if (era === mine && writes === startWrites) return v;
+      if (era === mine) writes++;
+      return v;
+    },
+  ).finally(() => {
     if (era === mine && flying.get(name) === p) flying.delete(name);
   });
   flying.set(name, p);
@@ -208,8 +232,9 @@ export function peekLoaded<T>(cache: string, key: string): { value: T | null; fr
 }
 
 /** Keeps such a part's answer (see `peekLoaded`). */
-export function keepLoaded(cache: string, key: string, value: unknown): void {
-  remember(`${cache}\u0000${key}`, value);
+export function keepLoaded(cache: string, key: string, value: unknown, mark?: LoadMark): void {
+  if (mark && mark.era !== era) return;
+  remember(`${cache}\u0000${key}`, value, mark);
 }
 
 export function prefetch<T>(cache: string, key: string, load: () => Promise<T>): Promise<void> {
@@ -217,10 +242,10 @@ export function prefetch<T>(cache: string, key: string, load: () => Promise<T>):
   // (loaded this visit: where the freshness window runs, only while it is fresh, so a pointer on its way to a tab
   // refreshes a page loaded a while ago before the tap, §107)
   if (freshNow.has(at) && (!freshOn() || freshSlot(at))) return Promise.resolve();
-  const mine = era;
+  const mark = loadMark();
   return load().then(
     (value) => {
-      if (era === mine && (!freshNow.has(at) || freshOn())) remember(at, value);
+      if (era === mark.era && (!freshNow.has(at) || freshOn())) remember(at, value, mark);
     },
     () => undefined,
   );
@@ -248,7 +273,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
   const keyRef = useRef(key);
   keyRef.current = key;
   const [data, setRaw] = useState<T | null>(() => remembered<T>(slot));
-  const setState = useCallback((next: T | null | ((prev: T | null) => T | null)) => {
+  const setState = useCallback((next: T | null | ((prev: T | null) => T | null), mark?: LoadMark) => {
     setRaw((prev) => {
       const value = typeof next === "function" ? (next as (prev: T | null) => T | null)(prev) : next;
       const at = slotRef.current;
@@ -258,7 +283,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
           freshAt.delete(at);
           keepWrite(`load:${at}`, undefined);
         } else {
-          remember(at, value);
+          remember(at, value, mark);
           // (an answer equal to the one shown: the shown one stays, so the screen does not draw again, §107)
           const kept = lastLoaded.get(at) as T;
           if (kept !== value && kept === prev) return prev;
@@ -291,6 +316,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
 
   const reload = useCallback(async () => {
     const mine = ++seq.current;
+    const mark = loadMark();
     setLoading(true);
     try {
       const join = mayJoin.current;
@@ -298,7 +324,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string = "", cache?: str
       const forKey = keyRef.current;
       const value = await (join ? loadRef.current() : ownLoad(loadRef.current));
       if (mine === seq.current) {
-        setState(value);
+        setState(value, mark);
         setError(null);
         setMissing(false);
       } else if (forKey === keyRef.current) {

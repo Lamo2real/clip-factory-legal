@@ -1,5 +1,5 @@
 {
- "version": "0262b3118bf0",
+ "version": "0d06101907a7",
  "parts": [
   {
    "id": "app-map",
@@ -669,7 +669,7 @@
    "id": "contracts-107",
    "title": "CONTRACTS: 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)",
    "line": "The owner: \"make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make",
-   "chars": 5553
+   "chars": 6491
   },
   {
    "id": "adr-01",

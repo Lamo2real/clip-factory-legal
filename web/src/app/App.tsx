@@ -52,7 +52,7 @@ import { matchStories, type StoriesPage } from "../stories/routes.ts";
 import { AppPanes, loadStoriesApp, storiesModule, StoriesPaneBoundary } from "../stories/pane.tsx";
 import { WorkspaceMark } from "../components/WorkspaceMark.tsx";
 import { calmPage, followStoriesMotion, storiesDeniedSound } from "../stories/prefs.ts";
-import { notePage, pageReturning } from "../lib/pageSeen.ts";
+import { notePage, usePageAgain } from "../lib/pageSeen.ts";
 import { appSwitched, KeptSearchProvider, storiesOnScreen, takeParkedClipsGo, useAppActive, useShellHosted } from "./shell.ts";
 import { TopBarSwitch, WorkspaceDock } from "./WorkspaceDock.tsx";
 /**
@@ -168,12 +168,12 @@ export function App() {
 
   // A link the pointer or the keyboard came to: its screen's code starts loading (§73).
   useEffect(() => {
-    onLinkIntent((href) => {
+    onLinkIntent((href, hover) => {
       const [path = "/", search = ""] = href.split("#")[0]!.split("?");
       const to = match(path, search ? `?${search}` : "");
       void preloadScreen(to);
       // ...and its first calls (§107: the tap then finds its data in place)
-      warmIntent(to);
+      if (!hover) warmIntent(to);
     });
     return () => onLinkIntent(null);
   }, []);
@@ -448,7 +448,7 @@ function Shell({ held }: { held?: Route }) {
   if (active) notePage(`clips:${page}`);
   // (marked on the page's own <main>, written with it: draw.css stops its entrances; never on <html>, which would
   // restyle the whole document once more on every tab change)
-  const again = active && pageReturning();
+  const again = usePageAgain(active, page);
 
   // The first screen is up: the main tabs' code and first calls come while the browser is idle (§73), once per visit.
   useEffect(() => {

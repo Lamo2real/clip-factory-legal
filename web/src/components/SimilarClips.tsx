@@ -6,7 +6,7 @@ import { count, MOMENT_LABEL } from "../lib/format.ts";
 import { Icon } from "./Icon.tsx";
 import { DRAW_TOKENS } from "../lib/drawIn.tsx";
 import { A } from "./ui.tsx";
-import { keepLoaded, peekLoaded } from "../lib/hooks.ts";
+import { keepLoaded, loadMark, peekLoaded } from "../lib/hooks.ts";
 
 /** "86% alike" from a 0..1 similarity. */
 export function alike(similarity: number): string {
@@ -49,11 +49,12 @@ export function SimilarClips({ clipId }: { clipId: string }) {
       return;
     }
     let gone = false;
+    const mark = loadMark();
     api()
       .similarClips(clipId)
       .then((found) => {
         const top = found.slice(0, 5);
-        keepLoaded("similar", clipId, top);
+        keepLoaded("similar", clipId, top, mark);
         if (!gone) setClips(peekLoaded<SimilarClip[]>("similar", clipId).value ?? top);
       })
       .catch(() => !gone && setClips((was) => was ?? []));
