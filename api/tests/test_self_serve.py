@@ -66,9 +66,9 @@ def test_a_members_mac_tiktok_connects_and_switches_the_mac_on(people: db.Store)
 
 
 def test_a_second_person_cannot_take_the_same_tiktok(people: db.Store) -> None:  # noqa: F811
-    tiktok_account.register(people, MEMBER, "kid.clips", NOW)
+    tiktok_account.register(people, USER, "kid.clips", NOW)
     with pytest.raises(ApiError) as e:
-        tiktok_account.register(people, USER, "kid.clips", NOW)
+        tiktok_account.register(people, MEMBER, "kid.clips", NOW)
     assert (e.value.status, e.value.code) == (409, "account_taken")
 
 
