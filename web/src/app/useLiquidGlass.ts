@@ -96,6 +96,21 @@ export const MIRROR_SKIP = [
  * the one grey smoke of every glass, no colour, never a box per line (owner, 2026-11-30, §63 G10, G14). */
 export const MIRROR_PLATES = ".page-head__text, .dash-head__text, .home-row__intro, .week__head, .week__learn, .week__money, .review-count, .setup-part__title, .earn__title, .perf__head, .skill-meta, .crumbs__list, .back-link, .topbar .brand__name, .setup-part__note, .dash-head__link, .dash-grey, .gp-summary, .perf__updated > span";
 
+/** The shell's own parts over Clips Funded's page (the switch, its list, the Live chip): Clip Factory's watchers keep them. */
+const SHELL_PARTS = ".ws-switch-host, .ws-switch, .ws-menu, .ws-round";
+
+/**
+ * A change inside Clips Funded's page (it runs its own lens, stories/glass/lens.ts) that touches none of the shell's
+ * parts: Clip Factory's watchers leave it alone, so a tap in Clips Funded never runs Clip Factory's glass passes
+ * (CONTRACTS §107). Its own surfaces are left out by liquidSkip anyway.
+ */
+export function othersPage(r: Pick<MutationRecord, "type" | "target" | "addedNodes" | "removedNodes">): boolean {
+  const e = (r.target.nodeType === 1 ? r.target : r.target.parentElement) as Element | null;
+  if (!e?.closest("[data-own-glass]") || e.closest(SHELL_PARTS)) return false;
+  if (r.type !== "childList") return true;
+  return [...Array.from(r.addedNodes), ...Array.from(r.removedNodes)].every((n) => n.nodeType !== 1 || (!(n as Element).matches(SHELL_PARTS) && !(n as Element).querySelector(SHELL_PARTS)));
+}
+
 /** WebKit's lens draws each surface on the GPU when it moves: a phone keeps a few fewer surfaces bending (ADR-122). */
 export function mirrorBudget(): { budget: number; maxArea: number } {
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -132,10 +147,10 @@ export function useLiquidGlass(): void {
         stops.push(() => (mirrorPart?.dispose(), bendPart?.dispose()));
         // The panes on the backdrop: the backdrop bent on the GPU under the one grey smoke of every glass, the words
         // always cream (§63 G14; every browser).
-        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget(), onSettled: (s) => mirrorPart?.set(s) }));
+        if (gpu) stops.push(watchMirrorGlass(document.body, { selector: `${LIQUID_SURFACES}, ${MIRROR_PLATES}`, first: LIQUID_FIRST, skip: (el) => !el.matches(MIRROR_PLATES) && liquidSkip(el), mirrorSkip: (el) => el.matches(MIRROR_SKIP), layers: () => readPageBackdrop(document, "clip"), ...mirrorBudget(), quiet: ["lg-on"], leave: othersPage, onSettled: (s) => mirrorPart?.set(s) }));
         // Chromium: the glass over the page (bars, floating layers, the switch, small controls) bends the page itself.
         // (without a GPU, one pass and no fringe: each pass is drawn on the CPU there)
-        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1, zoom: gpu, onSettled: (s) => bendPart?.set(s) }));
+        if (refract) stops.push(watchLiquidGlass(document.body, { selector: LIQUID_SURFACES, first: LIQUID_FIRST, skip: gpu ? (el) => liquidSkip(el) || el.classList.contains("lg-mirrored") : liquidSkip, passes: gpu ? 3 : 1, zoom: gpu, leave: othersPage, onSettled: (s) => bendPart?.set(s) }));
         stop = () => stops.forEach((s) => s());
       }
       else if (!want && stop) {

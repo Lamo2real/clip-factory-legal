@@ -382,6 +382,24 @@ export function pickLiquid<T>(items: readonly { el: T; w: number; h: number }[],
   return out;
 }
 
+/**
+ * Each element's class change over a batch of mutation records (its first old value against its class now): what
+ * was added and what was taken away. Records of other attributes or of childList are not in it. (The watchers ask
+ * this to tell their own writes, and the other watcher's, from a change of the page: CONTRACTS §107.)
+ */
+export function classChanges(records: readonly MutationRecord[]): Map<Element, { added: string[]; removed: string[] }> {
+  const old = new Map<Element, string>();
+  for (const r of records)
+    if (r.type === "attributes" && r.attributeName === "class" && !old.has(r.target as Element)) old.set(r.target as Element, r.oldValue ?? "");
+  const out = new Map<Element, { added: string[]; removed: string[] }>();
+  for (const [el, was] of old) {
+    const before = new Set(was.split(/\s+/).filter(Boolean));
+    const now = new Set(Array.from(el.classList));
+    out.set(el, { added: [...now].filter((c) => !before.has(c)), removed: [...before].filter((c) => !now.has(c)) });
+  }
+  return out;
+}
+
 /** At most this many new filters are drawn in one frame; the rest wait for the next (a page load never hitches). */
 export const NEW_PER_FRAME = 2;
 
@@ -413,6 +431,10 @@ export interface WatchOptions {
   /** at the end of each pass, whether every lens it wants is drawn at its surface's size (true), or not yet (false);
    * false at once, before any frame, when the page itself changes (lib/lensReady.ts) */
   onSettled?: (settled: boolean) => void;
+  /** classes another watcher writes on the same surfaces (the mirror's): a change of these alone calls for no pass */
+  quiet?: readonly string[];
+  /** page changes this watcher leaves alone (the other app's page, which has its own watchers) */
+  leave?: (r: MutationRecord) => boolean;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -489,6 +511,8 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
     passes = 3,
     zoom = true,
     onSettled = () => undefined,
+    quiet = [],
+    leave = () => false,
   } = options;
   const defs = document.createElementNS(NS, "svg");
   defs.setAttribute("class", "lg-defs");
@@ -533,12 +557,17 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
   };
   /** new filters drawn in this frame (NEW_PER_FRAME) */
   let fresh = 0;
-  const build = (el: HTMLElement, w: number, h: number) => {
+  /** What a surface's lens is made of: every style read of a pass, before any write (one style recalc a pass). */
+  const read = (el: HTMLElement, w: number, h: number) => {
     const cs = getComputedStyle(el);
     const found = shapeOf(el, cs, w, h);
     const shape = found && !zoom ? { ...found, zoom: 1, barrel: 0 } : found;
-    if (!shape) return drop(el);
-    const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
+    if (!shape) return null;
+    return { shape, radius: Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2) };
+  };
+  const build = (el: HTMLElement, w: number, h: number, look: ReturnType<typeof read>) => {
+    if (!look) return drop(el);
+    const { shape, radius } = look;
     const key = `${w}x${h}|${radius}|${shape.band}|${shape.depth}|${shape.mag}|${shape.zoom ?? 1}|${shape.barrel ?? 0}|${shape.fringe}|${shape.spec}`;
     if (keyOf.get(el) === key) {
       // Unchanged, but a re-render may have rewritten its class (React writes the whole attribute): put the lens back.
@@ -626,20 +655,24 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
   const settle = () => {
     frame = 0;
     fresh = 0;
+    // Every read first (the skips, the tokens and corners of every chosen surface), then every write: a write between
+    // two reads makes the browser work its styles out again, once per surface (CONTRACTS §107).
     const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el));
     const surfaces = first ? [...all.filter((el) => el.matches(first)), ...all.filter((el) => !el.matches(first))] : all;
+    const inList = new Set(surfaces);
+    const gone = Array.from(sizes.keys()).filter((el) => !inList.has(el) || !el.isConnected);
+    for (const el of gone) {
+      sizer.unobserve(el);
+      sizes.delete(el);
+    }
     for (const el of surfaces) if (!sizes.has(el)) sizer.observe(el);
-    for (const el of Array.from(sizes.keys()))
-      if (!surfaces.includes(el) || !el.isConnected) {
-        sizer.unobserve(el);
-        sizes.delete(el);
-        drop(el);
-      }
     const view = { w: window.innerWidth, h: window.innerHeight };
     const items = surfaces.filter((el) => sizes.has(el)).map((el) => ({ el, ...sizes.get(el)! }));
     const chosen = new Set(pickLiquid(items, view, budget, maxArea));
+    const looks = new Map(items.filter((i) => chosen.has(i.el)).map((i) => [i.el, read(i.el, i.w, i.h)] as const));
+    for (const el of gone) drop(el);
     for (const { el, w, h } of items) {
-      if (chosen.has(el)) build(el, w, h);
+      if (chosen.has(el)) build(el, w, h, looks.get(el) ?? null);
       else drop(el);
     }
     // Settled: no pass to come (no new filter left for the next frame), every surface measured, every chosen one
@@ -659,13 +692,32 @@ export function watchLiquidGlass(root: HTMLElement, options: WatchOptions): () =
   function schedule() {
     if (!frame) frame = requestAnimationFrame(settle);
   }
+  const quietSet = new Set(quiet);
+  /** the mirror's own parts (its box and canvas in a pane), never a change of the page */
+  const mirrorPart = (n: Node) => (n as Element).classList?.contains("lg-mirror") || (n.parentElement?.closest(".lg-mirror") ?? null) !== null;
+  const holdsGlass = (n: Node) => n.nodeType === 1 && ((n as Element).matches(selector) || (n as Element).querySelector(selector) !== null);
   const changes = new MutationObserver((records) => {
-    // Not settled until a pass has looked again: new or removed parts of the page (never the lens's own filters), or a
-    // re-render that wrote a bending surface's class without its lens (React writes the whole attribute).
-    if (records.some((r) => (r.type === "childList" ? !defs.contains(r.target) : keyOf.has(r.target as HTMLElement) && !(r.target as HTMLElement).classList.contains(onClass)))) onSettled(false);
+    // Only what changes the page calls for a pass: never this watcher's own filters and class writes, never the other
+    // watcher's (its class, its canvases), so the two never wake each other up frame after frame (CONTRACTS §107).
+    const diffs = classChanges(records);
+    const loud = records.filter((r) => {
+      if (leave(r)) return false;
+      // (parts with no glass in them, a list's rows filling in, change nothing this watcher looks at: the browser
+      // moves a backdrop-filter with its surface)
+      if (r.type === "childList") return !defs.contains(r.target) && [...r.addedNodes, ...r.removedNodes].some((n) => !mirrorPart(n) && holdsGlass(n));
+      if (mirrorPart(r.target)) return false;
+      const d = diffs.get(r.target as Element);
+      if (!d) return true;
+      const mine = (c: string) => quietSet.has(c) || (c === onClass && keyOf.has(r.target as HTMLElement) && d.added.includes(c));
+      return ![...d.added, ...d.removed].every(mine);
+    });
+    if (!loud.length) return;
+    // Not settled until a pass has looked again: new or removed parts of the page, or a re-render that wrote a bending
+    // surface's class without its lens (React writes the whole attribute).
+    if (loud.some((r) => r.type === "childList" || (keyOf.has(r.target as HTMLElement) && !(r.target as HTMLElement).classList.contains(onClass)))) onSettled(false);
     schedule();
   });
-  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
   const resized = () => {
     onSettled(false);
     schedule();

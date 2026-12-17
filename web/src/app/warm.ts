@@ -18,6 +18,7 @@ import {
   loadLibrary,
   loadSetup,
   loadViews,
+  loadViral,
   reviewClips,
 } from "../screens/loaders.ts";
 
@@ -43,6 +44,7 @@ function callsOf(route: Route, ahead: boolean): Ahead[] {
         () => prefetch("streamers", "", loadFollows),
         () => prefetch("followers", "", loadFollowers),
         () => prefetch("money", "", loadMoney),
+        () => prefetch("viral", "", loadViral),
       ];
     case "review":
       // Each card's "Upload to" waits for the places that are set up (§73: it was the last call on Review's first open).
@@ -103,4 +105,21 @@ export function warmTabs(from: Route): void {
   afterFirstScreen(() => {
     for (const call of calls) void call();
   });
+}
+
+/** When each screen's calls were last started on the owner's way to its tab (by its route's name). */
+const intentAt = new Map<string, number>();
+/** A pointer over the same tab again within this long starts nothing more. */
+const INTENT_MS = 15_000;
+
+/**
+ * The pointer came to a tab, or a finger touched it (§107): its first calls start now, with its code, so the tap that
+ * follows finds its data in place (a page loaded a moment ago asks nothing: lib/hooks.ts prefetch). Once per screen
+ * per 15 s.
+ */
+export function warmIntent(route: Route): void {
+  const now = Date.now();
+  if (now - (intentAt.get(route.name) ?? -Infinity) < INTENT_MS) return;
+  intentAt.set(route.name, now);
+  for (const call of callsOf(route, true)) void call();
 }

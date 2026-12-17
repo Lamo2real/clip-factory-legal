@@ -4,7 +4,7 @@
 // is never an error for the owner: it quietly reconnects, and the screens refetch what they show when it is back.
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { LiveEvent, LiveItemType } from "../api/types.ts";
-import { usePoll } from "./hooks.ts";
+import { staleAll, usePoll } from "./hooks.ts";
 
 /** Seconds between reconnect attempts: 1, 2, 4, 8, 16, then 30 for good (each ±20 %). */
 export const BACKOFF_S = [1, 2, 4, 8, 16, 30] as const;
@@ -373,6 +373,8 @@ export function startLive(options: LiveOptions): LiveConnection {
   stopLive();
   const conn = new LiveConnection(options);
   const offSignal = conn.subscribe((s) => {
+    // (news from the server: every page loads again on its next showing, lib/hooks.ts FRESH_MS)
+    staleAll();
     for (const fn of hubSignals) fn(s);
   });
   const offStatus = conn.onStatus(() => {

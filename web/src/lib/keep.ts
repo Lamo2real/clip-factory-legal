@@ -89,7 +89,8 @@ function flush(): void {
 export function keepWrite(slot: string, value: unknown): void {
   if (stopped) return;
   pending.set(slot, value);
-  if (timer === undefined) timer = setTimeout(flush, WRITE_AFTER_MS);
+  // (then in the page's idle time: writing a big list is a long task that must never fall on a tap's frames, §107)
+  if (timer === undefined) timer = setTimeout(() => (typeof requestIdleCallback === "function" ? requestIdleCallback(flush, { timeout: 2000 }) : flush()), WRITE_AFTER_MS);
 }
 
 /** Forgets everything kept (sign-out), and what earlier builds kept. */
