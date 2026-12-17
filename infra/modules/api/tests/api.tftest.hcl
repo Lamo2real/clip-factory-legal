@@ -979,7 +979,7 @@ run "bank_reading_on" {
   }
 }
 
-# Many people (docs/CONTRACTS.md §107): the owner's People screen.
+# Many people (docs/CONTRACTS.md §109): the owner's People screen.
 run "people_off_without_a_pool" {
   command = plan
 

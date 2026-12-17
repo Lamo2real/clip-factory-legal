@@ -49,7 +49,7 @@ class Request:
     # for that one read (never stored, never logged). Header names are lower-cased.
     headers: dict[str, str] = field(default_factory=dict)
     source_ip: str = ""
-    # §107: who is calling (role, job limit, features). Set by ``dispatch`` on every signed-in route.
+    # §109: who is calling (role, job limit, features). Set by ``dispatch`` on every signed-in route.
     tenant: tenant_mod.Tenant | None = None
 
     def json(self, max_bytes: int = MAX_BODY_BYTES) -> JsonBody:
@@ -82,11 +82,11 @@ class Route:
     pattern: re.Pattern[str]
     handler: Handler
     public: bool = False
-    owner: bool = False  # §107: only the owner may call it (a member gets 403 ``owner_only``)
+    owner: bool = False  # §109: only the owner may call it (a member gets 403 ``owner_only``)
 
 
 def route(method: str, path: str, handler: Handler, *, public: bool = False, owner: bool = False) -> Route:
-    """``path`` uses ``{name}`` for one path segment, e.g. ``/v1/jobs/{jobId}``. ``owner=True``: owner only (§107)."""
+    """``path`` uses ``{name}`` for one path segment, e.g. ``/v1/jobs/{jobId}``. ``owner=True``: owner only (§109)."""
     regex = re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", path)
     return Route(method, re.compile(f"^{regex}$"), handler, public, owner)
 
@@ -186,9 +186,9 @@ def dispatch(
     feature: str | None = None,
 ) -> dict[str, Any]:
     """``internal_message`` is the 500 sentence in the calling app's own name (Clips Funded passes its own, §93 K1).
-    ``feature``: the app is the owner's only (Clips Funded passes ``"stories"``, §107): anyone else gets 403 before
+    ``feature``: the app is the owner's only (Clips Funded passes ``"stories"``, §109): anyone else gets 403 before
     any per-person item is read. The ``features.stories`` flag is kept, off; turning it on needs this check and
-    that Lambda's table grant widened (and its secret path made per person), see ADR-174."""
+    that Lambda's table grant widened (and its secret path made per person), see ADR-176."""
     context = event.get("requestContext") or {}
     method = str((context.get("http") or {}).get("method") or "GET").upper()
     path = _path(event)
@@ -286,7 +286,7 @@ def _get_app() -> App:
 
 def handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     if event.get("action") == "purge_user" and "requestContext" not in event:
-        # §107: the owner deleted a person; the purge runs on its own (an IAM-only direct invoke: API Gateway events
+        # §109: the owner deleted a person; the purge runs on its own (an IAM-only direct invoke: API Gateway events
         # always carry requestContext, so nobody on the internet can send this).
         from .users import purge_from_event
 

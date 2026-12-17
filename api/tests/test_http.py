@@ -343,7 +343,7 @@ def test_every_contract_route_is_registered() -> None:
         ("POST", "/v1/setup/youtube/waiting"),
         # §94: edit your take
         ("PATCH", "/v1/clips/X/take"),
-        # §107: the owner's People
+        # §109: the owner's People
         ("GET", "/v1/users"),
         ("POST", "/v1/users"),
         ("PATCH", "/v1/users/X"),

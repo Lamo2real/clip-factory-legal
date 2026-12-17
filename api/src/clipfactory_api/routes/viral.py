@@ -71,7 +71,7 @@ def make(app: App, req: Request) -> Response:
         raise conflict(NO_VIDEO)
     who = req.tenant
     if who is not None:
-        tenant.charge_job(app.store, who, now)  # §107: a follow-up job costs the owner's money like any other
+        tenant.charge_job(app.store, who, now)  # §109: a follow-up job costs the owner's money like any other
     try:
         job_id = viral.start_follow_up(app.store, app.flows, req.user_id, item, now, by_owner=True)
     except (viral.NotFound, viral.NoSource, viral.AlreadyStarted) as e:  # nothing was started: give the job back

@@ -33,7 +33,7 @@ run "the_friendly_invitation_is_an_in_place_trigger_and_the_pool_keeps_its_ident
     error_message = "The CustomMessage trigger must be the invitation Lambda."
   }
 
-  # These arguments force a NEW pool (and lose every user): they must stay exactly as they were (docs/CONTRACTS.md §107).
+  # These arguments force a NEW pool (and lose every user): they must stay exactly as they were (docs/CONTRACTS.md §109).
   assert {
     condition     = toset(aws_cognito_user_pool.this.username_attributes) == toset(["email"]) && toset(aws_cognito_user_pool.this.auto_verified_attributes) == toset(["email"])
     error_message = "username_attributes and auto_verified_attributes must not change."

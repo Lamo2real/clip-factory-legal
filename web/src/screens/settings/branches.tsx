@@ -794,7 +794,7 @@ export function UpdatesBranch() {
 
 export function AccountBranch() {
   const { me, signOut } = useSession();
-  // A member sees how many of their jobs this month are used (§107.7); the owner has no limit and sees no line.
+  // A member sees how many of their jobs this month are used (§109.7); the owner has no limit and sees no line.
   const used = usageLine(me?.usage);
   return (
     <Panel>

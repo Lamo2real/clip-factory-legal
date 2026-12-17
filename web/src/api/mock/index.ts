@@ -775,7 +775,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
   const skills = skillsApi(store, delay);
   const lessons = lessonsApi(() => store.clips, () => faults.lessons, () => delay());
   const follows = followsApi((ev) => mockLive.publish(ev), () => delay());
-  // Many users (§107): the People routes, and `window.__cfMock.users` for tests (seed, act as a member, an empty day).
+  // Many users (§109): the People routes, and `window.__cfMock.users` for tests (seed, act as a member, an empty day).
   const users = usersApi({ delay: () => delay(), owner: () => ({ id: "mock-owner", email: "owner@example.com" }) });
   {
     const w = window as unknown as { __cfMock?: Record<string, unknown> };

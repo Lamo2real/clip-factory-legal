@@ -61,7 +61,7 @@ def _owner_email(app: App, req: Request) -> str:
 
 
 def _shared_keys(app: App, req: Request, found: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """A member never pastes keys: the owner's one developer app serves everyone (§107). Their ``keys.saved`` says
+    """A member never pastes keys: the owner's one developer app serves everyone (§109). Their ``keys.saved`` says
     whether that app is set up, so Connect is offered exactly when it can work. The owner's own view is untouched."""
     if req.tenant is None or req.tenant.is_owner or app.oauth is None:
         return found

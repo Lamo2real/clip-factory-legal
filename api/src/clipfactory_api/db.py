@@ -357,7 +357,7 @@ class Page:
 class Store:
     def __init__(self, table: TableLike) -> None:
         self._table = table
-        # Short-lived per-container memory for the tenant checks (tenant.py, §107): never holds user content.
+        # Short-lived per-container memory for the tenant checks (tenant.py, §109): never holds user content.
         self.tenant_cache: dict[str, tuple[float, Any]] = {}
 
     def get(self, pk: str, sk: str) -> Item | None:

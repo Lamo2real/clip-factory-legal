@@ -811,9 +811,10 @@ html.reduce-motion .perf--draw .pstack__crown {
    below the fold (data-rest) are simply there. The lift runs on the glass card itself, so its blur stays live while it
    fades; "backwards", so once landed nothing is held. Calm motion: no lift. */
 :is(.library-grid, .week-list).is-arriving > li:not([data-rest]) > :is(.lib-card, .week-card) {
-  --arrive-at: min(var(--i, 0) * var(--stagger), var(--stagger-max));
-  /* The move alone: the cards are glass, at full strength from their first frame (CONTRACTS §20.16). */
-  animation: lift-move var(--dur-lift) var(--ease-move) var(--arrive-at) backwards;
+  --arrive-at: min(var(--i, 0) * var(--page-stagger), var(--page-stagger-max));
+  /* The move alone: the cards are glass, at full strength from their first frame (CONTRACTS §20.16). The page's
+     quicker lift (§107). */
+  animation: lift-move var(--page-lift) var(--ease-move) var(--arrive-at) backwards;
 }
 .reduce-motion :is(.library-grid, .week-list) > li > :is(.lib-card, .week-card) {
   animation: none;

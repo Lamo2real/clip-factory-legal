@@ -1,4 +1,4 @@
-"""Deleting a person removes everything they had and nothing of anyone else (docs/CONTRACTS.md §107)."""
+"""Deleting a person removes everything they had and nothing of anyone else (docs/CONTRACTS.md §109)."""
 
 from __future__ import annotations
 

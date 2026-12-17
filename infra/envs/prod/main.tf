@@ -177,12 +177,12 @@ module "auth" {
   owner_email = var.owner_email
   app_url     = module.frontend.app_url
 
-  # §107: the friendly invitation email. An in-place update of the pool; Cognito must be allowed to call the Lambda first.
+  # §109: the friendly invitation email. An in-place update of the pool; Cognito must be allowed to call the Lambda first.
   custom_message_lambda_arn = module.invite.function_arn
   depends_on                = [aws_lambda_permission.cognito_invite]
 }
 
-# Many people (docs/CONTRACTS.md §107, ADR-174). The invitation email's Lambda: new, logs only.
+# Many people (docs/CONTRACTS.md §109, ADR-176). The invitation email's Lambda: new, logs only.
 module "invite" {
   source                   = "../../modules/invite"
   name                     = local.name
@@ -442,7 +442,7 @@ module "api" {
   vector_bucket        = module.vectors.vector_bucket
   vector_index         = module.vectors.vector_index
   vector_index_arn     = module.vectors.vector_index_arn
-  # Many people (§107): the owner's People screen.
+  # Many people (§109): the owner's People screen.
   user_pool_arn = module.auth.user_pool_arn
   user_pool_id  = module.auth.user_pool_id
   # Set up posting (docs/CONTRACTS.md §17.4, §17.9): api ← hooks ← frontend, no cycle.

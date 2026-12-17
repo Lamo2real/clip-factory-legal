@@ -1,4 +1,4 @@
-// The small pure helpers of Settings › People (docs/CONTRACTS.md §107.7): the one word for each status, the "7 of 20
+// The small pure helpers of Settings › People (docs/CONTRACTS.md §109.7): the one word for each status, the "7 of 20
 // jobs" line, and the checks the Add person form runs before it asks the server.
 import type { Person, PersonStatus } from "./types.ts";
 

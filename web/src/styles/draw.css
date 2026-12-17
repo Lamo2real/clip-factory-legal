@@ -35,6 +35,13 @@
      read, measured or tapped. Nested lists (rows in a panel) cap their whole wait at it too. */
   --stagger-max: 200ms;
 
+  /* A page's cards lifting in on its first showing in a visit (CONTRACTS §107: a tab change is still by about 300 ms):
+     quicker than a sheet's lift, and the last card waits at most two or three steps. Back on a page it has shown, the
+     cards are simply there (lib/pageSeen.ts). */
+  --page-lift: 180ms;
+  --page-stagger: 30ms;
+  --page-stagger-max: 80ms;
+
   --lift-y: 12px; /* how far below its place a layer starts */
   /* Only the setup to-do's drop scales (setup-todo.css). A page's lift is a move alone: a control keeps its full
      size (T1 44, T2 48) on every frame, so no target is ever smaller than its floor, not even mid-lift. */
@@ -159,6 +166,10 @@
 .lift-in {
   animation-delay: var(--lift-delay, 0ms);
 }
+/* A page's own cards (lib/arrival.ts, studio/arrive.ts): the page's quicker lift. */
+.page-lift {
+  --lift-dur: var(--page-lift);
+}
 /* Children lift in reading order: each sets --i (0, 1, 2 ...), and the wait is capped so a long list never drags. */
 .lift-stagger > * {
   animation-delay: min(calc(var(--lift-delay, 0ms) + var(--i, 0) * var(--stagger)), var(--stagger-max));
@@ -249,4 +260,13 @@
   animation: none;
   opacity: 1;
   transform: none;
+}
+
+/* ---------- Back on a page this visit has shown (CONTRACTS §107, lib/pageSeen.ts) ----------
+   The shell marks its <main data-page-again> while it shows a page it has shown before: the page's own entrances (the
+   cards' lift, the bars growing, the covers dealt, the money bars, a line fading in) do not play again; everything is
+   there at rest at once, so a tab change is still as soon as it is drawn. Celebrations, the highlight's slide, sheets,
+   toasts and live news still move as before. */
+.main[data-page-again] :is(.lift-in, .lift-stagger:not(.seq-body) > *, .dash-chart__base, .dash-bar, .dash-bar-stack, .earn-bar__fill, .money-bar__fill, .cover-stack__item, .live-line__text, .step-dots__dot.is-now) {
+  animation: none;
 }

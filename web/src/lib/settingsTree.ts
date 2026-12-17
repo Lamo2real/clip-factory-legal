@@ -26,13 +26,13 @@ export interface Branch {
   apples: Apple[];
   /** Hidden where it makes no sense (Get the app once the app is installed). */
   onlyWhenNotInstalled?: boolean;
-  /** Many users (CONTRACTS §107): only the owner sees it (People). Hidden from members and from "Find a setting". */
+  /** Many users (CONTRACTS §109): only the owner sees it (People). Hidden from members and from "Find a setting". */
   onlyOwner?: boolean;
   /** Many users: a member sees it only when this feature is on for them (all off in v1). The owner always does. */
   needs?: keyof UserFeatures;
 }
 
-/** Who is looking: the owner sees everything, a member only what their features allow (§107). */
+/** Who is looking: the owner sees everything, a member only what their features allow (§109). */
 export interface Access {
   owner: boolean;
   features?: Partial<UserFeatures>;

@@ -258,7 +258,7 @@ def _result(
 
 
 class AccountTaken(Exception):
-    """The platform account already belongs to someone else (§107: one account, one person)."""
+    """The platform account already belongs to someone else (§109: one account, one person)."""
 
 
 def _claim_account(store: db.Store, user_id: str, platform: str, linked: Linked) -> None:

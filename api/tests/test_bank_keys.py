@@ -340,5 +340,5 @@ def test_only_the_owner(call: Call, app: App, bank: FakeBank, quick: None) -> No
             403,
             "owner_only",
             "Only the owner can do this.",
-        ), path  # §107
+        ), path  # §109
     assert app.store.get(db.user_pk(OTHER), "BANKCONN") is None

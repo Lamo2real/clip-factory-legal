@@ -111,7 +111,7 @@ export function Settings({
   bank?: boolean;
 }) {
   const { installed } = useInstall();
-  // Many users (§107): a member never sees People, and only the parts their features allow. No session (a unit test's
+  // Many users (§109): a member never sees People, and only the parts their features allow. No session (a unit test's
   // bare draw) and an old server that sends no role read as the owner.
   const me = useSessionIfAny()?.me;
   const access = useMemo<Access>(() => ({ owner: me?.role !== "member", features: me?.features }), [me?.role, me?.features]);

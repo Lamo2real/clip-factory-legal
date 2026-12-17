@@ -140,7 +140,7 @@ def test_get_registers_the_owner_for_the_daily_run(call: Call, app: App, bank: F
 def test_another_user_gets_403(call: Call, app: App, bank: FakeBank) -> None:
     ready(call)
     status, body = call("GET", "/v1/getpaid/bank", sub=OTHER)
-    assert (status, body["error"]["message"]) == (403, "Only the owner can do this.")  # §107: owner-only route
+    assert (status, body["error"]["message"]) == (403, "Only the owner can do this.")  # §109: owner-only route
 
 
 def test_his_green_answers(call: Call, app: App, bank: FakeBank) -> None:

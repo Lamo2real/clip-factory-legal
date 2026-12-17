@@ -1,4 +1,4 @@
-"""The safety net for many people (docs/CONTRACTS.md §107): every route is classified, and no token or pending secret
+"""The safety net for many people (docs/CONTRACTS.md §109): every route is classified, and no token or pending secret
 can be named without saying whose it is."""
 
 from __future__ import annotations

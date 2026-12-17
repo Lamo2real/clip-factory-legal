@@ -62,7 +62,7 @@ def me(app: App, req: Request) -> Response:
             "user": {"id": req.user_id, "email": str(email), "name": str(name)},
             "settings": settings_view,
             "counts": counts,
-            # §107: who is signed in and what they may use. The owner is never limited (jobLimit null).
+            # §109: who is signed in and what they may use. The owner is never limited (jobLimit null).
             "role": who.role if who else tenant.ROLE_OWNER,
             "features": features,
             "usage": {"jobsThisMonth": used, "jobLimit": who.job_limit if who else None},

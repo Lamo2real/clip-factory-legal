@@ -13,7 +13,7 @@ import { BRANCH_ROUTES } from "../src/screens/settings/Settings.tsx";
 import { titleFor } from "../src/app/App.tsx";
 
 describe("the settings tree", () => {
-  it("has the four trees and twenty branches of §15.1, §107, §16.12, §21, §24, §28, §32, §36, §40 and §46, in order", () => {
+  it("has the four trees and twenty branches of §15.1, §109, §16.12, §21, §24, §28, §32, §36, §40 and §46, in order", () => {
     expect(TREES.map((t) => t.slug)).toEqual(["clip-making", "posting", "look-and-feel", "app"]);
     expect(TREES.map((t) => t.branches.map((b) => b.slug))).toEqual([
       ["clips", "skills", "learned", "streamers", "youtube"],

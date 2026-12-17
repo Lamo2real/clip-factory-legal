@@ -1420,7 +1420,7 @@ export interface Me {
   user: { id: string; email: string; name?: string };
   settings: Settings;
   counts: { review: number; running: number; posted: number };
-  /** Many users (CONTRACTS §107). Absent on an old server: read as the owner. */
+  /** Many users (CONTRACTS §109). Absent on an old server: read as the owner. */
   role?: "owner" | "member";
   /** What this person may open. All true for the owner. */
   features?: UserFeatures;
@@ -1428,7 +1428,7 @@ export interface Me {
   usage?: { jobsThisMonth: number; jobLimit: number | null };
 }
 
-/** What a person may open (§107). Members get Clip Factory's core only; each of these stays off for them in v1. */
+/** What a person may open (§109). Members get Clip Factory's core only; each of these stays off for them in v1. */
 export interface UserFeatures {
   stories: boolean;
   money: boolean;
@@ -1437,7 +1437,7 @@ export interface UserFeatures {
   developerKeys: boolean;
 }
 
-/** One person in Settings › People (§107.7): the words are Cognito's, the limit and counts are Clip Factory's. */
+/** One person in Settings › People (§109.7): the words are Cognito's, the limit and counts are Clip Factory's. */
 export type PersonStatus = "invited" | "active" | "paused" | "deleting";
 
 export interface Person {
@@ -2754,7 +2754,7 @@ export interface Api {
   makeViral(clipId: string): Promise<{ jobId: string }>;
   // Follow creators (§24.1)
   /** GET /v1/follows: the follows, the key slots and the Kick webhook address. */
-  /** Many users (§107), owner only. */
+  /** Many users (§109), owner only. */
   listUsers(): Promise<PeopleView>;
   createUser(body: NewPerson): Promise<Person>;
   updateUser(id: string, body: { name?: string; jobLimit?: number; enabled?: boolean }): Promise<Person>;

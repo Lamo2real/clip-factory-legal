@@ -201,14 +201,18 @@ export function Button({
 }
 
 /** An in-app link: same-origin paths go through the router (with the page transition). */
-export function A({ href, children, onClick, onPointerEnter, onFocus, onTouchStart, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+export function A({ href, children, onClick, onPointerEnter, onPointerDown, onFocus, onTouchStart, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   return (
     <a
       href={href}
       // The pointer or the keyboard came to the link: the page it opens starts loading its code (§73).
       onPointerEnter={(e) => {
-        linkIntent(href);
+        linkIntent(href, true);
         onPointerEnter?.(e);
+      }}
+      onPointerDown={(e) => {
+        linkIntent(href);
+        onPointerDown?.(e);
       }}
       onFocus={(e) => {
         linkIntent(href);

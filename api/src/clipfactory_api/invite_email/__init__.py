@@ -1,4 +1,4 @@
-"""Cognito CustomMessage trigger: the owner's invite email and the sign-in code email (CONTRACTS §107).
+"""Cognito CustomMessage trigger: the owner's invite email and the sign-in code email (CONTRACTS §109).
 
 The event holds the person's temporary password, so this module never logs it. If anything fails the event goes back
 unchanged and Cognito sends the pool's own invite template (kept in Terraform as the fallback).

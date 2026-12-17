@@ -1,4 +1,4 @@
-# The invitation email (docs/CONTRACTS.md §107, ADR-174). Cognito calls this Lambda just before it sends the invitation
+# The invitation email (docs/CONTRACTS.md §109, ADR-176). Cognito calls this Lambda just before it sends the invitation
 # (and a forgot-password code) and it returns a friendly HTML email: a big button that opens the app with the password
 # already in the link's fragment. Without it, or when the handler catches its own error, Cognito sends the pool's own
 # plain template (kept in modules/auth). A timeout or crash instead fails the AdminCreateUser call, and the owner taps again.

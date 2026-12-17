@@ -12,7 +12,7 @@
 * API: API Gateway HTTP API **JWT authorizer** (issuer `https://cognito-idp.<region>.amazonaws.com/<poolId>`,
   audience = app client id). The web sends `Authorization: Bearer <accessToken>`. Lambdas read the user id from
   `requestContext.authorizer.jwt.claims.sub`; never from the body.
-* Many users (§107): the owner adds people from Settings › People. Each gets one Cognito user (admin-create, never
+* Many users (§109): the owner adds people from Settings › People. Each gets one Cognito user (admin-create, never
   sign-up) and a data partition of their own (`USER#{sub}`, as every item already was). The owner is the pool's first
   user, found through the item `TENANT` / `OWNER`, never by an email in code. The invite email comes from the
   CustomMessage trigger (`cf-prod-invite-email`).

@@ -1,7 +1,7 @@
 """AWS Secrets Manager: the only place for platform app keys and user tokens (docs/CONTRACTS.md §17.4).
 
 Names: ``{prefix}{platform}/app``, ``{prefix}{platform}/token``, ``{prefix}{platform}/pending`` (prefix
-``cf-prod/platforms/``); a member's token and pending are ``{prefix}users/{userId}/{platform}/token|pending`` (§107). Values are JSON objects. Secrets are created at runtime (``CreateSecret`` with tags
+``cf-prod/platforms/``); a member's token and pending are ``{prefix}users/{userId}/{platform}/token|pending`` (§109). Values are JSON objects. Secrets are created at runtime (``CreateSecret`` with tags
 ``app=cf-prod`` and ``platform``), updated with ``PutSecretValue`` and deleted with ``ForceDeleteWithoutRecovery``.
 Reads are cached per container for 5 minutes; ``fresh=True`` skips the cache (token rotation). Logs name the
 secret, never the value.
@@ -25,7 +25,7 @@ from ..log import log
 CACHE_SECONDS = 300
 PREFIX = "cf-prod/platforms/"
 KINDS = ("app", "token", "pending")
-PER_USER = ("token", "pending")  # the kinds that belong to one person (§107); "app" is the owner's developer app
+PER_USER = ("token", "pending")  # the kinds that belong to one person (§109); "app" is the owner's developer app
 USERS_DIR = "users"
 _SCOPE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 
@@ -49,7 +49,7 @@ class Secrets:
         self._lock = threading.Lock()
 
     def name(self, platform: str, kind: str, scope: str | None = None) -> str:
-        """The secret's name. ``token`` and ``pending`` belong to one person (§107) and must say whose: ``scope=""``
+        """The secret's name. ``token`` and ``pending`` belong to one person (§109) and must say whose: ``scope=""``
         is the owner (the original names, never moved), a user id is a member (``users/{id}/{platform}/{kind}``).
         ``None`` raises, so a caller that forgot the person fails loudly. ``app`` is the owner's one developer app,
         shared by everyone; it never has a scope."""

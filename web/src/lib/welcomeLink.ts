@@ -1,4 +1,4 @@
-// The invite email's button opens /welcome#e=<email>&c=<code> (docs/CONTRACTS.md §107). Everything after the # stays on
+// The invite email's button opens /welcome#e=<email>&c=<code> (docs/CONTRACTS.md §109). Everything after the # stays on
 // this device (a fragment never goes to a server), and it is wiped from the address bar the moment it is read, so the
 // code is not left in the history or on a screenshot. Nothing about the person ever goes in a query string.
 

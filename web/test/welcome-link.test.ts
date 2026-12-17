@@ -1,4 +1,4 @@
-// The invite email's link (docs/CONTRACTS.md §107.6): the fragment is read once and wiped; the code is everything after
+// The invite email's link (docs/CONTRACTS.md §109.6): the fragment is read once and wiped; the code is everything after
 // "&c="; a generated password always meets the pool's rules.
 import { beforeEach, describe, expect, it } from "vitest";
 import { passwordProblem } from "../src/lib/auth.ts";

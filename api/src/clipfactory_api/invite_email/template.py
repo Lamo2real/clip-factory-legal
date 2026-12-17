@@ -1,4 +1,4 @@
-"""The invite email's HTML (CONTRACTS §107).
+"""The invite email's HTML (CONTRACTS §109).
 
 Cognito sends the message as HTML only, so everything a person needs is real text: the greeting, the code, and the
 raw link under the button. No images and no web fonts, so nothing is blocked by a mail app. The button is a bulletproof

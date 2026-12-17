@@ -1,4 +1,4 @@
-"""A fake Cognito user pool for the People tests (docs/CONTRACTS.md §107)."""
+"""A fake Cognito user pool for the People tests (docs/CONTRACTS.md §109)."""
 
 from __future__ import annotations
 

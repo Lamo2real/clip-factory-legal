@@ -1,4 +1,4 @@
-// Settings › People and the welcome page (docs/CONTRACTS.md §107.6, §107.7), drawn against the mock People routes.
+// Settings › People and the welcome page (docs/CONTRACTS.md §109.6, §109.7), drawn against the mock People routes.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

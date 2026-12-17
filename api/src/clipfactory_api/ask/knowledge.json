@@ -1,5 +1,5 @@
 {
- "version": "b5999ae44ba4",
+ "version": "8c23e6d8ee24",
  "parts": [
   {
    "id": "app-map",
@@ -62,7 +62,7 @@
   {
    "id": "contracts-6",
    "title": "CONTRACTS: 6. DynamoDB (single table `cf-prod-data`, on-demand, PITR on, Streams `NEW_AND_OLD_IMAGES`)",
-   "line": "Added by §107 (additive only, nothing renamed): TENANT / OWNER {userId} (who the owner is), USER#{sub} /",
+   "line": "Added by §109 (additive only, nothing renamed): TENANT / OWNER {userId} (who the owner is), USER#{sub} /",
    "chars": 4428
   },
   {
@@ -667,15 +667,21 @@
   },
   {
    "id": "contracts-107",
-   "title": "CONTRACTS: 107. Many users: the owner adds people (owner request, 2026-12-17)",
-   "line": "The owner: \"I want you to implement multi-tenancy, so I can offer this product to any other new user, but I need to",
-   "chars": 3899
+   "title": "CONTRACTS: 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)",
+   "line": "The owner: \"make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make",
+   "chars": 6491
   },
   {
    "id": "contracts-108",
    "title": "CONTRACTS: 108. Tab changes, the server side: age slices, smaller reads, gzip (owner request, 2026-12-17)",
    "line": "The owner (17 Dec): \"make the app way faster ... at least 4 to 5 times faster.\" §107 is the web side. This is the API's.",
    "chars": 5471
+  },
+  {
+   "id": "contracts-109",
+   "title": "CONTRACTS: 109. Many users: the owner adds people (owner request, 2026-12-17)",
+   "line": "The owner: \"I want you to implement multi-tenancy, so I can offer this product to any other new user, but I need to",
+   "chars": 3899
   },
   {
    "id": "adr-01",
@@ -1705,15 +1711,21 @@
   },
   {
    "id": "adr-174",
-   "title": "DECISIONS: ADR-174 Many users: an owner pointer, tokens per person, Cognito's own email",
-   "line": "The data was already per person (every item is USER#{sub}). What was single-owner: one secret name",
-   "chars": 1585
+   "title": "DECISIONS: ADR-174 Tab changes: no glass feedback loop, entrances once a visit, a 30 s freshness window",
+   "line": "The owner: \"When switching between tabs, it's too slow, it's loading too slow. I need to make it at",
+   "chars": 2225
   },
   {
    "id": "adr-175",
    "title": "DECISIONS: ADR-175 Slow lists are read in age slices at once, with only the attributes they show",
    "line": "After the web side of \"make the app 4 to 5 times faster\" (§107, ADR-174) the logs still showed the lists",
    "chars": 1652
+  },
+  {
+   "id": "adr-176",
+   "title": "DECISIONS: ADR-176 Many users: an owner pointer, tokens per person, Cognito's own email",
+   "line": "The data was already per person (every item is USER#{sub}). What was single-owner: one secret name",
+   "chars": 1585
   },
   {
    "id": "architecture-overview",
@@ -1734,8 +1746,8 @@
    "chars": 120559
   },
   {
-   "id": "architecture-many-users-contracts-107",
-   "title": "ARCHITECTURE: Many users (CONTRACTS §107)",
+   "id": "architecture-many-users-contracts-109",
+   "title": "ARCHITECTURE: Many users (CONTRACTS §109)",
    "line": "One Cognito pool, one table, one bucket. A person is their Cognito sub; every item is USER#{sub} and every file",
    "chars": 607
   },
@@ -1826,7 +1838,7 @@
   {
    "id": "security-sign-in-and-tokens",
    "title": "SECURITY: Sign-in and tokens",
-   "line": "Users · The owner, created by Terraform from CFOWNEREMAIL, plus people the owner adds in Settings › People (CONTRACTS §107); sign-up is off · Nobody can create ",
+   "line": "Users · The owner, created by Terraform from CFOWNEREMAIL, plus people the owner adds in Settings › People (CONTRACTS §109); sign-up is off · Nobody can create ",
    "chars": 1349
   },
   {
@@ -2112,8 +2124,8 @@
    "chars": 8599
   },
   {
-   "id": "ux-the-invite-email-and-the-welcome-page-contracts-107",
-   "title": "UX_DESIGN_SYSTEM: The invite email and the welcome page (CONTRACTS §107)",
+   "id": "ux-the-invite-email-and-the-welcome-page-contracts-109",
+   "title": "UX_DESIGN_SYSTEM: The invite email and the welcome page (CONTRACTS §109)",
    "line": "The email is a Bottle Green card (#0F372B) on a deeper green, Bone text (#EFE7DA), one Vermilion button",
    "chars": 600
   },
@@ -2384,7 +2396,7 @@
   {
    "id": "business-br-107-the-owner-adds-other-people-2026-12-17",
    "title": "BUSINESS_REQUIREMENTS: BR-107: The owner adds other people (2026-12-17)",
-   "line": "The owner can offer Clip Factory to other people, adding them himself (CONTRACTS §107).",
+   "line": "The owner can offer Clip Factory to other people, adding them himself (CONTRACTS §109).",
    "chars": 911
   }
  ],

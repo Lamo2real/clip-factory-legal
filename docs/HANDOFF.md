@@ -296,7 +296,7 @@ CI is the full test run. Locally, run one targeted spec at most, and only when i
 
 ## This week's history
 
-- **17 Dec:** many users (CONTRACTS §107, ADR-174): the owner adds people in Settings › People; invite email from
+- **17 Dec:** many users (CONTRACTS §109, ADR-176): the owner adds people in Settings › People; invite email from
   the CustomMessage trigger. Join-step notes: the invite Lambda is `infra/modules/invite`; the pool's `lambda_config` is wired in
   `infra/modules/auth` and the invoke permission in `envs/prod`; a deploy must show zero replace and destroy. New people need tester
   access on each platform's developer app ([SETUP_POSTING.md](SETUP_POSTING.md)). SES is the better later step.

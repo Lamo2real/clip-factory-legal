@@ -1,4 +1,4 @@
-// The People routes of docs/CONTRACTS.md §107 in memory, with the same rules as the API: owner only, a name and an
+// The People routes of docs/CONTRACTS.md §109 in memory, with the same rules as the API: owner only, a name and an
 // email, one person per email, 20 invite emails a day, a pause, a resend, and a delete that shows "deleting" for a
 // moment before the person is gone. `window.__cfMock.users` lets a test act as a member or make a day's cap run out.
 import { ApiError } from "../errors.ts";

@@ -10,7 +10,7 @@ event is stored and nothing acts on it, because anyone can post to the public we
   ``revoke``): the matching connected Account becomes ``needs_reconnect`` (``reason: token_dead``, the reason the
   app already shows as "Connect again") with ``appRemovedAt`` (new field).
 
-The person is found by the platform account the event names (``ACCTOWNER``, §107: members' accounts); when no
+The person is found by the platform account the event names (``ACCTOWNER``, §109: members' accounts); when no
 person holds it, the owner is the ``userId`` saved in the platform's app keys secret (``{platform}/app``, written by
 Save keys), which also covers every account connected before there were members. An
 event is matched to that person's own account id (the Page, TikTok user or X user of the Account item; for Meta's

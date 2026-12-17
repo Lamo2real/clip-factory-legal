@@ -765,7 +765,7 @@ run "autopost_with_content_rewards_off_plans" {
   }
 }
 
-# docs/CONTRACTS.md §107: many people. The owner adds people to the one pool; the friendly invitation email is the
+# docs/CONTRACTS.md §109: many people. The owner adds people to the one pool; the friendly invitation email is the
 # pool's CustomMessage trigger (an in-place update); the owner pointer is a new, sensitive item in the existing table.
 run "many_people_is_wired" {
   command = plan

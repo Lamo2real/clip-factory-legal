@@ -3,6 +3,7 @@
 // the first-read call, sent once. While BANK_READING is off ({ on: false }), on an API from before it (404) and
 // while it can't be read, every screen keeps today's words (BANK_TEXT). Money is only ever formatted (§25, §40.5.9).
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { sameAnswer } from "./hooks.ts";
 import { api } from "../api/index.ts";
 import { ApiError, friendlyMessage } from "../api/errors.ts";
 import type { BankAsk, BankView } from "../api/types.ts";
@@ -39,6 +40,8 @@ let connectSentAt: string | null = null;
 const firstSent = new Set<string>();
 
 function set(next: BankLoad) {
+  // (an answer equal to the one shown changes nothing: no screen draws again, §107)
+  if (sameAnswer(snapshot, next)) return;
   snapshot = next;
   for (const fn of listeners) fn();
 }

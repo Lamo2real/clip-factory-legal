@@ -1,4 +1,4 @@
-// One person's sheet (docs/CONTRACTS.md §107.7): their name and jobs a month, send the email again, pause, delete.
+// One person's sheet (docs/CONTRACTS.md §109.7): their name and jobs a month, send the email again, pause, delete.
 import { useId, useState } from "react";
 import { api } from "../../../api/index.ts";
 import { friendlyMessage } from "../../../api/errors.ts";

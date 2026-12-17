@@ -180,7 +180,7 @@ class App:
     bank_reading: bool = False
     bank_http: Callable[..., Any] | None = None
     bank_monotonic: Callable[[], float] | None = None
-    # Many people (§107): the owner's People screen (Cognito + the purge). None until USER_POOL_ID is set.
+    # Many people (§109): the owner's People screen (Cognito + the purge). None until USER_POOL_ID is set.
     people: PeopleDeps | None = None
     # (user id, access token) → the person's name. Same cached look-up as ``email_lookup``.
     name_lookup: Callable[[str, str], str | None] = lambda _sub, _token: None

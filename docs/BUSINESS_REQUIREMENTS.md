@@ -1348,7 +1348,7 @@ be able to do it." ([UX design system](UX_DESIGN_SYSTEM.md#set-up-posting))
 
 ## BR-107: The owner adds other people (2026-12-17)
 
-The owner can offer Clip Factory to other people, adding them himself ([CONTRACTS §107](CONTRACTS.md#107-many-users-the-owner-adds-people-owner-request-2026-12-17)).
+The owner can offer Clip Factory to other people, adding them himself ([CONTRACTS §109](CONTRACTS.md#109-many-users-the-owner-adds-people-owner-request-2026-12-17)).
 
 - AC1. The owner adds, renames, pauses, resumes and deletes people from Settings › People. Nobody else can.
 - AC2. The person gets a clear email with one big button; one tap opens the app, signs them in and asks only for a

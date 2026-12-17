@@ -1,4 +1,4 @@
-// "Add person" (docs/CONTRACTS.md §107.7): a name, an email, how many jobs a month. One button sends the invitation.
+// "Add person" (docs/CONTRACTS.md §109.7): a name, an email, how many jobs a month. One button sends the invitation.
 import { useId, useState, type FormEvent } from "react";
 import { api } from "../../../api/index.ts";
 import { ApiError, friendlyMessage } from "../../../api/errors.ts";

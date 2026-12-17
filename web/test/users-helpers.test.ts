@@ -1,4 +1,4 @@
-// Settings › People's small rules (docs/CONTRACTS.md §107.7): the one word of status, "7 of 20 jobs", the Add person
+// Settings › People's small rules (docs/CONTRACTS.md §109.7): the one word of status, "7 of 20 jobs", the Add person
 // checks, and who sees the People branch.
 import { describe, expect, it } from "vitest";
 import type { Person } from "../src/api/types.ts";

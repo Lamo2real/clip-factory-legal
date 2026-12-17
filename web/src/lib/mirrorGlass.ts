@@ -30,7 +30,7 @@
 import { readPageBackdrop, layersKey, type MirrorLayer } from "./glassMirror.ts";
 import { rasterBackdrop } from "./backdropRaster.ts";
 import { LensGL, tailOf } from "./lensGL.ts";
-import { LIQUID_BUDGET, LIQUID_MAX_AREA, pickLiquid, tokenShape, type LensLook, type LensShape } from "./liquidGlass.ts";
+import { LIQUID_BUDGET, LIQUID_MAX_AREA, classChanges, pickLiquid, tokenShape, type LensLook, type LensShape } from "./liquidGlass.ts";
 
 export interface MirrorWatchOptions {
   selector: string;
@@ -50,6 +50,10 @@ export interface MirrorWatchOptions {
   /** at the end of each pass, whether every copy it wants is drawn (true) or not yet (false); false at once when the page
    * itself changes (lib/lensReady.ts) */
   onSettled?: (settled: boolean) => void;
+  /** classes another watcher writes on the same surfaces (the liquid lens's): a change of these alone calls for no pass */
+  quiet?: readonly string[];
+  /** page changes this watcher leaves alone (the other app's page, which has its own watchers) */
+  leave?: (r: MutationRecord) => boolean;
 }
 
 /**
@@ -200,6 +204,8 @@ export const SLOW_FRAME_MS = 7;
 /** How far (CSS px) a pane's window-fixed canvas reaches past its sides and its top and bottom: what a frame the
  * compositor scrolls ahead of the page shows under the pane's edge (a scroll moves up to this much in one frame). */
 export const OVERSCAN = { x: 16, y: 96 };
+/** The entrance animations of a page's cards (draw.css .lift-in, Clips Funded's build-in): drawn where they land. */
+export const ENTRANCES = new Set(["lift-move", "lift-fade", "rise", "st-rise", "st-s-rise", "st-reel-rise", "lg-page-in"]);
 /** How often the living backdrop's drift is caught up while nothing moves (ms). */
 export const DRIFT_EVERY = 6000;
 
@@ -226,18 +232,30 @@ interface Item {
  * that clip (a fixed box is clipped only by its own pane's clip-path, never by an overflow round it), so such a pane
  * keeps its canvas inside it, as before.
  */
-export function clippedAbove(el: HTMLElement): boolean {
+export function clippedAbove(el: HTMLElement, seen?: Map<Element, ClipBox | null>): boolean {
   const doc = el.ownerDocument;
   const box = el.getBoundingClientRect();
   for (let a = el.parentElement; a && a !== doc.body && a !== doc.documentElement; a = a.parentElement) {
-    const cs = getComputedStyle(a);
-    const clips = cs.overflowX !== "visible" || cs.overflowY !== "visible" || /paint|strict|content/.test(cs.contain);
-    if (!clips) continue;
-    if (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1) return true;
-    const r = a.getBoundingClientRect();
+    // (most panes share their ancestors, .main, .shell, .app: each is read once a pass, `seen`)
+    let c = seen?.get(a);
+    if (c === undefined) {
+      const cs = getComputedStyle(a);
+      const clips = cs.overflowX !== "visible" || cs.overflowY !== "visible" || /paint|strict|content/.test(cs.contain);
+      c = clips ? { scrolls: a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1, r: a.getBoundingClientRect() } : null;
+      seen?.set(a, c);
+    }
+    if (!c) continue;
+    if (c.scrolls) return true;
+    const r = c.r;
     if (box.left < r.left - 0.5 || box.top < r.top - 0.5 || box.right > r.right + 0.5 || box.bottom > r.bottom + 0.5) return true;
   }
   return false;
+}
+
+/** What clippedAbove keeps of one clipping ancestor within a pass. */
+export interface ClipBox {
+  scrolls: boolean;
+  r: DOMRect;
 }
 
 function injectStyle() {
@@ -262,7 +280,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   let gl: LensGL = made;
   /** when the GPU context was last made again (a lost one is made again at most every 10 s) */
   let remadeAt = -Infinity;
-  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => tokenShape(el, cs, w, h, true), budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop } = o;
+  const { selector, onClass = "lg-on", first, skip = () => false, mirrorSkip = () => false, shapeOf = (el: HTMLElement, cs: CSSStyleDeclaration, w: number, h: number) => tokenShape(el, cs, w, h, true), budget = LIQUID_BUDGET, maxArea = LIQUID_MAX_AREA, layers = readPageBackdrop, quiet = [], leave = () => false } = o;
   injectStyle();
   const items = new Map<HTMLElement, Item>();
   const sizes = new Map<HTMLElement, { w: number; h: number }>();
@@ -315,6 +333,9 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       });
   };
 
+  /** the surfaces this watcher put `onClass` on itself: only those lose it here (the liquid lens may share the class,
+   * and taking its class away made it put it back, and that woke this one again, frame after frame: CONTRACTS §107) */
+  const mine = new WeakSet<HTMLElement>();
   const drop = (el: HTMLElement) => {
     const it = items.get(el);
     if (it) {
@@ -324,7 +345,10 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       seen?.unobserve(el);
     }
     if (el.classList.contains("lg-mirrored")) el.classList.remove("lg-mirrored");
-    if (el.classList.contains(onClass)) el.classList.remove(onClass);
+    if (mine.has(el)) {
+      mine.delete(el);
+      if (el.classList.contains(onClass)) el.classList.remove(onClass);
+    }
   };
 
   /** Reads the backdrop and, when it changed (or `force`), draws its picture for the GPU. */
@@ -373,16 +397,25 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     });
   };
 
-  const ensure = (el: HTMLElement, w: number, h: number) => {
+  /** Everything a pass needs to know of one chosen pane, read before any write of the pass (CONTRACTS §107). */
+  const look = (el: HTMLElement, w: number, h: number, clips: Map<Element, ClipBox | null>) => {
     const cs = getComputedStyle(el);
     const shape = shapeOf(el, cs, w, h);
-    if (!shape) return drop(el);
+    if (!shape) return null;
     const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
     // (the copy is a clear magnifier, never a tint: no saturate(), so a sky stays the sky's own colour, ADR-122;
     // the surface's CSS tail still applies where the lens draws no copy)
     const tail = { ...tailOf(cs.getPropertyValue("--lg-mirror-tail")), sat: 1 };
     // (bright 1: the pane's dimming is the one grey smoke over the copy, ::after, never a second dimming here)
     const draw = { radius, band: shape.band, depth: shape.depth, mag: shape.mag, zoom: shape.zoom ?? 1, barrel: shape.barrel ?? 0, fringe: shape.fringe, spec: shape.spec, sat: tail.sat, bright: 1 };
+    return { draw, staticPos: cs.position === "static", fixed: !clippedAbove(el, clips), cw: el.clientWidth, ch: el.clientHeight };
+  };
+  type Look = NonNullable<ReturnType<typeof look>>;
+
+  /** Writes a chosen pane's mirror (its box, classes and canvas size); returns it when its fixed canvas is to be put. */
+  const ensure = (el: HTMLElement, lk: Look | null): Item | null => {
+    if (!lk) return drop(el), null;
+    const { draw } = lk;
     let it = items.get(el);
     if (!it) {
       const box = document.createElement("span");
@@ -392,8 +425,8 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       canvas.className = "lg-mirror__canvas";
       box.append(canvas);
       const sink = (gl.transfers ? canvas.getContext("bitmaprenderer") : null) ?? canvas.getContext("2d", { alpha: false });
-      if (!sink) return drop(el);
-      const staticPos = cs.position === "static";
+      if (!sink) return drop(el), null;
+      const staticPos = lk.staticPos;
       if (staticPos) el.style.position = "relative";
       it = { root: box, canvas, sink, look: "", fixed: false, tx: 0, ty: 0, size: "", draw, at: "", dirty: true, staticPos, seen: false };
       items.set(el, it);
@@ -404,17 +437,20 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     // (the classes first: each app's light for the mirror (::before) and the one grey smoke (::after) hang on
     // .lg-mirrored; all in this one task, so no frame shows the pane without its smoke)
     if (!el.classList.contains("lg-mirrored")) el.classList.add("lg-mirrored");
-    if (!el.classList.contains(onClass)) el.classList.add(onClass);
-    const look = JSON.stringify(draw);
-    if (it.look !== look) {
-      it.look = look;
+    if (!el.classList.contains(onClass)) {
+      el.classList.add(onClass);
+      mine.add(el);
+    }
+    const lookKey = JSON.stringify(draw);
+    if (it.look !== lookKey) {
+      it.look = lookKey;
       it.draw = draw;
       it.dirty = true;
     }
     // The canvas is fixed to the window, the pane its clip (§63 G12): when the browser scrolls the page on its own
     // thread, ahead of this script, the pane slides over a still picture, as a lens over a photo, instead of carrying
     // its picture along until it is drawn again. A pane inside a clip or scroller of its own keeps its canvas in it.
-    const fixed = !clippedAbove(el);
+    const fixed = lk.fixed;
     if (fixed !== it.fixed) {
       it.fixed = fixed;
       it.canvas.classList.toggle("lg-mirror__canvas--fixed", fixed);
@@ -428,21 +464,19 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       it.at = "";
       it.dirty = true;
     }
-    // (a fixed canvas lies over its pane from the start, even off screen where it is not drawn yet)
-    if (fixed && el.clientWidth && el.clientHeight) {
-      const r = el.getBoundingClientRect();
-      putFixed(it, { x: r.left + el.clientLeft, y: r.top + el.clientTop, w: el.clientWidth, h: el.clientHeight }, it.canvas.getBoundingClientRect());
-    }
     const mx = fixed ? 2 * OVERSCAN.x : 0;
     const my = fixed ? 2 * OVERSCAN.y : 0;
-    const cw = Math.max(1, Math.round((el.clientWidth + mx) * scale));
-    const ch = Math.max(1, Math.round((el.clientHeight + my) * scale));
+    const cw = Math.max(1, Math.round((lk.cw + mx) * scale));
+    const ch = Math.max(1, Math.round((lk.ch + my) * scale));
     // (a hidden surface, the other app's at rest, keeps its last picture: back on screen it is there at once)
-    if (el.clientWidth && el.clientHeight && (it.canvas.width !== cw || it.canvas.height !== ch)) {
+    if (lk.cw && lk.ch && (it.canvas.width !== cw || it.canvas.height !== ch)) {
       it.canvas.width = cw;
       it.canvas.height = ch;
       it.dirty = true;
     }
+    // (a fixed canvas lies over its pane from the start, even off screen where it is not drawn yet: put after this
+    // pass's writes, all in one read)
+    return fixed && lk.cw && lk.ch ? it : null;
   };
 
   /**
@@ -546,6 +580,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
   };
   // (something scrolls: the panes are drawn where they are in that very frame; the smoke is one fixed grey, nothing to lay)
   const onScroll = () => place();
+  let landTimer = 0;
   const PAINT_ONLY = new Set(["color", "background-color", "border-color", "box-shadow", "text-shadow", "outline-color", "fill", "stroke", "text-decoration-color", "caret-color"]);
   const onMotion = (e: Event) => {
     const t = e.target as Element | null;
@@ -554,9 +589,21 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     const prop = (e as TransitionEvent).propertyName;
     // (a colour easing, a hover's light, moves nothing: nothing to read again)
     if (prop && (prop.startsWith("--") || PAINT_ONLY.has(prop))) return;
+    const ended = e.type === "transitionend" || e.type === "animationend" || e.type === "animationcancel";
+    // A page's cards lifting into place are drawn once where they land, never frame by frame: the lift is short and
+    // small, and following it kept the main thread busy through the whole arrival (CONTRACTS §107). Sheets, drags and
+    // scrolling are still followed.
+    if (ENTRANCES.has((e as AnimationEvent).animationName)) {
+      // (the cards land one after another: drawn once, after the last)
+      if (ended) {
+        clearTimeout(landTimer);
+        landTimer = window.setTimeout(redraw, 60);
+      }
+      return;
+    }
     movingUntil = performance.now() + 900;
     // When something has finished moving (a lift, a font, the dock unfolding), the panes are looked at again.
-    if (e.type === "transitionend" || e.type === "animationend" || e.type === "animationcancel") schedule();
+    if (ended) schedule();
     follow();
   };
 
@@ -590,17 +637,23 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
       return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
     };
     // (and a <details>: closed, it hides every child but its summary, the canvas too)
+    // Every read of the pass first (the skips, the boxes, the clips round each pane, its tokens), then every write (the
+    // classes, the canvases, their places): a write between two reads makes the browser lay the page out again, once
+    // per pane, which was most of a tab change on a phone (CONTRACTS §107).
     const all = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => !skip(el) && !mirrorSkip(el) && el.tagName !== "DETAILS" && !scrolls(el));
     const surfaces = first ? [...all.filter((el) => el.matches(first)), ...all.filter((el) => !el.matches(first))] : all;
+    const inList = new Set(surfaces);
+    const gone = Array.from(sizes.keys()).filter((el) => !inList.has(el) || !el.isConnected);
+    for (const el of gone) {
+      sizer.unobserve(el);
+      sizes.delete(el);
+    }
     for (const el of surfaces) if (!sizes.has(el)) sizer.observe(el);
-    for (const el of Array.from(sizes.keys()))
-      if (!surfaces.includes(el) || !el.isConnected) {
-        sizer.unobserve(el);
-        sizes.delete(el);
-        drop(el);
-      }
     // (no backdrop to copy, and none being drawn: nothing to wait for)
-    if (!ready) return onSettled(!inflight && !frame && !sliding() && surfaces.every((el) => sizes.has(el)));
+    if (!ready) {
+      for (const el of gone) drop(el);
+      return onSettled(!inflight && !frame && !sliding() && surfaces.every((el) => sizes.has(el)));
+    }
     const listed = surfaces.filter((el) => sizes.has(el)).map((el) => ({ el, ...sizes.get(el)! }));
     // The budget goes to what is on screen first (then within a screen of it), after the `first` group, in page order
     // within each: a long list below the fold never takes the lens from a pane in view (§63 G14, one grey everywhere).
@@ -616,10 +669,25 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     // (a canvas copy costs far less than a CPU filter, so a tall pane is not left out by the filter's own size cap; the
     // budget and the area cap still hold)
     const chosen = new Set(pickLiquid(ordered.filter((i) => i.w >= MIRROR_MIN && i.h >= MIRROR_MIN), view(), budget, maxArea, MIRROR_MAX_ONE));
-    for (const { el, w, h } of listed) {
-      if (chosen.has(el)) ensure(el, w, h);
-      else drop(el);
+    const clips = new Map<Element, ClipBox | null>();
+    const looks = new Map(listed.filter((i) => chosen.has(i.el)).map((i) => [i.el, look(i.el, i.w, i.h, clips)] as const));
+    // (the writes)
+    for (const el of gone) drop(el);
+    const toPut: [Item, HTMLElement][] = [];
+    for (const { el } of listed) {
+      if (!chosen.has(el)) {
+        drop(el);
+        continue;
+      }
+      const it = ensure(el, looks.get(el) ?? null);
+      if (it) toPut.push([it, el]);
     }
+    // (then the new places of the fixed canvases: one read of every box, then the transforms)
+    const boxes = toPut.map(([it, el]) => {
+      const r = el.getBoundingClientRect();
+      return [it, { x: r.left + el.clientLeft, y: r.top + el.clientTop, w: el.clientWidth, h: el.clientHeight }, it.canvas.getBoundingClientRect()] as const;
+    });
+    for (const [it, box, cr] of boxes) putFixed(it, box, cr);
     place();
     // (each chosen pane made or left out in this very pass, and every one on screen drawn by place: settled unless a
     // pass is to come, a picture is being drawn, the apps slide or the GPU context is lost)
@@ -629,17 +697,42 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (!frame && !stopped) frame = requestAnimationFrame(settle);
   }
 
+  const quietSet = new Set(quiet);
+  /** the lens's own parts (its box and canvas) and the liquid lens's filters: never a change of the page */
+  const lensPart = (n: Node) => {
+    const e = (n.nodeType === 1 ? n : n.parentElement) as Element | null;
+    return !!e && (e.classList.contains("lg-mirror") || e.closest(".lg-mirror, svg.lg-defs") !== null);
+  };
+  /** whether added or removed nodes hold a glass surface (else only the panes' places may have moved) */
+  const holdsGlass = (n: Node) => n.nodeType === 1 && ((n as Element).matches(selector) || (n as Element).querySelector(selector) !== null);
   const changes = new MutationObserver((records) => {
-    // New or removed surfaces, a class that changes one (never for the lens's own parts).
     // (a part shown again, an app pane coming back: WebKit rebuilt its layers and dropped the canvases' pictures)
     if (rebuildsLayers(records)) for (const it of items.values()) it.dirty = true;
-    const own = (r: MutationRecord) => r.type === "childList" && [...r.addedNodes, ...r.removedNodes].every((n) => (n as Element).classList?.contains("lg-mirror"));
+    // Only what changes the page calls for a pass: never the lens's own parts and class writes, never the liquid lens's
+    // (its class, its filters), so the two watchers never wake each other up frame after frame (CONTRACTS §107).
+    const diffs = classChanges(records);
+    const loud = records.filter((r) => {
+      if (leave(r)) return false;
+      if (r.type === "childList") return !lensPart(r.target) && ![...r.addedNodes, ...r.removedNodes].every(lensPart);
+      if (r.attributeName !== "class") return true;
+      if (lensPart(r.target)) return false;
+      const d = diffs.get(r.target as Element);
+      if (!d) return true;
+      const held = items.has(r.target as HTMLElement);
+      const own = (c: string) => quietSet.has(c) || (held && d.added.includes(c) && (c === "lg-mirrored" || c === onClass));
+      return ![...d.added, ...d.removed].every(own);
+    });
+    if (!loud.length) return;
+    // Words and parts with no glass in them (a list's rows filling in) only move the panes: they are drawn where they
+    // are now, without a whole pass (CONTRACTS §107). (A pane's own children changing puts its mirror back last: a pass.)
+    const glassMoved = loud.some((r) => r.type !== "childList" || items.has(r.target as HTMLElement) || [...r.addedNodes, ...r.removedNodes].some(holdsGlass));
+    if (!glassMoved) return redraw();
     // (a part of the page added or removed, or a re-render that wrote a pane's class without its copy: not settled until
     // a pass has looked at it)
-    if (records.some((r) => (r.type === "childList" ? !own(r) : r.attributeName === "class" && items.has(r.target as HTMLElement) && !(r.target as HTMLElement).classList.contains("lg-mirrored")))) onSettled(false);
-    if (records.some((r) => !own(r))) schedule();
+    if (loud.some((r) => (r.type === "childList" ? true : r.attributeName === "class" && items.has(r.target as HTMLElement) && !(r.target as HTMLElement).classList.contains("lg-mirrored")))) onSettled(false);
+    schedule();
   });
-  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+  changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"], attributeOldValue: true });
   // The backdrop's look lives on <html>, on Clip Factory's backdrop and on Clips Funded's page (a new look, picture or
   // colours draws the copy again).
   const looks = new MutationObserver((records) => {
@@ -699,6 +792,7 @@ export function watchMirrorGlass(root: HTMLElement, o: MirrorWatchOptions): () =
     if (frame) cancelAnimationFrame(frame);
     if (followFrame) cancelAnimationFrame(followFrame);
     clearInterval(drift);
+    clearTimeout(landTimer);
     changes.disconnect();
     looks.disconnect();
     sizer.disconnect();

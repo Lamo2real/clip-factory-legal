@@ -83,7 +83,7 @@ locals {
   push_env         = local.push_on ? { PUSH_VAPID_SECRET = var.vapid_secret_name, PUSH_SUBJECT = var.app_url } : {}
   push_permissions = local.push_on ? [{ Sid = "VapidKey", Action = ["secretsmanager:GetSecretValue"], Resource = [var.vapid_secret_arn] }] : []
 
-  # Many people (docs/CONTRACTS.md §107): the owner's People screen adds, renames, pauses and deletes Cognito users on
+  # Many people (docs/CONTRACTS.md §109): the owner's People screen adds, renames, pauses and deletes Cognito users on
   # this one pool, and deleting a person starts the purge: this same function, invoked once more (async, direct, so
   # API Gateway can never send it). The function's own ARN is built from a sibling ARN's text, so there is no cycle.
   # Off (no env, no statement) until the pool is given. The purge's S3, vector, DynamoDB and secret calls use the

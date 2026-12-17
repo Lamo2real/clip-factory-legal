@@ -77,7 +77,7 @@ export function challengeExpired(e: unknown): boolean {
   );
 }
 
-/** Cognito says a paused (disabled) person "is disabled" under a NotAuthorizedException (§107). */
+/** Cognito says a paused (disabled) person "is disabled" under a NotAuthorizedException (§109). */
 export function accountPaused(e: unknown): boolean {
   const message = (e as { message?: unknown } | null)?.message;
   return typeof message === "string" && /disabled/i.test(message);
@@ -95,7 +95,7 @@ export function inviteProblem(e: unknown): string {
 }
 
 /**
- * The invite's first sign-in (§107.6): the email and the one-time code from the invitation, which Cognito treats as the
+ * The invite's first sign-in (§109.6): the email and the one-time code from the invitation, which Cognito treats as the
  * temporary password. A code that was percent-encoded on the way (`altCode`) is tried when the first one is refused.
  * The existing signIn stays as it is; this only adds the second try.
  */
@@ -228,7 +228,7 @@ function mockClient(): AuthClient {
       await new Promise((r) => setTimeout(r, 400));
       pendingNew = null;
       if (password === "wrong") throw Object.assign(new Error("bad"), { name: "NotAuthorizedException" });
-      // A paused person (§107): Cognito says "User is disabled." under NotAuthorizedException.
+      // A paused person (§109): Cognito says "User is disabled." under NotAuthorizedException.
       if (email.startsWith("paused")) throw Object.assign(new Error("User is disabled."), { name: "NotAuthorizedException" });
       if (email.startsWith("new")) {
         pendingNew = Date.now();

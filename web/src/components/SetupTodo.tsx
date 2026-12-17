@@ -606,15 +606,23 @@ function usePillRoom(pill: RefObject<HTMLElement | null>, active: boolean): void
     const el = pill.current;
     if (!active || !el || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement;
-    const set = () => root.style.setProperty("--todo-pill-w", `${Math.ceil(el.getBoundingClientRect().width)}px`);
+    // (written only when it changes, and never taken off and put back on a re-render: a custom property on <html>
+    // restyles the whole page, which on a phone was a long part of every tab change, §107)
+    const set = (w = el.getBoundingClientRect().width) => {
+      const v = `${Math.ceil(w)}px`;
+      if (root.style.getPropertyValue("--todo-pill-w") !== v) root.style.setProperty("--todo-pill-w", v);
+    };
     set();
-    const watch = new ResizeObserver(set);
+    const watch = new ResizeObserver((entries) => {
+      const box = entries[entries.length - 1]?.borderBoxSize?.[0];
+      set(box ? box.inlineSize : undefined);
+    });
     watch.observe(el);
     return () => {
       watch.disconnect();
       root.style.removeProperty("--todo-pill-w");
     };
-  });
+  }, [pill, active]);
 }
 
 function useScrolled(active: boolean): boolean {

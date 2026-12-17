@@ -102,14 +102,14 @@ class SecretsTokenProvider:
         return self.credentials(platform, account).access_token
 
     def _scope(self, account: dict[str, Any]) -> str:
-        """Whose token secret (§107): "" is the owner's original name, a user id is a member's."""
+        """Whose token secret (§109): "" is the owner's original name, a user id is a member's."""
         return tenant.secret_scope(self.store, _user_id(account))
 
     def _token_name(self, platform: str, account: dict[str, Any]) -> str:
         return self.env.secrets.name(platform, "token", self._scope(account))
 
     def _not_someone_elses(self, platform: str, account: dict[str, Any]) -> None:
-        """The per-user same-account check before every upload (§107): the platform account must still be this
+        """The per-user same-account check before every upload (§109): the platform account must still be this
         person's. A legacy account has no ``ACCTOWNER`` item and is fine."""
         holder = tenant.account_holder(self.store, platform, str(account.get("accountId") or ""))
         if holder and holder != _user_id(account):

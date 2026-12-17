@@ -28,15 +28,26 @@ function viewport(): Viewport {
   return { width: window.innerWidth, height: window.innerHeight, coarse };
 }
 
+/** The nav class as the last resize, rotation or pointer change left it: read on those, never on a render (reading
+ * the window's size makes the browser work out the page's styles there and then, mid tap, §107). */
+let known: NavClass | null = null;
+const known_ = (): NavClass => (known ??= navClassFor(viewport()));
+
 function subscribe(fn: () => void): () => void {
-  window.addEventListener("resize", fn);
-  window.addEventListener("orientationchange", fn);
+  const on = () => {
+    known = navClassFor(viewport());
+    fn();
+  };
+  window.addEventListener("resize", on);
+  window.addEventListener("orientationchange", on);
   const mq = typeof matchMedia === "function" ? matchMedia(COARSE) : null;
-  mq?.addEventListener?.("change", fn);
+  mq?.addEventListener?.("change", on);
+  // (a change between the first read and this subscription)
+  known = navClassFor(viewport());
   return () => {
-    window.removeEventListener("resize", fn);
-    window.removeEventListener("orientationchange", fn);
-    mq?.removeEventListener?.("change", fn);
+    window.removeEventListener("resize", on);
+    window.removeEventListener("orientationchange", on);
+    mq?.removeEventListener?.("change", on);
   };
 }
 
@@ -44,7 +55,7 @@ function subscribe(fn: () => void): () => void {
 export function useNavClass(): NavClass {
   return useSyncExternalStore(
     subscribe,
-    () => navClassFor(viewport()),
+    known_,
     () => "sidebar",
   );
 }

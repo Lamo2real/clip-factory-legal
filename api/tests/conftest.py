@@ -133,7 +133,7 @@ def store(table: FakeTable) -> db.Store:
 
 
 def seed_people(store: db.Store) -> None:
-    """USER is the owner and OTHER an active member (§107). Warmed into the store's short memory, not written to the
+    """USER is the owner and OTHER an active member (§109). Warmed into the store's short memory, not written to the
     table, so tests that count or compare table items see exactly what they did before there were members."""
     now = time.monotonic()
     store.tenant_cache["owner"] = (now, USER)

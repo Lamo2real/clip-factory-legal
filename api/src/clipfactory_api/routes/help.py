@@ -48,7 +48,7 @@ OSES = frozenset({"mac", "windows", "linux", "chromeos", "ios", "android", "unkn
 # are §38/§41.
 # "stories" is every Clips Funded page (§45.16): Ask is not shown there, so it is accepted only for the same reason.
 # "getpaid" is a Get paid place page (§40.1 item 2); the client sends it as "not_found" for now.
-# "welcome" is the public first sign-in page of a person the owner invited (§107); Ask is not shown there.
+# "welcome" is the public first sign-in page of a person the owner invited (§109); Ask is not shown there.
 PAGES = frozenset(
     {
         "home",
@@ -251,7 +251,7 @@ def answer(app: App, req: Request) -> Response:
 
 
 def _within_member_allowance(app: App, req: Request, switch: Any, now: Any, record: dict[str, LogValue]) -> Any:
-    """A member has a model-answer allowance of their own, so they never use up the owner's shared cap (§107). Used
+    """A member has a model-answer allowance of their own, so they never use up the owner's shared cap (§109). Used
     up, their questions get the plain answer."""
     from ..help import guard
 

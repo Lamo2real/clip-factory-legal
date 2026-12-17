@@ -1,4 +1,4 @@
-"""The invite email and its Cognito CustomMessage trigger (CONTRACTS §107)."""
+"""The invite email and its Cognito CustomMessage trigger (CONTRACTS §109)."""
 
 from __future__ import annotations
 

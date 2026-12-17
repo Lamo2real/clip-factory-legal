@@ -627,7 +627,7 @@ def _start_counted(
     retry: bool,
     claimed: list[str],
 ) -> str:
-    """Starts one queued follow-up. §107: it spends the owner's money, so a member's counts against their monthly
+    """Starts one queued follow-up. §109: it spends the owner's money, so a member's counts against their monthly
     limit (a retry of the same follow-up was counted when it first started). Returns ``started``, ``limit`` (over the
     limit: it waits, with a note saying why) or ``failed``. Whatever was claimed is given back when it did not start."""
     member = None if retry else tenant.member_of(store, user_id)

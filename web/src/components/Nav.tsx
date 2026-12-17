@@ -37,7 +37,7 @@ const ITEMS: Item[] = [
   { key: "money", href: "/money", label: "Money", icon: "coin" },
   { key: "settings", href: "/settings", label: "Settings", icon: "settings" },
 ];
-/** Money is the owner's (§107): a person whose features say no does not get its tab. */
+/** Money is the owner's (§109): a person whose features say no does not get its tab. */
 const shownTo = (me: { features?: { money?: boolean } } | null | undefined) => (item: { key: string }) =>
   item.key !== "money" || me?.features?.money !== false;
 /** The phone's four tabs before More (the owner's answer, 2026-12-16). */

@@ -15,12 +15,17 @@ function seedOf(id: string): number {
   return Math.abs(h % 360);
 }
 
+/** The pictures this visit has shown (their path, without the link's signature): one seen before shows at once, with
+ * no fade and no second render (back on a page, §107). */
+const shownPictures = new Set<string>();
+const pictureOf = (url: string) => url.split("?")[0] ?? url;
+
 export function Cover({ clipId, src, lazy = true, seed }: { clipId?: string; src?: string | null; lazy?: boolean; seed?: number }) {
   const given = src ?? undefined;
   const [seen, setSeen] = useState(given);
   const [url, setUrl] = useState(given);
-  // No link yet (Home still loading): the stand-in breathes as if loading.
-  const [state, setState] = useState<State>("loading");
+  // No link yet (Home still loading): the stand-in breathes as if loading. A picture shown before: at once.
+  const [state, setState] = useState<State>(() => (given && shownPictures.has(pictureOf(given)) ? "ready" : "loading"));
   const asked = useRef(false);
   const current = useRef(given);
   current.current = given;
@@ -39,7 +44,11 @@ export function Cover({ clipId, src, lazy = true, seed }: { clipId?: string; src
   // A picture already in the browser's cache can finish before React listens for its load.
   useLayoutEffect(() => {
     const el = img.current;
-    if (el?.complete && el.naturalWidth > 0) setState("ready");
+    if (el?.complete && el.naturalWidth > 0) {
+      if (url) shownPictures.add(pictureOf(url));
+      if (state !== "ready") setState("ready");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
 
   async function failed() {
@@ -70,7 +79,10 @@ export function Cover({ clipId, src, lazy = true, seed }: { clipId?: string; src
           alt=""
           loading={lazy ? "lazy" : undefined}
           decoding="async"
-          onLoad={() => setState("ready")}
+          onLoad={() => {
+            if (url) shownPictures.add(pictureOf(url));
+            setState("ready");
+          }}
           onError={() => void failed()}
         />
       ) : null}

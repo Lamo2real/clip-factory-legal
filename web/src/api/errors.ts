@@ -14,7 +14,7 @@ export type ErrorCode =
   | "unavailable"
   /** The other site did not answer (§38.8). */
   | "platform_down"
-  /** Many users (§107): the owner's screens, a paused account, a used-up month, a taken email, the day's invite cap. */
+  /** Many users (§109): the owner's screens, a paused account, a used-up month, a taken email, the day's invite cap. */
   | "owner_only"
   | "paused"
   | "job_limit"

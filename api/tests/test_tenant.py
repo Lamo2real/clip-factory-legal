@@ -1,4 +1,4 @@
-"""Many people, one owner (docs/CONTRACTS.md §107): who is calling, the job limit, per-person secrets, accounts."""
+"""Many people, one owner (docs/CONTRACTS.md §109): who is calling, the job limit, per-person secrets, accounts."""
 
 from __future__ import annotations
 

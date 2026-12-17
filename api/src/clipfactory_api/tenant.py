@@ -1,4 +1,4 @@
-"""Many people, one owner (docs/CONTRACTS.md §107, ADR-174).
+"""Many people, one owner (docs/CONTRACTS.md §109, ADR-176).
 
 The owner adds people; every person is their own tenant, keyed by their Cognito ``sub``. The data layer was always
 per user (``USER#{sub}``), so a tenant needs only three small things, all added, none renamed:
@@ -41,7 +41,7 @@ STATUS_ACTIVE = "active"
 STATUS_PAUSED = "paused"
 STATUS_DELETING = "deleting"
 
-# What a member may use. Clips Funded is the owner's only (§107); the flag is kept, off, so it can be offered later.
+# What a member may use. Clips Funded is the owner's only (§109); the flag is kept, off, so it can be offered later.
 MEMBER_FEATURES: dict[str, bool] = {"stories": False}
 OWNER_FEATURES: dict[str, bool] = {
     "stories": True,
@@ -232,7 +232,7 @@ def _touch(store: db.Store, profile: db.Item, now: datetime) -> None:
 
 
 def secret_scope(store: db.Store, user_id: str) -> str:
-    """``""`` for the owner (the original secret names) and the user id for everyone else (§107). With no owner pointer
+    """``""`` for the owner (the original secret names) and the user id for everyone else (§109). With no owner pointer
     yet it is ``""``: only the owner exists before the pointer does, and a member can never be added without it."""
     owner = owner_id(store)
     return "" if owner is None or user_id == owner else user_id
@@ -292,7 +292,7 @@ def refund_job(store: db.Store, tenant: Tenant, now: datetime) -> None:
         return
 
 
-# --- which person owns which platform account (§107, the per-user "same account" check) --------------------------------
+# --- which person owns which platform account (§109, the per-user "same account" check) --------------------------------
 
 
 def claim_account(store: db.Store, user_id: str, platform: str, account_id: str) -> bool:

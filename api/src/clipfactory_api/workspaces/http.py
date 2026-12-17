@@ -45,5 +45,5 @@ def handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         _get_app,
         [*ROUTES, *CALLBACK_ROUTES],
         internal_message="Something went wrong in Clips Funded. Try again in a moment.",
-        feature="stories",  # §107: the owner's only; a member needs the flag, which is off
+        feature="stories",  # §109: the owner's only; a member needs the flag, which is off
     )

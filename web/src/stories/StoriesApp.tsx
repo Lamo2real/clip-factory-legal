@@ -15,6 +15,7 @@ import "./styles/stories.css";
 import { flushSync } from "react-dom";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ApiError } from "../api/errors.ts";
+import { notePage, usePageAgain } from "../lib/pageSeen.ts";
 import { appSwitched, onDockRoom, setStoriesWorkspaceShown, setSwitchBare } from "../app/shell.ts";
 import { TopBarSwitch } from "../app/WorkspaceDock.tsx";
 import { trapTab } from "../components/Sheet.tsx";
@@ -22,7 +23,7 @@ import { useToast } from "../components/Toasts.tsx";
 import { Glide } from "../components/Glide.tsx";
 import { A } from "../components/ui.tsx";
 import { STORIES_BRAND, WorkspaceMark, WorkspaceWordmark } from "../components/WorkspaceMark.tsx";
-import { holdPageTop, navigate, takePageTop, useHash } from "../lib/router.ts";
+import { holdPageTop, navigate, takePageTop, toPageTop, useHash } from "../lib/router.ts";
 import { loadStoriesApi, setStoriesApi, storiesApiLoaded } from "./api/client.ts";
 import { GlideCalm } from "../components/Glide.tsx";
 import { AWAY_RAN_OUT, takeParkedStoriesAway, takeParkedStoriesForce, takeParkedStoriesGo, useAppPane } from "./pane.tsx";
@@ -604,6 +605,10 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   }, [pageKey, drawnKey, active]);
   const drawn = drawnKey === pageKey ? page : (JSON.parse(drawnKey) as StoriesPage);
   const waiting = drawnKey !== pageKey;
+  // (a page this visit has shown already draws at once, its cards at rest: lib/pageSeen.ts, §107)
+  if (active) notePage(`stories:${drawnKey}`);
+  // (marked on the page's own <main>, written with it: draw.css stops its entrances)
+  const again = usePageAgain(active, drawnKey);
   // A page change's jump to the top waits for the new page (lib/router.ts holdPageTop), so the old page never jumps up a
   // frame before the new one replaces it.
   useLayoutEffect(() => {
@@ -611,11 +616,11 @@ function StoriesShell({ page }: { page: StoriesPage }) {
     holdPageTop(true);
     return () => {
       holdPageTop(false);
-      if (takePageTop()) window.scrollTo({ top: 0 });
+      if (takePageTop()) toPageTop();
     };
   }, [active]);
   useLayoutEffect(() => {
-    if (active && !waiting && takePageTop()) window.scrollTo({ top: 0 });
+    if (active && !waiting && takePageTop()) toPageTop();
   });
   // The background behind the glass (Stories › Settings › Look, the glass contract): data-look and the veils on the root.
   useStoriesBackground(root, active);
@@ -741,7 +746,16 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       // first slide in included) takes it, as every later page change does.
       if (!appSwitched()) return;
     }
-    main.current?.focus({ preventScroll: true });
+    // (after the new page's first paint: a focus asks the browser for the page's styles, which then fell on the tap's
+    // own frames, §107)
+    let late = 0;
+    const id = requestAnimationFrame(() => {
+      late = window.setTimeout(() => main.current?.focus({ preventScroll: true }), 0);
+    });
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(late);
+    };
   }, [pageKey, active]);
   useEffect(() => {
     setMore(false);
@@ -887,6 +901,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           onClickCapture={waiting ? holdTap : undefined}
           // The page drawn now (a frame or two after the address on a tap): what checks wait for.
           data-st-page={storiesHref(drawn)}
+          data-page-again={again ? "" : undefined}
         >
           {/* The Dashboard shows Needs you as its own first tile, so the bar is not on it a second time (§96). */}
           {ws && !solo && drawn.name !== "dashboard" ? <NeedsYouBar ws={ws} here={storiesHref(drawn)} /> : null}

@@ -2,6 +2,7 @@
 // payouts, a tick, the words every Get paid screen shares (statuses, result sentences, the Money card's buttons) and
 // the 404 rule that lets this part ship before the API's. Money is only ever formatted on these screens (§25, §40.4).
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { sameAnswer } from "./hooks.ts";
 import { api } from "../api/index.ts";
 import { ApiError, friendlyMessage } from "../api/errors.ts";
 import type { GetPaid, GetPaidCard, GetPaidPlace, GetPaidStatus, PayoutRow } from "../api/types.ts";
@@ -39,6 +40,8 @@ let unlisten: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: GetPaidLoad) {
+  // (an answer equal to the one shown changes nothing: no screen draws again, §107)
+  if (sameAnswer(snapshot, next)) return;
   snapshot = next;
   for (const fn of listeners) fn();
 }

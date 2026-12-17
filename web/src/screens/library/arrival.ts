@@ -7,9 +7,11 @@
 // alone because the className it renders never changes.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { calmNow, DRAW_TOKENS } from "../../lib/drawIn.tsx";
+import { pageReturning } from "../../lib/pageSeen.ts";
 
-/** How long the arrival lasts at most: the capped wait plus one lift (then the class goes and nothing is held). */
-export const ARRIVAL_MS = DRAW_TOKENS["--stagger-max"] + DRAW_TOKENS["--dur-lift"] + 100;
+/** How long the arrival lasts at most: the capped wait plus one lift, the page's quicker pace (§107), then the class
+ * goes and nothing is held. */
+export const ARRIVAL_MS = DRAW_TOKENS["--page-stagger-max"] + DRAW_TOKENS["--page-lift"] + 60;
 
 /** The class the arrival puts on the list (performance.css). */
 export const ARRIVING = "is-arriving";
@@ -20,7 +22,8 @@ export const ARRIVING = "is-arriving";
  * they never wait) and adds `is-arriving`; all of it comes off again after ARRIVAL_MS.
  */
 export function useArrival(ref: RefObject<HTMLElement | null>, ready: boolean): void {
-  const done = useRef(false);
+  // (back on a page this visit has shown, or its list there on the first render: the cards are simply there, §107)
+  const done = useRef(ready || pageReturning());
 
   useLayoutEffect(() => {
     if (done.current || !ready) return;

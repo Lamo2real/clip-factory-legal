@@ -133,7 +133,7 @@ def token_owners(store: db.Store) -> list[str]:
     return sorted(found)
 
 
-# Which outcome a platform reports when several people each have a token on it (§107): the one that needs a look.
+# Which outcome a platform reports when several people each have a token on it (§109): the one that needs a look.
 _KEEPALIVE_RANK = ("failed", "dead", "refreshed", "fresh", "not_connected")
 
 
@@ -144,7 +144,7 @@ def _worse(old: str | None, new: str) -> str:
 
 
 def keep_tokens_alive(deps: DailyDeps, report: Report) -> None:
-    """§88: one look per person per platform (§107: every person has their own token secret). ``report.tokens`` says
+    """§88: one look per person per platform (§109: every person has their own token secret). ``report.tokens`` says
     the outcome that most needs a look across everyone on that platform."""
     if deps.tokens is None:
         return

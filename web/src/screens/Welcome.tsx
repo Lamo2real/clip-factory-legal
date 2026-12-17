@@ -1,4 +1,4 @@
-// The page the invitation email's button opens (docs/CONTRACTS.md §107.6). Two big steps and a celebration:
+// The page the invitation email's button opens (docs/CONTRACTS.md §109.6). Two big steps and a celebration:
 //   1. "Hi, welcome!": the email and the code from the email are already filled in. When the link carried both, the
 //      page signs them in by itself ("Just click the link"); the form with "Let's go" is only the fallback.
 //   2. "Pick a password": a checklist that ticks itself, "Make one for me", and "Save and start".

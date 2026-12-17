@@ -1,4 +1,4 @@
-"""The owner's People routes (docs/CONTRACTS.md §107): add, list, rename, limit, pause, resend, delete."""
+"""The owner's People routes (docs/CONTRACTS.md §109): add, list, rename, limit, pause, resend, delete."""
 
 from __future__ import annotations
 

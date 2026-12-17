@@ -1,4 +1,4 @@
-"""The owner's People: add, rename, limit, pause, resend and delete (docs/CONTRACTS.md §107, ADR-174).
+"""The owner's People: add, rename, limit, pause, resend and delete (docs/CONTRACTS.md §109, ADR-176).
 
 Cognito holds each person's name, email and sign-in state; DynamoDB holds only ``PROFILE`` (role, status, monthly job
 limit, feature flags) and ``USAGE#{month}``. There is no copy of a name or an email in the table.

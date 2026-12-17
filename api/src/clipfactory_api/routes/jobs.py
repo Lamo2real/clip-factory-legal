@@ -88,7 +88,7 @@ def create(app: App, req: Request) -> Response:
     now = iso(app.clock())
     job_id = ulid()
     campaign = _campaign(app, req, body, source, job_id) if "campaignId" in body else None
-    # §107: a job spends the owner's money, so each person has a monthly limit. Counted once the request is valid.
+    # §109: a job spends the owner's money, so each person has a monthly limit. Counted once the request is valid.
     who = req.tenant
     if who is not None:
         tenant.charge_job(app.store, who, app.clock())
@@ -294,7 +294,7 @@ def retry(app: App, req: Request) -> Response:
     campaign = _campaign_logo_again(app, req.user_id, job, pick_up)
     if campaign is not None:
         fields["campaign"] = campaign
-    # §107: a run again spends the owner's money like a new job, so it counts against the person's monthly limit.
+    # §109: a run again spends the owner's money like a new job, so it counts against the person's monthly limit.
     who = req.tenant
     if who is not None:
         tenant.charge_job(app.store, who, app.clock())

@@ -32,6 +32,7 @@ import { withBack } from "./backLink.ts";
 import { CAMPAIGN_ID_RE } from "./ids.ts";
 import { checkLink } from "./links.ts";
 import { canMacFetch } from "./macFetch.ts";
+import { keepLoaded, loadMark, peekLoaded } from "./hooks.ts";
 import { isTouchDevice } from "./crConnect.ts";
 import { PLATFORM_LABEL, PLATFORM_ORDER, count } from "./format.ts";
 import { onLiveSignal } from "./live.ts";
@@ -1227,8 +1228,9 @@ export function useSubmissions(query: { clipId?: string; campaignId?: string; ca
   const many = query.campaignIds ? [...new Set(query.campaignIds)].sort() : null;
   const key = `${query.clipId ?? ""}|${query.campaignId ?? ""}|${many?.join(",") ?? ""}`;
   const on = enabled && (!!query.clipId || !!query.campaignId || !!many?.length);
-  const [subs, setSubs] = useState<CrSubmission[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  // (what it got last shows again at once, and is not asked for again while fresh: Library asks once per campaign, §107)
+  const [subs, setSubs] = useState<CrSubmission[]>(() => (on ? peekLoaded<CrSubmission[]>("crSubs", key).value : null) ?? []);
+  const [loaded, setLoaded] = useState(() => on && peekLoaded("crSubs", key).value !== null);
   const seq = useRef(0);
   const q = useRef(query);
   q.current = query;
@@ -1236,6 +1238,7 @@ export function useSubmissions(query: { clipId?: string; campaignId?: string; ca
     if (!on) return;
     const mine = ++seq.current;
     const now = q.current;
+    const mark = loadMark();
     try {
       // Library's view: every listed campaign in ONE call (§96). An API from before it answers 400: then one call each.
       const ids = now.campaignIds ? [...new Set(now.campaignIds)] : null;
@@ -1244,21 +1247,27 @@ export function useSubmissions(query: { clipId?: string; campaignId?: string; ca
             .crSubmissions({ campaignIds: ids })
             .catch(async () => (await Promise.all(ids.map((campaignId) => api().crSubmissions({ campaignId }).catch(() => [] as CrSubmission[])))).flat())
         : await api().crSubmissions(now.clipId ? { clipId: now.clipId } : { campaignId: now.campaignId });
-      if (mine === seq.current) setSubs(list);
+      keepLoaded("crSubs", key, list, mark);
+      if (mine === seq.current) setSubs(peekLoaded<CrSubmission[]>("crSubs", key).value ?? list);
     } catch {
       if (mine === seq.current) setSubs([]);
     } finally {
       if (mine === seq.current) setLoaded(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, key]);
   useEffect(() => {
     if (!on) {
       setSubs([]);
       return;
     }
+    const seen = peekLoaded<CrSubmission[]>("crSubs", key);
+    if (seen.fresh && seen.value) {
+      setSubs(seen.value);
+      setLoaded(true);
+      return;
+    }
     void reload();
-  }, [reload, on]);
+  }, [reload, on, key]);
   useEffect(() => {
     if (!on) return;
     let t: ReturnType<typeof setTimeout> | null = null;

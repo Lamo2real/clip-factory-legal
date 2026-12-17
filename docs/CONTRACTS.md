@@ -70,7 +70,7 @@ scripts/                    ensure-state-bucket.sh, push-image.sh, write-web-con
 * API: API Gateway HTTP API **JWT authorizer** (issuer `https://cognito-idp.<region>.amazonaws.com/<poolId>`,
   audience = app client id). The web sends `Authorization: Bearer <accessToken>`. Lambdas read the user id from
   `requestContext.authorizer.jwt.claims.sub`; never from the body.
-* Many users (§107): the owner adds people from Settings › People. Each gets one Cognito user (admin-create, never
+* Many users (§109): the owner adds people from Settings › People. Each gets one Cognito user (admin-create, never
   sign-up) and a data partition of their own (`USER#{sub}`, as every item already was). The owner is the pool's first
   user, found through the item `TENANT` / `OWNER`, never by an email in code. The invite email comes from the
   CustomMessage trigger (`cf-prod-invite-email`).
@@ -261,7 +261,7 @@ are never rewritten for it.
 
 ## 6. DynamoDB (single table `cf-prod-data`, on-demand, PITR on, Streams `NEW_AND_OLD_IMAGES`)
 
-> Added by §107 (additive only, nothing renamed): `TENANT` / `OWNER` `{userId}` (who the owner is), `USER#{sub}` /
+> Added by §109 (additive only, nothing renamed): `TENANT` / `OWNER` `{userId}` (who the owner is), `USER#{sub}` /
 > `PROFILE` (members only), `USER#{sub}` / `USAGE#{yyyy-mm}` `{jobs}`, `ACCTOWNER` / `{platform}#{accountId}`
 > `{userId}` (which person connected a platform account), and a per-day invite counter. The owner's existing items
 > stay on their existing keys.
@@ -25838,45 +25838,77 @@ Only Clips Funded's look changes; its pages, its accounts and its data are as th
 * **F7. Counts read as one number (§105).** Review's count in the rail and on the tab keeps the figures' face with its
   tight tracking (`--st-num-track`), tabular: "32", never "3 2".
 
-## 107. Many users: the owner adds people (owner request, 2026-12-17)
+## 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)
 
-The owner: "I want you to implement multi-tenancy, so I can offer this product to any other new user, but I need to
-add them myself ... I can do full CRUD on the user ... they're going to log in with the email, and they're going to
-get a password on their email, and that email is going to be more pleasant to look at ... Even an 8-year-old should be
-able to navigate it and be able to log in by just clicking the link that they get on email."
+The owner: "make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make
+it at least 4 to 5 times faster." Measured with `web/scripts/measure-tabs.mjs` (Clip Factory) and
+`web/scripts/measure-tabs-stories.mjs` (Clips Funded) on the mock build, a computer and a phone at 4 times slower CPU,
+from the tap: *content* is the new page's own words on screen, *settled* is the page still (no animation, no glass
+work, no new parts). Nothing the owner asked for went: the see-through glass, the sliding highlights, the
+celebrations, the click sounds, the sticky Review video, the slide between the two apps and the shell's two-frame wait
+before a page is drawn (§103.1 P9, ADR-172) all stay.
 
-* **M1. Who is who.** The owner is the one person named by the item `TENANT` / `OWNER` (seeded by Terraform from the
-  pool's first user, hidden in the plan log; no email is in code, in the repo or in a Cognito group). Everyone else is
-  a member. A member has `USER#{sub}` / `PROFILE` `{role, status, jobLimit, features, createdAt}`. Name and email live
-  only in Cognito. Only the owner sees the People page; only the owner may call `/v1/users*`.
-* **M2. What a member gets.** Clip Factory's own pages: jobs, clips, review, posting to their own accounts, skills,
-  settings, Ask. Not Clips Funded, Money, Content Rewards, Get paid, follow keys or the developer app keys: those stay
-  the owner's (`features` holds a switch for each, all off).
-* **M3. Separate accounts.** A member's platform tokens live under their own secret names; their clips post only to
-  accounts they connected. The same-account check (§17) runs per person: one platform account belongs to one person
-  (`ACCTOWNER`), and a second person connecting it is refused with one plain sentence.
-* **M4. Money.** Every member's jobs cost the owner's AWS money, so each member has a monthly job limit the owner sets
-  (default 20). Past it, a new job is refused with a calm sentence; the owner is never blocked. The People page shows
-  "7 of 20 jobs" per person, and a member sees their own count.
-* **M5. The invite email.** Sent by Cognito (no domain to verify) with the custom message in
-  `api/src/clipfactory_api/invite_email/`: Bottle Green card, a big Vermilion button "Open Clip Factory", the secret
-  code in large type, the plain link under it and "This works for 7 days". The button opens
-  `{app}/welcome#e={email}&c={code}`. Email and code ride in the URL fragment (after `#`), which never reaches a
-  server or a log; the page reads them and clears the address at once. Nothing personal is ever in a query string.
-  Cognito sends the message as HTML only, so every fact is also real text (the greeting, the code, the raw link).
-  If the custom message ever fails, Cognito sends the pool's own plain invite, which stays in Terraform.
-* **M6. First sign-in.** `/welcome` is public. One big button signs in with the code, then asks for a password of
-  their own with a live checklist and a "Make one for me" button, then a celebration and Home.
-* **M7. People page.** Settings › People (owner only): one card per person, one word of status (Invited, Active,
-  Paused), "Add person" as the one main button (name, email, jobs per month, Send invite), and an edit sheet: rename,
-  job limit, send the invite again or a new password, pause or resume, delete. Email can't be edited (delete and add
-  again). Delete asks once, names the person and says it can't be undone: their clips, accounts and settings are gone
-  for good; the sign-in, the data, the files, the vectors and their secrets are removed (resumable, safe to run twice).
-  The owner can't pause, delete or edit themselves here.
-* **M8. Limits.** At most 20 invites a day (Cognito's own mail allows about 50 a day in all). A paused person is
-  signed out at once and refused for up to 15 minutes more by the API itself.
-* **M9. Not done.** Clips Funded for members (the secret path would collide: needs its own path first); money and
-  Content Rewards for members; SES with a real From address (needs the owner to verify a domain; better later).
+* **S1. The glass watchers stop waking each other.** Clip Factory's mirror (a GPU copy behind the panes) and its
+  liquid lens shared one class (`lg-on`; Clips Funded's `is-liquid`): the mirror took the class off the panes over its
+  budget, the lens put it back, every frame, so a page was never still (settled 12 s, the measure's cap, on Review,
+  Library, Money and Home on a phone). Now the mirror takes off only a class it put on itself, each watcher ignores the
+  other's class (`quiet`) and its own lens parts, Clip Factory's watchers ignore changes inside Clips Funded's page
+  (`othersPage`), and both read every box first and write after (one layout per pass). The mirror redraws once an
+  entrance has ended instead of following it frame by frame. `lg-on` keeps its meaning, so the glass looks the same.
+* **S2. Entrances once per visit.** A page's cards lift in on its first visit this session, faster (180 ms each,
+  30 ms apart, the last starting by 80 ms: `--page-lift`, `--page-stagger`, `--page-stagger-max`); back on a page
+  already seen this visit, its cards, charts, bars, covers and drawings are at rest from the first frame
+  (`lib/pageSeen.ts`, the page's `<main data-page-again>`). A cover picture seen once shows at once after. Return
+  visits get no fade instead: §20.16 keeps a page and its glass at full strength from its first frame, and a fade on
+  a wrapper would stop the glass (§61 M9). **Conflict, kept and reported:** §61 M10 says lists lift "on first arrival
+  only"; this reads a page's first arrival as its first arrival in this visit (session), not on each tab change.
+* **S3. Data from a moment ago is not asked for again.** `useLoad` takes an answer under 30 s old as it is (no reload
+  on the way back), an equal answer (the signed links' signatures aside) changes nothing on screen, and a screen
+  redraws for `loading` only if it shows it. Any write (an API call that is not a read), a live signal and sign-out
+  forget the freshness at once, so a change the owner makes is never hidden. Under browser automation (the e2e tests)
+  the window is off unless the page sets `window.__cfFresh` (the measuring scripts do), so specs that change the fake
+  API behind the app's back keep working. The saved-answer flush (`keep.ts`) waits for an idle moment. A card's own small reads (the
+  alike clips row, Library's Content Rewards posts, one read per campaign) keep the same window (`peekLoaded`).
+* **S4. Data on the way.** A hover, focus or press on a tab link starts that tab's reads (`warmIntent`, once per tab
+  per 15 s); Home's warm list includes the viral row.
+* **S5. Frames kept free.** The help button's dodge looks once a change has been quiet for 120 ms, not on every frame
+  of it; the setup pill writes its width only when it changes; the shell scrolls to the top only when it is not there
+  and moves focus to the page after its first paint; the nav class is read on resize, not on each render; the
+  sidebar, tab bar, Ask and setup list skip the tap's renders (`memo`).
+* **S6. What it gave.** Medians in ms from the tap (before → after):
+
+  | Clip Factory, phone (4x slower CPU), 60 ms API | first visit: content / settled | back on it: content / settled |
+  |---|---|---|
+  | Jobs | 403 → 207 / 983 → 644 | 280 → 162 / 871 → 612 |
+  | Review | 269 → 154 / 12026 → 1362 | 212 → 127 / 12006 → 830 |
+  | Library | 591 → 144 / 12030 → 1411 | 438 → 124 / 12027 → 895 |
+  | Money | 672 → 141 / 12021 → 1133 | 823 → 128 / 12043 → 744 |
+  | Settings | 436 → 131 / 919 → 615 | 537 → 128 / 1034 → 614 |
+  | Home | 308 → 166 / 12030 → 462 | 374 → 161 / 12018 → 480 |
+
+  On a computer content was 50 to 77 and is 50 to 56; settled fell most on Home (909 → 282) and Jobs (708 → 283). In
+  WebKit on a phone content fell 1.5 to 3.6 times (Money 348 → 101, Library 176 → 65). Clips Funded on a phone: ready
+  134 → 97 (first) and 131 → 94 (back); settled on a page seen before 860 → 361, Home 717 → 261; on a computer and in
+  WebKit its pages were ready in 46 to 48 ms before and after, and settled back on a page 664 → 349 and 781 → 414.
+
+* **S7. What it does not reach, and why.** On a computer a tab's content already showed in about 50 to 80 ms (the
+  two-frame wait plus one frame): a 4 times cut would need it under the wait itself, which stays. Clips Funded's tabs
+  showed in about 110 to 170 ms on a phone, of which the tap, the two-frame wait and the page's own first draw are
+  most. What is left after *content* is the owner's own motion (the highlight's slide, the lifts, the draw-ins), which
+  stays. Costs that would help the real cloud round trip and are not switched on (the owner's money, §107 only
+  reports them): provisioned concurrency for the two API Lambdas, about $20 to $25 a month.
+
+### 107.x Review follow-ups (2026-12-17)
+
+- A read that started before a change (`staleAll`) and lands after it is shown but never marked fresh (a write counter
+  noted when the call starts: `loadMark`). The same for a card's own small reads, which also drop an answer landing
+  after sign-out.
+- "Back on a page" (`pageReturning`, `<main data-page-again>`) holds only for the page's first 400 ms, so a
+  celebration's tick, a lift on a live arrival or a new step dot moves as ever later on the same page.
+- Clips Funded's slots (`st-*`) have a 5 s window, not 30 s: it has no live news.
+- A pointer passing over a tab link loads its code only; its first calls start on a press, a touch or the keyboard.
+- Known and kept: when a page's data is already there on its first render (kept on the device, or loaded ahead), its
+  cards do not lift. That is the cost of a tab change showing at once; the lift still plays when data arrives late.
 
 ## 108. Tab changes, the server side: age slices, smaller reads, gzip (owner request, 2026-12-17)
 
@@ -25933,3 +25965,43 @@ item or the table (no new index, nothing that costs money).
   time is TikTok's own answer). Raising the preflight cache (an infra change with no real gain).
 * Tests: `api/tests/test_fast_api_reads.py` (slices equal one read; whole and small reads answer the same; reads
   overlap; gzip; the start work), `test_cr_routes.py` (many campaigns), `test_speed.py` (the Review list's reads).
+
+## 109. Many users: the owner adds people (owner request, 2026-12-17)
+
+The owner: "I want you to implement multi-tenancy, so I can offer this product to any other new user, but I need to
+add them myself ... I can do full CRUD on the user ... they're going to log in with the email, and they're going to
+get a password on their email, and that email is going to be more pleasant to look at ... Even an 8-year-old should be
+able to navigate it and be able to log in by just clicking the link that they get on email."
+
+* **M1. Who is who.** The owner is the one person named by the item `TENANT` / `OWNER` (seeded by Terraform from the
+  pool's first user, hidden in the plan log; no email is in code, in the repo or in a Cognito group). Everyone else is
+  a member. A member has `USER#{sub}` / `PROFILE` `{role, status, jobLimit, features, createdAt}`. Name and email live
+  only in Cognito. Only the owner sees the People page; only the owner may call `/v1/users*`.
+* **M2. What a member gets.** Clip Factory's own pages: jobs, clips, review, posting to their own accounts, skills,
+  settings, Ask. Not Clips Funded, Money, Content Rewards, Get paid, follow keys or the developer app keys: those stay
+  the owner's (`features` holds a switch for each, all off).
+* **M3. Separate accounts.** A member's platform tokens live under their own secret names; their clips post only to
+  accounts they connected. The same-account check (§17) runs per person: one platform account belongs to one person
+  (`ACCTOWNER`), and a second person connecting it is refused with one plain sentence.
+* **M4. Money.** Every member's jobs cost the owner's AWS money, so each member has a monthly job limit the owner sets
+  (default 20). Past it, a new job is refused with a calm sentence; the owner is never blocked. The People page shows
+  "7 of 20 jobs" per person, and a member sees their own count.
+* **M5. The invite email.** Sent by Cognito (no domain to verify) with the custom message in
+  `api/src/clipfactory_api/invite_email/`: Bottle Green card, a big Vermilion button "Open Clip Factory", the secret
+  code in large type, the plain link under it and "This works for 7 days". The button opens
+  `{app}/welcome#e={email}&c={code}`. Email and code ride in the URL fragment (after `#`), which never reaches a
+  server or a log; the page reads them and clears the address at once. Nothing personal is ever in a query string.
+  Cognito sends the message as HTML only, so every fact is also real text (the greeting, the code, the raw link).
+  If the custom message ever fails, Cognito sends the pool's own plain invite, which stays in Terraform.
+* **M6. First sign-in.** `/welcome` is public. One big button signs in with the code, then asks for a password of
+  their own with a live checklist and a "Make one for me" button, then a celebration and Home.
+* **M7. People page.** Settings › People (owner only): one card per person, one word of status (Invited, Active,
+  Paused), "Add person" as the one main button (name, email, jobs per month, Send invite), and an edit sheet: rename,
+  job limit, send the invite again or a new password, pause or resume, delete. Email can't be edited (delete and add
+  again). Delete asks once, names the person and says it can't be undone: their clips, accounts and settings are gone
+  for good; the sign-in, the data, the files, the vectors and their secrets are removed (resumable, safe to run twice).
+  The owner can't pause, delete or edit themselves here.
+* **M8. Limits.** At most 20 invites a day (Cognito's own mail allows about 50 a day in all). A paused person is
+  signed out at once and refused for up to 15 minutes more by the API itself.
+* **M9. Not done.** Clips Funded for members (the secret path would collide: needs its own path first); money and
+  Content Rewards for members; SES with a real From address (needs the owner to verify a domain; better later).

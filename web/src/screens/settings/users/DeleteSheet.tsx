@@ -1,4 +1,4 @@
-// "Delete Sam?" (docs/CONTRACTS.md §107.7): says exactly what goes, and asks twice on purpose: the button arms on the
+// "Delete Sam?" (docs/CONTRACTS.md §109.7): says exactly what goes, and asks twice on purpose: the button arms on the
 // first tap ("Tap again to delete Sam") and deletes on the second. Cancel is first, so it holds the focus.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../../api/index.ts";

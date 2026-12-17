@@ -1,4 +1,4 @@
-## The invite email and the welcome page (CONTRACTS §107)
+## The invite email and the welcome page (CONTRACTS §109)
 
 The email is a Bottle Green card (`#0F372B`) on a deeper green, Bone text (`#EFE7DA`), one Vermilion button
 (`#E8392B`, 64 px tall, fully round) and the secret code in large monospace on a bone box. No images, no web fonts

@@ -85,7 +85,7 @@ resource "aws_iam_role_policy" "fn" {
         Resource  = [var.table_arn]
         Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["HOOK#*", "USER#*"] } }
       },
-      # Many people (docs/CONTRACTS.md §107): the connect callback and the webhooks ask who the owner is (TENANT, read
+      # Many people (docs/CONTRACTS.md §109): the connect callback and the webhooks ask who the owner is (TENANT, read
       # only) and which person holds a platform account (ACCTOWNER: read, claim with a conditional put, free on a
       # reconnect). Nothing else changes.
       { Sid = "TenantRead", Effect = "Allow", Action = ["dynamodb:GetItem"], Resource = [var.table_arn], Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["TENANT", "ACCTOWNER"] } } },

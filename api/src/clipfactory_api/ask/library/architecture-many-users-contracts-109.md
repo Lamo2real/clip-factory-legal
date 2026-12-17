@@ -1,4 +1,4 @@
-## Many users (CONTRACTS §107)
+## Many users (CONTRACTS §109)
 
 One Cognito pool, one table, one bucket. A person is their Cognito `sub`; every item is `USER#{sub}` and every file
 `…/{sub}/…`, so people never share data. The owner is the item `TENANT` / `OWNER`. Platform tokens are per person

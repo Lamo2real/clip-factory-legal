@@ -55,7 +55,7 @@ export function Filmstrip({
   const [hover, setHover] = useState<string | null>(null);
   // When the strip first shows, its cards lift into place in order (studio/arrive.ts; the wait is capped, so the
   // cards past the edge never hold anything up).
-  const arriving = useArrival(true);
+  const arriving = useArrival(true, { withData: true });
   if (!scenes.length) return null;
   const shape = frameShape(script);
   return (

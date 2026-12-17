@@ -36,7 +36,7 @@ from . import (
 ROUTES: list[Route] = [
     route("GET", "/v1/health", system.health, public=True),
     route("GET", "/v1/me", system.me),
-    # §107: the owner's People (add, rename, limit, pause, resend, delete). Owner only, every one.
+    # §109: the owner's People (add, rename, limit, pause, resend, delete). Owner only, every one.
     route("GET", "/v1/users", users.list_users, owner=True),
     route("POST", "/v1/users", users.create, owner=True),
     route("PATCH", "/v1/users/{id}", users.patch, owner=True),

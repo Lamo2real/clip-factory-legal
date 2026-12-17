@@ -1,4 +1,4 @@
-// Settings › App & account › People (docs/CONTRACTS.md §107.7). Owner only. One big button, "Add person", and one glass
+// Settings › App & account › People (docs/CONTRACTS.md §109.7). Owner only. One big button, "Add person", and one glass
 // row per person: a round first letter, their name, one word of status ("Invited", "Active", "Paused") and "7 of 20
 // jobs". A tap opens that person's sheet. The owner is the first row ("You") and cannot be changed here.
 import { useEffect, useRef, useState } from "react";

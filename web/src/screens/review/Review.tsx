@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { pageReturning } from "../../lib/pageSeen.ts";
 import { api } from "../../api/index.ts";
 import { ApiError, friendlyMessage } from "../../api/errors.ts";
 import type { Campaign, Captions, Clip, Platform, Post, TikTokCreator, TikTokPostOptions, YoutubePrivacy } from "../../api/types.ts";
@@ -362,7 +363,8 @@ export function Review({ jobId }: { jobId: string | null }) {
     if (from) riseIntoPlace(list.current, from);
   }, [shownIds]);
   // The first cards lift in when Review first shows them (only then: not on live news, Undo or a filter change).
-  const [entering, setEntering] = useState(true);
+  // (back on Review in this visit, or its cards there on the first render: they are simply there, §107)
+  const [entering, setEntering] = useState(() => !pageReturning() && !visible?.length);
   const hasCards = !!visible?.length;
   useEffect(() => {
     if (!hasCards || !entering) return;

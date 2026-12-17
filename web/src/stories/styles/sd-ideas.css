@@ -376,7 +376,9 @@
 /* Cards arriving (studio/arrive.ts): each glass card lifts in its reading order (--i), 50 ms apart, the last one
    waiting at most 200 ms (draw.css .lift-in; calm motion shows them at rest). */
 .st-s-arrive {
-  --lift-delay: min(calc(var(--i, 0) * var(--stagger)), var(--stagger-max));
+  --lift-delay: min(calc(var(--i, 0) * var(--page-stagger)), var(--page-stagger-max));
+  /* (the page's quicker lift, draw.css, CONTRACTS §107) */
+  --lift-dur: var(--page-lift);
 }
 
 /* The AI's drafts: the panel leads, its drafts follow once it is half way up (one thing at a time). */

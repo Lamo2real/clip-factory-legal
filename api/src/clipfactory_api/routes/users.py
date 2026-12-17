@@ -1,4 +1,4 @@
-"""/v1/users: the owner's People (docs/CONTRACTS.md §107). Every route is owner only (``route(..., owner=True)``)."""
+"""/v1/users: the owner's People (docs/CONTRACTS.md §109). Every route is owner only (``route(..., owner=True)``)."""
 
 from __future__ import annotations
 

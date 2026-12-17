@@ -313,7 +313,7 @@ variable "stories_api_invoke_arn" {
   }
 }
 
-# ---------- Many people (docs/CONTRACTS.md §107) ----------
+# ---------- Many people (docs/CONTRACTS.md §109) ----------
 variable "user_pool_arn" {
   type        = string
   default     = ""
