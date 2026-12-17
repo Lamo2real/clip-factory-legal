@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from clipfactory_api import db, money, recent_views, s3
+from clipfactory_api import db, money, ranges, recent_views, s3
 from clipfactory_api.app import App
 from clipfactory_api.clock import iso
 from clipfactory_api.money import sources as money_sources
@@ -220,15 +220,31 @@ def test_the_review_list_reads_only_review_clips(call: Call, store: db.Store, ta
     status, body = call("GET", "/v1/clips", query={"status": "review"})
     assert status == 200
     assert {c["clipId"] for c in body["clips"]} == {c["clipId"] for c in review}
-    (read,) = [kw for op, kw in table.calls if op == "query" and kw["ExpressionAttributeValues"][":prefix"] == "CLIP#"]
-    assert read["FilterExpression"] == "#w IN (:w0)"
-    assert (read["ExpressionAttributeNames"]["#w"], read["ExpressionAttributeValues"][":w0"]) == ("status", "review")
+    reads = _clip_reads(table)
+    # §96: the range is cut by age into slices read at once; every slice carries the same filter.
+    assert len(reads) == len(ranges.DAYS) + 1
+    for read in reads:
+        assert read["FilterExpression"] == "#w IN (:w0)"
+        assert (read["ExpressionAttributeNames"]["#w"], read["ExpressionAttributeValues"][":w0"]) == (
+            "status",
+            "review",
+        )
     # "confirmed" is a group of three, "all" reads every clip with no filter.
     assert {c["status"] for c in call("GET", "/v1/clips", query={"status": "confirmed"})[1]["clips"]} == {"confirmed"}
     table.calls.clear()
     assert len(call("GET", "/v1/clips", query={"status": "all"})[1]["clips"]) == 6
-    (read,) = [kw for op, kw in table.calls if op == "query" and kw["ExpressionAttributeValues"][":prefix"] == "CLIP#"]
-    assert "FilterExpression" not in read
+    assert all("FilterExpression" not in read for read in _clip_reads(table))
+
+
+def _clip_reads(table: FakeTable) -> list[dict[str, Any]]:
+    return [
+        kw
+        for op, kw in table.calls
+        if op == "query"
+        and kw["ExpressionAttributeValues"].get(":pk") == PK
+        and ":lo" in kw["ExpressionAttributeValues"]
+        and kw["ExpressionAttributeValues"][":lo"].startswith("CLIP#")
+    ]
 
 
 def _post(store: db.Store, post_id: str, views: int) -> None:

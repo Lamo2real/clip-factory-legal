@@ -1064,3 +1064,90 @@ def test_a_stale_read_flag_never_blocks_a_new_read(call: Call, cr: Any) -> None:
     assert (status, body["campaign"]["rulesState"]) == (202, "reading")
     assert _reads(cr) == 1
     assert "readPending" not in _stored(cr)
+
+
+# --- many campaigns in one call (§96) -------------------------------------------------------------------------------
+
+
+def _second_campaign_sub(cr: Any) -> str:
+    """A second campaign with one stored line (a different post), next to the first campaign's made-up line."""
+    post2 = "01J0000000000000000000000Q"
+    seed_campaign(cr.store, USER, cr.clock.now, UUID2, name="Other brand")
+    cr.store.put(
+        {
+            "pk": db.user_pk(USER),
+            "sk": db.post_sk(post2),
+            "type": "post",
+            "postId": post2,
+            "clipId": CLIP,
+            "userId": USER,
+            "platform": "tiktok",
+            "status": "posted",
+            "postedAt": iso(cr.clock.now - timedelta(hours=1)),
+            "campaignId": UUID2,
+            "metrics": {"views": 120, "likes": 5},
+        }
+    )
+    cr.store.put(
+        {
+            "pk": db.user_pk(USER),
+            "sk": db.crsub_sk(post2),
+            "type": "crsub",
+            "postId": post2,
+            "clipId": CLIP,
+            "campaignId": UUID2,
+            "platform": "tiktok",
+            "state": "sent",
+            "postedAt": iso(cr.clock.now - timedelta(hours=1)),
+        }
+    )
+    return post2
+
+
+def test_many_campaigns_in_one_call_answer_what_one_call_each_answers(call: Call, cr: Any) -> None:
+    seed_campaign(cr.store, USER, cr.clock.now)
+    _clip_and_post(cr, campaignId=UUID)
+    _second_campaign_sub(cr)
+    one = call("GET", f"{BASE}/submissions", query={"campaignId": UUID})[1]["submissions"]
+    two = call("GET", f"{BASE}/submissions", query={"campaignId": UUID2})[1]["submissions"]
+    assert one
+    assert two
+    both = call("GET", f"{BASE}/submissions", query={"campaignIds": f"{UUID},{UUID2}"})
+    assert both[0] == 200
+    assert both[1]["submissions"] == one + two
+    # The order given is the order answered, and a repeated id answers once.
+    flipped = call("GET", f"{BASE}/submissions", query={"campaignIds": f"{UUID2},{UUID.upper()},{UUID2}"})[1]
+    assert flipped["submissions"] == two + one
+
+
+def test_many_campaigns_read_the_lines_and_posts_once_whatever_the_count(call: Call, cr: Any, table: Any) -> None:
+    seed_campaign(cr.store, USER, cr.clock.now)
+    _clip_and_post(cr, campaignId=UUID)
+    _second_campaign_sub(cr)
+
+    def reads(prefix: str) -> int:
+        return sum(
+            1
+            for op, kw in table.calls
+            if op == "query" and str(kw["ExpressionAttributeValues"].get(":lo", "")).startswith(prefix)
+        )
+
+    table.calls.clear()
+    assert call("GET", f"{BASE}/submissions", query={"campaignId": UUID})[0] == 200
+    single = (reads("CRSUB#"), reads("POST#"))
+    table.calls.clear()
+    assert call("GET", f"{BASE}/submissions", query={"campaignIds": f"{UUID},{UUID2}"})[0] == 200
+    assert (reads("CRSUB#"), reads("POST#")) == single
+    # The posts come back with only what the lines show.
+    post_reads = [kw for op, kw in table.calls if op == "query" and ":lo" in kw["ExpressionAttributeValues"]]
+    assert all("ProjectionExpression" in kw for kw in post_reads if kw["ExpressionAttributeValues"][":lo"] == "POST#")
+
+
+def test_many_campaigns_need_a_list_that_is_not_too_long(call: Call, cr: Any) -> None:
+    assert call("GET", f"{BASE}/submissions", query={"campaignIds": " , "})[0] == 400
+    assert (
+        call("GET", f"{BASE}/submissions", query={"campaignIds": ",".join([UUID] * 1 + [f"x{i}" for i in range(60)])})[
+            0
+        ]
+        == 400
+    )

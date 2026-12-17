@@ -4016,3 +4016,21 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** The page room under the bar follows (`--st-bar-room`, 32 px of air). The rail and the sidebar keep
   their words. Specs that read a tab's words read its accessible name.
 
+
+## ADR-175 Slow lists are read in age slices at once, with only the attributes they show
+
+- **Context.** After the web side of "make the app 4 to 5 times faster" (§107, ADR-174) the logs still showed the lists
+  at 450 to 870 ms warm (Review's clips, This week, Insights, Posts, Money per clip, the Content Rewards lines, once per
+  campaign). They were Queries already, but each walked the owner's whole range one 1 MB page after another and read
+  every attribute (a post carries up to 200 small readings of its own views, only for the stats poller).
+- **Decision.** Cut an owner's `CLIP#`, `POST#` and `CRSUB#` ranges by age (a ULID starts with its time) into slices that
+  hold exactly the same items, read them at once, and ask DynamoDB for only the attributes the route shows
+  (ProjectionExpression, a filter on the status where the list wants one). Read what does not depend on other reads
+  at once. One batched call for the campaigns' lines. gzip the long answers in the Lambda. Build the app at container
+  start. See §108.
+- **Why not a new global secondary index.** Every read is already by key range on the owner's partition; an index
+  would copy items and cost writes and storage for a shape the slices already give. Why not provisioned concurrency:
+  it costs money, and cold starts are 1.6% of calls at about 240 ms.
+- **Consequences.** More, smaller Queries per list (9 instead of 1 to 5 pages), so a bit more request overhead at the
+  table (each slice costs at least half a read unit) for much less waiting. A response that starts to show a new post
+  field must add it to its field list, which a test checks against a whole read.

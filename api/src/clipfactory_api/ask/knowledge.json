@@ -1,5 +1,5 @@
 {
- "version": "3ecdb6338aea",
+ "version": "06a621abf6f6",
  "parts": [
   {
    "id": "app-map",
@@ -664,6 +664,12 @@
    "title": "CONTRACTS: 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)",
    "line": "The same owner request as §103, now for Clips Funded's own phone pages (web/src/stories/), so both apps match: \"the",
    "chars": 4033
+  },
+  {
+   "id": "contracts-108",
+   "title": "CONTRACTS: 108. Tab changes, the server side: age slices, smaller reads, gzip (owner request, 2026-12-17)",
+   "line": "The owner (17 Dec): \"make the app way faster ... at least 4 to 5 times faster.\" §107 is the web side. This is the API's.",
+   "chars": 5471
   },
   {
    "id": "adr-01",
@@ -1690,6 +1696,12 @@
    "title": "DECISIONS: ADR-173 Clips Funded's phone tab bar shows icons only, and its More is a small menu",
    "line": "§101 S13 gave Clips Funded's tabs a mono word each and More a sheet of seven tiles that filled half the",
    "chars": 1205
+  },
+  {
+   "id": "adr-175",
+   "title": "DECISIONS: ADR-175 Slow lists are read in age slices at once, with only the attributes they show",
+   "line": "After the web side of \"make the app 4 to 5 times faster\" (§107, ADR-174) the logs still showed the lists",
+   "chars": 1652
   },
   {
    "id": "architecture-overview",

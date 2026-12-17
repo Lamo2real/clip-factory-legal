@@ -16,6 +16,7 @@ from .. import (
     mojibake,
     post_preset,
     posts,
+    ranges,
     release,
     s3,
     settings,
@@ -70,13 +71,18 @@ def list_clips(app: App, req: Request) -> Response:
         items.sort(key=lambda c: (c.get("rank", 0), c.get("clipId", "")))
         if wanted is not None:
             items = [c for c in items if c.get("status") in wanted]
-        by_clip = clips.posts_by_clip(posts.all_posts(app.store, req.user_id)) if items else {}
-    else:
-        # The clips and their posts side by side (§72). Only the clips of the asked status are read back.
-        items, all_posts = together(
-            lambda: clips.all_clips(app.store, req.user_id, wanted), lambda: posts.all_posts(app.store, req.user_id)
+        by_clip = (
+            clips.posts_by_clip(posts.all_posts(app.store, req.user_id, fields=posts.VIEWS_FIELDS)) if items else {}
         )
-        by_clip = clips.posts_by_clip(all_posts) if items else {}
+    else:
+        # The clips and their posts side by side, each cut by age into slices read at once too (§72, §96). Only the
+        # clips of the asked status are read back, and only the post fields a total needs.
+        now = app.clock()
+        clip_calls = clips.clip_calls(app.store, req.user_id, wanted, now=now)
+        post_calls = posts.post_calls(app.store, req.user_id, fields=posts.VIEWS_FIELDS, now=now)
+        found = together(*clip_calls, *post_calls)
+        items = ranges.joined(found[: len(clip_calls)])
+        by_clip = clips.posts_by_clip(ranges.joined(found[len(clip_calls) :])) if items else {}
     now = app.clock()
     return ok({"clips": [clips.public_clip(c, app.media, posts=by_clip.get(c["clipId"], []), now=now) for c in items]})
 

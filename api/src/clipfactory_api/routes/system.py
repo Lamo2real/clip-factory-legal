@@ -7,7 +7,7 @@ import time
 from datetime import timedelta
 from typing import Any
 
-from .. import attachments, db, last_five, learn, posts, recent_views, s3, settings, validate
+from .. import attachments, db, last_five, learn, posts, ranges, recent_views, s3, settings, validate
 from ..app import App
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, conflict
@@ -158,16 +158,22 @@ def delete_cookies(app: App, req: Request) -> Response:
 def list_posts(app: App, req: Request) -> Response:
     clip_id = req.query.get("clipId")
     items = (
-        posts.posts_for_clip(app.store, req.user_id, clip_id) if clip_id else posts.all_posts(app.store, req.user_id)
+        posts.posts_for_clip(app.store, req.user_id, clip_id)
+        if clip_id
+        else posts.all_posts(app.store, req.user_id, fields=posts.PUBLIC_READ_FIELDS)
     )
     return ok({"posts": [posts.public_post(p) for p in items]})
 
 
 def insights(app: App, req: Request) -> Response:
     pk = db.user_pk(req.user_id)
-    page = app.store.query_page(pk, "LEARNING#", newest_first=True, limit=MAX_LEARNINGS)
+    # The learnings and the post slices side by side (§96); the posts bring back only what ``public_post`` shows.
+    post_calls = posts.post_calls(app.store, req.user_id, fields=posts.PUBLIC_READ_FIELDS)
+    page, *parts = together(
+        lambda: app.store.query_page(pk, "LEARNING#", newest_first=True, limit=MAX_LEARNINGS), *post_calls
+    )
     learnings = [learn.public_learning(i) for i in page.items]
-    measured = [posts.public_post(p) for p in posts.all_posts(app.store, req.user_id) if p.get("metrics")]
+    measured = [posts.public_post(p) for p in ranges.joined(parts) if p.get("metrics")]
     return ok({"learnings": learnings, "posts": measured})
 
 

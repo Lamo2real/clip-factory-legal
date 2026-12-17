@@ -1219,7 +1219,7 @@ export function richLine(line: string): string {
 // ---------- One clip's or one campaign's posts on Content Rewards ----------
 
 /**
- * GET /v1/contentrewards/submissions for a clip or a campaign (the only two query shapes, §38.8), read again (once
+ * GET /v1/contentrewards/submissions for a clip or a campaign (§38.8; §96 adds `campaignIds`, many campaigns in one call), read again (once
  * per burst) on live contentrewards and post news. An API from before §38, or one switched off, gives an empty list
  * (no line shows). `campaignIds`: Library's view, every listed campaign's posts, merged.
  */
@@ -1237,8 +1237,12 @@ export function useSubmissions(query: { clipId?: string; campaignId?: string; ca
     const mine = ++seq.current;
     const now = q.current;
     try {
-      const list = now.campaignIds
-        ? (await Promise.all([...new Set(now.campaignIds)].map((campaignId) => api().crSubmissions({ campaignId }).catch(() => [] as CrSubmission[])))).flat()
+      // Library's view: every listed campaign in ONE call (§96). An API from before it answers 400: then one call each.
+      const ids = now.campaignIds ? [...new Set(now.campaignIds)] : null;
+      const list = ids
+        ? await api()
+            .crSubmissions({ campaignIds: ids })
+            .catch(async () => (await Promise.all(ids.map((campaignId) => api().crSubmissions({ campaignId }).catch(() => [] as CrSubmission[])))).flat())
         : await api().crSubmissions(now.clipId ? { clipId: now.clipId } : { campaignId: now.campaignId });
       if (mine === seq.current) setSubs(list);
     } catch {
