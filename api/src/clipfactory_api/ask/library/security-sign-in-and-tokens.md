@@ -2,7 +2,7 @@
 
 | Setting | Value | What it means for the owner |
 |---|---|---|
-| Users | One, created by Terraform from `CF_OWNER_EMAIL`; sign-up is off | Nobody else can create an account. |
+| Users | The owner, created by Terraform from `CF_OWNER_EMAIL`, plus people the owner adds in Settings › People ([CONTRACTS §107](CONTRACTS.md#107-many-users-the-owner-adds-people-owner-request-2026-12-17)); sign-up is off | Nobody can create an account except the owner, by invite. The owner is the item `TENANT` / `OWNER`, never a name in code. |
 | Sign-in | The app's own screen, Secure Remote Password (SRP) through Amplify | The password is never sent in clear text, not even over HTTPS. |
 | Access and ID tokens | 15 minutes | Refreshed silently in the background; the owner never notices. |
 | Refresh token | 30 days, **rotated on every refresh**, 10-second grace period | Every refresh issues a new 30-day refresh token. Using the app at least once a month means never signing in again. After 30 days away, one sign-in. |

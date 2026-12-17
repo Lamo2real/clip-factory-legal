@@ -33,7 +33,7 @@ import { weekTitle } from "../screens/library/WeekView.tsx";
 import { SignIn } from "../screens/SignIn.tsx";
 import { Welcome } from "../screens/Welcome.tsx";
 import { forgetWelcomeLink, isWelcomePath } from "../lib/welcomeLink.ts";
-import { SessionProvider } from "./session.tsx";
+import { SessionProvider, useSession } from "./session.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { MockConsent } from "../screens/settings/setup/MockConsent.tsx";
 import { MockCrConsent } from "../screens/campaigns/MockCrConsent.tsx";
@@ -258,7 +258,7 @@ export function App() {
       ) : (
         <SessionProvider onSignOut={signOut}>
           {/* Ask's conversation sits above the Clip Factory / Clips Funded branch, so a switch keeps it (§45.16.1). */}
-          <AskMemoryProvider>{storiesEnabled() ? <BothApps /> : <Shell />}</AskMemoryProvider>
+          <AskMemoryProvider><Apps /></AskMemoryProvider>
         </SessionProvider>
       )}
       {!bankDone && (boot.state === "ready" || boot.state === "signed_out") ? <UpdateBar /> : null}
@@ -342,6 +342,12 @@ function BothApps() {
 }
 
 const clipsCalm = () => getPrefs().reduceMotion;
+/** Clip Factory alone for a person who may not open Clips Funded (§107: it stays the owner's); both apps otherwise. */
+function Apps() {
+  const { me } = useSession();
+  return storiesEnabled() && me?.features?.stories !== false ? <BothApps /> : <Shell />;
+}
+
 const clipsOnScreen = () => !storiesOnScreen();
 const clipsDenied = () => sounds.play("deny");
 

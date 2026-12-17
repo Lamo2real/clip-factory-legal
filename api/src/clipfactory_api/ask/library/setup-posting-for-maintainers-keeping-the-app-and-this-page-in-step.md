@@ -13,6 +13,11 @@
   `checkedOn` and that section's "Steps checked on" date, and add the source to that section's list. If you are not
   sure, add an "If you see…" hint instead. Never add a typed-in amount anywhere.
 - **Bold** in Content Rewards and Your bank means the other company's exact label.
+- **Other people (CONTRACTS §107).** The developer app is the owner's one app, shared. While a platform's app is in
+  development mode, only listed accounts can connect: add each new person as a tester or allowed user in that
+  platform's console (TikTok: Sandbox or app review target users; Meta: App roles › Testers; Google: OAuth consent
+  screen › Test users) before they connect. Until the app is live, nobody else can finish Connect. This is the owner's
+  manual step, once per person per platform.
 - A new platform word on bank statements is a one-line PR in `bankread/filter.py`, with a golden case.
 - Why it is built this way: ADR-33 to ADR-37, ADR-62, ADR-64 and ADR-82 in [DECISIONS.md](DECISIONS.md). How keys,
   tokens and the bank data are kept: [SECURITY.md](SECURITY.md#platform-keys-and-tokens).
