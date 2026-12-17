@@ -267,6 +267,6 @@
    cards' lift, the bars growing, the covers dealt, the money bars, a line fading in) do not play again; everything is
    there at rest at once, so a tab change is still as soon as it is drawn. Celebrations, the highlight's slide, sheets,
    toasts and live news still move as before. */
-:is(.main, .st-main)[data-page-again] :is(.lift-in, .lift-stagger:not(.seq-body) > *, .dash-chart__base, .dash-bar, .dash-bar-stack, .earn-bar__fill, .money-bar__fill, .cover-stack__item, .live-line__text, .step-dots__dot.is-now) {
+.main[data-page-again] :is(.lift-in, .lift-stagger:not(.seq-body) > *, .dash-chart__base, .dash-bar, .dash-bar-stack, .earn-bar__fill, .money-bar__fill, .cover-stack__item, .live-line__text, .step-dots__dot.is-now) {
   animation: none;
 }
