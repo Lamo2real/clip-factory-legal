@@ -196,6 +196,8 @@ html[data-titlebar="overlay"] .titlebar-drag {
   bottom: 0;
   height: calc(var(--tab-bar-h) + var(--tab-bar-bottom));
   padding: 0 env(safe-area-inset-right, 0px) var(--tab-bar-bottom) env(safe-area-inset-left, 0px);
+  /* No border box: glass's transparent 1 px edge would shift the five tabs 1 px off the sixth's grid. */
+  border-width: 0;
   border-radius: 0;
   --glass-tint: var(--glass-tint-tabbar);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (TABBAR_VEIL) */
