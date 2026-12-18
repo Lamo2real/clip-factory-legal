@@ -342,10 +342,9 @@
   top: 6px;
   left: calc(50% + 5px);
   right: auto;
-  min-width: 16px;
-  height: 16px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 var(--s7);
-  font-size: 0.8rem;
 }
 /* Chat: the bar's sixth cell, in its last sixth, on the same bottom line, its icon in the middle. */
 .stories-app[data-st-nav="tabbar"] .st-circle {
