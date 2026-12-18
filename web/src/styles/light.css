@@ -1011,3 +1011,56 @@ button.kit-row:hover,
     font-size: 0.8125rem;
   }
 }
+
+/* ---------- Shared parts, app-wide for Clip Factory (the screen builders' foundation list, 2026-12-18) ----------
+   Clips Funded keeps its own look: every rule skips anything inside its pane. Vermilion stays for delete and stop only. */
+.switch[aria-checked="true"]:not([data-app-pane="stories"] *) {
+  background: var(--accent);
+}
+.switch:not([aria-checked="true"]):not([data-app-pane="stories"] *) {
+  box-shadow: inset 0 0 0 1.5px var(--lt-field-line);
+}
+.switch:not([data-app-pane="stories"] *) .switch__thumb {
+  background: #fff;
+}
+.swash__line:not([data-app-pane="stories"] *) path {
+  stroke: var(--accent);
+}
+.tag-num--accent:not([data-app-pane="stories"] *) {
+  background: var(--accent-chip);
+  color: var(--accent-chip-ink);
+}
+.text-link:not([data-app-pane="stories"] *) {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+.text-link:not([data-app-pane="stories"] *):hover {
+  text-decoration: underline;
+}
+.callout:not(.callout--bad):not([data-app-pane="stories"] *) {
+  padding: var(--s3) var(--s5);
+  border-radius: var(--r3);
+  background: rgb(var(--lt-ink-rgb) / 0.05);
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+/* Progress: a flat accent fill on a light track, no gradient, no casing, no shimmer. */
+.progress:not([data-app-pane="stories"] *) {
+  background: rgb(var(--lt-ink-rgb) / 0.08);
+}
+.progress:not([data-app-pane="stories"] *) .progress__fill::before {
+  background: var(--accent);
+  box-shadow: none;
+}
+.progress:not([data-app-pane="stories"] *) .progress__fill::after {
+  display: none;
+}
+/* Moments bars: the beats are the accent, not vermilion. */
+.beat-bars__bar.is-beat:not([data-app-pane="stories"] *) {
+  background: var(--accent);
+}
+.beat-bars__bar.is-beat.is-tip:not([data-app-pane="stories"] *) {
+  background: var(--accent-chip-ink);
+}
