@@ -8,7 +8,7 @@ import { ApiError, friendlyMessage } from "../../api/errors.ts";
 import { ClipMark } from "../../components/ClipMark.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { Button, Swash } from "../../components/ui.tsx";
-import { CONSENT_HASH, CONSENT_VERSION } from "../../lib/consent.ts";
+import { CONSENT_CHECKBOX, CONSENT_HASH, CONSENT_PARTS, CONSENT_VERSION } from "../../lib/consent.ts";
 import { useAction } from "../../lib/motion.ts";
 import { ConsentDetails, PriceCard } from "./SignUp.tsx";
 
@@ -58,6 +58,9 @@ export function ListPaused({ onJoined, onSignOut }: { onJoined: () => void; onSi
               <span>{error}</span>
             </p>
           ) : null}
+          <p className="field__hint" data-testid="paused-terms">
+            {`Tapping the button below means: "${CONSENT_CHECKBOX}". ${CONSENT_PARTS.terms}`}
+          </p>
           <Button variant="primary" size="lg" block loading={busy} icon="heart" act={join} onClick={() => void rejoin()}>
             Join the list again
           </Button>
