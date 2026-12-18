@@ -9,25 +9,27 @@ import { settle } from "./helpers.ts";
 test.describe("iPhone 17 (402 x 874)", () => {
   test.use({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true });
 
-  test("the tab bar floats 8 px off the bottom, 56 tall, and Ask's circle shares its bottom line", async ({ page }) => {
+  test("the tab bar is one edge-to-edge bar on the bottom, 52 tall, and Ask is its sixth cell", async ({ page }) => {
     await page.goto("/");
     await settle(page);
     expect(await page.evaluate(() => document.documentElement.dataset.nav)).toBe("tabbar");
+    // Redrawn 2026-12-18 (§103): flush with the bottom and both sides, no circles. Playwright does not emulate the safe
+    // areas, so the home indicator's room is 0 here.
     const bar = (await page.locator("nav.tabbar").boundingBox())!;
-    expect(bar.height).toBeCloseTo(56, 0);
-    expect(bar.y + bar.height).toBeCloseTo(874 - 8, 0);
-    expect(bar.x).toBeCloseTo(16, 0);
+    expect(bar.height).toBeCloseTo(52, 0);
+    expect(bar.y + bar.height).toBeCloseTo(874, 0);
+    expect(bar.x).toBeCloseTo(0, 0);
+    expect(bar.width).toBeCloseTo(402, 0);
     const ask = (await page.getByRole("button", { name: "Ask Clip Factory" }).boundingBox())!;
-    expect(ask.width).toBeCloseTo(56, 0);
-    expect(ask.height).toBeCloseTo(56, 0);
+    expect(Math.abs(ask.width - 402 / 6)).toBeLessThanOrEqual(1);
+    expect(ask.height).toBeGreaterThanOrEqual(44);
     expect(Math.abs(ask.y + ask.height - (bar.y + bar.height))).toBeLessThanOrEqual(1);
-    expect(ask.x - (bar.x + bar.width)).toBeCloseTo(8, 0);
-    expect(402 - (ask.x + ask.width)).toBeCloseTo(16, 0);
-    // The Ask circle shows its mark alone, like the tabs (§103).
+    expect(Math.abs(ask.x + ask.width - 402)).toBeLessThanOrEqual(1);
+    // The Ask cell shows its mark alone, like the tabs (§103).
     await expect(page.locator(".help-launcher__word")).toBeHidden();
     // No sidebar, and no plate on the top bar (no band across the top, ever).
     await expect(page.locator("nav.sidebar")).toBeHidden();
-    // Five tabs, each a round 48 by 48 hit area with its icon centred in it, no visible word, and its name for screen
+    // Five tabs, each one sixth of the bar wide with its icon centred in it, no visible word, and its name for screen
     // readers.
     const tabs = page.locator("nav.tabbar .tabbar__item");
     await expect(tabs).toHaveCount(5);
@@ -35,8 +37,7 @@ test.describe("iPhone 17 (402 x 874)", () => {
     for (const [i, t] of (await tabs.all()).entries()) {
       const b = (await t.boundingBox())!;
       expect(b.width).toBeGreaterThanOrEqual(48);
-      expect(b.height).toBeGreaterThanOrEqual(48);
-      expect(Math.abs(b.width - b.height)).toBeLessThanOrEqual(1);
+      expect(b.height).toBeGreaterThanOrEqual(44);
       await expect(t).toHaveAccessibleName(names[i]!);
       expect((await t.innerText()).replace(/\d+/g, "").trim()).toBe("");
       const icon = (await t.locator("svg").first().boundingBox())!;
@@ -59,14 +60,16 @@ test.describe("iPhone 17 (402 x 874)", () => {
     await more.click();
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet).toBeVisible();
-    // A small menu sized to its tiles, standing just above the bar with its right edge on the bar's (§103 P7), never a
+    // A small menu sized to its tiles, standing just above the bar with its right edge on the More tab's (§103 P7), never a
     // half-screen sheet; its tiles all the same height.
     await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const menu = (await sheet.boundingBox())!;
     const barBox = (await bar.boundingBox())!;
+    const moreBox = (await more.boundingBox())!;
     expect(menu.height).toBeLessThanOrEqual(140);
     expect(menu.y + menu.height).toBeLessThanOrEqual(barBox.y - 4);
-    expect(Math.abs(menu.x + menu.width - (barBox.x + barBox.width))).toBeLessThanOrEqual(1);
+    // Its right edge sits over the More tab's right edge (the bar itself is edge to edge).
+    expect(Math.abs(menu.x + menu.width - (moreBox.x + moreBox.width))).toBeLessThanOrEqual(1);
     const heights = await sheet.locator(".more-sheet__item").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
     expect(new Set(heights).size).toBe(1);
     await expect(sheet.getByRole("link", { name: /^Jobs/ })).toBeFocused();

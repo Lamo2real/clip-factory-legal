@@ -189,7 +189,7 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
         <button
           ref={launcher}
           type="button"
-          className={`help-launcher glass glass--lead${hidden ? " is-hidden" : ""}${open ? " is-open" : ""}${dropHover ? " is-drop" : ""}`}
+          className={`help-launcher${phone ? "" : " glass glass--lead"}${hidden ? " is-hidden" : ""}${open ? " is-open" : ""}${dropHover ? " is-drop" : ""}`}
           aria-label="Ask Clip Factory"
           aria-expanded={open}
           aria-controls={open ? "help-panel" : undefined}
@@ -231,7 +231,7 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
             setOpen(true);
           }}
         >
-          <AskMark size={phone ? 24 : 22} />
+          <AskMark size={phone ? 26 : 22} />
           <span className="help-launcher__word">Ask</span>
         </button>
       ) : null}

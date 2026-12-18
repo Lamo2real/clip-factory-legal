@@ -170,57 +170,52 @@ html[data-titlebar="overlay"] .titlebar-drag {
   }
 }
 
-/* ---------- Phone tab bar (CONTRACTS §103, was §100.3) ----------
-   Icons only (the owner, 2026-12-16: "I want you to remove the text on the navigation bar completely"): a floating
-   glass pill 56 tall with five tabs, each a 24 px icon in its own round 48 px hit area, and Ask as its own glass circle
-   of the same height beside it (help.css). Each tab's name stays for screen readers (aria-label). The chosen tab's
-   lens is that same 48 px circle, 4 px inside the bar all round, so it surrounds the icon evenly and never clips or
-   half-covers anything. It sits 10 px into the home indicator's room, never less than 8 px off the bottom: on an
-   iPhone 17 (inset 34) its top is at 874 - 24 - 56 = 794. */
+/* ---------- Phone tab bar (CONTRACTS §103, redrawn 2026-12-18) ----------
+   One calm bar, edge to edge and flush with the bottom, like the apps people already know (Instagram, Threads,
+   Google): six equal cells in one row, centred by construction (Home, Review, Library, Money, More, and Ask as the
+   sixth, the same size and spacing as the rest). Icons only (the owner, 2026-12-16: "remove the text on the
+   navigation bar completely"); each tab's name stays for screen readers (aria-label). No circles anywhere: the chosen
+   tab is its icon with a bolder line, the others a finer one, and a thin indicator glides along the bar's
+   top edge to the chosen tab (<Glide>, slow in, slow out). The bar is the top layer, so see-through glass with a
+   fine light edge on top; the home indicator's room is the bar's own padding, so nothing floats. Ask is the
+   same launcher as ever (features/help), set in the last cell with no glass of its own (help.css). */
 :root {
-  /* The bar's own height and how far it floats off the bottom (the Ask circle shares both). */
-  --tab-bar-h: 56px;
-  --tab-bar-bottom: max(var(--s4), calc(env(safe-area-inset-bottom) - 10px));
-  --tab-bar-side: var(--s9);
-  --ask-circle: 56px;
-  /* One tab's round hit area and lens: the bar less its 4 px inset top and bottom. */
-  --tab-hit: calc(var(--tab-bar-h) - 2 * var(--s7));
-}
-@media (max-width: 359.98px) {
-  :root {
-    /* 4 px sides so five tabs stay 48 wide at 320. */
-    --tab-bar-side: var(--s7);
-  }
+  /* The icon row's height, and the room under it (the home indicator's): the page keeps clear of both. */
+  --tab-bar-h: 52px;
+  --tab-bar-bottom: env(safe-area-inset-bottom, 0px);
+  --tab-bar-side: 0px;
+  /* Ask's cell: one sixth of the bar between the safe edges (an iPhone on its side keeps its notch clear). */
+  --ask-circle: calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 6);
+  --tab-hit: var(--tab-bar-h);
 }
 .tabbar {
   position: fixed;
   z-index: 40;
-  left: max(var(--tab-bar-side), env(safe-area-inset-left));
-  right: max(var(--tab-bar-side), env(safe-area-inset-right));
-  bottom: var(--tab-bar-bottom);
-  height: var(--tab-bar-h);
-  /* 4 px inside the bar's outer edge: the glass's own 1 px edge counts. */
-  padding: calc(var(--s7) - 1px);
-  border-radius: var(--r4);
-  /* A floating shell piece (ADR-87): flat green planned for white under it (TABBAR_VEIL + TABBAR_EXTRA_VEIL), a soft
-     light from above, the float's top glow, bottom shade and drop. */
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tab-bar-h) + var(--tab-bar-bottom));
+  padding: 0 env(safe-area-inset-right, 0px) var(--tab-bar-bottom) env(safe-area-inset-left, 0px);
+  /* No border box: glass's transparent 1 px edge would shift the five tabs 1 px off the sixth's grid. */
+  border-width: 0;
+  border-radius: 0;
   --glass-tint: var(--glass-tint-tabbar);
   --glass-brightness: 1; /* planned for white as it is: its filter dims nothing (TABBAR_VEIL) */
   --glass-light: var(--glass-light-tabbar);
-  box-shadow: var(--glass-shadow-float);
+  box-shadow: 0 -14px 30px -18px rgb(var(--shadow-rgb) / 0.7);
 }
 /* Under the bar's own smoke layers (glass.css), one more even grey of the same smoke: words scrolling under it never
    read through (WebKit let them show at about 15 % through the layered smoke alone: the owner's "text everywhere"). */
 nav.tabbar.glass {
-  background-color: rgb(var(--smoke-rgb) / 0.65);
+  background-color: rgb(var(--smoke-rgb) / 0.72);
 }
 /* The Set up posting pill has the same density, so words scrolling under it never read through either. */
 .setup-todo[data-mode="pill"] .setup-todo__pill.glass {
   background-color: rgb(var(--smoke-rgb) / 0.65);
 }
-/* Ask's circle stands at the bar's right end, 8 px after it, on the same bottom line. */
+/* Ask stands in the bar's last cell: the five tabs share the other five sixths, so every cell is the same width. */
 .app:has(> .help-launcher) .tabbar {
-  right: calc(max(var(--tab-bar-side), env(safe-area-inset-right)) + var(--ask-circle) + var(--s4));
+  padding-right: calc(env(safe-area-inset-right, 0px) + var(--ask-circle));
 }
 .tabbar__list {
   display: grid;
@@ -231,95 +226,96 @@ nav.tabbar.glass {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  place-items: center;
 }
+/* A tab: its whole cell is the target (a sixth of the width, 52 tall: well over 44), the icon in the middle. */
 .tabbar__item {
   position: relative;
   display: grid;
   place-items: center;
-  /* A circle: the Glide lens's box, concentric with the bar's round ends. */
-  width: var(--tab-hit);
-  max-width: 100%;
-  height: var(--tab-hit);
+  width: 100%;
+  height: var(--tab-bar-h);
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0;
   background: transparent;
+  /* Always the light ink (no dimmer colour: the icons keep 3:1 over a white page under the glass, background.test.ts).
+     The others rest quieter by their thinner line; the chosen one is a bolder line with the indicator over it. */
   color: var(--ink);
   font: inherit;
   text-decoration: none;
-  /* The press springs back slow-in, slow-out: no overshoot. */
-  transition:
-    background-color var(--dur-2) var(--ease-out),
-    color var(--dur-2),
-    transform var(--dur-2) var(--ease-move);
+  transition: color var(--dur-2) var(--ease-out);
 }
 /* Exactly the icon's box, so Review's count sits on the icon's own top right corner. */
 .tabbar__icon {
   position: relative;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
+  transition: transform var(--dur-2) var(--ease-move);
 }
 .tabbar__icon > svg {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.8;
+  transition: stroke-width var(--dur-2) var(--ease-out);
 }
-.tabbar__item:active {
-  transform: scale(0.92);
+/* The press: the icon dips a little and springs back, slow in, slow out. */
+.tabbar__item:active .tabbar__icon {
+  transform: scale(0.9);
 }
-/* The More tab shows pressed while its menu is open. */
-.tabbar .tabbar__item[aria-expanded="true"]:not(.is-active) {
-  background: linear-gradient(rgb(var(--bone-rgb) / 0.05), rgb(var(--bone-rgb) / 0.05));
-  box-shadow: var(--light-rim-sm);
+/* The chosen tab's icon is a little bolder. */
+.tabbar__item.is-active .tabbar__icon > svg {
+  stroke-width: 2.3;
 }
-/* Hover adds light, never shade: a little bone over the bar, with no green under it (a raised fill's green would read
-   darker than the bar over a white thumbnail), and a small top light. The icons keep 3:1 over white
-   (test/background.test.ts). Heavier than glide.css's shared hover, which loads later. The chosen tab keeps its bone
-   lens. */
-.tabbar .tabbar__item:not(.is-active):hover {
-  background: linear-gradient(rgb(var(--bone-rgb) / 0.05), rgb(var(--bone-rgb) / 0.05)); /* TABBAR_HOVER_LIFT */
-  box-shadow: var(--light-rim-sm);
-}
-.tabbar__item.is-active {
-  color: var(--ink);
-  background: var(--selected);
-  box-shadow: 0 6px 14px -8px rgb(var(--shadow-rgb) / 0.83);
-}
-/* The accent dot of the chosen tab: 4 px, inside the lens under its icon, so the lens stays one clean circle. */
-.tabbar__item.is-active::after {
+/* The indicator: a thin bar on the bar's top edge over the chosen tab. <Glide> measures the chosen tab's cell and the
+   bar rides there; until it has measured, the chosen tab draws its own. */
+.tabbar__item.is-active::before {
   content: "";
   position: absolute;
-  bottom: var(--s6);
+  top: 0;
   left: 50%;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  border-radius: 50%;
-  background: var(--vermilion);
-  box-shadow: none;
+  width: 22px;
+  height: 3px;
+  margin-left: -11px;
+  border-radius: 0 0 3px 3px;
+  background: var(--ink);
 }
-/* Review's count: small, sans, on the icon's top right corner, inside the tab's own circle (never over a neighbour). */
+.tabbar__list > .glide--tabbar {
+  height: var(--tab-bar-h);
+}
+.tabbar__list > .glide--tabbar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  margin-left: -11px;
+  border-radius: 0 0 3px 3px;
+  background: var(--ink);
+}
+/* Review's count: small, sans, on the icon's top right corner, set from the cell so it never widens the icon's box (never over a neighbour). */
 .tabbar__item .badge {
-  top: 6px;
-  right: 4px;
-  min-width: 18px;
-  height: 18px;
+  top: 4px;
+  right: auto;
+  left: calc(50% + 5px);
+  min-width: 16px;
+  height: 16px;
   padding: 0 var(--s7);
   font-family: var(--font-shell);
-  font-size: var(--fs-xs);
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 .tabbar__item:focus-visible {
-  border-radius: 50%;
+  border-radius: 0;
 }
-/* A phone on its side: the same bar in its compact height. */
+/* A phone on its side: the same bar, a little lower. */
 @media (max-width: 767.98px) and (max-height: 500px) {
   :root {
-    --tab-bar-bottom: max(var(--s4), calc(env(safe-area-inset-bottom) - 12px));
+    --tab-bar-h: 46px;
   }
 }
 

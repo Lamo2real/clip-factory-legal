@@ -940,7 +940,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
                 >
                   <span className="st-tabbar__lens" aria-hidden="true" />
                   <span className="st-tabbar__dot" aria-hidden="true" />
-                  <StIcon name={item.icon} size={24} />
+                  <StIcon name={item.icon} size={26} />
                   {item.label === "Review" ? <ReviewCount ws={ws} /> : null}
                 </A>
               </li>
@@ -957,7 +957,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
               >
                 <span className="st-tabbar__lens" aria-hidden="true" />
                 <span className="st-tabbar__dot" aria-hidden="true" />
-                <StIcon name="more" size={24} />
+                <StIcon name="more" size={26} />
               </button>
             </li>
           </ul>
@@ -967,12 +967,12 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       {solo ? null : (
         <A
           href={storiesHref(CIRCLE.page)}
-          className={`st-circle st-glass st-glass--bar${on(CIRCLE) ? " is-active" : ""}`}
+          className={`st-circle${on(CIRCLE) ? " is-active" : ""}`}
           aria-current={on(CIRCLE) ? "page" : undefined}
           aria-label={CIRCLE.label}
         >
           <span className="st-tabbar__dot" aria-hidden="true" />
-          <StIcon name={CIRCLE.icon} size={24} />
+          <StIcon name={CIRCLE.icon} size={26} />
         </A>
       )}
       {more ? (

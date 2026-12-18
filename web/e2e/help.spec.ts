@@ -199,16 +199,17 @@ for (const size of SIZES) {
       const b = await btn.evaluate(spot);
       const barNow = (await page.getByRole("region", { name: "New version" }).boundingBox())!;
       expect(barNow.height).toBeGreaterThan(0);
-      expect(b.x + b.width).toBeLessThanOrEqual(size.width - 15);
+      if (!size.phone) expect(b.x + b.width).toBeLessThanOrEqual(size.width - 15);
       if (size.phone) {
-        // §103: on a phone it is the Ask circle beside the tab bar, on the bar's bottom line, 8 px after it, its mark
-        // alone (no word on the navigation bar; its name is its aria-label); the update bar sits above them both and
-        // never touches it.
+        // §103 (redrawn 2026-12-18): on a phone Ask is the tab bar's sixth cell, the same width as the five tabs beside
+        // it, on the bar's bottom line, its mark alone (no word on the navigation bar; its name is its aria-label, and
+        // it draws no glass or circle of its own); the update bar sits above the bar and never touches it.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
         expect(b.y).toBeGreaterThanOrEqual(barNow.y + barNow.height + 8);
         expect(Math.abs(b.y + b.height - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
-        expect(b.x).toBeGreaterThanOrEqual(tabs.x + tabs.width + 8 - 1);
-        expect(b.width).toBe(56);
+        expect(Math.abs(b.x + b.width - (tabs.x + tabs.width))).toBeLessThanOrEqual(1);
+        expect(Math.abs(b.width - tabs.width / 6)).toBeLessThanOrEqual(1);
+        await expect(btn).not.toHaveClass(/\bglass\b/);
         await expect(btn.locator(".help-launcher__word")).toBeHidden();
         await expect(btn).toHaveAccessibleName(/^Ask/);
       } else {
@@ -222,9 +223,9 @@ for (const size of SIZES) {
       await launcherSettled(page);
       const plain = await launcher(page).evaluate(spot);
       if (size.phone) {
-        // Beside the tab bar, never over it (§100.3).
+        // In the tab bar's last cell, on its bottom line (§103).
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
-        expect(plain.x).toBeGreaterThanOrEqual(tabs.x + tabs.width + 8 - 1);
+        expect(plain.x).toBeGreaterThanOrEqual(tabs.x + (tabs.width * 5) / 6 - 1);
         expect(Math.abs(plain.y + plain.height - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
       } else {
         // Its home spot is 24 px off the bottom (it may nudge up a little from there, or fade out, over a control).
@@ -512,6 +513,13 @@ for (const size of SIZES) {
         window.scrollBy({ top: 300, behavior: "instant" });
       }, home);
       await launcherSettled(page);
+      if (size.phone) {
+        // On a phone Ask is the tab bar's sixth cell (redrawn 2026-12-18): a tab is always in its place, so it never fades
+        // out, and a tap on it always reaches it.
+        await expect(launcher(page)).toHaveCSS("opacity", "1");
+        expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".help-launcher"), [home.x + home.width / 2, home.y + home.height / 2])).toBe(true);
+        return;
+      }
       await expect(launcher(page)).toHaveClass(/is-hidden/);
       await expect(launcher(page)).toHaveAttribute("data-dodge", "blocked");
       // Faded where it stands: same spot, and a tap there reaches the control.

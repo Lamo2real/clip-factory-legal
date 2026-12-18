@@ -64,7 +64,7 @@ describe("the shell's controls inside glass over a picture or the desktop", () =
 
   it("are the lighter grey glass of a row there, never the smoke a second time", () => {
     const sel = fills.map((f) => f.selector).join("\n");
-    for (const part of [".st-btn", ".st-needs__hide", ".st-tabs__tab", ".st-pick__opt", ".st-rail__item", ".st-tabbar__item", ".st-more__item"]) expect(sel, part).toContain(part);
+    for (const part of [".st-btn", ".st-needs__hide", ".st-tabs__tab", ".st-pick__opt", ".st-rail__item", ".st-more__item"]) expect(sel, part).toContain(part);
     // The rail's name and the quiet buttons light up on hover and grow no shape on the glass (owner, 2026-11-30, §63):
     // their hover paints no fill at all.
     const plain = SHELL.replace(/\/\*[\s\S]*?\*\//g, "");

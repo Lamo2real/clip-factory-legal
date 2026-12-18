@@ -86,21 +86,25 @@ describe("every page, in every nav", () => {
 });
 
 describe("the boxes (st-frame.css, glass-tokens.css)", () => {
-  // Changed on purpose (§106): icons only, so the bar is Clip Factory's 56 (§103), each tab a 48 px circle 4 px inside it.
-  it("the phone bar is 56 tall, 24 px up on an iPhone 17 (its 34 px home bar less 10), 8 px left of Chat's 56 circle", () => {
-    expect(TOKENS).toContain("--st-nav-bar-h: 56px;");
-    expect(TOKENS).toContain("--st-nav-lens-w: 48px;");
-    expect(TOKENS).toContain("--st-nav-lens-h: 48px;");
+  // Changed on purpose (§106, redrawn 2026-12-18): one flat bar flush with the bottom, six equal cells (Chat the sixth),
+  // 52 tall above the home indicator's room, no circles.
+  it("the phone bar is 52 tall above the home indicator, edge to edge, Chat its sixth equal cell", () => {
+    expect(TOKENS).toContain("--st-nav-bar-h: 52px;");
+    expect(TOKENS).toContain("--st-nav-lens-w: 100%;");
     expect(TOKENS).toContain("--st-bar-room: calc(var(--st-nav-bar-h) + var(--st-nav-bar-bottom) + 32px);");
-    expect(TOKENS).toContain("--st-nav-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px));");
-    expect(TOKENS).toContain("--st-nav-bar-gap: 8px;");
+    expect(TOKENS).toContain("--st-nav-bar-bottom: env(safe-area-inset-bottom, 0px);");
+    expect(TOKENS).toContain("--st-nav-cell: calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 6);");
     const bar = rule(FRAME, '.stories-app[data-st-nav="tabbar"] .st-tabbar');
-    expect(bar).toContain("bottom: var(--st-nav-bar-bottom);");
-    expect(bar).toContain("height: var(--st-nav-bar-h);");
-    expect(bar).toContain("right: calc(max(var(--s9), env(safe-area-inset-right)) + var(--st-nav-bar-h) + var(--st-nav-bar-gap));");
+    expect(bar).toContain("bottom: 0;");
+    expect(bar).toContain("left: 0;");
+    expect(bar).toContain("right: 0;");
+    expect(bar).toContain("border-radius: 0;");
+    expect(bar).toContain("height: calc(var(--st-nav-bar-h) + var(--st-nav-bar-bottom));");
+    expect(bar).toContain("var(--st-nav-cell)");
     const circle = rule(FRAME, '.stories-app[data-st-nav="tabbar"] .st-circle');
     expect(circle).toContain("bottom: var(--st-nav-bar-bottom);");
-    expect(circle).toContain("width: var(--st-nav-bar-h);");
+    expect(circle).toContain("width: var(--st-nav-cell);");
+    expect(circle).toContain("border-radius: 0;");
   });
 
   it("the nav is the shell's choice, never a width of its own", () => {
@@ -110,10 +114,11 @@ describe("the boxes (st-frame.css, glass-tokens.css)", () => {
 
   // Changed on purpose (§106, the owner, 2026-12-16: "remove the text on the navigation bar completely"): the tab bar
   // draws no words at all; each tab is read by its aria-label. The dots stay the accent.
-  it("the tab bar draws no words; the dot is the accent, a shape; the count is tight figures", () => {
+  it("the tab bar draws no words and no dot or circle (a thin indicator slides instead); the count is tight figures", () => {
     expect(FRAME).not.toContain(".st-tabbar__label");
     expect(readFileSync(join(import.meta.dirname, "..", "src", "stories", "StoriesApp.tsx"), "utf8")).not.toContain("st-tabbar__label");
-    expect(rule(FRAME, ".st-tabbar__dot")).toContain("background: var(--st-accent);");
+    expect(rule(FRAME, ".st-tabbar__dot")).toContain("display: none;");
+    expect(rule(FRAME, ".stories-app .glide--st-tab")).toContain("border-radius: 0;");
     expect(rule(FRAME, ".st-count")).toContain("letter-spacing: var(--st-num-track);");
     expect(rule(FRAME, ".st-rail__dot")).toContain("background: var(--st-accent);");
   });

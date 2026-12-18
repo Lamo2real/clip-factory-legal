@@ -93,6 +93,8 @@ the light.
 | No `backdrop-filter` | green 0.92, flat | unchanged |
 | `prefers-reduced-transparency` | green 0.92 + 0.04, flat, and the backdrop veil 0.94; nothing blurs | unchanged |
 
+**The phone bar (2026-12-18, CONTRACTS §103.2):** one flat glass bar, edge to edge and flush with the bottom, six equal cells (Home, Review, Library, Money, More, and Ask or Chat as the sixth). No circles, pills or lens: the chosen tab is a bolder icon line with a thin indicator on the bar's top edge that glides to the next tab (`<Glide>`); icons stay one light ink; no hairline or ring on it. Like Instagram, Threads or Google's apps.
+
 Contrast: body text is `--ink` (bone) on green glass, 10.68:1 on solid green. The CTA's white label is at least
 4.5:1 because the fill is vermilion a shade deeper (`--cta`, 4.96–6.03:1). Every vermilion dot on glass carries a
 soft glow of its own or sits beside words that carry its meaning. Never put text directly on the moving backdrop:
@@ -638,9 +640,8 @@ The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clip
 | `--st-dur-pop` / `-arrive` / `-count` / `-flash-hold` / `-fade` / `-sweep` | 140 / 200 / 750 / 400 / 360 / 1200 ms | the reel's moves (0 in calm motion) |
 | `--st-stagger-list` / `-hero` | 60 / 120 ms | build-in waves (0 in calm motion) |
 | `--st-ease-count` | `cubic-bezier(0.25, 1, 0.5, 1)` | the count-up |
-| `--st-nav-bar-h` | `56px` | the phone tab bar of icons only, and Chat's round button beside it (CONTRACTS §105) |
-| `--st-nav-bar-bottom` | `max(8px, calc(env(safe-area-inset-bottom) - 10px))` | the bar's lift: 24 px on an iPhone 17 |
-| `--st-nav-bar-gap` | `8px` | between the bar and the round button |
+| `--st-nav-bar-h` | `52px` | the phone tab bar's icon row, Chat its sixth cell (CONTRACTS §105) |
+| `--st-nav-bar-bottom` | `env(safe-area-inset-bottom, 0px)` | the home indicator's room under the icon row |
 | `--st-nav-lens-w` / `-h` | 48 / 48 px | a tab's round hit area and its sliding lens |
 | `--st-nav-dot` | `4px` | the accent dot under the chosen tab's icon |
 | `--st-rail-dot` | `6px` | the accent dot left of the chosen page in the rail and the sidebar |
