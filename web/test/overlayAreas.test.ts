@@ -26,6 +26,8 @@ import {
   textBox,
   textPx,
   UNDER_CAPTIONS,
+  EYES_LINE,
+  unsafeBoxes,
 } from "../src/lib/overlayAreas.ts";
 
 const AGENT = join(import.meta.dirname, "..", "..", "agent", "src", "clipfactory_agent");
@@ -97,9 +99,28 @@ describe("boxes", () => {
     expect(textBox(0.5, 0.5, long, "l").w).toBeCloseTo(0.97);
     expect(textBox(0.5, 0.5, long, "l").h).toBeLessThan((TEXT_PX.l * 1.4) / 1920);
   });
-  it("keepInside moves a centre so the whole box stays in the frame", () => {
-    expect(keepInside(0.01, 0.99, 0.2, 0.1)).toEqual({ x: 0.1, y: 0.95 });
+  it("keepInside moves a centre so the whole box stays in the safe area, as the renderer does", () => {
+    const [l, t, r, b] = SAFE_AREA;
+    const lo = keepInside(0.01, 0.99, 0.2, 0.1);
+    expect(lo.x).toBeCloseTo(l / FRAME_W + 0.1);
+    expect(lo.y).toBeCloseTo(b / FRAME_H - 0.05);
+    const hi = keepInside(0.99, 0.01, 0.2, 0.1);
+    expect(hi.x).toBeCloseTo(r / FRAME_W - 0.1);
+    expect(hi.y).toBeCloseTo(t / FRAME_H + 0.05);
     expect(keepInside(0.5, 0.5, 0.2, 0.1)).toEqual({ x: 0.5, y: 0.5 });
+    const big = keepInside(0.2, 0.2, 2, 2); // bigger than the area: centred
+    expect(big.x).toBeCloseTo((l + r) / 2 / FRAME_W);
+    expect(big.y).toBeCloseTo((t + b) / 2 / FRAME_H);
+  });
+  it("the guides: the eyes line is the config's, and the unsafe boxes are the safe area's outside", () => {
+    const zones = JSON.parse(readFileSync(join(AGENT, "..", "..", "..", "config", "platforms.json"), "utf8")).safeZones;
+    expect(EYES_LINE).toBe(zones.eyesLine);
+    const boxes = unsafeBoxes();
+    expect(boxes).toHaveLength(4);
+    expect(boxes.some((x) => overlaps(x, { x: 0.5, y: 0.04, w: 0.1, h: 0.04 }))).toBe(true); // under the tabs
+    expect(boxes.some((x) => overlaps(x, { x: 0.5, y: 0.9, w: 0.1, h: 0.04 }))).toBe(true); // under the name and caption
+    expect(boxes.some((x) => overlaps(x, { x: 0.96, y: 0.5, w: 0.04, h: 0.1 }))).toBe(true); // under the buttons
+    expect(boxes.some((x) => overlaps(x, { x: 0.5, y: 0.5, w: 0.2, h: 0.1 }))).toBe(false); // the middle is free
   });
 });
 

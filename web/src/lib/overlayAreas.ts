@@ -21,6 +21,9 @@ export const FACECAM_H = 560;
 /** The safe area the apps leave free on every platform: left, top, right, bottom (render.py SAFE; config/platforms.json safeZones, §112). */
 export const SAFE_AREA: Area = [60, 192, 918, 1344];
 
+/** The row the speaker's eyes are put on, as a fraction of the height (config/platforms.json safeZones.eyesLine, §112). */
+export const EYES_LINE = 0.34;
+
 /** A box as fractions of the frame: its centre and its size. */
 export interface Box {
   x: number;
@@ -93,10 +96,23 @@ export function textBox(x: number, y: number, text: string, size: "s" | "m" | "l
   return { x, y, w: (letters * TEXT_CHAR_W * px) / FRAME_W, h: (px * TEXT_LINE_H) / FRAME_H };
 }
 
-/** Keeps a box inside the frame by moving its centre. */
+/** The parts of the picture the apps cover on some platform (top, bottom and right of the safe area), as boxes, for the faint guides. */
+export function unsafeBoxes(): Box[] {
+  const [l, t, r, b] = SAFE_AREA;
+  return [
+    toBox([0, 0, FRAME_W, t]),
+    toBox([0, b, FRAME_W, FRAME_H]),
+    toBox([r, t, FRAME_W, b]),
+    toBox([0, t, l, b]),
+  ].filter((x) => x.w > 0 && x.h > 0);
+}
+
+/** Keeps a box inside the safe area (what no app covers on any platform) by moving its centre: the renderer does the same to logos and words (§112). */
 export function keepInside(x: number, y: number, w: number, h: number): { x: number; y: number } {
-  const clamp = (v: number, size: number) => (size >= 1 ? 0.5 : Math.min(1 - size / 2, Math.max(size / 2, v)));
-  return { x: clamp(x, w), y: clamp(y, h) };
+  const [l, t, r, b] = SAFE_AREA;
+  const clamp = (v: number, size: number, lo: number, hi: number) =>
+    size >= hi - lo ? (lo + hi) / 2 : Math.min(hi - size / 2, Math.max(lo + size / 2, v));
+  return { x: clamp(x, w, l / FRAME_W, r / FRAME_W), y: clamp(y, h, t / FRAME_H, b / FRAME_H) };
 }
 
 // ---------- The four corner presets ----------
