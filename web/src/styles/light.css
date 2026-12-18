@@ -202,8 +202,8 @@ body {
 }
 .backdrop:not(.has-image, .backdrop--window, .backdrop--colours) {
   background:
-    radial-gradient(60% 28% at 0% 22%, var(--page-peach), transparent 70%),
-    radial-gradient(55% 30% at 100% 20%, var(--page-lav), transparent 70%),
+    radial-gradient(85% 34% at 0% 20%, var(--page-peach), transparent 75%),
+    radial-gradient(80% 34% at 100% 18%, var(--page-lav), transparent 75%),
     radial-gradient(60% 22% at 20% 82%, var(--page-mint), transparent 70%),
     radial-gradient(80% 25% at 70% 100%, var(--page-lilac), transparent 72%),
     var(--page-base);
@@ -995,4 +995,19 @@ button.kit-row:hover,
 }
 .kit-skeleton {
   width: 100%;
+}
+
+/* The setup pill shares the brand row: the mark is 26 px now (not 48), so the pill starts right after it and keeps its count clear. */
+@media (max-width: 767.98px) {
+  .setup-todo[data-mode="pill"] {
+    left: calc(max(var(--gutter), env(safe-area-inset-left)) + 34px);
+    max-width: calc(100vw - max(var(--gutter), env(safe-area-inset-left)) - 34px - var(--ws-topbar-w) - max(var(--gutter), env(safe-area-inset-right)) - 4px);
+  }
+  .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand {
+    min-width: 26px;
+  }
+  .setup-todo .setup-todo__pill {
+    padding: 8px 8px 8px 14px;
+    font-size: 0.8125rem;
+  }
 }
