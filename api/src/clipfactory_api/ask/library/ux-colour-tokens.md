@@ -78,6 +78,8 @@ the light.
 | No `backdrop-filter` | green 0.92, flat | unchanged |
 | `prefers-reduced-transparency` | green 0.92 + 0.04, flat, and the backdrop veil 0.94; nothing blurs | unchanged |
 
+**The phone bar (2026-12-18, CONTRACTS §103.2):** one flat glass bar, edge to edge and flush with the bottom, six equal cells (Home, Review, Library, Money, More, and Ask or Chat as the sixth). No circles, pills or lens: the chosen tab is a bolder icon line with a thin indicator on the bar's top edge that glides to the next tab (`<Glide>`); icons stay one light ink; no hairline or ring on it. Like Instagram, Threads or Google's apps.
+
 Contrast: body text is `--ink` (bone) on green glass, 10.68:1 on solid green. The CTA's white label is at least
 4.5:1 because the fill is vermilion a shade deeper (`--cta`, 4.96–6.03:1). Every vermilion dot on glass carries a
 soft glow of its own or sits beside words that carry its meaning. Never put text directly on the moving backdrop:

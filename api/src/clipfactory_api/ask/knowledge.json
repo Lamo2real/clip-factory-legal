@@ -1,5 +1,5 @@
 {
- "version": "3a2ff893b997",
+ "version": "72c502b04234",
  "parts": [
   {
    "id": "app-map",
@@ -645,7 +645,7 @@
    "id": "contracts-103",
    "title": "CONTRACTS: 103. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
    "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
-   "chars": 6558
+   "chars": 9424
   },
   {
    "id": "contracts-104",
@@ -2031,7 +2031,7 @@
    "id": "ux-colour-tokens",
    "title": "UX_DESIGN_SYSTEM: Colour tokens",
    "line": "Green surfaces, bone words, vermilion actions.",
-   "chars": 9299
+   "chars": 9738
   },
   {
    "id": "ux-the-liquid-glass-recipe",
