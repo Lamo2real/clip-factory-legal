@@ -526,37 +526,29 @@ Built by §46 (its four parts, §46.16). It ships off for everyone: nothing post
   waits too (answer 4), and so does a clip still being made or with its video missing. Each is listed under **Waits
   for you** with its reason and **Open in Review**, and its Review card says "Auto-posting skips this one: {reason}
   Upload it yourself."
-- AC6: **Decline before its turn.** **Throw away** on Review or in **Next up** removes the clip and it is never
-  posted, once its 8-second Undo has passed before the clip's turn (the request is sent only then, BR-08 AC3); tapped
-  later, the run may post it first and Throw away says "This clip was already uploaded or thrown away somewhere else,
-  so there is nothing more to do.". A run that had just planned it says "You threw it away first.". **Upload** by hand
-  still works at any time, and one of the two wins, never both.
-- AC7: **Never twice.** A clip is never posted twice, even if a run is retried or two runs overlap: a run claims its
-  hour and lists its clips in one write, a retry resumes that same list, and each clip goes up through Upload's own
-  code (one conditional write, one flow start), so it can be confirmed and started only once.
+- AC6: **Decline before its turn.** **Throw away** on Review or in **Next up** removes the clip so it is never
+  posted (after its 8-second Undo, BR-08 AC3); if the run took it first, Throw away says "This clip was already
+  uploaded or thrown away somewhere else, so there is nothing more to do.". **Upload** by hand still works at any
+  time, and one of the two wins, never both.
+- AC7: **Never twice.** A clip is never posted twice, even if a run is retried or two runs overlap (see §46).
 - AC8: **When a place fails.** Retries stay Upload's (answer 6, which replaces "retry once"): up to 3 tries when a
   platform does not answer, and no blind retry where one would fail the same way or could post twice. Every error is
   saved in plain words, the other places still post, and **Didn't work** lists each failed post with **Try again**.
-- AC9: **Live links.** Every post's live link is saved on the post, next to its clip and campaign, as for Upload
-  (Library, the clip page, and **Open** in **Recent**); an auto-posted post's row adds "· by auto-posting" after its
-  state.
+- AC9: **Live links.** Every post's live link is saved next to its clip and campaign, as for Upload; an auto-posted
+  post's row adds "· by auto-posting" after its state.
 - AC10: **What he sees.** "Whether auto-posting is on, when the next run is, and which clips post next": the page
   shows the switch's line, **Next up** (up to 10, each with its time), **Waits for you**, **Didn't work** and
   **Recent** (the last 10 runs, each place with ✓ or ✗). (Its **Post these on TikTok yourself** list went on 22 Nov
   2026, BR-32.) While it is on, a Review card says
   "Goes up by itself {Sun 15:00}. Throw it away to stop it." and Home says "Auto-posting is on: your clips go up by
   themselves every {h} hour(s), oldest first."
-- AC11: **Test it with nothing public.** In the fold **Test it first**: **Practice** (runs pick the clips on time but
-  send nothing, and the clips stay in Review), **Practice run now**, and **Private test run** (the next clip, so only
-  he can see it: YouTube as Only me, Facebook as a draft on his Page, Instagram uploaded and checked but not
-  published; that clip leaves Review). The two run-now buttons work while auto-posting is off too, and never move the
-  schedule.
-- AC12: **Serverless and additive.** One EventBridge rule every hour on the hour (`cf-prod-autopost-hourly`, answer 7)
-  and one small Lambda (`cf-prod-autopost`) with its own least-privilege role
-  ([SECURITY.md](SECURITY.md#auto-posting-contracts-46)). No table, index, secret,
-  bucket, Cognito or `cf-prod-api` infrastructure change; existing settings, clips and posts read exactly as before;
-  the deploy needs no step from the owner. Upload, Use my settings, TikTok's rules and the campaign rules are
-  unchanged. (Post it yourself, also unchanged then, was removed later: BR-32.)
+- AC11: **Test it with nothing public.** In the fold **Test it first**: **Practice** (runs pick clips on time but send
+  nothing), **Practice run now**, and **Private test run** (the next clip, visible only to him: YouTube as Only me,
+  Facebook as a draft, Instagram uploaded but not published; that clip leaves Review). The run-now buttons work while
+  auto-posting is off and never move the schedule.
+- AC12: **Additive.** One hourly rule and one small Lambda with its own role (§46, SECURITY.md). No change to the
+  table, secrets, bucket or Cognito; existing settings, clips and posts read as before; the deploy needs no step from
+  the owner.
 
 ### BR-30 Get paid: set up each place's payout, see if money can reach you, and what was sent to your bank
 "I want the same system that we had for setting them up. I want that for setting the payment up so I can get paid
@@ -636,19 +628,13 @@ taps, and records "Posted by your Mac · Everyone" with the link.
   video**, **Open TikTok** or **AirDrop** control on Library, the clip page, Review or Auto-posting, and nothing opens
   by itself after Upload. Auto-posting has no **Post these on TikTok yourself** list.
 - AC2: **Each TikTok row says what his Mac is doing**, with at most one button: "Waiting for your Mac · next" or "… ·
-  in line (2 before it)" (its place in his Mac's queue, counted the way his Mac picks: Upload taps first, then
-  auto-posting's clips, then the backlog), "… · goes at about 20:30" (the first backlog clip, at the time his Mac
-  says), "… · in line" during a backfill, never a time that may be wrong; "Held on your Mac: made before {time}" with
-  **Post with my Mac**; "Posting…" (while his Mac works on it: never "Not sure it posted" or Try again then);
-  "Posted by your Mac · Everyone" with **Open**; "Didn't work: {short reason}" with **Try again** (it goes back to his
-  Mac at once); "Not sure it posted · look on your TikTok" (his Mac pressed Post but couldn't tell, or it stopped
-  working on the clip: no sign of it for 5 minutes, or 50 minutes since it took the clip) with **It's on TikTok** (the
-  link box with **Find it for me**, and **It's on TikTok, no link** behind its own question) and, only once 30
-  minutes have passed since his Mac pressed Post, a quieter **Try again** that asks "Post it again? Only if it's not on
-  your TikTok." first; "Not on TikTok yet" with **Post with my Mac** (to his Mac at once, like an Upload tap). Switch
-  off: **Turn on**; his Mac not seen for 30 minutes or more: **Open Your Mac posts TikTok** (a post it was working on
-  offers It's on TikTok and Try again once it hasn't checked in for 10 minutes). Paused: **Start my Mac again**. Needs
-  him: **Open the stopped clip**, where Try again and It's on TikTok are.
+  in line (2 before it)" (Upload taps first, then auto-posting's clips, then the backlog), "… · goes at about 20:30",
+  "Held on your Mac: made before {time}" with **Post with my Mac**; "Posting…"; "Posted by your Mac · Everyone" with
+  **Open**; "Didn't work: {short reason}" with **Try again**; "Not sure it posted · look on your TikTok" with **It's on
+  TikTok** (the link box with **Find it for me**, and **It's on TikTok, no link** behind its own question) and, only
+  30 minutes after his Mac pressed Post, a quieter **Try again** that first asks "Post it again? Only if it's not on
+  your TikTok."; "Not on TikTok yet" with **Post with my Mac**. Switch off: **Turn on**; his Mac not seen for 30
+  minutes: **Open Your Mac posts TikTok**. Paused: **Start my Mac again**. Needs him: **Open the stopped clip**.
 - AC5: **He never posts by hand** (23 Nov 2026: "its always the automation that covers it weather its invoked by be
   clicking upload or if its the schedule"). Every clip that can go to TikTok goes through his Mac, Upload or the
   schedule. **Campaign clips and paid clips go through his Mac with TikTok's label** (24 Nov 2026, ADR-96): Branded
