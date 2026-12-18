@@ -200,6 +200,11 @@ body {
   background-color: var(--page-base);
   color: var(--ink);
 }
+/* A mouse's window ground (base.css paints html near-black there) is the page's own colour in the light look, so the
+   scrollbar gutter and anything that reads the ground behind the fixed backdrop see light, never #141414. */
+html:not(.see-through) {
+  background: var(--page-base);
+}
 .backdrop:not(.has-image, .backdrop--window, .backdrop--colours) {
   background:
     radial-gradient(85% 34% at 0% 20%, var(--page-peach), transparent 75%),
