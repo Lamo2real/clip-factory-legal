@@ -10,10 +10,10 @@
   z-index: -1;
   overflow: hidden;
   background:
-    radial-gradient(120% 90% at 10% 0%, #0f3d31 0%, transparent 60%),
-    linear-gradient(160deg, #0f3d31 0%, #08221b 50%, #0f3d31 100%);
+    radial-gradient(120% 90% at 10% 0%, #232831 0%, transparent 60%),
+    linear-gradient(160deg, #232831 0%, #111418 50%, #232831 100%);
 }
-/* The living backdrop (BRAND_MESH in lib/background.ts): deep teal, two vermilion glows, leaf and a breath of bone,
+/* The living backdrop (BRAND_MESH in lib/background.ts): Graphite (CONTRACTS §110): a slate glow, steel, stone, a breath of bone and a deep slate shade,
    drifting slowly (24 to 28 s, still under reduced motion). test/background.test.ts reads every number here. */
 .blob {
   position: absolute;
@@ -28,14 +28,14 @@
   height: 62vmax;
   left: -18vmax;
   top: -14vmax;
-  background: radial-gradient(circle at 40% 40%, rgb(22 89 77 / 0.9), rgb(22 89 77 / 0) 68%);
+  background: radial-gradient(circle at 40% 40%, rgb(74 88 110 / 0.8), rgb(74 88 110 / 0) 68%);
 }
 .blob--b {
   width: 44vmax;
   height: 44vmax;
   right: -12vmax;
   top: 18vh;
-  background: radial-gradient(circle, rgb(var(--vermilion-rgb) / 0.62), rgb(var(--vermilion-rgb) / 0) 66%);
+  background: radial-gradient(circle, rgb(110 122 142 / 0.4), rgb(110 122 142 / 0) 66%);
   animation-duration: 26s;
   animation-delay: -12s;
 }
@@ -44,7 +44,7 @@
   height: 56vmax;
   left: 20vw;
   bottom: -30vmax;
-  background: radial-gradient(circle, rgb(var(--green-leaf-rgb) / 0.3), rgb(var(--green-leaf-rgb) / 0) 66%);
+  background: radial-gradient(circle, rgb(128 130 134 / 0.26), rgb(128 130 134 / 0) 66%);
   animation-duration: 28s;
   animation-delay: -20s;
 }
@@ -61,7 +61,7 @@
   height: 34vmax;
   left: -6vmax;
   bottom: 6vh;
-  background: radial-gradient(circle, rgb(196 42 30 / 0.55), rgb(196 42 30 / 0) 66%);
+  background: radial-gradient(circle, rgb(44 52 68 / 0.6), rgb(44 52 68 / 0) 66%);
   animation-duration: 28s;
   animation-delay: -6s;
 }
@@ -80,7 +80,7 @@
   left: -16vmax;
   top: 14vh;
   box-shadow:
-    inset 0 0 40px rgb(var(--vermilion-rgb) / 0.1),
+    inset 0 0 40px rgb(var(--bone-rgb) / 0.06),
     0 0 40px 4px rgb(var(--bone-rgb) / 0.08);
   animation: drift 36s var(--ease-out) infinite alternate;
 }
@@ -90,7 +90,7 @@
   right: -10vmax;
   top: -12vmax;
   box-shadow:
-    inset 0 0 40px rgb(95 165 133 / 0.1),
+    inset 0 0 40px rgb(var(--bone-rgb) / 0.06),
     0 0 40px 4px rgb(var(--bone-rgb) / 0.08);
   animation: drift 44s var(--ease-out) infinite alternate;
 }

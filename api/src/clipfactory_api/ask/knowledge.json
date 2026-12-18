@@ -1,5 +1,5 @@
 {
- "version": "b117bb2e8944",
+ "version": "b6d9f664c29e",
  "parts": [
   {
    "id": "app-map",
@@ -688,6 +688,12 @@
    "title": "CONTRACTS: 110. Self-serve: invited people connect and post without the owner (owner request, 2026-12-17)",
    "line": "The owner's words: invited people use the app \"just as I am right now, but for their own tenant\", connect their own",
    "chars": 4006
+  },
+  {
+   "id": "contracts-111",
+   "title": "CONTRACTS: 111. Graphite: a calm, mature palette for Clip Factory (owner request, 2026-12-18)",
+   "line": "The owner, on a call (speech to text): \"redesign the entire Clip Factory application. To use more of a traditional tone",
+   "chars": 2985
   },
   {
    "id": "adr-01",
@@ -1740,6 +1746,12 @@
    "chars": 1329
   },
   {
+   "id": "adr-178",
+   "title": "DECISIONS: ADR-178 Graphite replaces the bottle-green surroundings; the logo and fonts stay",
+   "line": "The owner asked for a more traditional, mature look with the same logo and fonts and different colour around them.",
+   "chars": 993
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -2146,6 +2158,12 @@
    "title": "UX_DESIGN_SYSTEM: Kid-proof checklist",
    "line": "The owner's bar: \"even a 6-year-old should be able to use it, or an 8-year-old\"",
    "chars": 3654
+  },
+  {
+   "id": "ux-graphite-contracts-111-adr-178-2026-12-18",
+   "title": "UX_DESIGN_SYSTEM: Graphite (CONTRACTS §111, ADR-178, 2026-12-18)",
+   "line": "The colour around the logo is a calm neutral slate graphite: backdrop field #232831 to #111418, blobs slate 74 88 110, steel 110 122 142, stone 128 130 134, a b",
+   "chars": 470
   },
   {
    "id": "help-assistant-how-it-works",

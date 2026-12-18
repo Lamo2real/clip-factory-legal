@@ -107,10 +107,10 @@ describe("the installed phone app runs edge to edge", () => {
     // Under black-translucent iOS fills nothing in an installed app, so theme-color never paints its status bar; it
     // tints only what Safari and Android draw outside the page, where no page can show its backdrop.
     expect(html.match(/<meta name="theme-color"/g)).toHaveLength(1);
-    expect(html).toMatch(/<meta name="theme-color" content="#154A3D" \/>/);
+    expect(html).toMatch(/<meta name="theme-color" content="#2A303A" \/>/);
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { display: string; theme_color: string };
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#154A3D");
+    expect(manifest.theme_color).toBe("#2A303A");
   });
 
   it("keeps the status bar's height in one token, read only through tokens.css", () => {
@@ -126,12 +126,12 @@ describe("the installed phone app runs edge to edge", () => {
     // The backdrop's top row as it is drawn (its field with the teal glow over it), which iPhone Safari tints the strip
     // behind its clock from; the darker field base (#0f3d31) read as a band there (§103 P1). One colour for every bar
     // a phone fills: the body, theme-color and the manifest.
-    expect(rule(base, "body")).toMatch(/background: #154a3d;/);
+    expect(rule(base, "body")).toMatch(/background: #2a303a;/);
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { theme_color: string; background_color: string };
-    expect(manifest.background_color).toBe("#154A3D");
+    expect(manifest.background_color).toBe("#2A303A");
     // Clips Funded on a phone: the ground is its own stage colour, never Clip Factory's green.
     expect(base).toMatch(/body:has\(> #root \[data-app-pane="stories"\]:not\(\[hidden\]\)\) \{\s*background: #1c130e;/);
-    expect(read("src", "styles", "glass.css")).toContain("linear-gradient(160deg, #0f3d31 0%, #08221b 50%, #0f3d31 100%)");
+    expect(read("src", "styles", "glass.css")).toContain("linear-gradient(160deg, #232831 0%, #111418 50%, #232831 100%)");
   });
 });
 
@@ -496,7 +496,7 @@ describe("the cover's blobs: each glow of the backdrop, blurred once (lib/blurre
     const f = blurredBlobField(400, BLOB_SHAPES.a, 0, 4);
     expect([f.reach, f.side, f.n]).toEqual([0, 400, 100]);
     const at = (x: number, y: number) => f.alpha[Math.floor(y / 4) * f.n + Math.floor(x / 4)]!;
-    expect(at(160, 160)).toBeCloseTo(0.9, 1);
+    expect(at(160, 160)).toBeCloseTo(0.8, 1);
     expect(at(2, 2)).toBe(0); // the box's corner, outside its circle
     expect(at(398, 200)).toBeLessThan(0.05);
   });
