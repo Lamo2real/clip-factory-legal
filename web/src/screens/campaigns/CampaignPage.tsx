@@ -46,6 +46,7 @@ import { BrandMark, BrandText, Fold, Note, OpenButton } from "./bits.tsx";
 import { LogoBox, type LogoBoxHandle } from "./LogoBox.tsx";
 import { NextStepPanel, RulesBox, TICK_DELAY_MS, useKeptRules } from "./NextStep.tsx";
 import { DRAW_TOKENS } from "../../lib/drawIn.tsx";
+import "../../styles/money-light.css";
 
 /** Videos to clip's own way on, from a channel's video link to Home's campaign way. */
 const MAKE_CLIPS_HERE = "Make clips for this campaign";
