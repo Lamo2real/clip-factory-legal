@@ -133,9 +133,6 @@
    which carries the measured veil over a picture or the desktop: their hover is a light glass there too, never a second
    veil (that would be a dark hole). Their words over a white picture: 5.9:1 or more
    (test/storiesShellGlass.test.tsx). */
-.stories-app:is([data-look="window"], [data-look="picture"]) .st-tabbar__item:not(.is-active):not(.is-open):hover > .st-tabbar__lens {
-  background-color: var(--st-cream-hover);
-}
 /* (The rail's rows show the same light glass through their own hover layer, below.) */
 .stories-app:is([data-look="window"], [data-look="picture"]) .st-rail__item:not(.is-active)::before {
   background: var(--st-cream);
@@ -207,27 +204,27 @@
   display: none;
 }
 
-/* ---------- The phone (§106): a floating glass tab bar of icons only, and Chat in a round button beside it.
-   The owner, 2026-12-16: "remove the text on the navigation bar completely". Five tabs, each a 24 px icon in its own
-   round 48 px hit area; the chosen tab's lens is that same 48 px circle, 4 px inside the 56 px bar all round, so it
-   surrounds the icon evenly and never clips or half-covers anything. Each tab keeps its name for screen readers (its
-   aria-label). The bar's top is 874 − 24 − 56 = 794 on an iPhone 17 (its 34 px home bar), the bar and the button on
-   one bottom line: the same boxes as Clip Factory's (§103). Under the bar's glass an even grey, so words scrolling
-   under it never read through (§106 F2: as Clip Factory's tab bar). ---------- */
+/* ---------- The phone (§106, redrawn 2026-12-18): one calm glass bar, edge to edge along the bottom, six equal cells in a
+   row: the four tabs, More and Chat (Chat the sixth, where Clip Factory has Ask). Icons only (the owner, 2026-12-16:
+   "remove the text on the navigation bar completely"); each keeps its name for screen readers (aria-label). No
+   circles: the chosen tab is its icon in full ink and a little bolder, the others quieter, and a thin indicator
+   glides along the bar's top edge to it (<Glide>). The home indicator's room is the bar's own padding. The same boxes
+   as Clip Factory's (§103). Under the bar's glass an even grey, so words scrolling under it never read through
+   (§106 F2). ---------- */
 .stories-app[data-st-nav="tabbar"] .st-tabbar {
   display: block;
   position: fixed;
   z-index: var(--st-z-nav);
-  left: max(var(--s9), env(safe-area-inset-left));
-  right: calc(max(var(--s9), env(safe-area-inset-right)) + var(--st-nav-bar-h) + var(--st-nav-bar-gap));
-  bottom: var(--st-nav-bar-bottom);
-  height: var(--st-nav-bar-h);
-  padding: 0 var(--s7);
-  border-radius: var(--st-r-round);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--st-nav-bar-h) + var(--st-nav-bar-bottom));
+  padding: 0 calc(env(safe-area-inset-right, 0px) + var(--st-nav-cell)) var(--st-nav-bar-bottom) env(safe-area-inset-left, 0px);
+  border-radius: 0;
   box-shadow: var(--st-sheen-raised), var(--st-depth-3), var(--st-glow-3); /* level 3, as .st-glass--bar */
 }
-.stories-app[data-st-nav="tabbar"] :is(.st-tabbar, .st-circle).st-glass {
-  background-color: rgb(var(--st-veil-rgb) / 0.65);
+.stories-app[data-st-nav="tabbar"] .st-tabbar.st-glass {
+  background-color: rgb(var(--st-veil-rgb) / 0.72);
 }
 .st-tabbar__list {
   position: relative;
@@ -240,11 +237,10 @@
   position: relative;
   z-index: 1;
   display: grid;
-  place-items: center;
   min-width: 0;
 }
-/* A tab: a 48 px circle in the middle of its cell, its icon in the middle of that (Chat's circle is shown by the
-   tab bar's own rule below, never here: the rail and the sidebar have no Chat circle). */
+/* A tab: its whole cell (a sixth of the width, 52 tall) is the target, its icon in the middle. Chat's tab is shown by
+   the tab bar's own rule below, never here: the rail and the sidebar have no Chat tab. */
 .st-tabbar__item,
 .st-circle {
   position: relative;
@@ -252,78 +248,74 @@
   padding: 0;
   color: var(--st-text-soft);
   text-decoration: none;
-  transition:
-    color var(--st-dur-hover) var(--st-ease-out),
-    transform var(--st-dur-tap) var(--ease-move);
+  transition: color var(--st-dur-hover) var(--st-ease-out);
 }
 .st-tabbar__item {
   display: grid;
-  width: var(--st-nav-lens-w);
-  max-width: 100%;
-  height: var(--st-nav-lens-h);
-  border-radius: 50%;
+  width: 100%;
+  height: var(--st-nav-bar-h);
+  border-radius: 0;
 }
 .st-tabbar__item > *,
 .st-circle > * {
   position: relative;
 }
+.st-tabbar__item svg,
+.st-circle svg {
+  transition: transform var(--st-dur-tap) var(--ease-move);
+}
 .st-tabbar__item:hover,
 .st-circle:hover {
   color: var(--st-text);
 }
-.st-tabbar__item:not(.is-active):not(.is-open):hover > .st-tabbar__lens {
-  background-color: var(--st-fill-control);
-}
-.st-tabbar__item:active,
-.st-circle:active {
-  transform: scale(0.97);
+.st-tabbar__item:active svg,
+.st-circle:active svg {
+  transform: scale(0.9);
 }
 .st-tabbar__item.is-active,
 .st-tabbar__item.is-open,
 .st-circle.is-active {
   color: var(--st-text-strong);
 }
-/* The lens: the tab's own 48 px circle. It is what the sliding <Glide> measures; until the glide has measured (or with
-   none) the chosen tab paints it itself, so nothing is lost. */
+.st-tabbar__item.is-active svg,
+.st-tabbar__item.is-open svg,
+.st-circle.is-active svg {
+  stroke-width: 2.3;
+}
+/* The lens: the tab's whole cell. It is what the sliding <Glide> measures; its own indicator shows until the glide has
+   measured (or with none), so nothing is lost. */
 .st-tabbar__lens {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
   pointer-events: none;
-  transition: background-color var(--st-dur-hover) var(--st-ease-out);
 }
-.st-tabbar__item.is-active > .st-tabbar__lens,
-.st-tabbar__item.is-open > .st-tabbar__lens {
+.st-tabbar__item.is-active > .st-tabbar__lens::before,
+.st-tabbar__item.is-open > .st-tabbar__lens::before,
+.st-circle.is-active::before,
+.stories-app .glide--st-tab::before {
+  content: "";
   position: absolute;
-  background: var(--st-selected);
+  top: 0;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  margin-left: -11px;
+  border-radius: 0 0 3px 3px;
+  background: var(--st-text-strong);
 }
-.has-glide .st-tabbar__item.is-active > .st-tabbar__lens {
-  background: none;
+.has-glide .st-tabbar__item.is-active > .st-tabbar__lens::before {
+  display: none;
 }
 .stories-app .glide--st-tab {
   --glide-ease: var(--ease-in-out);
-  border-radius: 50%;
-  background: var(--st-selected);
-  box-shadow: var(--st-sheen-control), var(--st-glow-behind);
+  height: var(--st-nav-bar-h);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-/* The accent dot of the chosen page: 4 px, inside the lens under its icon, so the lens stays one clean circle (the same
-   mark in both apps, a shape, never words, so its colour can be the orange). It shows at once: the lens slides to it. */
+/* The old accent dot is not drawn: the indicator on the bar's top edge says where you are. */
 .st-tabbar__dot {
-  position: absolute;
-  bottom: var(--s6);
-  left: calc(50% - var(--st-nav-dot) / 2);
-  width: var(--st-nav-dot);
-  height: var(--st-nav-dot);
-  border-radius: 50%;
-  background: var(--st-accent);
-  opacity: 0;
-}
-.st-tabbar__item > .st-tabbar__dot,
-.st-circle > .st-tabbar__dot {
-  position: absolute;
-}
-:is(.st-tabbar__item, .st-circle):is(.is-active, .is-open) > .st-tabbar__dot {
-  opacity: 1;
+  display: none;
 }
 /* Review's waiting count: small, tight figures on its own fill (a mark, its words 4.5:1 on it): the figures' face with
    its tight tracking (§105, numbers read tight), so "32" reads as one number. */
@@ -344,29 +336,27 @@
   font-variant-numeric: var(--st-num-figures);
   line-height: 1;
 }
-/* Review's count on the icon's top right corner, inside the tab's own circle (never over a neighbour). */
+/* Review's count on the icon's top right corner (never over a neighbour), with a fine ring of the bar's own grey. */
 .st-tabbar__item > .st-count {
   position: absolute;
-  top: 4px;
-  right: 2px;
-  min-width: 18px;
-  height: 18px;
+  top: 6px;
+  left: calc(50% + 5px);
+  right: auto;
+  min-width: 16px;
+  height: 16px;
   padding: 0 var(--s7);
+  font-size: 10px;
 }
-/* Chat: a round glass button the bar's height, 8 px right of it, on the same bottom line, its icon in the middle. */
+/* Chat: the bar's sixth cell, in its last sixth, on the same bottom line, its icon in the middle. */
 .stories-app[data-st-nav="tabbar"] .st-circle {
   display: grid;
   position: fixed;
   z-index: var(--st-z-nav);
-  right: max(var(--s9), env(safe-area-inset-right));
+  right: env(safe-area-inset-right, 0px);
   bottom: var(--st-nav-bar-bottom);
-  width: var(--st-nav-bar-h);
+  width: var(--st-nav-cell);
   height: var(--st-nav-bar-h);
-  border-radius: 50%;
-  box-shadow: var(--st-sheen-raised), var(--st-depth-3), var(--st-glow-3); /* the bar's level */
-}
-.stories-app[data-st-nav="tabbar"] .st-circle.is-active {
-  background: var(--st-selected);
+  border-radius: 0;
 }
 /* The page's end and every field or button keep clear of the bar (a focused one never sits under it). */
 .stories-app[data-st-nav="tabbar"] .st-main a,
@@ -377,24 +367,11 @@
 .stories-app[data-st-nav="tabbar"] .st-main [tabindex] {
   scroll-margin-bottom: var(--st-bar-room);
 }
-/* Small phones (under 360 px): 4 px sides and a 6 px gap, so five tabs stay 48 wide at 320. */
-@media (max-width: 359px) {
-  .stories-app[data-st-nav="tabbar"] {
-    --st-nav-bar-gap: 6px;
-  }
-  .stories-app[data-st-nav="tabbar"] .st-tabbar {
-    left: max(var(--s7), env(safe-area-inset-left));
-    right: calc(max(var(--s7), env(safe-area-inset-right)) + var(--st-nav-bar-h) + var(--st-nav-bar-gap));
-  }
-  .stories-app[data-st-nav="tabbar"] .st-circle {
-    right: max(var(--s7), env(safe-area-inset-right));
-  }
-}
 /* A phone on its side (874 × 402): the same bar and the same 48 px tabs, a little nearer the bottom. The sidebar is
    never used here, so the switch, the Live chip and every page stay in reach. */
 @media (max-height: 500px) {
   .stories-app[data-st-nav="tabbar"] {
-    --st-nav-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px));
+    --st-nav-bar-h: 46px;
   }
 }
 

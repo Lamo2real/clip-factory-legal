@@ -25713,6 +25713,34 @@ in a later change.
   quote indent, Money's grey lines inside a card lose their own side padding, and on a phone a job's thumb is 64 px so
   its title and line get the card's width (only the tag row keeps room for the bin).
 
+### 103.2 The phone bar redrawn: one centred, edge-to-edge bar, no circles (owner request, 2026-12-18; wins over §103 and §106 where they say a floating pill and a round Ask or Chat button)
+
+The owner (18 Dec, with a phone screenshot): "the navbar is horrible ... make it more center, make it more elegant ...
+I don't like the circles around it ... it should look like it's a Meta platform or a Google app."
+
+- **One bar, flush with the bottom, edge to edge** (square corners, no float): the icon row is `--tab-bar-h` (52 px,
+  46 on a phone on its side) above the home indicator's room (`--tab-bar-bottom` = `env(safe-area-inset-bottom)`), so
+  the bar is `--tab-bar-h + --tab-bar-bottom` tall and the page's room under it is the same sum as before. Six equal
+  cells, so it is centred by construction: Home, Review, Library, Money, More and **Ask as the sixth tab**
+  (`--ask-circle` is now one sixth of the width between the safe edges; the name is kept for the variable only).
+- **No circles, no lens, no accent dot.** The chosen tab is its icon with a bolder line (stroke 2.3 against 1.8); every
+  icon keeps the one light ink (3:1 over a white page under the glass, `background.test.ts`). A thin 22 x 3 px
+  indicator on the bar's top edge over the chosen tab **glides** to the next one (`<Glide>`, slow in, slow out,
+  `NAV_GLIDE_MS`); until the glide has measured, the chosen tab draws its own. More is lit (and carries the indicator)
+  while one of its pages is open, as before. Ask has no glass, circle or shadow of its own on a phone and is not part
+  of the glide (it opens a sheet); it keeps its AskMark, its vermilion dot, its drag-and-drop and the same launcher
+  code. It never fades out in place on a phone (`dodge.ts` does not apply there): a tab is always in its place.
+- Icons 26 px; every cell is at least 44 px wide and tall (a sixth of 320 is 53 x 52). The press dips the icon (scale
+  0.9, no ring). Review's count is a small 16 px badge on its icon's top right. No text labels (owner, 2026-12-16).
+- The More menu stands over the More tab (its right edge on that tab's), 8 px above the bar. The glass is the bar's one
+  grey with a soft light shade above it; no hairline or ring (the "no visible edges" rule).
+- **Clips Funded** has the same bar in its own colours (`.st-tabbar` in `st-frame.css`): five cells and **Chat as the
+  sixth tab** at the end, the same boxes (`--st-nav-bar-h` 52, `--st-nav-bar-bottom`, `--st-nav-cell`), the indicator
+  on the lens, no dot (`.st-tabbar__dot` is not drawn), no round Chat button.
+- Conflict reported: §103 and §106 said Ask and Chat are each their own glass circle beside the bar. The owner's
+  newer words win; both now stand inside the bar as normal tabs. Every destination stays reachable (More keeps Jobs,
+  Settings and Get the app). The sidebar, the rail and the tablet bars are unchanged.
+
 ### 103.0 Review fixes (2026-12-16)
 
 The tab bar's grey under its glass is 0.65, the More menu's 0.8 and the Set up posting pill's 0.65 (they were 0.9 and

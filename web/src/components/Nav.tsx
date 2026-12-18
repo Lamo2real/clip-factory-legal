@@ -266,10 +266,11 @@ export function Sidebar({ route }: { route?: Route } = {}) {
 }
 
 /**
- * Phones: the floating glass tab bar (CONTRACTS §103): Home, Review, Library and Money, icons only (the owner,
- * 2026-12-16: "remove the text on the navigation bar completely"; each tab keeps its name for screen readers in its
- * aria-label), then More, which opens a small menu above it with Jobs, Settings and Get the app. Ask is its own glass
- * circle beside the bar (features/help/HelpLauncher.tsx, help.css).
+ * Phones: the glass tab bar (CONTRACTS §103, redrawn 2026-12-18): edge to edge along the bottom, Home, Review, Library
+ * and Money, icons only (the owner, 2026-12-16: "remove the text on the navigation bar completely"; each tab keeps its
+ * name for screen readers in its aria-label), then More, which opens a small menu above it with Jobs, Settings and
+ * Get the app. The chosen tab is its icon in full ink with a thin indicator gliding along the top edge; no circles.
+ * Ask is the sixth tab at the bar's end (features/help/HelpLauncher.tsx, help.css): its own mark, same cell size.
  */
 export function TabBar({ route }: { route?: Route } = {}) {
   const { active, review, running, accessible } = useNavState(route);
@@ -301,9 +302,9 @@ export function TabBar({ route }: { route?: Route } = {}) {
                 aria-label={accessible(item)}
               >
                 <span className="tabbar__icon">
-                  <Icon name={item.icon} size={24} />
+                  <Icon name={item.icon} size={26} />
+                  {item.key === "review" ? <Badge n={review} /> : null}
                 </span>
-                {item.key === "review" ? <Badge n={review} /> : null}
               </A>
             </li>
           );
@@ -320,7 +321,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
             onClick={() => setMore((m) => !m)}
           >
             <span className="tabbar__icon">
-              <Icon name="more" size={24} />
+              <Icon name="more" size={26} />
             </span>
           </button>
         </li>
@@ -330,16 +331,19 @@ export function TabBar({ route }: { route?: Route } = {}) {
   );
 }
 
-/** Where More's menu stands: 8 px above the tab bar, its right edge on the bar's. */
+/** Where More's menu stands: 8 px above the tab bar, its right edge on the More tab's. */
 function placeMore(bar: HTMLElement | null): CSSProperties {
   const r = bar?.getBoundingClientRect();
   if (!r) return { right: 16, bottom: 96 };
-  return { right: Math.max(8, document.documentElement.clientWidth - r.right), bottom: Math.max(8, window.innerHeight - r.top + 8) };
+  // Its right edge sits over the More tab's right edge (the bar is edge to edge, so the bar's own would be the screen's).
+  const more = bar?.querySelector<HTMLElement>(".tabbar__more")?.getBoundingClientRect();
+  const edge = more ? more.right : r.right;
+  return { right: Math.max(8, document.documentElement.clientWidth - edge), bottom: Math.max(8, window.innerHeight - r.top + 8) };
 }
 
 /**
  * The phone's More menu (§103): a small glass menu standing just above the More tab, sized to its tiles (Jobs,
- * Settings, then Get the app while the app is not installed), its right edge on the bar's. A real dialog: focus goes
+ * Settings, then Get the app while the app is not installed), its right edge on the More tab's. A real dialog: focus goes
  * in, Tab stays inside, Escape, a tap outside or a choice closes it, and focus comes back to More.
  */
 function MoreSheet({

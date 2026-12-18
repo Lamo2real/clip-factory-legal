@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { SETTINGS_ROUTES, settle } from "./helpers.ts";
 
 test.describe("phones", () => {
-  // CONTRACTS §103: five tabs, icons only (the owner: "remove the text on the navigation bar completely"), each named
+  // CONTRACTS §103: five tabs (Ask is the sixth cell), icons only (the owner: "remove the text on the navigation bar completely"), each named
   // for screen readers, More holding Jobs and Settings.
   for (const width of [320, 360, 375, 402]) {
     test(`bottom bar shows an icon on every tab, and its name to screen readers, at ${width}px`, async ({ page }) => {
@@ -24,11 +24,24 @@ test.describe("phones", () => {
         await expect(item.locator("svg").first()).toBeVisible();
         const box = (await item.boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(48);
-        expect(box.height).toBeGreaterThanOrEqual(48);
+        expect(box.height).toBeGreaterThanOrEqual(44);
         // Inside the bar, never past its edge.
         expect(box.x).toBeGreaterThanOrEqual(b.x);
         expect(box.x + box.width).toBeLessThanOrEqual(b.x + b.width);
       }
+      // One centred bar (redrawn 2026-12-18): edge to edge, the five tabs and Ask's mark in six equal cells, the tabs'
+      // centres evenly spaced, no circles (square corners, no lens round the chosen tab), every target 44 px or more.
+      expect(Math.abs(b.x) + Math.abs(b.x + b.width - width)).toBeLessThanOrEqual(1);
+      const centres = (await items.all()).map(async (i) => {
+        const r = (await i.boundingBox())!;
+        return r.x + r.width / 2;
+      });
+      const xs = await Promise.all(centres);
+      for (const [i, x] of xs.entries()) expect(Math.abs(x - (width / 6) * (i + 0.5))).toBeLessThanOrEqual(1);
+      const ask = (await page.locator(".help-launcher").boundingBox())!;
+      expect(Math.abs(ask.x + ask.width / 2 - (width / 6) * 5.5)).toBeLessThanOrEqual(1);
+      expect(ask.height).toBeGreaterThanOrEqual(44);
+      expect(await items.first().evaluate((e) => getComputedStyle(e).borderRadius)).toBe("0px");
       await bar.getByRole("link", { name: /^Review/ }).click();
       await expect(page).toHaveURL(/\/review$/);
       await expect(bar.getByRole("link", { name: /^Review/ })).toHaveAttribute("aria-current", "page");

@@ -83,10 +83,33 @@
   font-weight: 500;
   line-height: 1;
 }
-/* Phones: the circle shows the mark alone, like the tabs beside it. */
+/* Phones (redrawn 2026-12-18): Ask is the bar's sixth tab, the same size and spacing as the five beside it: the mark
+   alone, no glass, circle or shadow of its own (the bar's glass is under it).
+   The dot on the mark is Ask's own. It never fades out here (dodge.ts): a tab is always in its place. */
 @media (max-width: 767.98px) {
   .help-launcher__word {
     display: none;
+  }
+  .help-launcher,
+  .help-launcher:hover,
+  .help-launcher:active,
+  .help-launcher.is-open,
+  .help-launcher.is-hidden {
+    width: var(--ask-circle);
+    height: var(--tab-bar-h);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    scale: 1;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .help-launcher > .ask-mark {
+    transition: transform var(--dur-2) var(--ease-move);
+  }
+  .help-launcher:active > .ask-mark {
+    transform: scale(0.9);
   }
 }
 

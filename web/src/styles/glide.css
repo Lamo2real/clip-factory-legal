@@ -64,7 +64,7 @@
   box-shadow: none;
 }
 .has-glide .sidebar__item.is-active .sidebar__icon::after,
-.has-glide .tabbar__item.is-active::after {
+.has-glide .tabbar__item.is-active::before {
   display: none;
 }
 /* Labels fade between the resting and chosen colour as the glide arrives. */
@@ -124,23 +124,11 @@
   margin-top: 0;
 }
 
-/* Phone tab bar: the lighter glass lens, the tab's own 48 px circle (4 px inside the bar all round), with the 4 px
-   accent dot riding along inside it under the icon (§103). */
-.glide--tabbar {
-  border-radius: 50%;
-  background: var(--selected);
-  box-shadow: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
-}
-.glide--tabbar::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: var(--s6);
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  border-radius: 50%;
-  background: var(--vermilion);
+/* Phone tab bar (redrawn 2026-12-18): no lens and no circle. The glide is the chosen tab's cell with a thin indicator on
+   its top edge (layout.css draws it), so the indicator is what slides between the tabs. */
+.tabbar__list > .glide--tabbar {
+  border-radius: 0;
+  background: none;
   box-shadow: none;
 }
 

@@ -645,16 +645,11 @@ describe("the stylesheets and the text colour list stay in step", () => {
     expect(Math.min(...TEXT_COLOURS.map((t) => contrast(t, mix(VEIL, WHITE, TABBAR_VEIL))))).toBeGreaterThanOrEqual(3);
     // The tab bar's chosen icon sits on the grey glass glide (§63 G14), over the bar's one grey.
     expect(worst(rowOver(WHITE, GLASS_SELECTED_LIFT_MAX))).toBeGreaterThanOrEqual(AA);
-    // A tab's hover (layout.css) is bone alone over the bar: it adds light over a white thumbnail and over black, and
-    // the icons keep 3:1 at the bar's lit top over white.
-    const layoutCss = readFileSync(join(STYLES, "layout.css"), "utf8");
-    const tabHover = Number(/\.tabbar \.tabbar__item:not\(\.is-active\):hover \{\s*background: linear-gradient\(rgb\(var\(--bone-rgb\) \/ ([\d.]+)\)/.exec(layoutCss)?.[1]);
-    expect(tabHover).toBeGreaterThan(0);
+    // The tab bar (layout.css, redrawn 2026-12-18) has no lens or fill: every icon is full bone (the chosen one with a
+    // bolder line and the indicator), so every icon keeps 3:1 over the bar's lit top over white and over black.
     for (const behind of [WHITE, [0, 0, 0]] as Rgb[]) {
       const bar = lit(behind, TABBAR_VEIL + TABBAR_EXTRA_VEIL, TABBAR_LIGHT);
-      const hover = mix(BONE, bar, tabHover);
-      expect(oklabL(hover) - oklabL(bar), "a tab's hover adds light").toBeGreaterThanOrEqual(LADDER_STEP);
-      expect(Math.min(...TEXT_COLOURS.map((t) => contrast(t, hover))), "tab icons on hover").toBeGreaterThanOrEqual(3);
+      expect(contrast(BONE, bar), "a tab icon").toBeGreaterThanOrEqual(3);
     }
     const FLOATING: [string, string][] = [
       ["components.css", ".toast"],
