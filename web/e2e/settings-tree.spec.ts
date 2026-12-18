@@ -365,7 +365,7 @@ test.describe("on a desktop", () => {
     await trees.nth(3).click();
     await expect(page).toHaveURL(/\/settings\/app$/);
     const branches = page.getByRole("list", { name: "App & account sections" }).getByRole("link");
-    await expect(branches).toHaveText([/Get the app/, /Notifications/, /Updates/, /Ask/, /People/, /Account/]);
+    await expect(branches).toHaveText([/Get the app/, /Notifications/, /Updates/, /Ask/, /People/, /Emails/, /Account/]);
 
     await branches.nth(2).click();
     await expect(page.locator("#this-version")).toBeVisible();
