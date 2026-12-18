@@ -141,8 +141,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  height: 0;
-  border-top: var(--b1, 1px) dashed rgb(var(--bone-rgb) / 0.35);
+  height: 2px;
+  background: rgb(var(--bone-rgb) / 0.3);
+  border-radius: var(--r8);
   pointer-events: none;
 }
 .cr-ed__item {
