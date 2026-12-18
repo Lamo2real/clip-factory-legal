@@ -547,10 +547,9 @@ Built by §46 (its four parts, §46.16). It ships off for everyone: nothing post
   1). Under them, always, the result in plain words: "1 clip every 5 hours = about 5 clips a day per platform." Over 5
   a day it warns "That's more than 5 clips a day on each platform." (and over 100 a day also that YouTube takes at
   most 100 uploads a day).
-- AC3: **Oldest first, even gaps.** Each run takes the next clips in Review, oldest first (the order their jobs were
-  made, then best first), and only clips of finished jobs. Clips already in Review when he turns it on count
-  (answer 5). Runs fall exactly X hours apart on whole hours, "even gaps between runs, including across midnight"; a
-  run with nothing in Review does nothing but still counts, so the gaps stay even.
+- AC3: **Oldest first, even gaps.** Each run takes the next clips of finished jobs in Review, oldest first; clips
+  already in Review when he turns it on count. Runs fall exactly X hours apart on whole hours, even across midnight; a
+  run with nothing in Review does nothing but still counts.
 - AC4: **Every place, his settings, never TikTok.** Each clip goes, in the same run, to every place that is set up and
   ready (YouTube, Instagram and Facebook; X once it is set up, never for clips posted before), with **My settings**:
   public, most reach, never made for kids (answer 1). TikTok is never one of a run's places (answer 2): TikTok's
@@ -568,9 +567,9 @@ Built by §46 (its four parts, §46.16). It ships off for everyone: nothing post
   uploaded or thrown away somewhere else, so there is nothing more to do.". **Upload** by hand still works at any
   time, and one of the two wins, never both.
 - AC7: **Never twice.** A clip is never posted twice, even if a run is retried or two runs overlap (see §46).
-- AC8: **When a place fails.** Retries stay Upload's (answer 6, which replaces "retry once"): up to 3 tries when a
-  platform does not answer, and no blind retry where one would fail the same way or could post twice. Every error is
-  saved in plain words, the other places still post, and **Didn't work** lists each failed post with **Try again**.
+- AC8: **When a place fails.** Up to 3 tries when a platform does not answer, and no blind retry where one would fail
+  the same way or could post twice. Every error is saved in plain words, the other places still post, and **Didn't
+  work** lists each failed post with **Try again**.
 - AC9: **Live links.** Every post's live link is saved next to its clip and campaign, as for Upload; an auto-posted
   post's row adds "· by auto-posting" after its state.
 - AC10: **What he sees.** "Whether auto-posting is on, when the next run is, and which clips post next": the page
