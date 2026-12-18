@@ -40,7 +40,7 @@ test.describe("CR active", () => {
       .getByRole("button", { name: "Lamo Clips", exact: true })
       .click();
     await expect(sheet.locator(".cr-ed__logo")).toBeVisible();
-    // The bottom corner is the safe area's: below the captions, which stand just under the face (§112), so no warning.
+    // The bottom corner is the safe area's: below the captions, which stand just under the face (§113), so no warning.
     await sheet.getByRole("button", { name: "Bottom left" }).first().click();
     await expect(sheet.locator("[data-edit-warning]")).toHaveCount(0);
 
@@ -111,7 +111,7 @@ test.describe("CR active", () => {
     await sheet.getByRole("button", { name: "Bottom left" }).click();
     await expect.poll(() => place(0)).toBeGreaterThan(firstBefore + 50);
     expect(Math.abs((await place(1)) - second)).toBeLessThan(1);
-    // The bottom corner is clear of the captions (§112), so the chosen one has no dot.
+    // The bottom corner is clear of the captions (§113), so the chosen one has no dot.
     await expect(chips.nth(0).locator("[data-chip-dot]")).toHaveCount(0);
 
     // At 4 pictures: one line, and the tiles stop adding.
