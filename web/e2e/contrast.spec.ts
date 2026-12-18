@@ -572,8 +572,9 @@ test("the tab bar, the setup pill and the Ask sheet hold their words over a whit
   };
   await check(".tabbar", TABBAR_VEIL, 3);
   await check(".setup-todo__pill", FLOAT_VEIL, 4.5);
-  // The Ask launcher floats over the page as well (an icon on a phone, 3:1; with its word on wider screens, 4.5:1).
-  await check(".help-launcher", FLOAT_VEIL, 4.5);
+  // Ask on a phone is the tab bar's sixth cell (redrawn 2026-12-18): its mark has no glass of its own and sits on the
+  // bar's, in the same ink as the tabs, so the bar's own check above holds it; it draws no tint of its own.
+  expect(await page.locator(".help-launcher").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   await page.locator(".tabbar").screenshot({ path: test.info().outputPath("tabbar-over-thumbnails.png") });
   await page.getByRole("button", { name: "Ask Clip Factory" }).click();
   await page.locator(".help-panel").waitFor();

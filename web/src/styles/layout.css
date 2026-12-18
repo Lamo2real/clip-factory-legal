@@ -295,10 +295,11 @@ nav.tabbar.glass {
   border-radius: 0 0 3px 3px;
   background: var(--ink);
 }
-/* Review's count: small, sans, on the icon's top right corner (never over a neighbour). */
+/* Review's count: small, sans, on the icon's top right corner, set from the cell so it never widens the icon's box (never over a neighbour). */
 .tabbar__item .badge {
-  top: -7px;
-  right: -11px;
+  top: 4px;
+  right: auto;
+  left: calc(50% + 5px);
   min-width: 16px;
   height: 16px;
   padding: 0 var(--s7);
