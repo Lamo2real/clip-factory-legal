@@ -335,3 +335,47 @@ variable "default_member_job_limit" {
     error_message = "default_member_job_limit must be 0 to 1000."
   }
 }
+
+# The owner's email list (docs/CONTRACTS.md §111). Off (no env, no statement, no public route) until email_list_enabled.
+variable "email_list_enabled" {
+  type        = bool
+  default     = false
+  description = "Switch for the email list's routes and grants. A plain flag, not derived from the secret's ARN (which is unknown until apply, and for_each cannot use it)."
+}
+
+variable "unsub_key_secret_arn" {
+  type        = string
+  default     = ""
+  description = "The secret that signs unsubscribe links (modules/mail). Needed when email_list_enabled."
+}
+
+variable "mail_queue_url" {
+  type    = string
+  default = ""
+}
+
+variable "mail_queue_arn" {
+  type    = string
+  default = ""
+}
+
+variable "ses_sender_domain" {
+  type    = string
+  default = ""
+}
+
+variable "ses_identity_arn" {
+  type        = string
+  default     = ""
+  description = "The SES identity (empty until a sender domain is set): the API reads its verification and sends the owner's test email."
+}
+
+variable "ses_config_set" {
+  type    = string
+  default = ""
+}
+
+variable "ses_config_set_arn" {
+  type    = string
+  default = ""
+}

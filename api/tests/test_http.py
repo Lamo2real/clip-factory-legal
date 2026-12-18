@@ -353,6 +353,22 @@ def test_every_contract_route_is_registered() -> None:
         ("GET", "/v1/users/app-reviews"),
         ("PUT", "/v1/users/app-reviews"),
         ("POST", "/v1/tiktok/mac/account"),
+        # §111: the owner's email list (self sign-up, unsubscribe, Write email)
+        ("GET", "/v1/signup/status"),
+        ("GET", "/v1/signup/settings"),
+        ("PUT", "/v1/signup/settings"),
+        ("GET", "/v1/unsub/X"),
+        ("POST", "/v1/unsub/X"),
+        ("GET", "/v1/me/list"),
+        ("POST", "/v1/me/list/join"),
+        ("POST", "/v1/me/join"),
+        ("GET", "/v1/mail/status"),
+        ("GET", "/v1/mail/settings"),
+        ("PUT", "/v1/mail/settings"),
+        ("POST", "/v1/mail/preview"),
+        ("POST", "/v1/mail/test"),
+        ("POST", "/v1/mail/send"),
+        ("GET", "/v1/mail/campaigns"),
     }
     for method, path in expected:
         assert any(r.method == method and r.pattern.match(path) for r in ROUTES), (method, path)

@@ -179,7 +179,45 @@ module "auth" {
 
   # §109: the friendly invitation email. An in-place update of the pool; Cognito must be allowed to call the Lambda first.
   custom_message_lambda_arn = module.invite.function_arn
-  depends_on                = [aws_lambda_permission.cognito_invite]
+  # §111: people sign up themselves. The pool accepts SignUp only through the PreSignUp trigger (it refuses unless the owner's
+  # switch in Settings is on, the consent words came with it and today's cap is not used up), so it ships effectively closed.
+  self_sign_up                 = var.self_sign_up_enabled
+  pre_sign_up_lambda_arn       = module.signup.function_arn
+  post_confirmation_lambda_arn = module.signup.function_arn
+  depends_on                   = [aws_lambda_permission.cognito_invite, aws_lambda_permission.cognito_signup]
+}
+
+# §111: the PreSignUp and PostConfirmation triggers. New: a log group, a role limited to four table partitions, one function.
+module "signup" {
+  source                   = "../../modules/signup"
+  name                     = local.name
+  lambda_zip_path          = var.lambda_zip_path
+  table_name               = module.data.table_name
+  table_arn                = module.data.table_arn
+  permissions_boundary_arn = var.role_permissions_boundary_arn
+}
+
+resource "aws_lambda_permission" "cognito_signup" {
+  statement_id  = "cognito-signup"
+  action        = "lambda:InvokeFunction"
+  function_name = module.signup.function_name
+  principal     = "cognito-idp.amazonaws.com"
+  source_arn    = "arn:aws:cognito-idp:${var.region}:${local.account_id}:userpool/*"
+}
+
+# §111: the owner's marketing email: the queue, the sender, the unsubscribe key, and SES only when ses_sender_domain is set.
+module "mail" {
+  source                   = "../../modules/mail"
+  name                     = local.name
+  region                   = var.region
+  account_id               = local.account_id
+  lambda_zip_path          = var.lambda_zip_path
+  app_url                  = module.frontend.app_url
+  api_url                  = module.api.api_url
+  table_name               = module.data.table_name
+  table_arn                = module.data.table_arn
+  ses_sender_domain        = var.ses_sender_domain
+  permissions_boundary_arn = var.role_permissions_boundary_arn
 }
 
 # Many people (docs/CONTRACTS.md §109, ADR-176). The invitation email's Lambda: new, logs only.
@@ -442,6 +480,15 @@ module "api" {
   vector_bucket        = module.vectors.vector_bucket
   vector_index         = module.vectors.vector_index
   vector_index_arn     = module.vectors.vector_index_arn
+  # The owner's email list (§111).
+  email_list_enabled   = true
+  unsub_key_secret_arn = module.mail.unsub_key_secret_arn
+  mail_queue_url       = module.mail.queue_url
+  mail_queue_arn       = module.mail.queue_arn
+  ses_sender_domain    = var.ses_sender_domain
+  ses_identity_arn     = module.mail.identity_arn
+  ses_config_set       = module.mail.config_set_name
+  ses_config_set_arn   = module.mail.config_set_arn
   # Many people (§109): the owner's People screen.
   user_pool_arn = module.auth.user_pool_arn
   user_pool_id  = module.auth.user_pool_id

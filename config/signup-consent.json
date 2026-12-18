@@ -1,0 +1,11 @@
+{
+  "version": "2026-12-18.1",
+  "parts": {
+    "headline": "Clip Factory is free.",
+    "price": "The price: you get my emails.",
+    "checkbox": "Yes, send me emails",
+    "terms": "I can unsubscribe with one tap in any email. Then Clip Factory pauses for me until I join the list again. My clips and settings are kept."
+  },
+  "text": "Clip Factory is free.\nThe price: you get my emails.\nYes, send me emails\nI can unsubscribe with one tap in any email. Then Clip Factory pauses for me until I join the list again. My clips and settings are kept.",
+  "sha256": "fbe4ea680137b44eae754d4d03eacd2cd6cace38683fdcd33cdbe841f9a0a93f"
+}
