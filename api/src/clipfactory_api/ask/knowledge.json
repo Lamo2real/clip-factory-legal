@@ -1,5 +1,5 @@
 {
- "version": "c7519189264e",
+ "version": "05fc8970a3c9",
  "parts": [
   {
    "id": "app-map",
@@ -369,7 +369,7 @@
    "id": "contracts-57",
    "title": "CONTRACTS: 57. Reference videos: edit like these (owner request, 2026-11-28)",
    "line": "Clip Factory only; Clips Funded is not touched. The owner: \"i want to be abe to attach a video, either",
-   "chars": 8911
+   "chars": 8955
   },
   {
    "id": "contracts-58",
