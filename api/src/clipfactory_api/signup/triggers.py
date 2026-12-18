@@ -1,4 +1,4 @@
-"""Cognito's PreSignUp and PostConfirmation triggers for self sign-up (docs/CONTRACTS.md §111, ADR-178).
+"""Cognito's PreSignUp and PostConfirmation triggers for self sign-up (docs/CONTRACTS.md §112, ADR-179).
 
 Cognito's SignUp is a public API, so the checks live here, not in the web form:
 

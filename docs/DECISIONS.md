@@ -4087,7 +4087,12 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** Meta members still wait for App Review and Business Verification. The installer needs this change on
   `main`. No stored shape is renamed: `macAccount`, `source: "mac"` and `REVIEWS` are additions.
 
-## ADR-178 Free in return for the owner's email list
+## ADR-178 Graphite
+Backdrop only.
+
+The phone ground too, so every AA proof holds (§111).
+
+## ADR-179 Free in return for the owner's email list
 
 - **Context.** The owner does not want to add people by hand and wants the app free for them, paid for by being on his
   marketing email list: "the payment is that they have to be part of the email."

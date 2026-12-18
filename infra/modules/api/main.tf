@@ -100,7 +100,7 @@ locals {
     { Sid = "PurgeSelf", Action = ["lambda:InvokeFunction"], Resource = [local.self_arn] },
   ] : []
 
-  # The owner's email list (docs/CONTRACTS.md §111): the unsubscribe key, the queue a campaign goes onto, and (once a sender
+  # The owner's email list (docs/CONTRACTS.md §112): the unsubscribe key, the queue a campaign goes onto, and (once a sender
   # domain is set) SES: reading the identity's verification, the account's production access, and the owner's test email.
   # The API's own address is not an environment value (a cycle): the test email takes it from the request's Host header.
   mail_on = var.email_list_enabled
@@ -121,7 +121,7 @@ locals {
       { Sid = "SesAccount", Action = ["ses:GetAccount"], Resource = ["*"] },
     ] : [],
   ) : []
-  # Public routes with no authorizer (§111): the sign-up status and the unsubscribe pair. Each gets its own low throttle.
+  # Public routes with no authorizer (§112): the sign-up status and the unsubscribe pair. Each gets its own low throttle.
   public_routes = local.mail_on ? ["GET /v1/signup/status", "GET /v1/unsub/{token}", "POST /v1/unsub/{token}"] : []
 
   # One function; a map so the resource addresses (aws_lambda_function.fn["api"]) stay as they were.
@@ -344,7 +344,7 @@ resource "aws_apigatewayv2_route" "health" {
   authorization_type = "NONE"
 }
 
-# §111: public routes with no authorizer, more specific than ANY /v1/{proxy+}, so they win. A mail client's one-tap
+# §112: public routes with no authorizer, more specific than ANY /v1/{proxy+}, so they win. A mail client's one-tap
 # unsubscribe is a POST with no token; the sign-up screen asks whether sign-ups are open before anyone signs in.
 resource "aws_apigatewayv2_route" "public" {
   for_each           = toset(local.public_routes)
@@ -391,7 +391,7 @@ resource "aws_apigatewayv2_stage" "http" {
       throttling_burst_limit = 10
     }
   }
-  # §111: the public email-list routes: 5 per second, burst 10 (the same as the stories callback).
+  # §112: the public email-list routes: 5 per second, burst 10 (the same as the stories callback).
   dynamic "route_settings" {
     for_each = aws_apigatewayv2_route.public
     content {

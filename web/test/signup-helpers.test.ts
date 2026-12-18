@@ -1,4 +1,4 @@
-// The pure parts of self sign-up and the owner's email list (docs/CONTRACTS.md §111).
+// The pure parts of self sign-up and the owner's email list (docs/CONTRACTS.md §112).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

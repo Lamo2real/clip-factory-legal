@@ -1,4 +1,4 @@
-"""The owner's email list (docs/CONTRACTS.md §111, ADR-178).
+"""The owner's email list (docs/CONTRACTS.md §112, ADR-179).
 
 Two items per person who ticked the box, both written together and changed together:
 

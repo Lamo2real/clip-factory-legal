@@ -313,7 +313,7 @@ allows `PUT` from the same origins for uploads.
 - **A live connection you do not recognise**: sign out globally (above). Existing connections close within 2 hours at
   the latest, and no new one opens without a valid token.
 
-## Self sign-up and the email list (CONTRACTS §111)
+## Self sign-up and the email list (CONTRACTS §112)
 
 - **The check is on the server.** Cognito's SignUp is a public API, so the PreSignUp Lambda refuses a sign-up unless the
   exact consent words (version and hash) were sent, and while sign-up is closed or the day's cap is used up.

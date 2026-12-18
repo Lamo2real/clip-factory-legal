@@ -1,4 +1,4 @@
-"""The campaign sender and the bounce handler: one small Lambda (docs/CONTRACTS.md §111).
+"""The campaign sender and the bounce handler: one small Lambda (docs/CONTRACTS.md §112).
 
 * **SQS** (a campaign's recipients, 10 a message): for each person it re-reads their list row (someone who left in the
   meantime is skipped), claims ``MAILCAMP#{id} / R#{sub}`` (a retry never sends twice), sends through SES and records

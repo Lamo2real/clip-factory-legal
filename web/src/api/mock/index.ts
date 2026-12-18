@@ -790,7 +790,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     // `npm run dev:mock` shows a few people at once.
     users.controls.seed();
   }
-  // Self sign-up and the owner's email list (§111): `window.__cfMock.signup` closes sign-up, fills the day, pauses the person.
+  // Self sign-up and the owner's email list (§112): `window.__cfMock.signup` closes sign-up, fills the day, pauses the person.
   const signup = signupApi({ delay: () => delay(), subscribed: () => users.subscribed() });
   {
     const w = window as unknown as { __cfMock?: Record<string, unknown> };

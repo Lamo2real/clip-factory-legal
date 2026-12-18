@@ -22,7 +22,7 @@ export interface AuthClient {
   accessToken(fresh?: boolean): Promise<string | null>;
   signOut(): Promise<void>;
   /**
-   * Self sign-up (docs/CONTRACTS.md §111). Cognito emails a 6-digit code. `proof` goes along as the sign-up's client
+   * Self sign-up (docs/CONTRACTS.md §112). Cognito emails a 6-digit code. `proof` goes along as the sign-up's client
    * metadata: the server's PreSignUp check refuses a sign-up without the exact words that were shown.
    */
   signUp(email: string, password: string, proof: ConsentProof): Promise<void>;
@@ -59,7 +59,7 @@ export function authProblem(e: unknown): string {
   }
 }
 
-/** Why the server turned a sign-up away, read from the codes inside Cognito's PreSignUp refusal (§111). */
+/** Why the server turned a sign-up away, read from the codes inside Cognito's PreSignUp refusal (§112). */
 export type SignUpRefusal = "full" | "closed" | "no_consent";
 
 export function signUpRefusal(e: unknown): SignUpRefusal | null {

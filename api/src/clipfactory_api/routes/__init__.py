@@ -39,7 +39,7 @@ from . import (
 ROUTES: list[Route] = [
     route("GET", "/v1/health", system.health, public=True),
     route("GET", "/v1/me", system.me),
-    # §111: the email list. Self-serve sign-up status and the unsubscribe pair are public (API Gateway has a route with no
+    # §112: the email list. Self-serve sign-up status and the unsubscribe pair are public (API Gateway has a route with no
     # authorizer for each); the person's own list place skips the "left the list" and "no profile yet" blocks.
     route("GET", "/v1/signup/status", signup_public.signup_status, public=True),
     route("GET", "/v1/unsub/{token}", signup_public.unsub_read, public=True),

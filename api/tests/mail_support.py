@@ -1,4 +1,4 @@
-"""Fakes for the email list tests (docs/CONTRACTS.md §111): SES v2, SQS and the app's mail deps."""
+"""Fakes for the email list tests (docs/CONTRACTS.md §112): SES v2, SQS and the app's mail deps."""
 
 from __future__ import annotations
 

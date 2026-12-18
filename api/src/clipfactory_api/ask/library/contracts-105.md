@@ -1,4 +1,4 @@
-## 105. Numbers read tight, no gaps between digits (owner request, 2026-12-16)
+## 105. Numbers read tight, no gaps between digits
 
 The owner (16 Dec), on the computer's Library page: "There's too much space in between every single number ... It's
 too much space in between every single character. Even the likes at the top, you can see 2.8K likes, and it's too

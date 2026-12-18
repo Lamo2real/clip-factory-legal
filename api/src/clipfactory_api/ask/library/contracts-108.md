@@ -1,4 +1,4 @@
-## 108. Tab changes, the server side: age slices, smaller reads, gzip (owner request, 2026-12-17)
+## 108. Tab changes, the server side: age slices, smaller reads, gzip
 
 The owner (17 Dec): "make the app way faster ... at least 4 to 5 times faster." §107 is the web side. This is the API's.
 The logs (three hours, warm calls) showed the slow routes: `GET /v1/clips` 869 ms (p50), `/v1/weeks/{week}` 650,

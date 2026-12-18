@@ -336,7 +336,7 @@ variable "default_member_job_limit" {
   }
 }
 
-# The owner's email list (docs/CONTRACTS.md §111). Off (no env, no statement, no public route) until email_list_enabled.
+# The owner's email list (docs/CONTRACTS.md §112). Off (no env, no statement, no public route) until email_list_enabled.
 variable "email_list_enabled" {
   type        = bool
   default     = false

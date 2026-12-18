@@ -1,4 +1,4 @@
-// Self sign-up (docs/CONTRACTS.md §111). "Clip Factory is free. The price: you get my emails." A required box, never
+// Self sign-up (docs/CONTRACTS.md §112). "Clip Factory is free. The price: you get my emails." A required box, never
 // ticked for the person, and the Sign up button stays off until it is ticked. Then the 6-digit code from the email, a
 // celebration, and straight into the app. Every word of the price and the box is in lib/consent.ts: the same words are
 // sent along, stored as proof and checked by the server, so what was on screen is what is proven.

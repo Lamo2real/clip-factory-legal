@@ -73,7 +73,7 @@ export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || "them";
 }
 
-// ---------- The owner's email list (docs/CONTRACTS.md §111) ----------
+// ---------- The owner's email list (docs/CONTRACTS.md §112) ----------
 
 /** Which people the list shows. */
 export type PeopleFilter = "all" | "list" | "left";

@@ -1,4 +1,4 @@
-"""The owner's Emails: write one and send it to the whole list (docs/CONTRACTS.md §111). Every route is owner only."""
+"""The owner's Emails: write one and send it to the whole list (docs/CONTRACTS.md §112). Every route is owner only."""
 
 from __future__ import annotations
 

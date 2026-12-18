@@ -1,4 +1,4 @@
-# The owner's marketing email (docs/CONTRACTS.md §111, ADR-178): a queue of recipients, the small Lambda that sends them
+# The owner's marketing email (docs/CONTRACTS.md §112, ADR-179): a queue of recipients, the small Lambda that sends them
 # through Amazon SES (and handles bounces and complaints), and the key that signs every unsubscribe link.
 #
 # Everything is new. With ``ses_sender_domain`` empty (the default) no SES identity, configuration set or topic exists: the
@@ -37,7 +37,7 @@ ephemeral "random_password" "unsub_key" {
 
 resource "aws_secretsmanager_secret" "unsub_key" {
   name        = "${var.name}/mail/unsub-key"
-  description = "Signs the unsubscribe links in Clip Factory's emails (docs/CONTRACTS.md §111). Never shown."
+  description = "Signs the unsubscribe links in Clip Factory's emails (docs/CONTRACTS.md §112). Never shown."
   tags        = local.tags
 
   # Owner rule (2026-11-17): deploys never reset what the owner set up. A new key would break every unsubscribe link already

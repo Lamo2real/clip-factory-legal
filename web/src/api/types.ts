@@ -1454,7 +1454,7 @@ export interface Person {
   jobsThisMonth: number;
   createdAt: string;
   lastSeenAt: string | null;
-  /** The owner's email list (§111). Absent on an old server. `none`: invited by hand, never asked. */
+  /** The owner's email list (§112). Absent on an old server. `none`: invited by hand, never asked. */
   list?: ListWord;
   /** How they came: by their own sign-up, or the owner's Add person. */
   source?: "signup" | "invited";
@@ -1463,10 +1463,10 @@ export interface Person {
   consentVersion?: string;
 }
 
-/** Where a person stands on the owner's email list (§111): on it, left it, or never asked (invited by hand). */
+/** Where a person stands on the owner's email list (§112): on it, left it, or never asked (invited by hand). */
 export type ListWord = "subscribed" | "left" | "none";
 
-/** Self sign-up (§111): is it open, and is today's cap used up. Public: no sign-in needed. */
+/** Self sign-up (§112): is it open, and is today's cap used up. Public: no sign-in needed. */
 export interface SignupStatus {
   open: boolean;
   full: boolean;
@@ -1548,7 +1548,7 @@ export interface PeopleView {
   users: Person[];
   /** What a new person starts with. */
   defaultJobLimit: number;
-  /** The list at a glance (§111). Absent on an old server. */
+  /** The list at a glance (§112). Absent on an old server. */
   summary?: { total: number; subscribed: number; left: number; invited: number };
   /** How many invite emails can still go out today (Cognito's own sender allows few). */
   invitesLeftToday: number;
@@ -2855,7 +2855,7 @@ export interface Api {
   resendUser(id: string): Promise<{ sent: true; kind: "invite" | "reset" }>;
   /** 202: the person shows as "deleting" until their data is gone. */
   deleteUser(id: string): Promise<Person>;
-  /** Public (no sign-in): GET /v1/signup/status (§111). */
+  /** Public (no sign-in): GET /v1/signup/status (§112). */
   signupStatus(): Promise<SignupStatus>;
   /** Owner: the sign-up switch and limits. */
   getSignupConfig(): Promise<SignupConfig>;
@@ -2868,7 +2868,7 @@ export interface Api {
   joinList(proof: { version: string; textHash: string }): Promise<MyList>;
   /** Signed in, allowed before a profile exists: makes the profile for a person who just confirmed their email. */
   joinSelf(): Promise<{ joined: boolean }>;
-  /** Owner: writing and sending the owner's emails (§111). */
+  /** Owner: writing and sending the owner's emails (§112). */
   mailStatus(): Promise<MailStatus>;
   getMailSettings(): Promise<MailSettings>;
   putMailSettings(body: Partial<MailSettings>): Promise<MailSettings>;

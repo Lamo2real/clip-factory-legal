@@ -1,4 +1,4 @@
-"""The unsubscribe token in every marketing email's link (docs/CONTRACTS.md §111).
+"""The unsubscribe token in every marketing email's link (docs/CONTRACTS.md §112).
 
 ``v1.{base64url(sub)}.{base64url(HMAC-SHA256(key, "unsub|v1|" + sub)[:16])}``. No email in it, no expiry (an unsubscribe
 link must keep working), bound to this one purpose, and compared in constant time. The leading ``v1`` is the key's id

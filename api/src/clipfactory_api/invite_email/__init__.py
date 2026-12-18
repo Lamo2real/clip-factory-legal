@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 
 _INVITE = "CustomMessage_AdminCreateUser"
 _CODE = ("CustomMessage_ForgotPassword",)
-# §111: a person who signs up themselves gets the code that finishes it (and a new one when they ask again).
+# §112: a person who signs up themselves gets the code that finishes it (and a new one when they ask again).
 _SIGNUP = ("CustomMessage_SignUp", "CustomMessage_ResendCode")
 
 

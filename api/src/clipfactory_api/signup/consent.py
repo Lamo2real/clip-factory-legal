@@ -1,4 +1,4 @@
-"""The words a person agrees to when they sign up, and the proof we keep (docs/CONTRACTS.md §111).
+"""The words a person agrees to when they sign up, and the proof we keep (docs/CONTRACTS.md §112).
 
 Clip Factory is free; the price is being on the owner's email list. The sign-up screen shows these exact words, and
 the pre sign-up trigger refuses a sign-up unless the same version and hash arrive with it, so the proof we store is

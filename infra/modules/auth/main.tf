@@ -1,4 +1,4 @@
-# Cognito (docs/CONTRACTS.md §3): one owner, created here. Self sign-up is off unless var.self_sign_up (§111, which supersedes "no self-sign-up"). The web app signs in with SRP on its
+# Cognito (docs/CONTRACTS.md §3): one owner, created here. Self sign-up is off unless var.self_sign_up (§112, which supersedes "no self-sign-up"). The web app signs in with SRP on its
 # own screen (Amplify v6); the HTTP API checks the access token with a JWT authorizer.
 terraform {
   required_version = ">= 1.11.0"
@@ -23,7 +23,7 @@ resource "aws_cognito_user_pool" "this" {
   }
 
   admin_create_user_config {
-    # §111: false lets anyone call SignUp, so the PreSignUp trigger (consent, the owner's switch, the daily cap) is the gate.
+    # §112: false lets anyone call SignUp, so the PreSignUp trigger (consent, the owner's switch, the daily cap) is the gate.
     # An in-place argument (checked against the provider's schema: only username_attributes, alias_attributes and
     # username_configuration.case_sensitive force a new pool).
     allow_admin_create_user_only = !var.self_sign_up
@@ -36,7 +36,7 @@ resource "aws_cognito_user_pool" "this" {
 
   # §109: the owner adds people; the friendly invitation email comes from this trigger. An update in place (lambda_config
   # is not a ForceNew argument). The handler catches its own errors and then Cognito uses the invite_message_template above; a timeout or a crash instead fails the AdminCreateUser call (the owner sees the error and taps again).
-  # §111: PreSignUp and PostConfirmation join the CustomMessage trigger in the one lambda_config block. Each is null while
+  # §112: PreSignUp and PostConfirmation join the CustomMessage trigger in the one lambda_config block. Each is null while
   # its ARN is empty. All in place (lambda_config is not a ForceNew argument).
   dynamic "lambda_config" {
     for_each = (var.custom_message_lambda_arn == "" && var.pre_sign_up_lambda_arn == "" && var.post_confirmation_lambda_arn == "") ? [] : [1]

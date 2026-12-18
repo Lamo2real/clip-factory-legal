@@ -1346,7 +1346,7 @@ The owner can offer Clip Factory to other people, adding them himself ([CONTRACT
 
 ## BR-108: Free for people who join the owner's email list (2026-12-18)
 
-People can sign up by themselves; the price is the owner's emails ([CONTRACTS §111](CONTRACTS.md#111-self-sign-up-free-in-return-for-the-owners-email-list-owner-request-2026-12-18)).
+People can sign up by themselves; the price is the owner's emails ([CONTRACTS §112](CONTRACTS.md#112-self-sign-up-free-in-return-for-the-owners-email-list-owner-request-2026-12-18)).
 
 - AC1. Sign up says "Clip Factory is free. The price: you get my emails." and has a required box "Yes, send me emails",
   never ticked for the person; the Sign up button stays off until it is ticked.

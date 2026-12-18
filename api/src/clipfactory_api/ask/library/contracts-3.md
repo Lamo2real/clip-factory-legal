@@ -1,7 +1,7 @@
 ## 3. Authentication (Cognito)
 
 * One user pool `cf-prod-users`, **admin-create by default** (self sign-up exists only through the PreSignUp check of
-  [§111](#111-self-sign-up-free-in-return-for-the-owners-email-list-owner-request-2026-12-18)). Terraform creates the owner from `owner_email`
+  [§112](#112-self-sign-up-free-in-return-for-the-owners-email-list-owner-request-2026-12-18)). Terraform creates the owner from `owner_email`
   (Cognito emails a temporary password; first sign-in sets a new one).
 * App client `cf-prod-web`: public (no secret), `ALLOW_USER_SRP_AUTH` only, `access_token_validity = 15`,
   `id_token_validity = 15` (minutes), `refresh_token_validity = 30` (days), **refresh token rotation ENABLED**

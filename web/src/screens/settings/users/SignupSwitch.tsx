@@ -1,4 +1,4 @@
-// Settings › People › Sign-ups (docs/CONTRACTS.md §111). The owner's switch for self sign-up, how many new people a day,
+// Settings › People › Sign-ups (docs/CONTRACTS.md §112). The owner's switch for self sign-up, how many new people a day,
 // and how many jobs a month each of them gets. It ships off: nobody can sign up until the owner switches it on.
 import { useRef } from "react";
 import { api } from "../../../api/index.ts";

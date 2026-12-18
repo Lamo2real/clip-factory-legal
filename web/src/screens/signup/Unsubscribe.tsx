@@ -1,4 +1,4 @@
-// The page the unsubscribe link in every email opens (docs/CONTRACTS.md §111). No sign-in, no email on screen. One big
+// The page the unsubscribe link in every email opens (docs/CONTRACTS.md §112). No sign-in, no email on screen. One big
 // button; after it, "You're unsubscribed" and one way back ("Join the list again", which opens the app and its own
 // statement). An old link gets a kind page, and the owner's own test link says it was only a test.
 import { useEffect, useId, useState } from "react";

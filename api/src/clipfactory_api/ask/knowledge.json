@@ -1,5 +1,5 @@
 {
- "version": "90bd312ec14a",
+ "version": "e2f846f2324d",
  "parts": [
   {
    "id": "app-map",
@@ -649,33 +649,33 @@
   },
   {
    "id": "contracts-104",
-   "title": "CONTRACTS: 104. The clip video follows you down its card (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 104. The clip video follows you down its card",
    "line": "The owner (16 Dec), on the computer's Review page: \"I actually want it to be in the middle of the page every time ...",
-   "chars": 2072
+   "chars": 2044
   },
   {
    "id": "contracts-105",
-   "title": "CONTRACTS: 105. Numbers read tight, no gaps between digits (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 105. Numbers read tight, no gaps between digits",
    "line": "The owner (16 Dec), on the computer's Library page: \"There's too much space in between every single number ... It's",
-   "chars": 2903
+   "chars": 2875
   },
   {
    "id": "contracts-106",
-   "title": "CONTRACTS: 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text",
    "line": "The same owner request as §103, now for Clips Funded's own phone pages (web/src/stories/), so both apps match: \"the",
-   "chars": 4033
+   "chars": 4005
   },
   {
    "id": "contracts-107",
-   "title": "CONTRACTS: 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)",
+   "title": "CONTRACTS: 107. Tab changes 4 to 5 times faster",
    "line": "The owner: \"make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make",
-   "chars": 6491
+   "chars": 6272
   },
   {
    "id": "contracts-108",
-   "title": "CONTRACTS: 108. Tab changes, the server side: age slices, smaller reads, gzip (owner request, 2026-12-17)",
+   "title": "CONTRACTS: 108. Tab changes, the server side: age slices, smaller reads, gzip",
    "line": "The owner (17 Dec): \"make the app way faster ... at least 4 to 5 times faster.\" §107 is the web side. This is the API's.",
-   "chars": 5471
+   "chars": 5443
   },
   {
    "id": "contracts-109",
@@ -691,7 +691,13 @@
   },
   {
    "id": "contracts-111",
-   "title": "CONTRACTS: 111. Self sign-up: free in return for the owner's email list (owner request, 2026-12-18)",
+   "title": "CONTRACTS: 111. Graphite",
+   "line": "Calm tone, same logo.",
+   "chars": 194
+  },
+  {
+   "id": "contracts-112",
+   "title": "CONTRACTS: 112. Self sign-up: free in return for the owner's email list (owner request, 2026-12-18)",
    "line": "The owner: \"if they register, I should see whoever is registered ... they are subscribed to my email subscription ... so",
    "chars": 6290
   },
@@ -1747,7 +1753,13 @@
   },
   {
    "id": "adr-178",
-   "title": "DECISIONS: ADR-178 Free in return for the owner's email list",
+   "title": "DECISIONS: ADR-178 Graphite",
+   "line": "The phone ground too, so every AA proof holds (§111).",
+   "chars": 90
+  },
+  {
+   "id": "adr-179",
+   "title": "DECISIONS: ADR-179 Free in return for the owner's email list",
    "line": "The owner does not want to add people by hand and wants the app free for them, paid for by being on his",
    "chars": 1929
   },
@@ -1932,8 +1944,8 @@
    "chars": 4282
   },
   {
-   "id": "security-self-sign-up-and-the-email-list-contracts-111",
-   "title": "SECURITY: Self sign-up and the email list (CONTRACTS §111)",
+   "id": "security-self-sign-up-and-the-email-list-contracts-112",
+   "title": "SECURITY: Self sign-up and the email list (CONTRACTS §112)",
    "line": "The check is on the server. Cognito's SignUp is a public API, so the PreSignUp Lambda refuses a sign-up unless the",
    "chars": 1312
   },
@@ -2432,7 +2444,7 @@
   {
    "id": "business-br-108-free-for-people-who-join-the-owner-s-email-list-2026-",
    "title": "BUSINESS_REQUIREMENTS: BR-108: Free for people who join the owner's email list (2026-12-18)",
-   "line": "People can sign up by themselves; the price is the owner's emails (CONTRACTS §111).",
+   "line": "People can sign up by themselves; the price is the owner's emails (CONTRACTS §112).",
    "chars": 1445
   }
  ],

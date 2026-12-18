@@ -1,4 +1,4 @@
-// The small editor for the owner's emails (docs/CONTRACTS.md §111): bold, italic, a link, a list and one big heading.
+// The small editor for the owner's emails (docs/CONTRACTS.md §112): bold, italic, a link, a list and one big heading.
 // It is a plain editable box (no library). Pasted text goes in as plain text, so no stray styles come along. What it makes
 // is simple HTML (p br b strong i em a ul ol li h2); the server cleans it again, so nothing here is trusted.
 import { useId, useRef, useState } from "react";

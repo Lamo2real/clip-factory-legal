@@ -1,4 +1,4 @@
-"""The owner's sender details (docs/CONTRACTS.md §111): ``TENANT / MAILCFG {fromName, replyTo, address}``.
+"""The owner's sender details (docs/CONTRACTS.md §112): ``TENANT / MAILCFG {fromName, replyTo, address}``.
 
 The postal address is a legal requirement of marketing email, so a campaign is never sent without it. It lives only in
 the table (typed by the owner in Settings), never in the repository."""

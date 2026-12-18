@@ -1,4 +1,4 @@
-// The exact words a person agrees to when they sign up (docs/CONTRACTS.md §111). The server keeps the same words per
+// The exact words a person agrees to when they sign up (docs/CONTRACTS.md §112). The server keeps the same words per
 // version (api signup/consent.py) and refuses a sign-up whose words differ, so what is proven is what was on screen.
 // One golden copy, config/signup-consent.json, is compared with both by a test. Change the words only by raising
 // CONSENT_VERSION in all three places.

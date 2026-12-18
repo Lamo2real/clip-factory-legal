@@ -1,4 +1,4 @@
-"""The writer's body, cleaned (docs/CONTRACTS.md §111). The web editor sends simple rich text; the server never trusts it.
+"""The writer's body, cleaned (docs/CONTRACTS.md §112). The web editor sends simple rich text; the server never trusts it.
 
 Only these tags survive: ``p br b strong i em a ul ol li h2``. An ``a`` keeps only an ``https`` address (no ``javascript:``,
 no ``http:``, no ``mailto:``); every other attribute is dropped. ``script`` and ``style`` lose their content too.

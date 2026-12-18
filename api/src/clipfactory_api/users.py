@@ -166,7 +166,7 @@ def _public(
 
 
 def _list_fields(profile: dict[str, Any] | None, mail_row: dict[str, Any] | None, is_owner: bool) -> dict[str, Any]:
-    """§111: where a person stands on the owner's email list. ``list``: ``subscribed``, ``left`` or ``none`` (the owner
+    """§112: where a person stands on the owner's email list. ``list``: ``subscribed``, ``left`` or ``none`` (the owner
     added them and never asked); ``source``: ``signup`` or ``invited``; ``mailState``: the sending state when it is
     not simply subscribed (``bounced``, ``complained``)."""
     proof = (profile or {}).get("consent")
@@ -378,7 +378,7 @@ def update_person(
         if not isinstance(enabled, bool):
             raise bad_request("enabled must be true or false.", "enabled")
         if enabled and profile.get("listState") == tenant.LIST_UNSUBSCRIBED:
-            # §111: leaving the list is the person's own choice; only they can undo it ("Join the list again").
+            # §112: leaving the list is the person's own choice; only they can undo it ("Join the list again").
             raise conflict("They left the list; they have to join again themselves.")
         if enabled:
             deps.cognito.admin_enable_user(UserPoolId=deps.pool_id, Username=user_id)
@@ -555,7 +555,7 @@ def purge_user(app: App, user_id: str, *, budget: float = PURGE_SECONDS) -> bool
 
 
 def _keep_consent_proof(app: App, user_id: str, items: list[dict[str, Any]]) -> None:
-    """§111: the person's row on the email list goes with them. One small record stays as proof that they agreed (when,
+    """§112: the person's row on the email list goes with them. One small record stays as proof that they agreed (when,
     which words, which version; never an email or a name) and when they left and were removed."""
     profile = next((i for i in items if i.get("sk") == tenant.PROFILE_SK), None)
     row = maillist.row_of(app.store, user_id)

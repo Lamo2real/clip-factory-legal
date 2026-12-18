@@ -1,5 +1,5 @@
 """The owner's email list: the unsubscribe token and pages, the pause, "Join the list again", the People columns, and
-what a delete keeps (docs/CONTRACTS.md §111)."""
+what a delete keeps (docs/CONTRACTS.md §112)."""
 
 from __future__ import annotations
 

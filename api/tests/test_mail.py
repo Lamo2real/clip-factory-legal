@@ -1,5 +1,5 @@
 """Writing to the list: the sanitiser, the email, the setup card, the routes, the queue and the bounce handler
-(docs/CONTRACTS.md §111)."""
+(docs/CONTRACTS.md §112)."""
 
 from __future__ import annotations
 

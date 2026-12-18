@@ -1,4 +1,4 @@
-// The unsubscribe link at the bottom of every email opens /unsubscribe/<token> (docs/CONTRACTS.md §111). Opening it
+// The unsubscribe link at the bottom of every email opens /unsubscribe/<token> (docs/CONTRACTS.md §112). Opening it
 // changes nothing (mail scanners open links): the page shows one big button, and the button unsubscribes at once.
 
 export const UNSUB_PREFIX = "/unsubscribe/";

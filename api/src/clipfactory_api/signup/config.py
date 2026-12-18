@@ -1,4 +1,4 @@
-"""Self sign-up's switch and its daily limit (docs/CONTRACTS.md §111).
+"""Self sign-up's switch and its daily limit (docs/CONTRACTS.md §112).
 
 ``TENANT / SIGNUPCFG {open, dailyCap, jobLimit}`` is the owner's. It ships closed: the owner switches it on in Settings
 once the legal pages and the sender address are in place. ``TENANT / SIGNUPS#{yyyy-mm-dd} {n}`` counts the day's

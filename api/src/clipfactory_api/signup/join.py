@@ -1,4 +1,4 @@
-"""Turning a confirmed sign-up into a member (docs/CONTRACTS.md §111): the pending consent becomes the person's profile
+"""Turning a confirmed sign-up into a member (docs/CONTRACTS.md §112): the pending consent becomes the person's profile
 and their row on the list, in one all-or-nothing write. Safe to run twice (the Cognito trigger retries, and the
 signed-in ``POST /v1/me/join`` repeats it as a self-heal)."""
 

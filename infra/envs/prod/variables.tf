@@ -158,11 +158,11 @@ variable "ask_eager_tools" {
 variable "self_sign_up_enabled" {
   type        = bool
   default     = true
-  description = "Docs/CONTRACTS.md §111: the pool accepts SignUp, gated by the PreSignUp trigger. Even on, nobody can sign up until the owner switches sign-ups on in Settings (it ships closed). false: only the owner adds people, as before."
+  description = "Docs/CONTRACTS.md §112: the pool accepts SignUp, gated by the PreSignUp trigger. Even on, nobody can sign up until the owner switches sign-ups on in Settings (it ships closed). false: only the owner adds people, as before."
 }
 
 variable "ses_sender_domain" {
   type        = string
   default     = ""
-  description = "Docs/CONTRACTS.md §111: the domain the owner's marketing email is sent from. Empty (default): no SES identity is created and Write email shows one setup card. Set it, add the three DNS records the app shows, then ask AWS for SES production access (the owner's alone)."
+  description = "Docs/CONTRACTS.md §112: the domain the owner's marketing email is sent from. Empty (default): no SES identity is created and Write email shows one setup card. Set it, add the three DNS records the app shows, then ask AWS for SES production access (the owner's alone)."
 }

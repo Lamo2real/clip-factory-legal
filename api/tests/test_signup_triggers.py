@@ -1,4 +1,4 @@
-"""Self sign-up's Cognito triggers and the self-heal route (docs/CONTRACTS.md §111)."""
+"""Self sign-up's Cognito triggers and the self-heal route (docs/CONTRACTS.md §112)."""
 
 from __future__ import annotations
 

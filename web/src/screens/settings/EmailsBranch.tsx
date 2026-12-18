@@ -1,4 +1,4 @@
-// Settings › App & account › Emails (docs/CONTRACTS.md §111). Owner only. Three glass panels: what is left to do before
+// Settings › App & account › Emails (docs/CONTRACTS.md §112). Owner only. Three glass panels: what is left to do before
 // emails can go out (one calm card with the exact steps, until the owner's sending domain and Amazon's production
 // access exist), the Write box (subject, a small editor, Preview, "Send a test to me", "Send to everyone (N)" behind a
 // count sheet) and the emails already sent. Writing and previewing always work; sending stays off until it is set up.

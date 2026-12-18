@@ -7,6 +7,7 @@ import { auth, onSignedOut } from "../lib/auth.ts";
 import { startConfig } from "../lib/config.ts";
 import { getPrefs, usePrefs } from "../lib/prefs.ts";
 import { useNavClass } from "../lib/navClass.ts";
+import { pageShown } from "../lib/tabTiming.ts";
 import { holdPageTop, match, navigate, takePageTop, toPageTop, useHash, useRoute, type Route } from "../lib/router.ts";
 import { findBranch, findTree, legacySettingsRedirect } from "../lib/settingsTree.ts";
 import { forgetLoaded } from "../lib/hooks.ts";
@@ -133,9 +134,9 @@ export function App() {
   const [bankDone] = useState(() => typeof location !== "undefined" && isBankDone(location.pathname));
   // The invitation email's page (§109.6) is public like BankID's: shown before the sign-in gate, until the person is in.
   const [welcome, setWelcome] = useState(() => typeof location !== "undefined" && isWelcomePath(location.pathname));
-  // The unsubscribe link in every email (§111) is public too: its own page, before the sign-in gate, no sign-in needed.
+  // The unsubscribe link in every email (§112) is public too: its own page, before the sign-in gate, no sign-in needed.
   const [unsub] = useState(() => (typeof location !== "undefined" ? unsubToken(location.pathname) : null));
-  // Left the owner's email list (§111): the pages are replaced by one kind screen until they join again.
+  // Left the owner's email list (§112): the pages are replaced by one kind screen until they join again.
   const [leftList, setLeftList] = useState(listPaused);
   useEffect(() => {
     setLeftList(listPaused());
@@ -468,7 +469,15 @@ function Shell({ held }: { held?: Route }) {
   const shown = useRef(next);
   const failedFor = useRef<string | null>(null);
   const [, codeArrived] = useReducer((n: number) => n + 1, 0);
-  if (!code || code.now() || failedFor.current === wantedKey) shown.current = next;
+  // Code that has not come in 120 ms (a first visit on a slow line): the page's own skeleton shows at once, in the new
+  // page's place, instead of the old page staying while the tap seems to do nothing (§110.4).
+  const [impatientFor, setImpatientFor] = useState<string | null>(null);
+  if (!code || code.now() || failedFor.current === wantedKey || impatientFor === wantedKey) shown.current = next;
+  useEffect(() => {
+    if (!code || code.now() || !active) return;
+    const id = window.setTimeout(() => setImpatientFor(wantedKey), 120);
+    return () => clearTimeout(id);
+  }, [code, wantedKey, active]);
   useEffect(() => {
     if (!code) return;
     if (code.now()) {
@@ -499,6 +508,10 @@ function Shell({ held }: { held?: Route }) {
   const first = useRef(true);
   // Compared by value: a new route object for the same page (or a jump within it) is not a page change.
   const page = JSON.stringify(route);
+  // (tap to page, kept as numbers for a real-run check: lib/tabTiming.ts)
+  useLayoutEffect(() => {
+    if (active) pageShown();
+  }, [page, active]);
   // (a page this visit has shown already draws at once, its cards at rest: lib/pageSeen.ts, §107)
   if (active) notePage(`clips:${page}`);
   // (marked on the page's own <main>, written with it: draw.css stops its entrances; never on <html>, which would

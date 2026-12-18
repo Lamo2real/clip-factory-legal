@@ -1,4 +1,4 @@
-// Self sign-up, the unsubscribe link, the list pause and the owner's emails (docs/CONTRACTS.md §111) in memory, with the
+// Self sign-up, the unsubscribe link, the list pause and the owner's emails (docs/CONTRACTS.md §112) in memory, with the
 // same rules as the API. `window.__cfMock.signup` lets a test or a screenshot close sign-up, fill the day, pause the
 // signed-in person (they left the list) or set up sending.
 import { announceListPaused, clearListPause } from "../../lib/listPause.ts";

@@ -41,7 +41,7 @@ STATUS_ACTIVE = "active"
 STATUS_PAUSED = "paused"
 STATUS_DELETING = "deleting"
 
-# §111: the owner's email list. ``PROFILE.listState`` is absent for people the owner added (nobody asked them), and
+# §112: the owner's email list. ``PROFILE.listState`` is absent for people the owner added (nobody asked them), and
 # ``subscribed`` or ``unsubscribed`` for people who signed up themselves. Unsubscribed pauses the app (never deletes).
 LIST_SUBSCRIBED = "subscribed"
 LIST_UNSUBSCRIBED = "unsubscribed"
@@ -179,7 +179,7 @@ def new_profile(user_id: str, *, created_by: str, now: str, job_limit: int) -> d
 
 def blocked(profile: db.Item | None) -> str | None:
     """Why a person may not use the app right now: ``deleting``, ``paused`` (the owner paused them), ``list_paused``
-    (they left the email list, §111) or None. No profile is not "blocked" here: that is ``no_access``."""
+    (they left the email list, §112) or None. No profile is not "blocked" here: that is ``no_access``."""
     if profile is None:
         return None
     status = str(profile.get("status") or STATUS_ACTIVE)
@@ -194,7 +194,7 @@ def blocked(profile: db.Item | None) -> str | None:
 
 def resolve(store: db.Store, user_id: str, now: datetime, *, allow_left: bool = False) -> Tenant:
     """Who is calling. Raises 503 ``setup_pending`` (no owner pointer yet), 403 ``no_access`` (not added by the owner
-    and never signed up), 403 ``paused`` (paused or being deleted) or 403 ``list_paused`` (left the email list, §111;
+    and never signed up), 403 ``paused`` (paused or being deleted) or 403 ``list_paused`` (left the email list, §112;
     ``allow_left`` lets the few routes that offer "Join the list again" through)."""
     owner = owner_id(store)
     if owner is None:
@@ -236,7 +236,7 @@ def member_of(store: db.Store, user_id: str) -> Tenant | None:
     if profile is None:
         return None
     limit = profile.get("jobLimit")
-    paused_by_list = profile.get("listState") == LIST_UNSUBSCRIBED  # §111: left the email list: no work for them either
+    paused_by_list = profile.get("listState") == LIST_UNSUBSCRIBED  # §112: left the email list: no work for them either
     return Tenant(
         user_id,
         ROLE_MEMBER,

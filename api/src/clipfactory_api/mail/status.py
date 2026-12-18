@@ -1,4 +1,4 @@
-"""Can the owner send yet? (docs/CONTRACTS.md §111). The Write email screen works the moment these are true, and until
+"""Can the owner send yet? (docs/CONTRACTS.md §112). The Write email screen works the moment these are true, and until
 then shows one card, "Sending needs one setup step", with the steps that are left, written for a child.
 
 The four steps (each ``done`` or not, in this order):

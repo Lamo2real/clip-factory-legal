@@ -1,4 +1,4 @@
-"""Self sign-up's public and owner routes (docs/CONTRACTS.md §111).
+"""Self sign-up's public and owner routes (docs/CONTRACTS.md §112).
 
 Public (no sign-in; API Gateway has a route with no authorizer and a low throttle for each): ``GET /v1/signup/status``
 and the unsubscribe pair. A mail client's one-tap unsubscribe (RFC 8058) is a POST with a form body, which these ignore:

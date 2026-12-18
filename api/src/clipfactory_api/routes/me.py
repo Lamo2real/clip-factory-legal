@@ -1,4 +1,4 @@
-"""The signed-in person's own place on the email list (docs/CONTRACTS.md §111).
+"""The signed-in person's own place on the email list (docs/CONTRACTS.md §112).
 
 These routes skip part of the person check (``exempt``): ``/v1/me/list`` and ``/v1/me/list/join`` work for a person who left
 the list (that is the "Join the list again" screen), and ``/v1/me/join`` works for a person whose profile is not there yet

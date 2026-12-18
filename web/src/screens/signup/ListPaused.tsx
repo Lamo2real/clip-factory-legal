@@ -1,4 +1,4 @@
-// The kind screen for a person who left the owner's email list (docs/CONTRACTS.md §111). Clip Factory is paused for
+// The kind screen for a person who left the owner's email list (docs/CONTRACTS.md §112). Clip Factory is paused for
 // them, nothing of theirs is deleted, and one button, "Join the list again", puts the price back in their hands: the
 // words sit right above it, and the tap records a new proof. A small Sign out is the only other way.
 import { useId, useState } from "react";

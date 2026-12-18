@@ -151,7 +151,7 @@ export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: 
       add("Maya", "maya@example.com", "active", 20, 7);
       add("Sam", "sam@example.com", "invited", 20, 0);
       add("Leo", "leo@example.com", "paused", 10, 10);
-      // People who signed up by themselves (§111): one on the list, one who left it.
+      // People who signed up by themselves (§112): one on the list, one who left it.
       add("Ivy", "ivy@example.com", "active", 5, 2, "signup", "subscribed");
       add("Noah", "noah@example.com", "active", 5, 0, "signup", "left");
     },

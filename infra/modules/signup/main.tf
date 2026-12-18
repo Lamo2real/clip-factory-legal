@@ -1,4 +1,4 @@
-# Self sign-up's Cognito triggers (docs/CONTRACTS.md §111, ADR-178): PreSignUp refuses a sign-up unless the owner's switch
+# Self sign-up's Cognito triggers (docs/CONTRACTS.md §112, ADR-179): PreSignUp refuses a sign-up unless the owner's switch
 # is on, the consent words of today came with it and today's cap is not used up; PostConfirmation makes the member.
 # Cognito's SignUp is a public API, so the checks live here and not in the web form. Any error refuses the sign-up.
 #

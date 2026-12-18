@@ -26,18 +26,18 @@ OWNER_EXACT = {
     ("PATCH", "/v1/setup/{platform}"),
     ("POST", "/v1/setup/tiktok/verification-file"),
     ("DELETE", "/v1/setup/tiktok/verification-file/{filename}"),
-    # §111: the owner's switch for self sign-up.
+    # §112: the owner's switch for self sign-up.
     ("GET", "/v1/signup/settings"),
     ("PUT", "/v1/signup/settings"),
 }
-# §111: no sign-in. Each has its own API Gateway route with no authorizer and a low throttle (modules/api).
+# §112: no sign-in. Each has its own API Gateway route with no authorizer and a low throttle (modules/api).
 PUBLIC = {
     ("GET", "/v1/health"),
     ("GET", "/v1/signup/status"),
     ("GET", "/v1/unsub/{token}"),
     ("POST", "/v1/unsub/{token}"),
 }
-# §111: signed in, but past one block of the person check, on purpose.
+# §112: signed in, but past one block of the person check, on purpose.
 EXEMPT = {
     ("GET", "/v1/me/list"): "list",
     ("POST", "/v1/me/list/join"): "list",

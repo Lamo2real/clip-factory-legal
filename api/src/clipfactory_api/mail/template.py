@@ -1,4 +1,4 @@
-"""The marketing email's HTML and plain text (docs/CONTRACTS.md §111).
+"""The marketing email's HTML and plain text (docs/CONTRACTS.md §112).
 
 Table layout, inline styles, no CSS variables, no images, no web fonts, so every mail app shows it the same. The colours
 come from ``theme.py`` (generated from the app's tokens). The footer is always there: why the person gets the email,

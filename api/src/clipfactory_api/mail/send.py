@@ -1,4 +1,4 @@
-"""One marketing email, built and sent through Amazon SES (docs/CONTRACTS.md §111).
+"""One marketing email, built and sent through Amazon SES (docs/CONTRACTS.md §112).
 
 Every message carries ``List-Unsubscribe`` (the one-tap https address) and ``List-Unsubscribe-Post: List-Unsubscribe=One-Click``
 (RFC 8058), a visible unsubscribe link in the body, and the owner's postal address. There is no ``mailto:`` unsubscribe:

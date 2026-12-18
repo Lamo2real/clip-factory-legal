@@ -61,8 +61,8 @@ HANDLERS = (
     "clipfactory_api/autopost/handler.py",  # cf-prod-autopost (§46.11)
     "clipfactory_api/ask/worker.py",  # cf-prod-ask (§28.5)
     "clipfactory_api/push/notify.py",  # cf-prod-notify (§32.5)
-    "clipfactory_api/signup/triggers.py",  # cf-prod-signup: Cognito PreSignUp and PostConfirmation (§111)
-    "clipfactory_api/mail/sender.py",  # cf-prod-mail: the campaign queue and bounces (§111)
+    "clipfactory_api/signup/triggers.py",  # cf-prod-signup: Cognito PreSignUp and PostConfirmation (§112)
+    "clipfactory_api/mail/sender.py",  # cf-prod-mail: the campaign queue and bounces (§112)
 )
 REQUIRED_PACKAGES = ("boto3==", "botocore==", "aws-durable-execution-sdk-python==", "anthropic==", "cryptography==")
 VENDORED = (

@@ -339,14 +339,14 @@ export function overlayOver(under: Rgb, top: Rgb, alpha: number): Rgb {
  */
 export const BRAND_MESH = {
   /** The two ends of the field's gradient (the radial highlight is the lighter one). */
-  field: [hexToRgb("#0f3d31"), hexToRgb("#08221b")] as readonly Rgb[],
+  field: [hexToRgb("#232831"), hexToRgb("#111418")] as readonly Rgb[],
   /** Each blob's colour and peak alpha, at opacity 1: a deep teal, vermilion, leaf, a breath of bone, deep vermilion. */
   blobs: [
-    { name: "a", colour: [22, 89, 77] as Rgb, alpha: 0.9 },
-    { name: "b", colour: hexToRgb("#e8392b"), alpha: 0.62 },
-    { name: "c", colour: hexToRgb("#5fa585"), alpha: 0.3 },
+    { name: "a", colour: [74, 88, 110] as Rgb, alpha: 0.8 },
+    { name: "b", colour: [110, 122, 142] as Rgb, alpha: 0.4 },
+    { name: "c", colour: [128, 130, 134] as Rgb, alpha: 0.26 },
     { name: "d", colour: hexToRgb("#efe7da"), alpha: 0.06 },
-    { name: "e", colour: [196, 42, 30] as Rgb, alpha: 0.55 },
+    { name: "e", colour: [44, 52, 68] as Rgb, alpha: 0.6 },
   ],
   /** The two soft lenses' bone glow at its brightest. */
   ring: 0.08,

@@ -10,7 +10,7 @@ import { PasswordInput } from "./PasswordInput.tsx";
 import { SignUp, type SignUpStep } from "./signup/SignUp.tsx";
 
 export function SignIn({ onDone, note: firstNote }: { onDone: () => void; note?: string | null }) {
-  // Sign in, or (when the owner switched it on, §111) Sign up. The status is public: it needs no sign-in.
+  // Sign in, or (when the owner switched it on, §112) Sign up. The status is public: it needs no sign-in.
   const [mode, setMode] = useState<"in" | "up">("in");
   const [upStep, setUpStep] = useState<SignUpStep>("form");
   const [signup, setSignup] = useState<SignupStatus | null>(null);

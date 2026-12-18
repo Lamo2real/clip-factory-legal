@@ -19,17 +19,15 @@ export interface BlobShape {
   readonly alpha: number;
 }
 
-const VERMILION: Rgb = [232, 57, 43];
-const LEAF: Rgb = [95, 165, 133];
 const BONE: Rgb = [239, 231, 218];
 
 /** The living backdrop's blobs (Clear and Frosted), as glass.css draws them. */
 export const BLOB_SHAPES: Readonly<Record<"a" | "b" | "c" | "d" | "e", BlobShape>> = {
-  a: { at: [0.4, 0.4], stop: 0.68, rgb: [22, 89, 77], alpha: 0.9 },
-  b: { at: [0.5, 0.5], stop: 0.66, rgb: VERMILION, alpha: 0.62 },
-  c: { at: [0.5, 0.5], stop: 0.66, rgb: LEAF, alpha: 0.3 },
+  a: { at: [0.4, 0.4], stop: 0.68, rgb: [74, 88, 110], alpha: 0.8 },
+  b: { at: [0.5, 0.5], stop: 0.66, rgb: [110, 122, 142], alpha: 0.4 },
+  c: { at: [0.5, 0.5], stop: 0.66, rgb: [128, 130, 134], alpha: 0.26 },
   d: { at: [0.5, 0.5], stop: 0.7, rgb: BONE, alpha: 0.06 },
-  e: { at: [0.5, 0.5], stop: 0.66, rgb: [196, 42, 30], alpha: 0.55 },
+  e: { at: [0.5, 0.5], stop: 0.66, rgb: [44, 52, 68], alpha: 0.6 },
 };
 
 /** The Colours look's blobs (glass.css .backdrop--colours): the first colour, the second at 30 %, the third at 45 %. */

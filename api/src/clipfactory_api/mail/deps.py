@@ -1,4 +1,4 @@
-"""What the mail routes need from AWS, built once per container (docs/CONTRACTS.md §111). Off (``None`` on ``App``)
+"""What the mail routes need from AWS, built once per container (docs/CONTRACTS.md §112). Off (``None`` on ``App``)
 when the unsubscribe key's secret is not configured."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Writing to the whole list (docs/CONTRACTS.md §111): a campaign, its recipients and its counts.
+"""Writing to the whole list (docs/CONTRACTS.md §112): a campaign, its recipients and its counts.
 
 ``send`` makes ``MAILCAMP#{id} / META`` (subject, cleaned body, counts) and one row in ``MAILCAMPS`` for the history, takes a
 snapshot of who is subscribed now, and queues them 10 to a message. The sender (``sender.py``) works the queue slowly,

@@ -20,11 +20,11 @@ export type ErrorCode =
   | "job_limit"
   | "email_taken"
   | "daily_email_limit"
-  /** The person left the owner's email list, so the app is paused for them until they join again (§111). */
+  /** The person left the owner's email list, so the app is paused for them until they join again (§112). */
   | "list_paused"
-  /** The owner's Resume on someone who left the list (§111). */
+  /** The owner's Resume on someone who left the list (§112). */
   | "list_left"
-  /** Sending emails is not set up yet (§111). */
+  /** Sending emails is not set up yet (§112). */
   | "mail_not_ready";
 
 /** A failed call, already carrying a sentence the owner can read. */

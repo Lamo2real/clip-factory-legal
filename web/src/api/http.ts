@@ -102,7 +102,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     if (!res.ok) {
       const err = toError(res.status, parsed);
       if (err.status === 401) announceSignedOut();
-      // Left the owner's email list (§111): the app shows its kind screen, whichever call found out first.
+      // Left the owner's email list (§112): the app shows its kind screen, whichever call found out first.
       if (err.code === "list_paused") announceListPaused();
       throw err;
     }

@@ -1,4 +1,4 @@
-## Self sign-up and the email list (CONTRACTS §111)
+## Self sign-up and the email list (CONTRACTS §112)
 
 - **The check is on the server.** Cognito's SignUp is a public API, so the PreSignUp Lambda refuses a sign-up unless the
   exact consent words (version and hash) were sent, and while sign-up is closed or the day's cap is used up.

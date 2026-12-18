@@ -353,7 +353,7 @@ def test_every_contract_route_is_registered() -> None:
         ("GET", "/v1/users/app-reviews"),
         ("PUT", "/v1/users/app-reviews"),
         ("POST", "/v1/tiktok/mac/account"),
-        # §111: the owner's email list (self sign-up, unsubscribe, Write email)
+        # §112: the owner's email list (self sign-up, unsubscribe, Write email)
         ("GET", "/v1/signup/status"),
         ("GET", "/v1/signup/settings"),
         ("PUT", "/v1/signup/settings"),

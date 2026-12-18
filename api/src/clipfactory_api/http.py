@@ -83,7 +83,7 @@ class Route:
     handler: Handler
     public: bool = False
     owner: bool = False  # §109: only the owner may call it (a member gets 403 ``owner_only``)
-    # §111: a signed-in route that skips part of the person check. ``"join"``: no profile needed yet (a person who just
+    # §112: a signed-in route that skips part of the person check. ``"join"``: no profile needed yet (a person who just
     # signed up and whose profile is not there yet); ``"list"``: a person who left the email list may call it.
     exempt: str = ""
 

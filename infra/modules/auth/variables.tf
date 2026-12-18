@@ -22,19 +22,19 @@ variable "custom_message_lambda_arn" {
 variable "pre_sign_up_lambda_arn" {
   type        = string
   default     = ""
-  description = "The PreSignUp trigger (docs/CONTRACTS.md §111): refuses a sign-up without today's consent words, while the owner's switch is off, or past the daily cap. Empty: none. Cognito needs its invoke permission first."
+  description = "The PreSignUp trigger (docs/CONTRACTS.md §112): refuses a sign-up without today's consent words, while the owner's switch is off, or past the daily cap. Empty: none. Cognito needs its invoke permission first."
 }
 
 variable "post_confirmation_lambda_arn" {
   type        = string
   default     = ""
-  description = "The PostConfirmation trigger (§111): makes the member when a person confirms their email. Empty: none."
+  description = "The PostConfirmation trigger (§112): makes the member when a person confirms their email. Empty: none."
 }
 
 variable "self_sign_up" {
   type        = bool
   default     = false
-  description = "§111: let people sign up themselves (allow_admin_create_user_only = false). Needs pre_sign_up_lambda_arn: without the trigger the pool would accept anyone."
+  description = "§112: let people sign up themselves (allow_admin_create_user_only = false). Needs pre_sign_up_lambda_arn: without the trigger the pool would accept anyone."
   validation {
     condition     = !var.self_sign_up || var.pre_sign_up_lambda_arn != ""
     error_message = "self_sign_up needs pre_sign_up_lambda_arn: the trigger is the only gate."

@@ -59,7 +59,7 @@ scripts/                    ensure-state-bucket.sh, push-image.sh, write-web-con
 ## 3. Authentication (Cognito)
 
 * One user pool `cf-prod-users`, **admin-create by default** (self sign-up exists only through the PreSignUp check of
-  [§111](#111-self-sign-up-free-in-return-for-the-owners-email-list-owner-request-2026-12-18)). Terraform creates the owner from `owner_email`
+  [§112](#112-self-sign-up-free-in-return-for-the-owners-email-list-owner-request-2026-12-18)). Terraform creates the owner from `owner_email`
   (Cognito emails a temporary password; first sign-in sets a new one).
 * App client `cf-prod-web`: public (no secret), `ALLOW_USER_SRP_AUTH` only, `access_token_validity = 15`,
   `id_token_validity = 15` (minutes), `refresh_token_validity = 30` (days), **refresh token rotation ENABLED**
@@ -25742,7 +25742,7 @@ should be more intact. It should be closer together." The same holds for the pho
 * **P12. Lens maps are kept.** Up to 128 lens maps are cached, least recently used first out, so going back and forth
   between the main pages draws no lens map again.
 
-## 104. The clip video follows you down its card (owner request, 2026-12-16)
+## 104. The clip video follows you down its card
 
 The owner (16 Dec), on the computer's Review page: "I actually want it to be in the middle of the page every time ...
 it should follow me in the middle of the page ... until the end of the text or the box where it's placed. And then
@@ -25766,7 +25766,7 @@ kept list item 13).
   above the centre and above the next card; then the next card's clip is on the centre line. At 390x844 it is not
   sticky.
 
-## 105. Numbers read tight, no gaps between digits (owner request, 2026-12-16)
+## 105. Numbers read tight, no gaps between digits
 
 The owner (16 Dec), on the computer's Library page: "There's too much space in between every single number ... It's
 too much space in between every single character. Even the likes at the top, you can see 2.8K likes, and it's too
@@ -25798,7 +25798,7 @@ JetBrains Mono's are 0.6 em, so a mono count or score got a gap after every digi
   no descendant span rule inside `.post__metrics`. Before and after pictures (Chromium and WebKit, 1440x900 and
   402x874) of Library, Home, Review, Money and the Clips Funded dashboard.
 
-## 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)
+## 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text
 
 The same owner request as §103, now for Clips Funded's own phone pages (`web/src/stories/`), so both apps match: "the
 text is just everywhere, and there's no structure to it ... the jobs settings, they're just too large of a pop-up ...
@@ -25839,15 +25839,13 @@ Only Clips Funded's look changes; its pages, its accounts and its data are as th
 * **F7. Counts read as one number (§105).** Review's count in the rail and on the tab keeps the figures' face with its
   tight tracking (`--st-num-track`), tabular: "32", never "3 2".
 
-## 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)
+## 107. Tab changes 4 to 5 times faster
 
 The owner: "make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make
-it at least 4 to 5 times faster." Measured with `web/scripts/measure-tabs.mjs` (Clip Factory) and
-`web/scripts/measure-tabs-stories.mjs` (Clips Funded) on the mock build, a computer and a phone at 4 times slower CPU,
-from the tap: *content* is the new page's own words on screen, *settled* is the page still (no animation, no glass
-work, no new parts). Nothing the owner asked for went: the see-through glass, the sliding highlights, the
-celebrations, the click sounds, the sticky Review video, the slide between the two apps and the shell's two-frame wait
-before a page is drawn (§103.1 P9, ADR-172) all stay.
+it at least 4 to 5 times faster." Measured with `web/scripts/measure-tabs.mjs` and `measure-tabs-stories.mjs` on the
+mock build, from the tap: *content* is the new page's words on screen, *settled* is the page still. Nothing the owner
+asked for went: glass, sliding highlights, celebrations, click sounds, the sticky Review video, the slide between the
+apps and the shell's two-frame wait (§103.1 P9, ADR-172) all stay.
 
 * **S1. The glass watchers stop waking each other.** Clip Factory's mirror (a GPU copy behind the panes) and its
   liquid lens shared one class (`lg-on`; Clips Funded's `is-liquid`): the mirror took the class off the panes over its
@@ -25911,7 +25909,7 @@ before a page is drawn (§103.1 P9, ADR-172) all stay.
 - Known and kept: when a page's data is already there on its first render (kept on the device, or loaded ahead), its
   cards do not lift. That is the cost of a tab change showing at once; the lift still plays when data arrives late.
 
-## 108. Tab changes, the server side: age slices, smaller reads, gzip (owner request, 2026-12-17)
+## 108. Tab changes, the server side: age slices, smaller reads, gzip
 
 The owner (17 Dec): "make the app way faster ... at least 4 to 5 times faster." §107 is the web side. This is the API's.
 The logs (three hours, warm calls) showed the slow routes: `GET /v1/clips` 869 ms (p50), `/v1/weeks/{week}` 650,
@@ -26047,13 +26045,20 @@ platforms and start posting, and ask him nothing. TikTok is the one exception: i
   at about 100 people; X posts spend the owner's credits (no per-person cap, no low-credit alert); no self-serve
   "send me a new code"; no Windows helper; Twitch and Kick keys still show "Needs a grown-up" to members.
 
-## 111. Self sign-up: free in return for the owner's email list (owner request, 2026-12-18)
+## 111. Graphite
+
+Calm tone, same logo.
+
+Owner, 18 Dec: backdrop `#232831` to `#111418`, phone ground `#2F3643`; glass and the vermilion CTA stay. Fonts stay.
+Tab timing: `window.__cfTabTimes`.
+
+## 112. Self sign-up: free in return for the owner's email list (owner request, 2026-12-18)
 
 The owner: "if they register, I should see whoever is registered ... they are subscribed to my email subscription ... so
 that I can send them marketing emails ... the payment is that they have to be part of the email ... I don't want to add
 people myself. I want it to be automatic. And I want them to essentially tick in the box where they have to subscribe in
 order to use the application." The coordinator told the owner that consent required for use may not count as freely
-given under GDPR and recommended a lawyer; the owner decided to go ahead ([ADR-178](DECISIONS.md#adr-178-free-in-return-for-the-owners-email-list)).
+given under GDPR and recommended a lawyer; the owner decided to go ahead ([ADR-179](DECISIONS.md#adr-179-free-in-return-for-the-owners-email-list)).
 This supersedes "no self sign-up" in §3 and in the public pages. The owner's own Add person (§109) is kept as it is.
 
 * **E1. The words.** One string, shown above the box and stored as proof: "Clip Factory is free. The price: you get my
