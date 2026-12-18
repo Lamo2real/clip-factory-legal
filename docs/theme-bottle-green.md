@@ -12,7 +12,7 @@ The reference is the dance-theatre page. It has a deep bottle-green field, big b
 
 **The rule in one line:** green is the surface, bone is the words and the lines, and vermilion is the action.
 
-> **Update, CONTRACTS §111 (Graphite, 2026-12-18).** The surroundings are no longer green: the backdrop is a neutral slate graphite (field `#232831` to `#111418`, slate, steel and stone blobs) and the phone's ground is `#2A303A`. Only the logo tile keeps bottle green and bone. Everything below that describes a green backdrop, `#154A3D` or teal blobs is history; this note wins.
+> **Update, CONTRACTS §111 (Graphite, 2026-12-18).** The surroundings are no longer green: the backdrop is a neutral slate graphite (field `#232831` to `#111418`, slate, steel and stone blobs) and the phone's ground is `#2F3643`. Only the logo tile keeps bottle green and bone. Everything below that describes a green backdrop, `#154A3D` or teal blobs is history; this note wins.
 
 > **Update, CONTRACTS §63 G11 (smoked glass, 2026-11-30).** The owner, looking at the Mac app: "Why is it green
 > behind those texts? ... remove the green part." Glass is now neutral smoke (`--smoke-rgb`), never green: pane
