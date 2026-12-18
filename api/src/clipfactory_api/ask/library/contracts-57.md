@@ -77,7 +77,7 @@ the skills when creating videos".
   | `size` small, medium, large | 64, 82, 100 |
   | `color`, `highlightColor`, `highlightMode` | text colour, the said word's colour, or no highlight |
   | `casing`, `box`, `weight` regular | upper, lower, title case; a box behind; Bold off |
-  | `position` bottom, middle | bottom as today; middle: caption bottom at y = 1180. top: Not yet ("Captions at the top"), kept at the bottom |
+  | `position` bottom, middle | both stand just under the face, caption bottom at y = 1106 or lower when the face is low (§112). top: Not yet ("Captions at the top"), kept at the bottom |
   | `emoji` | Not yet: "Emoji in captions" |
   | `jumpCuts` false | silences are not cut |
   | `zooms` none, some, many | none: no punch-in; some: on (as today); many: Not yet ("Many zooms"), drawn as some |
