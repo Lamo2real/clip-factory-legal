@@ -32,6 +32,10 @@ import { onLinkIntent } from "../lib/linkIntent.ts";
 import { weekTitle } from "../screens/library/WeekView.tsx";
 import { SignIn } from "../screens/SignIn.tsx";
 import { Welcome } from "../screens/Welcome.tsx";
+import { Unsubscribe } from "../screens/signup/Unsubscribe.tsx";
+import { ListPaused } from "../screens/signup/ListPaused.tsx";
+import { unsubToken } from "../lib/unsubLink.ts";
+import { clearListPause, listPaused, onListPause } from "../lib/listPause.ts";
 import { forgetWelcomeLink, isWelcomePath } from "../lib/welcomeLink.ts";
 import { SessionProvider, useSession } from "./session.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
@@ -129,6 +133,14 @@ export function App() {
   const [bankDone] = useState(() => typeof location !== "undefined" && isBankDone(location.pathname));
   // The invitation email's page (§109.6) is public like BankID's: shown before the sign-in gate, until the person is in.
   const [welcome, setWelcome] = useState(() => typeof location !== "undefined" && isWelcomePath(location.pathname));
+  // The unsubscribe link in every email (§111) is public too: its own page, before the sign-in gate, no sign-in needed.
+  const [unsub] = useState(() => (typeof location !== "undefined" ? unsubToken(location.pathname) : null));
+  // Left the owner's email list (§111): the pages are replaced by one kind screen until they join again.
+  const [leftList, setLeftList] = useState(listPaused);
+  useEffect(() => {
+    setLeftList(listPaused());
+    return onListPause(() => setLeftList(listPaused()));
+  }, []);
   const prefs = usePrefs();
   useLiquidGlass();
   // Which navigation the window gets (CONTRACTS §100.3, ADR-167), from its size and its pointer, on <html data-nav>
@@ -186,6 +198,7 @@ export function App() {
   useEffect(
     () =>
       onSignedOut(() => {
+        clearListPause();
         forgetLoaded();
         keepStop();
         resetCr();
@@ -226,6 +239,7 @@ export function App() {
   const signOut = useCallback(async () => {
     await Promise.race([forgetDevice(), new Promise<void>((done) => setTimeout(done, 4000))]);
     await auth().signOut();
+    clearListPause();
     forgetLoaded();
     keepStop();
     resetCr();
@@ -245,6 +259,8 @@ export function App() {
       {/* BankID's way back (§40.5.2): a public page, before the sign-in gate, with no API call and no data. */}
       {bankDone ? (
         <BankDone boot={boot.state} />
+      ) : unsub && (boot.state === "signed_out" || boot.state === "ready") ? (
+        <Unsubscribe token={unsub} onOpenApp={() => location.assign("/")} />
       ) : welcome && (boot.state === "signed_out" || boot.state === "ready") ? (
         <Welcome onDone={welcomed} replaceSession={boot.state === "ready" ? signOut : undefined} />
       ) : boot.state === "loading" ? (
@@ -259,13 +275,24 @@ export function App() {
         </main>
       ) : boot.state === "signed_out" ? (
         <SignIn note={boot.note} onDone={signedIn} />
+      ) : leftList ? (
+        <ListPaused
+          onJoined={() => {
+            forgetLoaded();
+            clearListPause();
+          }}
+          onSignOut={() => {
+            clearListPause();
+            void signOut();
+          }}
+        />
       ) : (
         <SessionProvider onSignOut={signOut}>
           {/* Ask's conversation sits above the Clip Factory / Clips Funded branch, so a switch keeps it (§45.16.1). */}
           <AskMemoryProvider><Apps /></AskMemoryProvider>
         </SessionProvider>
       )}
-      {!bankDone && (boot.state === "ready" || boot.state === "signed_out") ? <UpdateBar /> : null}
+      {!bankDone && !unsub && (boot.state === "ready" || boot.state === "signed_out") ? <UpdateBar /> : null}
       {!bankDone && boot.state === "ready" ? <OldStatusBarHint /> : null}
     </ToastProvider>
   );

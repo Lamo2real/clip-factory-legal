@@ -20,7 +20,9 @@ export function statusWord(p: Pick<Person, "role" | "status">): string {
 
 /** "7 of 20 jobs" (a month), or "7 jobs" when there is no limit. */
 export function jobsLine(p: Pick<Person, "jobsThisMonth" | "jobLimit">): string {
-  return p.jobLimit === null ? `${p.jobsThisMonth} ${p.jobsThisMonth === 1 ? "job" : "jobs"} this month` : `${p.jobsThisMonth} of ${p.jobLimit} jobs`;
+  return p.jobLimit === null
+    ? `${p.jobsThisMonth} ${p.jobsThisMonth === 1 ? "job" : "jobs"} this month`
+    : `${p.jobsThisMonth} of ${p.jobLimit} jobs`;
 }
 
 /** "1 Jan" for a yyyy-mm-dd day (the day a member's jobs come back, §110). Null when the day is not one. */
@@ -33,7 +35,9 @@ export function resetWords(day: string | undefined): string | null {
 }
 
 /** What a member reads on New job, Home and in Settings: "7 of 20 jobs · back on 1 Jan". Null for the owner (no limit). */
-export function usageLine(usage: { jobsThisMonth: number; jobLimit: number | null; resetsAt?: string } | undefined): string | null {
+export function usageLine(
+  usage: { jobsThisMonth: number; jobLimit: number | null; resetsAt?: string } | undefined,
+): string | null {
   if (!usage || usage.jobLimit === null) return null;
   if (usage.jobLimit <= 0) return "Jobs are switched off for your account.";
   const back = resetWords(usage.resetsAt);
@@ -68,3 +72,74 @@ export function personProblem(f: PersonForm): { field: "name" | "email"; text: s
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || "them";
 }
+
+// ---------- The owner's email list (docs/CONTRACTS.md §111) ----------
+
+/** Which people the list shows. */
+export type PeopleFilter = "all" | "list" | "left";
+
+/**
+ * The one word on a row. Someone who left the list says so first (the app is paused for them whatever else is true);
+ * then the owner's own Paused, Invited and Deleting; then "On list" for anyone who ticked the box. Invited people who
+ * were never asked are just "Active".
+ */
+export function rowWord(p: Pick<Person, "role" | "status" | "list">): string {
+  if (p.role === "owner") return "You";
+  if (p.status === "deleting") return STATUS_WORD.deleting;
+  if (p.list === "left") return "Left list";
+  if (p.status === "paused" || p.status === "invited") return STATUS_WORD[p.status];
+  return p.list === "subscribed" ? "On list" : STATUS_WORD[p.status];
+}
+
+export function filterPeople(users: Person[], filter: PeopleFilter): Person[] {
+  if (filter === "list") return users.filter((p) => p.list === "subscribed");
+  if (filter === "left") return users.filter((p) => p.list === "left");
+  return users;
+}
+
+/** "42 people · 38 on the list", from the server's summary or, on an old server, from the rows. */
+export function summaryLine(view: { users: Person[]; summary?: { total: number; subscribed: number } }): string {
+  const total = view.summary?.total ?? view.users.length;
+  const on = view.summary?.subscribed ?? view.users.filter((p) => p.list === "subscribed").length;
+  return `${total} ${total === 1 ? "person" : "people"} · ${on} on the list`;
+}
+
+/** "Signed up 3 Dec" for a person who joined by themselves; null for anyone the owner added. */
+export function signedUpWords(p: Pick<Person, "source" | "createdAt">): string | null {
+  if (p.source !== "signup") return null;
+  const d = new Date(p.createdAt);
+  if (Number.isNaN(d.getTime())) return null;
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `Signed up ${d.getUTCDate()} ${names[d.getUTCMonth()]}`;
+}
+
+/**
+ * One CSV cell. A cell that starts with = + - @ (or a tab or return) would run as a formula in a spreadsheet, so it gets a
+ * leading apostrophe. Quotes, commas and line breaks are wrapped the usual way.
+ */
+export function csvCell(value: string | number | null | undefined): string {
+  let text = value === null || value === undefined ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export const CSV_HEAD = ["email", "name", "status", "list", "signed up", "consent time", "consent version", "jobs this month"];
+
+/** The whole list as CSV text (built in the browser; nothing is sent anywhere). */
+export function peopleCsv(users: Person[]): string {
+  const list = (p: Person) => (p.list === "subscribed" ? "on list" : p.list === "left" ? "left list" : "not asked");
+  const rows = users.map((p) => [
+    p.email,
+    p.name,
+    rowWord(p),
+    list(p),
+    p.source === "signup" ? p.createdAt : "",
+    p.consentAt ?? "",
+    p.consentVersion ?? "",
+    p.jobsThisMonth,
+  ]);
+  return [CSV_HEAD, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+export const CAP_MIN = 0;
+export const CAP_MAX = 500;
