@@ -89,9 +89,9 @@ def test_captions_stand_on_the_seam_only_when_split() -> None:
     assert plain == build_ass("hook", caps, 3.0, split=False)
     assert f",{H - CAP_SPLIT},1" in split and f",{H - CAP_SPLIT},1" not in plain
     take = TakeShown("my take", 0.4, 2.4)
-    # The take moves out of the clip's way, low in the game half.
+    # The take stands under the usual caption place, which on split screen is already in the game half.
     assert f",{H - TAKE_BOTTOM + 12},1" in build_ass("hook", caps, 3.0, take=take)
-    assert f",{H - CAP_BOTTOM + 12},1" in build_ass("hook", caps, 3.0, take=take, split=True)
+    assert f",{H - TAKE_BOTTOM + 12},1" in build_ass("hook", caps, 3.0, take=take, split=True)
 
 
 def test_filter_graph_carries_the_split_layout(tmp_path: Path) -> None:

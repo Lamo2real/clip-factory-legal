@@ -56,6 +56,7 @@ import {
 } from "../../lib/crOverlay.ts";
 import {
   areasOf,
+  EYES_LINE,
   CORNER_LABEL,
   CORNERS,
   cornerCentre,
@@ -65,6 +66,7 @@ import {
   overlapWarning,
   textBox,
   textPx,
+  unsafeBoxes,
   type Box,
   type Corner,
 } from "../../lib/overlayAreas.ts";
@@ -204,6 +206,7 @@ export function CampaignEdit({
         ? (warns[shown.indexOf(pickedLayer)] ?? null)
         : null;
   const areas = areasOf(clip.layout, campaignClip);
+  const unsafe = unsafeBoxes();
 
   /** The chosen layer's numbers change; the words' are their own state. */
   const patchLayer = (layerId: string, patch: Partial<Layer>) =>
@@ -531,6 +534,24 @@ export function CampaignEdit({
                     draggable={false}
                   />
                 ) : null}
+                {unsafe.map((u, i) => (
+                  <span
+                    key={i}
+                    className="cr-ed__unsafe"
+                    style={{
+                      left: pct(u.x - u.w / 2),
+                      top: pct(u.y - u.h / 2),
+                      width: pct(u.w),
+                      height: pct(u.h),
+                    }}
+                    aria-hidden="true"
+                  />
+                ))}
+                <span
+                  className="cr-ed__eyes"
+                  style={{ top: pct(EYES_LINE) }}
+                  aria-hidden="true"
+                />
                 <span
                   className="cr-ed__zone"
                   style={{

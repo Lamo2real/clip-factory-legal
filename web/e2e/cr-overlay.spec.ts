@@ -40,23 +40,27 @@ test.describe("CR active", () => {
       .getByRole("button", { name: "Lamo Clips", exact: true })
       .click();
     await expect(sheet.locator(".cr-ed__logo")).toBeVisible();
+    // The bottom corner is the safe area's: below the captions, which stand just under the face (§113), so no warning.
     await sheet.getByRole("button", { name: "Bottom left" }).first().click();
+    await expect(sheet.locator("[data-edit-warning]")).toHaveCount(0);
+
+    // Drag it onto the captions (57% down): the warning comes.
+    const preview = (await sheet.locator(".cr-ed__preview").boundingBox())!;
+    const drag = async (x: number, y: number) => {
+      const box = (await sheet.locator(".cr-ed__logo").boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(preview.x + preview.width * x, preview.y + preview.height * y, { steps: 6 });
+      await page.mouse.up();
+    };
+    await drag(0.4, 0.57);
     await expect(sheet.locator("[data-edit-warning]")).toHaveText(
       "Under the captions",
     );
     await expect(sheet.locator(".cr-ed__logo")).toHaveClass(/is-warn/);
 
     // Drag it to the top left of the cover: the warning goes away.
-    const preview = (await sheet.locator(".cr-ed__preview").boundingBox())!;
-    const logo = (await sheet.locator(".cr-ed__logo").boundingBox())!;
-    await page.mouse.move(logo.x + logo.width / 2, logo.y + logo.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(
-      preview.x + preview.width * 0.3,
-      preview.y + preview.height * 0.1,
-      { steps: 6 },
-    );
-    await page.mouse.up();
+    await drag(0.3, 0.1);
     await expect(sheet.locator("[data-edit-warning]")).toHaveCount(0);
     await expect(sheet.locator(".cr-ed__logo")).not.toHaveClass(/is-warn/);
 
@@ -107,11 +111,8 @@ test.describe("CR active", () => {
     await sheet.getByRole("button", { name: "Bottom left" }).click();
     await expect.poll(() => place(0)).toBeGreaterThan(firstBefore + 50);
     expect(Math.abs((await place(1)) - second)).toBeLessThan(1);
-    // Each covered picture has a dot on its chip; the line names the chosen one's problem.
-    await expect(sheet.locator("[data-edit-warning]")).toHaveText(
-      "Under the captions",
-    );
-    await expect(chips.nth(0).locator("[data-chip-dot]")).toBeVisible();
+    // The bottom corner is clear of the captions (§113), so the chosen one has no dot.
+    await expect(chips.nth(0).locator("[data-chip-dot]")).toHaveCount(0);
 
     // At 4 pictures: one line, and the tiles stop adding.
     await tile.click();

@@ -10,16 +10,19 @@ export const FRAME_H = 1920;
 /** An area in frame pixels: left, top, right, bottom. */
 export type Area = readonly [number, number, number, number];
 
-/** The captions: 82 px, up to two lines of about 100 px, standing on CAP_BOTTOM and growing up (render.py CAPTION_BAND). */
-export const CAPTION_AREA: Area = [60, 1180, 908, 1380];
+/** The captions: 82 px, up to two lines of about 100 px, standing on CAP_BOTTOM (just under the chin, 55% down) and growing up (render.py CAPTION_BAND). */
+export const CAPTION_AREA: Area = [60, 906, 908, 1106];
 /** The facecam picture of a `facecam_top` clip: full width, between the hook band and the gameplay (render.py FACECAM_BAND). */
 export const FACECAM_AREA: Area = [0, 400, 1080, 960];
 /** A campaign clip's hook band is taller (its mark row), so its facecam starts lower (render.py CAMPAIGN_BAND). */
 export const CAMPAIGN_FACECAM_TOP = 480;
 /** The facecam's height (render.py CAM_H). */
 export const FACECAM_H = 560;
-/** The safe area the apps leave free: left, top, right, bottom (render.py SAFE). */
-export const SAFE_AREA: Area = [60, 192, 918, 1440];
+/** The safe area the apps leave free on every platform: left, top, right, bottom (render.py SAFE; config/platforms.json safeZones, §113). */
+export const SAFE_AREA: Area = [60, 192, 918, 1344];
+
+/** The row the speaker's eyes are put on, as a fraction of the height (config/platforms.json safeZones.eyesLine, §112). */
+export const EYES_LINE = 0.34;
 
 /** A box as fractions of the frame: its centre and its size. */
 export interface Box {
@@ -93,10 +96,23 @@ export function textBox(x: number, y: number, text: string, size: "s" | "m" | "l
   return { x, y, w: (letters * TEXT_CHAR_W * px) / FRAME_W, h: (px * TEXT_LINE_H) / FRAME_H };
 }
 
-/** Keeps a box inside the frame by moving its centre. */
+/** The parts of the picture the apps cover on some platform (top, bottom and right of the safe area), as boxes, for the faint guides. */
+export function unsafeBoxes(): Box[] {
+  const [l, t, r, b] = SAFE_AREA;
+  return [
+    toBox([0, 0, FRAME_W, t]),
+    toBox([0, b, FRAME_W, FRAME_H]),
+    toBox([r, t, FRAME_W, b]),
+    toBox([0, t, l, b]),
+  ].filter((x) => x.w > 0 && x.h > 0);
+}
+
+/** Keeps a box inside the safe area (what no app covers on any platform) by moving its centre: the renderer does the same to logos and words (§112). */
 export function keepInside(x: number, y: number, w: number, h: number): { x: number; y: number } {
-  const clamp = (v: number, size: number) => (size >= 1 ? 0.5 : Math.min(1 - size / 2, Math.max(size / 2, v)));
-  return { x: clamp(x, w), y: clamp(y, h) };
+  const [l, t, r, b] = SAFE_AREA;
+  const clamp = (v: number, size: number, lo: number, hi: number) =>
+    size >= hi - lo ? (lo + hi) / 2 : Math.min(hi - size / 2, Math.max(lo + size / 2, v));
+  return { x: clamp(x, w, l / FRAME_W, r / FRAME_W), y: clamp(y, h, t / FRAME_H, b / FRAME_H) };
 }
 
 // ---------- The four corner presets ----------

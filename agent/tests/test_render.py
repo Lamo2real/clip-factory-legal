@@ -151,9 +151,9 @@ def test_punch_in_is_smooth_stays_in_range_and_never_crops_the_face() -> None:
 
 def test_text_and_faces_stay_out_of_what_the_apps_cover() -> None:
     """The geometry the safe area rests on: TikTok's tabs (top 10%), every app's name, caption and sound line (bottom
-    25%) and its buttons (right 15%)."""
+    25 to 30%, the strictest platform wins) and its buttons (right 15%)."""
     left, top, right, bottom = SAFE
-    assert (top, right, bottom) == (192, 918, 1440)
+    assert (top, right, bottom) == (192, 918, 1344)
     ass = build_ass("he thought he got away with it", phrases([TimedWord(0.5, 0.8, "no")]), 5.0)
     styles = {ln.split(",")[0][7:]: ln.split(",") for ln in ass.splitlines() if ln.startswith("Style:")}
     for style in styles.values():

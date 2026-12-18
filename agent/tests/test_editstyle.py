@@ -257,7 +257,7 @@ def test_caption_colours_size_weight_box_and_position() -> None:
     line = style_line(ass, "Caption").split(",")
     assert line[2] == "64" and line[3] == line[4] == "&H00332211"  # &HAABBGGRR
     assert line[5] == R.CAPTION_BOX and line[7] == "0" and line[15] == "3"  # the box, regular weight
-    assert int(line[-2]) == R.H - R.CAP_MIDDLE == 740 and R.SAFE[1] < R.CAP_MIDDLE < R.SAFE[3]
+    assert int(line[-2]) == R.H - R.CAP_MIDDLE == 814 and R.SAFE[1] < R.CAP_MIDDLE < R.SAFE[3]
     assert "{\\c&H00CCBBAA&}NO{\\c&H00332211&} WAY" in ass
     big = style_line(R.build_ass(HOOK, caps(), 20.0, style=RenderStyle(caption_size=100)), "Caption").split(",")
     assert big[2] == "100" and big[-2] == str(R.H - R.CAP_BOTTOM)
@@ -282,10 +282,10 @@ def test_no_hook_and_no_captions() -> None:
     assert "Style: Hook," in ass  # the styles stay; only the events go
 
 
-def test_the_take_stands_where_the_captions_were_when_they_move_to_the_middle() -> None:
+def test_the_take_stays_under_the_captions_when_they_move_to_the_middle() -> None:
     take = R.TakeShown("my take on it", 0.4, 4.4)
     ass = R.build_ass(HOOK, caps(), 20.0, take=take, style=RenderStyle(caption_middle=True))
-    assert int(style_line(ass, "Take").split(",")[-2]) == R.H - R.CAP_BOTTOM + R.TAKE_PAD
+    assert int(style_line(ass, "Take").split(",")[-2]) == R.H - R.TAKE_BOTTOM + R.TAKE_PAD
 
 
 def test_words_per_line() -> None:

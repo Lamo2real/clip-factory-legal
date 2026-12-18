@@ -131,6 +131,21 @@
   border-radius: var(--r8);
   pointer-events: none;
 }
+/* What the apps cover (the safe area's outside, §113) and the row the eyes are put on: fainter than the captions' zone. */
+.cr-ed__unsafe {
+  position: absolute;
+  background: rgb(var(--bone-rgb) / 0.07);
+  pointer-events: none;
+}
+.cr-ed__eyes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgb(var(--bone-rgb) / 0.3);
+  border-radius: var(--r8);
+  pointer-events: none;
+}
 .cr-ed__item {
   position: absolute;
   transform: translate(-50%, -50%);

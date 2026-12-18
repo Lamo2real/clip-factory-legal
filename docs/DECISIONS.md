@@ -4113,3 +4113,7 @@ The phone ground too, so every AA proof holds (§111).
   can raise it. Cognito's own sender allows about 50 emails a day for the whole pool.
 - **Consequences.** Additions only: no stored shape is renamed. ADR-176 stays: the owner's Add person is kept.
 
+## ADR-180 Safe layout
+In code, checked before every encode.
+
+One config block and one module (§113); the strictest platform wins each side.

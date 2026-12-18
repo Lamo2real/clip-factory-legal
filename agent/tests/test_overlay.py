@@ -133,7 +133,10 @@ def test_graph_places_the_logo_inside_the_frame_and_keeps_the_picture_format() -
     spec = ov.parse_spec(overlay_map())
     graph = ov.overlay_graph(spec, 1080, 1920, Path("/tmp/cf-work/overlay-C-3/overlay.ass"), 30)
     assert "[1:v]scale=216:1920:force_original_aspect_ratio=decrease,format=rgba[lg1]" in graph
-    assert "[0:v][lg1]overlay=x='min(max(0.8000*W-w/2,0),W-w)':y='min(max(0.1000*H-h/2,0),H-h)'[o1]" in graph
+    assert (
+        "[0:v][lg1]overlay=x='min(max(0.8000*W-w/2,60.0),918.0-w)':y='min(max(0.1000*H-h/2,192.0),1344.0-h)'[o1]"
+        in graph
+    )
     assert "enable=" not in graph  # the whole clip
     assert "[o1]ass=filename=/tmp/cf-work/overlay-C-3/overlay.ass[ot]" in graph
     assert graph.endswith("[ot]format=yuv420p[vout]")
@@ -161,9 +164,9 @@ def test_graph_with_two_layers_stacks_them_in_order_each_with_its_own_time() -> 
     graph = ov.overlay_graph(spec, 1080, 1920, Path("/w/o.ass"), 20)
     assert graph.split(";") == [
         "[1:v]scale=216:1920:force_original_aspect_ratio=decrease,format=rgba[lg1]",
-        "[0:v][lg1]overlay=x='min(max(0.1000*W-w/2,0),W-w)':y='min(max(0.2000*H-h/2,0),H-h)'[o1]",
+        "[0:v][lg1]overlay=x='min(max(0.1000*W-w/2,60.0),918.0-w)':y='min(max(0.2000*H-h/2,192.0),1344.0-h)'[o1]",
         "[2:v]scale=432:1920:force_original_aspect_ratio=decrease,format=rgba[lg2]",
-        "[o1][lg2]overlay=x='min(max(0.2500*W-w/2,0),W-w)':y='min(max(0.7500*H-h/2,0),H-h)'"
+        "[o1][lg2]overlay=x='min(max(0.2500*W-w/2,60.0),918.0-w)':y='min(max(0.7500*H-h/2,192.0),1344.0-h)'"
         ":enable='between(t,3.000,8.000)'[o2]",
         "[o2]ass=filename=/w/o.ass[ot]",
         "[ot]format=yuv420p[vout]",
@@ -205,7 +208,7 @@ def test_ass_is_one_centred_line_in_the_hook_font_with_a_dark_edge() -> None:
     fields = style.removeprefix("Style: ").split(",")
     assert fields[1] == "Inter" and fields[2] == "68" and fields[3] == "&H00FFFFFF" and fields[5] == "&H00000000"
     assert fields[7] == "-1" and fields[16] == "7" and fields[18] == "5"  # bold, outline 7, alignment 5 (centre)
-    assert "Dialogue: 0,0:00:00.00,0:00:12.50,Overlay,,0,0,0,,{\\an5\\pos(540,1728)\\q2}Use code CLIPS #ad" in ass
+    assert "Dialogue: 0,0:00:00.00,0:00:12.50,Overlay,,0,0,0,,{\\an5\\pos(540,1296)\\q2}Use code CLIPS #ad" in ass
 
 
 def test_text_sizes_and_a_long_line_stays_inside_the_frame() -> None:
@@ -244,7 +247,7 @@ def test_ffmpeg_args_copy_the_audio_and_reuse_the_clip_encoder() -> None:
 
 
 def test_the_named_areas() -> None:
-    assert render.CAPTION_BAND == (60, 1180, 908, 1380)
+    assert render.CAPTION_BAND == (60, 906, 908, 1106)
     assert render.FACECAM_BAND == (0, 400, 1080, 960)
 
 
@@ -846,9 +849,9 @@ async def test_a_real_two_layer_render_shows_each_picture_in_its_own_window(tmp_
         ).stdout  # fmt: skip
         return raw[0]
 
-    assert red(0.5, 67, 120) > 150 and red(0.5, 202, 360) < 150  # the first picture only
-    assert red(1.5, 67, 120) < 150 and red(1.5, 202, 360) < 150  # neither
-    assert red(2.5, 67, 120) < 150 and red(2.5, 202, 360) > 150  # the second only
+    assert red(0.5, 67, 120) > 150 and red(0.5, 189, 316) < 150  # the first picture only
+    assert red(1.5, 67, 120) < 150 and red(1.5, 189, 316) < 150  # neither
+    assert red(2.5, 67, 120) < 150 and red(2.5, 189, 316) > 150  # the second only
 
 
 # --- the owner's own take (§94) ----------------------------------------------------------------------------------

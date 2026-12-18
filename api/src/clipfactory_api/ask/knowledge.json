@@ -1,5 +1,5 @@
 {
- "version": "c4ca34a4ceb6",
+ "version": "3a2ff893b997",
  "parts": [
   {
    "id": "app-map",
@@ -369,7 +369,7 @@
    "id": "contracts-57",
    "title": "CONTRACTS: 57. Reference videos: edit like these (owner request, 2026-11-28)",
    "line": "Clip Factory only; Clips Funded is not touched. The owner: \"i want to be abe to attach a video, either",
-   "chars": 8911
+   "chars": 8955
   },
   {
    "id": "contracts-58",
@@ -680,14 +680,14 @@
   {
    "id": "contracts-109",
    "title": "CONTRACTS: 109. Many users: the owner adds people (owner request, 2026-12-17)",
-   "line": "The owner: \"I want you to implement multi-tenancy, so I can offer this product to any other new user, but I need to",
-   "chars": 3899
+   "line": "The owner offers the app to other people.",
+   "chars": 3942
   },
   {
    "id": "contracts-110",
    "title": "CONTRACTS: 110. Self-serve: invited people connect and post without the owner (owner request, 2026-12-17)",
-   "line": "The owner's words: invited people use the app \"just as I am right now, but for their own tenant\", connect their own",
-   "chars": 4006
+   "line": "Invited people connect and post on their own.",
+   "chars": 4053
   },
   {
    "id": "contracts-111",
@@ -700,6 +700,12 @@
    "title": "CONTRACTS: 112. Self sign-up: free in return for the owner's email list (owner request, 2026-12-18)",
    "line": "The owner: \"if they register, I should see whoever is registered ... they are subscribed to my email subscription ... so",
    "chars": 6290
+  },
+  {
+   "id": "contracts-113",
+   "title": "CONTRACTS: 113. Safe layout",
+   "line": "Eyes a third down, words under the face.",
+   "chars": 255
   },
   {
    "id": "adr-01",
@@ -1762,6 +1768,12 @@
    "title": "DECISIONS: ADR-179 Free in return for the owner's email list",
    "line": "The owner does not want to add people by hand and wants the app free for them, paid for by being on his",
    "chars": 1929
+  },
+  {
+   "id": "adr-180",
+   "title": "DECISIONS: ADR-180 Safe layout",
+   "line": "In code, checked before every encode.",
+   "chars": 141
   },
   {
    "id": "architecture-overview",

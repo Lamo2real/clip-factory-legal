@@ -33,7 +33,21 @@ from botocore.exceptions import ClientError
 from . import attachments as attachments_mod
 from . import captions as captions_mod
 from . import chat as chat_mod
-from . import chatfetch, chatscreen, editstyle, learnings, livestatus, loudness, nova, pot, proc, sources, verify, watch
+from . import (
+    chatfetch,
+    chatscreen,
+    editstyle,
+    learnings,
+    livestatus,
+    loudness,
+    nova,
+    pot,
+    proc,
+    safezone,
+    sources,
+    verify,
+    watch,
+)
 from . import picture as picture_mod
 from . import signals as signals_mod
 from . import usage as usage_mod
@@ -1334,7 +1348,10 @@ class Pipeline:
         st.skills = await prepare_skills(
             st.workdir, self.cfg.skills_dir, await self.store.skill_rows(st.user_id), self.store.get_bytes
         )
-        st.skills_block = skills_block(st.skills.docs, where="agent.job")
+        # The safe layout rule (§113) goes to every model call, whatever the owner's skills say.
+        st.skills_block = with_section(
+            skills_block(st.skills.docs, where="agent.job"), safezone.rule_text(), name="safe_layout"
+        )
         if st.follow_up is not None:
             await self._study_hit(st)
         await self._reference_style(st)
@@ -1527,7 +1544,10 @@ class Pipeline:
         st.skills = await prepare_skills(
             st.workdir, self.cfg.skills_dir, await self.store.skill_rows(st.user_id), self.store.get_bytes
         )
-        st.skills_block = skills_block(st.skills.docs, where="agent.job")
+        # The safe layout rule (§113) goes to every model call, whatever the owner's skills say.
+        st.skills_block = with_section(
+            skills_block(st.skills.docs, where="agent.job"), safezone.rule_text(), name="safe_layout"
+        )
         await self._reference_style(st)
         await self.check_model(st)
         st.attachments = await attachments_mod.load(self.store, st.user_id, st.job)

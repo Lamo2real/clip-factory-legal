@@ -62,7 +62,7 @@ class RenderStyle:
     highlight_color: str | None = "#FFD400"  # the word being said; None: no highlight
     casing: str = "upper"  # upper | lower | sentence (as said) | title
     box: bool = False  # captions in a dark box (ASS BorderStyle 3)
-    caption_middle: bool = False  # captions stand on y=1180 instead of the bottom of the safe area
+    caption_middle: bool = False  # the owner's middle captions; the fixed layout (§113) puts every clip's captions under the face, so the same place
     cut_silences: bool = True  # dead pauses in talk are cut
     punch_in: bool = True  # the punch-in on the face at the peak
 

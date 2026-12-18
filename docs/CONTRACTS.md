@@ -22784,7 +22784,7 @@ the skills when creating videos".
   | `size` small, medium, large | 64, 82, 100 |
   | `color`, `highlightColor`, `highlightMode` | text colour, the said word's colour, or no highlight |
   | `casing`, `box`, `weight` regular | upper, lower, title case; a box behind; Bold off |
-  | `position` bottom, middle | bottom as today; middle: caption bottom at y = 1180. top: Not yet ("Captions at the top"), kept at the bottom |
+  | `position` bottom, middle | both stand just under the face, caption bottom at y = 1106 or lower when the face is low (§112). top: Not yet ("Captions at the top"), kept at the bottom |
   | `emoji` | Not yet: "Emoji in captions" |
   | `jumpCuts` false | silences are not cut |
   | `zooms` none, some, many | none: no punch-in; some: on (as today); many: Not yet ("Many zooms"), drawn as some |
@@ -25967,6 +25967,8 @@ item or the table (no new index, nothing that costs money).
 
 ## 109. Many users: the owner adds people (owner request, 2026-12-17)
 
+The owner offers the app to other people.
+
 The owner: "I want you to implement multi-tenancy, so I can offer this product to any other new user, but I need to
 add them myself ... I can do full CRUD on the user ... they're going to log in with the email, and they're going to
 get a password on their email, and that email is going to be more pleasant to look at ... Even an 8-year-old should be
@@ -26006,6 +26008,8 @@ able to navigate it and be able to log in by just clicking the link that they ge
   Content Rewards for members; SES with a real From address (needs the owner to verify a domain; better later).
 
 ## 110. Self-serve: invited people connect and post without the owner (owner request, 2026-12-17)
+
+Invited people connect and post on their own.
 
 The owner's words: invited people use the app "just as I am right now, but for their own tenant", connect their own
 platforms and start posting, and ask him nothing. TikTok is the one exception: it posts from the person's own Mac.
@@ -26110,3 +26114,9 @@ This supersedes "no self sign-up" in §3 and in the public pages. The owner's ow
   records, ask AWS for production access, save the postal address) and a "Check again" button. Writing and previewing
   always work. The Terraform sender domain defaults to empty: no SES identity is created while it is.
 * **E11. Not done.** Clips Funded for members; Cognito's own mail through SES; a lawyer's review of E1.
+
+## 113. Safe layout
+
+Eyes a third down, words under the face.
+
+Owner, 18 Dec: nothing under the apps' buttons either. Always on, every clip and every model call. Numbers: `config/platforms.json` `safeZones`; full rule in [SAFE_LAYOUT.md](SAFE_LAYOUT.md).

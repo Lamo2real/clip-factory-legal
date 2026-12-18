@@ -135,8 +135,9 @@ describe("the editor's warning line", () => {
     click(q('.cr-logo__pick[aria-label="Lamo Clips"]'));
     expect(warning()).toBe("On the facecam");
     expect(q(".cr-ed__logo")!.className).toContain("is-warn");
+    // The bottom corners are the safe area's (§113): below the captions, which now stand just under the face.
     click(corner("Bottom left"));
-    expect(warning()).toBe("Under the captions");
+    expect(warning()).toBe("");
     click(corner("Top left"));
     // Top left is the same height; shrink the logo a little and it clears the facecam.
     const size = q<HTMLInputElement>('input[type="range"]')!;
@@ -157,8 +158,8 @@ describe("the editor's warning line", () => {
     expect(make.getAttribute("aria-disabled")).toBeNull();
     expect(warning()).toBe("");
     click(corner("Bottom right"));
-    expect(warning()).toBe("Under the captions");
-    expect(q(".cr-ed__text")!.className).toContain("is-warn");
+    expect(warning()).toBe("");
+    expect(q(".cr-ed__text")!.className).not.toContain("is-warn");
   });
 
   it("a clip with no facecam is only warned about the captions", async () => {
@@ -483,7 +484,8 @@ describe("more than one picture (§54)", () => {
     act(() => items()[1]!.focus());
     expect(chosen()).toBe(1);
     const before = at(items()[1]!);
-    act(() => void items()[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
+    // (the second picture starts at the safe area's left edge, so it can only go right)
+    act(() => void items()[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
     expect(at(items()[1]!)).not.toBe(before);
     expect(items()[1]!.style.width).toBe("22%");
   });
@@ -601,14 +603,15 @@ describe("more than one picture (§54)", () => {
     });
     expect(items()).toHaveLength(1);
     expect(chipList()).toHaveLength(1);
-    expect(items()[0]!.style.left).toBe("80%");
+    expect(items()[0]!.style.left).toBe("75%"); // saved at 80%: shown where the renderer draws it, inside the safe area (§112)
     expect(q(".cr-ed__whole")!.textContent).toContain("1–4 s");
     click(byText("button", W.make));
     await flush();
     const o = store.clips.find((c) => c.clipId === shown.clipId)!.overlay!;
     expect(o.logo).toBeUndefined();
     expect(o.logos).toHaveLength(1);
-    expect(o.logos![0]).toMatchObject({ logoId: logo!.logoId, x: 0.8, y: 0.12, size: 0.2, timing: { startSec: 1, endSec: 4 } });
+    // kept where the preview shows it: inside the safe area (§112)
+    expect(o.logos![0]).toMatchObject({ logoId: logo!.logoId, x: 0.75, y: 0.1563, size: 0.2, timing: { startSec: 1, endSec: 4 } });
     expect(o.timing).toBeUndefined();
   });
 
@@ -626,7 +629,7 @@ describe("more than one picture (§54)", () => {
       };
     });
     expect(chipList()).toHaveLength(2);
-    expect(items().map((i) => i.style.left)).toEqual(["80%", "20%"]);
+    expect(items().map((i) => i.style.left)).toEqual(["75%", "20%"]);
     click(chipPick(1));
     expect(q(".cr-ed__whole")!.textContent).toContain("2–5 s");
     click(chipPick(0));

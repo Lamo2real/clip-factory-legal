@@ -1,5 +1,7 @@
 ## 109. Many users: the owner adds people (owner request, 2026-12-17)
 
+The owner offers the app to other people.
+
 The owner: "I want you to implement multi-tenancy, so I can offer this product to any other new user, but I need to
 add them myself ... I can do full CRUD on the user ... they're going to log in with the email, and they're going to
 get a password on their email, and that email is going to be more pleasant to look at ... Even an 8-year-old should be
