@@ -37,6 +37,7 @@ import { LIFT_ITEMS, lift, liftAt, useArrival } from "../../lib/arrival.ts";
 import { Roll } from "../../components/Roll.tsx";
 import { readyBurst, useDoneBar, useJustReady } from "./jobMotion.ts";
 import "../../styles/jobs-lib.css";
+import "../../styles/vm-home-jobs.css";
 
 export function JobDetail({ jobId }: { jobId: string }) {
   const { data, error, missing, reload, setData } = useLoad(() => api().getJob(jobId), jobId);
