@@ -1,4 +1,4 @@
-# Cognito (docs/CONTRACTS.md §3): one owner, created here, no self-sign-up. The web app signs in with SRP on its
+# Cognito (docs/CONTRACTS.md §3): one owner, created here. Self sign-up is off unless var.self_sign_up (§112, which supersedes "no self-sign-up"). The web app signs in with SRP on its
 # own screen (Amplify v6); the HTTP API checks the access token with a JWT authorizer.
 terraform {
   required_version = ">= 1.11.0"
@@ -23,7 +23,10 @@ resource "aws_cognito_user_pool" "this" {
   }
 
   admin_create_user_config {
-    allow_admin_create_user_only = true
+    # §112: false lets anyone call SignUp, so the PreSignUp trigger (consent, the owner's switch, the daily cap) is the gate.
+    # An in-place argument (checked against the provider's schema: only username_attributes, alias_attributes and
+    # username_configuration.case_sensitive force a new pool).
+    allow_admin_create_user_only = !var.self_sign_up
     invite_message_template {
       email_subject = "Your Clip Factory account is ready"
       email_message = "<p>Hi,</p><p>Your Clip Factory account is ready.</p><p><b>1.</b> Open <a href=\"${var.app_url}/\">${var.app_url}</a></p><p><b>2.</b> Sign in with your email <b>{username}</b> and this temporary password: <b>{####}</b><br>(it works once and expires in 7 days)</p><p><b>3.</b> Choose your own password. You use it from then on.</p><p>Clip Factory</p>"
@@ -33,10 +36,14 @@ resource "aws_cognito_user_pool" "this" {
 
   # §109: the owner adds people; the friendly invitation email comes from this trigger. An update in place (lambda_config
   # is not a ForceNew argument). The handler catches its own errors and then Cognito uses the invite_message_template above; a timeout or a crash instead fails the AdminCreateUser call (the owner sees the error and taps again).
+  # §112: PreSignUp and PostConfirmation join the CustomMessage trigger in the one lambda_config block. Each is null while
+  # its ARN is empty. All in place (lambda_config is not a ForceNew argument).
   dynamic "lambda_config" {
-    for_each = var.custom_message_lambda_arn == "" ? [] : [var.custom_message_lambda_arn]
+    for_each = (var.custom_message_lambda_arn == "" && var.pre_sign_up_lambda_arn == "" && var.post_confirmation_lambda_arn == "") ? [] : [1]
     content {
-      custom_message = lambda_config.value
+      custom_message    = var.custom_message_lambda_arn == "" ? null : var.custom_message_lambda_arn
+      pre_sign_up       = var.pre_sign_up_lambda_arn == "" ? null : var.pre_sign_up_lambda_arn
+      post_confirmation = var.post_confirmation_lambda_arn == "" ? null : var.post_confirmation_lambda_arn
     }
   }
 

@@ -1,11 +1,35 @@
-import { useId, useState, type FormEvent, type InputHTMLAttributes } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { api } from "../api/index.ts";
+import type { SignupStatus } from "../api/types.ts";
 import { auth, authProblem, CHALLENGE_EXPIRED, challengeExpired, PASSWORD_RULES, passwordProblem } from "../lib/auth.ts";
 import { ClipMark } from "../components/ClipMark.tsx";
 import { Icon } from "../components/Icon.tsx";
-import { ActGlyph, Button, Swash } from "../components/ui.tsx";
+import { Button, Segmented, Swash } from "../components/ui.tsx";
 import { useAction } from "../lib/motion.ts";
+import { PasswordInput } from "./PasswordInput.tsx";
+import { SignUp, type SignUpStep } from "./signup/SignUp.tsx";
 
-export function SignIn({ onDone, note }: { onDone: () => void; note?: string | null }) {
+export function SignIn({ onDone, note: firstNote }: { onDone: () => void; note?: string | null }) {
+  // Sign in, or (when the owner switched it on, §112) Sign up. The status is public: it needs no sign-in.
+  const [mode, setMode] = useState<"in" | "up">("in");
+  const [upStep, setUpStep] = useState<SignUpStep>("form");
+  const [signup, setSignup] = useState<SignupStatus | null>(null);
+  const [note, setNote] = useState<string | null>(firstNote ?? null);
+  useEffect(() => {
+    let live = true;
+    try {
+      api()
+        .signupStatus()
+        .then((s) => live && setSignup(s))
+        .catch(() => undefined);
+    } catch {
+      /* no API yet (a bare draw): sign-in only */
+    }
+    return () => {
+      live = false;
+    };
+  }, []);
+  const offered = !!signup?.open;
   const [step, setStep] = useState<"credentials" | "new_password">("credentials");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -69,119 +93,123 @@ export function SignIn({ onDone, note }: { onDone: () => void; note?: string | n
             Clip <em>Factory</em>
           </span>
         </div>
-        <h1 className="signin__title" id={`${id}-t`}>
-          {step === "credentials" ? (
-            <>
-              Long streams, <Swash>short</Swash> clips.
-            </>
-          ) : (
-            <>
-              Choose your <Swash>own</Swash> password.
-            </>
-          )}
-        </h1>
-        <p className="signin__lede">
-          {step === "credentials"
-            ? "Sign in once. You stay signed in."
-            : "Your first password was just for now. Pick your own."}
-        </p>
-        {note ? (
-          <p className="signin__note" role="status">
-            <Icon name="info" size={18} />
-            <span>{note}</span>
-          </p>
+        {offered && !(mode === "up" && upStep !== "form") && step === "credentials" ? (
+          <div className="signin__modes">
+            <Segmented
+              label="Sign in or sign up"
+              value={mode}
+              onChange={(m) => {
+                setMode(m);
+                setNote(null);
+              }}
+              options={[
+                { value: "in", label: "Sign in" },
+                { value: "up", label: "Sign up" },
+              ]}
+            />
+          </div>
         ) : null}
-        <form className="signin__form" onSubmit={submit} noValidate>
-          {step === "credentials" ? (
-            <>
-              <div className="field">
-                <label className="field__label" htmlFor={`${id}-e`}>
-                  Email
-                </label>
-                <input
-                  id={`${id}-e`}
-                  className="input"
-                  type="email"
-                  autoComplete="username"
-                  inputMode="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  aria-invalid={!!error && !email.trim()}
-                />
-              </div>
-              <div className="field">
-                <label className="field__label" htmlFor={`${id}-p`}>
-                  Password
-                </label>
-                <PasswordInput
-                  id={`${id}-p`}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-            </>
-          ) : (
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-n`}>
-                New password
-              </label>
-              <PasswordInput
-                id={`${id}-n`}
-                autoComplete="new-password"
-                value={fresh}
-                onChange={(e) => setFresh(e.target.value)}
-                aria-describedby={`${id}-rules`}
-              />
-              <p className="field__hint" id={`${id}-rules`}>
-                {PASSWORD_RULES}
-              </p>
-            </div>
-          )}
-          {error ? (
-            <p className="form-error" role="alert">
-              <Icon name="alert" size={18} />
-              <span>{error}</span>
+        {mode === "up" && offered ? (
+          <SignUp
+            full={signup?.full ?? false}
+            onStep={setUpStep}
+            onDone={onDone}
+            onBack={(who, line) => {
+              setMode("in");
+              setUpStep("form");
+              if (who) setEmail(who);
+              setNote(line ?? null);
+            }}
+          />
+        ) : (
+          <>
+            <h1 className="signin__title" id={`${id}-t`}>
+              {step === "credentials" ? (
+                <>
+                  Long streams, <Swash>short</Swash> clips.
+                </>
+              ) : (
+                <>
+                  Choose your <Swash>own</Swash> password.
+                </>
+              )}
+            </h1>
+            <p className="signin__lede">
+              {step === "credentials"
+                ? "Sign in once. You stay signed in."
+                : "Your first password was just for now. Pick your own."}
             </p>
-          ) : null}
-          <Button type="submit" variant="primary" size="lg" block loading={busy} icon="key" act={connect}>
-            {step === "credentials" ? "Sign in" : "Save password and continue"}
-          </Button>
-          {step === "new_password" ? (
-            <Button type="button" variant="ghost" block act="retry" onClick={startAgain} disabled={busy}>
-              Start again
-            </Button>
-          ) : null}
-        </form>
+            {note ? (
+              <p className="signin__note" role="status">
+                <Icon name="info" size={18} />
+                <span>{note}</span>
+              </p>
+            ) : null}
+            <form className="signin__form" onSubmit={submit} noValidate>
+              {step === "credentials" ? (
+                <>
+                  <div className="field">
+                    <label className="field__label" htmlFor={`${id}-e`}>
+                      Email
+                    </label>
+                    <input
+                      id={`${id}-e`}
+                      className="input"
+                      type="email"
+                      autoComplete="username"
+                      inputMode="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      aria-invalid={!!error && !email.trim()}
+                    />
+                  </div>
+                  <div className="field">
+                    <label className="field__label" htmlFor={`${id}-p`}>
+                      Password
+                    </label>
+                    <PasswordInput
+                      id={`${id}-p`}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="field">
+                  <label className="field__label" htmlFor={`${id}-n`}>
+                    New password
+                  </label>
+                  <PasswordInput
+                    id={`${id}-n`}
+                    autoComplete="new-password"
+                    value={fresh}
+                    onChange={(e) => setFresh(e.target.value)}
+                    aria-describedby={`${id}-rules`}
+                  />
+                  <p className="field__hint" id={`${id}-rules`}>
+                    {PASSWORD_RULES}
+                  </p>
+                </div>
+              )}
+              {error ? (
+                <p className="form-error" role="alert">
+                  <Icon name="alert" size={18} />
+                  <span>{error}</span>
+                </p>
+              ) : null}
+              <Button type="submit" variant="primary" size="lg" block loading={busy} icon="key" act={connect}>
+                {step === "credentials" ? "Sign in" : "Save password and continue"}
+              </Button>
+              {step === "new_password" ? (
+                <Button type="button" variant="ghost" block act="retry" onClick={startAgain} disabled={busy}>
+                  Start again
+                </Button>
+              ) : null}
+            </form>
+          </>
+        )}
       </section>
     </main>
-  );
-}
-
-/** A password field with a Show / Hide button, so a typo can be seen before it costs a sign-in attempt. */
-function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className">) {
-  const [shown, setShown] = useState(false);
-  // The eye blinks as the password shows or hides (§20.11 (d) `blink`).
-  const blink = useAction("blink");
-  return (
-    <div className="password">
-      <input {...props} className="input password__input" type={shown ? "text" : "password"} />
-      <button
-        type="button"
-        className="password__toggle"
-        aria-pressed={shown}
-        aria-controls={props.id}
-        data-act="blink"
-        onClick={() => {
-          setShown((v) => !v);
-          blink.play();
-        }}
-      >
-        <ActGlyph act={blink}>
-          <Icon name="eye" size={18} />
-        </ActGlyph>
-        <span>{shown ? "Hide" : "Show"}</span>
-      </button>
-    </div>
   );
 }

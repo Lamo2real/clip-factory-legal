@@ -25,9 +25,10 @@ export interface MockUsersControls {
 
 const DAY_CAP = 20;
 const DEFAULT_LIMIT = 20;
+const LEFT_WORDS = "They left the list. They have to join again themselves.";
 const forbidden = () => new ApiError(403, "owner_only", "Only the owner can do that.");
 
-export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: string; email: string } }): { api: UsersApi; controls: MockUsersControls; isMember: () => boolean; jobsUsed: () => number } {
+export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: string; email: string } }): { api: UsersApi; controls: MockUsersControls; isMember: () => boolean; jobsUsed: () => number; subscribed: () => number } {
   let member = false;
   let invitesLeft = DAY_CAP;
   let purgeMs = 2500;
@@ -54,9 +55,32 @@ export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: 
     if (!p) throw new ApiError(404, "not_found", "That person isn't here anymore.");
     return p;
   };
-  const view = (): PeopleView => ({ users: clone([ownerRow(), ...people]), defaultJobLimit: DEFAULT_LIMIT, invitesLeftToday: invitesLeft });
-  const add = (name: string, email: string, status: Person["status"], jobLimit: number, used: number): Person => {
-    const p: Person = { id: `mock-user-${++n}`, name, email, role: "member", status, jobLimit, jobsThisMonth: used, createdAt: now(), lastSeenAt: status === "invited" ? null : now() };
+  const view = (): PeopleView => ({
+    users: clone([ownerRow(), ...people]),
+    defaultJobLimit: DEFAULT_LIMIT,
+    invitesLeftToday: invitesLeft,
+    summary: {
+      total: people.length + 1,
+      subscribed: people.filter((p) => p.list === "subscribed").length,
+      left: people.filter((p) => p.list === "left").length,
+      invited: people.filter((p) => p.source === "invited").length,
+    },
+  });
+  const add = (name: string, email: string, status: Person["status"], jobLimit: number, used: number, source: "signup" | "invited" = "invited", list: Person["list"] = "none"): Person => {
+    const p: Person = {
+      id: `mock-user-${++n}`,
+      name,
+      email,
+      role: "member",
+      status,
+      jobLimit,
+      jobsThisMonth: used,
+      createdAt: now(),
+      lastSeenAt: status === "invited" ? null : now(),
+      list,
+      source,
+      ...(source === "signup" ? { consentAt: "2026-12-12T08:30:00.000Z", consentVersion: "2026-12-18.1" } : {}),
+    };
     people.push(p);
     return p;
   };
@@ -97,6 +121,7 @@ export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: 
       const p = find(id);
       if (body.name !== undefined) p.name = body.name.trim();
       if (body.jobLimit !== undefined) p.jobLimit = body.jobLimit;
+      if (body.enabled === true && p.list === "left") throw new ApiError(409, "list_left", LEFT_WORDS);
       if (body.enabled !== undefined) p.status = body.enabled ? (p.lastSeenAt ? "active" : "invited") : "paused";
       return clone(p);
     },
@@ -126,10 +151,13 @@ export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: 
       add("Maya", "maya@example.com", "active", 20, 7);
       add("Sam", "sam@example.com", "invited", 20, 0);
       add("Leo", "leo@example.com", "paused", 10, 10);
+      // People who signed up by themselves (§112): one on the list, one who left it.
+      add("Ivy", "ivy@example.com", "active", 5, 2, "signup", "subscribed");
+      add("Noah", "noah@example.com", "active", 5, 0, "signup", "left");
     },
     setInvitesLeft: (v) => void (invitesLeft = v),
     setMember: (on) => void (member = on),
     setPurgeMs: (ms) => void (purgeMs = ms),
   };
-  return { api, controls, isMember: () => member, jobsUsed: () => 12 };
+  return { api, controls, isMember: () => member, jobsUsed: () => 12, subscribed: () => people.filter((p) => p.list === "subscribed").length };
 }

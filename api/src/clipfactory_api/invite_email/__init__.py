@@ -10,12 +10,14 @@ import logging
 import os
 from typing import Any
 
-from .template import INVITE_SUBJECT, NEW_CODE_SUBJECT, RESET_SUBJECT, render_code, render_invite
+from .template import INVITE_SUBJECT, NEW_CODE_SUBJECT, RESET_SUBJECT, SIGNUP_SUBJECT, render_code, render_invite
 
 log = logging.getLogger(__name__)
 
 _INVITE = "CustomMessage_AdminCreateUser"
 _CODE = ("CustomMessage_ForgotPassword",)
+# §112: a person who signs up themselves gets the code that finishes it (and a new one when they ask again).
+_SIGNUP = ("CustomMessage_SignUp", "CustomMessage_ResendCode")
 
 
 def handler(event: dict[str, Any], context: object = None) -> dict[str, Any]:
@@ -54,3 +56,12 @@ def _fill(event: dict[str, Any]) -> None:
     elif source in _CODE:
         response["emailSubject"] = RESET_SUBJECT
         response["emailMessage"] = render_code(code_placeholder=code, app_url=app_url)
+    elif source in _SIGNUP:
+        response["emailSubject"] = SIGNUP_SUBJECT
+        response["emailMessage"] = render_code(
+            code_placeholder=code,
+            app_url=app_url,
+            subject=SIGNUP_SUBJECT,
+            title="Almost there",
+            note="Type this code in Clip Factory to finish signing up.",
+        )

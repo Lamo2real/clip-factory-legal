@@ -785,3 +785,12 @@ run "many_people_is_wired" {
     error_message = "The owner pointer is TENANT/OWNER in the existing table."
   }
 }
+
+run "the_email_list_is_wired_and_ses_is_off_without_a_domain" {
+  command = plan
+
+  assert {
+    condition     = module.mail.sender_domain == "" && module.mail.identity_arn == ""
+    error_message = "Self sign-up and the email list are wired; with ses_sender_domain empty no SES identity exists."
+  }
+}

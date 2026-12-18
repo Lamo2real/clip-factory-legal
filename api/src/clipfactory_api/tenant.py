@@ -41,6 +41,11 @@ STATUS_ACTIVE = "active"
 STATUS_PAUSED = "paused"
 STATUS_DELETING = "deleting"
 
+# §112: the owner's email list. ``PROFILE.listState`` is absent for people the owner added (nobody asked them), and
+# ``subscribed`` or ``unsubscribed`` for people who signed up themselves. Unsubscribed pauses the app (never deletes).
+LIST_SUBSCRIBED = "subscribed"
+LIST_UNSUBSCRIBED = "unsubscribed"
+
 # What a member may use. Clips Funded is the owner's only (§109); the flag is kept, off, so it can be offered later.
 MEMBER_FEATURES: dict[str, bool] = {"stories": False}
 OWNER_FEATURES: dict[str, bool] = {
@@ -172,9 +177,25 @@ def new_profile(user_id: str, *, created_by: str, now: str, job_limit: int) -> d
     }
 
 
-def resolve(store: db.Store, user_id: str, now: datetime) -> Tenant:
-    """Who is calling. Raises 503 ``setup_pending`` (no owner pointer yet), 403 ``no_access`` (not added by the owner)
-    or 403 ``paused`` (paused or being deleted)."""
+def blocked(profile: db.Item | None) -> str | None:
+    """Why a person may not use the app right now: ``deleting``, ``paused`` (the owner paused them), ``list_paused``
+    (they left the email list, §112) or None. No profile is not "blocked" here: that is ``no_access``."""
+    if profile is None:
+        return None
+    status = str(profile.get("status") or STATUS_ACTIVE)
+    if status == STATUS_DELETING:
+        return "deleting"
+    if status != STATUS_ACTIVE:
+        return "paused"
+    if profile.get("listState") == LIST_UNSUBSCRIBED:
+        return "list_paused"
+    return None
+
+
+def resolve(store: db.Store, user_id: str, now: datetime, *, allow_left: bool = False) -> Tenant:
+    """Who is calling. Raises 503 ``setup_pending`` (no owner pointer yet), 403 ``no_access`` (not added by the owner
+    and never signed up), 403 ``paused`` (paused or being deleted) or 403 ``list_paused`` (left the email list, §112;
+    ``allow_left`` lets the few routes that offer "Join the list again" through)."""
     owner = owner_id(store)
     if owner is None:
         raise ApiError(503, "setup_pending", "Clip Factory is still being set up. Try again in a minute.")
@@ -186,6 +207,12 @@ def resolve(store: db.Store, user_id: str, now: datetime) -> Tenant:
     status = str(profile.get("status") or STATUS_ACTIVE)
     if status != STATUS_ACTIVE:
         raise ApiError(403, "paused", "Your account is paused for now.")
+    if blocked(profile) == "list_paused" and not allow_left:
+        raise ApiError(
+            403,
+            "list_paused",
+            "Clip Factory is paused for you because you left the email list. Join the list again to use it.",
+        )
     limit = profile.get("jobLimit")
     features = {**MEMBER_FEATURES, **{k: bool(v) for k, v in (profile.get("features") or {}).items()}}
     tenant = Tenant(
@@ -209,10 +236,11 @@ def member_of(store: db.Store, user_id: str) -> Tenant | None:
     if profile is None:
         return None
     limit = profile.get("jobLimit")
+    paused_by_list = profile.get("listState") == LIST_UNSUBSCRIBED  # §112: left the email list: no work for them either
     return Tenant(
         user_id,
         ROLE_MEMBER,
-        str(profile.get("status") or STATUS_ACTIVE),
+        STATUS_PAUSED if paused_by_list else str(profile.get("status") or STATUS_ACTIVE),
         limit if isinstance(limit, int) and not isinstance(limit, bool) else default_job_limit(),
         dict(MEMBER_FEATURES),
     )
