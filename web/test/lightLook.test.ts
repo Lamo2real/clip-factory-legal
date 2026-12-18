@@ -134,3 +134,27 @@ describe("the page change and the lens", () => {
     expect(LENS_ON).toBe(false);
   });
 });
+
+describe("Review's light block (styles/review.css after the marker)", () => {
+  const rv = styles("review.css");
+  const block = strip(rv.slice(rv.indexOf("/*@light-look*/")));
+  it("exists, sits after the marker and the dark system's tests do not read it", () => {
+    expect(rv).toContain("/*@light-look*/");
+    expect(block.length).toBeGreaterThan(500);
+  });
+  it("draws hairlines only, no cursor, no blur, no lens", () => {
+    expect(block).not.toMatch(/cursor\s*:/);
+    expect(block).not.toMatch(/backdrop-filter|filter:\s*blur/);
+    const widths = [...block.matchAll(/\bborder(?:-top|-bottom|-left|-right)?:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    expect(widths.length).toBeGreaterThan(3);
+    expect(widths.filter((w) => w > 1)).toEqual([]);
+  });
+  it("words are the light tokens (ink, helper grey, accent), never a loose colour", () => {
+    const colours = [...block.matchAll(/(?<![-a-z])color:\s*([^;]+);/g)].map((m) => m[1]!.trim());
+    expect(colours.length).toBeGreaterThan(10);
+    for (const c of colours) expect(c).toMatch(/^var\(--(?:lt-grey|ink|accent|accent-chip-ink|bad)\)$|^#fff$/);
+  });
+  it("the card's title is 28 px, weight 450, as the page titles are", () => {
+    expect(block).toMatch(/\.review-card__hook \{[^}]*font-size: 28px;[^}]*font-weight: 450;/);
+  });
+});
