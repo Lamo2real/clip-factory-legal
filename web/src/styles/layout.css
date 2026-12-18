@@ -303,7 +303,7 @@ nav.tabbar.glass {
   height: 16px;
   padding: 0 var(--s7);
   font-family: var(--font-shell);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
