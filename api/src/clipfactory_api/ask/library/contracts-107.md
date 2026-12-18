@@ -1,12 +1,10 @@
-## 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)
+## 107. Tab changes 4 to 5 times faster
 
 The owner: "make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make
-it at least 4 to 5 times faster." Measured with `web/scripts/measure-tabs.mjs` (Clip Factory) and
-`web/scripts/measure-tabs-stories.mjs` (Clips Funded) on the mock build, a computer and a phone at 4 times slower CPU,
-from the tap: *content* is the new page's own words on screen, *settled* is the page still (no animation, no glass
-work, no new parts). Nothing the owner asked for went: the see-through glass, the sliding highlights, the
-celebrations, the click sounds, the sticky Review video, the slide between the two apps and the shell's two-frame wait
-before a page is drawn (§103.1 P9, ADR-172) all stay.
+it at least 4 to 5 times faster." Measured with `web/scripts/measure-tabs.mjs` and `measure-tabs-stories.mjs` on the
+mock build, from the tap: *content* is the new page's words on screen, *settled* is the page still. Nothing the owner
+asked for went: glass, sliding highlights, celebrations, click sounds, the sticky Review video, the slide between the
+apps and the shell's two-frame wait (§103.1 P9, ADR-172) all stay.
 
 * **S1. The glass watchers stop waking each other.** Clip Factory's mirror (a GPU copy behind the panes) and its
   liquid lens shared one class (`lg-on`; Clips Funded's `is-liquid`): the mirror took the class off the panes over its

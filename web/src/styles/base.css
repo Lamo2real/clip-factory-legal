@@ -32,11 +32,11 @@ body {
   font-feature-settings: "cv11", "ss03";
   color: var(--ink);
   /* The living backdrop's own top edge as it is drawn (glass.css .backdrop: its field with the teal glow over it, about
-     #154A3D across the top row), not the field's darker base: the backdrop is drawn over it, under the phone's status
+     #2F3643 across the top row), not the field's darker base: the backdrop is drawn over it, under the phone's status
      bar too. iPhone Safari (iOS 26) tints the strip behind its clock from this colour, and a page bounce shows it, so
      a darker green here read as a solid band across the top (§103 P1). The same colour is theme-color and the
      manifest's (index.html, manifest.webmanifest). */
-  background: #154a3d;
+  background: #2f3643;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }

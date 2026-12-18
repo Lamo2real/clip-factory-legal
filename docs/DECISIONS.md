@@ -4086,3 +4086,8 @@ likes, comments and shares; views are their own two choices.
   owner's Apple developer login); per-member X caps (needs a design for sharing credits).
 - **Consequences.** Meta members still wait for App Review and Business Verification. The installer needs this change on
   `main`. No stored shape is renamed: `macAccount`, `source: "mac"` and `REVIEWS` are additions.
+
+## ADR-178 Graphite
+Backdrop only.
+
+The phone ground too, so every AA proof holds (§111).

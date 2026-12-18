@@ -38,6 +38,9 @@ import "./styles/cr-overlay.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App.tsx";
+import { watchTabPresses } from "./lib/tabTiming.ts";
+
+watchTabPresses();
 import { ErrorBoundary } from "./app/ErrorBoundary.tsx";
 import { installClickSounds } from "./lib/sound.ts";
 import { sounds } from "./lib/sounds.ts";

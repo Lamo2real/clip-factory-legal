@@ -1,4 +1,4 @@
-## 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)
+## 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text
 
 The same owner request as §103, now for Clips Funded's own phone pages (`web/src/stories/`), so both apps match: "the
 text is just everywhere, and there's no structure to it ... the jobs settings, they're just too large of a pop-up ...

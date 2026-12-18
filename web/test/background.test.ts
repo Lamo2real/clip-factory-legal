@@ -803,9 +803,9 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
   const num = (re: RegExp) => Number(re.exec(glass)![1]);
 
   it("draws exactly the mesh lib/background.ts works out", () => {
-    expect(glass).toContain("radial-gradient(120% 90% at 10% 0%, #0f3d31 0%, transparent 60%)");
-    expect(glass).toContain("linear-gradient(160deg, #0f3d31 0%, #08221b 50%, #0f3d31 100%)");
-    expect(BRAND_MESH.field).toEqual([hexToRgb("#0f3d31"), hexToRgb("#08221b")]);
+    expect(glass).toContain("radial-gradient(120% 90% at 10% 0%, #232831 0%, transparent 60%)");
+    expect(glass).toContain("linear-gradient(160deg, #232831 0%, #111418 50%, #232831 100%)");
+    expect(BRAND_MESH.field).toEqual([hexToRgb("#232831"), hexToRgb("#111418")]);
     const blob = (name: string) => block(glass, `.blob--${name}`);
     const peak = (name: string) => /radial-gradient\(circle[^,]*, rgb\(([^/]+)\/ ([\d.]+)\)/.exec(blob(name))!;
     const VARS: Record<string, string> = { "var(--vermilion-rgb)": "232 57 43", "var(--green-leaf-rgb)": "95 165 133", "var(--bone-rgb)": "239 231 218" };
@@ -862,10 +862,10 @@ describe("the living backdrop (the web and phone default): its lightest spot dec
     expect(luminance(worstSpot)).toBeGreaterThan(luminance(allStacked));
     // A pane dims the mesh a little (brightness()) and carries the floor: the pair that shows the most of it, 70 %
     // (main's 0.33 with no dimming showed 67 %, the most a veil alone can; 0.20 at brightness(0.73) only 58 %).
-    expect([BRAND_PANEL_VEIL, BRAND_PLATE_VEIL, BRAND_BRIGHTNESS]).toEqual([0.2, 0.33, 0.87]);
+    expect([BRAND_PANEL_VEIL, BRAND_PLATE_VEIL, BRAND_BRIGHTNESS]).toEqual([0.2, 0.33, 0.9]);
     expect(BRAND_GLASS).toEqual({ panelVeil: BRAND_PANEL_VEIL, plateVeil: BRAND_PLATE_VEIL, brightness: BRAND_BRIGHTNESS });
     expect(bestGlass(brandMeshSpots(), LIGHT_PAY_OWN)).toEqual({ panelVeil: BRAND_PANEL_VEIL, brightness: BRAND_BRIGHTNESS });
-    expect(showThrough(BRAND_PANEL_VEIL, BRAND_BRIGHTNESS)).toBeCloseTo(0.696, 10);
+    expect(showThrough(BRAND_PANEL_VEIL, BRAND_BRIGHTNESS)).toBeCloseTo(0.72, 10);
     expect(showThrough(BRAND_PANEL_VEIL, BRAND_BRIGHTNESS)).toBeGreaterThan(showThrough(BRAND_PLATE_VEIL));
     expect(showThrough(BRAND_PANEL_VEIL, BRAND_BRIGHTNESS)).toBeGreaterThan(showThrough(0.2, 0.73));
     const seen = (spot: Rgb) => dimRgb(spot, BRAND_BRIGHTNESS);
@@ -1423,7 +1423,7 @@ describe("the logic of light (ADR-87): the top layer is brighter, and every lift
     const shows = (look: LightLook & { pageVeil?: number }) => showThrough(look.panelVeil, look.brightness, lightPay(look), look.pageVeil ?? 0);
     const colours = (cs: readonly string[]): LightLook => ({ kind: "colours", ...coloursVeils(cs), colours: cs });
     const ROWS: [string, LightLook & { pageVeil?: number }, number, number][] = [
-      ["the app's own backdrop", { kind: "frosted", ...BRAND_GLASS }, 0.696, 0.67],
+      ["the app's own backdrop", { kind: "frosted", ...BRAND_GLASS }, 0.72, 0.67],
       ["the window look, Clear", { kind: "window", ...windowGlass("liquid", "light", "clear") }, 0.22, 0.22],
       ["the window look, Frosted", { kind: "window", ...windowGlass("liquid", "light", "frosted") }, 0.231, 0.7 * 0.12],
       ["a picture", { kind: "picture", ...PICTURE_GLASS }, 0.305, 0.22],
