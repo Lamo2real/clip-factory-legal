@@ -17,6 +17,7 @@ import { savedSkillCopy, skillsApi, type MockSkillControls } from "./skills.ts";
 import { lessonsApi, type LessonsFault } from "./lessons.ts";
 import { followsApi } from "./follows.ts";
 import { usersApi } from "./users.ts";
+import { signupApi } from "./signup.ts";
 import { followersApi } from "./followers.ts";
 import { mockNumbers } from "./numbers.ts";
 import { followUpPickedFor, viralMockApi, VIRAL_UNKNOWN } from "./viral.ts";
@@ -789,6 +790,12 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     // `npm run dev:mock` shows a few people at once.
     users.controls.seed();
   }
+  // Self sign-up and the owner's email list (§111): `window.__cfMock.signup` closes sign-up, fills the day, pauses the person.
+  const signup = signupApi({ delay: () => delay(), subscribed: () => users.subscribed() });
+  {
+    const w = window as unknown as { __cfMock?: Record<string, unknown> };
+    w.__cfMock = { ...(w.__cfMock ?? {}), signup: signup.controls };
+  }
   const money = moneyApi(() => delay(), { clips: () => store.clips, posts: () => store.posts });
   // Get paid (§40): statuses from the pretend owner's ticks and signals; Content Rewards' part reads its connection.
   const getpaid = getPaidMockApi(() => delay(), {
@@ -1153,6 +1160,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     },
     async me() {
       await delay();
+      if (signup.paused()) throw new ApiError(403, "list_paused", "Clip Factory is paused for you because you left the email list.");
       tick();
       const member = users.isMember();
       return {
@@ -1534,6 +1542,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     ...lessons,
     ...follows.api,
     ...users.api,
+    ...signup.api,
     ...crOverlay.api,
     ...refVideos.api,
     ...money.api,

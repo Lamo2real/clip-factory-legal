@@ -1,4 +1,5 @@
 import { announceSignedOut, type AuthClient } from "../lib/auth.ts";
+import { announceListPaused } from "../lib/listPause.ts";
 import { ApiError, errorFromResponse, networkError } from "./errors.ts";
 import { bankError } from "../getpaid/bank.ts";
 import type {
@@ -19,6 +20,7 @@ import type {
   NumbersView,
   Job,
   JobDeleted,
+  MailCampaign,
   KeyCheck,
   Finder,
   Follow,
@@ -97,6 +99,8 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     if (!res.ok) {
       const err = toError(res.status, parsed);
       if (err.status === 401) announceSignedOut();
+      // Left the owner's email list (§111): the app shows its kind screen, whichever call found out first.
+      if (err.code === "list_paused") announceListPaused();
       throw err;
     }
     if (parsed === null) throw new ApiError(res.status, "internal", "The server sent an empty answer. Try again.");
@@ -110,6 +114,15 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
    * `country_not_linked`, `rate_limited`, …) and `retryAt`, which the screens need. A 202 answers with the view.
    */
   const bankCall = <T>(method: Method, path: string, body?: unknown, keep = false) => request<T>(method, path, body, keep, bankError);
+
+  /** A call that needs no sign-in (sign-up status, the unsubscribe link): no token, and a refusal never signs anyone out. */
+  async function publicCall<T>(method: Method, path: string, body?: unknown): Promise<T> {
+    const res = await send(method, path, null, body);
+    const parsed: unknown = await res.json().catch(() => null);
+    if (!res.ok) throw errorFromResponse(res.status, parsed);
+    if (parsed === null) throw new ApiError(res.status, "internal", "The server sent an empty answer. Try again.");
+    return parsed as T;
+  }
 
   const q = (params: Record<string, string | number | null | undefined>) => {
     const s = new URLSearchParams();
@@ -229,6 +242,22 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     getFollowers: () => call("GET", "/followers"),
     listViral: () => call("GET", "/viral"),
     makeViral: (clipId) => call("POST", `/viral/${id(clipId)}/make`),
+    signupStatus: () => publicCall("GET", "/signup/status"),
+    getSignupConfig: () => call("GET", "/signup/config"),
+    putSignupConfig: (body) => call("PUT", "/signup/config", body),
+    getUnsub: (token) => publicCall("GET", `/unsub/${id(token)}`),
+    // The one-click form body of RFC 8058, the same a mail app sends.
+    unsubscribe: (token) => publicCall("POST", `/unsub/${id(token)}`, { "List-Unsubscribe": "One-Click" }),
+    getMyList: () => call("GET", "/me/list"),
+    joinList: (proof) => call("POST", "/me/list/join", proof),
+    joinSelf: () => call("POST", "/me/join", {}),
+    mailStatus: () => call("GET", "/mail/status"),
+    getMailSettings: () => call("GET", "/mail/settings"),
+    putMailSettings: (body) => call("PUT", "/mail/settings", body),
+    mailPreview: (draft) => call("POST", "/mail/preview", draft),
+    mailTest: (draft) => call("POST", "/mail/test", draft),
+    mailSend: (draft) => call("POST", "/mail/send", draft),
+    listCampaigns: async () => (await call<{ campaigns: MailCampaign[] }>("GET", "/mail/campaigns")).campaigns,
     listUsers: () => call("GET", "/users"),
     createUser: async (body) => (await call<{ user: Person }>("POST", "/users", body)).user,
     updateUser: async (userId, body) => (await call<{ user: Person }>("PATCH", `/users/${id(userId)}`, body)).user,

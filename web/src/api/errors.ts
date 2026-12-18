@@ -19,7 +19,13 @@ export type ErrorCode =
   | "paused"
   | "job_limit"
   | "email_taken"
-  | "daily_email_limit";
+  | "daily_email_limit"
+  /** The person left the owner's email list, so the app is paused for them until they join again (§111). */
+  | "list_paused"
+  /** The owner's Resume on someone who left the list (§111). */
+  | "list_left"
+  /** Sending emails is not set up yet (§111). */
+  | "mail_not_ready";
 
 /** A failed call, already carrying a sentence the owner can read. */
 export class ApiError extends Error {
@@ -58,6 +64,9 @@ const FALLBACK: Record<ErrorCode, string> = {
   job_limit: "You've used all your jobs for this month. They come back on the 1st.",
   email_taken: "Someone already has that email.",
   daily_email_limit: "Too many invites today. Try again tomorrow.",
+  list_paused: "Clip Factory is paused for you because you left the email list.",
+  list_left: "They left the list. They have to join again themselves.",
+  mail_not_ready: "Sending needs one setup step first.",
 };
 
 const KNOWN = new Set<string>(Object.keys(FALLBACK));

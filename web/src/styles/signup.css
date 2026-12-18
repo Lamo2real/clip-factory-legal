@@ -1,0 +1,287 @@
+/* ---------- Self sign-up, the unsubscribe page, the pause screen and the owner's emails (docs/CONTRACTS.md §111) ----------
+   Only tokens and the existing glass: the colours follow whatever the app is wearing. No cursor rules (the arrow stays,
+   hover lights a thing). The price card is the one place the words are big. */
+
+.signin__modes {
+  display: grid;
+  justify-items: center;
+}
+.signin__modes .segmented {
+  width: 100%;
+}
+.signin__modes .segmented__opt {
+  flex: 1 1 0;
+}
+
+/* "Clip Factory is free. The price: you get my emails." */
+.signup-price {
+  display: grid;
+  gap: var(--s2);
+  padding: 16px 20px;
+  border-radius: var(--r3);
+  font-family: var(--font-display);
+  line-height: 1.1;
+}
+.signup-price__free {
+  margin: 0;
+  font-size: var(--fs-h2, 1.5rem);
+}
+.signup-price__cost {
+  margin: 0;
+  font-size: var(--fs-h3, 1.2rem);
+  color: var(--ink);
+}
+
+/* The one required box. Big, never ticked for the person, the whole row is the tap. */
+.consent-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  min-height: var(--t1, 48px);
+  padding: var(--s5) var(--s6);
+  border-radius: var(--r3);
+  background: var(--fill-control);
+  box-shadow: var(--glass-shadow-raise);
+  font-weight: 650;
+  transition:
+    background-color var(--dur-2),
+    box-shadow var(--dur-2),
+    transform var(--dur-2) var(--ease-move);
+}
+.consent-box input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.consent-box__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r4);
+  background: rgb(var(--smoke-deep-rgb) / 0.5);
+  box-shadow: var(--light-rim-2);
+  transition: background-color var(--dur-2);
+}
+.consent-box.is-on {
+  background: var(--selected);
+  box-shadow: var(--light-shade-2), var(--light-shadow-2);
+}
+.consent-box.is-on .consent-box__mark {
+  background: rgb(var(--green-leaf-rgb) / 0.4);
+  color: var(--green-text);
+}
+.consent-box:where(:not(.is-on)):hover {
+  background: var(--fill-hover);
+  box-shadow: var(--glass-shadow-raise-hover);
+}
+.consent-box:active {
+  transform: scale(0.98);
+}
+.consent-box:has(input:focus-visible) {
+  box-shadow: var(--focus), var(--glass-shadow-raise);
+}
+.signup-off {
+  margin: 0;
+  text-align: center;
+}
+
+.signup-more__list {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding-left: var(--s7);
+}
+.signup-more__line {
+  margin: 0;
+}
+.signup-rules {
+  margin-top: var(--s4);
+}
+.signup-code {
+  font-family: var(--font-num);
+  font-size: 1.5rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+/* Calm full-card screens: full today, paused, you left the list, unsubscribed. */
+.signup-calm,
+.signup-done {
+  display: grid;
+  justify-items: center;
+  gap: var(--s6);
+  text-align: center;
+}
+.signup-calm .btn,
+.signup-done .btn {
+  width: 100%;
+}
+.signup-calm .signin__title {
+  padding-bottom: 0;
+}
+
+/* ---------- Settings › People: the list ---------- */
+.people-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+}
+.people-sum__line {
+  margin: 0;
+  font-weight: 650;
+}
+.people-filter {
+  display: grid;
+  gap: var(--s5);
+}
+.person__since {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+.people-signup {
+  display: grid;
+  gap: var(--s6);
+}
+.people-signup__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+}
+
+/* ---------- Settings › Emails ---------- */
+.mail-steps {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.mail-step {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s5) var(--s6);
+  border-radius: var(--r3);
+  background: var(--fill);
+  box-shadow: var(--glass-shadow-raise);
+}
+.mail-step.is-done {
+  opacity: 0.7;
+}
+.mail-step__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  font-weight: 700;
+}
+.mail-step__text {
+  margin: 0;
+  color: var(--ink-2);
+}
+.mail-step__records {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+.mail-write {
+  display: grid;
+  gap: var(--s6);
+}
+.rte {
+  display: grid;
+  gap: var(--s3);
+}
+.rte__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.rte__bar .btn {
+  min-width: var(--t1, 48px);
+}
+.rte__edit {
+  min-height: 180px;
+  padding: var(--s5) var(--s6);
+  border-radius: var(--r3);
+  background: rgb(var(--smoke-deep-rgb) / 0.38);
+  box-shadow: var(--light-rim-2);
+  line-height: 1.5;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.rte__edit:focus-visible {
+  box-shadow: var(--focus);
+}
+.rte__edit:empty::before {
+  content: attr(data-placeholder);
+  color: var(--ink-2);
+}
+.rte__edit h2 {
+  font-size: 1.25rem;
+  margin: 0 0 var(--s3);
+}
+.rte__edit p {
+  margin: 0 0 var(--s3);
+}
+.mail-preview {
+  width: 100%;
+  min-height: 420px;
+  border: 0;
+  border-radius: var(--r3);
+  background: #fff;
+}
+.mail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+.mail-camps {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mail-camp {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s4) var(--s6);
+  border-radius: var(--r3);
+  background: var(--fill);
+  box-shadow: var(--glass-shadow-raise);
+}
+.mail-camp__subject {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.mail-camp__counts {
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consent-box,
+  .consent-box__mark {
+    transition: none;
+  }
+}
+.reduce-motion .consent-box,
+.reduce-motion .consent-box__mark {
+  transition: none;
+}

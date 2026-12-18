@@ -59,6 +59,26 @@ export function Apple({
   );
 }
 
+/**
+ * A part of a page that is not a setting of its own (so it is not in the settings tree, search or Ask's pack): the same
+ * look as an apple, with its own words.
+ */
+export function Section({ id, title, leaf, children, wide = true }: { id: string; title: string; leaf?: string; children?: ReactNode; wide?: boolean }) {
+  return (
+    <section className={`apple${wide ? " apple--wide" : ""}`} id={id} aria-labelledby={`${id}-name`} tabIndex={-1}>
+      <div className="apple__text">
+        <div className="apple__head">
+          <h2 className="apple__name" id={`${id}-name`}>
+            {title}
+          </h2>
+        </div>
+        {leaf ? <p className="apple__leaf">{leaf}</p> : null}
+      </div>
+      {children ? <div className="apple__control">{children}</div> : null}
+    </section>
+  );
+}
+
 /** An on/off switch named by its apple (its heading and leaf), so "Sounds" reads as one control with its help. */
 export function AppleSwitch({
   apple,

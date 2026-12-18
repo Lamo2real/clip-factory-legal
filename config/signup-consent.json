@@ -1,0 +1,8 @@
+{
+  "version": "2026-12-18.1",
+  "statement": "Clip Factory is free. The price: you get my emails.",
+  "checkbox": "Yes, send me emails",
+  "text": "Clip Factory is free. The price: you get my emails.\nYes, send me emails",
+  "textHash": "90570afabd27b47305b96fbafcf07a31c352bc41d9a095db3c06ec6dac209241",
+  "hashRule": "sha256 (lowercase hex) of the UTF-8 bytes of `text`, no trailing newline"
+}
