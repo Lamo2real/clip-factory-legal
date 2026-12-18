@@ -248,7 +248,7 @@ def test_caption_colours_size_weight_box_and_position() -> None:
     s = RenderStyle(
         caption_size=64,
         caption_bold=False,
-        caption_color="#113233",
+        caption_color="#112233",
         highlight_color="#AABBCC",
         box=True,
         caption_middle=True,
