@@ -640,9 +640,8 @@ The twins of Clip Factory's reel parts, in `web/src/stories/glass/reel/` on Clip
 | `--st-dur-pop` / `-arrive` / `-count` / `-flash-hold` / `-fade` / `-sweep` | 140 / 200 / 750 / 400 / 360 / 1200 ms | the reel's moves (0 in calm motion) |
 | `--st-stagger-list` / `-hero` | 60 / 120 ms | build-in waves (0 in calm motion) |
 | `--st-ease-count` | `cubic-bezier(0.25, 1, 0.5, 1)` | the count-up |
-| `--st-nav-bar-h` | `56px` | the phone tab bar of icons only, and Chat's round button beside it (CONTRACTS §105) |
-| `--st-nav-bar-bottom` | `max(8px, calc(env(safe-area-inset-bottom) - 10px))` | the bar's lift: 24 px on an iPhone 17 |
-| `--st-nav-bar-gap` | `8px` | between the bar and the round button |
+| `--st-nav-bar-h` | `52px` | the phone tab bar's icon row, Chat its sixth cell (CONTRACTS §105) |
+| `--st-nav-bar-bottom` | `env(safe-area-inset-bottom, 0px)` | the home indicator's room under the icon row |
 | `--st-nav-lens-w` / `-h` | 48 / 48 px | a tab's round hit area and its sliding lens |
 | `--st-nav-dot` | `4px` | the accent dot under the chosen tab's icon |
 | `--st-rail-dot` | `6px` | the accent dot left of the chosen page in the rail and the sidebar |
