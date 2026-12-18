@@ -195,3 +195,28 @@ def test_a_person_with_no_profile_cannot_use_anything_else(call: Call) -> None:
 def test_the_owner_and_members_are_not_made_again(call: Call, app: App) -> None:
     assert call("POST", "/v1/me/join", {}, sub=OTHER)[0] == 200
     assert call("POST", "/v1/me/join", {}, sub=USER)[0] == 200  # the owner has no profile: nothing to make
+
+
+def test_a_cap_of_zero_lets_nobody_in(store: db.Store) -> None:
+    _open(store, cap=0)
+    with pytest.raises(Exception, match="SIGNUP_FULL"):
+        triggers.handler(_pre(GOOD))
+
+
+def test_the_cap_has_a_ceiling_under_cognitos_own_email_limit() -> None:
+    assert cfg_mod.MAX_DAILY_CAP <= 40
+
+
+def test_an_unverified_email_is_never_looked_up() -> None:
+    from clipfactory_api.app import _cognito_lookups
+
+    class Fake:
+        def __init__(self, verified: str) -> None:
+            self.verified = verified
+
+        def get_user(self, AccessToken: str) -> dict[str, object]:
+            attrs = [{"Name": "email", "Value": "x@example.com"}, {"Name": "email_verified", "Value": self.verified}]
+            return {"UserAttributes": attrs}
+
+    assert _cognito_lookups(Fake("false"))[0]("s1", "t") is None
+    assert _cognito_lookups(Fake("true"))[0]("s2", "t") == "x@example.com"

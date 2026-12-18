@@ -116,7 +116,7 @@ export function signupApi(opts: { delay: () => Promise<void>; subscribed: () => 
     async putSignupConfig(body) {
       await opts.delay();
       if (body.open !== undefined) open = config.open = body.open;
-      if (body.dailyCap !== undefined) config.dailyCap = Math.max(0, Math.min(500, Math.round(body.dailyCap)));
+      if (body.dailyCap !== undefined) config.dailyCap = Math.max(0, Math.min(40, Math.round(body.dailyCap)));
       if (body.jobLimit !== undefined) config.jobLimit = Math.max(0, Math.min(1000, Math.round(body.jobLimit)));
       return { ...config, open };
     },

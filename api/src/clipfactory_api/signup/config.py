@@ -15,7 +15,7 @@ from .. import db, tenant
 CFG_PK = tenant.OWNER_PK
 CFG_SK = "SIGNUPCFG"
 DEFAULT_DAILY_CAP = 20
-MAX_DAILY_CAP = 500  # Cognito's own sender allows about 50 emails a day for the whole pool until it moves to SES
+MAX_DAILY_CAP = 40  # Cognito's own sender allows about 50 emails a day for the whole pool until it moves to SES: keep room for the owner's own codes
 
 
 def counter_sk(now: datetime) -> str:
@@ -61,6 +61,8 @@ def status(store: db.Store, now: datetime) -> dict[str, bool]:
 
 def take_one(store: db.Store, now: datetime, cap: int) -> bool:
     """Counts one attempt against today's cap. False (nothing counted) when the cap is already reached."""
+    if cap <= 0:
+        return False  # "attribute_not_exists(n)" below would let the day's first attempt through at cap 0
     try:
         store.update_expr(
             CFG_PK,

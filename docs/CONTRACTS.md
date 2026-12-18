@@ -26075,7 +26075,7 @@ This supersedes "no self sign-up" in §3 and in the public pages. The owner's ow
   `POST /v1/me/join` does the same once if that was missed.
 * **E4. Limits (money is the owner's).** The email code comes before any use. `TENANT` / `SIGNUPCFG` `{open, dailyCap,
   jobLimit}` (ships closed; default cap 20 a day, UTC, attempts count; owner sets them in Settings › People › Sign-ups
-  with `GET/PUT /v1/signup/config`). A self-signed person has `jobLimit` from it (the monthly limit of §109 M4 still
+  with `GET/PUT /v1/signup/settings`; at most 40 a day). A self-signed person has `jobLimit` from it (the monthly limit of §109 M4 still
   applies). Cognito's own sender allows about 50 emails a day for the whole pool: moving it to SES later is a follow-up.
 * **E5. Proof.** Per person: the time, the exact words, the version and hash. No IP address. A re-join adds a new block
   and keeps the old in a short history. Deleting a person removes `PROFILE` and `MAILLIST` and leaves a tombstone with no

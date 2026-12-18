@@ -1,5 +1,5 @@
 {
- "version": "61c22327848b",
+ "version": "0ff79932b131",
  "parts": [
   {
    "id": "app-map",
@@ -693,7 +693,7 @@
    "id": "contracts-111",
    "title": "CONTRACTS: 111. Self sign-up: free in return for the owner's email list (owner request, 2026-12-18)",
    "line": "The owner: \"if they register, I should see whoever is registered ... they are subscribed to my email subscription ... so",
-   "chars": 6270
+   "chars": 6290
   },
   {
    "id": "adr-01",

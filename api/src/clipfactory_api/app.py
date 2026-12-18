@@ -233,6 +233,10 @@ def _cognito_lookups(client: Any) -> tuple[Callable[[str, str], str | None], Cal
             log("warning", "me.email_lookup_failed", error=type(e).__name__)
             return {}
         found = {str(a.get("Name")): str(a.get("Value") or "") for a in out.get("UserAttributes", [])}
+        if found.get("email_verified", "").lower() != "true":
+            # §111: a person can change their own email in Cognito, and the new one is unverified until they type its code.
+            # An address nobody proved is never used (the email list would send to a stranger).
+            found.pop("email", None)
         if found.get("email"):
             with lock:
                 if len(cache) > 100:
