@@ -18,7 +18,7 @@ export const FACECAM_AREA: Area = [0, 400, 1080, 960];
 export const CAMPAIGN_FACECAM_TOP = 480;
 /** The facecam's height (render.py CAM_H). */
 export const FACECAM_H = 560;
-/** The safe area the apps leave free on every platform: left, top, right, bottom (render.py SAFE; config/platforms.json safeZones, §112). */
+/** The safe area the apps leave free on every platform: left, top, right, bottom (render.py SAFE; config/platforms.json safeZones, §113). */
 export const SAFE_AREA: Area = [60, 192, 918, 1344];
 
 /** A box as fractions of the frame: its centre and its size. */

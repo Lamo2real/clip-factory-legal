@@ -134,7 +134,7 @@ class FrameLayout:
     facecam: Facecam | None
     scene: str
     # The main speaker's eye line and the top of their head, as fractions of the frame's height (None: no face seen).
-    # The renderer puts the eyes a third of the way down (§112).
+    # The renderer puts the eyes a third of the way down (§113).
     eyes: float | None = None
     head: float | None = None
 

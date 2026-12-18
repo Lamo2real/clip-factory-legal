@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { api } from "../../../api/index.ts";
 import { friendlyMessage } from "../../../api/errors.ts";
 import type { Person } from "../../../api/types.ts";
-import { JOB_LIMIT_MAX, JOB_LIMIT_MIN, NAME_MAX, firstName, jobsLine, statusWord } from "../../../api/users.ts";
+import { JOB_LIMIT_MAX, JOB_LIMIT_MIN, NAME_MAX, firstName, jobsLine, rowWord } from "../../../api/users.ts";
 import { Sheet } from "../../../components/Sheet.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { Button, Stepper, Toggle } from "../../../components/ui.tsx";
@@ -104,7 +104,7 @@ export function EditSheet({
           <span className="people-form__dot" aria-hidden="true">
             ·
           </span>
-          <span>{statusWord(person)}</span>
+          <span>{rowWord(person)}</span>
           <span className="people-form__dot" aria-hidden="true">
             ·
           </span>
@@ -125,7 +125,7 @@ export function EditSheet({
             {invited ? "Send invite again" : "Send new password"}
           </Button>
         )}
-        <Toggle label="Paused" description={invited ? "They can be paused once they have joined." : "They are signed out and can't use Clip Factory."} checked={shownPaused} disabled={busy === "pause" || person.status === "invited"} onChange={(v) => void pause(v)} />
+        <Toggle label="Paused" description={invited ? "They can be paused once they have joined." : person.list === "left" && shownPaused ? "They left the list. They have to join again themselves." : "They are signed out and can't use Clip Factory."} checked={shownPaused} disabled={busy === "pause" || person.status === "invited" || (person.list === "left" && shownPaused)} onChange={(v) => void pause(v)} />
         <Button variant="danger" icon="trash" act="delete" onClick={onDelete} block>
           Delete {firstName(person.name)}
         </Button>

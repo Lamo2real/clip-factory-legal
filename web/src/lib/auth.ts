@@ -21,6 +21,21 @@ export interface AuthClient {
   /** A valid access token (refreshed when needed, or always with fresh=true), or null: sign in again. */
   accessToken(fresh?: boolean): Promise<string | null>;
   signOut(): Promise<void>;
+  /**
+   * Self sign-up (docs/CONTRACTS.md §112). Cognito emails a 6-digit code. `proof` goes along as the sign-up's client
+   * metadata: the server's PreSignUp check refuses a sign-up without the exact words that were shown.
+   */
+  signUp(email: string, password: string, proof: ConsentProof): Promise<void>;
+  /** The 6-digit code from the email. */
+  confirmSignUp(email: string, code: string): Promise<void>;
+  /** A new code, by email. */
+  resendCode(email: string): Promise<void>;
+}
+
+export interface ConsentProof {
+  consent: "yes";
+  version: string;
+  textHash: string;
 }
 
 /** Plain words for Cognito's errors. Never the raw message (it can name the user pool). */
@@ -41,6 +56,56 @@ export function authProblem(e: unknown): string {
       return "Your password has to be reset. Use the new invitation in your email.";
     default:
       return "Signing in did not work. Check your connection and try again.";
+  }
+}
+
+/** Why the server turned a sign-up away, read from the codes inside Cognito's PreSignUp refusal (§112). */
+export type SignUpRefusal = "full" | "closed" | "no_consent";
+
+export function signUpRefusal(e: unknown): SignUpRefusal | null {
+  const message = (e as { message?: unknown } | null)?.message;
+  if (typeof message !== "string") return null;
+  if (message.includes("SIGNUP_FULL")) return "full";
+  if (message.includes("SIGNUP_CLOSED")) return "closed";
+  if (message.includes("SIGNUP_NO_CONSENT")) return "no_consent";
+  return null;
+}
+
+/** Plain words for a failed sign-up. Never the raw message. */
+export function signUpProblem(e: unknown): string {
+  const name = (e as { name?: string } | null)?.name ?? "";
+  if (signUpRefusal(e) === "no_consent") return "Tick the box to sign up.";
+  switch (name) {
+    case "UsernameExistsException":
+      return "That email already has an account. Tap Sign in instead.";
+    case "InvalidPasswordException":
+    case "InvalidParameterException":
+      return "That email or password does not work. Check the rules below.";
+    case "LimitExceededException":
+    case "TooManyRequestsException":
+    case "TooManyFailedAttemptsException":
+      return "Too many tries. Wait a few minutes, then try again.";
+    default:
+      return "Signing up did not work. Check your connection and try again.";
+  }
+}
+
+/** Plain words for a failed code. */
+export function codeProblem(e: unknown): string {
+  const name = (e as { name?: string } | null)?.name ?? "";
+  switch (name) {
+    case "CodeMismatchException":
+      return "That code is not right. Check the newest email.";
+    case "ExpiredCodeException":
+      return "That code is old. Tap Send a new code.";
+    case "LimitExceededException":
+    case "TooManyRequestsException":
+    case "TooManyFailedAttemptsException":
+      return "Too many tries. Wait a few minutes, then try again.";
+    case "NotAuthorizedException":
+      return "That email is already confirmed. Tap Sign in.";
+    default:
+      return "That did not work. Check your connection and try again.";
   }
 }
 
@@ -194,6 +259,21 @@ function amplifyClient(): AuthClient {
     async signOut() {
       await (await auth()).signOut().catch(() => undefined);
     },
+    async signUp(email, password, proof) {
+      const a = await auth();
+      await a.signUp({
+        username: email.trim().toLowerCase(),
+        password,
+        // No autoSignIn: the screen signs in itself once the code is confirmed (the client allows SRP only).
+        options: { userAttributes: { email: email.trim().toLowerCase() }, clientMetadata: { ...proof } },
+      });
+    },
+    async confirmSignUp(email, code) {
+      await (await auth()).confirmSignUp({ username: email.trim().toLowerCase(), confirmationCode: code.replace(/\s+/g, "") });
+    },
+    async resendCode(email) {
+      await (await auth()).resendSignUpCode({ username: email.trim().toLowerCase() });
+    },
   };
 }
 
@@ -250,6 +330,21 @@ function mockClient(): AuthClient {
     },
     async signOut() {
       set(true);
+    },
+    // Sign-up in mock mode: "full…" and "closed…" emails are turned away, a code of 123456 works, anything else is wrong.
+    async signUp(email, _password, proof) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (proof.consent !== "yes") throw Object.assign(new Error("PreSignUp failed with error SIGNUP_NO_CONSENT."), { name: "UserLambdaValidationException" });
+      if (email.startsWith("full")) throw Object.assign(new Error("PreSignUp failed with error SIGNUP_FULL."), { name: "UserLambdaValidationException" });
+      if (email.startsWith("closed")) throw Object.assign(new Error("PreSignUp failed with error SIGNUP_CLOSED."), { name: "UserLambdaValidationException" });
+      if (email.startsWith("owner") || email.startsWith("maya")) throw Object.assign(new Error("exists"), { name: "UsernameExistsException" });
+    },
+    async confirmSignUp(_email, code) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (code.replace(/\s+/g, "") !== "123456") throw Object.assign(new Error("mismatch"), { name: "CodeMismatchException" });
+    },
+    async resendCode() {
+      await new Promise((r) => setTimeout(r, 300));
     },
   };
 }

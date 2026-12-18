@@ -5,11 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import "../../styles/users.css";
 import { api } from "../../api/index.ts";
 import type { PeopleView, Person } from "../../api/types.ts";
-import { initial, jobsLine, statusWord } from "../../api/users.ts";
+import { filterPeople, initial, jobsLine, peopleCsv, rowWord, signedUpWords, summaryLine, type PeopleFilter } from "../../api/users.ts";
 import { Glide } from "../../components/Glide.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { Button, Empty, ErrorPanel, Pill, Skeleton, type Tone } from "../../components/ui.tsx";
+import { Button, Empty, ErrorPanel, Pill, Segmented, Skeleton, type Tone } from "../../components/ui.tsx";
 import { useSessionIfAny } from "../../app/session.tsx";
 import { celebrate } from "../../lib/celebrate.ts";
 import { useLoad } from "../../lib/hooks.ts";
@@ -17,9 +17,20 @@ import { AddSheet } from "./users/AddSheet.tsx";
 import { DeleteSheet } from "./users/DeleteSheet.tsx";
 import { EditSheet } from "./users/EditSheet.tsx";
 import { ReviewsFold } from "./users/ReviewWords.tsx";
-import { Apple, Panel } from "./parts.tsx";
+import { Apple, Panel, Section } from "./parts.tsx";
+import { SignupSwitch } from "./users/SignupSwitch.tsx";
+import { downloadText } from "../../lib/download.ts";
 
 const TONE: Record<Person["status"], Tone> = { invited: "neutral", active: "success", paused: "warn", deleting: "neutral" };
+
+/** The pill's colour follows the one word: leaving the list is a warning, being on it is good. */
+const toneOf = (p: Person): Tone => (p.list === "left" && p.status !== "deleting" ? "warn" : TONE[p.status]);
+
+const FILTERS: { value: PeopleFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "list", label: "On the list" },
+  { value: "left", label: "Left" },
+];
 
 /** While someone is being deleted, the list asks again this often until they are gone. */
 export const DELETING_POLL_MS = 3000;
@@ -41,10 +52,12 @@ function People() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [last, setLast] = useState<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const users = data?.users ?? null;
+  const all = data?.users ?? null;
+  const [filter, setFilter] = useState<PeopleFilter>("all");
+  const users = all ? filterPeople(all, filter) : null;
 
   // Somebody is being deleted: ask again until they are gone.
-  const deleting = users?.some((u) => u.status === "deleting") ?? false;
+  const deleting = all?.some((u) => u.status === "deleting") ?? false;
   useEffect(() => {
     if (!deleting) return;
     const t = setInterval(() => void reload(), DELETING_POLL_MS);
@@ -52,7 +65,7 @@ function People() {
   }, [deleting, reload]);
 
   const put = (p: Person) => setData((d) => (d ? { ...d, users: d.users.map((u) => (u.id === p.id ? p : u)) } : d));
-  const find = (id: string) => users?.find((u) => u.id === id) ?? null;
+  const find = (id: string) => all?.find((u) => u.id === id) ?? null;
   const person = sheet && sheet.kind !== "add" ? find(sheet.id) : null;
 
   return (
@@ -66,6 +79,12 @@ function People() {
       </Panel>
 
       <Panel>
+        <Section id="people-signup" title="Sign-ups" leaf="Let people join free, in return for your emails.">
+          <SignupSwitch />
+        </Section>
+      </Panel>
+
+      <Panel>
         <Apple id="people-list" wide>
           {error && !users ? (
             <ErrorPanel message={error} onRetry={() => void reload()} />
@@ -75,6 +94,23 @@ function People() {
               <Skeleton className="line-skel" />
             </div>
           ) : (
+            <>
+              <div className="people-filter">
+                <div className="people-sum">
+                  <p className="people-sum__line" role="status">
+                    {data ? summaryLine(data) : ""}
+                  </p>
+                  <Button variant="glass" size="sm" icon="download" act="download" onClick={() => all && downloadText("clip-factory-people.csv", peopleCsv(all), "text/csv")}>
+                    Export CSV
+                  </Button>
+                </div>
+                <Segmented label="Show" value={filter} options={FILTERS} onChange={setFilter} />
+              </div>
+              {users.length === 0 ? (
+                <p className="people-sum__line" role="status">
+                  {filter === "left" ? "Nobody has left the list." : "Nobody here yet."}
+                </p>
+              ) : null}
             <ul className="people" aria-label="People">
               <Glide as="li" active=".person.is-on" />
               {users.map((u) => (
@@ -83,7 +119,7 @@ function People() {
                     type="button"
                     className={`person${last === u.id ? " is-on" : ""}${u.role === "owner" ? " is-owner" : ""}`}
                     disabled={u.role === "owner" || u.status === "deleting"}
-                    aria-label={`${u.name}, ${statusWord(u)}, ${jobsLine(u)}`}
+                    aria-label={`${u.name}, ${rowWord(u)}, ${jobsLine(u)}`}
                     onClick={() => {
                       setLast(u.id);
                       setSheet({ kind: "edit", id: u.id });
@@ -95,9 +131,10 @@ function People() {
                     <span className="person__text">
                       <span className="person__name user-text">{u.name || u.email}</span>
                       <span className="person__line user-text">{u.email}</span>
+                      {signedUpWords(u) ? <span className="person__since">{signedUpWords(u)}</span> : null}
                     </span>
                     <span className="person__side">
-                      {u.role === "owner" ? <Pill tone="bone">You</Pill> : <Pill tone={TONE[u.status]}>{statusWord(u)}</Pill>}
+                      {u.role === "owner" ? <Pill tone="bone">You</Pill> : <Pill tone={toneOf(u)}>{rowWord(u)}</Pill>}
                       <span className="person__jobs">{jobsLine(u)}</span>
                     </span>
                     {u.role === "owner" || u.status === "deleting" ? null : <Icon name="chevronRight" size={18} className="icon person__go" />}
@@ -105,6 +142,7 @@ function People() {
                 </li>
               ))}
             </ul>
+            </>
           )}
         </Apple>
       </Panel>

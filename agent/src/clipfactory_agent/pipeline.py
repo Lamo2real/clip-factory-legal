@@ -1348,7 +1348,7 @@ class Pipeline:
         st.skills = await prepare_skills(
             st.workdir, self.cfg.skills_dir, await self.store.skill_rows(st.user_id), self.store.get_bytes
         )
-        # The safe layout rule (§112) goes to every model call, whatever the owner's skills say.
+        # The safe layout rule (§113) goes to every model call, whatever the owner's skills say.
         st.skills_block = with_section(
             skills_block(st.skills.docs, where="agent.job"), safezone.rule_text(), name="safe_layout"
         )
@@ -1544,7 +1544,7 @@ class Pipeline:
         st.skills = await prepare_skills(
             st.workdir, self.cfg.skills_dir, await self.store.skill_rows(st.user_id), self.store.get_bytes
         )
-        # The safe layout rule (§112) goes to every model call, whatever the owner's skills say.
+        # The safe layout rule (§113) goes to every model call, whatever the owner's skills say.
         st.skills_block = with_section(
             skills_block(st.skills.docs, where="agent.job"), safezone.rule_text(), name="safe_layout"
         )

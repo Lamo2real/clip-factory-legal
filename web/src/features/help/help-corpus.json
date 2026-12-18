@@ -1,5 +1,5 @@
 {
-  "version": "2f38da1bdffb",
+  "version": "f0df4e32cb37",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -135,6 +135,7 @@
     "/settings/app/updates",
     "/settings/app/ask",
     "/settings/app/users",
+    "/settings/app/emails",
     "/settings/app/account",
     "/get-app",
     "/welcome"
@@ -7766,9 +7767,10 @@
         "Updates",
         "Ask",
         "People",
+        "Emails",
         "Account"
       ],
-      "answer": "The app, updates, and your account. It has Get the app, Notifications, Updates, Ask, People, Account.",
+      "answer": "The app, updates, and your account. It has Get the app, Notifications, Updates, Ask, People, Emails, Account.",
       "steps": [
         "Tap **Settings**.",
         "Tap **App & account**."
@@ -8514,6 +8516,15 @@
       "where": "Settings › App & account › People",
       "title": "Add a person",
       "keywords": [
+        "sign up",
+        "register",
+        "open",
+        "cap",
+        "limit",
+        "free",
+        "email list",
+        "subscribe",
+        "marketing",
         "invite",
         "user",
         "member",
@@ -8551,6 +8562,12 @@
       "where": "Settings › App & account › People",
       "title": "Everyone",
       "keywords": [
+        "email list",
+        "subscribers",
+        "export",
+        "csv",
+        "left",
+        "unsubscribed",
         "users",
         "members",
         "manage",
@@ -8615,6 +8632,73 @@
       ],
       "highlight": [
         "people-reviews"
+      ]
+    },
+    {
+      "id": "settings-app-emails",
+      "kind": "page",
+      "route": "/settings/app/emails",
+      "where": "Settings › App & account › Emails",
+      "title": "Emails",
+      "keywords": [
+        "New email"
+      ],
+      "answer": "Email the list.",
+      "steps": [
+        "Tap **Settings**.",
+        "Tap **App & account**, then **Emails**."
+      ],
+      "actions": [
+        {
+          "id": "settings-app-emails:open",
+          "label": "Open Emails",
+          "to": "/settings/app/emails"
+        }
+      ]
+    },
+    {
+      "id": "apple-mail",
+      "kind": "apple",
+      "route": "/settings/app/emails",
+      "hash": "mail",
+      "where": "Settings › App & account › Emails",
+      "title": "New email",
+      "keywords": [
+        "newsletter",
+        "marketing",
+        "send",
+        "compose",
+        "campaign",
+        "subscribers",
+        "message",
+        "ses",
+        "domain",
+        "dns",
+        "sender",
+        "address",
+        "setup",
+        "production access",
+        "sent",
+        "history"
+      ],
+      "answer": "Preview and send.",
+      "steps": [
+        "Tap **Settings**.",
+        "Tap **App & account**, then **Emails**.",
+        "Find **New email**."
+      ],
+      "actions": [
+        {
+          "id": "apple-mail:open",
+          "label": "Open Emails",
+          "to": "/settings/app/emails#mail",
+          "highlight": [
+            "mail"
+          ]
+        }
+      ],
+      "highlight": [
+        "mail"
       ]
     },
     {

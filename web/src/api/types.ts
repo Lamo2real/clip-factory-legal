@@ -1454,6 +1454,88 @@ export interface Person {
   jobsThisMonth: number;
   createdAt: string;
   lastSeenAt: string | null;
+  /** The owner's email list (§112). Absent on an old server. `none`: invited by hand, never asked. */
+  list?: ListWord;
+  /** How they came: by their own sign-up, or the owner's Add person. */
+  source?: "signup" | "invited";
+  /** When they ticked "Yes, send me emails" (ISO) and the words' version. */
+  consentAt?: string;
+  consentVersion?: string;
+}
+
+/** Where a person stands on the owner's email list (§112): on it, left it, or never asked (invited by hand). */
+export type ListWord = "subscribed" | "left" | "none";
+
+/** Self sign-up (§112): is it open, and is today's cap used up. Public: no sign-in needed. */
+export interface SignupStatus {
+  open: boolean;
+  full: boolean;
+}
+
+/** The owner's sign-up switch and limits (Settings › People › Sign-ups). */
+export interface SignupConfig {
+  open: boolean;
+  /** New sign-ups a day (UTC day). */
+  dailyCap: number;
+  /** Jobs a month for a person who signs up by themselves. */
+  jobLimit: number;
+  /** Sign-up attempts counted today. */
+  usedToday?: number;
+}
+
+/** What an unsubscribe link says about itself. Never an email. `test`: the owner's own test link. */
+export interface UnsubInfo {
+  valid: boolean;
+  state?: "subscribed" | "unsubscribed";
+  test?: boolean;
+}
+
+/** The signed-in person's own place on the list (GET /v1/me/list). */
+export interface MyList {
+  state: "subscribed" | "unsubscribed" | "none";
+  consentAt?: string;
+  consentVersion?: string;
+}
+
+/** Owner: Settings › Emails. `ready` false until the sender domain and SES are set up. */
+export interface MailStep {
+  id: "domain" | "dns" | "access" | "address";
+  title: string;
+  /** One or two plain lines. */
+  text: string;
+  done: boolean;
+  /** DNS records to copy (the dns step). */
+  records?: { type: string; name: string; value: string }[];
+  /** A ready-made text to copy (the access step). */
+  copyText?: string;
+  /** Where to tap to do it (the access step). */
+  link?: string;
+}
+export interface MailStatus {
+  ready: boolean;
+  steps: MailStep[];
+  /** How many people are on the list right now. */
+  subscribers: number;
+}
+export interface MailSettings {
+  senderName: string;
+  replyTo: string;
+  postalAddress: string;
+}
+export interface MailDraft {
+  subject: string;
+  /** The simple HTML of the editor: p br b strong i em a ul ol li h2. The server cleans it again. */
+  body: string;
+}
+export interface MailCampaign {
+  id: string;
+  subject: string;
+  createdAt: string;
+  status: "sending" | "done" | "failed";
+  total: number;
+  sent: number;
+  skipped: number;
+  failed: number;
 }
 
 /** The three reviews that let anyone connect without the owner adding them by hand (§110). */
@@ -1466,6 +1548,8 @@ export interface PeopleView {
   users: Person[];
   /** What a new person starts with. */
   defaultJobLimit: number;
+  /** The list at a glance (§112). Absent on an old server. */
+  summary?: { total: number; subscribed: number; left: number; invited: number };
   /** How many invite emails can still go out today (Cognito's own sender allows few). */
   invitesLeftToday: number;
 }
@@ -2771,6 +2855,28 @@ export interface Api {
   resendUser(id: string): Promise<{ sent: true; kind: "invite" | "reset" }>;
   /** 202: the person shows as "deleting" until their data is gone. */
   deleteUser(id: string): Promise<Person>;
+  /** Public (no sign-in): GET /v1/signup/status (§112). */
+  signupStatus(): Promise<SignupStatus>;
+  /** Owner: the sign-up switch and limits. */
+  getSignupConfig(): Promise<SignupConfig>;
+  putSignupConfig(body: Partial<Pick<SignupConfig, "open" | "dailyCap" | "jobLimit">>): Promise<SignupConfig>;
+  /** Public: what an unsubscribe link says about itself, and the unsubscribe itself (immediate). */
+  getUnsub(token: string): Promise<UnsubInfo>;
+  unsubscribe(token: string): Promise<{ state: "unsubscribed" }>;
+  /** Signed in, allowed while paused: the person's place on the list, and "Join the list again". */
+  getMyList(): Promise<MyList>;
+  joinList(proof: { version: string; textHash: string }): Promise<MyList>;
+  /** Signed in, allowed before a profile exists: makes the profile for a person who just confirmed their email. */
+  joinSelf(): Promise<{ joined: boolean }>;
+  /** Owner: writing and sending the owner's emails (§112). */
+  mailStatus(): Promise<MailStatus>;
+  getMailSettings(): Promise<MailSettings>;
+  putMailSettings(body: Partial<MailSettings>): Promise<MailSettings>;
+  mailPreview(draft: MailDraft): Promise<{ html: string }>;
+  mailTest(draft: MailDraft): Promise<{ sent: true }>;
+  /** `count` is the number the owner confirmed; the server refuses when the list changed. 202. */
+  mailSend(draft: MailDraft & { count: number }): Promise<{ campaignId: string; recipients: number }>;
+  listCampaigns(): Promise<MailCampaign[]>;
   /** The owner's three review words (§110). */
   getReviews(): Promise<Reviews>;
   setReview(review: ReviewKey, state: ReviewWord): Promise<Reviews>;

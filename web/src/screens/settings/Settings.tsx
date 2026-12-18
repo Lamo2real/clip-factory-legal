@@ -48,6 +48,7 @@ import { FollowBranch } from "./FollowBranch.tsx";
 import { SoundsBranch } from "./SoundsBranch.tsx";
 import { MoneyBranch } from "./MoneyBranch.tsx";
 import { UsersBranch } from "./UsersBranch.tsx";
+import { EmailsBranch } from "./EmailsBranch.tsx";
 import { useSessionIfAny } from "../../app/session.tsx";
 import { MySettingsBranch } from "./MySettingsBranch.tsx";
 import { AutoPostBranch } from "./AutoPostBranch.tsx";
@@ -82,6 +83,7 @@ const BRANCHES: Record<string, () => ReactNode> = {
   "app/ask": () => <AskBranch />,
   "app/updates": () => <UpdatesBranch />,
   "app/users": () => <UsersBranch />,
+  "app/emails": () => <EmailsBranch />,
   "app/account": () => <AccountBranch />,
 };
 

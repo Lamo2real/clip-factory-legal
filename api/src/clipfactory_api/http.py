@@ -83,12 +83,17 @@ class Route:
     handler: Handler
     public: bool = False
     owner: bool = False  # §109: only the owner may call it (a member gets 403 ``owner_only``)
+    # §112: a signed-in route that skips part of the person check. ``"join"``: no profile needed yet (a person who just
+    # signed up and whose profile is not there yet); ``"list"``: a person who left the email list may call it.
+    exempt: str = ""
 
 
-def route(method: str, path: str, handler: Handler, *, public: bool = False, owner: bool = False) -> Route:
+def route(
+    method: str, path: str, handler: Handler, *, public: bool = False, owner: bool = False, exempt: str = ""
+) -> Route:
     """``path`` uses ``{name}`` for one path segment, e.g. ``/v1/jobs/{jobId}``. ``owner=True``: owner only (§109)."""
     regex = re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", path)
-    return Route(method, re.compile(f"^{regex}$"), handler, public, owner)
+    return Route(method, re.compile(f"^{regex}$"), handler, public, owner, exempt)
 
 
 def ok(body: JsonBody, status: int = 200) -> Response:
@@ -234,6 +239,10 @@ def dispatch(
         if not chosen.public:
             if feature:
                 request.tenant = tenant_mod.resolve_owner_only(resolved.store, user_id)
+            elif chosen.exempt == "join":
+                request.tenant = None
+            elif chosen.exempt == "list":
+                request.tenant = tenant_mod.resolve(resolved.store, user_id, resolved.clock(), allow_left=True)
             else:
                 request.tenant = tenant_mod.resolve(resolved.store, user_id, resolved.clock())
             if chosen.owner:

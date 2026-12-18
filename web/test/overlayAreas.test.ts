@@ -42,7 +42,7 @@ describe("the web copy of the renderer's areas", () => {
   const [band] = int(/^BAND = (\d+)/m);
   const [camH] = int(/^CAM_H = (\d+)/m);
   const [campaignBand] = int(/^CAMPAIGN_BAND = (\d+)/m);
-  // The safe area and the captions' place come from config/platforms.json "safeZones" (§112): the strictest margin of
+  // The safe area and the captions' place come from config/platforms.json "safeZones" (§113): the strictest margin of
   // every platform on each side, and a one-line caption centred on captionCenter.
   const zones = JSON.parse(readFileSync(join(AGENT, "..", "..", "..", "config", "platforms.json"), "utf8")).safeZones;
   const margins = Object.values(zones.platforms) as { top: number; bottom: number; right: number; left: number }[];

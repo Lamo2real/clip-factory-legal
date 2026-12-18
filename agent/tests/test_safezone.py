@@ -1,4 +1,4 @@
-"""The safe layout (docs/CONTRACTS.md §112): the numbers, the eyes-line crop, the caption place, the check, and a real
+"""The safe layout (docs/CONTRACTS.md §113): the numbers, the eyes-line crop, the caption place, the check, and a real
 render whose eyes and captions are measured in the picture."""
 
 from __future__ import annotations

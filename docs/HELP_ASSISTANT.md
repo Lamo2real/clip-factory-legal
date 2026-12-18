@@ -321,6 +321,7 @@ the generator with `--check` and fails when this table is out of date. Do not ed
 | settings | `/settings/app/updates` |
 | settings | `/settings/app/ask` |
 | settings | `/settings/app/users` |
+| settings | `/settings/app/emails` |
 | settings | `/settings/app/account` |
 | get_app | `/get-app` |
 | welcome | `/welcome` |

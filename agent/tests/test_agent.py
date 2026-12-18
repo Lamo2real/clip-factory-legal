@@ -656,7 +656,7 @@ from clipfactory_agent.render import RenderResult  # noqa: E402
 # On 2026-11-27 ("Your take") "brief" and "files" were regenerated on purpose: the finder's rules gained the take rule
 # (the no-take line for the campaign job), and the saved moments carry ``take`` (MOMENTS_VERSION stays 1). The requests,
 # the clips, the cuts and the job writes are still byte for byte what they were (the test's cut draws no take).
-# On 2026-12-18 ("requests") every model request gained the always-on safe layout rule after the skills (§112); the
+# On 2026-12-18 ("requests") every model request gained the always-on safe layout rule after the skills (§113); the
 # clips, the cuts and the job writes are untouched.
 BEFORE_COPIES = {
     "link": {
