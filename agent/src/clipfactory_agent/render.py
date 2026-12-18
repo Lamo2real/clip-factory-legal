@@ -75,7 +75,7 @@ TEXT_MARGIN_L, TEXT_MARGIN_R = SAFE[0], W - SAFE[2] + 10  # libass wraps text be
 CAPTION_BAND = (TEXT_MARGIN_L, CAP_BOTTOM - CAPTION_LINES * CAPTION_LINE_H, W - TEXT_MARGIN_R, CAP_BOTTOM)
 FACECAM_BAND = (0, BAND, W, BAND + CAM_H)
 # "Your take": at most two lines between x = 60 and x = 908, in a dark see-through box whose bottom edge stands on
-# y = 1168, just above the caption band (1180…1380) and below the facecam. It comes in TAKE_DELAY seconds after the
+# just under the caption band (§112: 1106 and up), inside SAFE. It comes in TAKE_DELAY seconds after the
 # tease and stays TAKE_SECONDS, or as long as the voice talks plus TAKE_VOICE_TAIL, and is gone TAKE_END_GAP before
 # the clip ends.
 TAKE_SIZE = 46
@@ -487,7 +487,9 @@ def take_bottom_of(style: RenderStyle | None, split: bool = False, cap_bottom: i
     """Where the take's box stands: just under the captions' last line (TAKE_BOTTOM for the usual captions place, or under
     ``cap_bottom`` when this clip's face pushed them lower), so it never covers the face above them. On split screen
     the captions stand on the seam and the take stays in the game half, under the usual place."""
-    return TAKE_BOTTOM if split or cap_bottom is None else cap_bottom + 12 + TAKE_H
+    if split or cap_bottom is None:
+        return TAKE_BOTTOM
+    return min(cap_bottom + 12 + TAKE_H, SAFE[3])  # a lowered caption never pushes the take under the apps' name
 
 
 def take_style(bottom: int = TAKE_BOTTOM) -> str:
