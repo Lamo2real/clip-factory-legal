@@ -4088,6 +4088,6 @@ likes, comments and shares; views are their own two choices.
   `main`. No stored shape is renamed: `macAccount`, `source: "mac"` and `REVIEWS` are additions.
 
 ## ADR-178 Graphite
-Backdrop.
+Backdrop only.
 
-The phone ground changes too, so every AA proof holds. CONTRACTS §111.
+The phone ground too, so every AA proof holds (§111).

@@ -1,5 +1,5 @@
 {
- "version": "ddfa9f0c038a",
+ "version": "0609248c02d6",
  "parts": [
   {
    "id": "app-map",
@@ -692,8 +692,8 @@
   {
    "id": "contracts-111",
    "title": "CONTRACTS: 111. Graphite",
-   "line": "Same logo and fonts. Backdrop #232831 to #111418, phone ground #2A303A",
-   "chars": 231
+   "line": "Calm tone, same logo.",
+   "chars": 194
   },
   {
    "id": "adr-01",
@@ -1748,8 +1748,8 @@
   {
    "id": "adr-178",
    "title": "DECISIONS: ADR-178 Graphite",
-   "line": "The phone ground changes too, so every AA proof holds. CONTRACTS §111.",
-   "chars": 102
+   "line": "The phone ground too, so every AA proof holds (§111).",
+   "chars": 90
   },
   {
    "id": "architecture-overview",
