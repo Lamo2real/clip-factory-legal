@@ -24,6 +24,14 @@ export async function visibleEdges(page: Page): Promise<string[]> {
       const parts = m[1]!.split(/[\s,/]+/).filter(Boolean);
       return parts.length >= 4 ? Number(parts[3]) : 1;
     };
+    // The light look (§114) draws a 1 px white or pale-grey hairline (>= 205 on every channel) on white cards and a very soft shadow (alpha <= 0.1): none is
+    // a visible edge on the light page. A dark or coloured line, or a firmer shadow, still is.
+    const isWhiteHairline = (css: string): boolean => {
+      const m = /rgba?\(([^)]*)\)/.exec(css);
+      if (!m) return false;
+      const [r = 0, g = 0, b = 0] = m[1]!.split(/[\s,/]+/).filter(Boolean).map(Number);
+      return r >= 205 && g >= 205 && b >= 205;
+    };
     const layers = (v: string): string[] => {
       const out: string[] = [];
       let depth = 0;
@@ -49,13 +57,13 @@ export async function visibleEdges(page: Page): Promise<string[]> {
         const w = parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`));
         const style = s.getPropertyValue(`border-${side.toLowerCase()}-style`);
         const colour = s.getPropertyValue(`border-${side.toLowerCase()}-color`);
-        if (w > 0 && style !== "none" && style !== "hidden" && alpha(colour) > 0.02) found.push(`${where}: border-${side.toLowerCase()} ${w}px ${style} ${colour}`);
+        if (w > 0 && style !== "none" && style !== "hidden" && alpha(colour) > 0.02 && !isWhiteHairline(colour)) found.push(`${where}: border-${side.toLowerCase()} ${w}px ${style} ${colour}`);
       }
       if (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0 && alpha(s.outlineColor) > 0.02) found.push(`${where}: outline ${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}`);
       if (s.boxShadow && s.boxShadow !== "none")
         for (const layer of layers(s.boxShadow)) {
           const colour = /rgba?\([^)]*\)/.exec(layer)?.[0] ?? "";
-          if (alpha(colour) <= 0.02) continue;
+          if (alpha(colour) <= 0.1 || isWhiteHairline(colour)) continue;
           const [x = 0, y = 0, blur = 0, spread = 0] = [...layer.replace(/rgba?\([^)]*\)/, "").matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1]));
           if (blur <= 2 && (spread !== 0 || x !== 0 || y !== 0)) found.push(`${where}: box-shadow ${layer}`);
         }

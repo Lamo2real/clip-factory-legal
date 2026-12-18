@@ -242,7 +242,7 @@ html:not(.see-through) {
 }
 /* A card inside a card is a row: white, no shadow, a divider's worth of edge. */
 :where(.glass) .glass {
-  --glass-tint: linear-gradient(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.7));
+  --glass-tint: linear-gradient(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.9));
   border-color: var(--lt-line);
   border-radius: 18px;
   box-shadow: none;
@@ -278,6 +278,23 @@ html:is(.see-through, [data-backdrop]) .dash-head__text.dash-head__text {
 }
 html:is(.see-through, [data-backdrop]) .week__head {
   padding: 0;
+}
+/* Over a picture, colours or the desktop window (the page is see-through or the backdrop is not the light gradient) the
+   words keep a plate, so ink stays readable on whatever is behind (AA, §114). */
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) :is(.page-head__text, .crumbs__list, .topbar .brand__name, .home-row__intro, .back-link, .review-count, .setup-part__title, .setup-part__note, .earn__title, .perf__head, .perf__updated > span, .week__head, .week__learn, .week__money, .skill-meta, .dash-head__text, .dash-head__link, :is(.money-dash, .dash-body) > .dash-grey) {
+  background: rgb(255 255 255 / 0.92);
+  border-radius: 14px;
+  padding-inline: 12px;
+  padding-block: 4px;
+}
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) {
+  /* Cards are denser over a picture, colours or the desktop, so the grey words keep 4.5:1 on the darkest thing behind. */
+  --card-w: 0.94;
+  --glass-tint-tabbar: linear-gradient(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.9));
+}
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) :is(.page-head__text, .dash-head__text).page-head__text {
+  padding-block: 14px;
+  border-radius: 20px;
 }
 :is(.segmented, .tabs, .bg-modes, .model-picks),
 .dropdown--sort .dropdown__button,
@@ -403,6 +420,15 @@ section > h2,
   --btn-h: 40px;
   padding: 0 18px;
   font-size: var(--fs-small);
+}
+/* Kid-proof: a finger's target is never under 48 px (small buttons and the Back links grow on touch and phones). */
+@media (hover: none), (pointer: coarse), (max-width: 767.98px) {
+  .btn--sm {
+    --btn-h: 48px;
+  }
+  .back-link {
+    min-height: 48px;
+  }
 }
 .btn--lg {
   --btn-h: 54px;
@@ -615,6 +641,8 @@ nav.tabbar.glass {
   transition: color var(--t-tap) var(--ease-settle);
 }
 .tabbar__icon {
+  /* Static, so Review's count is set from the cell and never widens the icon's own box. */
+  position: static;
   width: 18px;
   height: 18px;
 }
@@ -654,7 +682,7 @@ nav.tabbar.glass {
 }
 /* Review's count sits on the icon's top right, small and blue-black. */
 .tabbar__item .badge {
-  top: 4px;
+  top: 3px;
   left: calc(50% + 4px);
 }
 .more-sheet__item.is-active {
@@ -693,11 +721,11 @@ nav.tabbar.glass {
   .help-launcher.is-hidden {
     position: absolute;
     z-index: 5;
-    top: calc(var(--top-safe) + 12px + 5px);
+    top: calc(var(--top-safe) + 12px + 2px);
     right: calc(max(var(--gutter), env(safe-area-inset-right)) + var(--ws-switch-w) + 4px);
     bottom: auto;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border-radius: 999px;
     border: 1px solid rgb(255 255 255 / 0.8);
     background: rgb(255 255 255 / 0.7);
@@ -1101,6 +1129,20 @@ button.kit-row:hover,
   html .setup-todo .setup-todo__pill {
     padding: 8px 10px;
   }
+}
+/* Under 375 px the row is crowded (the mark, Ask, the switch): the pill gives up its words here too, and the brand keeps
+   its mark and drops its name (the same as Clips Funded's smallest phone), so nothing is cut or overflows. */
+@media (max-width: 374.98px) {
+  html .setup-todo .setup-todo__pill-word {
+    display: none;
+  }
+  html .topbar .brand__name {
+    display: none;
+  }
+}
+/* A finger's target: the setup pill is never under 44 px. */
+html .setup-todo .setup-todo__pill {
+  min-height: 44px;
 }
 /* Air under the top bar, so the first card never touches it. */
 @media (max-width: 767.98px) {
