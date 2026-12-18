@@ -18,6 +18,7 @@ OWNER_PREFIXES = (
     "/v1/money",
     "/v1/follows/keys",
     "/v1/help/search-key",
+    "/v1/mail",
 )
 OWNER_EXACT = {
     ("PUT", "/v1/setup/{platform}/keys"),
@@ -25,8 +26,23 @@ OWNER_EXACT = {
     ("PATCH", "/v1/setup/{platform}"),
     ("POST", "/v1/setup/tiktok/verification-file"),
     ("DELETE", "/v1/setup/tiktok/verification-file/{filename}"),
+    # §111: the owner's switch for self sign-up.
+    ("GET", "/v1/signup/settings"),
+    ("PUT", "/v1/signup/settings"),
 }
-PUBLIC = {("GET", "/v1/health")}
+# §111: no sign-in. Each has its own API Gateway route with no authorizer and a low throttle (modules/api).
+PUBLIC = {
+    ("GET", "/v1/health"),
+    ("GET", "/v1/signup/status"),
+    ("GET", "/v1/unsub/{token}"),
+    ("POST", "/v1/unsub/{token}"),
+}
+# §111: signed in, but past one block of the person check, on purpose.
+EXEMPT = {
+    ("GET", "/v1/me/list"): "list",
+    ("POST", "/v1/me/list/join"): "list",
+    ("POST", "/v1/me/join"): "join",
+}
 
 
 def _path(pattern: str) -> str:
@@ -49,6 +65,11 @@ def test_every_route_is_either_owner_only_or_a_member_route_and_on_purpose() -> 
         elif r.owner != owner_by_rule:
             wrong.append(("owner flag", r.method, path, r.owner))
     assert wrong == []
+
+
+def test_the_public_and_exempt_routes_are_exactly_the_listed_ones() -> None:
+    assert {(r.method, _template(r)) for r in ROUTES if r.public} == PUBLIC
+    assert {(r.method, _template(r)): r.exempt for r in ROUTES if r.exempt} == EXEMPT
 
 
 def test_the_owner_only_set_is_not_empty_and_has_the_people_routes() -> None:

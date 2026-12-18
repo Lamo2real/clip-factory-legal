@@ -2,7 +2,8 @@
 
 Cognito sends the message as HTML only, so everything a person needs is real text: the greeting, the code, and the
 raw link under the button. No images and no web fonts, so nothing is blocked by a mail app. The button is a bulletproof
-one with an Outlook (VML) fallback. Colours are the app's Bottle Green and Bone with a Vermilion button.
+one with an Outlook (VML) fallback. Colours come from ``mail/theme.py`` (generated from the app's tokens, never typed
+here), so a new look in the app reaches every email.
 """
 
 from __future__ import annotations
@@ -10,15 +11,18 @@ from __future__ import annotations
 from html import escape
 from urllib.parse import quote
 
-GREEN = "#0F372B"
-GREEN_DEEP = "#0A261D"
-BONE = "#EFE7DA"
-VERMILION = "#E8392B"
-MUTED = "#B9C7BE"
+from ..mail import theme
+
+GREEN = theme.CARD
+GREEN_DEEP = theme.BG
+BONE = theme.INK
+VERMILION = theme.ACCENT
+MUTED = theme.MUTED
 
 INVITE_SUBJECT = "Welcome to Clip Factory"
 RESET_SUBJECT = "Your Clip Factory code"
 NEW_CODE_SUBJECT = "Your new Clip Factory password"
+SIGNUP_SUBJECT = "Your Clip Factory sign-up code"
 
 _SERIF = "Georgia,'Times New Roman',serif"
 _SANS = "Arial,Helvetica,sans-serif"
@@ -95,8 +99,15 @@ def render_invite(
 </body></html>"""
 
 
-def render_code(*, code_placeholder: str, app_url: str) -> str:
-    """The sign-in code email (forgot password): the code big, and one button to the app."""
+def render_code(
+    *,
+    code_placeholder: str,
+    app_url: str,
+    subject: str = RESET_SUBJECT,
+    title: str = "Your code",
+    note: str = "Type it in Clip Factory to choose a new password.",
+) -> str:
+    """A code email (forgot password, finishing a sign-up): the code big, and one button to the app."""
     button = _button(app_url.rstrip("/") + "/", "Open Clip Factory")
     return f"""<!DOCTYPE html>
 <html lang="en"><head>
@@ -104,17 +115,17 @@ def render_code(*, code_placeholder: str, app_url: str) -> str:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>{RESET_SUBJECT}</title>
+<title>{escape(subject)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:{GREEN_DEEP};" bgcolor="{GREEN_DEEP}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{GREEN_DEEP}" style="background-color:{GREEN_DEEP};">
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{GREEN}" style="max-width:600px;background-color:{GREEN};border-radius:28px;">
-<tr><td align="center" style="padding:44px 24px 8px 24px;font-family:{_SERIF};font-size:30px;line-height:36px;color:{BONE};">Your code</td></tr>
+<tr><td align="center" style="padding:44px 24px 8px 24px;font-family:{_SERIF};font-size:30px;line-height:36px;color:{BONE};">{escape(title)}</td></tr>
 <tr><td align="center" style="padding:12px 24px 8px 24px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="{BONE}" style="background-color:{BONE};border-radius:16px;padding:14px 22px;font-family:{_MONO};font-size:30px;line-height:36px;font-weight:bold;letter-spacing:4px;color:{GREEN};">{code_placeholder}</td></tr></table>
 </td></tr>
-<tr><td align="center" style="padding:8px 28px 24px 28px;font-family:{_SANS};font-size:15px;line-height:21px;color:{MUTED};">Type it in Clip Factory to choose a new password.</td></tr>
+<tr><td align="center" style="padding:8px 28px 24px 28px;font-family:{_SANS};font-size:15px;line-height:21px;color:{MUTED};">{escape(note)}</td></tr>
 <tr><td align="center" style="padding:0 24px 12px 24px;">{button}</td></tr>
 <tr><td align="center" style="padding:24px 28px 40px 28px;font-family:{_SANS};font-size:14px;line-height:20px;color:{MUTED};">Did not ask for it? Just ignore this email.</td></tr>
 </table>

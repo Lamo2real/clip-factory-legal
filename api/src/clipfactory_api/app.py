@@ -18,6 +18,7 @@ from .async_invoke import AsyncInvoker
 from .clock import Clock, utcnow
 from .flow_client import FlowClient
 from .log import log
+from .mail.deps import MailDeps, mail_from_env
 from .push.devices import VapidKey
 from .push.transport import Poster, urllib_post
 from .skills import BuiltinSkill, load_builtins
@@ -182,6 +183,8 @@ class App:
     bank_monotonic: Callable[[], float] | None = None
     # Many people (§109): the owner's People screen (Cognito + the purge). None until USER_POOL_ID is set.
     people: PeopleDeps | None = None
+    # The owner's email list (§111): the unsubscribe key, SES and the queue. None until UNSUB_KEY_SECRET_ARN is set.
+    mail: MailDeps | None = None
     # (user id, access token) → the person's name. Same cached look-up as ``email_lookup``.
     name_lookup: Callable[[str, str], str | None] = lambda _sub, _token: None
     _builtin_cache: list[BuiltinSkill] | None = field(default=None, repr=False)
@@ -282,6 +285,7 @@ def from_env() -> App:
         email_lookup=email_lookup,
         name_lookup=name_lookup,
         people=people_from_env(reg, lambda_client),
+        mail=mail_from_env(reg, env),
         oauth=oauth,
         web_files=web_files,
         help=help_from_env(reg),

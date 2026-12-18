@@ -14,6 +14,7 @@ limit, feature flags) and ``USAGE#{month}``. There is no copy of a name or an em
 
 from __future__ import annotations
 
+import contextlib
 import re
 import secrets as rng
 import time
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from . import db, tenant
+from . import db, maillist, tenant
 from .clock import iso
 from .errors import ApiError, bad_request, conflict, not_found
 from .log import log
@@ -139,7 +140,11 @@ def _status(cognito: dict[str, Any], profile: dict[str, Any] | None) -> str:
 
 
 def _public(
-    cognito: dict[str, Any], profile: dict[str, Any] | None, usage: dict[str, Any] | None, owner: str
+    cognito: dict[str, Any],
+    profile: dict[str, Any] | None,
+    usage: dict[str, Any] | None,
+    owner: str,
+    mail_row: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     attrs = _attrs(cognito)
     sub = attrs.get("sub", "")
@@ -156,6 +161,21 @@ def _public(
         "jobsThisMonth": int((usage or {}).get("jobs") or 0),
         "createdAt": created,
         "lastSeenAt": (profile or {}).get("lastSeenAt"),
+        **_list_fields(profile, mail_row, is_owner),
+    }
+
+
+def _list_fields(profile: dict[str, Any] | None, mail_row: dict[str, Any] | None, is_owner: bool) -> dict[str, Any]:
+    """§111: where a person stands on the owner's email list. ``list``: ``subscribed``, ``left`` or ``none`` (the owner
+    added them and never asked); ``source``: ``signup`` or ``invited``; ``mailState``: the sending state when it is
+    not simply subscribed (``bounced``, ``complained``)."""
+    proof = (profile or {}).get("consent")
+    return {
+        "list": "none" if is_owner else maillist.view(profile),
+        "source": "signup" if (profile or {}).get("source") == "signup" else "invited",
+        "consentAt": proof.get("at") if isinstance(proof, dict) else None,
+        "consentVersion": proof.get("version") if isinstance(proof, dict) else None,
+        "mailState": (mail_row or {}).get("state"),
     }
 
 
@@ -192,17 +212,34 @@ def list_people(app: App) -> dict[str, Any]:
     keys: list[tuple[str, str]] = []
     for sub in ids:
         if sub:
-            keys += [(db.user_pk(sub), tenant.PROFILE_SK), (db.user_pk(sub), month)]
+            keys += [
+                (db.user_pk(sub), tenant.PROFILE_SK),
+                (db.user_pk(sub), month),
+                (maillist.MAILLIST_PK, maillist.sk_of(sub)),
+            ]
     items = app.store.batch_get(keys) if keys else []
     profiles = {str(i["pk"]): i for i in items if i.get("sk") == tenant.PROFILE_SK}
     usage = {str(i["pk"]): i for i in items if i.get("sk") == month}
+    rows = {str(i["sk"]): i for i in items if i.get("pk") == maillist.MAILLIST_PK}
     people = [
-        _public(u, profiles.get(db.user_pk(sub)), usage.get(db.user_pk(sub)), owner)
+        _public(u, profiles.get(db.user_pk(sub)), usage.get(db.user_pk(sub)), owner, rows.get(maillist.sk_of(sub)))
         for u, sub in zip(found, ids, strict=True)
         if sub
     ]
     people.sort(key=lambda p: (p["role"] != tenant.ROLE_OWNER, str(p["createdAt"] or ""), p["name"].lower()))
-    return {"users": people, "defaultJobLimit": tenant.default_job_limit(), "invitesLeftToday": invites_left(app)}
+    members = [p for p in people if p["role"] != tenant.ROLE_OWNER]
+    summary = {
+        "total": len(members),
+        "subscribed": sum(1 for p in members if p["list"] == "subscribed"),
+        "left": sum(1 for p in members if p["list"] == "left"),
+        "invited": sum(1 for p in members if p["source"] == "invited"),
+    }
+    return {
+        "users": people,
+        "summary": summary,
+        "defaultJobLimit": tenant.default_job_limit(),
+        "invitesLeftToday": invites_left(app),
+    }
 
 
 def get_person(app: App, user_id: str) -> dict[str, Any]:
@@ -216,7 +253,7 @@ def get_person(app: App, user_id: str) -> dict[str, Any]:
         raise not_found("We could not find that person.") from e
     profile = tenant.get_profile(app.store, user_id, fresh=True)
     usage = app.store.get(db.user_pk(user_id), tenant.usage_sk(tenant.month_of(app.clock())))
-    return _public(cognito, profile, usage, owner)
+    return _public(cognito, profile, usage, owner, maillist.row_of(app.store, user_id))
 
 
 def _profile_or_404(app: App, user_id: str) -> db.Item:
@@ -340,6 +377,9 @@ def update_person(
     if enabled is not None:
         if not isinstance(enabled, bool):
             raise bad_request("enabled must be true or false.", "enabled")
+        if enabled and profile.get("listState") == tenant.LIST_UNSUBSCRIBED:
+            # §111: leaving the list is the person's own choice; only they can undo it ("Join the list again").
+            raise conflict("They left the list; they have to join again themselves.")
         if enabled:
             deps.cognito.admin_enable_user(UserPoolId=deps.pool_id, Username=user_id)
             fields["status"] = tenant.STATUS_ACTIVE
@@ -502,6 +542,7 @@ def purge_user(app: App, user_id: str, *, budget: float = PURGE_SECONDS) -> bool
         store.delete(registry, pk)
     _forget_follows(app, user_id)
     # 5. every item in the person's partition, the profile last
+    _keep_consent_proof(app, user_id, items)
     rest = [i for i in items if i.get("sk") != tenant.PROFILE_SK]
     for item in rest:
         store.delete(str(item["pk"]), str(item["sk"]))
@@ -511,6 +552,20 @@ def purge_user(app: App, user_id: str, *, budget: float = PURGE_SECONDS) -> bool
     tenant.forget(store, user_id)
     log("info", "users.purged", userId=user_id, items=len(items))
     return True
+
+
+def _keep_consent_proof(app: App, user_id: str, items: list[dict[str, Any]]) -> None:
+    """§111: the person's row on the email list goes with them. One small record stays as proof that they agreed (when,
+    which words, which version; never an email or a name) and when they left and were removed."""
+    profile = next((i for i in items if i.get("sk") == tenant.PROFILE_SK), None)
+    row = maillist.row_of(app.store, user_id)
+    if profile is not None:
+        proof = maillist.consent_log_item(profile, row, app.clock())
+        if proof is not None:
+            with contextlib.suppress(db.ConditionFailed):
+                app.store.put(proof, if_absent=True)  # a resumed purge never overwrites the first record
+    if row is not None:
+        app.store.delete(maillist.MAILLIST_PK, maillist.sk_of(user_id))
 
 
 def _revoke_grants(app: App, user_id: str) -> None:

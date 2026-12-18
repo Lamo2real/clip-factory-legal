@@ -71,8 +71,25 @@ def test_forgot_password_gets_code_email() -> None:
 
 
 def test_other_triggers_untouched() -> None:
-    ev = _event("CustomMessage_SignUp")
+    ev = _event("CustomMessage_Authentication")
     assert handler(ev)["response"]["emailMessage"] is None
+
+
+@pytest.mark.parametrize("source", ["CustomMessage_SignUp", "CustomMessage_ResendCode"])
+def test_signup_code_email(source: str) -> None:
+    out = handler(_event(source))
+    assert out["response"]["emailSubject"] == "Your Clip Factory sign-up code"
+    html = out["response"]["emailMessage"]
+    assert "{####}" in html
+    assert "finish signing up" in html
+
+
+def test_emails_wear_the_generated_theme() -> None:
+    from clipfactory_api.mail import theme
+
+    html = handler(_event())["response"]["emailMessage"]
+    assert theme.CARD in html
+    assert theme.ACCENT in html
 
 
 def test_failure_returns_event_and_never_logs_the_password(
