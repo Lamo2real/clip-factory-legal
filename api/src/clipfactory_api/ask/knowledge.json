@@ -1,5 +1,5 @@
 {
- "version": "b6d9f664c29e",
+ "version": "ddfa9f0c038a",
  "parts": [
   {
    "id": "app-map",
@@ -649,33 +649,33 @@
   },
   {
    "id": "contracts-104",
-   "title": "CONTRACTS: 104. The clip video follows you down its card (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 104. The clip video follows you down its card",
    "line": "The owner (16 Dec), on the computer's Review page: \"I actually want it to be in the middle of the page every time ...",
-   "chars": 2072
+   "chars": 2044
   },
   {
    "id": "contracts-105",
-   "title": "CONTRACTS: 105. Numbers read tight, no gaps between digits (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 105. Numbers read tight, no gaps between digits",
    "line": "The owner (16 Dec), on the computer's Library page: \"There's too much space in between every single number ... It's",
-   "chars": 2903
+   "chars": 2875
   },
   {
    "id": "contracts-106",
-   "title": "CONTRACTS: 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text (owner request, 2026-12-16)",
+   "title": "CONTRACTS: 106. Clips Funded's cleaner phone look: icon-only bottom bar, a small More menu, tidy text",
    "line": "The same owner request as §103, now for Clips Funded's own phone pages (web/src/stories/), so both apps match: \"the",
-   "chars": 4033
+   "chars": 4005
   },
   {
    "id": "contracts-107",
-   "title": "CONTRACTS: 107. Tab changes 4 to 5 times faster (owner request, 2026-12-17)",
+   "title": "CONTRACTS: 107. Tab changes 4 to 5 times faster",
    "line": "The owner: \"make the app way faster. When switching between tabs, it's too slow, it's loading too slow. I need to make",
-   "chars": 6491
+   "chars": 6272
   },
   {
    "id": "contracts-108",
-   "title": "CONTRACTS: 108. Tab changes, the server side: age slices, smaller reads, gzip (owner request, 2026-12-17)",
+   "title": "CONTRACTS: 108. Tab changes, the server side: age slices, smaller reads, gzip",
    "line": "The owner (17 Dec): \"make the app way faster ... at least 4 to 5 times faster.\" §107 is the web side. This is the API's.",
-   "chars": 5471
+   "chars": 5443
   },
   {
    "id": "contracts-109",
@@ -691,9 +691,9 @@
   },
   {
    "id": "contracts-111",
-   "title": "CONTRACTS: 111. Graphite: a calm, mature palette for Clip Factory (owner request, 2026-12-18)",
-   "line": "The owner, on a call (speech to text): \"redesign the entire Clip Factory application. To use more of a traditional tone",
-   "chars": 2985
+   "title": "CONTRACTS: 111. Graphite",
+   "line": "Same logo and fonts. Backdrop #232831 to #111418, phone ground #2A303A",
+   "chars": 231
   },
   {
    "id": "adr-01",
@@ -1747,9 +1747,9 @@
   },
   {
    "id": "adr-178",
-   "title": "DECISIONS: ADR-178 Graphite replaces the bottle-green surroundings; the logo and fonts stay",
-   "line": "The owner asked for a more traditional, mature look with the same logo and fonts and different colour around them.",
-   "chars": 993
+   "title": "DECISIONS: ADR-178 Graphite",
+   "line": "The phone ground changes too, so every AA proof holds. CONTRACTS §111.",
+   "chars": 102
   },
   {
    "id": "architecture-overview",
@@ -2158,12 +2158,6 @@
    "title": "UX_DESIGN_SYSTEM: Kid-proof checklist",
    "line": "The owner's bar: \"even a 6-year-old should be able to use it, or an 8-year-old\"",
    "chars": 3654
-  },
-  {
-   "id": "ux-graphite-contracts-111-adr-178-2026-12-18",
-   "title": "UX_DESIGN_SYSTEM: Graphite (CONTRACTS §111, ADR-178, 2026-12-18)",
-   "line": "The colour around the logo is a calm neutral slate graphite: backdrop field #232831 to #111418, blobs slate 74 88 110, steel 110 122 142, stone 128 130 134, a b",
-   "chars": 470
   },
   {
    "id": "help-assistant-how-it-works",

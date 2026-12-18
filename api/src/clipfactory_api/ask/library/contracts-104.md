@@ -1,4 +1,4 @@
-## 104. The clip video follows you down its card (owner request, 2026-12-16)
+## 104. The clip video follows you down its card
 
 The owner (16 Dec), on the computer's Review page: "I actually want it to be in the middle of the page every time ...
 it should follow me in the middle of the page ... until the end of the text or the box where it's placed. And then
