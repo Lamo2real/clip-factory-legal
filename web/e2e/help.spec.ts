@@ -513,6 +513,13 @@ for (const size of SIZES) {
         window.scrollBy({ top: 300, behavior: "instant" });
       }, home);
       await launcherSettled(page);
+      if (size.phone) {
+        // On a phone Ask is the tab bar's sixth cell (redrawn 2026-12-18): a tab is always in its place, so it never fades
+        // out, and a tap on it always reaches it.
+        await expect(launcher(page)).toHaveCSS("opacity", "1");
+        expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".help-launcher"), [home.x + home.width / 2, home.y + home.height / 2])).toBe(true);
+        return;
+      }
       await expect(launcher(page)).toHaveClass(/is-hidden/);
       await expect(launcher(page)).toHaveAttribute("data-dodge", "blocked");
       // Faded where it stands: same spot, and a tap there reaches the control.
