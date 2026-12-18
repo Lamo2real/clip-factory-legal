@@ -48,6 +48,7 @@ import { GetPaidStep, MainAction, whoSaid, type StepState } from "./GetPaidStep.
 import { intoView, SentRows } from "./SentRows.tsx";
 import { StatusPill } from "./StatusPill.tsx";
 import { startWhop, WhopCard } from "./WhopCard.tsx";
+import "../../styles/money-light.css";
 
 export const PICK_COUNTRY = "Pick your country to see its rules.";
 /** The Finance question's id: the server's link to it (getpaid/status.py's FINANCE) ends in `#cr-finance`. */
