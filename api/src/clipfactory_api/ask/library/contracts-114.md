@@ -1,4 +1,6 @@
-## 114. The app looks and moves like the owner's video (owner request, 2026-12-18)
+## 114. Light look (owner request, 2026-12-18)
+
+One light look for all of Clip Factory.
 
 The owner sent a 7-second recording of another app and said: "I want the app to behave exactly like this. The speed, the
 UI should be exactly like this, and or at least similar to it. It should be really pleasant to use ... I want that to be

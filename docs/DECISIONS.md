@@ -4117,8 +4117,8 @@ The phone ground too, so every AA proof holds (§111).
 In code, checked before every encode.
 
 One config block and one module (§113); the strictest platform wins each side.
-\n
-## ADR-181 The app looks and moves like the owner's video
+
+## ADR-181 The light look
 One light token set, one flat card, one blur.
 
 The owner's recording of a simpler app is the target (§114). Light tokens re-point the old names in one place

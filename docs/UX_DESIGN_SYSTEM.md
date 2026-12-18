@@ -2050,9 +2050,11 @@ The email is a Bottle Green card (`#0F372B`) on a deeper green, Bone text (`#EFE
 code, one line, the plain link, "This works for 7 days". The welcome page continues it: one button per screen, the
 email read-only, the code pre-filled, a live password checklist and "Make one for me".
 
-## The light look (CONTRACTS §114, ADR-181)
+## The light look
 
-Where this section and an older one disagree for Clip Factory (the colour tokens, the liquid glass recipe, the logic of
+Clip Factory's look; it wins over older sections.
+
+See CONTRACTS §114 and ADR-181. Where it and an older section disagree (the colour tokens, the liquid glass recipe, the logic of
 light, typography, navigation), this one wins. Clips Funded keeps the older sections.
 
 - Page: a static pastel gradient over `#eaecf0` (peach left, periwinkle right, mint and lilac low). No drift, no grain.
