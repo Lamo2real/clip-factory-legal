@@ -218,10 +218,9 @@ html:not(.see-through) {
 .backdrop:not(.has-image, .backdrop--window, .backdrop--colours)::after {
   display: none;
   animation: none;
-}
-/* The clock's own band is the page's colour: the cover that redrew the backdrop there is not needed over a static page. */
-.backdrop-cover:has(> .backdrop:not(.has-image, .backdrop--window, .backdrop--colours)) {
-  display: none;
+  filter: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .backdrop__veil {
   background: rgb(255 255 255 / var(--backdrop-veil, 0));
@@ -347,9 +346,18 @@ h3 {
   font-style: normal;
 }
 
+/* The Live chip is one box in both apps (a fixed height, whatever face each app's words are in): the switch is in
+   exactly the same place in Clip Factory and Clips Funded (CONTRACTS §45.38). */
+.ws-switch-host--topbar .live-dot {
+  box-sizing: border-box;
+  height: 28px;
+  width: 62px;
+  justify-content: center;
+}
+
 /* ---------- The shell: a transparent brand row, the title row under it ---------- */
 .topbar {
-  min-height: 49px;
+  min-height: 48px;
   margin-bottom: 0;
   background: none;
   box-shadow: none;
@@ -404,6 +412,12 @@ section > h2,
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.015em;
+}
+
+/* A settings panel is a card: its found light and rim follow the card's corner, not the old big one. */
+.apple-panel,
+.getapp {
+  --r1: var(--r-card);
 }
 
 /* ---------- Buttons ---------- */
@@ -581,6 +595,10 @@ textarea.input:focus-visible {
   background: var(--selected);
   box-shadow: var(--pill-shadow);
   border-radius: 999px;
+}
+/* A quick ease-out for the tab highlights; the workspace switch's lens keeps the slow-in slow-out it shares with the
+   panes' slide (CONTRACTS §45.38). */
+.glide:not(.glide--ws) {
   --glide-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .glide--tile {

@@ -91,6 +91,10 @@
 .cr-all__total-label {
   color: var(--lt-grey);
 }
+/* The total stays the biggest number on the page: Monthly's is the title size, the total is a step above it. */
+.cr-all__total-num {
+  font-size: calc(var(--fs-h1) + 8px);
+}
 
 /* ---------- The small words on a tag ---------- */
 .money-tag {

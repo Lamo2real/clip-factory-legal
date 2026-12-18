@@ -30,7 +30,7 @@ async function toastType(page: Page, text: string) {
   });
 }
 
-test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Factory's are Fraunces too (CONTRACTS §59)", async ({ page }) => {
+test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Factory's are Inter (CONTRACTS §59, §114)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await openClip(page, CLIPS.all);
@@ -47,13 +47,13 @@ test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Facto
   expect(mine.loaded, "Fraunces is loaded for it").toBe(true);
 
   // Back in Clip Factory (its pane kept, Clips Funded' style sheet still on the page): its own toast is Fraunces too,
-  // through Clip Factory's own --font-ui (the same pair in both apps since 29 Nov).
+  // through Clip Factory's own --font-ui: Inter since the light look (CONTRACTS §114); Clips Funded keeps Fraunces.
   await page.locator(".ws-dock .ws-switch__opt", { hasText: /^Clip Factory$/ }).click();
   await expect(page).toHaveURL(/\/clips\/[A-Z0-9]+$/);
   await page.locator(".perf__refresh").click();
   const theirs = await toastType(page, "Checking all 5 apps now.");
   expect(theirs.cls.split(" ")).not.toContain("st-toast");
-  expect(theirs.family).toMatch(/^"?Fraunces"?, "Iowan Old Style", Georgia, serif$/);
+  expect(theirs.family).toMatch(/^"?Inter( Variable)?"?, /);
 });
 
 // §101 S14: the Dashboard's counts became CountStats in the one mono face (JetBrains Mono, §101 S1): the numbers

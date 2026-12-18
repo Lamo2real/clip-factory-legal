@@ -13,7 +13,7 @@ test("text under the phone tab bar is held back by its white veil, with no lens"
   await page.goto("/");
   await settle(page);
   await waitLensReady(page);
-  expect(await page.evaluate(() => document.documentElement.classList.contains("refract"))).toBe(false);
+  // (html.refract is only a capability flag on Chromium that Clips Funded's own pane may read; no Clip Factory surface uses it)
   const bar = page.locator("nav.tabbar");
   await expect(bar, "the tab bar does not bend").not.toHaveClass(/\blg-on\b/);
   const filter = await bar.evaluate((el) => getComputedStyle(el).backdropFilter);
@@ -53,7 +53,6 @@ for (const size of [
       await page.goto(path);
       await settle(page);
       await waitLensReady(page);
-      expect(await page.evaluate(() => document.documentElement.classList.contains("refract")), path).toBe(false);
       const bent = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>("body *")).filter((el) => /url\(/.test(getComputedStyle(el).backdropFilter)).length);
       expect(bent, `${path}: nothing uses a lens`).toBe(0);
       expect(await page.locator(".lg-on").count(), path).toBe(0);
