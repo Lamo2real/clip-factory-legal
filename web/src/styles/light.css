@@ -164,6 +164,8 @@
   --fs-title: 1.375rem;
   --fs-page: 1.75rem;
   --num-figures: tabular-nums;
+  --font-num: var(--font-shell);
+  --num-track: -0.01em;
 
   /* The phone's tab bar: a floating white pill, 64 tall, 20 px in from each side, its bottom edge 9 px above the home
      indicator's room (43 px from the screen's bottom on an iPhone). Pages clear it by --tab-bar-h + --tab-bar-bottom. */
@@ -185,6 +187,11 @@
   :root {
     --tab-bar-h: 52px;
   }
+}
+
+/* Clips Funded keeps its dark native controls and scrollbars. */
+[data-app-pane="stories"] {
+  color-scheme: dark;
 }
 
 /* ---------- The page: one soft, static gradient ---------- */
@@ -661,6 +668,16 @@ nav.tabbar.glass {
   box-shadow: none;
 }
 
+/* Ask's round button takes 42 px of the top bar's right end (beside the switch's own room), so the setup pill stops short of it too. */
+:root {
+  --ws-switch-w: 118px;
+  --ws-topbar-w: calc(var(--ws-switch-w) + 42px);
+}
+@media (max-width: 359.98px) {
+  :root {
+    --ws-switch-w: 114px;
+  }
+}
 /* Ask on a phone: a small round glass button in the brand row, left of the workspace switch. It scrolls away with the
    page (absolute, not fixed), so it never covers what is under it. */
 @media (max-width: 767.98px) {
@@ -672,7 +689,7 @@ nav.tabbar.glass {
     position: absolute;
     z-index: 5;
     top: calc(var(--top-safe) + 12px + 5px);
-    right: calc(max(var(--gutter), env(safe-area-inset-right)) + var(--ws-topbar-w) + 4px);
+    right: calc(max(var(--gutter), env(safe-area-inset-right)) + var(--ws-switch-w) + 4px);
     bottom: auto;
     width: 38px;
     height: 38px;
@@ -789,4 +806,193 @@ nav.tabbar.glass {
 /* The Live chip's light (its own paint lives in glide.css with the switch's, test/switchGlass.test.ts). */
 .live-dot__light {
   box-shadow: 0 0 0 3px rgb(32 115 69 / 0.15);
+}
+
+/* ---------- The kit (components/kit.tsx): the parts every page is built from ---------- */
+.kit-card {
+  position: relative;
+  display: block;
+  padding: 16px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--lt-hair);
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
+.kit-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+.kit-section {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kit-section__text {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.kit-section__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.kit-section__hint {
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  line-height: 1.47;
+}
+.kit-section__action {
+  flex: none;
+}
+.kit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  background: rgb(21 22 27 / 0.06);
+}
+.kit-chip--accent {
+  color: var(--accent-chip-ink);
+  background: var(--accent-chip);
+}
+.kit-chip--ok {
+  color: var(--ok);
+  background: transparent;
+  padding: 0;
+}
+.kit-chip--bad {
+  color: var(--bad);
+  background: transparent;
+  padding: 0;
+}
+.kit-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.kit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-list > li + li,
+.kit-radios > .kit-radio + .kit-radio {
+  border-top: 1px solid var(--lt-line);
+}
+.kit-row,
+.kit-radio {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--t-tap) var(--ease-settle);
+}
+a.kit-row:hover,
+button.kit-row:hover,
+.kit-radio:hover {
+  background: rgb(21 22 27 / 0.03);
+}
+.kit-row.is-selected,
+.kit-radio.is-on {
+  background: var(--accent-tint);
+}
+.kit-row__icon {
+  flex: none;
+  color: #5f6370;
+}
+.kit-row__text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+.kit-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.kit-row__meta {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--lt-grey);
+}
+.kit-row__desc {
+  font-size: var(--fs-small);
+  line-height: 1.35;
+  color: var(--lt-grey);
+}
+.kit-row__trail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--lt-grey);
+}
+.kit-radio__ring {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #b9bdc9;
+  background: #fff;
+  transition:
+    border-color var(--t-tap) var(--ease-settle),
+    background-color var(--t-tap) var(--ease-settle);
+}
+.kit-radio.is-on .kit-radio__ring {
+  border-color: #446fda;
+  background: #446fda;
+}
+.kit-radio.is-on .kit-radio__ring::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.kit-radio:focus-visible,
+.kit-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px rgb(var(--accent-rgb) / 0.35);
+}
+.kit-round {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.kit-skeletons {
+  display: grid;
+  gap: 28px;
+}
+.kit-skeleton {
+  width: 100%;
 }

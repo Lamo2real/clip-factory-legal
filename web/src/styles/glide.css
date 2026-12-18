@@ -661,6 +661,7 @@ html.see-through [data-app-pane="stories"] :is([data-look="window"], [data-look=
   background-color: rgb(0 0 0 / calc(0.1 + 0.9 * max(0.95, var(--panel-veil))));
 }
 
+/*@light-look*/
 /* ---------- The light look (CONTRACTS §113): the switch and the Live chip on the pale page ----------
    Still see-through, colour-free glass, written in white and black at an alpha (test/switchGlass.test.ts): white
    frost on a blur of its own, black words, a soft black drop. Clip Factory's own top bar and the dock (which sits over

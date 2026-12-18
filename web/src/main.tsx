@@ -5,6 +5,8 @@ import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource/tinos/400-italic.css";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
+// Clips Funded keeps the dark tokens inside its own pane (the light look re-points :root, light.css).
+import "./styles/tokens-stories.css";
 // Lengths (the dimensional token codes of docs/design/drawings): both apps, Clips Funded overrides on .stories-app.
 import "./styles/dimensions.css";
 import "./styles/base.css";
