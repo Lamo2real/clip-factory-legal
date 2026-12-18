@@ -83,7 +83,7 @@ const FLIP: CSSProperties = { display: "inline-grid", transform: "rotate(180deg)
 export const SIDEBAR_FADE_MS = 140;
 /** The page follows the sidebar's new edge by transform (--t-move, --ease-move). */
 /** How long the menu's and the tab bar's highlight takes from the old page to the new one, slow in, slow out. */
-export const NAV_GLIDE_MS = 140;
+export const NAV_GLIDE_MS = 100;
 export const PAGE_FOLLOW_MS = 360;
 /** The page's follow slide (WAAPI id). */
 export const PAGE_FOLLOW_ID = "page-follow";

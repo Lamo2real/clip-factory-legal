@@ -522,6 +522,24 @@ function Shell({ held }: { held?: Route }) {
     if (playedKey.current !== null && playedKey.current !== pageKey) playPageIn(main.current);
     playedKey.current = pageKey;
   }, [pageKey, active]);
+  // Skeleton to content (§114): a page that opened on grey skeletons (data not here yet) blurs its real content in once,
+  // when the last skeleton goes, instead of swapping hard. One watch per page change, gone after the swap or 6 s.
+  useEffect(() => {
+    const el = main.current;
+    if (!active || !el || typeof MutationObserver === "undefined") return;
+    if (!el.querySelector(".skeleton")) return;
+    const watch = new MutationObserver(() => {
+      if (el.querySelector(".skeleton")) return;
+      watch.disconnect();
+      playPageIn(el);
+    });
+    watch.observe(el, { childList: true, subtree: true });
+    const timer = window.setTimeout(() => watch.disconnect(), 6000);
+    return () => {
+      watch.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [pageKey, active]);
   // (a page this visit has shown already draws at once, its cards at rest: lib/pageSeen.ts, §107)
   if (active) notePage(`clips:${page}`);
   // (marked on the page's own <main>, written with it: draw.css stops its entrances; never on <html>, which would

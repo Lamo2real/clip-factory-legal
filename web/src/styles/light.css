@@ -1064,3 +1064,58 @@ button.kit-row:hover,
 .beat-bars__bar.is-beat.is-tip:not([data-app-pane="stories"] *) {
   background: var(--accent-chip-ink);
 }
+
+/* The tab highlight settles in about 100 ms, like the video's. */
+.glide--menu,
+.glide--tabbar {
+  --glide-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Review fixes (2026-12-18) ---------- */
+/* The brand row shows the logo AND its name on every phone page, like the video: the setup pill gives up its words
+   (the count and the ring say it; its label stays for screen readers) so the name fits. Under 375 px nothing changes. */
+@media (min-width: 375px) and (max-width: 767.98px) {
+  html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand,
+  html .topbar:has(> .ws-switch-host--topbar[data-ws-squeeze]) .brand {
+    min-width: 0;
+  }
+  html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand__name,
+  html .topbar:has(> .ws-switch-host--topbar[data-ws-squeeze]) .brand__name {
+    display: inline;
+  }
+  html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand__name {
+    font-size: 0.9375rem;
+  }
+  html .setup-todo[data-mode="pill"] {
+    left: calc(max(var(--gutter), env(safe-area-inset-left)) + var(--brand-room, 146px));
+    max-width: calc(100vw - max(var(--gutter), env(safe-area-inset-left)) - var(--brand-room, 146px) - var(--ws-topbar-w) - max(var(--gutter), env(safe-area-inset-right)));
+  }
+  html .setup-todo .setup-todo__pill-word {
+    display: none;
+  }
+  html .setup-todo .setup-todo__pill {
+    padding: 8px 10px;
+  }
+}
+/* Air under the top bar, so the first card never touches it. */
+@media (max-width: 767.98px) {
+  html .app .topbar {
+    margin-bottom: 16px;
+  }
+}
+/* The tab bar is a firmer white veil: words scrolling under it stay out of the way. */
+.glass.tabbar {
+  background: rgb(255 255 255 / 0.78);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+}
+/* Review's page head starts at the same left edge as every other page (its own --loose-x is for the old glass plates). */
+html .page:has(.review-card) {
+  --loose-x: 0px;
+}
+/* The sticky Upload dock stands a full 8 px higher above the bar, so the two never read as one strip. */
+@media (max-width: 767.98px) {
+  html .review .review-card__actions {
+    bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s4) + 8px);
+  }
+}
