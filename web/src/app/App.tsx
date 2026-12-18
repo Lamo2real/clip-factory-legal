@@ -17,6 +17,7 @@ import { resetGetPaid } from "../lib/getPaid.ts";
 import { resetFinder } from "../lib/finder.ts";
 import { sounds } from "../lib/sounds.ts";
 import { useLiquidGlass } from "./useLiquidGlass.ts";
+import { playPageIn } from "../lib/pageIn.ts";
 import { ClipsBackdrop } from "./ClipsBackdrop.tsx";
 import { Sidebar, TabBar } from "../components/Nav.tsx";
 import { ToastProvider, ToastScope, useToast } from "../components/Toasts.tsx";
@@ -512,6 +513,15 @@ function Shell({ held }: { held?: Route }) {
   useLayoutEffect(() => {
     if (active) pageShown();
   }, [page, active]);
+  // The page change itself (§113): the new page's parts blur in the frame they are drawn. Keyed by the page's name and
+  // job, so a jump within a page (Library's week, Settings' branch) does not replay it.
+  const pageKey = route.name === "job" || route.name === "review" || route.name === "clip" ? `${route.name}:${JSON.stringify(route)}` : route.name;
+  const playedKey = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!active) return;
+    if (playedKey.current !== null && playedKey.current !== pageKey) playPageIn(main.current);
+    playedKey.current = pageKey;
+  }, [pageKey, active]);
   // (a page this visit has shown already draws at once, its cards at rest: lib/pageSeen.ts, §107)
   if (active) notePage(`clips:${page}`);
   // (marked on the page's own <main>, written with it: draw.css stops its entrances; never on <html>, which would

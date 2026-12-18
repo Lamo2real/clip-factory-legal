@@ -34,6 +34,8 @@ import "./styles/glide.css";
 import "./styles/roll.css";
 import "./styles/drop.css";
 import "./styles/cr-overlay.css";
+// The light look (CONTRACTS §113): last, so it wins over every sheet above by order.
+import "./styles/light.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

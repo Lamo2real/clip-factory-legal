@@ -8,7 +8,8 @@
   inherits: true;
   initial-value: 0.8;
 }
-:root {
+:root,
+[data-app-pane="stories"] {
   --green: #0f372b;
   --green-deep: #0a2820;
   /* Smoked neutral glass (owner, 2026-11-30: "remove the green part ... I just said glassy"): every glass tint, fill,
