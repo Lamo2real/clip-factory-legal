@@ -10,16 +10,16 @@ export const FRAME_H = 1920;
 /** An area in frame pixels: left, top, right, bottom. */
 export type Area = readonly [number, number, number, number];
 
-/** The captions: 82 px, up to two lines of about 100 px, standing on CAP_BOTTOM and growing up (render.py CAPTION_BAND). */
-export const CAPTION_AREA: Area = [60, 1180, 908, 1380];
+/** The captions: 82 px, up to two lines of about 100 px, standing on CAP_BOTTOM (just under the chin, 55% down) and growing up (render.py CAPTION_BAND). */
+export const CAPTION_AREA: Area = [60, 906, 908, 1106];
 /** The facecam picture of a `facecam_top` clip: full width, between the hook band and the gameplay (render.py FACECAM_BAND). */
 export const FACECAM_AREA: Area = [0, 400, 1080, 960];
 /** A campaign clip's hook band is taller (its mark row), so its facecam starts lower (render.py CAMPAIGN_BAND). */
 export const CAMPAIGN_FACECAM_TOP = 480;
 /** The facecam's height (render.py CAM_H). */
 export const FACECAM_H = 560;
-/** The safe area the apps leave free: left, top, right, bottom (render.py SAFE). */
-export const SAFE_AREA: Area = [60, 192, 918, 1440];
+/** The safe area the apps leave free on every platform: left, top, right, bottom (render.py SAFE; config/platforms.json safeZones, §112). */
+export const SAFE_AREA: Area = [60, 192, 918, 1344];
 
 /** A box as fractions of the frame: its centre and its size. */
 export interface Box {

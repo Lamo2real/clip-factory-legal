@@ -135,8 +135,9 @@ describe("the editor's warning line", () => {
     click(q('.cr-logo__pick[aria-label="Lamo Clips"]'));
     expect(warning()).toBe("On the facecam");
     expect(q(".cr-ed__logo")!.className).toContain("is-warn");
+    // The bottom corners are the safe area's (§112): below the captions, which now stand just under the face.
     click(corner("Bottom left"));
-    expect(warning()).toBe("Under the captions");
+    expect(warning()).toBe("");
     click(corner("Top left"));
     // Top left is the same height; shrink the logo a little and it clears the facecam.
     const size = q<HTMLInputElement>('input[type="range"]')!;
@@ -157,8 +158,8 @@ describe("the editor's warning line", () => {
     expect(make.getAttribute("aria-disabled")).toBeNull();
     expect(warning()).toBe("");
     click(corner("Bottom right"));
-    expect(warning()).toBe("Under the captions");
-    expect(q(".cr-ed__text")!.className).toContain("is-warn");
+    expect(warning()).toBe("");
+    expect(q(".cr-ed__text")!.className).not.toContain("is-warn");
   });
 
   it("a clip with no facecam is only warned about the captions", async () => {

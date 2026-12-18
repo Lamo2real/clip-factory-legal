@@ -133,12 +133,16 @@ class Facecam:
 class FrameLayout:
     facecam: Facecam | None
     scene: str
+    # The main speaker's eye line and the top of their head, as fractions of the frame's height (None: no face seen).
+    # The renderer puts the eyes a third of the way down (§112).
+    eyes: float | None = None
+    head: float | None = None
 
 
 LAYOUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["has_facecam", "x", "y", "w", "h", "scene"],
+    "required": ["has_facecam", "x", "y", "w", "h", "eyes_y", "head_y", "scene"],
     "properties": {
         "has_facecam": {
             "type": "boolean",
@@ -148,6 +152,14 @@ LAYOUT_SCHEMA: dict[str, Any] = {
         "y": {"type": "number", "description": "Top edge in pixels."},
         "w": {"type": "number", "description": "Width in pixels."},
         "h": {"type": "number", "description": "Height in pixels."},
+        "eyes_y": {
+            "type": "number",
+            "description": "Row in pixels of the main speaker's eyes (their eye line) in this image; 0 when no face is visible.",
+        },
+        "head_y": {
+            "type": "number",
+            "description": "Row in pixels of the top of that speaker's head (the hair line); 0 when no face is visible.",
+        },
         "scene": {
             "type": "string",
             "enum": ["gameplay", "camera_only", "menu_or_loading", "other"],
@@ -165,20 +177,35 @@ PROBE_SCHEMA: dict[str, Any] = {
 }
 
 
+def face_rows(r: dict[str, Any], height: int) -> tuple[float | None, float | None]:
+    """The model's eye row and head-top row as fractions of the height, or (None, None) when it saw no face or the rows
+    make no sense (eyes must be below the top of the head and inside the frame)."""
+    if height <= 0:
+        return None, None
+    try:
+        eyes, head = float(r.get("eyes_y") or 0) / height, float(r.get("head_y") or 0) / height
+    except (TypeError, ValueError):
+        return None, None
+    if not 0.02 < eyes < 0.98 or not 0 <= head < eyes:
+        return None, None
+    return round(eyes, 4), round(head, 4)
+
+
 def facecam_from_box(r: dict[str, Any], width: int, height: int) -> FrameLayout:
     """The model's pixel box as fractions of the frame, or no facecam when the box is implausible."""
     scene = str(r.get("scene") or "other")
+    eyes, head = face_rows(r, height)
     if not r.get("has_facecam") or width <= 0 or height <= 0:
-        return FrameLayout(None, scene)
+        return FrameLayout(None, scene, eyes, head)
     x, y, w, h = (float(r.get(k) or 0) for k in ("x", "y", "w", "h"))
     if w < 40 or h < 30:
-        return FrameLayout(None, scene)
+        return FrameLayout(None, scene, eyes, head)
     f = Facecam(x / width, y / height, w / width, h / height)
     if f.x < 0 or f.y < 0 or f.x + f.w > 1.02 or f.y + f.h > 1.02 or f.w > 0.7 or f.h > 0.8:
-        return FrameLayout(None, scene)
+        return FrameLayout(None, scene, eyes, head)
     f.w = min(f.w, 1 - f.x)
     f.h = min(f.h, 1 - f.y)
-    return FrameLayout(f, scene)
+    return FrameLayout(f, scene, eyes, head)
 
 
 class Bedrock:
@@ -405,7 +432,9 @@ class Bedrock:
                     "text": f"This is a {width}x{height} frame from a livestream. If a webcam/facecam box showing a "
                     "person is overlaid on the gameplay, give its tight bounding box in pixels of this image "
                     "(x, y = top-left). If the whole frame is a camera shot, or there is no facecam, set "
-                    "has_facecam=false and the box to 0. Also say what fills most of the frame."
+                    "has_facecam=false and the box to 0. Also say what fills most of the frame. Finally give the row of the main "
+                    "speaker's eyes (eyes_y) and of the top of their head (head_y) in pixels of this image, whether the "
+                    "face is in a facecam box or fills the frame; 0 for both when no face is visible."
                 },
             ],
             tool="report_layout",

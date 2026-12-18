@@ -262,15 +262,16 @@ def test_the_take_event_is_escaped_and_set_smaller_when_long() -> None:
 
 
 def test_the_take_style_is_a_dark_see_through_box_above_the_caption_band() -> None:
-    assert (R.TAKE_LEFT, R.TAKE_RIGHT, R.TAKE_BOTTOM) == (60, 908, 1168)
-    assert R.TAKE_BOTTOM < R.CAPTION_BAND[1] == 1180 and R.FACECAM_BAND[3] < R.TAKE_BOTTOM
+    assert (R.TAKE_LEFT, R.TAKE_RIGHT, R.TAKE_BOTTOM) == (60, 908, 1268)
+    # under the captions (which stand just below the chin, §112), never over the face above them, inside the safe area
+    assert R.CAPTION_BAND[3] < R.TAKE_BOTTOM <= R.SAFE[3] and R.FACECAM_BAND[3] < R.CAPTION_BAND[3]
     style = R.take_style()
     f = style.strip().removeprefix("Style: ").split(",")
     assert f[0:3] == ["Take", "Inter", "46"] and f[3] == "&H00FFFFFF" and f[7] == "-1"  # white, bold
     assert f[5] == "&H66000000" and f[15:19] == ["3", "12", "0", "2"]  # an opaque-box border, no shadow, bottom centre
-    # the margins hold the 12 px box between x = 60…908 with its bottom edge on y = 1168
-    assert [int(x) for x in f[19:22]] == [72, 184, 764]
-    assert R.W - 184 + 12 == 908 and R.H - 764 + 12 == 1168
+    # the margins hold the 12 px box between x = 60…908 with its bottom edge on y = 1268
+    assert [int(x) for x in f[19:22]] == [72, 184, 664]
+    assert R.W - 184 + 12 == 908 and R.H - 664 + 12 == 1268
 
 
 def test_build_ass_adds_one_take_event_and_nothing_else_changes() -> None:

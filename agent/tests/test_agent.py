@@ -336,7 +336,7 @@ def tool_answer(value: Any) -> dict[str, Any]:
 
 
 async def test_structured_switches_to_auto_and_corrects_bad_answers() -> None:
-    good = {"has_facecam": True, "x": 960, "y": 0, "w": 300, "h": 200, "scene": "gameplay"}
+    good = {"has_facecam": True, "x": 960, "y": 0, "w": 300, "h": 200, "eyes_y": 90, "head_y": 40, "scene": "gameplay"}
     fake = FakeConverse([tool_answer({"has_facecam": True}), tool_answer(good)])
     b = Bedrock("global.anthropic.claude-fable-5-1", "eu-north-1", client=fake)
     layout = await b.detect_layout(b"jpeg", 1280, 720, skills=NO_SKILLS)
@@ -593,7 +593,7 @@ BEFORE_CAMPAIGNS = {
     "review": "07e4a087d695bb30",
     "review_schema": "f5b829f9e890f57d",
     "captions": "c8493cf1bf35dba3",
-    "ass": "376959cb8d5c466e",
+    "ass": "7494372b210b9d3b",
     "graph": "2fdfeb0d00f77998",
     "fill": "99603f0175dc0463",
 }
@@ -656,9 +656,11 @@ from clipfactory_agent.render import RenderResult  # noqa: E402
 # On 2026-11-27 ("Your take") "brief" and "files" were regenerated on purpose: the finder's rules gained the take rule
 # (the no-take line for the campaign job), and the saved moments carry ``take`` (MOMENTS_VERSION stays 1). The requests,
 # the clips, the cuts and the job writes are still byte for byte what they were (the test's cut draws no take).
+# On 2026-12-18 ("requests") every model request gained the always-on safe layout rule after the skills (§112); the
+# clips, the cuts and the job writes are untouched.
 BEFORE_COPIES = {
     "link": {
-        "requests": "66a839bd7d370f8a",
+        "requests": "a4e2eaeedc8ee27a",
         "files": "bcbae7b52259aec0",
         "brief": "9e2a7d612247bf16",
         "clips": "e60154a4f029e310",
@@ -666,7 +668,7 @@ BEFORE_COPIES = {
         "writes": "04949f4b7f964eb7",
     },
     "upload": {
-        "requests": "66a839bd7d370f8a",
+        "requests": "a4e2eaeedc8ee27a",
         "files": "223f3b82405a830b",
         "brief": "ad1cafe446ab45bc",
         "clips": "6c6257697968d5b5",
@@ -674,7 +676,7 @@ BEFORE_COPIES = {
         "writes": "9bc3d175be732c53",
     },
     "campaign": {
-        "requests": "b22e45e284152ca2",
+        "requests": "407d5ea6d3d65527",
         "files": "c6a6f2b5807a2807",
         "brief": "279b323c8d9f940f",
         "clips": "6ec5edfc51f70291",

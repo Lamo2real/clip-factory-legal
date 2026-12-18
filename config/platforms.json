@@ -5,6 +5,22 @@
   "snapshotTtlDays": 90,
   "snapshotEveryMinutes": 60,
   "ageTierHours": [48, 168, 720],
+  "safeZones": {
+    "$comment": "The 9:16 safe layout every clip is rendered with (docs/CONTRACTS.md section 112). unsafe margins are fractions of the frame the app covers with its own buttons and text; a clip is made once for all platforms so the strictest margin on each side wins. eyesLine: where the speaker's eyes sit, as a fraction of the height from the top (tolerance eyesTolerance); headroomMin: the head never starts above this fraction; maxZoom: how far a crop may zoom in to reach the eyes line; captionCenter: the middle of a one-line caption (just under the chin, above the chest); captionGap: the clear space between the chin and the captions, as a fraction of the height. Change values here only.",
+    "eyesLine": 0.34,
+    "eyesTolerance": 0.03,
+    "headroomMin": 0.10,
+    "maxZoom": 1.35,
+    "captionCenter": 0.55,
+    "captionGap": 0.02,
+    "platforms": {
+      "tiktok":    { "top": 0.10, "bottom": 0.25, "right": 0.15, "left": 0.0556 },
+      "youtube":   { "top": 0.10, "bottom": 0.30, "right": 0.15, "left": 0.0556 },
+      "instagram": { "top": 0.10, "bottom": 0.30, "right": 0.15, "left": 0.0556 },
+      "facebook":  { "top": 0.10, "bottom": 0.25, "right": 0.15, "left": 0.0556 },
+      "x":         { "top": 0.10, "bottom": 0.20, "right": 0.10, "left": 0.0556 }
+    }
+  },
   "order": ["youtube", "tiktok", "instagram", "facebook", "x"],
   "platforms": {
     "youtube": {

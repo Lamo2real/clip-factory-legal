@@ -122,7 +122,7 @@ Never: labels ("funny moment", "GTA clip #4", "epic gameplay"), spoilers ("he cr
 
 ## 4. The middle: keep them watching
 
-The app cuts silences over about 0.7 seconds, adds burned-in captions (uppercase, up to 3 words at a time, with the spoken word in yellow) just above where the apps put their name and caption, and makes every clip equally loud (section 7) on its own. Your job is to choose a stretch that keeps rising:
+The app cuts silences over about 0.7 seconds, adds burned-in captions (uppercase, up to 3 words at a time, with the spoken word in yellow) in the middle of the frame, just under the face and well above where the apps put their name and caption, and makes every clip equally loud (section 7) on its own. Your job is to choose a stretch that keeps rising:
 - **Every few seconds something changes:** a new line, a new action, a reaction. A stretch where nothing changes is a place people leave, so start later or end sooner.
 - **Energy goes up, not down.** If the part after the payoff is slower, end before it.
 - **Don't keep the explanation of the joke.** Show it and stop.
@@ -177,7 +177,8 @@ Each clip is made once, as a vertical 9:16 video (1080 × 1920), and posted to e
 | X | Plays muted in the feed, often cropped toward the center | Under 45 s, with the hook in the first second | The first frame or the chosen one, center-cropped |
 
 What the app already does for every platform, on its own:
-- **Safe area:** the hook, the captions and the face are kept out of every part any of these apps covers (top 10%, bottom 25%, right 15%). Nothing you choose can put text under a button.
+- **Safe area:** the hook, the captions, the take, logos and stickers are kept out of every part any of these apps covers (top 10%, bottom 25–30%, right 15%). Nothing you choose can put text under a button.
+- **Eyes and captions (a fixed rule):** the speaker's eyes are put about a third of the way down the frame (34%), with clear headroom above the head, and the captions stand just under the face, above the chest, centred (about 55% down), one line at a time. The app checks this before it saves each clip. So choose moments with one clear, upright face that is big enough to read, and write hooks and takes that fit short, centred lines.
 - **Layout:** facecam under the hook with the gameplay below it; or, with no facecam, the whole picture over a blurred copy of itself.
 - **Punch-in:** a smooth zoom on the face at peak_at (section 2). Gameplay without a facecam is not zoomed.
 - **Loudness:** every clip is turned up or down to the level the platforms play at (-14 LUFS), without letting the peaks clip. A quiet voice comes out as loud as a shout would, but a shout stays a shout. So choose by what is said and shown, not by how loud the source was.
@@ -207,7 +208,7 @@ Before keeping a clip, answer every question. A "no" means fix the start or end,
 - [ ] Does something change every few seconds, with the energy rising?
 - [ ] Does it end on the payoff or the reaction, with nothing after?
 - [ ] Does the cover frame (peak_at) show a clear, expressive face or striking action, still clear when cropped to the center?
-- [ ] Are the face and the action near the middle of the frame, not where a platform covers them?
+- [ ] Are the face and the action near the middle of the frame, not where a platform covers them? Is there one clear face the app can put on the eyes line (a third down, with headroom), so the captions fit just under it?
 - [ ] Does the first second hook even with the sound off?
 - [ ] Does each post text fit its platform, with a curious title under 60 characters, a question, and fitting hashtags?
 - [ ] Is it different from the other clips in the set?

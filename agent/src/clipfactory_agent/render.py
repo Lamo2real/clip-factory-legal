@@ -23,7 +23,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from . import livestatus, loudness, proc
+from . import livestatus, loudness, proc, safezone
 from .bedrock import Facecam, FrameLayout
 from .editstyle import DEFAULT as DEFAULT_STYLE
 from .editstyle import RenderStyle
@@ -34,9 +34,10 @@ from .voice import Spoken
 W, H = 1080, 1920
 FPS = 30
 # The parts of the picture the apps cover with their own buttons and text (TikTok, Shorts, Reels, Facebook, X): the
-# top 10% (tabs), the bottom 25% (name, caption, sound) and the right 15% (like, comment, share). No word and no face
-# goes there. SAFE is (left, top, right, bottom) in pixels; the left edge is only a margin.
-SAFE = (60, round(H * 0.10), round(W * 0.85), round(H * 0.75))  # (60, 192, 918, 1440)
+# top 10% (tabs), the bottom 25 to 30% (name, caption, sound) and the right 15% (like, comment, share). No word and no
+# face goes there. SAFE is (left, top, right, bottom) in pixels; the left edge is only a margin.
+# The numbers are config/platforms.json "safeZones" (the strictest margin of every platform, §112): (60, 192, 918, 1344).
+SAFE = safezone.safe_box(W, H)
 BAND = 400  # the band above the facecam (or the picture) that holds the hook
 CAM_H = 560
 FILL_H = 880  # the picture's height in blur_fill
@@ -51,10 +52,14 @@ DISCLOSURE_SECONDS = 3.0
 DISCLOSURE_SIZE = 46
 DISCLOSURE_FADE_MS = 300
 DISCLOSURE_FIT = 16  # characters that fit at full size beside the widest logo; longer words are set smaller
-CAP_BOTTOM = SAFE[3] - 60  # the captions' last line ends here and longer captions grow up
+CAPTION_LINE_H, CAPTION_LINES = 100, 2
+# The captions' last line ends here and longer captions grow up: just under the chin, above the chest, about 55% of the
+# way down (§112); a face that is lower pushes it down (``caption_bottom``) as far as the safe area allows.
+CAP_BOTTOM = safezone.caption_bottom(W, H, CAPTION_LINE_H)
+EYES_Y = safezone.eyes_target(H)  # the row the speaker's eyes are put on
 # Reference videos (§57) with captions in the middle: the captions stand on CAP_MIDDLE (still inside SAFE), and the
 # take then stands where the captions were.
-CAP_MIDDLE = 1180
+CAP_MIDDLE = CAP_BOTTOM
 # Split screen (§75): measured from the owner's example (720 × 1280, the seam at y = 668…669), the clip fills the top
 # 1000 px (52%) and the game the bottom 920 px; the captions stand on the seam, as in the example.
 SPLIT_TOP = 1000
@@ -67,7 +72,6 @@ TEXT_MARGIN_L, TEXT_MARGIN_R = SAFE[0], W - SAFE[2] + 10  # libass wraps text be
 # frame; the web copies them in web/src/lib/overlayAreas.ts and a test pins both. The captions (82 px, up to two
 # lines of about 100 px each) stand on CAP_BOTTOM and grow up; the facecam picture of a ``facecam_top`` clip fills the
 # full width between the hook band and the gameplay.
-CAPTION_LINE_H, CAPTION_LINES = 100, 2
 CAPTION_BAND = (TEXT_MARGIN_L, CAP_BOTTOM - CAPTION_LINES * CAPTION_LINE_H, W - TEXT_MARGIN_R, CAP_BOTTOM)
 FACECAM_BAND = (0, BAND, W, BAND + CAM_H)
 # "Your take": at most two lines between x = 60 and x = 908, in a dark see-through box whose bottom edge stands on
@@ -79,7 +83,8 @@ TAKE_MIN_SIZE = 30
 TAKE_FIT = 54  # characters that fit in two lines at full size; a longer take is set smaller
 TAKE_PAD = 12  # the box reaches this far around the words
 TAKE_LEFT, TAKE_RIGHT = SAFE[0], W - TEXT_MARGIN_R
-TAKE_BOTTOM = CAPTION_BAND[1] - 12
+TAKE_H = 150  # two lines of the take and their box
+TAKE_BOTTOM = CAP_BOTTOM + 12 + TAKE_H  # below the captions, so it never covers the face above them
 TAKE_BOX = "&H66000000"  # black, 60% solid (ASS alpha runs the other way: 00 is solid)
 TAKE_DELAY = 0.4
 TAKE_SECONDS = 4.0
@@ -191,7 +196,15 @@ class RenderResult:
             "captions": self.captions,
             "layout": self.layout,
             "tease": self.tease,
-            "frameLayout": {"scene": fl.scene, "facecam": vars(fl.facecam) if fl.facecam else None} if fl else None,
+            "frameLayout": (
+                {
+                    "scene": fl.scene,
+                    "facecam": vars(fl.facecam) if fl.facecam else None,
+                    **({"eyes": fl.eyes, "head": fl.head} if fl.eyes is not None else {}),
+                }
+                if fl
+                else None
+            ),
             "extra": self.extra,
             **({"logo": True} if self.logo else {}),
             **({"disclosure": True} if self.disclosure else {}),
@@ -226,7 +239,13 @@ def frame_layout(fl: Any) -> FrameLayout | None:
     """A saved ``done.json``'s ``frameLayout`` back as a FrameLayout (None when it has none)."""
     if not isinstance(fl, dict):
         return None
-    return FrameLayout(Facecam(**fl["facecam"]) if fl.get("facecam") else None, str(fl.get("scene") or "other"))
+    eyes, head = fl.get("eyes"), fl.get("head")
+    return FrameLayout(
+        Facecam(**fl["facecam"]) if fl.get("facecam") else None,
+        str(fl.get("scene") or "other"),
+        float(eyes) if isinstance(eyes, int | float) else None,
+        float(head) if isinstance(head, int | float) else None,
+    )
 
 
 def _take_at(raw: Any) -> tuple[float, float, int] | None:
@@ -259,7 +278,14 @@ def game_start(seed: str, index: int, game_seconds: float, clip_seconds: float) 
 
 
 def split_parts(
-    fc: Facecam | None, src_w: int, src_h: int, game: int, total: float, *, peak: float | None = None
+    fc: Facecam | None,
+    src_w: int,
+    src_h: int,
+    game: int,
+    total: float,
+    *,
+    peak: float | None = None,
+    face: FacePlan | None = None,
 ) -> list[str]:
     """Filter chains from ``[vin]`` and the game's input ``game`` to ``[lay]`` for split screen (§75): the clip on top
     (the facecam when there is one, else the whole frame, scaled to fill 1080 × SPLIT_TOP and cut to the middle, with
@@ -271,11 +297,11 @@ def split_parts(
         cw, ch = min(cw, src_w - cx), min(ch, src_h - cy)
         top = f"crop={cw}:{ch}:{cx}:{cy},"
     if peak is None:
-        top += f"scale={W}:{SPLIT_TOP}:force_original_aspect_ratio=increase,crop={W}:{SPLIT_TOP}"
+        top += f"scale={W}:{SPLIT_TOP}:force_original_aspect_ratio=increase,crop={W}:{SPLIT_TOP}{_crop_at(face, 1)}"
     else:
         top += (
-            f"scale={2 * W}:{2 * SPLIT_TOP}:force_original_aspect_ratio=increase,crop={2 * W}:{2 * SPLIT_TOP},"
-            + punch_in(peak, W, SPLIT_TOP)
+            f"scale={2 * W}:{2 * SPLIT_TOP}:force_original_aspect_ratio=increase,crop={2 * W}:{2 * SPLIT_TOP}"
+            f"{_crop_at(face, 2)}," + punch_in(peak, W, SPLIT_TOP, face.anchor_y if face else None)
         )
     return [
         f"[vin]{top},setsar=1,pad={W}:{H}:0:0:black[top]",
@@ -376,7 +402,7 @@ def ass_colour(hex_rgb: str, alpha: str = "00") -> str:
     return f"&H{alpha}{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}"
 
 
-def caption_style(style: RenderStyle | None = None, *, split: bool = False) -> str:
+def caption_style(style: RenderStyle | None = None, *, split: bool = False, cap_bottom: int | None = None) -> str:
     """The Caption style line: Inter, white with a black outline, bold, standing on CAP_BOTTOM; a reference video's
     style (§57) may change its size, colour, weight, a box instead of the outline, and the middle position."""
     s = style or DEFAULT_STYLE
@@ -388,7 +414,9 @@ def caption_style(style: RenderStyle | None = None, *, split: bool = False) -> s
     else:
         border = f"&H00000000,&H99000000,{bold},0,0,0,100,100,0,0,1,9,4"
     # Split screen (§75): the captions stand on the seam between the clip and the game, wherever the style puts them.
-    bottom = CAP_SPLIT if split else CAP_MIDDLE if s.caption_middle else CAP_BOTTOM
+    bottom = (
+        CAP_SPLIT if split else cap_bottom if cap_bottom is not None else CAP_MIDDLE if s.caption_middle else CAP_BOTTOM
+    )
     return f"Style: Caption,Inter,{s.caption_size},{colour},{colour},{border},2,{ml},{mr},{H - bottom},1"
 
 
@@ -455,11 +483,11 @@ def take_event(take: TakeShown) -> str:
     )
 
 
-def take_bottom_of(style: RenderStyle | None, split: bool = False) -> int:
-    """Where the take's box stands: on TAKE_BOTTOM, or on CAP_BOTTOM when the captions are on the seam (split screen)
-    or in the middle."""
-    s = style or DEFAULT_STYLE
-    return CAP_BOTTOM if split or (s.caption_middle and s.captions) else TAKE_BOTTOM
+def take_bottom_of(style: RenderStyle | None, split: bool = False, cap_bottom: int | None = None) -> int:
+    """Where the take's box stands: just under the captions' last line (TAKE_BOTTOM for the usual captions place, or under
+    ``cap_bottom`` when this clip's face pushed them lower), so it never covers the face above them. On split screen
+    the captions stand on the seam and the take stays in the game half, under the usual place."""
+    return TAKE_BOTTOM if split or cap_bottom is None else cap_bottom + 12 + TAKE_H
 
 
 def take_style(bottom: int = TAKE_BOTTOM) -> str:
@@ -483,12 +511,14 @@ def build_ass(
     take: TakeShown | None = None,
     style: RenderStyle | None = None,
     split: bool = False,
+    cap_bottom: int | None = None,
 ) -> str:
     """The subtitle file: the hook for the whole clip, then each phrase with the word being said in yellow. Both sit
     inside SAFE: the hook hangs from ``hook_top`` (alignment 8), the captions stand on CAP_BOTTOM (alignment 2), and
     libass wraps them between the left margin and the buttons on the right. A campaign clip passes CAMPAIGN_HOOK_TOP
     and its ``disclosure`` words, which get their own style and event in the mark row. ``take`` adds the Take style
-    and its one event; without it the file is exactly what it was. ``style`` is the reference videos' style (§57):
+    and its one event; without it the file is exactly what it was. ``cap_bottom`` is where this clip's face puts the
+    captions' last line (§112); without it they stand on CAP_BOTTOM. ``style`` is the reference videos' style (§57):
     no hook, no captions, the captions' look and position and the said word's colour (or none); without it (or with
     the default style) the file is exactly what it was. ``split`` (§75) stands the captions on the seam and the take
     low in the game half, out of the clip's way."""
@@ -499,7 +529,7 @@ def build_ass(
         f"{ml},{mr},0,1\n"
         if disclosure
         else ""
-    ) + (take_style(take_bottom_of(s, split)) if take else "")
+    ) + (take_style(take_bottom_of(s, split, cap_bottom)) if take else "")
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -511,7 +541,7 @@ YCbCr Matrix: TV.709
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Hook,Inter,68,&H00FFFFFF,&H00FFFFFF,&H00000000,&H8C000000,-1,0,0,0,100,100,0,0,1,7,3,8,{ml},{mr},{hook_top},1
-{caption_style(s, split=split)}
+{caption_style(s, split=split, cap_bottom=cap_bottom)}
 {disclosure_style}
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -550,11 +580,93 @@ def punch_zoom(peak: float) -> str:
     return f"1+{PUNCH_ZOOM - 1:.2f}*{u}*{u}*(3-2*{u})"
 
 
-def punch_in(peak: float, w: int, h: int) -> str:
+def punch_in(peak: float, w: int, h: int, anchor_y: float | None = None) -> str:
     """Filters that turn a picture already scaled to ``2w × 2h`` into ``w × h`` with the punch-in at ``peak``. Working
     at twice the size keeps zoompan's whole-pixel steps at half a pixel of the result, so the zoom is smooth."""
     ax, ay = PUNCH_ANCHOR
+    if anchor_y is not None:
+        ay = min(max(anchor_y, 0.0), 1.0)  # zooming toward the eyes' own row keeps them on the eyes line
     return f"zoompan=z={punch_zoom(peak)}:x=(iw-iw/zoom)*{ax}:y=(ih-ih/zoom)*{ay}:d=1:s={w}x{h}:fps={FPS}"
+
+
+@dataclass(frozen=True)
+class FacePlan:
+    """Where the speaker's face ends up (§112): the crop that puts the eyes on the eyes line, and the rows (of the
+    1080 × 1920 frame) the eyes, the top of the head and the chin land on."""
+
+    zoom: float
+    offset: int  # the crop's top, in the (zoomed) picture, in pixels at 1x
+    eyes_y: float
+    head_y: float
+    chin: float
+    anchor_y: float  # the eyes' place in their picture box, 0 to 1: the punch-in zooms toward it
+
+
+def plan_face(
+    layout: FrameLayout | None,
+    src_w: int,
+    src_h: int,
+    fc: Facecam | None,
+    *,
+    split: bool = False,
+    band: int = BAND,
+    face_fill: bool = False,
+) -> FacePlan | None:
+    """The crop that puts the speaker's eyes on EYES_Y, or None when the model saw no face (the layout is then what it
+    always was). A facecam box and a split-screen clip slide their cover crop up or down; a picture in the fill layout
+    may also zoom in a little (``maxZoom``) to make room. Eyes already higher than the line stay where they are."""
+    if layout is None or layout.eyes is None or layout.head is None:
+        return None
+    rule = safezone.RULE
+    if fc:
+        eb, hb = (layout.eyes - fc.y) / fc.h, (layout.head - fc.y) / fc.h
+        cw, ch = even(fc.w * src_w), even(fc.h * src_h)
+        box_w, box_h, top = (W, SPLIT_TOP, 0) if split else (W, CAM_H, band)
+        scaled_h = ch * max(box_w / cw, box_h / ch)
+        max_zoom = 1.0
+    else:
+        eb, hb = layout.eyes, layout.head
+        if split:
+            box_w, box_h, top = W, SPLIT_TOP, 0
+            scaled_h = src_h * max(box_w / src_w, box_h / src_h)
+        else:
+            box_w, box_h, top, scaled_h = W, FILL_H, band, float(FILL_H)
+        max_zoom = rule.max_zoom
+    if not 0.02 < eb < 0.98 or not 0 <= hb < eb:
+        return None
+    fit = safezone.fit_eyes(scaled_h, box_h, eb, EYES_Y - top, max_zoom)
+    off = fit.offset - fit.offset % 2
+    eyes_y = top + fit.zoom * eb * scaled_h - off
+    head_y = top + fit.zoom * hb * scaled_h - off
+    return FacePlan(
+        fit.zoom, off, eyes_y, head_y, safezone.chin_y(eyes_y, head_y), min(max((eyes_y - top) / box_h, 0.0), 1.0)
+    )
+
+
+def audit_layout(face: FacePlan | None, cap_bottom: int, *, split: bool) -> tuple[int, dict[str, Any]]:
+    """The check the renderer runs on the numbers it is about to encode with (§112): is the caption box inside the safe
+    area and clear of the chin, are the eyes on the line, does the head keep its headroom. A caption box that leaves the
+    safe area is pulled back inside it (the nudge); the rest cannot be moved here and is only reported. Returns the
+    caption's last row and a small record for the clip's ``extra``."""
+    box = (TEXT_MARGIN_L, cap_bottom - CAPTION_LINE_H, W - TEXT_MARGIN_R, cap_bottom)
+    chin = face.chin if face else None
+    problems = safezone.verify(
+        W, H, caption=box, eyes_y=face.eyes_y if face else None, head_y=face.head_y if face else None, chin=chin
+    )
+    if any(p.code == "caption_outside" for p in problems):
+        box = safezone.clamp_box(box, SAFE)
+        cap_bottom = box[3]
+        problems = safezone.verify(
+            W, H, caption=box, eyes_y=face.eyes_y if face else None, head_y=face.head_y if face else None, chin=chin
+        )
+    # A split-screen caption stands on the seam by design; a face above it is the clip's own picture.
+    record: dict[str, Any] = {"captionBottom": cap_bottom, "ok": not problems}
+    if face:
+        record |= {"eyesY": round(face.eyes_y), "chinY": round(face.chin), "zoom": face.zoom}
+    if problems:
+        record["problems"] = [p.code for p in problems]
+        log("warn", "render.layout_off", split=split, problems=[f"{p.code}: {p.detail}" for p in problems])
+    return cap_bottom, record
 
 
 def layout_parts(
@@ -565,10 +677,12 @@ def layout_parts(
     peak: float | None = None,
     face_fill: bool = False,
     band: int = BAND,
+    face: FacePlan | None = None,
 ) -> list[str]:
     """Filter chains from ``[vin]`` to ``[lay]``. ``peak`` (clip seconds) adds the punch-in on the face: on the
     facecam, or on the whole picture when ``face_fill`` (a camera shot with no facecam box). ``band`` is the height
-    above the facecam or picture: CAMPAIGN_BAND for a campaign clip's mark row (the gameplay below gets 80 px less)."""
+    above the facecam or picture: CAMPAIGN_BAND for a campaign clip's mark row (the gameplay below gets 80 px less).
+    ``face`` (§112) slides the crop so the speaker's eyes land on the eyes line; without it the crop is the middle."""
     blur = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=24:2,eq=brightness=-0.18"
     if fc:
         # Facecam under the hook band, gameplay below (the layout the skills assume), over a blurred copy.
@@ -580,11 +694,11 @@ def layout_parts(
         gw = min(src_w, even(gh * W / game_h))
         gx = even((src_w - gw) / 2)
         if peak is None:
-            cam = f"scale={W}:{CAM_H}:force_original_aspect_ratio=increase,crop={W}:{CAM_H}"
+            cam = f"scale={W}:{CAM_H}:force_original_aspect_ratio=increase,crop={W}:{CAM_H}{_crop_at(face, 1)}"
         else:
             cam = (
-                f"scale={2 * W}:{2 * CAM_H}:force_original_aspect_ratio=increase,crop={2 * W}:{2 * CAM_H},"
-                + punch_in(peak, W, CAM_H)
+                f"scale={2 * W}:{2 * CAM_H}:force_original_aspect_ratio=increase,crop={2 * W}:{2 * CAM_H}"
+                f"{_crop_at(face, 2)}," + punch_in(peak, W, CAM_H, face.anchor_y if face else None)
             )
         return [
             "[vin]split=3[bgs][cams][games]",
@@ -596,17 +710,25 @@ def layout_parts(
         ]
     # No facecam: the whole frame, a little zoomed, under the hook band, over a blurred copy of itself.
     fg_h, fg_y = FILL_H, band
+    z = face.zoom if face else 1.0
     if peak is not None and face_fill:
-        fw = min(W, even(src_w * fg_h / max(1, src_h)))
-        fg = f"scale=-2:{2 * fg_h},crop=min(iw\\,{2 * fw}):{2 * fg_h}," + punch_in(peak, fw, fg_h)
+        fw = min(W, even(src_w * fg_h * z / max(1, src_h)))
+        fg = f"scale=-2:{2 * even(fg_h * z)},crop=min(iw\\,{2 * fw}):{2 * fg_h}{_crop_at(face, 2)}," + punch_in(
+            peak, fw, fg_h, face.anchor_y if face else None
+        )
     else:
-        fg = f"scale=-2:{fg_h},crop=min(iw\\,{W}):{fg_h}"
+        fg = f"scale=-2:{even(fg_h * z)},crop=min(iw\\,{W}):{fg_h}{_crop_at(face, 1)}"
     return [
         "[vin]split=2[bgs][fgs]",
         f"[bgs]{blur}[bg]",
         f"[fgs]{fg}[fg]",
         f"[bg][fg]overlay=(W-w)/2:{fg_y}[lay]",
     ]
+
+
+def _crop_at(face: FacePlan | None, k: int) -> str:
+    """The crop filter's x and y (centred, then ``k`` times the face plan's offset) or nothing: the middle."""
+    return f":(iw-ow)/2:{k * face.offset}" if face is not None and face.offset else ""
 
 
 def silent_input(tease: bool) -> int:
@@ -1052,13 +1174,23 @@ async def render_clip(
     logo = marks.logo if marks is not None else None
     disclosure = (marks.disclosure or None) if marks is not None else None
     punch = peak if (fc or face_fill) and rs.punch_in else None
+    band = CAMPAIGN_BAND if marked else BAND
+    # The safe layout (§112): the eyes go on the eyes line, the captions stand just under the chin, and the numbers
+    # are checked (and nudged) before anything is encoded.
+    face = plan_face(layout, info.width, info.height, fc, split=split, band=band, face_fill=face_fill)
+    cap_bottom, safe_record = audit_layout(
+        face,
+        CAP_SPLIT if split else safezone.caption_bottom(W, H, CAPTION_LINE_H, face.chin if face else None),
+        split=split,
+    )
     parts = layout_parts(
         fc,
         info.width,
         info.height,
         peak=punch,
         face_fill=face_fill,
-        band=CAMPAIGN_BAND if marked else BAND,
+        band=band,
+        face=face,
     )
     # "Your take": never on a campaign clip (its layout stays as it is), and only when the clip has room for it.
     words_shown = "" if marked else ass_escape(take)
@@ -1066,16 +1198,18 @@ async def render_clip(
     window = take_window(total, tease_len, voice.duration if voice is not None else 0.0) if words_shown else None
     shown = TakeShown(words_shown, *window) if window is not None else None
     spoken = voice if shown is not None and voice is not None and shown.start + voice.duration <= shown.end else None
-    take_bottom = take_bottom_of(rs, split)
     ass_file = workdir / "captions.ass"
     if marked:
-        ass = build_ass(m.hook, caps, total, hook_top=CAMPAIGN_HOOK_TOP, disclosure=disclosure, style=rs)
+        ass = build_ass(
+            m.hook, caps, total, hook_top=CAMPAIGN_HOOK_TOP, disclosure=disclosure, style=rs, cap_bottom=cap_bottom
+        )
     elif shown is not None:
-        ass = build_ass(m.hook, caps, total, take=shown, style=rs, split=split)
+        ass = build_ass(m.hook, caps, total, take=shown, style=rs, split=split, cap_bottom=cap_bottom)
     else:
-        ass = build_ass(m.hook, caps, total, style=rs, split=split)
+        ass = build_ass(m.hook, caps, total, style=rs, split=split, cap_bottom=cap_bottom)
     ass_file.write_text(ass, "utf-8")
 
+    take_bottom = take_bottom_of(rs, split, cap_bottom)
     out = workdir / "clip.mp4"
 
     async def encode(said: Spoken | None) -> None:
@@ -1100,7 +1234,7 @@ async def render_clip(
             at = game_start(gameplay.seed, game_index, gameplay.duration, total)
             inputs += ["-stream_loop", "-1", "-ss", f"{at:.3f}", "-i", str(gameplay.path)]
             game = game_input(bool(tease), info.has_audio, mix is not None)
-            shape = split_parts(fc, info.width, info.height, game, total, peak=punch)
+            shape = split_parts(fc, info.width, info.height, game, total, peak=punch, face=face)
         if logo is not None:
             inputs += ["-loop", "1", "-t", f"{total:.3f}", "-i", str(logo)]  # always the last input (logo_input)
         await proc.run(
@@ -1177,7 +1311,7 @@ async def render_clip(
         layout="facecam_top" if fc else "blur_fill",
         tease=bool(tease),
         frame_layout=layout,
-        extra={"loudness": level} if level else {},
+        extra={**({"loudness": level} if level else {}), "safeZone": safe_record},
         logo=logo is not None,
         disclosure=bool(disclosure),
         take=" ".join(take.split()) if shown is not None else "",

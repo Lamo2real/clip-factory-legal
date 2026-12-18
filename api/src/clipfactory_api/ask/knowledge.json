@@ -1,5 +1,5 @@
 {
- "version": "118739c7fb35",
+ "version": "9d25585fdb17",
  "parts": [
   {
    "id": "app-map",
@@ -694,6 +694,12 @@
    "title": "CONTRACTS: 111. Graphite",
    "line": "Calm tone, same logo.",
    "chars": 194
+  },
+  {
+   "id": "contracts-112",
+   "title": "CONTRACTS: 112. Safe layout: eyes on the line, words under the face (owner request, 2026-12-18)",
+   "line": "The owner sent a short video of a creator explaining how to lay out a 9:16 clip, and asked that the app always do it.",
+   "chars": 3739
   },
   {
    "id": "adr-01",
@@ -1750,6 +1756,12 @@
    "title": "DECISIONS: ADR-178 Graphite",
    "line": "The phone ground too, so every AA proof holds (§111).",
    "chars": 90
+  },
+  {
+   "id": "adr-179",
+   "title": "DECISIONS: ADR-179 Safe layout is code, not advice",
+   "line": "One config block, one module, a check before every encode.",
+   "chars": 1025
   },
   {
    "id": "architecture-overview",

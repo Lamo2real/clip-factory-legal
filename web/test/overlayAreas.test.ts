@@ -42,18 +42,27 @@ describe("the web copy of the renderer's areas", () => {
   const [band] = int(/^BAND = (\d+)/m);
   const [camH] = int(/^CAM_H = (\d+)/m);
   const [campaignBand] = int(/^CAMPAIGN_BAND = (\d+)/m);
-  const [safeLeft] = int(/^SAFE = \((\d+), round\(H \* 0\.10\), round\(W \* 0\.85\), round\(H \* 0\.75\)\)/m);
-  const safe = [safeLeft!, Math.round(H! * 0.1), Math.round(W! * 0.85), Math.round(H! * 0.75)];
-  const [capBottomGap] = int(/^CAP_BOTTOM = SAFE\[3\] - (\d+)/m);
-  const capBottom = safe[3]! - capBottomGap!;
+  // The safe area and the captions' place come from config/platforms.json "safeZones" (§112): the strictest margin of
+  // every platform on each side, and a one-line caption centred on captionCenter.
+  const zones = JSON.parse(readFileSync(join(AGENT, "..", "..", "..", "config", "platforms.json"), "utf8")).safeZones;
+  const margins = Object.values(zones.platforms) as { top: number; bottom: number; right: number; left: number }[];
+  const worst = (k: "top" | "bottom" | "right" | "left") => Math.max(...margins.map((m) => m[k]));
+  const safe = [
+    Math.round(W! * worst("left")),
+    Math.round(H! * worst("top")),
+    Math.round(W! * (1 - worst("right"))),
+    Math.round(H! * (1 - worst("bottom"))),
+  ];
   const [lineH, lines] = int(/^CAPTION_LINE_H, CAPTION_LINES = (\d+), (\d+)/m);
+  const [capEdge] = int(/^CAPTION_EDGE = (\d+)/m, readFileSync(join(AGENT, "safezone.py"), "utf8"));
+  const capBottom = Math.min(Math.round(H! * zones.captionCenter + lineH! / 2), safe[3]! - capEdge!);
   const [rightGap] = int(/^TEXT_MARGIN_L, TEXT_MARGIN_R = SAFE\[0\], W - SAFE\[2\] \+ (\d+)/m);
 
   it("the frame and the safe area", () => {
     expect([FRAME_W, FRAME_H]).toEqual([W, H]);
     expect([...SAFE_AREA]).toEqual(safe);
   });
-  it("the captions' band stands on CAP_BOTTOM and grows up by its lines", () => {
+  it("the captions' band stands on CAP_BOTTOM (the config's caption centre) and grows up by its lines", () => {
     expect([...CAPTION_AREA]).toEqual([safe[0], capBottom - lines! * lineH!, W! - (W! - safe[2]! + rightGap!), capBottom]);
   });
   it("the facecam of a facecam_top clip, and the lower one of a campaign clip", () => {
@@ -102,7 +111,7 @@ describe("the overlap rule and the one warning line", () => {
     expect(overlaps(at(0.2, 0.2), at(0.2, 0.9))).toBe(false);
   });
   it("Under the captions on any clip; On the facecam only on a facecam_top clip", () => {
-    const captions = at(0.4, 0.65);
+    const captions = at(0.4, 0.57);
     expect(overlapWarning(captions, "blur_fill")).toBe(UNDER_CAPTIONS);
     expect(overlapWarning(captions, "facecam_top")).toBe(UNDER_CAPTIONS);
     const cam = at(0.5, 0.35);
