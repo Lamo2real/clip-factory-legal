@@ -285,3 +285,12 @@ async def test_a_real_facecam_clip_has_its_eyes_on_the_line(tmp_path: Path) -> N
     r, raw = await render_sample(tmp_path, "cam", src, layout)
     assert r.layout == "facecam_top" and r.extra["safeZone"]["ok"] is True
     assert abs(eye_row(raw) - R.EYES_Y) <= 0.03 * R.H
+
+
+def test_take_never_leaves_the_safe_area_when_a_low_face_lowers_the_captions() -> None:
+    from clipfactory_agent import render
+
+    assert render.take_bottom_of(None, False, None) == render.TAKE_BOTTOM
+    assert render.take_bottom_of(None, False, render.CAP_BOTTOM) == render.TAKE_BOTTOM
+    assert render.take_bottom_of(None, False, 1284) == render.SAFE[3]
+    assert render.take_bottom_of(None, True, 1284) == render.TAKE_BOTTOM
