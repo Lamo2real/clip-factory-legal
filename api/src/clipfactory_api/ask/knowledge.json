@@ -1,5 +1,5 @@
 {
- "version": "9d25585fdb17",
+ "version": "c7519189264e",
  "parts": [
   {
    "id": "app-map",
@@ -680,14 +680,14 @@
   {
    "id": "contracts-109",
    "title": "CONTRACTS: 109. Many users: the owner adds people (owner request, 2026-12-17)",
-   "line": "The owner: \"I want you to implement multi-tenancy, so I can offer this product to any other new user, but I need to",
-   "chars": 3899
+   "line": "The owner offers the app to other people.",
+   "chars": 3942
   },
   {
    "id": "contracts-110",
    "title": "CONTRACTS: 110. Self-serve: invited people connect and post without the owner (owner request, 2026-12-17)",
-   "line": "The owner's words: invited people use the app \"just as I am right now, but for their own tenant\", connect their own",
-   "chars": 4006
+   "line": "Invited people connect and post on their own.",
+   "chars": 4053
   },
   {
    "id": "contracts-111",
@@ -697,9 +697,9 @@
   },
   {
    "id": "contracts-112",
-   "title": "CONTRACTS: 112. Safe layout: eyes on the line, words under the face (owner request, 2026-12-18)",
-   "line": "The owner sent a short video of a creator explaining how to lay out a 9:16 clip, and asked that the app always do it.",
-   "chars": 3739
+   "title": "CONTRACTS: 112. Safe layout",
+   "line": "Eyes a third down, words under the face.",
+   "chars": 255
   },
   {
    "id": "adr-01",
@@ -1759,9 +1759,9 @@
   },
   {
    "id": "adr-179",
-   "title": "DECISIONS: ADR-179 Safe layout is code, not advice",
-   "line": "One config block, one module, a check before every encode.",
-   "chars": 1025
+   "title": "DECISIONS: ADR-179 Safe layout",
+   "line": "In code, checked before every encode.",
+   "chars": 141
   },
   {
    "id": "architecture-overview",

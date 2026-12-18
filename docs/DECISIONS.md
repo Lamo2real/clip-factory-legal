@@ -4092,14 +4092,7 @@ Backdrop only.
 
 The phone ground too, so every AA proof holds (§111).
 
-## ADR-179 Safe layout is code, not advice
-One config block, one module, a check before every encode.
+## ADR-179 Safe layout
+In code, checked before every encode.
 
-The owner's rule (eyes a third down, words under the face, nothing under the apps' buttons) is in `config/platforms.json`
-`safeZones` and `safezone.py`, so the renderer, the overlay step, the web areas and the model prompt read one set of
-numbers (§112). The strictest platform wins on each side, because a clip is made once for all of them (SAFE bottom 1344,
-was 1440). The face comes from the layout call we already make (two more fields), not a new detector: no new
-dependency, no new model call. The take moved below the captions so it never covers the face above them. The check
-runs on the planned numbers and nudges only what can be nudged (a box leaving the safe area); eyes that cannot reach
-the line are reported, never faked with an empty edge. Rejected: a pixel check after encoding (a second encode for a
-rule the numbers already settle), and per-platform renders (five times the work, five clips to review).
+One config block and one module (§112); the strictest platform wins each side.

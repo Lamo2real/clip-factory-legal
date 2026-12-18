@@ -1,5 +1,7 @@
 ## 110. Self-serve: invited people connect and post without the owner (owner request, 2026-12-17)
 
+Invited people connect and post on their own.
+
 The owner's words: invited people use the app "just as I am right now, but for their own tenant", connect their own
 platforms and start posting, and ask him nothing. TikTok is the one exception: it posts from the person's own Mac.
 
