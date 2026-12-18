@@ -131,6 +131,7 @@ function clipFactory({ clipsQueue = [], wsQueue = [], clipsHelper = null, wsHelp
         ? { status: 500, body: { error: { message: "Clip Factory is down." } } }
         : { on, helper: lanes.clips.helper, queue: lanes.clips.queue },
     "GET /v1/accounts": () => ({ accounts: [{ platform: "tiktok", status: "connected", handle: "@lamo.clips" }] }),
+    "POST /v1/tiktok/mac/account": () => ({ handle: "@lamo.clips" }),
     "POST /v1/tiktok/mac/ping": () => ({ on: true }),
     "GET /v1/workspaces": () => ({ workspaces: [{ workspaceId: "clips", workspaceType: "clips" }, { workspaceId: "stories", workspaceType: "stories" }] }),
     "POST /v1/clips/c1/tiktok/mac/claim": () => claim(lanes.clips, "c1"),

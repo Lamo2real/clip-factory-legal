@@ -86,8 +86,8 @@ def test_the_member_limit_counts_then_stops(people: db.Store) -> None:
     with pytest.raises(ApiError) as e:
         tenant.charge_job(people, who, NOW)
     assert (e.value.status, e.value.code) == (429, "job_limit")
-    assert e.value.extra == {"used": 2, "limit": 2}
-    assert "all 2 for this month" in e.value.message
+    assert e.value.extra == {"used": 2, "limit": 2, "resetsAt": "2026-12-01"}
+    assert "all 2 jobs for this month" in e.value.message
     assert tenant.jobs_used(people, MEMBER, NOW) == 2
 
 
@@ -174,7 +174,7 @@ def test_me_says_who_and_how_much(call: Call, app: App, people: db.Store) -> Non
         "follows": False,
         "developerKeys": False,
     }
-    assert body["usage"] == {"jobsThisMonth": 0, "jobLimit": 2}
+    assert body["usage"] == {"jobsThisMonth": 0, "jobLimit": 2, "resetsAt": "2026-12-01"}
 
 
 # --- secrets ---------------------------------------------------------------------------------------------------------

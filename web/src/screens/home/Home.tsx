@@ -20,6 +20,7 @@ import { useDeletedJobs } from "../../lib/jobDeletes.ts";
 import { useLiveEvents, useLivePoll } from "../../lib/live.ts";
 import { applyClipEvent, applyJobEvent, withMedia } from "../../lib/liveCache.ts";
 import { GetAppBanner } from "../../components/GetApp.tsx";
+import { JobsLeft } from "./JobsLeft.tsx";
 import { NewJobForm } from "./NewJobForm.tsx";
 import { FollowersTile } from "./FollowersTile.tsx";
 import { MoneyTile } from "./MoneyTile.tsx";
@@ -156,6 +157,7 @@ export function Home() {
           </h1>
           <p className="hero__lede">Paste a link. You pick the best clips.</p>
           <LiveStrip jobs={working} />
+          <JobsLeft />
           <NewJobForm />
         </div>
         <SetupSlot />

@@ -106,12 +106,13 @@ async function dialog(text, { hidden = false, title = "TikTok login for your Mac
   }
 }
 
-/** Asks for the @lamo.clips login in two dialogs and saves it in the Keychain. Returns true when it was saved. */
-export async function askAndSaveLogin() {
+/** Asks for the TikTok login in two dialogs and saves it in the Keychain. Returns true when it was saved. ``handle`` is
+ * the account it is for ("@name"), when the helper knows it. */
+export async function askAndSaveLogin(handle) {
   // The owner (22 Nov): "the first one should be email and second is password". Anything half-saved goes first.
   await forgetLogin();
   const username = await dialog(
-    "Email for TikTok\n\nThe email you log in to TikTok with (@lamo.clips). It is kept only in your Mac's Keychain, so your Mac can log back in to TikTok by itself.",
+    `Email for TikTok\n\nThe email you log in to TikTok with${handle ? ` (${handle})` : ""}. It is kept only in your Mac's Keychain, so your Mac can log back in to TikTok by itself.`,
     { title: "Email for TikTok" }
   );
   if (!username) return false;

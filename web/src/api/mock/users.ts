@@ -2,10 +2,10 @@
 // email, one person per email, 20 invite emails a day, a pause, a resend, and a delete that shows "deleting" for a
 // moment before the person is gone. `window.__cfMock.users` lets a test act as a member or make a day's cap run out.
 import { ApiError } from "../errors.ts";
-import type { Api, PeopleView, Person } from "../types.ts";
+import type { Api, PeopleView, Person, Reviews } from "../types.ts";
 import { personProblem } from "../users.ts";
 
-export type UsersApi = Pick<Api, "listUsers" | "createUser" | "updateUser" | "resendUser" | "deleteUser">;
+export type UsersApi = Pick<Api, "listUsers" | "createUser" | "updateUser" | "resendUser" | "deleteUser" | "getReviews" | "setReview">;
 
 /** Opens the invite page in mock mode: the email starts with "new", so Cognito's first-sign-in step is pretended. */
 export const MOCK_INVITE_PATH = "/welcome#e=newsam%40example.com&c=Mock-Code-1234";
@@ -61,7 +61,19 @@ export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: 
     return p;
   };
 
+  const reviews: Reviews = { meta: "todo", google: "todo", tiktok: "todo" };
   const api: UsersApi = {
+    async getReviews() {
+      await opts.delay();
+      mustOwner();
+      return { ...reviews };
+    },
+    async setReview(review, state) {
+      await opts.delay();
+      mustOwner();
+      reviews[review] = state;
+      return { ...reviews };
+    },
     async listUsers() {
       await opts.delay();
       mustOwner();

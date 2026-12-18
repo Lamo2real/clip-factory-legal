@@ -29,7 +29,9 @@ describe("words", () => {
   it("counts jobs", () => {
     expect(jobsLine(person())).toBe("7 of 20 jobs");
     expect(jobsLine(person({ jobLimit: null, jobsThisMonth: 1 }))).toBe("1 job this month");
-    expect(usageLine({ jobsThisMonth: 12, jobLimit: 20 })).toBe("12 of 20 jobs used this month");
+    expect(usageLine({ jobsThisMonth: 12, jobLimit: 20 })).toBe("12 of 20 jobs this month");
+    expect(usageLine({ jobsThisMonth: 7, jobLimit: 20, resetsAt: "2027-01-01" })).toBe("7 of 20 jobs · back on 1 Jan");
+    expect(usageLine({ jobsThisMonth: 0, jobLimit: 0 })).toBe("Jobs are switched off for your account.");
     expect(usageLine({ jobsThisMonth: 3, jobLimit: null })).toBeNull();
     expect(usageLine(undefined)).toBeNull();
   });

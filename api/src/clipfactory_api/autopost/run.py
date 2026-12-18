@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import clips, db, post_preset, release, settings, tiktok_mac, uploads
+from .. import clips, db, post_preset, release, settings, tenant, tiktok_mac, uploads
 from ..app import App
 from ..clock import iso
 from ..errors import ApiError, conflict
@@ -110,6 +110,10 @@ def run_once(deps: RunDeps, user_id: str, kind: str, slot: datetime) -> Outcome:
     store = app.store
     pk = db.user_pk(user_id)
     deadline = deps.deadline if deps.deadline is not None else deps.monotonic() + deps.time_budget_seconds
+    # A paused or deleted person (§109) never posts by themselves; the owner has no profile and is never stopped here.
+    member = tenant.member_of(store, user_id)
+    if member is not None and member.status != tenant.STATUS_ACTIVE:
+        return Outcome("off")
     current = settings.load(store, user_id)
     auto = current["autoPost"]
     if kind == "scheduled":

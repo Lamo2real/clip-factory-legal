@@ -65,7 +65,11 @@ def me(app: App, req: Request) -> Response:
             # §109: who is signed in and what they may use. The owner is never limited (jobLimit null).
             "role": who.role if who else tenant.ROLE_OWNER,
             "features": features,
-            "usage": {"jobsThisMonth": used, "jobLimit": who.job_limit if who else None},
+            "usage": {
+                "jobsThisMonth": used,
+                "jobLimit": who.job_limit if who else None,
+                "resetsAt": tenant.next_reset(app.clock()),
+            },
         }
     )
 

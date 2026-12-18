@@ -106,6 +106,8 @@ export function Avatar({ name, url, live = false, size = 48 }: { name: string; u
 }
 
 export function FollowBranch() {
+  // A person the owner invited never sees the Twitch and Kick keys (those are the owner's, §110).
+  const member = useSession().me?.role === "member";
   const { data, error, reload, setData } = useLoad(() => api().listFollows());
   useLiveEvents(
     (e) => {
@@ -155,11 +157,13 @@ export function FollowBranch() {
           <AutoChoices />
         </Apple>
       </Panel>
-      <Panel>
-        <Apple id="streamer-keys" wide>
-          {data ? <KeySlots view={data} used={used} onView={(v) => setData(() => v)} /> : <Skeleton className="line-skel" />}
-        </Apple>
-      </Panel>
+      {member ? null : (
+        <Panel>
+          <Apple id="streamer-keys" wide>
+            {data ? <KeySlots view={data} used={used} onView={(v) => setData(() => v)} /> : <Skeleton className="line-skel" />}
+          </Apple>
+        </Panel>
+      )}
     </>
   );
 }

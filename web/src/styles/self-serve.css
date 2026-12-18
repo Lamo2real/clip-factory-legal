@@ -1,0 +1,152 @@
+/* A person the owner invited (docs/CONTRACTS.md §110): jobs left on Home, one Connect button per place, the TikTok helper
+   card, and the owner's three review words. Glass and the app's own tokens only; no cursor rules (the arrow stays). */
+.jobs-left {
+  margin: 0 0 var(--s4);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink);
+}
+.jobs-left.is-empty {
+  color: var(--ink);
+}
+
+.member-summary {
+  margin: 0 0 var(--s4);
+  font-size: var(--fs-body);
+  font-weight: 650;
+  color: var(--ink);
+}
+.member-card__go {
+  justify-content: flex-start;
+  padding-left: var(--s3);
+}
+.member-connect {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s1);
+  border-radius: var(--r1);
+  color: var(--ink);
+}
+.member-connect__need {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.member-connect__go {
+  display: grid;
+  justify-items: start;
+  gap: var(--s4);
+}
+
+.mac-helper {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s1);
+  border-radius: var(--r1);
+  color: var(--ink);
+}
+.mac-helper__title {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+.mac-helper__line,
+.mac-helper__done,
+.mac-helper__only,
+.mac-helper__status {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+.mac-helper__status {
+  font-weight: 650;
+}
+.mac-helper__only {
+  font-size: var(--fs-small);
+}
+.mac-helper__only.is-sorry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s6);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.mac-helper__steps {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mac-helper__step {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+}
+.mac-helper__n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  background: var(--glass-fill, rgb(255 255 255 / 0.18));
+}
+.mac-helper__text {
+  display: grid;
+  min-width: 0;
+}
+.mac-helper__text > span {
+  font-size: var(--fs-small);
+}
+.mac-helper__go {
+  display: flex;
+}
+.mac-helper__help {
+  display: grid;
+  gap: var(--s4);
+  margin: 0 0 var(--s4);
+  padding-left: 1.2em;
+  font-size: var(--fs-small);
+}
+
+.people-reviews__line {
+  margin: 0 0 var(--s4);
+  font-size: var(--fs-small);
+}
+.people-reviews__list {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people-review {
+  display: grid;
+  gap: var(--s5);
+}
+.people-review__who {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+}
+.people-review__marks {
+  display: inline-grid;
+  flex: none;
+  gap: var(--s6);
+}
+.people-review__text {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-small);
+}
+.people-review__steps {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--s6);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  color: var(--ink);
+}

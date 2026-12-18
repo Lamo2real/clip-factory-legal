@@ -92,6 +92,8 @@ export function client(apiUrl, token, fetchImpl = fetch) {
     // 1.2.0, reads only: which TikTok Clip Factory posts to (the clips lane's target, D3), and the workspaces (the
     // ws lanes).
     accounts: () => call("GET", "/accounts"),
+    // 1.4.0: the TikTok this Mac's Chrome is signed in to (§110). 409 ``account_taken`` when it is not this person's.
+    registerAccount: (handle) => call("POST", "/tiktok/mac/account", { handle }),
     workspaces: () => call("GET", "/workspaces"),
   };
 }

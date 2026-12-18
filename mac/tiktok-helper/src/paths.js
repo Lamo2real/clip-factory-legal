@@ -1,5 +1,6 @@
 // Where the helper keeps its things on the Mac. Nothing here is inside the repo checkout, so removing a worktree
 // never breaks the installed helper.
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -13,7 +14,11 @@ export const SETTINGS = path.join(BASE, "settings.json"); // trial limit, spacin
 export const LOG = path.join(BASE, "helper.log"); // one line per event
 export const EVENTS = path.join(BASE, "events.log"); // only stops and posts: what the owner (or a session) acts on
 export const LOCK = path.join(BASE, "run.lock");
-export const DOWNLOADS = process.env.CF_TT_DOWNLOADS || path.join(HOME, "Downloads");
+// 1.4.0: a person's own Mac (the installer writes BASE/member): their clips are kept in the helper's own folder, not in
+// their Downloads, and a stop is told in a Mac notification (there is no frame app on their Mac). The owner's Mac has
+// no such file: Downloads and the frame stay exactly as they were.
+export const IS_MEMBER = fs.existsSync(path.join(BASE, "member"));
+export const DOWNLOADS = process.env.CF_TT_DOWNLOADS || (IS_MEMBER ? path.join(BASE, "videos") : path.join(HOME, "Downloads"));
 export const CHROME =
   process.env.CF_TT_CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const CHROME_APP = process.env.CF_TT_CHROME_APP || "/Applications/Google Chrome.app";
@@ -31,4 +36,7 @@ export const SECURITY = process.env.CF_TT_SECURITY || "/usr/bin/security";
 // 1.2.3: a pause during a login look wins, only the Mac that stopped looks, and a pause since the lane decided wins.
 // 1.3.0: Clip Factory's posts get TikTok's Branded content / Your brand disclosure from the job, read back before Post
 // (the server's MAC_BRAND_FROM: a post with a label is only claimed by this version or newer), and the claim says it.
-export const VERSION = "1.3.0";
+// 1.4.0: a person's own Mac (§110): the helper tells Clip Factory which TikTok it is signed in to (POST
+// /tiktok/mac/account, refused when it is someone else's), the install is one download, a member's clips stay in the
+// helper's own folder, and a stop is a Mac notification. The owner's Mac behaves as before.
+export const VERSION = "1.4.0";

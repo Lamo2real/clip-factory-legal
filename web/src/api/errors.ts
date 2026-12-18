@@ -54,8 +54,8 @@ const FALLBACK: Record<ErrorCode, string> = {
   unavailable: "That is not switched on for this app yet.",
   platform_down: "The other site didn't answer. Try again in a minute.",
   owner_only: "Only the owner can do that.",
-  paused: "This account is paused. Ask the owner to switch it back on.",
-  job_limit: "You've used all your jobs for this month. Ask the owner for more.",
+  paused: "Your account is paused for now.",
+  job_limit: "You've used all your jobs for this month. They come back on the 1st.",
   email_taken: "Someone already has that email.",
   daily_email_limit: "Too many invites today. Try again tomorrow.",
 };

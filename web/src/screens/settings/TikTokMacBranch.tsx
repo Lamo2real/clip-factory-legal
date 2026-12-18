@@ -45,6 +45,7 @@ import {
   whenLine,
 } from "../../lib/tiktokMac.ts";
 import { MacStartAgain, OpenStoppedClip } from "../library/MacButtons.tsx";
+import { MacHelperCard } from "./MacHelperCard.tsx";
 import { Apple, AppleSwitch, Panel } from "./parts.tsx";
 import "../../styles/autopost.css";
 
@@ -210,6 +211,8 @@ export const MAC_SETUP_STEPS: readonly { type: string; then?: string }[] = [
 ];
 
 function MacSetUp() {
+  // A person the owner invited gets the download card (§110); the owner keeps the Terminal steps he has always had.
+  if (useSession().me?.role === "member") return <MacHelperCard />;
   return (
     <div className="autopost__where" data-mac="setup">
       <p className="autopost__line">To set it up, open Terminal on your Mac. Copy each line, paste it there and press Return:</p>

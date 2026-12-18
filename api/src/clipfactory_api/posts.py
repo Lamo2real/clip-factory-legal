@@ -186,7 +186,7 @@ def mark_posted(store: db.Store, post: Mapping[str, Any], published: Any, now: d
     return store.update(str(post["pk"]), str(post["sk"]), fields, remove=["error"], expect_in={"status": ["queued"]})
 
 
-ACCOUNT_FIELDS = ("handle", "name", "avatarUrl", "connectedAt", "missing", "reason", "reconnectBy")
+ACCOUNT_FIELDS = ("handle", "name", "avatarUrl", "connectedAt", "missing", "reason", "reconnectBy", "source")
 ACCOUNT_STATUSES = ("connected", "needs_reconnect", "choose_account")
 
 

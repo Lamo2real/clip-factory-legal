@@ -9,7 +9,7 @@ import re
 from datetime import timedelta
 from typing import Any
 
-from .. import posts, release, tenant, validate
+from .. import posts, release, tenant, tiktok_account, validate
 from ..app import App
 from ..clock import iso
 from ..errors import ApiError, bad_request, conflict, not_found
@@ -323,6 +323,8 @@ def connect(app: App, req: Request) -> Response:
         if keys is None:
             raise conflict("Paste your YouTube keys first. Tap Set up YouTube.")
     elif keys is None or (platform in {"instagram", "facebook"} and not keys.config_id):
+        if req.tenant is not None and not req.tenant.is_owner:  # a member has no keys to paste (§110)
+            raise conflict(f"{label(platform)} is not available yet.")
         raise conflict(f"Paste your {label(platform)} keys first.")
     if money:
         # §25.4 "Allow money reading": only where it means something, and only on top of a working connection.
@@ -435,6 +437,8 @@ def _disconnect(
     now = app.clock()
     held = setup.account_item(app.store, user_id, platform)
     tenant.release_account(app.store, user_id, platform, str((held or {}).get("accountId") or ""))
+    if platform == "tiktok" and (held or {}).get("source") == "mac":
+        tiktok_account.forget(app.store, user_id)  # a Mac-only TikTok (§110): the helper's remembered handle goes too
     setup.put_account(app.store, user_id, platform, "not_connected", now=now, fields={"reason": reason})
     setup.record(app.store, user_id, platform, now, remove=["choices", "choicesExpireAt"])
     if platform == "youtube" and app.invoker is not None:

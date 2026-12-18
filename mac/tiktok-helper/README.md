@@ -176,6 +176,31 @@ slowly if the read-back is off. The video goes into TikTok's upload box by its p
 - Remove it: `./uninstall.sh` (keeps the TikTok logins), or `./uninstall.sh --all` (also every profile and the
   keychain items).
 
+## For invited people (1.4.0, CONTRACTS §110)
+
+The owner shares the app with people he invites. Each person runs the helper on their own Mac for their own TikTok.
+
+- **Install.** In the app: Settings › Posting › TikTok on your Mac › **Download for Mac**. The zip holds
+  `Install TikTok on my Mac.command` (`install-for-me.command` in this folder; `scripts/build-tiktok-installer.sh`
+  rebuilds the zip, and `scripts/test-tiktok-installer.sh` fails CI when they differ). It needs only Google Chrome:
+  it downloads this folder from the public repo and a pinned Node 22 (checked against nodejs.org's SHASUMS), runs
+  `install.sh` with `CF_TT_MEMBER=1` and then `cli.js setup`. Nothing needs git, Homebrew or Terminal.
+  `CF_TT_DRY=1` prints the steps and changes nothing.
+- **Unsigned download.** The file is not signed, so macOS says it "can't check" it. The card says: open System Settings ›
+  Privacy & Security and press **Open Anyway**, or paste the one Terminal line from the card (which skips the check).
+- **Member marker.** `install.sh` creates `~/Library/Application Support/Clip Factory TikTok/member`. `IS_MEMBER` in
+  `src/paths.js` reads it: downloads go to the helper's own `videos/` folder (not `~/Downloads`), and when there is no
+  `say.sh` a question to the person is a Mac notification.
+- **Pairing.** The person signs in to Clip Factory in the helper's second Chrome tab (their own account), and signs in
+  to TikTok in the first. There is no code to copy.
+- **Account claim.** After login the helper reads its TikTok handle and calls `POST /v1/tiktok/mac/account {handle}`.
+  A 409 `account_taken` (the owner's TikTok, one of his helper handles, or someone else's) stops it before any upload and says so kindly
+  (event `account_taken`). Only that person's own clips are fetched, and only for that handle.
+- **Mac only.** There is no Windows helper (it drives Chrome through macOS launchd and Keychain). The app tells
+  Windows and phone visitors "Mac only for now" and does not offer the download.
+- **Updates.** The helper's `VERSION` is 1.4.0. The server's `MAC_BRAND_FROM` stays 1.3.0 (1.4.0 changed no label
+  behaviour), so the owner's 1.3.0 helper keeps working.
+
 ## Setup (the owner's own steps, on his command)
 
 ```

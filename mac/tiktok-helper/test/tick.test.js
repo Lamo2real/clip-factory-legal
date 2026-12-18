@@ -67,6 +67,7 @@ const wsJob = {
 const common = (clipsQueue, wsStatus) => ({
   [`GET ${API}/v1/tiktok/mac`]: { on: true, helper: null, queue: clipsQueue },
   [`GET ${API}/v1/accounts`]: { accounts: [{ platform: "tiktok", status: "connected", handle: "@lamo.clips" }] },
+  [`POST ${API}/v1/tiktok/mac/account`]: { handle: "@lamo.clips" },
   [`POST ${API}/v1/tiktok/mac/ping`]: {},
   [`GET ${API}/v1/workspaces`]: { workspaces: [{ workspaceId: "clips", workspaceType: "clips" }, { workspaceId: "stories", workspaceType: "stories" }] },
   [`GET ${W}/tiktok/mac?version=${VERSION}`]: wsStatus,
@@ -84,6 +85,7 @@ test("Clip Factory's clip goes first: its check-in is 1.1.0's, Clips Funded chec
   assert.deepEqual(paths(calls), [
     "GET /v1/tiktok/mac",
     "GET /v1/accounts",
+    "POST /v1/tiktok/mac/account", // 1.4.0: claims the handle once
     "POST /v1/tiktok/mac/ping",
     "GET /v1/workspaces",
     `GET /v1/workspaces/stories/tiktok/mac?version=${VERSION}`,
@@ -264,6 +266,7 @@ test("a tick that outlasts its token gets a fresh one for every call, Clip Facto
   assert.deepEqual(paths(calls), [
     "GET /v1/tiktok/mac",
     "GET /v1/accounts",
+    "POST /v1/tiktok/mac/account",
     "POST /v1/tiktok/mac/ping",
     "GET /v1/workspaces",
     `GET /v1/workspaces/stories/tiktok/mac?version=${VERSION}`,

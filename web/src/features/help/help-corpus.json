@@ -1,5 +1,5 @@
 {
-  "version": "37162155b2ac",
+  "version": "2f38da1bdffb",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -54,6 +54,7 @@
     "src/screens/home/FollowersTile.tsx",
     "src/screens/home/HitsTile.tsx",
     "src/screens/home/Home.tsx",
+    "src/screens/home/JobsLeft.tsx",
     "src/screens/home/MoneyTile.tsx",
     "src/screens/home/NewJobForm.tsx",
     "src/screens/home/NotesAttach.tsx",
@@ -92,6 +93,7 @@
     "src/screens/review/reviewReel.tsx",
     "src/screens/settings/AutoPostBranch.tsx",
     "src/screens/settings/FollowBranch.tsx",
+    "src/screens/settings/MacHelperCard.tsx",
     "src/screens/settings/MoneyBranch.tsx",
     "src/screens/settings/NotifyBranch.tsx",
     "src/screens/settings/TikTokMacBranch.tsx",
@@ -8488,7 +8490,8 @@
       "title": "People",
       "keywords": [
         "Add a person",
-        "Everyone"
+        "Everyone",
+        "Let anyone connect"
       ],
       "answer": "Add people, and see how much each one uses.",
       "steps": [
@@ -8576,6 +8579,42 @@
       ],
       "highlight": [
         "people-list"
+      ]
+    },
+    {
+      "id": "apple-people-reviews",
+      "kind": "apple",
+      "route": "/settings/app/users",
+      "hash": "people-reviews",
+      "where": "Settings › App & account › People",
+      "title": "Let anyone connect",
+      "keywords": [
+        "app review",
+        "verification",
+        "approved",
+        "tester",
+        "test user",
+        "business verification",
+        "audit"
+      ],
+      "answer": "Where each review stands.",
+      "steps": [
+        "Tap **Settings**.",
+        "Tap **App & account**, then **People**.",
+        "Find **Let anyone connect**."
+      ],
+      "actions": [
+        {
+          "id": "apple-people-reviews:open",
+          "label": "Open People",
+          "to": "/settings/app/users#people-reviews",
+          "highlight": [
+            "people-reviews"
+          ]
+        }
+      ],
+      "highlight": [
+        "people-reviews"
       ]
     },
     {

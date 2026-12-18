@@ -4072,3 +4072,17 @@ likes, comments and shares; views are their own two choices.
 - **Consequences.** New people must be added as testers on each platform's developer app while the app is in
   development mode (the owner's manual step, [SETUP_POSTING.md](SETUP_POSTING.md)). No existing item or secret moves.
   The email is HTML only (Cognito has no plain-text part), so every fact is real text.
+
+## ADR-177 Self-serve members: the owner's shared apps, TikTok on their own Mac, reviews as a checklist
+
+- **Context.** After ADR-176 a member still met the owner's developer-key steps, a TikTok that needed the owner's
+  sandbox step, and "ask the owner" copy. The owner wants members to connect and post alone.
+- **Decision.** (1) Members never see key steps: the shared apps' gates come from the owner's setup item. (2) TikTok for
+  a member is the Mac path only: a per-person handle claim replaces the API login, and the same-account rule becomes
+  "one TikTok handle, one person". (3) The installer is a zip with a `.command` inside, pulling the helper from the
+  public repo, so nothing needs git, Homebrew or Terminal. (4) The three platform reviews are tracked by the owner as one word
+  each, with the paste text and screencast scripts in a doc: the app can prepare them but cannot submit them.
+- **Why not.** A Windows helper (Chrome automation on Windows is a separate build); a signed Mac installer (needs the
+  owner's Apple developer login); per-member X caps (needs a design for sharing credits).
+- **Consequences.** Meta members still wait for App Review and Business Verification. The installer needs this change on
+  `main`. No stored shape is renamed: `macAccount`, `source: "mac"` and `REVIEWS` are additions.

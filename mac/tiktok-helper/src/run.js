@@ -338,6 +338,30 @@ export function postedHandle(state) {
 }
 
 /**
+ * 1.4.0 (§110): tells Clip Factory which TikTok this Mac is for. Once per handle (state.macRegistered). The server
+ * refuses a handle that is someone else's (409): then ``taken`` is true and nothing may post to it. Any other trouble
+ * (an older Clip Factory, no network) is not a refusal: the helper goes on as it did.
+ * @returns {Promise<{ok: boolean, taken?: boolean, message?: string}>}
+ */
+export async function registerHandle(api, state, handle) {
+  const name = bare(handle);
+  if (!name || state.macRegistered === name || typeof api.registerAccount !== "function") return { ok: true };
+  try {
+    await api.registerAccount(at(handle));
+    state.macRegistered = name;
+    saveState(state);
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) {
+      log("account.taken", { handle: at(handle) });
+      return { ok: false, taken: true, message: e.message };
+    }
+    log("account.register_failed", { error: words(e) });
+    return { ok: true };
+  }
+}
+
+/**
  * Clip Factory's TikTok account (D3, the clips lane's target): GET /v1/accounts, cached in state.clipsAccount. When
  * that has no @name (TikTok not connected through the API, or only a nickname) and nothing is cached, it is the
  * account the helper has been posting Clip Factory's clips to (its own posted links), so a 1.1.0 Mac goes on as it
@@ -352,6 +376,8 @@ export async function clipsTarget(api, state) {
       const same = state.clipsAccount && bare(state.clipsAccount.handle) === bare(handle);
       state.clipsAccount = { ...(same ? state.clipsAccount : {}), handle, checkedAt: iso() };
       saveState(state);
+      // 1.4.0: claims it for this person (the owner's @name too), so nobody else can ever pin it. A taken one posts nothing.
+      if (!(await registerHandle(api, state, handle)).ok) return null;
       return handle;
     }
   } catch (e) {
@@ -753,9 +779,16 @@ async function tidyWs({ lane, queue }) {
 async function wsLanes({ api, state, settings: given, config, tokens, now, clipsBusy = false, looked: clipsLooked = false }) {
   let settings = given;
   let list;
+  // 1.4.0: a person's own Mac has no Clips Funded (the server says 403 or 404): look again in an hour, say nothing.
+  if (Number(state.wsOffUntil) > Date.now()) return [];
   try {
     list = ((await api.workspaces()) || {}).workspaces || [];
   } catch (e) {
+    if (e instanceof ApiError && (e.status === 403 || e.status === 404)) {
+      state.wsOffUntil = Date.now() + 3_600_000;
+      saveState(state);
+      return [];
+    }
     log("ws.error", { part: "workspaces", error: words(e) });
     return [];
   }
@@ -1060,7 +1093,7 @@ export async function tick() {
         clips.event("login_forgotten", {});
       } else if (request.action === "change") {
         const saved = await yourTurn("Type your TikTok login in the two Mac dialogs (kept only in your Keychain)", () =>
-          askAndSaveLogin()
+          askAndSaveLogin(state.clipsAccount?.handle)
         );
         if (saved) {
           delete state.loginRefused; // a new login may be tried again

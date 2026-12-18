@@ -209,6 +209,11 @@ function macWaiting(j: Job): boolean {
   return (j.status === "queued" || j.status === "running") && (state === "waiting" || state === "getting" || state === "sending");
 }
 
+function nextMonthDay(): string {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+}
+
 export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsAfterSave: 0, resumeAfterMs: 60_000 }): Api {
   const calls: MockCalls = {};
   const skipped = loadSkipped();
@@ -617,6 +622,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     },
     publish: (platform) => mockLive.publish({ type: "setup", op: "upsert", id: platform, partial: true }),
     onConnected: releaseWaiting,
+    member: () => users.isMember(),
   });
   // Content Rewards (§38.18): its own state; it reads the setups for each campaign's places.
   const crPublish = (id: string) => mockLive.publish({ type: "contentrewards", op: "upsert", id, partial: true });
@@ -1153,7 +1159,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
         user: { id: member ? "mock-member" : "mock-owner", email: member ? "member@example.com" : "owner@example.com", name: member ? "Maya" : "You" },
         role: member ? ("member" as const) : ("owner" as const),
         features: { stories: !member, money: !member, contentRewards: !member, follows: !member, developerKeys: !member },
-        usage: { jobsThisMonth: member ? users.jobsUsed() : 3, jobLimit: member ? 20 : null },
+        usage: { jobsThisMonth: member ? users.jobsUsed() : 3, jobLimit: member ? 20 : null, resetsAt: nextMonthDay() },
         settings: clone(store.settings),
         counts: {
           review: store.clips.filter((c) => c.status === "review").length,

@@ -23,10 +23,21 @@ export function jobsLine(p: Pick<Person, "jobsThisMonth" | "jobLimit">): string 
   return p.jobLimit === null ? `${p.jobsThisMonth} ${p.jobsThisMonth === 1 ? "job" : "jobs"} this month` : `${p.jobsThisMonth} of ${p.jobLimit} jobs`;
 }
 
-/** What a member reads on Home or in Settings: "12 of 20 jobs used this month". Null for the owner (no limit). */
-export function usageLine(usage: { jobsThisMonth: number; jobLimit: number | null } | undefined): string | null {
+/** "1 Jan" for a yyyy-mm-dd day (the day a member's jobs come back, §110). Null when the day is not one. */
+export function resetWords(day: string | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? "");
+  if (!m) return null;
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const name = names[Number(m[2]) - 1];
+  return name ? `${Number(m[3])} ${name}` : null;
+}
+
+/** What a member reads on New job, Home and in Settings: "7 of 20 jobs · back on 1 Jan". Null for the owner (no limit). */
+export function usageLine(usage: { jobsThisMonth: number; jobLimit: number | null; resetsAt?: string } | undefined): string | null {
   if (!usage || usage.jobLimit === null) return null;
-  return `${usage.jobsThisMonth} of ${usage.jobLimit} jobs used this month`;
+  if (usage.jobLimit <= 0) return "Jobs are switched off for your account.";
+  const back = resetWords(usage.resetsAt);
+  return `${usage.jobsThisMonth} of ${usage.jobLimit} jobs${back ? ` · back on ${back}` : " this month"}`;
 }
 
 /** The first letter, for the round picture ("Sam" is S; an empty name falls back to the email). */

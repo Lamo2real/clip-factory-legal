@@ -93,6 +93,18 @@ def month_of(now: datetime) -> str:
     return now.strftime("%Y-%m")
 
 
+def next_reset(now: datetime) -> str:
+    """When a person's jobs come back: the first of next month, as ``yyyy-mm-01`` (§110)."""
+    year, month = (now.year + 1, 1) if now.month == 12 else (now.year, now.month + 1)
+    return f"{year:04d}-{month:02d}-01"
+
+
+def reset_words(now: datetime) -> str:
+    """``1 Jan``: the same day for the sentence a member reads."""
+    year, month = (now.year + 1, 1) if now.month == 12 else (now.year, now.month + 1)
+    return f"1 {datetime(year, month, 1).strftime('%b')}"
+
+
 def acct_pk() -> str:
     return "ACCTOWNER"
 
@@ -170,10 +182,10 @@ def resolve(store: db.Store, user_id: str, now: datetime) -> Tenant:
         return Tenant(user_id, ROLE_OWNER, STATUS_ACTIVE, None, dict(OWNER_FEATURES))
     profile = get_profile(store, user_id)
     if profile is None:
-        raise ApiError(403, "no_access", "This account is not set up yet. Ask the owner to add you.")
+        raise ApiError(403, "no_access", "This email has not been invited yet. Open the link in your invite email.")
     status = str(profile.get("status") or STATUS_ACTIVE)
     if status != STATUS_ACTIVE:
-        raise ApiError(403, "paused", "Your account is paused. Ask the owner.")
+        raise ApiError(403, "paused", "Your account is paused for now.")
     limit = profile.get("jobLimit")
     features = {**MEMBER_FEATURES, **{k: bool(v) for k, v in (profile.get("features") or {}).items()}}
     tenant = Tenant(
@@ -269,11 +281,13 @@ def charge_job(store: db.Store, tenant: Tenant, now: datetime) -> None:
     except db.ConditionFailed as e:
         used = jobs_used(store, tenant.user_id, now)
         limit = tenant.job_limit or 0
+        message = (
+            "Jobs are switched off for your account."
+            if limit <= 0
+            else f"You've used all {limit} jobs for this month. They come back on {reset_words(now)}."
+        )
         raise ApiError(
-            429,
-            "job_limit",
-            f"You've used all {limit} for this month. Ask the owner for more.",
-            extra={"used": used, "limit": limit},
+            429, "job_limit", message, extra={"used": used, "limit": limit, "resetsAt": next_reset(now)}
         ) from e
 
 

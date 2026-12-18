@@ -235,17 +235,17 @@ The answers, word for word. They are all true today: do not change them to sound
 - **Organization website**: your About page (the Website URL from step 8)
 - **Organization description**:
 
-> Clip Factory is my own clipping tool, for me as one creator. Today I am its only user. Sign-up is invite-only, so it is not open to the public.
+> Clip Factory is a clipping tool. I use it myself and invite other creators; each has separate data. Sign-up is invite-only.
 >
 > There is no company. Clip Factory is the name of my tool, and I am one person.
 >
 > It turns long videos and streams I pick into short vertical clips. The sources are my own gameplay recordings and other creators' streams and videos, including paid clipping campaigns (such as Content Rewards), where a creator pays clippers to post clips of their content. I treat campaign clips as paid partnerships and mark them as Branded content.
 >
-> I watch every clip and post only the ones I approve, to my own TikTok account, which I connected myself with Login Kit.
+> Each person posts only the clips they approve, to their own TikTok account, connected with Login Kit.
 
 - **How you use Direct Post**:
 
-> Clip Factory uses Direct Post to post one clip to my own TikTok account when I press Upload. Nothing posts by itself.
+> Clip Factory uses Direct Post to post one clip to the creator's own TikTok account when they press Upload. Nothing posts by itself.
 >
 > Before each post it asks TikTok for my creator info and shows my nickname and picture. I pick who can see it from TikTok's own options; nothing is picked for me. Comments, Duet and Stitch start off, and a setting I turned off in TikTok stays off and grey. I can turn on Commercial content and pick Your brand, Branded content or both; Branded content can't be Only me. I can edit the caption. TikTok's Music Usage Confirmation (and the Branded Content Policy for branded content) shows above Upload. A clip longer than TikTok allows for me can't be posted.
 >
@@ -257,11 +257,11 @@ The answers, word for word. They are all true today: do not change them to sound
 
 - **How you got the number**:
 
-> Clip Factory has one user: me. Sign-up is invite-only, so at most 1 creator posts with it on any day, up to about 15 clips, which is TikTok's own daily limit for one creator. So I picked the smallest choice.
+> Clip Factory has a few users: me and creators I invite. Sign-up is invite-only. So I picked the smallest choice.
 
 - **Data you store**:
 
-> Clip Factory stores this TikTok data, for my one account only:
+> Clip Factory stores this TikTok data, for each person's account:
 > - open_id
 > - access token and refresh token (in AWS Secrets Manager, encrypted at rest), and when they expire
 > - the scopes I granted

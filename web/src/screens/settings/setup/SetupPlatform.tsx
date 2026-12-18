@@ -31,6 +31,7 @@ import {
   GUIDES,
   isResultCode,
   resolveValue,
+  memberResultCopy,
   resultCopy,
   resultStep,
   stepNumber,
@@ -40,6 +41,8 @@ import {
 } from "../../../setup/index.ts";
 import { burstAfterTick, Rich } from "./bits.tsx";
 import { ChooseAccount } from "./ChooseAccount.tsx";
+import { MemberConnect, memberLine } from "./MemberConnect.tsx";
+import { MemberTikTok } from "./MemberTikTok.tsx";
 import { CheckIt, KeyForm, NO_DRAFT, type KeyDraft } from "./KeyForm.tsx";
 import { StepCard } from "./StepCard.tsx";
 import { useConnecting } from "./useConnecting.ts";
@@ -96,6 +99,8 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   }, []);
   const toast = useToast();
   const { me, saveSettings } = useSession();
+  // A person the owner invited (§110): one Connect button, never the developer steps.
+  const member = me?.role === "member";
   const hash = useHash();
   const [result, setResult] = useState<ConnectResult | null>(null);
   const [opened, setOpened] = useState<Set<string>>(new Set());
@@ -163,9 +168,9 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
     if (result !== "connected" || !setup || celebrated.current) return;
     celebrated.current = true;
     burstAfterTick(undefined, 140, 0, "pixel");
-    toast.success(resultCopy(platform)[result]);
+    toast.success((member ? memberResultCopy(platform) : resultCopy(platform))[result]);
     cancelCheer.current = cheerOnNextTap(sounds);
-  }, [result, setup, platform, toast]);
+  }, [result, setup, platform, toast, member]);
   useEffect(() => () => cancelCheer.current?.(), []);
 
   // Resume where the owner left off: bring the current step into view (once per step), or an apple's anchor.
@@ -266,7 +271,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   /** Sends the owner to the platform at once; false when that could not start (the error toast says why). */
   async function connect() {
     if (!setup?.keys.saved) {
-      toast.info(`Paste your ${guide.name} keys first (step ${stepNumber(guide, "key-paste")}).`);
+      toast.info(member ? `${guide.name} isn't available yet.` : `Paste your ${guide.name} keys first (step ${stepNumber(guide, "key-paste")}).`);
       return false;
     }
     startConnecting();
@@ -405,10 +410,10 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   if (error && !data) return <ErrorPanel message={error} onRetry={() => void reload()} />;
 
   const name = setup?.account.handle ?? setup?.account.name;
-  const copy = resultCopy(platform);
+  const copy = member ? memberResultCopy(platform) : resultCopy(platform);
   // Connect again was cancelled or failed, but the account still works: nothing changed, nothing to fix.
   const stillConnected = !!result && result !== "connected" && setup?.account.status === "connected";
-  const fixStep = result && !stillConnected ? resultStep(platform, result) : null;
+  const fixStep = result && !stillConnected && !member ? resultStep(platform, result) : null;
 
   return (
     <div className="setup-page">
@@ -417,24 +422,32 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           <PlatformMark platform={platform} size={34} />
         </span>
         <div className="setup-head__text">
-          <h1 className="setup-head__title">Set up {guide.name}</h1>
-          {fullyReady(setup) ? null : <p className="setup-head__meta">{timeLine(guide)}</p>}
-          <p className="setup-head__checked">
-            <Icon name="checkCircle" size={16} />
-            {/* The date never splits across two lines ("16 / Nov 2026"). */}
-            <span>
-              Steps checked on <span className="nowrap">{checkedOnText(guide)}</span>
-            </span>
-          </p>
+          <h1 className="setup-head__title">{member ? `Connect ${guide.name}` : `Set up ${guide.name}`}</h1>
+          {member ? null : (
+            <>
+              {fullyReady(setup) ? null : <p className="setup-head__meta">{timeLine(guide)}</p>}
+              <p className="setup-head__checked">
+                <Icon name="checkCircle" size={16} />
+                {/* The date never splits across two lines ("16 / Nov 2026"). */}
+                <span>
+                  Steps checked on <span className="nowrap">{checkedOnText(guide)}</span>
+                </span>
+              </p>
+            </>
+          )}
         </div>
-        <ProgressRing
-          value={progress.fraction}
-          size={76}
-          label={`${guide.name}: ${progress.ready ? "ready" : `${progress.done} of ${progress.total} steps done`}`}
-        >
-          {/* A percentage, so it never clashes with the step numbers (optional steps do not count). */}
-          {progress.ready ? <Icon name="check" size={28} /> : `${Math.round(progress.fraction * 100)}%`}
-        </ProgressRing>
+        {member ? (
+          setup?.ready ? <Icon name="checkCircle" size={34} /> : null
+        ) : (
+          <ProgressRing
+            value={progress.fraction}
+            size={76}
+            label={`${guide.name}: ${progress.ready ? "ready" : `${progress.done} of ${progress.total} steps done`}`}
+          >
+            {/* A percentage, so it never clashes with the step numbers (optional steps do not count). */}
+            {progress.ready ? <Icon name="check" size={28} /> : `${Math.round(progress.fraction * 100)}%`}
+          </ProgressRing>
+        )}
       </header>
 
       {result ? (
@@ -494,6 +507,12 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           <Skeleton className="setup-skel" />
           <Skeleton className="setup-skel" />
         </>
+      ) : member ? (
+        platform === "tiktok" ? (
+          <MemberTikTok setup={setup} />
+        ) : (
+          <MemberConnect platform={platform} setup={setup} connecting={connecting} onConnect={() => void connect()} />
+        )
       ) : (
         guide.parts.map((part) => (
           <section className="setup-part" key={part.id} aria-labelledby={`part-${part.id}`}>
@@ -537,13 +556,13 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
             <div className="done-panel__who">
               <span className="done-panel__name user-text" title={name ?? guide.name}>{name ?? guide.name}</span>
               <span className={`done-panel__state${reconnect ? " is-bad" : ""}`}>
-                {doneLine(guide.name, setup, { leaving, macOn: macOn(me?.settings) })}
+                {member ? (leaving ? "Disconnecting…" : memberLine(platform, setup)) : doneLine(guide.name, setup, { leaving, macOn: macOn(me?.settings) })}
               </span>
             </div>
           </div>
           {/* §17.6 P2-1: clips kept before this place was connected that still wait for it. */}
           {setup.account.status === "connected" && !reconnect && !leaving ? <WaitingClips platform={platform} name={guide.name} /> : null}
-          {platform === "tiktok" && !leaving && postsPrivate(setup) && !macOn(me?.settings) ? (
+          {platform === "tiktok" && !member && !leaving && postsPrivate(setup) && !macOn(me?.settings) ? (
             <div className="done-panel__actions">
               <LinkButton href={settingsPath("posting", "tiktok-mac")} variant="glass" iconAfter="chevronRight" data-setup="tiktok-mac">
                 {MAC_OPEN_BUTTON}
@@ -567,7 +586,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
               />
             </div>
           ) : null}
-          {platform === "x" ? (
+          {platform === "x" && !member ? (
             <p className="callout callout--info">
               <Icon name="info" size={18} />
               <span>{xLeaf} Clip Factory never puts links in X posts (a link costs $0.20).</span>
@@ -581,20 +600,24 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
             </div>
           ) : null}
           <div className="done-panel__actions">
-            <Button variant={reconnect ? "primary" : "glass"} icon="link" act="connect" loading={connecting} disabled={leaving} onClick={() => connect()} data-setup="connect-again">
-              Connect again
-            </Button>
-            <CheckIt platform={platform} check={setup.keys.check} onChecked={put} />
+            {member && platform === "tiktok" ? null : (
+              <Button variant={reconnect ? "primary" : "glass"} icon="link" act="connect" loading={connecting} disabled={leaving} onClick={() => connect()} data-setup="connect-again">
+                Connect again
+              </Button>
+            )}
+            {member ? null : <CheckIt platform={platform} check={setup.keys.check} onChecked={put} />}
             <Button variant="ghost" icon="logout" act={disconnectAct} disabled={leaving} onClick={disconnect}>
               Disconnect
             </Button>
           </div>
-          {/* §40.1 item 4: how this platform pays him, with the way back here. */}
-          <div className="done-panel__actions">
-            <LinkButton href={`/settings/posting/getpaid/${platform}?back=/settings/posting/setup/${platform}`} variant="glass" icon="coin" iconAfter="chevronRight" data-setup="getpaid">
-              Get paid
-            </LinkButton>
-          </div>
+          {/* §40.1 item 4: how this platform pays him, with the way back here (money is the owner's, §110). */}
+          {member ? null : (
+            <div className="done-panel__actions">
+              <LinkButton href={`/settings/posting/getpaid/${platform}?back=/settings/posting/setup/${platform}`} variant="glass" icon="coin" iconAfter="chevronRight" data-setup="getpaid">
+                Get paid
+              </LinkButton>
+            </div>
+          )}
         </section>
       ) : null}
     </div>

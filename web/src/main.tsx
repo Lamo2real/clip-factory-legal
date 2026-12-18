@@ -25,6 +25,7 @@ import "./styles/settings.css";
 import "./styles/performance.css";
 import "./styles/engagement.css";
 import "./styles/setup.css";
+import "./styles/self-serve.css";
 import "./styles/help.css";
 import "./styles/money-dash.css";
 import "./styles/ask.css";
