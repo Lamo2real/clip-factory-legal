@@ -1,5 +1,5 @@
 {
- "version": "cc39dc36c83f",
+ "version": "ec7fb6082a4b",
  "parts": [
   {
    "id": "app-map",
@@ -706,6 +706,12 @@
    "title": "CONTRACTS: 113. Safe layout",
    "line": "Eyes a third down, words under the face.",
    "chars": 255
+  },
+  {
+   "id": "contracts-114",
+   "title": "CONTRACTS: 114. The app looks and moves like the owner's video (owner request, 2026-12-18)",
+   "line": "The owner sent a 7-second recording of another app and said: \"I want the app to behave exactly like this. The speed, the",
+   "chars": 4774
   },
   {
    "id": "adr-01",
@@ -1773,7 +1779,13 @@
    "id": "adr-180",
    "title": "DECISIONS: ADR-180 Safe layout",
    "line": "In code, checked before every encode.",
-   "chars": 141
+   "chars": 144
+  },
+  {
+   "id": "adr-181",
+   "title": "DECISIONS: ADR-181 The app looks and moves like the owner's video",
+   "line": "One light token set, one flat card, one blur.",
+   "chars": 1124
   },
   {
    "id": "architecture-overview",
@@ -2182,6 +2194,12 @@
    "title": "UX_DESIGN_SYSTEM: The invite email and the welcome page (CONTRACTS §109)",
    "line": "The email is a Bottle Green card (#0F372B) on a deeper green, Bone text (#EFE7DA), one Vermilion button",
    "chars": 600
+  },
+  {
+   "id": "ux-the-light-look-contracts-114-adr-181",
+   "title": "UX_DESIGN_SYSTEM: The light look (CONTRACTS §114, ADR-181)",
+   "line": "Where this section and an older one disagree for Clip Factory (the colour tokens, the liquid glass recipe, the logic of",
+   "chars": 1322
   },
   {
    "id": "ux-kid-proof-checklist",

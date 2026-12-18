@@ -1,4 +1,4 @@
-/* The light look (CONTRACTS §113, ADR-190, 2026-12-18: "the app looks and moves like the owner's video").
+/* The light look (CONTRACTS §114, ADR-181, 2026-12-18: "the app looks and moves like the owner's video").
    Clip Factory only. Loaded after every other style sheet, so each rule here wins by order, never by !important.
    What it does: (1) re-points the old token names at a light set (white cards, near-black ink, one soft pastel page),
    (2) draws the page as a static gradient (no drifting blobs), (3) flattens every card: no lens, no blur, no rims,

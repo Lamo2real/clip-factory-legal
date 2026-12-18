@@ -129,7 +129,7 @@ const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contr
  */
 export function useLiquidGlass(): void {
   useEffect(() => {
-    // The light look (CONTRACTS §113): cards are flat white, the one blur is the tab bar's: no lens, no copy of the
+    // The light look (CONTRACTS §114): cards are flat white, the one blur is the tab bar's: no lens, no copy of the
     // backdrop and no watcher on every surface. That is most of the tab change's cost (§107 measured it).
     if (!LENS_ON) return;
     const html = document.documentElement;

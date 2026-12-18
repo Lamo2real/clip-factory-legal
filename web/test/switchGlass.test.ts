@@ -635,7 +635,7 @@ describe("the Live chip under the switch is the same see-through glass (§45.38 
       "styles/components.css .live-dot { color }",
       "styles/glide.css html.see-through :is(.ws-switch, .ws-dock > .ws-dock__live > .live-dot) { background-color }",
       "styles/glide.css html.see-through :is(.ws-switch-host--topbar > .live-dot, html[data-ws-bare] .ws-dock > .ws-dock__live > .live-dot) { background-color }",
-      // The light look (§113): the chip on Clip Factory's pale page, white frost and black words, in this file with the rest.
+      // The light look (§114): the chip on Clip Factory's pale page, white frost and black words, in this file with the rest.
       ...["color", "background", "box-shadow", "text-shadow", "-webkit-backdrop-filter", "backdrop-filter"].map(
         (prop) => `styles/glide.css :is(.app .ws-switch-host--topbar > .live-dot, .ws-dock > .ws-dock__live > .live-dot) { ${prop} }`,
       ),

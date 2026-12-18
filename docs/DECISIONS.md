@@ -4117,3 +4117,16 @@ The phone ground too, so every AA proof holds (§111).
 In code, checked before every encode.
 
 One config block and one module (§113); the strictest platform wins each side.
+\n
+## ADR-181 The app looks and moves like the owner's video
+One light token set, one flat card, one blur.
+
+The owner's recording of a simpler app is the target (§114). Light tokens re-point the old names in one place
+(`light.css`, after every other sheet) instead of rewriting about 25 sheets that read the bone colour directly, where
+`--bone-rgb` now means "the colour of words and of a lift" (near-black), so a 4 % lift reads as a faint grey step.
+Clips Funded keeps the old dark set through a verbatim copy of `tokens.css`'s `:root` block on its pane
+(`tokens-stories.css`; `lightLook.test.ts` keeps the copy identical). Cards lose the lens and every backdrop-filter:
+the compositor cost of the lens, the SVG filters and the canvas copies was the biggest part of a tab change, and one
+blur on the bars is what the video shows. The page change is one Web Animation on the page root's children
+(`pageIn.ts`), so it never turns a fixed dock inside a page into a child of the page. The older style tests keep reading
+the dark system through `test/lightSplit.ts`; `test/lightLook.test.ts` holds the light look to its own rules.

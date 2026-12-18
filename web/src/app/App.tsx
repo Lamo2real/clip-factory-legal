@@ -513,7 +513,7 @@ function Shell({ held }: { held?: Route }) {
   useLayoutEffect(() => {
     if (active) pageShown();
   }, [page, active]);
-  // The page change itself (§113): the new page's parts blur in the frame they are drawn. Keyed by the page's name and
+  // The page change itself (§114): the new page's parts blur in the frame they are drawn. Keyed by the page's name and
   // job, so a jump within a page (Library's week, Settings' branch) does not replay it.
   const pageKey = route.name === "job" || route.name === "review" || route.name === "clip" ? `${route.name}:${JSON.stringify(route)}` : route.name;
   const playedKey = useRef<string | null>(null);
