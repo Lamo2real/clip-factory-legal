@@ -1018,3 +1018,33 @@ run "people_on_with_a_pool" {
     error_message = "Only cf-test-api's environment and policy change: the same function, nothing replaced."
   }
 }
+
+run "the_email_list_routes_are_public_and_throttled_only_when_enabled" {
+  command = plan
+
+  assert {
+    condition     = length(aws_apigatewayv2_route.public) == 0
+    error_message = "No public email-list route until email_list_enabled."
+  }
+}
+
+run "the_email_list_adds_three_public_routes_a_queue_grant_and_no_ses_without_a_domain" {
+  command = plan
+
+  variables {
+    email_list_enabled   = true
+    unsub_key_secret_arn = "arn:aws:secretsmanager:eu-north-1:123456789012:secret:cf-test/mail/unsub-key-AbCdEf"
+    mail_queue_url       = "https://sqs.eu-north-1.amazonaws.com/123456789012/cf-test-mail"
+    mail_queue_arn       = "arn:aws:sqs:eu-north-1:123456789012:cf-test-mail"
+  }
+
+  assert {
+    condition     = toset(keys(aws_apigatewayv2_route.public)) == toset(["GET /v1/signup/status", "GET /v1/unsub/{token}", "POST /v1/unsub/{token}"]) && alltrue([for r in aws_apigatewayv2_route.public : r.authorization_type == "NONE"])
+    error_message = "The sign-up status and the unsubscribe pair are the only new public routes, with no authorizer."
+  }
+
+  assert {
+    condition     = strcontains(aws_iam_role_policy.fn["api"].policy, "sqs:SendMessage") && !strcontains(aws_iam_role_policy.fn["api"].policy, "ses:")
+    error_message = "The API may queue a campaign; it holds no SES grant until a sender domain is set."
+  }
+}

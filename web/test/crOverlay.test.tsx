@@ -135,7 +135,7 @@ describe("the editor's warning line", () => {
     click(q('.cr-logo__pick[aria-label="Lamo Clips"]'));
     expect(warning()).toBe("On the facecam");
     expect(q(".cr-ed__logo")!.className).toContain("is-warn");
-    // The bottom corners are the safe area's (§112): below the captions, which now stand just under the face.
+    // The bottom corners are the safe area's (§113): below the captions, which now stand just under the face.
     click(corner("Bottom left"));
     expect(warning()).toBe("");
     click(corner("Top left"));

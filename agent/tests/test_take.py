@@ -263,7 +263,7 @@ def test_the_take_event_is_escaped_and_set_smaller_when_long() -> None:
 
 def test_the_take_style_is_a_dark_see_through_box_above_the_caption_band() -> None:
     assert (R.TAKE_LEFT, R.TAKE_RIGHT, R.TAKE_BOTTOM) == (60, 908, 1268)
-    # under the captions (which stand just below the chin, §112), never over the face above them, inside the safe area
+    # under the captions (which stand just below the chin, §113), never over the face above them, inside the safe area
     assert R.CAPTION_BAND[3] < R.TAKE_BOTTOM <= R.SAFE[3] and R.FACECAM_BAND[3] < R.CAPTION_BAND[3]
     style = R.take_style()
     f = style.strip().removeprefix("Style: ").split(",")

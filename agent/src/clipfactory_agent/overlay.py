@@ -255,7 +255,7 @@ def text_visible(spec: OverlaySpec, duration: float) -> bool:
 
 
 def _safe_px(w: int, h: int) -> tuple[float, float, float, float]:
-    """The safe area (§112: where no app covers the picture) in pixels of a ``w × h`` frame. Logos and text are pulled
+    """The safe area (§113: where no app covers the picture) in pixels of a ``w × h`` frame. Logos and text are pulled
     inside it wherever the owner put them, so a sticker never lands under the apps' buttons."""
     sl, st, sr, sb = render_mod.SAFE
     return sl * w / render_mod.W, st * h / render_mod.H, sr * w / render_mod.W, sb * h / render_mod.H
@@ -263,7 +263,7 @@ def _safe_px(w: int, h: int) -> tuple[float, float, float, float]:
 
 def text_layout(text: TextSpec, w: int, h: int) -> tuple[int, int, int]:
     """(font size, centre x, centre y) in pixels. One line: a line that would be wider than the frame gets a smaller font
-    (never wrapped), and the centre is pulled in so the whole line stays inside the safe area (§112)."""
+    (never wrapped), and the centre is pulled in so the whole line stays inside the safe area (§113)."""
     size = TEXT_SIZES[text.size] * w / render_mod.W
     chars = max(1, len(text.text))
     if chars * CHAR_WIDTH * size > w * EDGE:
@@ -302,7 +302,7 @@ def overlay_graph(
 ) -> str:
     """The filter graph: ``[0:v]`` is the clip, ``[1:v]`` to ``[n:v]`` the pictures (one input per visible layer, in list
     order). Each picture is scaled to its fraction of the width (never larger than the frame), centred on its point and
-    pulled in so it stays inside the safe area (§112), over the whole clip or between its own start and end; later layers go on top.
+    pulled in so it stays inside the safe area (§113), over the whole clip or between its own start and end; later layers go on top.
     The edited take (§94, ``take_file``) comes next and the text last, each from its ASS file (their own times)."""
     chains: list[str] = []
     cur = "[0:v]"

@@ -1,4 +1,4 @@
-# Safe layout (CONTRACTS §112, ADR-179)
+# Safe layout (CONTRACTS §113, ADR-180)
 
 Hard-coded for every clip and every model call. Numbers are fractions of the frame height.
 

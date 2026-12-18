@@ -100,6 +100,30 @@ locals {
     { Sid = "PurgeSelf", Action = ["lambda:InvokeFunction"], Resource = [local.self_arn] },
   ] : []
 
+  # The owner's email list (docs/CONTRACTS.md §112): the unsubscribe key, the queue a campaign goes onto, and (once a sender
+  # domain is set) SES: reading the identity's verification, the account's production access, and the owner's test email.
+  # The API's own address is not an environment value (a cycle): the test email takes it from the request's Host header.
+  mail_on = var.email_list_enabled
+  ses_on  = var.ses_sender_domain != ""
+  mail_env = local.mail_on ? {
+    UNSUB_KEY_SECRET_ARN = var.unsub_key_secret_arn
+    MAIL_QUEUE_URL       = var.mail_queue_url
+    SES_SENDER_DOMAIN    = var.ses_sender_domain
+    SES_CONFIG_SET       = var.ses_config_set
+  } : {}
+  mail_permissions = local.mail_on ? concat(
+    [
+      { Sid = "UnsubscribeKey", Action = ["secretsmanager:GetSecretValue"], Resource = [var.unsub_key_secret_arn] },
+      { Sid = "MailQueue", Action = ["sqs:SendMessage"], Resource = [var.mail_queue_arn] },
+    ],
+    local.ses_on ? [
+      { Sid = "SesIdentity", Action = ["ses:GetEmailIdentity", "ses:SendEmail"], Resource = [var.ses_identity_arn, var.ses_config_set_arn] },
+      { Sid = "SesAccount", Action = ["ses:GetAccount"], Resource = ["*"] },
+    ] : [],
+  ) : []
+  # Public routes with no authorizer (§112): the sign-up status and the unsubscribe pair. Each gets its own low throttle.
+  public_routes = local.mail_on ? ["GET /v1/signup/status", "GET /v1/unsub/{token}", "POST /v1/unsub/{token}"] : []
+
   # One function; a map so the resource addresses (aws_lambda_function.fn["api"]) stay as they were.
   functions = {
     api = {
@@ -108,7 +132,7 @@ locals {
       # 1024 MB (owner request 11 Dec: faster data): CPU grows with memory, and the slow runs are CPU (reading and signing many items);
       # memory used peaks at 160 MB. The runs get about twice as fast, so the cost stays about the same.
       memory = 1024
-      env = merge(local.help_env, local.ask_env, local.push_env, local.cr_env, local.getpaid_env, local.people_env, {
+      env = merge(local.help_env, local.ask_env, local.push_env, local.cr_env, local.getpaid_env, local.people_env, local.mail_env, {
         TABLE_NAME        = var.table_name
         MEDIA_BUCKET      = var.media_bucket
         AGENT_RUNTIME_ARN = var.agent_runtime_arn
@@ -136,7 +160,7 @@ locals {
 
   # What each function may do beyond writing its own logs and traces.
   permissions = {
-    api = concat(local.help_permissions, local.ask_permissions, local.push_permissions, local.cr_permissions, local.people_permissions, [
+    api = concat(local.help_permissions, local.ask_permissions, local.push_permissions, local.cr_permissions, local.people_permissions, local.mail_permissions, [
       # Confirm writes the clip and its posts in one transaction.
       { Sid = "Data", Action = local.data_rw, Resource = local.table_resources },
       # Presigned uploads and downloads, decline (deletes the clip's files), skill and cookie files.
@@ -320,6 +344,16 @@ resource "aws_apigatewayv2_route" "health" {
   authorization_type = "NONE"
 }
 
+# §112: public routes with no authorizer, more specific than ANY /v1/{proxy+}, so they win. A mail client's one-tap
+# unsubscribe is a POST with no token; the sign-up screen asks whether sign-ups are open before anyone signs in.
+resource "aws_apigatewayv2_route" "public" {
+  for_each           = toset(local.public_routes)
+  api_id             = aws_apigatewayv2_api.http.id
+  route_key          = each.key
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+  authorization_type = "NONE"
+}
+
 # Lamo Stories' own Lambda (§45.15). New resources only: the routes, the integration and the invoke permission above
 # for cf-prod-api are not touched.
 resource "aws_apigatewayv2_integration" "stories" {
@@ -353,6 +387,15 @@ resource "aws_apigatewayv2_stage" "http" {
     for_each = local.stories_on ? [aws_apigatewayv2_route.stories[local.stories_callback_route].route_key] : []
     content {
       route_key              = route_settings.value
+      throttling_rate_limit  = 5
+      throttling_burst_limit = 10
+    }
+  }
+  # §112: the public email-list routes: 5 per second, burst 10 (the same as the stories callback).
+  dynamic "route_settings" {
+    for_each = aws_apigatewayv2_route.public
+    content {
+      route_key              = route_settings.value.route_key
       throttling_rate_limit  = 5
       throttling_burst_limit = 10
     }

@@ -1,4 +1,5 @@
 import { announceSignedOut, type AuthClient } from "../lib/auth.ts";
+import { announceListPaused } from "../lib/listPause.ts";
 import { ApiError, errorFromResponse, networkError } from "./errors.ts";
 import { bankError } from "../getpaid/bank.ts";
 import type {
@@ -19,6 +20,10 @@ import type {
   NumbersView,
   Job,
   JobDeleted,
+  MailCampaign,
+  MailStep,
+  MyList,
+  SignupConfig,
   KeyCheck,
   Finder,
   Follow,
@@ -97,6 +102,8 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     if (!res.ok) {
       const err = toError(res.status, parsed);
       if (err.status === 401) announceSignedOut();
+      // Left the owner's email list (§112): the app shows its kind screen, whichever call found out first.
+      if (err.code === "list_paused") announceListPaused();
       throw err;
     }
     if (parsed === null) throw new ApiError(res.status, "internal", "The server sent an empty answer. Try again.");
@@ -110,6 +117,15 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
    * `country_not_linked`, `rate_limited`, …) and `retryAt`, which the screens need. A 202 answers with the view.
    */
   const bankCall = <T>(method: Method, path: string, body?: unknown, keep = false) => request<T>(method, path, body, keep, bankError);
+
+  /** A call that needs no sign-in (sign-up status, the unsubscribe link): no token, and a refusal never signs anyone out. */
+  async function publicCall<T>(method: Method, path: string, body?: unknown): Promise<T> {
+    const res = await send(method, path, null, body);
+    const parsed: unknown = await res.json().catch(() => null);
+    if (!res.ok) throw errorFromResponse(res.status, parsed);
+    if (parsed === null) throw new ApiError(res.status, "internal", "The server sent an empty answer. Try again.");
+    return parsed as T;
+  }
 
   const q = (params: Record<string, string | number | null | undefined>) => {
     const s = new URLSearchParams();
@@ -229,6 +245,90 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
     getFollowers: () => call("GET", "/followers"),
     listViral: () => call("GET", "/viral"),
     makeViral: (clipId) => call("POST", `/viral/${id(clipId)}/make`),
+    signupStatus: () => publicCall("GET", "/signup/status"),
+    // The server's names differ a little from the screens' (api routes/signup_public.py, routes/me.py, routes/mail.py):
+    // these adapters are the one place that knows both.
+    getSignupConfig: async () => {
+      const r = await call<SignupConfig>("GET", "/signup/settings");
+      return { open: r.open, dailyCap: r.dailyCap, jobLimit: r.jobLimit, usedToday: r.usedToday };
+    },
+    putSignupConfig: async (body) => {
+      const r = await call<SignupConfig>("PUT", "/signup/settings", body);
+      return { open: r.open, dailyCap: r.dailyCap, jobLimit: r.jobLimit, usedToday: r.usedToday };
+    },
+    getUnsub: async (token) => {
+      const r = await publicCall<{ valid: boolean; state?: string }>("GET", `/unsub/${id(token)}`);
+      return {
+        valid: r.valid,
+        state: r.state === "left" ? "unsubscribed" : r.state === "subscribed" ? "subscribed" : undefined,
+        test: r.state === "test" || undefined,
+      };
+    },
+    // The one-click form body of RFC 8058, the same a mail app sends. The server ignores the body: the link is the request.
+    unsubscribe: async (token) => {
+      await publicCall("POST", `/unsub/${id(token)}`, { "List-Unsubscribe": "One-Click" });
+      return { state: "unsubscribed" as const };
+    },
+    getMyList: async () => {
+      const r = await call<{ state: string; consent?: { at?: string; version?: string } | null }>("GET", "/me/list");
+      return {
+        state: r.state === "left" ? "unsubscribed" : r.state === "subscribed" ? "subscribed" : "none",
+        consentAt: r.consent?.at,
+        consentVersion: r.consent?.version,
+      } as MyList;
+    },
+    joinList: async (proof) => {
+      await call("POST", "/me/list/join", proof);
+      return { state: "subscribed" } as MyList;
+    },
+    joinSelf: () => call("POST", "/me/join", {}),
+    mailStatus: async () => {
+      const r = await call<{
+        ready: boolean;
+        records: { type: string; name: string; value: string }[];
+        steps: { id: string; done: boolean; title: string; detail: string }[];
+        productionText: string;
+        supportUrl: string;
+        subscribed: number;
+      }>("GET", "/mail/status");
+      const steps: MailStep[] = r.steps.map((st) => ({
+        id: (st.id === "production" ? "access" : st.id) as MailStep["id"],
+        title: st.title,
+        text: st.detail,
+        done: st.done,
+        records: st.id === "dns" ? r.records : undefined,
+        copyText: st.id === "production" ? r.productionText : undefined,
+        link: st.id === "production" ? r.supportUrl : undefined,
+      }));
+      return { ready: r.ready, steps, subscribers: r.subscribed };
+    },
+    getMailSettings: async () => {
+      const r = await call<{ settings: { fromName: string; replyTo: string; address: string } }>("GET", "/mail/settings");
+      return { senderName: r.settings.fromName, replyTo: r.settings.replyTo, postalAddress: r.settings.address };
+    },
+    putMailSettings: async (body) => {
+      const r = await call<{ settings: { fromName: string; replyTo: string; address: string } }>("PUT", "/mail/settings", {
+        ...(body.senderName !== undefined ? { fromName: body.senderName } : {}),
+        ...(body.replyTo !== undefined ? { replyTo: body.replyTo } : {}),
+        ...(body.postalAddress !== undefined ? { address: body.postalAddress } : {}),
+      });
+      return { senderName: r.settings.fromName, replyTo: r.settings.replyTo, postalAddress: r.settings.address };
+    },
+    mailPreview: async (draft) => {
+      const r = await call<{ html: string }>("POST", "/mail/preview", draft);
+      return { html: r.html };
+    },
+    mailTest: (draft) => call("POST", "/mail/test", draft),
+    mailSend: async ({ count, ...draft }) => {
+      // A fresh id per tap: a double tap or a retry of the same send cannot send twice (the server repeats the first answer).
+      const r = await call<{ campaign: { id: string; total: number } }>("POST", "/mail/send", { ...draft, confirmCount: count, requestId: crypto.randomUUID() });
+      return { campaignId: r.campaign.id, recipients: r.campaign.total };
+    },
+    listCampaigns: async () =>
+      (await call<{ campaigns: MailCampaign[] }>("GET", "/mail/campaigns")).campaigns.map((c) => ({
+        ...c,
+        status: c.status === "done" || c.status === "failed" ? c.status : "sending",
+      })),
     listUsers: () => call("GET", "/users"),
     createUser: async (body) => (await call<{ user: Person }>("POST", "/users", body)).user,
     updateUser: async (userId, body) => (await call<{ user: Person }>("PATCH", `/users/${id(userId)}`, body)).user,

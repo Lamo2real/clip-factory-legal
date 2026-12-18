@@ -36,7 +36,7 @@ FPS = 30
 # The parts of the picture the apps cover with their own buttons and text (TikTok, Shorts, Reels, Facebook, X): the
 # top 10% (tabs), the bottom 25 to 30% (name, caption, sound) and the right 15% (like, comment, share). No word and no
 # face goes there. SAFE is (left, top, right, bottom) in pixels; the left edge is only a margin.
-# The numbers are config/platforms.json "safeZones" (the strictest margin of every platform, §112): (60, 192, 918, 1344).
+# The numbers are config/platforms.json "safeZones" (the strictest margin of every platform, §113): (60, 192, 918, 1344).
 SAFE = safezone.safe_box(W, H)
 BAND = 400  # the band above the facecam (or the picture) that holds the hook
 CAM_H = 560
@@ -54,7 +54,7 @@ DISCLOSURE_FADE_MS = 300
 DISCLOSURE_FIT = 16  # characters that fit at full size beside the widest logo; longer words are set smaller
 CAPTION_LINE_H, CAPTION_LINES = 100, 2
 # The captions' last line ends here and longer captions grow up: just under the chin, above the chest, about 55% of the
-# way down (§112); a face that is lower pushes it down (``caption_bottom``) as far as the safe area allows.
+# way down (§113); a face that is lower pushes it down (``caption_bottom``) as far as the safe area allows.
 CAP_BOTTOM = safezone.caption_bottom(W, H, CAPTION_LINE_H)
 EYES_Y = safezone.eyes_target(H)  # the row the speaker's eyes are put on
 # Reference videos (§57) with captions in the middle: the captions stand on CAP_MIDDLE (still inside SAFE), and the
@@ -75,7 +75,7 @@ TEXT_MARGIN_L, TEXT_MARGIN_R = SAFE[0], W - SAFE[2] + 10  # libass wraps text be
 CAPTION_BAND = (TEXT_MARGIN_L, CAP_BOTTOM - CAPTION_LINES * CAPTION_LINE_H, W - TEXT_MARGIN_R, CAP_BOTTOM)
 FACECAM_BAND = (0, BAND, W, BAND + CAM_H)
 # "Your take": at most two lines between x = 60 and x = 908, in a dark see-through box whose bottom edge stands on
-# just under the caption band (§112: 1106 and up), inside SAFE. It comes in TAKE_DELAY seconds after the
+# just under the caption band (§113: 1106 and up), inside SAFE. It comes in TAKE_DELAY seconds after the
 # tease and stays TAKE_SECONDS, or as long as the voice talks plus TAKE_VOICE_TAIL, and is gone TAKE_END_GAP before
 # the clip ends.
 TAKE_SIZE = 46
@@ -520,7 +520,7 @@ def build_ass(
     libass wraps them between the left margin and the buttons on the right. A campaign clip passes CAMPAIGN_HOOK_TOP
     and its ``disclosure`` words, which get their own style and event in the mark row. ``take`` adds the Take style
     and its one event; without it the file is exactly what it was. ``cap_bottom`` is where this clip's face puts the
-    captions' last line (§112); without it they stand on CAP_BOTTOM. ``style`` is the reference videos' style (§57):
+    captions' last line (§113); without it they stand on CAP_BOTTOM. ``style`` is the reference videos' style (§57):
     no hook, no captions, the captions' look and position and the said word's colour (or none); without it (or with
     the default style) the file is exactly what it was. ``split`` (§75) stands the captions on the seam and the take
     low in the game half, out of the clip's way."""
@@ -593,7 +593,7 @@ def punch_in(peak: float, w: int, h: int, anchor_y: float | None = None) -> str:
 
 @dataclass(frozen=True)
 class FacePlan:
-    """Where the speaker's face ends up (§112): the crop that puts the eyes on the eyes line, and the rows (of the
+    """Where the speaker's face ends up (§113): the crop that puts the eyes on the eyes line, and the rows (of the
     1080 × 1920 frame) the eyes, the top of the head and the chin land on."""
 
     zoom: float
@@ -646,7 +646,7 @@ def plan_face(
 
 
 def audit_layout(face: FacePlan | None, cap_bottom: int, *, split: bool) -> tuple[int, dict[str, Any]]:
-    """The check the renderer runs on the numbers it is about to encode with (§112): is the caption box inside the safe
+    """The check the renderer runs on the numbers it is about to encode with (§113): is the caption box inside the safe
     area and clear of the chin, are the eyes on the line, does the head keep its headroom. A caption box that leaves the
     safe area is pulled back inside it (the nudge); the rest cannot be moved here and is only reported. Returns the
     caption's last row and a small record for the clip's ``extra``."""
@@ -684,7 +684,7 @@ def layout_parts(
     """Filter chains from ``[vin]`` to ``[lay]``. ``peak`` (clip seconds) adds the punch-in on the face: on the
     facecam, or on the whole picture when ``face_fill`` (a camera shot with no facecam box). ``band`` is the height
     above the facecam or picture: CAMPAIGN_BAND for a campaign clip's mark row (the gameplay below gets 80 px less).
-    ``face`` (§112) slides the crop so the speaker's eyes land on the eyes line; without it the crop is the middle."""
+    ``face`` (§113) slides the crop so the speaker's eyes land on the eyes line; without it the crop is the middle."""
     blur = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=24:2,eq=brightness=-0.18"
     if fc:
         # Facecam under the hook band, gameplay below (the layout the skills assume), over a blurred copy.
@@ -1177,7 +1177,7 @@ async def render_clip(
     disclosure = (marks.disclosure or None) if marks is not None else None
     punch = peak if (fc or face_fill) and rs.punch_in else None
     band = CAMPAIGN_BAND if marked else BAND
-    # The safe layout (§112): the eyes go on the eyes line, the captions stand just under the chin, and the numbers
+    # The safe layout (§113): the eyes go on the eyes line, the captions stand just under the chin, and the numbers
     # are checked (and nudged) before anything is encoded.
     face = plan_face(layout, info.width, info.height, fc, split=split, band=band, face_fill=face_fill)
     cap_bottom, safe_record = audit_layout(

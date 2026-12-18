@@ -1,4 +1,4 @@
-"""The 9:16 safe layout every clip is rendered with (docs/CONTRACTS.md §112, ADR-179).
+"""The 9:16 safe layout every clip is rendered with (docs/CONTRACTS.md §113, ADR-180).
 
 The rule, from a creator's own teaching: the speaker's eyes sit about a third of the way down the frame with clear
 headroom above the head; the words go in the middle, just under the face and above the chest, centred, and never in the
@@ -226,7 +226,7 @@ def verify(
 
 
 def rule_text(rule: Rule = RULE) -> str:
-    """The short rule every model call is given after the owner's skills, whatever the skills say (§112). Built from the
+    """The short rule every model call is given after the owner's skills, whatever the skills say (§113). Built from the
     config numbers, so the words and the renderer can never disagree."""
     m = strictest(rule)
     pct = lambda v: f"{round(v * 100)}%"  # noqa: E731
