@@ -7,7 +7,7 @@
 /** The marker the light block in glide.css starts after. */
 export const LIGHT_MARK = "/*@light-look*/";
 /** Sheets that belong to the light look alone. */
-export const LIGHT_SHEETS = new Set(["light.css", "tokens-stories.css"]);
+export const LIGHT_SHEETS = new Set(["light.css", "tokens-stories.css", "vm-home-jobs.css"]);
 
 /** A sheet's text as the dark system's tests read it: the light look's own sheets are empty, the marked block is cut. */
 export function legacy(name: string, text: string): string {
