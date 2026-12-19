@@ -271,7 +271,8 @@ def dispatch(
             method=method,
             path=route,
             error=type(e).__name__,
-            where=_where(e),
+            where=_where(e, 8),
+            awsCode=_aws_code(e),
             requestId=request_id,
         )
         return error_response(500, "internal", internal_message, request_id)
