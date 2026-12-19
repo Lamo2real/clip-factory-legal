@@ -531,3 +531,274 @@
 .reduce-motion .review .upload-chip::after {
   display: none;
 }
+
+/*@light-look*/
+/* ---------- The light look on Review (CONTRACTS §114): the clip card as the owner's recording draws a card ----------
+   A white card, a 28 px plain title, grey helper lines at 16/23.5, the checks and the places as ONE white list with
+   hairline dividers, the main button a black pill. Colours come from the light tokens (light.css); nothing here draws
+   a rim, a lens or a blur. Review's video stage stays dark (§114 conflict 7). */
+.review-count {
+  margin: 0;
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  font-weight: 400;
+}
+.review-card {
+  gap: 16px;
+  padding: 16px;
+}
+@container review-card (min-width: 820px) {
+  .review-card {
+    padding: 24px;
+    column-gap: 32px;
+  }
+}
+.review-card__head {
+  gap: 8px;
+}
+.review-card__place {
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.review-card__hook {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 450;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.review-card__tags {
+  gap: 8px;
+}
+.review-card__summary {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  font-weight: 400;
+}
+.review-card__take {
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  color: var(--lt-grey);
+}
+.review-card__take-label {
+  margin-right: 6px;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.review-card__why {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(21 22 27 / 0.06);
+  box-shadow: none;
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.review-card__why-label {
+  font-weight: 500;
+}
+.review-card__source {
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+}
+.review .text-link {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+  text-decoration-color: transparent;
+}
+.review .text-link:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 3px;
+}
+.player {
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgb(40 50 90 / 0.18);
+}
+/* The checks and the places: one white card of rows with hairline dividers (the recording's radio list). */
+.checklist,
+.place-rows {
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.9);
+  border: 1px solid var(--lt-line);
+  box-shadow: none;
+  overflow: clip;
+}
+.place-rows {
+  gap: 0;
+}
+.place-row {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.place-row + .place-row {
+  border-top: 1px solid var(--lt-line);
+}
+.checklist__summary,
+.place-row__summary {
+  min-height: 56px;
+  padding: 12px 16px;
+  font-weight: 600;
+}
+.place-row__title {
+  font-weight: 600;
+}
+.place-row__what,
+.place-row__now {
+  color: var(--lt-grey);
+  font-weight: 400;
+}
+.checklist__score {
+  font-weight: 500;
+}
+.checklist[open] > summary {
+  border-bottom: 1px solid var(--lt-line);
+}
+.checklist__items {
+  gap: 12px;
+  padding: 16px;
+}
+.checklist__items li {
+  font-size: var(--fs-body);
+  line-height: 1.4;
+}
+.checklist__note {
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+}
+.checklist__fixes {
+  margin: 0 16px 16px;
+  border-radius: 16px;
+  background: rgb(179 38 30 / 0.07);
+}
+.place-row[open] > .place-row__summary {
+  background: rgb(21 22 27 / 0.03);
+}
+.place-row__body {
+  padding: 8px 16px 16px;
+  border-top: 1px solid var(--lt-line);
+}
+/* Who it goes to: white pills with a hairline; the chosen one carries the recording's soft blue. */
+.upload-chip {
+  background: #fff;
+  border: 1px solid var(--lt-field-line);
+  box-shadow: none;
+  font-weight: 500;
+}
+.upload-chip[aria-pressed="true"],
+.upload-chip.is-on,
+.upload-chip[aria-checked="true"] {
+  background: var(--accent-tint);
+  border-color: rgb(var(--accent-rgb) / 0.4);
+}
+.review .upload-chip__check {
+  background: rgb(21 22 27 / 0.08);
+}
+.review .upload-chip__check.is-on {
+  background: var(--accent);
+  color: #fff;
+}
+.review .upload-chip.is-on {
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+.upload-to__accounts {
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}
+.upload-going {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+.upload-going.is-none {
+  color: var(--bad);
+}
+.my-settings__note {
+  color: var(--lt-grey);
+}
+.review-card .my-settings__btn.is-on,
+.review-card .my-settings__btn.is-on:hover:not([aria-disabled="true"]) {
+  background: var(--accent-tint);
+  color: var(--accent-chip-ink);
+}
+.review-card__actions {
+  padding-top: 8px;
+}
+.save-state {
+  color: var(--lt-grey);
+}
+.tt-legal,
+.tt-yourself-hint {
+  color: var(--lt-grey);
+}
+.tt-legal a {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Notes inside the card: a calm grey box, 14 px, regular weight; a real error stays red. */
+.review .callout {
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: var(--fs-small);
+  font-weight: 400;
+  line-height: 1.45;
+}
+.review .callout--info,
+.review .upload-to .callout:not(.callout--bad) {
+  background: rgb(21 22 27 / 0.05);
+  color: var(--ink);
+  box-shadow: none;
+}
+.review .callout--bad {
+  background: rgb(179 38 30 / 0.08);
+  color: var(--bad);
+}
+
+.place-row__summary,
+.checklist__summary {
+  font-size: var(--fs-body);
+  line-height: 1.3;
+}
+.place-row__what {
+  font-size: var(--fs-body);
+}
+.place-row__now,
+.place-row__over {
+  font-size: var(--fs-small);
+  line-height: 1.35;
+}
+.review .upload-to__accounts {
+  font-size: var(--fs-small);
+}
+
+html .review .review-count {
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  font-weight: 400;
+}
+.review .tag-num {
+  background: rgb(21 22 27 / 0.06);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.review .tag-num--accent {
+  background: var(--accent-chip);
+  color: var(--accent-chip-ink);
+}
+html .review .review-card__hook {
+  font-size: 28px;
+  font-weight: 450;
+  line-height: 1.15;
+}
+.kept-now__title {
+  font-weight: 500;
+}

@@ -1,0 +1,413 @@
+/* Clips Funded's tokens (CONTRACTS §114). Clip Factory's own :root set (tokens.css) is re-pointed at the light look in
+   light.css, so the names the shell parts shared by both apps read (--ink, --smoke-rgb, --glass-*, the fills, the type)
+   would turn light inside Clips Funded too. This is a verbatim copy of tokens.css's first :root block, scoped to
+   Clips Funded's pane, so every shared name keeps its dark value there and var() chains resolve against it. When
+   tokens.css's :root block changes, copy it here again (test/lightLook.test.ts checks the two stay the same). The values
+   the page itself writes or reads at run time on <html> (the look's veils and pay, the desktop title bar, the phone's
+   status bar and top safe area) are NOT copied: they inherit from <html>, so Clips Funded sees the live value. The two
+   conditional names --status-shade-h and --top-line are set again below the block under their own conditions. */
+[data-app-pane="stories"] {
+  --green: #0f372b;
+  --green-deep: #0a2820;
+  /* Smoked neutral glass (owner, 2026-11-30: "remove the green part ... I just said glassy"): every glass tint, fill,
+     well and hover is built from these, never from the brand green (kept for the logo mark and the backdrop only).
+     Grey 44 is luminance-matched to bottle green over white (sRGB compositing is per channel), a touch darker, so every
+     veil lib/background.ts works out keeps AA with no other change; 32 matches --green-deep the same way. */
+  --smoke-rgb: 44 44 44;
+  --smoke-deep-rgb: 32 32 32;
+  /* One grey glass (owner, 2026-11-30, of the Money pane: "please keep this and implement it for any other place, every
+     single other place"; CONTRACTS §63 G14). Every pane, bar, sidebar, rail, card, sheet, toast and the switch
+     is the same neutral grey 44 at ONE fixed smoke, whatever is under it: no ramp, no per-look veil, no ink switching.
+     The live Money pane measured 0.72; it is raised to 0.80 for all panes equally, the least with margin at which the
+     small words on the lightest things on a pane (the switch's chosen face, a step number) keep AA over a white picture
+     or striped wallpaper (0.75 measured 4.17:1; 0.80 4.81:1) (lib/background.ts GLASS_SMOKE, test/glassInk.test.ts). The words on it are
+     always the light ink. Rows, secondary buttons, nested cards and the selected pill are one step of lighter grey
+     glass over it: the row smoke under a bone lift (GLASS_ROW_SMOKE, GLASS_ROW_LIFT; the selected pill at most
+     GLASS_SELECTED_LIFT_MAX 0.15, where light words keep AA over white). */
+  --glass-smoke: 0.8;
+  --glass-row-smoke: 0.34;
+  --glass-row-lift: 0.13;
+  --glass-selected-lift: 0.15;
+  --glass-one: linear-gradient(rgb(var(--smoke-rgb) / var(--glass-smoke)), rgb(var(--smoke-rgb) / var(--glass-smoke)));
+  /* Over the page (sheets, the Ask panel, toasts, the setup panel, menus and lists): the same neutral grey at ONE fixed
+     denser level, the darker bars' 0.88 (§63 G9), so the page's own words never read through the question. One level
+     for every overlay, never per pane (§63 G14). */
+  --glass-smoke-over: 0.88;
+  --glass-one-over: linear-gradient(rgb(var(--smoke-rgb) / var(--glass-smoke-over)), rgb(var(--smoke-rgb) / var(--glass-smoke-over)));
+  --green-2: #1b4a3b; /* raised green: avatar and cover placeholders (bone on it 8.19:1) */
+  --green-leaf: #5fa585; /* success fill: done ticks, ring progress, the success tint */
+  --green-leaf-rgb: 95 165 133;
+  --bone: #efe7da;
+  --bone-rgb: 239 231 218;
+  --vermilion: #e8392b;
+  --vermilion-rgb: 232 57 43;
+  --vermilion-deep: #c42a1e; /* badge and count fill (white on it 5.68:1), the outer focus ring */
+  --vermilion-light: #f07a6c; /* progress gradient end, glow tops */
+  /* The CTA fill is vermilion darkened a touch, so its white label reaches 4.5:1 (white on raw #e8392b is 4.16). */
+  --cta-top: rgb(206 48 36 / 0.97);
+  --cta-bottom: rgb(184 38 28 / 0.97);
+  --cta-hover-top: rgb(216 54 40 / 0.97);
+  --cta-pressed: rgb(170 34 25);
+  --cta: linear-gradient(180deg, var(--cta-top), var(--cta-bottom));
+  --shadow-rgb: 0 0 0; /* every drop shadow: neutral black, never a green cast */
+  /* Scrollbars (owner, 2026-11-30: "it should be gray ... blend in"): a thin neutral grey thumb on no track, the one
+     grey glass's family (§63 G14), never green or bone. */
+  --scrollbar-thumb: rgb(255 255 255 / 0.24);
+  --scrollbar-thumb-hover: rgb(255 255 255 / 0.38);
+
+  /* Words. All text is light: the hierarchy comes from size, weight and tracking, not from dimmer colour. */
+  --ink: #efe7da;
+  /* Deprecated: the same bone as --ink (no colour hierarchy, see above). Kept only for the window-look and contrast
+     tests that read the full text set; new rules use --ink. */
+  --ink-2: #efe7da;
+  --ink-3: #efe7da;
+  --placeholder: #adadad; /* hint text in empty fields: a muted neutral grey, clearly fainter than typed words (1.8:1 under bone), and AA (4.5:1) on the lightest glass field over a white picture (with --fill-field at 0.6) */
+  --vermilion-ink: #ffe2dc; /* error and warning words, always with a vermilion icon or dot */
+  --warn-ink: #ffeec4; /* the warn pill's words (amber ring) */
+  --amber: #f6c945; /* warn marks: the days-left ring at 14 days or less (--tint-amber writes the same rgb) */
+  --amber-rgb: 246 201 69;
+  --green-ink: #e4f2da; /* success words and icons */
+  --green-text: #e4f2da; /* words on the success tint */
+  --on-bone: #1c1c1c; /* words on a real bone fill (the logo tile, a light swatch, a done node): never on glass */
+  /* A platform mark's cut-outs (the play triangle) when the mark sits on a raised fill, not straight on glass. */
+  --mark-cut-on-fill: #262626;
+  /* A cover or thumb with no picture yet: the grey smoke, lit from above (ADR-87). */
+  --cover-empty: linear-gradient(180deg, #3a3a3a, #2a2a2a);
+
+  /* Fills under words (ADR-87, the logic of light). A raised thing is one step BRIGHTER than what it sits on: a lift
+     of bone paid for with a step of green under it (lib/background.ts works out every number; test/background.test.ts
+     reads them back). Straight on the page a raised thing carries the pick-one track's recipe (TRACK_EXTRA_VEIL,
+     TRACK_LIFT) over the plate veil (nothing dims the backdrop under it); inside any lit surface glass.css re-declares
+     the --light-raise-* numbers (RAISE_VEIL, RAISE_LIFT) and these fills with them, because a custom property resolves
+     var() where it is declared. */
+  /* (One grey, §63 G14: straight on the page a raised thing is what a row inside a pane is, the pane's smoke and the
+     row's in one layer, 1 - (1 - 0.80) x (1 - 0.34) = 0.868, under the row's lift; so a button or track on the page
+     looks exactly like one inside the Money pane.) */
+  --light-raise-veil: calc(1 - (1 - var(--glass-smoke)) * (1 - var(--glass-row-smoke)));
+  --light-raise-lift: var(--glass-row-lift);
+  --light-raise-hover-veil: calc(1 - (1 - var(--glass-smoke)) * (1 - var(--glass-row-smoke)));
+  --light-raise-hover-lift: 0.145;
+  --light-ghost-veil: calc(1 - (1 - var(--glass-smoke)) * (1 - var(--glass-row-smoke)));
+  --light-ghost-lift: 0.125;
+  --light-press-lift: 0.03;
+  --fill: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-lift)), rgb(var(--bone-rgb) / var(--light-raise-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)));
+  --fill-hover: linear-gradient(rgb(var(--bone-rgb) / var(--light-raise-hover-lift)), rgb(var(--bone-rgb) / var(--light-raise-hover-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-hover-veil)));
+  --fill-press: linear-gradient(rgb(var(--bone-rgb) / var(--light-press-lift)), rgb(var(--bone-rgb) / var(--light-press-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-raise-veil)));
+  --fill-ghost: linear-gradient(rgb(var(--bone-rgb) / var(--light-ghost-lift)), rgb(var(--bone-rgb) / var(--light-ghost-lift))), rgb(var(--smoke-rgb) / min(1, var(--light-ghost-veil)));
+  --fill-control: var(--fill);
+  --fill-sunk: rgb(var(--smoke-deep-rgb) / 0.3); /* the few true wells: progress tracks, drop targets */
+  /* Tinted chips lay bottle green (CHIP_UNDER, CHIP_DEEPEN 0.35) under their colour, and a lift of bone between the
+     two (CHIP_TINTS), so a chip is a step of light over the row it sits on in every look. */
+  --tint-leaf: linear-gradient(rgb(var(--green-leaf-rgb) / 0.22), rgb(var(--green-leaf-rgb) / 0.22)), linear-gradient(rgb(var(--bone-rgb) / 0.04), rgb(var(--bone-rgb) / 0.04)), rgb(var(--smoke-rgb) / 0.35);
+  --tint-vermilion: linear-gradient(rgb(var(--vermilion-rgb) / 0.2), rgb(var(--vermilion-rgb) / 0.2)), linear-gradient(rgb(var(--bone-rgb) / 0.13), rgb(var(--bone-rgb) / 0.13)), rgb(var(--smoke-rgb) / 0.35);
+  --tint-amber: linear-gradient(rgb(246 201 69 / 0.16), rgb(246 201 69 / 0.16)), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01)), rgb(var(--smoke-rgb) / 0.35);
+  /* The chosen thing (the sidebar's and tab bar's chosen item, a picked tab, chip or option): the lighter grey glass
+     pill, with the light words (§63 G14; never cream, never dark words). It is the row smoke (--glass-row-smoke, 0.34)
+     under the selected lift (--glass-selected-lift, bone 0.15) laid as the one colour those two make together
+     (alpha 1 - 0.66 x 0.85 = 0.439), so it paints exactly that over anything and a scan reads it as one layer
+     (test/background.test.ts checks the sum). */
+  --selected: rgb(110.63 107.9 103.45 / 0.439);
+  /* The same pill where it sits straight on the page with no pane under it (the Library tabs, the clip page's chips on
+     a phone, the skip link): the one grey under it too (--glass-smoke 0.80, then the pill), as one colour (alpha
+     1 - 0.2 x 0.66 x 0.85 = 0.8878), so it looks as it does on a pane and its light words keep AA over white. */
+  --selected-page: rgb(76.95 75.59 73.4 / 0.8878);
+  /* The logo's own tile (the brand mark, Clip Factory's workspace mark): bone, a brand colour, never glass. */
+  --logo-tile: rgb(var(--bone-rgb) / 0.92);
+  /* No edges (ADR-45): text fields are a well with a soft inner shade, a chosen or found thing a soft glow, never a ring. */
+  --fill-field: rgb(var(--smoke-deep-rgb) / 0.6); /* a well is one step below its parent: deep enough that a field hint keeps AA over a white picture */
+  --shade-field: inset 0 3px 10px rgb(var(--shadow-rgb) / 0.35);
+  --glow-bone: 0 0 18px 2px rgb(var(--bone-rgb) / 0.4);
+  --glow-vermilion: 0 0 18px 2px rgb(var(--vermilion-rgb) / 0.6);
+  --glow-leaf: 0 0 18px 2px rgb(var(--green-leaf-rgb) / 0.6);
+  /* Words on glass stay readable by type, never by a box (owner, 2026-11-30: "so boxy around the text"): a crisp 1 px
+     dark shadow under each letter and a soft, wide, faint dark glow around the line. No shapes, no colour. Comfort only:
+     the pane's own even smoke carries AA. */
+  --text-glow: 0 1px 0 rgb(0 0 0 / 0.55), 0 0 14px rgb(0 0 0 / 0.35);
+
+  /* The see-through glass (lib/background.ts works out every number; lib/look.ts sets --panel-veil, --plate-veil,
+     --glass-brightness and --backdrop-veil for each look). Here the app's own backdrop (its grain included): every
+     pane's backdrop-filter dims what it sees a little (brightness(), BRAND_BRIGHTNESS) under 0.20 green
+     (BRAND_PANEL_VEIL), the pair that shows the most of the backdrop with bone words at AA: 70 % ((1 - 0.20) x 0.87;
+     main's 0.33 with no dimming showed 67 %). Words where nothing dims the backdrop (the title and line plates,
+     controls straight on the page) keep 0.33 (BRAND_PLATE_VEIL). Layers planned for white as it is (the floating
+     layers, the tab bar, the overlays) set --glass-brightness: 1 on themselves. */
+  --glass-saturate: 1; /* §63 G14: neutral, so the grey never takes the backdrop's colour (GLASS_SATURATE is the AA maths' worst case) */
+  /* Layers content scrolls under (toasts, the update bar, the setup list and pill, the Ask panel): a thumbnail can
+     sit under them, so they plan for white. FLOAT_VEIL and TABBAR_VEIL (icons only, 3:1). */
+  --float-veil: 0.73;
+  --tabbar-veil: 0.59;
+
+  /* The logic of light: one key light above. Every bone lift is paid for with green under it. --light-pay is the
+     ladder's pay (lib/background.ts lightPay: the least green that leaves room under the AA ceiling for every level
+     above a pane to read a step brighter, over everything the look can show). lib/look.ts sets it on <html> for each
+     look; this is the app's own backdrop (LIGHT_PAY_OWN) until it does, and glass.css has the white looks' number. A
+     pane whose glass dims what it sees to b pays up to 0.05 / b (mostPay: green over a dimmed backdrop lowers it only
+     b as far, and costs it b x the pay of what shows, so never more than 0.05); a plate (no filter of its own) carries
+     at most 0.05 of it (MAX_LIGHT_PAY, platePay: --glass-tint-plate). */
+  --light-panel: 0.04; /* PANEL_LIGHT: E1 top lift, gone by 65 % of the height */
+  --light-lead: 0.075; /* LEAD_LIGHT: the hero, the sign-in card, learnings: a whole step over a panel */
+  --light-lead-pay: 0; /* LEAD_EXTRA_VEIL */
+  --light-float: 0.08; /* FLOAT_LIGHT */
+  --light-float-hover: 0.09; /* FLOAT_HOVER_LIGHT */
+  --light-float-pay: 0.02; /* FLOAT_EXTRA_VEIL: the least over main's 0.73 at which a float's words (and a chip on it) keep AA over a white thumbnail in Chromium and WebKit */
+  --light-update-pay: 0.22; /* UPDATE_EXTRA_VEIL: the update bar, so Reload reads 0.08 over Later with bone words at AA over white */
+  --light-overlay: 0.12; /* OVERLAY_LIGHT: sheets, the picture viewer, the markup editor */
+  --light-menu: 0.1; /* MENU_LIGHT: the dropdown list, the workspace menu */
+  --light-tabbar: 0.04; /* TABBAR_LIGHT */
+  --light-tabbar-pay: 0.04; /* TABBAR_EXTRA_VEIL */
+  --light-spec: 0.06; /* SPECULAR: the catch light at the top centre, inside the top padding only (8 px deep) */
+
+  /* Per-level tints: every one is the one grey (§63 G14). The levels keep their own light from above (below) and
+     their own shadow; the smoke under the words is the same everywhere. (The per-look --panel-veil, --plate-veil and
+     --light-pay that lib/look.ts still sets are no longer read by any glass tint.) */
+  --glass-tint-panel: var(--glass-one);
+  --glass-tint-plate: var(--glass-one);
+  --glass-tint-lead: var(--glass-one);
+  --glass-tint-float: var(--glass-one);
+  --glass-tint-overlay: var(--glass-one-over);
+  --glass-tint-tabbar: var(--glass-one);
+  /* 8 px deep: the smallest top padding above words (the line plates, compact rows), so it is never under them. */
+  --glass-spec: radial-gradient(60% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent);
+  --glass-spec-sm: radial-gradient(50% 8px at 50% 0, rgb(var(--bone-rgb) / var(--light-spec)), transparent);
+  --glass-light-panel: var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-panel)) 0, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px);
+  /* A plate's light (a title or line plate, whose words start in its 8 px top padding): the panel's light, all of it
+     inside that padding, so the top is still the brightest and the one grey under the words is the same as a pane's
+     (§63 G14: at 0.75 a pane's 6 to 14 px light under a plate's first line cost it AA over white). */
+  --glass-light-plate: var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-panel)) 0, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.5)) 3px, rgb(var(--bone-rgb) / calc(var(--light-panel) * 0.15)) 6px, rgb(var(--bone-rgb) / 0) 8px);
+  --glass-light-lead: var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-lead)) 0, rgb(var(--bone-rgb) / calc(var(--light-lead) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-lead) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px);
+  /* A pane-card on hover (tree and branch cards, job rows, teasers): the lead panel's light at its top, and where its
+     words are bone 0.03 over green 0.07, the raise's ratio, so it reads a step brighter and keeps AA at the cap. */
+  --glass-light-hover-face: var(--glass-light-lead), linear-gradient(rgb(var(--bone-rgb) / 0.03), rgb(var(--bone-rgb) / 0.03)), linear-gradient(rgb(var(--smoke-rgb) / 0.07), rgb(var(--smoke-rgb) / 0.07));
+  --glass-light-float: var(--glass-spec-sm), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-float)) 0, rgb(var(--bone-rgb) / calc(var(--light-float) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-float) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px);
+  --glass-light-float-hover: var(--glass-spec-sm), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-float-hover)) 0, rgb(var(--bone-rgb) / calc(var(--light-float-hover) * 0.5)) 6px, rgb(var(--bone-rgb) / calc(var(--light-float-hover) * 0.15)) 11px, rgb(var(--bone-rgb) / 0) 14px), linear-gradient(rgb(var(--bone-rgb) / 0.01), rgb(var(--bone-rgb) / 0.01));
+  --glass-light-overlay: var(--glass-spec), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-overlay)) 0%, rgb(var(--bone-rgb) / calc(var(--light-overlay) * 0.6)) 30%, rgb(var(--bone-rgb) / calc(var(--light-overlay) * 0.33)) 65%);
+  --glass-light-menu: linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-menu)) 0%, rgb(var(--bone-rgb) / calc(var(--light-menu) * 0.6)) 40%, rgb(var(--bone-rgb) / calc(var(--light-menu) * 0.4)) 70%);
+  --glass-light-tabbar: var(--glass-spec-sm), linear-gradient(180deg, rgb(var(--bone-rgb) / var(--light-tabbar)) 0%, rgb(var(--bone-rgb) / calc(var(--light-tabbar) * 0.25)) 65%);
+
+  /* Soft light and shade (box-shadow layers). Every layer is blurred more than 2 px: light catching the top of the
+     glass, never a drawn line (ADR-45 stays: no edges). Top glow first, then the bottom shade, then the drop. */
+  /* Each rim carries the glass's thick edge as well (§60): a soft light along the top-left edge, where the key light
+     catches it, and a fainter one bottom right, where it leaves. Soft layers only, never a drawn line. */
+  --light-rim-1: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.24), inset 5px 6px 10px -7px rgb(var(--bone-rgb) / 0.24), inset -5px -6px 10px -7px rgb(var(--bone-rgb) / 0.1);
+  /* a hovered glass card's soft outer glow: light around it, never on its words, never a crisp line (§65) */
+  --hover-glow: 0 0 28px -2px rgb(255 255 255 / 0.22);
+  /* a card's hover: the same rim, its light caught brighter (§65) */
+  --light-rim-1-hover: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.5), inset 5px 6px 10px -7px rgb(var(--bone-rgb) / 0.44), inset -5px -6px 10px -7px rgb(var(--bone-rgb) / 0.16);
+  --light-rim-2: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.26), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.18), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.08);
+  --light-rim-2-hover: inset 0 4px 6px -4px rgb(var(--bone-rgb) / 0.34), inset 3px 4px 6px -4px rgb(var(--bone-rgb) / 0.22), inset -3px -4px 6px -4px rgb(var(--bone-rgb) / 0.1);
+  --light-rim-3: inset 0 6px 8px -6px rgb(var(--bone-rgb) / 0.3), inset 6px 7px 12px -8px rgb(var(--bone-rgb) / 0.32), inset -6px -7px 12px -8px rgb(var(--bone-rgb) / 0.14);
+  --light-rim-sm: inset 0 3px 4px -3px rgb(var(--bone-rgb) / 0.22), inset 2px 3px 5px -3px rgb(var(--bone-rgb) / 0.16);
+  --light-rim-lens: inset 0 5px 7px -5px rgb(var(--bone-rgb) / 0.4);
+  --light-rim-lens-hover: inset 0 5px 7px -5px rgb(var(--bone-rgb) / 0.5);
+  --light-shade-1: inset 0 -14px 22px -18px rgb(var(--shadow-rgb) / 0.4);
+  --light-shade-2: inset 0 -6px 10px -8px rgb(var(--shadow-rgb) / 0.4);
+  --light-press: inset 0 2px 6px rgb(var(--shadow-rgb) / 0.35);
+  --light-shadow-1: 0 1px 3px rgb(var(--shadow-rgb) / 0.16), 0 10px 28px -16px rgb(var(--shadow-rgb) / 0.55);
+  --light-shadow-1-hover: 0 2px 6px -1px rgb(var(--shadow-rgb) / 0.22), 0 16px 36px -18px rgb(var(--shadow-rgb) / 0.65);
+  --light-shadow-2: 0 2px 4px -2px rgb(var(--shadow-rgb) / 0.3), 0 6px 14px -8px rgb(var(--shadow-rgb) / 0.45);
+  --light-shadow-2-hover: 0 3px 6px -2px rgb(var(--shadow-rgb) / 0.32), 0 10px 20px -10px rgb(var(--shadow-rgb) / 0.55);
+  --light-shadow-press: 0 1px 3px rgb(var(--shadow-rgb) / 0.22);
+  --light-shadow-3: 0 4px 10px -4px rgb(var(--shadow-rgb) / 0.3), 0 22px 48px -22px rgb(var(--shadow-rgb) / 0.85);
+  --light-shadow-4: 0 8px 20px -8px rgb(var(--shadow-rgb) / 0.35), 0 30px 70px -30px rgb(var(--shadow-rgb) / 0.9);
+  --glass-shadow-panel: var(--light-rim-1), var(--light-shade-1), var(--light-shadow-1);
+  --glass-shadow-raise: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-2);
+  --glass-shadow-raise-hover: var(--light-rim-2-hover), var(--light-shade-2), var(--light-shadow-2-hover);
+  /* A row laid inside a card (a post, a place): lit from above and shaded at its foot, with only the faintest drop. */
+  --glass-shadow-row: var(--light-rim-2), var(--light-shade-2), var(--light-shadow-press);
+  --glass-shadow-press: var(--light-press), var(--light-shadow-press);
+  --glass-shadow-float: var(--light-rim-3), var(--light-shade-1), var(--light-shadow-3);
+  --glass-shadow-overlay: var(--light-rim-3), var(--light-shade-1), var(--light-shadow-4);
+
+  /* Type: Clips Funded's pair, role for role (the owner, 29 Nov 2026: "the exact same font on the exact same places";
+     CONTRACTS §59, ADR-116; the faces are fonts.css). --font-display, Fugaz One (one upright weight), for large text:
+     page titles, headings, hero and big numbers, card titles and hooks. --font-ui, Fraunces (opsz 9-144, wght
+     100-900), for the smaller text: body, labels, buttons, chips, captions, inputs, hints and toasts. --font-mark keeps
+     the logo's wordmarks in Times (as Clips Funded's own mark font), and --font-shell keeps the workspace
+     switch and its Live chip in Inter, the same in both apps (§45.38). Both faces are roman only: no italic. */
+  --font-display: "Fugaz One", "Arial Black", "Helvetica Neue", system-ui, sans-serif;
+  --font-ui: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-mark: "Times New Roman", "Times New Roman MT", Tinos, Times, serif;
+  --font-shell: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --fs-display: clamp(2.35rem, 1.55rem + 3.6vw, 4.5rem);
+  /* Home's hero line in Fugaz One: Clips Funded's own hero size, as Fugaz One is wider than Times; at
+     --fs-display it took a third line on a tablet and pushed Home's "All jobs" under the Ask button (§59). */
+  --fs-hero: clamp(2.125rem, 1.4rem + 2.6vw, 4.5rem);
+  --fs-h1: clamp(1.95rem, 1.45rem + 2.1vw, 3.1rem);
+  --fs-h2: clamp(1.45rem, 1.2rem + 1vw, 2.05rem);
+  --fs-h3: clamp(1.05rem, 1rem + 0.25vw, 1.2rem);
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-xs: 0.78rem;
+  /* Big numbers and the Review hook keep their own sizes, named here so no stylesheet writes a literal size
+     (CONTRACTS §89). --fs-stat and --fs-stat-wide grow with the stat's own width (cqi), so a long number never
+     outgrows a narrow column. */
+  --fs-hook: clamp(1.7rem, 1.35rem + 1.5vw, 2.5rem);
+  --fs-stat: clamp(2.4rem, 30cqi, 4.6rem);
+  --fs-stat-wide: clamp(2.4rem, 16cqi, 5rem);
+  --fs-number: clamp(2rem, 8vw, 2.75rem);
+
+  /* Lengths live in dimensions.css (the drawing codes S, R, T ...); rules write the codes. */
+  --gutter: clamp(16px, 3.2vw, 36px);
+  /* Where words start inside a panel: its side padding. Panels use it, and words that sit loose on the page (page
+     titles, breadcrumbs, lines between panels) start the same distance in, plus the panel's 1 px rim (--loose-x), so
+     every left edge of text on a page is one line. */
+  --inset: var(--s1); /* Clip Factory's S1: clamp(16px, 2.6vw, 24px), worked out here on :root */
+  --loose-x: calc(var(--inset) + var(--bw));
+
+  /* The three old radius names still read (each has one reader), worked out here on :root so they keep Clip Factory's
+     value even inside Clips Funded; the codes (--r1 ...) take Clips Funded's own values there. */
+  --r-sm: var(--r8); /* 12 */
+  --r-lg: var(--r5); /* 26 */
+  --r-pill: var(--r4); /* 999 */
+
+  --tap: 44px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Slow in, slow out (the owner, 23 Nov: "slow in slow out effect when switching between them"): starts gently,
+     speeds up in the middle and settles gently. The switch between the two apps moves on it: both panes' slide and the
+     workspace switch's lens (§45.38 S3). */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Unfold: slow in, fast in the middle, slow out (Library's Sort by list; the same curve opens and closes it). */
+  --ease-unfold: cubic-bezier(0.72, 0, 0.18, 1);
+  --dur-unfold-in: 420ms;
+  --dur-unfold-out: 340ms;
+  /* The older names are aliases of the motion family's (§79): one curve, one value. */
+  --ease-spring: var(--ease-pop);
+  --dur-1: 140ms;
+  --dur-2: 260ms;
+  --dur-3: 520ms;
+
+  /* One motion family (CONTRACTS §79, ADR-144). New code uses only these names; the older ones above and in draw.css
+     and motion.css keep their names and values. Three easings: --ease-move (draw.css: movement, progress, strokes,
+     FLIP, crop marks), --ease-settle (arrivals, fades, exits, hover, colour) and --ease-pop (only a press release,
+     the done tick, a badge pop and the act celebrations: nothing that moves across the screen ever bounces). */
+  --ease-settle: var(--ease-out);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Five durations. */
+  --t-tap: 140ms; /* a press, a toggle, a colour step, a label fade */
+  --t-quick: 200ms; /* an exit, a tooltip, a toast leaving, words cross-fading */
+  --t-move: 360ms; /* an arrival, a FLIP, a sheet step, the "no" sweep */
+  --t-long: 600ms; /* a tick drawing, a progress step, a count-up */
+  --t-celebrate: 1400ms; /* the whole win: crop marks, pixel burst, drawn tick and the rest after */
+  /* Distances and scales: a press pushes down, a yes is set down, a no is swept off. */
+  --tap-scale: 0.97;
+  --d-nudge: 4px; /* a tooltip, a text change, a tick settling */
+  --d-drop: 8px; /* a yes, a toast leaving */
+  --d-sweep: 16px; /* a no, a delete */
+  /* Pixel moments (styles/pixel.css, lib/pixel.ts): one cell is 4 px (the page grid) and pixel art steps at 15 fps. */
+  --px-cell: 4px;
+  --px-frame: 66ms;
+
+  /* The reel look (CONTRACTS §100, ADR-165 to ADR-167): the edit bay at night. New tokens only; every older name above
+     keeps its value until its own file moves over (as §79 M2 did). Phones first; the min-width: 1024px block below
+     holds the computer sizes. Used by styles/reel.css and components/reel/. */
+  /* One mono face, only for figures, step numbers, counts, timecodes, scores, tags, tab labels and tiny captions;
+     never titles or body text (ADR-165; JetBrains Mono, OFL, @fontsource-variable/jetbrains-mono in main.tsx). The
+     system monospaces stand in until it arrives, then Fraunces. Tabular lining figures, so a number never jumps. */
+  --font-num: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Fraunces", monospace;
+  --num-figures: tabular-nums lining-nums;
+  /* The mono face's tracking: a hair tight, so a figure, a tag or a caption reads as one word, never letter by letter
+     (the owner, 16 Dec: "too much space in between every single character"). Never above 0 on a figure. */
+  --num-track: -0.02em;
+  /* The reel's type scale. The tab label and the caption sit on the floor (--fs-xs), never below it (styleFloors). */
+  --fs-tab: var(--fs-xs);
+  --fs-cap: var(--fs-xs);
+  --fs-meta: var(--fs-small);
+  --fs-title: 1.375rem;
+  --fs-page: 2rem;
+  --fs-figure: 3rem;
+  --fs-slate: 2.5rem;
+  --fs-hero-figure: 4.5rem;
+  /* Colour: the stage under the glass, step dots, grid cells, bars and the one accent plate and glow. --dot-off and
+     --bar-off are bone 0.55, the least that keeps 3:1 as a mark on a pane over a white picture (test/glassInk.test.ts);
+     the 0.18 first proposed measured 1.49:1 there. */
+  --cta-flat: var(--vermilion-deep);
+  --cta-flat-hover: #d2301f;
+  --stage: #070a09;
+  --stage-floor: radial-gradient(120% 60% at 50% 110%, rgb(15 55 43 / 0.85), transparent 70%);
+  --stage-lamp: radial-gradient(38% 28% at 0% 0%, rgb(232 57 43 / 0.1), transparent 100%);
+  --dot-off: rgb(var(--bone-rgb) / 0.55);
+  --dot-done: var(--bone);
+  --dot-now: var(--vermilion);
+  --cell-off: rgb(var(--bone-rgb) / 0.08);
+  --cell-on: rgb(var(--bone-rgb) / 0.62);
+  --bar-off: rgb(var(--bone-rgb) / 0.55);
+  --accent-plate: rgb(42 14 8 / 0.92);
+  --accent-glow: 0 0 18px rgb(var(--vermilion-rgb) / 0.35);
+  /* Spacing on a 4 px grid, for everything new. */
+  --g1: 4px;
+  --g2: 8px;
+  --g3: 12px;
+  --g4: 16px;
+  --g5: 20px;
+  --g6: 24px;
+  --g8: 32px;
+  --g10: 40px;
+  --g12: 48px;
+  --g16: 64px;
+  /* Motion: build-in staggers and the counter's curve (ease-out quart). */
+  --stagger-list: 60ms;
+  --stagger-hero: 120ms;
+  --stagger-bar: 30ms;
+  --cell-step: 10ms;
+  --ease-count: cubic-bezier(0.25, 1, 0.5, 1);
+  --t-count: 750ms;
+
+  --sidebar-w: var(--w8); /* 252 */
+  --sidebar-w-collapsed: var(--w9); /* 80 */
+  --tabbar-h: var(--tab-bar-h, 56px); /* the phone tab bar (layout.css --tab-bar-h: 56, icons only, §103) */
+
+  /* The one top line (docs/CONTRACTS.md §11.1). --titlebar-h is the band the desktop window's own buttons (the macOS
+     traffic lights) float in; 0 everywhere else. --top-safe is what nothing may sit in: that band or the phone's
+     status bar. --top-line is where every column starts (the menu, the page, the settings folders, the setup list):
+     each one reads this token and none adds its own number, so their top edges stay on one horizontal line. */
+  /* The phone's own status bar (the clock, the Dynamic Island, the signal) alone: 0 everywhere else. An installed
+     iPhone app runs edge to edge (index.html: black-translucent), so the page's backdrop shows under it, and nothing
+     fixed and coloured lies across the top (§11.1). Each app draws its own backdrop once more over the page in it
+     alone (glass.css .backdrop-cover, Clips Funded's own cover), so what scrolls up to the clock fades into
+     the backdrop; app/statusBar.ts follows its height. */
+  /* That cover's mask: full under the clock and the icons (the bar's top 75 %), then easing out to nothing on the top
+     line's 12 px of air below the bar, where at the top of a page nothing sits yet, so what scrolls up fades out on its
+     way under the clock and nothing has an edge there. The same ease in fifths as ever (0.9, 0.65, 0.35, 0.1). */
+  --status-cover-fade: linear-gradient(
+    #000 calc(var(--status-bar-h) * 0.75),
+    rgb(0 0 0 / 0.9) calc(var(--status-bar-h) * 0.8 + 2.4px),
+    rgb(0 0 0 / 0.65) calc(var(--status-bar-h) * 0.85 + 4.8px),
+    rgb(0 0 0 / 0.35) calc(var(--status-bar-h) * 0.9 + 7.2px),
+    rgb(0 0 0 / 0.1) calc(var(--status-bar-h) * 0.95 + 9.6px),
+    transparent calc(var(--status-bar-h) + 12px)
+  );
+  /* The box the shade under the clock lies in (glass.css .backdrop__shade, Clips Funded's stage; app/statusBar.ts
+     statusShade): the bar and that same 12 px of air, so it is gone on the top line and nothing of it lies on the page
+     below. 0 with no status bar (a computer, Safari, a phone on its side): nothing is drawn. */
+
+  /* The older names: a panel's drop and a floating layer's drop, from the light above (ADR-87). */
+  --shadow-1: var(--light-shadow-1);
+  --shadow-2: var(--light-shadow-3);
+  --focus: 0 0 0 3px rgb(var(--bone-rgb) / 0.95), 0 0 0 5.5px var(--vermilion-deep);
+  /* Text fields reached with the keyboard: a bone ring (about 11:1 on green) in a soft bone glow, never the double ring
+     of a button and never vermilion (that is for actions). */
+  --focus-field: 0 0 0 2px var(--bone), 0 0 14px 2px rgb(var(--bone-rgb) / 0.22);
+  /* A field tapped or clicked (Chromium still calls it :focus-visible): no ring, its deeper well and a soft glow. */
+  --focus-field-soft: var(--shade-field), 0 0 16px 1px rgb(var(--bone-rgb) / 0.2);
+}
+
+/* The pane's copies of the values tokens.css changes under a condition on <html> (a media query or a data attribute):
+   a custom property declared on the pane would hide those, so each condition is repeated here, for the pane alone. */
+@media (min-width: 768px) {
+  [data-app-pane="stories"] {
+    --top-line: calc(var(--top-safe) + 14px);
+  }
+}
+@media (min-width: 1024px) {
+  [data-app-pane="stories"] {
+    --fs-title: 1.5rem;
+    --fs-page: 2.5rem;
+    --fs-figure: 3.5rem;
+    --fs-slate: 3.5rem;
+    --fs-hero-figure: 6rem;
+  }
+}
+html[data-status-bar] [data-app-pane="stories"] {
+  --status-shade-h: calc(var(--status-bar-h) + 12px);
+}

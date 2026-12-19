@@ -117,6 +117,9 @@ export function mirrorBudget(): { budget: number; maxArea: number } {
   return coarse ? { budget: 16, maxArea: 4 } : { budget: 24, maxArea: 8 };
 }
 
+/** The lens is off in the light look. */
+export const LENS_ON = false as boolean;
+
 const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
 
 /**
@@ -126,6 +129,12 @@ const LESS_SEE_THROUGH = "(prefers-reduced-transparency: reduce), (prefers-contr
  */
 export function useLiquidGlass(): void {
   useEffect(() => {
+    // The light look (CONTRACTS §114): cards are flat white, the one blur is the tab bar's: no lens, no copy of the
+    // backdrop and no watcher on every surface. That is most of the tab change's cost (§107 measured it).
+    if (!LENS_ON) {
+      decideLens(false);
+      return () => decideLens(null);
+    }
     const html = document.documentElement;
     const media = typeof matchMedia === "function" ? matchMedia(LESS_SEE_THROUGH) : null;
     let stop: (() => void) | null = null;

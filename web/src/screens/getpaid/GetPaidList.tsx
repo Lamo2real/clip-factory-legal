@@ -18,6 +18,7 @@ import { BANK_TEXT, useGetPaid } from "../../lib/getPaid.ts";
 import { BankPill, BankRing } from "./bank/BankLinks.tsx";
 import { cardReachedLines, needYouCard } from "./bank/BankMoney.tsx";
 import { StatusPill } from "./StatusPill.tsx";
+import "../../styles/money-light.css";
 
 /** Your bank lifts in after the place cards above it (getpaid.css .gp-lift). */
 const BANK_LIFT = staggerStyle(6);

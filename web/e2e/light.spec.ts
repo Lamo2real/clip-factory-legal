@@ -1,19 +1,18 @@
 import { writeFileSync } from "node:fs";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { DEFAULT_COLOURS, hexToRgb, LADDER_STEP, oklabL, type Rgb } from "../src/lib/background.ts";
+import { DEFAULT_COLOURS, hexToRgb, oklabL, type Rgb } from "../src/lib/background.ts";
 import { launcherSettled, settle, stillBackdrop } from "./helpers.ts";
 import { decode, type Pixels } from "./pixels.ts";
 
-// The logic of light (docs/CONTRACTS.md §22.7, docs/DECISIONS.md ADR-87): the top layer is always brighter than the
-// one under it, and inside a pane the top is brighter than the bottom. lib/background.ts works the numbers out and
-// test/background.test.ts holds them for every look; this measures the real render, from screenshot pixels, in
-// headless Chromium: a Library card → its post row → the row's mark, and the Home hero → its new-clip card. Each
-// step compares a 4 × 4 px patch of the child's top padding (no words) with its parent right beside it, at the same
-// height. The screenshots (and the measured steps) are saved in the test's output folder for a person to look at.
+// The light look's levels (docs/CONTRACTS.md §114, ADR-181, which replaced the logic of light for Clip Factory): a
+// card is flat white, a row inside it is told apart softly (a faint step and a 1 px divider), and no card has a light
+// from above, so its top and bottom read the same. This measures the real render, from screenshot pixels, in headless
+// Chromium: a Library card -> its post row -> the row's mark, and the Home hero with its new-clip form. Each step
+// compares a 4 x 4 px patch of the child's top padding (no words) with its parent right beside it, at the same height.
+// The screenshots (and the measured steps) are saved in the test's output folder for a person to look at.
 //
-// In every look, over a white photo and a light colour too, each level reads at least a whole step (LADDER_STEP, +0.015
-// OKLab L) brighter than the one it sits on, and none reads darker: a pane over a light backdrop sits low enough under
-// the AA ceiling (its look's --light-pay, lib/background.ts lightPay) for the ladder above it to fit.
+// In every look, over a white photo and a light colour too, no level is a harsh step from the one it sits on (at most
+// SOFT in OKLab L, either way) and a pane is the same from its top to its bottom.
 
 test.use({ reducedMotion: "reduce" });
 test.skip(({ browserName }) => browserName !== "chromium", "measured in headless Chromium");
@@ -43,10 +42,10 @@ const SIZES = [
   { width: 390, height: 844 },
 ];
 
-/** No level may read darker than the one under it, in any look. */
-const TOLERANCE = 0;
-/** And each level reads at least a whole step brighter than its parent, in every look (the maths' least, the ladder). */
-const STEP = LADDER_STEP;
+/** A level is told apart softly: never a harsh step from the one it sits on, lighter or darker. */
+const SOFT = 0.12;
+/** A pane is flat: its top and bottom differ by no more than this. */
+const FLAT = 0.02;
 
 async function useLook(page: Page, c: LookCase) {
   await page.addInitScript(
@@ -174,8 +173,8 @@ const slug = (s: string) =>
 
 /**
  * Finds a step, lets the page come to rest (the Ask launcher moves out of the way after a scroll), checks the step
- * still shows what it should, then measures it from a screenshot: the child must never read darker than its parent,
- * and it must read a whole step brighter, in every look.
+ * still shows what it should, then measures it from a screenshot: the child is told apart from its parent softly,
+ * in every look.
  */
 async function climb(page: Page, info: TestInfo, c: LookCase, shot: string, name: string, parentSel: string, childSel: string): Promise<string> {
   const picked = await findStep(page, name, parentSel, childSel, true);
@@ -185,26 +184,12 @@ async function climb(page: Page, info: TestInfo, c: LookCase, shot: string, name
   expect(step, `${name}: still in view once the page is still`).not.toBeNull();
   const pixels = await shoot(page, info, shot);
   const dl = oklabL(patch(pixels, step!.child)) - oklabL(patch(pixels, step!.parent));
-  expect(dl, `${name} never reads darker (${c.name})`).toBeGreaterThanOrEqual(TOLERANCE);
-  expect(dl, `${name} reads a whole step brighter (${c.name})`).toBeGreaterThanOrEqual(STEP);
+  expect(Math.abs(dl), `${name} is told apart softly, never a harsh step (${c.name})`).toBeLessThanOrEqual(SOFT);
   return `${name}: ${dl >= 0 ? "+" : ""}${dl.toFixed(3)}`;
 }
 
-/** Over a flat backdrop, inside a pane: its top is brighter than its bottom (the backdrop is the same at both). */
+/** Over a flat backdrop, inside a pane: its top and its bottom read the same (no light from above in the light look). */
 async function paneTopBrighter(page: Page, info: TestInfo, c: LookCase, shot: string, sel: string): Promise<string> {
-  // A pane on the backdrop is clear glass (CONTRACTS §63 G4): its tint lies only under its words, so over a flat backdrop
-  // what is brighter depends on where its words are, not on its light. Its light from above still lies over the whole
-  // pane, above its tint (glass.css .glass.lg-mirrored > .lg-mirror::before): that is what is checked there.
-  const clear = await page.evaluate((s) => {
-    const el = document.querySelector<HTMLElement>(`${s}.lg-mirrored`);
-    const m = el?.querySelector(":scope > .lg-mirror");
-    if (!el || !m) return null;
-    return { light: getComputedStyle(m, "::before").backgroundImage, own: getComputedStyle(el).getPropertyValue("--glass-light").trim() };
-  }, sel);
-  if (clear) {
-    expect(clear.light, `${sel}: its light lies over the whole clear pane (${c.name})`).toMatch(/gradient/);
-    return `${sel}: clear glass, its light over the whole pane`;
-  }
   const read = async (edge: "top" | "bottom") => {
     const at = await paneEdge(page, sel, edge);
     expect(at, `${sel}'s ${edge} padding in view, with nothing over it`).not.toBeNull();
@@ -214,8 +199,8 @@ async function paneTopBrighter(page: Page, info: TestInfo, c: LookCase, shot: st
   const top = await read("top");
   const bottom = await read("bottom");
   const dl = oklabL(top) - oklabL(bottom);
-  expect(dl, `${sel}: its top is brighter than its bottom (${c.name})`).toBeGreaterThan(0.01);
-  return `${sel} top over its bottom: +${dl.toFixed(3)}`;
+  expect(Math.abs(dl), `${sel}: its top and bottom read the same (${c.name})`).toBeLessThanOrEqual(FLAT);
+  return `${sel} top over its bottom: ${dl >= 0 ? "+" : ""}${dl.toFixed(3)}`;
 }
 
 for (const size of SIZES)
@@ -243,11 +228,22 @@ for (const size of SIZES)
         await note(info, name, out);
       });
 
-      test("Home: the new-clip card is one level of light above the hero", async ({ page }, info) => {
+      test("Home: the new-clip card is white and flat, with no lens or blur of its own", async ({ page }, info) => {
         await page.goto("/");
         await settle(page);
         const name = `home-${slug(c.name)}-${size.width}`;
-        const out = [await climb(page, info, c, `${name}-card`, "the new-clip card over the hero", ".hero", ".newjob")];
+        const plate = await page.evaluate(() => {
+          const el = document.querySelector<HTMLElement>(".hero .newjob");
+          if (!el) return null;
+          const cs = getComputedStyle(el);
+          const m = /rgba?\(([^)]*)\)/.exec(cs.backgroundColor)?.[1]?.split(",").map(Number) ?? [];
+          return { white: (m[0] ?? 0) === 255 && (m[1] ?? 0) === 255 && (m[2] ?? 0) === 255, alpha: m.length > 3 ? (m[3] ?? 1) : 1, filter: cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter") };
+        });
+        expect(plate, "the new-clip form is inside the hero").not.toBeNull();
+        expect(plate!.white, `${name}: its fill is white (${c.name})`).toBe(true);
+        expect(plate!.alpha, `${name}: at least a card's white`).toBeGreaterThanOrEqual(0.78);
+        expect(plate!.filter === "" || plate!.filter === "none", `${name}: no blur or lens of its own`).toBe(true);
+        const out = [`${name}: a white flat card`];
         if (c.uniform) out.push(await paneTopBrighter(page, info, c, `${name}-hero`, ".hero"));
         await note(info, name, out);
       });

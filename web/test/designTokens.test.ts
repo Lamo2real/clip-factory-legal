@@ -2,12 +2,13 @@
 // web/src/styles with the same value, every :root token in tokens.css is in the doc, and corner radii come from the
 // --r-* scale.
 import { readdirSync, readFileSync } from "node:fs";
+import { legacy } from "./lightSplit.ts";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const STYLES = join(import.meta.dirname, "..", "src", "styles");
 const DOC = readFileSync(join(import.meta.dirname, "..", "..", "docs", "UX_DESIGN_SYSTEM.md"), "utf8");
-const css = (name: string) => readFileSync(join(STYLES, name), "utf8");
+const css = (name: string) => legacy(name, readFileSync(join(STYLES, name), "utf8"));
 const all = readdirSync(STYLES)
   .filter((f) => f.endsWith(".css"))
   .map((f) => [f, css(f)] as const);

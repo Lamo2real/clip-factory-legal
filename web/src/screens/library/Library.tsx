@@ -45,6 +45,7 @@ import { onClipsBack, useDeletedClips } from "../../lib/clipDeletes.ts";
 export type { LibraryData } from "../loaders.ts";
 export { loadLibrary } from "../loaders.ts";
 import { inLibrary, loadLibrary } from "../loaders.ts";
+import "../../styles/library-light.css";
 
 
 export type Filter = "all" | "waiting" | "posted";

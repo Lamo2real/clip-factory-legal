@@ -1,0 +1,136 @@
+/* Library and one clip's page in the light look (CONTRACTS §114, ADR-181): the recording's cards. A card is one white
+   surface; what sits inside it is told apart by a faint flat tint or a 1 px divider, never a second raised card.
+   Loaded by the Library and clip-page chunks, so it lands after light.css and wins by order. Clip Factory only. */
+
+/* ---------- Section headings: 22 px, medium, like "AI editor" in the recording ---------- */
+.learnings > .display-3,
+.insights .display-3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--lt-ink);
+}
+.learnings > .display-3 em {
+  font-style: normal;
+}
+.learnings__list p {
+  font-weight: 400;
+  line-height: 1.47;
+  color: var(--lt-ink);
+}
+.learnings__meta {
+  color: var(--lt-grey);
+}
+
+/* ---------- The big number: plain sans, light weight, the label in grey ---------- */
+.stat__value {
+  font-size: clamp(2.25rem, 22cqi, 3.5rem);
+  font-weight: 450;
+  letter-spacing: -0.03em;
+}
+.stat__label {
+  font-weight: 500;
+  color: var(--lt-ink);
+}
+.stat__sub,
+.mini-stat__label {
+  color: var(--lt-grey);
+}
+.mini-stat__value {
+  font-weight: 450;
+}
+
+/* ---------- The two views: white pills, the chosen one raised (the recording's tab pill) ---------- */
+.lib-tab {
+  font-weight: 500;
+  box-shadow: none;
+  border: 1px solid var(--lt-line);
+  background: rgb(255 255 255 / 0.6);
+}
+.lib-tab:hover:not(.is-on) {
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: none;
+}
+.lib-tab.is-on {
+  background: #fff;
+  border-color: transparent;
+  box-shadow: var(--pill-shadow);
+}
+
+/* ---------- A clip's card ---------- */
+.lib-card__hook {
+  font-weight: 500;
+}
+.lib-card__top .muted,
+.lib-card .muted {
+  color: var(--lt-grey);
+}
+/* The upload date's own colour (lib/uploadAge.ts) is set inline; it only needs to be a little heavier to hold on white. */
+.lib-card__when {
+  font-weight: 500;
+}
+/* Rows inside the card: a flat faint tint and no shadow (a card inside a card would be a second white surface). */
+.post {
+  background: rgb(var(--lt-ink-rgb) / 0.035);
+  box-shadow: none;
+  border-radius: 16px;
+}
+.post__name {
+  font-weight: 500;
+}
+.post__status {
+  color: var(--lt-grey);
+}
+.post.is-failed .post__status {
+  color: var(--vermilion-ink);
+}
+.post__mark {
+  background: #fff;
+  box-shadow: none;
+}
+.similar__item {
+  background: rgb(var(--lt-ink-rgb) / 0.035);
+  box-shadow: none;
+  border-radius: 16px;
+}
+.similar__title {
+  font-weight: 500;
+}
+/* A failed or stuck upload: a soft red tint, the black "Try again" pill inside it. */
+.lib-card .upload-again,
+.lib-card [data-upload-again] {
+  box-shadow: none;
+}
+
+/* ---------- Clip page ---------- */
+.perf__title {
+  font-weight: 450;
+  letter-spacing: -0.02em;
+}
+.perf__meta,
+.perf__updated,
+.perf__fine,
+.perf-num__fine,
+.perf-eng__fine {
+  color: var(--lt-grey);
+}
+.perf__views-label,
+.perf-num__title {
+  font-weight: 500;
+}
+.perf-num .perf-num__title ~ * {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Text links inside the cards: the accent blue, medium, no underline ---------- */
+.learnings .text-link,
+.learnings__more a {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+.learnings__more {
+  gap: 8px 20px;
+}

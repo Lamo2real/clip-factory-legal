@@ -107,10 +107,10 @@ describe("the installed phone app runs edge to edge", () => {
     // Under black-translucent iOS fills nothing in an installed app, so theme-color never paints its status bar; it
     // tints only what Safari and Android draw outside the page, where no page can show its backdrop.
     expect(html.match(/<meta name="theme-color"/g)).toHaveLength(1);
-    expect(html).toMatch(/<meta name="theme-color" content="#2F3643" \/>/);
+    expect(html).toMatch(/<meta name="theme-color" content="#eaecf0" \/>/);
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { display: string; theme_color: string };
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#2F3643");
+    expect(manifest.theme_color).toBe("#eaecf0");
   });
 
   it("keeps the status bar's height in one token, read only through tokens.css", () => {
@@ -126,12 +126,13 @@ describe("the installed phone app runs edge to edge", () => {
     // The backdrop's top row as it is drawn (its field with the teal glow over it), which iPhone Safari tints the strip
     // behind its clock from; the darker field base (#0f3d31) read as a band there (§103 P1). One colour for every bar
     // a phone fills: the body, theme-color and the manifest.
-    expect(rule(base, "body")).toMatch(/background: #2f3643;/);
+    expect(rule(base, "body")).toMatch(/background: #eaecf0;/);
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { theme_color: string; background_color: string };
-    expect(manifest.background_color).toBe("#2F3643");
+    expect(manifest.background_color).toBe("#eaecf0");
     // Clips Funded on a phone: the ground is its own stage colour, never Clip Factory's green.
     expect(base).toMatch(/body:has\(> #root \[data-app-pane="stories"\]:not\(\[hidden\]\)\) \{\s*background: #1c130e;/);
-    expect(read("src", "styles", "glass.css")).toContain("linear-gradient(160deg, #232831 0%, #111418 50%, #232831 100%)");
+    // The light look (§114): the page's soft base is the one colour of the top row, the same in light.css's gradient.
+    expect(read("src", "styles", "light.css")).toContain("--page-base: #eaecf0;");
   });
 });
 
@@ -160,6 +161,7 @@ describe("nothing fixed and coloured lies across the top, at the top of a page o
   it("only the backdrop reaches into the status bar: its cover and its shade, and the tokens", () => {
     const allowed = new Set([
       ":root",
+      '[data-app-pane="stories"]',
       "html[data-status-bar]",
       ".backdrop__shade",
       ".backdrop-cover",
