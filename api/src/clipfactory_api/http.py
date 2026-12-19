@@ -277,6 +277,16 @@ def dispatch(
         return error_response(500, "internal", internal_message, request_id)
 
 
+def _aws_code(e: BaseException) -> str | None:
+    """The AWS error code (e.g. ``AccessDeniedException``) of a botocore ``ClientError``: a short code, never a message."""
+    code = (
+        getattr(e, "response", {}).get("Error", {}).get("Code")
+        if isinstance(getattr(e, "response", None), dict)
+        else None
+    )
+    return str(code)[:80] if code else None
+
+
 def _where(e: BaseException, frames: int = 3) -> str:
     """The last few frames as ``file:line func``: enough to find the bug, with no locals or message text."""
     tail = traceback.extract_tb(e.__traceback__)[-frames:]
