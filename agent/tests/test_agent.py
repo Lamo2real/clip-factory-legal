@@ -717,6 +717,8 @@ def frozen_run(world: Any, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, An
         return dest
 
     async def run(args: list[str], **kw: Any) -> proc.Result:
+        if "-frames:v" in args:  # the upload thumbnail is not part of what this baseline pins
+            raise proc.CommandError("ffmpeg", 1, "no picture")
         Path(args[-1]).parent.mkdir(parents=True, exist_ok=True)
         Path(args[-1]).write_bytes(b"audio")  # an upload's sound, taken out with ffmpeg
         return proc.Result(b"", "")
