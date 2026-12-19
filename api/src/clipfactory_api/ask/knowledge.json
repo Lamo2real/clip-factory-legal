@@ -1,5 +1,5 @@
 {
- "version": "cc39dc36c83f",
+ "version": "436967d80162",
  "parts": [
   {
    "id": "app-map",
@@ -706,6 +706,12 @@
    "title": "CONTRACTS: 113. Safe layout",
    "line": "Eyes a third down, words under the face.",
    "chars": 255
+  },
+  {
+   "id": "contracts-114",
+   "title": "CONTRACTS: 114. Every job shows the picture it comes from",
+   "line": "Owner, 19 Dec: \"all jobs should have the thumbnail it's coming from\".",
+   "chars": 673
   },
   {
    "id": "adr-01",
