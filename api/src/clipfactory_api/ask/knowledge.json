@@ -1,5 +1,5 @@
 {
- "version": "436967d80162",
+ "version": "f7396a8d2b68",
  "parts": [
   {
    "id": "app-map",
@@ -712,6 +712,12 @@
    "title": "CONTRACTS: 114. Every job shows the picture it comes from",
    "line": "Owner, 19 Dec: \"all jobs should have the thumbnail it's coming from\".",
    "chars": 673
+  },
+  {
+   "id": "contracts-115",
+   "title": "CONTRACTS: 115. The Jobs page shows the average cost per video",
+   "line": "Owner request (20 Dec 2026): \"a button there where it says the average amount of what I've spent so far per video\".",
+   "chars": 557
   },
   {
    "id": "adr-01",

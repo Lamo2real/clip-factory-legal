@@ -30,6 +30,12 @@ export function minutes(m: number): string {
   return `${m < 10 ? m.toFixed(1) : Math.round(m)} min`;
 }
 
+/** The average a finished job cost, over the jobs that show a cost (Jobs header chip); null when none do. */
+export function averageCost(jobs: readonly Pick<Job, "status" | "aiCost">[]): number | null {
+  const costs = jobs.filter((j) => j.status === "ready").flatMap((j) => aiCostOf(j)?.totalDollars ?? []);
+  return costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : null;
+}
+
 /** The small line in the Jobs list. */
 export function listCost(c: AiCost): string {
   return dollarsText(c.totalDollars, c.estimated);

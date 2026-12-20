@@ -26158,3 +26158,12 @@ Owner, 19 Dec: "all jobs should have the thumbnail it's coming from".
 * An uploaded video gets one frame (10 % in, at most 5 s, 320 px wide) as a `data:image/jpeg;base64,` address in
   `source.thumbnailUrl`, made in the Get the video step. It lives with the job, so it outlives the upload (14 days).
   Best effort: if ffmpeg fails the card keeps its upload icon. Jobs made before this keep the icon.
+
+## 115. The Jobs page shows the average cost per video
+
+Owner request (20 Dec 2026): "a button there where it says the average amount of what I've spent so far per video".
+
+* The Jobs header shows a see-through chip, "Average per video $X.XX", to the left of Select and Make clips.
+* It is the mean of `aiCost.totalDollars` over the finished (Ready) jobs in the list that show a cost. Failed, working
+  and old jobs with no cost are left out. With no such job the chip is not shown (never a zero).
+* It is a read-only chip, not a button that does anything.

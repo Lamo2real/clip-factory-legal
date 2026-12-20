@@ -11,7 +11,7 @@ import { deleteWithUndo, onJobsBack, useDeletedJobs } from "../../lib/jobDeletes
 import { DeleteJobsSheet } from "./DeleteJobsSheet.tsx";
 import { isJobWorking } from "../../lib/jobs.ts";
 import { useAction } from "../../lib/motion.ts";
-import { aiCostOf, listCost } from "../../lib/aiCost.ts";
+import { aiCostOf, averageCost, dollars, listCost } from "../../lib/aiCost.ts";
 import { plural, relative } from "../../lib/format.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { JOBS_PAGE, loadJobs } from "../loaders.ts";
@@ -55,6 +55,7 @@ export function Jobs() {
   const jobs = (data?.jobs ?? []).filter((j) => !deleted.jobs.has(j.jobId));
   const active = jobs.some(isJobWorking);
   const failed = jobs.filter((j) => j.status === "failed");
+  const average = averageCost(jobs);
   const chosen = jobs.filter((j) => picked.has(j.jobId));
   // The rows lift in one after another the first time the list shows (not on a live update or in Select).
   const arriving = useArrival(jobs.length > 0);
@@ -178,6 +179,12 @@ export function Jobs() {
         actions={
           jobs.length ? (
             <>
+              {average !== null ? (
+                <span className="pill pill--bone jobs-average" data-testid="jobs-average" data-tip="The average cost of one finished video">
+                  <span>Average per video</span>
+                  <span className="job-row__cost">{dollars(average)}</span>
+                </span>
+              ) : null}
               {selecting ? (
                 <Button
                   ref={selectButton}
