@@ -178,7 +178,7 @@ html .home .linkbox__mark {
   box-shadow: none;
 }
 html .home .linkbox__paste {
-  min-height: 36px;
+  min-height: 48px;
   background: var(--accent-tint);
   box-shadow: none;
 }

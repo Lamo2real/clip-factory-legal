@@ -163,6 +163,7 @@ describe("nothing fixed and coloured lies across the top, at the top of a page o
       ":root",
       '[data-app-pane="stories"]',
       "html[data-status-bar]",
+      'html[data-status-bar] [data-app-pane="stories"]',
       ".backdrop__shade",
       ".backdrop-cover",
       ".stories-app::before, .st-cover__stage",

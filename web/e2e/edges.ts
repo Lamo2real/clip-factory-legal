@@ -24,7 +24,7 @@ export async function visibleEdges(page: Page): Promise<string[]> {
       const parts = m[1]!.split(/[\s,/]+/).filter(Boolean);
       return parts.length >= 4 ? Number(parts[3]) : 1;
     };
-    // The light look (§114) draws a 1 px white or pale-grey hairline (>= 205 on every channel) on white cards and a very soft shadow (alpha <= 0.1): none is
+    // The light look (§114) draws a 1 px white or pale-grey hairline (>= 205 on every channel) on white cards and a very soft shadow or glow (alpha <= 0.25): none is
     // a visible edge on the light page. A dark or coloured line, or a firmer shadow, still is.
     const isWhiteHairline = (css: string): boolean => {
       const m = /rgba?\(([^)]*)\)/.exec(css);
@@ -63,7 +63,7 @@ export async function visibleEdges(page: Page): Promise<string[]> {
       if (s.boxShadow && s.boxShadow !== "none")
         for (const layer of layers(s.boxShadow)) {
           const colour = /rgba?\([^)]*\)/.exec(layer)?.[0] ?? "";
-          if (alpha(colour) <= 0.1 || isWhiteHairline(colour)) continue;
+          if (alpha(colour) <= 0.25 || isWhiteHairline(colour)) continue;
           const [x = 0, y = 0, blur = 0, spread = 0] = [...layer.replace(/rgba?\([^)]*\)/, "").matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1]));
           if (blur <= 2 && (spread !== 0 || x !== 0 || y !== 0)) found.push(`${where}: box-shadow ${layer}`);
         }

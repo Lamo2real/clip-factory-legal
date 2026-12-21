@@ -431,7 +431,7 @@ section > h2,
   text-shadow: none;
 }
 .btn--sm {
-  --btn-h: 40px;
+  --btn-h: 44px;
   padding: 0 18px;
   font-size: var(--fs-small);
 }
@@ -1125,7 +1125,7 @@ button.kit-row:hover,
 /* ---------- Review fixes (2026-12-18) ---------- */
 /* The brand row shows the logo AND its name on every phone page, like the video: the setup pill gives up its words
    (the count and the ring say it; its label stays for screen readers) so the name fits. Under 375 px nothing changes. */
-@media (min-width: 375px) and (max-width: 767.98px) {
+@media (min-width: 420px) and (max-width: 767.98px) {
   html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand,
   html .topbar:has(> .ws-switch-host--topbar[data-ws-squeeze]) .brand {
     min-width: 0;
@@ -1148,9 +1148,9 @@ button.kit-row:hover,
     padding: 8px 10px;
   }
 }
-/* Under 375 px the row is crowded (the mark, Ask, the switch): the pill gives up its words here too, and the brand keeps
-   its mark and drops its name (the same as Clips Funded's smallest phone), so nothing is cut or overflows. */
-@media (max-width: 374.98px) {
+/* Under 420 px the row is crowded (the mark, Ask, the switch, the pill): the pill gives up its words here too, and the
+   brand keeps its mark and drops its name (the same as Clips Funded's smallest phone), so nothing is cut or overflows. */
+@media (max-width: 419.98px) {
   html .setup-todo .setup-todo__pill-word {
     display: none;
   }
