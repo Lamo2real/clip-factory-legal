@@ -2,7 +2,7 @@
 
 Clip Factory's look; it wins over older sections.
 
-See CONTRACTS §114 and ADR-181. Where it and an older section disagree (the colour tokens, the liquid glass recipe, the logic of
+See CONTRACTS §115 and ADR-181. Where it and an older section disagree (the colour tokens, the liquid glass recipe, the logic of
 light, typography, navigation), this one wins. Clips Funded keeps the older sections.
 
 - Page: a static pastel gradient over `#eaecf0` (peach left, periwinkle right, mint and lilac low). No drift, no grain.
