@@ -244,7 +244,8 @@ for (const size of SIZES)
         expect(plate!.alpha, `${name}: at least a card's white`).toBeGreaterThanOrEqual(0.78);
         expect(plate!.filter === "" || plate!.filter === "none", `${name}: no blur or lens of its own`).toBe(true);
         const out = [`${name}: a white flat card`];
-        if (c.uniform) out.push(await paneTopBrighter(page, info, c, `${name}-hero`, ".hero"));
+        // The hero now lays out separate cards. Sample the same form whose white fill we just checked.
+        if (c.uniform) out.push(await paneTopBrighter(page, info, c, `${name}-form`, ".hero .newjob"));
         await note(info, name, out);
       });
     });

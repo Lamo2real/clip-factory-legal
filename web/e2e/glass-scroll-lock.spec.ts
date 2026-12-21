@@ -1,7 +1,7 @@
 import { deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 import { softClamp, tokenShape, zoomShift } from "../src/lib/liquidGlass.ts";
-import { settle } from "./helpers.ts";
+import { settle, waitLensReady } from "./helpers.ts";
 import { decodePng, type Pixels } from "./pixels.ts";
 
 // §63 G12 (owner, 2026-11-30: the lens "should be fixed on the background"): the backdrop is fixed to the window, and a
@@ -12,8 +12,8 @@ import { decodePng, type Pixels } from "./pixels.ts";
 // wheel): the pixels under each pane are matched against the fixed backdrop through the lens's own map
 // (lib/liquidGlass.ts: the same map the GPU lens and Chromium's filter draw), and the best match must be where the
 // backdrop really is, to a pixel or so. Then every frame of a smooth scroll is timed.
-// WebKit bends a copy of the backdrop on the GPU (lib/mirrorGlass.ts), Chromium in backdrop-filter (lib/liquidGlass.ts);
-// where neither bends (no GPU behind WebGL, html[data-lens] not "gpu"), the pixel half is skipped.
+// §115: Clip Factory's cards now show the picture directly, so check the same pixels with no magnification on every
+// machine. Clips Funded still bends the picture, with the pixel half there requiring a GPU.
 
 /** A picture with detail everywhere (soft blocks of many colours), so any shift of what a pane shows is measurable.
  * Half the window's size (the page stretches it over the window): small enough for localStorage in every browser. */
@@ -72,6 +72,8 @@ function detailPicture(w = 720, h = 450): string {
 
 const PICTURE = detailPicture();
 const BENDS = ".lg-mirrored, .lg-on, .is-liquid";
+// Home's hero is a transparent layout wrapper. Its form and next clip have their own white cards.
+const CARDS = "main :is(.glass:not(.hero), .newjob, .next-clip)";
 const TOKENS = ["--lg-band", "--lg-depth", "--lg-mag", "--lg-zoom", "--lg-barrel"].flatMap((n) => [n, `${n}-clear`]).concat(["--lg-fringe-px", "--lg-fringe", "--lg-spec"]);
 
 interface Pane {
@@ -85,15 +87,16 @@ interface Pane {
   tokens: Record<string, string>;
 }
 
-/** The panes that bend now and can be measured: on screen, nothing over their middle, no bending pane inside. */
-async function panes(page: Page): Promise<Pane[]> {
+/** Visible panes with nothing over their middle. For flat cards we measure the outer card and hide its contents. */
+async function panes(page: Page, flat = false): Promise<Pane[]> {
   return page.evaluate(
-    ({ BENDS, TOKENS }) =>
-      Array.from(document.querySelectorAll<HTMLElement>(BENDS)).flatMap((el) => {
-        if (el.querySelector(BENDS) || el.closest(".sidebar, .st-rail, .setup-todo")) return [];
+    ({ selector, flat, TOKENS }) =>
+      Array.from(document.querySelectorAll<HTMLElement>(selector)).flatMap((el) => {
+        if (flat ? el.parentElement?.closest(selector) : el.querySelector(selector)) return [];
+        if (el.closest(".sidebar, .st-rail, .setup-todo")) return [];
         const mirrored = el.classList.contains("lg-mirrored");
         const bends = mirrored || /url\(/.test(getComputedStyle(el).backdropFilter || "");
-        if (!bends) return [];
+        if (!flat && !bends) return [];
         const r = el.getBoundingClientRect();
         const x = mirrored ? r.left + el.clientLeft : r.left;
         const y = mirrored ? r.top + el.clientTop : r.top;
@@ -109,13 +112,13 @@ async function panes(page: Page): Promise<Pane[]> {
           [x + w * 0.3, top + (bottom - top) * 0.3],
           [x + w * 0.7, top + (bottom - top) * 0.7],
         ];
-        if (!probes.every(([px, py]) => document.elementFromPoint(px!, py!)?.closest(BENDS) === el)) return [];
+        if (!probes.every(([px, py]) => document.elementFromPoint(px!, py!)?.closest(selector) === el)) return [];
         const cs = getComputedStyle(el);
         const tokens: Record<string, string> = {};
         for (const t of TOKENS) tokens[t] = cs.getPropertyValue(t);
         return [{ name: String(el.className).split(" ")[0]!, mirrored, x, y, w, h, tokens }];
       }),
-    { BENDS, TOKENS },
+    { selector: flat ? CARDS : BENDS, flat, TOKENS },
   );
 }
 
@@ -138,7 +141,8 @@ function grey(p: Pixels, x: number, y: number): number {
  */
 function drift(shot: Pixels, ref: Pixels, pane: Pane, zoomOn: boolean): { dx: number; dy: number; ncc: number } {
   const cs = { getPropertyValue: (n: string) => pane.tokens[n] ?? "" } as unknown as CSSStyleDeclaration;
-  const shape = tokenShape(document_stub, cs, pane.w, pane.h, pane.mirrored);
+  // The flat card samples the same point in the picture. Stay inside its rounded corners.
+  const shape = zoomOn ? tokenShape(document_stub, cs, pane.w, pane.h, pane.mirrored) : { band: 18, mag: 0, zoom: 1, barrel: 0 };
   if (!shape) return { dx: 0, dy: 0, ncc: 0 };
   const zoom = zoomOn ? (shape.zoom ?? 1) : 1;
   const barrel = zoomOn ? (shape.barrel ?? 0) : 0;
@@ -229,7 +233,15 @@ for (const { path, app } of PAGES)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(path);
     await settle(page);
-    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+    const flat = app === "clip";
+    if (flat) {
+      await waitLensReady(page, 8000);
+      expect(await page.evaluate(() => document.documentElement.dataset.lens)).toBeUndefined();
+      await expect(page.locator(BENDS)).toHaveCount(0);
+      await expect(page.locator(".backdrop.has-image:not(.backdrop--cover)")).toHaveCSS("position", "fixed");
+    } else {
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+    }
     const max = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
     expect(max, "the page scrolls").toBeGreaterThan(300);
 
@@ -241,9 +253,8 @@ for (const { path, app } of PAGES)
     // Every frame of a smooth scroll down and back, timed by the page's own frames. What this machine does while
     // nothing happens is the floor (as nav-smooth.spec.ts). A frame is late past about 20 ms (or a fifth over this
     // machine's own idle frames): the typical frame must be on time, at most half may come late (a test worker beside
-    // it), and none may stall. Asserted where the GPU draws the lenses (the copy's canvases are on the page); where the
-    // glass is drawn on the CPU (a test runner's Chromium paints its SVG filter in software: 300 ms a frame, with or
-    // without this lens) the times are only reported.
+    // it), and none may stall. Asserted on flat cards and where the GPU draws the lenses. For a software lens
+    // (Chromium can take 300 ms a frame painting SVG filters) the times are only reported.
     const run = () =>
       page.evaluate(
       (max) =>
@@ -296,30 +307,31 @@ for (const { path, app } of PAGES)
     const report = `idle p90 ${idleP90.toFixed(1)} ms, scroll p50 ${sorted(frameGaps)[frameGaps.length >> 1]!.toFixed(1)} ms, worst ${worst.toFixed(1)} ms, ${late.length} of ${frameGaps.length} over ${limit.toFixed(0)} ms`;
     test.info().annotations.push({ type: "frames", description: report });
     const onGpu = await page.evaluate(() => !!document.querySelector(".lg-mirror__canvas"));
-    if (onGpu) {
+    if (flat || onGpu) {
       expect(sorted(frameGaps)[frameGaps.length >> 1]!, `the typical frame during the scroll (${report})`).toBeLessThanOrEqual(limit);
       expect(late.length, `frames during the scroll that came late (${report})`).toBeLessThanOrEqual(Math.ceil(frameGaps.length * 0.5));
       expect(worst, `the latest frame during the scroll (${report})`).toBeLessThanOrEqual(Math.max(120, limit * 5));
     }
     await page.evaluate(() => scrollTo(0, 0));
 
-    // The pixels: only where a lens bends the backdrop.
-    test.skip(!gpu, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel, nothing bends");
+    // Flat cards can always be measured, including on software renderers.
+    test.skip(!flat && !gpu, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel, nothing bends");
+    const surfaces = flat ? CARDS : BENDS;
 
     // The fixed backdrop alone, from a second page of the same app with every glass pane hidden (the backdrop does not
     // scroll, so one picture serves; hiding the panes on this page would make WebKit drop the pictures its canvases
     // hold until they are drawn again).
     const other = await page.context().newPage();
     await other.setViewportSize({ width: 1440, height: 900 });
-    await other.addInitScript((BENDS) => {
+    await other.addInitScript((selector) => {
       const add = () => {
         const style = document.createElement("style");
-        style.textContent = `${BENDS}, :is(${BENDS}) * { visibility: hidden !important; }`;
+        style.textContent = `${selector}, :is(${selector}) * { visibility: hidden !important; }`;
         document.head.append(style);
       };
       if (document.head) add();
       else document.addEventListener("DOMContentLoaded", add, { once: true });
-    }, BENDS);
+    }, flat ? "main" : surfaces);
     await other.goto(path);
     await settle(other);
     await other.mouse.move(1430, 450);
@@ -327,7 +339,7 @@ for (const { path, app } of PAGES)
     const ref = await shoot(other);
     await other.close();
     // Each pane's words, pictures and controls made clear (never its lens), so what is left is its glass over the backdrop.
-    await page.addStyleTag({ content: `:is(${BENDS}) > :not(.lg-mirror) { visibility: hidden !important; } * { caret-color: transparent !important; }` });
+    await page.addStyleTag({ content: `:is(${surfaces}) > :not(.lg-mirror) { visibility: hidden !important; } * { caret-color: transparent !important; }` });
     await page.mouse.move(1430, 450);
     await page.waitForTimeout(600);
 
@@ -336,7 +348,7 @@ for (const { path, app } of PAGES)
     let measured = 0;
     const check = async (how: string, bound = 1.5, mirroredOnly = false) => {
       await frames(page);
-      const list = (await panes(page)).filter((p) => !mirroredOnly || p.mirrored);
+      const list = (await panes(page, flat)).filter((p) => !mirroredOnly || p.mirrored);
       const shot = await shoot(page);
       const y = await page.evaluate(() => scrollY);
       for (const p of list) {
@@ -347,7 +359,7 @@ for (const { path, app } of PAGES)
         // dragged along by the pane is the same picture shifted, which matches strongly, off by the drag)
         if (d.ncc < 0.9) continue;
         // (Chromium's filter reads a map drawn at half size: a pixel more there)
-        const b = p.mirrored ? bound : bound + 1;
+        const b = flat || p.mirrored ? bound : bound + 1;
         if (Math.abs(d.dx) > b || Math.abs(d.dy) > b) bad.push(`${how} to ${y}: ${p.name} shows the backdrop ${d.dx.toFixed(1)}, ${d.dy.toFixed(1)} px off (match ${d.ncc.toFixed(2)})`);
       }
     };
@@ -389,7 +401,7 @@ for (const { path, app } of PAGES)
       await check("drawn again");
     }
     test.info().annotations.push({ type: "lens", description: seen.join(" | ") });
-    expect(bad, `the lens stays on the fixed backdrop (${seen.length} looks)`).toEqual([]);
+    expect(bad, `the picture stays fixed behind the cards (${seen.length} looks)`).toEqual([]);
     // (and the matches are real: the picture shows through the panes)
     const strong = seen.filter((s) => Number(/\(([-\d.]+)\)$/.exec(s)?.[1]) >= 0.9).length;
     expect(strong, `panes whose picture was matched (${seen.join(" | ")})`).toBeGreaterThan(Math.min(4, measured / 3));

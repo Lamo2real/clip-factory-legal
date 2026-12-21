@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { visibleEdges } from "./edges.ts";
 import { tap } from "./flows.ts";
-import { findOverflow, launcherSettled, settle, stillBackdrop } from "./helpers.ts";
+import { animationsDone, findOverflow, launcherSettled, settle, stillBackdrop } from "./helpers.ts";
 
 // Get paid (docs/CONTRACTS.md §40, §40.8 tests), in mock mode: Clip Factory's own taps per place equal §40.1's CF
 // counts (YouTube 15, TikTok 4, Instagram 4, Facebook 4 and 2 after Instagram, X 5, Content Rewards 5 or 3 with
@@ -469,6 +469,7 @@ for (const [w, h, touch] of [
         for (const path of [...PAGES, "/money"]) {
           await page.goto(path);
           await settle(page);
+          await animationsDone(page); // Measure the settled text after the §115 page fade.
           const axe = await new AxeBuilder({ page }).withRules(["color-contrast"]).include("main").analyze();
           fails.push(...axe.violations.flatMap((v) => v.nodes.map((n) => `${scheme} ${scenario} ${path}: ${n.target.join(" ")}: ${n.any.map((c) => c.message).join("; ")}`)));
         }

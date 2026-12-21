@@ -259,11 +259,11 @@ for (const size of [
     await expect(card.locator('[data-place="tiktok"] summary')).toContainText("Who can see it: Everyone");
     const upload = card.getByRole("button", { name: UPLOAD });
     await expect(upload).not.toHaveAttribute("aria-disabled", "true");
-    // The worst spot: Upload level with the launcher (bottoms lined up, so Upload stays above a phone's tab bar).
+    // Line up Upload with the launcher. On phones the latter scrolls away, so aim for its initial brand-row spot.
     await page.evaluate(() => {
       const u = document.querySelector(".review-card .review-card__actions button:last-child")!.getBoundingClientRect();
       const l = document.querySelector(".help-launcher")!.getBoundingClientRect();
-      window.scrollBy(0, u.bottom - l.bottom);
+      window.scrollBy(0, u.bottom - l.bottom - (innerWidth < 768 ? scrollY : 0));
     });
     const covered = async () =>
       page.evaluate(() => {

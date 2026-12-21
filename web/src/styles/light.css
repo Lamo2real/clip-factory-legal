@@ -71,7 +71,7 @@
   --glass-row-lift: 0.04;
   --glass-selected-lift: 0.1;
   --float-veil: 0.9;
-  --tabbar-veil: 0.62;
+  --tabbar-veil: 0.78;
   --loose-x: 0px; /* words that sit loose on the page start where the cards start: one left edge, 16 px in */
   --focus: 0 0 0 3px #fff, 0 0 0 5.5px var(--accent);
   --focus-field: 0 0 0 3px rgb(var(--accent-rgb) / 0.22);
@@ -145,7 +145,7 @@
   --glass-tint-lead: var(--glass-one);
   --glass-tint-float: var(--glass-one-over);
   --glass-tint-overlay: var(--glass-one-over);
-  --glass-tint-tabbar: linear-gradient(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.62));
+  --glass-tint-tabbar: var(--glass-one);
   --bar-shade: linear-gradient(transparent, transparent);
   --stage-floor: none;
   --stage-lamp: none;
@@ -259,7 +259,7 @@ html:not(.see-through) {
   border-color: var(--lt-hair);
 }
 /* The one blur kept: the bars the page scrolls under. */
-.glass:is(.tabbar, .update-bar, .sheet, .toast, .help-panel, .dropdown__list) {
+.glass:is(.tabbar, .mk__dialog, .setup-todo-bar__glass, .update-bar, .sheet, .toast, .help-panel, .dropdown__list) {
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
 }
@@ -289,6 +289,7 @@ html:is(.see-through, [data-backdrop]) .week__head {
 :root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) {
   /* Cards are denser over a picture, colours or the desktop, so the grey words keep 4.5:1 on the darkest thing behind. */
   --card-w: 0.94;
+  --tabbar-veil: 0.9;
   --glass-tint-tabbar: linear-gradient(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.9));
 }
 :root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) :is(.page-head__text, .dash-head__text).page-head__text {
@@ -348,6 +349,7 @@ h3 {
 
 /* The Live chip is one box in both apps (a fixed height, whatever face each app's words are in): the switch is in
    exactly the same place in Clip Factory and Clips Funded (CONTRACTS §45.38). */
+.topbar > .live-dot,
 .ws-switch-host--topbar .live-dot {
   box-sizing: border-box;
   height: 28px;
@@ -357,6 +359,7 @@ h3 {
 
 /* ---------- The shell: a transparent brand row, the title row under it ---------- */
 .topbar {
+  --topbar-ask-room: 52px; /* 44 px button + 8 px before the switch, measured by TopBarSwitch */
   min-height: 48px;
   margin-bottom: 0;
   background: none;
@@ -376,6 +379,11 @@ h3 {
   background: var(--logo-tile);
   box-shadow: none;
 }
+/* Keep Clip Factory's mark on the switch back from the dark workspace too. */
+:root .ws-clipmark.ws-mark--sized {
+  background: var(--lt-ink);
+  color: #fff;
+}
 .sidebar .brand__mark {
   width: 28px;
   height: 28px;
@@ -384,7 +392,14 @@ h3 {
   flex-wrap: nowrap;
   align-items: center;
   gap: 12px;
-  padding-top: 16px;
+  padding-top: 0;
+}
+/* The title and its action share one row, so both must clear the setup pill. */
+.page-head:first-child {
+  margin-right: var(--todo-room, 0px);
+}
+.page-head:first-child > .page-head__text {
+  max-width: 100%;
 }
 .page-head__text {
   flex: 1 1 auto;
@@ -598,7 +613,7 @@ textarea.input:focus-visible {
 }
 /* A quick ease-out for the tab highlights; the workspace switch's lens keeps the slow-in slow-out it shares with the
    panes' slide (CONTRACTS §45.38). */
-.glide:not(.glide--ws) {
+.glide:not(.glide--ws, .glide--menu, .glide--tabbar) {
   --glide-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .glide--tile {
@@ -630,13 +645,13 @@ textarea.input:focus-visible {
   border: 1px solid rgb(255 255 255 / 0.8);
   border-radius: 999px;
   --glass-tint: var(--glass-tint-tabbar);
-  background: rgb(255 255 255 / 0.62);
+  background: rgb(255 255 255 / var(--tabbar-veil));
   box-shadow: var(--float-shadow);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
 }
 nav.tabbar.glass {
-  background-color: rgb(255 255 255 / 0.62);
+  background-color: rgb(255 255 255 / var(--tabbar-veil));
   background-image: none;
 }
 .app:has(> .help-launcher) .tabbar {
@@ -692,7 +707,7 @@ nav.tabbar.glass {
   transform: scale(0.92);
 }
 .tabbar__list > .glide--tabbar {
-  top: 6.5px;
+  top: 0;
   height: 51px;
   border-radius: 999px;
   background: #fefefe;
@@ -701,6 +716,7 @@ nav.tabbar.glass {
 /* Review's count sits on the icon's top right, small and blue-black. */
 .tabbar__item .badge {
   top: 3px;
+  font-size: 13px;
   left: calc(50% + 4px);
 }
 .more-sheet__item.is-active {
@@ -732,6 +748,14 @@ nav.tabbar.glass {
 /* Ask on a phone: a small round glass button in the brand row, left of the workspace switch. It scrolls away with the
    page (absolute, not fixed), so it never covers what is under it. */
 @media (max-width: 767.98px) {
+  /* Keep the plate on custom backgrounds compact enough for the full name beside Ask at 340 px. */
+  html:root[data-backdrop] .topbar .brand__name {
+    padding-inline: 4px;
+  }
+  /* With the workspace switch off, Ask sits beside the Live chip alone. */
+  .app:has(.topbar > .live-dot) {
+    --ws-switch-w: 66px;
+  }
   .help-launcher,
   .help-launcher:hover,
   .help-launcher:active,
@@ -746,7 +770,7 @@ nav.tabbar.glass {
     height: 44px;
     border-radius: 999px;
     border: 1px solid rgb(255 255 255 / 0.8);
-    background: rgb(255 255 255 / 0.7);
+    background: rgb(255 255 255 / var(--tabbar-veil));
     box-shadow: var(--card-shadow);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
     backdrop-filter: blur(20px) saturate(1.4);
@@ -1116,25 +1140,21 @@ button.kit-row:hover,
   background: var(--accent-chip-ink);
 }
 
-/* The tab highlight settles in about 100 ms, like the video's. */
+/* The navigation pill eases in and out over 140 ms (§115.4). */
 .glide--menu,
 .glide--tabbar {
-  --glide-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --glide-ease: cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 /* ---------- Review fixes (2026-12-18) ---------- */
-/* The brand row shows the logo AND its name on every phone page, like the video: the setup pill gives up its words
-   (the count and the ring say it; its label stays for screen readers) so the name fits. Under 375 px nothing changes. */
+/* With setup still to do the logo has room for its name from 420 px. Without the pill the switch measures
+   the space left for the name beside Ask and the Live chip, keeping it from 340 px (§45.38 S2). */
 @media (min-width: 420px) and (max-width: 767.98px) {
-  html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand,
-  html .topbar:has(> .ws-switch-host--topbar[data-ws-squeeze]) .brand {
+  html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand {
     min-width: 0;
   }
-  html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand__name,
-  html .topbar:has(> .ws-switch-host--topbar[data-ws-squeeze]) .brand__name {
-    display: inline;
-  }
   html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand__name {
+    display: inline;
     font-size: 0.9375rem;
   }
   html .setup-todo[data-mode="pill"] {
@@ -1148,19 +1168,19 @@ button.kit-row:hover,
     padding: 8px 10px;
   }
 }
-/* Under 420 px the row is crowded (the mark, Ask, the switch, the pill): the pill gives up its words here too, and the
-   brand keeps its mark and drops its name (the same as Clips Funded's smallest phone), so nothing is cut or overflows. */
 @media (max-width: 419.98px) {
   html .setup-todo .setup-todo__pill-word {
     display: none;
   }
-  html .topbar .brand__name {
-    display: none;
+  .topbar .brand__name {
+    font-size: 1.0625rem;
   }
 }
-/* A finger's target: the setup pill is never under 44 px. */
-html .setup-todo .setup-todo__pill {
-  min-height: 44px;
+/* Keep the pill level with the phone's 48 px brand row. */
+@media (max-width: 767.98px) {
+  html .setup-todo .setup-todo__pill {
+    min-height: var(--h3);
+  }
 }
 /* Air under the top bar, so the first card never touches it. */
 @media (max-width: 767.98px) {
@@ -1170,7 +1190,7 @@ html .setup-todo .setup-todo__pill {
 }
 /* The tab bar is a firmer white veil: words scrolling under it stay out of the way. */
 .glass.tabbar {
-  background: rgb(255 255 255 / 0.78);
+  background: rgb(255 255 255 / var(--tabbar-veil));
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
 }
@@ -1182,5 +1202,38 @@ html .page:has(.review-card) {
 @media (max-width: 767.98px) {
   html .review .review-card__actions {
     bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s4) + 8px);
+  }
+}
+
+/* Ink can sit directly on the pastel page. Over a picture, custom colours or the desktop, give
+   exposed text a white backing too. Leave the space between the cards see-through (§115.9). */
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app {
+  --glass-tint-plate: var(--glass-one);
+}
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
+  :is(.sidebar.glass, .home .hero__main, .lib-tab:not(.is-on), .toolbar .segmented, .dropdown--sort .dropdown__button, .btn--ghost:not([aria-disabled="true"])) {
+  background: rgb(255 255 255 / var(--card-w));
+}
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app .home .hero__main {
+  padding: 0 12px 12px;
+  border-radius: var(--r-card);
+}
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
+  :is(.lib-tab:not(.is-on), .dropdown--sort .dropdown__button, .btn--ghost:not([aria-disabled="true"])):hover {
+  background: #fff;
+}
+
+/* Initials need a light tile behind the dark letters when a photo is unavailable. */
+.avatar {
+  background: var(--accent-tint);
+}
+
+/* In a narrow two-column Home layout, keep the setup controls out of Ask's corner. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .home .hero:not(.hero--bare):has(> .home-setup > *) {
+    grid-template-areas:
+      "main side"
+      "work work"
+      "setup setup";
   }
 }

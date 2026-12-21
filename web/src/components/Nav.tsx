@@ -83,7 +83,7 @@ const FLIP: CSSProperties = { display: "inline-grid", transform: "rotate(180deg)
 export const SIDEBAR_FADE_MS = 140;
 /** The page follows the sidebar's new edge by transform (--t-move, --ease-move). */
 /** How long the menu's and the tab bar's highlight takes from the old page to the new one, slow in, slow out. */
-export const NAV_GLIDE_MS = 100;
+export const NAV_GLIDE_MS = 140;
 export const PAGE_FOLLOW_MS = 360;
 /** The page's follow slide (WAAPI id). */
 export const PAGE_FOLLOW_ID = "page-follow";
@@ -341,7 +341,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
 function placeMore(bar: HTMLElement | null): CSSProperties {
   const r = bar?.getBoundingClientRect();
   if (!r) return { right: 16, bottom: 96 };
-  // Its right edge sits over the More tab's right edge (the bar is edge to edge, so the bar's own would be the screen's).
+  // Its right edge sits over the More tab's right edge.
   const more = bar?.querySelector<HTMLElement>(".tabbar__more")?.getBoundingClientRect();
   const edge = more ? more.right : r.right;
   return { right: Math.max(8, document.documentElement.clientWidth - edge), bottom: Math.max(8, window.innerHeight - r.top + 8) };

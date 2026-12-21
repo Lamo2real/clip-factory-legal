@@ -156,8 +156,9 @@ test.describe("with Lamo Stories switched off", () => {
       for (const [i, key] of TAB_KEYS.entries()) {
         const [, href, label] = ITEMS.find(([k]) => k === key)!;
         await expect(tabs.nth(i)).toHaveAttribute("href", href);
-        // Icons only on the bar (§103): the name is the tab's accessible name.
+        // §115 prints the tab's name as well as giving it an accessible name.
         await expect(tabs.nth(i)).toHaveAttribute("aria-label", new RegExp(`^${label}`));
+        await expect(tabs.nth(i).locator(".tabbar__label")).toHaveText(label);
       }
       await expect(tabs.nth(4)).toHaveAttribute("data-help", "nav-more");
       // The sidebar foot holds what it held before, and nothing else.
@@ -233,12 +234,11 @@ test.describe("with Lamo Stories switched on", () => {
       expect(after.foot).toEqual(before.foot);
       // The Live chip keeps its old box (foot.live above, top.live below). Its look is the shell's now: the workspace
       // switch's own see-through glass, one family with it (the owner, 23 Nov: "the live indicator should be one
-      // glasssy liquyid theme as well"; glide.css, §45.38 S5), white words on a blur of its own.
+      // glasssy liquyid theme as well"; glide.css, §45.38 S5), black words on white frost (§115.9).
       expect(before.liveLook, "the Live chip is on screen").not.toBeNull();
       expect(after.liveLook, "the shell's Live chip is on screen").not.toBeNull();
-      // Chromium (this spec's only project) bends it with its own lens (§60), then it takes back the same little light.
       expect(after.liveLook!.backdropFilter, "the switch's own glass").toMatch(/^blur\(20px\) saturate\(1\.4\)$/);
-      expect(after.liveLook!.color, "white words, as the switch's").toBe("rgb(255, 255, 255)");
+      expect(after.liveLook!.color, "black words, as the switch's").toBe("rgba(0, 0, 0, 0.92)");
       expect(after.liveLook!.opacity).toBe(before.liveLook!.opacity);
       // On the smallest phones (320 px) the brand drops its name so the switch stays a full 48 px (§45.36 E16): its
       // mark stays where it was; the live dot and the bar do not move. Everywhere else the top bar is as before.

@@ -666,7 +666,8 @@ for (const size of [
             const b = el.getBoundingClientRect();
             return {
               translate: getComputedStyle(el).translate,
-              up: Math.round(el.offsetTop + el.offsetHeight / 2 - (b.top + b.height / 2)),
+              // On a phone Ask travels with the brand row (§115). On a computer it stays fixed.
+              up: Math.round(el.offsetTop + el.offsetHeight / 2 - (b.top + b.height / 2) - (innerWidth < 768 ? scrollY : 0)),
               side: Math.round(el.offsetLeft + el.offsetWidth / 2 - (b.left + b.width / 2)),
             };
           });
@@ -687,7 +688,7 @@ for (const size of [
 async function underLauncher(page: Page): Promise<{ base: Box; controls: Box[] }> {
   return page.evaluate((selector) => {
     const el = document.querySelector<HTMLElement>(".help-launcher")!;
-    const base = { top: el.offsetTop, bottom: el.offsetTop + el.offsetHeight, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth };
+    const base = el.getBoundingClientRect();
     const chrome = ".help-launcher, .help-panel, .help-ring, .update-bar, .tabbar, .sidebar, .setup-todo-bar, .setup-todo-scrim";
     const out: Box[] = [];
     const seen = new Set<Element>();
