@@ -72,10 +72,9 @@
   --glass-selected-lift: 0.1;
   --float-veil: 0.9;
   --tabbar-veil: 0.78;
-  --loose-x: 0px; /* words that sit loose on the page start where the cards start: one left edge, 16 px in */
   --focus: 0 0 0 3px #fff, 0 0 0 5.5px var(--accent);
   --focus-field: 0 0 0 3px rgb(var(--accent-rgb) / 0.22);
-  --focus-field-soft: 0 0 0 3px rgb(var(--accent-rgb) / 0.16);
+  --focus-field-soft: 0 0 12px 2px rgb(var(--accent-rgb) / 0.16);
   --shade-field: none;
   --fill-field: var(--lt-field);
   --fill: rgb(255 255 255 / 0.82);
@@ -224,6 +223,11 @@ html:not(.see-through) {
 }
 .backdrop__veil {
   background: rgb(255 255 255 / var(--backdrop-veil, 0));
+}
+/* Keep the scaled photo in a fixed layer. Scrolling cards then reuse the same pixels at window coordinates. */
+.backdrop.has-image:not(.backdrop--cover) {
+  contain: paint;
+  will-change: transform;
 }
 
 /* ---------- Cards: white, soft, flat ---------- */
@@ -405,6 +409,8 @@ h3 {
   flex: 1 1 auto;
   min-width: 0;
   gap: 8px;
+  /* Keep the panel's text inset on the left. The row gap already separates the title and action. */
+  padding-inline-end: 0;
 }
 .page-head__actions {
   flex: none;
@@ -532,6 +538,17 @@ section > h2,
 .btn.btn--lens::after {
   display: none;
 }
+/* Reload catches the light on the white update bar. Later stays one shade below it even over a white photo. */
+.update-bar .btn--ghost.update-bar__later {
+  background: rgb(0 0 0 / 0.06);
+}
+.update-bar .btn--ghost.update-bar__later:hover:not([aria-disabled="true"]) {
+  background: rgb(0 0 0 / 0.04);
+}
+.update-bar .btn--lens.update-bar__reload {
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: inset 0 3px 4px rgb(255 255 255 / 0.8), 0 2px 8px rgb(0 0 0 / 0.12);
+}
 .icon-btn {
   color: var(--ink);
   background: rgb(255 255 255 / 0.82);
@@ -605,10 +622,12 @@ textarea.input:focus-visible {
   backdrop-filter: none;
 }
 
-/* ---------- The sliding highlight is a white raised pill (the video's tab bar) ---------- */
+/* ---------- The sliding highlight is a white raised pill (the video's tab bar) ----------
+   glide.css already uses --selected, except on the workspace switch where it paints the glass lens. */
 .glide {
-  background: var(--selected);
-  box-shadow: var(--pill-shadow);
+  box-shadow: var(--wsg-lens-light, var(--pill-shadow));
+}
+.glide:where(:not(.glide--ws)) {
   border-radius: 999px;
 }
 /* A quick ease-out for the tab highlights; the workspace switch's lens keeps the slow-in slow-out it shares with the
@@ -713,10 +732,13 @@ nav.tabbar.glass {
   background: #fefefe;
   box-shadow: var(--pill-shadow);
 }
-/* Review's count sits on the icon's top right, small and blue-black. */
+/* Keep the same readable count on the folded sidebar and the phone icon. */
+.sidebar .badge,
+.tabbar__item .badge {
+  font-size: 13px;
+}
 .tabbar__item .badge {
   top: 3px;
-  font-size: 13px;
   left: calc(50% + 4px);
 }
 .more-sheet__item.is-active {
@@ -735,10 +757,10 @@ nav.tabbar.glass {
   box-shadow: none;
 }
 
-/* Ask's round button takes 42 px of the top bar's right end (beside the switch's own room), so the setup pill stops short of it too. */
+/* Ask takes 44 px plus a 4 px gap beside the switch. */
 :root {
   --ws-switch-w: 118px;
-  --ws-topbar-w: calc(var(--ws-switch-w) + 42px);
+  --ws-topbar-w: calc(var(--ws-switch-w) + 48px);
 }
 @media (max-width: 359.98px) {
   :root {
@@ -792,9 +814,10 @@ nav.tabbar.glass {
   --glass-tint: var(--glass-tint-float);
 }
 
-/* ---------- The sidebar (768 and up): the same white pill ---------- */
+/* ---------- The sidebar (768 and up): the same white pill ----------
+   An off-white pane leaves enough light for the pure white selection to show against any backdrop. */
 .sidebar.glass {
-  background: rgb(255 255 255 / 0.62);
+  background: rgb(246 246 246 / 0.62);
   border: 1px solid rgb(255 255 255 / 0.8);
   box-shadow: var(--card-shadow);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
@@ -1072,18 +1095,39 @@ button.kit-row:hover,
   width: 100%;
 }
 
-/* The setup pill shares the brand row: the mark is 26 px now (not 48), so the pill starts right after it and keeps its count clear. */
+/* Keep the label and count together, with 4 px of air before Ask. The brand
+   gives up its name first, then its mark on the smallest phones (§84). */
 @media (max-width: 767.98px) {
   .setup-todo[data-mode="pill"] {
-    left: calc(max(var(--gutter), env(safe-area-inset-left)) + 34px);
-    max-width: calc(100vw - max(var(--gutter), env(safe-area-inset-left)) - 34px - var(--ws-topbar-w) - max(var(--gutter), env(safe-area-inset-right)) - 4px);
+    --pill-left: calc(max(var(--gutter), env(safe-area-inset-left)) + 34px);
+    left: var(--pill-left);
+    max-width: calc(100vw - var(--pill-left) - var(--ws-topbar-w) - max(var(--gutter), env(safe-area-inset-right)) - 4px);
   }
   .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand {
     min-width: 26px;
   }
   .setup-todo .setup-todo__pill {
-    padding: 8px 8px 8px 14px;
+    gap: 4px;
+    padding: 8px 4px 8px 8px;
     font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .setup-todo .setup-todo__pill-count {
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 374.98px) {
+  .setup-todo[data-mode="pill"] {
+    --pill-left: max(8px, env(safe-area-inset-left));
+  }
+  .setup-todo .setup-todo__pill {
+    padding-inline: 6px;
+    font-size: 0.78125rem;
+  }
+  .setup-todo .setup-todo__pill-count {
+    padding-inline: 0;
+    background: transparent;
   }
 }
 
@@ -1147,9 +1191,9 @@ button.kit-row:hover,
 }
 
 /* ---------- Review fixes (2026-12-18) ---------- */
-/* With setup still to do the logo has room for its name from 420 px. Without the pill the switch measures
+/* With setup still to do the logo has room for its name from 500 px. Without the pill the switch measures
    the space left for the name beside Ask and the Live chip, keeping it from 340 px (§45.38 S2). */
-@media (min-width: 420px) and (max-width: 767.98px) {
+@media (min-width: 500px) and (max-width: 767.98px) {
   html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand {
     min-width: 0;
   }
@@ -1158,20 +1202,10 @@ button.kit-row:hover,
     font-size: 0.9375rem;
   }
   html .setup-todo[data-mode="pill"] {
-    left: calc(max(var(--gutter), env(safe-area-inset-left)) + var(--brand-room, 146px));
-    max-width: calc(100vw - max(var(--gutter), env(safe-area-inset-left)) - var(--brand-room, 146px) - var(--ws-topbar-w) - max(var(--gutter), env(safe-area-inset-right)));
-  }
-  html .setup-todo .setup-todo__pill-word {
-    display: none;
-  }
-  html .setup-todo .setup-todo__pill {
-    padding: 8px 10px;
+    --pill-left: calc(max(var(--gutter), env(safe-area-inset-left)) + var(--brand-room, 146px));
   }
 }
 @media (max-width: 419.98px) {
-  html .setup-todo .setup-todo__pill-word {
-    display: none;
-  }
   .topbar .brand__name {
     font-size: 1.0625rem;
   }
@@ -1194,10 +1228,6 @@ button.kit-row:hover,
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
 }
-/* Review's page head starts at the same left edge as every other page (its own --loose-x is for the old glass plates). */
-html .page:has(.review-card) {
-  --loose-x: 0px;
-}
 /* The sticky Upload dock stands a full 8 px higher above the bar, so the two never read as one strip. */
 @media (max-width: 767.98px) {
   html .review .review-card__actions {
@@ -1211,15 +1241,24 @@ html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
   --glass-tint-plate: var(--glass-one);
 }
 html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
-  :is(.sidebar.glass, .home .hero__main, .lib-tab:not(.is-on), .toolbar .segmented, .dropdown--sort .dropdown__button, .btn--ghost:not([aria-disabled="true"])) {
+  :is(.home .hero__main, .lib-tab:not(.is-on), .toolbar .segmented, .dropdown--sort .dropdown__button, .btn--ghost:not([aria-disabled="true"], .update-bar__later)) {
   background: rgb(255 255 255 / var(--card-w));
+}
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app .sidebar.glass {
+  background: rgb(244 244 244 / var(--card-w));
+}
+/* The fixed sidebar over a fixed photo already has a 94% veil. Nothing scrolls behind it.
+   Sampling a full-height blur here makes WebKit repaint the photo on every scroll frame. */
+html[data-backdrop="picture"] .app .sidebar.glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app .home .hero__main {
   padding: 0 12px 12px;
   border-radius: var(--r-card);
 }
 html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
-  :is(.lib-tab:not(.is-on), .dropdown--sort .dropdown__button, .btn--ghost:not([aria-disabled="true"])):hover {
+  :is(.lib-tab:not(.is-on), .dropdown--sort .dropdown__button, .btn--ghost:not([aria-disabled="true"], .update-bar__later)):hover {
   background: #fff;
 }
 

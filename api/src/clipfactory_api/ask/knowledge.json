@@ -1,5 +1,5 @@
 {
- "version": "f682e873c15b",
+ "version": "57be99832aa3",
  "parts": [
   {
    "id": "app-map",
@@ -717,7 +717,7 @@
    "id": "contracts-115",
    "title": "CONTRACTS: 115. Light look (owner request, 2026-12-18)",
    "line": "One light look for all of Clip Factory.",
-   "chars": 4779
+   "chars": 4935
   },
   {
    "id": "adr-01",

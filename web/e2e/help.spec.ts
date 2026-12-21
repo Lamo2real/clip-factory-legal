@@ -561,7 +561,19 @@ for (const size of SIZES) {
         window.scrollBy({ top: 200, behavior: "instant" });
       }, home);
       await launcherSettled(page);
+      if (size.phone) {
+        // Ask scrolled away with the brand row. Check the exposed button, then put it
+        // directly under Ask at the top so the same collision is exercised on both layouts.
+        await expect(launcher(page)).not.toBeInViewport();
+        await page.locator("#under-ask").click({ trial: true });
+        await page.evaluate((top) => {
+          document.getElementById("under-ask")!.style.top = `${top + 6}px`;
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }, home.y);
+        await launcherSettled(page);
+      }
       await expect(launcher(page)).toHaveClass(/is-hidden/);
+      await page.locator("#under-ask").click({ trial: true });
     });
   });
 }

@@ -283,6 +283,11 @@
   flex: 1 1 0;
   min-width: 0;
 }
+/* Completing setup removes the time estimate. Keep the title anchored even when
+   the remaining text is shorter than the progress ring beside it. */
+.setup-head__text:has(.setup-head__checked) {
+  align-self: start;
+}
 .setup-head__title {
   font-family: var(--font-display);
   font-weight: 400;
@@ -690,6 +695,9 @@
   min-width: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 1rem;
+}
+.key-field__row .key-field__input {
+  min-height: var(--h3);
 }
 .key-form__actions {
   display: flex;

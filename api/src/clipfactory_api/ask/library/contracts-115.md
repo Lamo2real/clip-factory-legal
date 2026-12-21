@@ -27,9 +27,10 @@ Clip Factory. The lens watchers (`useLiquidGlass`) are off (`LENS_ON`).
 
 **115.4 Controls.** One black pill primary button (50 px, white label, soft black shadow; one per card). Off is a flat
 grey pill (`#8b8e92`) with a white label, never a faded black. Secondary is a white outline pill. Vermilion stays for
-delete and stop only. Fields are 46 px, fully rounded, white-ish with a 1 px line and a soft blue focus ring. A pick-one
+delete and stop only. Fields are 46 px (48 px for setup keys), fully rounded, white-ish with a 1 px line and a soft blue focus ring. A pick-one
 list is one white card with dividers, the chosen row tinted pale blue, a blue ring with a white dot and a small blue
-"Default" chip (`RadioList`). The sliding highlight (`<Glide>`) is a white raised pill; it runs 140 ms, no overshoot.
+"Default" chip (`RadioList`). The sliding highlight (`<Glide>`) is a white raised pill. Navigation takes 140 ms with no overshoot.
+Job progress shows a numbered segment per saved step with a white pill on the running step above the detailed timeline.
 
 **115.5 The brand row and the title row.** A transparent 49 px row: the logo mark (kept, on a near-black tile) and
 "Clip Factory", Ask's round button and the workspace switch at the right end (phones). Under it the page title at the

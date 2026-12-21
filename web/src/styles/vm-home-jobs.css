@@ -23,10 +23,11 @@ html .home .hero__title {
   font-weight: 450;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  padding: 16px 0 0;
+  padding: 16px 0 0 var(--loose-x);
 }
 html .home .hero__lede {
   margin-top: -8px;
+  padding-inline-start: var(--loose-x);
   font-size: var(--fs-body);
   line-height: 1.47;
   color: var(--lt-grey);
@@ -78,7 +79,7 @@ html .job-list {
   gap: 12px;
 }
 html .job-row {
-  padding: 12px 16px 12px 12px;
+  padding: 12px 16px 12px var(--inset);
   gap: 8px 14px;
   border-radius: var(--r-card);
 }
@@ -125,6 +126,34 @@ html .job-detail .clips-section > h2 {
   font-size: var(--fs-h2);
   font-weight: 500;
   letter-spacing: -0.015em;
+}
+/* Numbered progress segments, including the nine-step jobs saved before the watch step. */
+.job-steps {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-top: var(--s9);
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--lt-line);
+}
+.job-steps__number {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+  color: var(--lt-grey);
+}
+.job-steps__number.is-running {
+  color: var(--accent);
+  font-weight: 650;
+}
+.job-steps__number.is-failed {
+  color: var(--bad);
 }
 html .timeline__step:not(:last-child)::before {
   background: var(--lt-line);

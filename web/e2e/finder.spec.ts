@@ -393,6 +393,8 @@ test.describe("desktop journeys", () => {
     await expect(page.locator(".finder-new")).toHaveCount(3);
     // seenAll after 2 s: Home's chip says new no more, the page's New chips stay for the visit.
     await expect.poll(() => calls(page, "crPatchFinder"), { timeout: 8000 }).toBeGreaterThanOrEqual(1);
+    // The call counter advances on entry. Wait for the write too, or reloading can cancel it.
+    await expect.poll(() => knob(page, "finder", "newCount")).toBe(0);
     await expect(page.locator(".finder-new")).toHaveCount(3);
     await page.goto("/");
     await settle(page);
