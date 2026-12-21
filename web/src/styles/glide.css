@@ -662,7 +662,7 @@ html.see-through [data-app-pane="stories"] :is([data-look="window"], [data-look=
 }
 
 /*@light-look*/
-/* ---------- The light look (CONTRACTS §114): the switch and the Live chip on the pale page ----------
+/* ---------- The light look (CONTRACTS §115): the switch and the Live chip on the pale page ----------
    Still see-through, colour-free glass, written in white and black at an alpha (test/switchGlass.test.ts): white
    frost on a blur of its own, black words, a soft black drop. Clip Factory's own top bar and the dock (which sits over
    Clip Factory's pale sidebar). Clips Funded's own top bar keeps the dark glass above. */

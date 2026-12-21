@@ -296,7 +296,7 @@ def charge_job(store: db.Store, tenant: Tenant, now: datetime) -> None:
     """Counts one job start this month. A member over the limit gets 429 ``job_limit`` and nothing is counted. The
     owner is never blocked (their use is still counted, for the screen)."""
     pk, sk = db.user_pk(tenant.user_id), usage_sk(month_of(now))
-    values: dict[str, Any] = {":one": 1, ":t": "usage", ":zero": 0}
+    values: dict[str, Any] = {":one": 1, ":t": "usage"}
     update = "SET #t = :t ADD #j :one"
     condition: str | None = None
     if tenant.job_limit is not None:

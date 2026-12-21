@@ -1,4 +1,4 @@
-// The light look (CONTRACTS §114) lives in styles/light.css (and one marked block at the end of glide.css, for the
+// The light look (CONTRACTS §115) lives in styles/light.css (and one marked block at the end of glide.css, for the
 // workspace switch). The older style tests guard the dark glass system: Clips Funded's tokens (tokens-stories.css is a
 // verbatim copy of tokens.css's :root block), the owner's picture, colours and window looks, and the AA maths of
 // lib/background.ts. They read the sheets through `legacy`, which leaves the light look out; test/lightLook.test.ts

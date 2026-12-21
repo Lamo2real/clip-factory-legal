@@ -1,6 +1,6 @@
 # Bottle green theme: the colour system
 
-> Superseded for Clip Factory by the light look (CONTRACTS §114, ADR-181, 18 Dec 2026). Kept as the record; Clips Funded still uses these colours.
+> Superseded for Clip Factory by the light look (CONTRACTS §115, ADR-181, 18 Dec 2026). Kept as the record; Clips Funded still uses these colours.
 
 Design record for the November 2026 colour change. The owner asked for this on 2026-11-18: "every single UI thing we have is going to be tailored towards these colors. It's still going to be liquid glassy so that you can see through the application ... the CTA should be still orange, and all CTAs should be orange. The font style could be the same, but the colors should change."
 

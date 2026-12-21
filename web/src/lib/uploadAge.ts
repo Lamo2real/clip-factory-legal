@@ -2,7 +2,7 @@
  * The upload date's colour on a Library card (§64, owner request 2026-12-02): the newest upload is a deep orange
  * and each day older fades it a step toward the page's helper grey, reaching grey at FADE_DAYS and staying there. It goes by
  * the upload's age, not the card's place in the list, so it is right whatever sort is picked. Text colour only: never
- * a fill or a box on the glass. Light look (§114): every step keeps at least 4.5:1 on a white card.
+ * a fill or a box on the glass. Light look (§115): every step keeps at least 4.5:1 on a white card.
  */
 export const FADE_DAYS = 21;
 /** The newest upload: the most saturated orange that still reads at 4.5:1 on a white card. */

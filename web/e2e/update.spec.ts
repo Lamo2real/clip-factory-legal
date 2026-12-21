@@ -257,7 +257,7 @@ test.describe("Reload is a colourless glass lens", () => {
         const still = await shoot();
         const L = (at: At) => oklabL(still(at));
         const notes: string[] = [];
-        // The light look (CONTRACTS §114): both buttons are see-through glass over the bar's white and carry the ink
+        // The light look (CONTRACTS §115): both buttons are see-through glass over the bar's white and carry the ink
         // (#15161b), so no part of Reload is far from Later or from the bar (no harsh step either way), and both
         // keep their words at AA on their own face. Hover changes the face a little, never harshly.
         for (const part of ["top", "middle", "bottom"] as const) {

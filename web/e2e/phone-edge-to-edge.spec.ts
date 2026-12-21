@@ -204,7 +204,7 @@ const leastWhite = (drawn: number[][][]) => Math.min(...drawn.flatMap((r) => r.m
 const blackOn = (c: number[]) => (luminance(c) + 0.05) / 0.05;
 /**
  * The least contrast of the clock on any pixel of `drawn`, in the better of its two inks. Clips Funded's backdrop is
- * dark, so its clock is white (leastWhite). Clip Factory's page is light (CONTRACTS §114): under black-translucent iOS
+ * dark, so its clock is white (leastWhite). Clip Factory's page is light (CONTRACTS §115): under black-translucent iOS
  * draws the clock in white or black to suit the phone's appearance, so every pixel under it must hold AA for one of the
  * two (a mid grey that fails both would lose the clock whichever ink it gets).
  */
@@ -382,7 +382,7 @@ for (const size of SIZES) {
         // Safari tints its own bar from theme-color: the backdrop's own colour (Clip Factory's top edge, close to its
         // average; Clips Funded's stage colour, its base).
         const theme = await page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);
-        // (Clip Factory's is the light page's own top, CONTRACTS §114)
+        // (Clip Factory's is the light page's own top, CONTRACTS §115)
         expect(theme).toBe(stories ? "#1C130E" : "#eaecf0");
         if (stories) expect(await page.evaluate(() => getComputedStyle(document.querySelector(".stories-app")!).getPropertyValue("--st-stage-c1").trim())).toBe(theme.toLowerCase());
         else {

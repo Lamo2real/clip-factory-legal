@@ -874,9 +874,54 @@ class Pipeline:
             raise UserFacingError("The uploaded file has no video in it.")
         st.source.update(platform="upload", durationSec=round(info.duration, 2))
         st.source.setdefault("title", str(st.source.get("filename") or "Uploaded video"))
+        if not st.source.get("thumbnailUrl"):
+            thumb = await self._upload_thumbnail(self.store.presign(video_key), info.duration)
+            if thumb:
+                st.source["thumbnailUrl"] = thumb
         st.meta["hasAudio"] = info.has_audio
         st.meta["sourceHeight"] = info.height  # the Cut step's "two at once" check reads it (§30.4)
         st.meta["picture"] = {"upload": True, "height": info.height, "fps": info.fps} if self.cfg.deep_enabled else None
+
+    @staticmethod
+    async def _upload_thumbnail(url: str, duration: float) -> str | None:
+        """One small picture from the uploaded video as a ``data:`` address (about 10 KB), so the job card shows
+        where it came from long after the upload itself has expired. Best effort: never fails the job."""
+        import base64
+        import tempfile
+
+        at = min(5.0, max(0.0, duration * 0.1))
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "thumb.jpg"
+                await proc.run(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-y",
+                        "-ss",
+                        f"{at:.2f}",
+                        "-i",
+                        url,
+                        "-frames:v",
+                        "1",
+                        "-vf",
+                        "scale=320:-2",
+                        "-q:v",
+                        "7",
+                        str(out),
+                    ],
+                    time_limit=120,
+                )
+                data = out.read_bytes()
+        except (JobCanceled, asyncio.CancelledError):
+            raise
+        except Exception as e:
+            log("warn", "upload.thumbnail_failed", error=type(e).__name__)
+            return None
+        if not data or len(data) > 60_000:
+            return None
+        return "data:image/jpeg;base64," + base64.b64encode(data).decode()
 
     # --- download --------------------------------------------------------------------------------------------
 

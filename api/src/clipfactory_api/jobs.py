@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Mapping
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlsplit, urlunsplit
 
 from . import db
 from .agent_client import new_session_id
@@ -103,6 +104,25 @@ def link_platform(url: str) -> tuple[str, str]:
     if parts.path.strip("/") == "" and not parts.query:
         raise bad_request("That link does not point to a video or channel.")
     return platform, urlunsplit(("https", host, parts.path, parts.query, ""))
+
+
+_YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def youtube_thumbnail(url: str) -> str | None:
+    """The picture YouTube serves for a video link (watch, youtu.be, shorts, live, embed), or None."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower().removeprefix("www.").removeprefix("m.")
+    video_id = ""
+    if host == "youtu.be":
+        video_id = parts.path.strip("/").split("/")[0]
+    elif host in {"youtube.com", "music.youtube.com"}:
+        segs = [s for s in parts.path.split("/") if s]
+        if segs and segs[0] in {"shorts", "live", "embed", "v"} and len(segs) > 1:
+            video_id = segs[1]
+        else:
+            video_id = (parse_qs(parts.query).get("v") or [""])[0]
+    return f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg" if _YT_ID.match(video_id) else None
 
 
 def new_steps() -> list[Item]:

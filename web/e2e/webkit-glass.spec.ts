@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
-// The light look (CONTRACTS §114, ADR-181) took the lens out of Clip Factory: its cards are flat white, with no copy of
+// The light look (CONTRACTS §115, ADR-181) took the lens out of Clip Factory: its cards are flat white, with no copy of
 // the backdrop drawn inside them (no `.lg-mirror` canvas, no `data-lens`), no adaptive ink, and the only blur anywhere is
 // the one on the bars the page scrolls under (the sidebar and tab bar, the Live chip, sheets, toasts, the Ask panel,
 // dropdowns, the update bar). Run in WebKit too (playwright.config.ts), where the old lens used to differ.

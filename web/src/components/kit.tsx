@@ -1,4 +1,4 @@
-// The light look's shared parts (CONTRACTS §114): the building blocks new and restyled screens use, so every page has
+// The light look's shared parts (CONTRACTS §115): the building blocks new and restyled screens use, so every page has
 // the same white card, the same row, the same radio list and the same chips as the owner's recording. Styles are
 // the `kit-*` block of styles/light.css. Buttons and the page's title row are the app's own (ui.tsx), re-exported here
 // so a screen imports its parts from one place: <Button variant="primary"> is the black pill (50 px, one per card),

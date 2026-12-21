@@ -253,7 +253,7 @@ for (const size of [
       await page.getByRole("button", { name: "Delete" }).click();
       const sheet = page.getByRole("dialog", { name: "Delete Safety test?" });
       await expect(sheet).toContainText("Clip Factory will stop using it.");
-      // Dense glass over its scrim: the overlays' dense white (--glass-one-over 0.94, §114; it was the grey
+      // Dense glass over its scrim: the overlays' dense white (--glass-one-over 0.94, §115; it was the grey
       // --glass-smoke-over 0.88, §63 G14), so the page behind barely shows through the question.
       const look = await sheet.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, scrim: getComputedStyle(el.parentElement!).backgroundColor }));
       expect(look.bg).toMatch(/0\.94\)/);

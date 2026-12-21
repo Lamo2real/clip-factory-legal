@@ -1,4 +1,4 @@
-/* Library and one clip's page in the light look (CONTRACTS §114, ADR-181): the recording's cards. A card is one white
+/* Library and one clip's page in the light look (CONTRACTS §115, ADR-181): the recording's cards. A card is one white
    surface; what sits inside it is told apart by a faint flat tint or a 1 px divider, never a second raised card.
    Loaded by the Library and clip-page chunks, so it lands after light.css and wins by order. Clip Factory only. */
 

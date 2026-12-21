@@ -24,7 +24,7 @@ export async function visibleEdges(page: Page): Promise<string[]> {
       const parts = m[1]!.split(/[\s,/]+/).filter(Boolean);
       return parts.length >= 4 ? Number(parts[3]) : 1;
     };
-    // The light look (§114) draws a 1 px white or pale-grey hairline (>= 205 on every channel) on white cards and a very soft shadow or glow (alpha <= 0.25): none is
+    // The light look (§115) draws a 1 px white or pale-grey hairline (>= 205 on every channel) on white cards and a very soft shadow or glow (alpha <= 0.25): none is
     // a visible edge on the light page. A dark or coloured line, or a firmer shadow, still is.
     const isWhiteHairline = (css: string): boolean => {
       const m = /rgba?\(([^)]*)\)/.exec(css);

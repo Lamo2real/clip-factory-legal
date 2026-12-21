@@ -2746,7 +2746,7 @@ ol.md__list {
 }
 
 /*@light-look*/
-/* ---------- The light look on Settings and its pages (CONTRACTS §114) ----------
+/* ---------- The light look on Settings and its pages (CONTRACTS §115) ----------
    Plain title, grey helper line, white cards with a hairline, a small Back pill, quiet breadcrumbs, and a switch that
    is blue when on (vermilion stays for delete and stop only). Written after the old rules, so it wins. */
 html .settings .trail {

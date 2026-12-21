@@ -4,7 +4,7 @@ import { DEFAULT_COLOURS, hexToRgb, oklabL, type Rgb } from "../src/lib/backgrou
 import { launcherSettled, settle, stillBackdrop } from "./helpers.ts";
 import { decode, type Pixels } from "./pixels.ts";
 
-// The light look's levels (docs/CONTRACTS.md §114, ADR-181, which replaced the logic of light for Clip Factory): a
+// The light look's levels (docs/CONTRACTS.md §115, ADR-181, which replaced the logic of light for Clip Factory): a
 // card is flat white, a row inside it is told apart softly (a faint step and a 1 px divider), and no card has a light
 // from above, so its top and bottom read the same. This measures the real render, from screenshot pixels, in headless
 // Chromium: a Library card -> its post row -> the row's mark, and the Home hero with its new-clip form. Each step

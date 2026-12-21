@@ -1,4 +1,4 @@
-// The light look (CONTRACTS §114, ADR-181, the owner's recording of 18 Dec 2026): its own rules, so the dark system's
+// The light look (CONTRACTS §115, ADR-181, the owner's recording of 18 Dec 2026): its own rules, so the dark system's
 // tests (background, glassInk, designTokens ... which read the sheets through test/lightSplit.ts) keep guarding what
 // they guarded, and the light look is held to the same kinds of thing here: words reach AA, edges are hairlines, no
 // cursor, one blur on the bars, the tab bar's numbers, the page change's timing.

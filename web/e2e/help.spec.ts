@@ -201,7 +201,7 @@ for (const size of SIZES) {
       expect(barNow.height).toBeGreaterThan(0);
       if (!size.phone) expect(b.x + b.width).toBeLessThanOrEqual(size.width - 15);
       if (size.phone) {
-        // §114: on a phone Ask is a round glass button (44 px) in the brand row at the top, left of the workspace switch,
+        // §115: on a phone Ask is a round glass button (44 px) in the brand row at the top, left of the workspace switch,
         // named for screen readers; it scrolls away with the page, so it never meets the tab bar or the update bar.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
         expect(b.y + b.height).toBeLessThan(tabs.y);
@@ -221,7 +221,7 @@ for (const size of SIZES) {
       await launcherSettled(page);
       const plain = await launcher(page).evaluate(spot);
       if (size.phone) {
-        // In the brand row at the top (§114), clear of the tab bar.
+        // In the brand row at the top (§115), clear of the tab bar.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
         expect(plain.y).toBeLessThan(90);
         expect(plain.y + plain.height).toBeLessThan(tabs.y);
@@ -435,7 +435,7 @@ for (const size of SIZES) {
       await launcherSettled(page);
       expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeGreaterThan(400);
       if (size.phone) {
-        // §114: on a phone Ask sits in the brand row and scrolls away with the page: it is absolute, never fixed, never
+        // §115: on a phone Ask sits in the brand row and scrolls away with the page: it is absolute, never fixed, never
         // fades or steps aside, and its place in the page does not change while it scrolls.
         const place = () => page.evaluate(() => { const el = document.querySelector<HTMLElement>(".help-launcher")!; return { pos: getComputedStyle(el).position, top: el.offsetTop, left: el.offsetLeft, hidden: el.classList.contains("is-hidden") }; });
         const before = await place();
@@ -525,7 +525,7 @@ for (const size of SIZES) {
       }, home);
       await launcherSettled(page);
       if (size.phone) {
-        // On a phone Ask is in the brand row at the top and scrolls away with the page (§114): it never fades out.
+        // On a phone Ask is in the brand row at the top and scrolls away with the page (§115): it never fades out.
         await expect(launcher(page)).toHaveCSS("opacity", "1");
         await expect(launcher(page)).toHaveCSS("position", "absolute");
         expect(home.y).toBeLessThan(90);

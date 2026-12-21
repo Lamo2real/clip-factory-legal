@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { settle, waitLensReady } from "./helpers.ts";
 import { busyness, decode } from "./pixels.ts";
 
-// The light look (CONTRACTS §114): the lens is off. No surface bends the page (no `url(#lg-..)` backdrop filter, no
+// The light look (CONTRACTS §115): the lens is off. No surface bends the page (no `url(#lg-..)` backdrop filter, no
 // html.refract, no .lg-on); the one blur kept is the phone tab bar's, with a firm white veil so the words that scroll
 // under it are held back, never read through. The page is still marked lens-ready at once (nothing to wait for).
 

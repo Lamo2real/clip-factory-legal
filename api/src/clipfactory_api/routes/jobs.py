@@ -24,7 +24,11 @@ def _source(app: App, user_id: str, value: Any) -> dict[str, Any]:
     if kind == "link":
         validate.only_keys(source, {"type", "url"})
         platform, url = jobs.link_platform(validate.required_string(source, "url", max_len=jobs.MAX_URL))
-        return {"type": "link", "platform": platform, "url": url}
+        out: dict[str, Any] = {"type": "link", "platform": platform, "url": url}
+        thumb = jobs.youtube_thumbnail(url) if platform == "youtube" else None
+        if thumb:
+            out["thumbnailUrl"] = thumb  # at once; the agent swaps in yt-dlp's own picture later
+        return out
     if kind == "upload":
         validate.only_keys(source, {"type", "key", "filename"})
         key = validate.required_string(source, "key", max_len=1024)

@@ -1,4 +1,4 @@
-// The page change (CONTRACTS §114, the owner's recording, 18 Dec 2026): the new page is in place in the very frame it
+// The page change (CONTRACTS §115, the owner's recording, 18 Dec 2026): the new page is in place in the very frame it
 // is drawn, blurred, a little low and faint, and sharpens over ~220 ms. The title leads, the body follows a beat later.
 // Only compositor-friendly properties move (opacity, filter, transform) and the layout never changes, so nothing waits
 // and nothing jumps. Each child of the page's root is animated on its own (never the root: a filter or transform on an

@@ -1,4 +1,4 @@
-/* Clips Funded's tokens (CONTRACTS §114). Clip Factory's own :root set (tokens.css) is re-pointed at the light look in
+/* Clips Funded's tokens (CONTRACTS §115). Clip Factory's own :root set (tokens.css) is re-pointed at the light look in
    light.css, so the names the shell parts shared by both apps read (--ink, --smoke-rgb, --glass-*, the fills, the type)
    would turn light inside Clips Funded too. This is a verbatim copy of tokens.css's first :root block, scoped to
    Clips Funded's pane, so every shared name keeps its dark value there and var() chains resolve against it. When

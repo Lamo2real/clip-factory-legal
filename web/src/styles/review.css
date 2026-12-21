@@ -533,10 +533,10 @@
 }
 
 /*@light-look*/
-/* ---------- The light look on Review (CONTRACTS §114): the clip card as the owner's recording draws a card ----------
+/* ---------- The light look on Review (CONTRACTS §115): the clip card as the owner's recording draws a card ----------
    A white card, a 28 px plain title, grey helper lines at 16/23.5, the checks and the places as ONE white list with
    hairline dividers, the main button a black pill. Colours come from the light tokens (light.css); nothing here draws
-   a rim, a lens or a blur. Review's video stage stays dark (§114 conflict 7). */
+   a rim, a lens or a blur. Review's video stage stays dark (§115 conflict 7). */
 .review-count {
   margin: 0;
   color: var(--lt-grey);

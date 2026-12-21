@@ -30,7 +30,7 @@ async function toastType(page: Page, text: string) {
   });
 }
 
-test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Factory's are Inter (CONTRACTS §59, §114)", async ({ page }) => {
+test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Factory's are Inter (CONTRACTS §59, §115)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await openClip(page, CLIPS.all);
@@ -47,7 +47,7 @@ test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Facto
   expect(mine.loaded, "Fraunces is loaded for it").toBe(true);
 
   // Back in Clip Factory (its pane kept, Clips Funded' style sheet still on the page): its own toast is Fraunces too,
-  // through Clip Factory's own --font-ui: Inter since the light look (CONTRACTS §114); Clips Funded keeps Fraunces.
+  // through Clip Factory's own --font-ui: Inter since the light look (CONTRACTS §115); Clips Funded keeps Fraunces.
   await page.locator(".ws-dock .ws-switch__opt", { hasText: /^Clip Factory$/ }).click();
   await expect(page).toHaveURL(/\/clips\/[A-Z0-9]+$/);
   await page.locator(".perf__refresh").click();

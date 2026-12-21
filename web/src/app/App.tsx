@@ -513,7 +513,7 @@ function Shell({ held }: { held?: Route }) {
   useLayoutEffect(() => {
     if (active) pageShown();
   }, [page, active]);
-  // The page change itself (§114): the new page's parts blur in the frame they are drawn. Keyed by the page's name and
+  // The page change itself (§115): the new page's parts blur in the frame they are drawn. Keyed by the page's name and
   // job, so a jump within a page (Library's week, Settings' branch) does not replay it.
   const pageKey = route.name === "job" || route.name === "review" || route.name === "clip" ? `${route.name}:${JSON.stringify(route)}` : route.name;
   const playedKey = useRef<string | null>(null);
@@ -522,7 +522,7 @@ function Shell({ held }: { held?: Route }) {
     if (playedKey.current !== null && playedKey.current !== pageKey) playPageIn(main.current);
     playedKey.current = pageKey;
   }, [pageKey, active]);
-  // Skeleton to content (§114): a page that opened on grey skeletons (data not here yet) blurs its real content in once,
+  // Skeleton to content (§115): a page that opened on grey skeletons (data not here yet) blurs its real content in once,
   // when the last skeleton goes, instead of swapping hard. One watch per page change, gone after the swap or 6 s.
   useEffect(() => {
     const el = main.current;

@@ -1,4 +1,4 @@
-/* Money, Content Rewards and Get paid in the light look (CONTRACTS §114, ADR-181). The recording's rule: a card is one
+/* Money, Content Rewards and Get paid in the light look (CONTRACTS §115, ADR-181). The recording's rule: a card is one
    white surface with a plain 22 px heading and one or two grey lines; its rows are told apart by a faint flat tint
    (no shadow, no rim); the one main button is the black pill. Loaded by the Money, campaign and Get paid chunks, so it
    lands after light.css and wins by order. Clip Factory only. */

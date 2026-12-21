@@ -1,4 +1,4 @@
-/* Home, Jobs and a job's page in the light look (CONTRACTS §114): a plain title on the page, then separate white
+/* Home, Jobs and a job's page in the light look (CONTRACTS §115): a plain title on the page, then separate white
    cards (24 px corner, hairline, soft shadow), grey helper words, one black pill for the main thing. Selectors start
    with `html` so they win over the older sheets whatever order the bundler puts them in. Colours are tokens from
    light.css; no cursor, no blur on a card. */
