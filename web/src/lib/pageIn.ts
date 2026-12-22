@@ -43,6 +43,10 @@ export function playPageIn(main: HTMLElement | null): number {
   });
   entering.forEach((el) => {
     const title = el === targets[0];
+    // Hint only for the lifetime of the blur. Otherwise a long list can stay
+    // backed by a page-sized texture after the transition has finished.
+    const promote = !calm && el.style && !el.style.willChange;
+    if (promote) el.style.willChange = "transform, opacity, filter";
     const animation = el.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [FROM, TO], {
       id: PAGE_IN_ID,
       duration: calm ? CALM_MS : title ? PAGE_IN_TITLE_MS : PAGE_IN_MS,
@@ -53,6 +57,12 @@ export function playPageIn(main: HTMLElement | null): number {
     // Track just our own entrance. Asking WebKit for all animations on every
     // subtree during a route change forces repeated style updates.
     entrances.set(el, animation);
+    if (promote) {
+      const release = () => {
+        if (entrances.get(el) === animation) el.style.removeProperty("will-change");
+      };
+      void animation.finished.then(release, release);
+    }
   });
   return entering.length;
 }
