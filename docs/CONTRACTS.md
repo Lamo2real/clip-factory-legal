@@ -26158,3 +26158,12 @@ Owner, 19 Dec: "all jobs should have the thumbnail it's coming from".
 * An uploaded video gets one frame (10 % in, at most 5 s, 320 px wide) as a `data:image/jpeg;base64,` address in
   `source.thumbnailUrl`, made in the Get the video step. It lives with the job, so it outlives the upload (14 days).
   Best effort: if ffmpeg fails the card keeps its upload icon. Jobs made before this keep the icon.
+
+## 119. Recover a Mac helper sign-in (2026-12-23)
+
+On explicit `setup` under the run lock, version 1.4.1 checks the saved Clip Factory sign-in with a real refresh
+before opening Chrome. A successful refresh keeps any rotation. Only `SignInNeeded` opens the Clip Factory
+sign-in tab, including when a stored refresh token has expired. A network or service error stops setup without
+clearing the saved sign-in. Account matching, TikTok sessions, workspace setup and background ticks are unchanged.
+
+Offline coverage lives in `mac/tiktok-helper/test/setup-auth.test.js`.

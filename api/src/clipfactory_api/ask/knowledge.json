@@ -1,5 +1,5 @@
 {
- "version": "436967d80162",
+ "version": "54b286d0884b",
  "parts": [
   {
    "id": "app-map",
@@ -712,6 +712,12 @@
    "title": "CONTRACTS: 114. Every job shows the picture it comes from",
    "line": "Owner, 19 Dec: \"all jobs should have the thumbnail it's coming from\".",
    "chars": 673
+  },
+  {
+   "id": "contracts-119",
+   "title": "CONTRACTS: 119. Recover a Mac helper sign-in (2026-12-23)",
+   "line": "On explicit setup under the run lock, version 1.4.1 checks the saved Clip Factory sign-in with a real refresh",
+   "chars": 568
   },
   {
    "id": "adr-01",
@@ -1782,6 +1788,12 @@
    "chars": 141
   },
   {
+   "id": "adr-184",
+   "title": "DECISIONS: ADR-184 Check the Mac helper sign-in during setup",
+   "line": "A saved sign-in can expire. Reuse the helper's existing refresh and rotation under the setup lock before opening",
+   "chars": 335
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -2464,6 +2476,12 @@
    "title": "BUSINESS_REQUIREMENTS: BR-108: Free for people who join the owner's email list (2026-12-18)",
    "line": "People can sign up by themselves; the price is the owner's emails (CONTRACTS §112).",
    "chars": 1445
+  },
+  {
+   "id": "business-br-111-recover-the-mac-helper-sign-in-2026-12-23",
+   "title": "BUSINESS_REQUIREMENTS: BR-111: Recover the Mac helper sign-in (2026-12-23)",
+   "line": "AC1. Running setup again asks for a Clip Factory sign-in if the previous one expired or is missing.",
+   "chars": 371
   }
  ],
  "actions": [
