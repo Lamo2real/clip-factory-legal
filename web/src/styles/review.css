@@ -447,12 +447,21 @@
   .review .review-card__stick {
     --clip-track: 200px;
     --clip-w: min(var(--clip-track), 62vw, calc(min(62dvh, 560px) * 9 / 16));
+    /* Give the moving poster its own stacking context above the later grid
+       cells. Their shadows otherwise force more backing layers in WebKit. */
+    z-index: 1;
     will-change: transform;
-    transform: translateZ(0);
     position: sticky;
     top: max(var(--top-line), calc(50vh - var(--clip-w) * 8 / 9));
     top: max(var(--top-line), calc(50svh - var(--clip-w) * 8 / 9));
     align-self: start;
+  }
+  /* Release only the forced layer. Even a jump straight to a distant clip
+     keeps native sticky positioning before the observer delivers its update.
+     Engines without :playing support keep the default promotion. */
+  .review .review-card__media[data-far]:not(:focus-within, :has(video:playing)) > .review-card__stick {
+    will-change: auto;
+    z-index: auto;
   }
 }
 @container review-card (min-width: 820px) {
