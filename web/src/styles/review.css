@@ -799,3 +799,23 @@ html .review .review-card__hook {
 .kept-now__title {
   font-weight: 500;
 }
+
+/* A desktop review card can be taller than the viewport. Cache the static decision
+   column independently of its sticky neighbour so moving the player does not
+   invalidate every caption, control and shadow. Keep open popovers in their
+   original stacking context. */
+@container review-card (min-width: 560px) {
+  .review .review-card__body:not(:has([aria-expanded="true"], [open])) {
+    transform: translateZ(0);
+  }
+}
+/* Leave the next card ready for the decision animation. Farther cards keep their
+   measured size when scrolled away, without painting the entire review history
+   into the page entrance. Keep the shadow outside the card's paint box. */
+@supports (overflow-clip-margin: 48px) {
+  .review-list__item:nth-child(n + 3) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 1100px;
+    overflow-clip-margin: 48px;
+  }
+}

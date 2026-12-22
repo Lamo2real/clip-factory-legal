@@ -15,6 +15,7 @@ export const PAGE_IN_TITLE_MS = 180;
 export const PAGE_IN_BODY_DELAY_MS = 20;
 export const PAGE_IN_EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)";
 const CALM_MS = 80;
+const entrances = new WeakMap<HTMLElement, Animation>();
 
 const FROM: Keyframe = { opacity: 0.45, filter: "blur(8px)", transform: "translateY(6px)" };
 const TO: Keyframe = { opacity: 1, filter: "blur(0px)", transform: "translateY(0)" };
@@ -27,7 +28,7 @@ export function playPageIn(main: HTMLElement | null): number {
   const parts = root ? Array.from(root.children) : [];
   const targets = (parts.length ? parts : root ? [root] : []) as HTMLElement[];
   const calm = calmNow();
-  // Measure before starting any animation. Interleaving getAnimations with animate forces the browser
+  // Measure before starting any animation. Interleaving geometry reads with animate forces the browser
   // to resolve styles again for every card while the navigation pill is travelling. Leave a margin for
   // the entrance offset, blur and card shadows, and avoid allocating blur layers for rows far below it.
   const height = main.ownerDocument?.defaultView?.innerHeight;
@@ -38,17 +39,20 @@ export function playPageIn(main: HTMLElement | null): number {
     }
     // When data replaces a skeleton during the entrance, surviving elements are already sharpening.
     // Restarting those at 8px blur produces a flash and an unnecessary second layer rebuild.
-    return !el.getAnimations?.().some((a) => a.id === PAGE_IN_ID && a.playState === "running");
+    return entrances.get(el)?.playState !== "running";
   });
   entering.forEach((el) => {
     const title = el === targets[0];
-    el.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [FROM, TO], {
+    const animation = el.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [FROM, TO], {
       id: PAGE_IN_ID,
       duration: calm ? CALM_MS : title ? PAGE_IN_TITLE_MS : PAGE_IN_MS,
       delay: calm || title ? 0 : PAGE_IN_BODY_DELAY_MS,
       easing: PAGE_IN_EASE,
       fill: "backwards",
     });
+    // Track just our own entrance. Asking WebKit for all animations on every
+    // subtree during a route change forces repeated style updates.
+    entrances.set(el, animation);
   });
   return entering.length;
 }
