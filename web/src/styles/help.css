@@ -450,6 +450,10 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* The keyboard ring must follow Tab immediately, even during the opening animation. */
+.input.help-panel__input {
+  transition-property: background-color;
+}
 .help-panel__input:focus-visible {
   border-radius: var(--r5);
 }

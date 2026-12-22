@@ -19,7 +19,7 @@ const CALM_MS = 80;
 const FROM: Keyframe = { opacity: 0.45, filter: "blur(8px)", transform: "translateY(6px)" };
 const TO: Keyframe = { opacity: 1, filter: "blur(0px)", transform: "translateY(0)" };
 
-/** Plays the page-in on every child of the page's root inside `main`. Returns how many parts it animated. */
+/** Plays the page-in on visible children of the page root. Returns how many parts it animated. */
 export function playPageIn(main: HTMLElement | null): number {
   if (!main || typeof main.animate !== "function") return 0;
   // (the page's root: the last element of <main>; the Mac app's "send this now" banner, when it shows, comes before it)
@@ -27,15 +27,28 @@ export function playPageIn(main: HTMLElement | null): number {
   const parts = root ? Array.from(root.children) : [];
   const targets = (parts.length ? parts : root ? [root] : []) as HTMLElement[];
   const calm = calmNow();
-  targets.forEach((el, i) => {
-    for (const a of el.getAnimations?.() ?? []) if (a.id === PAGE_IN_ID) a.cancel();
+  // Measure before starting any animation. Interleaving getAnimations with animate forces the browser
+  // to resolve styles again for every card while the navigation pill is travelling. Leave a margin for
+  // the entrance offset, blur and card shadows, and avoid allocating blur layers for rows far below it.
+  const height = main.ownerDocument?.defaultView?.innerHeight;
+  const entering = targets.filter((el) => {
+    if (height && el.getBoundingClientRect) {
+      const rect = el.getBoundingClientRect();
+      if (rect.top > height + 64 || rect.bottom < -64) return false;
+    }
+    // When data replaces a skeleton during the entrance, surviving elements are already sharpening.
+    // Restarting those at 8px blur produces a flash and an unnecessary second layer rebuild.
+    return !el.getAnimations?.().some((a) => a.id === PAGE_IN_ID && a.playState === "running");
+  });
+  entering.forEach((el) => {
+    const title = el === targets[0];
     el.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [FROM, TO], {
       id: PAGE_IN_ID,
-      duration: calm ? CALM_MS : i === 0 ? PAGE_IN_TITLE_MS : PAGE_IN_MS,
-      delay: calm || i === 0 ? 0 : PAGE_IN_BODY_DELAY_MS,
+      duration: calm ? CALM_MS : title ? PAGE_IN_TITLE_MS : PAGE_IN_MS,
+      delay: calm || title ? 0 : PAGE_IN_BODY_DELAY_MS,
       easing: PAGE_IN_EASE,
       fill: "backwards",
     });
   });
-  return targets.length;
+  return entering.length;
 }
