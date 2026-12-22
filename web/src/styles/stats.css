@@ -711,7 +711,7 @@
   padding: 0 var(--s2);
   border: 0;
   border-radius: var(--r8);
-  background: transparent;
+  background: var(--fill);
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -719,7 +719,7 @@
 }
 @media (hover: hover) {
   .sx-fc__row:hover {
-    background: rgb(var(--bone-rgb) / 0.04);
+    background: var(--fill-hover);
   }
 }
 .sx-fc__row.is-on {
