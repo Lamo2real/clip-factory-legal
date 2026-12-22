@@ -2744,3 +2744,88 @@ ol.md__list {
 .reduce-motion .branch-body.branch-in {
   animation: none;
 }
+
+/*@light-look*/
+/* ---------- The light look on Settings and its pages (CONTRACTS §115) ----------
+   Plain title, grey helper line, white cards with a hairline, a small Back pill, quiet breadcrumbs, and a switch that
+   is blue when on (vermilion stays for delete and stop only). Written after the old rules, so it wins. */
+html .settings .trail {
+  gap: 4px;
+}
+html .settings .trail__back {
+  min-height: 48px;
+  margin-top: 8px;
+  padding-inline: 12px 18px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: 0 0 0 1px var(--lt-hair), var(--pill-shadow);
+}
+html .settings .crumbs__list {
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+html .settings .crumbs__link {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+html .settings .crumbs__link:hover {
+  color: var(--ink);
+}
+html .settings .crumbs__here {
+  color: var(--ink);
+}
+html .settings .tree-card__name,
+html .settings .branch-card__name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+html .settings .tree-card__line,
+html .settings .branch-card__line {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}
+html .settings .tree-card__count {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+html .settings .tree-card__go,
+html .settings .branch-card__go {
+  color: var(--ink-2);
+}
+html :is(.settings, .signup, .mail-step) .switch[aria-checked="true"] {
+  background: var(--accent);
+}
+html :is(.settings, .signup) .switch:not([aria-checked="true"]) {
+  box-shadow: inset 0 0 0 1.5px rgb(21 22 27 / 0.28);
+}
+html :is(.settings, .signup) .switch__thumb {
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(21 22 27 / 0.28);
+}
+html :is(.settings, .signup) .switch:not([aria-checked="true"]) .switch__thumb {
+  background: #5d5f6b;
+}
+html :is(.settings, .signup) .switch[aria-checked="true"] .switch__thumb {
+  background: #fff;
+}
+@media (max-width: 767px) {
+  html .settings .trail {
+    padding-top: 12px;
+  }
+}
+html .settings .apple-panel > .callout:first-child {
+  margin-top: 10px;
+}
+/* A setting: its name in medium weight, its one line in grey (the recording's section heading and helper text). */
+html .settings .apple__name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+html .settings .apple__leaf {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}

@@ -1,5 +1,5 @@
 {
-  "version": "bcd95bb29b8f",
+  "version": "828263529fec",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -4776,9 +4776,9 @@
       "keywords": [
         "jobs list",
         "keep",
+        "make",
         "cancel",
         "select",
-        "make",
         "show",
         "older",
         "no",
@@ -4786,7 +4786,7 @@
         "delete",
         "picked"
       ],
-      "answer": "Each link or video is one job. Tap one to watch it being made.",
+      "answer": "Jobs shows every link or video you added.",
       "steps": [
         "Tap **Jobs**."
       ],

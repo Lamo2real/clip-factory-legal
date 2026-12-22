@@ -194,7 +194,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--font-mono, monospace);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
@@ -284,4 +284,42 @@
 .reduce-motion .consent-box,
 .reduce-motion .consent-box__mark {
   transition: none;
+}
+
+/*@light-look*/
+/* ---------- The light look on sign-in, sign-up, welcome and the email pages (CONTRACTS §115) ---------- */
+html .signin .swash__line path {
+  stroke: var(--accent);
+}
+html .signin__title {
+  font-size: var(--fs-h2);
+  font-weight: 450;
+  letter-spacing: -0.01em;
+}
+html .signin__lede {
+  color: var(--ink-2);
+}
+html .signin__title {
+  padding-bottom: 14px;
+}
+html .mail-steps {
+  gap: 10px;
+}
+html .mail-step {
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgb(21 22 27 / 0.035);
+  box-shadow: inset 0 0 0 1px var(--lt-hair);
+}
+html .mail-step__head {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+html .mail-step__text {
+  font-size: var(--fs-small);
+}
+html .mail-steps + .callout,
+html .callout + .mail-steps {
+  margin-top: 10px;
 }

@@ -5,6 +5,8 @@ import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource/tinos/400-italic.css";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
+// Clips Funded keeps the dark tokens inside its own pane (the light look re-points :root, light.css).
+import "./styles/tokens-stories.css";
 // Lengths (the dimensional token codes of docs/design/drawings): both apps, Clips Funded overrides on .stories-app.
 import "./styles/dimensions.css";
 import "./styles/base.css";
@@ -34,6 +36,8 @@ import "./styles/glide.css";
 import "./styles/roll.css";
 import "./styles/drop.css";
 import "./styles/cr-overlay.css";
+// The light look (CONTRACTS §115): last, so it wins over every sheet above by order.
+import "./styles/light.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

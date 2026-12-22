@@ -293,8 +293,16 @@ jobs:
         run: |
           list="$(node scripts/e2e-shards.mjs args chromium "$SHARD" "$TOTAL" "$MODE")"
           mapfile -t args <<<"$list"
-          echo "playwright test ${args[*]} --workers=4"
+          # Keep frame timing and compositor traces off a shared CPU. The same
+          # project, shard list and mode filters apply to both halves.
+          timing_status=0
+          if [[ -f "e2e/shards/chromium-$SHARD.txt" ]] && grep -Eq '(nav-smooth|home-fan)\.spec\.ts' "e2e/shards/chromium-$SHARD.txt"; then
+            timing='(nav-smooth|home-fan)\.spec\.ts'
+            npm run e2e -- "${args[@]}" --grep="$timing" --workers=1 || timing_status=$?
+            args+=("--grep=^(?!.*$timing)")
+          fi
           npm run e2e -- "${args[@]}" --workers=4
+          exit "$timing_status"
       - name: upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -316,7 +324,9 @@ jobs:
     name: web-e2e (WebKit ${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
-    runs-on: ubuntu-24.04
+    # Time fixed-photo scrolling on the desktop app's native compositor. Linux WebKit's
+    # software renderer repaints the whole viewport for every scroll step.
+    runs-on: ${{ matrix.shard == 5 && 'macos-15' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -349,7 +359,11 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ms-playwright-v1-webkit-${{ runner.os }}-${{ runner.arch }}-${{ steps.keys.outputs.playwright }}
+      - name: Install native WebKit on macOS
+        if: runner.os == 'macOS'
+        run: npx playwright install webkit
       - name: WebKit's system packages (and WebKit, when it was not cached)
+        if: runner.os == 'Linux'
         env:
           CACHED: ${{ steps.browser.outputs.cache-hit }}
         run: |
@@ -371,9 +385,15 @@ jobs:
           MODE: ${{ needs.changes.outputs.e2e_mode }}
         run: |
           list="$(node scripts/e2e-shards.mjs args webkit "$SHARD" "$TOTAL" "$MODE")"
-          mapfile -t args <<<"$list"
-          echo "playwright test ${args[*]} --workers=2"
-          npm run e2e -- "${args[@]}" --workers=2
+          # The system Bash on macOS predates mapfile.
+          args=()
+          while IFS= read -r arg; do args+=("$arg"); done <<<"$list"
+          # The scroll and navigation benchmarks share this shard on macOS.
+          # Let each measure the compositor without another simultaneous animation.
+          workers=2
+          if [[ "$RUNNER_OS" == macOS ]]; then workers=1; fi
+          echo "playwright test ${args[*]} --workers=$workers"
+          npm run e2e -- "${args[@]}" --workers="$workers"
       - name: upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

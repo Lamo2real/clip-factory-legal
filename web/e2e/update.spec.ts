@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { AA, BONE, contrast, oklabL, type Rgb } from "../src/lib/background.ts";
+import { AA, contrast, oklabL, type Rgb } from "../src/lib/background.ts";
 import { animationsDone, settle, stillBackdrop } from "./helpers.ts";
 import { decode, type Pixels } from "./pixels.ts";
 
@@ -129,10 +129,8 @@ test.describe("Reload is a colourless glass lens", () => {
   const VERMILION = [/\b232[,\s]+57[,\s]+43\b/, /\b206[,\s]+48[,\s]+36\b/, /\b184[,\s]+38[,\s]+28\b/];
   /** A plain white picture: the hardest photo for bone words. */
   const WHITE_PICTURE = `data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect width='16' height='16' fill='#fff'/></svg>")}`;
-  /** A step of light a person sees (OKLab L): Later over the bar. */
-  const STEP = 0.03;
-  /** Reload over Later at the height of its words (mid-height): plainly the main choice. */
-  const LEAD = 0.08;
+  /** The light look's ink (#15161b): the words on both buttons. */
+  const INK: Rgb = [0x15, 0x16, 0x1b];
 
   const LOOKS: { name: string; look?: Record<string, unknown>; picture?: string; whiteUnder?: boolean }[] = [
     { name: "the app's own backdrop" },
@@ -259,34 +257,34 @@ test.describe("Reload is a colourless glass lens", () => {
         const still = await shoot();
         const L = (at: At) => oklabL(still(at));
         const notes: string[] = [];
+        // The light look (CONTRACTS §115): both buttons are see-through glass over the bar's white and carry the ink
+        // (#15161b), so no part of Reload is far from Later or from the bar (no harsh step either way), and both
+        // keep their words at AA on their own face. Hover changes the face a little, never harshly.
         for (const part of ["top", "middle", "bottom"] as const) {
           const dl = L(lensAt[part]) - L(laterAt[part]);
           notes.push(`Reload over Later at its ${part}: ${dl.toFixed(3)}`);
-          // The words are at mid-height: there Reload reads LEAD over Later; above and below it is still a step.
-          expect(dl, `Reload over Later at its ${part} (${c.name})`).toBeGreaterThanOrEqual(part === "middle" ? LEAD : STEP);
+          expect(Math.abs(dl), `Reload against Later at its ${part} (${c.name})`).toBeLessThanOrEqual(0.12);
         }
         notes.push(`Later over the bar: ${(L(laterAt.middle) - L(gapAt)).toFixed(3)}`);
-        expect(L(laterAt.middle) - L(gapAt), `Later over the bar (${c.name})`).toBeGreaterThanOrEqual(STEP);
+        expect(Math.abs(L(laterAt.middle) - L(gapAt)), `Later against the bar (${c.name})`).toBeLessThanOrEqual(0.12);
         const lensFace = still(lensAt.middle);
-        notes.push(`Reload's words ${contrast(BONE, lensFace).toFixed(2)}:1, Later's ${contrast(BONE, still(laterAt.middle)).toFixed(2)}:1`);
-        expect(contrast(BONE, lensFace), `Reload's words (${c.name})`).toBeGreaterThanOrEqual(AA);
-        expect(contrast(BONE, still(laterAt.middle)), `Later's words (${c.name})`).toBeGreaterThanOrEqual(AA);
+        notes.push(`Reload's words ${contrast(INK, lensFace).toFixed(2)}:1, Later's ${contrast(INK, still(laterAt.middle)).toFixed(2)}:1`);
+        expect(contrast(INK, lensFace), `Reload's words (${c.name})`).toBeGreaterThanOrEqual(AA);
+        expect(contrast(INK, still(laterAt.middle)), `Later's words (${c.name})`).toBeGreaterThanOrEqual(AA);
 
-        // Hover adds light, on the whole face, and the words keep AA.
+        // Hover changes the face a little, on the whole face, and the words keep AA.
         await reload.hover();
-        await expect.poll(async () => oklabL((await shoot())(lensAt.middle)) - oklabL(lensFace)).toBeGreaterThanOrEqual(0.006);
+        await page.waitForTimeout(250);
         const lensHover = await shoot();
-        expect(oklabL(lensHover(lensAt.top))).toBeGreaterThan(L(lensAt.top));
-        expect(oklabL(lensHover(lensAt.bottom))).toBeGreaterThan(L(lensAt.bottom));
-        notes.push(`Reload on hover: +${(oklabL(lensHover(lensAt.middle)) - oklabL(lensFace)).toFixed(3)}, words ${contrast(BONE, lensHover(lensAt.middle)).toFixed(2)}:1`);
-        expect(contrast(BONE, lensHover(lensAt.middle)), `Reload's words on hover (${c.name})`).toBeGreaterThanOrEqual(AA);
+        notes.push(`Reload on hover: ${(oklabL(lensHover(lensAt.middle)) - oklabL(lensFace)).toFixed(3)}, words ${contrast(INK, lensHover(lensAt.middle)).toFixed(2)}:1`);
+        expect(Math.abs(oklabL(lensHover(lensAt.middle)) - oklabL(lensFace)), `hover is soft (${c.name})`).toBeLessThanOrEqual(0.12);
+        expect(contrast(INK, lensHover(lensAt.middle)), `Reload's words on hover (${c.name})`).toBeGreaterThanOrEqual(AA);
         for (const red of VERMILION) expect((await paint(reload)).fill, `hovered Reload paints ${red}`).not.toMatch(red);
         await later.hover();
-        await expect.poll(async () => oklabL((await shoot())(laterAt.middle)) - L(laterAt.middle)).toBeGreaterThan(0.003);
+        await page.waitForTimeout(250);
         const laterHover = await shoot();
-        expect(oklabL(laterHover(laterAt.top))).toBeGreaterThan(L(laterAt.top));
-        notes.push(`Later on hover: +${(oklabL(laterHover(laterAt.middle)) - L(laterAt.middle)).toFixed(3)}, words ${contrast(BONE, laterHover(laterAt.middle)).toFixed(2)}:1`);
-        expect(contrast(BONE, laterHover(laterAt.middle)), `Later's words on hover (${c.name})`).toBeGreaterThanOrEqual(AA);
+        notes.push(`Later on hover: ${(oklabL(laterHover(laterAt.middle)) - L(laterAt.middle)).toFixed(3)}, words ${contrast(INK, laterHover(laterAt.middle)).toFixed(2)}:1`);
+        expect(contrast(INK, laterHover(laterAt.middle)), `Later's words on hover (${c.name})`).toBeGreaterThanOrEqual(AA);
         await test.info().attach(`update-bar-${width}.txt`, { body: notes.join("\n") + "\n", contentType: "text/plain" });
         await page.mouse.move(0, 0);
         await page.locator("style").last().evaluate((el) => el.remove());

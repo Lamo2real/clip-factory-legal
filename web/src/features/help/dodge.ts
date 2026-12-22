@@ -200,8 +200,9 @@ export function coversText(base: Box, words: readonly Box[]): boolean {
  * so a measure in the middle of a transition is still right.
  */
 export function restingBox(el: HTMLElement): Box {
-  // offsetTop/offsetLeft of a position: fixed element are relative to the viewport and ignore transforms.
-  return { top: el.offsetTop, bottom: el.offsetTop + el.offsetHeight, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth };
+  // The phone's absolute button travels with the brand row (§115). Controls use viewport coordinates.
+  const top = el.offsetTop - (getComputedStyle(el).position === "absolute" ? window.scrollY : 0);
+  return { top, bottom: top + el.offsetHeight, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth };
 }
 
 /**

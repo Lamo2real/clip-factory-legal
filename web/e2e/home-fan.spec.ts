@@ -52,8 +52,10 @@ const turn = (page: Page) =>
   });
 
 async function hover(page: Page) {
-  const stack = await page.locator(".cover-stack").boundingBox();
-  await page.mouse.move(stack!.x + stack!.width / 2, stack!.y + stack!.height / 2);
+  // Wait for a stable, hit-testable stack before sending the real pointer move.
+  const stack = page.locator(".cover-stack");
+  await stack.hover();
+  await expect(page.locator(".cover-stack:hover")).toHaveCount(1);
 }
 
 test("the covers spring open on hover instead of jumping, and the finished deal is dropped", async ({ page }) => {

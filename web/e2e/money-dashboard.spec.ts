@@ -236,7 +236,7 @@ for (const v of VIEWPORTS) {
 const textUnderAsk = () => {
   const el = document.querySelector<HTMLElement>(".help-launcher");
   if (!el || el.classList.contains("is-hidden")) return { shown: false, under: [] as string[] };
-  const b = { top: el.offsetTop, bottom: el.offsetTop + el.offsetHeight, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth };
+  const b = el.getBoundingClientRect();
   const under: string[] = [];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {

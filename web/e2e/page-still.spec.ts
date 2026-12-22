@@ -10,6 +10,9 @@ import { arrived, settle } from "./helpers.ts";
 
 /** The light native glass at its lightest: white behind the transparent page. A blink shows as a jump toward it. */
 const WHITE_GLASS = "html { background: #fff !important; }";
+// White placeholders on white glass are indistinguishable from a blank page. A bright cyan desktop makes every
+// uncovered area visible, including the instant a new page starts to fade in.
+const CYAN_GLASS = "html { background: #0ff !important; }";
 
 type Region = { name: string; x: number; y: number; w: number; h: number };
 
@@ -37,8 +40,8 @@ async function greys(page: Page, regions: Region[]): Promise<number[]> {
 }
 
 /**
- * Watches every frame for 700 ms after a tap on `item`: no View Transition, no animation fading a glass panel or the
- * page itself, the page's panels never see-through-er than at rest, the backdrop is the same element throughout.
+ * Watches every frame for 700 ms after a tap on `item`. Only the incoming page's parts may fade (§115.7). The shell
+ * stays still, no View Transition runs and each panel keeps its full opacity under that single entrance.
  */
 async function watchFrames(page: Page, item: string) {
   return page.evaluate(
@@ -52,19 +55,41 @@ async function watchFrames(page: Page, item: string) {
           return kf.some((f) => f.opacity !== undefined && Number(f.opacity) < 0.99);
         };
         const tick = () => {
+          const entrances = new Set<Element>();
           for (const a of document.getAnimations()) {
             const effect = a.effect as KeyframeEffect | null;
             const pseudo = effect?.pseudoElement ?? "";
             if (pseudo.startsWith("::view-transition")) problems.add(`view transition ${pseudo}`);
             const el = effect?.target as Element | null;
             if (!el || a.playState !== "running" || !fades(a)) continue;
+            if (a.id === "page-in" && effect && !pseudo) {
+              const root = document.querySelector(".main")?.lastElementChild;
+              const title = el === root || el === root?.firstElementChild;
+              const [from, to, extra] = effect.getKeyframes();
+              const timing = effect.getTiming();
+              if (!root || (root.childElementCount ? el.parentElement !== root : el !== root) || entrances.has(el))
+                problems.add(`unexpected page entrance on ${el.className}`);
+              if (extra || Number(from?.opacity) !== 0.45 || Number(to?.opacity) !== 1)
+                problems.add(`wrong fade on ${el.className}`);
+              if (timing.duration !== (title ? 180 : 220) || timing.delay !== (title ? 0 : 20) || timing.fill !== "backwards")
+                problems.add(`wrong entrance timing on ${el.className}`);
+              entrances.add(el);
+              continue;
+            }
             if (el.matches("html, body, .app, .shell, .main, .main > *, .sidebar, .glass") || el.querySelector(".glass"))
               problems.add(`${el.className || el.tagName} fades (${(a as CSSAnimation).animationName ?? a.id})`);
           }
-          // Every panel of the new page is at full strength from its first frame.
+          // Check the entrance's opacity separately so a second fade anywhere in the chain is still caught.
           for (const g of document.querySelectorAll<HTMLElement>(".main .glass")) {
             let o = 1;
-            for (let n: HTMLElement | null = g; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+            let entering = false;
+            for (let n: HTMLElement | null = g; n; n = n.parentElement) {
+              const opacity = Number(getComputedStyle(n).opacity);
+              if (entrances.has(n)) {
+                if (entering || opacity < 0.45) problems.add(`unexpected entrance opacity on ${n.className}`);
+                entering = true;
+              } else o *= opacity;
+            }
             if (o < 0.99) problems.add(`a panel at ${o.toFixed(2)} opacity`);
           }
           if (document.querySelector(".backdrop") !== backdrop) problems.add("the backdrop was drawn again");
@@ -100,11 +125,10 @@ async function stillRegions(page: Page, regions: Region[], items: string[]) {
 const MENU = ["review", "library", "settings", "home", "jobs"].map((k) => `.sidebar__item[data-help="nav-${k}"]`);
 
 /**
- * Share of near-white pixels in the page's content below its title: on the see-through window over white, that is
- * how much of the light glass shows through. A page that renders empty or with see-through placeholders while its
- * data loads shows as a jump toward 1.
+ * Share of desktop-coloured pixels in the page's content below its title. A page that renders empty or with
+ * see-through placeholders while its data loads shows as a jump toward 1.
  */
-async function lightShare(page: Page): Promise<number> {
+async function desktopShare(page: Page): Promise<number> {
   const box = await page.evaluate(() => {
     const main = document.querySelector(".main")!.getBoundingClientRect();
     const head = document.querySelector(".main .page-head, .main h1");
@@ -131,17 +155,18 @@ async function lightShare(page: Page): Promise<number> {
       const ctx = cv.getContext("2d")!;
       ctx.drawImage(bmp, 0, 0);
       const d = ctx.getImageData(box.x, box.y, box.w, box.h).data;
-      let light = 0;
+      let desktop = 0;
       for (let i = 0; i < d.length; i += 4)
-        if (0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]! > 235)
-          light++;
-      return light / (d.length / 4);
+        if (d[i]! < 20 && d[i + 1]! > 235 && d[i + 2]! > 235)
+          desktop++;
+      return desktop / (d.length / 4);
     },
     { b64: png.toString("base64"), box },
   );
 }
 
 test.describe("a page change keeps the window still", () => {
+  test.use({ reducedMotion: "no-preference" });
   // Screenshots after every tap are slow in WebKit on the Linux runners.
   test.describe.configure({ timeout: 300_000 });
   test("the macOS desktop window over light glass (1000 x 650)", async ({ page }) => {
@@ -188,10 +213,13 @@ test.describe("a page change keeps the window still", () => {
         s.textContent = css;
         document.head.append(s);
       });
-    }, WHITE_GLASS);
+    }, CYAN_GLASS);
     await page.goto("/jobs");
     await settle(page);
     await arrived(page);
+    const initial = await desktopShare(page);
+    expect(initial, "the desktop shows through the gaps between jobs").toBeGreaterThan(0);
+    expect(initial, "the job cards cover more than half of the desktop").toBeLessThan(0.5);
     await page.evaluate(() => {
       (
         window as unknown as { __cfMockFaults: { latencyMs?: number } }
@@ -200,20 +228,20 @@ test.describe("a page change keeps the window still", () => {
     const report: string[] = [];
     for (const round of ["first visit", "second visit"]) {
       for (const item of MENU) {
-        const before = await lightShare(page);
+        const before = await desktopShare(page);
         await page.locator(item).click();
         let worst = 0;
         for (let i = 0; i < 4; i++)
-          worst = Math.max(worst, await lightShare(page));
+          worst = Math.max(worst, await desktopShare(page));
         await expect(page.locator(".main .skeleton")).toHaveCount(0, {
           timeout: 5000,
         });
         await page.waitForTimeout(150);
-        const after = await lightShare(page);
+        const after = await desktopShare(page);
         report.push(
           `${round} ${item.slice(-12, -2)}: ${before.toFixed(2)} > ${worst.toFixed(2)} > ${after.toFixed(2)}`,
         );
-        // While it loads, no more of the glass shows than on either page at rest (5 points for the shimmer).
+        // While it loads, no more of the glass shows than on either page at rest (within five percentage points).
         expect(worst, report.at(-1)).toBeLessThanOrEqual(
           Math.max(before, after) + 0.05,
         );
@@ -222,7 +250,7 @@ test.describe("a page change keeps the window still", () => {
     test
       .info()
       .annotations.push({
-        type: "light share",
+        type: "desktop share",
         description: report.join("; "),
       });
   });
@@ -232,8 +260,8 @@ test.describe("a page change keeps the window still", () => {
     await page.goto("/jobs");
     await settle(page);
     await arrived(page);
-    // The living backdrop drifts on its own (24 to 44 s loops): held still here, so only a page change could move a pixel.
-    await page.addStyleTag({ content: ".backdrop, .backdrop *, .backdrop::after { animation-play-state: paused !important; }" });
+    // The default gradient itself must stay still with motion enabled (§115.1).
+    expect(await page.locator(".backdrop").first().evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     for (const item of MENU) expect(await watchFrames(page, item), item).toEqual([]);
     await settle(page);
     await arrived(page);

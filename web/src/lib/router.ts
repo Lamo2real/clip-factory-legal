@@ -340,7 +340,7 @@ export function section(route: Route): "home" | "jobs" | "review" | "library" | 
     case "campaigns":
     case "campaigns_find":
     case "campaign":
-      return "home";
+      return "money";
     case "job":
       return "jobs";
     case "clip":

@@ -1,0 +1,1278 @@
+/* The light look (CONTRACTS §115, ADR-181, 2026-12-18: "the app looks and moves like the owner's video").
+   Clip Factory only. Loaded after every other style sheet, so each rule here wins by order, never by !important.
+   What it does: (1) re-points the old token names at a light set (white cards, near-black ink, one soft pastel page),
+   (2) draws the page as a static gradient (no drifting blobs), (3) flattens every card: no lens, no blur, no rims,
+   (4) restyles the shared parts (buttons, fields, the page title row, the tab bar, the sidebar, skeletons).
+   Clips Funded keeps its own dark tokens: tokens.css re-declares the old set on [data-app-pane="stories"], and every
+   Clips Funded rule reads its own --st-* names. The names below keep their old meaning: --bone-rgb is "the colour of
+   words and of a lift on the surface", which is near-black here, so a 0.13 lift reads as a faint grey step. */
+
+:root {
+  color-scheme: light;
+
+  /* ---- The new names (kit.tsx and every new rule read these) ---- */
+  --lt-ink: #15161b;
+  --lt-ink-rgb: 21 22 27;
+  --lt-grey: #5d5f6b; /* helper text; AA (6.1:1) on a card and on the page */
+  --lt-hair: rgb(255 255 255 / 0.7); /* a card's outer edge */
+  --lt-line: #e6e8ee; /* a divider inside a card */
+  --lt-field-line: #d9dce2;
+  --lt-field: #fbfbfb;
+  --accent: #2b55d6;
+  --accent-rgb: 43 85 214;
+  --accent-tint: #dce4f5; /* a chosen row */
+  --accent-chip: #c7d4f0;
+  --accent-chip-ink: #2a4aa8;
+  --btn-black: #15161b;
+  --btn-black-hover: #2a2c35;
+  --btn-off: #8b8e92; /* the disabled pill */
+  --ok: #207345;
+  --bad: #b3261e;
+  --page-base: #eaecf0;
+  --page-peach: #f2ddd5;
+  --page-lav: #d6dffa;
+  --page-mint: #dceaec;
+  --page-lilac: #e0d8ee;
+  --card-w: 0.78; /* a card's white */
+  --r-card: 24px;
+  --r-field: 23px;
+  --card-shadow: 0 8px 28px rgb(40 50 90 / 0.08), 0 1px 2px rgb(40 50 90 / 0.05);
+  --card-shadow-hover: 0 10px 32px rgb(40 50 90 / 0.12), 0 1px 3px rgb(40 50 90 / 0.07);
+  --float-shadow: 0 10px 30px rgb(40 50 90 / 0.14), 0 1px 3px rgb(40 50 90 / 0.08);
+  --pill-shadow: 0 2px 8px rgb(40 50 90 / 0.14);
+  --page-gap: 16px;
+  --page-in-ms: 220ms;
+  --page-in-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* ---- The old names, pointed at the light set ---- */
+  --smoke-rgb: 255 255 255;
+  --smoke-deep-rgb: 233 236 240;
+  --bone: #15161b;
+  --bone-rgb: 21 22 27;
+  --ink: #15161b;
+  --ink-2: #5d5f6b;
+  --ink-3: #5d5f6b;
+  --on-bone: #ffffff;
+  --placeholder: #7b7e8a;
+  --vermilion-ink: #b3261e;
+  --warn-ink: #7a5200;
+  --green-ink: #207345;
+  --green-text: #1b5e3a;
+  --amber: #b7791f;
+  --mark-cut-on-fill: #ffffff;
+  --cover-empty: linear-gradient(180deg, #f8f7fa, #e3e6ed);
+  --logo-tile: #15161b;
+  --text-glow: none;
+  --scrollbar-thumb: rgb(21 22 27 / 0.22);
+  --scrollbar-thumb-hover: rgb(21 22 27 / 0.36);
+  --glass-smoke: 0.78;
+  --glass-smoke-over: 0.94;
+  --glass-row-smoke: 0;
+  --glass-row-lift: 0.04;
+  --glass-selected-lift: 0.1;
+  --float-veil: 0.9;
+  --tabbar-veil: 0.78;
+  --focus: 0 0 0 3px #fff, 0 0 0 5.5px var(--accent);
+  --focus-field: 0 0 0 3px rgb(var(--accent-rgb) / 0.22);
+  --focus-field-soft: 0 0 12px 2px rgb(var(--accent-rgb) / 0.16);
+  --shade-field: none;
+  --fill-field: var(--lt-field);
+  --fill: rgb(255 255 255 / 0.82);
+  --fill-hover: rgb(255 255 255 / 0.96);
+  --fill-press: rgb(246 247 250 / 0.96);
+  --fill-ghost: rgb(21 22 27 / 0.04);
+  --fill-control: var(--fill);
+  --fill-sunk: rgb(21 22 27 / 0.06);
+  --selected: #ffffff;
+  --selected-page: #ffffff;
+  --tint-leaf: rgb(32 115 69 / 0.12);
+  --tint-vermilion: rgb(179 38 30 / 0.1);
+  --tint-amber: rgb(183 121 31 / 0.14);
+  --dot-off: rgb(21 22 27 / 0.35);
+  --dot-done: #15161b;
+  --cell-off: rgb(21 22 27 / 0.06);
+  --cell-on: rgb(21 22 27 / 0.62);
+  --bar-off: rgb(21 22 27 / 0.3);
+  --glow-bone: none;
+  --glow-vermilion: 0 0 0 3px rgb(179 38 30 / 0.2);
+  --glow-leaf: 0 0 0 3px rgb(32 115 69 / 0.2);
+  --hover-glow: none;
+  --accent-glow: none;
+  --accent-plate: rgb(179 38 30 / 0.1);
+
+  /* Every rim, lift and shade of the old glass is gone: a card has a hairline, a soft shadow and nothing else. */
+  --light-rim-1: 0 0 0 0 transparent;
+  --light-rim-1-hover: 0 0 0 0 transparent;
+  --light-rim-2: 0 0 0 0 transparent;
+  --light-rim-2-hover: 0 0 0 0 transparent;
+  --light-rim-3: 0 0 0 0 transparent;
+  --light-rim-sm: 0 0 0 0 transparent;
+  --light-rim-lens: 0 0 0 0 transparent;
+  --light-rim-lens-hover: 0 0 0 0 transparent;
+  --light-shade-1: 0 0 0 0 transparent;
+  --light-shade-2: 0 0 0 0 transparent;
+  --light-press: inset 0 1px 3px rgb(21 22 27 / 0.12);
+  --light-shadow-1: var(--card-shadow);
+  --light-shadow-1-hover: var(--card-shadow-hover);
+  --light-shadow-2: 0 1px 2px rgb(40 50 90 / 0.06);
+  --light-shadow-2-hover: 0 2px 6px rgb(40 50 90 / 0.1);
+  --light-shadow-press: 0 1px 2px rgb(40 50 90 / 0.1);
+  --light-shadow-3: var(--float-shadow);
+  --light-shadow-4: 0 16px 48px rgb(40 50 90 / 0.2), 0 2px 6px rgb(40 50 90 / 0.1);
+  --glass-shadow-panel: var(--card-shadow);
+  --glass-shadow-raise: 0 1px 2px rgb(40 50 90 / 0.08);
+  --glass-shadow-raise-hover: 0 2px 6px rgb(40 50 90 / 0.12);
+  --glass-shadow-row: none;
+  --glass-shadow-press: var(--light-press);
+  --glass-shadow-float: var(--float-shadow);
+  --glass-shadow-overlay: var(--light-shadow-4);
+  --glass-spec: linear-gradient(transparent, transparent);
+  --glass-spec-sm: linear-gradient(transparent, transparent);
+  --glass-light-panel: linear-gradient(transparent, transparent);
+  --glass-light-plate: linear-gradient(transparent, transparent);
+  --glass-light-lead: linear-gradient(transparent, transparent);
+  --glass-light-hover-face: linear-gradient(transparent, transparent);
+  --glass-light-float: linear-gradient(transparent, transparent);
+  --glass-light-float-hover: linear-gradient(transparent, transparent);
+  --glass-light-overlay: linear-gradient(transparent, transparent);
+  --glass-light-menu: linear-gradient(transparent, transparent);
+  --glass-light-tabbar: linear-gradient(transparent, transparent);
+  --glass-one: linear-gradient(rgb(255 255 255 / var(--card-w)), rgb(255 255 255 / var(--card-w)));
+  --glass-one-over: linear-gradient(rgb(255 255 255 / 0.94), rgb(255 255 255 / 0.94));
+  --glass-tint-panel: var(--glass-one);
+  --glass-tint-plate: linear-gradient(transparent, transparent);
+  --glass-tint-lead: var(--glass-one);
+  --glass-tint-float: var(--glass-one-over);
+  --glass-tint-overlay: var(--glass-one-over);
+  --glass-tint-tabbar: var(--glass-one);
+  --bar-shade: linear-gradient(transparent, transparent);
+  --stage-floor: none;
+  --stage-lamp: none;
+
+  /* Type: one clean sans (Inter, already self-hosted) in both roles; figures keep tabular digits. */
+  --font-display: var(--font-shell);
+  --font-ui: var(--font-shell);
+  --fs-h1: 1.75rem; /* 28 */
+  --fs-h2: 1.375rem; /* 22 */
+  --fs-h3: 1rem;
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-xs: 0.75rem;
+  --fs-hero: 1.75rem;
+  --fs-display: 1.75rem;
+  --fs-title: 1.375rem;
+  --fs-page: 1.75rem;
+  --num-figures: tabular-nums;
+  --font-num: var(--font-shell);
+  --num-track: -0.01em;
+
+  /* The phone's tab bar: a floating white pill, 64 tall, 20 px in from each side, its bottom edge 9 px above the home
+     indicator's room (43 px from the screen's bottom on an iPhone). Pages clear it by --tab-bar-h + --tab-bar-bottom. */
+  --tab-bar-h: 64px;
+  --tab-bar-bottom: calc(env(safe-area-inset-bottom, 0px) + 9px);
+  --tab-bar-side: 20px;
+  --tab-hit: 64px;
+  --tabbar-h: calc(var(--tab-bar-h) + var(--tab-bar-bottom));
+}
+@media (min-width: 768px) {
+  :root {
+    --fs-h1: 2.25rem;
+    --fs-page: 2.25rem;
+    --fs-hero: 2.25rem;
+    --fs-display: 2.25rem;
+  }
+}
+@media (max-width: 767.98px) and (max-height: 500px) {
+  :root {
+    --tab-bar-h: 52px;
+  }
+}
+
+/* Clips Funded keeps its dark native controls and scrollbars. */
+[data-app-pane="stories"] {
+  color-scheme: dark;
+}
+
+/* ---------- The page: one soft, static gradient ---------- */
+html,
+body {
+  background-color: var(--page-base);
+  color: var(--ink);
+}
+/* A mouse's window ground (base.css paints html near-black there) is the page's own colour in the light look, so the
+   scrollbar gutter and anything that reads the ground behind the fixed backdrop see light, never #141414. */
+html:not(.see-through) {
+  background: var(--page-base);
+}
+.backdrop:not(.has-image, .backdrop--window, .backdrop--colours) {
+  background:
+    radial-gradient(85% 34% at 0% 20%, var(--page-peach), transparent 75%),
+    radial-gradient(80% 34% at 100% 18%, var(--page-lav), transparent 75%),
+    radial-gradient(60% 22% at 20% 82%, var(--page-mint), transparent 70%),
+    radial-gradient(80% 25% at 70% 100%, var(--page-lilac), transparent 72%),
+    var(--page-base);
+}
+.backdrop:not(.has-image, .backdrop--window, .backdrop--colours) :is(.blob, .backdrop__grain, .backdrop__shade, .backdrop__caustic, .backdrop__frost),
+.backdrop:not(.has-image, .backdrop--window, .backdrop--colours)::before,
+.backdrop:not(.has-image, .backdrop--window, .backdrop--colours)::after {
+  display: none;
+  animation: none;
+  filter: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.backdrop__veil {
+  background: rgb(255 255 255 / var(--backdrop-veil, 0));
+}
+/* Keep the scaled photo in a fixed layer. Scrolling cards then reuse the same pixels at window coordinates. */
+.backdrop.has-image:not(.backdrop--cover) {
+  contain: paint;
+  will-change: transform;
+}
+
+/* ---------- Cards: white, soft, flat ---------- */
+.glass {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+  text-shadow: none;
+}
+:where(.glass, .page-head, .crumbs, .brand__name, .dropdown__list, .ws-menu, .money-dock, .tt-sheet, .help-launcher, .help-panel) {
+  text-shadow: none;
+}
+/* A card inside a card is a row: white, no shadow, a divider's worth of edge. */
+:where(.glass) .glass {
+  --glass-tint: linear-gradient(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.9));
+  border-color: var(--lt-line);
+  border-radius: 18px;
+  box-shadow: none;
+}
+/* Layers the page scrolls under, and the small floating ones, are denser white with the float's shadow. */
+:is(.sheet, .toast, .help-panel, .tt-sheet, .setup-todo-panel, .money-dock, .dropdown__list, .update-bar, .select-bar, .setup-todo__pill).glass {
+  --glass-tint: var(--glass-tint-float);
+  box-shadow: var(--float-shadow);
+}
+.glass:is(.update-bar, .select-bar) {
+  background: var(--glass-tint);
+  border-radius: var(--r-card);
+}
+.glass--lead {
+  border-color: var(--lt-hair);
+}
+/* The one blur kept: the bars the page scrolls under. */
+.glass:is(.tabbar, .mk__dialog, .setup-todo-bar__glass, .update-bar, .sheet, .toast, .help-panel, .dropdown__list) {
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+/* The title plates, line plates and pane groups of the old glass are gone: words sit straight on the page. */
+html :is(.page-head__text, .crumbs__list, .topbar .brand__name, .home-row__intro, .back-link, .review-count, .setup-part__title, .setup-part__note, .earn__title, .perf__head, .perf__updated > span, .week__head, .week__learn, .week__money, .skill-meta, .dash-head__text, .dash-head__link, :is(.money-dash, .dash-body) > .dash-grey),
+html:is(.see-through, [data-backdrop]) :is(.page-head__text, .crumbs__list, .topbar .brand__name, .home-row__intro, .back-link, .review-count, .setup-part__title, .setup-part__note, .earn__title, .perf__head, .perf__updated > span, .week__head, .week__learn, .week__money, .skill-meta, .dash-head__text, .dash-head__link, :is(.money-dash, .dash-body) > .dash-grey),
+html:is(.see-through, [data-backdrop]) :is(.page-head__text, .dash-head__text).page-head__text,
+html:is(.see-through, [data-backdrop]) .dash-head__text.dash-head__text {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding-block: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html:is(.see-through, [data-backdrop]) .week__head {
+  padding: 0;
+}
+/* Over a picture, colours or the desktop window (the page is see-through or the backdrop is not the light gradient) the
+   words keep a plate, so ink stays readable on whatever is behind (AA, §115). */
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) :is(.page-head__text, .crumbs__list, .topbar .brand__name, .home-row__intro, .back-link, .review-count, .setup-part__title, .setup-part__note, .earn__title, .perf__head, .perf__updated > span, .week__head, .week__learn, .week__money, .skill-meta, .dash-head__text, .dash-head__link, :is(.money-dash, .dash-body) > .dash-grey) {
+  background: rgb(255 255 255 / 0.92);
+  border-radius: 14px;
+  padding-inline: 12px;
+  padding-block: 4px;
+}
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) {
+  /* Cards are denser over a picture, colours or the desktop, so the grey words keep 4.5:1 on the darkest thing behind. */
+  --card-w: 0.94;
+  --tabbar-veil: 0.9;
+  --glass-tint-tabbar: linear-gradient(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.9));
+}
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) :is(.page-head__text, .dash-head__text).page-head__text {
+  padding-block: 14px;
+  border-radius: 20px;
+}
+:is(.segmented, .tabs, .bg-modes, .model-picks),
+.dropdown--sort .dropdown__button,
+.dropdown--sort .dropdown__button.is-picked {
+  background-color: rgb(21 22 27 / 0.06);
+  background-image: none;
+  box-shadow: none;
+}
+.skel-card,
+.skeleton {
+  background: rgb(255 255 255 / 0.66);
+}
+
+/* ---------- Words ---------- */
+body {
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  letter-spacing: 0;
+  font-feature-settings: "cv11", "ss03";
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+.page-head__title {
+  font-family: var(--font-display);
+  font-weight: 450;
+  font-size: var(--fs-h1);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.page-head__lede,
+.panel__lede,
+.lede {
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  line-height: 1.47;
+}
+.brand__name {
+  font-family: var(--font-display);
+  font-size: 1.1875rem; /* 19 */
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.brand__name em {
+  font-style: normal;
+}
+
+/* The Live chip is one box in both apps (a fixed height, whatever face each app's words are in): the switch is in
+   exactly the same place in Clip Factory and Clips Funded (CONTRACTS §45.38). */
+.topbar > .live-dot,
+.ws-switch-host--topbar .live-dot {
+  box-sizing: border-box;
+  height: 28px;
+  width: 62px;
+  justify-content: center;
+}
+
+/* ---------- The shell: a transparent brand row, the title row under it ---------- */
+.topbar {
+  --topbar-ask-room: 52px; /* 44 px button + 8 px before the switch, measured by TopBarSwitch */
+  min-height: 48px;
+  margin-bottom: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.brand {
+  gap: 8px;
+}
+.brand__mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--logo-tile);
+  box-shadow: none;
+}
+/* Keep Clip Factory's mark on the switch back from the dark workspace too. */
+:root .ws-clipmark.ws-mark--sized {
+  background: var(--lt-ink);
+  color: #fff;
+}
+.sidebar .brand__mark {
+  width: 28px;
+  height: 28px;
+}
+.page-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 0;
+}
+/* The title and its action share one row, so both must clear the setup pill. */
+.page-head:first-child {
+  margin-right: var(--todo-room, 0px);
+}
+.page-head:first-child > .page-head__text {
+  max-width: 100%;
+}
+.page-head__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 8px;
+  /* Keep the panel's text inset on the left. The row gap already separates the title and action. */
+  padding-inline-end: 0;
+}
+.page-head__actions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+@media (max-width: 539.98px) {
+  /* The title stays on one line beside the black button; a long title wraps, never the button. */
+  .page-head__title {
+    overflow-wrap: anywhere;
+  }
+}
+.page {
+  gap: 40px;
+}
+section > h2,
+.section-head h2,
+.panel__title,
+.home-row__intro > h2 {
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* A settings panel is a card: its found light and rim follow the card's corner, not the old big one. */
+.apple-panel,
+.getapp {
+  --r1: var(--r-card);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  --btn-h: 50px;
+  padding: 0 24px;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: var(--fs-body);
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.btn--sm {
+  --btn-h: 44px;
+  padding: 0 18px;
+  font-size: var(--fs-small);
+}
+/* Kid-proof: a finger's target is never under 48 px (small buttons and the Back links grow on touch and phones). */
+@media (hover: none), (pointer: coarse), (max-width: 767.98px) {
+  .btn--sm {
+    --btn-h: 48px;
+  }
+  .back-link {
+    min-height: 48px;
+  }
+}
+.btn--lg {
+  --btn-h: 54px;
+  padding: 0 28px;
+}
+.btn:is(.btn--primary, .btn--action) {
+  color: #fff;
+  background: var(--btn-black);
+  box-shadow: 0 6px 16px rgb(21 22 27 / 0.22);
+  text-shadow: none;
+}
+.btn:is(.btn--primary, .btn--action):hover:not([aria-disabled="true"]) {
+  background: var(--btn-black-hover);
+  box-shadow: 0 8px 20px rgb(21 22 27 / 0.26);
+}
+.btn:is(.btn--primary, .btn--action):active:not([aria-disabled="true"]) {
+  background: #000;
+  box-shadow: 0 2px 6px rgb(21 22 27 / 0.22);
+}
+.btn:is(.btn--primary, .btn--action)::before {
+  display: none;
+}
+/* Off: the same shape, a flat grey with a white label (never a faded black). */
+.btn[aria-disabled="true"]:not(.is-loading),
+.btn:is(.btn--primary, .btn--action)[aria-disabled="true"]:not(.is-loading) {
+  opacity: 1;
+  color: #fff;
+  background: var(--btn-off);
+  box-shadow: none;
+}
+.btn--glass,
+.btn--ghost {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.btn--glass:hover:not([aria-disabled="true"]),
+.btn--ghost:hover:not([aria-disabled="true"]) {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #cdd1da;
+}
+.btn--ghost {
+  background: transparent;
+  box-shadow: none;
+}
+.btn--ghost:hover:not([aria-disabled="true"]) {
+  background: rgb(21 22 27 / 0.05);
+  box-shadow: none;
+}
+.btn--bone {
+  color: var(--ink);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+}
+/* Delete and stop only keep vermilion. */
+.btn--danger {
+  color: var(--bad);
+  background: rgb(179 38 30 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(179 38 30 / 0.25);
+}
+.btn--danger:hover:not([aria-disabled="true"]) {
+  background: rgb(179 38 30 / 0.16);
+}
+.btn.btn--lens {
+  color: var(--ink);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+}
+.btn.btn--lens::before,
+.btn.btn--lens::after {
+  display: none;
+}
+/* Reload catches the light on the white update bar. Later stays one shade below it even over a white photo. */
+.update-bar .btn--ghost.update-bar__later {
+  background: rgb(0 0 0 / 0.06);
+}
+.update-bar .btn--ghost.update-bar__later:hover:not([aria-disabled="true"]) {
+  background: rgb(0 0 0 / 0.04);
+}
+.update-bar .btn--lens.update-bar__reload {
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: inset 0 3px 4px rgb(255 255 255 / 0.8), 0 2px 8px rgb(0 0 0 / 0.12);
+}
+.icon-btn {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.icon-btn:hover {
+  background: #fff;
+}
+
+/* ---------- Fields ---------- */
+.input,
+input.input,
+select.input,
+.password__input {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: var(--r-field);
+  border: 1px solid var(--lt-field-line);
+  background: var(--lt-field);
+  color: var(--ink);
+  box-shadow: none;
+  font-family: var(--font-ui);
+}
+.input.textarea,
+textarea.input {
+  padding: 12px 18px;
+  border-radius: 18px;
+}
+.input:hover {
+  background: #fff;
+}
+.input:focus-visible {
+  border-color: var(--accent);
+  background: #fff;
+  box-shadow: var(--focus-field);
+  border-radius: var(--r-field);
+}
+.input.textarea:focus-visible,
+textarea.input:focus-visible {
+  border-radius: 18px;
+}
+.input[aria-invalid="true"] {
+  border-color: var(--bad);
+  background: #fff;
+  box-shadow: none;
+}
+.input[aria-invalid="true"]:focus-visible {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 3px rgb(179 38 30 / 0.2);
+}
+.field__label {
+  font-weight: 500;
+  color: var(--ink);
+}
+.field__hint {
+  color: var(--lt-grey);
+}
+.password__toggle:hover {
+  box-shadow: none;
+  background: rgb(21 22 27 / 0.05);
+}
+
+/* ---------- Chips, pills ---------- */
+.chip {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- The sliding highlight is a white raised pill (the video's tab bar) ----------
+   glide.css already uses --selected, except on the workspace switch where it paints the glass lens. */
+.glide {
+  box-shadow: var(--wsg-lens-light, var(--pill-shadow));
+}
+.glide:where(:not(.glide--ws)) {
+  border-radius: 999px;
+}
+/* A quick ease-out for the tab highlights; the workspace switch's lens keeps the slow-in slow-out it shares with the
+   panes' slide (CONTRACTS §45.38). */
+.glide:not(.glide--ws, .glide--menu, .glide--tabbar) {
+  --glide-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.glide--tile {
+  border-radius: 16px;
+}
+.glide--dark {
+  background: #fff;
+  box-shadow: var(--pill-shadow);
+}
+.tabs > .glide,
+.glide--menu {
+  background: #fff;
+  box-shadow: var(--pill-shadow);
+}
+.glide--menu {
+  border-radius: 16px;
+}
+.glide--menu::before {
+  display: none;
+}
+
+/* ---------- The phone's tab bar: floating white glass, labels under outline icons ---------- */
+.tabbar {
+  left: var(--tab-bar-side);
+  right: var(--tab-bar-side);
+  bottom: var(--tab-bar-bottom);
+  height: var(--tab-bar-h);
+  padding: 0 6.5px;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  border-radius: 999px;
+  --glass-tint: var(--glass-tint-tabbar);
+  background: rgb(255 255 255 / var(--tabbar-veil));
+  box-shadow: var(--float-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+nav.tabbar.glass {
+  background-color: rgb(255 255 255 / var(--tabbar-veil));
+  background-image: none;
+}
+.app:has(> .help-launcher) .tabbar {
+  padding-right: 6.5px;
+}
+.tabbar__list {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+.tabbar__item {
+  height: 51px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 999px;
+  color: #191b1b;
+  font-family: var(--font-ui);
+  transition: color var(--t-tap) var(--ease-settle);
+}
+.tabbar__icon {
+  /* Static, so Review's count is set from the cell and never widens the icon's own box. */
+  position: static;
+  width: 18px;
+  height: 18px;
+}
+.tabbar__icon > svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+.tabbar__label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.tabbar__item.is-active {
+  color: #191b1b;
+}
+.tabbar__item.is-active .tabbar__icon {
+  color: var(--accent);
+}
+.tabbar__item.is-active .tabbar__icon > svg {
+  stroke-width: 1.8;
+}
+.tabbar__item.is-active::before,
+.tabbar__list > .glide--tabbar::before {
+  display: none;
+}
+.tabbar__item:active .tabbar__icon {
+  transform: scale(0.92);
+}
+.tabbar__list > .glide--tabbar {
+  top: 0;
+  height: 51px;
+  border-radius: 999px;
+  background: #fefefe;
+  box-shadow: var(--pill-shadow);
+}
+/* Keep the same readable count on the folded sidebar and the phone icon. */
+.sidebar .badge,
+.tabbar__item .badge {
+  font-size: 13px;
+}
+.tabbar__item .badge {
+  top: 3px;
+  left: calc(50% + 4px);
+}
+.more-sheet__item.is-active {
+  background: var(--accent-tint);
+}
+.sheet-scrim.more-scrim {
+  background: rgb(21 22 27 / 0.16);
+}
+.sheet.more-sheet.glass {
+  --glass-tint: linear-gradient(rgb(255 255 255 / 0.94), rgb(255 255 255 / 0.94));
+  background-color: transparent;
+  border-radius: 24px;
+}
+.more-sheet__item:hover {
+  background: rgb(21 22 27 / 0.05);
+  box-shadow: none;
+}
+
+/* Ask takes 44 px plus a 4 px gap beside the switch. */
+:root {
+  --ws-switch-w: 118px;
+  --ws-topbar-w: calc(var(--ws-switch-w) + 48px);
+}
+@media (max-width: 359.98px) {
+  :root {
+    --ws-switch-w: 114px;
+  }
+}
+/* Ask on a phone: a small round glass button in the brand row, left of the workspace switch. It scrolls away with the
+   page (absolute, not fixed), so it never covers what is under it. */
+@media (max-width: 767.98px) {
+  /* Keep the plate on custom backgrounds compact enough for the full name beside Ask at 340 px. */
+  html:root[data-backdrop] .topbar .brand__name {
+    padding-inline: 4px;
+  }
+  /* With the workspace switch off, Ask sits beside the Live chip alone. */
+  .app:has(.topbar > .live-dot) {
+    --ws-switch-w: 66px;
+  }
+  .help-launcher,
+  .help-launcher:hover,
+  .help-launcher:active,
+  .help-launcher.is-open,
+  .help-launcher.is-hidden {
+    position: absolute;
+    z-index: 5;
+    top: calc(var(--top-safe) + 12px + 2px);
+    right: calc(max(var(--gutter), env(safe-area-inset-right)) + var(--ws-switch-w) + 4px);
+    bottom: auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.8);
+    background: rgb(255 255 255 / var(--tabbar-veil));
+    box-shadow: var(--card-shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
+  }
+  .app:has(> .help-launcher) .shell {
+    padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + 24px);
+  }
+  .has-update-bar .app:has(> .help-launcher) .shell {
+    padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + 16px + var(--update-bar-h) + 24px);
+  }
+  .shell {
+    padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + 24px);
+  }
+  html {
+    scroll-padding-bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + 24px);
+  }
+}
+.help-launcher.glass.glass--lead {
+  --glass-tint: var(--glass-tint-float);
+}
+
+/* ---------- The sidebar (768 and up): the same white pill ----------
+   An off-white pane leaves enough light for the pure white selection to show against any backdrop. */
+.sidebar.glass {
+  background: rgb(246 246 246 / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+.sidebar__item {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 500;
+}
+.sidebar__item.is-active {
+  color: var(--ink);
+}
+.sidebar__item.is-active .sidebar__icon {
+  color: var(--accent);
+}
+.sidebar__item:hover:not(.is-active) {
+  background: rgb(255 255 255 / 0.6);
+}
+.sidebar__label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* ---------- Skeletons: the same cards, empty ---------- */
+.skeleton {
+  border-radius: var(--r-card);
+  background: linear-gradient(135deg, rgb(255 244 240 / 0.78), rgb(246 247 255 / 0.78));
+  border: 1px solid var(--lt-hair);
+  box-shadow: var(--card-shadow);
+}
+.skeleton::after {
+  display: none;
+}
+.glass .skeleton {
+  background: rgb(21 22 27 / 0.05);
+  border: 0;
+  box-shadow: none;
+}
+.line-skel {
+  height: 2.2rem;
+  border-radius: 12px;
+}
+.job-skel {
+  min-height: 100px;
+}
+
+/* ---------- One page change: blurred, a little low and faint, then sharp (lib/pageIn.ts) ---------- */
+@keyframes page-in {
+  from {
+    opacity: 0.45;
+    filter: blur(8px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+@keyframes page-in-calm {
+  from {
+    opacity: 0;
+  }
+}
+/* A page change replays no per-card entrances: the blur-to-sharp is the entrance. Celebrations and sheets keep theirs. */
+.main :is(.lift-in, .lift-stagger > *, .page-lift) {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Raised things inside a card: a faint grey step over the white, never a heavy lift ---------- */
+:where(.glass, .dropdown__list, .ws-menu, .money-dock, .tt-sheet, .help-launcher, .help-panel, .segmented > *, .tabs > *, .bg-modes > *, .model-picks > *, .stepper > *, .ws-switch > *) {
+  --light-raise-veil: 0.7;
+  --light-raise-lift: 0.045;
+  --light-raise-hover-veil: 0.85;
+  --light-raise-hover-lift: 0.07;
+  --light-ghost-veil: 0.4;
+  --light-ghost-lift: 0.04;
+  --light-press-lift: 0.1;
+}
+
+/* The Live chip's light (its own paint lives in glide.css with the switch's, test/switchGlass.test.ts). */
+.live-dot__light {
+  box-shadow: 0 0 0 3px rgb(32 115 69 / 0.15);
+}
+
+/* ---------- The kit (components/kit.tsx): the parts every page is built from ---------- */
+.kit-card {
+  position: relative;
+  display: block;
+  padding: 16px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--lt-hair);
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
+.kit-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+.kit-section {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kit-section__text {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.kit-section__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.kit-section__hint {
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  line-height: 1.47;
+}
+.kit-section__action {
+  flex: none;
+}
+.kit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  background: rgb(21 22 27 / 0.06);
+}
+.kit-chip--accent {
+  color: var(--accent-chip-ink);
+  background: var(--accent-chip);
+}
+.kit-chip--ok {
+  color: var(--ok);
+  background: transparent;
+  padding: 0;
+}
+.kit-chip--bad {
+  color: var(--bad);
+  background: transparent;
+  padding: 0;
+}
+.kit-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.kit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-list > li + li,
+.kit-radios > .kit-radio + .kit-radio {
+  border-top: 1px solid var(--lt-line);
+}
+.kit-row,
+.kit-radio {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--t-tap) var(--ease-settle);
+}
+a.kit-row:hover,
+button.kit-row:hover,
+.kit-radio:hover {
+  background: rgb(21 22 27 / 0.03);
+}
+.kit-row.is-selected,
+.kit-radio.is-on {
+  background: var(--accent-tint);
+}
+.kit-row__icon {
+  flex: none;
+  color: #5f6370;
+}
+.kit-row__text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+.kit-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.kit-row__meta {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--lt-grey);
+}
+.kit-row__desc {
+  font-size: var(--fs-small);
+  line-height: 1.35;
+  color: var(--lt-grey);
+}
+.kit-row__trail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--lt-grey);
+}
+.kit-radio__ring {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #b9bdc9;
+  background: #fff;
+  transition:
+    border-color var(--t-tap) var(--ease-settle),
+    background-color var(--t-tap) var(--ease-settle);
+}
+.kit-radio.is-on .kit-radio__ring {
+  border-color: #446fda;
+  background: #446fda;
+}
+.kit-radio.is-on .kit-radio__ring::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.kit-radio:focus-visible,
+.kit-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px rgb(var(--accent-rgb) / 0.35);
+}
+.kit-round {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.kit-skeletons {
+  display: grid;
+  gap: 28px;
+}
+.kit-skeleton {
+  width: 100%;
+}
+
+/* Keep the label and count together, with 4 px of air before Ask. The brand
+   gives up its name first, then its mark on the smallest phones (§84). */
+@media (max-width: 767.98px) {
+  .setup-todo[data-mode="pill"] {
+    --pill-left: calc(max(var(--gutter), env(safe-area-inset-left)) + 34px);
+    left: var(--pill-left);
+    max-width: calc(100vw - var(--pill-left) - var(--ws-topbar-w) - max(var(--gutter), env(safe-area-inset-right)) - 4px);
+  }
+  .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand {
+    min-width: 26px;
+  }
+  .setup-todo .setup-todo__pill {
+    gap: 4px;
+    padding: 8px 4px 8px 8px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .setup-todo .setup-todo__pill-count {
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 374.98px) {
+  .setup-todo[data-mode="pill"] {
+    --pill-left: max(8px, env(safe-area-inset-left));
+  }
+  .setup-todo .setup-todo__pill {
+    padding-inline: 6px;
+    font-size: 0.78125rem;
+  }
+  .setup-todo .setup-todo__pill-count {
+    padding-inline: 0;
+    background: transparent;
+  }
+}
+
+/* ---------- Shared parts, app-wide for Clip Factory (the screen builders' foundation list, 2026-12-18) ----------
+   Clips Funded keeps its own look: every rule skips anything inside its pane. Vermilion stays for delete and stop only. */
+.switch[aria-checked="true"]:not([data-app-pane="stories"] *) {
+  background: var(--accent);
+}
+.switch:not([aria-checked="true"]):not([data-app-pane="stories"] *) {
+  box-shadow: inset 0 0 0 1.5px var(--lt-field-line);
+}
+.switch:not([data-app-pane="stories"] *) .switch__thumb {
+  background: #fff;
+}
+.swash__line:not([data-app-pane="stories"] *) path {
+  stroke: var(--accent);
+}
+.tag-num--accent:not([data-app-pane="stories"] *) {
+  background: var(--accent-chip);
+  color: var(--accent-chip-ink);
+}
+.text-link:not([data-app-pane="stories"] *) {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+.text-link:not([data-app-pane="stories"] *):hover {
+  text-decoration: underline;
+}
+.callout:not(.callout--bad):not([data-app-pane="stories"] *) {
+  padding: var(--s3) var(--s5);
+  border-radius: var(--r3);
+  background: rgb(var(--lt-ink-rgb) / 0.05);
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+/* Progress: a flat accent fill on a light track, no gradient, no casing, no shimmer. */
+.progress:not([data-app-pane="stories"] *) {
+  background: rgb(var(--lt-ink-rgb) / 0.08);
+}
+.progress:not([data-app-pane="stories"] *) .progress__fill::before {
+  background: var(--accent);
+  box-shadow: none;
+}
+.progress:not([data-app-pane="stories"] *) .progress__fill::after {
+  display: none;
+}
+/* Moments bars: the beats are the accent, not vermilion. */
+.beat-bars__bar.is-beat:not([data-app-pane="stories"] *) {
+  background: var(--accent);
+}
+.beat-bars__bar.is-beat.is-tip:not([data-app-pane="stories"] *) {
+  background: var(--accent-chip-ink);
+}
+
+/* The navigation pill eases in and out over 140 ms (§115.4). */
+.glide--menu,
+.glide--tabbar {
+  --glide-ease: cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+/* ---------- Review fixes (2026-12-18) ---------- */
+/* With setup still to do the logo has room for its name from 500 px. Without the pill the switch measures
+   the space left for the name beside Ask and the Live chip, keeping it from 340 px (§45.38 S2). */
+@media (min-width: 500px) and (max-width: 767.98px) {
+  html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand {
+    min-width: 0;
+  }
+  html .app:has(> .setup-todo[data-mode="pill"]) .topbar .brand__name {
+    display: inline;
+    font-size: 0.9375rem;
+  }
+  html .setup-todo[data-mode="pill"] {
+    --pill-left: calc(max(var(--gutter), env(safe-area-inset-left)) + var(--brand-room, 146px));
+  }
+}
+@media (max-width: 419.98px) {
+  .topbar .brand__name {
+    font-size: 1.0625rem;
+  }
+}
+/* Keep the pill level with the phone's 48 px brand row. */
+@media (max-width: 767.98px) {
+  html .setup-todo .setup-todo__pill {
+    min-height: var(--h3);
+  }
+}
+/* Air under the top bar, so the first card never touches it. */
+@media (max-width: 767.98px) {
+  html .app .topbar {
+    margin-bottom: 16px;
+  }
+}
+/* The tab bar is a firmer white veil: words scrolling under it stay out of the way. */
+.glass.tabbar {
+  background: rgb(255 255 255 / var(--tabbar-veil));
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+}
+/* The sticky Upload dock stands a full 8 px higher above the bar, so the two never read as one strip. */
+@media (max-width: 767.98px) {
+  html .review .review-card__actions {
+    bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s4) + 8px);
+  }
+}
+
+/* Ink can sit directly on the pastel page. Over a picture, custom colours or the desktop, give
+   exposed text a white backing too. Leave the space between the cards see-through (§115.9). */
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app {
+  --glass-tint-plate: var(--glass-one);
+}
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
+  :is(.home .hero__main, .lib-tab:not(.is-on), .toolbar .segmented, .dropdown--sort .dropdown__button, .btn--ghost:not([aria-disabled="true"], .update-bar__later)) {
+  background: rgb(255 255 255 / var(--card-w));
+}
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app .sidebar.glass {
+  background: rgb(244 244 244 / var(--card-w));
+}
+/* The fixed sidebar over a fixed photo already has a 94% veil. Nothing scrolls behind it.
+   Sampling a full-height blur here makes WebKit repaint the photo on every scroll frame. */
+html[data-backdrop="picture"] .app .sidebar.glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app .home .hero__main {
+  padding: 0 12px 12px;
+  border-radius: var(--r-card);
+}
+html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
+  :is(.lib-tab:not(.is-on), .dropdown--sort .dropdown__button, .btn--ghost:not([aria-disabled="true"], .update-bar__later)):hover {
+  background: #fff;
+}
+
+/* Initials need a light tile behind the dark letters when a photo is unavailable. */
+.avatar {
+  background: var(--accent-tint);
+}
+
+/* In a narrow two-column Home layout, keep the setup controls out of Ask's corner. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .home .hero:not(.hero--bare):has(> .home-setup > *) {
+    grid-template-areas:
+      "main side"
+      "work work"
+      "setup setup";
+  }
+}

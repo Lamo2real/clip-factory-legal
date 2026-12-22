@@ -443,9 +443,18 @@ function JobForm() {
     if (!turned) return;
     const timer = setTimeout(
       () => actions.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }),
-      Math.max(0, SWAP_MS - (performance.now() - swappedAt.current)),
+      SWAP_MS,
     );
-    return () => clearTimeout(timer);
+    // Give a manual edit the same grace period as Paste. Once the owner picks another
+    // control, keep it under their finger instead of scrolling to the action row.
+    const cancel = () => clearTimeout(timer);
+    window.addEventListener("pointerdown", cancel, true);
+    window.addEventListener("keydown", cancel, true);
+    return () => {
+      cancel();
+      window.removeEventListener("pointerdown", cancel, true);
+      window.removeEventListener("keydown", cancel, true);
+    };
   }, [check.state]);
 
   useEffect(() => {
