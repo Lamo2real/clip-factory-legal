@@ -233,13 +233,13 @@ run "clip_models_are_wired" {
       "arn:aws:bedrock:eu-south-2::foundation-model/anthropic.claude-haiku-5-5",
       "arn:aws:bedrock:eu-west-1::foundation-model/anthropic.claude-haiku-5-5",
       "arn:aws:bedrock:eu-west-3::foundation-model/anthropic.claude-haiku-5-5",
-    ]) && length(local.clip_model_invoke_arns) == 15
-    error_message = "The agent may call exactly the five clip models' profiles and their foundation models."
+    ]) && length(local.clip_model_invoke_arns) == 17
+    error_message = "The agent may call exactly the six clip models' profiles and their foundation models."
   }
 
   assert {
-    condition     = length(local.clip_model_profile_arns) == 5 && local.model_id == "global.anthropic.claude-fable-5-1"
-    error_message = "ReadProfile gets the five clip model profiles; CF_MODEL_ID stays the Fable 5.1 default."
+    condition     = length(local.clip_model_profile_arns) == 6 && local.model_id == "global.anthropic.claude-fable-5-1"
+    error_message = "ReadProfile gets the six clip model profiles; CF_MODEL_ID stays the Fable 5.1 default."
   }
 }
 
