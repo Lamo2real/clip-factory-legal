@@ -431,7 +431,6 @@ run "lamo_stories_is_wired" {
 
   # The story agent's model grants come from stories/config/models.json, never from Clip Factory's config/models.json.
   assert {
-    condition = (contains(module.stories_agent.model_invoke_arns, "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-opus-5-6") &&
     condition = (contains(module.stories_agent.model_invoke_arns, "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-opus-5-5") &&
       module.stories_agent.image_model_arn == "arn:aws:bedrock:eu-west-1::foundation-model/amazon.nova-canvas-v1:0" &&
     !contains(keys(local.models), "imageModel") && !contains(keys(local.models), "videoModel"))
