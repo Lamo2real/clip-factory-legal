@@ -388,8 +388,12 @@ jobs:
           # The system Bash on macOS predates mapfile.
           args=()
           while IFS= read -r arg; do args+=("$arg"); done <<<"$list"
-          echo "playwright test ${args[*]} --workers=2"
-          npm run e2e -- "${args[@]}" --workers=2
+          # The scroll and navigation benchmarks share this shard on macOS.
+          # Let each measure the compositor without another simultaneous animation.
+          workers=2
+          if [[ "$RUNNER_OS" == macOS ]]; then workers=1; fi
+          echo "playwright test ${args[*]} --workers=$workers"
+          npm run e2e -- "${args[@]}" --workers="$workers"
       - name: upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

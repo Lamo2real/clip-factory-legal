@@ -449,6 +449,10 @@
     container: clip-column / inline-size;
   }
   .review .review-card__stick {
+    /* Keep the sticky player and its rounded poster together on a composited layer.
+       WebKit can move it without rerasterizing the scrolling decision column. */
+    will-change: transform;
+    transform: translateZ(0);
     --clip-w: min(100cqi, 320px, 62vw, calc(min(62dvh, 560px) * 9 / 16));
     position: sticky;
     top: max(var(--top-line), calc(50vh - var(--clip-w) * 8 / 9));
