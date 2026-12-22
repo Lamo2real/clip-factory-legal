@@ -5578,6 +5578,7 @@ for the picker) next to `modelId`. `agentModel` is the default and must be in th
 |---|---|---|---|
 | `fable-5-2` | Claude Fable 5.2 | Smartest. Best at finding moments. | `global.anthropic.claude-fable-5-2` |
 | `fable-5-1` (default) | Claude Fable 5.1 | Very smart. The usual one. | `global.anthropic.claude-fable-5-1` |
+| `opus-5-6` | Claude Opus 5.6 | For detailed picks and captions. | `global.anthropic.claude-opus-5-6` |
 | `opus-5-5` | Claude Opus 5.5 | Smart and quicker. | `global.anthropic.claude-opus-5-5` |
 | `sonnet-5-5` | Claude Sonnet 5.5 | Good and fast. Costs less. | `global.anthropic.claude-sonnet-5-5` |
 | `haiku-5-5` | Claude Haiku 5.5 | Cheapest, fastest. Simpler picks. | `eu.anthropic.claude-haiku-5-5` (its own `profilePrefix`) |
@@ -26158,3 +26159,8 @@ Owner, 19 Dec: "all jobs should have the thumbnail it's coming from".
 * An uploaded video gets one frame (10 % in, at most 5 s, 320 px wide) as a `data:image/jpeg;base64,` address in
   `source.thumbnailUrl`, made in the Get the video step. It lives with the job, so it outlives the upload (14 days).
   Best effort: if ffmpeg fails the card keeps its upload icon. Jobs made before this keep the icon.
+
+## 118. Opus 5.6 for clip jobs (2026-12-22)
+
+Settings offers Claude Opus 5.6 above Opus 5.5 (§23.1). Picking it affects the next job only.
+Existing picks and the Fable 5.1 default stay unchanged.

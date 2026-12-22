@@ -198,14 +198,15 @@ run "clip_models_are_wired" {
   command = plan
 
   assert {
-    condition     = local.models.clipModels == ["fable-5-2", "fable-5-1", "opus-5-5", "sonnet-5-5", "haiku-5-5"] && local.models.agentModel == "fable-5-1"
-    error_message = "clipModels lists the owner's five choices in display order, and the default stays Fable 5.1."
+    condition     = local.models.clipModels == ["fable-5-2", "fable-5-1", "opus-5-6", "opus-5-5", "sonnet-5-5", "haiku-5-5"] && local.models.agentModel == "fable-5-1"
+    error_message = "clipModels lists the owner's six choices in display order, and the default stays Fable 5.1."
   }
 
   assert {
     condition = local.clip_model_ids == {
       "fable-5-2"  = "global.anthropic.claude-fable-5-2"
       "fable-5-1"  = "global.anthropic.claude-fable-5-1"
+      "opus-5-6"   = "global.anthropic.claude-opus-5-6"
       "opus-5-5"   = "global.anthropic.claude-opus-5-5"
       "sonnet-5-5" = "global.anthropic.claude-sonnet-5-5"
       "haiku-5-5"  = "eu.anthropic.claude-haiku-5-5"
@@ -217,11 +218,13 @@ run "clip_models_are_wired" {
     condition = toset(local.clip_model_invoke_arns) == toset([
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-fable-5-2",
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-fable-5-1",
+      "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-opus-5-6",
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-opus-5-5",
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-sonnet-5-5",
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/eu.anthropic.claude-haiku-5-5",
       "arn:aws:bedrock:*::foundation-model/anthropic.claude-fable-5-2",
       "arn:aws:bedrock:*::foundation-model/anthropic.claude-fable-5-1",
+      "arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-6",
       "arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5",
       "arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-5-5",
       "arn:aws:bedrock:eu-central-1::foundation-model/anthropic.claude-haiku-5-5",
@@ -428,6 +431,7 @@ run "lamo_stories_is_wired" {
 
   # The story agent's model grants come from stories/config/models.json, never from Clip Factory's config/models.json.
   assert {
+    condition = (contains(module.stories_agent.model_invoke_arns, "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-opus-5-6") &&
     condition = (contains(module.stories_agent.model_invoke_arns, "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-opus-5-5") &&
       module.stories_agent.image_model_arn == "arn:aws:bedrock:eu-west-1::foundation-model/amazon.nova-canvas-v1:0" &&
     !contains(keys(local.models), "imageModel") && !contains(keys(local.models), "videoModel"))

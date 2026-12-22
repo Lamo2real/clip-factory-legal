@@ -4117,3 +4117,8 @@ The phone ground too, so every AA proof holds (§111).
 In code, checked before every encode.
 
 One config block and one module (§113); the strictest platform wins each side.
+
+## ADR-183 Offer Opus 5.6 for clips
+
+Use the [global inference profile](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html)
+from Stockholm through the existing clip model list. Keep Ask and Clips Funded independent.
