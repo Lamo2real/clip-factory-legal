@@ -140,10 +140,10 @@ interface GroupSeed {
   shares: number;
 }
 
-function groups(seeds: GroupSeed[], clips: number, views: number): StatsGroup[] {
+function groups(seeds: GroupSeed[], clips: number, totalViews: number): StatsGroup[] {
   const clipParts = split(clips, seeds.map((s) => s.share));
-  const viewParts = split(views, seeds.map((s, i) => (clipParts[i] ?? 0) * s.mult));
-  const overall = clips > 0 ? views / clips : 0;
+  const viewParts = split(totalViews, seeds.map((s, i) => (clipParts[i] ?? 0) * s.mult));
+  const overall = clips > 0 ? totalViews / clips : 0;
   return seeds
     .map((s, i): StatsGroup => {
       const c = clipParts[i] ?? 0;
@@ -374,7 +374,9 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
 
   const clipsMade = Math.round(clipsPosted * 1.4);
   const aiDollars = r2(clipsMade * 0.38);
-  const costPer1000Usd = r2(aiDollars / (totalViews / 1000));
+  // A common unit for comparing mock production costs with the owner's paid-reach benchmark, never earnings.
+  const thousandsReached = totalViews / 1000;
+  const costPer1000Usd = r2(aiDollars / thousandsReached);
   const sourceHours = Math.round((clipsMade / 3.2) * 10) / 10;
   const paid = bench.paidPer1000Usd;
 
@@ -439,7 +441,7 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
       aiDollars,
       costPer1000Usd,
       paidPer1000Usd: paid,
-      paidEquivalentUsd: paid === null ? null : r2((totalViews / 1000) * paid),
+      paidEquivalentUsd: paid === null ? null : r2(thousandsReached * paid),
       sourceHours,
       viewsPerSourceHour: Math.round(totalViews / sourceHours),
       clipsMade,
