@@ -417,6 +417,24 @@ def test_web_filter_matches_the_api_filter() -> None:
 # --- the knowledge pack -------------------------------------------------------------------------------------------
 
 
+def test_generator_counts_the_full_prompt() -> None:
+    """Compare the generator's estimate with the wrapped text the API actually sends."""
+    script = REPO / "web" / "scripts" / "ask-knowledge.mjs"
+    code = (
+        f"import {{ packTokens }} from {json.dumps(script.as_uri())};"
+        "import { readFileSync } from 'node:fs';"
+        "console.log(packTokens(JSON.parse(readFileSync(0, 'utf8'))));"
+    )
+    out = subprocess.run(
+        ["node", "--input-type=module", "-e", code],
+        input=knowledge.PACK.read_bytes(),
+        capture_output=True,
+        check=True,
+        timeout=30,
+    )
+    assert int(out.stdout) == (len(knowledge.load().text) + 3) // 4
+
+
 def test_pack_loads_under_the_cap_and_is_clean() -> None:
     pack = knowledge.load()
     assert len(pack.version) == 12
