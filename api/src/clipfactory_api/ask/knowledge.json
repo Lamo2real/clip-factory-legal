@@ -1,5 +1,5 @@
 {
- "version": "57be99832aa3",
+ "version": "dfaeb82655fa",
  "parts": [
   {
    "id": "app-map",
@@ -1989,7 +1989,7 @@
    "id": "testing-what-runs-where",
    "title": "TESTING: What runs where",
    "line": "Web unit and component tests · web/ · Vitest, Testing Library · yes · no",
-   "chars": 13091
+   "chars": 13288
   },
   {
    "id": "testing-ask-clip-factory",

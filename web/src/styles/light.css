@@ -1253,15 +1253,6 @@ html[data-backdrop="picture"] .app .sidebar.glass {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* The desktop Live chip sits on that same fixed sidebar. A second blur on the chip
-   still forces WebKit to sample the picture on every scroll, even when the sidebar
-   itself has no filter. Keep its white tint, rim and shadow over the pale rail. */
-@media (min-width: 768px) {
-  html[data-backdrop="picture"]:not(:has([data-app-pane="stories"]:not([hidden]))) .ws-dock > .ws-dock__live > .live-dot {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
 html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app .home .hero__main {
   padding: 0 12px 12px;
   border-radius: var(--r-card);
