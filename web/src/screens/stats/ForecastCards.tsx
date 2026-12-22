@@ -107,7 +107,9 @@ export function ForecastCards({ forecast }: { forecast: readonly StatsForecast[]
   const groups = byPlatform(forecast);
   return (
     <section className="sx-forecast" aria-labelledby="sx-fc-h" data-help="stats-forecast">
-      <SectionHead id="sx-fc-h" title="Forecast" note="A guess, not a promise" />
+      <div className="glass sx-forecast__heading">
+        <SectionHead id="sx-fc-h" title="Forecast" note="A guess, not a promise" />
+      </div>
       {groups.length ? (
         <div className="sx-fc-grid">
           {groups.map((g) => (

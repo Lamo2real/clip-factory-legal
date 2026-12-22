@@ -437,9 +437,9 @@ function MoreSheet({
  * workspace switch and Live chip sit right above them in both apps (app/WorkspaceDock.tsx, §45.38), so it reads them
  * here. `known`: the session's first answer is in (until then the counts are not the owner's yet).
  */
-export function useFootRows(): { getApp: boolean; jobs: boolean; known: boolean } {
+export function useFootRows(): { getApp: boolean; jobs: boolean; known: boolean; menuCount: number } {
   const { running } = useNavState();
   const { installed } = useInstall();
   const { me } = useSession();
-  return { getApp: !installed, jobs: running > 0, known: me !== null };
+  return { getApp: !installed, jobs: running > 0, known: me !== null, menuCount: ITEMS.filter(shownTo(me)).length };
 }

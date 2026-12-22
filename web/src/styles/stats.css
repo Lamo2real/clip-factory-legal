@@ -472,7 +472,7 @@
   color: var(--ink-2);
 }
 .sx-lift.is-up {
-  color: var(--green-ink);
+  color: var(--green-text);
 }
 .sx-lift.is-down {
   color: var(--vermilion-ink);
@@ -596,7 +596,7 @@
 }
 .sx-step.is-on_track .sx-step__n {
   background: var(--tint-leaf);
-  color: var(--green-ink);
+  color: var(--green-text);
 }
 .sx-step__body {
   grid-area: body;
@@ -649,7 +649,7 @@
 }
 .sx-chip.is-on_track {
   background: var(--tint-leaf);
-  color: var(--green-ink);
+  color: var(--green-text);
 }
 .sx-chip.is-watch {
   background: var(--tint-amber);
@@ -661,8 +661,12 @@
   display: grid;
   gap: var(--s9);
 }
-.sx-forecast > .sx-head {
-  padding-inline: var(--loose-x, 0);
+.sx-period {
+  min-width: 0;
+  border-radius: var(--r4);
+}
+.sx-forecast__heading {
+  padding: var(--s2) var(--s9);
 }
 .sx-fc-grid {
   display: grid;
@@ -698,8 +702,9 @@
   gap: var(--s8);
 }
 .sx-fc__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: var(--s4);
   min-height: 48px;
@@ -725,9 +730,11 @@
   box-shadow: var(--focus);
 }
 .sx-fc__metric {
+  flex: none;
   font-size: var(--fs-body);
 }
 .sx-fc__path {
+  margin-inline-start: auto;
   display: inline-grid;
   grid-template-columns: 5ch auto 5ch auto 5ch;
   align-items: baseline;

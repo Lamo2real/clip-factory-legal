@@ -51,8 +51,8 @@ import { APP_SLIDE_MS, appSliding, dockRoomChanged, prepareAppSlide, startAppSli
 
 /**
  * Clip Factory's sidebar, as layout.css, components.css and system.css draw it (an e2e measures both apps against it,
- * stories-switch-place.spec.ts): its 1 px glass rim and 14/12 px padding, the fold button's row (44 px) and the six
- * menu items (48 px, 4 px apart) 18 px below it, then the foot pinned to the bottom with 4 px between its rows: the
+ * stories-switch-place.spec.ts): its 1 px glass rim and 14/12 px padding, the fold button's row (44 px) and the menu
+ * (48 px, 4 px apart, or seven 44 px rows on a short screen) 18 px below it, then the foot pinned to the bottom with 4 px between its rows: the
  * Live chip's row (8 px under the chip, 10 px each side), Get the app (48 px) and the jobs line (44 px).
  */
 export const SIDEBAR = {
@@ -97,6 +97,8 @@ export type DockBox = { top: number; left: number; width: number; height: number
 export interface DockInput {
   /** The column's height: from the top line to 14 px above the window's bottom (the sidebar's own box). */
   frameH: number;
+  /** Visible Clip Factory rows, including Stats for the owner. */
+  menuHeight?: number;
   /** The column's left edge in the window (14 px, or the safe area). */
   left: number;
   /** The window's width (the gutter between the sidebar and the page is 3.2 % of it, 16 to 36 px). */
@@ -141,7 +143,7 @@ export function dockLayout(i: DockInput): DockLayout {
   const x0 = S.rim + S.padX;
   const cw = width - 2 * (S.rim + S.padX);
   const bottom = i.frameH - S.rim - S.padY;
-  const listBottom = S.rim + S.padY + S.head + S.gap + S.menu;
+  const listBottom = S.rim + S.padY + S.head + S.gap + (i.menuHeight ?? S.menu);
   const parts = [...(i.liveH > 0 ? [i.liveH] : []), ...(i.getApp ? [S.getApp] : []), ...(i.jobs ? [S.jobs] : [])];
   const footH = parts.reduce((a, b) => a + b, 0) + S.footGap * Math.max(0, parts.length - 1);
   // Pinned to the bottom; in a window too short for the menu and the foot, right under the menu (and past the bottom).
@@ -649,7 +651,7 @@ export function WorkspaceDock() {
   const rows = useFootRows();
   const kept = useRef(rows);
   if (route.name !== "stories" || !kept.current.known) kept.current = rows;
-  const { getApp, jobs } = kept.current;
+  const { getApp, jobs, menuCount } = kept.current;
   const frame = useRef<HTMLDivElement>(null);
   const liveRow = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -702,6 +704,10 @@ export function WorkspaceDock() {
       document.documentElement.style.setProperty("--ws-live-row", `${rowH}px`);
       const next = dockLayout({
         frameH: r.height,
+        // Keep this in step with the short-screen rule in layout.css. Both layouts keep 44px targets.
+        menuHeight: menuCount === 7 && window.matchMedia("(max-height: 720px)").matches
+          ? menuCount * 44
+          : menuCount * 48 + (menuCount - 1) * 4,
         left: r.left,
         vw: window.innerWidth,
         folded,
@@ -742,7 +748,7 @@ export function WorkspaceDock() {
       window.removeEventListener("resize", soon);
       fonts?.removeEventListener?.("loadingdone", soon);
     };
-  }, [folded, getApp, jobs, list.length, stacked, phoneBars]);
+  }, [folded, getApp, jobs, menuCount, list.length, stacked, phoneBars]);
 
   // Two names that do not fit side by side (a longer workspace name) stand one above the other; they go back side by
   // side once they fit again. Each name's own width (its words, unwrapped) against half the bar.

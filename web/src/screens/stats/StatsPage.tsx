@@ -111,7 +111,11 @@ function OwnerStats() {
     ? (session?.me?.settings.statsBenchmarks ?? { paidPer1000Usd: data.efficiency.paidPer1000Usd, editMinutesPerClip: data.efficiency.minutesPerClip })
     : null;
 
-  const picker = <Segmented label="Period" value={`${days}` as `${StatsDays}`} options={PERIODS} onChange={(v) => setDays(Number(v) as StatsDays)} />;
+  const picker = (
+    <div className="glass sx-period">
+      <Segmented label="Period" value={`${days}` as `${StatsDays}`} options={PERIODS} onChange={(v) => setDays(Number(v) as StatsDays)} />
+    </div>
+  );
 
   return (
     <div className="page stats" data-help="stats-page">

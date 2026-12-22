@@ -641,6 +641,17 @@ nav.tabbar.glass {
 .reduce-motion .sidebar:is(.is-folding, .is-opening) :is(.sidebar__label, .sidebar__count, .sidebar__top .brand) {
   opacity: 1;
 }
+/* Seven 44px links occupy the same 308px as six 48px links and five 4px gaps.
+   Keep the switch above the Live row on short screens (WorkspaceDock.tsx). */
+@media (min-width: 768px) and (max-height: 720px) {
+  .sidebar__list:has(> li:nth-child(7 of li:not(.glide))) {
+    gap: 0;
+  }
+  .sidebar__list:has(> li:nth-child(7 of li:not(.glide))) .sidebar__item {
+    min-height: 44px;
+    padding-block: 0;
+  }
+}
 .sidebar__foot {
   margin-top: auto;
 }
