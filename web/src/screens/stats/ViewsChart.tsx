@@ -186,33 +186,35 @@ export function ViewsChart({ daily, platforms }: { daily: readonly StatsDay[]; p
           ) : null}
         </span>
       </div>
-      <table className="sr-only">
-        <caption>Views per day</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            {shown.map((p) => (
-              <th key={p} scope="col">
-                {PLATFORM_LABEL[p]}
-              </th>
-            ))}
-            <th scope="col">Views</th>
-            <th scope="col">Total so far</th>
-          </tr>
-        </thead>
-        <tbody>
-          {daily.map((d) => (
-            <tr key={d.day}>
-              <th scope="row">{longDay(d.day)}</th>
+      <div className="sr-only">
+        <table>
+          <caption>Views per day</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
               {shown.map((p) => (
-                <td key={p}>{full(d.byPlatform[p] ?? 0)}</td>
+                <th key={p} scope="col">
+                  {PLATFORM_LABEL[p]}
+                </th>
               ))}
-              <td>{full(d.total)}</td>
-              <td>{full(d.cumulative)}</td>
+              <th scope="col">Views</th>
+              <th scope="col">Total so far</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {daily.map((d) => (
+              <tr key={d.day}>
+                <th scope="row">{longDay(d.day)}</th>
+                {shown.map((p) => (
+                  <td key={p}>{full(d.byPlatform[p] ?? 0)}</td>
+                ))}
+                <td>{full(d.total)}</td>
+                <td>{full(d.cumulative)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
