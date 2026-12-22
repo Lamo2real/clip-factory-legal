@@ -384,6 +384,14 @@ scenario per state (`window.__cfMock.money.setScenario(name)`, kept in sessionSt
 - By hand once: the desktop app at 1200 × 820 and 380 × 600 over a known backdrop (see "Hand check: the real window"):
   the dock and the cards stay readable on the see-through glass.
 
+### Stats page (CONTRACTS §117)
+
+- pytest: `api/tests/test_kpis.py` (the answer's shape, rates with their coverage, zero days kept, owner only, the
+  benchmarks setting) and `api/tests/test_forecast.py` (the pure fit: linear against exponential, damping, the band,
+  under 14 days is "not enough").
+- vitest: `web/test/stats.test.tsx` (the page against the mock scenarios owner, start and error; never "CPM").
+- Playwright: `web/e2e/stats.spec.ts`, modelled on `money-dashboard.spec.ts`.
+
 ### Posting setup
 From [CONTRACTS.md §17.12](CONTRACTS.md#1712-tests-offline-fakes-only-no-aws-no-network). Everything offline: a fake
 Secrets Manager, a recorded `HttpClient` with fixtures per platform, a `FakeDurableContext`, and the web mock mode with

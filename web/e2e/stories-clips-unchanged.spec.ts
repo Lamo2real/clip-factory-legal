@@ -2,9 +2,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
 // Lamo Clips does not change (docs/CONTRACTS.md §45.1, §45.16.1, §45.17, §45.38). With Lamo Stories switched off the
-// shell has no new element at all: no switcher in the page, the six menu items and the six phone tabs exactly as
+// shell has no new element at all: no switcher in the page, the seven menu items and the six phone tabs exactly as
 // before, and every /stories address is Lamo Clips' own "page does not exist". Switched on (cf.storiesPreview = 1) the
-// six items, their boxes, the Live chip, Get the app, the jobs line and the tab bar are identical to the switched-off
+// seven items, their boxes, the Live chip, Get the app, the jobs line and the tab bar are identical to the switched-off
 // page, and the shell's switch (app/WorkspaceDock.tsx) sits only in space that was empty at every size: above the
 // Live chip in the sidebar's foot (or a round toggle beside or above it, or a slim one between the menu and the foot,
 // or, in a folded sidebar too short for that, a slim one beside the fold button) and, on a phone, in the top bar
@@ -17,6 +17,7 @@ const ITEMS = [
   ["home", "/", "Home"],
   ["review", "/review", "Review"],
   ["library", "/library", "Library"],
+  ["stats", "/stats", "Stats"],
   ["jobs", "/jobs", "Jobs"],
   ["money", "/money", "Money"],
   ["settings", "/settings", "Settings"],
@@ -142,10 +143,10 @@ test.describe("with Lamo Stories switched off", () => {
       const page = await open(browser, size, false);
       await steady(page, size.w < 768);
       await expect(page.locator(".ws-dock, .ws-switch-host, .ws-switch, .ws-round, [data-ws-switch], [data-ws-dock]")).toHaveCount(0);
-      // The six menu items and the phone's five tabs (four pages and More, §100.3), in order, with their own words and
+      // The seven menu items and the phone's five tabs (four pages and More, §100.3), in order, with their own words and
       // addresses.
       const side = page.locator("nav.sidebar .sidebar__list .sidebar__item");
-      await expect(side).toHaveCount(6);
+      await expect(side).toHaveCount(7);
       const tabs = page.locator("nav.tabbar .tabbar__item");
       await expect(tabs).toHaveCount(5);
       for (const [i, [key, href, label]] of ITEMS.entries()) {
@@ -215,7 +216,7 @@ test.describe("with Lamo Stories switched off", () => {
 
 test.describe("with Lamo Stories switched on", () => {
   for (const size of SIZES)
-    test(`the six items, their boxes and the tab bar are as before, and the switcher covers nothing at ${size.w}×${size.h}${size.folded ? ", folded" : ""}`, async ({ browser }) => {
+    test(`the seven items, their boxes and the tab bar are as before, and the switcher covers nothing at ${size.w}×${size.h}${size.folded ? ", folded" : ""}`, async ({ browser }) => {
       const phone = size.w < 768;
       const off = await open(browser, size, false);
       await steady(off, phone);
@@ -331,7 +332,7 @@ test.describe("with Lamo Stories switched on", () => {
     await expect(bar.locator(".ws-switch__opt.is-on")).toHaveText("Clip Factory");
     await expect(page.locator(".sidebar__item.ws-switch__opt, .ws-switch .sidebar__item")).toHaveCount(0);
     for (const a of await bar.locator("a").all()) expect(await a.getAttribute("target")).toBeNull();
-    await expect(page.locator("nav.sidebar .sidebar__list .sidebar__item")).toHaveCount(6);
+    await expect(page.locator("nav.sidebar .sidebar__list .sidebar__item")).toHaveCount(7);
     await page.context().close();
   });
 });

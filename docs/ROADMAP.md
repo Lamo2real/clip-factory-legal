@@ -157,6 +157,9 @@ Still open in phase 2:
    more than 90 days old (CONTRACTS §97 R3), first on 18 Feb 2027.
 8. **Edit your take per clip in Review**: done for drawn takes (CONTRACTS §94 T1 to T6). Still open: spoken takes and
    clips made before §94, and a voice for clips that are not in English.
+9. **Stats page**: done (CONTRACTS §117, BR-109, 2026-12-21): reach with which platforms feed each rate, views per
+   day, cost per 1,000 views against an ads price, what works (hook, length, creator), journey targets and a forecast
+   per platform. Still open: results by market (no country data), link clicks beyond X, audiences.
 
 ## Later
 
@@ -197,7 +200,7 @@ Still open in phase 2:
 - **Clip numbers, more**: suggest the week's best picks (the owner still decides), compare two clips side by side,
   a per-platform "best time to post" from the snapshots, and YouTube Analytics `engagedViews` as the Shorts headline
   number if the owner prefers it to every-play `viewCount`.
-- **Longer history**: keep weekly totals beyond the 90-day snapshot TTL for a long-term chart.
+- **Longer history**: keep weekly totals beyond the 90-day snapshot TTL for a long-term chart Stats (§117) and its forecast stop at 90 days until then.
 - **More sources**: X videos, Instagram and TikTok links are built ([CONTRACTS §98](CONTRACTS.md#98-fewer-good-moments-a-voice-per-language-and-x-instagram-and-tiktok-links-2026-12-14)). Still open: audio-only podcasts (a clip needs a picture; Apple Podcasts or Spotify links would need a still or waveform background first).
 - **Cost guard**: a monthly AWS Budget with an email alert, and a per-job estimate before starting. Waits on the
   owner: the monthly amount is his (money).

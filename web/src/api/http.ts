@@ -243,6 +243,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
         `/money/clips${q({ platforms: query.platforms.join(","), period: query.period, sort: query.sort, cursor: query.cursor, limit: query.limit })}`,
       ),
     getFollowers: () => call("GET", "/followers"),
+    getStats: (days) => call("GET", `/stats${q({ days })}`),
     listViral: () => call("GET", "/viral"),
     makeViral: (clipId) => call("POST", `/viral/${id(clipId)}/make`),
     signupStatus: () => publicCall("GET", "/signup/status"),

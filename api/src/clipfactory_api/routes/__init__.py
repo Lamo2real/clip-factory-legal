@@ -15,6 +15,7 @@ from . import (
     getpaid,
     help,
     jobs,
+    kpis,
     lessons,
     logos,
     macfetch,
@@ -209,6 +210,8 @@ ROUTES: list[Route] = [
     route("GET", "/v1/followers", followers.get_followers),
     # §91: the best hour per app and the weekly totals, written by the daily run.
     route("GET", "/v1/numbers", numbers.get_numbers),
+    # The Stats page: reach, views per day, efficiency (AI cost, so owner only), learnings, journey and forecasts.
+    route("GET", "/v1/stats", kpis.get_stats, owner=True),
     route("GET", "/v1/weeks/{week}", weeks.get_week),
     route("PUT", "/v1/weeks/{week}/best", weeks.put_best),
     # §46: Auto-posting. Its status, and a Practice or Private test run now (inline, at most one a minute).

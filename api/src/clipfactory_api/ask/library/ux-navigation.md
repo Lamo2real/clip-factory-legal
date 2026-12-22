@@ -8,3 +8,5 @@ Sidebar on a computer, tab bar on a phone.
 | ≥ 768 px | Left glass sidebar with icons and names. A hamburger (three stripes) at the top collapses it to icons only; the choice is remembered on that device. Collapsed items show their name as a tooltip. A **Get the app** item (download icon) sits at the bottom of the sidebar, apart from the main items, and disappears once the app is installed. |
 
 The active item uses a bone pill and a small vermilion dot. The current page has `aria-current="page"`.
+
+Stats (chart icon, CONTRACTS §117) is a sidebar item on a computer and sits under More on a phone.

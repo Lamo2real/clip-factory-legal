@@ -359,7 +359,7 @@ nav.tabbar.glass {
 .more-sheet__grid {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 88px;
+  grid-auto-columns: minmax(0, 88px);
   grid-auto-rows: 1fr;
   gap: var(--s7);
   margin: 0;
@@ -368,6 +368,21 @@ nav.tabbar.glass {
 }
 .more-sheet__grid > li {
   display: grid;
+}
+/* Four choices now fit between the left margin and the More button, even at 320px. */
+@media (max-width: 500px) {
+  .more-sheet__grid {
+    gap: 2px;
+  }
+  .more-sheet__grid .more-sheet__item {
+    min-width: 0;
+    padding-inline: 1px;
+  }
+  .more-sheet__grid :is(.more-sheet__label, .more-sheet__note) {
+    font-size: clamp(11px, 3.5vw, 14px);
+    white-space: normal;
+    text-align: center;
+  }
 }
 /* Every tile the same: its icon on one line across the menu, its word under it, Jobs' "2 working" under that. */
 .more-sheet__item {

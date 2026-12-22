@@ -476,6 +476,8 @@ Sidebar on a computer, tab bar on a phone.
 
 The active item uses a bone pill and a small vermilion dot. The current page has `aria-current="page"`.
 
+Stats (chart icon, CONTRACTS §117) is a sidebar item on a computer and sits under More on a phone.
+
 ## Settings tree
 
 The owner's picture: "there is a field which is the entire settings, then we have apple trees which has multiple

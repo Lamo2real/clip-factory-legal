@@ -117,7 +117,7 @@ test.describe("tablet (768 x 1024)", () => {
     await expect.poll(async () => Math.round((await rail.boundingBox())!.width)).toBe(80);
     await expect(page.locator("nav.tabbar")).toBeHidden();
     await expect(page.locator("header.topbar")).toBeHidden();
-    for (const word of ["Home", "Review", "Library", "Jobs", "Money", "Settings"]) {
+    for (const word of ["Home", "Review", "Library", "Stats", "Jobs", "Money", "Settings"]) {
       const label = rail.locator(".sidebar__list .sidebar__label", { hasText: new RegExp(`^${word}$`) });
       await expect(label).toBeVisible();
       const b = (await label.boundingBox())!;
@@ -150,7 +150,7 @@ for (const size of [
       const side = page.locator("nav.sidebar");
       await expect(side).not.toHaveClass(/is-collapsed/);
       await expect.poll(async () => Math.round((await side.boundingBox())!.width)).toBe(252);
-      await expect(side.locator(".sidebar__list .icon-tile--28")).toHaveCount(6);
+      await expect(side.locator(".sidebar__list .icon-tile--28")).toHaveCount(7);
       const chosen = side.locator(".sidebar__item[aria-current='page']");
       await expect(chosen).toHaveAttribute("href", "/library");
       await expect(page.locator("nav.tabbar")).toBeHidden();

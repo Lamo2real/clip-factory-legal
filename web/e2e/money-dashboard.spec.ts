@@ -557,7 +557,7 @@ test.describe("desktop sidebar", () => {
   test("Money sits between Jobs and Settings and shows as active", async ({ page }) => {
     await open(page);
     const items = page.locator(".sidebar__item:not(.sidebar__getapp)");
-    await expect(items).toHaveText([/Home/, /Review/, /Library/, /Jobs/, /Money/, /Settings/]);
+    await expect(items).toHaveText([/Home/, /Review/, /Library/, /Stats/, /Jobs/, /Money/, /Settings/]);
     await expect(page.locator(".sidebar__item[aria-current='page']")).toContainText("Money");
   });
 });

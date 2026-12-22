@@ -295,6 +295,7 @@ the generator with `--check` and fails when this table is out of date. Do not ed
 | library | `/library` |
 | library | `/library?view=week` |
 | money | `/money` |
+| stats | `/stats` |
 | campaigns | `/campaigns` |
 | campaigns_find | `/campaigns/find` |
 | campaign | `/campaigns/{campaignId}` |

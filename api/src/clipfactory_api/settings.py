@@ -84,7 +84,13 @@ DEFAULTS: dict[str, Any] = {
     "takeOn": True,
     "takeVoice": True,
     "takeStyle": "",
+    # The Stats page: what 1,000 views cost in paid ads (US dollars, the owner's own number; null shows "Set a
+    # benchmark") and the editing minutes one clip saves (an estimate). Additive: a new key, merged like autoPost.
+    "statsBenchmarks": {"paidPer1000Usd": None, "editMinutesPerClip": 20},
 }
+STATS_PAID_MAX = 100
+STATS_EDIT_MINUTES = (1, 240)
+STATS_UNKNOWN = "statsBenchmarks has a setting Clip Factory does not know."
 TAKE_STYLE_MAX = 120
 TIKTOK_MAC_UNKNOWN = "tiktokMac has a setting Clip Factory does not know."
 VIRAL_UNKNOWN = "viralFollowUp has a setting Clip Factory does not know."
@@ -150,6 +156,8 @@ def _check_field(field: str, value: Any) -> Any:
             return autopost.stored(value)
         case "tiktokMac":
             return _tiktok_mac(None, value)
+        case "statsBenchmarks":
+            return _stats_benchmarks(None, value)
         case "viralFollowUp":
             return _viral_follow_up(None, value)
         case "clickSound" | "errorSound":
@@ -230,6 +238,35 @@ def _viral_follow_up(current: Any, value: Any) -> dict[str, bool]:
         if not isinstance(value["on"], bool):
             raise bad_request(VIRAL_UNKNOWN)
         out["on"] = value["on"]
+    return out
+
+
+def _stats_benchmarks(current: Any, value: Any) -> dict[str, Any]:
+    """``statsBenchmarks``: ``{paidPer1000Usd, editMinutesPerClip}`` merged over the stored value; any other key → 400.
+    ``paidPer1000Usd`` is null or US dollars above 0 and at most ``STATS_PAID_MAX`` (2 decimals at most);
+    ``editMinutesPerClip`` a whole number of minutes in ``STATS_EDIT_MINUTES``."""
+    if not isinstance(value, dict) or set(value) - {"paidPer1000Usd", "editMinutesPerClip"}:
+        raise bad_request(STATS_UNKNOWN)
+    out: dict[str, Any] = copy.deepcopy(DEFAULTS["statsBenchmarks"])
+    if isinstance(current, Mapping):
+        out.update({k: current[k] for k in out if k in current})
+    if "paidPer1000Usd" in value:
+        paid = value["paidPer1000Usd"]
+        if paid is not None:
+            if isinstance(paid, bool) or not isinstance(paid, int | float) or not math.isfinite(paid):
+                raise bad_request("Type what 1,000 views cost in ads as a number, like 5.50.")
+            if not 0 < paid <= STATS_PAID_MAX:
+                raise bad_request(f"What 1,000 views cost in ads must be above 0 and at most {STATS_PAID_MAX} dollars.")
+            cents = round(paid * 100)
+            if abs(paid * 100 - cents) > 1e-6:
+                raise bad_request("Use at most 2 numbers after the dot, like 5.50.")
+            paid = cents // 100 if cents % 100 == 0 else cents / 100
+        out["paidPer1000Usd"] = paid
+    if "editMinutesPerClip" in value:
+        lo, hi = STATS_EDIT_MINUTES
+        out["editMinutesPerClip"] = _follow_number(
+            value["editMinutesPerClip"], lo=lo, hi=hi, what="Editing minutes per clip", unit=" minutes"
+        )
     return out
 
 
@@ -318,6 +355,9 @@ def merge_update(current: Mapping[str, Any], patch: Mapping[str, Any], *, now: s
             continue
         if field == "viralFollowUp":
             out[field] = _viral_follow_up(current.get("viralFollowUp"), value)  # merged like tiktokMac (§77)
+            continue
+        if field == "statsBenchmarks":
+            out[field] = _stats_benchmarks(current.get("statsBenchmarks"), value)  # merged like tiktokMac
             continue
         out[field] = _check_field(field, value)
     if out["clipMax"] < out["clipMin"]:
