@@ -362,6 +362,23 @@ export function Review({ jobId }: { jobId: string | null }) {
     rise.current = null;
     if (from) riseIntoPlace(list.current, from);
   }, [shownIds]);
+  // Observe the full column, not the player moving inside it. Give the compositor
+  // a generous lead in either direction without reading layout on scroll.
+  useEffect(() => {
+    if (!list.current || typeof IntersectionObserver === "undefined") return;
+    const columns = list.current.querySelectorAll(".review-card__media");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) entry.target.toggleAttribute("data-far", !entry.isIntersecting);
+      },
+      { rootMargin: "100% 0px" },
+    );
+    columns.forEach((column) => observer.observe(column));
+    return () => {
+      observer.disconnect();
+      columns.forEach((column) => column.removeAttribute("data-far"));
+    };
+  }, [shownIds]);
   // The first cards lift in when Review first shows them (only then: not on live news, Undo or a filter change).
   // (back on Review in this visit, or its cards there on the first render: they are simply there, §107)
   const [entering, setEntering] = useState(() => !pageReturning() && !visible?.length);
