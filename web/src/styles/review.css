@@ -447,12 +447,12 @@
 @container review-card (min-width: 560px) {
   .review .review-card__media {
     container: clip-column / inline-size;
+    /* Bound the sticky poster's paint damage to its own column. Paint containment
+       leaves the document as the scroll container. Include the player's shadow. */
+    contain: paint;
+    overflow-clip-margin: 40px;
   }
   .review .review-card__stick {
-    /* Keep the sticky player and its rounded poster together on a composited layer.
-       WebKit can move it without rerasterizing the scrolling decision column. */
-    will-change: transform;
-    transform: translateZ(0);
     --clip-w: min(100cqi, 320px, 62vw, calc(min(62dvh, 560px) * 9 / 16));
     position: sticky;
     top: max(var(--top-line), calc(50vh - var(--clip-w) * 8 / 9));
@@ -798,13 +798,4 @@ html .review .review-card__hook {
 }
 .kept-now__title {
   font-weight: 500;
-}
-
-/* Scroll the card as a single cached surface beneath its sticky player. A
-   separate layer per nested control makes WebKit composite the same large
-   translucent card several times. Leave phone upload docks alone. */
-@container review-card (min-width: 820px) {
-  .review .review-card:not(.is-leaving, .is-returning) {
-    will-change: transform;
-  }
 }

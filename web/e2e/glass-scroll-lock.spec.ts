@@ -307,24 +307,6 @@ for (const { path, app } of PAGES)
     const report = `idle p90 ${idleP90.toFixed(1)} ms, scroll p50 ${sorted(frameGaps)[frameGaps.length >> 1]!.toFixed(1)} ms, worst ${worst.toFixed(1)} ms, ${late.length} of ${frameGaps.length} over ${limit.toFixed(0)} ms`;
     test.info().annotations.push({ type: "frames", description: report });
     const onGpu = await page.evaluate(() => !!document.querySelector(".lg-mirror__canvas"));
-    // If Review is already over budget, profile the same gesture on the runner.
-    // These samples are diagnostic only. The original measurements below decide the result.
-    if (path === "/review" && sorted(frameGaps)[frameGaps.length >> 1]! > limit && test.info().retry) {
-      for (const [label, content] of Object.entries({
-        sticky: ".review .review-card__stick {position: static !important}",
-        controls: ".review-card__body {visibility: hidden}",
-        shadows: "* {box-shadow: none !important}",
-        backdrop: "* {backdrop-filter: none !important; -webkit-backdrop-filter: none !important}",
-        media: ".review-card__media {visibility: hidden}",
-        list: ".review .review-list {transform: translateZ(0)}",
-      })) {
-        const sheet = await page.addStyleTag({ content });
-        await frames(page);
-        const sample = sorted((await run()).scroll.slice(1));
-        console.log("Review scroll diagnostic", label, sample[sample.length >> 1], "ms median");
-        await sheet.evaluate((el) => el.remove());
-      }
-    }
     if (flat || onGpu) {
       expect(sorted(frameGaps)[frameGaps.length >> 1]!, `the typical frame during the scroll (${report})`).toBeLessThanOrEqual(limit);
       expect(late.length, `frames during the scroll that came late (${report})`).toBeLessThanOrEqual(Math.ceil(frameGaps.length * 0.5));

@@ -16,6 +16,7 @@ export const PAGE_IN_BODY_DELAY_MS = 20;
 export const PAGE_IN_EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)";
 const CALM_MS = 80;
 const entrances = new WeakMap<HTMLElement, Animation>();
+const promoted = new WeakSet<HTMLElement>();
 
 const FROM: Keyframe = { opacity: 0.45, filter: "blur(8px)", transform: "translateY(6px)" };
 const TO: Keyframe = { opacity: 1, filter: "blur(0px)", transform: "translateY(0)" };
@@ -45,8 +46,10 @@ export function playPageIn(main: HTMLElement | null): number {
     const title = el === targets[0];
     // Hint only for the lifetime of the blur. Otherwise a long list can stay
     // backed by a page-sized texture after the transition has finished.
-    const promote = !calm && el.style && !el.style.willChange;
-    if (promote) el.style.willChange = "transform, opacity, filter";
+    if (!calm && el.style && !el.style.willChange) {
+      promoted.add(el);
+      el.style.willChange = "transform, opacity, filter";
+    }
     const animation = el.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [FROM, TO], {
       id: PAGE_IN_ID,
       duration: calm ? CALM_MS : title ? PAGE_IN_TITLE_MS : PAGE_IN_MS,
@@ -57,9 +60,15 @@ export function playPageIn(main: HTMLElement | null): number {
     // Track just our own entrance. Asking WebKit for all animations on every
     // subtree during a route change forces repeated style updates.
     entrances.set(el, animation);
-    if (promote) {
+    if (promoted.has(el)) {
+      // Defer layer teardown until the menu has also landed. Rerasterizing a long
+      // list when the title finishes competes with the last frames of the pill.
       const release = () => {
-        if (entrances.get(el) === animation) el.style.removeProperty("will-change");
+        setTimeout(() => {
+          if (entrances.get(el) !== animation) return;
+          promoted.delete(el);
+          if (el.style.willChange === "transform, opacity, filter") el.style.removeProperty("will-change");
+        }, 350);
       };
       void animation.finished.then(release, release);
     }
