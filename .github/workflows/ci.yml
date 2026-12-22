@@ -326,7 +326,7 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     # Time fixed-photo scrolling on the desktop app's native compositor. Linux WebKit's
     # software renderer repaints the whole viewport for every scroll step.
-    runs-on: ${{ matrix.shard == 5 && 'macos-26' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.shard == 5 && 'macos-15' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false

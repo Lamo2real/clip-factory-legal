@@ -456,10 +456,20 @@
     top: max(var(--top-line), calc(50svh - var(--clip-w) * 8 / 9));
     align-self: start;
   }
-  /* Release only the forced layer. Even a jump straight to a distant clip
-     keeps native sticky positioning before the observer delivers its update.
-     Engines without :playing support keep the default promotion. */
+  /* The flat card is a single white fill. A full-height gradient with two
+     identical stops costs an extra raster pass as the sticky player moves. */
+  .review .review-card.glass {
+    background: rgb(255 255 255 / var(--card-w));
+    box-shadow: var(--light-shadow-2);
+  }
+  .review .review-card__stick .player {
+    box-shadow: var(--pill-shadow);
+  }
+  /* WebKit can promote a sticky box even with will-change: auto. Release
+     distant posters while retaining their grid space. The observer restores
+     sticky well before the card comes into view. Focus and playback win. */
   .review .review-card__media[data-far]:not(:focus-within, :has(video:playing)) > .review-card__stick {
+    position: static;
     will-change: auto;
     z-index: auto;
   }
