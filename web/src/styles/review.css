@@ -440,24 +440,24 @@
    from the card's top it is held on the screen's centre line, and when the card's end reaches it, it leaves with its
    card, never over the next one. The next card's clip does the same. Pure CSS (position: sticky in the full-height
    column), no scroll script. The document is what scrolls (layout.css) and nothing between the card and it clips
-   (no overflow, so sticky holds). The centre needs the clip's own height: the column is a size container, so the clip's
-   width is min(column, the .player's max-width) and its height that times 16/9. Never above the top line (the safe
-   area and its air). svh, not dvh, for the screen's half: the small viewport never changes while you scroll, so a
-   tablet's sliding toolbar can't make the clip jump. A card shorter than its clip has no room to move: it sits as before. */
+   (no overflow, so sticky holds). Both grids reserve the full player track (200 or 320 px).
+   Share its width with the centring calculation rather than querying another size container
+   on every sticky position update. Keep the safe top inset even in a short window. */
 @container review-card (min-width: 560px) {
-  .review .review-card__media {
-    container: clip-column / inline-size;
-    /* Bound the sticky poster's paint damage to its own column. Paint containment
-       leaves the document as the scroll container. Include the player's shadow. */
-    contain: paint;
-    overflow-clip-margin: 40px;
-  }
   .review .review-card__stick {
-    --clip-w: min(100cqi, 320px, 62vw, calc(min(62dvh, 560px) * 9 / 16));
+    --clip-track: 200px;
+    --clip-w: min(var(--clip-track), 62vw, calc(min(62dvh, 560px) * 9 / 16));
+    will-change: transform;
+    transform: translateZ(0);
     position: sticky;
     top: max(var(--top-line), calc(50vh - var(--clip-w) * 8 / 9));
     top: max(var(--top-line), calc(50svh - var(--clip-w) * 8 / 9));
     align-self: start;
+  }
+}
+@container review-card (min-width: 820px) {
+  .review .review-card__stick {
+    --clip-track: 320px;
   }
 }
 .review-card__stick {

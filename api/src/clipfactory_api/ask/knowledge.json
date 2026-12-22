@@ -1,5 +1,5 @@
 {
- "version": "dfaeb82655fa",
+ "version": "91f4e147b734",
  "parts": [
   {
    "id": "app-map",
@@ -651,7 +651,7 @@
    "id": "contracts-104",
    "title": "CONTRACTS: 104. The clip video follows you down its card",
    "line": "The owner (16 Dec), on the computer's Review page: \"I actually want it to be in the middle of the page every time ...",
-   "chars": 2044
+   "chars": 2040
   },
   {
    "id": "contracts-105",
